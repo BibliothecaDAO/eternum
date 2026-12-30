@@ -12,5 +12,5 @@ const slotStartLine = (slot: SlotStart): string | undefined =>
 
 export const slotStart = (slot: SlotStart) => {
   const words = slotStartLine(slot);
-  return slot.start && words ? { bar: slot.start, words } : undefined;
+  return slot.start && words ? { bar: slot.start, words, oaths: slot.oaths } : undefined;
 };

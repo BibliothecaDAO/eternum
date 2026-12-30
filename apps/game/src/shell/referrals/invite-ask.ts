@@ -34,7 +34,7 @@ const useArrivals = () => {
   return arrivals;
 };
 
-const useCountGameOpen = (clear: boolean) => {
+export const useCountGameOpen = (clear: boolean): void => {
   const opening = useAccountOpening();
   const arrival = useArrivals();
   const countedArrival = useRef<number | null>(null);
@@ -45,13 +45,12 @@ const useCountGameOpen = (clear: boolean) => {
     const next = GAME_OPENS.find((open) => !opening.reached.has(open));
     if (next) void reachMoments([next]);
   }, [clear, arrival, opening]);
-  return opening?.reached.has(GAME_OPENS[GAME_OPENS.length - 1]) === true;
 };
 
 export type InvitePopupAsk = { close: () => void };
 
-export const useInvitePopup = (clear: boolean): InvitePopupAsk | null => {
-  const opened = useCountGameOpen(clear);
-  const prompt = useStandingPrompt("invite-popup", clear && opened);
+export const useInvitePopup = (): InvitePopupAsk | null => {
+  const isOpenedEnough = useAccountOpening()?.reached.has(GAME_OPENS[GAME_OPENS.length - 1]) === true;
+  const prompt = useStandingPrompt("invite-popup", isOpenedEnough);
   return prompt.open ? { close: prompt.close } : null;
 };

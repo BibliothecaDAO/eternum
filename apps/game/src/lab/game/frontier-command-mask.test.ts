@@ -22,6 +22,8 @@ const PROVIDER_PATH = join(REPO_ROOT, "packages/provider/src/index.ts");
 const FRONTIER_CLIENT_DIRS = [
   join(REPO_ROOT, "apps/game/src/ui/features/frontier"),
   join(REPO_ROOT, "apps/game/src/shell"),
+  join(REPO_ROOT, "apps/game/src/sync"),
+  join(REPO_ROOT, "apps/game/src/launcher/shop"),
 ];
 
 const isCommandName = (name: string): name is CommandName => Object.hasOwn(nativeCommandBits, name);
@@ -124,7 +126,6 @@ describe("Frontier command mask completeness", () => {
   it("extracts native commands directly from provider methods and Frontier client call sites", () => {
     expect(providerMethods.get("buy_seal")).toEqual(["BuySeal"]);
     expect(providerMethods.get("explorer_guard_swap")).toEqual(["ManageTroops"]);
-    expect(providerMethods.get("attack_explorer_vs_guard_and_garrison")).toEqual(["BattleGuard", "ManageTroops"]);
     for (const expected of [
       "ApplyRelic",
       "Battle",
@@ -135,6 +136,7 @@ describe("Frontier command mask completeness", () => {
       "ChooseOath",
       "ClaimDailyQuest",
       "EnterDepth",
+      "HousePet",
       "InteractSite",
       "ManageTroops",
       "RerollOath",

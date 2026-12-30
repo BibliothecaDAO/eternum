@@ -24,6 +24,7 @@ const ERROR_CONSTRUCTOR = /Error$/;
 
 export const calleeName = (call) => {
   const expression = call.expression;
+  if (expression.kind === ts.SyntaxKind.ImportKeyword) return "import";
   if (ts.isIdentifier(expression)) return expression.text;
   if (ts.isPropertyAccessExpression(expression)) {
     const owner = ts.isIdentifier(expression.expression) ? `${expression.expression.text}.` : "";
@@ -35,7 +36,12 @@ export const calleeName = (call) => {
 export const templateText = (node) =>
   node.head.text + node.templateSpans.map((span) => `7${span.literal.text}`).join("");
 
+const RATE_TAIL = /^\/(?:h|hr|min|m|s|sec)$/;
+
+const endsInARate = (template) => RATE_TAIL.test(template.templateSpans.at(-1).literal.text);
+
 export const isCodeTemplate = (template) =>
+  !endsInARate(template) &&
   [template.head.text, ...template.templateSpans.map((span) => span.literal.text)].every(
     (piece) => piece === "" || CODE_TOKEN.test(piece),
   );
@@ -54,6 +60,13 @@ export const isCodeString = (node, { checkCodeTokens = false } = {}) => {
   const isSimpleLiteral = ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
   if (isSimpleLiteral && !checkCodeTokens && CODE_TOKEN.test(node.text)) return true;
   if (isSimpleLiteral && isInsideCodeTemplate(node)) return true;
+  if (
+    ts.isCallExpression(parent) &&
+    parent.arguments[0] === node &&
+    /^(message|originalMessage|otherForms)$/.test(calleeName(parent)) &&
+    /^[\w-]+\./.test(ts.isTemplateExpression(node) ? node.head.text : node.text)
+  )
+    return true;
   if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent))
     return true;
   if (ts.isLiteralTypeNode(parent) || (ts.isPropertyAssignment(parent) && parent.name === node)) return true;

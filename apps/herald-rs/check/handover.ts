@@ -232,9 +232,9 @@ async function tookOverBeforeFrozen(serving: Herald, next: Herald): Promise<bool
 const rebuiltStreams = (herald: Herald) =>
   logged<{ rebuilt: number }>(herald, "herald_streams_adopted").reduce((sum, { rebuilt }) => sum + rebuilt, 0);
 
-async function snapshotsBuilt({ base }: Herald): Promise<number> {
+async function firstAnswers({ base }: Herald): Promise<SnapshotPath> {
   const health = (await (await fetch(`${base}/health`)).json()) as { snapshots: SnapshotPath };
-  return health.snapshots.built;
+  return health.snapshots;
 }
 
 function headDelays(followers: Follower[], pushed: Map<number, number>): number[] {
@@ -312,7 +312,7 @@ export async function handoverDifferences(input: {
     ).flat();
     const delays = quantiles(headDelays(followers, pushed));
     const opened = followers.reduce((sum, follower) => sum + follower.opened, 0) - followers.length;
-    const snapshots = await snapshotsBuilt(serving);
+    const { built: snapshots, resumed } = await firstAnswers(serving);
     followers.forEach((follower) => follower.stop());
     serving = await handOverToTheLaterOfTwo(serving, world, seat);
     await serving.stop("SIGTERM");
@@ -330,6 +330,9 @@ export async function handoverDifferences(input: {
       ...(durations.length === HANDOVERS ? [] : [`handover: ${durations.length} of ${HANDOVERS} took over`]),
       ...(rebuilt === 0 ? [] : [`handover: ${rebuilt} streams were rebuilt while nothing streamed`]),
       ...(snapshots === 0 ? [] : [`handover: ${snapshots} snapshots were built for streams that resumed`]),
+      ...(resumed >= followers.length
+        ? []
+        : [`handover: /health counts ${resumed} resumed streams of the ${followers.length} that came back`]),
       ...failures.map((failure) => `handover request: ${failure}`),
       ...differences,
       ...(Bun.deepEquals(handed, expected) ? [] : ["handover: the saved checkpoint is not the unreplaced Herald's"]),

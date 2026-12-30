@@ -60,7 +60,7 @@ pub fn record(key: GuardKey, army_home: u64) {
     }
 }
 
-pub fn claim(site: ResourceKey, army_home: u64) -> ContractAddress {
+fn claim(site: ResourceKey, army_home: u64) -> ContractAddress {
     let army_home = ResourceKey { game_id: site.game_id, entity_id: army_home };
     let owner = crate::logic::structures::owner(army_home);
     clear(site, owner);
@@ -92,6 +92,29 @@ pub fn count(site: ResourceKey) -> u64 {
     held
 }
 
+pub fn oaths_held(army_home: ResourceKey, today: u64) -> u16 {
+    let game_id = army_home.game_id;
+    if !crate::logic::deep_sites::is_ready(game_id, today) {
+        return 0;
+    }
+    let aspect = crate::logic::aspects::home_aspect(army_home);
+    let mut oaths = 0;
+    for index in 0..crate::logic::deep_sites::site_count(crate::logic::deep_sites::size_today(game_id)) {
+        let structure_id = crate::logic::deep_sites::site_id(game_id, index);
+        let site = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id: structure_id });
+        if site.expect('missing Deep site').aspect != aspect {
+            continue;
+        }
+        for slot in 0..crate::rules::DEEP_GUARD_SLOTS {
+            let key = GuardKey { game_id, structure_id, slot };
+            if home(key) == army_home.entity_id {
+                oaths = oaths | crate::logic::guards::guard(key).oaths;
+            }
+        }
+    }
+    oaths
+}
+
 fn same_type(a: Troops, b: Troops) -> bool {
     a.category == b.category && a.tier == b.tier
 }
@@ -111,6 +134,7 @@ fn occupy(key: GuardKey, army_home: u64) {
             crate::events::RowSet { version: 1, model: 'GarrisonSlot', keys: keys.span(), values: values.span() },
         ),
     );
+    crate::logic::achievements::garrison_joined(key);
 }
 
 fn vacate(key: GuardKey) {
@@ -124,5 +148,41 @@ fn vacate(key: GuardKey) {
         crate::logic::troops::TroopState::Event::RowDeleted(
             crate::events::RowDeleted { version: 1, model: 'GarrisonSlot', keys: keys.span() },
         ),
+    );
+}
+
+pub fn capture(taken: crate::deep::DeepCapture, timestamp: u64) {
+    let home = ResourceKey { game_id: taken.site.game_id, entity_id: taken.army_home };
+    if let Some(slot) = taken.slot {
+        record(slot, taken.defender_home);
+        if taken.army_home == 0 {
+            return;
+        }
+        if taken.defender_home == 0 {
+            let troops = crate::logic::deep_sites::beast_size(taken.site);
+            crate::logic::achievements::guard_beaten(home, crate::expeditions::DEEP, troops);
+        }
+        crate::logic::quest_progress::guard_beaten(home, timestamp);
+        if crate::logic::guards::GuardState::next(taken.site, crate::rules::DEEP_GUARD_SLOTS).is_some() {
+            return;
+        }
+    }
+    if taken.army_home != 0 {
+        claim_site(taken.site, home, timestamp);
+    }
+}
+
+fn claim_site(site: ResourceKey, home: ResourceKey, timestamp: u64) {
+    let held_by = crate::logic::deep_sites::site(site).expect('missing Deep site').aspect;
+    crate::logic::achievements::site_taken(home, site, held_by, timestamp);
+    let previous_owner = crate::logic::structures::owner(site);
+    let new_owner = claim(site, home.entity_id);
+    crate::logic::stories::emit_entity_story(
+        site,
+        new_owner,
+        crate::ownership::Story::StructureCapturedStory(
+            crate::ownership::StructureCapturedStory { previous_owner, new_owner },
+        ),
+        timestamp,
     );
 }

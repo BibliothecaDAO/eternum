@@ -1,6 +1,6 @@
 export const MAP_MARKS = {
   grid: {
-    surfaceAtRest: 0.55,
+    surfaceAtRest: 0,
     deepAtRest: 1,
     widthPixels: 1.5,
     darkLine: 0.32,

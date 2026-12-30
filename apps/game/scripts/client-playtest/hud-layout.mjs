@@ -1,4 +1,6 @@
+import english from "../../../../packages/types/src/words/locales/en.json" with { type: "json" };
 import { blocked, completed, failed } from "./evidence.mjs";
+import { outlineAcross } from "./outline-row.mjs";
 
 /**
  * The in-game HUD's layout as a page draws it, every mode's, and the one judgement of it: the playtest reads it on a
@@ -13,7 +15,7 @@ import { blocked, completed, failed } from "./evidence.mjs";
  * must draw it. Each of the HUD's regions (issue 5067's top bar, holdings column, rail and commands) counts the parts
  * drawn in it.
  */
-export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
+export const hudLayoutExpression = (phrases) => `JSON.stringify((() => {
   const shown = (element) => {
     if (!element) return null;
     const style = getComputedStyle(element);
@@ -46,6 +48,7 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
     element.className.split(" ").find((name) => name.startsWith("ui-")) ||
     element.tagName.toLowerCase();
   const parts = {};
+  const outlineAcross = ${outlineAcross};
   const covered = [];
   for (const element of outermost) {
     let name = nameOf(element);
@@ -55,7 +58,11 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
       const at = shown(control) && inView(control);
       if (!at) continue;
       const y = (at.top + at.bottom) / 2;
-      const points = [[at.left + 3, y], [(at.left + at.right) / 2, y], [at.right - 3, y]];
+      const whole = control.getBoundingClientRect();
+      const outline = outlineAcross(getComputedStyle(control).clipPath, y - whole.top);
+      const left = outline ? Math.max(at.left, whole.left + outline.left) : at.left;
+      const right = outline ? Math.min(at.right, whole.left + outline.right) : at.right;
+      const points = [[left + 3, y], [(left + right) / 2, y], [right - 3, y]];
       const reached = points.every(([x, py]) => {
         const hit = document.elementFromPoint(x, py);
         return hit === control || control.contains(hit);
@@ -63,12 +70,23 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
       if (!reached) covered.push(name + ": " + (control.getAttribute("aria-label") || control.textContent.trim().slice(0, 24)));
     }
   }
+  const standsOver = outermost.flatMap((element) => {
+    const figures = [...element.querySelectorAll("[data-stands-out]")].map(shown).filter(Boolean);
+    const isUnder = (other, figure) => {
+      const shared = within(box(figure), box(shown(other)));
+      return shared.right - shared.left > 1 && shared.bottom - shared.top > 1;
+    };
+    return outermost
+      .filter((other) => other !== element && figures.some((figure) => isUnder(other, figure)))
+      .map((other) => nameOf(element) + " over " + nameOf(other));
+  });
   // A part whose content runs past its right edge (a row too long for its card): a box that does not scroll grows its
   // scroll width by what spills out of it, and a scrolling box keeps its own overflow inside.
   const spilled = outermost.filter((element) => element.scrollWidth > element.clientWidth + 1).map(nameOf);
-  const minimap = shown(document.querySelector('section[aria-label="Minimap"]'));
+  const unread = [...document.querySelectorAll("[data-cut-words]")].map((words) => words.textContent.trim());
+  const minimap = shown(document.querySelector('section[aria-label=${JSON.stringify(phrases["kit.HUD.minimap"])}]'));
   const REGIONS = {
-    "top bar": 'header[aria-label="Game controls"]',
+    "top bar": 'header[aria-label=${JSON.stringify(phrases["kit.HUD.gameControls"])}]',
     holdings: "[data-hud-column]:not([data-hud-rail])",
     rail: "[data-hud-rail]",
     commands: "[data-hud-foot]",
@@ -85,12 +103,15 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
     minimap: minimap ? box(minimap) : null,
     covered,
     spilled,
+    unread,
+    standsOver,
     regions,
   };
 })())`;
 
 /** The desktop width the HUD lays out its left column from (DESKTOP_MIN_PX); narrower is a phone. */
 export const DESKTOP_MIN_WIDTH = 1024;
+export const HUD_LAYOUT_EXPRESSION = hudLayoutExpression(english);
 
 /** The most parts one region holds: the working limit of things a player keeps in mind at once. */
 const MOST_PARTS_IN_A_REGION = 7;
@@ -108,6 +129,8 @@ export function judgeHudLayout(layout) {
     minimap = null,
     covered = [],
     spilled = [],
+    unread = [],
+    standsOver = [],
     regions = {},
   } = layout ?? {};
   if (!viewport) return blocked("the HUD's layout was not read");
@@ -128,6 +151,8 @@ export function judgeHudLayout(layout) {
     ...(outside.length > 0 ? [`off the page: ${outside.map(([name]) => name).join(", ")}`] : []),
     ...(overlaps.length > 0 ? [`overlapping: ${overlaps.join(", ")}`] : []),
     ...(spilled.length > 0 ? [`content past its edge: ${spilled.join(", ")}`] : []),
+    ...(unread.length > 0 ? [`words cut short or broken: ${unread.join(", ")}`] : []),
+    ...(standsOver.length > 0 ? [`a figure or number stands over another part: ${standsOver.join(", ")}`] : []),
     ...(covered.length > 0 ? [`covered controls: ${covered.join(", ")}`] : []),
     ...(crowded.length > 0
       ? [`more than seven parts: ${crowded.map(([region, count]) => `${region} (${count})`).join(", ")}`]

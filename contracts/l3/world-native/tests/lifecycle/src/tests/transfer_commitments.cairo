@@ -5,7 +5,7 @@ use world_test_support::tests::resource_commands::size_army;
 use crate::army_relics::{ArmyRelicEffect, ArmyRelics, RelicKind, kind_id, set_rank};
 use crate::guards::{Guard, GuardKey};
 use crate::troop_management::{Army, GuardSlot, TransferTroopsCommand};
-use crate::troops::{ArmySlotKey, ExplorerKey, TroopBoosts, Troops};
+use crate::troops::{ExplorerKey, RealmSlotKey, TroopBoosts, Troops};
 use super::army_activity::{army, slot_army};
 use super::deep_sites::{deployed, site};
 
@@ -18,16 +18,15 @@ struct Loadouts {
     army_oaths: u16,
     blade: ArmyRelicVector,
     ward: ArmyRelicVector,
-    plunder: ArmyRelicVector,
     stamina: ArmyRelicVector,
     antidote: ArmyRelicVector,
     guard_oaths: u16,
     guard_blade: GuardRelicVector,
     guard_ward: GuardRelicVector,
     guard_antidote: GuardRelicVector,
-    source_logistics: u8,
+    source_stamina: u16,
     source_oath_slots: u8,
-    target_logistics: u8,
+    target_stamina: u16,
     target_oath_slots: u8,
 }
 
@@ -35,21 +34,18 @@ fn seed_armies(loadouts: @Loadouts, source: ExplorerKey, target: ExplorerKey) {
     crate::logic::progression::write(
         source,
         crate::progression::ArmyProgress {
-            oaths: *loadouts.army_oaths,
-            logistics: *loadouts.source_logistics,
-            oath_slots: *loadouts.source_oath_slots,
-            ..Default::default(),
+            oaths: *loadouts.army_oaths, oath_slots: *loadouts.source_oath_slots, ..Default::default(),
         },
     );
     crate::logic::progression::write(
-        target,
-        crate::progression::ArmyProgress {
-            logistics: *loadouts.target_logistics, oath_slots: *loadouts.target_oath_slots, ..Default::default(),
-        },
+        target, crate::progression::ArmyProgress { oath_slots: *loadouts.target_oath_slots, ..Default::default() },
     );
+    for (key, level) in array![(source, *loadouts.source_stamina), (target, *loadouts.target_stamina)] {
+        crate::state::write().troops.stamina_levels.write((key.game_id, key.explorer_id), level);
+    }
     let mut relics: ArmyRelics = Default::default();
     for (kind, (carried, rank, expiry)) in array![
-        (RelicKind::Blade, *loadouts.blade), (RelicKind::Ward, *loadouts.ward), (RelicKind::Plunder, *loadouts.plunder),
+        (RelicKind::Blade, *loadouts.blade), (RelicKind::Ward, *loadouts.ward),
         (RelicKind::StaminaRegen, *loadouts.stamina), (RelicKind::Antidote, *loadouts.antidote),
     ] {
         set_rank(ref relics, kind, carried);
@@ -105,7 +101,7 @@ fn troop_transfer_commitments_match_the_shared_vectors() {
     let source = deployed(d, game_id, 1, 600);
     let home = army(d, source).owner;
     let target = ExplorerKey {
-        game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 }),
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 1 }),
     };
     let guard = GuardKey { game_id, structure_id, slot: 0 };
     let slot = Army::Guard(GuardSlot { structure_id, slot: guard.slot });

@@ -81,7 +81,7 @@ git sparse-checkout set docs/taskmarket apps/game/public/images/logos apps/game/
 | Other paintings   | [`apps/game/public/images/landscapes`](../../../apps/game/public/images/landscapes)                                 | `dark-plains`, `brooding-plains`, `stormy`, `winter-fortress`, up to 2688 wide. [SOURCE.md](../../../apps/game/public/images/landscapes/SOURCE.md) says where each belongs |
 | Gameplay clips    | [`apps/game/public/docs-media/frontier/*.mp4`](../../../apps/game/public/docs-media/frontier)                       | `explore`, `fight`, `ruin-chest`, `open-chest`, `realm-tiers`. What the world holds, to prompt from or to cut in                                                           |
 | Gameplay stills   | [`apps/game/public/docs-media/frontier/*.webp`](../../../apps/game/public/docs-media/frontier)                      | The HUD, the fight card, the spire, shrines, research, the season pool                                                                                                     |
-| Fonts             | [`apps/game/public/fonts`](../../../apps/game/public/fonts)                                                         | Realms Titling, IM Fell English SC, Cinzel, Exo 2, each with its licence. For any words you add                                                                            |
+| Fonts             | [`apps/game/public/fonts`](../../../apps/game/public/fonts)                                                         | Realms Titling, Realms Letterpress SC, Cinzel, Exo 2, each with its licence. For any words you add                                                                         |
 
 ## What to submit
 

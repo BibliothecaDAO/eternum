@@ -12,6 +12,7 @@ import {
   biomesLabLight,
   biomesLabSlots,
   biomesLabTerrainRequest,
+  placeBiomesLabFloor,
   judgeHeightPlane,
   type BiomesLabSettings,
   type BiomesLabSlot,
@@ -89,7 +90,6 @@ class BiomesLabArmies {
     compile: ReturnType<typeof createPipelineCompiler>,
   ) {
     this.model = new ArmyModel(scene, biomeAt, compile);
-    this.model.setShadowsEnabled(true);
     this.clipTroops = new ClipTroopArmyLayer(scene, compile);
     this.clipTroops.setShadowsEnabled(true);
   }
@@ -135,11 +135,12 @@ class BiomesLabArmies {
       [...this.placed.entries()].flatMap(([entityId, { troop }]) => {
         const instance = this.model.getInstanceData(entityId);
         const modelType = this.model.getAssignedModelType(entityId);
-        if (!instance || !resolveClipTroopModel(troop.category, troop.tier, isShipModel(modelType))) return [];
+        if (!instance || !resolveClipTroopModel(troop.category, isShipModel(modelType))) return [];
         return [
           {
             entityId,
             category: troop.category,
+            tier: troop.tier,
             motion: "idle" as const,
             groundSpeed: 0,
             position: instance.position,
@@ -185,10 +186,10 @@ class BiomesLabModels {
     return Promise.all(
       BIOMES_LAB_BEASTS.map(async (species, index) => {
         const position = slotPosition(BEAST_SLOTS[index], this.ground);
-        const { name, scale } = beastOfModel(species);
+        const { name } = beastOfModel(species);
         const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
         if (!isCurrent()) return { label: name, position };
-        this.standRigged(gltf, species, position, scale, layer);
+        this.standRigged(gltf, species, position, layer);
         return { label: name, position };
       }),
     );
@@ -240,15 +241,9 @@ class BiomesLabModels {
     this.models.push(model);
   }
 
-  private standRigged(
-    template: GLTF,
-    species: FrontierSpecies,
-    position: Vector3,
-    scale: number,
-    layer: BeastLayer,
-  ): void {
+  private standRigged(template: GLTF, species: FrontierSpecies, position: Vector3, layer: BeastLayer): void {
     const actor = new RiggedBeastActor(template, species, { castShadow: true });
-    actor.setPlacement(position, 0, scale, layer);
+    actor.setPlacement(position, 0, 1, layer);
     actor.playAction("idle");
     this.group.add(actor.root);
     this.actors.push({ actor, template });
@@ -275,7 +270,7 @@ async function buildStructure(structure: BiomesLabStructure): Promise<StructureM
     case "site":
       return (await wellShrineSiteModel(structure.site)).model;
     case "deep":
-      return (await landmarkModel(structure.site.key, structure.site.name, 1)).model;
+      return (await landmarkModel(structure.site.family, structure.site.name, 1)).model;
     case "spire":
       return new SpireModel(createSpireKit(structure.layer), 1);
   }
@@ -348,11 +343,9 @@ export async function mountBiomesLab(
     const isCurrent = () => token === generation && !disposed;
     const cameraMoved = next.camera !== settings.camera;
     settings = next;
-    const regrounded = await ground.present(
-      biomesLabTerrainRequest(next),
-      BIOMES_LAB_LAYERS[next.layer].place,
-      isCurrent,
-    );
+    const request = biomesLabTerrainRequest(next);
+    placeBiomesLabFloor(request);
+    const regrounded = await ground.present(request, BIOMES_LAB_LAYERS[next.layer].place, isCurrent);
     if (!isCurrent()) return;
     if (regrounded || cameraMoved) aimCamera(camera, controls, next, ground.terrain);
     const subjects = `${next.layer}:${next.biome}:${next.mist}:${next.armies}:${next.beasts}:${next.structures}`;

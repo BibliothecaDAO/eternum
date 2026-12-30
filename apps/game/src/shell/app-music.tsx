@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
+import { lateLoads } from "@/utils/late-loads";
 
 /**
  * Music outside a match (ruled 8 October 2026): off until the player turns it on, then remembered on this device. The
@@ -32,7 +33,9 @@ export const setAppMusic = (on: boolean) => {
     // Storage refused (a private window): the switch still answers for this visit.
   }
   if (on)
-    void import("@/audio/core/AudioManager").then(({ AudioManager }) => AudioManager.getInstance().setMuted(false));
+    void lateLoads
+      .load(() => import("@/audio/core/AudioManager"))
+      .then(({ AudioManager }) => AudioManager.getInstance().setMuted(false));
   listeners.forEach((listener) => listener());
 };
 

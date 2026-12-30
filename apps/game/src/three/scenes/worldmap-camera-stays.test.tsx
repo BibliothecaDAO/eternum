@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@/testing/screen";
+import type { PlaceViewRequest } from "./worldmap-place-request";
 
 vi.mock("@/utils/can-issue-orders", async (original) => ({
   ...(await original<typeof import("@/utils/can-issue-orders")>()),
@@ -20,6 +21,7 @@ const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { HexagonScene } = await import("./hexagon-scene");
 const { default: WorldmapScene } = await import("./worldmap");
+const { diveThroughSpire } = await import("./worldmap-spire-dive");
 const { MAP_CENTER } = await import("./worldmap-camera.test-support");
 const { WORLD_HEX_SPACE } = await import("@/three/utils/utils");
 const { SceneName } = await import("../types/common");
@@ -117,7 +119,7 @@ const worldMap = (frontier: boolean) => {
     usableSiteAt: () => null,
     isArmysSpire: () => false,
     hasOrderInFlight: () => false,
-    pointerOrderTip: { take: () => {}, hold: () => {}, refresh: () => {} },
+    pointerOrderTip: { take: () => {}, hold: () => {}, refresh: () => {}, dropRefusal: () => {} },
     logInteractionDebug: () => {},
     getInteractionDebugSnapshot: () => ({}),
     state: {
@@ -333,4 +335,84 @@ describe("the keyboard opening for a deploy order", () => {
     expect(framed).toEqual([]);
     expect(moves).toEqual([]);
   });
+});
+
+describe("a Spire's card opened on a phone", () => {
+  const cardOpensOver = (place: Hex, camera: PerspectiveCamera) => {
+    screen(false);
+    document.getElementById("main-canvas")!.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
+    const moves = watchCamera();
+    const scene = Object.assign(Object.create(WorldmapScene.prototype), {
+      sceneManager: { getCurrentScene: () => SceneName.WorldMap },
+      camera,
+      reachWorldOrigin: () => {},
+    }) as { showPlaces: (request: PlaceViewRequest) => void };
+    scene.showPlaces({ places: [contract(place)], staysWhenInSight: true });
+    flushFrames();
+    return moves;
+  };
+
+  it("leaves the camera where the player put it while the Spire is in sight", () => {
+    expect(cardOpensOver({ col: 60, row: 60 }, cameraLookingAway())).toEqual([]);
+  });
+
+  it("brings a Spire out of sight back into the open map", () => {
+    expect(cardOpensOver(ARMY_HEX, cameraLookingAway())).toEqual(["centerOnOpenMap"]);
+  });
+});
+
+it.each(["armies", "gates"])("holds the veil until the ground and %s are drawn", async (last) => {
+  vi.useFakeTimers();
+  try {
+    const pages = ["arrival"];
+    let showModels!: () => void;
+    const models = new Promise<void>((resolve) => {
+      showModels = resolve;
+    });
+    const labels = vi.fn();
+    const scene = Object.assign(Object.create(WorldmapScene.prototype), {
+      holdCamera: () => () => {},
+      moveCameraToMapPosition: () => {},
+      notifyControlsChanged: () => {},
+      refreshVisualTerrainWindowFromCamera: async () => {},
+      visualTerrainWindow: { centerPageKey: "arrival" },
+      deepArenaManager: { gatesReady: last === "gates" ? models : undefined },
+      proceduralTerrain: { getPresentedPageKeys: () => pages },
+      updateVisibleChunks: async () => {
+        if (last === "armies") await models;
+        return true;
+      },
+      mapPlates: { update: () => {}, setVisible: labels },
+    });
+    const dive = diveThroughSpire(
+      {},
+      (claim) => scene.spireDiveStage(claim),
+      {
+        spire: contract(ARMY_HEX),
+        arrival: contract(EXPLORED),
+        down: true,
+      },
+      true,
+    );
+    await vi.runAllTimersAsync();
+    scene.onFrameRendered();
+    await vi.runAllTimersAsync();
+    expect(labels.mock.calls).toEqual([[false]]);
+    scene.visualTerrainWindow = { centerPageKey: "panned" };
+    showModels();
+    await vi.runAllTimersAsync();
+    scene.onFrameRendered();
+    pages.splice(0, 1, "panned");
+    await vi.runAllTimersAsync();
+    expect(labels.mock.calls).toEqual([[false]]);
+    scene.onFrameRendered();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(labels.mock.calls).toEqual([[false]]);
+    await vi.runAllTimersAsync();
+    expect(await dive.done).toBe(true);
+    expect(labels.mock.calls).toEqual([[false], [true]]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

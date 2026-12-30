@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { globSync, readFileSync } from "node:fs";
 import path from "path";
 import wasm from "vite-plugin-wasm";
 import { defineConfig } from "vitest/config";
@@ -6,11 +7,14 @@ import { resolveRendererViteAliases } from "./build/renderer-vite-config";
 import { ASSET_CHECK_FILES } from "./vitest.assets.files";
 import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
 import { SceneReachBudget } from "./scripts/vitest-scene-budget.mjs";
+import { realEngineTests } from "../../tooling/vitest/real-engine-tests";
 
 /** Every client test file's setup, whatever pool runs it. */
 export const CLIENT_TEST_SETUP = [
   "../../tooling/vitest/wait-budget.ts",
   "./src/setupTests.ts",
+  "./src/test-isolation/own-machine-only.setup.ts",
+  "./src/test-isolation/page-timers.setup.ts",
   "./src/test-isolation/react-roots.setup.ts",
 ];
 
@@ -21,12 +25,39 @@ const NODE_TEST_FILES = [
   "scripts/**/*.test.mjs",
 ];
 
+const PAGE_TEST_FILES = [
+  "build/opening-mist.test.ts",
+  "src/three/map-finish.test.ts",
+  "src/three/ui/**/*.test.ts",
+  "src/three/game-ui/*.test.ts",
+  "src/three/world-words.test.ts",
+  "src/three/scenes/worldmap-order-tip.test.ts",
+  "src/three/managers/hover-label-manager.test.ts",
+  "src/three/map-plates/count-press.test.ts",
+  "src/three/map-plates/map-plate-layer.test.ts",
+  "src/three/launcher/*.test.ts",
+  "src/three/managers/army-manager.defeated.test.ts",
+  "src/three/managers/army-manager.arrivals.test.ts",
+  "src/three/managers/structure-manager.view.test.ts",
+  "src/three/scenes/worldmap-land-loading.test.ts",
+  "src/three/scenes/hexception-village-life.test.ts",
+  "src/three/utils/project-hex-east-edge.test.ts",
+];
+
+const testsAskingForAPage = () =>
+  globSync(NODE_TEST_FILES, { cwd: __dirname }).filter((file) =>
+    readFileSync(path.join(__dirname, file), "utf8").includes("@vitest-environment jsdom"),
+  );
+
+const inPool = <Pool extends "vmThreads" | "threads">(pool: Pool, files: string[]) =>
+  files.map((file): [string, Pool] => [path.join(__dirname, file), pool]);
+
 function workerCap(cap: string | undefined) {
   return cap ? { maxWorkers: Number(cap), minWorkers: 1 } : {};
 }
 
 export default defineConfig({
-  plugins: [react(), wasm()],
+  plugins: [react(), wasm(), realEngineTests()],
   json: { stringify: true },
   test: {
     // The asset and CLI checks run through vitest.assets.config.ts (`pnpm verify:assets`) where the artefacts
@@ -45,7 +76,10 @@ export default defineConfig({
     sequence: { shuffle: { files: false, tests: true }, seed: 1 },
     pool: "vmThreads",
     server: { deps: { inline: [/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?three\//] } },
-    poolMatchGlobs: NODE_TEST_FILES.map((glob): [string, "threads"] => [path.join(__dirname, glob), "threads"]),
+    poolMatchGlobs: [
+      ...inPool("vmThreads", [...PAGE_TEST_FILES, ...testsAskingForAPage()]),
+      ...inPool("threads", NODE_TEST_FILES),
+    ],
     poolOptions: { vmThreads: { memoryLimit: "1GB" } },
     // A test's `window` is jsdom's own here, so jsdom's requestAnimationFrame no longer runs on the faked setTimeout:
     // frames advance with the fake clock only when faked by name.
@@ -64,12 +98,15 @@ export default defineConfig({
     },
     environment: "jsdom",
     environmentMatchGlobs: [
-      ["src/three/map-finish.test.ts", "jsdom"],
-      ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
+      ...PAGE_TEST_FILES.map((glob): [string, "jsdom"] => [glob, "jsdom"]),
       ...NODE_TEST_FILES.map((glob): [string, "node"] => [glob, "node"]),
     ],
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
-    setupFiles: [...CLIENT_TEST_SETUP, "./src/test-isolation/file-boundary.setup.ts"],
+    setupFiles: [
+      "./scripts/vitest-file-cpu.setup.mjs",
+      ...CLIENT_TEST_SETUP,
+      "./src/test-isolation/file-boundary.setup.ts",
+    ],
     css: true,
   },
   resolve: {

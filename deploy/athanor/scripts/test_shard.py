@@ -8,7 +8,6 @@ import resource
 import shutil
 import subprocess
 import tempfile
-import time
 import unittest
 from unittest.mock import patch
 
@@ -27,8 +26,7 @@ def deployed_compose(config=None, environment=None):
         shutil.copy(shard.ROOT / "deploy/shard/compose.yml", Path(directory) / "compose.yml")
         (Path(directory) / ".env").write_text(deploy.render_environment(inputs, images))
         return json.loads(subprocess.check_output(
-            ["docker", "compose", "--project-directory", directory, "--profile", "harness", "config",
-             "--format", "json"],
+            ["docker", "compose", "--project-directory", directory, "config", "--format", "json"],
             env={**shard.os.environ, **(environment or {})}, text=True))
 
 
@@ -43,7 +41,7 @@ def operator_fixture(data, testcase):
 def configuration():
     return {
         "shard": "smoke", "chain_id": "SHARD_A", "port_base": 28050, "cpuset": "8-11,20-23",
-        "player_capacity": 96, "block_time": "1s",
+        "block_time": "1s",
         "herald_image": "sha256:" + "b" * 64,
         "init_image": "sha256:" + "d" * 64,
         "metrics_image": "sha256:" + "f" * 64,
@@ -51,6 +49,7 @@ def configuration():
         "guardian_url": "https://identity.test/api/guardian",
         "public_rpc_url": "https://rpc.test/rpc/v0_10_2",
         "public_herald_url": "https://herald.test", "l2_gas_bound": "0x47868c00",
+        "launcher_public_key": "0xa1", "relay_public_key": "0xa2",
         "node_flags": ["--enable-native-execution=true", "--native-compilation-mode=async"],
     }
 
@@ -77,7 +76,7 @@ class ShardTest(unittest.TestCase):
         shard.validate_shard_identity(config)
         shard.validate_runtime_configuration(config)
         for key, value in (
-            ("chain_id", ""), ("chain_id", "a" * 32), ("chain_id", "a\nb"), ("player_capacity", 0),
+            ("chain_id", ""), ("chain_id", "a" * 32), ("chain_id", "a\nb"),
             ("trusted_proxy", "cloudflared"), ("guardian_url", "https://identity.test/api"),
         ):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
@@ -130,52 +129,6 @@ class ShardTest(unittest.TestCase):
             self.assertEqual(holders, [["backup", "capture", "athanor-smoke"]])
             self.assertFalse(lock.exists())
 
-    def test_the_package_harness_runs_with_the_shards_settings_and_reports_into_data(self):
-        package = load_package_script("init")
-        with tempfile.TemporaryDirectory() as temporary:
-            data = Path(temporary)
-            shard.write_json(data / "host-keys.json", {"deployerAddress": "0x1", "deployerPrivateKey": "0x2"})
-            (data / "host-keys.json").chmod(0o600)
-            shard.write_json(data / "gameplay-contracts.json", {"operatorAccountAddress": "0x9"})
-            shard.write_private_environment(data / "harness.env", {"RPC_URL": "http://madara:9944/rpc/v0_10_2"})
-            started = time.struct_time((2026, 10, 7, 16, 2, 47, 0, 0, 0))
-            argv, environment = package.harness_invocation(["--bots", "1"], operator_fixture(data, self), data, started)
-            self.assertEqual(argv, ["bun", "deploy/athanor/harness/run.ts", "--bots", "1"])
-            self.assertEqual(environment["RPC_URL"], "https://rpc.test/rpc/v0_10_2")
-            self.assertEqual(environment["HERALD_URL"], "https://herald.test")
-            self.assertEqual(environment["HARNESS_ADMIN_RPC_URL"], "http://madara:9944/rpc/v0_10_2")
-            self.assertEqual(environment["DEPLOYER_PRIVATE_KEY"], "0x2")
-            self.assertEqual(environment["DEPLOYER_ACCOUNT_ADDRESS"], "0x9")
-            self.assertEqual(environment["OPERATOR_TOKEN"], "test-token")
-            self.assertEqual(environment["HARNESS_OUTPUT_DIRECTORY"], str(data / "harness" / "20261007T160247Z"))
-            chosen = {**operator_fixture(data, self), "HARNESS_OUTPUT_DIRECTORY": "/data/measure/soak/workload"}
-            _, environment = package.harness_invocation([], chosen, data, started)
-            self.assertEqual(environment["HARNESS_OUTPUT_DIRECTORY"], "/data/measure/soak/workload")
-
-    def test_container_harness_resolves_files_from_its_data_mount_not_host_paths(self):
-        package = load_package_script("init")
-        with tempfile.TemporaryDirectory() as temporary:
-            data = Path(temporary)
-            shard.write_json(data / "host-keys.json", {"deployerAddress": "0x1", "deployerPrivateKey": "0x2"})
-            (data / "host-keys.json").chmod(0o600)
-            shard.write_json(data / "gameplay-contracts.json", {"operatorAccountAddress": "0x9"})
-            shard.write_private_environment(data / "harness.env", {
-                "NATIVE_WORLD_MANIFEST": "/opt/run/data/native-world.json",
-                "GAMEPLAY_CONTRACTS_PATH": "/opt/run/data/gameplay-contracts.json",
-                "SHARD_HOST_ACCOUNTS": "/opt/run/data/host-accounts.json",
-            })
-            _, environment = package.harness_invocation([], operator_fixture(data, self), data)
-            for field, filename in [("NATIVE_WORLD_MANIFEST", "native-world.json"),
-                                    ("GAMEPLAY_CONTRACTS_PATH", "gameplay-contracts.json"),
-                                    ("SHARD_HOST_ACCOUNTS", "host-accounts.json")]:
-                self.assertEqual(environment[field], str(data / filename))
-
-    def test_the_package_harness_runs_as_the_host_user_without_cpu_limits(self):
-        harness = deployed_compose()["services"]["harness"]
-        self.assertEqual(harness["user"], f"{shard.os.getuid()}:{shard.os.getgid()}")
-        self.assertNotIn("cpuset", harness)
-        self.assertEqual(harness["profiles"], ["harness"])
-
     def test_herald_is_the_rust_binary_on_the_public_port(self):
         services = deployed_compose()["services"]
         herald, port = services["herald"], services["herald-port"]
@@ -213,7 +166,8 @@ class ShardTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             template = root / "template.yaml"
-            template.write_text('block_time: "9s"\nchain_name: "Template"\nchain_id: "OLD_SHARD"\nsequencer_address: "0x123"\n')
+            template.write_text('block_time: "9s"\nchain_name: "Template"\nchain_id: "OLD_SHARD"\nsequencer_address: "0x123"\n'
+                                'declare_allowlist: ["0x123"]\n')
             for name, cadence in (("SHARD_A", "1s"), ("SHARD_B", "2s")):
                 directory = root / name
                 directory.mkdir()
@@ -221,7 +175,8 @@ class ShardTest(unittest.TestCase):
                 config = {**configuration(), "chain_id": name, "block_time": cadence, "chain_config": str(template)}
                 guardian = {"publicKey": "0x123", "accountClassHash": "0x456"}
                 with patch("urllib.request.OpenerDirector.open", return_value=io.StringIO(json.dumps(guardian))):
-                    shard.initialize_shard_identity(config, directory, "0x789")
+                    shard.initialize_shard_identity(config, directory)
+                shard.write_chain_config(config, directory, "0x789")
                 manifest = json.loads((directory / "native-world.json").read_text())
                 self.assertEqual(bytes.fromhex(manifest["shard"]["chainId"][2:]).decode(), name)
                 self.assertEqual(manifest["shard"]["guardianPublicKey"], guardian["publicKey"])
@@ -234,6 +189,8 @@ class ShardTest(unittest.TestCase):
                 self.assertNotIn("OLD_SHARD", config)
                 self.assertEqual(config.count("sequencer_address:"), 1)
                 self.assertIn('sequencer_address: "0x789"', config)
+                self.assertEqual(config.count("declare_allowlist:"), 1)
+                self.assertIn('declare_allowlist: ["0x789"]', config)
 
     def test_initialization_refuses_missing_or_invalid_guardian_identity(self):
         for value in ({}, {"publicKey": "0x0", "accountClassHash": "0x1"},
@@ -242,13 +199,13 @@ class ShardTest(unittest.TestCase):
                 directory = Path(temporary)
                 with patch("urllib.request.OpenerDirector.open", return_value=io.StringIO(json.dumps(value))):
                     with self.assertRaises((KeyError, ValueError)):
-                        shard.initialize_shard_identity(configuration(), directory, "0x789")
+                        shard.initialize_shard_identity(configuration(), directory)
                 self.assertFalse((directory / "native-world.json").exists())
 
     def test_the_rendered_shard_keeps_the_operator_token_out_of_its_files(self):
         compose = deployed_compose(environment={"OPERATOR_TOKEN": "operator-secret"})
         self.assertNotIn("operator-secret", json.dumps(compose))
-        for name in ("prepare", "init", "harness"):
+        for name in ("prepare", "init"):
             self.assertNotIn("OPERATOR_TOKEN", compose["services"][name]["environment"])
             self.assertNotIn("OPERATOR_TOKEN_FILE", compose["services"][name]["environment"])
 
@@ -257,34 +214,7 @@ class ShardTest(unittest.TestCase):
         for name in ("madara", "postgres"):
             self.assertFalse(compose["services"][name].get("ports"))
 
-    def test_private_outputs_exclude_inherited_credentials(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            (directory / "host-keys.json").write_text(json.dumps({
-                "deployerAddress": "0x789", "deployerPrivateKey": "0xabc", "sequencingPrivateKey": "0xdef",
-            }))
-            (directory / "host-keys.json").chmod(0o600)
-            with patch.dict(shard.os.environ, {
-                "DEPLOYER_ACCOUNT_ADDRESS": "0x123", "DEPLOYER_PRIVATE_KEY": "0x456",
-                "UNRELATED_SECRET": "not-for-this-shard",
-            }):
-                environment = shard.deployment_environment({**configuration(), "madara_image": NODE_IMAGE}, directory)
-                shard.save_harness_environment(directory, environment)
-            output = directory / "harness.env"
-            values = dict(line.split("=", 1) for line in output.read_text().splitlines())
-            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
-            self.assertNotIn("UNRELATED_SECRET", values)
-            self.assertNotIn("RANDOMNESS_PRIVATE_KEY", values)
-            self.assertEqual(values["DEPLOYER_ACCOUNT_ADDRESS"], "0x789")
-            self.assertNotIn("DEPLOYER_PRIVATE_KEY", values)
-            self.assertNotIn("0xabc", output.read_text())
-            self.assertEqual(values["RPC_URL"], "http://madara:9944/rpc/v0_10_2")
-            self.assertEqual(values["IDENTITY_URL"], "https://identity.test/api")
-            self.assertEqual(values["GAMEPLAY_CONTRACTS_PATH"], str(directory / "gameplay-contracts.json"))
-            # The node's image, container and metrics belong to the host-side measurement, not to the harness.
-            self.assertFalse({"MADARA_IMAGE", "MADARA_CONTAINER", "MADARA_METRICS_FILE"} & set(values))
-
-    def test_collector_output_is_the_harness_metrics_input(self):
+    def test_collector_writes_the_node_metrics_into_data(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             environment = {"HERALD_PUBLIC_RPC_URL": "https://rpc.test"}
@@ -296,13 +226,12 @@ class ShardTest(unittest.TestCase):
             self.assertEqual(config["exporters"]["file"]["path"], "/data/metrics.jsonl")
             self.assertEqual((directory / "metrics").stat().st_mode & 0o777, 0o700)
 
-    def test_player_capacity_stops_at_campaign_g_target(self):
-        config = {"chain_id": "REALMS_TEST", "guardian_url": "https://id.test/api/guardian",
-                  "public_rpc_url": "https://rpc.test", "public_herald_url": "https://herald.test"}
-        shard.validate_shard_identity({**config, "player_capacity": 2000})
-        shard.validate_shard_identity({**config, "player_capacity": shard.MAX_PLAYER_CAPACITY})
-        with self.assertRaisesRegex(ValueError, "1 to 2000, campaign G's target"):
-            shard.validate_shard_identity({**config, "player_capacity": shard.MAX_PLAYER_CAPACITY + 1})
+    def test_a_new_chain_asks_the_identity_service_for_its_own_account_class(self):
+        answer = {"publicKey": "0x9", "accountClassHash": "0xc1a55"}
+        with patch.object(shard, "service_json", return_value=answer) as read:
+            identity = shard.read_guardian_identity("https://id.test/api/guardian", "0x5245414c4d53")
+        read.assert_called_once_with("https://id.test/api/guardian/0x5245414c4d53", timeout=15)
+        self.assertEqual(identity, {"guardianPublicKey": "0x9", "accountClassHash": "0xc1a55"})
 
     def test_the_lock_appears_whole_names_its_holder_and_refuses_a_second_taker(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -327,15 +256,22 @@ class ShardTest(unittest.TestCase):
         self.assertEqual(set(collector["receivers"]), {"otlp"})
         self.assertNotIn("gateway", json.dumps(collector))
 
+    def test_a_shard_without_a_usable_service_key_is_refused(self):
+        for key in shard.SERVICE_KEYS:
+            for value in ("", "0x0", "not-a-key"):
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, f"{key} must be"):
+                    shard.validate_shard_identity({**configuration(), key: value})
+
     def test_the_initializer_refuses_a_zero_play_gas_bound(self):
         package = load_package_script("init")
         environment = {"CHAIN_ID": "CHECK", "GUARDIAN_URL": "https://id.test/api/guardian",
                        "PUBLIC_RPC_URL": "https://rpc.test", "PUBLIC_HERALD_URL": "https://herald.test",
-                       "PLAYER_CAPACITY": "24", "L2_GAS_BOUND": "0x47868c00"}
+                       "L2_GAS_BOUND": "0x47868c00",
+                       "LAUNCHER_PUBLIC_KEY": "0xa1", "RELAY_PUBLIC_KEY": "0xa2"}
         with patch.dict(shard.os.environ, {**environment, "L2_GAS_BOUND": "0x0"}), self.assertRaises(ValueError):
             package.configuration()
 
-    def test_harness_key_loading_refuses_a_group_readable_file(self):
+    def test_host_key_loading_refuses_a_group_readable_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)
             shard.write_json(data / "host-keys.json", {"deployerAddress": "0x1", "deployerPrivateKey": "0x2"})
@@ -549,33 +485,31 @@ class PackageStartTest(unittest.TestCase):
             volume.mkdir()
         self.write_initialized_data()
         self.facts = root / "release-facts.json"
-        self.facts.write_text(json.dumps({"releaseId": 1}))
+        self.facts.write_text(json.dumps({"releases": [{"family": 1, "releaseId": 1}]}))
         self.environ = {
             **operator_fixture(self.data, self),
             "CHAIN_ID": "RESTORED_SHARD", "GUARDIAN_URL": "https://identity.test/api/guardian",
             "PUBLIC_RPC_URL": "https://rpc.test/rpc/v0_10_2", "PUBLIC_HERALD_URL": "https://herald.test", "L2_GAS_BOUND": "0x47868c00",
-            "PLAYER_CAPACITY": "16",
+            "LAUNCHER_PUBLIC_KEY": "0xa1", "RELAY_PUBLIC_KEY": "0xa2",
             "TRUSTED_PROXY": "172.18.0.1",
         }
         for name, volume in self.volumes.items():
             self.enterContext(patch.object(self.package, name, volume))
         self.enterContext(patch.object(self.package, "DATA", self.data))
         self.enterContext(patch.object(self.package, "RELEASE_FACTS", self.facts))
-        self.enterContext(patch.object(shard, "wait_for_endpoint"))
+        self.enterContext(patch.object(shard, "wait_for_head_block", return_value=41))
         self.enterContext(patch.object(shard, "run"))
 
     def write_initialized_data(self):
         self.data.mkdir(mode=0o700)
         files = {
             "host-keys.json": {"deployerAddress": "0x789", "deployerPrivateKey": "0xabc", "sequencingPrivateKey": "0xdef"},
-            "native-world.json": {"shard": {"chainId": "0x1"}, "world": {"address": "0x4"}, "native": {"releaseId": 1}},
-            "gameplay-contracts.json": {"operatorAccountAddress": "0x1", "launcherAccountAddress": "0x5",
-                                        "ledgerOperatorAccountAddress": "0x6"},
+            "native-world.json": {"shard": {"chainId": "0x1"}, "world": {"address": "0x4"}, "native": {"current": {"1": {"releaseId": 1}}}},
             "authority.json": {"address": "0x3", "signingKey": "0xdef"},
             "initialized.json": {"chainId": "0x1", "world": "0x4"},
             # A record written before init kept only identity: operational settings beside it are ignored.
             "init-configuration.json": {"shard": "restored-shard", "chain_id": "RESTORED_SHARD", "port_base": 0,
-                                        "guardian_url": "https://identity.test/api/guardian", "l2_gas_bound": "0x47868c00", "player_capacity": 16,
+                                        "guardian_url": "https://identity.test/api/guardian", "l2_gas_bound": "0x47868c00",
                                         "madara_image": NODE_IMAGE, "public_rpc_url": "https://rpc.test/rpc/v0_10_2"},
         }
         for name, value in files.items():
@@ -587,10 +521,11 @@ class PackageStartTest(unittest.TestCase):
         })
 
     def start(self, **settings):
-        with patch.dict(shard.os.environ, {**self.environ, **settings}), redirect_stdout(io.StringIO()):
+        with patch.dict(shard.os.environ, {**self.environ, **settings}), redirect_stdout(io.StringIO()) as output:
             config = self.package.configuration()
             self.package.prepare(config)
             self.package.deploy(config)
+        return output.getvalue()
 
     def published(self, volume, name):
         return self.volumes[volume] / name
@@ -599,12 +534,13 @@ class PackageStartTest(unittest.TestCase):
         (self.data / "native-world.json").unlink()
         (self.data / "chain-config.yaml").unlink()
         (self.data / "initialized.json").unlink()
-        with patch.dict(shard.os.environ, {"HOST_UID": str(shard.os.geteuid() + 1)}), patch.object(shard, "initialize_shard_identity") as initialize:
+        with patch.dict(shard.os.environ, {"HOST_UID": str(shard.os.geteuid() + 1)}), patch.object(shard, "initialize_shard_identity"), \
+                patch.object(shard, "write_chain_config") as render:
             self.package.initialize_identity(configuration())
-        self.assertEqual(initialize.call_args.args[2], "0x789")
+        self.assertEqual(render.call_args.args[2], "0x789")
 
     def test_failed_first_prepare_can_resume_with_the_same_keys(self):
-        for name in ("init-configuration.json", "initialized.json", "gameplay-contracts.json", "native-world.json", "chain-config.yaml"):
+        for name in ("init-configuration.json", "initialized.json", "native-world.json", "chain-config.yaml"):
             (self.data / name).unlink()
         shard.write_json(self.data / "host-accounts.json", {"vrfPublicKey": {"x": "0x1", "y": "0x2"}})
         original = (self.data / "host-keys.json").read_bytes()
@@ -620,7 +556,7 @@ class PackageStartTest(unittest.TestCase):
     def test_every_service_configuration_is_published_from_data_on_fresh_volumes(self):
         self.start()
         for volume, name in (("PUBLIC", "chain-config.yaml"), ("PUBLIC", "collector.json"), ("PUBLIC", "proxy.env"),
-                             ("PUBLIC", "native-world.json"), ("PUBLIC", "gameplay-contracts.json"),
+                             ("PUBLIC", "native-world.json"),
                              ("HERALD_CONFIG", "herald.env")):
             with self.subTest(name=name):
                 self.assertTrue(self.published(volume, name).exists())
@@ -630,29 +566,75 @@ class PackageStartTest(unittest.TestCase):
 
     def test_operational_settings_change_on_restart_and_identity_never_does(self):
         self.start()
-        self.start(PLAYER_CAPACITY="200", PUBLIC_RPC_URL="https://rpc.moved.test/rpc/v0_10_2")
+        self.start(PUBLIC_RPC_URL="https://rpc.moved.test/rpc/v0_10_2")
         herald = shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))
         self.assertEqual(herald["HERALD_PUBLIC_RPC_URL"], "https://rpc.moved.test/rpc/v0_10_2")
         for settings in ({"CHAIN_ID": "OTHER"}, {"GUARDIAN_URL": "https://other.test/api/guardian"}, {"L2_GAS_BOUND": "0x1"}):
             with self.subTest(settings=settings), self.assertRaisesRegex(ValueError, "never reinitialize"):
                 self.start(**settings)
 
+    def test_a_running_shard_takes_the_chain_config_template_on_restart_and_keeps_its_first_block_time(self):
+        self.start(BLOCK_TIME="2s")
+        self.start(BLOCK_TIME="3s")
+        published = self.published("PUBLIC", "chain-config.yaml").read_text()
+        template = (shard.ROOT / "deploy/athanor/chain-config.yaml").read_text()
+        self.assertIn("max_snos_full_output_cells: 49000", template)
+        self.assertIn("max_snos_full_output_cells: 49000", published)
+        for line in ('block_time: "2s"', 'chain_id: "RESTORED_SHARD"', 'sequencer_address: "0x789"', 'declare_allowlist: ["0x789"]'):
+            self.assertEqual(published.count(line), 1, line)
+
     def world_commands(self):
         return [call.args[0] for call in shard.run.call_args_list if "config/deployer/clean/cli/deploy-world.ts" in call.args[0]]
 
-    def test_a_restart_on_the_shard_release_registers_nothing(self):
+    def release(self):
+        with patch.dict(shard.os.environ, self.environ), redirect_stdout(io.StringIO()):
+            self.package.bring_to_shipped_releases(self.package.configuration())
+
+    def test_a_restart_with_a_newer_image_never_runs_the_deployer(self):
+        self.facts.write_text(json.dumps({"releases": [{"family": 1, "releaseId": 2}]}))
         self.start()
         self.assertEqual(self.world_commands(), [])
 
-    def test_the_next_release_is_registered_on_the_running_shard_then_inspected(self):
-        self.facts.write_text(json.dumps({"releaseId": 2}))
+    def test_the_next_releases_are_registered_in_order_on_the_running_shard_each_with_the_service_keys(self):
+        self.facts.write_text(json.dumps({"releases": [{"family": 1, "releaseId": 2}, {"family": 2, "releaseId": 3}]}))
         self.start()
+        self.release()
         commands = self.world_commands()
-        self.assertEqual(len(commands), 2)
-        self.assertEqual(commands[0][commands[0].index("--launcher") + 1], "0x5")
-        self.assertEqual(commands[1], [*commands[0], "--inspect"])
+        self.assertEqual([command[command.index("--release") + 1] for command in commands], ["2", "3"])
+        self.assertEqual(commands[0][commands[0].index("--launcher-key") + 1], "0xa1")
+        self.assertEqual(commands[0][commands[0].index("--relay-key") + 1], "0xa2")
         logs = [call.args[2] for call in shard.run.call_args_list if call.args[0] in commands]
-        self.assertEqual(logs, ["release-2-deploy", "release-2-inspect"])
+        self.assertEqual(logs, ["release-2-deploy", "release-3-deploy"])
+        self.assertEqual(self.checked_from(), ["42", "42"])
+
+
+    def checked_from(self):
+        return [call.args[0][-1] for call in shard.run.call_args_list if "deploy/athanor/scripts/check-provable-blocks.ts" in call.args[0]]
+
+    def test_a_deploy_checks_that_the_blocks_it_made_can_be_proven(self):
+        self.start()
+        self.assertEqual(self.checked_from(), ["42"])
+
+    def test_a_first_deploy_checks_the_chain_from_its_first_block(self):
+        (self.data / "initialized.json").unlink()
+        with patch.object(self.package, "deploy_world_once", return_value={"chainId": "0x1", "world": "0x4"}):
+            self.start()
+        self.assertEqual(self.checked_from(), ["0"])
+
+    def test_a_restart_reports_a_block_that_cannot_be_proven_starts_the_services_and_checks_it_again(self):
+        def refuse_the_check(command, *_):
+            if "deploy/athanor/scripts/check-provable-blocks.ts" in command:
+                raise subprocess.CalledProcessError(1, command)
+        shard.run.side_effect = refuse_the_check
+        self.assertIn("blocks_not_provable", self.start())
+        self.assertTrue(self.published("PUBLIC", "native-world.json").exists())
+        self.assertEqual((self.data / shard.FIRST_UNCHECKED_BLOCK).read_text(), "42")
+        shard.run.side_effect = None
+        shard.wait_for_head_block.return_value = 60
+        self.assertNotIn("blocks_not_provable", self.start())
+        self.assertFalse((self.data / shard.FIRST_UNCHECKED_BLOCK).exists())
+        self.start()
+        self.assertEqual(self.checked_from(), ["42", "42", "61"])
 
     def test_restart_verifies_the_existing_vrf_credential_without_rotation(self):
         self.start()
@@ -676,11 +658,3 @@ class OfficialBackupLockTest(unittest.TestCase):
                 with self.assertRaises((FileNotFoundError, RuntimeError)):
                     backup.main(["capture", "fixture", temporary, temporary])
                 capture.assert_not_called()
-
-
-class ResolvedProxyCapacityTest(unittest.TestCase):
-    def test_the_resolved_proxy_and_initialization_use_the_same_shard_capacity(self):
-        for capacity in (24, 2000):
-            compose = deployed_compose({"player_capacity": capacity})
-            values = [compose["services"][name]["environment"]["PLAYER_CAPACITY"] for name in ("prepare", "rpc")]
-            self.assertEqual([int(value) for value in values], [capacity, capacity])

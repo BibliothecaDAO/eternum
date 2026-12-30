@@ -5,8 +5,14 @@ import {
   nativeOathConstants as oaths,
   nativeRuleConstants as rules,
 } from "@bibliothecadao/eternum/game-client";
-import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
+import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
+import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
+import {
+  DEEP_RULES,
+  deepRingRates,
+  deepRingRows,
+} from "../../../../../../../packages/core/src/test-support/deep-rules";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { nonEmpty } from "@/testing/non-empty";
@@ -20,21 +26,50 @@ const NAMED_OATHS = orders.filter((order) => order.orderId > 0 && order.orderId 
 
 const store = new NativeFactStore();
 store.applyFacts([
+  { model: "GameRegistry", key: "0x3", value: gameRegistryRow() },
   { model: "SliceRules", key: "0x1", value: { ...RULES, game_id: 1 } },
-  { model: "DeepRules", key: "0x2", value: { ...release.definition.economy.deep.Some, game_id: 1 } },
+  { model: "DeepRules", key: "0x2", value: { ...DEEP_RULES, game_id: 1 } },
+  ...deepRingRows(1).map((value, index) => ({ model: "DeepRing", key: `0x3${index}`, value })),
 ] as never);
 
-const baseOf = (category: TroopType, held = 0) => readPickEffectBase(store, 1, { category, logistics: 0, oaths: held });
+const baseOf = (category: TroopType, held = 0) =>
+  readPickEffectBase(store, 1, { category, tier: TroopTier.T1, staminaLevel: 0, oaths: held });
 const card = (oath: number, category: TroopType, held = 0) => oathStatBadge(oath, baseOf(category, held));
 
 const knightMax = RULES.troop_stamina_config.stamina_knight_max;
 const reveal = RULES.troop_stamina_config.stamina_explore_stamina_cost;
 const attack = RULES.troop_stamina_config.stamina_attack_req;
-const deepLoss = Number(release.definition.economy.deep.Some.loss_per_tick) / RESOURCE_PRECISION;
+const deepLoss = Number(deepRingRates(1, 2).poison) / RESOURCE_PRECISION;
 const vitriolReduced = Math.max(0, deepLoss - oaths.VITRIOL_TROOPS_PER_TICK);
 const baseStaminaPerSecond =
   RULES.troop_stamina_config.stamina_gain_per_tick / RULES.tick_config.armies_tick_in_seconds;
 const enlightenmentPercent = Math.round((oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / baseStaminaPerSecond) * 100);
+
+it("reads Enlightenment as the same share of the game's regen at any clock scale", () => {
+  const scale = 12;
+  const fast = new NativeFactStore();
+  fast.applyFacts([
+    { model: "GameRegistry", key: "0x3", value: gameRegistryRow({ clock_scale: scale }) },
+    {
+      model: "SliceRules",
+      key: "0x1",
+      value: {
+        ...RULES,
+        game_id: 1,
+        tick_config: {
+          ...RULES.tick_config,
+          armies_tick_in_seconds: RULES.tick_config.armies_tick_in_seconds / scale,
+        },
+      },
+    },
+  ] as never);
+  for (const held of [0, oathBit(oaths.ENLIGHTENMENT)]) {
+    const army = { category: TroopType.Knight, tier: TroopTier.T1, staminaLevel: 0, oaths: held };
+    expect(oathStatBadge(oaths.ENLIGHTENMENT, readPickEffectBase(fast, 1, army)).hero).toBe(
+      formatPercent(enlightenmentPercent / 100, { signed: true }),
+    );
+  }
+});
 
 const percent = (value: number) => formatPercent(value / 100);
 const signed = (value: number) => formatPercent(value / 100, { signed: true });
@@ -95,7 +130,7 @@ const RULE_FIGURES: Record<number, readonly string[]> = {
   [oaths.TITANS]: [String(oaths.TITANS_STAMINA), String(oaths.TITANS_STAMINA)],
   [oaths.VITRIOL]: [String(oaths.VITRIOL_TROOPS_PER_TICK)],
   [oaths.ANGER]: [String(oaths.ANGER_ATTACK_STAMINA)],
-  [oaths.ENLIGHTENMENT]: [String(oaths.ENLIGHTENMENT_REGEN_STAMINA)],
+  [oaths.ENLIGHTENMENT]: [String(oaths.ENLIGHTENMENT_REGEN_STAMINA / 60)],
 };
 
 describe("how an Oath works", () => {

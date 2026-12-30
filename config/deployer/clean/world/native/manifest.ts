@@ -8,12 +8,6 @@ export function buildNativeManifest(
   shard: ShardRecord,
 ): NativeWorldManifest {
   const games = local.games;
-  const abis = new Map(
-    [games, ...local.logic]
-      .flatMap(({ sierra }) => sierra.abi)
-      .filter((entry) => entry.type !== "impl")
-      .map((entry) => [entry.name, entry]),
-  );
   return {
     world: {
       address: games.address,
@@ -33,7 +27,6 @@ export function buildNativeManifest(
         init_calldata: games.constructorCalldata,
       },
     ],
-    abis: [...abis.values()],
     shard,
     native: {
       version: 2,
@@ -42,11 +35,16 @@ export function buildNativeManifest(
       schemas: { ...local.previous?.native.schemas, [local.schema.identity]: local.schema },
       gamesClassHash: games.classHash,
       verifierClassHash: local.verifier.classHash,
-      migrationClassHash: local.release.migrationClassHash,
-      releaseId: local.release.releaseId,
+      current: {
+        ...local.previous?.native.current,
+        [local.release.family]: {
+          releaseId: local.release.releaseId,
+          migrationClassHash: local.release.migrationClassHash,
+          logic: Object.fromEntries(local.logic.map(({ name, classHash }) => [name, classHash])),
+        },
+      },
       releases: { ...local.previous?.native.releases, ...report.after.releases },
       releaseBalances: { ...local.previous?.native.releaseBalances, [local.release.releaseId]: nativeBalanceIdentity },
-      logic: Object.fromEntries(local.logic.map(({ name, classHash }) => [name, classHash])),
     },
   };
 }

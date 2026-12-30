@@ -5,21 +5,23 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
+import { getGameModeId } from "@/config/game-modes";
 import { useFactView } from "@/hooks/use-fact-view";
 import { seasonClockView } from "@/sync/fact-views";
 import { createBuildingMilestones } from "./building-milestones";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useHeadlineFeedStore } from "./headline-feed-store";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { structureMapPosition } from "@bibliothecadao/eternum";
 import { getActiveGameSyncRuntime } from "@bibliothecadao/eternum/game-sync";
 import { DEEP_BEASTS, deepSites, StructureType } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 
+import { gameStartHeadline } from "./game-start-headline";
 import { type Headline, HEADLINE_DISPLAY_MS, type ThemedHeadline } from "./headline-types";
-import { NewsHeadlineBanner } from "./news-headline-banner";
+import { NewsBand } from "./news-band";
 import { buildCaptureHeadline, buildDeepCaptureHeadline, NEWSWORTHY_CAPTURES } from "./capture-headline";
 import { announceHeadline, clearHeadlines, finishHeadline, useHeadlineQueue } from "./headline-queue";
 import { useAnnouncedBanner } from "@/shell/standing-prompts";
@@ -28,7 +30,7 @@ import { createWorldEventEntityReader } from "../story-events/world-event-entity
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { words } from "@/ui/design-system/kit/words";
 
-export function NewsHeadlineBridge({ children }: { children?: ReactNode }) {
+export function NewsHeadlineBridge() {
   const { setup } = useGame();
   const names = usePlayerNames();
   const entityReader = useMemo(() => {
@@ -131,17 +133,10 @@ export function NewsHeadlineBridge({ children }: { children?: ReactNode }) {
     });
   }, [setup.store, entityReader, enqueue]);
 
-  return <NewsHeadlineBanner headline={shown ? currentHeadline : null}>{children}</NewsHeadlineBanner>;
+  return (
+    <NewsBand headline={shown ? currentHeadline : null} mode={getGameModeId() === "frontier" ? "frontier" : "blitz"} />
+  );
 }
-
-export const gameStartHeadline = (startAt: number): ThemedHeadline => ({
-  id: `game-start:${startAt}`,
-  type: "game-start",
-  icon: "game-start",
-  title: words.headline.gameBegun,
-  description: [],
-  timestamp: Date.now(),
-});
 
 const deepCapture = (
   store: NativeFactStore,
@@ -158,8 +153,8 @@ const deepCapture = (
     structureId: safeInteger(current.entity_id),
     site: {
       name: kind.name,
-      icon: DEEP_SITE_FACES[kind.key].icon,
-      beast: DEEP_BEASTS[kind.key].name,
+      icon: DEEP_SITE_FACES[kind.family].icon,
+      beast: DEEP_BEASTS[kind.family].name,
       at: structureMapPosition(store, structure),
     },
     newOwner: BigInt(structure.owner),

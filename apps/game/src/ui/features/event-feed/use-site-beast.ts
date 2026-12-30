@@ -2,57 +2,70 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { configManager, siteFrontierBeast } from "@bibliothecadao/eternum";
-import {
-  fetchHeraldExpeditionSite,
-  type NativeFactStore,
-  type NativeRows,
-  requireShard,
-} from "@bibliothecadao/eternum/game-client";
-import { useQuery } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { guardedSiteKind } from "@bibliothecadao/types";
+import { configManager, givenEntityName, siteFrontierBeast, siteGuardKind } from "@bibliothecadao/eternum";
+import { fetchHeraldExpeditionSite, type NativeRows, requireShard } from "@bibliothecadao/eternum/game-client";
+import { useQueries } from "@tanstack/react-query";
 
-const SITES = ["ExpeditionSite"] as const;
+type HeraldSite = NonNullable<Awaited<ReturnType<typeof fetchHeraldExpeditionSite>>>;
+
+const SITES = ["ExpeditionSite", "Guard"] as const;
 
 /** What a site always is: its kind, its place and its starting guard. */
-type SiteFacts = Pick<NativeRows["ExpeditionSite"], "category" | "row" | "initial_guard_count" | "game_id">;
+interface SiteFacts {
+  site: Pick<NativeRows["ExpeditionSite"], "category" | "col" | "row" | "game_id">;
+  guard: ReturnType<typeof siteGuardKind>;
+}
 
-/**
- * A site's lasting facts: from its row when the player's map holds it, else from Herald's row for that site, for a
- * story far from the player's armies. Undefined while that row is on its way, or where no one holds it.
- */
-const useSiteFacts = (siteId: number): SiteFacts | undefined => {
+const siteAsHerald = (gameId: number, row: HeraldSite): SiteFacts => ({
+  site: { game_id: gameId, category: Number(row.category), col: Number(row.col), row: Number(row.row) },
+  guard: (row.guard_category ?? undefined) as SiteFacts["guard"],
+});
+
+const useSiteFacts = (siteIds: readonly number[]): ReadonlyMap<number, SiteFacts> => {
   const gameId = configManager.getActiveGameId();
-  const selectHeld = useCallback(
-    (store: NativeFactStore) => store.get("ExpeditionSite", { game_id: gameId, entity_id: siteId }),
-    [gameId, siteId],
+  const held = useNativeSelection(SITES, (store) =>
+    siteIds.map((id): SiteFacts | null => {
+      const site = store.get("ExpeditionSite", { game_id: gameId, entity_id: id });
+      return site ? { site, guard: siteGuardKind(store, site) } : null;
+    }),
   );
-  const held = useNativeSelection(SITES, selectHeld);
   const shard = requireShard();
-  // A site's kind, place and starting guard never change, so its row is read once.
-  const far = useQuery({
-    queryKey: ["herald-site", shard.url, gameId, siteId],
-    queryFn: () => fetchHeraldExpeditionSite(shard, gameId, siteId),
-    enabled: held === undefined,
-    staleTime: Infinity,
+  const far = useQueries({
+    queries: siteIds.map((siteId, index) => ({
+      queryKey: ["herald-site", shard.url, gameId, siteId],
+      queryFn: () => fetchHeraldExpeditionSite(shard, gameId, siteId),
+      enabled: !held[index],
+      staleTime: Infinity,
+    })),
   });
-  if (held) return held;
-  return far.data
-    ? {
-        game_id: gameId,
-        category: Number(far.data.category),
-        row: Number(far.data.row),
-        initial_guard_count: BigInt(String(far.data.initial_guard_count)),
-      }
-    : undefined;
+  return new Map(
+    siteIds.flatMap((id, index): [number, SiteFacts][] => {
+      const row = far[index]?.data;
+      const facts = held[index] ?? (row && siteAsHerald(gameId, row));
+      return facts ? [[id, facts]] : [];
+    }),
+  );
 };
 
-/** A site's guard painting, as the map and the site's card draw it (siteFrontierBeast → beastMeaning). */
-export const useSiteBeastMeaning = (siteId: number): IconMeaning | undefined => {
+interface SiteReading {
+  icon: IconMeaning;
+  name: string;
+}
+
+export const useSiteBeasts = (siteIds: readonly number[]): ReadonlyMap<number, SiteReading> => {
   const {
     setup: { store },
   } = useGame();
-  const site = useSiteFacts(siteId);
-  const beast = site && siteFrontierBeast(store, configManager.getActiveGameId(), siteId, site);
-  return beast && beastMeaning(beast.beast);
+  const facts = useSiteFacts(siteIds);
+  const readings = new Map<number, SiteReading>();
+  for (const [id, { site, guard }] of facts) {
+    const beast = siteFrontierBeast(store, site, guard);
+    if (!beast) continue;
+    readings.set(id, {
+      icon: beastMeaning(beast.beast),
+      name: givenEntityName(id) ?? guardedSiteKind(site.category, beast),
+    });
+  }
+  return readings;
 };

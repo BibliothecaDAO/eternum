@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
+import { nativeFamilyConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { type CombatRules } from "./combat-exchange";
 import { type Army, CombatSimulator, type CombatParameters } from "./combat-simulator";
 
 const damage = release.definition.rules.troop_damage_config;
 const rules: CombatRules = {
+  family: nativeFamilyConstants.FRONTIER,
   cooldownSeconds: 0,
   tickSeconds: release.definition.rules.tick_config.armies_tick_in_seconds,
   damage: {
     ...damage,
     damage_biome_bonus_num: 0,
-    damage_scaling_factor: 36893488147419103232n,
+    damage_scaling_factor: BigInt(damage.damage_scaling_factor),
     t1_damage_value: BigInt(damage.t1_damage_value),
     t2_damage_multiplier: BigInt(damage.t2_damage_multiplier),
     t3_damage_multiplier: BigInt(damage.t3_damage_multiplier),
@@ -45,39 +47,39 @@ describe("battle lab exchange", () => {
   it("shows exact losses and stamina across two attacks", () => {
     expect(simulate(army, army)).toEqual({
       ok: true,
-      attackerDamage: 437,
-      defenderDamage: 437,
+      attackerDamage: 333,
+      defenderDamage: 333,
       attackerStamina: 90,
       defenderStamina: 100,
       attackerCooldownEnd: 100,
       defenderCooldownEnd: 100,
     });
-    expect(simulate({ ...army, troopCount: 563, stamina: 90 }, { ...army, troopCount: 563 })).toMatchObject({
+    expect(simulate({ ...army, troopCount: 667, stamina: 90 }, { ...army, troopCount: 667 })).toMatchObject({
       ok: true,
-      attackerDamage: 276,
-      defenderDamage: 276,
+      attackerDamage: 222,
+      defenderDamage: 222,
       attackerStamina: 80,
     });
   });
 
   it("spends from the army's own stamina maximum, above its troop's base bar (4587f1)", () => {
-    expect(simulate({ ...army, stamina: 200, maxStamina: 200 }, army)).toMatchObject({
+    const above = rules.stamina.stamina_knight_max + 20;
+    expect(simulate({ ...army, stamina: above, maxStamina: above }, army)).toMatchObject({
       ok: true,
-      attackerStamina: 190,
+      attackerStamina: above - rules.stamina.stamina_attack_req,
     });
-    expect(simulate({ ...army, stamina: 200 }, army)).toMatchObject({
+    expect(simulate({ ...army, stamina: above }, army)).toMatchObject({
       ok: true,
       attackerStamina: rules.stamina.stamina_knight_max - rules.stamina.stamina_attack_req,
     });
-    expect(rules.stamina.stamina_knight_max).toBe(180);
   });
 
-  it("keeps Archers at 85% and Scouts at 70% damage", () => {
+  it("deals 80% with Archers and Scouts", () => {
     const scout = { ...army, troopType: TroopType.Paladin };
     const archer = { ...army, troopType: TroopType.Archer };
-    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 306, defenderDamage: 437 });
-    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 437, defenderDamage: 306 });
-    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 372, defenderDamage: 372 });
+    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 267, defenderDamage: 333 });
+    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 333, defenderDamage: 267 });
+    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 267, defenderDamage: 267 });
   });
 
   it("returns a refusal instead of a battle prediction when the attack cannot execute", () => {

@@ -8,8 +8,10 @@ use crate::schema::{Registry, TypeDefinition};
 use crate::troops::normalize_stamina;
 
 pub const ARCHIVE_JSON: &str = include_str!("../../../contracts/l3/world-native/schema/release-definitions.json");
-pub const CURRENT_JSON: &str =
-    include_str!("../../../contracts/l3/world-native/schema/release-definition.json");
+pub const CURRENT_JSON: [&str; 2] = [
+    include_str!("../../../contracts/l3/world-native/schema/release-definition.json"),
+    include_str!("../../../contracts/l3/world-native/schema/blitz-release-definition.json"),
+];
 
 pub struct ReleaseDefinitions(HashMap<u64, Value>);
 
@@ -17,7 +19,6 @@ impl ReleaseDefinitions {
     pub fn load() -> Result<ReleaseDefinitions, String> {
         let mut definitions = HashMap::new();
         let archive: Vec<Value> = serde_json::from_str(ARCHIVE_JSON).map_err(|e| e.to_string())?;
-        let current: Value = serde_json::from_str(CURRENT_JSON).map_err(|e| e.to_string())?;
         let mut files: Vec<(u64, Value)> = Vec::new();
         for file in archive {
             for release in file["releases"]
@@ -32,12 +33,15 @@ impl ReleaseDefinitions {
                 ));
             }
         }
-        files.push((
-            current["release"]
-                .as_u64()
-                .ok_or("A release definition names no release")?,
-            current["definition"].clone(),
-        ));
+        for json in CURRENT_JSON {
+            let current: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            files.push((
+                current["release"]
+                    .as_u64()
+                    .ok_or("A release definition names no release")?,
+                current["definition"].clone(),
+            ));
+        }
         for (release, definition) in files {
             if definitions.insert(release, definition).is_some() {
                 return Err(format!("Two rule definitions for release {release}"));
@@ -51,26 +55,14 @@ impl ReleaseDefinitions {
     }
 }
 
-pub fn rule_changes(decoded: &[Decoded], registry: &Registry) -> Result<Vec<Felt>, String> {
-    let mut games: Vec<Felt> = Vec::new();
-    for event in decoded {
-        let Some(model) = event.model() else { continue };
-        let name = registry.models[model].name.as_str();
-        let is_set = matches!(event, Decoded::Set { .. });
-        if name == "GameOverrides" && !is_set {
-            return Err("GameOverrides must be an immutable launch fact".into());
-        }
-        if is_set && (name == "GameOverrides" || name == "GameRelease") {
-            if let Decoded::Set { key, .. } = event {
-                let game = crate::decode::scalar_field(key, "game_id")
-                    .ok_or("Rule change names no game")?;
-                if !games.contains(&game) {
-                    games.push(game);
-                }
-            }
-        }
+pub fn changes_rules(event: &Decoded, registry: &Registry) -> Result<bool, String> {
+    let Some(model) = event.model() else { return Ok(false) };
+    let name = registry.models[model].name.as_str();
+    let is_set = matches!(event, Decoded::Set { .. });
+    if name == "GameOverrides" && !is_set {
+        return Err("GameOverrides must be an immutable launch fact".into());
     }
-    Ok(games)
+    Ok(is_set && (name == "GameOverrides" || name == "GameRelease"))
 }
 
 pub fn restore_release_rules(
@@ -335,14 +327,68 @@ fn derive_release_facts(
             json!({ "row": item["row"], "tier": item["tier"] }),
         );
     }
+    if let Some(research) = structures
+        .get("research_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("ResearchRules", research, json!({}));
+    }
     if let Some(board) = some(&structures["board"])? {
         emit("BoardRules", board, json!({}));
+    }
+    if let Some(nature) = structures
+        .get("nature_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("NatureRules", nature, json!({}));
+    }
+    if let Some(places) = structures
+        .get("place_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("PlaceRules", places, json!({}));
+    }
+    if let Some(pets) = structures
+        .get("pet_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("PetRules", pets, json!({}));
+    }
+    if let Some(fish) = structures
+        .get("fish_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("FishRules", fish, json!({}));
     }
     emit(
         "UpgradeLimits",
         structures["upgrade_limits"].clone(),
         json!({}),
     );
+    if !definition["troops"]["stamina_tiers"].is_null() {
+        emit(
+            "StaminaTierRules",
+            definition["troops"]["stamina_tiers"].clone(),
+            json!({}),
+        );
+    }
+    if !definition["troops"]["army_slots"].is_null() {
+        emit(
+            "ArmySlotRules",
+            definition["troops"]["army_slots"].clone(),
+            json!({}),
+        );
+    }
     for (index, recipe) in list(&structures["upgrades"]).iter().enumerate() {
         emit(
             "UpgradeRecipe",
@@ -371,19 +417,43 @@ fn derive_release_facts(
             json!({ "depth": depth }),
         );
     }
+    for (layer, rings) in list(&settlement["rings"]["rules"]).iter().enumerate() {
+        for (index, rules) in list(rings).iter().enumerate() {
+            emit(
+                "RingRules",
+                rules.clone(),
+                json!({ "layer": layer, "ring": index + 1 }),
+            );
+        }
+    }
     let economy = &definition["economy"];
     if let Some(deep) = economy.get("deep").map(some).transpose()?.flatten() {
         if deep.get("ring_spacing").is_some() {
             emit("DeepRules", deep, json!({}));
         }
     }
+    for (index, rings) in list(&economy["deep_rings"]).iter().enumerate() {
+        for (ring, rules) in list(rings).iter().enumerate() {
+            emit(
+                "DeepRing",
+                rules.clone(),
+                json!({ "size": index + 1, "ring": ring }),
+            );
+        }
+    }
     for (field, model) in [
         ("race", "RaceRules"),
         ("banes", "BaneRules"),
         ("quests", "QuestRules"),
+        ("blitz", "BlitzRules"),
     ] {
         if let Some(rules) = economy.get(field).map(some).transpose()?.flatten() {
             emit(model, rules, json!({}));
+        }
+    }
+    for (field, model) in [("boons", "BoonRules"), ("race_goal", "RaceGoal")] {
+        if let Some(rules) = economy.get(field) {
+            emit(model, rules.clone(), json!({}));
         }
     }
     Ok(rows)

@@ -77,9 +77,7 @@ describe("instanced reward hierarchies", () => {
     model.instancedMeshes[0].getMatrixAt(0, actual);
     expect(actual.determinant()).toBe(0);
     model.setCount(1);
-    expect(model.instancedMeshes[0].count).toBe(2);
-    model.instancedMeshes[0].getMatrixAt(1, actual);
-    expect(actual.determinant()).toBe(0);
+    expect(model.instancedMeshes[0].count).toBe(1);
     expect(() => model.setMatrixAt(4, new Matrix4())).toThrow(RangeError);
     model.dispose();
   });
@@ -137,10 +135,7 @@ describe("reward animation uploads", () => {
     expect(mesh.visible).toBe(false);
     model.setMatrixAt(0, new Matrix4());
     model.setCount(1);
-    expect(mesh.count).toBe(2);
-    const hidden = new Matrix4();
-    mesh.getMatrixAt(1, hidden);
-    expect(hidden.determinant()).toBe(0);
+    expect(mesh.count).toBe(1);
     model.dispose();
   });
 });

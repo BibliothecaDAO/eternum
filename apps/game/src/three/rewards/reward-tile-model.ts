@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import {
   AnimationMixer,
   Box3,
@@ -13,7 +14,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { AnimationVisibilityContext } from "../types/animation";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
-import { disposeSkinnedSceneTemplates } from "../characters/skinned-asset-resources";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
 import { createArcaneStoneMaterial, createRuneFlameMaterials } from "./reward-summoning-effects";
 import { RiftPresentation } from "./rift-presentation";
 import { RewardTileBatch, resolveRewardBatchKey } from "./reward-tile-batch";
@@ -39,6 +40,7 @@ export class RewardTileModel {
   private readonly rift: RiftPresentation;
   /** How high the tile's model stands over its origin: its plate clears this. */
   readonly height: number;
+  private readonly footprint: number;
 
   constructor(
     gltf: GLTF,
@@ -46,7 +48,9 @@ export class RewardTileModel {
   ) {
     this.template = gltf;
     gltf.scene.updateMatrixWorld(true);
-    this.height = Math.max(0, new Box3().setFromObject(gltf.scene).max.y);
+    const bounds = new Box3().setFromObject(gltf.scene);
+    this.height = Math.max(0, bounds.max.y);
+    this.footprint = Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) * 1.25;
     this.pose = gltf.scene.clone(true);
     this.rift = new RiftPresentation(this.pose);
     this.mixer = new AnimationMixer(this.pose);
@@ -85,7 +89,7 @@ export class RewardTileModel {
     });
     for (const index of this.placements.keys()) if (index >= count) this.removeInstance(index);
     for (const mesh of this.instancedMeshes) {
-      mesh.count = mesh.morphTexture && count === 1 ? 2 : count;
+      mesh.count = count;
       mesh.visible = count > 0;
     }
   }
@@ -99,8 +103,8 @@ export class RewardTileModel {
     }
   }
 
-  setContactShadowsEnabled(_enabled: boolean): void {
-    // The solid stone basin/altar is already grounded; no floating contact plane is needed.
+  drawContacts(contacts: GroundContacts): void {
+    if (this.group.visible) for (const placement of this.placements.values()) contacts.base(placement, this.footprint);
   }
 
   updateAnimations(delta: number, visibility?: AnimationVisibilityContext): void {
@@ -127,7 +131,7 @@ export class RewardTileModel {
     this.rift.dispose();
     this.energy.glyph.dispose();
     this.energy.flame.dispose();
-    disposeSkinnedSceneTemplates([this.template.scene]);
+    disposeSceneTemplates([this.template.scene]);
     this.placements.clear();
   }
 
@@ -165,18 +169,10 @@ export class RewardTileModel {
     const mesh = createInstancedMesh(
       source.geometry,
       Array.isArray(source.material) ? replacements : replacements[0],
-      Math.max(2, this.capacity),
+      this.capacity,
     );
     mesh.name = source.name;
     mesh.receiveShadow = true;
-    if (source.morphTargetInfluences?.length) {
-      // Allocate once before compilation; each placement owns one morph row while sharing the geometry.
-      mesh.count = Math.max(2, this.capacity);
-      mesh.setMorphAt(0, source);
-      mesh.morphTexture!.needsUpdate = true;
-    } else {
-      mesh.morphTargetInfluences = source.morphTargetInfluences;
-    }
     mesh.count = 0;
     mesh.frustumCulled = false;
     this.sources.push(source);

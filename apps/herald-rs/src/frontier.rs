@@ -7,11 +7,13 @@ use std::sync::Arc;
 use crate::days::{Calendar, day_of};
 use crate::history::History;
 use crate::rpc::Rpc;
-use crate::directory::{is_check_game, starknet_skin_credit};
+use crate::directory::is_check_game;
 use crate::felt::Felt;
 use crate::fold::Fold;
+use crate::race::race_goal;
 use crate::schema::Registry;
 use crate::scope::SCOPE;
+use crate::skins::account_skins;
 use crate::tables::TABLES;
 use crate::values::{Fact, field};
 
@@ -46,8 +48,8 @@ impl Rows<'_> {
         self.game(model, game).into_iter().next().ok_or_else(|| format!("Missing native {model} for game {game}"))
     }
 
-    fn is_season_one(&self, game: u32) -> bool {
-        self.fold.game_row_count(self.of("RaceRules"), game) > 0
+    fn races_aspects(&self, game: u32) -> bool {
+        race_goal(self.fold, self.registry, game).is_some()
     }
 }
 
@@ -89,8 +91,11 @@ pub fn closed_days(fold: &Fold, registry: &Registry, previous: i64, timestamp: i
     let mut closed = Vec::new();
     for game in rows.every("GameRegistry").iter().filter(|game| !is_check_game(game)) {
         let id = game_id(game)?;
+        if !fold.follows(Some(id)) {
+            continue;
+        }
         let unit = number(field(&rows.required("SliceRules", id)?, "day_unit_seconds"))?;
-        if unit == 0 || field(game, "settled") == &Value::Bool(true) || rows.is_season_one(id) {
+        if unit == 0 || field(game, "settled") == &Value::Bool(true) || rows.races_aspects(id) {
             continue;
         }
         let calendar = Calendar {
@@ -128,6 +133,8 @@ struct Cleared {
     rifts: u64,
     ruins: u64,
     beasts: u64,
+    veil_bosses: u64,
+    deep_shadows: u64,
 }
 
 #[derive(Clone)]
@@ -137,7 +144,7 @@ struct Standing {
     has_wonder: bool,
     realm_skin: i64,
     ancient_seal: bool,
-    starknet_skin: bool,
+    skins: Vec<i64>,
     cleared: Cleared,
     chests: u64,
     lords: u128,
@@ -150,7 +157,7 @@ struct Standing {
 }
 
 impl Standing {
-    fn settled(structure: &Fact, cosmetics: &Cosmetics) -> Result<Standing, String> {
+    fn settled(rows: &Rows, structure: &Fact, cosmetics: &Cosmetics) -> Result<Standing, String> {
         let metadata = &structure["metadata"];
         let Value::Bool(has_wonder) = metadata["has_wonder"] else {
             return Err("Settled realm is missing its Wonder identity".into());
@@ -160,9 +167,9 @@ impl Standing {
         Ok(Standing {
             structure_id: entity.decimal(),
             has_wonder,
-            realm_skin: cosmetics.skins.get(&entity).copied().unwrap_or(TABLES.realm_skins["DEFAULT_REALM_SKIN"]),
+            realm_skin: cosmetics.worn.get(&entity).copied().unwrap_or(TABLES.realm_skins["DEFAULT_REALM_SKIN"]),
             ancient_seal: cosmetics.seals.contains(&owner),
-            starknet_skin: cosmetics.starknet_skins.contains(&owner),
+            skins: account_skins(rows.fold, rows.registry, integer(field(structure, "owner"))?)?,
             cleared: Cleared::default(),
             chests: 0,
             lords: 0,
@@ -183,7 +190,7 @@ impl Standing {
             "has_wonder": self.has_wonder,
             "realm_skin": self.realm_skin,
             "ancient_seal": self.ancient_seal,
-            "starknet_skin": self.starknet_skin,
+            "skins": self.skins,
             "rank": rank,
             "sites_cleared": {
                 "total": self.cleared.total,
@@ -191,6 +198,8 @@ impl Standing {
                 "rifts": self.cleared.rifts,
                 "ruins": self.cleared.ruins,
                 "beasts": self.cleared.beasts,
+                "veil_bosses": self.cleared.veil_bosses,
+                "deep_shadows": self.cleared.deep_shadows,
             },
             "chests_earned": self.chests,
             "rewards": { "lords": self.lords.to_string(), "essence": self.essence.to_string(), "labor": self.labor.to_string() },
@@ -215,6 +224,8 @@ impl Standing {
                 self.chests += 1;
             }
             "Beasts" => self.cleared.beasts += 1,
+            "VeilBoss" => self.cleared.veil_bosses += 1,
+            "DeepShadow" => self.cleared.deep_shadows += 1,
             _ => {}
         }
         self.cleared.total += 1;
@@ -258,27 +269,19 @@ fn compare(left: &Standing, right: &Standing) -> Ordering {
 }
 
 struct Cosmetics {
-    skins: HashMap<Felt, i64>,
+    worn: HashMap<Felt, i64>,
     seals: HashSet<String>,
-    starknet_skins: HashSet<String>,
 }
 
 impl Cosmetics {
     fn read(rows: &Rows, game: u32) -> Result<Cosmetics, String> {
-        let skins = rows
+        let worn = rows
             .game("RealmSkin", game)
             .iter()
             .map(|skin| Ok((integer(field(skin, "entity_id"))?, number(field(skin, "family"))?)))
             .collect::<Result<_, String>>()?;
         let seals = rows.game("Seal", game).iter().map(|seal| address(field(seal, "account"))).collect::<Result<_, _>>()?;
-        let mut starknet_skins = HashSet::new();
-        for credit in rows.game("FragmentCredit", game) {
-            let account = integer(field(&credit, "account"))?;
-            if integer(field(&credit, "id"))? == starknet_skin_credit(account) {
-                starknet_skins.insert(account.hex());
-            }
-        }
-        Ok(Cosmetics { skins, seals, starknet_skins })
+        Ok(Cosmetics { worn, seals })
     }
 }
 
@@ -288,7 +291,7 @@ fn settled_players(rows: &Rows, game: u32, cosmetics: &Cosmetics) -> Result<Vec<
         if number(&structure["base"]["category"])? != SCOPE.realm_category {
             continue;
         }
-        let standing = Standing::settled(&structure, cosmetics)?;
+        let standing = Standing::settled(rows, &structure, cosmetics)?;
         if players.iter().any(|player| player.address == standing.address) {
             return Err("Frontier player has multiple settled realms".into());
         }
@@ -307,7 +310,7 @@ impl Board {
     pub fn prepare(fold: &Fold, registry: &Registry, game: u32) -> Result<Board, String> {
         let rows = Rows { fold, registry };
         rows.required("GameRegistry", game)?;
-        if rows.is_season_one(game) {
+        if rows.races_aspects(game) {
             return Err("Season 1 ranks Aspects by height, not players by sites".into());
         }
         let cosmetics = Cosmetics::read(&rows, game)?;

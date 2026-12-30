@@ -68,7 +68,6 @@ import { TileOccupier } from "@bibliothecadao/types";
 type TileOccupantKind =
   | "none"
   | "structure"
-  | "reserved-hyperstructure"
   | "army"
   | "chest"
   | "spire"
@@ -104,7 +103,6 @@ const TILE_OCCUPANT_KINDS: Record<TileOccupier, TileOccupantKind> = {
   [TileOccupier.Chest]: "chest",
   [TileOccupier.Spire]: "spire",
   [TileOccupier.Camp]: "structure",
-  [TileOccupier.ReservedHyperstructure]: "reserved-hyperstructure",
   [TileOccupier.Shrine]: "usable-site",
   [TileOccupier.Well]: "usable-site",
   [TileOccupier.Rift]: "structure",
@@ -113,16 +111,14 @@ const TILE_OCCUPANT_KINDS: Record<TileOccupier, TileOccupantKind> = {
   [TileOccupier.DeepSite]: "deep-site",
   [TileOccupier.DormantSpire]: "dormant-spire",
   [TileOccupier.SupplyPost]: "supply-post",
+  [TileOccupier.VeilBoss]: "structure",
+  [TileOccupier.DeepShadow]: "structure",
 };
 
 const tileOccupantKind = (tileOccupier: number): TileOccupantKind | undefined =>
   TILE_OCCUPANT_KINDS[tileOccupier as TileOccupier];
 
-/** A structure tile, counting a hyperstructure site reserved before it is built. */
-export const isTileOccupierStructure = (tileOccupier: TileOccupier) => {
-  const kind = tileOccupantKind(tileOccupier);
-  return kind === "structure" || kind === "reserved-hyperstructure";
-};
+export const isTileOccupierStructure = (tileOccupier: TileOccupier) => tileOccupantKind(tileOccupier) === "structure";
 
 export const isTileOccupierArmy = (tileOccupier: number) => tileOccupantKind(tileOccupier) === "army";
 
@@ -133,10 +129,6 @@ export const isTileOccupierMapSite = (tileOccupier: number) => {
 };
 
 export const isTileOccupierUsableSite = (tileOccupier: number) => tileOccupantKind(tileOccupier) === "usable-site";
-
-export const isTileOccupierReservedHyperstructure = (tileOccupier: TileOccupier) => {
-  return tileOccupantKind(tileOccupier) === "reserved-hyperstructure";
-};
 
 export const hasTileOccupier = (tileOccupier: number | null | undefined) => {
   return Number(tileOccupier ?? TileOccupier.None) !== TileOccupier.None;

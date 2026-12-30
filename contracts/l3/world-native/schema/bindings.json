@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05",
+  "schemaIdentity": "91b68ded01530487d222b7e597690370f1b77ce57bddd1a802e09a18967a7d16",
   "commandAbi": [
     {
       "type": "interface",
@@ -237,6 +237,41 @@
           "name": "SetRealmSkin",
           "type": "world_native::names::SetRealmSkin",
           "wireId": 79
+        },
+        {
+          "name": "HousePet",
+          "type": "world_native::pets::HousePet",
+          "wireId": 90
+        },
+        {
+          "name": "SeatBlitzRoster",
+          "type": "()",
+          "wireId": 77
+        },
+        {
+          "name": "EnterMatch",
+          "type": "()",
+          "wireId": 88
+        },
+        {
+          "name": "PlaceBuildings",
+          "type": "world_native::logic::blitz::base::PlaceBuildings",
+          "wireId": 84
+        },
+        {
+          "name": "RaiseBuilding",
+          "type": "world_native::buildings::ChangeBuilding",
+          "wireId": 85
+        },
+        {
+          "name": "SettleCamp",
+          "type": "world_native::structures::SettleCamp",
+          "wireId": 86
+        },
+        {
+          "name": "CountPoints",
+          "type": "()",
+          "wireId": 87
         }
       ]
     },
@@ -268,6 +303,14 @@
         },
         {
           "name": "FillRelics",
+          "type": "()"
+        },
+        {
+          "name": "Sword",
+          "type": "()"
+        },
+        {
+          "name": "Shield",
           "type": "()"
         }
       ]
@@ -621,6 +664,10 @@
         {
           "name": "use_simple",
           "type": "core::bool"
+        },
+        {
+          "name": "facing",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -1005,6 +1052,10 @@
         {
           "name": "row",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "troop",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -1033,6 +1084,76 @@
         {
           "name": "family",
           "type": "core::integer::u8"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::pets::HousePet",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pasture",
+          "type": "core::option::Option::<world_native::troops::Coord>"
+        }
+      ]
+    },
+    {
+      "type": "enum",
+      "name": "core::option::Option::<world_native::troops::Coord>",
+      "variants": [
+        {
+          "name": "Some",
+          "type": "world_native::troops::Coord"
+        },
+        {
+          "name": "None",
+          "type": "()"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::logic::blitz::base::PlaceBuildings",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "places",
+          "type": "core::array::Span::<world_native::troops::Coord>"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "core::array::Span::<world_native::troops::Coord>",
+      "members": [
+        {
+          "name": "snapshot",
+          "type": "@core::array::Array::<world_native::troops::Coord>"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::structures::SettleCamp",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
         }
       ]
     }
@@ -1077,6 +1198,22 @@
       "scope": "game"
     },
     {
+      "name": "VeilBoss",
+      "scope": "game"
+    },
+    {
+      "name": "PowerEffects",
+      "scope": "game"
+    },
+    {
+      "name": "DeepShadow",
+      "scope": "game"
+    },
+    {
+      "name": "ExpeditionDark",
+      "scope": "game"
+    },
+    {
       "name": "ExpeditionDiscovery",
       "scope": "game"
     },
@@ -1101,7 +1238,31 @@
       "scope": "game"
     },
     {
+      "name": "AccountRating",
+      "scope": "deployment"
+    },
+    {
+      "name": "AccountGlory",
+      "scope": "deployment"
+    },
+    {
+      "name": "AccountSkin",
+      "scope": "deployment"
+    },
+    {
+      "name": "CurrentSeason",
+      "scope": "deployment"
+    },
+    {
       "name": "PackClaimed",
+      "scope": "game"
+    },
+    {
+      "name": "AccountPackClaimed",
+      "scope": "deployment"
+    },
+    {
+      "name": "BoonPackClaimed",
       "scope": "game"
     },
     {
@@ -1129,7 +1290,31 @@
       "scope": "game"
     },
     {
+      "name": "RaceGoal",
+      "scope": "game"
+    },
+    {
+      "name": "BlitzRules",
+      "scope": "game"
+    },
+    {
       "name": "RaceMember",
+      "scope": "game"
+    },
+    {
+      "name": "Achievement",
+      "scope": "game"
+    },
+    {
+      "name": "Renown",
+      "scope": "game"
+    },
+    {
+      "name": "GlorySpent",
+      "scope": "game"
+    },
+    {
+      "name": "GloryDay",
       "scope": "game"
     },
     {
@@ -1141,6 +1326,18 @@
       "scope": "game"
     },
     {
+      "name": "BlitzPoints",
+      "scope": "game"
+    },
+    {
+      "name": "HyperstructurePaid",
+      "scope": "game"
+    },
+    {
+      "name": "PlayerStock",
+      "scope": "game"
+    },
+    {
       "name": "RaceResult",
       "scope": "game"
     },
@@ -1149,11 +1346,27 @@
       "scope": "game"
     },
     {
+      "name": "BoonRules",
+      "scope": "game"
+    },
+    {
+      "name": "AltarMinutes",
+      "scope": "game"
+    },
+    {
+      "name": "BoonDay",
+      "scope": "game"
+    },
+    {
       "name": "QuestRules",
       "scope": "game"
     },
     {
       "name": "QuestProgress",
+      "scope": "game"
+    },
+    {
+      "name": "QuestUpgrade",
       "scope": "game"
     },
     {
@@ -1182,6 +1395,10 @@
     },
     {
       "name": "DeepRules",
+      "scope": "game"
+    },
+    {
+      "name": "DeepRing",
       "scope": "game"
     },
     {
@@ -1305,6 +1522,10 @@
       "scope": "game"
     },
     {
+      "name": "ArmyStamina",
+      "scope": "game"
+    },
+    {
       "name": "ArmyDiscovery",
       "scope": "game"
     },
@@ -1338,6 +1559,14 @@
     },
     {
       "name": "ArmySlot",
+      "scope": "game"
+    },
+    {
+      "name": "TroopSlot",
+      "scope": "game"
+    },
+    {
+      "name": "RealmSlot",
       "scope": "game"
     },
     {
@@ -1377,11 +1606,59 @@
       "scope": "game"
     },
     {
+      "name": "RealmResearch",
+      "scope": "game"
+    },
+    {
+      "name": "RealmCart",
+      "scope": "game"
+    },
+    {
+      "name": "RealmHomecoming",
+      "scope": "game"
+    },
+    {
       "name": "ResearchPrice",
       "scope": "game"
     },
     {
+      "name": "ResearchRules",
+      "scope": "game"
+    },
+    {
       "name": "BoardRules",
+      "scope": "game"
+    },
+    {
+      "name": "NatureRules",
+      "scope": "game"
+    },
+    {
+      "name": "PlaceRules",
+      "scope": "game"
+    },
+    {
+      "name": "PetRules",
+      "scope": "game"
+    },
+    {
+      "name": "Pet",
+      "scope": "game"
+    },
+    {
+      "name": "PetsFreed",
+      "scope": "game"
+    },
+    {
+      "name": "FishRules",
+      "scope": "game"
+    },
+    {
+      "name": "PondFish",
+      "scope": "game"
+    },
+    {
+      "name": "FishLine",
       "scope": "game"
     },
     {
@@ -1393,7 +1670,15 @@
       "scope": "game"
     },
     {
+      "name": "BuildingFacing",
+      "scope": "game"
+    },
+    {
       "name": "StructureBuildings",
+      "scope": "game"
+    },
+    {
+      "name": "StructureBuildingsMore",
       "scope": "game"
     },
     {
@@ -1413,11 +1698,23 @@
       "scope": "game"
     },
     {
+      "name": "StaminaTierRules",
+      "scope": "game"
+    },
+    {
+      "name": "ArmySlotRules",
+      "scope": "game"
+    },
+    {
       "name": "UpgradeRecipe",
       "scope": "game"
     },
     {
       "name": "DepthRules",
+      "scope": "game"
+    },
+    {
+      "name": "RingRules",
       "scope": "game"
     },
     {

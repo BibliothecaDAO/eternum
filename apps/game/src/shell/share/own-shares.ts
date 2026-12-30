@@ -2,14 +2,12 @@ import {
   IdentityRequestError,
   sharePathVia,
   type DayShareMoment,
-  type InvitedFriends,
   type JoinedShare,
-  type LeaderGift,
   type ShareChannel,
   type ShareTally,
 } from "@realms-world/identity";
 import { catalogAspectId } from "@bibliothecadao/types";
-import { useIsMutating, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
@@ -82,12 +80,13 @@ const useMadeLink = <Made extends { code: string }>(
   key: readonly unknown[],
   make: () => Promise<Made>,
   staleTime: number,
+  isWanted = true,
 ) => {
   const owner = useShareOwner();
   const made = useQuery({
     queryKey: [OWN_SHARES, owner, ...key],
     queryFn: make,
-    enabled: owner !== null,
+    enabled: owner !== null && isWanted,
     staleTime,
     retry: 1,
   });
@@ -112,7 +111,7 @@ export const useShareLink = (moment: DayShareMoment) =>
     Number.POSITIVE_INFINITY,
   );
 
-export const useOwnInvite = () => {
+export const useOwnInvite = (isWanted: boolean) => {
   const pledged = useOrderIntent().intent.data?.order ?? null;
   const invite = useMadeLink(
     ["invite", pledged],
@@ -121,6 +120,7 @@ export const useOwnInvite = () => {
       return { ...made, aspect: made.aspect == null ? made.aspect : catalogAspectId(made.aspect) };
     },
     0,
+    isWanted,
   );
   return { ...invite, aspect: invite.link?.aspect };
 };
@@ -145,45 +145,6 @@ export const useInvitedFriends = () => {
     enabled: owner !== null,
     retry: false,
   });
-};
-
-const isRefused = (error: unknown) =>
-  error instanceof IdentityRequestError && error.status >= 400 && error.status < 500 && error.status !== 429;
-
-export const useGiveFragments = () => {
-  const owner = useShareOwner();
-  const client = useQueryClient();
-  const friendsKey = [OWN_SHARES, owner, "friends"];
-  const unansweredKey = [OWN_SHARES, owner, "unanswered-gift"];
-  const sendingKey = [OWN_SHARES, owner, "give"];
-  const { data: unanswered } = useQuery<LeaderGift | null>({
-    queryKey: unansweredKey,
-    queryFn: () => null,
-    initialData: null,
-    enabled: false,
-    gcTime: Infinity,
-  });
-  const give = useMutation({
-    mutationKey: sendingKey,
-    mutationFn: async (gift: LeaderGift) => {
-      const held = client.getQueryData<LeaderGift | null>(unansweredKey);
-      const sent = held && held.friend === gift.friend && held.fragments === gift.fragments ? held : gift;
-      client.setQueryData(unansweredKey, sent);
-      return identityClient.giveFragments(sent);
-    },
-    onSuccess: ({ bank }) => {
-      client.setQueryData(unansweredKey, null);
-      client.setQueryData<InvitedFriends>(
-        friendsKey,
-        (read) => read && { ...read, leader: read.leader && { ...read.leader, ...bank } },
-      );
-    },
-    onError: (error) => {
-      if (isRefused(error)) client.setQueryData(unansweredKey, null);
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: friendsKey }),
-  });
-  return { give, unanswered, sending: useIsMutating({ mutationKey: sendingKey }) > 0 };
 };
 
 /** What is known of the link the account came by: being read, unreadable (with a way to ask again), or read. */
@@ -214,12 +175,12 @@ export const useJoinedShare = (): JoinedShareReading => {
 
 export const invalidateOwnShares = (client: QueryClient) => client.invalidateQueries({ queryKey: [OWN_SHARES] });
 
-export const useInviteClaimOpen = (): boolean | null | undefined => {
+export const useInviteClaimOpen = (isWanted: boolean): boolean | null | undefined => {
   const owner = useShareOwner();
   const open = useQuery({
     queryKey: [OWN_SHARES, owner, "joinable"],
     queryFn: () => identityClient.inviteClaimOpen(),
-    enabled: owner !== null,
+    enabled: owner !== null && isWanted,
     retry: 1,
   });
   if (owner === null) return false;

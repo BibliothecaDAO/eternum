@@ -9,14 +9,19 @@ from contextlib import nullcontext
 import deploy
 
 
-def release():
-    return {"commit": "abc", "releaseId": 1, "schema": "0xs", "migrationClassHash": "0x0",
-            "classes": {"games": "0x1", "logic": {"Season": "0x2", "Map": "0x3"}, "account": "0x4", "verifier": "0x5"}}
+def shipped(release_id=1, family=1, logic=None, migration="0x0", games="0x1", schema="0xs"):
+    return {"family": family, "releaseId": release_id, "schema": schema, "migrationClassHash": migration,
+            "classes": {"games": games, "logic": logic or {"Season": "0x2", "Map": "0x3"}, "account": "0x4", "verifier": "0x5"}}
+
+
+def release(*releases):
+    return {"commit": "abc", "releases": list(releases) or [shipped()]}
 
 
 def deployed():
-    manifest = {"native": {"releaseId": 1, "activeSchema": "0xs", "gamesClassHash": "0x01", "verifierClassHash": "0x5", "migrationClassHash": "0x0",
-                           "logic": {"Season": "0x2", "Map": "0x3"}},
+    manifest = {"native": {"activeSchema": "0xs", "gamesClassHash": "0x01", "verifierClassHash": "0x5",
+                           "releases": frontier_line({"1": "0xs"}),
+                           "current": {"1": {"releaseId": 1, "migrationClassHash": "0x0", "logic": {"Season": "0x2", "Map": "0x3"}}}},
                 "shard": {"accountClassHash": "0x4"}}
     return manifest
 
@@ -39,26 +44,28 @@ class DeployTest(unittest.TestCase):
 
     def test_every_difference_from_the_release_is_named(self):
         manifest = deployed()
-        manifest["native"]["logic"]["Map"] = "0x9"
-        manifest["native"]["logic"]["Troops"] = "0x7"
-        manifest["native"]["migrationClassHash"] = "0x6"
-        manifest["shard"]["accountClassHash"] = "0x8"
+        current = manifest["native"]["current"]["1"]
+        current["logic"].update(Map="0x9", Troops="0x7")
+        current["migrationClassHash"] = "0x6"
+        manifest["native"]["gamesClassHash"] = "0x8"
         differences = deploy.release_differences(release(), manifest)
         self.assertEqual(differences, [
             "Map class 0x9, release has 0x3",
             "Troops class 0x7, release has None",
             "migration class 0x6, release has 0x0",
-            "account class 0x8, release has 0x4",
+            "Games class 0x8, release has 0x1",
         ])
 
     def test_the_package_environment_carries_the_deployment_inputs(self):
-        inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "player_capacity": 96, "block_time": "2s",
+        inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "block_time": "2s",
                   "guardian_url": "https://staging.test/api/guardian",
                   "public_rpc_url": "https://rpc.staging.test/rpc/v0_10_2",
-                  "public_herald_url": "https://herald.staging.test", "l2_gas_bound": "0x47868c00"}
+                  "public_herald_url": "https://herald.staging.test", "l2_gas_bound": "0x47868c00",
+                  "launcher_public_key": "0xa1", "relay_public_key": "0xa2"}
         rendered = deploy.render_environment(inputs, "SHARD_INIT_IMAGE=ghcr.io/x@sha256:1\n")
         self.assertIn("SHARD_INIT_IMAGE=ghcr.io/x@sha256:1\n", rendered)
         self.assertIn("BLOCK_TIME=2s\n", rendered)
+        self.assertIn("LAUNCHER_PUBLIC_KEY=0xa1\nRELAY_PUBLIC_KEY=0xa2\n", rendered)
         dev = deploy.render_environment({**inputs, "block_time": "1s"}, "")
         self.assertIn("BLOCK_TIME=1s\n", dev)
         without = {key: value for key, value in inputs.items() if key != "block_time"}
@@ -95,7 +102,7 @@ class InputsTest(unittest.TestCase):
                 git("add", "deploy/release/dev.json")
                 git("-c", "user.name=ci", "-c", "user.email=ci@example.test", "commit", "-q", "-m", "staging inputs")
                 self.assertEqual(deploy.load_inputs("dev"), self.INPUTS)
-                inputs.write_text(json.dumps({**self.INPUTS, "player_capacity": 9}))
+                inputs.write_text(json.dumps({**self.INPUTS, "l2_gas_bound": "0x9"}))
                 with self.assertRaisesRegex(ValueError, "is not committed"):
                     deploy.load_inputs("dev")
 
@@ -128,14 +135,17 @@ class ActivationTest(unittest.TestCase):
                 (data / "initialized.json").write_text("{}")
                 (data / "obsolete-result.json").write_text('{"passed":false}')
                 with (
-                    patch.object(deploy, "deployment_target", return_value={"environment": "dev"}),
-                    patch.object(deploy, "load_inputs", return_value={}),
+                    patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")),
+                    patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}),
                     patch.object(deploy, "deployment_revision"),
                     patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
                     patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}),
                     patch.object(deploy, "restart_unfinished"),
+                    patch.object(deploy, "service_json", return_value={"shard": None}),
                     patch.object(deploy, "render_environment", return_value=""),
                     patch.object(deploy, "check_operator_approval"),
+                    patch.object(deploy, "refuse_unrecorded_storage"),
+                    patch.object(deploy, "refuse_unrecorded_release"),
                     patch.object(deploy, "refuse_unregistrable_release"),
                     patch.object(deploy, "move_history"),
                     patch.object(deploy, "start"),
@@ -146,14 +156,21 @@ class ActivationTest(unittest.TestCase):
 
 
 
+STORAGE_CHECK = ["--entrypoint", "bun", "sha256:1", "contracts/l3/world-native/scripts/stored-layouts.ts", "--recorded",
+                 deploy.environment_target("dev")["chainName"]]
+
+
 class ReleasePreflightTest(unittest.TestCase):
-    def deploy_with_preflight(self, preflight_code, running_herald=()):
+    def deploy_with_preflight(self, preflight_code, running_herald=(), unchecked_block=None, storage_code=0,
+                              recorded=1):
         commands = []
 
         def compose(command, **_options):
             commands.append(command)
             if command[-1] == "preflight" and preflight_code:
                 raise subprocess.CalledProcessError(preflight_code, command)
+            if "--recorded" in command and storage_code:
+                raise subprocess.CalledProcessError(storage_code, command)
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -161,13 +178,16 @@ class ReleasePreflightTest(unittest.TestCase):
             data.mkdir()
             (data / "native-world.json").write_text(json.dumps(deployed()))
             (data / "initialized.json").write_text("{}")
+            if unchecked_block:
+                (data / deploy.shard.FIRST_UNCHECKED_BLOCK).write_text(unchecked_block)
             with (
-                patch.object(deploy, "deployment_target", return_value={"environment": "dev"}),
-                patch.object(deploy, "load_inputs", return_value={}),
+                patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")),
+                patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}),
                 patch.object(deploy, "deployment_revision"),
                 patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
                 patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}),
-                patch.object(deploy, "restart_unfinished"),
+                patch.object(deploy, "restart_unfinished") as self.restart,
+                patch.object(deploy, "service_json", return_value={"shard": None}),
                 patch.object(deploy, "render_environment", return_value=""),
                 patch.object(deploy, "check_operator_approval"),
                 patch.object(deploy.subprocess, "run", side_effect=compose),
@@ -175,36 +195,167 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "running", side_effect=lambda _, service: list(running_herald) if service == "herald" else []),
                 patch.object(deploy, "wait_for_identity"),
                 patch.object(deploy, "publish_releases"),
+                patch.object(deploy, "node_on_another_image", return_value=None),
+                patch.object(deploy, "recorded_release", return_value=recorded),
+                patch.object(deploy, "recorded_schemas", return_value=["0xs"]),
             ):
                 try:
                     return deploy.main("test", root), commands, None
                 except deploy.DeploymentRefused as refusal:
                     return None, commands, refusal
 
+    def test_storage_the_chain_has_no_record_of_is_refused_before_anything_changes(self):
+        code, commands, refusal = self.deploy_with_preflight(0, storage_code=1)
+        self.assertIsNone(code)
+        self.assertIn("contracts/l3/stored-layouts/REALMS_DEV_2.json does not record the storage this commit ships", str(refusal))
+        self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
+        self.restart.assert_not_called()
+
+    def test_a_chain_whose_record_lags_or_drifts_is_refused_before_anything_is_registered(self):
+        for recorded in (None, 0, 2):
+            with self.subTest(recorded=recorded):
+                code, commands, refusal = self.deploy_with_preflight(0, recorded=recorded)
+                self.assertIsNone(code)
+                self.assertIn("has registered releases up to 1 and this deploy leaves it at 1, but "
+                              f"contracts/l3/stored-layouts/REALMS_DEV_2.json records {recorded}", str(refusal))
+                self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
+                self.restart.assert_not_called()
+
+    def test_the_record_names_what_the_deploy_leaves_registered_before_it_runs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            pair = release(shipped(50), shipped(51, family=2))
+
+            def refused(recorded, schemas=("0xs",)):
+                with patch.object(deploy, "recorded_release", return_value=recorded), \
+                        patch.object(deploy, "recorded_schemas", return_value=list(schemas)):
+                    try:
+                        deploy.refuse_unrecorded_release("REALMS_DEV", data, pair)
+                    except deploy.DeploymentRefused as refusal:
+                        return str(refusal)
+                return None
+
+            self.assertIsNone(refused(51))
+            self.assertIn("--registered REALMS_DEV 51", refused(None))
+            (data / "native-world.json").write_text(json.dumps({"native": {"releases": {"48": {}, "49": {}}}}))
+            self.assertIsNone(refused(51))
+            self.assertIn("records 49", refused(49))
+            self.assertIn("records 52", refused(52))
+            (data / "native-world.json").write_text(json.dumps({"native": {"releases": {"49": {}, "50": {}, "51": {}}}}))
+            self.assertIsNone(refused(51))
+            self.assertIn("This deploy brings schema 0xs, which contracts/l3/stored-layouts/REALMS_DEV.json does not list",
+                          refused(51, schemas=("0xold",)))
+            self.assertIn("--registered REALMS_DEV 51", refused(51, schemas=()))
+
+    def test_the_deploy_reads_the_record_the_release_line_writes(self):
+        self.assertIsInstance(deploy.recorded_release("REALMS_DEV"), int)
+        self.assertTrue(deploy.recorded_schemas("REALMS_DEV"))
+        written = json.loads((deploy.shard.ROOT / "contracts/l3/world-native/schema/grown-from.json").read_text())
+        self.assertEqual(deploy.grown_from(), written)
+
     def test_a_release_the_deployer_refuses_leaves_every_service_running(self):
         code, commands, refusal = self.deploy_with_preflight(1)
         self.assertIsNone(code)
         self.assertIn("No service was stopped", str(refusal))
-        self.assertEqual([command[-5:] for command in commands], [["run", "--rm", "--no-deps", "init", "preflight"]])
+        self.assertEqual(commands[0][-6:], STORAGE_CHECK)
+        self.assertEqual([command[-5:] for command in commands[1:]], [["run", "--rm", "--no-deps", "init", "preflight"]])
+
+    def test_a_first_deployment_leaves_the_release_to_the_initializer(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(deploy.subprocess, "run") as run,
+            patch.object(deploy.subprocess, "check_output", return_value="0"),
+            patch.object(deploy, "running", return_value=[]),
+            patch.object(deploy, "wait_for_identity"),
+        ):
+            deploy.start(Path(directory), {})
+        self.assertNotIn("release", [call.args[0][-1] for call in run.call_args_list])
+
+    def test_a_new_node_image_on_production_is_preceded_by_a_proven_copy_sent_off_the_box_and_on_dev_by_none(self):
+        steps = []
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(deploy, "node_on_another_image", side_effect=["0123456789abcdef", None]),
+            patch.object(deploy.shard, "run_identity", return_value={"project": "realms-production", "chain_id": "REALMS"}),
+            patch.object(deploy.subprocess, "run", side_effect=lambda command, **_: steps.append(command)),
+        ):
+            root = Path(temporary)
+            deploy.keep_a_copy_the_running_node_opens({"environment": "dev"}, root)
+            deploy.keep_a_copy_the_running_node_opens({"environment": "production"}, root)
+            deploy.keep_a_copy_the_running_node_opens({"environment": "production"}, root)
+        backup = str(deploy.shard.ROOT / "deploy/shard/backup.py")
+        copy = "/backup/realms-production-before-node-0123456789ab"
+        self.assertEqual([step[:2] for step in steps], [["sudo", "-n"], ["sudo", "-n"]])
+        self.assertEqual([step[3:] for step in steps], [
+            [backup, "keep", "realms-production", str(root / "data"), copy],
+            [backup, "send", copy, "/etc/shard-backup/bucket.json", "/etc/shard-backup/owner.pub"],
+        ])
+
+    def test_the_copy_for_the_running_node_is_sent_with_the_bucket_and_key_the_hourly_backup_uses(self):
+        unit = (deploy.shard.ROOT / "deploy/athanor/host/shard-backup.service").read_text()
+        hourly = next(line for line in unit.splitlines() if line.startswith("ExecStart=")).split()
+        self.assertEqual(hourly[-2:], [str(deploy.OFFSITE_BUCKET), str(deploy.OWNER_KEY)])
+
+    def test_the_node_on_another_image_stops_and_leaves_no_compiled_class_before_the_new_one_starts(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(deploy.subprocess, "run") as run,
+            patch.object(deploy.subprocess, "check_output", return_value="0"),
+            patch.object(deploy, "running", return_value=[]),
+            patch.object(deploy, "wait_for_identity"),
+            patch.object(deploy, "node_on_another_image", return_value="0123456789abcdef"),
+        ):
+            (Path(directory) / "data").mkdir()
+            (Path(directory) / "data/initialized.json").write_text("{}")
+            deploy.start(Path(directory), {})
+        steps = [call.args[0][call.args[0].index("--project-directory") + 2:] for call in run.call_args_list]
+        release = steps.index(["run", "--rm", "--no-deps", "init", "release"])
+        stop = steps.index(["stop", "madara"])
+        clear = steps.index(["run", "--rm", "--no-deps", "--entrypoint", "rm", "madara", "-rf", "/data/native_classes"])
+        services = steps.index(["up", "-d", "--remove-orphans"])
+        self.assertLess(release, stop)
+        self.assertLess(stop, clear)
+        self.assertLess(clear, services)
+
+    def test_the_node_is_on_another_image_only_while_its_container_holds_another_image_than_the_checkout_pins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertIsNone(deploy.node_on_another_image(root))
+            (root / ".env").write_text("")
+            for image, older in ((deploy.pinned_node_image(), None), ("ghcr.io/madara-alliance/madara@sha256:old", "c1")):
+                answers = {"ps": "c1\n", "inspect": image}
+                with self.subTest(image=image), patch.object(
+                        deploy.subprocess, "check_output",
+                        side_effect=lambda command, **_: answers["inspect" if "inspect" in command else "ps"]):
+                    self.assertEqual(deploy.node_on_another_image(root), older)
+        self.assertRegex(deploy.pinned_node_image(), r"^ghcr\.io/madara-alliance/madara@sha256:[0-9a-f]{64}$")
 
     def test_an_accepted_release_is_checked_before_the_services_start(self):
         code, commands, refusal = self.deploy_with_preflight(0)
         self.assertIsNone(refusal)
         self.assertEqual(code, 0)
-        self.assertEqual(commands[0][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
-        self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "prepare"])
+        self.assertEqual(commands[1][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
+        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "prepare"])
+        release = [command[-5:] for command in commands].index(["run", "--rm", "--no-deps", "init", "release"])
+        services = [command[-3:] for command in commands].index(["up", "-d", "--remove-orphans"])
+        self.assertLess(release, services)
+
+    def test_a_block_that_cannot_be_proven_fails_the_deploy_after_its_services_started(self):
+        code, commands, refusal = self.deploy_with_preflight(0, unchecked_block="42")
+        self.assertIsNone(code)
+        self.assertIn("The services run, but the blocks from 42 did not pass the proof check", str(refusal))
         self.assertIn(["up", "-d", "--remove-orphans"], [command[-3:] for command in commands])
 
     def test_the_history_is_moved_while_the_running_herald_serves(self):
         _, commands, refusal = self.deploy_with_preflight(0, running_herald=["4f5e"])
         self.assertIsNone(refusal)
-        self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "history"])
-        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "prepare"])
+        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "history"])
+        self.assertEqual(commands[3][-4:], ["run", "--rm", "--no-deps", "prepare"])
 
 
 class RestartUnfinishedTest(unittest.TestCase):
     def probe(self, *, recorded="0x54455354", differences=("initialization is incomplete",),
-              proof=False, empty=False, manifest="valid", refused=None):
+              proof=False, empty=False, manifest="valid", refused=None, listed=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             if not empty:
@@ -220,6 +371,7 @@ class RestartUnfinishedTest(unittest.TestCase):
             stages = []
             with (
                 patch.object(deploy, "unfinished_differences", return_value=list(differences)),
+                patch.object(deploy, "service_json", return_value={"shard": listed}),
                 patch.object(deploy.subprocess, "run") as run,
             ):
                 if refused:
@@ -243,6 +395,8 @@ class RestartUnfinishedTest(unittest.TestCase):
             (2, {"proof": True, "differences": ["Games class differs"], "refused": "cannot be reinitialized"}, False),
             (3, {"recorded": "0x999", "proof": True, "refused": "chain 0x999, configured chain is 0x54455354"}, False),
             (4, {"recorded": "0x999", "refused": "chain 0x999"}, False),
+            (5, {"listed": {"chainId": "0x999"}}, True),
+            (6, {"listed": {"chainId": "0x054455354"}, "refused": "TEST is open to players"}, False),
         ]
         for case, options, deleted in cases:
             with self.subTest(case=case):
@@ -275,29 +429,25 @@ class RestartUnfinishedTest(unittest.TestCase):
             inputs.assert_not_called()
             build.assert_not_called()
 
-    def test_built_classes_guardian_and_saved_identity_are_compared_before_start(self):
+    def test_the_saved_identity_is_compared_before_start(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)
             inputs = {'chain_id': 'TEST', 'guardian_url': 'https://identity.test/api/guardian',
                       'l2_gas_bound': '0x10'}
             manifest = deployed()
             manifest['shard'].update(chainId='0x54455354', guardianPublicKey='0x7')
-            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'gameplay-contracts.json', 'chain-config.yaml', 'harness.env'):
+            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml'):
                 (data / name).write_text('{}')
             (data / 'native-world.json').write_text(json.dumps(manifest))
             (data / 'initialized.json').write_text('{}')
             (data / 'init-configuration.json').write_text(json.dumps({
                 'shard': 'test', 'chain_id': 'TEST', 'guardian_url': inputs['guardian_url'], 'l2_gas_bound': '0x10'}))
-            with patch.object(deploy.shard, 'read_guardian_identity', return_value={'guardianPublicKey': '0x7'}):
-                self.assertEqual(deploy.unfinished_differences(data, inputs, release()), [])
-                candidate = release()
-                candidate['classes']['games'] = '0x99'
-                self.assertEqual(deploy.unfinished_differences(data, inputs, candidate), ['Games class 0x01, release has 0x99'])
-                manifest['shard']['chainId'] = '0x99'
-                (data / 'native-world.json').write_text(json.dumps(manifest))
-                self.assertIn('chain identity differs', deploy.unfinished_differences(data, inputs, release()))
-                (data / 'host-keys.json').unlink()
-                self.assertEqual(deploy.unfinished_differences(data, inputs, release()), ['initialization is incomplete'])
+            self.assertEqual(deploy.unfinished_differences(data, inputs, release()), [])
+            manifest['shard']['chainId'] = '0x99'
+            (data / 'native-world.json').write_text(json.dumps(manifest))
+            self.assertIn('chain identity differs', deploy.unfinished_differences(data, inputs, release()))
+            (data / 'host-keys.json').unlink()
+            self.assertEqual(deploy.unfinished_differences(data, inputs, release()), ['initialization is incomplete'])
 
     def test_the_next_release_continues_the_shard_and_any_other_change_does_not(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -306,37 +456,40 @@ class RestartUnfinishedTest(unittest.TestCase):
                       'l2_gas_bound': '0x10'}
             manifest = deployed()
             manifest['shard'].update(chainId='0x54455354', guardianPublicKey='0x7')
-            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'gameplay-contracts.json', 'chain-config.yaml', 'harness.env'):
+            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml'):
                 (data / name).write_text('{}')
             (data / 'native-world.json').write_text(json.dumps(manifest))
             (data / 'initialized.json').write_text('{}')
             (data / 'init-configuration.json').write_text(json.dumps({
                 'shard': 'test', 'chain_id': 'TEST', 'guardian_url': inputs['guardian_url'], 'l2_gas_bound': '0x10'}))
 
-            def candidate(release_id, **changes):
-                facts = release()
-                facts['releaseId'] = release_id
-                facts['classes']['logic']['Season'] = '0x22'
-                facts['migrationClassHash'] = '0x23'
-                for key, value in changes.items():
-                    if key == 'games':
-                        facts['classes']['games'] = value
-                    else:
-                        facts[key] = value
-                return facts
+            def blitz(release_id, **changes):
+                return shipped(release_id, family=2, **changes)
 
-            with patch.object(deploy.shard, 'read_guardian_identity', return_value={'guardianPublicKey': '0x7'}):
-                differences = lambda facts: deploy.unfinished_differences(data, inputs, facts)
-                self.assertEqual(differences(candidate(2)), [])
-                self.assertEqual(differences(candidate(3)), [
-                    'release id 1, release has 3', 'Season class 0x2, release has 0x22',
-                    'migration class 0x0, release has 0x23'])
-                self.assertEqual(differences(candidate(2, games='0x99')), ['Games class 0x01, release has 0x99'])
-                self.assertEqual(differences(candidate(2, schema='0xother')), ['schema 0xs, release has 0xother'])
-            # After the run the shard must run this release exactly: verification never accepts the previous one.
-            self.assertEqual(deploy.release_differences(candidate(2), manifest), [
+            changed = {'logic': {'Season': '0x22', 'Map': '0x3'}, 'migration': '0x23'}
+            differences = lambda *releases: deploy.unfinished_differences(data, inputs, release(*releases))
+            self.assertEqual(differences(shipped(2, **changed)), [])
+            self.assertEqual(differences(shipped(), blitz(2)), [])
+            self.assertEqual(differences(shipped(2, **changed), blitz(3)), [])
+            self.assertEqual(differences(shipped(3), blitz(4)), ['releases [3, 4] do not follow release 1'])
+            self.assertEqual(differences(shipped(), blitz(3)), ['releases [3] do not follow release 1'])
+            self.assertEqual(differences(shipped(**changed), blitz(2)), [
+                'Season class 0x2, release has 0x22', 'migration class 0x0, release has 0x23'])
+            self.assertEqual(differences(shipped(2, games='0x99')), [])
+            self.assertEqual(differences(shipped(games='0x99')), [])
+            self.assertEqual(differences(shipped(2, schema='0xother')), [
+                'schema 0xs, which release schema 0xother did not grow from'])
+            with patch.object(deploy, 'grown_from', return_value=['0xs']):
+                self.assertEqual(differences(shipped(2, schema='0xnew'), blitz(3, schema='0xnew')), [])
+                self.assertEqual(differences(shipped(schema='0xnew')), ['schema 0xs, release has 0xnew'])
+            self.assertEqual(deploy.release_differences(release(shipped(2, **changed), blitz(3)), manifest), [
                 'release id 1, release has 2', 'Season class 0x2, release has 0x22',
-                'migration class 0x0, release has 0x23'])
+                'migration class 0x0, release has 0x23', 'family 2 runs no release, release has 3'])
+
+    def test_a_manifest_written_before_blitz_takes_the_next_releases(self):
+        manifest = deployed()
+        del manifest['native']['current']
+        self.assertEqual(deploy.line_differences(release(shipped(2), shipped(3, family=2)), manifest), [])
 
 
 def frontier_line(schemas):
@@ -460,12 +613,12 @@ class HeraldReplacementTest(unittest.TestCase):
 class PublishReleasesTest(unittest.TestCase):
     """Herald serves the release mapping it read at its start; a release init registered later needs a restart."""
 
-    def publish(self, served, release_id=2, release_schemas=None):
+    def publish(self, served, release_id=2, release_schemas=None, active="0xs"):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             (directory / "data").mkdir()
             (directory / "data/native-world.json").write_text(json.dumps({"native": {
-                "releaseId": release_id, "activeSchema": "0xs",
+                "activeSchema": active, "current": {"1": {"releaseId": release_id}},
                 "releases": frontier_line(release_schemas or {"1": "0xs", "2": "0xs"})}}))
             stages = []
             with (
@@ -485,6 +638,10 @@ class PublishReleasesTest(unittest.TestCase):
     def test_a_herald_started_before_the_registration_is_replaced_by_one_that_reads_the_published_manifest(self):
         self.assertTrue(self.publish([{"1": "0xs"}, {"1": "0xs", "2": "0xs"}]))
 
+    def test_a_chain_whose_schema_grew_publishes_its_earlier_releases_on_theirs(self):
+        grown = {"1": "0xs", "2": "0xnew"}
+        self.assertFalse(self.publish([grown, grown], release_schemas=grown, active="0xnew"))
+
     def test_a_herald_still_missing_a_release_after_its_restart_stops_the_deployment(self):
         with self.assertRaisesRegex(RuntimeError, r"Herald does not publish releases \[2\]"):
             self.publish([{"1": "0xs"}, {"1": "0xs"}])
@@ -502,12 +659,68 @@ class PublishReleasesTest(unittest.TestCase):
 
 
 class ChainIdentityTest(unittest.TestCase):
-    def test_restarts_keep_identity_and_fresh_chains_get_distinct_felts(self):
+    def test_a_new_chain_takes_its_environments_name_and_a_running_one_keeps_its_own(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            first = deploy.chain_identity(root, "dev")
-            second = deploy.chain_identity(root, "dev")
-            self.assertNotEqual(first, second)
-            self.assertLessEqual(len(first.encode("ascii")), 31)
-            (root / ".env").write_text(f"SHARD_NAME=realms-dev\nCHAIN_ID={first}\n")
-            self.assertEqual(deploy.chain_identity(root, "dev"), first)
+            names = {environment: deploy.chain_identity(root, deploy.environment_target(environment))
+                     for environment in ("dev", "production")}
+            self.assertEqual(names, {"dev": "REALMS_DEV_2", "production": "REALMS"})
+            (root / ".env").write_text("SHARD_NAME=realms-dev\nCHAIN_ID=REALMS_OTHER\n")
+            self.assertEqual(deploy.chain_identity(root, deploy.environment_target("dev")), "REALMS_OTHER")
+
+    def test_a_chain_open_to_players_is_never_made_again(self):
+        inputs = {"guardian_url": "https://id.test/api/guardian"}
+        for listed, made in ((None, True), ({"chainId": "0x4445565f31"}, True),
+                             ({"chainId": "0x0" + b"REALMS_DEV_2".hex()}, False)):
+            with self.subTest(listed=listed), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
+                    patch.object(deploy, "load_inputs", return_value=dict(inputs)), \
+                    patch.object(deploy, "deployment_revision"), \
+                    patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
+                    patch.object(deploy, "service_json", return_value={"shard": listed}) as read, \
+                    patch.object(deploy.shard, "build_images", side_effect=InterruptedError) as build:
+                with self.assertRaisesRegex(*((InterruptedError, "") if made else
+                                              (deploy.DeploymentRefused, "REALMS_DEV_2 is open to players"))):
+                    deploy.main("dev", Path(directory))
+                read.assert_called_once_with("https://id.test/api/directory")
+                self.assertEqual(build.called, made)
+
+    def test_a_build_refused_for_its_classes_leaves_the_running_shard_as_it_was(self):
+        refused = subprocess.CalledProcessError(1, ["docker", "buildx", "build"])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data").mkdir()
+            manifest = json.dumps({"native": {}, "shard": {"chainId": "0x5245414c4d535f444556"}})
+            (root / "data/native-world.json").write_text(manifest)
+            with patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
+                    patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}), \
+                    patch.object(deploy, "deployment_revision"), \
+                    patch.object(deploy, "keep_a_copy_the_running_node_opens"), \
+                    patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
+                    patch.object(deploy.shard, "build_images", side_effect=refused), \
+                    patch.object(deploy.subprocess, "run") as command, \
+                    self.assertRaises(subprocess.CalledProcessError):
+                deploy.main("dev", root)
+            command.assert_not_called()
+            self.assertEqual([path.name for path in root.rglob("*")], ["data", "native-world.json"])
+            self.assertEqual((root / "data/native-world.json").read_text(), manifest)
+
+    def test_a_listed_chain_restored_without_its_environment_file_is_continued(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data").mkdir()
+            (root / "data/native-world.json").write_text(json.dumps(
+                {"native": {}, "shard": {"chainId": "0x" + b"REALMS_DEV_2".hex()}}))
+            with patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
+                    patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}), \
+                    patch.object(deploy, "deployment_revision"), \
+                    patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
+                    patch.object(deploy, "service_json", side_effect=AssertionError("directory read")), \
+                    patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}), \
+                    patch.object(deploy, "refuse_unrecorded_storage"), \
+                    patch.object(deploy, "refuse_unrecorded_release"), \
+                    patch.object(deploy, "unfinished_differences", return_value=[]), \
+                    patch.object(deploy, "write_build", side_effect=InterruptedError), \
+                    self.assertRaises(InterruptedError):
+                deploy.main("dev", root)
+            self.assertTrue((root / "data/native-world.json").exists())

@@ -2,7 +2,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
+import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 import { armyDay, armyProgress, besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 /** The realm's second army, beside its first. */
@@ -11,10 +11,6 @@ const MERGE_ARMY = 202;
 const SECOND_ARMY_TROOPS = 2_517_000_000_000n;
 const LIMIT_RAISED = 2;
 
-/**
- * Which army holds the progression: the army picked, so merging it into the other loses its Logistics training and the card asks twice,
- * or the army tapped, which a merge keeps with its Logistics training.
- */
 type Progressed = "picked" | "tapped";
 
 /**
@@ -44,13 +40,12 @@ export const mergeScenario = (progressed: Progressed) => (): LabScenario => {
       value: wire({ ...occupancy, ...beside, entity_id: MERGE_ARMY }),
     },
     // The picked army is the spire's.
-    armyProgress(store, SPIRE_ARMY, progressed === "picked" ? 5 : 0),
-    armyProgress(store, MERGE_ARMY, progressed === "tapped" ? 5 : 0),
+    armyProgress(store, SPIRE_ARMY),
+    armyProgress(store, MERGE_ARMY),
+    armyStaminaFact(SPIRE_ARMY, progressed === "picked" ? 5 : 0),
+    armyStaminaFact(MERGE_ARMY, progressed === "tapped" ? 5 : 0),
   ] as never);
-  return {
-    ...spire,
-    answer: (command, chain, now) => answerTroopTransfer(command, chain, now) ?? spire.answer(command, chain, now),
-  };
+  return spire;
 };
 
 /** The spire's rules (written under the key the spire scenario gives them) with T1 armies held to a larger limit. */

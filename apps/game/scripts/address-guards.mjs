@@ -4,16 +4,16 @@ import { fileURLToPath } from "node:url";
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 
 const WALLET_MODULES = [
-  "shell/partners/partner-profile.tsx",
-  "shell/profile/payout-wallet-panel.tsx",
-  "shell/profile/realms-wallet-funds.tsx",
-  "shell/shop/external-pay-tokens.tsx",
-  "shell/shop/fragments-page.tsx",
-  "shell/shop/pay-with.tsx",
-  "shell/shop/shop-checkout-drawer.tsx",
-  "shell/value/season-reward-surfaces.tsx",
-  "shell/value/wallet-actions.tsx",
-  "ui/features/frontier/value/withdraw-sheet.tsx",
+  "launcher/hall/hall-screen.ts",
+  "launcher/shop/pay/token-row.ts",
+  "launcher/shop/pay/wallets-window.tsx",
+  "launcher/windows/add-backup.tsx",
+  "launcher/windows/gift-lines.ts",
+  "launcher/windows/use-send-form.ts",
+  "launcher/windows/wallet-backup-window.tsx",
+  "launcher/windows/wallet-code-window.ts",
+  "launcher/windows/wallet-tokens-window.ts",
+  "shell/value/use-wallet-action.ts",
 ];
 
 const ADDRESS_FORMATTER = resolve(SRC, "ui/design-system/kit/address");

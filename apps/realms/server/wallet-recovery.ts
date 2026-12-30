@@ -1,7 +1,9 @@
-import type { Guardian } from "@realms-world/guardian";
+import { WALLET_SENDS_PER_DAY } from "@realms-world/identity";
 import {
   callsMatch,
   guardianAloneSignature,
+  isEscapeStanding,
+  NO_ESCAPE,
   passkeySigner,
   passkeySignerGuid,
   WALLET_RECOVERY,
@@ -12,10 +14,11 @@ import type { AskedCall, WalletEscape } from "@realms-world/identity/wallet";
 import { RpcError } from "starknet";
 import type { ProviderInterface } from "starknet";
 
-import { ownerOf, walletDeploymentOf } from "./default-wallets";
+import { ownerOf, WALLET_COLUMN_NAMES, walletDeploymentOf } from "./default-wallets";
 import type { DefaultWalletRow } from "./default-wallets";
 import { PaymasterRefusedError, walletExecutionOf } from "./paymaster";
 import type { Paymaster } from "./paymaster";
+import { coSignerOf, withCurrentCoSigner, type CoSignerServices } from "./wallet-co-signer";
 import { queueRecoveryPushes, recoveryNoticeId } from "./wallet-recovery-push";
 
 /**
@@ -51,7 +54,8 @@ export interface RecoveryServices {
   db: D1Database;
   /** Every recovery step is sponsored: the wallet takes it only as its single call, so it cannot pay a fee call. */
   paymaster: Paymaster;
-  guardian: Pick<Guardian, "publicKey" | "signWalletExecution">;
+  guardian: CoSignerServices["guardian"];
+  isCoSigner: CoSignerServices["isCoSigner"];
   /** The environment chain's id, as a hex felt. */
   chainId: string;
   isDeployed(address: string): Promise<boolean>;
@@ -82,8 +86,7 @@ export const readWalletEscape = async (provider: ProviderInterface, address: str
       await provider.callContract({ contractAddress: address, entrypoint: "get_escape_and_status" }, "latest"),
     );
   } catch (error) {
-    if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))
-      return { status: "none", readyAt: null, newOwner: null };
+    if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND")) return NO_ESCAPE;
     throw error;
   }
 };
@@ -126,7 +129,7 @@ export const readAttemptState = async (
   } catch (error) {
     if (!(error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))) throw error;
     return {
-      escape: { status: "none", readyAt: null, newOwner: null },
+      escape: NO_ESCAPE,
       newOwnerOwns: false,
       nonceSpent: false,
       time: block.timestamp,
@@ -149,7 +152,7 @@ export const startRecovery = async (
   spendCode: () => Promise<void>,
 ): Promise<string> => {
   const escape = await services.readEscape(row.address);
-  if (isRecoveryStanding(escape)) throw new RecoveryUnderWayError();
+  if (isEscapeStanding(escape)) throw new RecoveryUnderWayError();
   if ((await freeSponsoredSteps(services.db, row.realms_id, "recovery")) < 1) throw new SponsoredStepsSpentError();
   await spendCode();
   const attempt = crypto.randomUUID();
@@ -170,7 +173,7 @@ export const startRecovery = async (
   }
   await recordExecution(services.db, row, attempt, built.execution, email);
   const signature = await services.guardian
-    .signWalletExecution(services.chainId, row.address, built.execution)
+    .signWalletExecution(services.chainId, row.address, built.execution, await coSignerOf(services, row))
     .catch(async (error: unknown) => {
       throw await notSent(error);
     });
@@ -203,7 +206,7 @@ export const startRecovery = async (
 export const finishRecoveries = async (services: RecoveryServices, now = Date.now()) => {
   const { results } = await services.db
     .prepare(
-      `SELECT d.realms_id, d.address, d.deploy_key_x, d.credential_id, d.public_key_x, d.origin, d.rp_id,
+      `SELECT ${WALLET_COLUMN_NAMES.map((column) => `d.${column}`).join(", ")},
          r.attempt, r.credential_id AS new_credential_id, r.public_key_x AS new_public_key_x,
          r.started_at, r.nonce, r.execute_before
        FROM wallet_recoveries r JOIN default_wallets d ON d.realms_id = r.realms_id`,
@@ -258,12 +261,18 @@ const isProvenOver = (state: AttemptState, executeBefore: number | null) =>
  * The escape's finish: the exact call, the guardian alone, sponsored, on one of the day's sponsored steps; with none
  * left it waits for the next pass (the escape stays ready for 7 days).
  */
-const finishEscape = async (services: RecoveryServices, row: DefaultWalletRow) => {
+const finishEscape = async (services: RecoveryServices, recorded: DefaultWalletRow) => {
+  const row = await withCurrentCoSigner(services, recorded);
   const finish: AskedCall = { contractAddress: row.address, entrypoint: WALLET_RECOVERY.finish, calldata: [] };
   const built = await buildExactly(services, row, finish, null);
   if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, "recovery")))
     throw new SponsoredStepsSpentError();
-  const signature = await services.guardian.signWalletExecution(services.chainId, row.address, built.execution);
+  const signature = await services.guardian.signWalletExecution(
+    services.chainId,
+    row.address,
+    built.execution,
+    await coSignerOf(services, row),
+  );
   return services.paymaster.execute(row.address, built.typedData, guardianAloneSignature(signature), null, "sponsor");
 };
 
@@ -301,9 +310,12 @@ const buildExactly = async (
   return { typedData, execution };
 };
 
-export type SponsoredKind = "recovery" | "send";
+export type SponsoredKind = "recovery" | "send" | "replacement" | "backup";
 
-const SPONSORED_PER_DAY = { recovery: 2, send: 5 } satisfies Record<SponsoredKind, number>;
+const SPONSORED_PER_DAY = { recovery: 2, send: WALLET_SENDS_PER_DAY, replacement: 2, backup: 3 } satisfies Record<
+  SponsoredKind,
+  number
+>;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -316,7 +328,13 @@ export const freeSponsoredSteps = async (db: D1Database, realmsId: string, kind:
   return SPONSORED_PER_DAY[kind] - (taken?.steps ?? 0);
 };
 
-export const countSponsoredStep = async (db: D1Database, realmsId: string, nonce: string, kind: SponsoredKind) => {
+export const countSponsoredStep = async (
+  db: D1Database,
+  realmsId: string,
+  nonce: string,
+  kind: SponsoredKind,
+  leaving = 0,
+) => {
   const [, counted] = await db.batch([
     db
       .prepare(
@@ -324,7 +342,7 @@ export const countSponsoredStep = async (db: D1Database, realmsId: string, nonce
          SELECT ?1, ?2, ?3, ?5
          WHERE (SELECT COUNT(*) FROM sponsored_executions WHERE realms_id = ?1 AND day = ?3 AND kind = ?5) < ?4`,
       )
-      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind], kind),
+      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind] - leaving, kind),
     db.prepare(`SELECT 1 AS held FROM sponsored_executions WHERE realms_id = ? AND nonce = ?`).bind(realmsId, nonce),
   ]);
   return counted?.results.length === 1;

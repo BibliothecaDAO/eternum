@@ -1,4 +1,3 @@
-import { SeasonOver } from "@/shell/season-tab/season-over";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import { useOpenGameSeats } from "@/hooks/use-watched-side";
 import { ArmyMovementLatencyOverlay } from "../debug/army-movement-latency-overlay";
@@ -6,65 +5,84 @@ import { DevSyncOverlay } from "../debug/dev-sync-overlay";
 import { ActionTimelineOverlay } from "../debug/action-timeline-overlay";
 import { SurfaceHost } from "../design-system/molecules/popover";
 import { Tooltip } from "../design-system/molecules/tooltip";
-import { AutomationManager } from "../features/infrastructure/automation/automation-manager";
-import { TransferAutomationManager } from "../features/infrastructure/automation/transfer-automation-manager";
 import { ContextMenu } from "../features/world/components/context-menu/context-menu";
-import { GameChatConnection } from "../features/world/containers/hud-chat-window";
-import { LeftViewSurfaces } from "../features/world/containers/left-view-surfaces";
-import { ArenaHud } from "../features/world/hud/arena-hud";
+import { GameChatRooms } from "@/ui/features/social/realtime-chat/game-chat";
+import { useIsHeldAtTheGate } from "@/launcher/gate/crossing";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { GameCycleEffects } from "../shared/components/game-cycle-effects";
 import { BlockTimestampPoller } from "../shared/components/block-timestamp-poller";
 import { ActionRunners } from "../action-runners";
 import { ExpeditionRollover } from "../features/world/components/expeditions/expedition-rollover";
-import { FrontierHud } from "../features/frontier/frontier-hud";
 import { useExpeditionRules } from "../features/frontier/frontier-home";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { hudFor, hudModeOf } from "./hud-for";
+import { hudFor, type HudKind, hudModeOf } from "./hud-for";
+import { GameHud } from "./game-hud";
 import { FLIGHT_TRACE_ENABLED, traceFlightCommit } from "@/three/flight-trace";
-import { Profiler } from "react";
-import { MotionLayer } from "@/ui/motion/motion-layer";
-import { PlayOverlayManager } from "./play-overlay-manager";
-import { BuildTag } from "./build-tag";
-import { LabelLayer } from "./label-layer";
+import { Profiler, type ReactNode } from "react";
+import { ViewChange } from "./view-change";
 
 export const World = () => {
+  const isHeld = useIsHeldAtTheGate();
   return (
     <>
       {/* Background managers and effects (no UI) */}
       <BackgroundSystems />
 
       {/* Main world layer */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        onDoubleClick={(e) => e.stopPropagation()}
-        onMouseMove={(e) => e.stopPropagation()}
-        id="world"
-        className="world-selector fixed antialiased top-0 left-0 z-0 w-screen h-dvh overflow-hidden ornate-borders pointer-events-none"
-      >
-        {/* Game systems */}
-        <GameSystems />
-
-        {/* HUD (heads-up display) elements */}
-        {FLIGHT_TRACE_ENABLED ? (
-          <Profiler id="hud" onRender={(id, phase, actualDuration) => traceFlightCommit(id, phase, actualDuration)}>
-            <HUD />
-          </Profiler>
-        ) : (
-          <HUD />
-        )}
-
-        {/* Utility overlays */}
-        <Tooltip />
-        <BuildTag />
-        <ArmyMovementLatencyOverlay />
-        <ActionTimelineOverlay />
-        {DEV_MODE_ENABLED && <DevSyncOverlay />}
-        <LabelLayer />
-      </div>
+      {!isHeld && <WorldLayer />}
     </>
   );
 };
+
+const WorldLayer = () => {
+  const rules = useExpeditionRules();
+  const mode = useGameModeConfig().id;
+  const hud = hudFor(mode, rules !== null);
+  useHudMode(hudModeOf(mode));
+  useOpenGameSeats();
+  const game = (
+    <TracedHud>
+      <GameChatRooms />
+      <GameHud hud={hud} rules={rules} />
+    </TracedHud>
+  );
+  return (
+    <>
+      <ExpeditionRollover />
+      <ViewChange mode={hudModeOf(mode)} />
+      {isWebHud(hud) ? <WebHudLayer>{game}</WebHudLayer> : game}
+      <ArmyMovementLatencyOverlay />
+      <ActionTimelineOverlay />
+      {DEV_MODE_ENABLED && <DevSyncOverlay />}
+    </>
+  );
+};
+
+const TracedHud = ({ children }: { children: ReactNode }) =>
+  FLIGHT_TRACE_ENABLED ? (
+    <Profiler id="hud" onRender={(id, phase, actualDuration) => traceFlightCommit(id, phase, actualDuration)}>
+      {children}
+    </Profiler>
+  ) : (
+    children
+  );
+
+const isWebHud = (hud: HudKind): boolean => hud === "blitz" || hud === "shared";
+
+const WebHudLayer = ({ children }: { children: ReactNode }) => (
+  <div
+    onClick={(e) => e.stopPropagation()}
+    onDoubleClick={(e) => e.stopPropagation()}
+    onMouseMove={(e) => e.stopPropagation()}
+    id="world"
+    className="world-selector fixed antialiased top-0 left-0 z-0 w-screen h-dvh overflow-hidden ornate-borders pointer-events-none"
+  >
+    <SurfaceHost />
+    {children}
+    <ContextMenu />
+    <Tooltip />
+  </div>
+);
 
 /**
  * Background systems that run without rendering UI.
@@ -75,66 +93,5 @@ const BackgroundSystems = () => (
     <ActionRunners />
     <BlockTimestampPoller />
     <GameCycleEffects />
-    <AutomationSystems />
-    <ExpeditionRollover />
   </>
 );
-
-/** Automation exists only where the mode sells it; Frontier hides every automated surface. */
-const AutomationSystems = () => {
-  if (!useGameModeConfig().ui.showAutomation) return null;
-  return (
-    <>
-      <AutomationManager />
-      <TransferAutomationManager />
-    </>
-  );
-};
-
-/**
- * Core game systems that render interactive content.
- */
-const GameSystems = () => (
-  <>
-    <SurfaceHost />
-    <PlayOverlayManager />
-  </>
-);
-
-/**
- * HUD (Heads-Up Display) - persistent UI elements positioned around the screen.
- * Desktop layout: TopHeader (player, Realm / World, clock, settings), then DesktopHud: the holdings with the selected
- * holding's card and the minimap on the left, the guided rail (Next up, events, the picked tile, chat) on the right,
- * the orders as bubbles between them.
- * Below `lg` the columns collapse into CompactHud: one tab bar and one sheet, laid out for the phone's orientation.
- * The Build / Logistics / Military surfaces and every other popover hang off their own trigger on both layouts.
- * A Frontier game has its own HUD instead of these regions. The game's chat connection is held once, beside whichever
- * HUD draws: a layout change swaps the views, never the connection.
- */
-const HUD = () => {
-  const expeditionRules = useExpeditionRules();
-  const mode = useGameModeConfig().id;
-  useHudMode(hudModeOf(mode));
-  const hud = hudFor(mode, expeditionRules !== null);
-  useOpenGameSeats();
-  return (
-    <>
-      <GameChatConnection />
-      {/* A Frontier game opens its own surfaces (deploy, build) from its HUD; the other modes share these. */}
-      {hud === "frontier" && expeditionRules ? (
-        <>
-          <FrontierHud seasonOver={SeasonOver} rules={expeditionRules} />
-          {/* The purse's deposit is paid on the app sheet, as every wallet send is. */}
-        </>
-      ) : hud === "shared" ? (
-        <>
-          <ArenaHud />
-          <LeftViewSurfaces />
-        </>
-      ) : null}
-      {/* Every mode's moments fly their sprites on this one layer. */}
-      <MotionLayer />
-      <ContextMenu />
-    </>
-  );
-};

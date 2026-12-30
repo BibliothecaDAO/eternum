@@ -1,17 +1,11 @@
 import { HexPosition, ID } from "@bibliothecadao/types";
-import {
-  didChangeHoverLabelRenderState,
-  didShowHoverLabel,
-  normalizeHoverLabelShowResult,
-  type HoverLabelShowResult,
-} from "./hover-label-show-result";
 
 interface HoverLabelEntity {
   id: ID;
 }
 
 type HoverLabelController = {
-  show: (entityId: ID) => HoverLabelShowResult | boolean | void;
+  show: (entityId: ID) => boolean;
   hide: (entityId: ID) => void;
   hideAll?: () => void;
 };
@@ -32,21 +26,14 @@ interface ReconcileHoveredHexLabelsOptions {
   retryActiveLabels?: boolean;
 }
 
-interface ShowAndTrackLabelResult {
-  renderChanged: boolean;
-  shown: boolean;
-}
-
 export interface HoverLabelReconcileResult {
   resolvedAnyEntity: boolean;
   shownAnyLabel: boolean;
   missingTypes: HoverLabelType[];
   activeLabelCount: number;
-  labelsNeedRender: boolean;
 }
 
 interface ToggleLabelResult {
-  labelsNeedRender: boolean;
   resolvedEntity: boolean;
   shown: boolean;
   missingType?: HoverLabelType;
@@ -63,12 +50,9 @@ export class HoverLabelManager {
 
   private currentHoveredHex: HexPosition | null = null;
   private activeLabels: Partial<Record<HoverLabelType, ID>> = {};
+  private foundOnArrival: ReadonlySet<ID | undefined> = new Set();
 
-  constructor(
-    controllers: HoverLabelControllers,
-    getHexagonEntityFn: (hexCoords: HexPosition) => HexagonEntities,
-    private readonly markLabelsDirty: () => void = () => {},
-  ) {
+  constructor(controllers: HoverLabelControllers, getHexagonEntityFn: (hexCoords: HexPosition) => HexagonEntities) {
     this.controllers = controllers;
     this.getHexagonEntity = getHexagonEntityFn;
   }
@@ -78,12 +62,12 @@ export class HoverLabelManager {
    * tears down labels from the previously hovered tile.
    */
   onHexHover(hexCoords: HexPosition): HoverLabelReconcileResult {
-    if (this.isCurrentHoveredHex(hexCoords) && this.hasActiveLabels()) {
-      return this.refreshCurrentHover();
-    }
+    if (this.isCurrentHoveredHex(hexCoords)) return this.refreshCurrentHover();
 
     this.currentHoveredHex = hexCoords;
-    return this.reconcileHoveredHexLabels(hexCoords);
+    const found = this.getHexagonEntity(hexCoords);
+    this.foundOnArrival = new Set([found.army?.id, found.structure?.id]);
+    return this.reconcileHoveredHexLabels(found);
   }
 
   public reconcileHexHover(hexCoords: HexPosition): HoverLabelReconcileResult {
@@ -96,28 +80,25 @@ export class HoverLabelManager {
 
   public refreshCurrentHover(): HoverLabelReconcileResult {
     if (!this.currentHoveredHex) {
-      return this.buildReconcileResult([], false);
+      return this.buildReconcileResult([]);
     }
 
-    return this.reconcileHoveredHexLabels(this.currentHoveredHex, { retryActiveLabels: true });
+    return this.reconcileHoveredHexLabels(this.getHexagonEntity(this.currentHoveredHex), { retryActiveLabels: true });
   }
 
   /**
    * Handle mouse leaving the grid. All active labels are removed.
    */
   onHexLeave(): void {
-    let labelsNeedRender = false;
     (Object.keys(this.activeLabels) as HoverLabelType[]).forEach((type) => {
       const activeId = this.activeLabels[type];
       if (activeId !== undefined) {
         this.controllers[type]?.hide(activeId);
-        labelsNeedRender = true;
       }
       delete this.activeLabels[type];
     });
 
     this.currentHoveredHex = null;
-    this.markDirtyIfLabelsNeedRender(labelsNeedRender);
   }
 
   public hasActiveLabels(): boolean {
@@ -144,20 +125,18 @@ export class HoverLabelManager {
   }
 
   private reconcileHoveredHexLabels(
-    hexCoords: HexPosition,
+    { army, structure }: HexagonEntities,
     options?: ReconcileHoveredHexLabelsOptions,
   ): HoverLabelReconcileResult {
-    const { army, structure } = this.getHexagonEntity(hexCoords);
+    const pointedAt = (entity: HoverLabelEntity | undefined) =>
+      entity && this.foundOnArrival.has(entity.id) ? entity.id : undefined;
     // Army and structure plates open in the map's one plate slot: a tile opens one, the army standing on it first, so
     // nothing else resolved there can close it.
     const results = [
-      this.toggleLabel("army", army?.id, options),
-      this.toggleLabel("structure", army ? undefined : structure?.id, options),
+      this.toggleLabel("army", pointedAt(army), options),
+      this.toggleLabel("structure", army ? undefined : pointedAt(structure), options),
     ];
-    const labelsNeedRender = results.some((result) => result.labelsNeedRender);
-
-    this.markDirtyIfLabelsNeedRender(labelsNeedRender);
-    return this.buildReconcileResult(results, labelsNeedRender);
+    return this.buildReconcileResult(results);
   }
 
   private toggleLabel(
@@ -166,101 +145,36 @@ export class HoverLabelManager {
     options?: ReconcileHoveredHexLabelsOptions,
   ): ToggleLabelResult {
     const controller = this.controllers[type];
-    if (!controller) {
+    if (entityId === undefined || !controller) {
+      this.hideActiveLabel(type);
       return {
-        labelsNeedRender: false,
-        resolvedEntity: entityId !== undefined && entityId !== null,
+        resolvedEntity: entityId !== undefined,
         shown: false,
-        missingType: entityId !== undefined && entityId !== null ? type : undefined,
+        missingType: entityId === undefined ? undefined : type,
       };
     }
 
-    const currentId = this.activeLabels[type];
-    let labelChanged = false;
+    const isActive = this.activeLabels[type] === entityId;
+    if (isActive && !options?.retryActiveLabels) return { resolvedEntity: true, shown: true };
+    if (!isActive) this.hideActiveLabel(type);
 
-    if (currentId !== undefined && (entityId === undefined || currentId !== entityId)) {
-      controller.hide(currentId);
-      delete this.activeLabels[type];
-      labelChanged = true;
+    if (!controller.show(entityId)) {
+      this.hideActiveLabel(type);
+      return { resolvedEntity: true, shown: false, missingType: type };
     }
-
-    if (entityId === undefined || entityId === null) {
-      return {
-        labelsNeedRender: labelChanged,
-        resolvedEntity: false,
-        shown: false,
-      };
-    }
-
-    if (currentId === entityId) {
-      if (options?.retryActiveLabels) {
-        // Re-issue show because lifecycle transitions can detach the CSS2D object while hover state stays active.
-        const result = this.showAndTrackLabel(controller, type, entityId);
-        if (result.shown) {
-          return {
-            labelsNeedRender: result.renderChanged,
-            resolvedEntity: true,
-            shown: true,
-          };
-        }
-
-        controller.hide(currentId);
-        delete this.activeLabels[type];
-        return {
-          labelsNeedRender: true,
-          resolvedEntity: true,
-          shown: false,
-          missingType: type,
-        };
-      }
-      return {
-        labelsNeedRender: labelChanged,
-        resolvedEntity: true,
-        shown: true,
-      };
-    }
-
-    const result = this.showAndTrackLabel(controller, type, entityId);
-    return {
-      labelsNeedRender: result.renderChanged || labelChanged,
-      resolvedEntity: true,
-      shown: result.shown,
-      missingType: result.shown ? undefined : type,
-    };
-  }
-
-  private showAndTrackLabel(
-    controller: HoverLabelController,
-    type: HoverLabelType,
-    entityId: ID,
-  ): ShowAndTrackLabelResult {
-    const currentId = this.activeLabels[type];
-    const result = normalizeHoverLabelShowResult(controller.show(entityId));
-
-    if (!didShowHoverLabel(result)) {
-      return {
-        renderChanged: false,
-        shown: false,
-      };
-    }
-
     this.activeLabels[type] = entityId;
-    return {
-      renderChanged: currentId !== entityId || didChangeHoverLabelRenderState(result),
-      shown: true,
-    };
+    return { resolvedEntity: true, shown: true };
   }
 
-  private markDirtyIfLabelsNeedRender(labelsNeedRender: boolean): void {
-    if (labelsNeedRender) {
-      this.markLabelsDirty();
-    }
+  private hideActiveLabel(type: HoverLabelType): void {
+    const activeId = this.activeLabels[type];
+    if (activeId !== undefined) this.controllers[type]?.hide(activeId);
+    delete this.activeLabels[type];
   }
 
-  private buildReconcileResult(results: ToggleLabelResult[], labelsNeedRender: boolean): HoverLabelReconcileResult {
+  private buildReconcileResult(results: ToggleLabelResult[]): HoverLabelReconcileResult {
     return {
       activeLabelCount: this.getActiveLabelCount(),
-      labelsNeedRender,
       missingTypes: results.flatMap((result) => (result.missingType ? [result.missingType] : [])),
       resolvedAnyEntity: results.some((result) => result.resolvedEntity),
       shownAnyLabel: results.some((result) => result.shown),

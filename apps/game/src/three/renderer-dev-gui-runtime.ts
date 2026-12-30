@@ -1,11 +1,3 @@
-import {
-  ACESFilmicToneMapping,
-  CineonToneMapping,
-  LinearToneMapping,
-  NeutralToneMapping,
-  NoToneMapping,
-  ReinhardToneMapping,
-} from "three";
 import { SceneName } from "./types";
 
 type GuiFolderLike = {
@@ -25,7 +17,7 @@ interface SetupRendererDevGuiInput {
   createFolder: (name: string) => GuiFolderLike;
   moveCameraToColRow: (col: number, row: number, duration: number) => void;
   moveCameraToXYZ: (x: number, y: number, z: number, duration: number) => void;
-  renderer: { toneMapping: number; toneMappingExposure: number } | undefined;
+  renderer: { toneMappingExposure: number } | undefined;
   switchScene: (sceneName: SceneName) => void;
   updateContactShadowOpacity: (opacity: number) => void;
 }
@@ -73,16 +65,6 @@ function setupRendererFolder(input: SetupRendererDevGuiInput): void {
   }
 
   const folder = input.createFolder("Renderer");
-  folder
-    .add(input.renderer, "toneMapping", {
-      "No Tone Mapping": NoToneMapping,
-      "Linear Tone Mapping": LinearToneMapping,
-      "Reinhard Tone Mapping": ReinhardToneMapping,
-      "Cineon Tone Mapping": CineonToneMapping,
-      "Neutral Tone Mapping": NeutralToneMapping,
-      "ACESFilmic Tone Mapping": ACESFilmicToneMapping,
-    })
-    .name("Tone Mapping");
   folder.add(input.renderer, "toneMappingExposure", 0, 2).name("Tone Mapping Exposure");
   folder.close();
 }

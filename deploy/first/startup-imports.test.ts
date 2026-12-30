@@ -12,7 +12,7 @@ import { root } from "./settings";
  */
 // Each command's own module: owner-command.ts only dispatches to main.ts (setup) and season.ts, whose static graphs load
 // before their preconditions run.
-const ENTRIES = ["owner-command.ts", "main.ts", "season.ts", "deploy.ts", "cloudflare.ts", "teardown.ts"];
+const ENTRIES = ["owner-command.ts", "main.ts", "season.ts", "deploy.ts", "cloudflare.ts", "teardown.ts", "restore.ts"];
 const SOURCE = [".ts", ".tsx", ".js", ".mjs"];
 
 /** Every workspace package by name: its directory and its export map. */

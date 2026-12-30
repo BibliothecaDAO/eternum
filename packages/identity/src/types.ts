@@ -2,6 +2,7 @@ export interface IdentityUser {
   id: string;
   /** The Realms account's on-chain id; notifications, profiles and gameplay accounts are keyed by it. */
   realmsId: string;
+  createdAt?: string | null;
   walletLinkedAt?: number | null;
   address?: string | null;
   name: string;
@@ -19,6 +20,15 @@ export interface IdentityProfile {
   name: string | null;
   portrait: string | null;
   realmsId?: string;
+}
+
+export interface SeasonOnePlayers {
+  profiles: Record<number, IdentityProfile>;
+  own: number | null;
+}
+
+export interface SeasonZeroPlayer {
+  own: number | null;
 }
 
 export interface IdentitySessionRecord {

@@ -36,7 +36,6 @@ describe("a site the world places with no entity of its own", () => {
   it.each([
     [TileOccupier.Spire, "spire"],
     [TileOccupier.DormantSpire, "spire"],
-    [TileOccupier.ReservedHyperstructure, "hyperstructure"],
     [TileOccupier.Chest, "chest"],
     [TileOccupier.SupplyPost, "camp"],
   ])("draws occupier %s as its %s", (type, meaning) => {
@@ -55,7 +54,7 @@ it("uses the game's category meaning before an encounter's entity facts arrive",
   try {
     gameMode.id = "frontier";
     expect(draw(TileOccupier.Camp)).toContain('data-marker="beast-troll"');
-    expect(draw(TileOccupier.Beasts)).toContain('data-marker="beast-cyclops"');
+    expect(draw(TileOccupier.Beasts)).toContain('data-marker="beasts"');
     gameMode.id = "blitz";
     expect(draw(TileOccupier.Camp)).toContain('data-marker="camp"');
   } finally {

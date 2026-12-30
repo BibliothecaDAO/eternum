@@ -1,5 +1,7 @@
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { doctrineTroopCode } from "@bibliothecadao/eternum";
 import { safeInteger, type GameClientSetup, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { TroopType } from "@bibliothecadao/types";
 import type { Account, AccountInterface } from "starknet";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -17,6 +19,7 @@ export const sendResearch = (
   signer: AccountInterface,
   realm: NativeRows["Structure"],
   row: number,
+  troop: TroopType | null,
   onSent: () => void,
 ): Promise<string | null> =>
   sendOnce("research", researchKey(realm, row), true, async () => {
@@ -24,6 +27,7 @@ export const sendResearch = (
       signer: signer as unknown as Account,
       structureId: realm.entity_id,
       row,
+      troop: doctrineTroopCode(troop),
     });
     onSent();
     return sent;

@@ -1,3 +1,4 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import brandPalette from "@/brand/palette.json";
 import { ASPECT_HEX } from "@/tokens";
 import { aspects, type AspectId } from "@bibliothecadao/types";
@@ -6,7 +7,6 @@ import {
   Box3,
   BufferGeometry,
   Color,
-  DoubleSide,
   Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -212,11 +212,8 @@ export class RealmLivingAura {
 
   private createAdditiveMaterial(instanced: boolean): MeshBasicNodeMaterial {
     const material = new LocalSpaceBasicNodeMaterial(this.aspect, instanced, {
-      transparent: true,
+      ...FLAT_EFFECT,
       depthTest: true,
-      depthWrite: false,
-      side: DoubleSide,
-      forceSinglePass: true,
       blending: AdditiveBlending,
       toneMapped: false,
     });

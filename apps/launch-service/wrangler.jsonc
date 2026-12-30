@@ -1,4 +1,4 @@
-// The launch Worker serves /api/factory/* and /api/slots/* on the app's origin.
+// The launch Worker serves /api/factory/*, /api/slots/* and /api/blitz/* on the app's origin.
 // Its alarm joins directory shards; setup owns the device and operator secrets.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
@@ -7,7 +7,10 @@
   "compatibility_date": "2026-09-15",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Registrar"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Registrar"] },
+    { "tag": "v2", "new_sqlite_classes": ["Matcher"] },
+  ],
   "env": {
     "staging": {
       "name": "realms-launch-staging",
@@ -15,6 +18,7 @@
       "routes": [
         { "pattern": "play.dev-realms.party/api/factory/*", "zone_name": "dev-realms.party" },
         { "pattern": "play.dev-realms.party/api/slots*", "zone_name": "dev-realms.party" },
+        { "pattern": "play.dev-realms.party/api/blitz/*", "zone_name": "dev-realms.party" },
       ],
       "vars": { "ENVIRONMENT": "staging", "BASE_URL": "https://play.dev-realms.party" },
       "d1_databases": [{ "binding": "DB", "database_name": "realms-launch-staging", "migrations_dir": "migrations" }],
@@ -23,7 +27,12 @@
         { "binding": "IDENTITY", "service": "realms-identity-staging", "entrypoint": "ValueIdentity" },
         { "binding": "VALUE_RELAY", "service": "realms-value-relay-staging", "entrypoint": "ValueLaunch" },
       ],
-      "durable_objects": { "bindings": [{ "name": "REGISTRAR", "class_name": "Registrar" }] },
+      "durable_objects": {
+        "bindings": [
+          { "name": "REGISTRAR", "class_name": "Registrar" },
+          { "name": "MATCHER", "class_name": "Matcher" },
+        ],
+      },
       "triggers": { "crons": ["* * * * *"] },
       "version_metadata": { "binding": "VERSION" },
     },
@@ -33,6 +42,7 @@
       "routes": [
         { "pattern": "play.realms.party/api/factory/*", "zone_name": "realms.party" },
         { "pattern": "play.realms.party/api/slots*", "zone_name": "realms.party" },
+        { "pattern": "play.realms.party/api/blitz/*", "zone_name": "realms.party" },
       ],
       "vars": { "ENVIRONMENT": "production", "BASE_URL": "https://play.realms.party" },
       "d1_databases": [
@@ -43,7 +53,12 @@
         { "binding": "IDENTITY", "service": "realms-identity", "entrypoint": "ValueIdentity" },
         { "binding": "VALUE_RELAY", "service": "realms-value-relay", "entrypoint": "ValueLaunch" },
       ],
-      "durable_objects": { "bindings": [{ "name": "REGISTRAR", "class_name": "Registrar" }] },
+      "durable_objects": {
+        "bindings": [
+          { "name": "REGISTRAR", "class_name": "Registrar" },
+          { "name": "MATCHER", "class_name": "Matcher" },
+        ],
+      },
       "triggers": { "crons": ["* * * * *"] },
       "version_metadata": { "binding": "VERSION" },
     },

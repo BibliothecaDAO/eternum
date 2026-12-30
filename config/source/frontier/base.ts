@@ -39,6 +39,9 @@ const troopRaiseCosts = Object.fromEntries(
 );
 
 // Combat keeps the existing troop formula; the board and economy use Frontier's sheet.
+export const frontierLands = {};
+export const frontierLandOfBiome = {};
+
 export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfig, {
   presetId: frontierPreset.id,
   blitz: {
@@ -60,7 +63,6 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
   ],
   populationCapacity: { basePopulation: 0 },
   villageStartingResources: [],
-  campStartingResources: [],
   resources: {
     resourcePrecision: RESOURCE_PRECISION,
     productionBySimpleRecipe: troopRaiseCosts,
@@ -88,30 +90,19 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
   },
   troop: {
     // One troop type fights here, so terrain would only add noise: Frontier combat is biome-neutral.
-    damage: { damageBiomeBonusNum: 0 },
+    damage: { damageBiomeBonusNum: 0, damageScalingFactor: 6148914691236517205n },
     stamina: {
-      damageStaminaRefund: false,
-      captureStaminaRefund: 0,
-      staminaGainPerTick: 1,
       staminaInitial: 120,
-      staminaBonusValue: 0,
       staminaKnightMax: 120,
       staminaArcherMax: 120,
       staminaPaladinMax: 120,
-      staminaAttackReq: 30,
       staminaDefenseReq: 40,
-      staminaExploreStaminaCost: 20,
-      staminaTravelStaminaCost: 10,
-      staminaExploreWheatCost: 0.02,
-      staminaTravelWheatCost: 0.02,
-      staminaExploreFishCost: 0,
-      staminaTravelFishCost: 0,
     },
     limit: {
-      settlementArmies: 3,
-      cityArmies: 4,
-      kingdomArmies: 5,
-      empireArmies: 6,
+      settlementArmies: 2,
+      cityArmies: 3,
+      kingdomArmies: 4,
+      empireArmies: 5,
       settlementGuardSlots: 0,
       cityGuardSlots: 0,
       kingdomGuardSlots: 0,
@@ -144,10 +135,7 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
     surfacePool: [{ kind: 1, weight: 1 }],
   },
   victoryPoints: {
-    hyperstructurePointsPerCycle: 0n,
     pointsForHyperstructureClaimAgainstBandits: 0n,
     pointsForNonHyperstructureClaimAgainstBandits: 0n,
-    pointsForTileExploration: 0n,
-    pointsForRelicDiscovery: 0n,
   },
 });

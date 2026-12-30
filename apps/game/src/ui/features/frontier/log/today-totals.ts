@@ -32,11 +32,16 @@ export const ownStoriesOfDay = <Story extends OwnStory>(
 };
 
 /** What the day paid, summed at contract precision so no fraction is lost before the total is written. */
-type Paid = { essence: bigint; labor: bigint };
+export type Paid = Readonly<Record<"essence" | "labor", bigint>>;
 
-export const totalToday = (stories: readonly OwnStory[], player: string, day: DayBounds): StoryTotals => {
+export const totalToday = (
+  stories: readonly OwnStory[],
+  player: string,
+  day: DayBounds,
+  questPaid: Paid,
+): StoryTotals => {
   const counts = { reveals: 0, cleared: 0 };
-  const paid: Paid = { essence: 0n, labor: 0n };
+  const paid = { ...questPaid };
   for (const { story, storyPayload } of ownStoriesOfDay(stories, player, day)) {
     if (story === "ExplorationReward") {
       counts.reveals += 1;
@@ -54,7 +59,7 @@ export const totalToday = (stories: readonly OwnStory[], player: string, day: Da
   };
 };
 
-const addReward = (paid: Paid, resourceType: unknown, amount: unknown): void => {
+const addReward = (paid: Record<keyof Paid, bigint>, resourceType: unknown, amount: unknown): void => {
   const resource = paidResource(resourceType);
   if (resource) paid[resource] += BigInt(String(amount));
 };

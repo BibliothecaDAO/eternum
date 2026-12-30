@@ -1,3 +1,4 @@
+import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -19,7 +20,10 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
+import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -28,8 +32,7 @@ import { relicName } from "../relics/relic-catalog";
 import { transferArmies, transferTrainedArmies } from "./transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "./transfer-troops";
 
-/** The fixture's army (explorer 201, 1,498 knights) stands at (41, 12); its realm's second army stands beside it. */
-const PICKED = { col: 41, row: 12 };
+const PICKED = { col: 41, row: 2 };
 const TAPPED = getNeighborHexes(PICKED.col, PICKED.row)[0]!;
 
 let host: HTMLDivElement;
@@ -91,13 +94,21 @@ const twoArmies = ({ tier = "T1" }: { tier?: string } = {}) => {
 /** The selection's transfer card, as the HUD draws it for the realm. */
 const Card = ({ realm, onClose }: { realm: never; onClose: () => void }) => {
   const pair = useSelectedTransfer(realm);
-  return pair && <TransferTroopsSheet realm={realm} pair={pair} onClose={onClose} />;
+  return (
+    <>
+      {pair && <TransferTroopsSheet realm={realm} pair={pair} onClose={onClose} />}
+      <DrawnSheet />
+    </>
+  );
 };
 
 /**
  * The player picked army 201 and tapped the army beside it: the map acts on that tile with 201 (its Help order). Or,
  * picking the other way, army 202 acting on 201's tile.
  */
+const knightBar = (store: ReturnType<typeof twoArmies>, staminaLevel: number) =>
+  store.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max + researchStamina(staminaLevel);
+
 const render = (store: ReturnType<typeof twoArmies>, { picked = 201 }: { picked?: 201 | 202 } = {}) => {
   const swap = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const close = vi.fn();
@@ -119,9 +130,11 @@ const button = (text: string | RegExp) =>
   [...host.querySelectorAll<HTMLButtonElement>("button")].find((each) =>
     typeof text === "string" ? each.textContent === text : text.test(each.textContent ?? ""),
   );
+const buttonStarting = (text: string) =>
+  [...host.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.textContent?.startsWith(text));
 const slider = () => host.querySelector<HTMLInputElement>('input[type="range"]')!;
 /** The amount box: how many the picked army sends, as the player types it. */
-const typed = () => host.querySelector<HTMLInputElement>('input[aria-label^="Troops "]')!;
+const typed = () => host.querySelector<HTMLInputElement>('input[aria-label^="Troops "]:not([type=range])')!;
 /** The slider dragged to `sent`, as a player drags it. */
 const slide = (sent: number) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(slider(), String(sent));
@@ -132,15 +145,14 @@ const amount = () => {
   expect(slider().value).toBe(typed().value.replaceAll(",", ""));
   return typed().value;
 };
-/** Each army’s total XP now and after, read from its labelled group. */
 /** The two armies as the card shows them: name, then what each holds after. */
 const sides = () =>
-  [...host.querySelectorAll(".text-hud-strong")].map((name) => [
-    name.textContent,
-    name.parentElement!.querySelector(".text-hud-title")!.textContent,
+  [...host.querySelectorAll("[data-transfer-side]")].map((side) => [
+    [...side.children].map(seenText).find((said) => /[a-z]/i.test(said)),
+    seenText(side.querySelector("[data-troop-change]")!).split("→")[1],
   ]);
 
-const loss = () => host.querySelector('[data-transfer-loadout="bad"]');
+const loss = () => host.querySelector('[data-transfer-loadout="ends"]');
 const confirmButton = () =>
   host.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child') ?? undefined;
 
@@ -161,7 +173,7 @@ const withOaths = (store: ReturnType<typeof transferArmies>, source: number, tar
 
 it("moves keyboard focus into merge confirmation and back on Cancel", () => {
   const { swap } = render(transferTrainedArmies());
-  const label = words.transferTroops.merge("1,500 Knights");
+  const label = words.transferTroops.merge;
   const verb = button(label)!;
   act(() => verb.focus());
   expect(document.activeElement).toBe(verb);
@@ -191,10 +203,8 @@ it.each([
     },
   ]);
   const { swap, close } = render(store);
-  const merge = button(words.transferTroops.merge("1,500 Knights"))!;
-  expect(merge.disabled).toBe(true);
+  expect(button(words.transferTroops.merge)).toBeUndefined();
   expect(host.textContent).toContain(words.transferTroops.oathReady);
-  await act(async () => merge.click());
   expect(confirmButton()).toBeUndefined();
   expect(swap).not.toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
@@ -208,18 +218,19 @@ it.each([
   }
 });
 
-it("confirms the loss of stronger Logistics in a 500 into 1,500 merge", async () => {
-  const { swap, close } = render(transferTrainedArmies());
+it("confirms the loss of a higher Stamina level in a 500 into 1,500 merge", async () => {
+  const store = transferTrainedArmies();
+  const { swap, close } = render(store);
   expect(sides()).toEqual([
-    ["500 Knights", "0"],
-    ["1,500 Knights", "2,000"],
+    ["Knights", "0"],
+    ["Knights", "2,000"],
   ]);
   expect(amount()).toBe("500");
-  expect(host.textContent).toContain("5/240");
-  expect(host.textContent).toContain("15/210→5");
-  expect(loss()?.textContent).toContain(words.transferTroops.logistics);
+  expect(host.textContent).toContain(`5/${knightBar(store, 2)}`);
+  expect(host.textContent).toContain(`15/${knightBar(store, 1)}→5`);
+  expect(loss()?.textContent).toContain(words.transferTroops.stamina(2));
   expect(host.querySelector("s")).toBeNull();
-  await act(async () => button("Merge into 1,500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(swap).not.toHaveBeenCalled();
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledWith(
@@ -238,7 +249,7 @@ it.each([0, 499])("keeps both armies when the partial transfer sends %s troops",
   expect(amount()).toBe(String(sent));
   expect(loss()).toBeNull();
   expect(confirmButton()).toBeUndefined();
-  expect(button(/^Merge into /)).toBeUndefined();
+  expect(button(words.transferTroops.merge)).toBeUndefined();
   expect(host.querySelector("s")).toBeNull();
   expect(swap).not.toHaveBeenCalled();
 });
@@ -246,7 +257,7 @@ it.each([0, 499])("keeps both armies when the partial transfer sends %s troops",
 it("merges into the more trained army in one click when the map reverses the pair", async () => {
   const { swap } = render(transferTrainedArmies(), { picked: 202 });
   expect(loss()).toBeNull();
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(confirmButton()).toBeUndefined();
   expect(swap).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -279,7 +290,7 @@ it("opens at all the tapped army can take, and sends the amount the player slide
     [tapped, "3,000"],
   ]);
   expect(amount()).toBe("2,700");
-  expect(button(`Move 2,700 to ${tapped}`)).toBeDefined();
+  expect(button(words.transferTroops.move(2_700))).toBeDefined();
 
   slide(599);
   expect(amount()).toBe("599");
@@ -287,7 +298,7 @@ it("opens at all the tapped army can take, and sends the amount the player slide
     [picked, "2,399"],
     [tapped, "899"],
   ]);
-  await act(async () => button(`Move 599 to ${tapped}`)!.click());
+  await act(async () => button(words.transferTroops.move(599))!.click());
   expect(swap).toHaveBeenCalledWith(
     expect.objectContaining({
       from_explorer_id: 201,
@@ -323,7 +334,7 @@ it("sends the way the map chose: picking the other army sends from it, and all e
     [picked, "0"],
     [tapped, "500"],
   ]);
-  await act(async () => button(`Merge into ${tapped}`)!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   if (confirmButton()) await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -338,7 +349,7 @@ it("sends the way the map chose: picking the other army sends from it, and all e
 it("offers nothing to send between armies of different tiers, and says why", () => {
   const { swap } = render(twoArmies({ tier: "T2" }));
   expect(host.textContent).toContain("hold different troops");
-  expect(button(/^Move /)).toBeUndefined();
+  expect(buttonStarting(words.transferTroops.move(0).split("0")[0])).toBeUndefined();
   expect(swap).not.toHaveBeenCalled();
 });
 
@@ -358,9 +369,8 @@ it("is no card for an army acting on a tile with none of the realm's armies on i
 it("lowers the amount when troops change while the sheet is open, and sends only what one holds", async () => {
   const store = twoArmies();
   const { swap } = render(store);
-  const [, [tapped]] = sides() as [string, string][];
   slide(599);
-  expect(button(`Move 599 to ${tapped}`)).toBeDefined();
+  expect(button(words.transferTroops.move(599))).toBeDefined();
 
   // A fight and an order land while the card is open: each army now holds 100.
   const now = (id: number) => store.require("ExplorerTroops", { game_id: 1, explorer_id: id });
@@ -384,10 +394,10 @@ it("lowers the amount when troops change while the sheet is open, and sends only
   expect(amount()).toBe("100");
   // Again a merge into the army tapped, over the new counts: never a count below none.
   expect(sides()).toEqual([
-    ["100 Knights (1)", "0"],
-    ["100 Knights (2)", "200"],
+    ["Knights (1)", "0"],
+    ["Knights (2)", "200"],
   ]);
-  await act(async () => button("Merge into 100 Knights (2)")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   if (confirmButton()) await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
   expect(swap).toHaveBeenCalledWith(
@@ -412,21 +422,21 @@ it("tells two armies of the same troops apart by their slot", () => {
     },
   ] as never);
   render(store);
-  expect(sides().map(([name]) => name)).toEqual(["300 Knights (1)", "300 Knights (2)"]);
+  expect(sides().map(([name]) => name)).toEqual(["Knights (1)", "Knights (2)"]);
 });
 
 it.each([2, 3, 4])(
-  "keeps the tapped army and its Logistics rank %s after confirming a stronger source is lost",
-  async (tappedLogistics) => {
-    const { swap } = render(transferArmies(5, tappedLogistics));
+  "keeps the tapped army and its Stamina level %s after confirming a stronger source is lost",
+  async (tappedStamina) => {
+    const store = transferArmies(5, tappedStamina);
+    const { swap } = render(store);
     expect(sides()).toEqual([
-      ["600 Knights", "0"],
-      ["500 Knights", "1,100"],
+      ["Knights", "0"],
+      ["Knights", "1,100"],
     ]);
-    // Army 2 holds 100 stamina; the merge leaves it Army 1's 7.
-    expect(host.textContent).toContain(`100/${180 + [0, 30, 60, 90, 120, 150][tappedLogistics]!}→7`);
+    expect(host.textContent).toContain(`100/${knightBar(store, tappedStamina)}→7`);
     expect(swap).not.toHaveBeenCalled();
-    await act(async () => button("Merge into 500 Knights")!.click());
+    await act(async () => button(words.transferTroops.merge)!.click());
     expect(confirmButton()).toBeDefined();
     await act(async () => confirmButton()!.click());
     expect(swap).toHaveBeenCalledWith(
@@ -439,35 +449,36 @@ it.each([2, 3, 4])(
   },
 );
 
-it("confirms a full merge that loses only Oath slots, with equal Logistics, in two clicks", async () => {
+it("confirms a full merge that loses only Oath slots, with equal Stamina, in two clicks", async () => {
   const { swap } = render(withOaths(transferArmies(1, 1), 3, 1));
   expect(loss()).not.toBeNull();
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(swap).not.toHaveBeenCalled();
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
 });
 
-it("merges in one click, with no notice, when the source holds no more Oath slots or Logistics", async () => {
+it("merges in one click, with no notice, when the source holds no more Oath slots or Stamina", async () => {
   const { swap } = render(withOaths(transferArmies(1, 1), 1, 3));
   expect(loss()).toBeNull();
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(confirmButton()).toBeUndefined();
   expect(swap).toHaveBeenCalledOnce();
 });
 
-it("keeps partial transfers free of a merge's losses", async () => {
-  const { swap } = render(transferArmies());
+it("shows the lower stamina on a partial merge without losing training", async () => {
+  const store = transferArmies();
+  const { swap } = render(store);
   slide(50);
   expect(amount()).toBe("50");
   expect(loss()).toBeNull();
   expect(confirmButton()).toBeUndefined();
-  expect(host.textContent).not.toContain("→7");
+  expect(host.textContent).toContain(`100/${knightBar(store, 0)}→7`);
   expect(sides()).toEqual([
-    ["600 Knights", "550"],
-    ["500 Knights", "550"],
+    ["Knights", "550"],
+    ["Knights", "550"],
   ]);
-  await act(async () => button("Move 50 to 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.move(50))!.click());
   expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 50 * Number(RESOURCE_PRECISION_BIGINT) }));
 });
 
@@ -476,13 +487,11 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
   async (change) => {
     const store = transferArmies();
     const { swap, close } = render(store);
-    const send = button("Merge into 500 Knights")!;
+    const send = button(words.transferTroops.merge)!;
     const wire = (v: unknown) => JSON.parse(JSON.stringify(v, (_, x) => (typeof x === "bigint" ? x.toString() : x)));
     const changes = {
       progress: {
-        model: "ArmyProgress",
-        key: "0xf2022",
-        value: wire({ ...store.require("ArmyProgress", { game_id: 1, explorer_id: 202 }), logistics: 3 }),
+        ...armyStaminaFact(202, 3),
       },
       troops: {
         model: "ExplorerTroops",
@@ -496,10 +505,13 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
         }),
       },
       stamina: {
-        model: "ArmySlot",
+        model: "RealmSlot",
         key: "0x9",
         value: wire({
-          ...store.require("ArmySlot", { game_id: 1, structure_id: 7, epoch: 0n, slot: 0 }),
+          ...store.require(
+            "RealmSlot",
+            realmSlotKey(store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }), 0),
+          ),
           stamina: { amount: "3", settled_at: "350", remainder: 0 },
         }),
       },
@@ -520,14 +532,14 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
     });
     expect(swap).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
-    expect(host.querySelector(".ui-notice")?.textContent).toBeTruthy();
+    expect(host.querySelector("[role=status], [role=alert]")?.textContent).toBeTruthy();
   },
 );
 
 it.each(["0x74", "0x92"])("offers Close if either army disappears (%s)", (key) => {
   const store = transferArmies();
   const { swap } = render(store);
-  expect(button("Merge into 500 Knights")).toBeDefined();
+  expect(button(words.transferTroops.merge)).toBeDefined();
   act(() => store.applyFacts([{ model: "ExplorerTroops", key, value: null }]));
   expect(host.querySelector('[role="dialog"]')).not.toBeNull();
   expect(host.querySelector('input[type="range"]')).toBeNull();
@@ -539,16 +551,16 @@ it("waits for both armies' progress instead of guessing the survivor", () => {
   store.applyFacts([{ model: "ArmyProgress", key: "0xf2022", value: null }]);
   const { swap } = render(store);
   expect(host.textContent).toContain(words.transferTroops.waiting);
-  expect(button(words.transferTroops.merge("500 Knights"))!.disabled).toBe(true);
+  expect(button(words.transferTroops.merge)!.disabled).toBe(true);
   expect(swap).not.toHaveBeenCalled();
 });
 
 it("asks before dissolving an army with a whole upgrade more progression, then sends the chosen direction", async () => {
   const { swap, close } = render(transferArmies(2, 0));
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(swap).not.toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
-  expect(loss()?.textContent).toContain(words.transferTroops.logistics);
+  expect(loss()?.textContent).toContain(words.transferTroops.stamina(2));
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
   expect(swap).toHaveBeenCalledWith(
@@ -563,16 +575,15 @@ it("asks before dissolving an army with a whole upgrade more progression, then s
 
 it("clears confirmation when the amount changes, and lets the stronger army survive without it, picked the other way", async () => {
   const first = render(transferArmies(2, 0));
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   act(() => button(words.cancel)!.click());
   slide(50);
   expect(confirmButton()).toBeUndefined();
   slide(600);
-  expect(button("Merge into 500 Knights")).toBeDefined();
+  expect(button(words.transferTroops.merge)).toBeDefined();
   expect(first.swap).not.toHaveBeenCalled();
-  // Picked the other way on the map, Army 2 goes into Army 1, which keeps its Logistics training: one click sends.
   const { swap } = render(transferArmies(2, 0), { picked: 202 });
-  await act(async () => button("Merge into 600 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(swap).toHaveBeenCalledOnce();
   expect(swap).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -586,26 +597,10 @@ it("clears confirmation when the amount changes, and lets the stronger army surv
 it("asks again after progress changes while a loss confirmation is open", async () => {
   const store = transferArmies(2, 0);
   const { swap } = render(store);
-  await act(async () => button("Merge into 500 Knights")!.click());
-  const before = store.require("ArmyProgress", { game_id: 1, explorer_id: 201 });
-  act(() =>
-    store.applyFacts([
-      {
-        model: "ArmyProgress",
-        key: "0xf2012",
-        value: {
-          ...before,
-          explorer_id: "201",
-          logistics: 3,
-          oath_slots: 1,
-          oaths: 0,
-          oath_pick: 0,
-        },
-      },
-    ] as never),
-  );
+  await act(async () => button(words.transferTroops.merge)!.click());
+  act(() => store.applyFacts([armyStaminaFact(201, 3)] as never));
   expect(confirmButton()).toBeUndefined();
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(swap).not.toHaveBeenCalled();
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
@@ -614,24 +609,10 @@ it("asks again after progress changes while a loss confirmation is open", async 
 it("refuses facts arriving just before the final confirmation click", async () => {
   const store = transferArmies(2, 0);
   const { swap, close } = render(store);
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   const confirm = confirmButton()!;
   await act(async () => {
-    const progress = store.require("ArmyProgress", { game_id: 1, explorer_id: 202 });
-    store.applyFacts([
-      {
-        model: "ArmyProgress",
-        key: "0xf2022",
-        value: {
-          ...progress,
-          explorer_id: "202",
-          logistics: 1,
-          oath_slots: 1,
-          oaths: 0,
-          oath_pick: 0,
-        },
-      },
-    ] as never);
+    store.applyFacts([armyStaminaFact(202, 1)] as never);
     confirm.click();
   });
   expect(swap).not.toHaveBeenCalled();
@@ -639,13 +620,8 @@ it("refuses facts arriving just before the final confirmation click", async () =
   expect(host.textContent).toContain(words.transferTroops.changed);
 });
 
-it("labels the amount's two ends, none and all the picked army holds, each taking it, and takes an amount typed in", async () => {
+it("takes an amount typed in, none, and all the picked army holds", async () => {
   const { swap } = render(transferArmies());
-  // Army 1 sends none at the left end, all its 600 at the right, where the control opens; only Army 2's card says 1,100.
-  const least = host.querySelector<HTMLButtonElement>('button[aria-label="Minimum 0"]')!;
-  const most = host.querySelector<HTMLButtonElement>('button[aria-label="Maximum 600"]')!;
-  expect(least.textContent).toBe("0");
-  expect(most.textContent).toBe("600");
   expect(amount()).toBe("600");
 
   act(() => {
@@ -654,16 +630,16 @@ it("labels the amount's two ends, none and all the picked army holds, each takin
   });
   expect(amount()).toBe("1");
   expect(sides()).toEqual([
-    ["600 Knights", "599"],
-    ["500 Knights", "501"],
+    ["Knights", "599"],
+    ["Knights", "501"],
   ]);
 
-  act(() => least.click());
+  slide(0);
   expect(amount()).toBe("0");
   expect(button(words.transferTroops.pick)!.disabled).toBe(true);
-  act(() => most.click());
+  act(() => button(words.sizeRow.max)!.click());
   expect(amount()).toBe("600");
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 600 * Number(RESOURCE_PRECISION_BIGINT) }));
 });
@@ -685,7 +661,7 @@ it("confirms loss of held Oaths even with equal capacity", async () => {
   expect(confirmButton()).toBeUndefined();
   slide(600);
   expect(loss()).not.toBeNull();
-  await act(async () => button("Merge into 500 Knights")!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(swap).not.toHaveBeenCalled();
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
@@ -712,7 +688,7 @@ it.each(["outcome", "source ends", "refused", "unanswered"])("handles a %s field
           : new Error("Timed out");
   swap.mockRejectedValueOnce(error);
   slide(100);
-  const verb = words.transferTroops.move(100, "1,500 Knights");
+  const verb = words.transferTroops.move(100);
   await act(async () => button(verb)!.click());
   expect(swap).toHaveBeenCalledOnce();
   if (status === "unanswered") {
@@ -753,7 +729,7 @@ it.each(["press", "receipt"])("explains a field tick taking 100 after 1,150 of 1
     count(1100);
     throw new ActionNotAppliedError("insufficient source troops");
   });
-  const press = button(words.transferTroops.move(1150, "300 Knights"))!;
+  const press = button(words.transferTroops.move(1150))!;
   await act(async () => {
     if (when === "press") count(1100);
     press.click();
@@ -766,7 +742,7 @@ it.each(["press", "receipt"])("explains a field tick taking 100 after 1,150 of 1
 it("names an army that runs out of troops while the merge confirmation is open", async () => {
   const store = transferTrainedArmies();
   const { swap } = render(store);
-  await act(async () => button(words.transferTroops.merge("1,500 Knights"))!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(confirmButton()).toBeDefined();
   act(() => store.applyFacts([{ model: "ExplorerTroops", key: "0x92", value: null }]));
   expect(confirmButton()).toBeUndefined();
@@ -820,7 +796,7 @@ it("names the carried relic that ends on a whole merge and omits it for a partia
 
   slide(600);
   expect(loss()?.textContent).toContain(blade);
-  await act(async () => button(words.transferTroops.merge("500 Knights"))!.click());
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(loss()?.textContent).toContain(blade);
   expect(swap).not.toHaveBeenCalled();
   await act(async () => confirmButton()!.click());
@@ -843,10 +819,10 @@ it("names the active relic and stronger training together in a whole merge", asy
   const { swap } = render(store);
   const ward = relicName({ kind: "Ward", rank: 3 });
   expect(loss()?.textContent).toContain(ward);
-  expect(loss()?.textContent).toContain(words.transferTroops.logistics.trim());
-  await act(async () => button(words.transferTroops.merge("500 Knights"))!.click());
+  expect(loss()?.textContent).toContain(words.transferTroops.stamina(3));
+  await act(async () => button(words.transferTroops.merge)!.click());
   expect(loss()?.textContent).toContain(ward);
-  expect(loss()?.textContent).toContain(words.transferTroops.logistics.trim());
+  expect(loss()?.textContent).toContain(words.transferTroops.stamina(3));
   expect(swap).not.toHaveBeenCalled();
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
@@ -865,7 +841,7 @@ it("waits for the sending army's carried relic facts before offering a merge", a
     ),
   ]);
   const { swap } = render(store);
-  const merge = () => button(words.transferTroops.merge("500 Knights"))!;
+  const merge = () => button(words.transferTroops.merge)!;
   expect(merge().disabled).toBe(false);
 
   act(() => store.setSnapshot({ gameId: 1, complete: false, actor: "0x111", visit: "0x999", timestamp: 350 }));
@@ -880,7 +856,7 @@ it("waits for the sending army's carried relic facts before offering a merge", a
 it("refuses the second press when a relic arrives between review and send", async () => {
   const store = transferArmies(2, 0);
   const { swap, close } = render(store);
-  const merge = words.transferTroops.merge("500 Knights");
+  const merge = words.transferTroops.merge;
   await act(async () => button(merge)!.click());
   const confirm = confirmButton()!;
   await act(async () => {

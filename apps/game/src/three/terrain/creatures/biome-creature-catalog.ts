@@ -7,6 +7,7 @@ type CreatureGame = "big" | "small";
 export interface CreatureTraits {
   movement: "land" | "water" | "air";
   size: number;
+  tone?: readonly [red: number, green: number, blue: number];
   pace: number;
   agility: number;
   wanderlust: number;
@@ -169,6 +170,7 @@ const CREATURE_TRAITS = {
   "plains-zebra": {
     movement: "land",
     size: 0.72,
+    tone: [0.6, 0.58, 0.46],
     pace: 0.22,
     agility: 1.8,
     wanderlust: 0.3,

@@ -301,8 +301,14 @@ describe("InputManager lifecycle", () => {
   });
 });
 
-function createTouchPointerEvent(type: string, pointerId: number, clientX: number, clientY: number) {
-  return new PointerEvent(type, { pointerId, pointerType: "touch", clientX, clientY, bubbles: true, cancelable: true });
+function createTouchPointerEvent(
+  type: string,
+  pointerId: number,
+  clientX: number,
+  clientY: number,
+  pointerType = "touch",
+) {
+  return new PointerEvent(type, { pointerId, pointerType, clientX, clientY, bubbles: true, cancelable: true });
 }
 
 function createMousePointerEvent(type: string, clientX: number, clientY: number) {
@@ -316,7 +322,24 @@ describe("InputManager touch", () => {
     vi.useRealTimers();
   });
 
-  it("dispatches a touch tap as one click from the recognizer and ignores the native click", () => {
+  it("tells once that the mouse left when a finger takes over, so what it pointed at goes", () => {
+    const left = vi.fn();
+    const fixture = createSubject();
+    fixture.manager.setSurface(fixture.surface);
+    fixture.manager.activate();
+    fixture.manager.addListener("mouseleave", left);
+    const tap = () =>
+      ["pointerdown", "pointerup"].forEach((type) =>
+        fixture.surface.dispatchEvent(createTouchPointerEvent(type, 1, 150, 260)),
+      );
+
+    tap();
+    expect(left).toHaveBeenCalledTimes(1);
+    tap();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["touch", ""])("dispatches a tap with pointer type %j once and ignores the native click", (pointerType) => {
     const frameHarness = installAnimationFrameHarness();
     const clickCallback = vi.fn();
     const moveCallback = vi.fn();
@@ -327,10 +350,10 @@ describe("InputManager touch", () => {
     fixture.manager.addListener("click", clickCallback);
     fixture.manager.addListener("mousemove", moveCallback);
 
-    const down = createTouchPointerEvent("pointerdown", 1, 150, 260);
+    const down = createTouchPointerEvent("pointerdown", 1, 150, 260, pointerType);
     fixture.surface.dispatchEvent(down);
-    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 152, 261));
-    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerup", 1, 152, 261));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 152, 261, pointerType));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerup", 1, 152, 261, pointerType));
     fixture.surface.dispatchEvent(new MouseEvent("click", { clientX: 152, clientY: 261 }));
 
     expect(down.defaultPrevented).toBe(true);
@@ -339,6 +362,32 @@ describe("InputManager touch", () => {
     expect(fixture.mouse.x).toBeCloseTo(-0.74);
     expect(moveCallback).not.toHaveBeenCalled();
     expect(frameHarness.requestAnimationFrame).not.toHaveBeenCalled();
+  });
+
+  it("tells a one-finger press and drag as a mouse press and a held mouse's moves, and the lifted finger as no click", () => {
+    const pressed = vi.fn();
+    const moved = vi.fn();
+    const clicked = vi.fn();
+    const fixture = createSubject();
+    fixture.manager.setSurface(fixture.surface);
+    fixture.manager.activate();
+    fixture.manager.addListener("mousedown", pressed);
+    fixture.manager.addListener("mousemove", moved);
+    fixture.manager.addListener("click", clicked);
+
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerdown", 1, 150, 260));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 200, 260));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 250, 260));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerup", 1, 250, 260));
+
+    expect(pressed.mock.calls.map(([event]) => [event.clientX, event.button, event.pointerType])).toEqual([
+      [150, 0, "touch"],
+    ]);
+    expect(moved.mock.calls.map(([event]) => [event.clientX, event.buttons])).toEqual([
+      [200, 1],
+      [250, 1],
+    ]);
+    expect(clicked).not.toHaveBeenCalled();
   });
 
   it("cancels the touch's end so the browser sends no click to whatever the tap put under the finger", () => {
@@ -530,7 +579,7 @@ describe("InputManager touch", () => {
  * The world map as a player drives it: its MapControls with the game's damping, its wheel zoom easing the distance,
  * both stepped once per animation frame as the renderer does.
  */
-function createWorldMap() {
+function createWorldMap(scene: SceneName = SceneName.WorldMap) {
   const camera = new THREE.PerspectiveCamera(resolveWorldmapCameraFieldOfViewDegrees(), 1440 / 900, 0.1, 200);
   const surface = document.createElement("div");
   Object.defineProperty(surface, "clientWidth", { value: 1440 });
@@ -556,8 +605,8 @@ function createWorldMap() {
   let zoomCursor: THREE.Vector2 | null = null;
 
   const manager = new InputManager(
-    SceneName.WorldMap,
-    { getCurrentScene: () => SceneName.WorldMap } as unknown as SceneManager,
+    scene,
+    { getCurrentScene: () => scene } as unknown as SceneManager,
     new THREE.Raycaster(),
     new THREE.Vector2(),
     camera,
@@ -704,4 +753,17 @@ describe("InputManager on the world map's damped, easing camera", () => {
     expect(map.clicked).not.toHaveBeenCalled();
     map.destroy();
   });
+});
+
+it("suppresses the release after a Realm pan, then accepts a fresh tap at that point", () => {
+  const realm = createWorldMap(SceneName.Hexception);
+  const before = realm.camera.position.clone();
+  realm.drag(520, 440, 140, 60);
+  realm.frames(30);
+  expect(realm.camera.position.distanceTo(before)).toBeGreaterThan(1);
+  expect(realm.clicked).not.toHaveBeenCalled();
+  realm.press(660, 500);
+  realm.release(660, 500);
+  expect(realm.clicked).toHaveBeenCalledTimes(1);
+  realm.destroy();
 });

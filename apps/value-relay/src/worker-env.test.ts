@@ -34,7 +34,7 @@ it("requires the canonical HTTPS RPC without exposing configuration values", () 
   );
 });
 it.each([true, false])("serves health under the existing value route (healthy: %s)", async (success) => {
-  const health = { service: "value-relay", success, checked_at: Math.floor(Date.now() / 1000) };
+  const health = { service: "value-relay", success, checked_at: Math.floor(Date.now() / 1000), waiting: [] };
   const env = {
     ...settings,
     IDENTITY: { shard: async () => null },

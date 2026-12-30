@@ -4,8 +4,16 @@ import { describe, expect, it } from "vitest";
 import { dayAtIndex } from "@bibliothecadao/eternum";
 import { seasonDay } from "@/ui/features/frontier/hud/day-clock";
 import type { DirectoryGame } from "./herald";
-import { directoryDay, endedSeasons, isAccelerated, seasonDaysOf, seasonEnded, seasonTitle } from "./season";
-import { chooseSeason, hasSeasonRealm, isRehearsal, seasonRealm } from "./season-pick";
+import {
+  directoryDay,
+  endedSeasons,
+  isAccelerated,
+  seasonDaysOf,
+  seasonEnded,
+  seasonPlayerHome,
+  seasonTitle,
+} from "./season";
+import { chooseSeason, hasSeasonRealm, isRehearsal, ownGloryTier, seasonRealm } from "./season-pick";
 import { ARCHIVED_SEASONS } from "./season-tab/archive/archive";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -57,6 +65,26 @@ const season = (gameId: number, startMainAt: number, ownRealm: boolean): Directo
   },
 });
 
+describe("the player's own rank", () => {
+  const withGlory = (game: DirectoryGame, eternal_glory: string): DirectoryGame => ({
+    ...game,
+    player_state: { ...game.player_state!, eternal_glory },
+  });
+  const rehearsal = withGlory({ ...season(1, 300, true), name: "rehearsal-4x", chainId: "0xb" }, "0");
+  const running = withGlory(season(2, 100, true), "20000000000000");
+  const ended: DirectoryGame = { ...running, status: "Settled" };
+
+  it("is the running season's, whatever a rehearsal listed before it says", () => {
+    expect(ownGloryTier([rehearsal, running])).toBe("gold");
+    expect(ownGloryTier([running, rehearsal])).toBe("gold");
+  });
+
+  it("stays the ended season's between two seasons, and is none where no game says it", () => {
+    expect(ownGloryTier([rehearsal, ended])).toBe("gold");
+    expect(ownGloryTier([season(3, 100, true)])).toBeUndefined();
+  });
+});
+
 describe("the season a screen shows", () => {
   it("is the player's own, the latest to start among several, whatever the directory's order", () => {
     const early = season(1, 1_790_410_020, true);
@@ -100,6 +128,16 @@ describe("the season a screen shows", () => {
     expect(hasSeasonRealm(season(1, 100, false))).toBe(false);
     expect(hasSeasonRealm(nonRealm)).toBe(false);
     expect(hasSeasonRealm(season(1, 100, true))).toBe(true);
+  });
+
+  it("names the realm the player entered with, not a camp they settled into a realm", () => {
+    const entered = season(1, 100, true);
+    const seat = entered.player_state!.structures[0]!;
+    const camp = { ...seat, entity_id: 1_048_578, realm_id: 0, name: "Tultikum" };
+    const settled = { player_state: { ...entered.player_state!, structures: [camp, seat] } };
+
+    expect(seasonRealm(settled)?.entity_id).toBe(1);
+    expect(seasonPlayerHome(settled)).toMatchObject({ realmId: 7, name: "Tulleli" });
   });
 });
 
@@ -211,7 +249,6 @@ describe("the season's number", () => {
         finish_height: 10_000,
         season_days: inGame!.lastDay,
         heights: { 1: 0, 2: 0, 3: 0, 4: 0 },
-        triumph_percents: { 1: 120, 2: 120, 3: 80, 4: 120 },
       },
     };
     expect(seasonDaysOf(rehearsal)).toBe(14);

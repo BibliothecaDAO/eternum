@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -29,8 +30,8 @@ export const idleArmyIds = (armies: readonly ArmyReading[]): number[] =>
 
 /** Why the idle armies cannot be selected now, if they cannot: armies are picked on the world map, and one must wait. */
 export const idleArmiesRefusal = (onWorldMap: boolean, idleCount: number): string | null => {
-  if (!onWorldMap) return "Armies are picked on the world map";
-  if (idleCount === 0) return "No army waits at full stamina";
+  if (!onWorldMap) return message("notice.selectArmy");
+  if (idleCount === 0) return message("notice.noIdleArmy");
   return null;
 };
 

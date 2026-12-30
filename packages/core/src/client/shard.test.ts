@@ -1,4 +1,5 @@
 // @vitest-environment node
+import grownFrom from "../../../../contracts/l3/world-native/schema/grown-from.json";
 import { afterEach, expect, it, vi } from "vitest";
 import { releaseLine } from "../test-support/releases";
 
@@ -29,6 +30,12 @@ it("refuses a shard with no release this client can read", async () => {
   const { openShard, ShardReleaseMismatchError } = await freshPage();
   serve(manifest("0x1"));
   await expect(openShard("https://one.shard.test", "schema-b")).rejects.toBeInstanceOf(ShardReleaseMismatchError);
+});
+it("opens a shard that still runs a schema this client's grew from", async () => {
+  const { openShard, refreshShardRelease } = await freshPage();
+  serve({ ...manifest("0x1"), releases: releaseLine(grownFrom[0]!, [7]) });
+  await expect(openShard("https://older.shard.test", schemaHash)).resolves.toMatchObject({ chainId: "0x1" });
+  await expect(refreshShardRelease("https://older.shard.test", "7", schemaHash)).resolves.toBeDefined();
 });
 it("reads one manifest, without downloading a schema, and holds the shard it opened", async () => {
   const { openShard, requireShard } = await freshPage();

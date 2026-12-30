@@ -1,24 +1,21 @@
-import { useCallback, useState } from "react";
-import { deepDayAt, deepGateTiles, type NativeFactStore, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { deepDayAt, deepGateTiles, isSpireOpen, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useGame } from "@/hooks/context/game-context";
-import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
+import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { type ChainTick, useNativeRevision, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudChip, HudPrice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { requestCoveredPlacesView } from "@/three/scenes/worldmap-place-request";
 import { words } from "@/ui/design-system/kit/words";
-import { ActionFailureNotice } from "@/ui/features/event-feed/action-failure-notice";
 import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import {
-  armyAtItsSpire,
+  armyRealmSpire,
   DEEP_DEPTH,
   configManager,
   entityMapPosition,
-  expeditionDayEndsAt,
   expeditionSpireAt,
   type ExpeditionSpireView,
   hasSharedDeep,
@@ -30,25 +27,28 @@ import { aspectName, formatHeldAgainst, layerName } from "@bibliothecadao/types"
 import type { Account } from "starknet";
 
 import { readDeepOrderBlock } from "./deep/deep-order-block";
-import { reachMark } from "./depth-art";
+import { useFrameForm } from "./frame/use-frame";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
+import { moveActionOf } from "./sites/move-action";
 import { useApproachTile } from "./sites/approach";
+import { type OwnSpireView, spireName, spireScreen, type SpireWay } from "./spire-screen";
+import { useFrameSheet } from "./use-frame-sheet";
 import { playOnApplied } from "@/audio/sound-cues";
 
 const SPIRE_MODELS = [
-  ...TRIUMPH_MODELS,
-  "ArmySlot",
+  ...SLOT_MODELS,
   "ArmyDay",
   "GameRegistry",
   "SliceRules",
   "SettlementRules",
   "ExplorerTroops",
   "Structure",
-  "RealmKnowledge",
+  "RealmResearch",
   "TileOccupancy",
   "DeepRules",
   "DeepDay",
+  "DeepShadow",
   "DeepSite",
   "Guard",
   "GarrisonSlot",
@@ -61,74 +61,116 @@ const SELECTED_SPIRE_MODELS = [
   "SliceRules",
   "SettlementRules",
   "Structure",
-  "RealmKnowledge",
+  "RealmResearch",
+  "HomeAspect",
   "ExpeditionSpire",
 ] as const;
 
 type Spire = ExpeditionSpireView;
 
-/**
- * The lit spire on the tile the selection names, with its realm; null otherwise. An army selected on or beside its
- * spire is the army's panel, like an army on any site (owner, 28 October 2026: tapping a tile with his army on it selects
- * the army, whatever site is under it): its spire's card opens from Spire on that panel (SpireButton), or a tap on the
- * spire's tile. The shared Spire reader resolves both the selected card and the map marker.
- */
 export const useSelectedSpire = (): Spire | null => {
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedHex);
+  const viewer = useAccountAddress();
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
       isMapView && selected
-        ? (expeditionSpireAt(store, configManager.getActiveGameId(), selected, blockTimestamp) ?? null)
+        ? (expeditionSpireAt(store, configManager.getActiveGameId(), selected, blockTimestamp, viewer) ?? null)
         : null,
-    [isMapView, selected],
+    [isMapView, selected, viewer],
   );
   return useTickSelection(SELECTED_SPIRE_MODELS, select);
 };
 
-export const useArmySpireStatus = (explorerId: number) => {
-  const { isMapView } = useQuery();
-  const select = useCallback(
-    (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
-      isMapView ? (armyAtItsSpire(store, configManager.getActiveGameId(), explorerId, blockTimestamp) ?? null) : null,
-    [isMapView, explorerId],
-  );
-  const spire = useTickSelection(SPIRE_MODELS, select);
-  return spire ? <SpireButton explorerId={explorerId} spire={spire} /> : null;
+const ANSWERS_AFTER_MS = 500;
+
+export const useAnswersSoon = (asked: string | null): boolean => {
+  const [answered, setAnswered] = useState<string | null>(null);
+  useEffect(() => {
+    const soon = setTimeout(() => setAnswered(asked), ANSWERS_AFTER_MS);
+    return () => clearTimeout(soon);
+  }, [asked]);
+  return asked !== null && answered === asked;
 };
 
-/**
- * The way from an army's panel to its spire's card, while the army stands on or beside the spire: the army stays
- * selected and the card acts for it, as a tap on the spire's tile does.
- */
-const SpireButton = ({ explorerId, spire }: { explorerId: number; spire: Spire }) => (
-  <HudButton
-    kind="primary"
-    icon="spire"
-    onClick={() =>
-      useUIStore
-        .getState()
-        .selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } })
-    }
-  >
-    {words.spire.title}
-  </HudButton>
-);
+const readWayDown = (store: NativeFactStore, spire: Spire, depth: SpireWay["depth"], proven: number): SpireWay => {
+  const gameId = configManager.getActiveGameId();
+  if (!isSpireOpen(store, spire, proven)) return { depth, why: words.deep.wayDownClosed, open: false };
+  if (depth !== DEEP_DEPTH || !hasSharedDeep(store, gameId)) return { depth, why: null, open: true };
+  const block = readDeepOrderBlock(store, gameId, proven);
+  if (block === "syncing") return { depth, why: words.deep.syncing, open: false };
+  return { depth, why: block === "settling" ? words.deep.spireSettling : words.deep.wayDownOpen, open: true };
+};
+
+interface ArmyWayDown {
+  spire: Spire;
+  isBeside: boolean;
+  isOpen: boolean;
+}
+
+const readArmyWayDown = (store: NativeFactStore, explorerId: number, tick: ChainTick): ArmyWayDown | null => {
+  const gameId = configManager.getActiveGameId();
+  const spire = armyRealmSpire(store, gameId, explorerId, tick.blockTimestamp);
+  if (!spire || spire.targetDepth > spire.deepest) return null;
+  return {
+    spire,
+    isBeside: isAtExpeditionSpire(spire, entityMapPosition(store, gameId, explorerId)),
+    isOpen: readWayDown(store, spire, spire.targetDepth, tick.defaultTick).open,
+  };
+};
+
+export const useArmyWayDown = (explorerId: number | null): ArmyWayDown | null => {
+  const { isMapView } = useQuery();
+  const select = useCallback(
+    (store: NativeFactStore, tick: ChainTick) =>
+      isMapView && explorerId !== null ? readArmyWayDown(store, explorerId, tick) : null,
+    [isMapView, explorerId],
+  );
+  return useTickSelection(SPIRE_MODELS, select);
+};
+
+export const useEnterSpire = (armyId: number | null, spire: Spire | null) => {
+  const { setup, account } = useGame();
+  const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
+  const context = `${armyId ?? ""}:${spire?.col},${spire?.row}:${spire?.targetDepth}`;
+  const enter = (explorerId: number, depth: number) => {
+    setFailed(null);
+    return sendOnce("army", explorerId, { order: "enter", keepCardOnFailure: true }, () =>
+      setup.systemCalls.enter_depth({ signer: account.account as unknown as Account, explorerId, depth }),
+    )
+      .then(playOnApplied("spire.enter"))
+      .catch((error: unknown) => {
+        setFailed({ context, failure: actionFailure(error, words.spire.enterFailed) });
+      });
+  };
+  return {
+    enter,
+    order: useInFlight("army", armyId)?.order,
+    failure: failed?.context === context ? failed.failure : null,
+  };
+};
 
 export const RealmSpireSheet = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
   const own = isViewerOwner(spire.realm.owner, useAccountAddress());
-  return (
-    <HudSheet label={words.spire.title} onClose={onClose}>
-      {own ? <OwnSpire spire={spire} /> : <p className="text-hud-body text-hud-ink">{words.spire.foreign}</p>}
-    </HudSheet>
-  );
+  return own ? <OwnSpire spire={spire} onClose={onClose} /> : <SpireSheet own={null} onClose={onClose} />;
 };
 
-const OwnSpire = ({ spire }: { spire: Spire }) => {
-  const { setup, account } = useGame();
-  const { store, systemCalls } = setup;
+const SpireSheet = ({ own, onClose }: { own: OwnSpireView | null; onClose: () => void }) => {
+  useFrameSheet({ label: spireName(own?.leadsTo), close: onClose, build: (space) => spireScreen(own, onClose, space) });
+  return null;
+};
+
+const useSpireSeenAboveTheCard = ({ col, row }: Spire, army: { x: number; y: number } | undefined) => {
+  const isPhone = useFrameForm() !== "desktop";
+  const seen = useRef([{ col, row }, ...(army ? [{ col: army.x, row: army.y }] : [])]);
+  useEffect(() => {
+    if (isPhone) requestCoveredPlacesView(seen.current);
+  }, [isPhone]);
+};
+
+const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
+  const { store } = useGame().setup;
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
-  const now = useCurrentBlockTimestamp();
   const proven = useCurrentDefaultTick();
   useNativeRevision(SPIRE_MODELS);
   const armies = useDockArmies(spire.realm);
@@ -141,15 +183,14 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
       ? armies.find((army) => isAtExpeditionSpire(spire, at(army)))
       : armies.find((army) => army.explorerId === selectedId);
   const position = actor && at(actor);
-  const sourceDepth = spire.targetDepth === 3 ? 2 : spire.targetDepth === 2 ? 1 : 0;
+  const sourceDepth = spire.targetDepth - 1;
   const depthNow = actor?.ethereal ?? sourceDepth;
   const beside = position !== undefined && depthNow === sourceDepth && isAtExpeditionSpire(spire, position);
   const approach = useOrderAt(useApproachTile(spire, actor !== undefined && depthNow === sourceDepth && !beside));
 
   const sharedDeep = hasSharedDeep(store, gameId);
-  const offered = spire.targetDepth === undefined ? ([1, 2, 3] as const) : [spire.targetDepth];
-  const depths = offered.filter((depth) => depth <= spire.deepest);
-  const deepOffered = sharedDeep && depths.includes(DEEP_DEPTH);
+  const leadsTo = spire.targetDepth <= spire.deepest ? spire.targetDepth : undefined;
+  const deepOffered = sharedDeep && leadsTo === DEEP_DEPTH;
   const day =
     deepOffered && store.absenceKnown("DeepRules", { game_id: gameId }).known
       ? deepDayAt(store, gameId, proven)
@@ -161,114 +202,36 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
           (each) => each.aspect === aspect,
         )
       : undefined;
-  const choice = (depth: 1 | 2 | 3) => {
-    if (!actor || !position || !beside) return { why: null, open: false };
-    if (depth === DEEP_DEPTH && sharedDeep) {
-      const block = readDeepOrderBlock(store, gameId, proven);
-      return {
-        why: block === "syncing" ? words.deep.syncing : block === "settling" ? words.deep.spireSettling : null,
-        open: block !== "syncing",
-      };
-    }
-    if (spire.targetDepth !== undefined) return { why: null, open: true };
-    const landing = { game_id: gameId, alt: false, col: position.x, row: position.y + depth * rules.spacing };
-    if (store.get("TileOccupancy", landing)) return { why: words.spire.landingTaken, open: false };
-    return { why: null, open: true };
+  const wayDown = (depth: SpireWay["depth"]): SpireWay => {
+    if (!actor || !position || !beside) return { depth, why: null, open: false };
+    return readWayDown(store, spire, depth, proven);
   };
 
-  const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
-  const failureContext = `${actor?.explorerId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth ?? ""}`;
-  const failure = failed?.context === failureContext ? failed.failure : null;
-  const entering = useInFlight("army", actor?.explorerId ?? null) !== undefined;
+  useSpireSeenAboveTheCard(spire, beside ? position : undefined);
+  const { enter, order, failure } = useEnterSpire(actor?.explorerId ?? null, spire);
 
-  const enter = (army: DockArmy, depth: number) => {
-    setFailed(null);
-    return sendOnce("army", army.explorerId, { order: "move", keepCardOnFailure: true }, () =>
-      systemCalls.enter_depth({
-        signer: account.account as unknown as Account,
-        explorerId: army.explorerId,
-        depth,
-      }),
-    )
-      .then(playOnApplied("spire.enter"))
-      .catch((error: unknown) => {
-        setFailed({ context: failureContext, failure: actionFailure(error, words.spire.enterFailed) });
-      });
-  };
-
+  const answers = useAnswersSoon(layerName(spire.targetDepth));
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
-  return (
-    <div className="flex flex-col gap-2">
-      {gate && <p className="text-hud-body text-hud-ink">{words.deep.todayGate(aspectName(gate.aspect))}</p>}
-      {actor ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <HudChip icons={[actor.art]} label={words.army}>
-            {actor.label}
-          </HudChip>
-          {stamina && (
-            <HudChip icons={["stamina"]} label={words.stamina}>
-              {`${stamina.held} / ${stamina.need}`}
-            </HudChip>
-          )}
-        </div>
-      ) : (
-        <p className="text-hud-body text-hud-ink">{words.spire.pickArmy}</p>
-      )}
-      {actor && depthNow !== sourceDepth && (
-        <p className="text-hud-body text-hud-ink">{words.spire.inDepth(actor.label, layerName(depthNow))}</p>
-      )}
-      {actor && depthNow === sourceDepth && !beside && (
-        <>
-          <p className="text-hud-body text-hud-ink">{words.spire.away(actor.label)}</p>
-          {approach && (
-            <div className="flex items-center gap-2">
-              <HudButton kind="primary" icon="move" onClick={() => requestOrderAt(approach.target)}>
-                {words.move}
-              </HudButton>
-              <HudPrice
-                prices={[
-                  { of: "stamina", amount: approach.stamina.cost },
-                  { of: "wheat", amount: approach.wheat.cost },
-                ]}
-              />
-            </div>
-          )}
-        </>
-      )}
-      {depthNow === sourceDepth && (
-        <div className="flex flex-col gap-1" data-spire-depths>
-          {depths.map((depth) => {
-            const { why, open } = choice(depth);
-            return (
-              <HudRow
-                key={depth}
-                lead={<Icon name={reachMark(depth)} size={22} />}
-                title={layerName(depth)}
-                detail={why ?? undefined}
-                disabled={!open}
-                controls={
-                  <HudButton
-                    kind="secondary"
-                    size="sm"
-                    disabled={!open}
-                    busy={entering ? words.onItsWay : undefined}
-                    aria-label={`${words.spire.enter} ${layerName(depth)}`}
-                    onClick={() => actor && enter(actor, depth)}
-                  >
-                    {words.spire.enter}
-                  </HudButton>
-                }
-              />
-            );
-          })}
-        </div>
-      )}
-      {failure && <ActionFailureNotice failure={failure} />}
-      {actor && beside && (
-        <p className="text-hud-body text-hud-ink" data-spire-commitment>
-          {words.spire.commits(actor.label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading)}
-        </p>
-      )}
-    </div>
-  );
+  const awayLine = (army: DockArmy): string | undefined => {
+    if (depthNow !== sourceDepth) return words.spire.inDepth(army.label, layerName(depthNow));
+    return beside ? undefined : words.spire.away(army.label);
+  };
+  const view: OwnSpireView = {
+    gateLine: gate && words.deep.landing(aspectName(gate.aspect)),
+    army: actor && {
+      art: actor.art,
+      label: actor.label,
+      stamina: stamina ? `${stamina.held} / ${stamina.need}` : undefined,
+    },
+    awayLine: actor && awayLine(actor),
+    approach: approach ? moveActionOf(approach) : undefined,
+    leadsTo,
+    way: leadsTo !== undefined && depthNow === sourceDepth ? wayDown(leadsTo) : undefined,
+    order,
+    failure,
+    isBeside: beside,
+    answers,
+    enter: (depth) => answers && actor && enter(actor.explorerId, depth),
+  };
+  return <SpireSheet own={view} onClose={onClose} />;
 };

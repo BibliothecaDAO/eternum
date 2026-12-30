@@ -1,16 +1,27 @@
 // @vitest-environment jsdom
-import { researchRowCategory } from "@bibliothecadao/eternum";
-import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
-import { TroopType } from "@bibliothecadao/types";
+import { outputResearchOf } from "@bibliothecadao/eternum";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import {
+  BuildingType,
+  formatCharge,
+  PET_KINDS,
+  FRONTIER_BUILDING_TYPES,
+  rankName,
+  RealmLevels,
+  sharedWords,
+  TroopType,
+} from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { troopTraits } from "../deploy/troop-figures";
-import { MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
+import { EARLY_REALM, MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
-import { type CardMakes, BuildingCardView } from "./building-card";
+import { BuildingCardView } from "./building-card";
+import type { CardMakes } from "./building-screen";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -25,10 +36,16 @@ afterEach(() => {
   host.remove();
 });
 
+const Card = (view: Parameters<typeof BuildingCardView>[0]) => (
+  <>
+    <DrawnSheet />
+    <BuildingCardView {...view} />
+  </>
+);
+
 const nodeOf = (realm: RealmResearchFacts, row: number) => readResearchTree(realm).find((node) => node.row === row)!;
 const outputPercent = (realm: RealmResearchFacts, tier: number) => `${100 + (tier * realm.board.outputStepBps) / 100}%`;
 
-/** The card as a building's tap opens it, on the lab's realm some days in (a City; Farm rare, Barracks rare). */
 const draw = (
   row: number,
   {
@@ -40,9 +57,10 @@ const draw = (
 ) => {
   const onResearch = vi.fn();
   const onFix = vi.fn();
+  const onAsk = vi.fn();
   act(() =>
     root.render(
-      <BuildingCardView
+      <Card
         name="Farm"
         icon="farm"
         standing={standing}
@@ -54,179 +72,189 @@ const draw = (
             : {
                 sending: false,
                 fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
-                perHour: () => undefined,
                 onResearch,
-                demolish: <button type="button">Delete</button>,
+                removal: {
+                  asking: false,
+                  busy: false,
+                  refund: { back: 150, storageFull: false },
+                  ask: onAsk,
+                  keep: vi.fn(),
+                  remove: vi.fn(),
+                },
               }
         }
         onClose={() => undefined}
       />,
     ),
   );
-  return { onResearch, onFix };
+  return { onResearch, onFix, onAsk };
 };
 const card = () => host.querySelector("[data-building-card]")!;
-/** Each figure's row as read: its word, what it does (the line under the word), then its figures. */
 const rows = () =>
-  [...card().querySelectorAll("[data-compare] > :not(:first-child)")].map((row) =>
-    [...row.children].flatMap((cell, index) => {
-      const line = cell.querySelector("[data-line]")?.textContent;
-      return index === 0
-        ? [cell.textContent!.slice(0, cell.textContent!.length - (line?.length ?? 0)), line]
-        : [cell.textContent];
-    }),
-  );
-/** The tier gems as drawn: the head's, then the table's now and next. */
-const gems = () => [...card().querySelectorAll(".ui-tier")].map((gem) => gem.textContent);
-const button = (text: RegExp) =>
-  [...host.querySelectorAll("button")].find((each) =>
-    text.test(each.getAttribute("aria-label") ?? each.textContent ?? ""),
-  );
-
-it("says what all the Farms make as one number, and their research only as gems", () => {
-  draw(research.ROW_FARM, { makes: { icon: "wheat", rate: "+25/min" } });
+  [...card().querySelectorAll("[data-compare-row]")].map((row) => [
+    row.querySelector("[data-compare-word]")!.textContent,
+    row.querySelector("[data-line]")?.textContent,
+    ...[...row.querySelectorAll("[data-compare-figure]")].map((figure) => figure.textContent),
+  ]);
+const fieldsRow = (realm: RealmResearchFacts) => {
+  const { name, gives, figure } = nodeOf(realm, research.FIELDS_RESEARCH);
+  return { name, line: gives.line, ...figure };
+};
+it("says what all the Farms make as one number, with no formula for it", () => {
+  draw(research.FIELDS_RESEARCH, { makes: { icon: "wheat", rate: "+25/min" } });
   expect(card().textContent).toContain("+25/min");
   // How many stand, counted as buildings (owner, 27 October: "6 buildings instead of 6 standing").
   expect(card().textContent).toContain("4 buildings");
   expect(card().textContent).not.toContain("standing");
-  // The research behind the rate is the gem on the painting's corner, never words for it (owner, 27 October: "why no
-  // gems instead of the text ?", "the III as a badge to the barracks icon"), not even on a hover.
-  expect(card().querySelector("[data-badged] .ui-tier")?.textContent).toBe("I");
-  expect(card().textContent).not.toMatch(/ from (Fields|Tools|Drill)/);
-  expect(card().querySelector('[data-tip*=" from "]')).toBeNull();
   // Never a formula on the card (owner, 26 October: "its a game not a math demo").
   expect(card().textContent).not.toMatch(/×|\(\d|\d \+ \d/);
 });
 
-it("reads the Farm's output now against the next tier, and researches it", () => {
-  const { onResearch } = draw(research.ROW_FARM);
-  expect(rows()).toEqual([["Fields", "Farm wheat", outputPercent(MID_REALM, 1), "→", outputPercent(MID_REALM, 2)]]);
-  act(() => button(/^Upgrade$/)!.click());
+it("reads the Farm's output now against the next level, and researches it", () => {
+  const { onResearch } = draw(research.FIELDS_RESEARCH);
+  expect(rows()).toEqual([
+    [fieldsRow(MID_REALM).name, fieldsRow(MID_REALM).line, outputPercent(MID_REALM, 1), outputPercent(MID_REALM, 2)],
+  ]);
+  act(() => buttonSeen(host, words.researchTree.upgrade)!.click());
   expect(onResearch).toHaveBeenCalledWith();
-  // The tier is its gem, never its word: a Rare Farm holds II, its next tier III.
-  expect(gems()).toEqual(["I", "I", "II"]);
-  expect(card().textContent).not.toMatch(/Common|Uncommon|Rare|Epic|Legendary/);
+  expect(card().querySelector("[data-compare-head]")).toBeNull();
 });
 
-it("keeps Research, dimmed, when the labor storage cannot hold the tier's price, saying why with its fix", () => {
-  const realm: RealmResearchFacts = {
-    ...MID_REALM,
-    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
-    learned: { ...MID_REALM.learned, [research.ROW_SUPPLY_YARD]: { tier: 4 } },
-  };
-  const { onResearch, onFix } = draw(research.ROW_SUPPLY_YARD, { realm });
-  const verb = button(/^Upgrade$/)!;
-  expect(verb.disabled).toBe(true);
-  const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
-  const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
-  expect(verb.textContent).toBe(words.researchTree.store(storeCap, tierLabor, "Kingdom"));
-  act(() => verb.click());
-  expect(onResearch).not.toHaveBeenCalled();
-  act(() => button(/^Upgrade the Castle$/)!.click());
+it("says why the castle has not opened the row, with the one way on in the verb's place", () => {
+  const { onFix } = draw(research.CONSCRIPTION_RESEARCH, { realm: EARLY_REALM });
+  expect([...host.querySelectorAll("button")].map(seenText)).not.toContain(words.researchTree.upgrade);
+  expect(card().textContent).toContain(words.researchTree.needsLevel(rankName(RealmLevels.City)));
+  act(() => buttonSeen(host, words.researchTree.levelUpCastle)!.click());
   expect(onFix).toHaveBeenCalled();
 });
 
-it("says the Essence the Workshops need against what is held and when the realm makes it, beside Research dimmed", () => {
-  // The game offers no fix for a price held short of: the line is the whole answer (owner, 27 October).
-  const drawWorkshop = (perHour: number | undefined) =>
+it("shows the short price next to the disabled upgrade and keeps deletion available", () => {
+  const realm = { ...MID_REALM, essence: 0 };
+  const { onResearch } = draw(research.FIELDS_RESEARCH, { realm });
+  const price = nodeOf(realm, research.FIELDS_RESEARCH).essence!;
+  const label = [formatCharge(price), words.essence, words.researchTree.states.short].join(" ");
+  expect(card().querySelector(`[role="img"][aria-label="${label}"]`)).not.toBeNull();
+  const upgrade = buttonSeen(host, words.researchTree.upgrade)!;
+  expect(upgrade.disabled).toBe(true);
+  act(() => upgrade.click());
+  expect(onResearch).not.toHaveBeenCalled();
+  expect(buttonSeen(host, words.buildingPanel.delete)!.disabled).toBe(false);
+  expect(card().textContent).not.toContain(words.noProduction);
+});
+
+it.each([
+  { taken: 1, waiting: 0 },
+  { taken: 4, waiting: 3 },
+])(
+  "keeps the collection available with $taken housed and $waiting waiting when none can move",
+  ({ taken, waiting }) => {
+    const open = vi.fn();
+    const meadow = vi.fn();
+    const fill = { of: "pets" as const, taken, rooms: 4 };
+    const count = words.clearing.count(1, PET_KINDS.length);
     act(() =>
       root.render(
-        <BuildingCardView
-          name="Workshop"
-          icon="workshop"
-          standing={3}
+        <Card
+          name={sharedWords.buildingNames[BuildingType.Pasture]}
+          icon="pasture"
+          standing={1}
           makes={undefined}
-          node={nodeOf({ ...MID_REALM, essence: 500 }, research.ROW_WORKSHOP)}
+          node={undefined}
+          place={{ strengthBps: 1000, fill, waiting, tastes: { likes: [], dislikes: [] } }}
           orders={{
             sending: false,
             fix: () => undefined,
-            perHour: () => perHour,
             onResearch: vi.fn(),
-            demolish: <button type="button">Delete</button>,
+            pasture: { clearing: { count, open }, meadow },
+            removal: { asking: false, busy: false, refund: undefined, ask: vi.fn(), keep: vi.fn(), remove: vi.fn() },
           }}
-          onClose={() => undefined}
+          onClose={vi.fn()}
         />,
       ),
     );
-  const foot = () => button(/^Upgrade$/)!.closest(".ui-window__foot")!;
+    expect(card().textContent).toContain(words.places.pets(fill));
+    expect(card().textContent).toContain(words.clearing.waiting(waiting));
+    const collection = buttonSeen(host, words.clearing.name)!;
+    expect(collection.textContent).toContain(count);
+    const view = buttonSeen(host, words.clearing.meadow)!;
+    act(() => view.click());
+    expect(meadow).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+    expect([...card().querySelectorAll("button")].map(seenText)).not.toContain(words.places.fill(0));
+    act(() => collection.click());
+    expect(open).toHaveBeenCalledOnce();
+  },
+);
 
-  drawWorkshop(250);
-  expect(button(/^Upgrade$/)!.disabled).toBe(true);
-  expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · in \d+[dhms]/);
-  expect(foot().querySelectorAll("button")).toHaveLength(1);
-
-  drawWorkshop(0);
-  expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · /);
-  expect(foot().textContent?.endsWith(words.noProduction)).toBe(true);
+it("asks before it deletes, keeps the building on Cancel, and deletes on Delete", () => {
+  const remove = vi.fn();
+  const keep = vi.fn();
+  const { onAsk } = draw(research.FIELDS_RESEARCH);
+  act(() => buttonSeen(host, words.buildingPanel.delete)!.click());
+  expect(onAsk).toHaveBeenCalledOnce();
+  act(() =>
+    root.render(
+      <Card
+        name="Farm"
+        icon="farm"
+        standing={4}
+        makes={undefined}
+        node={undefined}
+        orders={{
+          sending: false,
+          fix: () => undefined,
+          onResearch: vi.fn(),
+          removal: {
+            asking: true,
+            busy: false,
+            refund: { back: 1_500, storageFull: false },
+            ask: vi.fn(),
+            keep,
+            remove,
+          },
+        }}
+        onClose={() => undefined}
+      />,
+    ),
+  );
+  expect(seenText(host.querySelector("[data-removal-refund]")!)).toBe(words.buildingPanel.refund("1,500"));
+  act(() => buttonSeen(host, words.cancel)!.click());
+  expect([keep.mock.calls.length, remove.mock.calls.length]).toEqual([1, 0]);
+  act(() =>
+    host.querySelector<HTMLButtonElement>(`button[aria-label="${words.buildingPanel.confirmDelete}"]`)!.click(),
+  );
+  expect(remove).toHaveBeenCalledOnce();
 });
 
-it("shows a training building's one figure, what every new army starts with, now and next", () => {
-  draw(research.ROW_SUPPLY_YARD, { standing: 1 });
-  expect(card().textContent).toContain("1 building");
-  expect(card().textContent).not.toContain("1 buildings");
-  expect(rows()).toEqual([["Logistics", words.researchTree.everyNewArmy, "210 max stamina", "→", "240 max stamina"]]);
-  expect(button(/^Upgrade$/)).toBeDefined();
-  // Common is I on the card and current column; the next tier is II.
-  expect(gems()).toEqual(["I", "I", "II"]);
-});
-
-it("at Legendary shows what research gave, with no next column and no Research", () => {
-  const legendary: RealmResearchFacts = {
-    ...MID_REALM,
-    learned: { ...MID_REALM.learned, [research.ROW_FARM]: { tier: 5 } },
-  };
-  draw(research.ROW_FARM, { realm: legendary });
-  expect(rows()).toEqual([["Fields", "Farm wheat", outputPercent(MID_REALM, 5)]]);
-  expect(button(/^Upgrade/)).toBeUndefined();
-  expect(gems()).toEqual(["V", "V"]);
-});
-
-it("reads a viewer's building as it stands: what it makes and its tier, with nothing to pay or order", () => {
-  draw(research.ROW_FARM, { viewer: true, makes: { icon: "wheat", rate: "+25/min" } });
+it("reads a viewer's building as it stands: what it makes and its level, with nothing to pay or order", () => {
+  draw(research.FIELDS_RESEARCH, { viewer: true, makes: { icon: "wheat", rate: "+25/min" } });
   expect(card().textContent).toContain("+25/min");
   expect(card().textContent).toContain("4 buildings");
-  expect(rows()).toEqual([["Fields", "Farm wheat", outputPercent(MID_REALM, 1)]]);
-  expect(gems()).toEqual(["I", "I"]);
+  expect(rows()).toEqual([[fieldsRow(MID_REALM).name, fieldsRow(MID_REALM).line, outputPercent(MID_REALM, 1)]]);
   // The sheet's close is its one control.
   expect([...host.querySelectorAll("button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Close"]);
-  expect(host.querySelector(".ui-window__foot")?.textContent ?? "").toBe("");
   expect(card().textContent).not.toMatch(/Essence|labor|Needs/);
 });
 
-/** The lab's realm with the Essence and labor for a Scouts' lodge tier. */
-const RICH: RealmResearchFacts = { ...MID_REALM, essence: 1_000_000, labor: 15_000 };
-
 it("says under every research figure, on every building's card, what the figure does", () => {
-  const buildings = readResearchTree(MID_REALM).filter((node) => researchRowCategory[node.row] !== undefined);
-  expect(buildings.map(({ row }) => row).sort((a, b) => a - b)).toEqual(
-    Object.keys(researchRowCategory)
-      .map(Number)
-      .sort((a, b) => a - b),
-  );
-  for (const node of buildings) {
-    draw(node.row);
-    const shown = rows().map(([word, line]) => [word, line]);
-    expect(shown).toEqual(node.figures.map(({ name, line }) => [name, line]));
-    for (const [, line] of shown) expect(line).toMatch(/\w{3,}/);
+  const rowsRaised = new Set(FRONTIER_BUILDING_TYPES.map(outputResearchOf).filter((row) => row !== undefined));
+  expect([...rowsRaised].sort((a, b) => a - b)).toEqual([
+    research.FIELDS_RESEARCH,
+    research.TOOLS_RESEARCH,
+    research.CONSCRIPTION_RESEARCH,
+  ]);
+  for (const row of rowsRaised) {
+    const node = nodeOf(MID_REALM, row);
+    draw(row);
+    expect(rows().map(([word, line]) => [word, line])).toEqual([[node.name, node.gives.line]]);
   }
 });
-
-for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS]) {
-  it(`shows the two free Oath slots and lets its building research a third on row ${row}`, () => {
-    const { onResearch } = draw(row, { realm: { ...RICH, standing: { ...RICH.standing, [row]: 1 } } });
-    expect(card().textContent).toContain("2 Oath slots");
-    expect(card().textContent).toContain("3 Oath slots");
-    expect(card().textContent).not.toContain(words.untrained);
-    act(() => button(/^Upgrade Oath slots$/)!.click());
-    expect(onResearch).toHaveBeenCalledWith();
-  });
-}
 
 it("renders clean plain troop traits on troop building cards with zero dot-minus separators or em-dashes", () => {
   for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
     act(() =>
       root.render(
-        <BuildingCardView
+        <Card
           name="Barracks"
           icon="barracks"
           standing={1}

@@ -10,7 +10,6 @@ function makeResult(over: Partial<HoverLabelReconcileResult> = {}): HoverLabelRe
     shownAnyLabel: true,
     missingTypes: [],
     activeLabelCount: 0,
-    labelsNeedRender: false,
     ...over,
   };
 }

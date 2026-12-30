@@ -15,7 +15,6 @@ interface SharedLaunchOptions {
   environment: "madara.blitz" | "madara.frontier";
   speed?: number;
   devModeOn?: boolean;
-  singleRealmMode?: boolean;
   durationSeconds?: number;
   mapConfigOverrides?: Record<string, number>;
   biomeClimateOverrides?: Record<string, number>;
@@ -25,6 +24,7 @@ interface SharedLaunchOptions {
 export interface CreateGameRequest extends SharedLaunchOptions {
   gameName: string;
   gameStartTime?: string;
+  roster?: string[];
 }
 
 export const frontierSeasonRequest = (season: FrontierSeasonPhase): CreateGameRequest => {
@@ -67,6 +67,11 @@ export const testnetRequest = ({ startsAt, endsAt, speed }: TestnetInput, deploy
     devModeOn: speed !== 1,
     ...(speed === 1 ? {} : { speed }),
   };
+};
+
+export const blitzMatchRequest = (gameName: string, startsAt: number, roster: string[]): CreateGameRequest => {
+  if (startsAt % 1_000 !== 0) throw new CalendarConflict("A Blitz game starts on a whole second");
+  return { environment: "madara.blitz", gameName, gameStartTime: new Date(startsAt).toISOString(), roster };
 };
 
 export function applyDurableLaunchDefaults(request: CreateGameRequest, now = Date.now()): CreateGameRequest {

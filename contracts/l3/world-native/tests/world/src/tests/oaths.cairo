@@ -1,6 +1,6 @@
 use snforge_std::fs::{FileTrait, read_txt};
 use snforge_std::{EventSpyTrait, EventsFilterTrait};
-use starknet::storage::StorageMapWriteAccess;
+use starknet::storage::{StorageMapWriteAccess, StoragePathEntry, StoragePointerWriteAccess};
 use crate::guards::IGuardsDispatcherTrait;
 use crate::oaths::{ChooseOath, RerollOath, card, draw, held};
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
@@ -58,10 +58,7 @@ fn a_used_shrine_offers_a_new_army_three_oaths_and_an_army_holding_fourteen_the_
             d.games,
             || {
                 crate::logic::research::write(
-                    army_home(key),
-                    crate::research::RealmKnowledge {
-                        learned: world_test_support::tests::registrar::lore(crate::research::LORE_SHRINES),
-                    },
+                    army_home(key), crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into(),
                 );
                 let mut progress = crate::logic::progression::require(key);
                 progress.oaths = oaths;
@@ -101,12 +98,9 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
         d.games,
         || {
             let home = army_home(key);
-            crate::logic::research::write(
-                home,
-                crate::research::RealmKnowledge {
-                    learned: world_test_support::tests::registrar::lore(crate::research::LORE_SHRINES),
-                },
-            );
+            crate::logic::research::write(home, crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into());
+            let progress = crate::logic::progression::require(key);
+            crate::logic::progression::write(key, crate::progression::ArmyProgress { oath_slots: 2, ..progress });
         },
     );
     explore_to_shrine(d, key, FIXTURE_START + 10);
@@ -119,7 +113,7 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     let take = ChooseOath {
         explorer_id: key.explorer_id, expected_pick: first.oath_pick, oath: Some(taken), replace: None,
     };
-    let other = super::bind_authority(d);
+    let other = super::second_player(d);
     let mut refused = snforge_std::spy_events();
     assert!(
         !super::resource_commands::execute_in_game(
@@ -188,11 +182,9 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     let crate::troops::StaminaSource::Slot(slot) = army.troops.stamina else {
         panic!("expected expedition slot");
     };
-    let slot_key = crate::troops::ArmySlotKey { game_id, structure_id: army.owner, epoch: 0, slot };
-    let read_slot = || snforge_std::interact_with_state(
-        d.games, || crate::logic::army_slot_storage::read(slot_key).unwrap(),
-    );
-    let stamina = snforge_std::interact_with_state(
+    let slot_key = crate::troops::RealmSlotKey { game_id, structure_id: army.owner, slot };
+    let read_slot = || snforge_std::interact_with_state(d.games, || crate::logic::slot_rows::read(slot_key).unwrap());
+    let at_removal = snforge_std::interact_with_state(
         d.games,
         || {
             let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 19).rules.unbox();
@@ -217,6 +209,7 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
             FIXTURE_START + 19,
         ),
     );
+    let stamina = crate::troops::Stamina { amount: 0, remainder: 0, ..at_removal };
     assert!(troops.explorer(key).is_none());
     assert!(snforge_std::interact_with_state(d.games, || crate::logic::progression::read(key)).is_none());
     assert_eq!(read_slot().explorer_id, 0);
@@ -237,7 +230,7 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     assert!(remustered.explorer_id != 0 && remustered.explorer_id != key.explorer_id);
     assert_eq!(remustered.stamina, stamina);
     let fresh = read_progress(d, crate::troops::ExplorerKey { explorer_id: remustered.explorer_id, ..key });
-    assert_eq!(fresh.oaths, 0);
+    assert_eq!(fresh.oaths, crate::oaths::bit(filled) | crate::oaths::bit(replacement));
     assert_eq!(fresh.oath_pick, 0);
 }
 
@@ -259,7 +252,7 @@ fn the_offer_entry_grants_on_the_surface_and_preserves_progress_in_the_deep() {
     );
     assert!(super::resource_commands::execute_in_game(d, key.game_id, decline, FIXTURE_START + 10));
     let before = read_progress(d, key);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     let deep_coord = snforge_std::interact_with_state(d.games, || crate::logic::troops::explorer(key).unwrap().coord);
     snforge_std::interact_with_state(
         d.games, || crate::oaths::IOathsDispatcherTrait::offer_oaths(offers, key, deep_coord, 2),
@@ -286,27 +279,15 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     assert_eq!(crate::oaths::well_stamina(0, 180), 72);
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::REFLECTION), 180), 144);
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::GIANTS), 333), 133);
-    let discovery = crate::expeditions::FrontierDiscoveryRules {
-        shrine_bps: 0, ..(*crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0)),
-    };
+    let discovery = crate::logic::discovery::lore_rules(0, 1, crate::research::LORE_WELLS.into());
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
-        let root = super::registrar::discovery_root(
-            game_id,
-            discovery,
-            100,
-            0,
-            Some(world_test_support::tests::registrar::any_relic()),
-            crate::discovery::Discovery::Well,
-        );
+        let root = super::registrar::discovery_root(game_id, discovery, 0, crate::discovery::Discovery::Well);
         let (maximum, oaths) = snforge_std::interact_with_state(
             d.games,
             || {
                 crate::logic::research::write(
-                    army_home(key),
-                    crate::research::RealmKnowledge {
-                        learned: world_test_support::tests::registrar::lore(crate::research::LORE_WELLS),
-                    },
+                    army_home(key), crate::research::LORE_RESEARCH, crate::research::LORE_WELLS.into(),
                 );
                 let mut progress = crate::logic::progression::require(key);
                 progress.oaths = if reflection {
@@ -319,7 +300,11 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
                 let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
                 let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                 let maximum = crate::progression::stamina_max(
-                    progress, army.troops.category, rules.troop_stamina_config,
+                    crate::logic::progression::stamina_level(key),
+                    progress.oaths,
+                    army.troops.category,
+                    army.troops.tier,
+                    rules.troop_stamina_config,
                 );
                 let mut bar = army.troops.stamina.inline();
                 bar.amount = crate::troops::explore_stamina_cost(army.troops.category, rules, progress.oaths).into()
@@ -381,6 +366,9 @@ fn army_stamina(d: super::Deployment, key: crate::troops::ExplorerKey) -> u64 {
 }
 
 fn explore_to_shrine(d: super::Deployment, key: crate::troops::ExplorerKey, timestamp: u64) {
+    if super::registrar::next_finds(d, key).shrine_bps == 0 {
+        super::registrar::stand_in_ring(d, key, 0, 2);
+    }
     let root = shrine_root(d, key);
     for _ in 0_u8..2 {
         let command = crate::commands::Command::Explore(
@@ -516,7 +504,11 @@ fn discarding_grants_no_stamina_and_cannot_be_replayed_with_empty_or_full_slots(
                     let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
                     let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                     let maximum = crate::progression::stamina_max(
-                        progress, army.troops.category, rules.troop_stamina_config,
+                        crate::logic::progression::stamina_level(key),
+                        progress.oaths,
+                        army.troops.category,
+                        army.troops.tier,
+                        rules.troop_stamina_config,
                     );
                     let mut bar = army.troops.stamina.inline();
                     bar.amount = maximum - deficit;
@@ -568,42 +560,36 @@ fn discarding_grants_no_stamina_and_cannot_be_replayed_with_empty_or_full_slots(
 }
 
 #[test]
-fn a_new_army_holds_two_oaths_before_any_research_and_refuses_a_third_without_a_swap() {
+fn a_new_army_holds_one_oath_before_any_research_and_refuses_a_second_without_a_swap() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
-    assert_eq!(read_progress(d, key).oath_slots, 2);
+    assert_eq!(read_progress(d, key).oath_slots, crate::research::OATH_SLOTS_FIRST);
     let offer: u16 = Into::<u8, u16>::into(crate::oaths::POWER - 1)
         + Into::<u8, u16>::into(crate::oaths::FOX - 1) * 16
         + Into::<u8, u16>::into(crate::oaths::RAGE - 1) * 256;
-    for oath in array![crate::oaths::POWER, crate::oaths::FOX] {
-        open_pick(d, key, offer);
-        let take = ChooseOath { explorer_id: key.explorer_id, expected_pick: offer, oath: Some(oath), replace: None };
-        assert!(
-            super::resource_commands::execute_in_game(
-                d, game_id, crate::commands::Command::ChooseOath(take), FIXTURE_START + 10,
-            ),
-        );
-    }
-    assert_eq!(
-        read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::POWER) | crate::oaths::bit(crate::oaths::FOX),
-    );
     open_pick(d, key, offer);
-    let third = ChooseOath {
-        explorer_id: key.explorer_id, expected_pick: offer, oath: Some(crate::oaths::RAGE), replace: None,
+    let take = ChooseOath {
+        explorer_id: key.explorer_id, expected_pick: offer, oath: Some(crate::oaths::POWER), replace: None,
     };
     assert!(
-        !super::resource_commands::execute_in_game(
-            d, game_id, crate::commands::Command::ChooseOath(third), FIXTURE_START + 11,
+        super::resource_commands::execute_in_game(
+            d, game_id, crate::commands::Command::ChooseOath(take), FIXTURE_START + 10,
         ),
     );
-    let swap = ChooseOath { replace: Some(crate::oaths::POWER), ..third };
+    assert_eq!(read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::POWER));
+    open_pick(d, key, offer);
+    let second = ChooseOath { oath: Some(crate::oaths::FOX), ..take };
+    assert!(
+        !super::resource_commands::execute_in_game(
+            d, game_id, crate::commands::Command::ChooseOath(second), FIXTURE_START + 11,
+        ),
+    );
+    let swap = ChooseOath { replace: Some(crate::oaths::POWER), ..second };
     assert!(
         super::resource_commands::execute_in_game(
             d, game_id, crate::commands::Command::ChooseOath(swap), FIXTURE_START + 12,
         ),
     );
-    assert_eq!(
-        read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::FOX) | crate::oaths::bit(crate::oaths::RAGE),
-    );
+    assert_eq!(read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::FOX));
 }
 
 #[test]
@@ -724,7 +710,7 @@ fn no_card_is_rerolled_in_the_deep() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     open_pick(d, key, reroll_offer());
     earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into());
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     reroll_card(d, key, reroll_offer(), 2, FIXTURE_START + 14);
 }
 
@@ -812,7 +798,7 @@ fn fight_rules_match_the_client_vectors_with_and_without_their_oaths() {
 }
 
 #[test]
-fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfection_its_clear_pay() {
+fn detection_finds_a_camp_brilliance_raises_an_empty_tiles_pay_and_rage_and_perfection_its_clear_pay() {
     let discovery = world_test_support::tests::frontier_discovery::rules();
     let detection = crate::oaths::bit(crate::oaths::DETECTION);
     let brilliance = crate::oaths::bit(crate::oaths::BRILLIANCE);
@@ -820,10 +806,10 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
     let precision = crate::rules::RESOURCE_PRECISION;
     let perfection = detection | crate::oaths::bit(crate::oaths::PERFECTION);
     let army_troops = 2000 * precision;
-    let reveal_base = army_troops * crate::logic::expeditions::depth_rules(0).reveal_percent.into() / 100;
+    let reveal_base = army_troops / 100;
     for (oaths, found, reveal_percent, clear_percent) in array![
-        (detection, true, 100_u128, 100_u128), (0, false, 100, 0), (detection | brilliance | rage, true, 125, 125),
-        (perfection, true, 100, 150),
+        (detection, true, 0_u128, 100_u128), (0, false, 100, 0), (brilliance, false, 125, 0),
+        (detection | brilliance | rage, true, 0, 125), (perfection, true, 0, 150),
     ] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         let mut army = super::registrar::strong_frontier_army(d, game_id, key);
@@ -860,7 +846,7 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
         let receipt = snforge_std::interact_with_state(
             d.games, || crate::logic::expeditions::expedition_site(site).unwrap().clear.unwrap(),
         );
-        let camp_base = guard * crate::logic::expeditions::depth_rules(0).camp_labor_bps.into() / 10000;
+        let camp_base = guard * crate::logic::expedition_rules::ring_rules(0, 1).pay_percent.into() / 100;
         assert_eq!(
             receipt.reward,
             Some(
@@ -925,7 +911,12 @@ fn detection_uses_only_its_armys_streak_on_the_next_explore() {
 fn detection_leaves_the_spire_chance_of_a_reveal_unchanged() {
     for oaths in array![0_u16, crate::oaths::bit(crate::oaths::DETECTION)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
-        let army = super::registrar::strong_frontier_army(d, game_id, key);
+        let strong = super::registrar::strong_frontier_army(d, game_id, key);
+        let center = crate::expeditions::region_center(strong.coord, crate::logic::settlement::spacing());
+        let army = crate::troops::ExplorerTroops {
+            coord: crate::geometry::neighbor_at_distance(center, 0, 13), ..strong,
+        };
+        super::resource_commands::set_explorer_fixture(d.games, key, army);
         let home = snforge_std::interact_with_state(
             d.games,
             || {
@@ -1043,18 +1034,8 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
 }
 
 fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
-    let owner = super::state::GameState { contract_address: d.games }.resolved_explorer(key).unwrap().owner;
-    let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner };
-    let rules = snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
-    );
     super::registrar::discovery_root(
-        key.game_id,
-        rules,
-        100,
-        0,
-        Some(world_test_support::tests::registrar::any_relic()),
-        crate::discovery::Discovery::Shrine,
+        key.game_id, super::registrar::next_finds(d, key), 0, crate::discovery::Discovery::Shrine,
     )
 }
 
@@ -1070,9 +1051,8 @@ fn only_detection_finds(game_id: u32, rules: crate::expeditions::FrontierDiscove
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        let relic = Some(world_test_support::tests::registrar::any_relic());
-        if crate::logic::discovery::frontier(detected, 100, empty, relic, seed) == crate::discovery::Discovery::Camp
-            && crate::logic::discovery::frontier(rules, 100, empty, relic, seed) == crate::discovery::Discovery::None {
+        if crate::logic::discovery::frontier(detected, empty, seed) == crate::discovery::Discovery::Camp
+            && crate::logic::discovery::frontier(rules, empty, seed) == crate::discovery::Discovery::None {
             return raw_root;
         }
     }
@@ -1100,7 +1080,7 @@ fn reveal_paid(ref spy: snforge_std::EventSpy, games: starknet::ContractAddress)
             }
         }
     }
-    panic!("no reveal payment")
+    0
 }
 
 #[test]
@@ -1160,7 +1140,9 @@ fn anger_lets_an_army_with_twenty_stamina_attack_where_the_base_cost_refuses_it(
             0
         };
         set_stamina(d, key, oaths, Option::None, Some(20));
-        let camp = place_camp(d, game_id, crate::geometry::neighbor(army.coord, 0));
+        let home = crate::resources::ResourceKey { game_id, entity_id: army.owner };
+        let site = crate::geometry::neighbor(army.coord, 0);
+        let camp = super::registrar::place_camp(d, home, site, 123, FIXTURE_START + 10).entity_id;
         let command = crate::commands::Command::BattleGuard(
             crate::commands::Battle { attacker_id: key.explorer_id, defender_id: camp },
         );
@@ -1189,16 +1171,25 @@ fn the_fox_lets_a_scout_reveal_for_eight_stamina_where_ten_is_the_cost() {
 }
 
 #[test]
-fn enlightenment_regains_forty_five_stamina_an_hour_where_the_army_regains_thirty() {
-    for (oaths, regained) in array![(0, 30_u64), (crate::oaths::bit(crate::oaths::ENLIGHTENMENT), 45)] {
+fn enlightenment_adds_its_stamina_a_game_hour_at_any_clock_scale() {
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let hourly: u64 = 3600
+        / crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds
+        * stamina.stamina_gain_per_tick.into();
+    let enlightened = hourly + crate::oaths::ENLIGHTENMENT_REGEN_STAMINA.into();
+    let sworn = crate::oaths::bit(crate::oaths::ENLIGHTENMENT);
+    for (scale, oaths, regained) in array![
+        (1_u8, 0, hourly), (1, sworn, enlightened), (12, 0, hourly), (12, sworn, enlightened),
+    ] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         set_stamina(d, key, oaths, Option::None, Some(0));
         let amount = snforge_std::interact_with_state(
             d.games,
             || {
+                crate::state::write().games.games.entry(game_id).clock_scale.write(scale);
                 let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                 let refill = crate::troops::StaminaRefill {
-                    timestamp: FIXTURE_START + 10 + 3600,
+                    timestamp: FIXTURE_START + 10 + 3600 / scale.into(),
                     stamina_config: rules.troop_stamina_config,
                     armies_tick_in_seconds: rules.tick_config.armies_tick_in_seconds,
                 };
@@ -1271,21 +1262,11 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
     snforge_std::interact_with_state(
         d.games,
         || {
-            let site = crate::resources::ResourceKey { game_id, entity_id: 980001 };
-            crate::logic::army_relics::store_ruin(
-                site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 2 },
-            );
-            crate::logic::army_relics::award(
-                key, site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
-            );
+            let mut loadout = crate::logic::army_relics::read(key);
+            loadout.blade = 2;
+            loadout.ward = 3;
+            crate::logic::army_relics::write(key, loadout);
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Blade, 2, FIXTURE_START + 10, 1800);
-            let ward_site = crate::resources::ResourceKey { game_id, entity_id: 980002 };
-            crate::logic::army_relics::store_ruin(
-                ward_site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Ward, rank: 3 },
-            );
-            crate::logic::army_relics::award(
-                key, ward_site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
-            );
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Ward, 3, FIXTURE_START + 10, 1800);
         },
     );
@@ -1375,7 +1356,13 @@ fn set_stamina(
             let original = crate::logic::troops::explorer(key).unwrap();
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
             let rules = crate::commands::load_context(key.game_id, 0, FIXTURE_START + 10).rules.unbox();
-            let maximum = crate::progression::stamina_max(progress, army.troops.category, rules.troop_stamina_config);
+            let maximum = crate::progression::stamina_max(
+                crate::logic::progression::stamina_level(key),
+                progress.oaths,
+                army.troops.category,
+                army.troops.tier,
+                rules.troop_stamina_config,
+            );
             let mut bar = army.troops.stamina.inline();
             bar.amount = amount.unwrap_or(maximum);
             bar.settled_at = (FIXTURE_START + 10).try_into().unwrap();
@@ -1398,25 +1385,6 @@ fn stamina_of(d: super::Deployment, key: crate::troops::ExplorerKey) -> u64 {
                 .amount
         },
     )
-}
-
-fn place_camp(d: super::Deployment, game_id: u32, coord: crate::troops::Coord) -> u64 {
-    let context = crate::commands::ExecutionContext {
-        timestamp: FIXTURE_START + 10, ..crate::tests::context(d.games, game_id),
-    };
-    snforge_std::start_cheat_caller_address(d.games, d.games);
-    let site = crate::structures::IStructureOperationsDispatcherTrait::create_discovery(
-        crate::structures::IStructureOperationsDispatcher { contract_address: d.games },
-        game_id,
-        1,
-        coord,
-        crate::discovery::Discovery::Camp,
-        123,
-        FIXTURE_START + 10,
-        crate::commands::action_context(context),
-    );
-    snforge_std::stop_cheat_caller_address(d.games);
-    site
 }
 
 fn army_home(key: crate::troops::ExplorerKey) -> crate::resources::ResourceKey {

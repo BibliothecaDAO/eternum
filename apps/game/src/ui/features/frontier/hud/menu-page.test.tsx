@@ -9,6 +9,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
   useHudTablet: () => form.tablet,
 }));
 
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { feedInBar, type HudNavForm } from "./hud-places";
@@ -18,69 +19,30 @@ it("opens named menu actions independently of their badges, with their own seman
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  const onToday = vi.fn(),
-    onFeed = vi.fn(),
+  const onFeed = vi.fn(),
     onShop = vi.fn(),
     onSettings = vi.fn();
   try {
     await act(async () =>
-      root.render(
-        <MenuPage
-          onFeed={onFeed}
-          onShop={onShop}
-          onToday={onToday}
-          onSettings={onSettings}
-          guide="https://docs.realms.party/frontier/"
-          onExit={() => {}}
-          onClose={() => {}}
-        />,
-      ),
+      root.render(<MenuPage onFeed={onFeed} onShop={onShop} onSettings={onSettings} onClose={() => {}} />),
     );
     for (const [label, name, callback] of [
-      ["Today", "calendar", onToday],
-      ["Feed", "chronicles", onFeed],
-      ["Shop", "shop", onShop],
-      ["Settings", "settings", onSettings],
+      [words.events.feed, "chronicles", onFeed],
+      [words.shop.title, "shop", onShop],
+      [words.settingsWord, "settings", onSettings],
     ] as const) {
       const button = [...host.querySelectorAll<HTMLButtonElement>("nav button")].find(
         (b) => b.getAttribute("aria-label") === label,
       )!;
       expect(button).toBeTruthy();
-      expect(button.querySelector("img")?.getAttribute("src")).toBe(`/icons/facets/128/${name}.webp`);
+      const image = button.querySelector("img");
+      expect(image?.dataset.icon).toBe(name);
+      expect(image?.getAttribute("src")).toBe(iconUrl(name, 128));
       await act(async () => button.click());
       expect(callback).toHaveBeenCalledTimes(1);
     }
-    for (const gone of ["Production"])
+    for (const gone of ["Production", words.todayWord, words.profile.guide, words.settings.leaveGame])
       expect([...host.querySelectorAll("nav button")].some((button) => button.textContent?.includes(gone))).toBe(false);
-  } finally {
-    await act(async () => root.unmount());
-    host.remove();
-  }
-});
-
-it("opens the Guide, the game's guide on the docs site, in a new tab with the guide's mark", async () => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  try {
-    await act(async () =>
-      root.render(
-        <MenuPage
-          onFeed={() => {}}
-          onToday={() => {}}
-          onSettings={() => {}}
-          guide="https://docs.realms.party/frontier/"
-          onExit={() => {}}
-          onClose={() => {}}
-        />,
-      ),
-    );
-    const link = [...host.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Guide"))!;
-    expect(link.href).toBe("https://docs.realms.party/frontier/");
-    expect(link.target).toBe("_blank");
-    expect(link.rel).toBe("noopener noreferrer");
-    expect(link.textContent).toBe("Guide");
-    expect(link.querySelector("img")?.getAttribute("src")).toBe("/icons/facets/128/guide.webp");
   } finally {
     await act(async () => root.unmount());
     host.remove();
@@ -92,7 +54,7 @@ it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable o
   document.body.append(host);
   const root = createRoot(host);
   const barLabels = () =>
-    [...host.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute("aria-label"));
+    [...host.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute("aria-label"));
   const menuLabels = () =>
     [...host.querySelectorAll("nav.menu-tiles button")].map((button) => button.getAttribute("aria-label"));
   const renderCompact = (key: string) =>
@@ -100,15 +62,7 @@ it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable o
       root.render(
         <div key={key}>
           <PhoneTabBar surface={null} onSurface={() => {}} feedUnread={2} chatUnread={0} />
-          <MenuPage
-            onFeed={() => {}}
-            onToday={() => {}}
-            onSettings={() => {}}
-            events={2}
-            guide="https://docs.realms.party/frontier/"
-            onExit={() => {}}
-            onClose={() => {}}
-          />
+          <MenuPage onFeed={() => {}} onSettings={() => {}} events={2} onClose={() => {}} />
         </div>,
       ),
     );

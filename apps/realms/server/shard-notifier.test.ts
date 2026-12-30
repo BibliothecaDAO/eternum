@@ -4,7 +4,7 @@ import {
   siteSnapshot,
   siteGuardTroops,
   type DeepSiteFixture,
-  mistFacts,
+  boonFacts,
   GAME_ID,
   RELEASE,
   PLAYER_ACCOUNT,
@@ -18,23 +18,23 @@ import {
 } from "./fixtures/shard-world";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
 import { sharedWords } from "@bibliothecadao/types";
-import { nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
+import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import { EVERY_KIND_OFF, type PushEnvelope } from "@bibliothecadao/notifications";
 import { Response as SocketResponse, WebSocketPair } from "miniflare";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { frontierSeasonOnePreset } from "../../../config/source/frontier/season-one";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import recordedPages from "./fixtures/staging-story-pages.json";
 import { realmsIdOf } from "./realms-id";
+import { apnsKey } from "./fixtures/apns-key";
 import {
-  apnsKey,
   buildWorkerBundle,
   deviceKeys,
   migrationStatements,
   newStorage,
   ORIGIN,
-  pause,
   startWorker,
   testClock,
   vapidKeys,
@@ -61,7 +61,7 @@ let bundle: string;
 
 beforeAll(() => {
   bundle = buildWorkerBundle();
-}, 180_000);
+});
 
 const armiesTick = (now: number) => Math.floor(now / 1000 / ARMIES_TICK_SECONDS);
 
@@ -102,8 +102,7 @@ const createHerald = (now: () => number) => {
     reads: [] as string[],
     gamesReads: 0,
     manifestFailures: 0,
-    mistEndedAt: undefined as number | undefined,
-    todayBane: nativeBaneConstants.MIST_TIDE as number | null,
+    bane: null as BoonKind | null,
     requestedModels: [] as string[],
     seasonStart: SEASON_START,
     /** The season's end, when a test ends it early; else 420 day units after its start. */
@@ -178,7 +177,7 @@ const createHerald = (now: () => number) => {
         state.secondArmy,
       );
       const scoped = siteSnapshot(
-        { ...read, models: [...read.models, ...mistFacts(state.mistEndedAt, state.todayBane)] },
+        { ...read, models: [...read.models, ...boonFacts(state.bane)] },
         state.site,
         Math.floor(now() / 1000),
         url.searchParams.get("owner"),
@@ -318,7 +317,7 @@ const createHerald = (now: () => number) => {
       state.site,
       Math.floor(now() / 1000),
     );
-    const model = snap.models.find(({ model }) => model === "RealmKnowledge")!;
+    const model = snap.models.find(({ model }) => model === "RealmResearch")!;
     for (const connection of sockets) {
       if (connection.actor !== PLAYER_ACCOUNT) continue;
       connection.socket.send(
@@ -389,7 +388,7 @@ const createHarness = async (level: "off" | "important" | "all") => {
     /** The Topic each push was kept under at the push service: a newer push of the Topic replaces a waiting one. */
     topics: [] as (string | null)[],
     bodies: [] as ArrayBuffer[],
-    stalledEndpoint: null as string | null,
+    respond: () => Promise.resolve(),
     /** Each push the phones received, opened: every test device shares the first one's keys. */
     notifications: async () =>
       (await Promise.all(push.bodies.map((body) => device.open(body)))).map(
@@ -404,10 +403,10 @@ const createHarness = async (level: "off" | "important" | "all") => {
   };
   const vapid = await vapidKeys();
   const { credentials } = await apnsKey();
-  const startOnTheClock = (clockOffset: number) =>
+  const startOnTheClock = (clockTime: number) =>
     startWorker({
       bundle,
-      clockOffset,
+      clockTime,
       storage,
       vapid,
       apns: credentials,
@@ -425,8 +424,7 @@ const createHarness = async (level: "off" | "important" | "all") => {
           push.times.push(clock.now());
           push.endpoints.push(url.href);
           push.topics.push(request.headers.get("topic"));
-          if (url.href === push.stalledEndpoint)
-            return pause(1500).then(() => new Response(null, { status: push.status }));
+          await push.respond();
           return new Response(null, { status: push.status });
         }
         if (url.href.startsWith(APNS_DEVICE)) {
@@ -491,14 +489,14 @@ describe.concurrent("shard notifications", () => {
         await clock.advance(earliest - 100 - clock.now());
         await clock.waitFor(() => push.received.length === 1, ticks(2) + polls(3));
         expect(push.times[0]).toBeGreaterThanOrEqual(earliest);
-        expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
+        expect(await push.words()).toEqual([siteWords("Labor mine")]);
         await clock.advance(polls(3));
         expect(push.received).toEqual([201]);
       } finally {
         clearInterval(heartbeat);
         await worker.dispose();
       }
-    }, 90_000);
+    });
   });
 
   it("arms a quiet game's watches after one failed release check, with no fact change in between", async () => {
@@ -514,7 +512,7 @@ describe.concurrent("shard notifications", () => {
       clearInterval(heartbeat);
       await worker.dispose();
     }
-  }, 60000);
+  });
 
   it("reads the release catalogue once for a planning pass over every enrolled actor", async () => {
     const { clock, herald, worker } = await createHarness("important");
@@ -540,7 +538,7 @@ describe.concurrent("shard notifications", () => {
       clearInterval(heartbeat);
       await worker.dispose();
     }
-  }, 60000);
+  });
 
   it("pushes a Deep site opportunity on a rival's confirmed change for an idle player, once across restart", async () => {
     const { clock, herald, push, worker, start } = await createHarness("important");
@@ -556,7 +554,7 @@ describe.concurrent("shard notifications", () => {
     herald.siteChanged(false, "DeepDay");
     await clock.waitFor(() => push.received.length === 1, 20000);
     expect(herald.state.requestedModels.some((models) => models.split(",").includes("DeepDay"))).toBe(true);
-    expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
+    expect(await push.words()).toEqual([siteWords("Labor mine")]);
     herald.siteChanged();
     await clock.advance(polls(2));
     expect(push.received).toEqual([201]);
@@ -569,7 +567,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await restarted.dispose();
     }
-  }, 90000);
+  });
 
   it("wakes a Deep site opportunity at its computed drain tick without another player action", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -579,11 +577,11 @@ describe.concurrent("shard notifications", () => {
       await clock.advance(polls(2));
       expect(push.received).toEqual([]);
       await clock.waitFor(() => push.received.length === 1, 60000);
-      expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
+      expect(await push.words()).toEqual([siteWords("Labor mine")]);
     } finally {
       await worker.dispose();
     }
-  }, 90000);
+  });
 
   it("cancels a waiting Deep site opportunity when the rival reinforces before a delivery retry", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -601,7 +599,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 60000);
+  });
 
   it("suppresses a Deep site opportunity on a foreground device", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -617,7 +615,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 60000);
+  });
 
   it("alerts the player's device once for a battle on a listed shard, and a restart resends nothing", async () => {
     const { clock, herald, push, start, worker } = await createHarness("important");
@@ -637,7 +635,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(polls(10));
     expect(push.received).toEqual([503, 201]);
     await restarted.dispose();
-  }, 150_000);
+  });
 
   it("alerts each time the armies the player left are all rested, not if they acted again first, nor once gone or from an earlier day", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -679,7 +677,7 @@ describe.concurrent("shard notifications", () => {
     expect(push.received).toEqual([201, 201]);
     expect(new Set(await push.tags())).toEqual(new Set([`army-rested:/g/${CHAIN_ID}/${GAME_ID}`]));
     await worker.dispose();
-  }, 60_000);
+  });
 
   describe("a release published while a story page's rested armies are read", () => {
     const NEIGHBOUR = "0x7e1";
@@ -712,7 +710,7 @@ describe.concurrent("shard notifications", () => {
       } finally {
         await worker.dispose();
       }
-    }, 150_000);
+    });
 
     it("sends nothing when the release it names cannot be read", async () => {
       const { clock, herald, push, worker } = await play(releaseLine("0x1", [RELEASE - 1]));
@@ -723,7 +721,7 @@ describe.concurrent("shard notifications", () => {
       } finally {
         await worker.dispose();
       }
-    }, 150_000);
+    });
   });
 
   it("does not alert an exhausted army in the Deep", async () => {
@@ -738,52 +736,28 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 180_000);
+  });
 
-  it("rechecks Mist Tide when teammates can end it and alerts only after the actual bar is full", async () => {
+  it("alerts an army slowed by the Traveller's Bane only once its own slower bar is full", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
     try {
       await worker.runCron();
       await clock.advance(polls(5));
-      herald.state.mistEndedAt = 0;
+      herald.state.bane = "Traveller";
       herald.act(0);
       const spentAt = herald.state.army!.settledAt;
-      await clock.advance(ticks(1));
-      herald.state.mistEndedAt = Math.floor(clock.now() / 1000);
-      const slowedSeconds = herald.state.mistEndedAt - spentAt;
-      const fullAt = spentAt + Math.ceil(REST_TICKS * ARMIES_TICK_SECONDS + slowedSeconds / 2);
+      const slowed = 1 - frontierSeasonOnePreset.boons.travellerPercent / 100;
+      const fullAt = spentAt + Math.ceil((REST_TICKS * ARMIES_TICK_SECONDS) / slowed);
       await clock.advance((fullAt - 3) * 1000 - clock.now());
+      expect(push.received).toEqual([]);
       await clock.waitFor(() => push.received.length > 0, 15_000);
       expect(push.times[0]).toBeGreaterThanOrEqual(fullAt * 1000);
-      expect(push.times[0]).toBeLessThan((spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS) * 1000);
       expect(await push.words()).toEqual([restedWords(1)]);
-      expect(
-        herald.state.requestedModels.some((models) => models.includes("BaneProgress") && models.includes("TriumphDay")),
-      ).toBe(true);
+      expect(herald.state.requestedModels.some((models) => models.includes("BoonDay"))).toBe(true);
     } finally {
       await worker.dispose();
     }
-  }, 100_000);
-
-  it("rechecks a day no command has rolled yet at its earliest and alerts once the rate the roll gave fills the bar", async () => {
-    const { clock, herald, push, worker } = await createHarness("important");
-    try {
-      await worker.runCron();
-      await clock.advance(polls(5));
-      herald.state.todayBane = null;
-      herald.state.mistEndedAt = 0;
-      herald.act(0);
-      const spentAt = herald.state.army!.settledAt;
-      await clock.advance(ticks(1));
-      herald.state.todayBane = 0;
-      await clock.waitFor(() => push.received.length > 0, 45_000);
-      expect(clock.now() / 1000).toBeGreaterThanOrEqual(spentAt + REST_TICKS * ARMIES_TICK_SECONDS);
-      expect(clock.now() / 1000).toBeLessThan(spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS);
-      expect(await push.words()).toEqual([restedWords(1)]);
-    } finally {
-      await worker.dispose();
-    }
-  }, 100_000);
+  });
 
   it("a game that ends while an army rests alerts nothing for it, and every other alert still flows", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -803,7 +777,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(polls(10));
     expect(push.received).toEqual([201]);
     await worker.dispose();
-  }, 150_000);
+  });
 
   it("a wake that keeps failing is retried, then dropped, and every other alert still flows", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -823,7 +797,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(polls(20));
     expect(herald.state.snapshotReads).toBe(reads); // the watch was given up, not retried forever
     await worker.dispose();
-  }, 240_000);
+  });
 
   it("reads a new chain at the same URL from its own head, and sends nothing twice", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -846,7 +820,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(polls(10));
     expect(push.received).toEqual([201, 201]);
     await worker.dispose();
-  }, 120_000);
+  });
 
   it("a story that cannot be put into words is left, the player's own taps send nothing, and what follows still alerts", async () => {
     const { clock, herald, push, worker } = await createHarness("all");
@@ -862,7 +836,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(polls(5));
     expect(push.received).toEqual([201, 201]);
     await worker.dispose();
-  }, 120_000);
+  });
 
   /** Open a day of the shared calendar a few seconds from now (Day 2 by default); no player needs to have acted. */
   const openSoon = (herald: ReturnType<typeof createHerald>, seconds = 8, dayIndex = 1) => {
@@ -905,8 +879,7 @@ describe.concurrent("shard notifications", () => {
       await worker.runCron();
       await clock.waitFor(() => push.received.length > 0, 15_000);
       expect(push.received).toEqual([201]);
-      expect(push.times[0]).toBeGreaterThanOrEqual(opensAt);
-      expect(push.times[0]).toBeLessThan(opensAt + 1000);
+      expect(push.times).toEqual([opensAt]);
       expect(await push.words()).toEqual([
         expect.stringMatching(/^Day 2 is open \/ Frontier: day ends at \d\d:\d\d UTC\.$/),
       ]);
@@ -917,7 +890,6 @@ describe.concurrent("shard notifications", () => {
       expect(push.received).toEqual([201]);
       await restarted.dispose();
     },
-    45_000,
   );
 
   it("Day open is not sent to a phone that has the game in view", async () => {
@@ -931,7 +903,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(Math.max(0, opensAt + 2000 - clock.now()));
     expect(push.received).toEqual([]);
     await worker.dispose();
-  }, 45_000);
+  });
 
   it("Day open goes at the opening to every phone, whatever its clock: the phone's own night setting silences it", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -954,7 +926,7 @@ describe.concurrent("shard notifications", () => {
     expect(new Set(push.endpoints)).toEqual(new Set([PUSH_ENDPOINT, awake]));
     expect(push.endpoints).toHaveLength(2);
     await worker.dispose();
-  }, 45_000);
+  });
 
   it("Day open covers enrollment beyond a story page, including another inactive player", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -993,7 +965,7 @@ describe.concurrent("shard notifications", () => {
     await clock.waitFor(() => push.received.length === 2, 15_000);
     expect(push.endpoints.sort()).toEqual([PUSH_ENDPOINT, endpoint]);
     await worker.dispose();
-  }, 45_000);
+  });
 
   it("Day open drops a missed opening on a newly started notifier", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -1002,7 +974,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(2000);
     expect(push.received).toEqual([]);
     await worker.dispose();
-  }, 45_000);
+  });
 
   it("Day open rechecks preferences after preparation and cancels a finished game's push", async () => {
     for (const cancelledBy of ["off", "settled"] as const) {
@@ -1018,7 +990,7 @@ describe.concurrent("shard notifications", () => {
       expect(push.received).toEqual([]);
       await worker.dispose();
     }
-  }, 45_000);
+  });
 
   it("Day open never reaches Off or a device without game-alert consent", async () => {
     const { clock, herald, push, worker } = await createHarness("off");
@@ -1034,7 +1006,7 @@ describe.concurrent("shard notifications", () => {
     await other.clock.advance(Math.max(0, otherOpensAt + 1500 - other.clock.now()));
     expect(other.push.received).toEqual([]);
     await other.worker.dispose();
-  }, 45_000);
+  });
 
   it("Day open retries a lost delivery while its day is open, across a restart, and sends it once", async () => {
     const { clock, herald, push, worker, start } = await createHarness("important");
@@ -1051,7 +1023,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(polls(5));
     expect(push.received).toEqual([503, 201]);
     await restarted.dispose();
-  }, 45_000);
+  });
 
   /** Each extra player owns one eligible device, within the production per-owner cap. */
   const addDayOpenPlayers = async (worker: Awaited<ReturnType<typeof startWorker>>, count: number) => {
@@ -1097,27 +1069,27 @@ describe.concurrent("shard notifications", () => {
     return players;
   };
 
-  it.sequential(
-    "Day open reaches 101 devices in seconds while one endpoint stalls",
-    async () => {
-      const { clock, herald, push, worker } = await createHarness("important");
-      try {
-        const players = await addDayOpenPlayers(worker, 100);
-        herald.state.members.push(...players.map((player) => player.account));
-        push.stalledEndpoint = players[0]!.endpoint;
-        const opensAt = openSoon(herald, 15);
-        await worker.runCron();
-        await clock.waitFor(() => push.endpoints.length === 101, 20_000);
-        expect(push.times.every((time) => time >= opensAt && time < opensAt + 5000)).toBe(true);
-        await clock.advance(polls(3));
-        expect(new Set(push.endpoints).size).toBe(101);
-        expect(push.endpoints).toHaveLength(101);
-      } finally {
-        await worker.dispose();
-      }
-    },
-    60_000,
-  );
+  it.sequential("Day open reaches 101 devices at opening while the first response is pending", async () => {
+    const { clock, herald, push, worker } = await createHarness("important");
+    try {
+      const players = await addDayOpenPlayers(worker, 100);
+      herald.state.members.push(...players.map((player) => player.account));
+      let releaseFirst: () => void;
+      push.respond = async () => {
+        if (push.endpoints.length === 1) await new Promise<void>((resolve) => (releaseFirst = resolve));
+        else if (push.endpoints.length === 101) releaseFirst();
+      };
+      const opensAt = openSoon(herald, 15);
+      await worker.runCron();
+      await clock.advance(opensAt - clock.now());
+      expect(push.times).toEqual(Array(101).fill(opensAt));
+      await clock.advance(polls(3));
+      expect(new Set(push.endpoints).size).toBe(101);
+      expect(push.endpoints).toHaveLength(101);
+    } finally {
+      await worker.dispose();
+    }
+  });
 
   it.each([false, true])(
     "Day open fixes eligibility at preparation (empty cohort: %s), then includes a late enrolment next day",
@@ -1138,13 +1110,11 @@ describe.concurrent("shard notifications", () => {
         await clock.waitFor(() => push.endpoints.includes(late!.endpoint), 12_000);
         expect(push.endpoints.filter((endpoint) => endpoint === late!.endpoint)).toHaveLength(1);
         const attempt = push.endpoints.indexOf(late!.endpoint);
-        expect(push.times[attempt]).toBeGreaterThanOrEqual(nextOpensAt);
-        expect(push.times[attempt]).toBeLessThan(nextOpensAt + 1000);
+        expect(push.times[attempt]).toBe(nextOpensAt);
       } finally {
         await worker.dispose();
       }
     },
-    45_000,
   );
 
   it("a burst of fights in one game reaches the phone once, as the newest under the game's tag, never as a stack", async () => {
@@ -1161,7 +1131,7 @@ describe.concurrent("shard notifications", () => {
     await clock.waitFor(() => push.received.length >= 2, 30_000);
     expect(push.received).toEqual([201, 201]);
     await worker.dispose();
-  }, 90_000);
+  });
 
   it("the player's iOS app gets the same alert as their browser, replaced under the same tag, until APNs forgets its token", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -1208,7 +1178,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 120_000);
+  });
 
   it("a fight still being retried is replaced by a newer one, across a restart: the newer is the one that goes", async () => {
     const { clock, herald, push, start, worker } = await createHarness("important");
@@ -1240,7 +1210,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await restarted.dispose();
     }
-  }, 180_000);
+  });
 
   it("a result the push service keeps refusing for a while still lands once it takes pushes again", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -1258,7 +1228,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 240_000);
+  });
 
   it("a fight whose hour runs out while the push service refuses it ends there, and is not sent late", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -1277,7 +1247,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 150_000);
+  });
 
   it("a phone that turns alerts on gets Alerts are on, and its game's lease keeps the phone's time zone", async () => {
     const { push, worker } = await createHarness("important");
@@ -1316,7 +1286,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 45_000);
+  });
 
   it("the iOS app registers its APNs token for the signed-in account and gets Alerts are on through APNs", async () => {
     const { push, worker } = await createHarness("important");
@@ -1346,7 +1316,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 45_000);
+  });
 
   it("Frontier pushes no fight to either side or to a second phone; the same fights in Blitz reach both", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
@@ -1379,7 +1349,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await worker.dispose();
     }
-  }, 60_000);
+  });
 
   it("a Day open prepared before a restart is not sent if its game settled while the notifier was down", async () => {
     const { clock, herald, push, worker, start } = await createHarness("important");
@@ -1398,7 +1368,7 @@ describe.concurrent("shard notifications", () => {
     } finally {
       await restarted.dispose();
     }
-  }, 45_000);
+  });
 
   it.each([
     ["a day", false, (ends: string) => `Day 2 is open / Frontier: day ends at ${ends}.`],
@@ -1430,6 +1400,5 @@ describe.concurrent("shard notifications", () => {
         await worker.dispose();
       }
     },
-    45_000,
   );
 });

@@ -1,18 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { momentSpeed, tickDurationMs } from "./motion-scale";
-
-describe("tickDurationMs", () => {
-  it("rolls 300 + 150·log10(Δ) ms, clamped to 300–1,400 (design §3.11)", () => {
-    expect(tickDurationMs(100, 1)).toBe(600);
-    expect(Math.round(tickDurationMs(6_000, 1))).toBe(867);
-    expect(tickDurationMs(1, 1)).toBe(300);
-    expect(tickDurationMs(10 ** 12, 1)).toBe(1_400);
-  });
-
-  it("runs faster on a repeat", () => {
-    expect(tickDurationMs(100, 0.5)).toBe(300);
-  });
-});
+import { momentSpeed } from "./motion-scale";
 
 describe("momentSpeed", () => {
   it("halves a moment from its third play within five minutes", () => {

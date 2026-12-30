@@ -1,54 +1,22 @@
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::events::RowSet;
+use starknet::storage::StorageMapReadAccess;
+use crate::logic::slot_rows::{occupied, occupy, store, vacate};
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
-use crate::troops::{
-    ArmySlot, ArmySlotKey, ArmySlotRecord, ExplorerKey, ExplorerRecord, ExplorerTroops, Stamina, StaminaRefill,
-    StaminaSource, Troops,
-};
-
-pub fn read(key: ArmySlotKey) -> Option<ArmySlot> {
-    let record = crate::state::read().troops.slots.read((key.game_id, key.structure_id, key.epoch, key.slot));
-    if record.initialized {
-        Some(record.value)
-    } else {
-        None
-    }
-}
-
-fn write(key: ArmySlotKey, value: ArmySlot) {
-    crate::state::write()
-        .troops
-        .slots
-        .write((key.game_id, key.structure_id, key.epoch, key.slot), ArmySlotRecord { initialized: true, value });
-    let mut keys = array![];
-    key.serialize(ref keys);
-    let mut values = array![];
-    value.serialize(ref values);
-    crate::logic::troops::TroopState::emit(
-        crate::logic::troops::TroopState::Event::RowSet(
-            RowSet { version: 1, model: 'ArmySlot', keys: keys.span(), values: values.span() },
-        ),
-    );
-}
-
-fn key_for(key: ExplorerKey, home: u64, slot: u8) -> ArmySlotKey {
-    ArmySlotKey { game_id: key.game_id, structure_id: home, epoch: crate::logic::army_days::require(key), slot }
-}
-
-fn occupied(key: ArmySlotKey, explorer_id: u64) -> ArmySlot {
-    let slot = read(key).expect('missing army slot');
-    assert!(slot.explorer_id == explorer_id, "army slot occupant mismatch");
-    slot
-}
+use crate::troops::{ExplorerKey, ExplorerRecord, ExplorerTroops, Stamina, StaminaRefill, StaminaSource, Troops};
 
 // Command arithmetic gets a transient bar; only persist writes it back, preserving the stored Slot tag.
 pub fn resolve(key: ExplorerKey, mut explorer: ExplorerTroops, refill: Option<StaminaRefill>) -> ExplorerTroops {
     if let StaminaSource::Slot(slot) = explorer.troops.stamina {
-        let slot_key = key_for(key, explorer.owner, slot);
-        let mut stamina = occupied(slot_key, key.explorer_id).stamina;
+        let (_, value) = occupied(key, explorer.owner, explorer.troops, slot);
+        let mut stamina = value.stamina;
         if let Some(refill) = refill {
             let progress = crate::logic::progression::require(key);
-            let maximum = crate::progression::stamina_max(progress, explorer.troops.category, refill.stamina_config);
+            let maximum = crate::progression::stamina_max(
+                crate::logic::progression::stamina_level(key),
+                progress.oaths,
+                explorer.troops.category,
+                explorer.troops.tier,
+                refill.stamina_config,
+            );
             let (regen_bps, regen_seconds) = crate::logic::army_relics::stamina_regen_boost(
                 key, stamina.settled_at.into(),
             );
@@ -61,7 +29,9 @@ pub fn resolve(key: ExplorerKey, mut explorer: ExplorerTroops, refill: Option<St
                 ref explorer.troops.boosts,
                 maximum,
                 10000,
-                crate::oaths::regen_bonus_per_hour(progress.oaths),
+                crate::clock::per_second(key.game_id, crate::oaths::regen_bonus_per_hour(progress.oaths).into())
+                    .try_into()
+                    .unwrap(),
                 refill,
             );
             stamina.clamp(maximum);
@@ -71,35 +41,21 @@ pub fn resolve(key: ExplorerKey, mut explorer: ExplorerTroops, refill: Option<St
     explorer
 }
 
-pub fn allocate(
-    key: ExplorerKey, home: u64, epoch: u64, allowance: u8, slot: u8, initial: Stamina, maximum: u64,
-) -> StaminaSource {
-    assert!(slot < allowance, "army slot beyond allowance");
-    let slot_key = ArmySlotKey { game_id: key.game_id, structure_id: home, epoch, slot };
-    let value = read(slot_key);
-    assert!(value.is_none() || value.unwrap().explorer_id == 0, "army slot occupied");
-    let mut stamina = match value {
-        Some(value) => value.stamina,
-        None => initial,
-    };
-    stamina.clamp(maximum);
-    crate::logic::army_days::create(key, epoch);
+pub fn allocate(key: ExplorerKey, allocation: crate::troops::ArmySlotAllocation, maximum: u64) -> StaminaSource {
+    assert!(allocation.slot < allocation.allowance, "army slot beyond allowance");
+    occupy(key, allocation, maximum);
+    crate::logic::army_days::create(key, allocation.day);
     crate::logic::aspect_activity::record_first_allocation(
-        crate::resources::ResourceKey { game_id: key.game_id, entity_id: home }, epoch, allowance,
+        crate::resources::ResourceKey { game_id: key.game_id, entity_id: allocation.home }, allocation.day,
     );
-    write(slot_key, ArmySlot { explorer_id: key.explorer_id, stamina });
-    StaminaSource::Slot(slot)
+    StaminaSource::Slot(allocation.slot)
 }
 
 pub fn persist(key: ExplorerKey, previous: ExplorerRecord, mut troops: Troops) -> Troops {
     if let StaminaSource::Slot(slot) = previous.troops.stamina {
-        let slot_key = key_for(key, previous.owner, slot);
-        let mut value = occupied(slot_key, key.explorer_id);
+        let (slot_key, value) = occupied(key, previous.owner, previous.troops, slot);
         match troops.stamina {
-            StaminaSource::Inline(stamina) => {
-                value.stamina = stamina;
-                write(slot_key, value);
-            },
+            StaminaSource::Inline(stamina) => store(slot_key, value, stamina),
             StaminaSource::Slot(current) => assert!(current == slot, "army slot cannot change"),
         }
         troops.stamina = StaminaSource::Slot(slot);
@@ -109,27 +65,17 @@ pub fn persist(key: ExplorerKey, previous: ExplorerRecord, mut troops: Troops) -
     troops
 }
 
-pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) {
-    let slot = match previous.troops.stamina {
-        StaminaSource::Slot(slot) => slot,
-        StaminaSource::Inline(_) => panic!("army has no slot"),
-    };
-    let slot_key = key_for(key, previous.owner, slot);
-    let stored = (slot_key.game_id, slot_key.structure_id, slot_key.epoch, slot_key.slot);
-    let used = crate::state::read().troops.slot_refills.read(stored);
-    assert!(used < crate::fragments::STAMINA_REFILL_DAILY_LIMIT, "no refill left today");
-    crate::state::write().troops.slot_refills.write(stored, used + 1);
-}
-
-pub fn release(key: ExplorerKey, explorer: ExplorerTroops) {
+pub fn release(key: ExplorerKey, explorer: ExplorerTroops, lost: bool, oaths: u16) {
     let previous = crate::state::read().troops.explorers.read((key.game_id, key.explorer_id));
     if let StaminaSource::Slot(slot) = previous.troops.stamina {
-        let slot_key = key_for(key, previous.owner, slot);
-        let mut value = occupied(slot_key, key.explorer_id);
-        if let StaminaSource::Inline(stamina) = explorer.troops.stamina {
-            value.stamina = stamina;
+        let (slot_key, value) = occupied(key, previous.owner, previous.troops, slot);
+        let mut stamina = value.stamina;
+        if let StaminaSource::Inline(settled) = explorer.troops.stamina {
+            stamina = settled;
         }
-        value.explorer_id = 0;
-        write(slot_key, value);
+        if lost {
+            stamina = Stamina { amount: 0, remainder: 0, ..stamina };
+        }
+        vacate(slot_key, stamina, oaths);
     }
 }

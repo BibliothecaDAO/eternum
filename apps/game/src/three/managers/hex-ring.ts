@@ -1,3 +1,4 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import * as THREE from "three";
@@ -32,8 +33,8 @@ export function createHexRingShapes(): HexRingShapes {
 }
 
 export function createHexRingMaterials(): HexRingMaterials {
-  const glow = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const halo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const glow = new THREE.MeshBasicMaterial(FLAT_EFFECT);
+  const halo = new THREE.MeshBasicMaterial(FLAT_EFFECT);
   const outline = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
   for (const material of [glow, halo, outline]) material.toneMapped = false;
   return { glow, halo, outline };
@@ -119,6 +120,13 @@ export function layCopyOnGround(
     into[at + 2] = copy.z - from[vertex * stride + 1] * scale;
   }
   target.needsUpdate = true;
+}
+
+export function createArrowGeometry(points: "up" | "down", size: number, y: number): THREE.BufferGeometry {
+  const tip = points === "up" ? size : -size;
+  return new THREE.BufferGeometry()
+    .setAttribute("position", new THREE.Float32BufferAttribute([-size, y - tip, 0, size, y - tip, 0, 0, y + tip, 0], 3))
+    .setIndex([0, 1, 2]);
 }
 
 function createBandGeometry(outerRadius: number, innerRadius: number): THREE.BufferGeometry {

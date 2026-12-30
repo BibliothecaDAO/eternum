@@ -1,4 +1,3 @@
-import playerAccount from "../../../contracts/l3/player-account/class-hash.json";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
 import { shopReceiver } from "@realms-world/chain";
 import { Schema } from "effect";
@@ -41,6 +40,7 @@ const IdentityVars = Schema.Struct({
   APNS_PRIVATE_KEY: Schema.optional(Schema.String),
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
+  WALLET_BACKUP_PAGE: Schema.optional(Schema.NonEmptyString),
   ALERT_EMAIL: Schema.optional(Schema.NonEmptyString),
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
@@ -58,11 +58,11 @@ export interface IdentityEnv extends Schema.Schema.Type<typeof IdentityVars> {
   /** The launch Worker, reached by service binding only. */
   LAUNCH: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   VALUE_RELAY: import("./fragment-credit").ValueOperatorPort;
-  RATING_READER: DurableObjectNamespace<import("./rating-reader").RatingReader>;
   PUBLIC_RATE_LIMIT: RateLimit;
   /** 100 viewers behind one NAT: four polls and two history reads each per minute. */
   DIRECTORY_RATE_LIMIT: RateLimit;
   CODE_RATE_LIMIT: RateLimit;
+  SIGN_IN_RATE_LIMIT: RateLimit;
   /** The deployed version, so a deploy can tell its own answers from its predecessor's. */
   VERSION: WorkerVersionMetadata;
   /** One notifier per listed shard, named by the shard's URL. */
@@ -90,10 +90,10 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
     GUARDIAN: raw.GUARDIAN as Guardian,
     LAUNCH: raw.LAUNCH as IdentityEnv["LAUNCH"],
     VALUE_RELAY: raw.VALUE_RELAY as IdentityEnv["VALUE_RELAY"],
-    RATING_READER: raw.RATING_READER as IdentityEnv["RATING_READER"],
     PUBLIC_RATE_LIMIT: raw.PUBLIC_RATE_LIMIT as RateLimit,
     DIRECTORY_RATE_LIMIT: raw.DIRECTORY_RATE_LIMIT as RateLimit,
     CODE_RATE_LIMIT: raw.CODE_RATE_LIMIT as RateLimit,
+    SIGN_IN_RATE_LIMIT: raw.SIGN_IN_RATE_LIMIT as RateLimit,
     VERSION: raw.VERSION as WorkerVersionMetadata,
     SHARD_NOTIFIER: raw.SHARD_NOTIFIER as IdentityEnv["SHARD_NOTIFIER"],
     CHAT_ROOM: raw.CHAT_ROOM as IdentityEnv["CHAT_ROOM"],
@@ -167,8 +167,6 @@ export const layerswapRailOf = (
     evmNodeUrlOf: evmNodeUrlsOf(env),
   };
 };
-
-export const ACCOUNT_CLASS_HASH = playerAccount.accountClassHash;
 
 /** Each provider's OAuth client, as the environment names its two secrets. */
 export type SocialCredentials = {

@@ -1,19 +1,15 @@
 import { aspects, catalogOrder, formatDate, validUnixSeconds, type AspectId } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import {
-  nativeRaceConstants,
-  raceStageHeight,
   rankRaceStandings,
   questBonusPercents,
   spendsFragments,
   type QuestBonusPercents,
-  type TriumphStage,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 
 import { isGameOver } from "@/runtime/world/directory";
 import { words } from "@/ui/design-system/kit/words";
-import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -65,32 +61,32 @@ export const directoryDay = (
   };
 };
 
+export const isDayTurning = ({ day_ends_at }: Pick<DirectoryGame, "day_ends_at">, now: number): boolean =>
+  day_ends_at != null && day_ends_at <= now;
+
+export const seasonNumber = (season: Pick<DirectoryGame, "season_number" | "name">): number | null =>
+  isRehearsal(season) ? null : (season.season_number ?? null);
+
 export const seasonTitle = (
   season: Pick<DirectoryGame, "season_number" | "chainId" | "game_id" | "name" | "clock_scale">,
 ): string => {
   const archived = archivedSeason({ chainId: season.chainId, gameId: season.game_id });
   if (archived?.name) return archived.name;
   if (isRehearsal(season)) return isAccelerated(season) ? words.play.rehearsal : words.play.finalTestnet;
-  return season.season_number != null ? `${words.seasonWord} ${season.season_number}` : words.seasonWord;
+  return season.season_number != null ? words.seasonNamed(season.season_number) : words.seasonWord;
 };
 
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
 export const seasonEnded = (season: DirectoryGame): string => {
   const title = seasonTitle(season);
-  return validUnixSeconds(season.clock.end_at) === null
-    ? title
-    : `${title} · ${words.play.ended} ${formatDate(season.clock.end_at)}`;
+  return [title, endedOn(season)].filter(Boolean).join(" · ");
 };
+
+export const endedOn = ({ clock }: Pick<DirectoryGame, "clock">): string | undefined =>
+  validUnixSeconds(clock.end_at) === null ? undefined : `${words.play.ended} ${formatDate(clock.end_at)}`;
 
 export const SEASON_SPENDS_FRAGMENTS =
   IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
-
-const SEASON_DAYS = Number(release.definition.economy.race.Some.season_days);
-export const SEASON_DEEP: RaceDeep = {
-  spacing: release.definition.settlement.spacing,
-  ...release.definition.economy.deep.Some,
-};
-export const RACE_STAGE_COUNT = nativeRaceConstants.STAGE_COUNT;
 
 export const questBonusOf = (
   game: Pick<DirectoryGame, "quest_bonus_percent"> | null | undefined,
@@ -107,46 +103,11 @@ export const seasonDayLabel = (day: number | undefined, seasonDays: number | nul
       ? words.dayOfSeason(String(day), String(seasonDays))
       : `${words.day} ${day}`;
 
-const TRIUMPH_ENTRIES = Object.entries(words.aspectPage.triumph).map(([stage, name]) => ({
-  stage: Number(stage) as TriumphStage,
-  name,
-}));
-
-const RACE_TRIUMPHS: readonly { stage: TriumphStage; name: string }[] = Array.from(
-  { length: RACE_STAGE_COUNT - 1 },
-  (_, index) => {
-    const stage = index + 1;
-    const entry = TRIUMPH_ENTRIES.find((item) => item.stage === stage);
-    if (!entry) throw new Error(`Missing Triumph name for stage ${stage}`);
-    return entry;
-  },
-);
-
-export const stageTriumphsOf = (
-  race: Pick<HeraldAspectRace, "finish_height" | "triumph_percents">,
-): { stage: TriumphStage; name: string; height: number; rule: string | null }[] => {
-  const stageHeight = raceStageHeight(race.finish_height);
-  return RACE_TRIUMPHS.map(({ stage, name }) => {
-    const percent = race.triumph_percents?.[stage];
-    return {
-      stage,
-      name,
-      height: stage * stageHeight,
-      rule: percent === undefined ? null : words.dayBanner.triumphRule[stage](percent),
-    };
-  });
-};
-
-if (TRIUMPH_ENTRIES.length !== RACE_TRIUMPHS.length) {
-  throw new Error(`Expected ${RACE_TRIUMPHS.length} Triumph names, found ${TRIUMPH_ENTRIES.length}`);
-}
-
 export type AspectRaceStanding = {
   id: AspectId;
   name: string;
   rank: number;
   height: number;
-  stage: number;
   finished: boolean;
   members: number | null;
 };
@@ -156,33 +117,30 @@ export const aspectRaceStandings = (
   members: Readonly<Record<AspectId, number>> | null,
 ): {
   finishHeight: number;
-  stageHeight: number;
   standings: AspectRaceStanding[];
   byAspect: Record<AspectId, AspectRaceStanding>;
   winner: AspectRaceStanding | null;
 } => {
   if (members === null && import.meta.env.DEV) console.error("aspect_race_without_members");
   const finishHeight = race.finish_height;
-  const stageHeight = raceStageHeight(finishHeight);
   const standings: AspectRaceStanding[] = rankRaceStandings(
     aspects.map((aspect) => ({
       aspect: aspect.id,
       name: aspect.name,
       height: race.heights[aspect.id],
     })),
-    stageHeight,
+    finishHeight,
   ).map((row) => ({
     id: row.aspect,
     name: row.name,
     rank: row.rank,
     height: row.height,
-    stage: row.stage,
     finished: row.finished,
     members: members?.[row.aspect] ?? null,
   }));
   const byAspect = Object.fromEntries(standings.map((row) => [row.id, row])) as Record<AspectId, AspectRaceStanding>;
   const winner = standings.find((row) => row.finished) ?? null;
-  return { finishHeight, stageHeight, standings, byAspect, winner };
+  return { finishHeight, standings, byAspect, winner };
 };
 
 export const realmHomeOf = (realmId: number) => {
@@ -203,15 +161,12 @@ export const seasonPlayerHome = (season: Pick<DirectoryGame, "player_state"> | n
 export const seasonPlayerAspect = (season: Pick<DirectoryGame, "player_state"> | null | undefined): AspectId | null =>
   seasonPlayerHome(season).aspect;
 
-export type SeasonOpening = { startsAt: number; seasonDays: number | null };
+export type SeasonOpening = { season: number; startsAt: number };
 
 export const seasonOpening = (phases: readonly SeasonPhase[], now: number): SeasonOpening | null => {
   const frontier = phases.find((phase) => phase.phase === "frontier");
   if (frontier?.phase !== "frontier") return null;
   const startsAt = Date.parse(frontier.startsAt) / 1000;
   if (!(startsAt > now)) return null;
-  return {
-    startsAt,
-    seasonDays: SEASON_DAYS,
-  };
+  return { season: frontier.season, startsAt };
 };

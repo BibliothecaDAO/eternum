@@ -15,3 +15,5 @@ export const APY_CONSTANTS = {
   BASIS_POINTS: 10000,
   DECIMALS: 18,
 };
+
+export const ETERNUM_SEASON_PASS = "Eternum Season 1 Pass (NFT)";

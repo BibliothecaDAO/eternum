@@ -21,7 +21,7 @@ import {
 import { ShardReader, type ShardConnection } from "./shard-rpc";
 import { frontierReceiptBindings } from "./frontier-binding";
 import { shardWithdrawalPorts } from "./shard-withdrawals";
-import { readFinishedRace } from "./race-facts";
+import { owedRace, readRaceHoldings } from "./race-facts";
 import { CosignerWait, permanentRefusalOf } from "./cosigner-client";
 
 export interface CosignerConfig {
@@ -70,7 +70,7 @@ export function createCosigner(
       const signingDomain = { chainId: config.l2ChainId, ledger: config.ledgerAddress, epoch: domain.epoch };
       if (request.kind === "race-post" || request.kind === "race-pay") {
         const rewards = raceRewardsBeside(config.ledgerAddress);
-        if (request.kind === "race-post") await verifyRacePost(shard, request);
+        if (request.kind === "race-post") await verifyRacePost(shard, request, readAt(rewards));
         else await verifyRacePay(shard, request, identity, wallets, readAt(rewards));
         return signatureOf(
           raceCosigningHash({ chainId: config.l2ChainId, rewards, epoch: domain.epoch }, request),
@@ -86,10 +86,23 @@ function signatureOf(digest: string, privateKey: string): Cosignature {
   const signature = ec.starkCurve.sign(digest, privateKey);
   return { r: `0x${signature.r.toString(16)}`, s: `0x${signature.s.toString(16)}` };
 }
-async function verifyRacePost(shard: CosignerConfig["shards"][number], request: RacePostTerms) {
-  const race = await readFinishedRace(shard, shard.heraldUrl, request.season);
-  if (!race) throw new Error("cosigner_race_unfinished");
-  if (race.total !== BigInt(request.total)) throw new Error("cosigner_race_differs");
+async function verifyRacePost(
+  shard: CosignerConfig["shards"][number],
+  request: RacePostTerms,
+  readRewards: (entrypoint: string, calldata: string[]) => Promise<string[]>,
+) {
+  const holdings = await readRaceHoldings(shard, shard.heraldUrl, request.season);
+  if (!holdings) throw new Error("cosigner_race_unfinished");
+  const season = await readRaceSeason(readRewards, request);
+  if (owedRace(holdings, season.pool).total !== BigInt(request.total)) throw new Error("cosigner_race_differs");
+}
+async function readRaceSeason(
+  readRewards: (entrypoint: string, calldata: string[]) => Promise<string[]>,
+  request: Pick<RacePostTerms, "shard" | "season">,
+) {
+  return decodeRaceSeason(
+    await readRewards("get_race", raceCalldata("get_race", { shard: request.shard, season_id: request.season })),
+  );
 }
 async function verifyRacePay(
   shard: CosignerConfig["shards"][number],
@@ -98,11 +111,10 @@ async function verifyRacePay(
   wallets: CosignerWallets,
   readRewards: (entrypoint: string, calldata: string[]) => Promise<string[]>,
 ) {
-  const race = await readFinishedRace(shard, shard.heraldUrl, request.season);
-  if (!race) throw new Error("cosigner_race_unfinished");
-  const posted = decodeRaceSeason(
-    await readRewards("get_race", raceCalldata("get_race", { shard: request.shard, season_id: request.season })),
-  );
+  const holdings = await readRaceHoldings(shard, shard.heraldUrl, request.season);
+  if (!holdings) throw new Error("cosigner_race_unfinished");
+  const posted = await readRaceSeason(readRewards, request);
+  const race = owedRace(holdings, posted.pool);
   if (!posted.posted || posted.closed || posted.total !== race.total) throw new Error("cosigner_race_differs");
   const reward = race.rewards.find((owed) => owed.home === BigInt(request.home));
   if (!reward || reward.amount !== BigInt(request.amount)) throw new Error("cosigner_race_differs");

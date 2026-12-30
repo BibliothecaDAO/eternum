@@ -1,23 +1,28 @@
-import { ECONOMY_STEPS } from "./economy-steps.mjs";
-import { sharedWords, layerName, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { MEADOW_STEPS, PET_WIN_STEPS } from "./steps/pets.mjs";
+import { sharedWords, layerName } from "@bibliothecadao/types";
 import { blocked, completed, describeOrders, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, purchasesStep } from "./pay-proof.mjs";
 import { phoneWalletsStep } from "./phone-wallets.mjs";
 import {
   aspectPreselectedStep,
+  enterEachGameStep,
   cosmeticsLoadStep,
   invitePopupStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
 } from "./player-screens.mjs";
+import { shopRequestStep } from "./shop-request.mjs";
 import { walletSendStep } from "./wallet-send.mjs";
+import { nativeOathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   ACTION_STEPS,
   DEMOLISH_ACTION_STEPS,
+  NATURE_PLACES_STEPS,
   DEPLOY_ACTION_STEPS,
+  ENTER_ON_THE_MAP_STEPS,
   FIGHT_ACTION_STEPS,
   FIGHT_LOST_STEPS,
   FRAME_BUDGET_STEPS,
@@ -25,6 +30,8 @@ import {
   LAB_DOUBLE_CLICK_STEPS,
   RESEARCH_ACTION_STEPS,
   SETTLE_ACTION_STEPS,
+  ARMY_KEYS_STEPS,
+  REPEATED_REFILL_STEPS,
   SHOP_ACTION_STEPS,
   SPIRE_ACTION_STEPS,
   mergeActionSteps,
@@ -39,12 +46,16 @@ import {
   labDayTurn,
   labDayTurnAsleepSteps,
   labDayTurnSteps,
+  watchedDayTurnSteps,
 } from "./steps/day-turn.mjs";
+import { STORES_GAME } from "./steps/stores.mjs";
+import { FIRST_TEN_SETS, FIRST_WIN_SETS } from "./steps/first-win.mjs";
+import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
   ASPECT_SETTLE_STEPS,
-  BANE_COLLECTIONS,
   BATTLE_TARGET_STEPS,
+  DAILY_QUEST_SETS,
   DAILY_QUEST_STEPS,
   DISCOVERED_SPIRE_STEPS,
   FAR_PLACE_STEPS,
@@ -55,30 +66,37 @@ import {
   LAB_HIGH_GROUND_STEPS,
   LAB_HOVER_ZOOM_STEPS,
   LAB_LAYERS_STEPS,
+  LAB_BEASTS_STEPS,
   LAB_MAP_SITES_STEPS,
   LAB_REINFORCE_STEPS,
-  LAB_RUIN_FAR_STEPS,
-  LAB_RUIN_FIGHT_STEPS,
+  LAB_CAMP_FAR_STEPS,
+  LAB_CAMP_FIGHT_STEPS,
   LAB_SUPPLY_POST_STEPS,
+  LAB_ACHIEVEMENTS_STEPS,
+  LAB_CART_STEPS,
+  LAB_VEIL_BOSS_STEPS,
   LAB_VEIL_STEPS,
   LAB_VISIT_STEPS,
+  LAB_WAY_DOWN_STEPS,
   LAB_WHEAT_SHORT_STEPS,
   LAYER_LOOK_STEPS,
   PLAYER_PAGE_STEPS,
-  REGION_EDGE_STEPS,
   RELIC_FORECAST_STEPS,
+  ringsSteps,
   SCOUT_DEPLOY_STEPS,
   SHARE_CARD_STEPS,
   SITE_EFFECT_STEPS,
   TOWN_DEPLOY_STEPS,
-  UNIQUE_BUILT_STEPS,
   VEIL_WATER_STEPS,
+  LAB_WHATS_NEW,
   WHATS_NEW_STEPS,
-  baneCollectionSteps,
   everyStock,
   labCosmeticsSteps,
   labMergeSteps,
+  BACK_HOME_STEP,
   labReenterSteps,
+  labRoundTripsSteps,
+  openTheMatch,
   realmHeightStep,
   reloadUntilPlayable,
   staminaEffectSteps,
@@ -90,12 +108,12 @@ import {
   DEEP_TAKE_STEPS,
   EVERY_DEEP_SITE,
   OATH_SLOTS_STEPS,
-  baneLiftSteps,
   deepBoardSteps,
-  deepLossVectors,
+  HELD_SITE_POISON,
   deepSiteKindsVisible,
   deepSitesSteps,
   grownGatesMatch,
+  armySkinSteps,
   mapSignsSteps,
   oathDiscardSteps,
   raceBoardSteps,
@@ -113,7 +131,7 @@ import {
   cosmeticsEquipSteps,
   moveAcrossRelease,
 } from "./steps/play.mjs";
-import { s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
+import { dailyQuestSteps, s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
 import { TRANSLATED_PAGE_STEPS } from "./steps/translated.mjs";
 import {
   BUILD_BARRACKS_STEP,
@@ -129,24 +147,28 @@ import {
   LAB_SPIRE_STEPS,
   PICKED_ARMY,
   PLAYABLE_WAIT_MS,
-  PLOT_CANDIDATES,
   SCENE_WAIT_MS,
   SHEET_NAME,
+  sheetStandsRight,
   SHEET_WAIT_MS,
   armySelected,
   attackFromTheSiteCard,
   battleTargetSteps,
   chooseLayerUnlessShown,
+  closeTheCardItOpened,
   dockArmyName,
   exploreBesideArmy,
   explored,
   firstEntrySteps,
   frozenSunStillMapSteps,
   goTo,
+  holdStill,
   inScene,
   isIn,
   labSpireGame,
+  deployOnTheKeptPlaceStep,
   oathPickSteps,
+  chatFold,
   onADesktop,
   openPlace,
   openTheArmyPanel,
@@ -155,7 +177,8 @@ import {
   plateSteps,
   pressOnceDrawn,
   pressPlace,
-  pressSpire,
+  armyOffers,
+  readTheArmysWayDown,
   putAwayTheWalletStep,
   realmLoadSteps,
   selectTheReadiestArmy,
@@ -163,6 +186,7 @@ import {
   stillMapSteps,
   waitFor,
 } from "./steps/shared.mjs";
+import { untilClicked } from "./wallet-sheet.mjs";
 import {
   GAME_SESSION_MOVES,
   IDLE_AWAYS,
@@ -178,9 +202,13 @@ import {
   reloadsInARow,
   resumeSteps,
 } from "./steps/watching.mjs";
+import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
+import { lowBudgetSteps, lowFloorSteps } from "./steps/low-budget.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
 export const STEP_SETS = {
+  ...FIRST_WIN_SETS,
+  ...FIRST_TEN_SETS,
   "army-stock": {
     game: FRONTIER,
     steps: [
@@ -200,12 +228,17 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
   },
+  "daily-quest": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: dailyQuestSteps(),
+  },
   "s1-purchases": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: seatThen(purchasesStep),
   },
-  "s1-pay-picker-lab": { game: { ...FRONTIER, card: { verbs: ["resume"] } }, steps: [labPayPickerStep] },
+  "s1-pay-picker-lab": { game: FRONTIER, steps: [labPayPickerStep] },
   "s1-holdings": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
@@ -218,12 +251,19 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: [...seatThen(walletBalancesStep), ownWalletBalancesStep],
   },
+  "shop-request": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(shopRequestStep),
+  },
   "phone-wallets": { game: { home: true }, steps: [phoneWalletsStep] },
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
   "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
+  "enter-each-game": { game: { home: true }, steps: [enterEachGameStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
+  "launcher-switches": { game: { home: true }, steps: LAUNCHER_SWITCH_STEPS },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
   player: { game: FRONTIER, steps: PLAYER_STEPS },
@@ -264,11 +304,13 @@ export const STEP_SETS = {
   "lab-site-effects": { game: labSpireGame("site-effects"), steps: SITE_EFFECT_STEPS },
   "lab-stamina-mist": { game: { ...LAB_SPIRE, lab: "stamina-mist" }, steps: staminaEffectSteps(false) },
   "lab-stamina-wind": { game: { ...LAB_SPIRE, lab: "stamina-wind" }, steps: staminaEffectSteps(true) },
-  "lab-layers": { game: LAB_SPIRE, steps: LAB_LAYERS_STEPS },
+  "lab-layers": { game: labSpireGame("ethereal-depths"), steps: LAB_LAYERS_STEPS },
+  "lab-way-down": { game: labSpireGame("ethereal-depths"), steps: LAB_WAY_DOWN_STEPS },
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
-  "lab-region-edge": { game: labSpireGame("region-edge"), steps: REGION_EDGE_STEPS },
-  "lab-unique-built": { game: labSpireGame("unique-built"), steps: UNIQUE_BUILT_STEPS },
+  "lab-rings-surface": { game: labSpireGame("rings-surface"), steps: ringsSteps(0) },
+  "lab-rings-veil": { game: labSpireGame("rings-veil"), steps: ringsSteps(1) },
+  "lab-rings-hollow": { game: labSpireGame("rings-hollow"), steps: ringsSteps(2) },
   "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
   "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {
@@ -277,17 +319,21 @@ export const STEP_SETS = {
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
-  "lab-whats-new": { game: labSpireGame("whats-new"), steps: WHATS_NEW_STEPS },
+  "lab-veil-boss": { game: labSpireGame("veil-boss"), steps: LAB_VEIL_BOSS_STEPS },
+  "lab-achievements": { game: labSpireGame("achievements"), steps: LAB_ACHIEVEMENTS_STEPS },
+  "lab-cart": { game: labSpireGame("cart"), steps: LAB_CART_STEPS },
+  "lab-whats-new": { game: LAB_WHATS_NEW, steps: WHATS_NEW_STEPS },
   "lab-wheat-short": { game: labSpireGame("wheat-short"), steps: LAB_WHEAT_SHORT_STEPS },
+  "lab-beasts": { game: labSpireGame("beasts"), steps: LAB_BEASTS_STEPS },
   "lab-map-sites": { game: labSpireGame("map-sites"), steps: LAB_MAP_SITES_STEPS },
   "lab-reinforce": { game: labSpireGame("reinforce"), steps: LAB_REINFORCE_STEPS },
-  "lab-actions": { game: labSpireGame("actions"), steps: ACTION_STEPS },
+  "lab-actions": { game: labSpireGame("actions"), steps: [...ACTION_STEPS, BACK_HOME_STEP] },
+  "lab-enter-on-the-map": { game: labSpireGame("actions"), steps: ENTER_ON_THE_MAP_STEPS },
   "frame-budget": { game: labSpireGame("actions"), steps: FRAME_BUDGET_STEPS },
   "frame-census": { game: labSpireGame("actions"), steps: FRAME_CENSUS_STEPS, devOverlays: true },
   "lab-actions-spire": { game: LAB_SPIRE, steps: SPIRE_ACTION_STEPS },
   "lab-double-click": { game: { ...LAB_SPIRE, lab: "camp" }, steps: LAB_DOUBLE_CLICK_STEPS },
   "lab-actions-merge": { game: labSpireGame("merge-loses-training"), steps: mergeActionSteps() },
-  "lab-economy": { game: { ...labSpireGame("economy"), mode: "blitz" }, steps: ECONOMY_STEPS },
   "lab-actions-transfer": { game: labSpireGame("merge-loses-training"), steps: transferActionSteps() },
   "lab-battle-target": { game: labSpireGame("battle-target"), steps: BATTLE_TARGET_STEPS },
   "lab-deep-battle-target": { game: labSpireGame("deep-battle-target"), steps: DEEP_BATTLE_TARGET_STEPS },
@@ -297,7 +343,10 @@ export const STEP_SETS = {
     game: labSpireGame("oath-battle-target"),
     steps: battleTargetSteps(attackFromTheSiteCard, "Map", true),
   },
-  "lab-actions-oath-pick": { game: labSpireGame("oath-pick"), steps: oathPickSteps(false) },
+  "lab-actions-oath-pick": {
+    game: labSpireGame("oath-pick"),
+    steps: [...oathPickSteps(false), deployOnTheKeptPlaceStep],
+  },
   "lab-actions-oath-replace": { game: labSpireGame("oath-replace"), steps: oathPickSteps(true) },
   "lab-oath-slots": { game: labSpireGame("oath-slots"), steps: OATH_SLOTS_STEPS },
   "lab-town": { game: labSpireGame("town"), steps: TOWN_DEPLOY_STEPS },
@@ -305,33 +354,36 @@ export const STEP_SETS = {
   "lab-actions-deploy": { game: labSpireGame("actions"), steps: DEPLOY_ACTION_STEPS },
   "lab-actions-research": { game: labSpireGame("research"), steps: RESEARCH_ACTION_STEPS },
   "lab-actions-shop": { game: labSpireGame("shop"), steps: SHOP_ACTION_STEPS },
+  "lab-army-keys": { game: labSpireGame("refills"), steps: ARMY_KEYS_STEPS },
+  "lab-actions-refills": { game: labSpireGame("refills"), steps: REPEATED_REFILL_STEPS },
   "lab-daily-quest": { game: labSpireGame("quest"), steps: DAILY_QUEST_STEPS },
-  ...Object.fromEntries(
-    Object.entries(BANE_COLLECTIONS).map(([stage, expected]) => [
-      `lab-bane-${stage}`,
-      { game: labSpireGame(`bane-${stage}`), steps: baneCollectionSteps(expected) },
-    ]),
-  ),
+  ...DAILY_QUEST_SETS,
   "lab-far-place": { game: labSpireGame("far-place"), steps: FAR_PLACE_STEPS, devOverlays: true },
   "lab-relic-forecasts": { game: labSpireGame("relics"), steps: RELIC_FORECAST_STEPS },
+  ...Object.fromEntries(
+    [
+      ["deep", "Deep"],
+      ["day", "Map"],
+      ["dusk", "Map"],
+    ].flatMap(([scene, place]) => [
+      [
+        `lab-army-skins-${scene}`,
+        { game: labSpireGame(`army-skins-${scene}`), steps: armySkinSteps(place, true), devOverlays: true },
+      ],
+      [
+        `lab-army-skins-${scene}-none`,
+        { game: labSpireGame(`army-skins-${scene}-none`), steps: armySkinSteps(place, false), devOverlays: true },
+      ],
+    ]),
+  ),
   "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
   "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
   "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },
   "lab-map-signs-new": { game: LAB_SPIRE, steps: mapSignsSteps("Map") },
   "lab-map-signs-dawn": { game: labSpireGame("map-signs-dawn"), steps: mapSignsSteps("Map") },
   "lab-map-signs-dusk": { game: labSpireGame("map-signs-dusk"), steps: mapSignsSteps("Map") },
-  "lab-map-signs-lifting": {
-    game: labSpireGame("map-signs-lifting"),
-    steps: baneLiftSteps("Map"),
-    devOverlays: true,
-  },
   "lab-map-signs-deep-new": { game: labSpireGame("deep"), steps: mapSignsSteps("Deep") },
   "lab-map-signs-deep-baned": { game: labSpireGame("map-signs-deep-baned"), steps: mapSignsSteps("Deep") },
-  "lab-map-signs-deep-lifting": {
-    game: labSpireGame("map-signs-deep-lifting"),
-    steps: baneLiftSteps("Deep"),
-    devOverlays: true,
-  },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps() },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),
@@ -343,58 +395,54 @@ export const STEP_SETS = {
           await skipTheTutorial(browser);
           await reloadUntilPlayable(browser);
           await putAwayTheWalletStep(browser);
-          await readUntil(
-            () => browser.read(`document.querySelectorAll('nav[aria-label="Armies"] button').length`),
-            (armies) => armies > 0,
-            SCENE_WAIT_MS,
-          );
+          await readUntil(() => browser.armies().length, Boolean, SCENE_WAIT_MS);
+          const armies = browser.armies().length;
           const shot = extraScreenshot("world");
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
-            places: [...document.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
-            menuButton: Boolean(document.querySelector('.frontier-bar > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
-            questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
+            places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
+            questChip: Boolean(document.querySelector('[data-quest-standing]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
-            armies: document.querySelectorAll('nav[aria-label="Armies"] button').length,
-            desktopStores: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
-            realmCard: Boolean(document.querySelector('.frontier-realm-card')),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] [role="tab"]')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
           if (menuOpened) browser.press("Escape");
-          return { shot, worldHud };
+          return { shot, worldHud: { ...worldHud, armies } };
         },
         verify: ({ seen, played }) => {
           const base = inScene("map", layerName(3))({ seen, played });
           if (base.status !== "completed") return base;
           const h = played.worldHud;
           const realm = wordAt("realm");
-          const mapView = wordAt("mapView");
+          const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.chat, HUD_WORDS.menu];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
+          const hasStockStrip = h.stocks.includes("fragments") && !h.stocks.includes("lords") && h.stocks.length > 2;
           const ok = onADesktop()
-            ? h.realmCard &&
-              h.places.includes(HUD_WORDS.research) &&
+            ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
+              h.places.includes(wordAt("shop.title")) &&
+              !h.places.includes(HUD_WORDS.menu) &&
               h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              everyStock(h.desktopStores) &&
+              hasStockStrip &&
+              !h.places.some((name) => name.startsWith(wordAt("armies"))) &&
               h.depthSwitch &&
-              h.realmWorld.includes(realm) &&
+              h.places.includes(realm) &&
               hasAllLayers &&
               !h.realmWorld.includes("World") &&
               h.armies > 0
-            : h.placePill &&
-              h.menuButton &&
+            : hasStockStrip &&
+              h.placePill &&
               h.questChip &&
               h.depthSwitch &&
-              h.realmWorld.includes(realm) &&
               hasAllLayers &&
               h.armies > 0 &&
-              h.places.join() ===
-                [realm, `${mapView}, ${layerName(3)}`, HUD_WORDS.research, HUD_WORDS.season, HUD_WORDS.chat].join();
+              h.places.length === PHONE_BAR.length &&
+              PHONE_BAR.every((place, at) => h.places[at].startsWith(place));
           return ok
             ? completed(played)
             : failed("World view must render the full approved HUD parts for this viewport", played);
@@ -406,37 +454,13 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           const army = browser.read(dockArmyName(1));
           await pickArmy(browser, army);
-          const selected = await readUntil(
-            () =>
-              browser.read(
-                `Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`,
-              ),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
-          const detailsShown = await readUntil(
-            () =>
-              browser.read(
-                onADesktop()
-                  ? `Boolean(document.querySelector('[data-kit-sheet][aria-label="${army}"]'))`
-                  : `Boolean(document.querySelector('button[aria-label="${army}: details"]'))`,
-              ),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
-          return {
-            selected,
-            detailsShown,
-            shot: extraScreenshot("world-selected"),
-          };
+          const { army: picked, sheet } = await openTheArmyPanel(browser);
+          return { picked, sheet, shot: extraScreenshot("world-selected") };
         },
         verify: ({ played }) =>
-          played.selected && played.detailsShown
+          played.picked && played.sheet === played.picked
             ? completed(played)
-            : failed(
-                "Selecting the first army on World must highlight it and show its army panel or picked row",
-                played,
-              ),
+            : failed("A second press on the army picked on World must open its sheet", played),
       },
       {
         name: "realm-screen",
@@ -444,41 +468,29 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
-          const idleUnobstructed = onADesktop()
-            ? true
-            : browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
+          await holdStill();
+          const idleUnobstructed = browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
           const shot = extraScreenshot("realm");
-          if (!onADesktop()) {
-            browser.read(
-              `(() => { const chip = document.querySelector('.frontier-bar button.frontier-stock-chips'); if (!chip) return false; chip.click(); return true; })()`,
-            );
-          }
+          browser.openRealmCard();
           await readUntil(
             () => browser.read(`Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]'))`),
             Boolean,
             PLAYABLE_WAIT_MS,
           );
           const realmHud = browser.read(`(() => ({
-            stocks: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
+            stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="${wordAt("realmCard.stores")}"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
+            hasArmies: Boolean(document.querySelector('[role="navigation"][aria-label="${wordAt("armies")}"]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
-          if (!onADesktop()) {
-            browser.read(
-              `(() => { const chip = document.querySelector('.frontier-bar button.frontier-stock-chips'); if (!chip) return false; chip.click(); return true; })()`,
-            );
-            await readUntil(
-              () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
-              Boolean,
-              SHEET_WAIT_MS,
-            );
-          }
+          await closeTheCardItOpened(browser);
+          const closed = browser.read(SHEET_NAME) === null;
           return {
             idleUnobstructed,
             realmHud,
             hasRealmPanel,
+            closed,
             shot,
           };
         },
@@ -486,7 +498,8 @@ export const STEP_SETS = {
           seen.scene === "hex" &&
           played.idleUnobstructed &&
           played.hasRealmPanel &&
-          played.realmHud.hasDeploy &&
+          played.closed &&
+          !played.realmHud.hasArmies &&
           played.realmHud.hasCastleHead &&
           everyStock(played.realmHud.stocks)
             ? completed(played)
@@ -499,45 +512,23 @@ export const STEP_SETS = {
         name: "realm-build-sheet",
         watchMs: 1_500,
         play: async ({ browser, extraScreenshot }) => {
-          let sheet = null;
-          for (const offset of [
-            [0, -110],
-            [-85, -55],
-            [85, -55],
-            [0, -70],
-            ...PLOT_CANDIDATES,
-            [85, 55],
-            [-85, 55],
-            [0, 110],
-          ]) {
-            browser.tap(offset);
-            sheet = await readUntil(
-              () => browser.read(SHEET_NAME),
-              (name) => name !== null,
-              SHEET_WAIT_MS,
-            );
-            if (sheet === "Build") break;
-            if (sheet !== null) browser.press("Escape");
-          }
+          const build = wordAt("build");
+          await pressOnceDrawn(browser, "button", build, SHEET_WAIT_MS);
           const placed = await readUntil(
             () => ({
-              inRightRail: onADesktop()
-                ? browser.read(`Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet]'))`)
-                : true,
+              sheet: browser.read(SHEET_NAME),
+              inRightRail: !onADesktop() || browser.read(sheetStandsRight(build)),
               realmPanelShown: browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`),
             }),
-            (shown) => shown.inRightRail && shown.realmPanelShown === onADesktop(),
+            (shown) => shown.sheet === build && shown.inRightRail && !shown.realmPanelShown,
             SHEET_WAIT_MS,
           );
-          return { sheet, ...placed, shot: extraScreenshot("realm-build") };
+          return { ...placed, shot: extraScreenshot("realm-build") };
         },
         verify: ({ played }) =>
-          played.sheet === "Build" && played.inRightRail && played.realmPanelShown === onADesktop()
+          played.sheet === wordAt("build") && played.inRightRail && !played.realmPanelShown
             ? completed(played)
-            : failed(
-                "Pressing an empty plot must open Build in the right rail while Realm stays visible on desktop",
-                played,
-              ),
+            : failed("Pressing the open plot's sign must open Build alone, in the right rail on a desktop", played),
       },
       {
         name: "deploy-sheet",
@@ -549,6 +540,7 @@ export const STEP_SETS = {
             (name) => name === null,
             SHEET_WAIT_MS,
           );
+          await goTo("Map", "map")({ browser });
           await pressOnceDrawn(browser, "button", DEPLOY, SHEET_WAIT_MS);
           const sheet = await readUntil(
             () => browser.read(SHEET_NAME),
@@ -558,9 +550,9 @@ export const STEP_SETS = {
           const readDeployHud = () =>
             browser.read(`(() => ({
             troopCards: [...document.querySelectorAll('[data-kit-sheet] [aria-label="Troop type"] button')].map((b) => b.getAttribute("aria-label")),
-            hasSize: Boolean(document.querySelector('[data-kit-sheet] .size-row input[type="range"]')),
-            deployEnabled: Boolean(document.querySelector('[data-kit-sheet] .ui-window__foot button[data-kind="primary"]:not([disabled])')),
-            inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label=${JSON.stringify(DEPLOY)}]')),
+            hasSize: Boolean(document.querySelector('[data-kit-sheet] [data-size-row] input[type="range"]')),
+            deployEnabled: Boolean(document.querySelector('[data-kit-sheet] button[aria-label=${JSON.stringify(DEPLOY)}]:not([disabled])')),
+            inRightRail: ${sheetStandsRight(DEPLOY)},
           }))()`);
           const deployHud = await readUntil(
             readDeployHud,
@@ -597,7 +589,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-wide-page] " : ""}section[aria-label="${HUD_WORDS.research}"]')),
+                open: Boolean(document.querySelector('section[aria-label="${HUD_WORDS.research}"]')),
                 rows: document.querySelectorAll('section[aria-label="${HUD_WORDS.research}"] [data-node]').length,
               })`),
             (state) => state.open && state.rows > 0,
@@ -618,7 +610,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-right-page] " : ""}section[aria-label="${HUD_WORDS.feed}"]')),
+                open: Boolean(document.querySelector('[data-kit-sheet][aria-label="${HUD_WORDS.feed}"]')),
                 rows: document.querySelectorAll('section[aria-label="${HUD_WORDS.feed}"] [data-feed-line]').length,
               })`),
             (state) => state.open && state.rows > 0,
@@ -639,58 +631,66 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-chat-pane] " : ""}section[aria-label="${HUD_WORDS.chat}"]')),
+                open: Boolean(document.querySelector('[data-chat-pane]')),
               })`),
             (state) => state.open,
             SHEET_WAIT_MS,
           );
-          return { ...ready, shot: extraScreenshot("chat") };
+          const shot = extraScreenshot("chat");
+          await untilClicked(browser, chatFold());
+          const closed = await readUntil(
+            () => browser.read(`document.querySelector('[data-chat-pane]') === null`),
+            Boolean,
+            SHEET_WAIT_MS,
+          );
+          return { ...ready, closed, shot };
         },
         verify: ({ played }) =>
-          played.open ? completed(played) : failed("Chat drawer must open from its place", played),
+          played.open && played.closed
+            ? completed(played)
+            : failed("Chat must open from its place and close by its own control", played),
       },
       {
         name: "panel-menu",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          const target = onADesktop() ? HUD_WORDS.settings : HUD_WORDS.menu;
-          if (onADesktop()) browser.clickTab(HUD_WORDS.settings);
-          else browser.tapPlace(HUD_WORDS.menu);
+          if (!onADesktop()) browser.tapPlace(HUD_WORDS.menu);
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('[aria-label="${target}"]:not(button)')),
-                rows: [...document.querySelectorAll('section[aria-label="Menu"] .menu-tiles [aria-label]')].map((row) => row.getAttribute('aria-label')),
-                places: [...document.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
+                open: Boolean(document.querySelector('[aria-label="${HUD_WORDS.menu}"]:not(button)')),
+                rows: [...document.querySelectorAll('section[aria-label="Menu"] button[aria-label]')].map((row) => row.getAttribute('aria-label')),
+                places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
               })`),
-            (state) => state.open && (onADesktop() || state.rows.length > 0),
+            (state) => (onADesktop() ? state.places.includes(HUD_WORDS.settings) : state.open && state.rows.length > 0),
             SHEET_WAIT_MS,
           );
-          return { ...ready, target, shot: extraScreenshot("menu") };
+          return { ...ready, shot: extraScreenshot("menu") };
         },
-        verify: ({ played }) =>
-          played.open &&
-          (onADesktop() ||
-            (played.rows.includes(HUD_WORDS.feed) &&
-              played.rows.includes(HUD_WORDS.settings) &&
-              played.places.includes(HUD_WORDS.research) &&
-              played.places.includes(HUD_WORDS.chat)))
+        verify: ({ played }) => {
+          const desktop = onADesktop();
+          const entries = desktop ? played.places : played.rows;
+          return played.open !== desktop &&
+            played.places.includes(HUD_WORDS.menu) !== desktop &&
+            [HUD_WORDS.feed, HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
+            played.places.includes(HUD_WORDS.chat) !== desktop
             ? completed(played)
-            : failed("Menu or Settings must open from its control", played),
+            : failed("Feed, Settings and Research must be on the desktop rail or the phone Menu", played);
+        },
       },
       {
         name: "panel-settings",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          if (!browser.read(`Boolean(document.querySelector('.ui-settings'))`))
-            await openPlace(browser, HUD_WORDS.settings);
+          const isOpen = (label) =>
+            browser.read(`Boolean(document.querySelector('[role="dialog"][aria-label="${label}"]'))`);
+          if (!isOpen(HUD_WORDS.settings)) await openPlace(browser, HUD_WORDS.settings);
+          await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                rows: [...document.querySelectorAll('.ui-settings .ui-setting__name')].map((name) => name.textContent),
-                qualities: [...document.querySelectorAll('.ui-settings .ui-setting')]
-                  .filter((row) => row.querySelector('.ui-setting__name')?.textContent === 'Quality')
-                  .flatMap((row) => [...row.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)),
+                qualities: [...document.querySelectorAll('[role="tablist"][aria-label="${wordAt("settings.quality")}"] [role="tab"]')]
+                  .map((tab) => tab.textContent),
               })`),
             (state) => state.qualities.length > 0,
             SHEET_WAIT_MS,
@@ -700,7 +700,7 @@ export const STEP_SETS = {
           return { ...ready, shot };
         },
         verify: ({ played }) =>
-          played.qualities.length > 0 ? completed(played) : failed("Settings must open with its Quality row", played),
+          played.qualities.length > 0 ? completed(played) : failed("Settings must hold the Quality choices", played),
       },
     ],
   },
@@ -718,44 +718,31 @@ export const STEP_SETS = {
     game: labSpireGame("oath-vitriol"),
     steps: [
       ...oathPickSteps(false, "Deep").slice(0, -1),
-      ...deepSitesSteps(deepLossVectors[10] / RESOURCE_PRECISION, EVERY_DEEP_SITE.slice(0, 1)).slice(3),
+      ...deepSitesSteps(
+        HELD_SITE_POISON - nativeOathConstants.VITRIOL_TROOPS_PER_TICK,
+        EVERY_DEEP_SITE.slice(0, 1),
+      ).slice(3),
     ],
   },
   "lab-deep": { game: labSpireGame("deep"), steps: deepSitesSteps() },
-  ...Object.fromEntries(
-    [
-      [1, "deep"],
-      [2, "deep-middle"],
-    ].map(([size, lab]) => [
-      `lab-deep-rings-${size}`,
-      {
-        game: labSpireGame(lab),
-        steps: deepBoardSteps(`rings-${size}`, ({ day }) => day?.size === size, showDeepBoard),
-      },
-    ]),
-  ),
+  "lab-deep-rings-1": {
+    game: labSpireGame("deep"),
+    steps: deepBoardSteps("rings-1", ({ day }) => day?.size === 1, showDeepBoard),
+  },
   "lab-deep-grown": {
     game: labSpireGame("deep-grown"),
-    steps: deepBoardSteps("size-3", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 3), showDeepBoard),
+    steps: deepBoardSteps("size-2", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 2), showDeepBoard),
   },
   "lab-deep-settling": {
     game: labSpireGame("deep-settling"),
-    steps: deepBoardSteps("settling", (board) => board.day?.size === 3 && board.rings.length === 13, showUnrolledSite),
+    steps: deepBoardSteps("settling", (board) => board.day?.size === 2 && board.rings.length === 13, showUnrolledSite),
   },
   "lab-deep-spire-settling": {
     game: labSpireGame("deep-spire-settling"),
     steps: [
       enterOnMap(sharedWords.layerNames[2], chooseLayerUnlessShown(sharedWords.layerNames[2])),
-      ...LAB_SPIRE_STEPS.slice(1, 3),
-      {
-        name: "spire-deep-row-settling",
-        play: pressSpire,
-        watchMs: 0,
-        verify: ({ played: { state } }) =>
-          state.depths.some((row) => row.depth === DEEP_LAYER && row.enabled && Boolean(row.line))
-            ? completed(state)
-            : failed("A settling Deep must offer Enter from the Spire", state),
-      },
+      LAB_SPIRE_STEPS[1],
+      { name: "way-down-settling", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(DEEP_LAYER) },
     ],
   },
   "lab-deep-crowded": {
@@ -783,7 +770,11 @@ export const STEP_SETS = {
       },
     ],
   },
+  "lab-stores": STORES_GAME,
   "lab-actions-demolish": { game: labSpireGame("upkeep"), steps: DEMOLISH_ACTION_STEPS },
+  "lab-meadow": { game: labSpireGame("nature-places"), steps: MEADOW_STEPS },
+  "lab-pet-win": { game: labSpireGame("pet-win"), steps: [...LAB_CAMP_FIGHT_STEPS.slice(0, -1), ...PET_WIN_STEPS] },
+  "lab-nature-places": { game: labSpireGame("nature-places"), steps: NATURE_PLACES_STEPS },
   "lab-actions-settle": { game: LAB_SETTLE, steps: SETTLE_ACTION_STEPS },
   "lab-aspect-settle": { game: { ...labSpireGame("aspect-settle"), entersFromHome: true }, steps: ASPECT_SETTLE_STEPS },
   "lab-aspect-settle-invited": {
@@ -795,13 +786,24 @@ export const STEP_SETS = {
   "lab-hud-devices": { game: labSpireGame("map-sites"), steps: HUD_DEVICE_STEPS },
   "lab-after-battle": { game: labSpireGame("after-battle"), steps: LAB_AFTER_BATTLE_STEPS },
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
-  "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
-  "lab-cosmetics": { game: { ...labSpireGame("wonder-skin"), entersFromHome: true }, steps: labCosmeticsSteps() },
-  "lab-ruin-fight": { game: labSpireGame("ruin-fight"), steps: LAB_RUIN_FIGHT_STEPS },
-  "lab-ruin-far": { game: labSpireGame("ruin-far"), steps: LAB_RUIN_FAR_STEPS },
+  "lab-low-budget": { game: LAB_FROM_HOME, steps: lowBudgetSteps(openTheMatch, BACK_HOME_STEP), phonesAreSmall: true },
+  "lab-low-floor": { game: LAB_FROM_HOME, steps: lowFloorSteps(openTheMatch, BACK_HOME_STEP), phonesAreSmall: true },
+  "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps(), phonesAreSmall: true },
+  "lab-round-trips": { game: LAB_FROM_HOME, steps: labRoundTripsSteps(), phonesAreSmall: true },
+  "lab-cosmetics": {
+    game: { ...labSpireGame("wonder-skin"), entersFromHome: true },
+    steps: labCosmeticsSteps(),
+    phonesAreSmall: true,
+  },
+  "lab-camp-fight": { game: labSpireGame("camp-fight"), steps: LAB_CAMP_FIGHT_STEPS },
+  "lab-ambush": { game: labSpireGame("ambush"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
+  "lab-ambush-archers": { game: labSpireGame("ambush-archers"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
+  "lab-ambushed-day": { game: labDayTurn("day-later-ambushed"), steps: LAB_AMBUSHED_DAY_STEPS },
+  "lab-camp-far": { game: labSpireGame("camp-far"), steps: LAB_CAMP_FAR_STEPS },
   "lab-hover-zoom": { game: labSpireGame("after-battle"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-hover-zoom-pair": { game: labSpireGame("merge-loses-training"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-high-ground": { game: labSpireGame("high-ground"), steps: LAB_HIGH_GROUND_STEPS, devOverlays: true },
+  "lab-day-watch": { game: { ...labDayTurn("day-turn"), spectate: true }, steps: watchedDayTurnSteps },
   "lab-day-turn": { game: labDayTurn("day-turn"), steps: labDayTurnSteps(RECORDED_DAY_2) },
   "lab-day-later": { game: labDayTurn("day-later"), steps: labDayTurnSteps(RECORDED_DAY_2) },
   "lab-day-turn-slow": { game: labDayTurn("day-turn-slow"), steps: labDayTurnSteps(RECORDED_DAY_2) },

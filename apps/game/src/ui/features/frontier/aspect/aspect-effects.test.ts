@@ -1,36 +1,40 @@
-import { readExpeditionRules } from "@bibliothecadao/eternum";
-import { nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
+import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
+import { boonDayFacts } from "@/lab/game/boon-scenario";
 import { raceCrowdedScenario } from "@/lab/game/race-crowded-scenario";
 import { wire } from "@/testing/frontier/facts";
-import { words } from "@/ui/design-system/kit/words";
 
 import { readAspectEffects } from "./aspect-effects";
-import { TRIUMPH_ICONS } from "./aspect-status-model";
-import { readTriumphLiveState } from "./triumph-state";
 
-it("reads each Aspect's Triumphs of today and its Bane while it holds, and leaves out a Bane already broken", () => {
+const { boons } = sharedWords;
+
+it("reads each Aspect's Boon and Banes of the day, and none for an Aspect without any", () => {
   const { store, startsAt } = raceCrowdedScenario();
-  const ashFall = words.dayBanner.worldBaneTitle(sharedWords.baneNames[nativeBaneConstants.ASH_FALL]);
   const effects = readAspectEffects(store, 1, startsAt);
-  const read = (aspect: 1 | 2 | 3 | 4) => effects.get(aspect)?.map(({ kind, name }) => [kind, name]);
+  const read = (aspect: 1 | 2 | 3 | 4) => effects.get(aspect)?.map(({ effect, kind, name }) => [effect, kind, name]);
   expect(read(1)).toEqual([
-    ["triumph", words.aspectPage.triumph[1]],
-    ["triumph", words.aspectPage.triumph[2]],
-    ["bane", ashFall],
+    ["boon", "Worker", boons.Worker.boon],
+    ["bane", "Warrior", boons.Warrior.bane],
   ]);
-  expect(read(2)).toEqual([
-    ["triumph", words.aspectPage.triumph[3]],
-    ["bane", ashFall],
-  ]);
+  expect(read(2)).toEqual([["boon", "Warrior", boons.Warrior.boon]]);
   expect(read(3)).toEqual([]);
-  expect(read(4)).toEqual([["bane", ashFall]]);
-  expect(effects.get(2)?.[0]?.icon).toBe(TRIUMPH_ICONS[3]);
+  expect(read(4)).toEqual([]);
 });
 
-it("ends an own Triumph at the race's early finish, the second its rule stops", () => {
+it("shows nothing when a Boon and a Bane of one kind cancel, and the day's effects only until its nightfall", () => {
+  const { store, startsAt } = raceCrowdedScenario();
+  const today = dayOf(readExpeditionRules(store, 1)!, startsAt)!;
+  store.applyFacts(
+    boonDayFacts(store, 1, today.index, { boon: "Worker", banes: [{ kind: "Worker", sender: 2 }] }) as never,
+  );
+  expect(readAspectEffects(store, 1, startsAt).get(1)).toEqual([]);
+  expect(readAspectEffects(store, 1, today.end - 1).get(2)).toHaveLength(1);
+  expect(readAspectEffects(store, 1, today.end).get(2)).toEqual([]);
+});
+
+it("ends every effect at the race's early finish", () => {
   const { store, startsAt } = raceCrowdedScenario();
   const finish = startsAt + 600;
   const game = store.require("GameRegistry", { game_id: 1 });
@@ -41,14 +45,6 @@ it("ends an own Triumph at the race's early finish, the second its rule stops", 
       value: wire({ ...game, end_at: finish }),
     },
   ] as never);
-  const rules = readExpeditionRules(store, 1)!;
-  const home = [...store.inGame("HomeAspect", 1)].find((row) => row.aspect === 1)!;
-  const realm = store.require("Structure", { game_id: 1, entity_id: home.home });
-  const activeAt = (at: number) =>
-    readTriumphLiveState(store, 1, realm, rules, at).activeOwn.map(({ name, timeLeft }) => [name, timeLeft]);
-  expect(activeAt(startsAt)).toEqual([
-    [words.aspectPage.triumph[1], words.dayLeftCompact(600)],
-    [words.aspectPage.triumph[2], words.dayLeftCompact(600)],
-  ]);
-  expect([activeAt(finish), readAspectEffects(store, 1, finish).size]).toEqual([[], 0]);
+  expect(readAspectEffects(store, 1, finish - 1).get(1)).toHaveLength(2);
+  expect(readAspectEffects(store, 1, finish).size).toBe(0);
 });

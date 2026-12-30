@@ -30,7 +30,7 @@ publishes it with the client from the same commit (dev: docs.dev-realms.party); 
 The pages say what the game does, read from the game's own code: never a number or a rule written by hand when the code
 holds it.
 
-- **Pages** (`docs/pages`): Start, Your account (sign-in, payout wallet, LORDS), Frontier, and Developers.
+- **Pages** (`docs/pages`): Start, Your account (sign-in, Realms wallet, LORDS), Frontier, and Developers.
 - **Numbers** come from each mode's active preset, including its generated configuration overrides:
   `docs/utils/frontier.ts` reads them, `docs/utils/config.ts` fails the build on a key a mode's config lacks, and
   `packages/types/src/constants/contract-constants.ts` (exported as `CONTRACT` by `@bibliothecadao/types`, read by these

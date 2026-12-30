@@ -89,7 +89,7 @@ export const startWorker = async (options: {
   apns?: ApnsCredentials;
   outbound: (request: Request) => Response | Promise<Response>;
   launchDirectory?: (request: Request) => Response | Promise<Response>;
-  clockOffset?: number;
+  clockTime?: number | undefined;
 }) => {
   const identity = {
     name: WORKER_NAME,
@@ -109,10 +109,11 @@ export const startWorker = async (options: {
       DIRECTORY_RATE_LIMIT: { namespace_id: "1005", simple: { limit: 600, period: 60 } },
       PUBLIC_RATE_LIMIT: { namespace_id: "1001", simple: { limit: 1000, period: 60 } },
       CODE_RATE_LIMIT: { namespace_id: "1003", simple: { limit: 1000, period: 60 } },
+      SIGN_IN_RATE_LIMIT: { namespace_id: "1007", simple: { limit: 1000, period: 60 } },
     },
     bindings: {
       ENVIRONMENT: options.environment ?? "staging",
-      TEST_CLOCK_OFFSET: String(options.clockOffset ?? 0),
+      TEST_CLOCK_TIME: String(options.clockTime ?? ""),
       BASE_URL: ORIGIN,
       VERSION: { id: "workerd-test", tag: "", timestamp: "" },
       BETTER_AUTH_SECRET: "workerd-test-secret-workerd-test-secret",
@@ -207,10 +208,10 @@ export const startWorker = async (options: {
       workers.delete(mf);
     },
     runCron: async () => (await mf.getWorker()).scheduled({ cron: "* * * * *" }),
-    moveClock: async (from: number, to: number, objects: ClockedObject[], release: boolean) => {
+    moveClock: async (to: number, objects: ClockedObject[], release: boolean) => {
       const response = await mf.dispatchFetch(`${ORIGIN}${TEST_CLOCK_PATH}`, {
         method: "POST",
-        body: JSON.stringify({ from, to, objects, release }),
+        body: JSON.stringify({ to, objects, release }),
       });
       const answer = await response.text();
       if (!response.ok) throw new Error(`the test clock did not move: ${answer}`);
@@ -221,7 +222,6 @@ export const startWorker = async (options: {
 
 const DURABLE_OBJECTS = {
   SHARD_NOTIFIER: "ShardNotifier",
-  RATING_READER: "RatingReader",
   CHAT_ROOM: "ChatRoom",
   CHAT_INBOX: "ChatInbox",
 };
@@ -243,33 +243,30 @@ interface ObjectClock {
 const ALARM_RUN_MS = 10_000;
 const SETTLE_MS = 25;
 const LAST_CHANCE_MS = 2_000;
-const CLOCK_SLACK_MS = 50;
 
 export const testClock = (objects: ClockedObject[]) => {
-  let offset = 0;
+  let time = Date.now();
   let worker: TestWorker | undefined;
-  const now = () => Date.now() + offset;
+  const now = () => time;
   const moveObjects = async (to: number, release = false) => {
-    const asked = Date.now() + to;
-    const from = offset;
-    offset = to;
-    const clocks = worker ? await worker.moveClock(from, to, objects, release) : [];
-    if (clocks.some((clock) => clock.now < asked - CLOCK_SLACK_MS || clock.now > now() + CLOCK_SLACK_MS))
+    time = to;
+    const clocks = worker ? await worker.moveClock(to, objects, release) : [];
+    if (clocks.some((clock) => clock.now !== time))
       throw new Error("a Durable Object reads another clock than the test");
     return clocks;
   };
   const move = async (to: number, release = false) => everyObject(await moveObjects(to, release), now());
-  const alarms = async () => (await moveObjects(offset)).map(({ due }) => due);
+  const alarms = async () => (await moveObjects(time)).map(({ due }) => due);
   const settled = async () => {
     const deadline = Date.now() + ALARM_RUN_MS;
     for (;;) {
       await pause(SETTLE_MS);
-      const clock = await move(offset);
+      const clock = await move(time);
       if (!clock.running) return clock;
       if (Date.now() > deadline) throw new Error("a Durable Object's alarm did not finish");
     }
   };
-  const jumpTo = (time: number, release = false) => move(offset + Math.max(0, time - now()), release);
+  const jumpTo = (time: number, release = false) => move(Math.max(now(), time), release);
   const runDueAlarm = async ({ due, alarmsRun }: ObjectClock) => {
     await jumpTo(due!, true);
     const deadline = Date.now() + ALARM_RUN_MS;
@@ -295,8 +292,8 @@ export const testClock = (objects: ClockedObject[]) => {
         throw new Error(`${condition} was still false after ${budgetMs} ms on the test clock`);
     }
   };
-  const start = async (startAt: (clockOffset: number) => Promise<TestWorker>) => {
-    const started = await startAt(offset);
+  const start = async (startAt: (clockTime: number) => Promise<TestWorker>) => {
+    const started = await startAt(time);
     worker = started;
     await settled();
     const dispose = async () => {
@@ -332,15 +329,14 @@ export * from "./worker.js";
 
 const realNow = Date.now.bind(Date);
 const HOLD_MS = 3_600_000;
-let offset;
+let time;
 const startClock = (env) => {
-  offset ??= Number(env.TEST_CLOCK_OFFSET);
+  if (env.TEST_CLOCK_TIME) time ??= Number(env.TEST_CLOCK_TIME);
 };
-Date.now = () => realNow() + (offset ?? 0);
+Date.now = () => time ?? realNow();
 
-const isHeld = (real) => real > realNow() + HOLD_MS / 2;
-const testTimeOf = (real, at) => (isHeld(real) ? real - HOLD_MS : real) + at;
-const realAlarmFor = (time) => (time <= Date.now() ? realNow() : time - offset + HOLD_MS);
+const testTimeOf = (real) => real > realNow() + HOLD_MS / 2 ? real - HOLD_MS : Date.now();
+const realAlarmFor = (due) => due <= Date.now() ? realNow() : due + HOLD_MS;
 
 const withShiftedAlarm = (state) => {
   const storage = new Proxy(state.storage, {
@@ -349,7 +345,7 @@ const withShiftedAlarm = (state) => {
       if (key === "getAlarm")
         return async (options) => {
           const real = await target.getAlarm(options);
-          return real === null ? null : testTimeOf(real, offset);
+          return real === null ? null : testTimeOf(real);
         };
       const value = Reflect.get(target, key, target);
       return typeof value === "function" ? value.bind(target) : value;
@@ -385,13 +381,11 @@ const onTheTestClock = (DurableObject) =>
       }
     }
 
-    async moveTestClock(from, to, release) {
+    async moveTestClock(to, release) {
       const real = await this.realStorage.getAlarm();
-      const due = real === null ? null : testTimeOf(real, from);
-      if (due !== null) {
-        const next = release && due <= realNow() + to ? realNow() : isHeld(real) ? due - to + HOLD_MS : real;
-        if (next !== real) await this.realStorage.setAlarm(next);
-      }
+      time = to;
+      const due = real === null ? null : testTimeOf(real);
+      if (release && due !== null && due <= time) await this.realStorage.setAlarm(realNow());
       return { due, alarmsRun: this.alarmsRun, running: this.alarmRunning, now: Date.now() };
     }
   };
@@ -409,10 +403,10 @@ export default {
   async fetch(request, env, context) {
     startClock(env);
     if (new URL(request.url).pathname !== "${TEST_CLOCK_PATH}") return bundled.default.fetch(request, env, context);
-    const { from, to, objects, release } = await request.json();
-    offset = to;
+    const { to, objects, release } = await request.json();
+    time = to;
     const object = ({ binding, name }) => env[binding].get(env[binding].idFromName(name));
-    return Response.json(await Promise.all(objects.map((clocked) => object(clocked).moveTestClock(from, to, release))));
+    return Response.json(await Promise.all(objects.map((clocked) => object(clocked).moveTestClock(to, release))));
   },
 };
 `;
@@ -441,20 +435,6 @@ export const vapidKeys = async () => {
   const jwk = (await crypto.subtle.exportKey("jwk", keys.privateKey)) as JsonWebKey;
   const raw = (await crypto.subtle.exportKey("raw", keys.publicKey)) as ArrayBuffer;
   return { publicKey: base64url(raw), privateKey: jwk.d! };
-};
-
-/** An APNs signing key as Apple issues it (a .p8 file's PEM), and its public half, which checks what was signed with it. */
-export const apnsKey = async () => {
-  const keys = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
-    "sign",
-    "verify",
-  ])) as CryptoKeyPair;
-  const der = Buffer.from((await crypto.subtle.exportKey("pkcs8", keys.privateKey)) as ArrayBuffer).toString("base64");
-  const privateKey = `-----BEGIN PRIVATE KEY-----\n${der.match(/.{1,64}/g)!.join("\n")}\n-----END PRIVATE KEY-----\n`;
-  // Apple names each key by its own id; a provider token is cached by it.
-  const keyId = crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
-  const credentials: ApnsCredentials = { teamId: "TEAM000001", keyId, privateKey };
-  return { credentials, publicKey: keys.publicKey };
 };
 
 /**

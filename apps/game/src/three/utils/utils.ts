@@ -1,13 +1,6 @@
 import { accountAddress } from "@/hooks/store/use-account-store";
 export { configureGltfTextureSupport, gltfLoader, loadKtx2Texture } from "./gltf-loader";
 
-export function createPausedLabel() {
-  const div = document.createElement("div");
-  div.classList.add("rounded-md", "bg-brown/50", "text-gold", "p-1", "-translate-x-1/2", "text-xs");
-  div.textContent = `⚠️ Production paused`;
-  return div;
-}
-
 const normalizeAddressToBigInt = (address: unknown): bigint | undefined => {
   if (typeof address === "bigint") {
     return address;

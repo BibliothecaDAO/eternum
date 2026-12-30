@@ -1,6 +1,6 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture, Vector3 } from "three";
 import { expect, it, vi } from "vitest";
-import { HexceptionModels } from "./hexception-models";
+import { buildingTurnY, HexceptionModels } from "./hexception-models";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -86,4 +86,32 @@ it("disposes a late completion without caching or reconciling a destroyed scene"
   await view.models.request(view.path);
   expect(view.render).not.toHaveBeenCalled();
   expect(view.load).toHaveBeenCalledTimes(1);
+});
+
+it("gives back a building's pictures with the Realm", async () => {
+  const picture = new Texture();
+  const model = new Group();
+  model.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial({ map: picture })));
+  const givenBack = vi.fn();
+  picture.addEventListener("dispose", givenBack);
+  const models = new HexceptionModels(
+    async () => ({ model, animations: [] }),
+    () => {},
+  );
+  await models.request("/models/new-buildings-opt/farm.glb");
+  expect(givenBack).not.toHaveBeenCalled();
+
+  models.dispose();
+  expect(givenBack).toHaveBeenCalledOnce();
+});
+
+it("turns a building one side of its hex at a time, clockwise from the south", () => {
+  const front = (facing: number) => {
+    const { x, z } = new Vector3(0, 0, 1).applyAxisAngle(new Vector3(0, 1, 0), buildingTurnY(facing));
+    return [x, z].map((value) => Number(value.toFixed(3)) + 0);
+  };
+  expect(front(0)).toEqual([0, 1]);
+  expect(front(1)).toEqual([-0.866, 0.5]);
+  expect(front(3)).toEqual([0, -1]);
+  expect(front(5)).toEqual([0.866, 0.5]);
 });

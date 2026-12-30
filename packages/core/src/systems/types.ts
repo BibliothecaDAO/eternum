@@ -1,4 +1,4 @@
-import { BuildingType, ContractAddress, ID, ResourcesIds } from "@bibliothecadao/types";
+import { ContractAddress, ID, ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import type { SiteKind } from "../utils/expeditions";
 
 export interface GuardArmy {
@@ -7,13 +7,6 @@ export interface GuardArmy {
   tier: number;
   count: number;
 }
-
-export type BuildingSystemUpdate = {
-  buildingType: BuildingType;
-  innerCol: number;
-  innerRow: number;
-  paused: boolean;
-};
 
 export type ExplorerRewardSystemUpdate = {
   explorerId: ID;
@@ -31,6 +24,7 @@ export type ExplorerRewardSystemUpdate = {
  * what the receipt paid home in whole units, where it stood and what the fight cost.
  */
 export type SitePayoutSystemUpdate = {
+  freedPet?: { id: bigint; home: ID; kind: number; looks: bigint };
   explorerId: ID;
   siteId: ID;
   ownerAddress: bigint | null;
@@ -38,8 +32,6 @@ export type SitePayoutSystemUpdate = {
   reward: { resourceId: ResourcesIds; amount: number } | null;
   /** The site's tile, in contract coordinates. */
   coord: { x: number; y: number };
-  /** Whole troops the army lost in the winning exchange. */
-  troopsLost: number;
 };
 export interface SelectableArmy {
   entityId: ID;
@@ -50,6 +42,12 @@ export interface BattleTroops {
   after: number;
 }
 
+export interface PlacedFighter {
+  entityId: ID;
+  coord: { x: number; y: number };
+  troops: TroopType;
+}
+
 export type BattleEventSystemUpdate = {
   entityId: ID;
   battleData: {
@@ -57,6 +55,8 @@ export type BattleEventSystemUpdate = {
     defenderId: ID;
     attackerOwner: ID;
     defenderOwner: ID;
+    ambush: boolean;
+    placed?: PlacedFighter;
     attacker: BattleTroops;
     defender: BattleTroops;
     maxReward: Array<{ resourceType: number; amount: number }>;

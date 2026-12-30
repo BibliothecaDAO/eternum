@@ -13,17 +13,14 @@ interface MapSelectionSnapshot {
   ringedHexes: number;
   /** The selected army, its hex, and how many tiles it is offered an order on (none while its order is in flight). */
   army: { id: number; hex: { col: number; row: number }; orders: number } | null;
-  /**
-   * The structure under the pointer, whether it is the viewer's, and whether it is the holding the HUD has selected
-   * (the proof's transfer gesture right-clicks another of the viewer's).
-   */
-  hovered: { id: number; ownedByViewer: boolean; selectedHolding: boolean } | null;
   /** The camera target in contract hexes, used to check map links and the realm site after a day turn. */
   camera: { col: number; row: number } | null;
+  litExplores: (() => { x: number; y: number }[]) | null;
   zooming: boolean;
   /** How many of each site kind the map draws a model for (the Deep's sites by `deep:<position>`), for the sites' proof. */
   drawnSites: Record<string, number>;
   drawnRealmSkin: ((entityId: number) => "base" | "wonder" | null) | null;
+  drawnArmySkins: (() => Record<number, string | null>) | null;
   /** The contract hex each drawn Deep site model stands on, by the same keys (the proof walks the camera to each). */
   deepGates: Partial<Record<number, { col: number; row: number }>>;
   deepGateOccupants: Partial<Record<number, number>>;

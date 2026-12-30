@@ -120,7 +120,7 @@ function firstTakeableTick(
   return null;
 }
 
-const OWN_MODELS = ["Structure", "ExplorerTroops", "ArmySlot", "HomeAspect"] as const;
+const OWN_MODELS = ["Structure", "ExplorerTroops", "RealmSlot", "HomeAspect"] as const;
 
 export async function readDeepAlerts(
   shardUrl: string,
@@ -134,7 +134,7 @@ export async function readDeepAlerts(
     [
       ...STAMINA_MODELS,
       "PlayerEntry",
-      "RealmKnowledge",
+      "RealmResearch",
       "ArmyRelicEffect",
       "DeepSite",
       "DeepDay",

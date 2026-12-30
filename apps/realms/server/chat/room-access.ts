@@ -70,11 +70,7 @@ async function readSlotAccess(env: RoomAccessEnv, realmsId: string, room: string
     ]);
     if (!ledgerSlot.exists) throw new Error("Slot ledger record is missing");
     return {
-      canWrite:
-        !ledgerSlot.cancelled &&
-        !registration.refundable &&
-        registration.registered &&
-        (registration.paid > 0n || registration.swordCredit || registration.shieldCredit),
+      canWrite: !ledgerSlot.cancelled && !registration.refundable && registration.registered,
     };
   } catch (error) {
     if (error instanceof ChatAccessError) throw error;

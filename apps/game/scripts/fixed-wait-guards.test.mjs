@@ -87,6 +87,8 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
     ],
     ["a timer in a block", "it('reads', async () => { await new Promise((r) => { window.setTimeout(r, 5); }); });"],
     ["an awaited sleep", "it('reads', async () => { await sleep(100); });"],
+    ["the runtime's own sleep", "it('reads', async () => { await Bun.sleep(20); });"],
+    ["an awaited pause", "it('reads', async () => { await pause(2_000); });"],
     [
       "a timer behind a helper",
       "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); it('reads', async () => { await wait(10); });",
@@ -132,6 +134,12 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
     expect(await rulesHit(source, TEST_FILE)).toEqual([FIXED_WAIT_RULE]);
   });
 
+  it("leaves a pause in the realms Worker's tests to the check that counts them per file, and refuses a sleep there", async () => {
+    const realmsTest = "apps/realms/server/zz-guard-fixture.test.ts";
+    expect(await rulesHit("it('reads', async () => { await pause(2_000); });", realmsTest)).toEqual([]);
+    expect(await rulesHit("it('reads', async () => { await sleep(2_000); });", realmsTest)).toEqual([FIXED_WAIT_RULE]);
+  });
+
   it.each([
     ["a wait for what it needs", "it('reads', async () => { await vi.waitFor(() => expect(read()).toBe(1)); });"],
     ["a mock that never answers", "const fetch = () => new Promise(() => {});"],
@@ -151,6 +159,14 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source, TEST_FILE)).toEqual([]);
   });
+
+  it.each(["deploy/athanor/scripts", "apps/launch-service/src", "apps/realms/server", "packages/core/src", "config"])(
+    "holds the tests of %s too",
+    async (folder) => {
+      const source = "it('reads', async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });";
+      expect(await rulesHit(source, `${folder}/zz-guard-fixture.test.ts`)).toEqual([FIXED_WAIT_RULE]);
+    },
+  );
 });
 
 describe("a Python script waits for what it needs, and paces a rate limit only through its pace()", () => {

@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 import { handleAccountHistory, type AccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const PLAYER = "0xa1";
@@ -41,9 +41,9 @@ const OPERATOR_CREDIT = `INSERT INTO "operator_credits"
   ("id", "realms_id", "chain_id", "game_id", "kind", "pack_id", "code_kind", "label", "status", "created_at")
   VALUES (?1, ?2, '0x1', 7, ?3, ?4, ?5, ?6, 'done', ?7)`;
 const PAYOUT = `INSERT INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at", "paid_at")
-  VALUES (?1, ?2, ?3, '0x1', 7, 100, 1, ?4)`;
+  VALUES (?1, ?2, ?3, '0x1', 7, ?5, 1, ?4)`;
 
-it("lists each gift the account was sent, under the credit id its game holds, with what it was for (a friend by the name they chose) and whether it came before the reveal, and nothing it was refused", async () => {
+it("lists each gift the account was sent, under the credit id its game holds, with what it was for (a friend by the name they chose) whether it came before the reveal, and how many Fragments a friend brought and when, and nothing it was refused", async () => {
   const { db, before, after } = await setup();
   await db.batch([
     db
@@ -71,9 +71,9 @@ it("lists each gift the account was sent, under the credit id its game holds, wi
       .bind(PLAYER, after),
     db.prepare(OPERATOR_CREDIT).bind("giveaway:ana", PLAYER, "pack", "Expedition", null, "Gift from Ovrr", after),
     db.prepare(OPERATOR_CREDIT).bind("giveaway-code:ana", PLAYER, "code", null, "seal", "Giveaway", after),
-    db.prepare(PAYOUT).bind("friend:0xb2", PLAYER, "0xb2", after),
-    db.prepare(PAYOUT).bind("friend:0xc3", PLAYER, "0xc3", null),
-    db.prepare(PAYOUT).bind("friend:0xd4", PLAYER, "0xd4", after),
+    db.prepare(PAYOUT).bind("friend:0xb2", PLAYER, "0xb2", after, 100),
+    db.prepare(PAYOUT).bind("friend:0xc3", PLAYER, "0xc3", null, 100),
+    db.prepare(PAYOUT).bind("friend:0xd4", PLAYER, "0xd4", after + 5, 600),
     db
       .prepare(
         `INSERT INTO "seal_codes" ("code_hash", "label", "kind", "owner", "redeemed_at")
@@ -91,8 +91,20 @@ it("lists each gift the account was sent, under the credit id its game holds, wi
       past: false,
       reason: { kind: "label", label: "Gift from Ovrr" },
     }),
-    sent("friend:0xb2", { chainId: "0x1", gameId: 7, past: false, reason: { kind: "friend", friend: "Mira" } }),
-    sent("friend:0xd4", { chainId: "0x1", gameId: 7, past: false, reason: { kind: "friend", friend: null } }),
+    sent("friend:0xb2", {
+      chainId: "0x1",
+      gameId: 7,
+      past: false,
+      reason: { kind: "friend", friend: "Mira" },
+      fragments: { amount: 100, sentAt: after },
+    }),
+    sent("friend:0xd4", {
+      chainId: "0x1",
+      gameId: 7,
+      past: false,
+      reason: { kind: "friend", friend: null },
+      fragments: { amount: 600, sentAt: after + 5 },
+    }),
     sent("welcome-pack-code:hash-w", { chainId: null, gameId: null, past: false, reason: null }),
   ]);
   expect((await historyOf(db, "0xb2")).gifts).toEqual([]);

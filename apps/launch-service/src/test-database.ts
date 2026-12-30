@@ -1,13 +1,14 @@
-import { disposeWorker } from "../../../packages/value-ledger/test-support/workerd";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { readdirSync, readFileSync } from "node:fs";
-import { Miniflare } from "miniflare";
+import { vi } from "vitest";
+import { BlitzQueue } from "./blitz-queue";
+import { D1BlitzStore } from "./blitz-store";
+import type { IsSeasonOver } from "./season-game";
 
-/** A D1 database in workerd with the launch migrations applied, as `wrangler d1 migrations apply` would. */
-export async function createLaunchTestDatabase() {
-  const mf = new Miniflare({ modules: true, script: "export default {}", d1Databases: ["DB"] });
-  const db = (await mf.getD1Database("DB")) as unknown as D1Database;
+export async function createLaunchTestDatabase(): Promise<D1Database> {
+  const db = createTestD1();
   await db.batch(migrationStatements().map((statement) => db.prepare(statement)));
-  return { db, close: () => disposeWorker(mf) };
+  return db;
 }
 
 const migrationStatements = (): string[] => {
@@ -33,6 +34,8 @@ export const testChain =
   async () =>
     chainId;
 
+export const seasonStillRuns: IsSeasonOver = async () => false;
+
 /** Save and complete a game fixture through the same durable summary path. */
 export const completeFreeFixture = async (
   store: import("./store").D1LaunchStore,
@@ -46,3 +49,32 @@ export const completeFreeFixture = async (
 export const slotValueFixture = () => ({
   refundSlot: async (): Promise<number | null> => null,
 });
+
+export const blitzQueueFixture = (
+  db: D1Database,
+  launches: import("./store").LaunchServiceStore,
+  environment: "staging" | "production" = "staging",
+  chainId: string | null = TEST_CHAIN,
+  ratings: Record<string, number> = {},
+) => {
+  const wakeMatcher = vi.fn(async (_at: number) => {});
+  const armRegistrar = vi.fn(async (_at: number) => {});
+  const queue = new BlitzQueue({
+    environment,
+    blitz: new D1BlitzStore(db),
+    launches,
+    chainId: async () => chainId,
+    testAccounts: async () => ["0xe51", "0xe52", "0xe53", "0xe54", "0xe55"],
+    ratingOf: async (_chainId, account) => ratings[account] ?? 1_500,
+    matchLengthMs: 3_600_000,
+    wakeMatcher,
+    armRegistrar,
+  });
+  return { queue, wakeMatcher, armRegistrar };
+};
+
+export const signedOutIdentity = {
+  origin: "https://play.realms.party",
+  authenticate: async () => null,
+  accountForRealmsId: async () => null,
+};

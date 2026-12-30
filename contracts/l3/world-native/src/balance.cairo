@@ -2,13 +2,19 @@
 #[cfg(feature: "blitz")]
 mod blitz;
 #[cfg(feature: "blitz")]
-pub use blitz::{exploration, points, resources, rules, settlement, structures};
+pub use blitz::{exploration, land, map, offers, points, rating, resources, rules, settlement, structures, troops};
 #[cfg(not(feature: "blitz"))]
-pub mod banes;
+pub mod boons;
 #[cfg(not(feature: "blitz"))]
 pub mod deep;
 #[cfg(not(feature: "blitz"))]
 pub mod expeditions;
+#[cfg(not(feature: "blitz"))]
+pub mod glory;
+#[cfg(not(feature: "blitz"))]
+pub mod land;
+#[cfg(not(feature: "blitz"))]
+pub mod offers;
 #[cfg(not(feature: "blitz"))]
 pub mod quests;
 #[cfg(not(feature: "blitz"))]
@@ -21,3 +27,7 @@ pub mod rules;
 pub mod settlement;
 #[cfg(not(feature: "blitz"))]
 pub mod structures;
+#[cfg(not(feature: "blitz"))]
+pub mod surface_land;
+#[cfg(not(feature: "blitz"))]
+pub mod troops;

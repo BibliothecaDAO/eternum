@@ -87,17 +87,11 @@ pub mod RelicState {
             use crate::logic::army_slot_storage;
             if let ArmySlotAction::Allocate(value) = action {
                 let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: value.home };
-                let progress = crate::logic::progression::create(
-                    key, crate::logic::research::learned(home), value.category,
+                crate::logic::progression::create(key, home, crate::logic::slot_rows::kept_oaths(key.game_id, value));
+                let maximum = crate::logic::progression::stamina_max(
+                    key, value.category, value.tier, value.stamina_config,
                 );
-                // A slot's first army of the day starts full at its own maximum, trained Logistics included.
-                let maximum = crate::progression::stamina_max(progress, value.category, value.stamina_config);
-                let initial = crate::troops::Stamina { amount: maximum, ..value.initial };
-                return ResolvedArmySlot {
-                    stamina: army_slot_storage::allocate(
-                        key, value.home, value.epoch, value.allowance, value.slot, initial, maximum,
-                    ),
-                };
+                return ResolvedArmySlot { stamina: army_slot_storage::allocate(key, value, maximum) };
             }
             let mut explorer = crate::logic::troops::explorer(key).expect('missing slot explorer');
             let stamina = match action {
@@ -107,13 +101,17 @@ pub mod RelicState {
                     explorer.troops.stamina = stamina;
                     army_slot_storage::persist(key, previous, explorer.troops).stamina
                 },
-                ArmySlotAction::Release(stamina) => {
+                ArmySlotAction::Release((
+                    stamina, lost,
+                )) => {
+                    let mut oaths = 0;
                     if let crate::troops::StaminaSource::Slot(_) = explorer.troops.stamina {
+                        oaths = crate::logic::progression::require(key).oaths;
                         crate::logic::army_relics::destroy(key);
                         crate::logic::progression::destroy(key);
                     }
                     explorer.troops.stamina = stamina;
-                    army_slot_storage::release(key, explorer);
+                    army_slot_storage::release(key, explorer, lost, oaths);
                     stamina
                 },
                 ArmySlotAction::Allocate(_) => panic!("allocation already handled"),
@@ -139,19 +137,9 @@ pub mod RelicState {
             let context = crate::commands::execution_context(site.game_id, context);
             let explorer_key = ExplorerKey { game_id: site.game_id, explorer_id };
             let explorer = crate::logic::troops::command_explorer(explorer_key, None, context.timestamp, context);
-            if crate::logic::expeditions::expedition_site(site)
-                .expect('missing expedition site')
-                .category == crate::taxonomy::RUIN_CATEGORY {
-                let regen_changed = crate::logic::army_relics::award(
-                    explorer_key, site, context.timestamp, context.rules.unbox().relic_seconds_per_rank,
-                );
-                if regen_changed {
-                    crate::logic::army_relics::start_stamina_regen(explorer_key, explorer);
-                }
-            }
-            let captured = crate::logic::expeditions::expedition_site(site).expect('missing expedition site');
+            crate::logic::army_relics::take_from_straggler(explorer_key, explorer, site, context);
             let depth = crate::logic::expeditions::depth_at(site.game_id, explorer.coord);
-            if depth < 3 && crate::expeditions::is_band(captured, crate::logic::expeditions::depth_rules(depth)) {
+            if depth < 3 && crate::logic::expeditions::is_band(site) {
                 crate::logic::oaths::offer(explorer_key, explorer.coord, context.raw_root);
             }
             self.refund_capture_stamina(explorer_key, explorer, context);
@@ -194,6 +182,13 @@ pub mod RelicState {
             if relic.kind == crate::army_relics::RelicKind::StaminaRegen {
                 crate::logic::army_relics::start_stamina_regen(key, explorer);
             }
+            if relic.rank > 1 {
+                crate::logic::achievements::record(
+                    crate::resources::ResourceKey { game_id, entity_id: explorer.owner },
+                    crate::achievements::RELIC_MASTER,
+                    1,
+                );
+            }
         }
 
         fn refund_capture_stamina(
@@ -212,7 +207,9 @@ pub mod RelicState {
                 .stamina
                 .add(
                     ref explorer.troops.boosts,
-                    crate::logic::progression::own_stamina_max(key, explorer.troops, rules.troop_stamina_config),
+                    crate::logic::progression::stamina_max(
+                        key, explorer.troops.category, explorer.troops.tier, rules.troop_stamina_config,
+                    ),
                     rules.troop_stamina_config,
                     refund.into(),
                     rules.tick_config.armies_tick_in_seconds,
@@ -249,6 +246,9 @@ fn use_frontier_site(
         offer_shrine_oaths(key, command.coord, context);
         crate::relics::SiteBenefit::Shrine(0)
     } else {
+        crate::logic::achievements::record(
+            crate::resources::ResourceKey { game_id, entity_id: army.owner }, crate::achievements::WELL_FINDER, 1,
+        );
         crate::relics::SiteBenefit::Well(refill_at_well(key, army, execution.rules.unbox().troop_stamina_config))
     };
     crate::logic::stories::emit_entity_story(

@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { type CSSProperties, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
@@ -49,7 +50,7 @@ const UprightBands = ({ strip, page, notices, action, dock, nav, children }: Ban
   return (
     <div
       data-hud-form={tablet ? "tablet" : "phone"}
-      aria-label="Frontier HUD"
+      aria-label={message("notice.hud")}
       className={tablet ? UPRIGHT_ROOT_CLASS : `${UPRIGHT_ROOT_CLASS} ${PHONE_FILLS_HIDE_MAP}`}
       style={{ ...SAFE_AREA, "--hud-phone-foot": `${foot}px`, "--hud-phone-top": `${top}px` } as CSSProperties}
     >
@@ -81,7 +82,7 @@ const SidewaysBands = ({ strip, page, notices, action, dock, nav, children }: Ba
   const sheetTop = useEdge(top, (rect) => rect.bottom + BAND_GAP);
   return (
     <div
-      aria-label="Frontier HUD"
+      aria-label={message("notice.hud")}
       className="pointer-events-none fixed inset-x-0 top-0 bottom-hud-keyboard z-30 flex gap-1.5 font-sans [&:has([data-kit-sheet])_[data-under-sheet]]:hidden [&:has([data-page-fills])_[data-map-cluster]]:hidden"
       style={{ ...SAFE_AREA, "--hud-sheet-top": `${sheetTop}px` } as CSSProperties}
     >

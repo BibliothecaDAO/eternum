@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import type { ID } from "@bibliothecadao/types";
 import { TransferDirection } from "./transfer-direction";
 
@@ -47,12 +48,10 @@ export const getTroopTransferBlockReason = ({
   targetOwner,
 }: TroopTransferParams): string | null => {
   if (transferDirection === TransferDirection.ExplorerToStructure) {
-    return sourceHomeOwner !== undefined && sourceHomeOwner === targetOwner
-      ? null
-      : "Cannot reinforce: different owners";
+    return sourceHomeOwner !== undefined && sourceHomeOwner === targetOwner ? null : message("notice.differentOwners");
   }
   if (transferDirection === TransferDirection.StructureToExplorer && guardSlot === BALANCE_TRANSFER_SLOT) {
-    return idsMatch(targetExplorerOwner, selectedEntityId) ? null : "Not this structure's army";
+    return idsMatch(targetExplorerOwner, selectedEntityId) ? null : message("notice.wrongArmy");
   }
   return null;
 };

@@ -50,6 +50,7 @@ const network =
     if (url.endsWith("/api/factory/health"))
       return response({ service: "launch", dependencies, failedRuns: [], joinFailure: null, strandedRuns: [] });
     if (url.endsWith("/api/guardian")) return response({ publicKey: "0x1", accountClassHash: "0x2" });
+    if (url.endsWith("/api/health/sign-in-mails")) return response({ success: true });
     if (url.endsWith("/api/health/accounts") || url.endsWith("/api/chat/health")) return response({ success: true });
     if (url.endsWith("/api/health/layerswap"))
       return response({
@@ -83,6 +84,7 @@ it("probes every public path and world, not merely a directory200", async () => 
   expect(result.probes.map((p) => [p.id, p.status])).toEqual([
     ["play", "up"],
     ["accounts", "up"],
+    ["sign-in-mails", "up"],
     ["directory", "up"],
     ["blitz", "up"],
     ["launch", "up"],
@@ -409,6 +411,17 @@ it("derives all three health addresses from the play origin", async () => {
     expect(urls).toContain("https://play.dev-realms.party" + path);
   expect(urls.some((url) => url.startsWith(valueTargets.playUrl))).toBe(false);
 });
+it("reports the guardian up while no chain is listed", async () => {
+  const unlisted = response({ publicKey: "0x1", accountClassHash: null, approver: null });
+  const result = await probeServices(
+    network({ [valueTargets.playUrl + "/api/guardian"]: unlisted }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.find((probe) => probe.id === "guardian")!.status).toBe("up");
+});
+
 it.each([
   ["guardian", "/api/guardian", { publicKey: "0x1" }],
   [
@@ -515,6 +528,15 @@ const observe = (
   return { state, alerts };
 };
 const MINUTES = SUSTAINED_SECONDS / 60;
+
+it("emails once when the day's sign-in mails pass their number", async () => {
+  const spent = network({
+    [`${valueTargets.playUrl}/api/health/sign-in-mails`]: Response.json({ success: false }, { status: 503 }),
+  });
+  const { probes } = await probeServices(spent, now, [], valueTargets);
+  const run = observe({ state: null, alerts: NO_ALERTS }, now, MINUTES + 5, probes as ReturnType<typeof probe>[]);
+  expect(run.alerts.outbox.map(({ subject }) => subject)).toEqual(["[staging] Sign-in mail allowance: unavailable"]);
+});
 
 it("emails an outage of something players use once it lasts ten minutes, once, and again when it resolves", () => {
   expect(SUSTAINED_SECONDS).toBe(600);
@@ -721,7 +743,7 @@ it("delivers at most four emails in any 24 hours by their actual acceptance time
   } finally {
     await m.close();
   }
-}, 120_000);
+});
 
 it("holds four places a day past late acceptances whose answers never came, with the monitor away meanwhile", async () => {
   const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -882,9 +904,9 @@ it("alerts on a node's memory share, a stopped node, and a sample it cannot trus
   const health = (node: unknown) =>
     response({ service: "herald", success: true, confirmed_block: 10, undecodable_events: 0, node });
   for (const [node, status] of [
-    [{ sampled_at: now, memory_bytes: 47e9, host_memory_bytes: 96e9 }, "up"],
-    [{ sampled_at: now, memory_bytes: 48e9, host_memory_bytes: 96e9 }, "degraded"],
-    [{ sampled_at: now, memory_bytes: 72e9, host_memory_bytes: 96e9 }, "down"],
+    [{ sampled_at: now, memory_bytes: 23e9, host_memory_bytes: 96e9 }, "up"],
+    [{ sampled_at: now, memory_bytes: 24e9, host_memory_bytes: 96e9 }, "degraded"],
+    [{ sampled_at: now, memory_bytes: 39e9, host_memory_bytes: 96e9 }, "down"],
     [{ sampled_at: now, memory_bytes: null, host_memory_bytes: 96e9 }, "down"],
     [{ sampled_at: now - 61, memory_bytes: 2e9, host_memory_bytes: 96e9 }, "degraded"],
     [null, "degraded"],
@@ -897,6 +919,23 @@ it("alerts on a node's memory share, a stopped node, and a sample it cannot trus
     );
     expect(result.probes.find((p) => p.id === "node:0xa")!.status).toBe(status);
   }
+});
+
+it("shows a world down while Herald has stopped one of its games, for that game needs the owner", async () => {
+  const health = {
+    service: "herald",
+    success: true,
+    confirmed_block: 10,
+    undecodable_events: 0,
+    stopped_games: { "7": { block: 9, transactionHash: "0x9", error: "BlitzPoints: short value" } },
+  };
+  const result = await probeServices(
+    network({ "https://shard.public.test/health": response(health) }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.find((p) => p.id === "shard:0xa")!.status).toBe("down");
 });
 
 it("shows no node row for a Herald that publishes no node memory, while its world is still probed", async () => {

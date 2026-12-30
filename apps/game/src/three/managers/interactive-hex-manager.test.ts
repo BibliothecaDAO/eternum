@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import { InteractiveHexManager } from "./interactive-hex-manager";
 import { BiomeType } from "@bibliothecadao/types";
-import { plotLookOn } from "./worldmap-interaction-palette";
-
-const GRASS = plotLookOn(BiomeType.Grassland);
+import { setWorldOrigin } from "../world-origin";
+import { WORLD_HEX_SPACE } from "../utils/utils";
+import { requireBiomeColor } from "./biome-colors";
 
 const slopedGround = (rise: number): TerrainSurface => ({
   sampleSurface: (x, z) => ({ biome: null, height: rise * (x + 2 * z), normal: [0, 1, 0] as const }),
@@ -25,20 +25,54 @@ const bandOf = (scene: THREE.Scene) =>
 const drawnPlot = (ground: TerrainSurface) => {
   const scene = new THREE.Scene();
   const manager = new InteractiveHexManager(scene, ground, AT_ORIGIN as never);
-  manager.applyPlotLook(GRASS);
+  manager.applyPlotLook(BiomeType.Grassland);
   manager.addHex({ col: 0, row: 0 });
   manager.renderAllHexes();
   return { scene, manager };
 };
 
 describe("a buildable hex's band", () => {
-  it("lies flat 0.03 over its tile's ground", () => {
-    const ground = { ...slopedGround(0.2), sampleHeight: () => 0.4 };
-    const positions = bandOf(drawnPlot(ground).scene)!.getAttribute("position");
-    expect(positions.count).toBeGreaterThan(0);
-    for (let vertex = 0; vertex < positions.count; vertex++) expect(positions.getY(vertex)).toBeCloseTo(0.43, 6);
+  it("contrasts with every ground tone and keeps its shape across patches of snow", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const luminance = ({ r, g, b }: THREE.Color) => r * 0.2126 + g * 0.7152 + b * 0.0722 + 0.05;
+    const contrast = (one: THREE.Color, other: THREE.Color) => {
+      const ratio = luminance(one) / luminance(other);
+      return Math.max(ratio, 1 / ratio);
+    };
+    const faint = [];
+    const snow = new THREE.Color(requireBiomeColor(BiomeType.Snow));
+    for (const biome of Object.values(BiomeType)) {
+      manager.applyPlotLook(biome);
+      manager.renderAllHexes();
+      const colors = bandOf(scene)!.getAttribute("color");
+      const edge = colors.count - 1;
+      const ground = new THREE.Color(requireBiomeColor(biome));
+      const over = (base: THREE.Color, i: number) =>
+        base.clone().lerp(new THREE.Color(colors.getX(i), colors.getY(i), colors.getZ(i)), colors.getW(i));
+      if (contrast(over(ground, edge), ground) < 2 || contrast(over(snow, edge), over(snow, 0)) < 1.6)
+        faint.push(biome);
+    }
+    expect(faint).toEqual([]);
   });
 
+  it("expands the same open plot mark to its boundary only while placing", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const radius = () => {
+      const band = bandOf(scene)!;
+      band.computeBoundingSphere();
+      return band.boundingSphere!.radius;
+    };
+    const color = bandOf(scene)!.getAttribute("color");
+    expect(color.getW(0)).toBeCloseTo(0.55);
+    expect(color.getW(color.count - 1)).toBeCloseTo(0.95);
+    expect(radius()).toBeCloseTo(0.32);
+    manager.applyPlotLook(BiomeType.Grassland, true);
+    manager.renderAllHexes();
+    expect(radius()).toBeCloseTo(0.965);
+    manager.applyPlotLook(BiomeType.Grassland);
+    manager.renderAllHexes();
+    expect(radius()).toBeCloseTo(0.32);
+  });
   it("leaves a plot a building stands on bare, still a plot to tap, and draws it again once the building goes", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));
     const drawn = bandOf(scene)!.getAttribute("position").count;
@@ -53,6 +87,18 @@ describe("a buildable hex's band", () => {
     expect(bandOf(scene)!.getAttribute("position").count).toBe(drawn);
   });
 
+  it("leaves a lit plot to its light alone, and draws its band again once the light goes", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const drawn = bandOf(scene)!.getAttribute("position").count;
+
+    manager.leaveToLight([{ col: 0, row: 0 }]);
+    expect(bandOf(scene)).toBeUndefined();
+    expect(manager.isHexInteractive({ col: 0, row: 0 })).toBe(true);
+
+    manager.leaveToLight([]);
+    expect(bandOf(scene)!.getAttribute("position").count).toBe(drawn);
+  });
+
   it("draws no band where its surface is hidden, as on the world map, and still picks its hexes", () => {
     const scene = new THREE.Scene();
     const manager = new InteractiveHexManager(scene, slopedGround(0.2), AT_ORIGIN as never);
@@ -63,95 +109,23 @@ describe("a buildable hex's band", () => {
     const raycaster = new THREE.Raycaster(new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, -1, 0));
     expect(manager.pick(raycaster)?.hexCoords).toEqual({ col: 0, row: 0 });
   });
-
-  it("draws open plots in the look its scene gave them, the fill soft and the rim strong", () => {
-    const { scene, manager } = drawnPlot(slopedGround(0));
-    const mesh = scene.children.find((child): child is THREE.Mesh => child instanceof THREE.Mesh)!;
-    const material = mesh.material as THREE.Material & {
-      colorNode?: PlotShaderNode | null;
-      opacityNode?: PlotShaderNode | null;
-      opacity: number;
-    };
-    const positions = mesh.geometry.getAttribute("position");
-    const [fillExpected, rimExpected] = [GRASS.fill, GRASS.rim].map(([r, g, b]) => new THREE.Color(r, g, b));
-    let fillCount = 0;
-    let rimCount = 0;
-    for (let index = 0; index < positions.count; index += 1) {
-      const drawnRgb = evaluatePlotNode(material.colorNode, mesh.geometry, material, index);
-      const [drawnAlpha] = evaluatePlotNode(material.opacityNode, mesh.geometry, material, index);
-      const isFill = Math.abs(drawnAlpha - GRASS.fill[3]) < 1e-4;
-      const expectedRgb = isFill ? fillExpected : rimExpected;
-      expect(drawnRgb[0]).toBeCloseTo(expectedRgb.r, 4);
-      expect(drawnRgb[1]).toBeCloseTo(expectedRgb.g, 4);
-      expect(drawnRgb[2]).toBeCloseTo(expectedRgb.b, 4);
-      expect(drawnAlpha).toBeCloseTo(isFill ? GRASS.fill[3] : GRASS.rim[3], 4);
-      if (isFill) fillCount += 1;
-      else rimCount += 1;
-    }
-    expect(fillCount).toBe(7);
-    expect(rimCount).toBe(12);
-    manager.destroy();
-  });
 });
 
-type PlotShaderNode = {
-  type?: string;
-  node?: PlotShaderNode;
-  components?: string;
-  _attributeName?: string;
-  nodeType?: string | null;
-  scope?: string;
-  op?: string;
-  aNode?: PlotShaderNode;
-  bNode?: PlotShaderNode;
-  value?: unknown;
-};
+const LAST_HOME_AT_THE_LARGEST_OFFSET = { col: 3_220_958_164, row: -1_000 };
 
-const CHANNEL_INDEX: Record<string, number> = { x: 0, y: 1, z: 2, w: 3, r: 0, g: 1, b: 2, a: 3 };
+describe("a tile of the world map", () => {
+  afterEach(() => setWorldOrigin({ col: 0, row: 0 }));
 
-function evaluatePlotNode(
-  node: PlotShaderNode | null | undefined,
-  geometry: THREE.BufferGeometry,
-  material: { opacity: number },
-  vertexIndex: number,
-): number[] {
-  if (!node) throw new Error("Missing plot shader node");
-  if (node.type === "VaryingNode" || node.type === "SubBuild" || node.type === "VarNode") {
-    return evaluatePlotNode(node.node, geometry, material, vertexIndex);
-  }
-  if (node.type === "AttributeNode") {
-    const attribute = geometry.getAttribute(node._attributeName ?? "");
-    if (!attribute) throw new Error(`Missing geometry attribute ${node._attributeName}`);
-    const width =
-      node.nodeType === "vec4" ? 4 : node.nodeType === "vec3" ? 3 : node.nodeType === "vec2" ? 2 : attribute.itemSize;
-    if (attribute.itemSize < width) throw new Error(`Attribute ${node._attributeName} has width ${attribute.itemSize}`);
-    return Array.from({ length: width }, (_, channel) => attribute.array[vertexIndex * attribute.itemSize + channel]!);
-  }
-  if (node.type === "SplitNode") {
-    const source = evaluatePlotNode(node.node, geometry, material, vertexIndex);
-    return [...(node.components ?? "")].map((component) => {
-      const index = CHANNEL_INDEX[component];
-      if (index === undefined || index >= source.length) {
-        throw new Error(`Channel ${component} unavailable on ${source.length}-component node`);
-      }
-      return source[index]!;
-    });
-  }
-  if (node.type === "MaterialNode" && node.scope === "opacity") return [material.opacity];
-  if (typeof node.value === "number") return [node.value];
-  if (node.type === "OperatorNode") {
-    const left = evaluatePlotNode(node.aNode, geometry, material, vertexIndex);
-    const right = evaluatePlotNode(node.bNode, geometry, material, vertexIndex);
-    const length = Math.max(left.length, right.length);
-    return Array.from({ length }, (_, index) => {
-      const a = left[Math.min(index, left.length - 1)]!;
-      const b = right[Math.min(index, right.length - 1)]!;
-      if (node.op === "*") return a * b;
-      if (node.op === "+") return a + b;
-      if (node.op === "-") return a - b;
-      if (node.op === "/") return a / b;
-      throw new Error(`Unsupported plot shader operator ${node.op}`);
-    });
-  }
-  throw new Error(`Unsupported plot shader node ${String(node.type)}`);
-}
+  it("is tapped as itself at the home furthest from the map's centre", () => {
+    const home = LAST_HOME_AT_THE_LARGEST_OFFSET;
+    setWorldOrigin(home);
+    const manager = new InteractiveHexManager(new THREE.Scene(), slopedGround(0));
+    manager.setSurfaceVisibility(false);
+    manager.addHex(home);
+    manager.updateVisibleHexes(home.row, home.col, 48, 48);
+
+    const { x, z } = WORLD_HEX_SPACE.positionForHex(home);
+    const tap = new THREE.Raycaster(new THREE.Vector3(x, 10, z), new THREE.Vector3(0, -1, 0));
+    expect(manager.pick(tap)?.hexCoords).toEqual(home);
+  });
+});

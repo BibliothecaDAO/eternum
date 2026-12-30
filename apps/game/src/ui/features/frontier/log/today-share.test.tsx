@@ -2,16 +2,18 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { onChainClock } from "@/testing/chain-clock";
+import { onGameSecond } from "@/testing/chain-clock";
 
 import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
 import { words } from "@/ui/design-system/kit/words";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { wordsDrawn } from "@/three/ui/drawn-words";
 import { readsSettled } from "@/testing/settles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-beforeEach(() => onChainClock(RECORDED_DAY.openedAt));
+beforeEach(() => onGameSecond(RECORDED_DAY.openedAt));
 
 /**
  * Today's page of an earlier day, for a player who missed that day's end (owner, 10 Nov 2026: "I didnt get the recap
@@ -42,6 +44,7 @@ const shares = vi.hoisted(() => ({
 vi.mock("@/utils/card-image", async (original) => ({
   ...(await original<typeof import("@/utils/card-image")>()),
   cardJpeg: vi.fn(async () => new Blob(["card"], { type: "image/jpeg" })),
+  cardFile: vi.fn(async () => new File(["card"], "day-card.png", { type: "image/png" })),
 }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
@@ -93,7 +96,9 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   fetchHeraldDayRanks: async () => ({ entries: [{ rank: 1, address: RECORDED_DAY.player }] }),
 }));
 
+const { buttonSeen, DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
 const { FrontierToday } = await import("./frontier-today");
+const { cardFile } = vi.mocked(await import("@/utils/card-image"));
 
 const RULES = RECORDED_DAY.calendar as never;
 /** The player's realm, as Today is handed it. */
@@ -103,6 +108,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   notifyManager.setNotifyFunction((notify) => act(notify));
   herald.history = RECORDED_DAY.history;
   viewer.address = RECORDED_DAY.player;
@@ -126,6 +132,7 @@ const openToday = async () => {
   await act(async () =>
     root.render(
       <InGame store={GAME_WITHOUT_RACE_RULES}>
+        <DrawnSheet place="underBar" />
         <QueryClientProvider client={client}>
           <FrontierToday rules={RULES} realm={REALM} onClose={() => undefined} />
         </QueryClientProvider>
@@ -146,16 +153,12 @@ it("opens yesterday's card from Today, as the day-done card does: its card, its 
       .click(),
   );
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-  expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 2");
+  await vi.waitFor(() => expect(wordsDrawn(cardFile.mock.lastCall![0])).toContain(`${words.day} 2`));
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   await readsSettled(client);
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
-  await act(async () =>
-    buttons(sheet)
-      .find((button) => button.textContent?.endsWith("Post on X"))!
-      .click(),
-  );
+  await act(async () => buttonSeen(sheet, words.share.post)!.click());
   const intent = new URL(String(open.mock.calls[0]![0]));
   expect(intent.searchParams.get("url")).toBe(`${window.location.origin}/s/DAY2LINK?via=x`);
   expect(intent.searchParams.get("text")).toBe("Frontier · Day 2 · #1\n🧭 35 · 🚩 5\n🐺🐺🛡️🌀🛡️🌀🐺");

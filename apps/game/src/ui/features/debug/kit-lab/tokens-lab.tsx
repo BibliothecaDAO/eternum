@@ -1,25 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 
-import { paintingSources } from "@/ui/design-system/kit/paintings";
-import {
-  FONTS,
-  GUTTERS,
-  HUD_COLORS,
-  HUD_FINISH,
-  RADII,
-  SCREENS,
-  SHELL_COLORS,
-  SHELL_FINISH,
-  SPACING,
-  TYPE,
-  WIDTHS,
-} from "@/tokens";
+import { paintingSources } from "@/three/constants/paintings";
+import { FONTS, GUTTERS, HUD_COLORS, HUD_FINISH, RADII, SCREENS, SHELL_COLORS, SPACING, TYPE, WIDTHS } from "@/tokens";
 
-/**
- * Dev only, at /lab/kit/tokens: every value in src/tokens.ts drawn from the token file itself, so the page cannot go
- * stale. Values are applied as inline styles because Tailwind only generates the class names it finds written out; the
- * shell's and the HUD's palettes and finishes stand side by side.
- */
 export const TokensLab = () => (
   <main className="min-h-dvh bg-kit-ground px-4 py-6 font-body text-kit-cream">
     <div className="mx-auto flex max-w-5xl flex-col gap-10">
@@ -50,8 +33,8 @@ const Label = ({ name, value }: { name: string; value: string }) => (
 );
 
 const SURFACES = [
-  { surface: "shell", colors: SHELL_COLORS, finish: SHELL_FINISH },
-  { surface: "hud", colors: HUD_COLORS, finish: HUD_FINISH },
+  { surface: "shell", colors: SHELL_COLORS },
+  { surface: "hud", colors: HUD_COLORS },
 ] as const;
 
 const PalettesSection = () => (
@@ -140,12 +123,21 @@ const FINISH_GROUPS: Record<keyof typeof HUD_FINISH, string> = {
   gradient: "Gradients: bg-<name>",
   primary: "Primary button: .frontier-primary",
   overlay: "Overlay surface: --overlay-surface-*",
-  sheet: "Sheet: .frontier-sheet, .frontier-handle",
   card: "Card: .frontier-card",
   chip: "Chip: .frontier-chip",
   plate: "Plate: .plate, .plate-title (desktop)",
   painted: "Painted card: .painted (desktop)",
   leather: "Leather: .leather (desktop)",
+};
+
+const FinishRow = ({ group, name }: { group: keyof typeof HUD_FINISH; name: string }) => {
+  const value = (HUD_FINISH[group] as Record<string, string>)[name];
+  return (
+    <div className="flex items-center gap-3 border-b border-kit-line/50 pb-3">
+      <FinishSample group={group} name={name} value={value} />
+      <Label name={`${group}.${name}`} value={value} />
+    </div>
+  );
 };
 
 const FinishSection = () => (
@@ -154,17 +146,7 @@ const FinishSection = () => (
       <div key={group} data-finish-group={group} className="flex flex-col gap-2">
         <h3 className="text-body font-bold">{FINISH_GROUPS[group]}</h3>
         {Object.keys(HUD_FINISH[group]).map((name) => (
-          <div key={name} className="grid grid-cols-1 gap-3 border-b border-kit-line/50 pb-3 lg:grid-cols-2">
-            {SURFACES.map(({ surface, finish }) => {
-              const value = (finish[group] as Record<string, string>)[name];
-              return (
-                <div key={surface} className="flex items-center gap-3">
-                  <FinishSample group={group} name={name} value={value} />
-                  <Label name={`${surface} ${group}.${name}`} value={value} />
-                </div>
-              );
-            })}
-          </div>
+          <FinishRow key={name} group={group} name={name} />
         ))}
       </div>
     ))}
@@ -215,10 +197,10 @@ const TitleShadowsSection = () => (
       />
       {(["title", "title-flat"] as const).map((name) => (
         <div key={name} className="flex flex-col gap-1">
-          <span className="font-display text-title" style={{ textShadow: SHELL_FINISH.textShadow[name] }}>
+          <span className="font-display text-title" style={{ textShadow: HUD_FINISH.textShadow[name] }}>
             Season of the Spires
           </span>
-          <Label name={`text-shadow-${name}`} value={SHELL_FINISH.textShadow[name]} />
+          <Label name={`text-shadow-${name}`} value={HUD_FINISH.textShadow[name]} />
         </div>
       ))}
     </div>

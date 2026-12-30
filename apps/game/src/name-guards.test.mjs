@@ -140,3 +140,16 @@ describe("a cache that holds a name, as React's exhaustive-deps reads it", () =>
     ).toEqual([]);
   });
 });
+
+describe("a signed-in player's stored name, the account's id until they choose one, is never read by a screen", () => {
+  it.each([
+    ["from the session", "export const name = (session) => session.user.name;"],
+    ["from a user taken out of it", "export const name = ({ user }) => user.name;"],
+  ])("refuses it %s", async (_, source) => {
+    expect(await hits(UI, source)).toEqual([expect.stringMatching(/useOwnName/)]);
+  });
+
+  it("lets a screen read another field of the user, and another thing's name", async () => {
+    expect(await hits(UI, "export const read = ({ user, realm }) => [user.image, realm.name];")).toEqual([]);
+  });
+});

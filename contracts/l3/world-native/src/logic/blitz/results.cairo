@@ -39,7 +39,7 @@ pub fn announce(game_id: u32, timestamp: u64) {
     starknet::syscalls::emit_event_syscall(keys.span(), data.span()).unwrap();
 }
 
-fn ranked(game_id: u32) -> Span<RankedPlayer> {
+pub fn ranked(game_id: u32) -> Span<RankedPlayer> {
     let state = crate::state::read();
     let mut wallets = array![];
     let mut points = array![];

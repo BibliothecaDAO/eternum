@@ -4,14 +4,13 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05";
+export const nativeFactSchemaIdentity = "91b68ded01530487d222b7e597690370f1b77ce57bddd1a802e09a18967a7d16";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
     "ENTRY_OPEN": 1,
     "ENTRY_ROSTER": 2,
     "HOME_REWARDS": 1,
-    "DISCOVER_CAMPS": 2,
     "UNOWNED_TARGETS": 32,
     "CAPTURE_VILLAGES": 64,
     "DEPTH_CONTENTS": 128,
@@ -24,36 +23,56 @@ export const nativeIdentifiers = {
     "DEEP_CORE": 1,
     "DEEP_MINE": 2,
     "DEEP_ALTAR": 3,
-    "DEEP_KIND_COUNT": 4,
+    "DEEP_RICH_CORE": 4,
+    "DEEP_RICH_MINE": 5,
+    "DEEP_ALTAR_TRAVELLER": 6,
+    "DEEP_ALTAR_HUNTER": 7,
+    "DEEP_ALTAR_WORKER": 8,
+    "DEEP_ALTAR_WARRIOR": 9,
+    "DEEP_KIND_COUNT": 10,
     "DEEP_GUARD_SLOTS": 4
   },
+  "ring": {
+    "SURFACE": 0,
+    "VEIL": 1,
+    "HOLLOW": 2,
+    "DEEP": 3,
+    "RING_COUNT": 3,
+    "DARK": 4
+  },
   "quest": {
-    "HUNT": 0,
-    "CAMPS": 1,
-    "RIFTS": 2,
-    "RELICS": 3,
-    "VETERANS": 4,
-    "FINDS": 5,
-    "REVEALS": 6,
-    "QUEST_COUNT": 7,
-    "STAND": 7,
-    "LIGHTS": 8,
-    "CULL": 9
+    "DEPLOY": 0,
+    "MAP": 1,
+    "HUNT": 2,
+    "UPGRADE": 3,
+    "QUEST_COUNT": 4,
+    "UPGRADE_DAYS_BEFORE": 3
   },
-  "bane": {
-    "BLOOD_MOON": 1,
-    "MIST_TIDE": 2,
-    "ASH_FALL": 3,
-    "BLOOD_MOON_QUEST": 7,
-    "MIST_TIDE_QUEST": 8,
-    "ASH_FALL_QUEST": 9
-  },
-  "race": {
-    "STAGE_COUNT": 5,
-    "CLEAR_MIST_STAGE": 1,
-    "SECOND_WIND_STAGE": 2,
-    "PALE_MOON_STAGE": 3,
-    "SPOILS_STAGE": 4
+  "achievement": {
+    "CROWN": 1,
+    "BUILDER": 2,
+    "SCHOLAR": 3,
+    "GARDENER": 4,
+    "FIGHTER": 5,
+    "OATHKEEPER": 6,
+    "WELL_FINDER": 7,
+    "TACTICIAN": 8,
+    "EXPLORER": 9,
+    "CHAMPION": 10,
+    "SLAYER": 11,
+    "CONQUEROR": 12,
+    "SEEKER": 13,
+    "RELIC_MASTER": 14,
+    "BREAKER": 15,
+    "ARCHIVIST": 16,
+    "ALTAR_GUARD": 17,
+    "MINER": 18,
+    "ALLY": 19,
+    "RAIDER": 20,
+    "DUELIST": 21,
+    "WARLORD": 22,
+    "KEEPER": 23,
+    "SHEPHERD": 24
   },
   "arrival": {
     "SLOTS_PER_DAY": 48
@@ -78,46 +97,76 @@ export const nativeIdentifiers = {
     "REROLLED": 4096
   },
   "research": {
-    "ROW_FARM": 0,
-    "ROW_WORKSHOP": 1,
-    "ROW_CONSCRIPTION": 2,
-    "ROW_RATIONS": 4,
-    "ROW_SUPPLY_YARD": 5,
-    "ROW_KNIGHT_OATHS": 6,
-    "ROW_SCOUT_OATHS": 7,
-    "ROW_ARCHER_OATHS": 11,
-    "ROW_LORE": 10,
     "LORE_WELLS": 1,
     "LORE_SHRINES": 2,
     "LORE_SPIRES": 3,
-    "SHRINE_LORE_LEVEL": 1,
-    "SPIRE_LORE_LEVEL": 2,
+    "FIELDS_RESEARCH": 0,
+    "TOOLS_RESEARCH": 1,
+    "CONSCRIPTION_RESEARCH": 2,
+    "LORE_RESEARCH": 3,
+    "OATH_SLOTS_RESEARCH": 4,
+    "STAMINA_RESEARCH": 5,
+    "RATIONS_RESEARCH": 6,
+    "DOCTRINE_RESEARCH": 7,
+    "DOCTRINE_KIND": 8,
+    "DOCTRINE_KNIGHTS": 1,
+    "DOCTRINE_ARCHERS": 2,
+    "DOCTRINE_SCOUTS": 3,
+    "HOMECOMING_RESEARCH": 9,
+    "OATH_SLOTS_FIRST": 1,
     "STOREROOM": 2,
-    "STOREROOM_LEVEL": 1,
     "WORKSHOP": 25,
     "BARRACKS": 28,
     "RANGE": 31,
-    "RATIONS_DEPOT": 41,
-    "CONSCRIPTION_CAMP": 44,
-    "RANGE_LEVEL": 1,
-    "CONSCRIPTION_CAMP_LEVEL": 1,
-    "RATIONS_DEPOT_LEVEL": 2,
     "FARM": 37,
+    "RATIONS_DEPOT": 41,
     "SUPPLY_YARD": 42,
-    "SUPPLY_YARD_LEVEL": 2,
     "SCOUTS_LODGE": 43,
-    "SCOUTS_LODGE_LEVEL": 1
+    "CONSCRIPTION_CAMP": 44,
+    "LABOR_STORE": 45,
+    "WHEAT_STORE": 46,
+    "TROOP_STORE": 47,
+    "POND": 48,
+    "GARDEN": 49,
+    "MEADOW": 50,
+    "ORCHARD": 51,
+    "GROVE": 52,
+    "PASTURE": 53,
+    "TAVERN": 54,
+    "CASTLE_NEIGHBOUR": 100,
+    "EDGE_NEIGHBOUR": 101
   },
   "fragment": {
-    "WELCOME_PACK_REFILLS": 1,
-    "WELCOME_PACK_REROLLS": 1,
-    "EXPEDITION_PACK_REFILLS": 3,
-    "EXPEDITION_PACK_REROLLS": 3,
-    "EXPEDITION_PACK_FILL_RELICS": 1
+    "SEASON_ITEM_MASK": 24
   },
   "family": {
     "FRONTIER": 1,
     "BLITZ": 2
+  },
+  "structure": {
+    "GROWING_PLACES": [
+      48,
+      53,
+      54
+    ],
+    "PET_STRENGTHS": [
+      500,
+      700,
+      900,
+      500,
+      900,
+      500,
+      500,
+      500,
+      900,
+      500,
+      700,
+      700,
+      700,
+      700,
+      500,
+      700
+    ]
   },
   "realmSkin": {
     "DEFAULT_REALM_SKIN": 0,
@@ -125,13 +174,21 @@ export const nativeIdentifiers = {
     "SEASON_ONE_REALM_SKIN": 2,
     "WONDER_REALM_SKIN": 3,
     "DEVCON_REALM_SKIN": 4,
-    "GOLDEN_DEVCON_REALM_SKIN": 5
+    "GOLDEN_DEVCON_REALM_SKIN": 5,
+    "STARKNET_REALM_SKIN": 6
+  },
+  "armySkin": {
+    "PROWESS_KNIGHT_SKIN": 7,
+    "LUMINARY_KNIGHT_SKIN": 8,
+    "HAVOC_KNIGHT_SKIN": 9,
+    "INSIGHT_KNIGHT_SKIN": 10,
+    "GIFT_ARCHER_SKIN": 11
   }
 } as const;
 export const nativeReleaseConstants = {
-  "RUIN_DEPTH_LIMIT_RELEASE": 9,
   "SEAL_RELEASE": 10,
-  "ALLIED_GARRISONS_RELEASE": 40
+  "ALLIED_GARRISONS_RELEASE": 40,
+  "SURFACE_LAND_RELEASE": 62
 } as const;
 /** Structure categories named in src/taxonomy.cairo. */
 export enum NativeStructureCategory {
@@ -145,6 +202,8 @@ export enum NativeStructureCategory {
   Ruin = 10,
   Beasts = 11,
   DeepSite = 12,
+  VeilBoss = 13,
+  DeepShadow = 14,
 }
 /** Tile occupiers named in src/taxonomy.cairo. */
 export enum NativeTileOccupier {
@@ -173,12 +232,13 @@ export enum NativeTileOccupier {
   Chest = 34,
   Spire = 35,
   Camp = 37,
-  ReservedHyperstructure = 39,
   Shrine = 40,
   Well = 41,
   DormantSpire = 45,
   DeepSite = 46,
   SupplyPost = 47,
+  VeilBoss = 48,
+  DeepShadow = 49,
   Rift = 42,
   Ruin = 43,
   Beasts = 44,
@@ -211,7 +271,8 @@ export const nativeStoryVariants = [
   "SpireDiscovered",
   "SiteUsed",
   "RelicCollected",
-  "GiftSealBought"
+  "GiftSealBought",
+  "PetFreed"
 ] as const;
 export type NativeStoryVariant = (typeof nativeStoryVariants)[number];
 export interface NativeRows {
@@ -220,26 +281,49 @@ export interface NativeRows {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint; readonly allowed: boolean };
   DepositSource: { readonly game_id: number; readonly chain: bigint; readonly ledger: bigint; readonly signer: bigint; readonly epoch: bigint };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
+  VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly kind: "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk"; readonly points: number; readonly troops_counted: bigint; readonly site_id: bigint; readonly beaten: boolean };
+  PowerEffects: { readonly game_id: number; readonly entity_id: bigint; readonly slot: number; readonly venom: number; readonly venom_tick: bigint; readonly charm: number; readonly shield: bigint; readonly inferno_foe: bigint; readonly inferno_hits: number };
+  DeepShadow: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly site_id: bigint; readonly beaten: boolean; readonly joining: bigint };
+  ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number; readonly opened: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
-  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
+  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
-  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics"; readonly count: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10"; readonly claimed: boolean };
+  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
+  AccountRating: { readonly account: bigint; readonly rating: number; readonly season_game_id: number };
+  AccountGlory: { readonly account: bigint; readonly won: bigint };
+  AccountSkin: { readonly account: bigint; readonly skin: number; readonly held: boolean };
+  CurrentSeason: { readonly family: number; readonly season_game_id: number };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly claimed: boolean };
+  AccountPackClaimed: { readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly claimed: boolean };
+  BoonPackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly day: bigint; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint; readonly amount: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint; readonly commitment: bigint; readonly account: bigint; readonly amount: bigint; readonly cancelled: boolean };
   RaceRules: { readonly game_id: number; readonly season_days: bigint; readonly stage_height: number; readonly clear_mist_percent: number; readonly second_wind_percent: number; readonly pale_moon_percent: number; readonly spoils_percent: number };
+  RaceGoal: { readonly game_id: number; readonly season_days: bigint; readonly height: number };
+  BlitzRules: { readonly game_id: number; readonly points_to_win: bigint };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint; readonly glory: bigint; readonly contribution: bigint };
+  Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number; readonly count: bigint };
+  Renown: { readonly game_id: number; readonly entity_id: bigint; readonly earned: bigint; readonly quests: number };
+  GlorySpent: { readonly game_id: number; readonly entity_id: bigint; readonly spent: bigint };
+  GloryDay: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly won: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number; readonly day: bigint };
+  BlitzPoints: { readonly game_id: number; readonly player: bigint; readonly points: bigint };
+  HyperstructurePaid: { readonly game_id: number; readonly entity_id: bigint; readonly until: bigint };
+  PlayerStock: { readonly game_id: number; readonly player: bigint; readonly entity_id: bigint };
   RaceResult: { readonly game_id: number; readonly winner: (number) | null; readonly ended_at: bigint; readonly scheduled_end_at: bigint };
   BaneRules: { readonly game_id: number; readonly chance_step: number; readonly quorum_percent: number; readonly beast_percent: number; readonly stamina_percent: number; readonly production_percent: number; readonly quest_counts: readonly (bigint)[] };
+  BoonRules: { readonly game_id: number; readonly traveller_percent: number; readonly hunter_percent: number; readonly worker_percent: number; readonly warrior_percent: number };
+  AltarMinutes: { readonly game_id: number; readonly aspect: number; readonly traveller: number; readonly hunter: number; readonly worker: number; readonly warrior: number };
+  BoonDay: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly boon: ("Traveller" | "Hunter" | "Worker" | "Warrior") | null; readonly banes: readonly ({ readonly kind: "Traveller" | "Hunter" | "Worker" | "Warrior"; readonly sender: number })[] };
   QuestRules: { readonly game_id: number; readonly base_counts: readonly (number)[]; readonly labor: bigint; readonly essence: bigint; readonly bonus_percent: number };
   QuestProgress: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly progress: bigint; readonly completed_level: number };
+  QuestUpgrade: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   WorldBane: { readonly game_id: number; readonly day: bigint; readonly kind: number };
   FirstTeamBane: { readonly game_id: number; readonly issued_day: bigint };
   BaneProgress: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly completed: number; readonly ended_at: bigint };
@@ -247,6 +331,7 @@ export interface NativeRows {
   AltarBar: { readonly game_id: number; readonly aspect: number; readonly charge: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
   DeepRules: { readonly game_id: number; readonly ring_spacing: number; readonly growth: readonly (number)[]; readonly edge_rings: number; readonly beasts: readonly ({ readonly count: bigint; readonly bow: boolean })[]; readonly loss_per_tick: bigint; readonly core_per_tick: bigint; readonly mine_per_tick: bigint; readonly building_pay: { readonly center: number; readonly ring: number }; readonly altar_threshold: number };
+  DeepRing: { readonly game_id: number; readonly size: number; readonly ring: number; readonly guard: bigint; readonly poison: bigint; readonly pay: bigint; readonly sites: readonly (number)[] };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
   FrontierPrize: { readonly game_id: number; readonly pool: bigint; readonly issued: bigint; readonly count: (number) | null };
   ChestRules: { readonly game_id: number; readonly price_ceiling: bigint; readonly shares: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly claim_window_seconds: number; readonly pool_bps: number; readonly top_n: number };
@@ -277,6 +362,7 @@ export interface NativeRows {
   RuinCache: { readonly game_id: number; readonly entity_id: bigint; readonly fragments: bigint };
   ArmyCombat: { readonly game_id: number; readonly explorer_id: bigint; readonly last_target: bigint };
   ArmyProgress: { readonly game_id: number; readonly explorer_id: bigint; readonly logistics: number; readonly oath_slots: number; readonly oaths: number; readonly oath_pick: number };
+  ArmyStamina: { readonly game_id: number; readonly explorer_id: bigint; readonly level: number };
   ArmyDiscovery: { readonly game_id: number; readonly explorer_id: bigint; readonly empty_reveals: number };
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint; readonly day: bigint };
   DeepTick: { readonly game_id: number; readonly paid_tick: bigint };
@@ -286,6 +372,8 @@ export interface NativeRows {
   DeepArmy: { readonly game_id: number; readonly explorer_id: bigint; readonly last_tick: bigint };
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly active: number };
   ArmySlot: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } };
+  TroopSlot: { readonly game_id: number; readonly structure_id: bigint; readonly category: number; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } };
+  RealmSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number }; readonly day: bigint; readonly refills: number; readonly oaths: number };
   ExplorerTroops: { readonly game_id: number; readonly explorer_id: bigint; readonly owner: bigint; readonly troops: { readonly category: "Knight" | "Paladin" | "Archer"; readonly tier: "T1" | "T2" | "T3"; readonly count: bigint; readonly stamina: { readonly Inline: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } } | { readonly Slot: number }; readonly boosts: { readonly incr_damage_dealt_percent_num: number; readonly incr_damage_dealt_end_at: number; readonly decr_damage_gotten_percent_num: number; readonly decr_damage_gotten_end_at: number; readonly incr_stamina_regen_percent_num: number; readonly incr_stamina_regen_seconds_left: number; readonly incr_explore_reward_percent_num: number; readonly incr_explore_reward_end_at: number }; readonly battle_cooldown_end: number } };
   ExpeditionSite: { readonly game_id: number; readonly entity_id: bigint; readonly category: number; readonly initial_guard_count: bigint; readonly alt: boolean; readonly col: number; readonly row: number; readonly clear: ({ readonly explorer_id: bigint; readonly home_id: bigint; readonly reward: ({ readonly resource_type: number; readonly amount: bigint }) | null }) | null };
   Structure: { readonly game_id: number; readonly entity_id: bigint; readonly owner: bigint; readonly base: { readonly troop_max_guard_count: number; readonly troop_max_explorer_count: number; readonly created_at: number; readonly category: number; readonly level: number; readonly starting_troops_granted: boolean }; readonly resources_packed: bigint; readonly metadata: { readonly realm_id: number; readonly order: number; readonly has_wonder: boolean; readonly village_realm: bigint; readonly mine_kind: number; readonly deepest_depth: number } };
@@ -295,17 +383,34 @@ export interface NativeRows {
   ResourceWeight: { readonly game_id: number; readonly entity_id: bigint; readonly capacity: bigint; readonly weight: bigint };
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number; readonly resources: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint; readonly learned: bigint };
+  RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
+  RealmCart: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly wheat: bigint; readonly labor: bigint };
+  RealmHomecoming: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly knights: bigint; readonly archers: bigint; readonly scouts: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
+  ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly doctrine_step_bps: number; readonly homecoming_step_bps: number; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
+  NatureRules: { readonly game_id: number; readonly gains: readonly ({ readonly place: number; readonly building: number; readonly gain_bps: number })[] };
+  PlaceRules: { readonly game_id: number; readonly far_bps: number; readonly copy_bps: number; readonly joined_bps: number; readonly rooms: number; readonly growing: readonly (number)[]; readonly likings: readonly ({ readonly place: number; readonly neighbour: number; readonly liked: boolean; readonly step_bps: number })[] };
+  PetRules: { readonly game_id: number; readonly chance_bps: number; readonly new_chance_bps: number; readonly new_by_win: number; readonly kind_bps: number; readonly family_bps: number; readonly kind_strengths_bps: readonly (number)[] };
+  Pet: { readonly game_id: number; readonly pet_id: bigint; readonly home_id: bigint; readonly kind: number; readonly looks: bigint; readonly born_at: bigint; readonly first_parent: bigint; readonly second_parent: bigint; readonly inner_col: number; readonly inner_row: number; readonly strength_bps: number };
+  PetsFreed: { readonly game_id: number; readonly entity_id: bigint; readonly kinds: bigint; readonly misses: bigint };
+  FishRules: { readonly game_id: number; readonly wait_seconds: number; readonly shimmer_bps: number; readonly strengths_bps: readonly (number)[]; readonly chances_bps: readonly (number)[] };
+  PondFish: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly fish: bigint };
+  FishLine: { readonly game_id: number; readonly entity_id: bigint; readonly caught_at: bigint; readonly fish: number; readonly waiting: boolean; readonly kinds: number };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
+  BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly facing: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_1: bigint; readonly packed_counts_2: bigint; readonly packed_counts_3: bigint; readonly population: { readonly current: number; readonly max: number } };
+  StructureBuildingsMore: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_4: bigint };
   EntityName: { readonly game_id: number; readonly entity_id: bigint; readonly name: bigint };
   RealmSkin: { readonly game_id: number; readonly entity_id: bigint; readonly family: number };
   ResourceRule: { readonly game_id: number; readonly resource_type: number; readonly unit_weight: bigint; readonly realm_rate: bigint; readonly village_rate: bigint };
   UpgradeLimits: { readonly game_id: number; readonly realm_max: number; readonly village_max: number };
+  StaminaTierRules: { readonly game_id: number; readonly t2_max_bonus: number; readonly t3_max_bonus: number };
+  ArmySlotRules: { readonly game_id: number; readonly first: number; readonly most: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number; readonly costs: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   DepthRules: { readonly game_id: number; readonly depth: number; readonly reveal_percent: number; readonly reveal_cap: number; readonly camp_labor_bps: number; readonly rift_essence_bps: number; readonly site_guard_lower: number; readonly site_guard_upper: number; readonly rift_guard_lower: number; readonly rift_guard_upper: number; readonly reveal_site_neighbors: boolean; readonly chest: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly guard_step: number; readonly beast_weak_lower: number; readonly beast_weak_upper: number; readonly beast_strong_lower: number; readonly beast_strong_upper: number };
+  RingRules: { readonly game_id: number; readonly layer: number; readonly ring: number; readonly troops: number; readonly spread_percent: number; readonly growth_percent: number; readonly pay_percent: number; readonly reveal_percent: number; readonly discovery: { readonly herd_bps: number; readonly band_bps: number; readonly camp_bps: number; readonly rift_bps: number; readonly ruin_bps: number; readonly shrine_bps: number; readonly well_bps: number; readonly empty_reveal_limit: number } };
   GameRelease: { readonly game_id: number; readonly release_id: number; readonly created_release_id: number };
   GameRegistry: { readonly game_id: number; readonly name: bigint; readonly family: number; readonly settled: boolean; readonly dev_mode_on: boolean; readonly start_settling_at: bigint; readonly start_main_at: bigint; readonly end_at: bigint; readonly seed: bigint; readonly scheduled_end_at: bigint; readonly clock_scale: number };
   GameOverrides: { readonly game_id: number; readonly registration_start: number; readonly biome_climate: { readonly elevation_scale_bps: number; readonly moisture_scale_bps: number; readonly elevation_bias_bps: number; readonly moisture_bias_bps: number; readonly elevation_seed: number; readonly moisture_seed: number }; readonly map: ({ readonly shards_mines_win_probability: number; readonly shards_mines_fail_probability: number; readonly camp_win_probability: number; readonly camp_fail_probability: number; readonly hyps_win_prob: number; readonly hyps_fail_prob: number; readonly hyps_fail_prob_increase_p_hex: number; readonly hyps_fail_prob_increase_p_fnd: number; readonly relic_discovery_interval_sec: number; readonly relic_hex_dist_from_center: number }) | null; readonly map_center_offset: number };
@@ -317,26 +422,49 @@ export interface NativeKeys {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint };
   DepositSource: { readonly game_id: number };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number };
+  VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
+  PowerEffects: { readonly game_id: number; readonly entity_id: bigint; readonly slot: number };
+  DeepShadow: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
+  ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
   FragmentCredit: { readonly game_id: number; readonly id: bigint };
   PackCredit: { readonly game_id: number; readonly id: bigint };
   Fragments: { readonly game_id: number; readonly account: bigint };
   Seal: { readonly game_id: number; readonly account: bigint };
-  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
+  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
+  AccountRating: { readonly account: bigint };
+  AccountGlory: { readonly account: bigint };
+  AccountSkin: { readonly account: bigint; readonly skin: number };
+  CurrentSeason: { readonly family: number };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
+  AccountPackClaimed: { readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
+  BoonPackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly day: bigint };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint };
   RaceRules: { readonly game_id: number };
+  RaceGoal: { readonly game_id: number };
+  BlitzRules: { readonly game_id: number };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint };
+  Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number };
+  Renown: { readonly game_id: number; readonly entity_id: bigint };
+  GlorySpent: { readonly game_id: number; readonly entity_id: bigint };
+  GloryDay: { readonly game_id: number; readonly entity_id: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number };
+  BlitzPoints: { readonly game_id: number; readonly player: bigint };
+  HyperstructurePaid: { readonly game_id: number; readonly entity_id: bigint };
+  PlayerStock: { readonly game_id: number; readonly player: bigint };
   RaceResult: { readonly game_id: number };
   BaneRules: { readonly game_id: number };
+  BoonRules: { readonly game_id: number };
+  AltarMinutes: { readonly game_id: number; readonly aspect: number };
+  BoonDay: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   QuestRules: { readonly game_id: number };
   QuestProgress: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
+  QuestUpgrade: { readonly game_id: number; readonly home: bigint };
   WorldBane: { readonly game_id: number; readonly day: bigint };
   FirstTeamBane: { readonly game_id: number };
   BaneProgress: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
@@ -344,6 +472,7 @@ export interface NativeKeys {
   AltarBar: { readonly game_id: number; readonly aspect: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   DeepRules: { readonly game_id: number };
+  DeepRing: { readonly game_id: number; readonly size: number; readonly ring: number };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   FrontierPrize: { readonly game_id: number };
   ChestRules: { readonly game_id: number };
@@ -374,6 +503,7 @@ export interface NativeKeys {
   RuinCache: { readonly game_id: number; readonly entity_id: bigint };
   ArmyCombat: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyProgress: { readonly game_id: number; readonly explorer_id: bigint };
+  ArmyStamina: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyDiscovery: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint };
   DeepTick: { readonly game_id: number };
@@ -383,6 +513,8 @@ export interface NativeKeys {
   DeepArmy: { readonly game_id: number; readonly explorer_id: bigint };
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   ArmySlot: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly slot: number };
+  TroopSlot: { readonly game_id: number; readonly structure_id: bigint; readonly category: number; readonly slot: number };
+  RealmSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number };
   ExplorerTroops: { readonly game_id: number; readonly explorer_id: bigint };
   ExpeditionSite: { readonly game_id: number; readonly entity_id: bigint };
   Structure: { readonly game_id: number; readonly entity_id: bigint };
@@ -392,17 +524,34 @@ export interface NativeKeys {
   ResourceWeight: { readonly game_id: number; readonly entity_id: bigint };
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint };
+  RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number };
+  RealmCart: { readonly game_id: number; readonly structure_id: bigint };
+  RealmHomecoming: { readonly game_id: number; readonly structure_id: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
+  ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
+  NatureRules: { readonly game_id: number };
+  PlaceRules: { readonly game_id: number };
+  PetRules: { readonly game_id: number };
+  Pet: { readonly game_id: number; readonly pet_id: bigint };
+  PetsFreed: { readonly game_id: number; readonly entity_id: bigint };
+  FishRules: { readonly game_id: number };
+  PondFish: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
+  FishLine: { readonly game_id: number; readonly entity_id: bigint };
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
+  BuildingFacing: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint };
+  StructureBuildingsMore: { readonly game_id: number; readonly entity_id: bigint };
   EntityName: { readonly game_id: number; readonly entity_id: bigint };
   RealmSkin: { readonly game_id: number; readonly entity_id: bigint };
   ResourceRule: { readonly game_id: number; readonly resource_type: number };
   UpgradeLimits: { readonly game_id: number };
+  StaminaTierRules: { readonly game_id: number };
+  ArmySlotRules: { readonly game_id: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number };
   DepthRules: { readonly game_id: number; readonly depth: number };
+  RingRules: { readonly game_id: number; readonly layer: number; readonly ring: number };
   GameRelease: { readonly game_id: number };
   GameRegistry: { readonly game_id: number };
   GameOverrides: { readonly game_id: number };
@@ -494,6 +643,101 @@ export const nativeFactModels = {
       "meaning": "No eligible Spire reveals on this home, day and layer yet."
     }
   },
+  "VeilBoss": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "epoch"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "epoch": "u64",
+      "kind": {
+        "enum": [
+          "Hydra",
+          "Wyvern",
+          "Ammit",
+          "Kappa",
+          "Kitsune",
+          "Basilisk"
+        ]
+      },
+      "points": "u8",
+      "troops_counted": "u128",
+      "site_id": "u64",
+      "beaten": "boolean"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "unused",
+      "meaning": "No army of this home has landed in the Veil on this day."
+    }
+  },
+  "PowerEffects": {
+    "keys": [
+      "game_id",
+      "entity_id",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "slot": "u8",
+      "venom": "u8",
+      "venom_tick": "u64",
+      "charm": "u8",
+      "shield": "u128",
+      "inferno_foe": "u64",
+      "inferno_hits": "u8"
+    },
+    "absence": {
+      "parent": "GameRegistry",
+      "value": "zero",
+      "meaning": "This army or guard carries no effect of a Veil boss's power.",
+      "parentKeys": {
+        "game_id": "game_id"
+      }
+    }
+  },
+  "DeepShadow": {
+    "keys": [
+      "game_id",
+      "aspect",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "aspect": "u8",
+      "day": "u64",
+      "site_id": "u64",
+      "beaten": "boolean",
+      "joining": "u128"
+    }
+  },
+  "ExpeditionDark": {
+    "keys": [
+      "game_id",
+      "alt",
+      "col",
+      "row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "alt": "boolean",
+      "col": "u32",
+      "row": "u32",
+      "opened": "u32"
+    }
+  },
   "ExpeditionDiscovery": {
     "keys": [
       "game_id",
@@ -546,7 +790,14 @@ export const nativeFactModels = {
           "Expedition",
           "Refills10",
           "Rerolls10",
-          "FillRelics10"
+          "FillRelics10",
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
         ]
       }
     }
@@ -589,10 +840,55 @@ export const nativeFactModels = {
         "enum": [
           "StaminaRefill",
           "OathReroll",
-          "FillRelics"
+          "FillRelics",
+          "Sword",
+          "Shield"
         ]
       },
       "count": "u16"
+    }
+  },
+  "AccountRating": {
+    "keys": [
+      "account"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "rating": "u32",
+      "season_game_id": "u32"
+    }
+  },
+  "AccountGlory": {
+    "keys": [
+      "account"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "won": "u128"
+    }
+  },
+  "AccountSkin": {
+    "keys": [
+      "account",
+      "skin"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "skin": "u16",
+      "held": "boolean"
+    }
+  },
+  "CurrentSeason": {
+    "keys": [
+      "family"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "family": "u8",
+      "season_game_id": "u32"
     }
   },
   "PackClaimed": {
@@ -611,9 +907,74 @@ export const nativeFactModels = {
           "Expedition",
           "Refills10",
           "Rerolls10",
-          "FillRelics10"
+          "FillRelics10",
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
         ]
       },
+      "claimed": "boolean"
+    }
+  },
+  "AccountPackClaimed": {
+    "keys": [
+      "account",
+      "pack_id"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "pack_id": {
+        "enum": [
+          "Welcome",
+          "Expedition",
+          "Refills10",
+          "Rerolls10",
+          "FillRelics10",
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
+        ]
+      },
+      "claimed": "boolean"
+    }
+  },
+  "BoonPackClaimed": {
+    "keys": [
+      "game_id",
+      "account",
+      "pack_id",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "account": "felt",
+      "pack_id": {
+        "enum": [
+          "Welcome",
+          "Expedition",
+          "Refills10",
+          "Rerolls10",
+          "FillRelics10",
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
+        ]
+      },
+      "day": "u64",
       "claimed": "boolean"
     }
   },
@@ -697,6 +1058,27 @@ export const nativeFactModels = {
       "spoils_percent": "u16"
     }
   },
+  "RaceGoal": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "season_days": "u64",
+      "height": "u32"
+    }
+  },
+  "BlitzRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "points_to_win": "u128"
+    }
+  },
   "RaceMember": {
     "keys": [
       "game_id",
@@ -713,6 +1095,94 @@ export const nativeFactModels = {
       "parent": "Structure",
       "value": "zero",
       "meaning": "This home has earned no Glory or height contribution yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "Achievement": {
+    "keys": [
+      "game_id",
+      "entity_id",
+      "achievement"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "achievement": "u8",
+      "count": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has counted nothing for this yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "Renown": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "earned": "u128",
+      "quests": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has earned no achievement Glory and done no daily quest yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "GlorySpent": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "spent": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has spent no Glory yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "GloryDay": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "day": "u64",
+      "won": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has won no Glory yet.",
       "parentKeys": {
         "game_id": "game_id",
         "entity_id": "entity_id"
@@ -745,6 +1215,59 @@ export const nativeFactModels = {
       "day": "u64"
     }
   },
+  "BlitzPoints": {
+    "keys": [
+      "game_id",
+      "player"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "player": "felt",
+      "points": "u128"
+    },
+    "absence": {
+      "parent": "GameRegistry",
+      "value": "zero",
+      "meaning": "This player has not scored in this game yet.",
+      "parentKeys": {
+        "game_id": "game_id"
+      }
+    }
+  },
+  "HyperstructurePaid": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "until": "u64"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "No holder has been paid for this hyperstructure yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "PlayerStock": {
+    "keys": [
+      "game_id",
+      "player"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "player": "felt",
+      "entity_id": "u64"
+    }
+  },
   "RaceResult": {
     "keys": [
       "game_id"
@@ -773,6 +1296,78 @@ export const nativeFactModels = {
       "production_percent": "u16",
       "quest_counts": [
         "u128"
+      ]
+    }
+  },
+  "BoonRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "traveller_percent": "u8",
+      "hunter_percent": "u8",
+      "worker_percent": "u8",
+      "warrior_percent": "u8"
+    }
+  },
+  "AltarMinutes": {
+    "keys": [
+      "game_id",
+      "aspect"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "aspect": "u8",
+      "traveller": "u32",
+      "hunter": "u32",
+      "worker": "u32",
+      "warrior": "u32"
+    },
+    "absence": {
+      "parent": "DeepRules",
+      "value": "zero",
+      "meaning": "This Aspect has held no Altar in this game.",
+      "parentKeys": {
+        "game_id": "game_id"
+      }
+    }
+  },
+  "BoonDay": {
+    "keys": [
+      "game_id",
+      "aspect",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "aspect": "u8",
+      "day": "u64",
+      "boon": {
+        "option": {
+          "enum": [
+            "Traveller",
+            "Hunter",
+            "Worker",
+            "Warrior"
+          ]
+        }
+      },
+      "banes": [
+        {
+          "kind": {
+            "enum": [
+              "Traveller",
+              "Hunter",
+              "Worker",
+              "Warrior"
+            ]
+          },
+          "sender": "u8"
+        }
       ]
     }
   },
@@ -813,6 +1408,18 @@ export const nativeFactModels = {
       },
       "value": "zero",
       "meaning": "This home has made no daily quest progress on this day."
+    }
+  },
+  "QuestUpgrade": {
+    "keys": [
+      "game_id",
+      "home"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "home": "u64",
+      "day": "u64"
     }
   },
   "WorldBane": {
@@ -938,6 +1545,25 @@ export const nativeFactModels = {
         "ring": "u32"
       },
       "altar_threshold": "u32"
+    }
+  },
+  "DeepRing": {
+    "keys": [
+      "game_id",
+      "size",
+      "ring"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "size": "u8",
+      "ring": "u8",
+      "guard": "u128",
+      "poison": "u128",
+      "pay": "u128",
+      "sites": [
+        "u8"
+      ]
     }
   },
   "LaborGrant": {
@@ -1509,6 +2135,27 @@ export const nativeFactModels = {
       "oath_pick": "u16"
     }
   },
+  "ArmyStamina": {
+    "keys": [
+      "game_id",
+      "explorer_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "explorer_id": "u64",
+      "level": "u16"
+    },
+    "absence": {
+      "parent": "ExplorerTroops",
+      "value": "zero",
+      "meaning": "This army deployed with no Stamina research.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "explorer_id": "explorer_id"
+      }
+    }
+  },
   "ArmyDiscovery": {
     "keys": [
       "game_id",
@@ -1658,6 +2305,67 @@ export const nativeFactModels = {
       },
       "value": "unused",
       "meaning": "This army slot has not been used on this season day."
+    }
+  },
+  "TroopSlot": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "category",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "category": "u8",
+      "slot": "u8",
+      "explorer_id": "u64",
+      "stamina": {
+        "amount": "u64",
+        "settled_at": "u32",
+        "remainder": "u32"
+      }
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "unused",
+      "meaning": "This army slot has never held an army."
+    }
+  },
+  "RealmSlot": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "slot": "u8",
+      "explorer_id": "u64",
+      "stamina": {
+        "amount": "u64",
+        "settled_at": "u32",
+        "remainder": "u32"
+      },
+      "day": "u64",
+      "refills": "u8",
+      "oaths": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "unused",
+      "meaning": "This army slot has never held an army."
     }
   },
   "ExplorerTroops": {
@@ -1888,6 +2596,76 @@ export const nativeFactModels = {
       "learned": "u64"
     }
   },
+  "RealmResearch": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "row": "u8",
+      "level": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "This realm has not bought this research."
+    }
+  },
+  "RealmCart": {
+    "keys": [
+      "game_id",
+      "structure_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "day": "u64",
+      "wheat": "u128",
+      "labor": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "No haul waits at this realm's gate."
+    }
+  },
+  "RealmHomecoming": {
+    "keys": [
+      "game_id",
+      "structure_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "day": "u64",
+      "knights": "u128",
+      "archers": "u128",
+      "scouts": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "No troops ever came home to this realm at nightfall."
+    }
+  },
   "ResearchPrice": {
     "keys": [
       "game_id",
@@ -1901,6 +2679,28 @@ export const nativeFactModels = {
       "tier": "u8",
       "essence": "u128",
       "labor": "u128"
+    }
+  },
+  "ResearchRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "first_essence": [
+        "u128"
+      ],
+      "doctrine_step_bps": "u16",
+      "homecoming_step_bps": "u16",
+      "rows": [
+        {
+          "row": "u8",
+          "opens_at": "u8",
+          "last_level": "u16",
+          "ladder": "boolean"
+        }
+      ]
     }
   },
   "BoardRules": {
@@ -1920,6 +2720,173 @@ export const nativeFactModels = {
       "city_resource_cap": "u32",
       "kingdom_resource_cap": "u32",
       "empire_resource_cap": "u32"
+    }
+  },
+  "NatureRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "gains": [
+        {
+          "place": "u8",
+          "building": "u8",
+          "gain_bps": "u16"
+        }
+      ]
+    }
+  },
+  "PlaceRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "far_bps": "u16",
+      "copy_bps": "u16",
+      "joined_bps": "u16",
+      "rooms": "u8",
+      "growing": [
+        "u8"
+      ],
+      "likings": [
+        {
+          "place": "u8",
+          "neighbour": "u8",
+          "liked": "boolean",
+          "step_bps": "u16"
+        }
+      ]
+    }
+  },
+  "PetRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "chance_bps": "u16",
+      "new_chance_bps": "u16",
+      "new_by_win": "u8",
+      "kind_bps": "u16",
+      "family_bps": "u16",
+      "kind_strengths_bps": [
+        "u16"
+      ]
+    }
+  },
+  "Pet": {
+    "keys": [
+      "game_id",
+      "pet_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "pet_id": "u64",
+      "home_id": "u64",
+      "kind": "u8",
+      "looks": "u64",
+      "born_at": "u64",
+      "first_parent": "u64",
+      "second_parent": "u64",
+      "inner_col": "u32",
+      "inner_row": "u32",
+      "strength_bps": "u16"
+    }
+  },
+  "PetsFreed": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "kinds": "u64",
+      "misses": "u64"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This realm has freed no beast yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "FishRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "wait_seconds": "u8",
+      "shimmer_bps": "u16",
+      "strengths_bps": [
+        "u16"
+      ],
+      "chances_bps": [
+        "u16"
+      ]
+    }
+  },
+  "PondFish": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "inner_col",
+      "inner_row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "inner_col": "u32",
+      "inner_row": "u32",
+      "fish": "u64"
+    },
+    "absence": {
+      "parent": "Building",
+      "value": "zero",
+      "meaning": "No fish lives in this pond yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "structure_id": "structure_id",
+        "inner_col": "inner_col",
+        "inner_row": "inner_row"
+      }
+    }
+  },
+  "FishLine": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "caught_at": "u64",
+      "fish": "u16",
+      "waiting": "boolean",
+      "kinds": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "Nobody has fished at this realm yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
     }
   },
   "BuildingRule": {
@@ -1965,6 +2932,33 @@ export const nativeFactModels = {
       "labor_paid": "u128"
     }
   },
+  "BuildingFacing": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "inner_col",
+      "inner_row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "inner_col": "u32",
+      "inner_row": "u32",
+      "facing": "u8"
+    },
+    "absence": {
+      "parent": "Building",
+      "value": "zero",
+      "meaning": "This building faces south, as it was authored.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "structure_id": "structure_id",
+        "inner_col": "inner_col",
+        "inner_row": "inner_row"
+      }
+    }
+  },
   "StructureBuildings": {
     "keys": [
       "game_id",
@@ -1980,6 +2974,36 @@ export const nativeFactModels = {
       "population": {
         "current": "u32",
         "max": "u32"
+      }
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "Nothing has been built on this structure yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "StructureBuildingsMore": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "packed_counts_4": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "Nothing has been built on this structure yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
       }
     }
   },
@@ -2032,6 +3056,28 @@ export const nativeFactModels = {
       "village_max": "u8"
     }
   },
+  "StaminaTierRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "t2_max_bonus": "u16",
+      "t3_max_bonus": "u16"
+    }
+  },
+  "ArmySlotRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "first": "u8",
+      "most": "u8"
+    }
+  },
   "UpgradeRecipe": {
     "keys": [
       "game_id",
@@ -2079,6 +3125,34 @@ export const nativeFactModels = {
       "beast_weak_upper": "u16",
       "beast_strong_lower": "u16",
       "beast_strong_upper": "u16"
+    }
+  },
+  "RingRules": {
+    "keys": [
+      "game_id",
+      "layer",
+      "ring"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "layer": "u8",
+      "ring": "u8",
+      "troops": "u32",
+      "spread_percent": "u8",
+      "growth_percent": "u8",
+      "pay_percent": "u16",
+      "reveal_percent": "u16",
+      "discovery": {
+        "herd_bps": "u16",
+        "band_bps": "u16",
+        "camp_bps": "u16",
+        "rift_bps": "u16",
+        "ruin_bps": "u16",
+        "shrine_bps": "u16",
+        "well_bps": "u16",
+        "empty_reveal_limit": "u8"
+      }
     }
   },
   "GameRelease": {
@@ -2269,6 +3343,7 @@ export const nativeSyncScopes = {
   "BatchProgress": "actor",
   "ChestRules": "shared",
   "DeepRules": "shared",
+  "DeepRing": "shared",
   "LordsBudget": "shared",
   "FrontierPrize": "shared",
   "DepositSource": "shared",
@@ -2282,12 +3357,20 @@ export const nativeSyncScopes = {
   "VillagePool": "shared",
   "ProductionRecipe": "shared",
   "BoardRules": "shared",
+  "NatureRules": "shared",
+  "PlaceRules": "shared",
+  "PetRules": "shared",
+  "FishRules": "shared",
   "ResearchPrice": "shared",
+  "ResearchRules": "shared",
   "BuildingRule": "shared",
   "ResourceRule": "shared",
   "UpgradeLimits": "shared",
   "UpgradeRecipe": "shared",
+  "StaminaTierRules": "shared",
+  "ArmySlotRules": "shared",
   "DepthRules": "shared",
+  "RingRules": "shared",
   "GameRegistry": "shared",
   "GameRelease": "shared",
   "SliceRules": "shared",
@@ -2314,22 +3397,51 @@ export const nativeSyncScopes = {
   "AspectRules": "shared",
   "QuestRules": "shared",
   "BaneRules": "shared",
+  "BoonRules": "shared",
   "RaceRules": "shared",
+  "RaceGoal": "shared",
+  "BlitzRules": "shared",
   "RaceMember": "shared",
+  "Achievement": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "Renown": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "GlorySpent": "shared",
+  "GloryDay": {
+    "entities": [
+      "entity_id"
+    ]
+  },
   "AspectHyperstructure": "shared",
   "TriumphDay": "shared",
   "RaceResult": "shared",
+  "BlitzPoints": "shared",
+  "HyperstructurePaid": "shared",
+  "PlayerStock": "shared",
   "WorldBane": "shared",
   "FirstTeamBane": "shared",
   "BaneProgress": "shared",
   "TeamBane": "shared",
   "AltarBar": "shared",
+  "AltarMinutes": "shared",
+  "BoonDay": "shared",
   "BaneGrant": {
     "owners": [
       "account"
     ]
   },
   "QuestProgress": {
+    "entities": [
+      "home"
+    ]
+  },
+  "QuestUpgrade": {
     "entities": [
       "home"
     ]
@@ -2392,7 +3504,25 @@ export const nativeSyncScopes = {
       "account"
     ]
   },
+  "CurrentSeason": "shared",
+  "AccountRating": {
+    "owners": [
+      "account"
+    ]
+  },
+  "AccountGlory": "shared",
+  "AccountSkin": "shared",
   "PackClaimed": {
+    "owners": [
+      "account"
+    ]
+  },
+  "AccountPackClaimed": {
+    "owners": [
+      "account"
+    ]
+  },
+  "BoonPackClaimed": {
     "owners": [
       "account"
     ]
@@ -2448,7 +3578,47 @@ export const nativeSyncScopes = {
       "structure_id"
     ]
   },
+  "BuildingFacing": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "Pet": {
+    "realms": [
+      "home_id"
+    ]
+  },
+  "PetsFreed": {
+    "realms": [
+      "entity_id"
+    ]
+  },
+  "PondFish": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "FishLine": {
+    "realms": [
+      "entity_id"
+    ]
+  },
   "RealmKnowledge": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "RealmResearch": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "RealmCart": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "RealmHomecoming": {
     "realms": [
       "structure_id"
     ]
@@ -2471,6 +3641,11 @@ export const nativeSyncScopes = {
     ]
   },
   "ArmyProgress": {
+    "entities": [
+      "explorer_id"
+    ]
+  },
+  "ArmyStamina": {
     "entities": [
       "explorer_id"
     ]
@@ -2507,6 +3682,21 @@ export const nativeSyncScopes = {
     ],
     "epoch": "epoch"
   },
+  "VeilBoss": {
+    "entities": [
+      "structure_id"
+    ],
+    "epoch": "epoch"
+  },
+  "ExpeditionDark": {
+    "regions": [
+      {
+        "alt": "alt",
+        "x": "col",
+        "y": "row"
+      }
+    ]
+  },
   "ArmyDiscovery": {
     "entities": [
       "explorer_id"
@@ -2517,17 +3707,33 @@ export const nativeSyncScopes = {
       "explorer_id"
     ]
   },
-  "AspectActivity": "shared",
+  "PowerEffects": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "AspectActivity": "asked",
   "DeepTick": "shared",
   "DeepSite": "shared",
   "DeepDay": "shared",
   "GarrisonSlot": "shared",
   "DeepArmy": "shared",
+  "DeepShadow": "shared",
   "ArmySlot": {
     "entities": [
       "structure_id"
     ],
     "epoch": "epoch"
+  },
+  "TroopSlot": {
+    "entities": [
+      "structure_id"
+    ]
+  },
+  "RealmSlot": {
+    "entities": [
+      "structure_id"
+    ]
   },
   "ExplorerTroops": {
     "entities": [
@@ -2574,6 +3780,11 @@ export const nativeSyncScopes = {
     ]
   },
   "StructureBuildings": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "StructureBuildingsMore": {
     "entities": [
       "entity_id"
     ]

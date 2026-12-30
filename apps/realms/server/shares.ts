@@ -1,4 +1,4 @@
-import { FRIEND_GLORY, type AspectId } from "@bibliothecadao/types";
+import type { AspectId } from "@bibliothecadao/types";
 import { isDayShareKind, isShareChannel } from "@realms-world/identity";
 import type { InviteRefusal, ShareChannel, ShareMoment } from "@realms-world/identity";
 
@@ -6,36 +6,42 @@ import type { IdentityAuth } from "./auth";
 import { keepBrowser } from "./browsers";
 import { readPublicCode } from "./public-codes";
 import { aspectOn } from "./account-aspect";
-import { accountKey, gloryOn, playerAccounts } from "./player-accounts";
+import { playerAccounts } from "./account-chain";
+import { accountKey, gloryOn, veilBossWinnersOn } from "./player-accounts";
 import type { IdentityEnv } from "./env";
-import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
+import { creditFragmentsOf, isAlreadyCredited, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { intendedAspect, inviteSide } from "./order-intent";
 import { createShareStore } from "./share-store";
+import { readSeason, type ReadSeason } from "./launch-calendar";
 import { isSealCode, sealCodeKeysOf } from "./seal-codes";
 import { createLeaderStore, leaderCodeEvents } from "./referral-leaders";
 import { openSeasonGames } from "./shop-game";
-import type { PendingJoin, ShareGame, SharedLink, SharePayout } from "./share-store";
+import type { ShareGame, SharedLink, SharePayout } from "./share-store";
 import { signedInRealmsId } from "./session";
 
 export interface ShareWorld {
   db: D1Database;
   isSealCode: (code: string) => Promise<boolean>;
   glory: (game: ShareGame) => Promise<Map<string, number> | null>;
+  veilBossWinners: (game: ShareGame) => Promise<Set<string> | null>;
   seasonGames: () => Promise<ShareGame[]>;
+  season: ReadSeason;
   aspectOf: (game: ShareGame, account: string) => Promise<AspectId | null>;
   accountOf: (realmsId: string) => Promise<string>;
   creditFragments: (payout: SharePayout) => Promise<Response>;
 }
 
 export const shareWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">,
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET" | "LAUNCH">,
   fetchShard: typeof fetch,
 ): ShareWorld => ({
   db: env.DB,
   isSealCode: (code) => isSealCode(env.DB, code, sealCodeKeysOf(env).hashKey),
   glory: (game) => gloryOn(env, fetchShard, game),
+  veilBossWinners: (game) => veilBossWinnersOn(env, fetchShard, game),
   seasonGames: () => openSeasonGames(env, fetchShard, Math.floor(Date.now() / 1000)),
+  season: () => readSeason(env.LAUNCH),
   aspectOf: (game, account) => aspectOn(env, fetchShard, game, account),
   accountOf: playerAccounts(env),
   creditFragments: (payout) => creditFragmentsOf(env)(payout),
@@ -68,16 +74,22 @@ export async function handleCreateInvite(request: Request, auth: IdentityAuth, w
 
 interface InviteSide {
   aspect: AspectId | null;
+  season: number | null;
   chainId: string | null;
   gameId: number | null;
 }
 
 const sharerSide = async (world: ShareWorld, sharer: string): Promise<InviteSide> => {
   const [game] = await world.seasonGames();
-  if (!game) return { aspect: await intendedAspect(world.db, sharer), chainId: null, gameId: null };
-  const aspect =
-    (await world.aspectOf(game, await world.accountOf(sharer))) ?? (await intendedAspect(world.db, sharer));
-  return { aspect, chainId: game.chainId, gameId: game.gameId };
+  if (!game) return { ...(await pledgedSide(world, sharer)), chainId: null, gameId: null };
+  const { chainId, gameId } = game;
+  const aspect = await world.aspectOf(game, await world.accountOf(sharer));
+  return { ...(aspect === null ? await pledgedSide(world, sharer) : { aspect, season: null }), chainId, gameId };
+};
+
+const pledgedSide = async (world: ShareWorld, sharer: string) => {
+  const season = (await world.season())?.number ?? null;
+  return { aspect: season === null ? null : await intendedAspect(world.db, sharer, season), season };
 };
 
 const sideOf = (world: ShareWorld, sharer: string) => sharerSide(world, sharer).catch(() => null);
@@ -94,11 +106,7 @@ export async function handleShareFriends(request: Request, auth: IdentityAuth, w
   const season = await leaders.seasonOf(sharer);
   return json({
     friends: friends.map(({ accounts, ...friend }) => ({ ...friend, glory: glory && gloryOf(glory, accounts) })),
-    leader: season && {
-      ...(await leaders.bankOf(sharer, season)),
-      codes: await leaderCodeEvents(sharer, season),
-      open: games.some((open) => open.chainId === season.chainId && open.gameId === season.gameId),
-    },
+    leader: season && { codes: await leaderCodeEvents(sharer, season) },
   });
 }
 
@@ -139,9 +147,9 @@ const visitAnswer = async (world: ShareWorld, { kind, moment, name, sharer }: Sh
   if (kind !== "aspect") return { kind, moment, name };
   const side = await sideOf(world, sharer);
   if (!side) return { kind, name, order: null, members: null };
-  if (side.aspect === null || side.chainId !== null)
+  if (side.aspect === null || side.season === null || side.chainId !== null)
     return { kind, moment: side.aspect, name, order: null, members: null };
-  return { kind, moment: side.aspect, name, ...(await inviteSide(world.db, sharer, side.aspect)) };
+  return { kind, moment: side.aspect, name, ...(await inviteSide(world.db, sharer, side.aspect, side.season)) };
 };
 
 export async function handleShareTally(request: Request, auth: IdentityAuth, db: D1Database) {
@@ -176,30 +184,29 @@ export async function handleShareReport(world: ShareWorld) {
 
 export async function settleShareInvites(world: ShareWorld) {
   const now = nowSeconds();
-  const { games } = await settleShares(world, now);
-  await deliverSharePayouts(world, games, now);
+  await settleShares(world, now);
+  await deliverSharePayouts(world, now);
 }
 
 async function settleShares(world: ShareWorld, now: number) {
   const store = createShareStore(world.db);
-  const pending = await store.pendingJoins();
   const games = await readSeasonGames(world);
-  if (games === null) return { unsettled: pending.length, games: [] };
+  const pending = await store.pendingJoins(games ?? []);
+  if (games === null) return { unsettled: pending.length };
   const unsettled = new Set<string>();
   const activated = new Set<string>();
   for (const game of games) {
     const joins = pending.filter((join) => !activated.has(join.friend));
     if (joins.length === 0) continue;
-    const glory = await world.glory(game);
-    if (glory === null) for (const join of joins) unsettled.add(join.friend);
+    const winners = await world.veilBossWinners(game);
+    if (winners === null) for (const join of joins) unsettled.add(join.friend);
     else
-      for (const join of friendsWithGlory(joins, glory)) {
-        await store.recordFriendPayout(join, game, now);
+      for (const join of joins.filter(({ accounts }) => hasWon(winners, accounts))) {
+        await store.activateFriend(join, game, now);
         activated.add(join.friend);
       }
   }
-  await store.markActivated([...activated], now);
-  return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length, games };
+  return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length };
 }
 
 export type InviteClaim = { invite: { name: string | null } } | { refused: InviteRefusal } | "unknown" | null;
@@ -225,9 +232,9 @@ const inviteClaimClosed = async (
   const store = createShareStore(world.db);
   if (await store.joinedLink(friend)) return "referrer_held";
   if (!(await store.isNewAccount(friend))) return "account_too_old";
-  const earned = await hasEarnedGlory(world, friend);
-  if (earned === null) return "unknown";
-  return earned ? "already_playing" : null;
+  const won = await hasBeatenVeilBoss(world, friend);
+  if (won === null) return "unknown";
+  return won ? "already_playing" : null;
 };
 
 export async function handleInviteClaimOpen(request: Request, auth: IdentityAuth, world: ShareWorld) {
@@ -239,30 +246,31 @@ export async function handleInviteClaimOpen(request: Request, auth: IdentityAuth
 
 const readSeasonGames = (world: ShareWorld): Promise<ShareGame[] | null> => world.seasonGames().catch(() => null);
 
-const hasEarnedGlory = async (world: ShareWorld, friend: string): Promise<boolean | null> => {
+const hasBeatenVeilBoss = async (world: ShareWorld, friend: string): Promise<boolean | null> => {
   const games = await readSeasonGames(world);
   if (games === null) return null;
-  const account = accountKey(await world.accountOf(friend));
+  if (games.length === 0) return false;
+  const account = await world.accountOf(friend);
   for (const game of games) {
-    const glory = await world.glory(game);
-    if (glory === null) return null;
-    if ((glory.get(account) ?? 0) > 0) return true;
+    const winners = await world.veilBossWinners(game);
+    if (winners === null) return null;
+    if (hasWon(winners, [account])) return true;
   }
   return false;
 };
 
-export const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
+const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
   Math.max(0, ...accounts.map((account) => glory.get(accountKey(account)) ?? 0));
 
-const friendsWithGlory = (joins: readonly PendingJoin[], glory: Map<string, number>) =>
-  joins.filter((join) => gloryOf(glory, join.accounts) >= FRIEND_GLORY);
+const hasWon = (winners: ReadonlySet<string>, accounts: readonly string[]) =>
+  accounts.some((account) => winners.has(accountKey(account)));
 
-async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[], now: number) {
+async function deliverSharePayouts(world: ShareWorld, now: number) {
   const store = createShareStore(world.db);
-  for (const payout of await store.unpaidPayouts(games)) {
+  for (const payout of await store.unpaidPayouts()) {
     try {
       const sent = await world.creditFragments(payout);
-      if (sent.ok) {
+      if (sent.ok || (await isAlreadyCredited(sent))) {
         await store.markPaid(payout.id, now);
       } else if (await isPermanentRelayRefusal(sent)) {
         await store.markRefused(payout.id, now);

@@ -2,9 +2,6 @@ import { useEffect } from "react";
 
 type BootDocumentState = "booting" | "react-mounted" | "app-loading" | "app-ready";
 
-const BOOT_SHELL_ID = "boot-shell";
-const TERMINAL_BOOT_STATES: ReadonlySet<BootDocumentState> = new Set(["app-loading", "app-ready"]);
-
 export const markBootMilestone = (name: string) => {
   if (typeof window === "undefined" || typeof window.performance?.mark !== "function") {
     return;
@@ -28,10 +25,6 @@ export const setBootDocumentState = (state: BootDocumentState) => {
   }
 
   rootElement.dataset.bootState = state;
-
-  if (TERMINAL_BOOT_STATES.has(state)) {
-    document.getElementById(BOOT_SHELL_ID)?.remove();
-  }
 };
 
 export const useBootDocumentState = (state: BootDocumentState | null, milestone?: string) => {

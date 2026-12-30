@@ -14,8 +14,8 @@
     ]
   },
   "include": [
-    "harness/**/*.ts",
     "cosigner/**/*.ts",
+    "load/**/*.ts",
     "scripts/**/*.ts",
     "../release/**/*.ts",
     "vrf/**/*.ts",

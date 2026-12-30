@@ -64,6 +64,8 @@ export interface Secrets {
   vapidPublic: string;
   vapidPrivate: string;
   guardian?: string;
+  deviceGuardian?: string;
+  walletReplacement?: string;
   apple?: SignedAppleSecret;
   layerswap?: Partial<Record<keyof typeof LAYERSWAP_RECORDS, string>>;
 }
@@ -72,6 +74,21 @@ const LAYERSWAP_RECORDS = {
   LAYERSWAP_API_KEY: "layerswap-api-key",
   LAYERSWAP_WEBHOOK_SECRET: "layerswap-webhook-secret",
 } as const;
+export const WALLET_REPLACEMENT_KEY = "WALLET_GUARDIAN_REPLACEMENT_PRIVATE_KEY";
+const KEPT_ONCE_INSTALLED = new Set(["GUARDIAN_PRIVATE_KEY", WALLET_REPLACEMENT_KEY]);
+const GUARDIAN_KEYS = {
+  GUARDIAN_PRIVATE_KEY: "guardian",
+  DEVICE_GUARDIAN_PRIVATE_KEY: "deviceGuardian",
+  [WALLET_REPLACEMENT_KEY]: "walletReplacement",
+} as const satisfies Record<string, keyof Secrets>;
+const ALWAYS_ON_GUARDIAN = ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
+const savedGuardianKeys = (secrets: Secrets | undefined): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(GUARDIAN_KEYS).flatMap(([name, field]) => {
+      const key = secrets?.[field];
+      return key ? [[name, key]] : [];
+    }),
+  );
 export function generateSecrets(guardianExists: boolean): Secrets {
   const vapid = createECDH("prime256v1");
   vapid.generateKeys();
@@ -80,7 +97,7 @@ export function generateSecrets(guardianExists: boolean): Secrets {
     auth: randomBytes(32).toString("hex"),
     vapidPublic: vapid.getPublicKey().toString("base64url"),
     vapidPrivate: vapid.getPrivateKey().toString("base64url"),
-    ...(guardianExists ? {} : { guardian: newKey() }),
+    ...(guardianExists ? {} : { guardian: newKey(), deviceGuardian: newKey() }),
   };
 }
 /** The admin page's settings from Access, as its Worker reads them; refused until setup has made Access. */
@@ -102,7 +119,7 @@ export function workerSecrets(
 ): Record<string, string> {
   switch (worker.id) {
     case "guardian":
-      return secrets.guardian ? { GUARDIAN_PRIVATE_KEY: secrets.guardian } : {};
+      return savedGuardianKeys(secrets);
     case "identity":
       return {
         L2_RPC_URL: inputs.rpc,
@@ -400,6 +417,11 @@ export class Platform {
     );
     return secrets.map((secret) => secret.name);
   }
+  async guardianKeysPresent() {
+    const names = await this.secretNames(workers.find((worker) => worker.id === "guardian")!);
+    const saved = Object.keys(savedGuardianKeys(this.store.read<Secrets>("secrets.json")));
+    return [...ALWAYS_ON_GUARDIAN, ...saved].every((key) => names.includes(key));
+  }
   async wrangler(worker: Worker, args: string[], input?: string) {
     if (!this.apply) throw new PublicError("Dry run cannot invoke wrangler");
     return command({
@@ -456,7 +478,7 @@ export class RelayDiagnostics extends WorkerEntrypoint {}`;
     const existing = new Set(await this.secretNames(worker));
     const sent = this.store.read<Record<string, string>>(`uploaded-${worker.id}.json`) ?? {};
     return Object.entries(this.fingerprints(desired)).every(
-      ([name, digest]) => existing.has(name) && (name === "GUARDIAN_PRIVATE_KEY" || sent[name] === digest),
+      ([name, digest]) => existing.has(name) && (KEPT_ONCE_INSTALLED.has(name) || sent[name] === digest),
     );
   }
   async installSecrets(worker: Worker, desired: Record<string, string>) {
@@ -466,7 +488,7 @@ export class RelayDiagnostics extends WorkerEntrypoint {}`;
     const fingerprints = this.fingerprints(desired);
     const missing = Object.fromEntries(
       Object.entries(desired).filter(([name]) => {
-        if (name === "GUARDIAN_PRIVATE_KEY" && existing.has(name)) return false;
+        if (KEPT_ONCE_INSTALLED.has(name) && existing.has(name)) return false;
         return !existing.has(name) || sent[name] !== fingerprints[name];
       }),
     );

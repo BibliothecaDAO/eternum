@@ -1,5 +1,8 @@
+import { snow, shade, weatherTime } from "./weather-nodes";
+import { cloudShadow } from "../terrain/terrain-weather";
+import { settledGraphics } from "../render-profile";
+import { FLAT_EFFECT } from "../materials/effect-sides";
 import {
-  DoubleSide,
   Group,
   InstancedMesh,
   Object3D,
@@ -13,7 +16,7 @@ import {
   type Vector3,
 } from "three";
 import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMaterial.js";
-import { uniform, uv, vec3, hash, attribute, float } from "three/tsl";
+import { uniform, uv, vec3, attribute } from "three/tsl";
 import type { WeatherState } from "../managers/weather-manager";
 import {
   loadWeatherSpriteSheet,
@@ -65,20 +68,28 @@ export class RainEffect {
 
   private createDropsMaterial(): MeshBasicNodeMaterial {
     const material = this.createTransparentMaterial();
-    const lane = uv().x.mul(12);
-    const seed = lane.floor().add(attribute("rainSeed", "float"));
-    const center = hash(seed).mul(0.7).add(0.15);
-    const width = float(1).sub(lane.fract().sub(center).abs().smoothstep(0.006, 0.022));
-    // Increasing V moves every streak down. Only its height changes over time;
-    // the lane and its horizontal position stay fixed, even in wind.
-    const height = uv()
-      .y.mul(3)
-      .add(this.fallOffset)
-      .add(hash(seed.add(127)))
-      .fract();
-    const streak = height.smoothstep(0, 0.025).mul(float(1).sub(height.smoothstep(0.025, 0.13)));
-    material.colorNode = vec3(0.72, 0.82, 0.9);
-    material.opacityNode = width.mul(streak).mul(this.opacity).mul(0.4);
+    const frozen = snow.greaterThan(0);
+    const lane = uv()
+      .x.sub(uv().y.mul(frozen.select(0.56, 0.38)))
+      .mul(frozen.select(25, 56));
+    const travel = uv().y.mul(frozen.select(9, 5)).add(this.fallOffset);
+    const seed = lane.floor().add(attribute("rainSeed", "float")).add(travel.floor().mul(179));
+    const center = seed.mul(0.646).sin().mul(0.36).add(0.5);
+    const width = lane
+      .fract()
+      .sub(center)
+      .abs()
+      .smoothstep(frozen.select(0.025, 0.014), frozen.select(0.123, 0.057))
+      .oneMinus();
+    const height = travel.fract().sub(seed.mul(0.817).cos().mul(0.36).add(0.42));
+    const end = frozen.select(0.025, 0.05);
+    const streak = height.smoothstep(0, end).mul(height.smoothstep(end, frozen.select(0.056, 0.14)).oneMinus());
+    material.colorNode = frozen.select(vec3(0.93, 0.99, 1), vec3(0.62, 0.85, 1));
+    material.opacityNode = width
+      .mul(streak)
+      .mul(this.opacity)
+      .mul(shade.greaterThan(0).select(cloudShadow(), 1))
+      .mul(frozen.select(0.88, 0.42));
     return material;
   }
 
@@ -87,19 +98,12 @@ export class RainEffect {
     // Half-texel inset prevents neighboring animation frames bleeding into the tile.
     const sample = this.splashesSheet.sample(uv().mul(0.249).add(0.0005).add(this.frameOffset));
     material.colorNode = sample.rgb;
-    material.opacityNode = sample.a.mul(this.opacity).mul(0.35);
+    material.opacityNode = sample.a.mul(this.opacity).mul(shade.greaterThan(0).select(cloudShadow(), 1)).mul(0.35);
     return material;
   }
 
   private createTransparentMaterial(): MeshBasicNodeMaterial {
-    const material = new MeshBasicNodeMaterial();
-    material.transparent = true;
-    material.side = DoubleSide;
-    material.forceSinglePass = true;
-    material.depthWrite = false;
-    material.depthTest = true;
-    material.toneMapped = false;
-    return material;
+    return new MeshBasicNodeMaterial({ ...FLAT_EFFECT, toneMapped: false });
   }
 
   private faceCamera(camera: Camera): void {
@@ -119,11 +123,17 @@ export class RainEffect {
 
   update(delta: number, target: Vector3, weather?: RainWeather): void {
     if (this.disposed) return;
-    this.group.visible = (weather?.rainIntensity ?? 0) > 0.01;
+    const strength = Math.max(snow.value, weather?.rainIntensity ?? 0);
+    this.group.visible = strength > 0.01 && settledGraphics()?.preferences.quality !== "low";
+    this.splashes.visible = snow.value === 0;
     if (!this.group.visible || !weather) return;
-    this.opacity.value = Math.max(0, Math.min(1, weather.rainIntensity));
+    this.opacity.value = Math.max(0, Math.min(1, strength));
     this.placeAround(target);
-    this.advanceAnimation(delta);
+    if (shade.value > 0) {
+      this.elapsedMs = weatherTime.value * 1000;
+      this.advanceAnimation(0);
+      this.fallOffset.value = weatherTime.value * (snow.value > 0 ? 0.56 : 2.4);
+    } else this.advanceAnimation(delta);
   }
 
   private advanceAnimation(delta: number): void {

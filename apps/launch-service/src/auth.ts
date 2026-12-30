@@ -5,11 +5,14 @@ import type { MiddlewareHandler } from "hono";
 export const requireOperator =
   (token: string): MiddlewareHandler =>
   async (context, next) => {
-    if (
-      context.req.method !== "GET" &&
-      context.req.method !== "OPTIONS" &&
-      !(await presentsOperatorToken(context.req.raw, token))
-    )
+    if (context.req.method === "GET" || context.req.method === "OPTIONS") return next();
+    return operatorOnly(token)(context, next);
+  };
+
+export const operatorOnly =
+  (token: string): MiddlewareHandler =>
+  async (context, next) => {
+    if (!(await presentsOperatorToken(context.req.raw, token)))
       return context.json({ error: "Operator token required." }, 403);
     await next();
   };

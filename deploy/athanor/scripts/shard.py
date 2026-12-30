@@ -25,9 +25,8 @@ from service_requests import identity_service_base, service_json
 
 # Containers read the fixed protected file mount; no environment crosses sudo.
 DOCKER = ["sudo", "-n", "docker"]
-# Campaign G's target, not yet a measured ceiling: a larger shard waits for a G measurement that supports it.
-MAX_PLAYER_CAPACITY = 2000
 PRIVATE_NODE_RPC_URL = "http://madara:9944/rpc/v0_10_2"
+SERVICE_KEYS = ("launcher_public_key", "relay_public_key")
 
 
 def validate_runtime_configuration(config):
@@ -53,15 +52,18 @@ def validate_shard_identity(config):
         if url.scheme not in ("http", "https") or not url.netloc or url.username or url.password:
             raise ValueError(f"{key} must be an explicit HTTP endpoint without credentials")
     identity_service_base(config["guardian_url"])
-    if not isinstance(config["player_capacity"], int) or not 1 <= config["player_capacity"] <= MAX_PLAYER_CAPACITY:
-        raise ValueError(f"player_capacity must be 1 to {MAX_PLAYER_CAPACITY}, campaign G's target; raising it takes "
-                         "a G measurement")
+    for key in SERVICE_KEYS:
+        if not re.fullmatch(r"0x[0-9a-fA-F]{1,64}", config[key]) or int(config[key], 16) == 0:
+            raise ValueError(f"{key} must be the service's nonzero hex public key")
     if "trusted_proxy" in config:
         ipaddress.ip_address(config["trusted_proxy"])
 
 
 def read(command):
     return subprocess.check_output(command, text=True, cwd=ROOT).strip()
+
+
+FIRST_UNCHECKED_BLOCK = "first-unchecked-block"
 
 
 def run(command, directory, name, environment=None):
@@ -85,23 +87,21 @@ def write_private_environment(path, values):
 
 
 def identity_url(config):
-    """The identity API whose guardian the shard names; the operator enrols its bots through it."""
+    """The identity API whose guardian the shard names; the deployer enrols the service accounts through it."""
     return identity_service_base(config["guardian_url"])
 
 
-def wait_for_endpoint(url, rpc=False):
+def wait_for_head_block(url):
     deadline = time.monotonic() + 120
     last_error = None
+    payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []})
     while time.monotonic() < deadline:
         try:
-            payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []})
-            request = Request(url, data=payload.encode() if rpc else None,
-                              headers={"Content-Type": "application/json"})
-            started = time.monotonic()
+            request = Request(url, data=payload.encode(), headers={"Content-Type": "application/json"})
             with urlopen(request, timeout=3) as response:
                 value = json.load(response)
-            if (rpc and "result" in value) or (not rpc and value.get("success")):
-                return (time.monotonic() - started) * 1000
+            if "result" in value:
+                return value["result"]
             last_error = value
         except (OSError, ValueError) as error:
             last_error = str(error)
@@ -109,24 +109,15 @@ def wait_for_endpoint(url, rpc=False):
     raise RuntimeError(f"endpoint did not become healthy: {url}: {last_error}")
 
 
-def deploy_world(config, directory, environment):
-    run(["bun", "deploy/athanor/scripts/deploy-gameplay-contracts.ts"], directory, "identity-deploy", environment)
-    register_world_release(config, directory, environment)
-    identity = json.loads((directory / "gameplay-contracts.json").read_text())
-    environment["DEPLOYER_ACCOUNT_ADDRESS"] = identity["operatorAccountAddress"]
-
-
-def register_world_release(config, directory, environment, logs="world"):
-    """Deploys Games on a new shard, or registers this image's release on a running one, then proves the world matches
-    the release. The deployer refuses anything but the next release with the same schema and Games class."""
-    identity = json.loads((directory / "gameplay-contracts.json").read_text())
-    command = ["bun", "config/deployer/clean/cli/deploy-world.ts", "--seed", f"athanor-{config['shard']}",
-               "--manifest", environment["NATIVE_WORLD_MANIFEST"], "--identity", environment["GAMEPLAY_CONTRACTS_PATH"],
-               "--launcher", identity["launcherAccountAddress"],
-               "--ledger-operator", identity["ledgerOperatorAccountAddress"],
-               "--world-address-file", str(directory / "world-address")]
-    run(command, directory, f"{logs}-deploy", environment)
-    run([*command, "--inspect"], directory, f"{logs}-inspect", environment)
+def register_world_releases(config, directory, environment, releases):
+    """Brings the shard to each release this image ships, in order. The deployer sends only what the chain lacks; a new
+    shard's Games is deployed with the first release."""
+    for release in releases:
+        run(["bun", "config/deployer/clean/cli/deploy-world.ts", "--release", str(release["releaseId"]),
+             "--seed", f"athanor-{config['shard']}", "--manifest", environment["NATIVE_WORLD_MANIFEST"],
+             "--launcher-key", config["launcher_public_key"], "--relay-key", config["relay_public_key"],
+             "--world-address-file", str(directory / "world-address")],
+            directory, f"release-{release['releaseId']}-deploy", environment)
 
 
 def host_credentials(directory):
@@ -148,7 +139,6 @@ def deployment_environment(config, directory):
         "COMPOSE_PROJECT_NAME": f"athanor-{config['shard']}",
         "SHARD_HOST_ACCOUNTS": str(directory / "host-accounts.json"),
         "NATIVE_WORLD_MANIFEST": str(directory / "native-world.json"),
-        "GAMEPLAY_CONTRACTS_PATH": str(directory / "gameplay-contracts.json"),
     }
 
 
@@ -176,18 +166,9 @@ def prepare_runtime_files(directory, environment):
     })
 
 
-def save_harness_environment(directory, environment):
-    keys = (
-        "DEPLOYER_ACCOUNT_ADDRESS", "RPC_URL", "HERALD_URL", "IDENTITY_URL",
-        "SHARD_HOST_ACCOUNTS",
-        "NATIVE_WORLD_MANIFEST", "GAMEPLAY_CONTRACTS_PATH", "COMPOSE_PROJECT_NAME",
-    )
-    write_private_environment(directory / "harness.env", {key: environment[key] for key in keys})
-
-
-def read_guardian_identity(url):
+def read_guardian_identity(url, chain_id):
     identity_service_base(url)
-    guardian = service_json(url, timeout=15)
+    guardian = service_json(f"{url}/{chain_id}", timeout=15)
     identity = {"guardianPublicKey": guardian["publicKey"], "accountClassHash": guardian["accountClassHash"]}
     for key in ("guardianPublicKey", "accountClassHash"):
         value = identity[key]
@@ -198,21 +179,30 @@ def read_guardian_identity(url):
     return identity
 
 
-def initialize_shard_identity(config, directory, deployer_address):
+def initialize_shard_identity(config, directory):
     validate_runtime_configuration(config)
-    identity = read_guardian_identity(config["guardian_url"])
     chain_id = "0x" + config["chain_id"].encode("ascii").hex()
+    identity = read_guardian_identity(config["guardian_url"], chain_id)
     host = json.loads((directory / "host-accounts.json").read_text())
     bound = config["l2_gas_bound"]
     write_json(directory / "native-world.json", {"shard": {
         "chainId": chain_id, **identity, "l2GasBound": bound, "vrfPublicKey": host["vrfPublicKey"],
     }})
+
+
+def write_chain_config(config, directory, deployer_address):
+    """The template, rendered on every start so a running chain takes its changes, with the shard's identity and the
+    block time the chain was first given."""
+    path = directory / "chain-config.yaml"
+    first = re.search(r'^block_time: "(.+)"$', path.read_text() if path.exists() else "", re.MULTILINE)
+    block_time = first.group(1) if first else config["block_time"]
     template = (ROOT / config["chain_config"]).read_text()
     # The initialized shard owns identity and cadence; the template is shared by environments.
-    template = re.sub(r"^(chain_id|sequencer_address|block_time):.*\n?", "", template, flags=re.MULTILINE)
-    (directory / "chain-config.yaml").write_text(
-        template + f'\nblock_time: "{config["block_time"]}"\n'
+    template = re.sub(r"^(chain_id|sequencer_address|block_time|declare_allowlist):.*\n?", "", template, flags=re.MULTILINE)
+    path.write_text(
+        template + f'\nblock_time: "{block_time}"\n'
         + f'chain_id: "{config["chain_id"]}"\nsequencer_address: "{deployer_address}"\n'
+        + f'declare_allowlist: ["{deployer_address}"]\n'
     )
 
 

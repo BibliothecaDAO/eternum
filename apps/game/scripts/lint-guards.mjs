@@ -11,19 +11,14 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { contractRefusals } from "../../../packages/provider/scripts/contract-refusals.mjs";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
-import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
-import { RAW_BUTTON_RULE, rawButtonGuardConfigs } from "./raw-button-guards.mjs";
+import { kitUses, loneElements, SINGLE_USES, stillLone } from "./interface-kit-uses.mjs";
+import { SCREEN_PLACE_RULE, screenPlaceGuardConfigs } from "./screen-place-guards.mjs";
 import { NATIVE_REVISION_RULE, nativeRevisionGuardConfigs } from "./native-revision-guards.mjs";
 import { LAB_COPY_RULE, labCopyGuardConfigs } from "./lab-copy-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
-import {
-  POINT_LIGHT_RULE,
-  SOURCE_SCAN_RULE,
-  sourceRuleGuardConfigs,
-  UNSWEPT_NOISE_RULE,
-} from "./source-rule-guards.mjs";
+import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -32,7 +27,11 @@ import { addressGuardConfigs } from "./address-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
+import { RENDERER_INTERFACE_RULE, rendererInterfaceGuardConfigs } from "./renderer-interface-guards.mjs";
+import { WEB_ELEMENT_RULE, webElementGuardConfigs } from "./web-element-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
+import { lateImportGuardConfigs } from "./late-import-guards.mjs";
+import { childProcessGuardConfigs } from "./child-process-guards.mjs";
 import { hashGuardConfigs } from "./hash-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import {
@@ -42,6 +41,7 @@ import {
   vacuousCheckGuardConfigs,
   WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
+import { INTERFACE_KIT_RULE, interfaceKitGuardConfigs } from "./interface-kit-guards.mjs";
 import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
 import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
@@ -164,42 +164,20 @@ const CHOSEN_IS_THE_KIT_PICK = [
   },
 ];
 
-const QUEST_PANEL_IS_THE_KIT = [
-  {
-    selector:
-      "JSXAttribute[name.name='className'] :matches(Literal[value=/stamp|claim/i], TemplateElement[value.raw=/stamp|claim/i])",
-    message: "A claim or a stamp is the kit's: HudQuestClaim or HudQuestDone, never a class of its own.",
-  },
-  {
-    selector: ":matches(Literal[value=/(^|\\s)ui-quest/], TemplateElement[value.raw=/(^|\\s)ui-quest/])",
-    message: "A quest, bane, lesson or Triumph card is HudQuestPanel and its parts, never the kit's classes by hand.",
-  },
-  {
-    selector:
-      "MemberExpression[object.name=/^(DAY_BANNER_WORDS|WORDS)$/][property.name=/^(claim|claiming|claimed|claimTwice)$/]",
-    message: "Claim and Claimed are said by HudQuestClaim and HudQuestDone alone.",
-  },
-];
-
 // An element that says it is chosen (aria-pressed, aria-selected, data-selected) is drawn chosen by the kit: `ui-pick`, or
 // one of the kit's own chosen forms (`ui-row`, `ui-tab`…), written on the element itself. A border or fill of its own
 // left four pickers on their own looks after the kit's one was made (review, 31 October: a guard slot, a resource card,
 // a transfer slot's Balance, a phone's action tile).
-const KIT_SHEETS = [
-  resolve(REPO, "apps/game/src/ui/design-system/kit/hud-sheet.css"),
-  resolve(REPO, "apps/game/src/ui/design-system/kit/app-sheet.css"),
-];
+const KIT_SHEET = resolve(REPO, "apps/game/src/ui/design-system/kit/hud-sheet.css");
 const KIT_CHOSEN_CLASSES = [
   ...new Set(
-    KIT_SHEETS.flatMap((file) =>
-      [
-        ...readFileSync(file, "utf8")
-          .replace(/\/\*[\s\S]*?\*\//g, "")
-          .matchAll(
-            /\.((?:ui|app)-[a-z0-9_-]+)(?:\[[^\]]*\])*(?:\[(?:aria-pressed|aria-selected)="true"\]|\[data-selected\]|:is\([^)]*(?:aria-pressed="true"|aria-selected="true"|data-selected)[^)]*\))/g,
-          ),
-      ].map((match) => match[1]),
-    ),
+    [
+      ...readFileSync(KIT_SHEET, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(
+          /\.(ui-[a-z0-9_-]+)(?:\[[^\]]*\])*(?:\[(?:aria-pressed|aria-selected)="true"\]|\[data-selected\]|:is\([^)]*(?:aria-pressed="true"|aria-selected="true"|data-selected)[^)]*\))/g,
+        ),
+    ].map((match) => match[1]),
   ),
 ];
 const KIT_CLASS = `/(^|\\s)(${KIT_CHOSEN_CLASSES.join("|")})(\\s|$)/`;
@@ -325,7 +303,7 @@ const ONE_ACT_ENVIRONMENT = [
 const ONE_HISTORY_PATH = ["pushState", "replaceState"].map((property) => ({
   property,
   message:
-    "The page moves through pushPage (sheet-closes), which waits out a closed sheet's step back and takes over its entry: a push of its own leaves that entry behind, or the step back undoes it.",
+    "The page moves through page-layers (changeAddress, holdPage), which waits out a closed sheet's step back and changes the entry that stands: a push of its own adds a Back, or the step back undoes it.",
 }));
 
 const eslint = new ESLint({
@@ -374,7 +352,6 @@ const eslint = new ESLint({
           ...CHOSEN_STATE_IS_THE_KIT,
           ...CHOSEN_LOOK_IS_THE_KIT,
           ...PRICE_IS_HUD_PRICE,
-          ...QUEST_PANEL_IS_THE_KIT,
         ],
       },
     },
@@ -404,7 +381,10 @@ const eslint = new ESLint({
     // No Back link or row arrow on any screen (no-back-guards.mjs).
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
+    ...rendererInterfaceGuardConfigs,
     ...webSocketGuardConfigs,
+    ...lateImportGuardConfigs,
+    ...childProcessGuardConfigs,
     ...hashGuardConfigs,
     ...unknownStateGuardConfigs,
     ...modelUrlGuardConfigs,
@@ -416,7 +396,9 @@ const eslint = new ESLint({
     ...actWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
-    ...rawButtonGuardConfigs,
+    ...webElementGuardConfigs,
+    ...screenPlaceGuardConfigs,
+    ...interfaceKitGuardConfigs,
     ...nativeRevisionGuardConfigs,
     ...labCopyGuardConfigs,
     ...vacuousCheckGuardConfigs,
@@ -425,7 +407,11 @@ const eslint = new ESLint({
     ...moduleResetGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],
-      ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
+      ignores: [
+        "**/*.test.{ts,tsx}",
+        "apps/game/src/testing/frontier/frontier-hud-page.tsx",
+        "apps/game/src/utils/page-layers.ts",
+      ],
       rules: { "no-restricted-properties": ["error", ...ONE_HISTORY_PATH] },
     },
   ],
@@ -444,7 +430,9 @@ const BASELINES = [
   { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
-  { rule: RAW_BUTTON_RULE, file: "raw-buttons-baseline.json", flag: "--write-raw-buttons-baseline" },
+  { rule: WEB_ELEMENT_RULE, file: "web-elements-baseline.json", flag: "--write-web-elements-baseline" },
+  { rule: SCREEN_PLACE_RULE, file: "screen-places-baseline.json", flag: "--write-screen-places-baseline" },
+  { rule: INTERFACE_KIT_RULE, file: "interface-kit-baseline.json", flag: "--write-interface-kit-baseline" },
   { rule: NATIVE_REVISION_RULE, file: "native-revisions-baseline.json", flag: "--write-native-revisions-baseline" },
   { rule: LAB_COPY_RULE, file: "lab-copies-baseline.json", flag: "--write-lab-copies-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
@@ -453,7 +441,11 @@ const BASELINES = [
   { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
   { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
-  { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
+  {
+    rule: RENDERER_INTERFACE_RULE,
+    file: "renderer-interface-baseline.json",
+    flag: "--write-renderer-interface-baseline",
+  },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
   { rule: MODULE_RESET_RULE, file: "module-resets-baseline.json", flag: "--write-module-resets-baseline" },
 ];
@@ -474,6 +466,22 @@ const checkBaseline = ({ rule, file, flag }) => {
 };
 
 const baselinedHits = BASELINES.flatMap(checkBaseline);
+
+const LONE_ELEMENTS = resolve(dirname(fileURLToPath(import.meta.url)), "interface-kit-lone-elements.json");
+
+const findLoneKitElements = () => {
+  const read = (path) => readFileSync(resolve(REPO, path), "utf8");
+  const screens = globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO }).map((path) => ({ path, source: read(path) }));
+  const uses = kitUses({
+    gallery: read("apps/game/src/lab/three-kit/gallery.ts"),
+    kit: read("apps/game/src/three/ui/ui-kit.ts"),
+    screens,
+  });
+  const standing = JSON.parse(readFileSync(LONE_ELEMENTS, "utf8"));
+  if (process.argv.includes("--write-lone-elements"))
+    writeFileSync(LONE_ELEMENTS, `${JSON.stringify(stillLone(uses, standing), null, 2)}\n`);
+  return loneElements(uses, { allowed: SINGLE_USES, standing }).map((hit) => `kit element ${hit}`);
+};
 
 const findDottedThemeKeys = () =>
   globSync("apps/game/src/**/*.css", { cwd: REPO }).flatMap((file) =>
@@ -609,9 +617,27 @@ const findContractReasonsReadFromMessages = () =>
         : [];
     });
 
+const SIZED_TO_THE_SCREEN = "apps/game/src/{shell,ui/design-system,ui/features/game-entry}/**/*.{ts,tsx,css}";
+
+const findHeightsUnderAPhonesToolbar = () =>
+  globSync(SIZED_TO_THE_SCREEN, { cwd: REPO })
+    .filter((file) => !/\.test\./.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\b\d+vh\b|\b(?:min-|max-)?h-screen\b/.test(text)
+            ? [
+                `${file}:${index + 1} sizes itself in vh, which on Android runs under Chrome's toolbar; use dvh, the visible screen.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isBaselined(error)).map(line),
   ...baselinedHits,
+  ...findLoneKitElements(),
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,
@@ -626,7 +652,7 @@ const hits = [
   ...findModelReadersOfTheirOwn(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
-  ...findAppTextUnderTheFloor(REPO),
+  ...findHeightsUnderAPhonesToolbar(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

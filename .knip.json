@@ -21,17 +21,24 @@
         "deploy/athanor/scripts/host-accounts.ts",
         "deploy/athanor/cosigner/main.ts",
         "deploy/athanor/cosigner/alerts.ts",
+        "deploy/first/season-change/blitz-season.ts",
+        "deploy/first/season-change/unlist.ts",
+        "deploy/athanor/load/crowd.ts",
         "deploy/release/facts.ts",
         "deploy/athanor/scripts/inspect-shard-roles.ts",
+        "deploy/athanor/scripts/replace-key.ts",
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
+        "deploy/athanor/scripts/unapproved-devices.ts!",
         "docs/taskmarket/*/check.mjs",
         "apps/herald-rs/check/check.ts",
+        "apps/herald-rs/check/check-load.ts",
         "apps/herald-rs/check/readers.ts",
         "apps/herald-rs/check/record.ts",
         "apps/herald-rs/check/record-preconfirmed.ts",
         "apps/herald-rs/tables.ts",
-        "scripts/ci/run.ts"
+        "scripts/ci/run.ts",
+        "tooling/bun/real-engine-limit.ts"
       ],
       "paths": {
         "@bibliothecadao/eternum": [
@@ -204,15 +211,23 @@
         "@bibliothecadao/eternum/troop-stamina": [
           "../../packages/core/src/managers/troop-stamina.ts"
         ],
+        "@bibliothecadao/eternum/starknet-wallet-grant": [
+          "../../packages/core/src/utils/starknet-wallet-grant.ts"
+        ],
         "@bibliothecadao/eternum/expeditions": [
           "../../packages/core/src/utils/expeditions.ts"
         ]
       },
       "entry": [
         "src/main.tsx!",
+        "src/ui/features/debug/kit-lab/render-army-face.ts!",
         "src/ui/features/debug/kit-lab/render-model.ts!",
+        "src/three/launcher/ground-maker.ts!",
+        "src/opening-mist/mist-page.ts!",
+        "src/opening-mist/mist-worker.ts!",
         "scripts/optimize-structure-models.mjs!",
         "scripts/lib/page-touch-worker.mjs!",
+        "scripts/file-budget-fixtures/vitest.config.mjs",
         "src/sw.ts!",
         "scripts/build-brand-surfaces.ts!"
       ],
@@ -235,8 +250,10 @@
     },
     "config": {
       "entry": [
-        "deployer/clean/cli/deploy-world.ts",
+        "deployer/clean/cli/deploy-world.ts!",
         "deployer/clean/world/native/check-release-line.ts",
+        "source/frontier/preregistration.ts!",
+        "source/frontier/season.ts!",
         "utils/utils.ts"
       ]
     },

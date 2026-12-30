@@ -136,6 +136,18 @@ const centerOf = (selector) =>
 const byText = (text) =>
   `[...document.querySelectorAll("button, a, [role=button], [role=tab]")].find((el) => el.textContent.trim() === ${JSON.stringify(text)})`;
 
+async function drag(page, { from, to, steps = 12 }) {
+  const at = (step) => from.map((start, axis) => start + ((to[axis] - start) * step) / steps);
+  const send = (type, [x, y]) =>
+    page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: 1, clickCount: 1 });
+  await send("mousePressed", from);
+  for (let step = 1; step <= steps; step++) {
+    await send("mouseMoved", at(step));
+    await sleep(30);
+  }
+  await send("mouseReleased", to);
+}
+
 async function pointer(page, [x, y], button = "left") {
   await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button, clickCount: 1 });
@@ -148,9 +160,9 @@ async function tapUntil(page, { offsets, waitFor, dismiss = "Escape", button = "
       page,
       around === "army"
         ? `(() => {
-            const slot = [...document.querySelectorAll('.mp-at[data-key^="army:"]')].find((el) => el.firstElementChild && getComputedStyle(el).display !== "none");
-            if (!slot) return [innerWidth / 2, innerHeight / 2];
-            const r = slot.firstElementChild.getBoundingClientRect();
+            const face = [...document.querySelectorAll('[data-map-label^="army:"] [data-label-face]')].find((el) => el.getClientRects().length > 0);
+            if (!face) return [innerWidth / 2, innerHeight / 2];
+            const r = face.getBoundingClientRect();
             return [r.left + r.width / 2, r.top + r.height / 2 + 100];
           })()`
         : "[innerWidth / 2, innerHeight / 2]",
@@ -163,7 +175,7 @@ async function tapUntil(page, { offsets, waitFor, dismiss = "Escape", button = "
       await sleep(300);
     }
     if (reselect) {
-      await step(page, { click: reselect });
+      await step(page, { click: reselect, optional: true });
       await sleep(500);
     }
   }
@@ -192,6 +204,10 @@ async function step(page, action) {
     const at = await evaluate(page, centerOf(target));
     if (!at) throw new Error(`nothing to click: ${action.click ?? action.clickText}`);
     await pointer(page, at, action.button);
+  } else if (action.drag) await drag(page, action.drag);
+  else if (action.pointerTo) {
+    const [x, y] = action.pointerTo;
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   } else if (action.key)
     for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: action.key });
   else if (action.eval) await evaluate(page, action.eval);

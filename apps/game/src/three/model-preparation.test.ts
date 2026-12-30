@@ -2,7 +2,15 @@
 import { Group, PerspectiveCamera, Scene } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 vi.hoisted(() => vi.stubGlobal("__MODEL_URLS__", {}));
-import { whenModelPreparationSettles } from "./model-preparation";
+import {
+  beginModelPreparation,
+  beginOpeningView,
+  openingViewShare,
+  tellFirstPicturesDrawn,
+  tellGroundStands,
+  tellProgramsReady,
+  whenModelPreparationSettles,
+} from "./model-preparation";
 import { createPipelineCompiler } from "./pipeline-compiler";
 import { gltfLoader } from "./utils/gltf-loader";
 
@@ -26,6 +34,48 @@ function heldCompiler() {
 
 it("is settled at once when no model loads or compiles", async () => {
   await expect(whenModelPreparationSettles(1_000)).resolves.toBe("settled");
+});
+
+const load = (count: number) => () => Array.from({ length: count }, () => beginModelPreparation()());
+
+const sharesAfter = (steps: (() => void)[]): number[] => {
+  beginOpeningView();
+  return [
+    openingViewShare(),
+    ...steps.map((step) => {
+      step();
+      return openingViewShare();
+    }),
+  ];
+};
+
+it("counts for the opening view its ground, then its models, its programs and the pictures it draws, a quarter each", () => {
+  load(9)();
+  const programs = [() => tellProgramsReady(0.5), () => tellProgramsReady(1)];
+  const pictures = [() => tellFirstPicturesDrawn(0.5), () => tellFirstPicturesDrawn(1)];
+  expect(sharesAfter([load(3), load(12), tellGroundStands, load(10), load(10), ...programs, ...pictures])).toEqual([
+    0, 0.05, 0.25, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1,
+  ]);
+});
+
+it("counts the models a large land asks for once its ground stands apart from the ground's own loads", () => {
+  let ended = () => {};
+  const asked = () => {
+    load(30)();
+    ended = beginModelPreparation();
+    load(29)();
+  };
+  expect(sharesAfter([load(60), tellGroundStands, asked, () => ended()])).toEqual([
+    0,
+    0.25,
+    0.25,
+    0.25 + (0.25 * 59) / 60,
+    0.5,
+  ]);
+});
+
+it("counts every load of an opening view that needs fewer as done once its programs are being prepared", () => {
+  expect(sharesAfter([load(1), tellGroundStands, () => tellProgramsReady(1)]).at(-1)).toBe(0.75);
 });
 
 it("settles only after models compiled one after another have all finished", async () => {

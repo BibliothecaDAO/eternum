@@ -1,8 +1,6 @@
-import { useEffect, useRef } from "react";
 import { ActionNotAppliedError, isDefinitelyNotApplied } from "@/sync/action-outcome";
 import { contractReasonOf } from "@bibliothecadao/provider";
 import { toast } from "@/ui/features/event-feed/notify";
-import { HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import {
   canGuardWithRelic,
@@ -14,24 +12,26 @@ import {
   type TransferLoadout,
   type TransferRelicEffect,
 } from "@bibliothecadao/eternum";
+import { armyStaminaLevel } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeRuleConstants, type DeepGarrison, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ActionRefusedError, formatDuration, rankedText } from "@bibliothecadao/types";
 import { oathName } from "./army/oath-details";
 import { readArmyRelics } from "./relics/army-relics";
 import { relicRankedName } from "./relics/relic-catalog";
-import type { UnitRelicBoost } from "./troops/unit-details-popover";
+import type { UnitRelicBoost } from "./troops/unit-details";
 
 export function readArmyTransferLoadout(store: NativeFactStore, game_id: number, explorer_id: number, now: number) {
   const progress = store.get("ArmyProgress", { game_id, explorer_id });
   const relics = readArmyRelics(store, game_id, explorer_id, now);
-  if (!progress || !relics) return null;
+  const staminaLevel = armyStaminaLevel(store, game_id, explorer_id);
+  if (!progress || !relics || staminaLevel === undefined) return null;
   return {
     waiting: progress.oath_pick !== 0,
     loadout: {
       oaths: progress.oaths,
       active: relics.running.map((effect) => ({ ...effect, expiresAt: now + effect.secondsLeft })),
       unused: relics.byKind.flatMap(({ kind, carriedRank }) => (carriedRank > 0 ? [{ kind, rank: carriedRank }] : [])),
-      logistics: progress.logistics,
+      staminaLevel,
       oathSlots: progress.oath_slots,
     } satisfies TransferLoadout,
   };
@@ -85,36 +85,6 @@ function activeTime(relic: TransferRelicEffect) {
   return words.relic.timeLeft(formatDuration(relic.secondsLeft, { days: false }));
 }
 
-export const TransferLoadoutRow = ({ loadout, tone }: { loadout: TransferLoadout; tone: "good" | "bad" }) => {
-  if (!hasTransferLoadout(loadout)) return null;
-  return (
-    <div className="flex flex-col gap-1" data-transfer-loadout={tone}>
-      <b className={tone === "good" ? "text-hud-good" : "text-hud-bad"}>
-        {tone === "good" ? words.deep.enters : words.transferTroops.ends}
-      </b>
-      {loadout.oaths !== 0 && (
-        <span>{words.transferTroops.oaths(heldOaths(loadout.oaths).map(oathName).join(", "))}</span>
-      )}
-      {loadout.active.map((relic) => (
-        <span key={relic.kind}>
-          <HudRanked words={relicRankedName(relic)} /> · {activeTime(relic)}
-        </span>
-      ))}
-      {loadout.unused.map((relic) => (
-        <span key={relic.kind}>
-          <HudRanked words={relicRankedName(relic)} /> · {words.relic.unused}
-        </span>
-      ))}
-      {Boolean(loadout.logistics) && (
-        <span>
-          <HudRanked words={[words.transferTroops.logistics, { rank: loadout.logistics! }]} />
-        </span>
-      )}
-      {Boolean(loadout.oathSlots) && <span>{words.researchTree.oathSlots(loadout.oathSlots!)}</span>}
-    </div>
-  );
-};
-
 export function deepTransferEnds(loadout: TransferLoadout): TransferLoadout {
   const { oaths, active, unused } = loadout;
   return { oaths, active, unused };
@@ -161,15 +131,31 @@ export function guardTheTake(army: TransferBody) {
   return { guard, expectation: outcome.expectation };
 }
 
-export function transferRefusal(reason: unknown, count: number, withdraw = false, recipient?: string) {
+type TransferReviewWords = {
+  sourceNowEnds: (count: number) => string;
+  changed: string;
+  noAnswer: string;
+  noTroops: (body: string, refused: boolean) => string;
+  slotNowEmpty?: string;
+  slotNowHeld?: string;
+  slot?: string;
+};
+
+export function transferRefusal(
+  reason: unknown,
+  count: number,
+  withdraw: boolean,
+  copy: TransferReviewWords,
+  recipient?: string,
+) {
   const message = contractReasonOf(reason) ?? "";
-  if (!withdraw && message.includes("transfer source now ends")) return words.transferTroops.sourceNowEnds(count);
-  if (message.includes("transfer slot is now empty")) return words.transferTroops.slotNowEmpty;
+  if (!withdraw && message.includes("transfer source now ends")) return copy.sourceNowEnds(count);
+  if (message.includes("transfer slot is now empty")) return copy.slotNowEmpty ?? copy.changed;
   if (message.includes("transfer slot now holds troops") || message.includes("slot belongs to another player"))
-    return words.transferTroops.slotNowHeld;
-  if (recipient && message.includes("target explorer is dead")) return words.transferTroops.noTroops(recipient, true);
+    return copy.slotNowHeld ?? copy.changed;
+  if (recipient && message.includes("target explorer is dead")) return copy.noTroops(recipient, true);
   if (message.includes("transfer source has no troops"))
-    return words.transferTroops.noTroops(withdraw ? words.transferTroops.slot : words.transferTroops.army, true);
+    return copy.noTroops(withdraw ? (copy.slot ?? words.deep.transfer.slot) : words.transferTroops.army, true);
   if (
     message.includes("transfer source no longer ends") ||
     message.includes("transfer loadout changed") ||
@@ -177,16 +163,16 @@ export function transferRefusal(reason: unknown, count: number, withdraw = false
     message.includes("transfer source now ends") ||
     message.includes("target explorer is dead")
   )
-    return words.transferTroops.changed;
+    return copy.changed;
 }
 
-export function handleTransferFailure(error: unknown, failed: string, close: () => void) {
+export function handleTransferFailure(error: unknown, failed: string, noAnswer: string, close: () => void) {
   if (error instanceof ActionRefusedError || isDefinitelyNotApplied(error)) {
     toast.failed(error, failed);
     return;
   }
   close();
-  toast.warning(words.transferTroops.noAnswer);
+  toast.warning(noAnswer);
 }
 
 export const isTransferOutcomeRefusal = (error: unknown) =>
@@ -197,16 +183,6 @@ export const plainTransferBody = (kind: "army" | "deep-slot", count: number) => 
   count,
   loadout: emptyTransferLoadout,
 });
-
-export function useTransferVerbFocus(confirming: boolean) {
-  const verb = useRef<HTMLButtonElement>(null);
-  const wasConfirming = useRef(false);
-  useEffect(() => {
-    if (wasConfirming.current && !confirming) verb.current?.focus({ preventScroll: true });
-    wasConfirming.current = confirming;
-  }, [confirming]);
-  return verb;
-}
 
 export type TransferReview = {
   signature: string;
@@ -221,16 +197,16 @@ export function transferChange(
   fresh: TransferRead,
   sent: number,
   withdrawing: boolean,
+  copy: TransferReviewWords,
 ) {
   if (fresh.source.count === 0)
-    return words.transferTroops.noTroops(withdrawing ? words.transferTroops.slot : words.transferTroops.army, true);
-  if (fresh.target.kind === "army" && fresh.target.count === 0)
-    return words.transferTroops.noTroops(fresh.armyLabel, true);
+    return copy.noTroops(withdrawing ? (copy.slot ?? words.deep.transfer.slot) : words.transferTroops.army, true);
+  if (fresh.target.kind === "army" && fresh.target.count === 0) return copy.noTroops(fresh.armyLabel, true);
   const previous = reviewed.expectation;
   const next = troopTransferOutcome(fresh.source, fresh.target, Math.min(sent, fresh.most)).expectation;
   if (!withdrawing && !previous.expected_source_ends && next.expected_source_ends)
-    return words.transferTroops.sourceNowEnds(fresh.source.count);
+    return copy.sourceNowEnds(fresh.source.count);
   if (fresh.target.kind === "deep-slot" && previous.expected_target_empty !== next.expected_target_empty)
-    return next.expected_target_empty ? words.transferTroops.slotNowEmpty : words.transferTroops.slotNowHeld;
-  return words.transferTroops.changed;
+    return next.expected_target_empty ? (copy.slotNowEmpty ?? copy.changed) : (copy.slotNowHeld ?? copy.changed);
+  return copy.changed;
 }

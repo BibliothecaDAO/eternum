@@ -1,8 +1,8 @@
 import { GAME_ENTRYPOINTS } from "../../../packages/value-ledger/src/shard-entrypoints";
 import { hash } from "starknet";
-import { expect, test } from "bun:test";
-import { startReadRpc } from "../scripts/read-rpc";
-import { identity, invoke } from "./fixtures";
+import { expect, spyOn, test } from "bun:test";
+import { PROXY_NODE_CONNECTIONS, startReadRpc } from "../scripts/read-rpc";
+import { accountFrame, identity, invoke } from "./fixtures";
 import { STAMP_TAG, type PlayInvoke } from "./transaction";
 import { launcherAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
 import { PLAYS_IN_FLIGHT } from "../../../packages/provider/src/play-refusal";
@@ -10,12 +10,13 @@ import { PLAYS_IN_FLIGHT } from "../../../packages/provider/src/play-refusal";
 async function fixture(
   result: unknown = { transaction_hash: "0x777" },
   hold?: (tx: PlayInvoke) => Promise<void>,
-  playerCapacity = identity.playerCapacity,
-  holdClass?: () => Promise<void>,
+  stampTime = 0,
 ) {
   const forwarded: any[] = [],
     stamped: PlayInvoke[] = [];
   const inspected: string[] = [];
+  let open = 0;
+  let mostOpen = 0;
   let nonce = "0x0";
   let classReply: unknown = { result: identity.accountClassHash };
   let classStatus = 200;
@@ -23,41 +24,46 @@ async function fixture(
   const node = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    async fetch(request) {
-      const call = await request.json();
-      if (call.method === "starknet_getNonce") {
-        inspected.push(call.method);
-        return Response.json({ result: nonce });
-      }
-      if (call.method === "starknet_getClassHashAt") {
-        inspected.push(call.method);
-        classSenders.push(call.params[1]);
-        await holdClass?.();
-        return Response.json(classReply, { status: classStatus });
-      }
-      await hold?.(call.params[0]);
-      forwarded.push(call);
-      return Response.json({
-        jsonrpc: "2.0",
-        id: call.id,
-        ...(result instanceof Error
-          ? { error: { code: 99, message: result.message, data: { signature: call.params[0].signature } } }
-          : { result }),
-      });
+    fetch(request) {
+      mostOpen = Math.max(mostOpen, ++open);
+      return answer(request).finally(() => open--);
     },
   });
+  async function answer(request: Request) {
+    const call = await request.json();
+    if (call.method === "starknet_getNonce") {
+      inspected.push(call.method);
+      return Response.json({ result: nonce });
+    }
+    if (call.method === "starknet_getClassHashAt") {
+      inspected.push(call.method);
+      classSenders.push(call.params[1]);
+      return Response.json(classReply, { status: classStatus });
+    }
+    await hold?.(call.params[0]);
+    forwarded.push(call);
+    return Response.json({
+      jsonrpc: "2.0",
+      id: call.id,
+      ...(result instanceof Error
+        ? { error: { code: 99, message: result.message, data: { signature: call.params[0].signature } } }
+        : { result }),
+    });
+  }
   const stamper = {
     stamp(tx: PlayInvoke) {
+      Bun.sleepSync(stampTime);
       stamped.push(tx);
       return { transactionHash: "0x777", suffix: [STAMP_TAG, "0x1", "0x2", "0x3", "0x4", "0x5"] };
     },
   };
-  const proxy = startReadRpc(node.url.origin, 0, { ...identity, playerCapacity }, stamper, undefined, "127.0.0.1");
+  const proxy = startReadRpc(node.url.origin, 0, identity, stamper, undefined, "127.0.0.1");
   return {
     forwarded,
     stamped,
     inspected,
     classSenders,
+    mostOpen: () => mostOpen,
     setClassReply(reply: unknown, status = 200) {
       classReply = reply;
       classStatus = status;
@@ -65,9 +71,13 @@ async function fixture(
     setNonce(value: string) {
       nonce = value;
     },
-    async call(method: string, params: unknown) {
+    async call(method: string, params: unknown, signal?: AbortSignal) {
       return (
-        await fetch(proxy.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 42, method, params }) })
+        await fetch(proxy.url, {
+          method: "POST",
+          signal,
+          body: JSON.stringify({ jsonrpc: "2.0", id: 42, method, params }),
+        })
       ).json();
     },
     async rawTransaction(transaction: string) {
@@ -138,7 +148,7 @@ test("the launcher and players queue plays only within their plays in flight", a
   try {
     f.setNonce("0xa");
     const lastInFlight = 10 + PLAYS_IN_FLIGHT - 1;
-    for (const sender of [launcherAccountAddress(identity), "0x42"]) {
+    for (const sender of [launcherAccountAddress({ ...identity, contracts: { games: identity.games } }), "0x42"]) {
       expect((await f.call("starknet_addInvokeTransaction", [play(sender, lastInFlight)])).result).toEqual({
         transaction_hash: "0x777",
       });
@@ -210,9 +220,8 @@ test("2000 distinct accounts on one IP bypass enrollment limits, which still cap
     expect(answers.every((answer) => answer.result?.transaction_hash === "0x777")).toBe(true);
     expect(f.stamped).toHaveLength(2000);
     const deploy = {
+      ...accountFrame(),
       type: "DEPLOY_ACCOUNT",
-      version: "0x3",
-      tip: "0x0",
       class_hash: identity.accountClassHash,
       constructor_calldata: ["0x42", identity.guardianPublicKey],
       contract_address_salt: "0x42",
@@ -222,16 +231,73 @@ test("2000 distinct accounts on one IP bypass enrollment limits, which still cap
       expect((await f.call("starknet_addDeployAccountTransaction", [deploy])).result.transaction_hash).toBe("0x777");
     expect((await f.call("starknet_addDeployAccountTransaction", [deploy])).error.code).toBe(-32005);
     expect(f.stamped).toHaveLength(2000);
-    expect(f.classSenders).toHaveLength(2000);
     expect((await burst()).flat().every((answer) => answer.result?.transaction_hash === "0x777")).toBe(true);
     expect(f.forwarded.filter((call) => call.method === "starknet_addInvokeTransaction")).toHaveLength(4000);
     expect(f.stamped).toHaveLength(4000);
-    expect(f.classSenders).toHaveLength(2000);
     expect(f.inspected.filter((method) => method === "starknet_getNonce")).toHaveLength(4000);
   } finally {
     f.close();
   }
-}, 30000);
+});
+
+const playsOf = (players: number) =>
+  Array.from({ length: players }, (_, index) => ({
+    ...invoke(),
+    sender_address: `0x${(0x1000 + index).toString(16)}`,
+  }));
+const inBatches = <T>(all: T[]) =>
+  Array.from({ length: Math.ceil(all.length / 32) }, (_, batch) => all.slice(batch * 32, (batch + 1) * 32));
+
+test("2,600 players who press at once are all taken, however long their turn takes to come", async () => {
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  const timed = spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 5000 ? 1000 : ms));
+  const f = await fixture(undefined, () => Bun.sleep(100), 1);
+  try {
+    const answers = (await Promise.all(inBatches(playsOf(2600)).map((plays) => f.batch(plays)))).flat();
+    expect(answers.filter((answer) => answer.result?.transaction_hash !== "0x777")).toEqual([]);
+    expect(answers).toHaveLength(2600);
+    expect(f.forwarded).toHaveLength(2600);
+    expect(f.mostOpen()).toBe(PROXY_NODE_CONNECTIONS);
+    expect(f.classSenders).toEqual([]);
+  } finally {
+    timed.mockRestore();
+    f.close();
+  }
+});
+
+test("a player who leaves while waiting in line gets no stamp and no play reaches the node", async () => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let reached = 0;
+  let full!: () => void;
+  const lineIsFull = new Promise<void>((resolve) => (full = resolve));
+  const f = await fixture(undefined, () => {
+    if (++reached === PROXY_NODE_CONNECTIONS) full();
+    return held;
+  });
+  const ahead = inBatches(playsOf(PROXY_NODE_CONNECTIONS)).map((plays) => f.batch(plays));
+  try {
+    await lineIsFull;
+    const leaving = new AbortController();
+    const left = f
+      .call("starknet_addInvokeTransaction", [invoke()], leaving.signal)
+      .catch((error: Error) => error.name);
+    await f.rawTransaction("{");
+    leaving.abort();
+    expect(await left).toBe("AbortError");
+    await f.rawTransaction("{");
+    release();
+    await Promise.all(ahead);
+    expect((await f.call("starknet_addInvokeTransaction", playsOf(1))).result.transaction_hash).toBe("0x777");
+    expect(f.stamped.map((tx) => tx.sender_address)).not.toContain(invoke().sender_address);
+    expect(f.forwarded).toHaveLength(PROXY_NODE_CONNECTIONS + 1);
+    expect(f.inspected.filter((method) => method === "starknet_getNonce")).toHaveLength(PROXY_NODE_CONNECTIONS + 1);
+  } finally {
+    release();
+    await Promise.allSettled(ahead);
+    f.close();
+  }
+});
 
 test("one pending dispatch per account refuses overlap while another account proceeds", async () => {
   let release!: () => void, started!: () => void;
@@ -275,7 +341,7 @@ test("one pending dispatch per account refuses overlap while another account pro
 test("the same endpoint forwards role-guarded administration without a second role or account list", async () => {
   const f = await fixture();
   try {
-    for (const entry of GAME_ENTRYPOINTS.filter((entry) => !entry.stamp)) {
+    for (const entry of GAME_ENTRYPOINTS.filter((entry) => !entry.stamp && entry.name !== "join")) {
       const tx = {
         ...invoke(),
         sender_address: "0x999",
@@ -297,7 +363,7 @@ test("the same endpoint forwards role-guarded administration without a second ro
     expect((await f.call("starknet_addInvokeTransaction", [settle])).result.transaction_hash).toBe("0x777");
     expect(f.stamped).toHaveLength(1);
     expect(f.forwarded.at(-1).params[0].signature).toHaveLength(9);
-    for (const name of ["create_explorer", "settle_blitz_roster", "set_vrf_public_key", "execute"]) {
+    for (const name of ["join", "create_explorer", "settle_blitz_roster", "set_vrf_public_key", "execute"]) {
       const tx = { ...invoke(), calldata: ["0x1", identity.games, hash.getSelectorFromName(name), "0x1", "0x1"] };
       expect((await f.call("starknet_addInvokeTransaction", [tx])).error).toBeDefined();
     }
@@ -323,137 +389,47 @@ test("administrative contract refusal uses the fixed error and never returns dia
   }
 });
 
-test("warm plays cache a successful class by canonical sender but always read the current nonce", async () => {
+test("every play reads its account's current nonce and leaves who may play to the contract", async () => {
   const f = await fixture();
   try {
+    f.setClassReply({ result: "0x999" });
     expect((await f.call("starknet_addInvokeTransaction", [invoke()])).result.transaction_hash).toBe("0x777");
-    f.setClassReply({ error: { code: 99 } });
     f.setNonce("0x1");
-    expect(
-      (await f.call("starknet_addInvokeTransaction", [{ ...invoke(), sender_address: "0x000042", nonce: "0x1" }]))
-        .result.transaction_hash,
-    ).toBe("0x777");
-    expect((await f.call("starknet_addInvokeTransaction", [invoke()])).error.code).toBe(-32010);
-    expect(f.classSenders).toEqual(["0x42"]);
-    expect(f.inspected.filter((method) => method === "starknet_getNonce")).toHaveLength(3);
-    expect(f.stamped).toHaveLength(2);
+    expect((await f.call("starknet_addInvokeTransaction", [invoke()])).error.data.reason).toBe("nonce");
+    expect(f.classSenders).toEqual([]);
+    expect(f.inspected).toEqual(["starknet_getNonce", "starknet_getNonce"]);
+    expect(f.stamped).toHaveLength(1);
   } finally {
     f.close();
   }
 });
 
-test("failed, absent, malformed and foreign class answers never poison the successful class cache", async () => {
-  for (const [reply, status] of [
-    [{ error: { code: 20 } }, 200],
-    [{ result: "0x0" }, 200],
-    [{ result: "0x999" }, 200],
-    [{ result: "not a felt" }, 200],
-    [{ result: null }, 200],
-    [{ result: identity.accountClassHash }, 503],
-    [{ result: identity.accountClassHash, error: { code: 99 } }, 200],
-  ] as const) {
-    const f = await fixture();
-    try {
-      f.setClassReply(reply, status);
-      expect((await f.call("starknet_addInvokeTransaction", [invoke()])).error.code).toBe(-32010);
-      expect(f.forwarded).toHaveLength(0);
-      f.setClassReply({ result: identity.accountClassHash });
-      expect((await f.call("starknet_addInvokeTransaction", [invoke()])).result.transaction_hash).toBe("0x777");
-      expect((await f.call("starknet_addInvokeTransaction", [invoke()])).result.transaction_hash).toBe("0x777");
-      expect(f.classSenders).toHaveLength(2);
-    } finally {
-      f.close();
-    }
-  }
-});
-
-test("class cache evicts the least recently used sender at the shard player capacity", async () => {
-  const f = await fixture(undefined, undefined, 2);
-  try {
-    for (const sender of ["0x42", "0x43", "0x42", "0x44", "0x42", "0x43"])
-      expect(
-        (await f.call("starknet_addInvokeTransaction", [{ ...invoke(), sender_address: sender }])).result
-          .transaction_hash,
-      ).toBe("0x777");
-    expect(f.classSenders).toEqual(["0x42", "0x43", "0x44", "0x43"]);
-    expect(f.inspected.filter((method) => method === "starknet_getNonce")).toHaveLength(6);
-  } finally {
-    f.close();
-  }
-});
-
-test("account management and play share the successful immutable class lookup", async () => {
+test("a device is removed only from an account the shard's class answers for, read each time", async () => {
   const f = await fixture();
+  const revoke = {
+    ...invoke(),
+    calldata: ["0x1", invoke().sender_address, hash.getSelectorFromName("revoke_device"), "0x3", "0x1", "0x2", "0x3"],
+  };
+  const send = () => f.call("starknet_addInvokeTransaction", [revoke]);
   try {
-    const revoke = {
-      ...invoke(),
-      calldata: ["0x1", invoke().sender_address, hash.getSelectorFromName("revoke_device"), "0x3", "0x1", "0x2", "0x3"],
-    };
-    expect((await f.call("starknet_addInvokeTransaction", [revoke])).result.transaction_hash).toBe("0x777");
-    expect((await f.call("starknet_addInvokeTransaction", [invoke()])).result.transaction_hash).toBe("0x777");
-    expect(f.classSenders).toEqual(["0x42"]);
-  } finally {
-    f.close();
-  }
-});
-
-test("the class cache requires an explicit positive shard player capacity", () => {
-  for (const playerCapacity of [undefined, 0, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-    let proxy: ReturnType<typeof startReadRpc> | undefined;
-    try {
-      expect(() => {
-        proxy = startReadRpc(
-          "http://127.0.0.1:9",
-          0,
-          { ...identity, playerCapacity: playerCapacity as number },
-          {
-            stamp() {
-              throw new Error("Unexpected stamp");
-            },
-          },
-        );
-      }).toThrow("PLAYER_CAPACITY must be a positive safe integer");
-    } finally {
-      proxy?.stop(true);
+    expect((await send()).result.transaction_hash).toBe("0x777");
+    for (const reply of [{ result: "0x999" }, { result: "0x0" }]) {
+      f.setClassReply(reply);
+      expect((await send()).error.code).toBe(-32601);
     }
-  }
-});
-
-test("concurrent successful lookups of one sender do not evict another cached account", async () => {
-  let release!: () => void,
-    entered!: () => void,
-    lookups = 0;
-  const waiting = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const both = new Promise<void>((resolve) => {
-    entered = resolve;
-  });
-  const f = await fixture(undefined, undefined, 2, async () => {
-    if (++lookups === 1) return;
-    if (lookups === 3) entered();
-    await waiting;
-  });
-  try {
-    await f.call("starknet_addInvokeTransaction", [{ ...invoke(), sender_address: "0x43" }]);
-    const revoke = {
-      ...invoke(),
-      calldata: ["0x1", invoke().sender_address, hash.getSelectorFromName("revoke_device"), "0x3", "0x1", "0x2", "0x3"],
-    };
-    const sends = Promise.all([
-      f.call("starknet_addInvokeTransaction", [revoke]),
-      f.call("starknet_addInvokeTransaction", [invoke()]),
-    ]);
-    await both;
-    release();
-    expect((await sends).every((answer) => answer.result?.transaction_hash === "0x777")).toBe(true);
-    expect(
-      (await f.call("starknet_addInvokeTransaction", [{ ...invoke(), sender_address: "0x43" }])).result
-        .transaction_hash,
-    ).toBe("0x777");
-    expect(f.classSenders).toEqual(["0x43", "0x42", "0x42"]);
+    for (const [reply, status] of [
+      [{ error: { code: 20 } }, 200],
+      [{ result: "not a felt" }, 200],
+      [{ result: null }, 200],
+      [{ result: identity.accountClassHash }, 503],
+      [{ result: identity.accountClassHash, error: { code: 99 } }, 200],
+    ] as const) {
+      f.setClassReply(reply, status);
+      expect((await send()).error.data.reason).toBe("unavailable");
+    }
+    expect(f.forwarded).toHaveLength(1);
+    expect(f.stamped).toHaveLength(0);
   } finally {
-    release();
     f.close();
   }
 });

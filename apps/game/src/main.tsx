@@ -6,8 +6,11 @@ import ReactDOM from "react-dom/client";
 import { installTranslationResilience } from "translation-resilience";
 
 import App from "./app";
+import { openLanguage } from "./language";
+import { loadGameRouteForPlayEntry } from "./game-entry-preload";
+import { loadMatchBehindFirstScreen } from "./launcher/standing";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
-import { pageOpenedAfter } from "./utils/page-navigation";
+import { dropPagesKeptBehind, pageOpenedAfter } from "./utils/page-navigation";
 import { selectHasPendingTransactions, useTransactionStore } from "./hooks/store/use-transaction-store";
 import { reportSlowTaps } from "./observability/slow-taps";
 import { distributionChannel } from "./runtime/distribution-channel";
@@ -31,7 +34,9 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 pageOpenedAfter();
+void dropPagesKeptBehind(window);
 reportSlowTaps();
+loadMatchBehindFirstScreen(loadGameRouteForPlayEntry);
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
@@ -70,10 +75,14 @@ const root = ReactDOM.createRoot(rootElement as HTMLElement);
 markBootMilestone("boot_react_mount_start");
 setBootDocumentState("react-mounted");
 
-root.render(
-  <React.StrictMode>
-    <BootCrashBoundary fallback={<BootLoaderCrashFallback />}>
-      <App />
-    </BootCrashBoundary>
-  </React.StrictMode>,
-);
+void openLanguage()
+  .catch((error) => console.error("language_load_failed", error))
+  .then(() =>
+    root.render(
+      <React.StrictMode>
+        <BootCrashBoundary fallback={<BootLoaderCrashFallback />}>
+          <App />
+        </BootCrashBoundary>
+      </React.StrictMode>,
+    ),
+  );

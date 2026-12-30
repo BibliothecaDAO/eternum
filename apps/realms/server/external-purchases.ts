@@ -1,6 +1,6 @@
 import { atomicFragmentReceiptStatements, type PaymentOutcome, type StoreProduct } from "./fragment-payments";
 import type { ExternalQuoteRow } from "./external-quotes";
-import { queueDirectFulfillmentStatement } from "./shop-targets";
+import { queueDirectFulfillmentStatements } from "./shop-targets";
 
 type PurchasedQuote = Pick<
   ExternalQuoteRow,
@@ -40,7 +40,7 @@ export const recordExternalPurchase = (
             .bind(receipt, product, now, quote.owner, outcome),
           ...((outcome === "pack" || outcome === "seal") && quote.owner
             ? [
-                queueDirectFulfillmentStatement(db, {
+                ...queueDirectFulfillmentStatements(db, {
                   receipt,
                   owner: quote.owner,
                   chainId: quote.chainId,

@@ -17,11 +17,27 @@ const descendants = (node: HastNode, tagName: string): HastNode[] =>
 const textOf = (node: HastNode): string =>
   node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(textOf).join("");
 
+const isPlainText = (header: HastNode): boolean =>
+  (header.children ?? []).every((child) => child.type === "text" || (child.type === "element" && isPlainText(child)));
+
+const labelReadFrom = (header: HastNode): HastNode => ({
+  type: "element",
+  tagName: "span",
+  properties: { className: ["docs-cell-label"] },
+  children: structuredClone(header.children ?? []),
+});
+
+function labelCell(cell: HastNode, header: HastNode) {
+  if (isPlainText(header)) cell.properties = { ...cell.properties, dataLabel: textOf(header).trim() };
+  else cell.children = [labelReadFrom(header), ...(cell.children ?? [])];
+}
+
 function labelBodyCells(table: HastNode) {
-  const labels = descendants(table, "th").map((header) => textOf(header).trim());
+  const headers = descendants(table, "th");
   for (const row of descendants(table, "tr"))
     descendants(row, "td").forEach((cell, column) => {
-      cell.properties = { ...cell.properties, dataLabel: labels[column] };
+      const header = headers[column];
+      if (header) labelCell(cell, header);
     });
 }
 

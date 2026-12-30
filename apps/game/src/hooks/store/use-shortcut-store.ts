@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import type { SceneName } from "@/three/types/common";
+
 // Define modifier keys
 export interface KeyModifiers {
   ctrl?: boolean;
@@ -14,6 +16,7 @@ export interface KeyboardShortcut {
   key: string;
   modifiers?: KeyModifiers;
   description: string;
+  scene?: SceneName;
   action: () => void;
   condition?: () => boolean; // Additional condition to check
 }

@@ -8,14 +8,9 @@ import {
   resolveAvailableBuildingTiles,
 } from "@/ui/features/world/containers/structure-status";
 import { resolveStructureUiCapabilities } from "@/ui/lib/structure-capabilities";
-import {
-  configManager,
-  getBuildingCount,
-  getGuardsByStructure,
-  liveHomeArmies,
-  REALM_SKIN_MODELS,
-} from "@bibliothecadao/eternum";
+import { configManager, getBuildingCount, getGuardsByStructure, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { BuildingType, RealmLevels, type Structure, StructureType, rankName } from "@bibliothecadao/types";
+import { armyCap } from "@bibliothecadao/eternum/troop-stamina";
 import { useMemo } from "react";
 import type { StructureWithMetadata } from "./chip";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
@@ -47,7 +42,16 @@ export const useStructuresWithMetadata = ({
   nameUpdateVersion = 0,
 }: UseStructuresWithMetadataArgs): StructureWithMetadata[] => {
   const mode = useGameModeConfig();
-  const facts = useNativeFacts(["StructureBuildings", ...GUARD_MODELS, "ExplorerTroops", ...REALM_SKIN_MODELS]);
+  const facts = useNativeFacts([
+    "GameRegistry",
+    "ArmySlotRules",
+    "SliceRules",
+    "Structure",
+    "StructureBuildings",
+    ...GUARD_MODELS,
+    "ExplorerTroops",
+    ...REALM_SKIN_MODELS,
+  ]);
   // A day's rollover ends yesterday's armies with no row changing, so the live-army count also follows the clock.
   const armiesClock = useCoarseCurrentDefaultTick(10);
   const { favorites } = useFavoriteStructures();
@@ -73,7 +77,6 @@ export const useStructuresWithMetadata = ({
   return useMemo<StructureWithMetadata[]>(() => {
     // Touch the version counter so a localStorage-only rename forces recomputation.
     void nameUpdateVersion;
-    const basePopulationCapacityValue = configManager.getBasePopulationCapacity();
     const maxRealmLevel = configManager.getMaxLevel(StructureType.Realm);
     return structures.map((structure) => {
       const { name, originalName } = mode.structure.getName(structure.structure);
@@ -88,9 +91,6 @@ export const useStructuresWithMetadata = ({
         game_id: configManager.getActiveGameId(),
         entity_id: structure.entityId,
       });
-      const population = Number(structureBuildings?.population.current ?? 0);
-      const basePopulationCapacity = structureCapabilities.hasPopulationDetails ? basePopulationCapacityValue : 0;
-      const populationCapacity = Number(structureBuildings?.population.max ?? 0) + basePopulationCapacity;
       const occupiedBuildingTiles = buildingTileCountsByStructure[structure.entityId];
       const buildingTileSummary =
         structureCapabilities.hasPopulationDetails && occupiedBuildingTiles !== undefined
@@ -120,6 +120,7 @@ export const useStructuresWithMetadata = ({
       };
 
       const realmPainting = realmSkinPainting(facts.store, structure.structure);
+      const armies = armyCap(facts.store, structure.structure, armiesClock);
       return {
         ...structure,
         displayName: name,
@@ -128,12 +129,10 @@ export const useStructuresWithMetadata = ({
         showsWonder: isWonderPainting(realmPainting),
         realmPainting,
         realmLevelLabel,
-        population,
         guardCount: getGuardsByStructure(structure.structure, facts.store)?.filter((guard) => guard.troops.count > 0n)
           .length,
-        explorerCount: liveHomeArmies(facts.store, structure.entityId, configManager.getActiveGameId(), armiesClock)
-          .length,
-        populationCapacity,
+        explorerCount: armies?.inUse ?? 0,
+        explorerMax: armies?.most ?? 0,
         buildingTilesOccupied: buildingTileSummary?.occupied ?? null,
         buildingTilesTotal: buildingTileSummary?.total ?? null,
         isFavorite,

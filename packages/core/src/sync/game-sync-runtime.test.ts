@@ -443,6 +443,25 @@ describe("GameSyncRuntime recovery", () => {
     expect(memory.events).toHaveLength(1);
   });
 
+  it("tells the session of an event once the store has heard it, and before the rows that came with it", async () => {
+    const memory = createMemoryStore();
+    const harness = createSessionHarness({ store: memory.store });
+    const heard: string[] = [];
+    harness.session.onEvent = (_, { preconfirmed }) =>
+      void heard.push(
+        `${preconfirmed ? "pending" : "confirmed"}, store events: ${memory.events.length}, rows: ${memory.rows.size}`,
+      );
+    const runtime = new GameSyncRuntime();
+    await runtime.startSession(harness.session);
+    const rows = memory.rows.size;
+    const battle = event("battle-1", "BattleEvent", { timestamp: 100 });
+    harness.emitEvent(battle, provisional);
+    harness.emitFacts({ facts: [{ model: "Position", key: "0xfe11", value: { x: 1 } }], preconfirmed: true });
+    harness.emitEvent(battle, confirmed);
+    await flushMicrotasks(24);
+    expect(heard).toEqual([`pending, store events: 1, rows: ${rows}`, `confirmed, store events: 1, rows: ${rows + 1}`]);
+  });
+
   it("identifies timestamp-free native events by transaction position across confirmation and recovery", async () => {
     const memory = createMemoryStore();
     const harness = createSessionHarness({ store: memory.store });

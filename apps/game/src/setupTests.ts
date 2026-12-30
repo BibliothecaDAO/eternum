@@ -3,6 +3,7 @@
 
 import { performance as nodePerformance } from "node:perf_hooks";
 import { expect } from "vitest";
+import { CompressionStream, DecompressionStream } from "node:stream/web";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -46,3 +47,6 @@ if (typeof window !== "undefined" && !window.ResizeObserver) {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 }
+
+if (typeof globalThis.CompressionStream === "undefined")
+  Object.assign(globalThis, { CompressionStream, DecompressionStream });

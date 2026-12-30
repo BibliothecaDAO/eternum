@@ -13,7 +13,6 @@ describe("applyDeploymentConfigOverrides", () => {
       startMainAt: 1_763_112_600,
       factoryAddress: "0xabc",
       devModeOn: true,
-      singleRealmMode: true,
       durationSeconds: 1_800,
     });
 
@@ -21,7 +20,6 @@ describe("applyDeploymentConfigOverrides", () => {
     expect(result.season.durationSeconds).toBe(1_800);
     expect((result as ConfigWithFactoryAddress).factory_address).toBe("0xabc");
     expect(result.dev?.mode?.on).toBe(true);
-    expect(result.settlement?.single_realm_mode).toBe(true);
   });
 
   test("keeps the base blitz balance for custom durations", () => {

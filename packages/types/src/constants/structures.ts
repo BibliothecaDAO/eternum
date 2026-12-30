@@ -66,7 +66,37 @@ export enum BuildingType {
   SupplyYard = 42,
   ScoutsLodge = 43,
   ConscriptionCamp = 44,
+  LaborStore = 45,
+  WheatStore = 46,
+  TroopStore = 47,
+  Pond = 48,
+  Garden = 49,
+  Meadow = 50,
+  Orchard = 51,
+  Grove = 52,
+  Pasture = 53,
+  Tavern = 54,
 }
+
+export const BLITZ_BUILDING_TYPES = [
+  BuildingType.ResourceWheat,
+  BuildingType.ResourceFish,
+  BuildingType.ResourceLabor,
+  BuildingType.ResourceWood,
+  BuildingType.ResourceColdIron,
+  BuildingType.ResourceIronwood,
+  BuildingType.ResourceGold,
+  BuildingType.ResourceKnightT1,
+  BuildingType.ResourceArcherT1,
+  BuildingType.ResourcePaladinT1,
+] as const;
+export type BlitzBuilding = (typeof BLITZ_BUILDING_TYPES)[number];
+
+export const BLITZ_MINE_TROOPS: Partial<Record<BuildingType, ResourcesIds>> = {
+  [BuildingType.ResourceColdIron]: ResourcesIds.Knight,
+  [BuildingType.ResourceIronwood]: ResourcesIds.Archer,
+  [BuildingType.ResourceGold]: ResourcesIds.Paladin,
+};
 
 export function getBuildingFromResource(resourceId: ResourcesIds): BuildingType {
   switch (resourceId) {
@@ -242,14 +272,3 @@ export enum CapacityConfig {
   FragmentMineStructure = 8,
   CampStructure = 10,
 }
-
-export const isEconomyBuilding = (buildingType: BuildingType) => {
-  return (
-    buildingType === BuildingType.ResourceWheat ||
-    buildingType === BuildingType.ResourceFish ||
-    buildingType === BuildingType.ResourceDonkey ||
-    buildingType === BuildingType.WorkersHut ||
-    buildingType === BuildingType.Storehouse ||
-    buildingType === BuildingType.ResourceResearch
-  );
-};

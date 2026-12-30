@@ -1,5 +1,3 @@
-import { aspects } from "../../../../../../packages/types/src/constants/aspects.ts";
-
 const UINT128 = 2n ** 128n;
 
 const RACE_STEPS = ["declare", "deploy", "fund", "status"];
@@ -19,19 +17,6 @@ export function buildRacePlan({ step, book, addresses, environment, options }) {
   if (step === "declare") return plan;
   if (step === "deploy") return { ...plan, constructorCalldata: [plan.ledger, plan.treasury] };
   return { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
-}
-
-export function owedByRace({ total, rewards }) {
-  return {
-    total,
-    homes: rewards.length,
-    aspects: Object.fromEntries(
-      aspects.map(({ id, name }) => [
-        name,
-        rewards.filter(({ aspect }) => aspect === id).reduce((sum, { amount }) => sum + amount, 0n),
-      ]),
-    ),
-  };
 }
 
 export function assertLedgerTreasury(plan, storedTreasury) {

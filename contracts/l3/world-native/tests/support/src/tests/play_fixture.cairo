@@ -146,6 +146,19 @@ pub fn settled_home(
     deploy_starting_troops(d, actor, home, timestamp);
     home
 }
+pub fn raise_army_cap(d: super::Deployment, home: crate::resources::ResourceKey, armies: u16) {
+    let config = crate::balance::rules::TROOP_LIMIT_CONFIG;
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let mut base = crate::logic::structures::record(home).base;
+            while crate::troops::armies_at_level(config, base.level) < armies {
+                crate::logic::structures::StructureState::upgrade(home, base, config);
+                base = crate::logic::structures::record(home).base;
+            }
+        },
+    );
+}
 pub fn deploy_starting_troops(
     d: super::Deployment, actor: ContractAddress, home: crate::resources::ResourceKey, timestamp: u64,
 ) {

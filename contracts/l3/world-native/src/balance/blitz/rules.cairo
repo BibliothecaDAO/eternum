@@ -17,7 +17,7 @@ pub const MAP_CONFIG: crate::rules::MapConfig = crate::rules::MapConfig {
 };
 
 pub const TICK_CONFIG: crate::rules::TickConfig = crate::rules::TickConfig {
-    armies_tick_in_seconds: 60, delivery_tick_in_seconds: 180,
+    armies_tick_in_seconds: 1, delivery_tick_in_seconds: 180,
 };
 
 pub const TROOP_DAMAGE_CONFIG: crate::rules::TroopDamageConfig = crate::rules::TroopDamageConfig {
@@ -29,22 +29,22 @@ pub const TROOP_DAMAGE_CONFIG: crate::rules::TroopDamageConfig = crate::rules::T
 };
 
 pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules::TroopStaminaConfig {
-    damage_stamina_refund: true,
+    damage_stamina_refund: false,
     capture_stamina_refund: 0,
-    stamina_gain_per_tick: 30,
+    stamina_gain_per_tick: 1,
     stamina_initial: 30,
-    stamina_bonus_value: 10,
+    stamina_bonus_value: 5,
     stamina_knight_max: 120,
     stamina_paladin_max: 120,
     stamina_archer_max: 120,
-    stamina_attack_req: 50,
-    stamina_defense_req: 40,
-    stamina_explore_stamina_cost: 30,
-    stamina_travel_stamina_cost: 20,
-    stamina_explore_wheat_cost: 50000000,
-    stamina_explore_fish_cost: 0,
-    stamina_travel_wheat_cost: 50000000,
-    stamina_travel_fish_cost: 0,
+    stamina_attack_req: 30,
+    stamina_defense_req: 0,
+    stamina_explore_stamina_cost: 20,
+    stamina_travel_stamina_cost: 15,
+    stamina_explore_wheat_cost: 0,
+    stamina_explore_fish_cost: 20000000,
+    stamina_travel_wheat_cost: 0,
+    stamina_travel_fish_cost: 20000000,
 };
 
 pub const TROOP_LIMIT_CONFIG: crate::rules::TroopLimitConfig = crate::rules::TroopLimitConfig {
@@ -58,21 +58,21 @@ pub const TROOP_LIMIT_CONFIG: crate::rules::TroopLimitConfig = crate::rules::Tro
     kingdom_guard_slots: 3,
     empire_guard_slots: 4,
     starting_guard: 1000,
-    camp_armies: 1,
+    camp_armies: 0,
     light_guard_lower_bound: 999,
     light_guard_upper_bound: 1499,
     heavy_guard_lower_bound: 1499,
     heavy_guard_upper_bound: 1999,
-    settlement_deployment_cap: 3000,
-    city_deployment_cap: 15000,
-    kingdom_deployment_cap: 45000,
-    empire_deployment_cap: 90000,
+    settlement_deployment_cap: 1500,
+    city_deployment_cap: 7500,
+    kingdom_deployment_cap: 22500,
+    empire_deployment_cap: 45000,
     t1_tier_strength: 1,
-    t2_tier_strength: 3,
-    t3_tier_strength: 9,
-    t1_tier_modifier: 50,
+    t2_tier_strength: 1,
+    t3_tier_strength: 1,
+    t1_tier_modifier: 100,
     t2_tier_modifier: 100,
-    t3_tier_modifier: 150,
+    t3_tier_modifier: 100,
 };
 
 pub const CAPACITY_CONFIG: crate::rules::CapacityConfig = crate::rules::CapacityConfig {
@@ -89,7 +89,7 @@ pub const STRUCTURE_CAPACITY_CONFIG: crate::rules::StructureCapacityConfig = cra
 };
 
 pub const BUILDING_CONFIG: crate::rules::BuildingConfig = crate::rules::BuildingConfig {
-    base_population: 6, base_cost_percent_increase: 1000,
+    base_population: 0, base_cost_percent_increase: 1000,
 };
 
 pub const SPIRE_TRAVEL_ESSENCE_COST: u128 = 0;
@@ -101,7 +101,5 @@ pub const SPEED_CONFIG: crate::rules::SpeedConfig = crate::rules::SpeedConfig {
 pub const RELIC_SECONDS_PER_RANK: u32 = 1800;
 
 pub const SWITCHES: crate::rules::ReleaseSwitches = crate::rules::ReleaseSwitches {
-    command_mask: 453386372688239981459535, mode_rules: 131395, day_unit_seconds: 0, entry_rule: 2,
+    command_mask: 599778361446631857221560399, mode_rules: 131393, day_unit_seconds: 0, entry_rule: 2,
 };
-
-pub const PENDING_COMMANDS: u128 = 8796093026304;

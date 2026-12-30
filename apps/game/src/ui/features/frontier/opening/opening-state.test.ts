@@ -19,7 +19,9 @@ const EMPTY_OPENING_CONTEXT: OpeningContext = {
   hasBarracks: false,
   troopsAtHome: 0,
   deployedArmies: 0,
-  hasExplored: false,
+  hasFoundEnemy: false,
+  enemyStands: false,
+  hasWonFight: false,
   hasOpenOathPick: false,
   hasSwornOath: false,
   hasEssence: false,
@@ -32,20 +34,18 @@ const EMPTY_OPENING_CONTEXT: OpeningContext = {
   hasWellLore: false,
   hasShrineLore: false,
   isCity: false,
+  besideSurfaceSpire: false,
   inVeil: false,
+  hasBeatenBoss: false,
   inEthereal: false,
   inDeep: false,
-  hasActiveBane: false,
-  hasBrokenBane: false,
   dayEndingSoon: false,
-  hyperstructureAdvanced: false,
-  hasAspectRace: false,
+  wheatNeed: null,
   fragmentsSold: false,
   outOfStamina: false,
   hasRelic: false,
   canFillRelics: false,
   openedToday: false,
-  openedQuest: false,
   openedResearch: false,
   openedSeason: false,
   openedShop: false,
@@ -68,14 +68,22 @@ it("reaches moments whose live context holds, in priority order", () => {
   ).toEqual(["oath", "spire", "shop", "relic", "city"]);
 });
 
+it("asks for Wheat before a lit tile, after an enemy that stands, and again once it is gone", () => {
+  const exploring = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
+  const shown = (ctx: Partial<OpeningContext>, seen: string[] = []) =>
+    activeOpeningMoment({ ...exploring, ...ctx }, OPENING_RULES, new Set(seen));
+  expect(shown({})).toBe("explore");
+  expect(shown({ wheatNeed: "low" })).toBe("wheat");
+  expect(shown({ wheatNeed: "low", hasFoundEnemy: true, enemyStands: true })).toBe("attack");
+  expect(shown({ wheatNeed: "low" }, ["wheat-low"])).toBe("explore");
+  expect(shown({ wheatNeed: "out" }, ["wheat-low"])).toBe("wheat");
+  expect(shown({ wheatNeed: "out" }, ["wheat"])).toBeNull();
+});
+
 it("reaches no moment without a realm context and records lores and deep independently", () => {
   expect(reachedOnContext(null)).toEqual([]);
   expect(reachedOnContext(EMPTY_OPENING_CONTEXT)).toEqual([]);
-  expect(reachedOnContext({ ...EMPTY_OPENING_CONTEXT, hasBarracks: true, inDeep: true })).toEqual([
-    "barracks",
-    "deep",
-    "aspects",
-  ]);
+  expect(reachedOnContext({ ...EMPTY_OPENING_CONTEXT, hasBarracks: true, inDeep: true })).toEqual(["barracks", "deep"]);
   expect(reachedOnContext({ ...EMPTY_OPENING_CONTEXT, hasWellLore: true, hasShrineLore: true })).toEqual([
     "well-lore",
     "shrine-lore",
@@ -97,25 +105,42 @@ it("shows each contextual lesson only while its context holds and hides it autom
   const afterDeploy = { ...afterBarracks, deployedArmies: 1 };
   expect(activeOpeningMoment(afterDeploy, OPENING_RULES, new Set())).toBe("explore");
 
-  const afterExplore = { ...afterDeploy, hasExplored: true };
+  const afterExplore = { ...afterDeploy, hasFoundEnemy: true };
   expect(activeOpeningMoment(afterExplore, OPENING_RULES, new Set())).toBeNull();
 });
 
-it("opens a Deep race session on the Deep lesson even without a Barracks", () => {
+it("reaches the Deep without blocking the next lesson", () => {
   const deepRace: OpeningContext = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
     hasBarracks: false,
     deployedArmies: 1,
-    hasExplored: true,
+    hasFoundEnemy: true,
     inDeep: true,
     inEthereal: true,
-    hyperstructureAdvanced: true,
     hasWellLore: true,
     hasShrineLore: true,
   };
-  expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("deep");
+  expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("well-lore");
   expect(reachedOnContext(deepRace)).not.toContain("essence");
+});
+
+it("keeps the Surface crossing on the map while other lessons continue", () => {
+  const exploring = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
+  const step = (ctx: OpeningContext, showing: OpeningMoment | null, seen: readonly string[] = []) =>
+    stepTutorialMachine({ showing, confirmed: null, ctx, rules: OPENING_RULES, seen: new Set(seen) }).nextShowing;
+  const beside = { ...exploring, besideSurfaceSpire: true };
+  expect(step(exploring, null)).toBe("explore");
+  expect(step(beside, "explore")).toBe("explore");
+  expect(step({ ...beside, hasFoundEnemy: true, enemyStands: true }, null)).toBe("attack");
+  expect(step(exploring, "spire")).toBe("explore");
+  expect(step(beside, "explore", ["spire"])).toBe("explore");
+  const inVeil = { ...beside, inVeil: true, hasWellLore: true, canResearch: true, dailyQuestClaimable: true };
+  for (const reminder of ["well-lore", "essence", "daily-quest"] as const) {
+    expect(step({ ...inVeil, inVeil: false }, reminder)).toBe(reminder);
+    expect(step(inVeil, reminder)).toBe("spire");
+    expect(step(inVeil, reminder, ["spire"])).toBe(reminder);
+  }
 });
 
 it("does not show the Veil spire lesson when the army is in Hollow at the Hollow Spire", () => {
@@ -124,7 +149,7 @@ it("does not show the Veil spire lesson when the army is in Hollow at the Hollow
     hasRealm: true,
     hasBarracks: false,
     deployedArmies: 1,
-    hasExplored: true,
+    hasFoundEnemy: true,
     inVeil: false,
     inEthereal: true,
     inDeep: false,
@@ -134,11 +159,10 @@ it("does not show the Veil spire lesson when the army is in Hollow at the Hollow
   expect(activeOpeningMoment({ ...inHollow, inVeil: true }, OPENING_RULES, new Set())).toBe("spire");
 });
 
-it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextual lessons like bane and aspects", () => {
+it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextual lessons", () => {
   const ctx = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
-    hasActiveBane: true,
     hasOpenOathPick: true,
     dailyQuestClaimable: true,
   };
@@ -147,23 +171,29 @@ it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextu
   expect(activeOpeningMoment(ctx, OPENING_RULES, new Set(["barracks", "oath"]))).toBe("daily-quest");
 });
 
-it("hides shop on testnet when fragments are not sold, and waits on deep rule data", () => {
+it("hides shop on testnet when fragments are not sold", () => {
   const testnetLowStamina = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
     hasBarracks: true,
     deployedArmies: 1,
-    hasExplored: true,
+    hasFoundEnemy: true,
     fragmentsSold: false,
     outOfStamina: true,
   };
   expect(activeOpeningMoment(testnetLowStamina, OPENING_RULES, new Set())).toBeNull();
   expect(activeOpeningMoment({ ...testnetLowStamina, fragmentsSold: true }, OPENING_RULES, new Set())).toBe("shop");
+});
 
-  const inDeep = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, inDeep: true };
-  expect(
-    activeOpeningMoment(inDeep, { ...OPENING_RULES, deepLossPerTick: undefined }, new Set(["aspects"])),
-  ).toBeNull();
+it("keeps the first steps near home for an army on the Surface, never for one gone below or into the Deep", () => {
+  const deployed = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
+  const found = { ...deployed, hasFoundEnemy: true, enemyStands: true };
+  expect(activeOpeningMoment(deployed, OPENING_RULES, new Set())).toBe("explore");
+  expect(activeOpeningMoment(found, OPENING_RULES, new Set())).toBe("attack");
+  for (const below of [{ inDeep: true }, { inEthereal: true }]) {
+    expect(activeOpeningMoment({ ...deployed, ...below }, OPENING_RULES, new Set())).not.toBe("explore");
+    expect(activeOpeningMoment({ ...found, ...below }, OPENING_RULES, new Set())).not.toBe("attack");
+  }
 });
 
 it("holds own-Aspect lessons while HomeAspect is not yet synced, never defaulting to another Aspect", () => {
@@ -184,13 +214,6 @@ it("auto-skips early basics for Season 0 veterans and welcomes them once", () =>
   const veteran = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, isSeasonZeroVeteran: true };
   expect(activeOpeningMoment(veteran, OPENING_RULES, new Set())).toBe("season0-welcome");
   expect(activeOpeningMoment(veteran, OPENING_RULES, new Set(["season0-welcome"]))).toBeNull();
-  expect(
-    activeOpeningMoment(
-      { ...veteran, hasActiveBane: true, deployedArmies: 1 },
-      OPENING_RULES,
-      new Set(["season0-welcome"]),
-    ),
-  ).toBe("bane");
 });
 
 it("shows no lesson again once the tutorial is skipped, whatever the realm's state", () => {
@@ -247,16 +270,35 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
     completed: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, troopsAtHome: 1_000, deployedArmies: 1 },
   },
   explore: {
-    due: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1, hasExplored: false },
-    completed: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1, hasExplored: true },
+    due: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1, hasFoundEnemy: false },
+    completed: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1, hasFoundEnemy: true },
   },
+  attack: {
+    due: {
+      ...EMPTY_OPENING_CONTEXT,
+      hasRealm: true,
+      hasBarracks: true,
+      deployedArmies: 1,
+      hasFoundEnemy: true,
+      enemyStands: true,
+    },
+    completed: {
+      ...EMPTY_OPENING_CONTEXT,
+      hasRealm: true,
+      hasBarracks: true,
+      deployedArmies: 1,
+      hasFoundEnemy: true,
+      hasWonFight: true,
+    },
+  },
+  wheat: { due: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, wheatNeed: "out" } },
   oath: {
     due: {
       ...EMPTY_OPENING_CONTEXT,
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasOpenOathPick: true,
     },
     completed: {
@@ -264,7 +306,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasOpenOathPick: false,
       hasSwornOath: true,
     },
@@ -275,7 +317,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       dailyQuestClaimable: true,
     },
     completed: {
@@ -283,7 +325,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       dailyQuestClaimed: true,
     },
   },
@@ -293,7 +335,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasEssence: true,
       canResearch: true,
     },
@@ -302,7 +344,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasEssence: true,
       canResearch: true,
       hasResearched: true,
@@ -314,7 +356,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       dayEndingSoon: true,
     },
     completed: {
@@ -322,38 +364,9 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       dayEndingSoon: true,
       openedToday: true,
-    },
-  },
-  bane: {
-    due: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      hasActiveBane: true,
-    },
-    completed: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      hasActiveBane: true,
-      openedQuest: true,
-    },
-  },
-  deep: {
-    due: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      inDeep: true,
     },
   },
   quest: {
@@ -362,7 +375,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       questRunning: true,
     },
     completed: {
@@ -370,28 +383,9 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       questRunning: true,
       questProgressed: true,
-    },
-  },
-  aspects: {
-    due: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      hasAspectRace: true,
-    },
-    completed: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      hasAspectRace: true,
-      openedSeason: true,
     },
   },
   spire: {
@@ -400,9 +394,19 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       inVeil: true,
       inEthereal: true,
+    },
+    completed: {
+      ...EMPTY_OPENING_CONTEXT,
+      hasRealm: true,
+      hasBarracks: true,
+      deployedArmies: 1,
+      hasFoundEnemy: true,
+      inVeil: true,
+      inEthereal: true,
+      hasBeatenBoss: true,
     },
   },
   shop: {
@@ -411,7 +415,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       fragmentsSold: true,
       outOfStamina: true,
     },
@@ -420,7 +424,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       fragmentsSold: true,
       outOfStamina: true,
       openedShop: true,
@@ -432,7 +436,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasRelic: true,
     },
     completed: {
@@ -440,7 +444,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasRelic: true,
       openedArmy: true,
     },
@@ -451,7 +455,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasWellLore: true,
     },
   },
@@ -461,7 +465,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       hasShrineLore: true,
     },
   },
@@ -471,7 +475,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasRealm: true,
       hasBarracks: true,
       deployedArmies: 1,
-      hasExplored: true,
+      hasFoundEnemy: true,
       isCity: true,
     },
   },
@@ -499,8 +503,9 @@ it("runs every lesson through due -> showing -> completed or dismissed -> never 
         rules: OPENING_RULES,
         seen: persisted,
       });
-      expect(finished.confirmedMoment, `${moment} should confirm on completion`).toBe(moment);
-      expect(finished.nextShowing).toBeNull();
+      const isToldOnMap = moment === "attack";
+      expect(finished.confirmedMoment, `${moment} on completion`).toBe(isToldOnMap ? null : moment);
+      expect(finished.nextShowing).not.toBe(moment);
       expect(finished.newlyCompleted).toContain(moment);
       for (const done of finished.newlyCompleted) persisted.add(done);
     } else {
@@ -548,7 +553,7 @@ it("silently completes actions done before their lesson showed without flashing 
     hasRealm: true,
     hasBarracks: true,
     deployedArmies: 1,
-    hasExplored: false,
+    hasFoundEnemy: false,
   };
   const silent = stepTutorialMachine({
     showing: null,
@@ -579,7 +584,7 @@ it("unlocks Research HUD parts on first Essence but holds the Research lesson un
     hasRealm: true,
     hasBarracks: true,
     deployedArmies: 1,
-    hasExplored: true,
+    hasFoundEnemy: true,
     hasEssence: true,
     canResearch: false,
   };
@@ -600,32 +605,25 @@ it("asks for a deploy as soon as the Barracks has trained its first troops, and 
   expect(activeOpeningMoment(atHome(27), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
 });
 
-it("teaches today's quest after the first reveal, and the Aspect race after it, while neither has been acted on", () => {
-  const explored: OpeningContext = {
-    ...EMPTY_OPENING_CONTEXT,
-    hasRealm: true,
-    hasBarracks: true,
-    deployedArmies: 1,
-    hasExplored: true,
-    questRunning: true,
-    hasAspectRace: true,
-  };
+it("teaches the first fight before today's quest, and today's quest once it is won", () => {
+  const found: OpeningContext = { ...LIFECYCLE_CASES.attack.due, questRunning: true };
   const seen = new Set(["barracks", "deploy", "explore"]);
-  expect(activeOpeningMoment(explored, OPENING_RULES, seen)).toBe("quest");
-  expect(activeOpeningMoment(explored, OPENING_RULES, new Set([...seen, "quest"]))).toBe("aspects");
-  expect(activeOpeningMoment({ ...explored, hasExplored: false, deployedArmies: 0 }, OPENING_RULES, seen)).toBe(null);
+  expect(activeOpeningMoment(found, OPENING_RULES, seen)).toBe("attack");
+  expect(activeOpeningMoment({ ...found, deployedArmies: 0 }, OPENING_RULES, seen)).toBe("quest");
+  const won: OpeningContext = { ...found, enemyStands: false, hasWonFight: true };
+  expect(activeOpeningMoment(won, OPENING_RULES, seen)).toBe("quest");
 
   const progressed = stepTutorialMachine({
     showing: "quest",
     confirmed: null,
-    ctx: { ...explored, questProgressed: true },
+    ctx: { ...won, questProgressed: true },
     rules: OPENING_RULES,
     seen,
   });
   expect(progressed.confirmedMoment).toBe("quest");
 });
 
-it("completes oath on discard while never flashing false completion on day-end or unbroken bane rollovers", () => {
+it("completes oath on discard while never flashing false completion on day-end rollovers", () => {
   const discardedOath = stepTutorialMachine({
     showing: "oath",
     confirmed: null,
@@ -645,36 +643,6 @@ it("completes oath on discard while never flashing false completion on day-end o
   });
   expect(dayEndRollover.confirmedMoment).toBeNull();
   expect(dayEndRollover.newlyCompleted).not.toContain("day-end");
-
-  const unbrokenBaneRollover = stepTutorialMachine({
-    showing: "bane",
-    confirmed: null,
-    ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasActiveBane: false, hasBrokenBane: false },
-    rules: OPENING_RULES,
-    seen: new Set(),
-  });
-  expect(unbrokenBaneRollover.confirmedMoment).toBeNull();
-  expect(unbrokenBaneRollover.newlyCompleted).not.toContain("bane");
-
-  const brokenWhileUnopened = stepTutorialMachine({
-    showing: "bane",
-    confirmed: null,
-    ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasActiveBane: false, hasBrokenBane: true, openedToday: false },
-    rules: OPENING_RULES,
-    seen: new Set(),
-  });
-  expect(brokenWhileUnopened.confirmedMoment).toBeNull();
-  expect(brokenWhileUnopened.newlyCompleted).not.toContain("bane");
-
-  const alreadyBrokenBeforeLogin = stepTutorialMachine({
-    showing: null,
-    confirmed: null,
-    ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasActiveBane: false, hasBrokenBane: true },
-    rules: OPENING_RULES,
-    seen: new Set(),
-  });
-  expect(alreadyBrokenBeforeLogin.confirmedMoment).toBeNull();
-  expect(alreadyBrokenBeforeLogin.newlyCompleted).not.toContain("bane");
 });
 
 it("opens every part once the tutorial is skipped, and only the reached ones before", () => {
@@ -688,7 +656,7 @@ it("shows the relic lesson when the player can use Fill Relics before finding a 
     hasRealm: true,
     hasBarracks: true,
     deployedArmies: 1,
-    hasExplored: true,
+    hasFoundEnemy: true,
     hasRelic: false,
     canFillRelics: false,
   };

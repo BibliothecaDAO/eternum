@@ -11,25 +11,19 @@ import { nonEmpty } from "@/testing/non-empty";
 import { buildingModelPaths, BUILDINGS_GROUPS, getStructureModelPaths } from "./scene-constants";
 import { resolveBuildingModelSelection } from "../scenes/hexception-building-model";
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
-import { FALLEN_REALM_RUIN_PATH, FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH } from "../structures/frontier-beast";
+import { FALLEN_REALM_RUIN_PATH, SUPPLY_POST_MODEL_PATH } from "../structures/frontier-beast";
 import { aspectWonderKitPath } from "../structures/realm-kit";
 import { PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
 import { REALM_SUPPORT_PATHS } from "../structures/realm-support-kit";
 
-it("gives every Frontier building its own distinct model without changing other modes", () => {
+it("draws every Frontier building, each painted model once, without changing other modes", () => {
   const frontier = MODE_MODEL_PATHS.frontier;
-  const seen = new Map<string, BuildingType>();
+  const drawn = frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS];
 
-  for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
-    const resolved = frontierPaintedBuildingPath(type);
-    expect(resolved, BuildingType[type]).toBeTruthy();
-    expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(resolved);
-    expect(
-      seen.has(resolved!),
-      `${BuildingType[type]} shares ${resolved} with ${BuildingType[seen.get(resolved!)!]}`,
-    ).toBe(false);
-    seen.set(resolved!, type);
-  }
+  for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) expect(drawn[type], BuildingType[type]).toBeTruthy();
+  const painted = nonEmpty(FRONTIER_BUILDING_TYPES.filter((type) => frontierPaintedBuildingPath(type)));
+  expect(painted.map((type) => drawn[type])).toEqual(painted.map((type) => frontierPaintedBuildingPath(type)));
+  expect(new Set(painted.map((type) => drawn[type])).size).toBe(painted.length);
 
   expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.Storehouse]).toBe(
     REALM_SUPPORT_PATHS.storeroom,
@@ -46,11 +40,8 @@ it("gives every Frontier building its own distinct model without changing other 
   for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
     expect(MODE_MODEL_PATHS.blitz.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(baseBuildings[type]);
   }
-  expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([
-    FRONTIER_CAMP_MODEL_PATH,
-    ...getStructureModelPaths()[StructureType.Camp].slice(1),
-  ]);
-  expect(frontier.structureModelPaths[StructureType.Camp].at(-1)).toBe(SUPPLY_POST_MODEL_PATH);
+  expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([]);
+  expect(frontier.structureModelPaths[StructureType.VeilBoss]).toEqual([SUPPLY_POST_MODEL_PATH]);
   expect(frontier.structureModelPaths[StructureType.Rift]).toEqual(getStructureModelPaths()[StructureType.Rift]);
   expect(frontier.structureModelPaths[StructureType.Realm]).toEqual(getStructureModelPaths()[StructureType.Realm]);
   for (const group of [BUILDINGS_GROUPS.REALMS, BUILDINGS_GROUPS.VILLAGE]) {

@@ -8,6 +8,7 @@ const env = {
   L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
   MARKETPLACE_API_URL: "https://market.test/api/marketplace",
 };
+const filename = (id: number) => `${String(id).padStart(64, "0")}.svg`;
 const HOLDER = "0x456";
 const OTHER = "0x999";
 
@@ -66,7 +67,7 @@ const answerIndex = (url: URL) => {
       items: pages[page]!.map((id) => ({
         tokenId: String(id),
         owner: account[1],
-        image: id === 251 ? null : `/api/marketplace/v1/chains/SN_MAIN/assets/${id}.svg`,
+        image: id === 251 ? null : `/api/marketplace/v1/chains/SN_MAIN/assets/${filename(id)}`,
       })),
       nextCursor: page + 1 < pages.length ? String(page + 1) : null,
     },
@@ -109,7 +110,7 @@ it("asks for a retry instead of refusing when the chain does not answer", async 
 
 it("lists every page of a wallet's Realms in order, and has no chain fallback for the list", async () => {
   indexer.holdings[HOLDER] = [[934, 3], [251]];
-  const map = (id: number) => `https://market.test/api/marketplace/v1/chains/SN_MAIN/assets/${id}.svg`;
+  const map = (id: number) => `/api/realm-maps/${filename(id)}`;
   expect(await heldRealms(env, HOLDER)).toEqual([
     { realmId: 3, map: map(3) },
     { realmId: 251, map: null },
@@ -134,7 +135,5 @@ it("says why the index could not be read, and follows no redirect", async () => 
     ["realm_index_unavailable", { route: "accounts", cause: "TypeError: fetch failed" }],
   ]);
   indexer.down = false;
-  expect(await heldRealms(env, HOLDER)).toEqual([
-    { realmId: 711, map: "https://market.test/api/marketplace/v1/chains/SN_MAIN/assets/711.svg" },
-  ]);
+  expect(await heldRealms(env, HOLDER)).toEqual([{ realmId: 711, map: `/api/realm-maps/${filename(711)}` }]);
 });

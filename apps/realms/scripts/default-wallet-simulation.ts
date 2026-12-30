@@ -105,17 +105,21 @@ const prove = async (provider: RpcProvider, plan: Plan, ownerSignature: string[]
   const deployment = defaultWalletDeployment(plan.owner, guardianPublicKey, plan.realmsId);
   const outsideCalls = plan.calls.map(outsideExecution.getOutsideCall);
   // Our guardian's own code co-signs: it rebuilds the message from the execution's fields.
-  const guardian = await createGuardian(guardianKey).signWalletExecution(plan.chainId, deployment.address, {
-    caller: plan.execution.caller,
-    nonce: plan.execution.nonce,
-    executeAfter: String(plan.execution.execute_after),
-    executeBefore: String(plan.execution.execute_before),
-    calls: outsideCalls.map((call) => ({
-      to: call.to,
-      selector: String(call.selector),
-      calldata: CallData.toHex(call.calldata),
-    })),
-  });
+  const guardian = await createGuardian({ wallet: guardianKey, device: guardianKey }).signWalletExecution(
+    plan.chainId,
+    deployment.address,
+    {
+      caller: plan.execution.caller,
+      nonce: plan.execution.nonce,
+      executeAfter: String(plan.execution.execute_after),
+      executeBefore: String(plan.execution.execute_before),
+      calls: outsideCalls.map((call) => ({
+        to: call.to,
+        selector: String(call.selector),
+        calldata: CallData.toHex(call.calldata),
+      })),
+    },
+  );
   const signature = defaultWalletSignature(ownerSignature, { publicKey: guardianPublicKey, ...guardian });
 
   const relayer = await anyMainnetAccount(provider);

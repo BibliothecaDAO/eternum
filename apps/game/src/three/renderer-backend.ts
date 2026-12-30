@@ -43,6 +43,13 @@ export interface RendererBackend {
   renderFrame(pipeline: RendererFramePipeline): void;
   resize(width: number, height: number): void;
   setLens?(lens: Lens | null): void;
+  dropLens?(): void;
+}
+
+export interface RendererView {
+  antialias: boolean;
+  setsCanvasStyle: boolean;
+  size(): [width: number, height: number];
 }
 
 export interface RendererOverlayPass {
@@ -51,10 +58,17 @@ export interface RendererOverlayPass {
   scene: Scene;
 }
 
+export interface RendererPresentation {
+  picture: RenderTarget;
+  scene: Scene;
+  camera: Camera;
+}
+
 export interface RendererFramePipeline {
   mainCamera: Camera;
   mainScene: Scene;
   overlayPasses?: RendererOverlayPass[];
+  presents?: RendererPresentation;
   sceneName?: string;
 }
 
@@ -113,6 +127,7 @@ export interface RendererInfoLike {
   memory: {
     geometries: number;
     textures: number;
+    total?: number;
   };
   programs?: unknown[] | null;
 }
@@ -125,6 +140,8 @@ export interface RendererSurfaceLike {
   dispose(): void;
   getMRT?(): unknown;
   getRenderTarget?(): RenderTarget | null;
+  hasFeature?(name: string): boolean;
+  initRenderTarget?(target: RenderTarget): void;
   info: RendererInfoLike;
   initTexture?(texture: Texture): void;
   outputColorSpace?: string;
@@ -133,7 +150,7 @@ export interface RendererSurfaceLike {
   setMRT?(mrtNode: unknown): void;
   setPixelRatio(pixelRatio: number): void;
   setRenderTarget?(target: RenderTarget | null): void;
-  setSize(width: number, height: number): void;
+  setSize(width: number, height: number, updateStyle?: boolean): void;
   shadowMap: {
     enabled: boolean;
     type: number;

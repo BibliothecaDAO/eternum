@@ -1,15 +1,13 @@
 import { act, type ReactNode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { troopName, TroopType } from "@bibliothecadao/types";
+import { message, troopName, TroopType } from "@bibliothecadao/types";
 
 import { COMPACT_HUD_MEDIA_QUERY } from "@/hooks/helpers/use-compact-hud";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { SurfaceFrame, SurfaceHost } from "@/ui/design-system/molecules/popover";
 
-import { AppDialog } from "./app-elements";
 import { HudSelect, HudSheet } from "./hud-elements";
-import { Sheet } from "./sheet";
 
 const ARCHER_T1 = troopName(TroopType.Archer, "T1", false);
 
@@ -35,7 +33,7 @@ const useScreen = ([width, height]: readonly [number, number]) => {
 /** Production's Resource select, as the QA report took it: its list is drawn over every surface, outside the sheet. */
 const ResourceSelect = ({ onChange }: { onChange: (value: string) => void }) => (
   <HudSelect
-    label="Resource"
+    label={message("story.formatters.ProductionStory.made")}
     value=""
     options={[
       { value: "", label: "Select a resource" },
@@ -91,38 +89,6 @@ const SURFACES: {
     isOpen: () => document.querySelector(".ui-sheet") !== null,
     // A HUD sheet leaves the stage playable: no press outside closes it, its own cross does.
     pressOutside: () => document.querySelector<HTMLButtonElement>('.ui-sheet button[aria-label="Close"]')!.click(),
-  },
-  {
-    name: "the kit sheet",
-    open: (select, onClose) =>
-      render(
-        <OpenWhile
-          onClose={onClose}
-          sheet={(close) => (
-            <Sheet label="Build" onClose={close}>
-              {select}
-            </Sheet>
-          )}
-        />,
-      ),
-    isOpen: () => document.querySelector(".frontier-sheet") !== null,
-    pressOutside: () => document.querySelector<HTMLButtonElement>("button[aria-hidden]")!.click(),
-  },
-  {
-    name: "an app dialog over the page",
-    open: (select, onClose) =>
-      render(
-        <OpenWhile
-          onClose={onClose}
-          sheet={(close) => (
-            <AppDialog title="Remove?" actions={null} onClose={close}>
-              {select}
-            </AppDialog>
-          )}
-        />,
-      ),
-    isOpen: () => document.querySelector(".app-scrim") !== null,
-    pressOutside: () => document.querySelector<HTMLElement>(".app-scrim")!.click(),
   },
 ];
 

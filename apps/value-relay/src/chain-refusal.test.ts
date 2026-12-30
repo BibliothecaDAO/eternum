@@ -5,7 +5,7 @@ import { Account, byteArray, RpcProvider, shortString } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { creditFriendPack, grantDirectSeal } from "./fragment-credit";
-import { PlayerRequestError } from "./player-request";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -94,12 +94,20 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
   const game = readFileSync(resolve(logicDir, "game.cairo"), "utf8");
   const entry = readFileSync(resolve(logicDir, "entry.cairo"), "utf8");
   const fragments = readFileSync(resolve(logicDir, "fragments.cairo"), "utf8");
+  const skins = readFileSync(resolve(logicDir, "skins.cairo"), "utf8");
   const settlementDomain = readFileSync(resolve(logicDir, "settlement_domain.cairo"), "utf8");
   const settlement = readFileSync(resolve(logicDir, "settlement.cairo"), "utf8");
 
   const cairoReasons = [
     ...new Set([
-      ...extractFunctionAsserts(games, ["credit_fragments", "credit_pack", "credit_seal", "register_entitlement"]),
+      ...extractFunctionAsserts(games, [
+        "credit_fragments",
+        "credit_pack",
+        "credit_boon_pack",
+        "credit_seal",
+        "grant_skin",
+        "register_entitlement",
+      ]),
       ...extractFunctionAsserts(release, ["class_of"]),
       ...extractFunctionAsserts(game, ["game"]),
       ...extractFunctionAsserts(gameRules, ["assert_not_ended"]),
@@ -107,14 +115,18 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
         "assert_ledger_operator",
         "credit_fragments",
         "credit_pack",
+        "credit_boon_pack",
         "credit_seal",
+        "grant_skin",
         "catch_up_seal_drip",
       ]),
+      ...extractFunctionAsserts(skins, ["grant"]),
       ...extractFunctionAsserts(fragments, [
         "credit",
-        "credit_pack",
+        "credit_offer",
         "credit_seal",
-        "grant_pack_contents",
+        "claim_offer",
+        "item_game",
         "checked_item_sum",
       ]),
       ...extractFunctionAsserts(settlementDomain, ["register_entitlement"]),
@@ -140,7 +152,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
   for (const reason of cairoReasons) {
     for (const cause of [reason, formatCairoByteArrayRevert(reason)]) {
       const mapped = mapOperatorChainError(new Error("shard_invoke_reverted", { cause }), realmOptions);
-      if (reason === "only ledger operator") {
+      if (reason === "only ledger operator" || reason === "no Blitz season is open") {
         expect(mapped).toMatchObject({ status: 503, code: "realm_registration_unavailable" });
       } else {
         expect([400, 409]).toContain(mapped.status);

@@ -1,8 +1,7 @@
-import { buildingOpensAtLevel, setBuildingCount } from "@bibliothecadao/eternum";
+import { setBuildingCount } from "@bibliothecadao/eternum";
 import {
   BUILDINGS_CENTER,
   BuildingType,
-  Direction,
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -13,8 +12,8 @@ import type { LabFact, LabScenario } from "@/testing/frontier/facts";
 import { wire } from "@/testing/frontier/facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { raceScenario } from "./race-scenario";
-import { seasonOneResearchPrices } from "@/testing/frontier/season-one-research";
 import { balancesPaid, spireScenario } from "./spire-scenario";
+import { troopStock } from "./troop-stock";
 
 /**
  * The first ring's six plots, each with a building Frontier raises (frontier/build/building-names.ts), as a Settlement
@@ -26,7 +25,7 @@ const FIRST_RING = [
   BuildingType.ResourceLabor,
   BuildingType.ResourceKnightT1,
   BuildingType.ResourceWheat,
-  BuildingType.SupplyYard,
+  BuildingType.ResourceLabor,
 ];
 
 /** Each castle level's price in labor, which the castle card reads (the HUD fixture's wheat price is none it takes). */
@@ -58,43 +57,22 @@ export const realmScenario = (): LabScenario => {
   };
 };
 
-const OPENED_PLOTS = [Direction.SOUTH_WEST];
-
-export const uniqueBuiltScenario = (): LabScenario => {
-  const realm = realmScenario();
-  const opened = new Set(OPENED_PLOTS.map((direction) => FIRST_RING_DIRECTIONS.indexOf(direction)));
-  const buildings = realm.store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  const structure = realm.store.require("Structure", { game_id: 1, entity_id: 7 });
-  realm.store.applyFacts([
-    {
-      model: "Structure",
-      key: realm.store.wireKeyOf("Structure", structure)!,
-      value: wire({ ...structure, base: { ...structure.base, level: buildingOpensAtLevel(BuildingType.SupplyYard) } }),
-    },
-    ...[...opened].map((index) => ({ model: "Building", key: `0x1ab8${index}`, value: null })),
-    {
-      model: "StructureBuildings",
-      key: realm.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
-      value: wire({
-        ...buildings,
-        ...packedCounts([BuildingType.ResourceLabor, ...FIRST_RING.filter((_, index) => !opened.has(index))]),
-      }),
-    },
-  ] as never);
-  return realm;
-};
-
-const FIRST_RING_DIRECTIONS = getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(
-  ({ direction }) => direction,
-);
+const packCounts = (standing: readonly BuildingType[]) =>
+  standing.reduce<bigint[]>(
+    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
+    [0n, 0n, 0n, 0n],
+  );
 
 export const packedCounts = (standing: readonly BuildingType[]) => {
-  const counts = standing.reduce<bigint[]>(
-    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
-    [0n, 0n, 0n],
-  );
-  return { packed_counts_1: counts[0]!, packed_counts_2: counts[1]!, packed_counts_3: counts[2]! };
+  const [first, second, third] = packCounts(standing);
+  return { packed_counts_1: first!, packed_counts_2: second!, packed_counts_3: third! };
 };
+
+export const laterBuildingCounts = (key: string, realmId: number, standing: readonly BuildingType[]): LabFact => ({
+  model: "StructureBuildingsMore",
+  key,
+  value: { game_id: 1, entity_id: String(realmId), packed_counts_4: String(packCounts(standing)[3]) },
+});
 
 /** The castle's levels priced in labor alone, as the castle card reads them, and labor for realm 7 up to an Empire. */
 export const castlePriced = (): LabFact[] => [
@@ -114,19 +92,6 @@ const castleRecipes = (): LabFact[] =>
   }));
 
 const firstRingBuilt = (): LabFact[] => [
-  {
-    model: "Building",
-    key: "0x1ab86",
-    value: {
-      game_id: 1,
-      structure_id: "7",
-      inner_col: BUILDINGS_CENTER[0],
-      inner_row: BUILDINGS_CENTER[1],
-      category: BuildingType.ResourceLabor,
-      paused: false,
-      labor_paid: "0",
-    },
-  },
   ...getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(({ col, row }, index) => ({
     model: "Building",
     key: `0x1ab8${index}`,
@@ -137,7 +102,7 @@ const firstRingBuilt = (): LabFact[] => [
       inner_row: row,
       category: FIRST_RING[index],
       paused: false,
-      labor_paid: "0",
+      labor_paid: String(2_000n * RESOURCE_PRECISION_BIGINT),
     },
   })),
 ];
@@ -201,12 +166,6 @@ export const realmWorldScenario = (): LabScenario => {
       balance: String(amount * RESOURCE_PRECISION_BIGINT),
     },
   });
-  const knightRecipe = race.store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
-  const troopRecipeFact = (resourceType: ResourcesIds, fallbackKey: string): LabFact => ({
-    model: "ProductionRecipe",
-    key: race.store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type: resourceType }) ?? fallbackKey,
-    value: wire({ ...knightRecipe, resource_type: resourceType }),
-  });
   const board = race.store.require("BoardRules", { game_id: 1 });
   const workshopRate = BigInt(Math.round(frontierSeasonOnePreset.board.workshopRate * RESOURCE_PRECISION));
   const realmRate = (resourceType: ResourcesIds) =>
@@ -247,9 +206,8 @@ export const realmWorldScenario = (): LabScenario => {
       },
     })),
     ...castleRecipes(),
-    ...seasonOneResearchPrices(race.store),
-    troopRecipeFact(ResourcesIds.Archer, "0x1ac95"),
-    troopRecipeFact(ResourcesIds.Paladin, "0x1ac96"),
+    ...troopStock(race.store, 7, ResourcesIds.Archer, 900n),
+    ...troopStock(race.store, 7, ResourcesIds.Paladin, 400n),
     {
       model: "BoardRules",
       key: race.store.wireKeyOf("BoardRules", { game_id: 1 })!,
@@ -264,8 +222,6 @@ export const realmWorldScenario = (): LabScenario => {
     balanceFact(ResourcesIds.Wheat, 1_900n, "0x1ac91"),
     balanceFact(ResourcesIds.Essence, 420n, "0x1ac92"),
     balanceFact(ResourcesIds.Knight, 1_200n, "0x1ac97"),
-    balanceFact(ResourcesIds.Archer, 900n, "0x1ac98"),
-    balanceFact(ResourcesIds.Paladin, 400n, "0x1ac99"),
     {
       model: "StructureBuildings",
       key: race.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,

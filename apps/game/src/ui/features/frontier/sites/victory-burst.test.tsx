@@ -1,36 +1,42 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { formatShort, ResourcesIds } from "@bibliothecadao/types";
+import { formatGain, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
+import { gameLayers } from "@/three/game-ui/game-layers";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { GameProvider } from "@/hooks/context/game-context";
+import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
+import { veilBossScenario } from "@/lab/game/supply-post-scenario";
 import { words } from "@/ui/design-system/kit/words";
-import { HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
-import { HudPopoverRoot } from "../hud/hud-popover";
+import { readFrontierRealm } from "../frontier-home";
 import { showVictoryBurst, VictoryBurst } from "./victory-burst";
+import { readVeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import type { SiteClear } from "./site-outcome";
 
 const NOW = 1_000;
-const BLOCK = { width: 138, height: 70 };
-const LIFT = 150;
+const LIFT = 45;
 let host: HTMLDivElement;
 let root: Root;
+let game: ReturnType<typeof veilBossScenario>;
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(BLOCK.width);
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(BLOCK.height);
+  standGameInterfaceInTestPage();
+  onPage(1024, 768);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   setBlockTimestampSource(() => NOW);
   vi.spyOn(configManager, "getTick").mockReturnValue(60);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  game = veilBossScenario();
+  useAccountStore.setState({ account: { address: game.player } as never });
+  act(() => useBlockTimestampStore.setState({ currentBlockTimestamp: game.startsAt }));
   act(() =>
     root.render(
-      <GameProvider value={{ store: { get: () => undefined } } as never} account={{} as never}>
+      <GameProvider value={{ store: game.store } as never} account={{} as never}>
         <VictoryBurst />
       </GameProvider>,
     ),
@@ -47,165 +53,154 @@ afterEach(() => {
 
 const SITE = 7;
 const AT = { x: 320, y: 410 };
-const clearOf = (reward: SiteClear["reward"], troopsLost: number): SiteClear => ({
+const clearOf = (reward: SiteClear["reward"]): SiteClear => ({
   siteId: SITE,
   kind: "Camp",
   reward,
-  troopsLost,
 });
-const burst = (clear: SiteClear) => {
-  act(() => showVictoryBurst(clear, AT));
-  return host.querySelector<HTMLElement>("[data-victory-burst]");
+const shownBurst = () => document.querySelector<HTMLElement>("[data-victory-burst]");
+const shownWord = () => document.querySelector<HTMLElement>("[data-victory-word]");
+const burst = (clear: SiteClear, units: Parameters<typeof showVictoryBurst>[2] = [], isFirst = true) => {
+  act(() => showVictoryBurst(clear, AT, units, isFirst));
+  return shownBurst();
 };
-const areaOf = (shown: HTMLElement) => {
-  const { left, top, width, height } = shown.parentElement!.style;
-  return {
-    left: parseFloat(left),
-    top: parseFloat(top),
-    right: parseFloat(left) + parseFloat(width),
-    bottom: parseFloat(top) + parseFloat(height),
-  };
+const boxOf = (element: HTMLElement) => {
+  const [left, top, width, height] = (["left", "top", "width", "height"] as const).map((side) =>
+    parseFloat(element.style[side]),
+  );
+  return { left: left!, top: top!, right: left! + width!, bottom: top! + height! };
 };
+const areaOf = (shown: HTMLElement) => boxOf(shown.parentElement!);
 const blockRect = (shown: HTMLElement, scale = 1) => {
-  const left = areaOf(shown).left + parseFloat(shown.style.left);
-  const top = areaOf(shown).top + parseFloat(shown.style.top);
+  const area = areaOf(shown);
+  const block = boxOf(shown);
+  const [left, right] = [area.left + block.left, area.left + block.right];
   return {
-    centre: (left + BLOCK.width / 2) * scale,
+    centre: ((left + right) / 2) * scale,
     left: left * scale,
-    right: (left + BLOCK.width) * scale,
-    top: top * scale,
-    bottom: (top + BLOCK.height) * scale,
+    right: right * scale,
+    top: (area.top + block.top) * scale,
+    bottom: (area.top + block.bottom) * scale,
   };
 };
-const hudEdge = (mark: Record<string, string>, rect: () => Partial<DOMRect>) => {
-  const edge = document.createElement("div");
-  Object.entries(mark).forEach(([name, value]) => edge.setAttribute(name, value));
-  edge.getBoundingClientRect = () => rect() as DOMRect;
-  document.body.append(edge);
-  return edge;
+const onPage = (width: number, height: number) => {
+  vi.stubGlobal("innerWidth", width);
+  vi.stubGlobal("innerHeight", height);
+  gameLayers.resize({ width, height });
 };
-const NO_NOTICE_BOTTOM = 60;
-const NOTICE_BOTTOM = 182;
-const FOOT_TOP = 436;
-const onPhone = ({ top = NO_NOTICE_BOTTOM, foot = FOOT_TOP }) => {
-  const edges = { top, foot };
-  vi.stubGlobal("innerWidth", 384);
-  vi.stubGlobal("innerHeight", 653);
-  return {
-    edges,
-    topBand: hudEdge(HUD_TOP_MARK, () => ({ left: 8, right: 376, top: 8, bottom: edges.top })),
-    footBand: hudEdge(HUD_FOOT_MARK, () => ({ left: 8, right: 376, top: edges.foot, bottom: 645 })),
+it("writes Victory in the middle of the page and the reward over the fallen, and takes no press", () => {
+  const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }))!;
+  expect(shownWord()!.textContent).toBe(words.fightResult.victory);
+  expect(blockRect(shownWord()!).centre).toBeCloseTo(512);
+  expect(shown.textContent).toBe(`${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`);
+  expect(blockRect(shown).centre).toBeCloseTo(AT.x);
+  expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
+  expect(blockRect(shownWord()!).bottom).toBeLessThanOrEqual(blockRect(shown).top);
+  expect(document.querySelector("button")).toBeNull();
+});
+
+it("tells the map a victory stands for a first win alone, until it ends", () => {
+  vi.useFakeTimers();
+  const isTold = () => useFightHoldStore.getState().isVictoryTold;
+  burst(clearOf(null), [], false);
+  expect(isTold()).toBe(false);
+  burst(clearOf(null));
+  expect(isTold()).toBe(true);
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(isTold()).toBe(false);
+  vi.useRealTimers();
+});
+
+it("tells a later win by its reward alone, beside the reward of the win before it", () => {
+  vi.useFakeTimers();
+  const rewards = [1_200, 700].map((amount) => ({ resourceId: ResourcesIds.Wood, amount }));
+  act(() => rewards.forEach((reward, index) => showVictoryBurst({ ...clearOf(reward), siteId: index }, AT, [], false)));
+  expect([...document.querySelectorAll("[data-victory-burst]")].map(({ textContent }) => textContent)).toEqual(
+    rewards.map(({ amount }) => `${formatGain(amount)}${resourceName(ResourcesIds.Wood, false, amount)}`),
+  );
+  expect(shownWord()).toBeNull();
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(shownBurst()).toBeNull();
+  vi.useRealTimers();
+});
+
+it.each([
+  ["left", 5],
+  ["right", 355],
+])("keeps the reward's margin from a phone's %s edge", (_, x) => {
+  act(() => onPage(360, 740));
+  act(() => showVictoryBurst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }), { x, y: AT.y }, []));
+  const { left, right } = blockRect(shownBurst()!, gameLayers.scale);
+  expect(left).toBeGreaterThanOrEqual(8);
+  expect(right).toBeLessThanOrEqual(352);
+});
+
+describe("beside the units on the map", () => {
+  const WOOD = clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 });
+  const wordOver = (units: Parameters<typeof showVictoryBurst>[2]) => {
+    burst(WOOD, units);
+    return blockRect(shownWord()!);
   };
-};
-const watchResizes = () => {
-  const watched = new Map<Element, () => void>();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      constructor(private readonly changed: () => void) {}
-      observe(edge: Element) {
-        watched.set(edge, this.changed);
-      }
-      disconnect() {}
-    },
-  );
-  return (edge: Element) => act(() => watched.get(edge)?.());
-};
-const PHONE_FIGHT = { x: 189, y: 303 };
-const burstOnPhone = () => {
-  act(() => showVictoryBurst(clearOf(null, 4), PHONE_FIGHT));
-  return host.querySelector<HTMLElement>("[data-victory-burst]")!;
-};
-const figures = () =>
-  [...host.querySelectorAll(".victory-burst__figure")].map((figure) => [
-    figure.getAttribute("data-tone"),
-    figure.textContent,
-  ]);
+  const unitAt = (x: number, y: number) => ({ x, y, width: 50, height: 100 });
 
-it("bursts Victory where the fight stood, as no panel and nothing a press can land on", () => {
-  const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }, 0))!;
-  expect(shown.querySelector(".victory-burst__word")?.textContent).toBe(words.fightResult.victory);
-  expect([blockRect(shown).centre, blockRect(shown).bottom]).toEqual([AT.x, AT.y - LIFT]);
-  expect(host.querySelector("button")).toBeNull();
-  expect(figures()).toEqual([]);
+  it("raises the word over each unit it would meet on its way up", () => {
+    const usual = wordOver([]);
+    const near = unitAt(usual.centre - 60, usual.top + 10);
+    const far = unitAt(usual.centre + 20, near.y - 40);
+    expect(wordOver([near]).bottom).toBeCloseTo(near.y);
+    expect(wordOver([far, near]).bottom).toBeCloseTo(far.y);
+  });
+
+  it("stays where it was beside a unit it does not cross", () => {
+    const usual = wordOver([]);
+    expect(wordOver([unitAt(usual.right + 5, usual.top)])).toEqual(usual);
+  });
+
+  const isClearOf = (
+    word: ReturnType<typeof blockRect>,
+    other: { x: number; y: number; width: number; height: number },
+  ) =>
+    word.right <= other.x ||
+    other.x + other.width <= word.left ||
+    word.bottom <= other.y ||
+    other.y + other.height <= word.top;
+
+  it.each([
+    ["a reward", WOOD],
+    ["no reward", clearOf(null)],
+  ])("stands the word in the free middle below, where no room is left above, with %s", (_, clear) => {
+    const area = areaOf(burst(clear)!);
+    const wall = { x: 487, y: area.top, width: 50, height: AT.y - area.top };
+    const shown = burst(clear, [wall])!;
+    const word = blockRect(shownWord() ?? shown);
+    expect((shownWord() ?? shown).textContent).toBe(words.fightResult.victory);
+    expect(word.centre).toBeCloseTo(512);
+    expect(word.top).toBeCloseTo(AT.y);
+    expect(word.bottom).toBeLessThanOrEqual(area.bottom);
+    expect(isClearOf(word, wall)).toBe(true);
+  });
 });
 
-it("stands over the fight under the desktop HUD's scale, which shrinks every place set inside it", () => {
-  act(() =>
-    root.render(
-      <GameProvider value={{ store: { get: () => undefined } } as never} account={{} as never}>
-        <HudPopoverRoot.Provider value={{ node: null, scale: 0.8 }}>
-          <VictoryBurst />
-        </HudPopoverRoot.Provider>
-      </GameProvider>,
-    ),
-  );
-  const shown = burst(clearOf(null, 0))!;
-  expect([blockRect(shown, 0.8).centre, blockRect(shown, 0.8).bottom]).toEqual([AT.x, AT.y - LIFT * 0.8]);
-});
-
-it("keeps the whole burst on screen when the fight stands at the screen's edge", () => {
-  act(() => showVictoryBurst(clearOf(null, 0), { x: window.innerWidth + 40, y: 10 }));
-  const shown = host.querySelector<HTMLElement>("[data-victory-burst]")!;
-  expect([blockRect(shown).right, blockRect(shown).top]).toEqual([window.innerWidth, 0]);
-});
-
-it("stands under an open notice on a phone, drawn whole between it and the fight", () => {
-  onPhone({ top: NOTICE_BOTTOM });
-  expect(blockRect(burstOnPhone())).toMatchObject({ centre: PHONE_FIGHT.x, top: 182, bottom: 252 });
-});
-
-it("draws nothing over the notice: the ring and the entrance are cut at the open map's edges", () => {
-  onPhone({ top: NOTICE_BOTTOM });
-  const shown = burstOnPhone();
-  expect(areaOf(shown)).toEqual({ left: 0, top: NOTICE_BOTTOM, right: 384, bottom: FOOT_TOP });
-  expect(shown.querySelector(".victory-burst__ring")?.closest(".victory-burst-area")).toBe(shown.parentElement);
-  const sheet = document.createElement("style");
-  sheet.textContent = readFileSync(join(__dirname, "victory-burst.css"), "utf8");
-  document.body.append(sheet);
-  expect(getComputedStyle(shown.parentElement!).overflow).toBe("hidden");
-});
-
-it("stands its lift over the fight on a phone with no notice open", () => {
-  onPhone({});
-  expect(blockRect(burstOnPhone())).toMatchObject({ centre: PHONE_FIGHT.x, top: 83, bottom: 153 });
-});
-
-it("moves out from under a notice that opens while it plays", () => {
-  const resize = watchResizes();
-  const { edges, topBand } = onPhone({});
-  const shown = burstOnPhone();
-  edges.top = NOTICE_BOTTOM;
-  resize(topBand);
-  expect(blockRect(shown).top).toBe(NOTICE_BOTTOM);
-});
-
-it("rises off a foot that grows while it plays", () => {
-  const resize = watchResizes();
-  const { edges, footBand } = onPhone({});
-  const shown = burstOnPhone();
-  edges.foot = 140;
-  resize(footBand);
-  expect(blockRect(shown)).toMatchObject({ top: 70, bottom: 140 });
-});
-
-it("rises the troops the fight cost in red beside it", () => {
-  burst(clearOf(null, 180));
-  expect(figures()).toEqual([["bad", formatShort(-180, { signed: true })]]);
+it("writes the Fragments the Veil's boss leaves, which no reward row names", () => {
+  const boss = readVeilBossStanding(game.store, readFrontierRealm(game.store, game.player)!, game.startsAt)!;
+  const { fragments } = boss.now;
+  const shown = burst({ siteId: Number(boss.siteId), kind: "VeilBoss", reward: null })!;
+  expect(fragments).toBeGreaterThan(0);
+  expect(shown.textContent).toBe(`${formatGain(fragments)}${sharedWords.fragments.other}`);
 });
 
 it("goes by itself", () => {
   vi.useFakeTimers();
-  burst(clearOf(null, 0));
-  expect(host.querySelector("[data-victory-burst]")).not.toBeNull();
+  burst(clearOf(null));
+  expect(shownBurst()).not.toBeNull();
   act(() => vi.advanceTimersByTime(2_000));
-  expect(host.querySelector("[data-victory-burst]")).toBeNull();
+  expect(shownBurst()).toBeNull();
   vi.useRealTimers();
 });
 
 it("ends at a tap anywhere, so what waits on it comes at once", () => {
-  burst(clearOf(null, 0));
-  expect(host.querySelector("[data-victory-burst]")).not.toBeNull();
+  burst(clearOf(null));
+  expect(shownBurst()).not.toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
-  expect(host.querySelector("[data-victory-burst]")).toBeNull();
+  expect(shownBurst()).toBeNull();
 });

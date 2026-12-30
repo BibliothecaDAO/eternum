@@ -1,17 +1,28 @@
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
+import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
-import { deepLayout, nativeBaneConstants, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import {
+  deepLayout,
+  nativeResearchConstants as research,
+  nativeRuleConstants,
+} from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, StructureType, TileOccupier } from "@bibliothecadao/types";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+import {
+  DEEP_RULES,
+  deepBoardKinds,
+  deepRingRates,
+  deepRingRows,
+} from "../../../../packages/core/src/test-support/deep-rules";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { dayAtIndex } from "../../../../packages/core/src/utils/days";
 
-const deep = release.definition.economy.deep.Some;
+const deep = DEEP_RULES;
 
 export const siteGuardTroops = (ticksUntilClear: number, clearableTroops = 1200) =>
-  clearableTroops + ticksUntilClear * frontierSeasonOnePreset.deep.lossPerTick;
+  clearableTroops + ticksUntilClear * (Number(deepRingRates(1, 2).poison) / RESOURCE_PRECISION);
 
 export const GAME_ID = 1;
 export const RELEASE = NATIVE_RELEASES.frontier.release;
@@ -25,8 +36,8 @@ export const ARMIES_TICK_SECONDS = 10;
 export const REST_TICKS = 3;
 const STAMINA_GAIN_PER_TICK = release.definition.rules.troop_stamina_config.stamina_knight_max / REST_TICKS;
 export const DAY_UNIT_SECONDS = 14_400;
-const REGION_SPACING = 100;
-export const TODAY = frontierSeasonOnePreset.banes.quietDays;
+const REGION_SPACING = 200;
+export const TODAY = 3;
 const TODAY_OPENS_AFTER = dayAtIndex(
   {
     seed: 1n,
@@ -53,46 +64,44 @@ const STRUCTURE_OWNERS = new Map([
   [NEIGHBOUR_HOME, "0x7e1"],
 ]);
 
-export function mistFacts(endedAt: number | undefined, rolled: number | null = nativeBaneConstants.MIST_TIDE) {
-  if (endedAt === undefined) return [];
+export const boonFacts = (bane: BoonKind | null) => {
+  const { boons } = frontierSeasonOnePreset;
   return [
     {
-      model: "BaneRules",
+      model: "BoonRules",
       rows: [
         {
           key: "0xb01",
           value: {
             game_id: GAME_ID,
-            chance_step: frontierSeasonOnePreset.banes.chanceStep,
-            quorum_percent: 25,
-            beast_percent: 150,
-            stamina_percent: 50,
-            production_percent: 50,
-            quest_counts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
+            traveller_percent: boons.travellerPercent,
+            hunter_percent: boons.hunterPercent,
+            worker_percent: boons.workerPercent,
+            warrior_percent: boons.warriorPercent,
           },
         },
       ],
     },
-    { model: "HomeAspect", rows: [{ key: "0xb02", value: { game_id: GAME_ID, home: HOME, aspect: 1 } }] },
     {
-      model: "AspectActivity",
-      rows: [{ key: "0xb03", value: { game_id: GAME_ID, aspect: 1, day: TODAY - 1, active: 4 } }],
+      model: "HomeAspect",
+      rows: [HOME, NEIGHBOUR_HOME].map((home) => ({
+        key: `0xb02${home}`,
+        value: { game_id: GAME_ID, home, aspect: 1 },
+      })),
     },
     {
-      model: "WorldBane",
-      rows: rolled === null ? [] : [{ key: "0xb04", value: { game_id: GAME_ID, day: TODAY, kind: rolled } }],
-    },
-    {
-      model: "BaneProgress",
-      rows: [
-        {
-          key: "0xb05",
-          value: { game_id: GAME_ID, aspect: 1, day: TODAY, completed: endedAt === 0 ? 0 : 1, ended_at: endedAt },
-        },
-      ],
+      model: "BoonDay",
+      rows: bane
+        ? [
+            {
+              key: "0xb04",
+              value: { game_id: GAME_ID, aspect: 1, day: TODAY, boon: null, banes: [{ kind: bane, sender: 2 }] },
+            },
+          ]
+        : [],
     },
   ];
-}
+};
 
 export const snapshot = (
   army: ArmyState | null,
@@ -119,13 +128,8 @@ export const snapshot = (
         .filter((home) => owner === null || BigInt(STRUCTURE_OWNERS.get(home)!) === BigInt(owner))
         .map((home) => ({ key: `0x${home.toString(16)}`, value: realmRow(home) })),
     },
-    {
-      model: "RealmKnowledge",
-      rows: [HOME, NEIGHBOUR_HOME].map((structure_id) => ({
-        key: `0x${structure_id}`,
-        value: { game_id: GAME_ID, structure_id, learned: "0" },
-      })),
-    },
+    { model: "RealmResearch", rows: [] },
+    { model: "ArmyStamina", rows: [] },
     {
       model: "SettledRealm",
       rows: [{ key: "0x2c7", value: { game_id: GAME_ID, realm_id: 711, home: HOME } }],
@@ -158,6 +162,10 @@ export const snapshot = (
           },
         },
       ],
+    },
+    {
+      model: "StaminaTierRules",
+      rows: [{ key: "0x1", value: { ...release.definition.troops.stamina_tiers, game_id: GAME_ID } }],
     },
     {
       model: "SettlementRules",
@@ -234,7 +242,7 @@ export const snapshot = (
             ],
     },
     {
-      model: "ArmySlot",
+      model: "RealmSlot",
       rows: [
         ...(army ? [armySlotRow(ARMY, HOME, army)] : []),
         ...(second ? [armySlotRow(SECOND_ARMY, HOME, second, 1)] : []),
@@ -300,7 +308,7 @@ export function siteSnapshot(
   armies[0]!.value.troops.count = String(1500 * RESOURCE_PRECISION);
   armies[1]!.value.troops.count = String(site.troops * RESOURCE_PRECISION);
   put("ExplorerTroops", armies);
-  put("ArmySlot", [armySlotRow(ARMY, HOME, bar), armySlotRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)]);
+  put("RealmSlot", [armySlotRow(ARMY, HOME, bar), armySlotRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)]);
   put("ArmyProgress", [armyProgressRow(ARMY, HOME), armyProgressRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME)]);
   put("ArmyCombat", [armyCombatRow(ARMY), armyCombatRow(NEIGHBOUR_ARMY)]);
   put(
@@ -311,36 +319,19 @@ export function siteSnapshot(
     row(HOME, { home: HOME, aspect: 1 }),
     row(NEIGHBOUR_HOME, { home: NEIGHBOUR_HOME, aspect: site.aspect }),
   ]);
-  put("RealmKnowledge", [row(HOME, { structure_id: HOME, learned: site.lore ? String(3n << 48n) : "0" })]);
+  put(
+    "RealmResearch",
+    site.lore ? [row(HOME, { structure_id: HOME, row: research.LORE_RESEARCH, level: research.LORE_SPIRES })] : [],
+  );
   put("DeepRules", [row(1, deep)]);
+  put(
+    "DeepRing",
+    deepRingRows(GAME_ID).map((ring, index) => row(index + 1, ring)),
+  );
   put("DeepDay", [row(TODAY, { day: TODAY, size: 1, points: [0, 1, 2, 3] })]);
-  const kinds = [
-    [nativeRuleConstants.DEEP_FOUNDATION],
-    [
-      nativeRuleConstants.DEEP_FOUNDATION,
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-      nativeRuleConstants.DEEP_ALTAR,
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-    ],
-    [
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-      nativeRuleConstants.DEEP_ALTAR,
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-      nativeRuleConstants.DEEP_ALTAR,
-    ],
-  ];
-  const positions = [0, 0, 0];
-  const sites = deepLayout(REGION_SPACING, deep, 1).map(({ ring, col, row }, slot) => ({
-    ring,
-    col,
-    row,
-    id: 800 + slot,
-    kind: kinds[ring]![positions[ring]!++]!,
-  }));
+  const layout = deepLayout(REGION_SPACING, deep, 1);
+  const kinds = deepBoardKinds(1, layout);
+  const sites = layout.map(({ ring, col, row }, slot) => ({ ring, col, row, id: 800 + slot, kind: kinds[slot]! }));
   const held = sites.find(({ kind }) => kind === nativeRuleConstants.DEEP_MINE)!.id;
   put(
     "DeepSite",
@@ -387,7 +378,7 @@ export function siteSnapshot(
       },
     });
   put("Guard", [
-    ...sites.map(({ id }) => guard(id, 0, id === held ? 0 : 10000 * RESOURCE_PRECISION)),
+    ...sites.map(({ id, ring }) => guard(id, 0, id === held ? 0 : Number(deepRingRates(1, ring).guard))),
     guard(held, 1, site.troops * RESOURCE_PRECISION),
   ]);
   const rules = base.models.find(({ model }) => model === "SliceRules")!.rows[0]!.value;
@@ -482,7 +473,9 @@ const armySlotRow = (explorerId: number, home: number, army: ArmyState, slot = 0
   value: {
     game_id: GAME_ID,
     structure_id: home,
-    epoch: army.day,
+    day: 0,
+    refills: 0,
+    oaths: 0,
     slot,
     explorer_id: explorerId,
     stamina: { amount: army.amount, settled_at: army.settledAt, remainder: 0 },

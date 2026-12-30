@@ -1,3 +1,4 @@
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
@@ -7,14 +8,16 @@ import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
-import { untilApplied, type SentCommand } from "@/sync/action-outcome";
+import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { words } from "@/ui/design-system/kit/words";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { toast } from "@/ui/features/event-feed/notify";
+import { altarFill } from "@/ui/features/frontier/aspect/aspect-status-model";
 import { survivorsOfCapture } from "@/ui/features/military/battle/fight-forecast";
 import {
   armyOaths,
@@ -33,6 +36,7 @@ import {
   deepTroopsLife,
   homeAspect,
   isBesideDeepSite,
+  readAltarBar,
   readDeepMap,
   readDeepSite,
   safeInteger,
@@ -53,6 +57,7 @@ import {
 import { isCovered, useArmyStamina, useOrderAt } from "../hud/army-order";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { useApproachTile } from "../sites/approach";
+import { inFlightWord } from "../sites/site-card-screen";
 import { readDeepSiteFight } from "../sites/site-card-plan";
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { usePickArmy } from "../army/army-opens";
@@ -66,16 +71,16 @@ import {
 import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readDeepOrderBlock } from "./deep-order-block";
 import { readDeepSitePays } from "./deep-site-faces";
-import {
-  DeepSiteView,
-  type DeepBlock,
-  type DeepTransfer,
-  type DeepGarrisonSlot,
-  type DeepGuard,
-  type DeepOrder,
-  type DeepRates,
-  type DeepSide,
-} from "./deep-site-view";
+import type {
+  DeepBlock,
+  DeepTransfer,
+  DeepGarrisonSlot,
+  DeepGuard,
+  DeepOrder,
+  DeepRates,
+  DeepSide,
+} from "./deep-site-props";
+import { DeepSiteView } from "./deep-site-view";
 import type { SoundId } from "@/audio/config/registry";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -88,10 +93,11 @@ const MODELS = [
   "GarrisonSlot",
   "ArmyRelicEffect",
   "ArmyRelics",
-  "AltarBar",
-  "RaceRules",
-  "BaneRules",
+  "AltarMinutes",
+  "RaceGoal",
+  "BoonRules",
   "RaceMember",
+  ...TROOP_MEANING_MODELS,
 ] as const;
 
 const lastDeepSites = new WeakMap<NativeFactStore, Site[]>();
@@ -125,16 +131,21 @@ function readSelectedDeepSite(store: NativeFactStore, tile: TileSpatialRenderabl
 export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => void }) {
   const { setup, account } = useGame();
   const selected = useSelectedOwnArmy();
+  const mayOrder = useUIStore(canIssueOrders);
+  const watching = useIsWatching();
   const address = useAccountAddress();
   const pickArmy = usePickArmy();
   const names = usePlayerNames();
   const now = useCurrentDefaultTick();
   useNativeRevision(MODELS);
   const game_id = configManager.getActiveGameId();
-  const viewer: Viewer = { address, aspects: viewerAspects(setup.store, game_id, address) };
+  const viewer: Viewer = watching
+    ? { address: null, aspects: new Set() }
+    : { address, aspects: viewerAspects(setup.store, game_id, address) };
   const guard = guardView(setup.store, game_id, site, viewer, names.text, now);
   const userId = selected ? safeInteger(selected.army.explorer_id) : null;
-  const busy = useInFlight("army", userId)?.order;
+  const inFlight = useInFlight("army", userId)?.order;
+  const attacking = inFlightWord(inFlight, "attack", words.attacking);
   const tile = { col: site.position.x, row: site.position.y, alt: site.position.alt };
   const adjacent = selected !== null && isBesideDeepSite(selected.armyTile, site);
   const guards = guard.kind === "taken" && (guard.side === "own" || guard.side === "ally");
@@ -149,7 +160,12 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const send = async (order: "attack" | "move", call: () => Promise<SentCommand>, appliedSound?: SoundId) => {
     if (userId === null || !account.account) return;
     try {
-      const sent = await sendOnce("army", userId, { order }, call);
+      const sent = await sendOnce(
+        "army",
+        userId,
+        order === "attack" ? { order, target: safeInteger(site.id) } : { order },
+        call,
+      );
       if (appliedSound) playOnApplied(appliedSound)(sent);
     } catch (error) {
       toast.failed(error, words.deep.orderFailed);
@@ -183,17 +199,22 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       ...expectation,
     });
   };
+  const isHeldByArmy = () => {
+    const taken = readDeepSite(setup.store, getBlockTimestamp().currentDefaultTick, site.id, game_id);
+    return taken !== undefined && taken.aspect === homeAspect(setup.store, game_id, selected!.army.owner);
+  };
   const takeAndGuard = () =>
-    send("attack", async () => {
-      await untilApplied(
+    send("attack", () =>
+      nextOnceApplied(
         setup.systemCalls.attack_explorer_vs_guard({
           signer: account.account!,
           explorer_id: userId!,
           structure_id: safeInteger(site.id),
         }),
-      );
-      return guardWholeArmy();
-    });
+        isHeldByArmy,
+        guardWholeArmy,
+      ),
+    );
   const act = (guarding: boolean) => (guarding && guardsAfterTake ? takeAndGuard() : attack());
   const move: DeepOrder | undefined = approach
     ? {
@@ -206,12 +227,12 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       }
     : undefined;
   const attackOrder = (): DeepOrder | DeepBlock => {
-    if (busy === "attack")
+    if (inFlight === "attack")
       return {
         kind: "attack",
         verb: defended(site) ? "attack" : "take",
         stamina: need || undefined,
-        busy,
+        busy: attacking,
         onAct: act,
       };
     return (
@@ -223,7 +244,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
               verb: defended(site) ? "attack" : "take",
               stamina: need || undefined,
               guard: guardsAfterTake,
-              busy,
+              busy: attacking,
               onAct: act,
             }
           : { kind: "short", line: staminaShortfall(stamina?.held, need, stamina?.wait) }
@@ -283,7 +304,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       kind: "guard",
       reinforce: plan.own,
       troops: { category: selected.army.troops.category, tier: selected.army.troops.tier },
-      busy,
+      busy: inFlightWord(inFlight, "move", words.deep.transfer.sending),
       guard:
         plan.guard > 0
           ? {
@@ -327,13 +348,13 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
                       count: multiplyByPrecision(amount),
                       ...expectation,
                     }),
-                  "unit.march",
+                  "deep.withdraw",
                 ),
             }
           : undefined,
     };
   };
-  const order: DeepOrder | DeepBlock = dayBlock ?? (guards ? guardOrder() : attackOrder());
+  const order = mayOrder ? (dayBlock ?? (guards ? guardOrder() : attackOrder())) : undefined;
   const catalog = deepSites.find((kind) => kind.id === site.kind)!;
   return (
     <DeepSiteView
@@ -349,6 +370,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       figures={troopFigures(setup.store, game_id)}
       attackerStamina={selected ? armyStaminaCosts(setup.store, selected.army) : undefined}
       order={order}
+      watching={watching}
       onClose={onClose}
     />
   );
@@ -427,24 +449,23 @@ function readArmyBody(store: NativeFactStore, game_id: number, explorer_id: numb
 }
 
 function siteRates(store: NativeFactStore, game_id: number, site: Site, selected: Selected): DeepRates | null {
-  const deep = store.require("DeepRules", { game_id });
+  const { poison, pay } = site.rates;
   const pays = readDeepSitePays(store, game_id, site.kind);
   if (!pays) return null;
   const holder =
     site.aspect !== 0 ? site.aspect : selected ? homeAspect(store, game_id, selected.army.owner) : undefined;
   let bar: DeepRates["bar"] = null;
   if (pays.includes("bar") && holder !== undefined) {
-    const reading = store.requireOrAbsent("AltarBar", { game_id, aspect: holder });
+    const reading = readAltarBar(store, game_id, holder);
     if (!reading.known) return null;
-    bar = { perTick: site.buildingPay, charge: reading.known.charge, threshold: deep.altar_threshold };
+    bar = { perTick: site.buildingPay, ...altarFill(reading.known.minutes, reading.known.full) };
   }
   return {
     tickSeconds: Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds),
-    baseDrain: Number(deep.loss_per_tick) / RESOURCE_PRECISION,
-    glory: pays.includes("glory") ? site.buildingPay : 0,
+    baseDrain: Number(poison) / RESOURCE_PRECISION,
     height: pays.includes("height") ? site.buildingPay : 0,
-    essence: pays.includes("essence") ? Number(deep.core_per_tick) / RESOURCE_PRECISION : 0,
-    labor: pays.includes("labor") ? Number(deep.mine_per_tick) / RESOURCE_PRECISION : 0,
+    essence: pays.includes("essence") ? Number(pay) / RESOURCE_PRECISION : 0,
+    labor: pays.includes("labor") ? Number(pay) / RESOURCE_PRECISION : 0,
     bar,
   };
 }
@@ -477,7 +498,7 @@ function guardView(
       category: site.beastCategory,
     };
   if (site.aspect === 0) return { kind: "open" };
-  const baseLoss = store.require("DeepRules", { game_id }).loss_per_tick;
+  const baseLoss = site.rates.poison;
   const interval = store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds;
   const nextTick = BigInt(Math.floor(now)) / interval + 1n;
   const projections = site.garrisons.map((garrison) => {
@@ -496,6 +517,7 @@ function guardView(
       aspectId: catalogAspectId(aspect),
       side: sideFor(homeOwner, aspect, viewer),
       troops: { category: garrison.troops.category, tier: garrison.troops.tier },
+      art: readTroopMeaning(store, { game_id, home: garrison.home, troops: garrison.troops }),
       oaths: garrison.oaths,
       relics: activeGuardRelics(garrison, now),
       count: Number(garrison.troops.count) / RESOURCE_PRECISION,
@@ -518,11 +540,7 @@ function guardView(
     };
   });
   const owner = deepSiteHolder(store, site);
-  const mine = site.garrisons.find((_, index) => slots[index]!.side === "own");
-  const side = mine ? "own" : sideFor(owner, site.aspect, viewer);
-  const gloryHome =
-    mine?.home ??
-    (side === "own" || side === "ally" ? viewerHomeInAspect(store, game_id, viewer.address, site.aspect) : undefined);
+  const side = slots.some((slot) => slot.side === "own") ? "own" : sideFor(owner, site.aspect, viewer);
   return {
     kind: "taken",
     ownerName: nameOf(owner),
@@ -531,7 +549,6 @@ function guardView(
     slots,
     mayAdd: mayGuard(store, game_id, site, viewer),
     alliesMayGuard: deepAlliesGarrison(store, game_id, site.kind),
-    gloryWon: gloryHome === undefined ? undefined : confirmedGlory(store, game_id, gloryHome, mine !== undefined),
   };
 }
 
@@ -539,28 +556,4 @@ function sideFor(owner: bigint, aspect: number, viewer: Viewer): DeepSide {
   if (isViewerOwner(owner, viewer.address)) return "own";
   if (viewer.aspects.has(aspect)) return "ally";
   return viewer.aspects.size > 0 ? "rival" : "held";
-}
-
-function viewerHomeInAspect(
-  store: NativeFactStore,
-  game_id: number,
-  address: bigint | null,
-  aspect: number,
-): bigint | undefined {
-  if (address === null) return undefined;
-  return [...store.structuresOwnedBy(game_id, address)].find(
-    (structure) => store.get("HomeAspect", { game_id, home: structure.entity_id })?.aspect === aspect,
-  )?.entity_id;
-}
-
-function confirmedGlory(
-  store: NativeFactStore,
-  game_id: number,
-  home: bigint,
-  includeZero: boolean,
-): number | undefined {
-  const member = store.requireOrAbsent("RaceMember", { game_id, entity_id: home });
-  if (!member.known) return undefined;
-  if (!includeZero && member.known.glory === 0n) return undefined;
-  return Number(member.known.glory) / RESOURCE_PRECISION;
 }

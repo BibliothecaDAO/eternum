@@ -1,16 +1,18 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
 import { resolveEntryContextFromEntryRoute } from "./game-entry/context";
 import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-store";
+import { markSceneRequested } from "./game-entry/scene-request";
 import { GameplayAccountSync } from "./hooks/context/gameplay-account-sync";
 import { useUIStore } from "./hooks/store/use-ui-store";
+import { BootAddress } from "./play/navigation/boot-address";
 import { normalizePlayBootLocation } from "./play/navigation/play-route-boot-normalization";
-import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
-import { InGameShopCheckoutHost } from "./shell/shop/shop-checkout-drawer";
+import { MatchAlerts } from "./pwa/match-alerts";
+import { InGameShopCheckoutHost } from "./launcher/shop/pay/in-game-checkout";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
 import { GameEntryModal } from "./ui/features/game-entry/game-entry-modal";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
@@ -22,7 +24,7 @@ const LazyGameRoute = lazyComponent(loadGameRouteForPlayEntry, "default");
 export const GameClientApp = () => {
   return (
     <GameplayAccountSync>
-      <LocalNotificationLifecycle />
+      <MatchAlerts />
       <Routes>
         <Route index element={<GameEntryRoute />} />
         <Route path=":scene" element={<GameRouteShell />} />
@@ -43,27 +45,26 @@ const GameEntryRoute = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0c0a08]">
-      <GameEntryModal
-        isOpen
-        game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}
-        isSpectateMode={entryContext.intent === "spectate"}
-        autoSettleEnabled={entryContext.autoSettle}
-        entryIntent={entryContext.intent === "settle" ? "settle" : "play"}
-      />
-    </div>
+    <GameEntryModal
+      isOpen
+      game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}
+      isSpectateMode={entryContext.intent === "spectate"}
+      autoSettleEnabled={entryContext.autoSettle}
+      entryIntent={entryContext.intent === "settle" ? "settle" : "play"}
+    />
   );
 };
 
 const GameRouteShell = () => {
   const location = useLocation();
+  useLayoutEffect(markSceneRequested, []);
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   // A realm opened without the map (the map could not be drawn) is a hand-off too: it is not sent back to the map.
   const worldmapReady = usePlayRouteReadinessStore((state) => state.worldmapReady || state.mapSkipped);
 
   const normalizedBootHref = showBlankOverlay ? normalizePlayBootLocation(location, { worldmapReady }) : null;
   if (normalizedBootHref) {
-    return <Navigate to={normalizedBootHref} replace />;
+    return <BootAddress to={normalizedBootHref} />;
   }
 
   return (

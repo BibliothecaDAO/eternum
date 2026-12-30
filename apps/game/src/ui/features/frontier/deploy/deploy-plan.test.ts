@@ -1,6 +1,6 @@
 import { seedScouts } from "@/lab/game/scouts-scenario";
 import { computeExploreFoodCosts, setBlockTimestampSource, spawnRing } from "@bibliothecadao/eternum";
-import { ResourcesIds, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RealmLevels, ResourcesIds, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
 import { FRONTIER_TROOPS } from "../stores";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,11 +45,33 @@ describe("Frontier's deploy", () => {
       slot: 1,
       number: 2,
       inherited: false,
+      oaths: 0,
       start: { current: 150, max: 150, perExplore: 20 },
     });
     expect(plan.troops).toMatchObject({ type: TroopType.Knight, tier: TroopTier.T1, atHome: 420 });
     expect(plan.raise!.wheatFor(1)).toBe(2);
     expect(plan.raise!.wheat).toBe(1_000);
+  });
+
+  it("opens as many slots as the castle leads armies of every kind together, and none once they are all out", () => {
+    const planAt = (level: RealmLevels, armies: TroopType[] = []) => {
+      const { store, row } = frontierDay(level, armies);
+      if (armies.length === 0) {
+        const held = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 });
+        store.applyFacts([
+          { model: "RealmSlot", key: store.wireKeyOf("RealmSlot", held)!, value: wire({ ...held, explorer_id: 0 }) },
+        ] as never);
+      }
+      return readDeployPlan(store, row, { now: 350, defaultTick: 350 })!;
+    };
+    const limits = frontierDay().store.require("SliceRules", { game_id: 1 }).troop_limit_config;
+    const twoOut = [TroopType.Knight, TroopType.Archer];
+
+    expect(planAt(RealmLevels.Settlement)).toMatchObject({ atCap: false });
+    expect(planAt(RealmLevels.Settlement).open).toHaveLength(limits.settlement_armies);
+    expect(planAt(RealmLevels.Empire).open).toHaveLength(limits.empire_armies);
+    expect(planAt(RealmLevels.Settlement, twoOut)).toMatchObject({ open: [], atCap: true });
+    expect(planAt(RealmLevels.Empire, twoOut).open).toHaveLength(limits.empire_armies - twoOut.length);
   });
 
   it("caps the count at the troops at home, the castle's cap or the wheat, whichever comes first", () => {
@@ -73,10 +95,13 @@ describe("Frontier's deploy", () => {
     expect(rangeOf(planOf(store, row)!).max).toBe(2);
   });
 
-  it("previews the whole troops a count sends and the wheat they cost", () => {
+  it("previews the whole troops a count sends and the wheat they cost and leave", () => {
     const { store, row } = frontierDay();
     const plan = planOf(store, row)!;
-    expect(previewDeploy(plan, marchOn(plan.open[0]!.start!, 0), 120.7)).toEqual({ count: 120, wheatCost: 240 });
+    const { wheat } = previewDeploy(plan, marchOn(plan.open[0]!.start!, 0), 120);
+    const held = Math.floor(plan.raise!.wheat);
+    expect(wheat).toEqual({ now: held, after: held - 240, paysNextTile: true });
+    expect(previewDeploy(plan, marchOn(plan.open[0]!.start!, 0), 120.7)).toMatchObject({ count: 120, wheatCost: 240 });
   });
 
   it("keeps at Max the wheat the army burns revealing its whole bar, so it never leaves unable to take a step", () => {
@@ -101,7 +126,7 @@ describe("Frontier's deploy", () => {
     expect(left).toBe(390);
     expect(left).toBeGreaterThanOrEqual(perReveal(range.max) * reveals);
     expect(plan.raise!.wheat - plan.raise!.wheatFor(range.max + 1)).toBeLessThan(perReveal(range.max + 1) * reveals);
-    expect(previewDeploy(plan, marchOn(bar, 0), 2_970)).toEqual({ count: 2_970, wheatCost: 5_940 });
+    expect(previewDeploy(plan, marchOn(bar, 0), 2_970)).toMatchObject({ count: 2_970, wheatCost: 5_940 });
   });
 
   it("deploys onto the picked tile while it stays open, else the first open one, never onto unknown or taken ground", () => {
@@ -181,7 +206,7 @@ it("selects Scouts from their own stock, price and Scouting bar without taking K
   expect(plan.troops).toMatchObject({ type: TroopType.Paladin, atHome: 600 });
   expect(plan.open[0]?.start).toEqual({ current: 150, max: 150, perExplore: 10 });
   const march = marchOn(plan.open[0]!.start!, 0);
-  expect(previewDeploy(plan, march, 400)).toEqual({ count: 400, wheatCost: 800 });
+  expect(previewDeploy(plan, march, 400)).toMatchObject({ count: 400, wheatCost: 800 });
   expect(deployRange(plan, march).max).toBe(434);
   const actions = { createExplorerArmy: vi.fn() };
   deployArmy(actions, row, plan.troops!, 400, 0, 1);

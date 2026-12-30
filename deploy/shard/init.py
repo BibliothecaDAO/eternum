@@ -10,7 +10,6 @@ import socket
 import struct
 import subprocess
 import sys
-import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy/athanor/scripts"))
@@ -22,10 +21,7 @@ DATA = Path("/data")
 # DATA restores onto fresh volumes on a new host.
 PUBLIC, HERALD_CONFIG = Path("/public"), Path("/herald-config")
 POSTGRES_CONFIG = Path("/postgres-config")
-# The settings that fix the shard's identity. The rest (node image, capacity, public URLs) are operational and are
-# rendered again on every start.
 IDENTITY = ("shard", "chain_id", "guardian_url", "l2_gas_bound")
-# The release this image deploys, baked at build by deploy/release/facts.ts.
 RELEASE_FACTS = Path("/release/release-facts.json")
 # Madara's compiled-class cache, mounted read-only from its data volume.
 MADARA_NATIVE_CACHE = Path("/madara/native_classes")
@@ -38,7 +34,8 @@ def configuration():
         "guardian_url": os.environ["GUARDIAN_URL"], "public_rpc_url": os.environ["PUBLIC_RPC_URL"],
         "public_herald_url": os.environ["PUBLIC_HERALD_URL"],
         "l2_gas_bound": os.environ["L2_GAS_BOUND"],
-        "player_capacity": int(os.environ["PLAYER_CAPACITY"]),
+        "launcher_public_key": os.environ["LAUNCHER_PUBLIC_KEY"],
+        "relay_public_key": os.environ["RELAY_PUBLIC_KEY"],
         "block_time": os.environ.get("BLOCK_TIME", "2s"),
         "chain_config": os.environ.get("CHAIN_CONFIG", str(ROOT / "deploy/athanor/chain-config.yaml")),
     }
@@ -109,10 +106,11 @@ def refuse_changed_identity(recorded, config):
 
 def initialize_identity(config):
     shard.run(["bun", "deploy/athanor/scripts/host-accounts.ts", "initialize", str(DATA)], DATA, "host-accounts-initialize")
-    if not (DATA / "native-world.json").exists() or not (DATA / "chain-config.yaml").exists():
+    if not (DATA / "native-world.json").exists():
         if (DATA / "initialized.json").exists():
             raise ValueError("Incomplete deployed shard: restore its private backup before retrying; never replace keys or chain state")
-        shard.initialize_shard_identity(config, DATA, environment(config)["DEPLOYER_ACCOUNT_ADDRESS"])
+        shard.initialize_shard_identity(config, DATA)
+    shard.write_chain_config(config, DATA, environment(config)["DEPLOYER_ACCOUNT_ADDRESS"])
 
 
 def publish_prepared_config(config):
@@ -126,11 +124,6 @@ def publish_prepared_config(config):
     publish("herald.env", HERALD_CONFIG)
 
 
-def publish_deployed_config(config):
-    publish("native-world.json", PUBLIC)
-    publish("gameplay-contracts.json", PUBLIC)
-
-
 def publish(name, destination):
     target = destination / name
     temporary = destination / (name + ".tmp")
@@ -141,18 +134,35 @@ def publish(name, destination):
 
 def deploy(config):
     env = environment(config)
-    shard.wait_for_endpoint(env["RPC_URL"], rpc=True)
+    head = shard.wait_for_head_block(env["RPC_URL"])
     complete = DATA / "initialized.json"
+    unchecked = remember_first_unchecked_block(head + 1 if complete.exists() else 0)
     if complete.exists():
         shard.run(["bun", "deploy/athanor/scripts/inspect-shard-roles.ts", str(DATA), env["RPC_URL"]], DATA, "shard-roles", env)
-        register_next_release(config, env)
         record = json.loads(complete.read_text())
     else:
         record = deploy_world_once(config, env)
-    publish_deployed_config(config)
+    report_unprovable_blocks(env, unchecked)
+    publish("native-world.json", PUBLIC)
     shard.write_json(complete, record)
     warm_native_classes(env)
     print(complete.read_text())
+
+
+def remember_first_unchecked_block(first):
+    unchecked = DATA / shard.FIRST_UNCHECKED_BLOCK
+    if not unchecked.exists():
+        unchecked.write_text(str(first))
+    return unchecked
+
+
+def report_unprovable_blocks(env, unchecked):
+    try:
+        shard.run(["bun", "deploy/athanor/scripts/check-provable-blocks.ts", env["RPC_URL"], unchecked.read_text()], DATA, "provable-blocks", env)
+    except subprocess.CalledProcessError:
+        print(json.dumps({"event": "blocks_not_provable", "log": "provable-blocks.log"}))
+        return
+    unchecked.unlink()
 
 
 # The first play of a class runs on the VM while Madara compiles it; every start compiles the world's classes first.
@@ -161,39 +171,53 @@ def warm_native_classes(env):
               DATA, "native-warm", env)
 
 
+def bring_to_shipped_releases(config):
+    env = environment(config)
+    unchecked = remember_first_unchecked_block(shard.wait_for_head_block(env["RPC_URL"]) + 1)
+    shard.register_world_releases(config, DATA, env, shipped_releases())
+    report_unprovable_blocks(env, unchecked)
+    publish("native-world.json", PUBLIC)
+    warm_native_classes(env)
+
+
 def deploy_world_once(config, env):
     shard.run(["bun", "deploy/athanor/scripts/host-accounts.ts", "deploy", str(DATA)], DATA, "host-account-deploy", env)
-    shard.deploy_world(config, DATA, env)
+    shard.register_world_releases(config, DATA, env, shipped_releases())
     shard.run(["bun", "deploy/athanor/scripts/inspect-shard-roles.ts", str(DATA), env["RPC_URL"]], DATA, "shard-roles", env)
-    shard.save_harness_environment(DATA, env)
     manifest = json.loads((DATA / "native-world.json").read_text())
     return {"chainId": manifest["shard"]["chainId"], "world": manifest["world"]["address"]}
 
 
-# A running shard takes this image's release when it is the next one: the deployer registers it and rewrites the
-# manifest, which deploy publishes and Herald then serves. The shard's games keep their pins until the launch Worker
-# advances them.
-def register_next_release(config, env):
-    shard_release = json.loads((DATA / "native-world.json").read_text())["native"]["releaseId"]
-    if json.loads(RELEASE_FACTS.read_text())["releaseId"] != shard_release:
-        shard.register_world_release(config, DATA, env, logs=f"release-{shard_release + 1}")
-
-
-def catch_up_castles(config, game_id):
-    env = environment(config)
-    subprocess.run(catch_up_castles_command(env, game_id), cwd=ROOT, env=env, check=True)
-
-
-def catch_up_castles_command(env, game_id):
-    return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--catch-up-castles", env["HERALD_URL"],
-            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(game_id),
-            "--identity", env["GAMEPLAY_CONTRACTS_PATH"]]
+def shipped_releases():
+    return json.loads(RELEASE_FACTS.read_text())["releases"]
 
 
 def game_id_of(arguments):
     if len(arguments) != 1 or not re.fullmatch(r"[1-9][0-9]*", arguments[0]):
-        raise ValueError("catch-up-castles takes one game id")
+        raise ValueError("open-blitz-season takes one game id")
     return int(arguments[0])
+
+
+def open_blitz_season(config, season_game_id):
+    env = environment(config)
+    subprocess.run(open_blitz_season_command(env, season_game_id), cwd=ROOT, env=env, check=True)
+
+
+def open_blitz_season_command(env, season_game_id):
+    return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--open-blitz-season", "true",
+            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(season_game_id)]
+
+
+def replace_key(config, arguments):
+    env = environment(config)
+    chain_id = json.loads((DATA / "native-world.json").read_text())["shard"]["chainId"]
+    guardian = shard.read_guardian_identity(config["guardian_url"], chain_id)["guardianPublicKey"]
+    subprocess.run(replace_key_command(guardian, *arguments), cwd=ROOT, env=env, check=True)
+    publish("native-world.json", PUBLIC)
+
+
+def replace_key_command(published_guardian, role, *leaked):
+    return ["bun", "deploy/athanor/scripts/replace-key.ts", str(DATA), role, published_guardian, *leaked]
 
 
 def check_release_line():
@@ -202,28 +226,8 @@ def check_release_line():
                    "--manifest", str(DATA / "native-world.json")], DATA, "release-preflight")
 
 
-def harness_invocation(args, environ, data=DATA, started=None):
-    """The harness command against this shard: its private settings from harness.env, its reports under
-    data/harness/<start time> unless the caller names a directory."""
-    environment = {**environ, **operator_environment(),
-                   **shard.read_private_environment(data / "harness.env"), **shard.host_credentials(data)}
-    operator = json.loads((data / "gameplay-contracts.json").read_text())["operatorAccountAddress"]
-    environment["DEPLOYER_ACCOUNT_ADDRESS"] = operator
-    environment["HARNESS_ADMIN_RPC_URL"] = shard.PRIVATE_NODE_RPC_URL
-    environment["RPC_URL"] = environ["PUBLIC_RPC_URL"]
-    environment["HERALD_URL"] = environ["PUBLIC_HERALD_URL"]
-    # The host runner may rewrite harness.env with host paths. Inside the image, DATA is the mounted copy.
-    for field, filename in (("NATIVE_WORLD_MANIFEST", "native-world.json"),
-                            ("GAMEPLAY_CONTRACTS_PATH", "gameplay-contracts.json"),
-                            ("SHARD_HOST_ACCOUNTS", "host-accounts.json")):
-        environment[field] = str(data / filename)
-    stamp = time.strftime("%Y%m%dT%H%M%SZ", started or time.gmtime())
-    environment.setdefault("HARNESS_OUTPUT_DIRECTORY", str(data / "harness" / stamp))
-    return ["bun", "deploy/athanor/harness/run.ts", *args], environment
-
-
 def run_as_host_user():
-    """Prepare writable mounts as root, then use the same identity as the harness for every credential read."""
+    """Prepare writable mounts as root, then run as the host user for every credential read."""
     uid, gid = int(os.environ["HOST_UID"]), int(os.environ["HOST_GID"])
     if os.geteuid() == 0:
         for directory in (DATA, PUBLIC, HERALD_CONFIG, POSTGRES_CONFIG):
@@ -241,18 +245,18 @@ if __name__ == "__main__":
     os.umask(0o077)
     run_as_host_user()
     action = sys.argv[1]
-    if action == "harness":
-        # The harness runs as the host user, so what it writes is already the user's: it execs before any chown.
-        argv, environment = harness_invocation(sys.argv[2:], os.environ)
-        os.execvpe(argv[0], argv, environment)
     config = configuration()
     if action == "prepare":
         prepare(config)
     elif action == "deploy":
         deploy(config)
+    elif action == "release":
+        bring_to_shipped_releases(config)
     elif action == "preflight":
         check_release_line()
-    elif action == "catch-up-castles":
-        catch_up_castles(config, game_id_of(sys.argv[2:]))
+    elif action == "open-blitz-season":
+        open_blitz_season(config, game_id_of(sys.argv[2:]))
+    elif action == "replace-key":
+        replace_key(config, sys.argv[2:])
     else:
-        raise ValueError("Expected prepare, preflight, deploy or catch-up-castles")
+        raise ValueError("Expected prepare, preflight, release, deploy, open-blitz-season or replace-key")

@@ -1,18 +1,73 @@
-/**
- * The one way to write a number a player reads: an amount, a price, a charge, a percent, a rate, a place, points.
- * Every one is written for en-US, whatever the device's language, so "1,250" never reads "1.250". Unknown is a dash,
- * never zero.
- */
 import { RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } from "../constants/utils";
 import { formatCount, joinWords, type PluralForms } from "./count";
 import { sharedWords } from "./table";
-import { NUMBER_LOCALE } from "./language";
+import { NUMBER_LOCALE, onLanguageChange } from "./language";
+const ONE_PLACE = { maximumFractionDigits: 1 };
+function formatters() {
+  const exact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
+  const typed = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 9 });
+  const compact = new Intl.NumberFormat(NUMBER_LOCALE, { notation: "compact", maximumFractionDigits: 1 });
+  const dollars = new Intl.NumberFormat(NUMBER_LOCALE, { style: "currency", currency: "USD" });
+  const signedExact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0, signDisplay: "always" });
+  const signedCompact = new Intl.NumberFormat(NUMBER_LOCALE, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    signDisplay: "always",
+  });
+  const THREE_FIGURES = {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    maximumSignificantDigits: 3,
+    roundingPriority: "lessPrecision",
+  } as const;
+  const shortCompact = new Intl.NumberFormat(NUMBER_LOCALE, THREE_FIGURES);
+  const signedShortCompact = new Intl.NumberFormat(NUMBER_LOCALE, { ...THREE_FIGURES, signDisplay: "always" });
+  const groupedWhole = new Intl.NumberFormat(NUMBER_LOCALE);
+  const SHORT_TOKEN_SCALES = [
+    { at: 10n ** 12n, suffix: sharedWords.amount.trillions },
+    { at: 10n ** 9n, suffix: sharedWords.amount.billions },
+    { at: 10n ** 6n, suffix: sharedWords.amount.millions },
+    { at: 10n ** 3n, suffix: sharedWords.amount.thousands },
+  ] as const;
+  const PAIR_PRECISIONS = Array.from(
+    { length: 10 },
+    (_, places) => new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: places }),
+  );
+  const tenths = new Intl.NumberFormat(NUMBER_LOCALE, ONE_PLACE);
+  const ORDINAL = new Intl.PluralRules(NUMBER_LOCALE, { type: "ordinal" });
+  const ORDINAL_ENDINGS: PluralForms = sharedWords.amount.ordinalEndings;
+  const parts = typed.formatToParts(12345.6);
+  const decimal = parts.find((part) => part.type === "decimal")!.value;
+  const group = parts.find((part) => part.type === "group")?.value;
+  const digit = group ? "[0-9" + group + "]" : "[0-9]";
+  const wholePattern = new RegExp("[+-]?" + digit + "+");
+  const numberPattern = new RegExp("[+-]?(?:" + digit + "+(?:[" + decimal + "][0-9]*)?|[" + decimal + "][0-9]+)");
 
-const exact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
-// Nine places: the resource precision every balance and charge settles to, which a typed amount keeps.
-const typed = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 9 });
-const compact = new Intl.NumberFormat(NUMBER_LOCALE, { notation: "compact", maximumFractionDigits: 1 });
-const dollars = new Intl.NumberFormat(NUMBER_LOCALE, { style: "currency", currency: "USD" });
+  return {
+    exact,
+    typed,
+    compact,
+    dollars,
+    signedExact,
+    signedCompact,
+    shortCompact,
+    signedShortCompact,
+    groupedWhole,
+    SHORT_TOKEN_SCALES,
+    PAIR_PRECISIONS,
+    tenths,
+    ORDINAL,
+    ORDINAL_ENDINGS,
+    decimal,
+    group,
+    wholePattern,
+    numberPattern,
+  };
+}
+let formats = formatters();
+onLanguageChange(() => {
+  formats = formatters();
+});
 
 /**
  * A known amount, exact while a player still counts it against a price ("1,250 labor") and compact past ten
@@ -21,12 +76,12 @@ const dollars = new Intl.NumberFormat(NUMBER_LOCALE, { style: "currency", curren
 export const formatAmount = (value: number | undefined): string => {
   if (value === undefined) return sharedWords.unknown;
   if (isUnderUnit(value)) return underUnit(value);
-  return Math.abs(value) < 10_000 ? exact.format(value) : compact.format(value);
+  return Math.abs(value) < 10_000 ? formats.exact.format(value) : formats.compact.format(value);
 };
 
 export const formatFullAmount = (value: number | undefined): string => {
   if (value === undefined) return sharedWords.unknown;
-  return isUnderUnit(value) ? underUnit(value) : exact.format(value);
+  return isUnderUnit(value) ? underUnit(value) : formats.exact.format(value);
 };
 const isUnderUnit = (value: number) => value !== 0 && Math.abs(value) < 1;
 const underUnit = (value: number) => (value < 0 ? "-<1" : "<1");
@@ -36,7 +91,7 @@ const underUnit = (value: number) => (value < 0 ? "-<1" : "<1");
  * to the unit, so never a price, a cost or anything a transaction moves; those are charges (formatCharge).
  */
 export const formatExact = (value: number | bigint | undefined): string =>
-  value === undefined ? sharedWords.unknown : exact.format(value);
+  value === undefined ? sharedWords.unknown : formats.exact.format(value);
 
 /**
  * A charge: a cost, a price, an order's amount and total, a swap's debit and credit, a fee, and a reward shown beside
@@ -56,37 +111,20 @@ export const formatCharge = (value: number | undefined): string => formatAmount(
 export const formatGain = (value: number | undefined): string => {
   if (value === undefined) return sharedWords.unknown;
   if (value > 0 && value < 1) return sharedWords.amount.underOne;
-  return Math.abs(value) < 10_000 ? signedExact.format(value) : signedCompact.format(value);
+  return Math.abs(value) < 10_000 ? formats.signedExact.format(value) : formats.signedCompact.format(value);
 };
-const signedExact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0, signDisplay: "always" });
-const signedCompact = new Intl.NumberFormat(NUMBER_LOCALE, {
-  notation: "compact",
-  maximumFractionDigits: 1,
-  signDisplay: "always",
-});
 
 /**
  * A number in a chip or a pill, where room is short (owner, 26 October 2026, on "+1,000": "just put 1k instead of
  * 1000"): compact from a thousand ("1K", "13.9K"), whole below it, signed when it is a gain ("+1K"). Under a unit it
  * reads as an amount and a gain do ("<1", "under 1").
  */
-const THREE_FIGURES = {
-  notation: "compact",
-  maximumFractionDigits: 1,
-  maximumSignificantDigits: 3,
-  roundingPriority: "lessPrecision",
-} as const;
-const shortCompact = new Intl.NumberFormat(NUMBER_LOCALE, THREE_FIGURES);
-const signedShortCompact = new Intl.NumberFormat(NUMBER_LOCALE, { ...THREE_FIGURES, signDisplay: "always" });
 
 export const formatShort = (value: number | undefined, { signed = false } = {}): string => {
   if (value === undefined) return sharedWords.unknown;
-  if (Math.abs(value) >= 1_000) return (signed ? signedShortCompact : shortCompact).format(value);
+  if (Math.abs(value) >= 1_000) return (signed ? formats.signedShortCompact : formats.shortCompact).format(value);
   return signed ? formatGain(value) : formatAmount(value);
 };
-
-const groupedWhole = new Intl.NumberFormat(NUMBER_LOCALE);
-const TOKEN_DUST = "<0.0001";
 
 export const tokenBalanceFractionDigits = (whole: bigint): number => (whole === 0n ? 4 : 2);
 
@@ -94,25 +132,22 @@ export const formatTokenBalance = (exact: string): string => {
   const [whole = "0", fraction = ""] = exact.split(".");
   const units = BigInt(whole);
   const kept = fraction.slice(0, tokenBalanceFractionDigits(units)).replace(/0+$/, "");
-  if (kept) return `${groupedWhole.format(units)}.${kept}`;
-  return units === 0n && /[1-9]/.test(fraction) ? TOKEN_DUST : groupedWhole.format(units);
+  if (kept) return `${formats.groupedWhole.format(units)}${formats.decimal}${kept}`;
+  return units === 0n && /[1-9]/.test(fraction) ? `<0${formats.decimal}0001` : formats.groupedWhole.format(units);
 };
 
-const SHORT_TOKEN_SCALES = [
-  { at: 10n ** 12n, suffix: sharedWords.amount.trillions },
-  { at: 10n ** 9n, suffix: sharedWords.amount.billions },
-  { at: 10n ** 6n, suffix: sharedWords.amount.millions },
-  { at: 10n ** 3n, suffix: sharedWords.amount.thousands },
-] as const;
-
-export const formatTokenShort = (exact: string): string => {
+const shortToken = (exact: string, showsTenths: (tenths: bigint) => boolean): string => {
   const units = BigInt(exact.split(".")[0] || "0");
-  const scale = SHORT_TOKEN_SCALES.find(({ at }) => units >= at);
+  const scale = formats.SHORT_TOKEN_SCALES.find(({ at }) => units >= at);
   if (!scale) return formatTokenBalance(exact);
   const tenths = (units * 10n) / scale.at;
-  const fraction = tenths % 10n;
-  return `${groupedWhole.format(tenths / 10n)}${fraction ? `.${fraction}` : ""}${scale.suffix}`;
+  const fraction = showsTenths(tenths) ? tenths % 10n : 0n;
+  return `${formats.groupedWhole.format(tenths / 10n)}${fraction ? `${formats.decimal}${fraction}` : ""}${scale.suffix}`;
 };
+
+export const formatTokenShort = (exact: string): string => shortToken(exact, () => true);
+
+export const formatPurse = (exact: string): string => shortToken(exact, (tenths) => tenths < 100n);
 
 /**
  * A chip's before and after ("1.2K → 1K"), each short, unless the two would read alike while they differ: a 10 LORDS
@@ -132,12 +167,6 @@ export const formatShortChange = (before: number | undefined, after: number | un
 export const scaledToUnits = (scaled: bigint): number =>
   Number(scaled / RESOURCE_PRECISION_BIGINT) + Number(scaled % RESOURCE_PRECISION_BIGINT) / RESOURCE_PRECISION;
 
-// From whole units to the resource's last unit: the precisions a short pair steps through until its two sides differ.
-const PAIR_PRECISIONS = Array.from(
-  { length: 10 },
-  (_, places) => new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: places }),
-);
-
 /**
  * What is held against what is needed ("28 / 30", "Needs 15K labor, have 9,640"), both rounded as a charge reads, so the
  * pair reads as the comparison it is. Rounding never makes a covered pair read short; a short one it would write equal
@@ -147,7 +176,8 @@ const PAIR_PRECISIONS = Array.from(
 export const formatHeldAgainst = (held: number | undefined, need: number): { held: string; need: string } => {
   const rounded = { held: formatCharge(held), need: formatCharge(need) };
   if (held === undefined || held >= need || rounded.held !== rounded.need) return rounded;
-  const precise = PAIR_PRECISIONS.find((writer) => writer.format(held) !== writer.format(need)) ?? typed;
+  const precise =
+    formats.PAIR_PRECISIONS.find((writer) => writer.format(held) !== writer.format(need)) ?? formats.typed;
   return { held: precise.format(held), need: precise.format(need) };
 };
 
@@ -155,34 +185,25 @@ export const formatHeldAgainst = (held: number | undefined, need: number): { hel
  * The number an amount field shows: what the player typed or set, exact to the resource's last unit ("1,234.5"), never
  * rounded, as the transaction will carry it.
  */
-export const formatTypedNumber = (value: number): string => typed.format(value);
+export const formatTypedNumber = (value: number): string => formats.typed.format(value);
 
-const TYPED_WHOLE = /[+-]?[0-9,]+/;
-const TYPED_DECIMAL = /[+-]?(?:[0-9,]+(?:[.][0-9]*)?|[.][0-9]+)/;
-
-/**
- * The number part of what a player typed into an amount field: a sign, digits, thousands commas and, unless whole, a
- * fraction ("1,250.5", "0." while it is typed). Undefined when the text holds none.
- */
 export const typedNumberText = (text: string, { whole = false } = {}): string | undefined =>
-  text.match(whole ? TYPED_WHOLE : TYPED_DECIMAL)?.[0];
+  text.match(whole ? formats.wholePattern : formats.numberPattern)?.[0];
 
-/**
- * The number a player typed, read as they wrote it: commas group, a point starts the fraction, and a whole field keeps
- * the whole part ("1.5" is 1). Nothing typed is null; text that holds no number is NaN.
- */
 export const readTypedNumber = (text: string, { whole = false } = {}): number | null => {
   if (text.trim() === "") return null;
   const typed = typedNumberText(text, { whole });
   if (typed === undefined) return Number.NaN;
-  const value = Number.parseFloat(typed.replace(/,/g, ""));
+  const value = Number.parseFloat(
+    (formats.group ? typed.replaceAll(formats.group, "") : typed).replace(formats.decimal, "."),
+  );
   return whole ? Math.floor(value) : value;
 };
 
 const SIGN = (digits: Intl.NumberFormatOptions) =>
   new Intl.NumberFormat(NUMBER_LOCALE, { ...digits, signDisplay: "exceptZero" });
 const WHOLE = { maximumFractionDigits: 0 };
-const ONE_PLACE = { maximumFractionDigits: 1 };
+
 const TWO_FIGURES = { maximumSignificantDigits: 2 };
 /** Ten and up whole, one to ten with one place, below one two figures: as precise as the number is read. */
 const figures = (magnitude: number) => (magnitude >= 10 ? WHOLE : magnitude >= 1 ? ONE_PLACE : TWO_FIGURES);
@@ -196,6 +217,8 @@ export const formatFigure = (value: number | undefined, { signed = false } = {})
   const digits = figures(Math.abs(value));
   return signed ? SIGN(digits).format(value) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(value);
 };
+
+export const formatToTheTenth = (value: number): string => formats.tenths.format(value);
 
 /**
  * A share as a percent, from its fraction: whole from ten percent up, one place below ("45%", "2.5%"), signed when it is
@@ -214,14 +237,11 @@ export const formatRate = (perSecond: number | undefined): string =>
     ? sharedWords.unknown
     : sharedWords.amount.perMinute(formatFigure(perSecond * 60, { signed: true }));
 
-const ORDINAL = new Intl.PluralRules(NUMBER_LOCALE, { type: "ordinal" });
-const ORDINAL_ENDINGS: PluralForms = sharedWords.amount.ordinalEndings;
-
 /** A place in a ranking: "1st", "2nd", "23rd", "11th". */
 export const formatOrdinal = (place: number | undefined): string =>
   place === undefined
     ? sharedWords.unknown
-    : `${exact.format(place)}${ORDINAL_ENDINGS[ORDINAL.select(place)] ?? ORDINAL_ENDINGS.other}`;
+    : `${formats.exact.format(place)}${formats.ORDINAL_ENDINGS[formats.ORDINAL.select(place)] ?? formats.ORDINAL_ENDINGS.other}`;
 
 /** Points, always exact: a player counts them to the unit against the one above. "1 point", "1,250 points". */
 export const formatPoints = (points: number | undefined): string =>
@@ -230,7 +250,7 @@ export const formatPoints = (points: number | undefined): string =>
     : formatCount(points, sharedWords.points);
 
 /** A count read off the chain or a holding's metadata, written whole: unknown or below zero is none. */
-const wholeCount = (value: number) => exact.format(Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0);
+const wholeCount = (value: number) => formats.exact.format(Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0);
 
 /**
  * A realm's population, the one way every screen writes it, Blitz's and Frontier's alike: what its buildings take of
@@ -243,4 +263,4 @@ export const formatPopulation = (used: number, capacity: number): string =>
 export const formatPopulationInWords = (used: number, capacity: number): string =>
   sharedWords.amount.population(wholeCount(used), wholeCount(capacity));
 
-export const formatDollars = (cents: number): string => dollars.format(cents / 100);
+export const formatDollars = (cents: number): string => formats.dollars.format(cents / 100);

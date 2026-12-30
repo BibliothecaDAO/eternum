@@ -7,7 +7,7 @@ export function writeWorldOutputs(manifest: NativeWorldManifest, manifestPath: s
   atomicWrite(addressPath, `${manifest.world.address}\n`);
 }
 
-function atomicWrite(path: string, content: string) {
+export function atomicWrite(path: string, content: string) {
   if (existsSync(path) && readFileSync(path, "utf8") === content) return;
   mkdirSync(dirname(path), { recursive: true });
   const temporaryPath = `${path}.${process.pid}.tmp`;

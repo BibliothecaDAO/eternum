@@ -194,6 +194,11 @@ export const commandRoutes = [
     logic: "structures",
     entrypoint: "set_realm_skin",
   },
+  {
+    name: "HousePet",
+    logic: "construction",
+    entrypoint: "house_pet",
+  },
 ];
 
 export const blitzCommandRoutes = [
@@ -204,8 +209,29 @@ export const blitzCommandRoutes = [
     batch: true,
   },
   {
-    name: "RaiseHyperstructure",
+    name: "EnterMatch",
+    logic: "settlement",
+    entrypoint: "enter_match",
+  },
+  {
+    name: "PlaceBuildings",
+    logic: "construction",
+    entrypoint: "place_buildings",
+    items: "places",
+  },
+  {
+    name: "RaiseBuilding",
+    logic: "construction",
+    entrypoint: "raise_building",
+  },
+  {
+    name: "SettleCamp",
     logic: "structures",
-    entrypoint: "raise_hyperstructure",
+    entrypoint: "settle_camp",
+  },
+  {
+    name: "CountPoints",
+    logic: "structures",
+    entrypoint: "count_points",
   },
 ];

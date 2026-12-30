@@ -1,3 +1,4 @@
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { PCFShadowMap } from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { snapshotRendererDiagnostics, syncRendererBackendDiagnostics } from "./renderer-diagnostics";
@@ -18,13 +19,13 @@ const drawsThrough = (renderer: {
 });
 
 const threeWebGpuMock = vi.hoisted(() => ({
-  rendererParameters: [] as Array<{ forceWebGL: boolean; powerPreference?: string }>,
+  rendererParameters: [] as Array<{ antialias: boolean; forceWebGL: boolean; powerPreference?: string }>,
 }));
 
 vi.mock("three/webgpu", async (importOriginal) => ({
   ...(await importOriginal<typeof import("three/webgpu")>()),
   WebGPURenderer: class {
-    constructor(parameters: { forceWebGL: boolean }) {
+    constructor(parameters: { antialias: boolean; forceWebGL: boolean }) {
       threeWebGpuMock.rendererParameters.push(parameters);
       Object.assign(this, createRendererSurface(parameters.forceWebGL ? "webgl2-fallback" : "webgpu"), {
         init: vi.fn(async () => {}),
@@ -101,6 +102,32 @@ describe("createWebGPURendererBackend", () => {
     expect(webGpuRenderer.dispose).toHaveBeenCalledTimes(1);
     expect(webGlRenderer.dispose).not.toHaveBeenCalled();
     expect(backend.renderer).toBe(webGlRenderer);
+  });
+
+  it("fits the box it is given, not the window, and leaves the canvas's style to its page", async () => {
+    const box: [number, number] = [320, 150];
+    const surface = Object.assign(createRendererSurface(), { init: vi.fn(async () => {}) });
+    const createRenderer = vi.fn(async () => ({ renderer: surface }));
+    const backend = createWebGPURendererBackend(
+      {
+        settleGraphics: () => {},
+        isMobileDevice: false,
+        pixelRatio: 1,
+        requestedMode: "webgpu-auto",
+        view: { antialias: true, setsCanvasStyle: false, size: () => box },
+      },
+      { createFinish: drawsThrough, createRenderer, now: () => 0 },
+    );
+
+    await backend.initialize();
+    backend.resize(640, 300);
+
+    expect(createRenderer).toHaveBeenCalledWith(expect.objectContaining({ antialias: true, forceWebGL: false }));
+    expect(surface.setSize.mock.calls).toEqual([
+      [320, 150, false],
+      [320, 150, false],
+      [640, 300, false],
+    ]);
   });
 
   it.each([
@@ -289,7 +316,9 @@ describe("createWebGPURendererBackend", () => {
 
     const diagnostics = await backend.initialize();
 
-    expect(threeWebGpuMock.rendererParameters).toEqual([{ forceWebGL: false, powerPreference: "high-performance" }]);
+    expect(threeWebGpuMock.rendererParameters).toEqual([
+      { antialias: false, forceWebGL: false, powerPreference: "high-performance" },
+    ]);
     expect(diagnostics).toEqual(expect.objectContaining({ activeMode: "webgpu", fallbackReason: null }));
     expect(backend.renderer?.shadowMap).toEqual({ enabled: true, type: PCFShadowMap });
   });
@@ -497,7 +526,7 @@ describe("createWebGPURendererBackend", () => {
 
     expect(init).toHaveBeenCalledTimes(1);
     expect(renderer.setPixelRatio).toHaveBeenCalledWith(1.5);
-    expect(renderer.setSize).toHaveBeenCalledWith(window.innerWidth, window.innerHeight);
+    expect(renderer.setSize).toHaveBeenCalledWith(window.innerWidth, window.innerHeight, true);
     expect(diagnostics).toEqual({
       activeMode: "webgpu",
       buildMode: "webgpu-auto",
@@ -626,8 +655,8 @@ describe("createWebGPURendererBackend", () => {
 
     expect(renderer.setPixelRatio).toHaveBeenCalledWith(1.5);
     expect(renderer.shadowMap.enabled).toBe(true);
-    expect(renderer.setSize).toHaveBeenNthCalledWith(3, 640, 360);
-    expect(renderer.setSize).toHaveBeenNthCalledWith(4, 800, 450);
+    expect(renderer.setSize).toHaveBeenNthCalledWith(3, 640, 360, true);
+    expect(renderer.setSize).toHaveBeenNthCalledWith(4, 800, 450, true);
     expect(renderer.info.reset).toHaveBeenCalledTimes(1);
     expect(renderer.clear).not.toHaveBeenCalled();
     expect(clearPolicies).toEqual([true, false]);
@@ -671,7 +700,7 @@ describe("createWebGPURendererBackend", () => {
       }),
     ).not.toThrow();
 
-    expect(renderer.setSize).toHaveBeenCalledWith(window.innerWidth, window.innerHeight);
+    expect(renderer.setSize).toHaveBeenCalledWith(window.innerWidth, window.innerHeight, true);
     expect(renderer.render).toHaveBeenCalledTimes(2);
     expect(clearPolicies).toEqual([true, true]);
     expect(renderer.autoClear).toBe(false);
@@ -803,9 +832,9 @@ it("settles the graphics with the device the chosen backend draws with: core Web
   await startedOn("webgl2-fallback", { COMPLETION_STATUS_KHR: 0x91b1 }, 8);
 
   expect(devices).toEqual([
-    { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true },
-    { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true },
-    { drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: true },
+    { look: BACKEND_LOOKS.webgpu, compilesShadersSynchronously: false, isPhone: true },
+    { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true },
+    { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: true },
   ]);
   warnings.mockRestore();
 });

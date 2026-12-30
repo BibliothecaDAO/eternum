@@ -14,17 +14,20 @@ export type Reason =
 
 export type Wait = number | "never";
 
-export const realmWait = (held: number | undefined, need: number, perHour: number | undefined): Wait | undefined => {
-  if (held === undefined || held >= need) return undefined;
+export type Stock = { held: number | undefined; perHour: number | undefined; limit: number | undefined };
+
+const isOverLimit = ({ limit }: Stock, need: number): boolean => limit !== undefined && need > limit;
+
+export const realmWait = (stock: Stock, need: number): Wait | undefined => {
+  const { held, perHour } = stock;
+  if (held === undefined || held >= need || isOverLimit(stock, need)) return undefined;
   return perHour !== undefined && perHour > 0 ? ((need - held) / perHour) * 3_600 : "never";
 };
 
-export const realmShortfall = (
-  of: PriceKind,
-  held: number | undefined,
-  need: number,
-  perHour: number | undefined,
-): Extract<Reason, { kind: "short" }> => ({ kind: "short", of, held, need, wait: realmWait(held, need, perHour) });
+export const realmShortfall = (of: PriceKind, stock: Stock, need: number): Extract<Reason, { kind: "short" }> =>
+  isOverLimit(stock, need)
+    ? { kind: "short", of, counted: "limit", held: stock.limit, need }
+    : { kind: "short", of, held: stock.held, need, wait: realmWait(stock, need) };
 
 const waitLine = (wait: Wait): string => (wait === "never" ? words.noProduction : words.inTime(formatWait(wait)));
 
@@ -40,12 +43,6 @@ export const shortfallLine = ({ of, held, need, counted, wait }: Extract<Reason,
       : words.needsHave(pair.need, noun, pair.held);
   return wait === undefined ? line : `${line} · ${waitLine(wait)}`;
 };
-
-export const shortfallFace = ({ of, held, need, wait }: Extract<Reason, { kind: "short" }>) => ({
-  icon: PRICE_FACES[of].icon,
-  ...formatHeldAgainst(held, need),
-  wait: wait === undefined ? undefined : waitLine(wait),
-});
 
 /** Any reason in its one line: what is short against what there is, or the line that names what failed. */
 export const reasonLine = (reason: Reason): string => (reason.kind === "short" ? shortfallLine(reason) : reason.line);

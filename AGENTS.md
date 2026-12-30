@@ -218,7 +218,7 @@ If a required command fails or is unavailable, say so explicitly in the final ha
 | Co-signer loopback configuration must work through its real RPC, receipt, funding and Herald readers.                                                                            | `bun test deploy/athanor/cosigner/loopback.test.ts` in native CI; IPv4/IPv6 signing, funding mismatch and redirect refusal.                |
 | Race reward amounts are computed from confirmed shard rows by one module; the co-signer signs only what it recomputes, never an amount the relay supplies.                       | `apps/value-relay/src/race-amounts.test.ts`; `apps/value-relay/src/race-facts.test.ts`; `apps/value-relay/src/cosigner.test.ts`.           |
 | A race pays at most its posted total. What is left leaves only at close, to the treasury, and a reward still unpaid then is kept in a receipt before the close is sent.          | `contracts/l2/ledger/src/tests.cairo`; `apps/value-relay/src/race-rewards.test.ts`.                                                        |
-| Glory, the only measure race rewards are shared by, is credited by Deep site payments alone.                                                                                     | `apps/value-relay/src/race-sources.test.ts`.                                                                                               |
+| Race rewards are shared by Glory and Progress alone, each won by play alone through one writer: achievement steps and Renown, and the height built in the Deep.                  | `apps/value-relay/src/race-sources.test.ts`.                                                                                               |
 | Herald is read through its one route table, `packages/core/src/sync/herald-routes.ts`, which Herald and the public docs read too; no TypeScript writes a Herald address by hand. | `pnpm check:herald-readers` in static CI; `apps/herald-rs/src/http.rs` tests; `apps/game-docs/scripts/public-data.test.mjs`.               |
 
 ### Running Tests
@@ -227,10 +227,15 @@ If a required command fails or is unavailable, say so explicitly in the final ha
 - In `apps/game`, use `pnpm test [files]` (the wrapper script).
 - Every package's `pnpm test` runs once and exits (`vitest run`); `pnpm test:watch` watches. CI's static job fails a
   `test` script that watches (`scripts/check-test-scripts-run-once.mjs`), so an unattended run never hangs on one.
-- Five load-sensitive files (`instanced-model.material-semantics`, `game-entry-preload`, `hyperstructure-model`,
-  `scripts/tripo/ship-model`, whose pipeline runs its CLI twice, and `build/pwa-release`, which builds the worker) carry
-  a 30s `vi.setConfig` test timeout because full-suite contention starves them past the 5s default on green code. If one
-  trips anyway, verify it in isolation before blaming your change.
+- A test file that starts a real build or database (it, or a helper it imports, imports `vite`, `miniflare` or PGlite)
+  gets a 3 minute limit from `tooling/vitest/real-engine-tests.ts`, which its package's `vitest.config.ts` loads; it
+  sets no limit of its own.
+- Every `bun test` run from the repo root gets the same 3 minute limit from `tooling/bun/real-engine-limit.ts`, which
+  `bunfig.toml` loads: these tests write real SQLite files and start real processes. A test sets a limit only to go over
+  it.
+- A test file whose own work takes seconds carries a 30s `vi.setConfig` test timeout (`git grep "testTimeout: 30_000"`
+  lists them), because full-suite contention starves it past the 5s default on green code. If one trips anyway, verify
+  it in isolation before blaming your change.
 
 ### Before Finishing
 

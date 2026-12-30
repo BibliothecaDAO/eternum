@@ -54,7 +54,6 @@ const theMapAtHome = () => {
   const route = createRendererRouteRuntime({
     fadeIn: () => {},
     getCurrentScene: () => SceneName.WorldMap,
-    markLabelsDirty: () => {},
     moveCameraForScene: () => map.scene.moveCameraToURLLocation({ requestRefresh: false }),
     ownPage: () => {},
     switchScene: () => {},
@@ -159,7 +158,6 @@ const theMapWithItsCamera = () => {
   const route = createRendererRouteRuntime({
     fadeIn: () => {},
     getCurrentScene: () => SceneName.WorldMap,
-    markLabelsDirty: () => {},
     moveCameraForScene: () => scene.moveCameraToURLLocation({ requestRefresh: false }),
     ownPage: () => {},
     switchScene: () => {},

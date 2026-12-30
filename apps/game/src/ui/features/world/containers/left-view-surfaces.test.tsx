@@ -1,30 +1,28 @@
+import { BLITZ_BUILDING_TYPES } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
-import { dragHeader, panelOf, placementOf } from "@/ui/design-system/molecules/surface-panel-testing";
+import { panelOf } from "@/ui/design-system/molecules/surface-panel-testing";
 
+import { SurfaceFrame } from "@/ui/design-system/molecules/popover";
 import { LeftViewSurfaces } from "./left-view-surfaces";
 import { InGame } from "@/testing/in-game";
-import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { words } from "@/ui/design-system/kit/words";
+import { BASE_REALM_ID, installBlitzBase } from "../../../../testing/frontier/blitz-base-fixture";
+import { installLabGame } from "../../../../testing/frontier/fixture-game";
+
+const RIVAL = "0x9e";
 
 // A player in a game whose play is open; each workspace's own contents are not this test's business, only its frame.
-vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true, refusedBeforePlay: () => false }));
-vi.mock("@/ui/features/world/containers/construction-modal", async () => {
-  const { SurfaceFrame } = await import("@/ui/design-system/molecules/popover");
-  return {
-    ConstructionModal: () => (
-      <SurfaceFrame title="Build" onClose={() => {}}>
-        Farm
-      </SurfaceFrame>
-    ),
-  };
-});
-vi.mock("@/ui/features/world/containers/military-modal", async () => {
-  const { SurfaceFrame } = await import("@/ui/design-system/molecules/popover");
+vi.mock("@/utils/can-issue-orders", () => ({
+  canIssueOrders: () => true,
+  refusedBeforePlay: () => false,
+  useActNowRefusal: () => null,
+}));
+vi.mock("@/ui/features/world/containers/military-modal", () => {
   return {
     MilitaryModal: () => (
       <SurfaceFrame title={words.military} onClose={() => {}}>
@@ -33,8 +31,6 @@ vi.mock("@/ui/features/world/containers/military-modal", async () => {
     ),
   };
 });
-
-const CENTRED = ["translateX(-50%)", "274px"];
 
 beforeEach(() => {
   vi.stubGlobal("innerWidth", 1440);
@@ -50,22 +46,43 @@ afterEach(() => {
 /** The workspace the player switches to, through the one writer every way into a workspace uses. */
 const switchTo = (view: LeftView) => act(async () => useUIStore.getState().setLeftNavigationView(view));
 
-it("opens each workspace the player switches to centred, not where the last one was dragged", async () => {
-  const root = createRoot(document.createElement("div"));
+it("never opens the base of a realm another player holds", async () => {
+  const store = installLabGame("blitz", false);
+  installBlitzBase(store, {});
+  const realm = store.require("Structure", { game_id: 1, entity_id: BASE_REALM_ID });
+  store.applyFacts([{ model: "Structure", key: "0x7", value: { ...realm, owner: RIVAL } }]);
+  const host = document.createElement("div");
+  const root = createRoot(host);
   await switchTo(LeftView.ConstructionView);
   await act(async () =>
     root.render(
-      <InGame store={frontierDay().store}>
+      <InGame store={store}>
         <LeftViewSurfaces />
       </InGame>,
     ),
   );
-  await dragHeader("build", { x: 300, y: 200 });
-  expect(placementOf("build")).toEqual(["translateX(-50%) translate(300px, 200px)", "274px"]);
+  expect(host.querySelectorAll("[data-base-building]")).toHaveLength(0);
+  await switchTo(LeftView.None);
+  await act(async () => root.unmount());
+});
 
+it("opens the realm's base for Build, and takes it away for another workspace", async () => {
+  const store = installLabGame("blitz", false);
+  installBlitzBase(store, {});
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await switchTo(LeftView.ConstructionView);
+  await act(async () =>
+    root.render(
+      <InGame store={store}>
+        <LeftViewSurfaces />
+      </InGame>,
+    ),
+  );
+  expect(host.querySelectorAll("[data-base-building]")).toHaveLength(BLITZ_BUILDING_TYPES.length);
   await switchTo(LeftView.MilitaryView);
-  expect([panelOf("build"), placementOf("military")]).toEqual([null, CENTRED]);
-
+  expect(host.querySelectorAll("[data-base-building]")).toHaveLength(0);
+  expect(panelOf("military")).not.toBeNull();
   await switchTo(LeftView.None);
   await act(async () => root.unmount());
 });

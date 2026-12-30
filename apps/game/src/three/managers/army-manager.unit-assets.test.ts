@@ -2,7 +2,15 @@
 import { Euler, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { ASPECT_HEX } from "@/tokens";
-import { aspects, catalogOrder, StructureType, TroopTier, TroopType } from "@bibliothecadao/types";
+import {
+  ASPECT_KNIGHT_SKINS,
+  aspects,
+  catalogOrder,
+  StructureType,
+  type TroopSkin,
+  TroopTier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -55,9 +63,15 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   writeRealm(store, 0);
 
   const position = new Vector3();
-  let model = ModelType.Archer2;
+  let model = ModelType.ShipArcher2;
   let inFrustum = true;
-  const clipPresented: { entityId: number; motion: string; color: string; shieldEmblem?: TroopShieldEmblem }[][] = [];
+  const clipPresented: {
+    entityId: number;
+    motion: string;
+    color: string;
+    shieldEmblem?: TroopShieldEmblem;
+    skin?: TroopSkin;
+  }[][] = [];
   let moving = false;
   const prewarmTemplates = vi.fn(async () => {});
   const contentLadder = { armyModels: true, clipTroops: true };
@@ -66,12 +80,14 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     category: TroopType;
     tier: TroopTier;
     color: string;
+    owner: { address: bigint };
     owningStructureId: number;
   } = {
     entityId: 42,
     category: TroopType.Knight,
     tier: TroopTier.T1,
     color: "#ffffff",
+    owner: { address: 0x99n },
     owningStructureId: 7,
   };
   const manager = Object.assign(Object.create(ArmyManager.prototype), {
@@ -82,6 +98,8 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     clipTroopPresentationBuffer: [],
     clipTroopPresentations: new Map(),
     clipTroopArmyLayer: {
+      stepsFromRest: () => new Map(),
+      armiesHeldByFights: () => new Set(),
       sync: (values: (typeof clipPresented)[number]) => {
         clipPresented.push(values.map((value) => ({ ...value })));
       },
@@ -99,12 +117,13 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
       getEntityGroundSpeed: () => (moving ? 2 : undefined),
       updateMovements: vi.fn(),
       flushInstanceUploads: vi.fn(),
+      standMarksWith: () => {},
     },
     fxManager: { update: vi.fn() },
     pathRenderer: { update: vi.fn() },
-    requestMovingArmyShadowRefresh: vi.fn(),
     labelPool: { flushBatch: vi.fn() },
     slotAuditFrameCounter: 0,
+    platesAway: [],
     toNumericId: (id: number) => id,
     flushVisibleArmyPresentation: vi.fn(),
     updateVisibleArmyPresentation: vi.fn(),
@@ -118,17 +137,17 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   const tick = (deltaTime = 0, paused = true) => manager.update(deltaTime, visibility, paused);
 
   useUIStore.setState({ showBlankOverlay: true });
-  model = ModelType.Knight1;
+  model = ModelType.Knight;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 
   useUIStore.setState({ showBlankOverlay: false });
-  model = ModelType.Archer2;
+  model = ModelType.ShipArcher2;
   armyRecord.tier = TroopTier.T2;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 
-  model = ModelType.Knight1;
+  model = ModelType.Knight;
   armyRecord.tier = TroopTier.T1;
   inFrustum = false;
   tick();
@@ -175,6 +194,17 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     }),
   ]);
 
+  const held = { account: 0x99n, skin: ASPECT_KNIGHT_SKINS[insight.id].skin };
+  store.applyFacts([{ model: "AccountSkin", key: "0x5c1", value: { ...held, account: "0x99", held: true } }]);
+  tick(0.05, false);
+  expect(clipPresented.at(-1)).toEqual([
+    expect.objectContaining({
+      entityId: 42,
+      color: ASPECT_HEX[insight.id],
+      skin: ASPECT_KNIGHT_SKINS[insight.id],
+    }),
+  ]);
+
   writeRealm(store, 0);
   armyRecord.color = "#22aa44";
   tick(0.05, false);
@@ -190,15 +220,15 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   expect(prewarmTemplates).toHaveBeenCalledTimes(1);
 
   useUIStore.setState({ showBlankOverlay: true });
-  model = ModelType.Knight1;
+  model = ModelType.Knight;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 });
 
-it("turns an army toward its foe when its fight asks for its fighter, and preserves existing heading across refreshArmyInstance", () => {
+it("turns an army toward its foe when its fight begins, and preserves existing heading across refreshArmyInstance", () => {
   const setEntityFacing = vi.fn();
   const updateInstance = vi.fn();
-  const fighter = vi.fn(() => undefined);
+  const fighter = vi.fn(() => ({ faces: () => {} }));
   const preservedRotation = new Euler(0, 1.35, 0);
   const origin = new Vector3(1, 0, 2);
   const target = new Vector3(5, 0, 2);
@@ -221,6 +251,7 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
     armyPresentations: new Map(),
     armyModel: {
       setEntityFacing,
+      setEntityRing: vi.fn(),
       getInstanceData: vi.fn(() => ({ rotation: preservedRotation })),
       assignModelToEntity: vi.fn(),
       assignCosmeticToEntity: vi.fn(),
@@ -235,8 +266,9 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
     syncArmyAuxiliaryPresentation: vi.fn(),
   }) as ArmyManager;
 
-  manager.combatFighter(42, target, false);
-  manager.combatFighter(77, origin, true);
+  const fighters = [manager.combatFighter(42, target, false), manager.combatFighter(77, origin, true)];
+  expect(setEntityFacing).not.toHaveBeenCalled();
+  fighters.forEach((each) => each!.faces());
   expect(setEntityFacing).toHaveBeenNthCalledWith(1, 42, target);
   expect(setEntityFacing).toHaveBeenNthCalledWith(2, 77, origin);
   expect(fighter.mock.calls).toEqual([
@@ -246,7 +278,7 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
 
   (
     manager as unknown as { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void }
-  ).refreshArmyInstance(armyRecord, 0, ModelType.Knight1);
+  ).refreshArmyInstance(armyRecord, 0, ModelType.Knight);
   expect(updateInstance).toHaveBeenCalledTimes(1);
   expect(updateInstance.mock.calls[0][4]).toBe(preservedRotation);
 });

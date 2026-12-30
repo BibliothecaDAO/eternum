@@ -7,20 +7,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { buttonSeen } from "@/testing/frontier/drawn-sheet";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { wordsDrawn } from "@/three/ui/drawn-words";
 import { readsSettled, stateSettles } from "@/testing/settles";
-import { dayOf, Position } from "@bibliothecadao/eternum";
-import { formatContentDay, formatExact } from "@bibliothecadao/types";
+import { Position } from "@bibliothecadao/eternum";
+import { formatExact, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
-import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
-import { PATCH_KINDS } from "@/shell/news/patch-note";
-import { seasonThanksCredits, type SeasonThanksCreditOf } from "@realms-world/identity";
+import {
+  fragmentsCarries,
+  seasonThanksCredits,
+  type FragmentsCarry,
+  type SeasonThanksCreditOf,
+} from "@realms-world/identity";
 import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts";
 import {
   creditKeyOf,
   giftLine,
+  SEASON_ONE_CARRY,
   SEASON_THANKS,
   seasonThanksCreditId,
   type AccountHistory,
@@ -29,7 +38,8 @@ import {
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
-import { alertGroups } from "@/shell/profile/alert-settings";
+import { CARD_CUTS } from "@/utils/card-image";
+import { TARGET_MARKS } from "../sites/site-marks";
 
 const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
   const id = creditIdOf(body.id);
@@ -39,6 +49,12 @@ const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabF
       ? { game_id: body.gameId, id, account, amount: BigInt(body.amount) }
       : { game_id: body.gameId, id, account, pack_id: body.packId };
   return { model, key: wireKey(model, `${body.gameId}:${id}`), value: wire(row) };
+};
+
+const keptRows = ({ body }: FragmentsCarry, account: bigint): LabFact[] => {
+  const id = creditIdOf(body.id);
+  const row = { game_id: body.gameId, id, account, amount: BigInt(body.amount) };
+  return [{ model: "FragmentCredit", key: wireKey("FragmentCredit", `${body.gameId}:${id}`), value: wire(row) }];
 };
 
 const seasonThanksRows = (player: string, realmsId: string): LabFact[] =>
@@ -74,11 +90,7 @@ const facts = vi.hoisted(() => ({
   // A game whose complete snapshot holds no race rules ranks players by the sites they cleared.
   absenceKnown: () => ({ known: {} }),
   requireOrAbsent: (model: string) =>
-    model === "RaceMember"
-      ? { known: { glory: 0n, contribution: 0n } }
-      : model === "AltarBar"
-        ? { known: { charge: 0 } }
-        : { known: {} },
+    model === "RaceMember" ? { known: { glory: 0n, contribution: 0n } } : { known: {} },
   inGame: () => [],
   sitesAt: () => [],
   structuresOwnedBy: () => [{ entity_id: 7 }],
@@ -114,7 +126,11 @@ const accountHistory = vi.hoisted(() => ({
   current: { purchases: [], credits: [], gifts: [], redeemed: [] } as AccountHistory,
 }));
 /** The signed-in Realms account whose links the share sheet makes. */
-const SIGNED_IN = vi.hoisted(() => ({ status: "signed-in" as const, session: { user: { realmsId: "0xa11ce" } } }));
+const BEFORE_EVERY_NOTE = "2026-01-01T00:00:00.000Z";
+const SIGNED_IN = vi.hoisted(() => ({
+  status: "signed-in" as const,
+  session: { user: { realmsId: "0xa11ce", createdAt: undefined as string | undefined } },
+}));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => SIGNED_IN,
@@ -171,11 +187,15 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
   useNativeFacts: () => ({ store: facts }),
   useNativeSelection: (_models: unknown, select: (store: unknown) => unknown) => select(facts),
+  useTickSelection: () => null,
 }));
 // The armies are not what this card is about: none ended with the day.
-vi.mock("../frontier-home", () => ({ endedHomeArmies: () => [], homecomingAtNextDeploy: () => null }));
+vi.mock("../frontier-home", () => ({
+  endedHomeArmies: () => [],
+  homecomingAtNextDeploy: () => null,
+  useFrontierRealm: () => null,
+}));
 vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
-  const { RECORDED_DAY: recorded } = await import("./recorded-day-history");
   return {
     ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
     buildStoryEventPresentation: () => ({ title: "" }),
@@ -184,7 +204,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
     getStructureName: () => ({ name: "Temtinos", originalName: "Temtinos" }),
     // The day's turn reads the game's calendar and the realm's site from the facts: realm 7's day-3 site.
     readExpeditionRules: () => ({
-      ...recorded.calendar,
+      ...RECORDED_DAY.calendar,
       scheduledEndAt: herald.scheduledEndAt,
       endAt: Number(herald.game.end_at),
       spacing: 100,
@@ -208,9 +228,14 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
 
 const { DayDone } = await import("./day-done");
 const { seeLine, useOpeningStore } = await import("../opening/opening-store");
-const { cardJpeg } = await import("@/utils/card-image");
+const { cardFile, cardJpeg } = vi.mocked(await import("@/utils/card-image"));
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
+const { isMatchCalm } = await import("../hud/match-calm");
+const { takeFightHold } = await import("@/three/combat/fight-hold");
+const { useDayView } = await import("../frame/use-day-view");
+const { useGiftWaits } = await import("../gifts/gift-reveal");
+const { showVictoryBurst, VictoryBurst } = await import("../sites/victory-burst");
 
 const RULES = { ...RECORDED_DAY.calendar, scheduledEndAt: herald.scheduledEndAt, spacing: 100 };
 const SUMMARY = "section[aria-label='Day 2 complete']";
@@ -226,14 +251,18 @@ const BEFORE_PLAYING_ON = {
 };
 
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   notifyManager.setNotifyFunction((notify) => act(notify));
   window.localStorage.clear();
   useDayEndStore.setState(RESTING);
+  pickAnArmy(null);
+  useUIStore.setState({ selectedHex: null });
   herald.history = BEFORE_PLAYING_ON.history;
   herald.withheld = null;
   herald.now = BEFORE_PLAYING_ON.now;
   herald.game = { end_at: "1793439960" };
   alerts.owner = null;
+  SIGNED_IN.session.user.createdAt = BEFORE_EVERY_NOTE;
   facts.credits = null;
   accountHistory.current = { purchases: [], credits: [], gifts: [], redeemed: [] };
   for (const call of Object.values(shares)) call.mockClear();
@@ -251,35 +280,46 @@ afterEach(async () => {
   notifyManager.setNotifyFunction((notify) => notify());
 });
 
-const PROD_DAY_2 = ["+7.2KEssence", "+524Labor", "0Glory"];
-const PROD_DAY_1 = ["+6KEssence", "+2.7KLabor", "0Glory"];
+const pickAnArmy = (army: number | null) =>
+  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: army } }));
+
+const PROD_DAY_2 = ["+7,246Essence", "+524Labor", "0Glory"];
+const PROD_DAY_1 = ["+6,001Essence", "+2,670Labor", "0Glory"];
 const SUMMARY_SHOWN = "section[aria-label$=' complete']";
 
 let client: QueryClient;
 /** Draws the HUD's day end at the clock as it stands. */
-const draw = (visiting = false) =>
+const draw = (visiting = false, lessonOwed = false) =>
   root.render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/play"]}>
-        <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={REALM_7} visiting={visiting} />
+        <DayDone
+          rules={{ ...RULES, endAt: Number(herald.game.end_at) }}
+          realm={REALM_7}
+          visiting={visiting}
+          lessonOwed={lessonOwed}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 const totalsShown = () =>
-  [...(host.querySelector(SUMMARY)?.querySelectorAll("[data-total]") ?? [])].map((cell) => cell.textContent);
+  [...(document.querySelector(SUMMARY)?.querySelectorAll("[data-total]") ?? [])].map((cell) => cell.textContent);
 const phase = () => useDayEndStore.getState().phase;
 /** The summary's way into the new day, under Share your day. */
-const continueButton = () =>
-  [...(host.querySelector(SUMMARY)?.querySelectorAll("button") ?? [])].find(
-    (button) => button.textContent === "Begin Day 3",
-  )!;
+const continueButton = () => buttonSeen(document.querySelector(SUMMARY)!, words.dayDone.beginDay(3))!;
+const pressOnceLive = async (find: () => HTMLButtonElement) => {
+  await vi.waitFor(() => expect(find().disabled).toBe(false));
+  await act(async () => find().click());
+};
+const pressContinue = () => pressOnceLive(continueButton);
+const pressShare = () => pressOnceLive(() => buttonSeen(document, words.dayShare.share)!);
 
 /** Opens the game with day 2 ended overnight, before the player played on, and reads the summary's totals. */
 const openTheGame = async () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => draw());
   // History answers, then the summary opens over the new day.
-  await vi.waitFor(() => expect(host.querySelector(SUMMARY)).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector(SUMMARY)).not.toBeNull());
   return totalsShown();
 };
 
@@ -312,8 +352,8 @@ const seconds = (count: number) => act(() => vi.advanceTimersByTimeAsync(count *
 it("sums the player's own day 2 as prod's history holds it, not the tail of the game's newest stories", async () => {
   const cells = await openTheGame();
   expect(cells).toEqual(PROD_DAY_2);
-  const kinds = [...host.querySelectorAll(`${SUMMARY} [data-day-lines] .ui-event__icon`)].map((icon) =>
-    icon.getAttribute("data-icon"),
+  const kinds = [...document.querySelectorAll<HTMLElement>(`${SUMMARY} [data-day-lines] [data-story]`)].map(
+    (line) => line.dataset.story,
   );
   expect(kinds.length).toBeGreaterThan(0);
   expect(new Set(kinds).size).toBe(kinds.length);
@@ -321,36 +361,38 @@ it("sums the player's own day 2 as prod's history holds it, not the tail of the 
 
 it("shares day 2 as its card and a post: its best moment, the numbers it moved, and the player's own link", async () => {
   await openTheGame();
-  const share = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
-  await act(async () => share!.click());
+  await pressShare();
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-  // A phone draws the tall cut.
-  const shown = sheet.querySelector<HTMLElement>(".day-share__frame .day-card")!;
-  expect(shown.dataset.cut).toBe("tall");
-  expect(shown.querySelector(".day-card__day")?.textContent).toBe("Day 2");
-  expect(shown.querySelector(".day-card__realm")?.textContent).toBe("Temtinos");
-  // Prod's day 2: its strongest guard fell at a Beasts den.
-  expect(shown.querySelector(".day-card__headline")?.textContent).toBe("Beasts cleared");
-  expect(shown.querySelector(".day-card__detail")?.textContent).toBe(words.dayShare.guardBeaten("483"));
-  // It opened no chest and paid no LORDS: neither is on the card.
-  expect([...shown.querySelectorAll(".day-card__haul small")].map((label) => label.textContent)).toEqual([
-    "Reveals",
+  await vi.waitFor(() =>
+    expect(cardFile).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.tall, words.dayShare.fileName(2)),
+  );
+  const shown = wordsDrawn(cardFile.mock.lastCall![0]);
+  expect(shown).toEqual([
+    words.dayShare.best.clear(TARGET_MARKS.Beasts.word),
+    words.dayShare.guardBeaten("483"),
+    "Ashwalker",
+    "Temtinos",
+    `${words.day} 2`,
+    `#1 ${words.dayShare.rank}`,
+    "35",
+    words.reveals,
+    "5",
     words.sitesCleared,
-    "Labor",
-    "Essence",
+    expect.stringMatching(/^\+/),
+    resourceName(ResourcesIds.Labor, true),
+    expect.stringMatching(/^\+/),
+    words.essence,
+    words.dayShare.playFree,
+    window.location.host,
   ]);
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   // The link is made as the sheet opens; the post waits for nothing.
   await vi.waitFor(() => expect(sheet.textContent).toContain(words.dayShare.brought("12", "3")));
-  // The link unfurls as the wide cut, which a phone's sheet draws out of sight and makes into its image at once, on the
-  // device: nothing is published before a way to post is pressed.
-  const wide = sheet.querySelector<HTMLElement>(".day-share__out-of-sight .day-card")!;
-  expect(wide.dataset.cut).toBe("wide");
-  expect(cardJpeg).toHaveBeenCalledWith(wide, { width: 1200, height: 675 });
+  await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.wide));
   expect(shares.uploadShareCard).not.toHaveBeenCalled();
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
-  const post = [...sheet.querySelectorAll("button")].find((button) => button.textContent?.endsWith("Post on X"));
+  const post = buttonSeen(sheet, words.share.post);
   await act(async () => post!.click());
   const intent = new URL(String(open.mock.calls[0]![0]));
   expect(intent.searchParams.get("url")).toBe(`${window.location.origin}/s/DAY2LINK?via=x`);
@@ -366,16 +408,11 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
   try {
     await openTheGame();
-    const open = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
-    await act(async () => open!.click());
+    await pressShare();
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-    const buttons = () => [...sheet.querySelectorAll<HTMLButtonElement>("button")];
     // The image is made before the press, while the button says so.
-    await vi.waitFor(() => expect(buttons().map((button) => button.textContent)).toContain("Share"));
-    const system = buttons().find((button) => button.textContent === "Share")!;
-    // Share is the sheet's one verb; Post on X stands under it.
-    expect(system.dataset.kind).toBe("primary");
-    expect(buttons().find((button) => button.textContent?.endsWith("Post on X"))?.dataset.kind).toBe("secondary");
+    await vi.waitFor(() => expect(buttonSeen(sheet, words.share.share)?.disabled).toBe(false));
+    const system = buttonSeen(sheet, words.share.share)!;
 
     // The press publishes the card; closing the phone's sheet then records no post.
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
@@ -397,16 +434,20 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   }
 });
 
-it("draws a desktop's day card in the wide cut, the one its link unfurls as, and no second copy", async () => {
+it("draws a desktop's day card in the wide cut, the one its link unfurls as, the same card for both", async () => {
   setViewportWidth(1440);
   try {
     await openTheGame();
-    const share = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
-    await act(async () => share!.click());
-    const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-    const cards = [...sheet.querySelectorAll<HTMLElement>(".day-card")];
-    expect(cards.map((card) => card.dataset.cut)).toEqual(["wide"]);
-    await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 }));
+    await pressShare();
+    await vi.waitFor(() =>
+      expect(cardFile).toHaveBeenLastCalledWith(expect.anything(), CARD_CUTS.wide, words.dayShare.fileName(2)),
+    );
+    expect(cardJpeg).toHaveBeenLastCalledWith(cardFile.mock.lastCall![0], CARD_CUTS.wide);
+    expect(document.querySelector(SUMMARY)).toBeNull();
+    const card = document.querySelector("[data-shared-card]")!;
+    expect(card.getAttribute("aria-label")).toBe(wordsDrawn(cardFile.mock.lastCall![0]).join(" "));
+    act(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(continueButton()).toBeInstanceOf(HTMLButtonElement);
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -433,159 +474,27 @@ it("shows a dash for each total, and says why, when the player's history no long
   }));
   herald.history = [...later, ...BEFORE_PLAYING_ON.history];
   expect(await openTheGame()).toEqual(["—Essence", "—Labor", "0Glory"]);
-  expect(host.querySelector(`${SUMMARY} [role="status"]`)?.textContent).toBe(words.dayTotalsUnknown);
+  expect(document.querySelector(`${SUMMARY} [role="status"]`)?.textContent).toBe(words.dayTotalsUnknown);
 });
 
 it("shows a dash for each total, and says history did not answer, with Try again, when the read fails", async () => {
   herald.withheld = Promise.reject(new Error("Herald is down"));
   herald.withheld.catch(() => undefined);
   expect(await openTheGame()).toEqual(["—Essence", "—Labor", "0Glory"]);
-  expect(host.querySelector(`${SUMMARY} [role="alert"]`)?.textContent).toBe("Day totals unavailableTry again");
-});
-
-describe("the alerts popup, which waits for the day's end", () => {
-  /** Day 3, today: the summary of day 2 opens over it. */
-  const today = () =>
-    dayOf(
-      { ...RULES, scheduledEndAt: herald.scheduledEndAt, endAt: Number(herald.game.end_at) },
-      BEFORE_PLAYING_ON.now,
-    )!;
-  const popup = () => document.body.querySelector("[role='dialog'][aria-label='Know when to come back']");
-  /** Day 2's end already gone through on this device: the map opens clear. */
-  const day2Seen = () => {
-    window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-    answers.seen.add(NEWEST_NOTE_LINE);
-  };
-  const settle = async () => {
-    await stateSettles(() =>
-      expect(useOpeningStore.getState()).toMatchObject({ owner: alerts.owner, status: "ready" }),
-    );
-    await readsSettled(client);
-  };
-
-  it("opens nothing while the day's summary is up, and spends nothing", async () => {
-    alerts.owner = "0x7";
-    await openTheGame();
-    expect(host.querySelector(SUMMARY)).not.toBeNull();
-    expect(popup()).toBeNull();
-    expect(answers.seen.size).toBe(0);
-  });
-
-  it("opens over the player's own map once the day's end is gone through", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw());
-    await settle();
-    expect(host.querySelector(SUMMARY)).toBeNull();
-    expect(popup()?.textContent).toContain(words.alertsPopup.brings(alertGroups({}).map((group) => group.label)));
-    expect([...answers.seen]).toEqual([NEWEST_NOTE_LINE, "alerts-popup"]);
-  });
-
-  it("gives the screen to a day's end that begins while it stands unanswered", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw());
-    await settle();
-    expect(popup()).not.toBeNull();
-    // The next day's turn: the rollover begins the moment over the map.
-    await act(async () => useDayEndStore.getState().begin("live"));
-    expect(phase()).toBe("veil");
-    expect(popup()).toBeNull();
-  });
-
-  it("opens nothing on another player's realm", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw(true));
-    await settle();
-    expect(popup()).toBeNull();
-  });
-
-  it("opens nothing on the season's last day: no day follows for its push", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    herald.game = { end_at: String(today().end) };
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw());
-    await settle();
-    expect(popup()).toBeNull();
-  });
-});
-
-describe("the newest patch note, shown once to each account", () => {
-  const newest = frontierNotes[0]!;
-  beforeEach(() => {
-    alerts.owner = "0x7";
-  });
-  const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
-  const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
-  const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-  const enter = async (visiting = false) => {
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw(visiting));
-    await readsSettled(client);
-  };
-  const reload = async () => {
-    act(() => root.unmount());
-    root = createRoot(host);
-    await enter();
-  };
-
-  it("opens over the player's own map with the note's day and all its Frontier changes, highlights first", async () => {
-    day2Seen();
-    await enter();
-    const shown = card()!;
-    expect(shown.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
-    const changes = [...newest.modes.all, ...newest.modes.frontier];
-    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind));
-    expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
-      byWeight.map((change) => change.title),
-    );
-  });
-
-  it("closes with its one OK in one tap and stays closed when the game is entered again", async () => {
-    day2Seen();
-    await enter();
-    expect([...card()!.querySelectorAll("footer button")].map((each) => each.textContent)).toEqual([words.ok]);
-    await act(async () => button(words.ok).click());
-    expect(card()).toBeNull();
-    await reload();
-    expect(card()).toBeNull();
-  });
-
-  it("waits while the day's summary is up", async () => {
-    await openTheGame();
-    expect(card()).toBeNull();
-  });
-
-  it("opens nothing on another player's realm", async () => {
-    day2Seen();
-    await enter(true);
-    expect(card()).toBeNull();
-  });
+  expect(document.querySelector(`${SUMMARY} [role="alert"]`)?.textContent).toBe("Day totals unavailableTry again");
 });
 
 describe("the gift reveal, once for each credit into the account", () => {
   beforeEach(() => {
     alerts.owner = "0x7";
     window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-    answers.seen.add(NEWEST_NOTE_LINE);
-    answers.seen.add("alerts-popup");
-    answers.seen.add("starknet-bunker-ask");
     useInGameShopCheckoutStore.getState().close();
   });
-  const reveal = () => document.body.querySelector("[role='dialog'][data-fragments-delivered]") ?? giftDialog();
   const giftDialog = () =>
     document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.one}"]`) ??
     document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.several}"]`);
   const cards = () =>
-    [...(giftDialog()?.querySelectorAll("li") ?? [])].map((card) => [
-      card.querySelector("b")?.textContent,
-      card.querySelector("em")?.textContent ?? null,
-    ]);
+    [...(giftDialog()?.querySelectorAll<HTMLElement>("[data-reward]") ?? [])].map((row) => row.textContent);
   const enter = async () => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => draw());
@@ -632,7 +541,10 @@ describe("the gift reveal, once for each credit into the account", () => {
       value: wire({ game_id: 1, id, account: BigInt(RECORDED_DAY.player), amount: BigInt(amount) }),
     };
   };
-  const reasonShown = () => [giftDialog()?.getAttribute("aria-label"), giftDialog()?.querySelector("p")?.textContent];
+  const reasonShown = () => [
+    giftDialog()?.getAttribute("aria-label"),
+    giftDialog()?.querySelector("[data-message-line]")?.textContent,
+  ];
 
   it("groups the account's new gifts in one reveal, each with what the sender said it was for, and opens it once", async () => {
     holdThanks();
@@ -640,20 +552,143 @@ describe("the gift reveal, once for each credit into the account", () => {
     await enter();
     expect(giftDialog()?.getAttribute("aria-label")).toBe(words.gifts.several);
     expect(cards()).toEqual([
-      [`+${SEASON_THANKS.fragments}`, SEASON_THANKS.label],
-      [`+${formatExact(1)}`, SEASON_THANKS.label],
+      `+${formatExact(SEASON_THANKS.fragments)} ${sharedWords.fragments.other}${SEASON_THANKS.label}`,
+      `+${formatExact(1)} ${words.shop.packs[SEASON_THANKS.packId]}${SEASON_THANKS.label}`,
     ]);
     await collect();
     expect(giftDialog()).toBeNull();
     await reload();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
+  });
+
+  const GiftOnTheDay = () => <output>{String(useGiftWaits())}</output>;
+
+  it("holds the gift while an army is picked or a fight is told, marked on the Day, and opens it after", async () => {
+    const dayHost = document.createElement("div");
+    const mark = createRoot(dayHost);
+    await act(async () =>
+      mark.render(
+        <>
+          <GiftOnTheDay />
+          <VictoryBurst />
+        </>,
+      ),
+    );
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    expect([giftDialog(), dayHost.textContent]).toEqual([null, "true"]);
+    await act(async () => {
+      showVictoryBurst({ siteId: 5 } as never, { x: 0, y: 0 }, []);
+      pickAnArmy(null);
+    });
+    expect([giftDialog(), dayHost.textContent]).toEqual([null, "true"]);
+    await act(async () => window.dispatchEvent(new Event("pointerdown")));
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    expect(dayHost.textContent).toBe("false");
+    act(() => mark.unmount());
+  });
+
+  it.each([
+    { whose: "the player's own", isOwn: true },
+    { whose: "a rival's", isOwn: false },
+  ])("lets $whose fight hold the gift: $isOwn", async ({ isOwn }) => {
+    const letGo = takeFightHold(5, [81, 5], isOwn);
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    if (isOwn) {
+      expect(giftDialog()).toBeNull();
+      act(letGo);
+    }
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    letGo();
+  });
+
+  it("marks no gift on the Day while a tutorial step is owed: a press there could not open it", async () => {
+    const dayHost = document.createElement("div");
+    const mark = createRoot(dayHost);
+    await act(async () => mark.render(<GiftOnTheDay />));
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    expect(dayHost.textContent).toBe("true");
+    await act(async () => draw(false, true));
+    expect(dayHost.textContent).toBe("false");
+    act(() => mark.unmount());
+  });
+
+  it("opens the waiting gift on a press of the Day, which lets the picked army go, and opens Today from then on", async () => {
+    const openToday = vi.fn();
+    const DayPressed = () => <button onClick={useDayView(RULES as never, false, openToday).press} />;
+    const dayHost = document.createElement("div");
+    const day = createRoot(dayHost);
+    const pressTheDay = () => act(async () => dayHost.querySelector("button")!.click());
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    await act(async () => day.render(<DayPressed />));
+    await pressTheDay();
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    expect(openToday).not.toHaveBeenCalled();
+    await pressTheDay();
+    expect(openToday).toHaveBeenCalledOnce();
+    act(() => day.unmount());
+  });
+
+  it("keeps an open gift open when a fight ends or an army is picked under it", async () => {
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    await act(async () => pickAnArmy(81));
+    expect(giftDialog()).not.toBeNull();
+  });
+
+  it("waits while a tutorial step is owed, and until the match itself holds the screen", async () => {
+    holdThanks();
+    listGifts(...thanks(false));
+    forwardLayers.bring(launcherLayers);
+    await enter();
+    expect(giftDialog()).toBeNull();
+    await act(async () => draw(false, true));
+    await act(async () => forwardLayers.bring(gameLayers));
+    expect(giftDialog()).toBeNull();
+    await act(async () => draw());
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+  });
+
+  it("shows the Fragments an account kept from Season 1 with the words their carry was sent with", async () => {
+    const realmsId = SIGNED_IN.session.user.realmsId;
+    const carries = fragmentsCarries({
+      chainId: LAB_GAME.chainId,
+      gameId: LAB_GAME.gameId,
+      realmsId,
+      fragments: 150,
+    });
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(carries.flatMap((carry) => keptRows(carry, BigInt(RECORDED_DAY.player))) as never);
+    listGifts(
+      ...carries.map(({ body }) =>
+        sent(body.id, {
+          credit: creditKeyOf(creditIdOf(body.id)),
+          reason: { kind: "label", label: body.label },
+        }),
+      ),
+    );
+    await enter();
+    expect(cards()).toEqual([`+${formatExact(150)}${sharedWords.fragments.other}`]);
+    expect(reasonShown()).toEqual([words.gifts.one, SEASON_ONE_CARRY.label]);
   });
 
   it("shows nothing sent before the reveal came, and opens a gift that lands while the player is in the game with what it was for", async () => {
     const held = holdThanks();
     listGifts(...thanks(true));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
     listGifts(...thanks(true), sent("friend:0xf00", { reason: { kind: "friend", friend: "Mira" } }));
     await act(async () => {
       held.applyFacts([credit("friend:0xf00", 100)] as never);
@@ -662,16 +697,24 @@ describe("the gift reveal, once for each credit into the account", () => {
     await vi.waitFor(() => expect(reasonShown()).toEqual([words.gifts.one, words.gifts.friendReached("Mira")]));
   });
 
+  it.each(["Mira", null])("tells an invited player whose first Veil Boss paid them both (%s)", async (inviter) => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts([credit("invited:0xf00", 100)] as never);
+    listGifts(sent("invited:0xf00", { reason: { kind: "inviter", inviter } }));
+    await enter();
+    expect(reasonShown()).toEqual([words.gifts.one, words.gifts.sharedWithInviter(inviter)]);
+  });
+
   it("waits while a checkout is open, then opens only the purchase whose checkout closed before showing it", async () => {
     facts.credits = new NativeFactStore();
     facts.credits.applyFacts([credit("stripe:pi_shown", 1_000), credit("stripe:pi_left", 500)] as never);
     listGifts(sent("stripe:pi_shown"), sent("stripe:pi_left"));
     act(() => useInGameShopCheckoutStore.getState().open({ chainId: "0x1", gameId: 1 }, null, null));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
     await act(() => seeLine(giftLine(1, creditIdOf("stripe:pi_shown"))));
     act(() => useInGameShopCheckoutStore.getState().close());
-    await vi.waitFor(() => expect(cards()).toEqual([[`+${formatExact(500)}`, null]]));
+    await vi.waitFor(() => expect(cards()).toEqual([`+${formatExact(500)}${sharedWords.fragments.other}`]));
   });
 
   it("opens no credit the account's service never sent it, and no gift of another account's", async () => {
@@ -680,7 +723,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
     listGifts(...thanks(false));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
   });
 });
 
@@ -693,12 +736,12 @@ describe("history answering late as the day ends in the game", () => {
   it("waits in the summary for an answer that comes within its time, then shows the day", async () => {
     const answer = await endDay2WithHistoryWithheld();
     expect(phase()).toBe("summary");
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     await seconds(DAY_END_TIMING.summaryWait / 2);
     expect(phase()).toBe("summary");
     await answer();
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     expect(phase()).toBe("nightfall");
   });
 
@@ -710,11 +753,11 @@ describe("history answering late as the day ends in the game", () => {
     await seconds(DAY_END_TIMING.black);
     await seconds(DAY_END_TIMING.dawn);
     expect(phase()).toBe("day");
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     await answer();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "summary", arrival: "later" });
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     await seconds(DAY_END_TIMING.nightfall);
     expect(phase()).toBe("black");
     expect(window.localStorage.getItem(`frontier.day-done.1.${RECORDED_DAY.player}`)).toBe("1");
@@ -728,6 +771,7 @@ describe("a device arriving in a new day", () => {
   /** Realm 7's day-3 site, where the camera must end up. */
   const NEW_SITE = Position.fromContract({ x: 650, y: 850 });
   const navigate = vi.fn();
+  const reproject = vi.fn();
   let stopRollover = () => {};
   /** The last block's time while the block clock lags the chain's; null: it keeps up. */
   let lateBlockAt: number | null = null;
@@ -740,15 +784,21 @@ describe("a device arriving in a new day", () => {
       player: RECORDED_DAY.player,
       chainNow: () => herald.now,
       blockNow: () => lateBlockAt ?? herald.now,
-      reproject: () => {},
+      reproject,
       navigate,
+      isCalm: isMatchCalm,
     });
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () =>
       root.render(
         <QueryClientProvider client={client}>
           <MemoryRouter>
-            <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={realm} visiting={visiting} />
+            <DayDone
+              rules={{ ...RULES, endAt: Number(herald.game.end_at) }}
+              realm={realm}
+              visiting={visiting}
+              lessonOwed={false}
+            />
           </MemoryRouter>
         </QueryClientProvider>,
       ),
@@ -787,10 +837,23 @@ describe("a device arriving in a new day", () => {
     // Day 2 not played: nothing in the player's history, no army ended with it.
     herald.history = [];
     await openTheGameHere();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
     await throughTheBlack();
     expect(phase()).toBe("day");
+    expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
+    expect(window.localStorage.getItem(MARK)).toBe("2");
+  });
+
+  it("waits ten seconds at most for a picked army before it goes through the day it opened after", async () => {
+    herald.history = [];
+    pickAnArmy(81);
+    await openTheGameHere();
+    await seconds(9);
+    expect(phase()).toBe("day");
+    await seconds(1);
+    expect(phase()).toBe("nightfall");
+    await throughTheBlack();
     expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
     expect(window.localStorage.getItem(MARK)).toBe("2");
   });
@@ -837,7 +900,7 @@ describe("a device arriving in a new day", () => {
     herald.history = RECORDED_DAY.history;
     herald.now = RECORDED_DAY.openedAt;
     await openTheGameHere();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
     await throughTheBlack();
     expect(phase()).toBe("day");
@@ -860,21 +923,16 @@ describe("a device arriving in a new day", () => {
     it("offers the day they played, its totals and its share, then goes on into day 3 with the camera on the realm", async () => {
       herald.history = skippingDay2(BEFORE_PLAYING_ON.history);
       await openTheGameHere();
-      const card = host.querySelector(DAY_1)!;
+      const card = document.querySelector(DAY_1)!;
       expect([...card.querySelectorAll("[data-total]")].map((cell) => cell.textContent)).toEqual(PROD_DAY_1);
 
-      const share = [...card.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share)!;
-      await act(async () => share.click());
+      await pressShare();
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-      expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 1");
+      await vi.waitFor(() => expect(wordsDrawn(cardFile.mock.lastCall![0])).toContain(`${words.day} 1`));
       expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 1 });
       act(() => sheet.querySelector<HTMLButtonElement>("button[aria-label='Close']")!.click());
 
-      act(() =>
-        [...card.querySelectorAll<HTMLButtonElement>("button")]
-          .find((button) => button.textContent === "Begin Day 3")!
-          .click(),
-      );
+      act(() => buttonSeen(card, words.dayDone.beginDay(3))!.click());
       await throughTheBlack();
       expect(phase()).toBe("day");
       expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
@@ -885,7 +943,7 @@ describe("a device arriving in a new day", () => {
       herald.history = skippingDay2(BEFORE_PLAYING_ON.history);
       window.localStorage.setItem(MARK, "1");
       await openTheGameHere();
-      expect(host.querySelector(SUMMARY_SHOWN)).toBeNull();
+      expect(document.querySelector(SUMMARY_SHOWN)).toBeNull();
       expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
       await throughTheBlack();
       expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
@@ -895,7 +953,7 @@ describe("a device arriving in a new day", () => {
       herald.history = skippingDay2(RECORDED_DAY.history);
       herald.now = RECORDED_DAY.openedAt;
       await openTheGameHere();
-      expect(host.querySelector(SUMMARY_SHOWN)).toBeNull();
+      expect(document.querySelector(SUMMARY_SHOWN)).toBeNull();
       expect(useDayEndStore.getState()).toMatchObject({ summary: "none" });
     });
   });
@@ -903,7 +961,7 @@ describe("a device arriving in a new day", () => {
   it("does not play a day's end again on a device that went through it, summary or none", async () => {
     window.localStorage.setItem(MARK, "2");
     await openTheGameHere();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -922,14 +980,14 @@ describe("a device arriving in a new day", () => {
       } as never,
     });
     await seconds(DAY_END_TIMING.nightfall + DAY_END_TIMING.black + DAY_END_TIMING.dawn);
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it("plays and marks nothing while visiting another realm", async () => {
     await openTheGameHere({ visiting: true });
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(window.localStorage.getItem(MARK)).toBeNull();
   });
@@ -937,7 +995,7 @@ describe("a device arriving in a new day", () => {
   it("marks the day gone through only once Continue's black has the camera on the realm's new site", async () => {
     await openTheGameHere();
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     expect(phase()).toBe("nightfall");
     expect(window.localStorage.getItem(MARK)).toBeNull();
     await throughTheBlack();
@@ -950,9 +1008,52 @@ describe("a device arriving in a new day", () => {
     herald.game = { end_at: String(endedDay(RULES, BEFORE_PLAYING_ON.now)!.end) };
     await openTheGameHere();
     await seconds(DAY_END_TIMING.summaryWait);
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a day's end met with an order in hand", () => {
+  const reproject = vi.fn();
+  let stop = () => {};
+  const endTheDay = async () => {
+    vi.useFakeTimers();
+    reproject.mockClear();
+    const { end } = endedDay(RULES, BEFORE_PLAYING_ON.now)!;
+    window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "1");
+    herald.now = end - 1;
+    stop = watchDayTurn({
+      store: facts as never,
+      gameId: 1,
+      player: RECORDED_DAY.player,
+      chainNow: () => herald.now,
+      blockNow: () => herald.now,
+      reproject,
+      navigate: () => {},
+      isCalm: isMatchCalm,
+    });
+    pickAnArmy(81);
+    herald.now = end + 1;
+    await seconds(2);
+  };
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("begins once the army is put down, the land unchanged until then", async () => {
+    await endTheDay();
+    expect([phase(), reproject.mock.calls.length]).toEqual(["day", 0]);
+    pickAnArmy(null);
+    await seconds(1);
+    expect(phase()).toBe("veil");
+  });
+
+  it("begins all the same ten seconds after the day turned", async () => {
+    await endTheDay();
+    await seconds(10);
+    expect(phase()).toBe("veil");
   });
 });
 
@@ -980,6 +1081,7 @@ describe("the chain clock turning in the game", () => {
       blockNow: () => herald.now,
       reproject: () => {},
       navigate: () => {},
+      isCalm: () => true,
     });
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => draw());
@@ -987,7 +1089,7 @@ describe("the chain clock turning in the game", () => {
     await act(async () => draw());
     await seconds(1);
     expect(phase()).toBe(after);
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     stop();
   });
 });

@@ -1,8 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use imbl::{OrdMap, OrdSet};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Bound;
 use std::sync::Arc;
 
@@ -14,7 +14,7 @@ use crate::tables::TABLES;
 use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
 
-const KEPT_WHEN_FINALIZED: [&str; 27] = [
+const KEPT_WHEN_FINALIZED: [&str; 31] = [
     "GameRegistry",
     "GameRelease",
     "SliceRules",
@@ -31,6 +31,10 @@ const KEPT_WHEN_FINALIZED: [&str; 27] = [
     "AspectMembers",
     "HomeAspect",
     "RaceMember",
+    "Achievement",
+    "Renown",
+    "GlorySpent",
+    "RaceGoal",
     "RaceRules",
     "RaceResult",
     "AspectHyperstructure",
@@ -94,7 +98,7 @@ impl Row {
         }
     }
 
-    fn from_json_parts(key: Arc<str>, game: u32, key_json: &str, value_json: &str) -> Row {
+    pub fn from_json_parts(key: Arc<str>, game: u32, key_json: &str, value_json: &str) -> Row {
         let key_inner = &key_json[1..key_json.len() - 1];
         let value_inner = &value_json[1..value_json.len() - 1];
         let mut json = String::with_capacity(key_json.len() + value_json.len());
@@ -161,19 +165,51 @@ pub struct Change {
     pub model: Arc<str>,
     pub entity: Arc<str>,
     pub row: Option<Arc<Row>>,
-    pub previous: Option<Arc<Row>>,
 }
 
 #[derive(Clone, Default)]
 struct ScopeIndex {
     spacing: Option<i64>,
-    entries: imbl::HashMap<(usize, String), OrdSet<Arc<str>>>,
+    entries: imbl::HashMap<String, Vec<(usize, OrdSet<Arc<str>>)>>,
 }
+
+impl ScopeIndex {
+    fn insert(&mut self, model: usize, key: String, entity: Arc<str>) {
+        let tables = self.entries.entry(key).or_default();
+        match tables.iter_mut().find(|(table, _)| *table == model) {
+            Some((_, entities)) => {
+                entities.insert(entity);
+            }
+            None => tables.push((model, OrdSet::unit(entity))),
+        }
+    }
+
+    fn remove(&mut self, model: usize, key: &str, entity: &str) {
+        let Some(tables) = self.entries.get_mut(key) else { return };
+        if let Some((_, entities)) = tables.iter_mut().find(|(table, _)| *table == model) {
+            entities.remove(entity);
+        }
+    }
+
+    fn entities(&self, model: usize, key: &str) -> Option<&OrdSet<Arc<str>>> {
+        self.entries.get(key)?.iter().find(|(table, _)| *table == model).map(|(_, entities)| entities)
+    }
+}
+
+pub type KeyedEntities<'f> = HashMap<usize, BTreeSet<&'f Arc<str>>>;
 
 #[derive(Clone)]
 struct GameTables {
     tables: Vec<Table>,
     index: ScopeIndex,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stop {
+    pub block: u64,
+    pub transaction_hash: String,
+    pub error: String,
 }
 
 #[derive(Clone)]
@@ -186,6 +222,8 @@ pub struct Fold {
     rule_models: Vec<usize>,
     kept_when_finalized: Arc<Vec<bool>>,
     evicted: OrdSet<u32>,
+    stopped: OrdMap<u32, Stop>,
+    resuming: Option<u32>,
     pub directory: DirectoryIndex,
 }
 
@@ -196,6 +234,8 @@ struct CheckpointHeader<'a> {
     world_address: String,
     #[serde(borrow)]
     models: Vec<CheckpointModel<'a>>,
+    #[serde(default)]
+    stopped_games: BTreeMap<u32, Stop>,
 }
 
 #[derive(Deserialize)]
@@ -244,6 +284,8 @@ impl Fold {
                 .collect(),
             kept_when_finalized: Arc::new(registry.models.iter().map(|model| KEPT_WHEN_FINALIZED.contains(&model.name.as_str())).collect()),
             evicted: OrdSet::new(),
+            stopped: OrdMap::new(),
+            resuming: None,
             directory: DirectoryIndex::default(),
         }
     }
@@ -251,6 +293,27 @@ impl Fold {
     pub fn finalized_games(&self, registry: &Registry) -> Vec<u32> {
         let registry_model = registry.model("GameRegistry").expect("GameRegistry in schema");
         self.model_rows(registry_model).filter(|row| row.member("settled") == Value::Bool(true)).map(|row| row.game).collect()
+    }
+
+    pub fn follows(&self, game: Option<u32>) -> bool {
+        !game.is_some_and(|game| self.stopped.contains_key(&game)) && (self.resuming.is_none() || self.resuming == game)
+    }
+
+    pub fn stops(&self) -> &OrdMap<u32, Stop> {
+        &self.stopped
+    }
+
+    pub fn stop(&mut self, game: u32, stop: Stop) {
+        self.stopped.insert(game, stop);
+    }
+
+    pub fn resume_only(&mut self, game: u32) {
+        self.stopped.remove(&game);
+        self.resuming = Some(game);
+    }
+
+    pub fn resume_all(&mut self) {
+        self.resuming = None;
     }
 
     pub fn is_evicted(&self, model: usize, game: u32) -> bool {
@@ -292,7 +355,8 @@ impl Fold {
         if checkpoint.version != 2 {
             return Err("Checkpoint model mismatch; row identity version differs".into());
         }
-        if checkpoint.native_schema_identity.as_deref() != Some(registry.schema_identity.as_str()) {
+        let schema = checkpoint.native_schema_identity.as_deref().unwrap_or_default();
+        if !registry.schemas.contains(schema) {
             return Err("Checkpoint model mismatch; native schema identity differs".into());
         }
         let restored: BTreeSet<&str> = checkpoint
@@ -305,10 +369,12 @@ impl Fold {
             .iter()
             .map(|model| model.name.as_str())
             .collect();
-        if restored != expected {
+        let grown = schema != registry.schema_identity;
+        if !restored.is_subset(&expected) || (!grown && restored != expected) {
             return Err("Checkpoint model mismatch; model sets differ".into());
         }
         let mut fold = Fold::new(registry);
+        fold.stopped = checkpoint.stopped_games.into_iter().collect();
         for model in &checkpoint.models {
             let index = registry.model(&model.model).expect("checked model set");
             for row in &model.rows {
@@ -368,7 +434,7 @@ impl Fold {
                 }
                 for row in table.values() {
                     for index_key in scope::index_keys(&self.names[model], &row.value(), spacing)? {
-                        index.entries.entry((model, index_key)).or_default().insert(row.key.clone());
+                        index.insert(model, index_key, row.key.clone());
                     }
                 }
             }
@@ -393,9 +459,9 @@ impl Fold {
         let index = &mut self.game_mut(row.game).index;
         for index_key in scope::index_keys(&names[model], &row.value(), index.spacing)? {
             if add {
-                index.entries.entry((model, index_key)).or_default().insert(row.key.clone());
-            } else if let Some(entities) = index.entries.get_mut(&(model, index_key)) {
-                entities.remove(&row.key);
+                index.insert(model, index_key, row.key.clone());
+            } else {
+                index.remove(model, &index_key, &row.key);
             }
         }
         Ok(())
@@ -444,7 +510,7 @@ impl Fold {
             return entities;
         };
         for key in keys {
-            if let Some(found) = tables.index.entries.get(&(model, key.clone())) {
+            if let Some(found) = tables.index.entities(model, key) {
                 entities.extend(found.iter());
             }
         }
@@ -452,13 +518,25 @@ impl Fold {
     }
 
     pub fn scope_rows(&self, model: usize, game: u32, keys: &[String]) -> Vec<&Arc<Row>> {
+        self.rows_of(model, game, &self.scope_entities(model, game, keys))
+    }
+
+    pub fn keyed_entities<'k>(&self, game: u32, keys: impl IntoIterator<Item = &'k String>) -> KeyedEntities<'_> {
+        let mut keyed = KeyedEntities::new();
+        let Some(tables) = self.games.get(&game) else {
+            return keyed;
+        };
+        for (model, entities) in keys.into_iter().filter_map(|key| tables.index.entries.get(key)).flatten() {
+            keyed.entry(*model).or_default().extend(entities.iter());
+        }
+        keyed
+    }
+
+    pub fn rows_of(&self, model: usize, game: u32, entities: &BTreeSet<&Arc<str>>) -> Vec<&Arc<Row>> {
         let Some(tables) = self.games.get(&game) else {
             return Vec::new();
         };
-        self.scope_entities(model, game, keys)
-            .into_iter()
-            .filter_map(|entity| tables.tables[model].get(entity))
-            .collect()
+        entities.iter().filter_map(|entity| tables.tables[model].get(*entity)).collect()
     }
 
     pub fn rows_under(&self, model: usize, game: u32, key: &str) -> Vec<&Arc<Row>> {
@@ -486,7 +564,7 @@ impl Fold {
     pub fn indexed_keys<'f>(&'f self, model: usize, game: u32, index: &str, start: Bound<&str>) -> impl Iterator<Item = &'f Arc<str>> {
         self.games
             .get(&game)
-            .and_then(|tables| tables.index.entries.get(&(model, index.to_string())))
+            .and_then(|tables| tables.index.entities(model, index))
             .into_iter()
             .flat_map(move |keys| keys.range::<_, str>((start, Bound::Unbounded)))
     }
@@ -520,15 +598,21 @@ impl Fold {
     }
 
     pub fn apply(&mut self, registry: &Registry, decoded: &Decoded) -> Result<Option<Change>, String> {
+        if !self.follows(decoded.game(registry)) {
+            return Ok(None);
+        }
+        if let Decoded::Unreadable { reason, .. } = decoded {
+            return Err(reason.clone());
+        }
         if let Decoded::Event { name, game, entity, fields, .. } = decoded {
             let entity: Arc<str> = Arc::from(entity.as_str());
             let row = Row::new(entity.clone(), game.unwrap_or(0), &Vec::new(), fields);
-            return Ok(Some(Change { game: *game, model: Arc::from(name.as_str()), entity, row: Some(Arc::new(row)), previous: None }));
+            return Ok(Some(Change { game: *game, model: Arc::from(name.as_str()), entity, row: Some(Arc::new(row)) }));
         }
         let model = decoded.model().expect("a store event names its model");
         let (entity, key) = match decoded {
             Decoded::Set { entity, key, .. } | Decoded::Delete { entity, key, .. } | Decoded::Member { entity, key, .. } => (entity, key),
-            Decoded::Event { .. } => unreachable!("handled above"),
+            Decoded::Event { .. } | Decoded::Unreadable { .. } => unreachable!("handled above"),
         };
         let game = game_of(registry, model, key)?;
         if registry.models[model].scope != Scope::Deployment && self.is_evicted(model, game) {
@@ -555,7 +639,7 @@ impl Fold {
                 };
                 Some(Arc::new(existing.with_member(member, value)))
             }
-            Decoded::Event { .. } => unreachable!("handled above"),
+            Decoded::Event { .. } | Decoded::Unreadable { .. } => unreachable!("handled above"),
         };
         match &row {
             Some(row) => self.put(model, row.clone())?,
@@ -567,7 +651,6 @@ impl Fold {
             model: self.names[model].clone(),
             entity: Arc::from(entity.as_str()),
             row,
-            previous,
         }))
     }
 
@@ -599,7 +682,12 @@ impl Fold {
             }
             out.push_str("]}");
         }
-        out.push_str("]}");
+        out.push(']');
+        if !self.stopped.is_empty() {
+            out.push_str(",\"stopped_games\":");
+            out.push_str(&serde_json::to_string(&self.stopped.iter().collect::<BTreeMap<_, _>>()).expect("stops are JSON"));
+        }
+        out.push('}');
         out
     }
 }

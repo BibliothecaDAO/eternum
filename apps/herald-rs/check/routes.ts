@@ -190,6 +190,7 @@ export async function recordRoutes(answers: Answers, phase: string, at: string, 
 async function readAnswer(base: string, path: string): Promise<{ answer: string; parsed?: unknown }> {
   const response = await fetch(base + path);
   const text = await response.text();
+  if (response.status === 500) throw new Error(`Herald failed on ${path}: ${text}`);
   const head = `${response.status} at ${response.headers.get("x-confirmed-block") ?? "no block"}`;
   try {
     const parsed = JSON.parse(text);

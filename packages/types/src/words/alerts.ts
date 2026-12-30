@@ -1,82 +1,109 @@
-const ALERT_GROUPS = {
-  attacks: "Attacks",
-  day: "Your day",
-  rewards: "Rewards",
-  chat: "Chat",
-} as const;
-
-const ALERT_SETTINGS = {
-  "guard-attacked": "Guard under attack",
-  "guard-fell": "Guard defeated",
-  "aspect-site-attacked": "Aspect site attacked",
-  "site-lost": "Aspect site lost",
-  "day-open": "New day opens",
-  "army-rested": "Army stamina full",
-  "site-vulnerable": "Site ready to take",
-  deliveries: "Deliveries arriving",
-  "season-results": "Season results",
-  "direct-message": "Direct messages",
-  mention: "Chat mentions",
-} as const;
-
-const ANOTHER_PLAYER = "Another player";
-
-const ALERT_PUSHES = {
-  guardAttacked: (site: string, attacks: number) => ({
-    title: "Your guard is under attack",
-    line:
+import { message, onLanguageChange } from "./language";
+import { FACTION } from "./faction";
+function makeAlertWords() {
+  const ALERT_GROUPS = {
+    attacks: message("alerts.ALERT_GROUPS.attacks"),
+    day: message("alerts.ALERT_GROUPS.day"),
+    rewards: message("alerts.ALERT_GROUPS.rewards"),
+    chat: message("alerts.ALERT_GROUPS.chat"),
+  } as const;
+  const ALERT_SETTINGS = {
+    "guard-attacked": message("alerts.ALERT_SETTINGS.guard-attacked"),
+    "guard-fell": message("alerts.ALERT_SETTINGS.guard-fell"),
+    "aspect-site-attacked": message("alerts.ALERT_SETTINGS.aspect-site-attacked", { FACTION_one: FACTION.one }),
+    "site-lost": message("alerts.ALERT_SETTINGS.site-lost", { FACTION_one: FACTION.one }),
+    "day-open": message("alerts.ALERT_SETTINGS.day-open"),
+    "army-rested": message("alerts.ALERT_SETTINGS.army-rested"),
+    "site-vulnerable": message("alerts.ALERT_SETTINGS.site-vulnerable"),
+    deliveries: message("alerts.ALERT_SETTINGS.deliveries"),
+    "season-results": message("alerts.ALERT_SETTINGS.season-results"),
+    "direct-message": message("alerts.ALERT_SETTINGS.direct-message"),
+    mention: message("alerts.ALERT_SETTINGS.mention"),
+  } as const;
+  const ANOTHER_PLAYER = message("alerts.ANOTHER_PLAYER");
+  const ALERT_PUSHES = {
+    guardAttacked: (site: string, attacks: number) => ({
+      title: message("alerts.ALERT_PUSHES.guardAttacked.title"),
+      line:
+        attacks > 1
+          ? message("alerts.ALERT_PUSHES.guardAttacked.line", { site, attacks })
+          : message("alerts.ALERT_PUSHES.guardAttacked.line.2", { site }),
+    }),
+    guardFell: (site: string) => ({
+      title: message("alerts.ALERT_PUSHES.guardFell.title"),
+      line: message("alerts.ALERT_PUSHES.guardFell.line", { site }),
+    }),
+    aspectSiteAttacked: (site: string) => ({
+      title: message("alerts.ALERT_PUSHES.aspectSiteAttacked.title", { site }),
+      line: message("alerts.ALERT_PUSHES.aspectSiteAttacked.line", { FACTION_one: FACTION.one }),
+    }),
+    siteLost: (site: string, aspect: string) => ({
+      title: message("alerts.ALERT_PUSHES.siteLost.title", { site }),
+      line: message("alerts.ALERT_PUSHES.siteLost.line", { aspect, site, FACTION_one: FACTION.one }),
+    }),
+    armyRested: (armies: number) => ({
+      title:
+        armies > 1
+          ? message("alerts.ALERT_PUSHES.armyRested.title")
+          : message("alerts.ALERT_PUSHES.armyRested.title.2"),
+      line: message("alerts.ALERT_PUSHES.armyRested.line"),
+    }),
+    siteVulnerable: (site: string) => ({
+      title: message("alerts.ALERT_PUSHES.siteVulnerable.title", { site }),
+      line: message("alerts.ALERT_PUSHES.siteVulnerable.line"),
+    }),
+    directMessage: (player: string | undefined) => ({
+      title: message("alerts.ALERT_PUSHES.directMessage.title", { value: player ?? ANOTHER_PLAYER }),
+      line: message("alerts.ALERT_PUSHES.directMessage.line"),
+    }),
+    mention: (player: string | undefined) => ({
+      title: message("alerts.ALERT_PUSHES.mention.title", { value: player ?? ANOTHER_PLAYER }),
+      line: message("alerts.ALERT_PUSHES.mention.line"),
+    }),
+    walletRecovery: {
+      title: message("alerts.ALERT_PUSHES.walletRecovery.title"),
+      line: message("alerts.ALERT_PUSHES.walletRecovery.line"),
+    },
+    walletRecovered: {
+      title: message("alerts.ALERT_PUSHES.walletRecovered.title"),
+      line: message("alerts.ALERT_PUSHES.walletRecovered.line"),
+    },
+    walletBackupStarted: {
+      title: message("alerts.ALERT_PUSHES.walletBackupStarted.title"),
+      line: message("alerts.ALERT_PUSHES.walletBackupStarted.line"),
+    },
+  } as const;
+  const ALERT_CARDS = {
+    guardAttacked: {
+      kicker: message("alerts.ALERT_CARDS.guardAttacked.kicker"),
+      title: message("alerts.ALERT_CARDS.guardAttacked.title"),
+    },
+    guardAttackedLine: (site: string, attacks: number) =>
       attacks > 1
-        ? `Your troops held ${site} against ${attacks} attacks.`
-        : `Your troops held ${site} against an attack.`,
-  }),
-  guardFell: (site: string) => ({ title: "Your guard fell", line: `Your troops at ${site} were defeated.` }),
-  aspectSiteAttacked: (site: string) => ({
-    title: `${site} is under attack`,
-    line: "Send troops to help your Aspect defend it.",
-  }),
-  siteLost: (site: string, aspect: string) => ({
-    title: `${site} was lost`,
-    line: `${aspect} took ${site} from your Aspect.`,
-  }),
-  armyRested: (armies: number) => ({
-    title: armies > 1 ? "Your armies are rested" : "Your army is rested",
-    line: "Stamina is full and ready to move.",
-  }),
-  siteVulnerable: (site: string) => ({
-    title: `${site} can be taken`,
-    line: "Your army is strong enough to capture it today.",
-  }),
-  directMessage: (player: string | undefined) => ({
-    title: `Message from ${player ?? ANOTHER_PLAYER}`,
-    line: "Open chat to read it.",
-  }),
-  mention: (player: string | undefined) => ({
-    title: `${player ?? ANOTHER_PLAYER} mentioned you`,
-    line: "Open chat to reply.",
-  }),
-  walletRecovery: {
-    title: "Realms wallet recovery started",
-    line: "A new passkey takes over in 7 days. Open Realms to cancel with your current passkey.",
-  },
-  walletRecovered: {
-    title: "Realms wallet recovery finished",
-    line: "A new passkey now opens your Realms wallet. Your old one no longer works. Not you? Contact us.",
-  },
-} as const;
-
-const ALERT_CARDS = {
-  guardAttacked: { kicker: "Your guard", title: "Guard under attack" },
-  guardAttackedLine: (site: string, attacks: number) =>
-    attacks > 1 ? `Your guard at ${site} was attacked ${attacks} times.` : `Your guard at ${site} is under attack.`,
-  guardFell: { kicker: "Your guard" },
-  aspectSiteAttacked: { kicker: "Aspect site", title: "Site under attack" },
-  aspectSiteAttackedLine: (site: string) => `${site} is under attack. Help defend it.`,
-  notice: { refused: "Blocked", done: "Done", warning: "Warning", news: "Notice" },
-} as const;
-
-export const ALERT_WORDS = {
-  groups: ALERT_GROUPS,
-  settings: ALERT_SETTINGS,
-  pushes: ALERT_PUSHES,
-  cards: ALERT_CARDS,
-} as const;
+        ? message("alerts.ALERT_CARDS.guardAttackedLine", { site, attacks })
+        : message("alerts.ALERT_CARDS.guardAttackedLine.2", { site }),
+    guardFell: { kicker: message("alerts.ALERT_CARDS.guardFell.kicker") },
+    aspectSiteAttacked: {
+      kicker: message("alerts.ALERT_CARDS.aspectSiteAttacked.kicker", { FACTION_one: FACTION.one }),
+      title: message("alerts.ALERT_CARDS.aspectSiteAttacked.title"),
+    },
+    aspectSiteAttackedLine: (site: string) => message("alerts.ALERT_CARDS.aspectSiteAttackedLine", { site }),
+    notice: {
+      refused: message("alerts.ALERT_CARDS.notice.refused"),
+      done: message("alerts.ALERT_CARDS.notice.done"),
+      warning: message("alerts.ALERT_CARDS.notice.warning"),
+      news: message("alerts.ALERT_CARDS.notice.news"),
+    },
+  } as const;
+  const ALERT_WORDS = {
+    groups: ALERT_GROUPS,
+    settings: ALERT_SETTINGS,
+    pushes: ALERT_PUSHES,
+    cards: ALERT_CARDS,
+  } as const;
+  return ALERT_WORDS;
+}
+export let ALERT_WORDS = makeAlertWords();
+onLanguageChange(() => {
+  ALERT_WORDS = makeAlertWords();
+});

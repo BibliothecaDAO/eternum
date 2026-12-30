@@ -100,7 +100,7 @@ export const HelpContainer = ({
           {transfers.includes("troops") && (
             <button
               aria-pressed={transferType === TransferType.Troops}
-              className={`ui-pick flex-1 flex items-center justify-center gap-2 px-4 py-3 text-hud-strong uppercase tracking-wide border border-transparent transition-all duration-200 ${
+              className={`ui-pick flex-1 flex items-center justify-center gap-2 px-4 py-3 text-hud-strong tracking-wide border border-transparent transition-all duration-200 ${
                 transferType === TransferType.Troops
                   ? "text-hud-accent"
                   : "text-hud-muted hover:text-hud-accent hover:bg-hud-hover"
@@ -114,7 +114,7 @@ export const HelpContainer = ({
           {transfers.includes("relics") && (
             <button
               aria-pressed={transferType === TransferType.Relics}
-              className={`ui-pick flex-1 flex items-center justify-center gap-2 px-4 py-3 text-hud-strong uppercase tracking-wide border border-transparent transition-all duration-200 ${
+              className={`ui-pick flex-1 flex items-center justify-center gap-2 px-4 py-3 text-hud-strong tracking-wide border border-transparent transition-all duration-200 ${
                 transferType === TransferType.Relics
                   ? "text-hud-accent"
                   : "text-hud-muted hover:text-hud-accent hover:bg-hud-hover"

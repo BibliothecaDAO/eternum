@@ -1,3 +1,4 @@
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { isWithinWorldOriginReach, subscribeWorldOrigin, worldOrigin } from "../world-origin";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { activeMapLayer } from "@/three/map-layer";
@@ -18,6 +19,7 @@ import type { SpireModel } from "../structures/spire-model";
 import { FLAT_TERRAIN_SURFACE, placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
+import { lateLoads } from "@/utils/late-loads";
 
 type SpireHex = { col: number; row: number; dormant: boolean; entityId: number; layer: SpireLayerVariant };
 
@@ -28,8 +30,8 @@ let spireRuntimePromise: Promise<SpireRuntime> | null = null;
 
 function loadSpireRuntime(): Promise<SpireRuntime> {
   return (spireRuntimePromise ??= Promise.all([
-    import("../structures/spire-kit"),
-    import("../structures/spire-model"),
+    lateLoads.load(() => import("../structures/spire-kit")),
+    lateLoads.load(() => import("../structures/spire-model")),
   ]).catch((error) => {
     spireRuntimePromise = null;
     throw error;
@@ -135,6 +137,7 @@ export class SpireManager {
     private readonly terrain: TerrainSurface = FLAT_TERRAIN_SURFACE,
     private readonly compilePipelines: PipelineCompiler = async () => {},
     private readonly depthForHex: (hex: { col: number; row: number }) => number = () => 0,
+    private readonly isOwnWay: (hex: { col: number; row: number }) => boolean = () => false,
   ) {
     this.subscriptions = [
       projection.subscribeTiles((changes) => {
@@ -259,6 +262,10 @@ export class SpireManager {
     this.refreshPlates();
   }
 
+  public drawContacts(contacts: GroundContacts): void {
+    if (contacts.needsBases) for (const model of this.models.values()) model.drawContacts(contacts);
+  }
+
   public update(delta: number, camera?: Camera): void {
     for (const model of this.models.values()) model.updateAnimations(delta, { camera });
   }
@@ -334,7 +341,7 @@ export class SpireManager {
       const entityId = spirePlateId(hex);
       const platePosition = position.clone();
       platePosition.y += labelHeight;
-      this.plates.setLabel({ entityId, position: platePosition, plate: spirePlate() });
+      this.plates.setLabel({ entityId, position: platePosition, plate: spirePlate(this.isOwnWay(hex)) });
       placed.push(entityId);
     }
     this.plates.retainOnly(placed);
@@ -491,9 +498,9 @@ const spirePlateId = (hex: SpireHex): number => {
   return ((hex.col - offset + 0x8000) << 16) | (hex.row - offset + 0x8000);
 };
 
-const spirePlate = (): MapPlate => ({
+const spirePlate = (isOwnWay: boolean): MapPlate => ({
   kind: "structure",
-  relation: "neutral",
+  relation: isOwnWay ? "own" : "neutral",
   name: words.spire.title,
   named: false,
   owner: "",
@@ -505,6 +512,7 @@ const spirePlate = (): MapPlate => ({
 const NO_MAP_PLATES: MapPlateScope = {
   setLabel: () => {},
   setPosition: () => {},
+  setPlaceWithoutLabel: () => {},
   removeLabel: () => {},
   removeMany: () => {},
   retainOnly: () => {},

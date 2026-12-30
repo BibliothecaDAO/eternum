@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { beforeEach, expect, it } from "vitest";
+import { researchRows } from "./commands";
 import { IncompleteDecode, writeUsage } from "./usage";
 import { releaseLine } from "../../../../packages/core/src/test-support/releases";
 
@@ -39,13 +40,13 @@ beforeEach(() => {
 const segment = (name: string, events: unknown[]) =>
   writeFileSync(join(segments, name), gzipSync(events.map((event) => JSON.stringify(event)).join("\n")));
 
-function knowledgeEvent(learned: bigint) {
-  const model = SCHEMA.models.find((model: { name: string }) => model.name === "RealmKnowledge");
+function researchEvent(row: number) {
+  const model = SCHEMA.models.find((model: { name: string }) => model.name === "RealmResearch");
   const layout = SCHEMA.games.events.find((event: { name: string }) => event.name === "RowSet");
-  const values = encodeMembers(SCHEMA, model.members, { learned });
+  const values = encodeMembers(SCHEMA, model.members, { level: 1 });
   return {
     keys: [...layout.prefix, "1", model.identity],
-    data: ["2", "1", "1", String(values.length), ...values],
+    data: ["3", "1", "1", String(row), String(values.length), ...values],
   };
 }
 
@@ -81,7 +82,7 @@ it("rejects a valid but unsupported schema before replacing the report", async (
   );
   segment("0-100.jsonl.gz", [
     {
-      ...knowledgeEvent(9n),
+      ...researchEvent(0),
       block_number: 7,
       transaction_hash: "0x1",
       event_index: 0,
@@ -91,19 +92,18 @@ it("rejects a valid but unsupported schema before replacing the report", async (
   expect(readFileSync(join(pull, "usage.json"), "utf8")).toBe(PREVIOUS);
 });
 
-it("publishes current troop and Depot research from raw events", async () => {
+it("publishes every research row from raw events", async () => {
   segment(
     "0-100.jsonl.gz",
-    [0n, 0x1000000n, 0x41000000n, 0x141000000n, 0x541000000n].map((learned, index) => ({
-      ...knowledgeEvent(learned),
+    researchRows.map(({ row }, index) => ({
+      ...researchEvent(row),
       block_number: index + 1,
       transaction_hash: `0x${index + 1}`,
       event_index: 0,
     })),
   );
-  await expect(writeUsage(pull, raw)).resolves.toBe(5);
+  await expect(writeUsage(pull, raw)).resolves.toBe(researchRows.length);
   const report = JSON.parse(readFileSync(join(pull, "usage.json"), "utf8"));
   const finding = report.findings.find((finding: { title: string }) => finding.title === "Research purchases by row");
-  for (const name of ["Rations", "Knight Oaths", "Scout Oaths", "Archer Oaths"])
-    expect(finding.evidence).toContain(`${name}: 1`);
+  for (const { name } of researchRows) expect(finding.evidence).toContain(`${name}: 1`);
 });

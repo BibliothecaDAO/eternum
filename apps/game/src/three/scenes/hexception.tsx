@@ -1,18 +1,28 @@
+import { surfaceWeather } from "../managers/weather-front";
+import { realmDrawingRules, type RealmDrawingView, type PlotChange } from "./realm-drawing";
+import { BuildingPokes } from "../structures/building-pokes";
+import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
   getBuildingDisplayName,
+  isCentralKeep,
   resolveBuildingModelSelection,
   type BoardBuilding,
   type BuildingModelSelection,
 } from "./hexception-building-model";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { presentResult } from "@/three/presented-results";
+import { worldOrigin } from "@/three/world-origin";
 import { holdPartHeadings } from "../structures/held-heading";
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
-import { buildingTypeTier, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
+import { buildingTypeTier, raisedLineOf, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
+import { paddockModels } from "../structures/paddock";
+import { hexKey } from "../utils/hex-lattice";
+import { isNaturePlace, natureJoins } from "../structures/nature-joins";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
-import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
+import { HexceptionModels, buildingTurnY, prepareBuildingModel } from "./hexception-models";
 import { settledWithinVisibleTime } from "./visible-time-limit";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
@@ -24,8 +34,6 @@ import {
 import { isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
 import { withFlagCloth } from "../structures/flag-cloth";
 import { isAddressEqualToAccount } from "../utils/utils";
-import { projectHexToScreen } from "@/three/utils/project-hex-to-screen";
-import { PlotConstructionPicker } from "@/ui/features/settlement/construction/plot-construction-picker";
 import {
   createHexceptionTerrainRequest,
   createHexceptionVillage,
@@ -35,12 +43,17 @@ import {
   resolveLocalHexOnMap,
   type RealmVillageInput,
 } from "./hexception-terrain";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
-import { AudioManager } from "@/audio/core/AudioManager";
+import type { VillageLife, WalkableVillage } from "@/three/terrain/village-lanes";
+import { VillageWalkers } from "@/three/terrain/village-walkers";
+import { visiting, type VisitView } from "./realm-visit";
+import { coverMap } from "../map-veil";
+import { claimCamera } from "./camera-moves";
+
+import { changesVillageLife, readVillageLife } from "@/three/scenes/realm-village-life";
+import { useWorldAppearanceStore, wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
-import { actNowRefusal, canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
+import { actNowRefusal, canIssueOrders } from "@/utils/can-issue-orders";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { resolveStoredLocalCameraDistance, useCameraZoomStore } from "@/hooks/store/use-camera-zoom-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -64,22 +77,30 @@ import {
   disposeClonedBuildingMaterials,
 } from "@/three/managers/building-preview";
 import { SMALL_DETAILS_NAME } from "@/three/managers/instanced-model";
-import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
+import { needsReframing } from "@/three/scenes/lesson-highlights";
+import { openMapArea } from "@/three/utils/labels/hud-clearance";
+import { projectPointToScreen } from "@/three/utils/project-hex-to-screen";
+import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { REALM_TERRAIN_LOOK } from "@/three/terrain/terrain-material";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { PreparedTerrainPage, TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
+  type BuildingEntrance,
   type BuildingInstanceAction,
   buildingEntrance,
   buildingKey,
   reconcileBuildingUpdate,
+  isJoinChange,
   isTierChange,
   resolveBuildingInstanceAction,
   type TargetedBuildingReconciliation,
 } from "@/three/scenes/hexception-building-reconciliation";
-import { playBuildingSound } from "@/three/sound/utils";
+import { dragPlots } from "@/three/scenes/plot-drag";
+import { AudioManager } from "@/audio/core/AudioManager";
+import { buildingSoundId, playBuildingSound } from "@/three/sound/utils";
 import { MatrixPool } from "@/three/utils/matrix-pool";
 import {
   navigateToStructure,
@@ -88,29 +109,24 @@ import {
 } from "@/three/utils/navigation";
 import { SceneShortcutManager } from "@/three/utils/shortcuts";
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
-import { createPausedLabel, gltfLoader } from "@/three/utils/utils";
+import { gltfLoader } from "@/three/utils/utils";
 import { LeftView } from "@/types";
 import {
   buildableRadius,
-  BuildingSystemUpdate,
   NEUTRAL_BIOME_CLIMATE,
   StructureProgress,
   getBlockTimestamp,
   isExpeditionRealm,
   Position,
-  resolveUseSimpleCost,
   structureMapPosition,
 } from "@bibliothecadao/eternum";
 
 import { HexceptionAmbienceSystem } from "@/three/systems/hexception-ambience-system";
 import { pickLocalRealm } from "./local-realm";
 import { IS_FLAT_MODE } from "@/ui/config";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 
-import { openProduction } from "@/ui/features/settlement/production/open-production";
-import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
 import { requireActiveGameClient, syncRealmVisitForStructure } from "@/sync/active-game-client";
-import { sendBuilding } from "@/ui/features/settlement/construction/send-building";
 import { playerStructuresView, readFactView, watchFactView } from "@/sync/fact-views";
 import {
   safeInteger,
@@ -119,13 +135,13 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import {
-  ActionType,
   type BuildingTiles,
   ResourceManager,
   configManager,
-  getRealmInfo,
   DEFAULT_COORD_ALT,
   storedBiomeAt,
+  surfaceClimateAt,
+  readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import { requireActiveGameSyncRuntime } from "@bibliothecadao/eternum/game-sync";
 import {
@@ -144,8 +160,6 @@ import {
   resourceName,
 } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { firstBuildPlot } from "./hexception-first-build-plot";
-import { toast } from "@/ui/features/event-feed/notify";
 import {
   AnimationClip,
   AnimationMixer,
@@ -159,27 +173,38 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { MapControls } from "three/addons/controls/MapControls.js";
+import { structureGroundLight } from "../structures/structure-ground-lights";
+import { groundLightStrength } from "@/utils/cycle-progress";
 import { SceneName } from "../types";
-import { localCameraMaxDistance } from "./local-camera-reach";
+import { holdRealmPan, localCameraMaxDistance } from "./local-camera-reach";
+import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
-import { HexHoverLabel } from "../utils/labels/hex-hover-label";
-import { getPlayerDisplayName } from "@/services/identity/player-profiles";
+import { buildFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import type { PreviewBuilding } from "@/three/managers/building-ghost";
+import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { words } from "@/ui/design-system/kit/words";
 
 const loader = gltfLoader;
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
-/** How long a castle upgrade's new ring stays lit before the board rests. */
-const NEW_RING_LIT_MS = 2_400;
+
+const VILLAGE_READ_SECONDS = 5;
+
+function drawingChange<M extends NativeFactChange["model"]>(
+  view: RealmDrawingView,
+  change: { model: M; current?: NativeRows[M]; previous?: NativeRows[M] },
+) {
+  return realmDrawingRules[change.model]?.(view, change.current, change.previous);
+}
 
 interface HexceptionBuilding {
   category: BUILDINGS_CATEGORIES_TYPES;
   col: number;
   matrix: Matrix4;
   paused: boolean;
+  facing: number;
   pending?: boolean;
   resource?: ResourcesIds;
   row: number;
@@ -193,10 +218,14 @@ interface RealmModelContext {
   tiles: BuildingTiles;
   stage: RealmLevels | StructureProgress;
   mainStructureType: StructureType | undefined;
+  board: readonly BoardBuilding[];
+  paddocks?: ReadonlyMap<string, number>;
 }
 
 const structureStage = (tiles: BuildingTiles, realmId: ID): RealmLevels | StructureProgress =>
   tiles.structureType() === StructureType.Hyperstructure ? StructureProgress.STAGE_3 : tiles.getRealmLevel(realmId);
+
+const pageAheadKey = (request: TerrainPageRequest): string => JSON.stringify([worldOrigin(), request]);
 
 interface RealmBinding {
   tiles: BuildingTiles;
@@ -244,16 +273,6 @@ const BIOME_MATRIX_KEYS = [
   "Empty",
 ] as const;
 
-/** A plot lit for a building: where it may stand, the new ring's plots, or the one lit for the first build. */
-const plotHighlight = (hex: HexPosition) => ({
-  hex: { col: hex.col, row: hex.row },
-  actionType: ActionType.Build,
-  kind: "destination" as const,
-  isEndpoint: true,
-  isSharedRoute: false,
-  pathDepth: 1,
-});
-
 const emptyTerrainMatricesByBiome = (): Record<BiomeType | "Empty" | string, Matrix4[]> =>
   Object.fromEntries(BIOME_MATRIX_KEYS.map((key) => [key, []]));
 
@@ -267,8 +286,37 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
   }
 };
 
+const HOVERED_BUILDING = "hovered-building";
+const BUILD_SIGN = "build-sign";
+const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
+
+const frontBuildPlot = (plots: readonly HexPosition[]) => {
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  return plots.toSorted(
+    (one, other) =>
+      getHexDistance(castle, one) - getHexDistance(castle, other) ||
+      other.row - one.row ||
+      Math.abs(one.col - castle.col) - Math.abs(other.col - castle.col) ||
+      one.col - other.col,
+  )[0];
+};
+
+const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
+
 export default class HexceptionScene extends HexagonScene {
   /** A realm's buildings sit on their own local lattice, never moved by the world map's floating origin. */
+  syncWeatherPlace() {
+    const gameId = configManager.getActiveGameId();
+    const [col, row] = this.centerColRow;
+    const day = surfaceClimateAt(this.game.store, gameId, { col, row })?.day;
+    if (!day && readExpeditionRules(this.game.store, gameId)) return;
+    return surfaceWeather(
+      day,
+      gameId,
+      LOCAL_HEX_SPACE.positionForHex({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }),
+    );
+  }
+
   protected override get hexSpace(): HexSpace {
     return LOCAL_HEX_SPACE;
   }
@@ -301,25 +349,32 @@ export default class HexceptionScene extends HexagonScene {
   centerColRow: number[] = [0, 0];
   private highlights: { col: number; row: number }[] = [];
   private buildingPreview: BuildingPreview | null = null;
-  /** The plot a build sheet chose: its ghost stands there instead of following the pointer, and a tap selects. */
-  private pinnedPlot: HexPosition | null = null;
-  /** The radius of the ring a castle upgrade just opened, until the grid lights it. */
-  private newRingRadius: number | null = null;
-  private newRingTimer: number | undefined;
+  private pinnedPlots: HexPosition[] = [];
+  private dragFrom: HexPosition | null = null;
+  private dragging = false;
+  private raisingCastle = false;
   /** The entered structure's building slots; setup() binds it before the scene is entered. */
   private tileManager!: BuildingTiles;
+  private openPlotMark!: SelectedHexManager;
   /**
    * The realm the board draws, whose slots tileManager reads: a hover, a tap, a placement and each model, its stage and
    * tier name it, so what a card reads of a plot is what its hover read and what the board shows, whichever realm the
    * session holds since. None until the first setup draws one.
    */
   private shownRealmId: ID = UNDEFINED_STRUCTURE_ENTITY_ID;
-  private labels: {
-    col: number;
-    row: number;
-    label: CSS2DObject;
-  }[] = [];
-  private hoverLabelManager: HexHoverLabel;
+  private visit?: VisitView;
+  private activeVisit?: NonNullable<typeof visiting>;
+  private leaveVisit?: () => void;
+  private readonly walkers: VillageWalkers;
+  private readonly pokes = new BuildingPokes();
+  private village?: WalkableVillage & {
+    realmId: number;
+    boardRadius: number;
+    paddocks: ReadonlyMap<string, number>;
+  };
+  private villageLifeRead?: string;
+  private sinceVillageRead = 0;
+  private readonly words = new WorldWords();
   private structureStage: RealmLevels | StructureProgress = RealmLevels.Settlement;
   private minesMaterials: Map<number, MeshStandardMaterial> = new Map();
   private structureIndex: number = 0;
@@ -327,7 +382,7 @@ export default class HexceptionScene extends HexagonScene {
   private mode: GameModeConfig;
   private ambienceSystem: HexceptionAmbienceSystem | null = null;
   private readonly proceduralTerrain: ProceduralTerrain;
-  private buildingUpdateUnsubscribe: (() => void) | null = null;
+
   private isInitialized = false;
   private localAssetsStarted = false;
   private lastRealmKey?: string;
@@ -337,7 +392,6 @@ export default class HexceptionScene extends HexagonScene {
   private localPresentationReady = true;
   // Presentable once the realm's first frame has been drawn behind the held map frame (see whenPresentable).
   private presentation: Promise<void> = Promise.resolve();
-  private resolveFirstFrame: (() => void) | undefined;
   // Store Zustand unsubscribe functions to clean up on destroy
   private storeUnsubscribes: (() => void)[] = [];
   // True from setup until switch-off. Store subscriptions fire in every scene, so a grid rebuild (and the
@@ -346,18 +400,35 @@ export default class HexceptionScene extends HexagonScene {
   // The map hexes the local view's ground shows, and whether the grid is behind its facts: one of those tiles, or the
   // castle's level, changed since it was drawn.
   private shownMapHexes = new Set<string>();
-  private pageAhead: { request: string; page: Promise<PreparedTerrainPage> } | null = null;
+  private pageAhead: { key: string; page: Promise<PreparedTerrainPage> } | null = null;
   private gridIsStale = false;
   private shownRealmBuildingsScoped = true;
   private readonly localZoomPersistDebounceMs = 500;
   private localZoomPersistTimeout: ReturnType<typeof setTimeout> | null = null;
+  private readonly previousTarget = new Vector3();
+  private readonly releaseMouseDrag = () => this.releasePlotDrag();
+  private releasePlotDrag() {
+    if (this.dragFrom === null) return;
+    this.dragFrom = null;
+    this.controls.enablePan = true;
+  }
+
   private readonly handleLocalZoomControlsChange = () => {
     if (this.sceneManager.getCurrentScene() !== SceneName.Hexception) return;
+    if (this.isEntered && !this.cameraOwnedByFlight && !this.isCameraTransitionInProgress()) {
+      holdRealmPan(
+        this.camera.position,
+        this.controls.target,
+        this.previousTarget,
+        buildableRadius(this.structureStage),
+        this.camera,
+      );
+    }
     // A wheel zooms through the controls alone: the fog and far plane follow it here, as a pinch's do.
     this.syncDistanceVisuals();
     // Programmatic camera transitions (scene entry, camera-view resets) must
     // not overwrite the player's chosen zoom; only interactive zooms persist.
-    if (this.isCameraTransitionInProgress()) return;
+    if (this.cameraOwnedByFlight || this.isCameraTransitionInProgress()) return;
     this.scheduleLocalZoomPersist();
   };
 
@@ -374,16 +445,18 @@ export default class HexceptionScene extends HexagonScene {
     this.proceduralTerrain = new ProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
+      look: REALM_TERRAIN_LOOK,
     });
     this.scene.add(this.proceduralTerrain.object3d);
+    this.walkers = new VillageWalkers(this.scene, this.getTerrainSurface());
     this.mode = getGameModeConfig();
-    this.hoverLabelManager = new HexHoverLabel(this.scene);
 
     this.ambienceSystem = new HexceptionAmbienceSystem(this.scene);
     this.applyAmbienceAppearance();
     this.storeUnsubscribes.push(useWorldAppearanceStore.subscribe(() => this.applyAmbienceAppearance()));
     this.storeUnsubscribes.push(this.game.store.subscribe((changes) => this.answerFactChanges(changes)));
 
+    this.inputManager.placement = () => useUIStore.getState().previewBuilding;
     this.inputManager.addListener("contextmenu", () => {
       this.clearBuildingMode();
     });
@@ -409,18 +482,26 @@ export default class HexceptionScene extends HexagonScene {
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
         (state) => state.previewBuilding,
-        (building) => {
+        (building, previous) => {
+          if (building?.type === BuildingType.Pond || previous?.type === BuildingType.Pond)
+            this.paintVillage(building, false);
+          if (!!building !== !!previous) {
+            this.applyPlotLook();
+            this.interactiveHexManager.renderAllHexes();
+          }
           if (building) {
             this.interactiveHexManager.setAuraVisibility(false);
-            this.pinnedPlot = building.plot ?? null;
+            this.pinnedPlots = building.plots;
             const preview = this.getOrCreateBuildingPreview();
-            preview.setPreviewBuilding(building as any);
-            if (this.pinnedPlot)
-              preview.setBuildingPosition(
-                this.interactiveHexManager.surfacePosition(this.pinnedPlot),
-                buildingTurnY(this.pinnedPlot),
-              );
-            this.renderBuildingPlacementHighlights();
+            if (preview.getPreviewBuilding()?.type !== building.type) preview.setPreviewBuilding(building);
+            preview.setBuildingPlaces(
+              building.plots.map((plot) => ({
+                position: this.interactiveHexManager.surfacePosition(plot),
+                turnY: buildingTurnY(building.facing),
+              })),
+            );
+            this.showGhostEffect(building);
+            this.renderPlotLights();
           } else {
             this.interactiveHexManager.setAuraVisibility(true);
             this.clearBuildingMode();
@@ -429,21 +510,21 @@ export default class HexceptionScene extends HexagonScene {
       ),
     );
 
+    this.openPlotMark = new SelectedHexManager(this.scene, this.getTerrainSurface());
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
-        (state) => state.useSimpleCost,
-        (useSimpleCost) => {
-          this.state.useSimpleCost = useSimpleCost;
+        (state) => state.selectedBuildingHex,
+        (plot) => {
+          this.markOpenPlot(plot);
+          this.showBuildSign();
         },
       ),
     );
 
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
-        (state) => state.firstBuild,
-        () => {
-          if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
-        },
+        (state) => state.detailsOpen,
+        () => this.clearHoverLabel(),
       ),
     );
 
@@ -464,6 +545,7 @@ export default class HexceptionScene extends HexagonScene {
 
     // Persist the player's interactive zoom once it settles (debounced).
     this.controls.addEventListener("change", this.handleLocalZoomControlsChange);
+    this.controls.addEventListener("end", this.releaseMouseDrag);
 
     // Apply zoom-preference changes coming from the settings UI while this scene is active.
     this.storeUnsubscribes.push(
@@ -600,7 +682,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private persistSettledLocalZoom(): void {
     if (this.sceneManager.getCurrentScene() !== SceneName.Hexception) return;
-    if (this.isCameraTransitionInProgress()) return;
+    if (this.cameraOwnedByFlight || this.isCameraTransitionInProgress()) return;
 
     const distance = Math.round(this.controls.object.position.distanceTo(this.controls.target) * 100) / 100;
     const storedDistance = useCameraZoomStore.getState().localDistance;
@@ -612,33 +694,11 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private clearBuildingMode() {
-    this.pinnedPlot = null;
+    this.pinnedPlots = [];
     this.buildingPreview?.clearPreviewBuilding();
-    this.renderRestingHighlights();
+    this.showGhostEffect(null);
+    this.renderPlotLights();
     this.state.setPreviewBuilding(null);
-  }
-
-  /** The resting highlights, or first, for a castle just raised, its new ring's open plots for a moment. */
-  private renderRestingOrNewRing(): void {
-    const radius = this.newRingRadius;
-    this.newRingRadius = null;
-    if (radius === null) return this.renderRestingHighlights();
-    this.highlightHexManager.setTeachHex(null);
-    const center = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
-    this.highlightHexManager.highlightHexes(
-      this.highlights.filter((hex) => getHexDistance(center, hex) === radius).map(plotHighlight),
-    );
-    window.clearTimeout(this.newRingTimer);
-    this.newRingTimer = window.setTimeout(() => {
-      if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
-    }, NEW_RING_LIT_MS);
-  }
-
-  /** At rest the board lights one plot, for the realm's first build; else none. */
-  private renderRestingHighlights(): void {
-    const plot = useUIStore.getState().firstBuild === null ? null : firstBuildPlot(this.highlights);
-    this.highlightHexManager.highlightHexes([]);
-    this.highlightHexManager.setTeachHex(plot);
   }
 
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
@@ -647,7 +707,7 @@ export default class HexceptionScene extends HexagonScene {
     if (isRealmModelPath(heraldryPath)) withFlagCloth(gltf);
     const model = prepareBuildingModel(gltf.scene as Group);
     if (this.destroyed) {
-      disposeBuildingModel(model);
+      disposeSceneTemplates([model]);
       throw new Error(`Realm view was destroyed while loading ${path}`);
     }
     const meshes: Mesh[] = [];
@@ -720,6 +780,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   async setup() {
+    this.proceduralTerrain.tintWhatStandsOnIt();
     this.isEntered = false;
     const routeTarget = resolvePlayRouteTarget(window.location);
     const routeWorldPosition = routeTarget.routeWorldPosition;
@@ -737,21 +798,10 @@ export default class HexceptionScene extends HexagonScene {
     const realmKey = `${realmPosition.col},${realmPosition.row}`;
     const realmChanged = !this.isInitialized || this.lastRealmKey !== realmKey;
 
-    if (realmChanged) {
-      this.labels.forEach((label) => {
-        this.scene.remove(label.label);
-      });
-      this.labels = [];
-    } else {
-      this.labels.forEach((label) => {
-        if (label.label.parent !== this.scene) {
-          this.scene.add(label.label);
-        }
-      });
-    }
+    if (realmChanged) this.words.clear();
 
     if (realmChanged) {
-      const realmGeneration = this.advanceRealmGeneration();
+      this.advanceRealmGeneration();
       this.centerColRow = [realmPosition.col, realmPosition.row];
       this.shownRealmId = safeInteger(structure.entity_id);
       this.tileManager = requireActiveGameClient().views.buildingTiles(this.shownRealmId);
@@ -771,15 +821,6 @@ export default class HexceptionScene extends HexagonScene {
       // clear all animation mixers
       this.buildingMixers.clear();
 
-      // Unsubscribe previous building update listener before re-registering
-      this.buildingUpdateUnsubscribe?.();
-
-      // subscribe to building updates (create and destroy)
-      this.buildingUpdateUnsubscribe = this.worldUpdateListener.Buildings.onBuildingUpdate(
-        safeInteger(structure.entity_id),
-        (update: BuildingSystemUpdate) => this.handleBuildingUpdate(update, realmGeneration),
-      );
-
       this.removeCastleFromScene();
       this.updateHexceptionGrid(this.hexceptionRadius);
     } else if (this.gridIsStale) {
@@ -787,22 +828,25 @@ export default class HexceptionScene extends HexagonScene {
     }
 
     const settlementCenter = LOCAL_HEX_SPACE.positionForHex({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
+    const hearth = structureGroundLight({ structureType: structure.base.category });
+    if (hearth) this.getGroundLights().set("castle", settlementCenter.x, settlementCenter.z, hearth);
+    else this.getGroundLights().remove("castle");
     this.ambienceSystem?.setup(settlementCenter, this.hexceptionRadius);
 
     // The castle's level sets how far the camera may pull back: every plot it reaches fits on the screen.
     this.updateCastleLevel();
-    this.controls.enablePan = false;
+    this.controls.enablePan = true;
+    this.controls.enableRotate = false;
+    if (this.controls.enableDamping) {
+      this.controls.enableDamping = false;
+      this.controls.update();
+      this.controls.enableDamping = true;
+    }
     this.controls.enableZoom = true;
     this.controls.zoomToCursor = false;
 
     this.moveCameraToURLLocation();
     this.standCameraAtPreferredZoom();
-
-    // Configure thunder bolts for hexception - focused storm effect
-    this.getThunderBoltManager().setConfig({
-      radius: 6, // Medium spread around the hex settlement
-      count: 4, // Moderate number of bolts for hex view
-    });
 
     this.isInitialized = true;
     this.lastRealmKey = realmKey;
@@ -810,21 +854,20 @@ export default class HexceptionScene extends HexagonScene {
     await settledWithinVisibleTime(this.localPresentation, "The realm view's grid");
     if (!this.isEntered || this.destroyed) return;
     this.reconcileAllBuildingInstances(this.tileManager.structureType());
+    this.showBuildSign();
     usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken());
   }
 
   onSwitchOff(_nextSceneName?: SceneName) {
+    this.releasePlotDrag();
     this.isEntered = false;
+    this.leaveVisit?.();
     this.state.setSelectedBuildingHex(null);
-    usePopoverStore.getState().close("plot-construction");
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
     this.flushPendingLocalZoomPersist();
 
-    this.labels.forEach((label) => {
-      this.scene.remove(label.label);
-    });
-
     this.clearHoverLabel();
+    this.words.hide();
 
     // Note: Don't clean up shortcuts here - they should persist across scene switches
     // Shortcuts will be cleaned up when the scene is actually destroyed
@@ -834,22 +877,19 @@ export default class HexceptionScene extends HexagonScene {
     this.destroyed = true;
     this.isEntered = false;
     this.models.dispose();
-    window.clearTimeout(this.newRingTimer);
-    usePopoverStore.getState().close("plot-construction");
     this.advanceRealmGeneration();
-    this.clearHoverLabel();
-    this.hoverLabelManager.dispose();
+    this.words.dispose();
 
     this.controls.removeEventListener("change", this.handleLocalZoomControlsChange);
+    this.controls.removeEventListener("end", this.releaseMouseDrag);
     this.cancelPendingLocalZoomPersist();
 
     // Clean up building update subscription
-    this.buildingUpdateUnsubscribe?.();
-    this.buildingUpdateUnsubscribe = null;
 
     // CRITICAL: Clean up all Zustand store subscriptions to prevent memory leaks
     this.storeUnsubscribes.forEach((unsubscribe) => unsubscribe());
     this.storeUnsubscribes = [];
+    this.openPlotMark.dispose();
 
     // CRITICAL: Clean up animation mixers to prevent memory leaks
     this.buildingMixers.forEach((mixer) => {
@@ -892,189 +932,148 @@ export default class HexceptionScene extends HexagonScene {
     // Dispose ambience system
     this.ambienceSystem?.dispose();
     this.ambienceSystem = null;
+    this.pokes.dispose();
+    this.leaveVisit?.();
+    this.walkers.dispose();
     this.proceduralTerrain.dispose();
 
     super.destroy();
   }
 
-  /**
-   * The building whose ghost follows the pointer, waiting for the plot a click picks. A ghost pinned to a plot is the
-   * build sheet's to place, so a click there picks or lets go like any other.
-   */
-  private ghostFollowingPointer() {
-    return this.pinnedPlot ? null : this.buildingPreview?.getPreviewBuilding();
+  protected onHexagonPress(hexCoords: HexPosition | null): void {
+    const placing = hexCoords && this.pinnedPlots.some((plot) => isSamePlot(plot, hexCoords));
+    this.dragFrom = placing && this.isFreePlot(hexCoords) ? hexCoords : null;
+    this.controls.enablePan = this.dragFrom === null;
+    this.dragging = false;
+  }
+
+  protected override endTouchNavigation(): void {
+    this.releasePlotDrag();
+  }
+
+  protected onHexagonDrag(hexCoords: HexPosition): void {
+    if (this.dragFrom === null) return;
+    const ui = useUIStore.getState();
+    const dragged = this.dragging ? ui.draggedPlots : [this.dragFrom];
+    this.dragging = true;
+    const next = dragPlots(dragged, hexCoords, this.isFreePlot(hexCoords));
+    if (next !== ui.draggedPlots) ui.setDraggedPlots(next);
+  }
+
+  private markOpenPlot(plot: { innerCol: number; innerRow: number } | null): void {
+    if (plot === null) return this.openPlotMark.resetPosition();
+    const { x, z } = this.interactiveHexManager.surfacePosition({ col: plot.innerCol, row: plot.innerRow });
+    this.openPlotMark.setPosition(x, z);
+    this.showOnOpenBoard({ col: plot.innerCol, row: plot.innerRow });
+  }
+
+  private showOnOpenBoard(plot: HexPosition): void {
+    requestFrameOrTimeout(() => {
+      const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
+      const standing = this.interactiveHexManager.surfacePosition(plot);
+      if (this.isEntered && needsReframing([projectPointToScreen(standing, this.camera)], area))
+        this.centerOnOpenMap(standing);
+    });
+  }
+
+  private isFreePlot(hex: HexPosition): boolean {
+    const castle = BUILDINGS_CENTER[0] === hex.col && BUILDINGS_CENTER[1] === hex.row;
+    return !castle && !this.tileManager.isHexOccupied(hex);
   }
 
   protected async onHexagonClick(hexCoords: HexPosition | null): Promise<void> {
+    useUIStore.getState().setDraggedPlots([]);
     if (hexCoords === null) {
-      // Empty ground lets go of the building or plot tapped before (owner, 27 October 2026: "empty ground lets go"),
-      // unless a building's ghost follows the pointer, waiting for its plot.
-      if (!this.ghostFollowingPointer()) this.state.setSelectedBuildingHex(null);
+      this.state.setSelectedBuildingHex(null);
       return;
     }
 
-    const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
-    const buildingType = this.ghostFollowingPointer();
-
-    const account = useAccountStore.getState().account;
-    const canConstruct = !!account && canIssueOrders() && actNowRefusal() === null;
-    if (buildingType) {
-      if (!canConstruct || !account) {
-        this.clearBuildingMode();
-        return;
-      }
-
-      const useSimpleCost = resolveUseSimpleCost(configManager.buildingCostMode, this.state.useSimpleCost);
-      const structureEntityId = this.shownRealmId;
-      const realm = getRealmInfo(structureEntityId, this.game.store, getPlayerDisplayName);
-      const buildability = resolveConstructionBuildability({
-        entityId: structureEntityId,
-        buildingType: buildingType.type,
-        useSimpleCost,
-        store: this.game.store,
-        realm,
-        mode: this.mode,
-        targetSpot: normalizedCoords,
-        tileManager: this.tileManager,
-      });
-
-      if (!buildability.canSubmit) {
-        toast.error(buildability.reason ?? words.construction.cannotSubmit);
-        AudioManager.getInstance().play("ui.build_invalid");
-        this.updateHexceptionGrid(this.hexceptionRadius);
-        return;
-      }
-
-      this.clearBuildingMode();
-      AudioManager.getInstance().play("ui.build_place");
-      try {
-        await sendBuilding({
-          realmId: structureEntityId,
-          type: buildingType.type,
-          plot: normalizedCoords,
-          useSimpleCost,
-        });
-      } catch (error) {
-        toast.failed(error, words.construction.buildFailed);
-      }
-    } else {
-      // if not building mode
-
-      if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
-        const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
-
-        // AudioManager handles muted state internally
-        playBuildingSound(building?.category as BuildingType);
-
-        this.state.setSelectedBuildingHex({
-          structureId: this.shownRealmId,
-          innerCol: hexCoords.col,
-          innerRow: hexCoords.row,
-        });
-        this.state.setLeftNavigationView(LeftView.EntityView);
-      } else if (this.tileManager.isHexOccupied(normalizedCoords)) {
-        const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
-
-        // AudioManager handles muted state internally
-        playBuildingSound(building?.category as BuildingType);
-
-        this.state.setSelectedBuildingHex({
-          structureId: this.shownRealmId,
-          innerCol: normalizedCoords.col,
-          innerRow: normalizedCoords.row,
-        });
-        this.state.setLeftNavigationView(LeftView.EntityView);
-      } else if (canIssueOrders()) {
-        this.state.setSelectedBuildingHex({
-          structureId: this.shownRealmId,
-          innerCol: normalizedCoords.col,
-          innerRow: normalizedCoords.row,
-        });
-        this.state.setLeftNavigationView(LeftView.EntityView);
-        if (canConstruct) this.openPlotConstruction(normalizedCoords);
-      } else {
-        // A viewer builds nothing: an open plot is empty ground to them, and lets go of what was tapped.
-        this.state.setSelectedBuildingHex(null);
-      }
-    }
-  }
-
-  /** The unpinned ghost follows the pointer, red over a plot it cannot stand on. */
-  private followPointerWithPreview(position: Vector3, hex: HexPosition): void {
-    this.buildingPreview?.setBuildingPosition(position, buildingTurnY(hex));
-    if (this.tileManager.isHexOccupied(hex) || (hex.col === BUILDINGS_CENTER[0] && hex.row === BUILDINGS_CENTER[1])) {
-      this.buildingPreview?.setBuildingColor(new Color(0xff0000));
-    } else {
-      this.buildingPreview?.resetBuildingColor();
-    }
-  }
-
-  private openPlotConstruction(spot: HexPosition): boolean {
-    if (!this.isEntered || !canIssueOrders() || !this.mode.ui.showBuildMenus || refusedBeforePlay()) return false;
-    const entityId = this.shownRealmId;
-    const account = useAccountStore.getState().account;
-    const realm = getRealmInfo(entityId, this.game.store, getPlayerDisplayName);
-    if (!account || !realm || realm.owner !== BigInt(account.address)) return false;
-    if (spot.col === BUILDINGS_CENTER[0] && spot.row === BUILDINGS_CENTER[1]) return false;
-    if (this.tileManager.isHexOccupied(spot)) return false;
-    const radius = buildableRadius(Number(this.tileManager.getRealmLevel(entityId)));
-    if (
-      !getLocalHexDisk({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, radius).some(
-        (hex) => hex.col === spot.col && hex.row === spot.row,
+    const canConstruct = this.canConstruct();
+    if (canConstruct && useUIStore.getState().previewBuilding === null) {
+      if (
+        this.tileManager.isHexOccupied(hexCoords) &&
+        !useWorldAppearanceStore.getState().reducedMotion &&
+        this.walkers.pets.poke(this.raycaster.ray)
       )
-    )
-      return false;
-    const point = projectHexToScreen(spot, this.camera);
-    const tileManager = this.tileManager;
-    usePopoverStore.getState().openSurface({
-      id: "plot-construction",
-      anchor: { left: point.x, right: point.x, top: point.y, bottom: point.y },
-      content: (
-        <PlotConstructionPicker
-          key={entityId}
-          entityId={entityId}
-          spot={spot}
-          tileManager={tileManager}
-          isCurrentTarget={() =>
-            this.isEntered && this.tileManager === tileManager && useUIStore.getState().structureEntityId === entityId
-          }
-        />
-      ),
-      mapClick: { reanchor: (event) => this.reanchorPlotConstruction(event) },
-    });
-    return true;
+        return;
+    }
+    this.selectPlot(hexCoords, canConstruct);
   }
 
-  private reanchorPlotConstruction(event: PointerEvent): boolean {
-    const canvas = event.target;
-    if (!(canvas instanceof HTMLCanvasElement) || canvas.id !== "main-canvas") return false;
-    const rect = canvas.getBoundingClientRect();
-    const raycaster = new Raycaster();
-    raycaster.setFromCamera(
-      new Vector2(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        1 - ((event.clientY - rect.top) / rect.height) * 2,
-      ),
-      this.camera,
-    );
-    const hex = this.interactiveHexManager.pick(raycaster)?.hexCoords;
-    return hex ? this.openPlotConstruction(hex) : false;
+  private canConstruct(): boolean {
+    const account = useAccountStore.getState().account;
+    const holdsShownRealm = this.playerStructures.some((structure) => structure.entityId === this.shownRealmId);
+    return !!account && holdsShownRealm && canIssueOrders() && actNowRefusal() === null;
+  }
+
+  private selectPlot(hexCoords: HexPosition, canConstruct: boolean): void {
+    const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
+
+    if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
+      const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
+
+      const audio = AudioManager.getInstance();
+      void audio.play(
+        audio.soundFor({ frontier: "building.keep", other: buildingSoundId(building?.category as BuildingType) }),
+      );
+
+      this.state.setSelectedBuildingHex({
+        structureId: this.shownRealmId,
+        innerCol: hexCoords.col,
+        innerRow: hexCoords.row,
+      });
+      this.state.setLeftNavigationView(LeftView.EntityView);
+    } else if (this.tileManager.isHexOccupied(normalizedCoords)) {
+      const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
+
+      const standing = this.buildingInstances.get(buildingKey(normalizedCoords));
+      if (building && standing)
+        this.pokes.play(
+          this.scene,
+          standing.position,
+          building.category as BuildingType,
+          useWorldAppearanceStore.getState().reducedMotion,
+        );
+      const audio = AudioManager.getInstance();
+      void audio.play(
+        audio.soundFor({ frontier: "building.tap", other: buildingSoundId(building?.category as BuildingType) }),
+      );
+
+      this.state.setSelectedBuildingHex({
+        structureId: this.shownRealmId,
+        innerCol: normalizedCoords.col,
+        innerRow: normalizedCoords.row,
+      });
+      const opensLine =
+        canConstruct &&
+        this.mode.ui.showBuildMenus &&
+        raisedLineOf(Number(building?.category) as BuildingType) !== undefined;
+      this.state.setLeftNavigationView(opensLine ? LeftView.ConstructionView : LeftView.EntityView);
+    } else if (canIssueOrders()) {
+      this.state.setSelectedBuildingHex({
+        structureId: this.shownRealmId,
+        innerCol: normalizedCoords.col,
+        innerRow: normalizedCoords.row,
+      });
+      this.state.setLeftNavigationView(
+        canConstruct && this.mode.ui.showBuildMenus ? LeftView.ConstructionView : LeftView.EntityView,
+      );
+    } else {
+      this.state.setSelectedBuildingHex(null);
+    }
   }
 
   protected onHexagonMouseMove(hex: { position: Vector3; hexCoords: HexPosition } | null): void {
     // Always clear the tooltip first to prevent it from persisting when other elements overlap
     useTooltipStore.getState().setTooltip(null);
 
-    if (hex === null) {
+    if (hex === null || useUIStore.getState().detailsOpen) {
       this.clearHoverLabel();
       return;
     }
 
     const { position, hexCoords } = hex;
     const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
-    //check if it on main hex
-
-    if (!this.pinnedPlot) this.followPointerWithPreview(position, normalizedCoords);
     const building = this.tileManager.getBuilding(normalizedCoords) as
       | { category: BuildingType; structureType?: StructureType }
       | undefined;
@@ -1100,60 +1099,41 @@ export default class HexceptionScene extends HexagonScene {
       );
 
     if (production) {
-      this.hoverLabelManager.update(position, {
-        kind: "resource",
-        buildingName,
-        resourceId: producedResource as ResourcesIds,
-        resourceName: resourceName(producedResource as ResourcesIds, configManager.isFrontier()),
-        isActive: production.isProducing,
-      });
+      this.sayOverPlot(
+        HOVERED_BUILDING,
+        position,
+        hoveredBuildingFace({
+          kind: "resource",
+          buildingName,
+          resourceId: producedResource as ResourcesIds,
+          resourceName: resourceName(producedResource as ResourcesIds, configManager.isFrontier()),
+          isActive: production.isProducing,
+        }),
+      );
       return;
     }
 
-    this.hoverLabelManager.update(position, {
-      kind: "building",
-      buildingName,
-    });
+    this.sayOverPlot(HOVERED_BUILDING, position, hoveredBuildingFace({ kind: "building", buildingName }));
   }
 
   private clearHoverLabel(): void {
-    this.hoverLabelManager.clear();
+    this.words.drop(HOVERED_BUILDING);
   }
+
+  private showGhostEffect(ghost: PreviewBuilding | null): void {
+    const [plot] = ghost?.plots ?? [];
+    this.highlightHexManager.showNeighbours(plot, ghost?.effect);
+  }
+
+  private sayOverPlot(key: string, plot: Vector3, face: WordsFace): void {
+    this.words.say(key, plot.clone().setY(plot.y + 1), face);
+  }
+
   protected onHexagonRightClick(event: MouseEvent, hexCoords: HexPosition | null): void {
     void event;
     void hexCoords;
   }
-  protected onHexagonDoubleClick(hexCoords: HexPosition): void {
-    // Production is the owner's: a viewer's double-click opens nothing.
-    if (!hexCoords || !canIssueOrders()) {
-      return;
-    }
-
-    const buildingType = this.buildingPreview?.getPreviewBuilding();
-    if (buildingType) {
-      return;
-    }
-
-    const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
-    const isCentralHex = normalizedCoords.col === BUILDINGS_CENTER[0] && normalizedCoords.row === BUILDINGS_CENTER[1];
-    if (!this.tileManager.isHexOccupied(normalizedCoords) && !isCentralHex) {
-      return;
-    }
-
-    const building = this.tileManager.getBuilding({ col: normalizedCoords.col, row: normalizedCoords.row });
-    if (!building || building.category === BuildingType.None) {
-      return;
-    }
-
-    this.state.setSelectedBuildingHex({
-      structureId: this.shownRealmId,
-      innerCol: normalizedCoords.col,
-      innerRow: normalizedCoords.row,
-    });
-
-    const producedResource = getProducedResource(building.category as BuildingType);
-    openProduction({ resource: producedResource === ResourcesIds.Labor ? undefined : producedResource });
-  }
+  protected onHexagonDoubleClick(): void {}
 
   /** The projection knows what stands on a hex, including a Frontier realm raised on a site with no tile of its own. */
   /** The route's realm (pickLocalRealm) and where it stands today, which is where the view centres. */
@@ -1174,7 +1154,7 @@ export default class HexceptionScene extends HexagonScene {
     const standing = requireActiveGameSyncRuntime()
       .requireWorldSpatialProjection()
       .getStructuresAtHex({ alt: DEFAULT_COORD_ALT, col: position.col, row: position.row })
-      .find((entry) => entry.entityId !== null && !entry.clearedSite);
+      .find((entry) => !entry.clearedSite);
     return pickLocalRealm({
       atRoute: standing?.entityId
         ? this.game.store.get("Structure", { game_id: gameId, entity_id: standing.entityId })
@@ -1192,6 +1172,7 @@ export default class HexceptionScene extends HexagonScene {
     this.ambienceSystem?.setFogEnabled(fogStyle === "mist");
     this.ambienceSystem?.setEdgeMistEnabled(fogStyle === "mist");
     this.ambienceSystem?.setReducedMotion(reducedMotion);
+    this.walkers.setReducedMotion(reducedMotion);
   }
 
   protected override shouldCreateGroundMesh(): boolean {
@@ -1235,20 +1216,20 @@ export default class HexceptionScene extends HexagonScene {
     });
   }
 
-  private handleBuildingUpdate(update: BuildingSystemUpdate, realmGeneration: number): void {
-    if (!this.ownsRealmGeneration(realmGeneration) || !this.shownRealmBuildingsScoped) return;
+  private handleBuildingUpdate(update: PlotChange): void {
+    if (!this.shownRealmBuildingsScoped) return;
     if (!this.isEntered) {
       this.gridIsStale = true;
       return;
     }
 
-    if (update.buildingType !== BuildingType.None) {
+    if (update.buildingType !== undefined && update.buildingType !== BuildingType.None) {
       playBuildingSound(update.buildingType);
     }
 
     reconcileBuildingUpdate({
       applyFullFallback: () => this.updateHexceptionGrid(this.hexceptionRadius),
-      applyTargeted: (reconciliation) => this.applyTargetedBuildingReconciliation(reconciliation, realmGeneration),
+      applyTargeted: (reconciliation) => this.applyTargetedBuildingReconciliation(reconciliation),
       buildings: this.buildings,
       reportMissingIdentity: () => {
         console.warn("[Hexception] Building update lacked inner coordinates; running full grid reconciliation.");
@@ -1260,17 +1241,14 @@ export default class HexceptionScene extends HexagonScene {
 
   private applyTargetedBuildingReconciliation(
     reconciliation: TargetedBuildingReconciliation<HexceptionBuilding>,
-    realmGeneration: number,
   ): void {
-    if (!this.ownsRealmGeneration(realmGeneration)) return;
-
-    this.buildings = reconciliation.buildings;
-    this.applyRealmGround();
+    this.planVillage(reconciliation.buildings);
 
     const key = buildingKey(reconciliation.position);
     runWithFrameWorkOwner("scene:hexception:building", () => {
       const latestBuilding = this.buildings.find((building) => buildingKey(building) === key);
       this.updateBuildingHighlight(reconciliation.position, Boolean(latestBuilding));
+      this.applyRealmGround();
       const action = this.reconcileBuildingInstance(
         reconciliation.position,
         latestBuilding,
@@ -1278,7 +1256,14 @@ export default class HexceptionScene extends HexagonScene {
       );
       // A live update that creates a building is the building completing; the grid build never passes here.
       if (action === "create") this.playBuildingCompleteBurst(reconciliation.position);
+      this.reconcileOtherNaturePlaces(reconciliation.position);
     });
+  }
+
+  private reconcileOtherNaturePlaces(position: HexPosition): void {
+    this.buildings
+      .filter((building) => isNaturePlace(building.category) && !isSamePlot(building, position))
+      .forEach((place) => this.reconcileBuildingInstance(place, place, this.tileManager.structureType()));
   }
 
   /**
@@ -1293,11 +1278,6 @@ export default class HexceptionScene extends HexagonScene {
     return this.presentation;
   }
 
-  public onFrameRendered(): void {
-    this.resolveFirstFrame?.();
-    this.resolveFirstFrame = undefined;
-  }
-
   public isReadyToRender(): boolean {
     return this.localPresentationReady;
   }
@@ -1306,18 +1286,18 @@ export default class HexceptionScene extends HexagonScene {
     const generation = this.activeRealmGeneration;
     this.localPresentationReady = false;
     // A realm superseded before its first frame releases whoever waited on it.
-    this.resolveFirstFrame?.();
-    const firstFrame = new Promise<void>((resolve) => (this.resolveFirstFrame = resolve));
+    this.onFrameRendered();
     this.localPresentation = this.gridBuilds.whenBuilt().finally(() => {
       if (this.ownsRealmGeneration(generation)) this.localPresentationReady = true;
     });
-    this.presentation = this.localPresentation.then(() => firstFrame);
+    this.presentation = this.localPresentation.then(() =>
+      drawFirstTimeInSteps(this.scene, async () => this.ownsRealmGeneration(generation) && this.drawWithShadows()),
+    );
   }
 
-  private advanceRealmGeneration(): number {
+  private advanceRealmGeneration(): void {
     this.gridBuilds.supersede();
     this.activeRealmGeneration += 1;
-    return this.activeRealmGeneration;
   }
 
   private ownsRealmGeneration(realmGeneration: number): boolean {
@@ -1333,16 +1313,16 @@ export default class HexceptionScene extends HexagonScene {
     return {
       ...building,
       category: building.category as BUILDINGS_CATEGORIES_TYPES,
-      matrix: this.createBuildingMatrix(position),
+      matrix: this.createBuildingMatrix(building),
     };
   }
 
-  private createBuildingMatrix(position: HexPosition): Matrix4 {
+  private createBuildingMatrix(standing: HexPosition & Pick<HexceptionBuilding, "facing">): Matrix4 {
     const building = new Object3D();
-    const worldPosition = localHexPosition(position);
+    const worldPosition = localHexPosition(standing);
     building.position.copy(worldPosition);
     building.scale.set(HEX_SIZE, HEX_SIZE, HEX_SIZE);
-    building.rotation.y = buildingTurnY(position);
+    building.rotation.y = buildingTurnY(standing.facing);
     building.updateMatrix();
     return building.matrix.clone();
   }
@@ -1359,19 +1339,27 @@ export default class HexceptionScene extends HexagonScene {
     this.interactiveHexManager.setBandBare(position, occupied);
     this.interactiveHexManager.renderAllHexes();
 
-    if (this.buildingPreview?.getPreviewBuilding()) {
-      this.renderBuildingPlacementHighlights();
-    } else {
-      // A plot taken or freed can move the resting mark.
-      this.renderRestingHighlights();
-    }
+    this.renderPlotLights();
   }
 
-  private renderBuildingPlacementHighlights(): void {
-    // A pinned ghost marks its one plot; a free one shows every plot it may stand on.
-    this.highlightHexManager.setTeachHex(null);
-    const plots = this.pinnedPlot ? [this.pinnedPlot] : this.highlights;
-    this.highlightHexManager.highlightHexes(plots.map(plotHighlight));
+  private renderPlotLights(): void {
+    this.showBuildSign();
+    this.highlightHexManager.markPlots(this.pinnedPlots);
+    this.interactiveHexManager.leaveToLight(this.pinnedPlots);
+  }
+
+  private showBuildSign(): void {
+    if (!this.isEntered || this.mode.id !== "frontier") return;
+    const { selectedBuildingHex, previewBuilding } = useUIStore.getState();
+    const available =
+      !selectedBuildingHex &&
+      !previewBuilding &&
+      this.playerStructures.some(({ entityId }) => entityId === this.shownRealmId) &&
+      canIssueOrders();
+    const plot = available && frontBuildPlot(this.highlights);
+    if (!plot) return this.words.drop(BUILD_SIGN);
+    const press = () => this.selectPlot(plot, this.canConstruct());
+    this.words.say(BUILD_SIGN, this.interactiveHexManager.surfacePosition(plot), buildFace(words.build, press));
   }
 
   /**
@@ -1400,7 +1388,7 @@ export default class HexceptionScene extends HexagonScene {
     const layout = this.layOutRealm(this.shownRealmBinding(), radius);
     this.highlights = layout.highlights;
     this.shownMapHexes = layout.mapHexes;
-    this.buildings = layout.buildings;
+    this.planVillage(layout.buildings);
     // The buildable set belongs to this realm and its level; a previous realm's must not linger.
     this.interactiveHexManager.clearHexes();
     this.applyPlotLook();
@@ -1445,13 +1433,12 @@ export default class HexceptionScene extends HexagonScene {
   private preparePage(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
     const ahead = this.pageAhead;
     this.pageAhead = null;
-    return ahead?.request === JSON.stringify(request) ? ahead.page : this.proceduralTerrain.preparePageAsync(request);
+    return ahead?.key === pageAheadKey(request) ? ahead.page : this.proceduralTerrain.preparePageAsync(request);
   }
 
   private applyPlotLook(): void {
-    const look = plotLookOn(this.localBiome(this.centerColRow[0], this.centerColRow[1]));
-    this.interactiveHexManager.applyPlotLook(look);
-    this.highlightHexManager.setLitPlotPalette(look.lit);
+    const biome = this.localBiome(this.centerColRow[0], this.centerColRow[1]);
+    this.interactiveHexManager.applyPlotLook(biome, useUIStore.getState().previewBuilding !== null);
   }
 
   /** The terrain page request for the laid-out cells: only a cell with a building gets the packed structure pad. */
@@ -1488,17 +1475,144 @@ export default class HexceptionScene extends HexagonScene {
     );
   }
 
-  private applyRealmGround(): void {
-    this.proceduralTerrain.writeVillage(createHexceptionVillage(realmGroundOf(this.buildings, this.structureStage)));
+  private planVillage(buildings: HexceptionBuilding[]): void {
+    this.buildings = buildings;
+    const ground = realmGroundOf(this.buildings, this.structureStage);
+    const village = createHexceptionVillage(ground);
+    this.village = {
+      ...village,
+      realmId: this.shownRealmId,
+      boardRadius: ground.boardRadius,
+      paddocks: paddockModels(this.buildings, village),
+    };
+  }
+
+  private applyRealmGround(raisingCastle = false): void {
+    this.paintVillage(
+      useUIStore.getState().previewBuilding,
+      raisingCastle && !useWorldAppearanceStore.getState().reducedMotion,
+    );
+    this.peopleVillage();
+  }
+
+  private paintVillage(preview: PreviewBuilding | null, animate: boolean) {
+    if (!this.village) return;
+    const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
+    if (preview?.type === BuildingType.Pond) ponds.push(...preview.plots);
+    const pastures = this.buildings.filter((b) => b.category === BuildingType.Pasture).map(plotOf);
+    this.proceduralTerrain.writeVillage(
+      { ...this.village, ponds: ponds.map(localHexPosition), pastures: pastures.map(localHexPosition) },
+      animate,
+    );
+  }
+
+  private peopleVillage(life = this.readShownVillageLife()): void {
+    if (!life || !this.village || this.village.realmId !== life.realmId) return;
+    if (
+      life.plots.some(
+        (plot) =>
+          !this.buildings.some(
+            (building) =>
+              isSamePlot(building, plot) && building.category === plot.category && building.facing === plot.facing,
+          ),
+      )
+    )
+      return;
+    this.villageLifeRead = lifeSignature(life);
+    this.walkers.update(this.village, life, this.village.boardRadius);
+  }
+
+  private readShownVillageLife(realmId = this.shownRealmId, tiles = this.tileManager): VillageLife | undefined {
+    const realm = this.game.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: BigInt(realmId),
+    });
+    if (!realm) return undefined;
+    return readVillageLife(this.game.store, realm, tiles.existingBuildings(), getBlockTimestamp().currentDefaultTick);
+  }
+
+  private enterVisit(visit: VisitView, reduced: boolean) {
+    const { controls } = this;
+    const saved = {
+      position: this.camera.position.clone(),
+      target: controls.target.clone(),
+      minDistance: controls.minDistance,
+      enabled: controls.enabled,
+    };
+    this.flushPendingLocalZoomPersist();
+    const release = this.holdCamera();
+    this.deactivateInputSurface();
+    const restore = () => {
+      controls.enabled = saved.enabled;
+      controls.minDistance = saved.minDistance;
+      if (reduced) void coverMap(0, 0);
+      visit.dispose();
+      this.visit = undefined;
+      this.activeVisit = undefined;
+      this.leaveVisit = undefined;
+      release();
+      if (this.isEntered && !this.cameraOwnedByFlight) this.activateInputSurface();
+    };
+    const claim = claimCamera(controls, () => {
+      restore();
+      if (!this.isEntered) visiting?.leave();
+    });
+    this.openPlotMark.resetPosition();
+    this.clearHoverLabel();
+    controls.minDistance = 0.1;
+    controls.enabled = false;
+    this.interactiveHexManager.clearHover();
+    const { position, target } = visit.view(this.camera);
+    claim.move(() => {
+      if (reduced) {
+        this.placeCamera(position, target);
+        void coverMap(1, 0).then(() => claim.move(() => void coverMap(0, 160)));
+      } else this.cameraAnimate(position, target, 0.65, undefined, { ease: "power2.out" });
+    });
+    this.leaveVisit = () => {
+      claim.move(() => this.placeCamera(saved.position, saved.target));
+      claim.end();
+      restore();
+    };
+  }
+
+  private stepVillage(deltaTime: number): void {
+    const reduced = useWorldAppearanceStore.getState().reducedMotion;
+    if (this.activeVisit !== visiting) this.leaveVisit?.();
+    if (
+      visiting &&
+      !this.visit &&
+      this.sceneManager.getCurrentScene() === SceneName.Hexception &&
+      !this.cameraOwnedByFlight &&
+      !this.isCameraTransitionInProgress()
+    ) {
+      this.activeVisit = visiting;
+      this.visit = visiting.start(this.scene, this.getTerrainSurface());
+      this.enterVisit(this.visit, reduced);
+    }
+    if (this.visit) {
+      if (!this.isCameraTransitionInProgress()) this.visit.frame?.(this.camera);
+      this.visit.step?.(reduced);
+    }
+    this.pokes.step(deltaTime, reduced);
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    const pixelsPerUnit = (window.innerHeight * this.camera.projectionMatrix.elements[5]) / (2 * distance);
+    this.walkers.step(deltaTime, pixelsPerUnit);
+    this.sinceVillageRead += deltaTime;
+    if (this.sinceVillageRead < VILLAGE_READ_SECONDS) return;
+    this.sinceVillageRead = 0;
+    const life = this.readShownVillageLife();
+    if (life && lifeSignature(life) !== this.villageLifeRead) this.peopleVillage(life);
   }
 
   /** The prepared page, the buildings standing on its surface, the buildable hexes, then the realm is ready. */
   private presentGrid(page: PreparedTerrainPage, mainStructureType: StructureType | undefined): void {
     this.proceduralTerrain.present([page]);
-    this.applyRealmGround();
+    this.applyRealmGround(this.raisingCastle);
+    this.raisingCastle = false;
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
-    if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingOrNewRing();
+    if (!this.buildingPreview?.getPreviewBuilding()) this.renderPlotLights();
   }
 
   private reconcileAllBuildingInstances(mainStructureType: StructureType | undefined): void {
@@ -1548,7 +1662,10 @@ export default class HexceptionScene extends HexagonScene {
     }
     if (action === "remove") presentResult(`building-gone:${key}`);
     if (building && selection && signature !== undefined && (action === "create" || action === "replace")) {
-      this.addBuildingInstance(building, selection, signature, buildingEntrance(building, this.pinnedPlot));
+      const entrance = isJoinChange(currentSignature, signature)
+        ? "stand"
+        : buildingEntrance(building, this.pinnedPlots);
+      this.addBuildingInstance(building, selection, signature, entrance);
     }
 
     if (building && currentInstance && action === "keep") {
@@ -1580,6 +1697,8 @@ export default class HexceptionScene extends HexagonScene {
       selection.group === BUILDINGS_GROUPS.REALMS ? (selection.tierPath ?? "base") : "base",
       building.resource ?? "none",
       building.pending ? "pending" : "ready",
+      `facing${building.facing}`,
+      `joins${selection.joins ?? 0}`,
       `tier${building.tier ?? 1}`,
     ].join(":");
   }
@@ -1588,7 +1707,7 @@ export default class HexceptionScene extends HexagonScene {
     building: HexceptionBuilding,
     selection: BuildingModelSelection,
     signature: string,
-    entrance: "grow" | "overshoot" = "grow",
+    entrance: BuildingEntrance,
   ): void {
     const key = buildingKey(building);
     if (selection.group === BUILDINGS_GROUPS.HYPERSTRUCTURE) {
@@ -1656,6 +1775,8 @@ export default class HexceptionScene extends HexagonScene {
       tiles: this.tileManager,
       stage: this.structureStage,
       mainStructureType,
+      board: this.buildings,
+      paddocks: this.village?.paddocks,
     });
   }
 
@@ -1673,6 +1794,7 @@ export default class HexceptionScene extends HexagonScene {
       aspect,
       frontier: this.mode.id === "frontier",
       realmSkin,
+      joins: realm.paddocks?.get(hexKey(building)) ?? natureJoins(building, realm.board),
     });
   }
 
@@ -1684,16 +1806,29 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
-  public override prepareAhead(): void {
+  public override async prepareAhead(): Promise<void> {
     const selected = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: useUIStore.getState().structureEntityId,
     });
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
-    this.preparePageAhead(realm);
+    const ground = this.prepareGroundAhead(realm);
     this.startLocalAssets();
     this.loadRealmModels(realm);
+    await ground;
+  }
+
+  private async prepareGroundAhead(realm: RealmBinding): Promise<void> {
+    const request = this.pageRequestAhead(realm);
+    if (!request) return;
+    const ground = this.proceduralTerrain.prepareGround(request);
+    this.keepPageAhead(request);
+    try {
+      await ground;
+    } catch (error) {
+      console.warn("[Hexception] The realm's ground was not ready ahead; its first picture builds it", error);
+    }
   }
 
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {
@@ -1709,9 +1844,17 @@ export default class HexceptionScene extends HexagonScene {
     return { tiles, realmId, center: { col: site.x, row: site.y }, stage: structureStage(tiles, realmId) };
   }
 
+  private preparingPets?: Promise<void>;
+
   private loadRealmModels({ tiles, realmId, stage }: RealmBinding): void {
-    const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType() };
-    for (const building of this.boardBuildings(tiles, realmId)) {
+    const life = this.readShownVillageLife(realmId, tiles);
+    this.preparingPets = life && this.walkers.pets.prepare(life);
+    const board = this.boardBuildings(tiles, realmId);
+    const paddocks = board.some((b) => b.category === BuildingType.Pasture)
+      ? paddockModels(board, createHexceptionVillage(realmGroundOf(board, stage)))
+      : undefined;
+    const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType(), board, paddocks };
+    for (const building of board) {
       const selection = this.selectRealmBuildingModel(building, realm);
       for (const path of [this.modelPath(selection), this.fortificationPath(selection, stage)]) {
         if (path) this.loadModel(path);
@@ -1720,15 +1863,28 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private preparePageAhead(binding: RealmBinding): void {
+    const request = this.pageRequestAhead(binding);
+    if (request) this.keepPageAhead(request);
+  }
+
+  private pageRequestAhead(binding: RealmBinding): TerrainPageRequest | null {
     const rebuilds =
       !this.isInitialized || this.gridIsStale || this.lastRealmKey !== `${binding.center.col},${binding.center.row}`;
-    if (!rebuilds) return;
+    if (!rebuilds) return null;
     const layout = this.layOutRealm(binding, this.hexceptionRadius);
     const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding);
     releaseGridMatrices(layout.matrices);
-    const page = this.proceduralTerrain.preparePageAsync(request);
-    page.catch(() => undefined);
-    this.pageAhead = { request: JSON.stringify(request), page };
+    return request;
+  }
+
+  private keepPageAhead(request: TerrainPageRequest): void {
+    const key = pageAheadKey(request);
+    if (this.pageAhead?.key === key) return;
+    const ahead = { key, page: this.proceduralTerrain.preparePageAsync(request) };
+    this.pageAhead = ahead;
+    ahead.page.catch(() => {
+      if (this.pageAhead === ahead) this.pageAhead = null;
+    });
   }
 
   /** The model file a selection draws: its tier's own, else its group's; a hyperstructure builds its own. */
@@ -1753,7 +1909,7 @@ export default class HexceptionScene extends HexagonScene {
       const selection = this.selectBuildingModel(building, mainStructureType);
       for (const path of [this.modelPath(selection), this.fortificationPath(selection)]) if (path) paths.add(path);
     }
-    return Promise.allSettled([...paths].map((path) => this.models.request(path)));
+    return Promise.allSettled([this.preparingPets, ...[...paths].map((path) => this.models.request(path))]);
   }
 
   /** Loads one model once, then lets every building waiting on it draw it. */
@@ -1782,6 +1938,11 @@ export default class HexceptionScene extends HexagonScene {
       duration: 0.12,
       ease: "power2.in",
       onComplete: () => {
+        if (
+          this.buildingInstances.get(buildingKey(building)) !== current ||
+          current.userData[BUILDING_RENDER_SIGNATURE] !== signature
+        )
+          return;
         this.removeBuilding(building.col, building.row);
         this.addBuildingInstance(building, selection, signature, "overshoot");
       },
@@ -1792,8 +1953,13 @@ export default class HexceptionScene extends HexagonScene {
    * A building grows onto its plot, or springs back after a tier swap. Its shadow is drawn once it stands at full
    * size: the sun's shadow map is drawn only when asked, and one drawn mid-growth would keep a building's shadow tiny.
    */
-  private enterBuilding(instance: Group, entrance: "grow" | "overshoot"): void {
+  private enterBuilding(instance: Group, entrance: BuildingEntrance): void {
     const standing = () => markShadowCastersChanged();
+    if (entrance === "stand") {
+      instance.scale.set(1, 1, 1);
+      standing();
+      return;
+    }
     if (entrance === "overshoot") {
       instance.scale.set(0.8, 0.8, 0.8);
       gsap.to(instance.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: "back.out(3)", onComplete: standing });
@@ -1844,31 +2010,9 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private reconcilePausedBuildingLabel(building: HexceptionBuilding): void {
-    const hasPausedLabel = this.labels.some((label) => label.col === building.col && label.row === building.row);
-    if (building.paused && !hasPausedLabel) {
-      this.addPausedLabelToBuilding(building);
-      return;
-    }
-    if (!building.paused) {
-      this.removePausedLabelFromBuilding(building);
-    }
-  }
-
-  addPausedLabelToBuilding(building: { col: number; row: number; matrix: any }) {
-    const pausedDiv = createPausedLabel();
-    const pausedLabel = new CSS2DObject(pausedDiv);
-    pausedLabel.position.setFromMatrixPosition(building.matrix);
-    pausedLabel.position.y += 1;
-    this.scene.add(pausedLabel);
-    this.labels.push({ col: building.col, row: building.row, label: pausedLabel });
-  }
-
-  removePausedLabelFromBuilding(building: { col: number; row: number }) {
-    const index = this.labels.findIndex((label) => label.col === building.col && label.row === building.row);
-    if (index >= 0) {
-      this.scene.remove(this.labels[index].label);
-      this.labels.splice(index, 1);
-    }
+    if (!building.paused) return this.words.drop(pausedKey(building));
+    if (this.words.has(pausedKey(building))) return;
+    this.sayOverPlot(pausedKey(building), new Vector3().setFromMatrixPosition(building.matrix), pausedFace);
   }
 
   removeCastleFromScene() {
@@ -1922,7 +2066,7 @@ export default class HexceptionScene extends HexagonScene {
         layout.plots.push({ position, bare: Boolean(building) });
 
         if (building) {
-          layout.buildings.push({ ...building, matrix: this.createBuildingMatrix(position) });
+          layout.buildings.push({ ...building, matrix: this.createBuildingMatrix({ ...building, ...position }) });
         } else {
           layout.highlights.push(LOCAL_HEX_SPACE.hexForPosition(dummy.position));
         }
@@ -1972,6 +2116,7 @@ export default class HexceptionScene extends HexagonScene {
         category: BuildingType[this.centerBuildingCategory(structureType, realmId)],
         resource: undefined,
         paused: false,
+        facing: 0,
       });
     }
     return existingBuildings;
@@ -1996,17 +2141,56 @@ export default class HexceptionScene extends HexagonScene {
    * redraws now while the view is open, and on the next entry otherwise.
    */
   private answerFactChanges(changes: readonly NativeFactChange[]): void {
-    const level = changes.map((change) => this.changedCastleLevel(change)).find((value) => value !== undefined);
-    const castleChanged = level !== undefined || changes.some((change) => this.changesShownRealmSkin(change));
-    if (level !== undefined) {
-      if (level > this.structureStage) this.newRingRadius = buildableRadius(level);
-      this.removeCastleFromScene();
-    }
+    const gameId = configManager.getActiveGameId();
+    const realmId = BigInt(this.shownRealmId);
+    if (changes.some((change) => changesVillageLife(change, gameId, realmId)))
+      this.sinceVillageRead = VILLAGE_READ_SECONDS;
+    const view = { gameId, realmId, store: this.game.store, hexes: this.shownMapHexes };
     const buildingsScoped = this.areShownBuildingsInScope();
-    const buildingsEnteredScope = buildingsScoped && !this.shownRealmBuildingsScoped;
+    let redraw = buildingsScoped && !this.shownRealmBuildingsScoped;
     this.shownRealmBuildingsScoped = buildingsScoped;
-    if (castleChanged || buildingsEnteredScope || changes.some((change) => this.changesShownGround(change)))
-      this.redrawStaleGrid();
+    let looks = false;
+    const plots = [];
+    for (const change of changes) {
+      const effect = drawingChange(view, change);
+      if (!effect) continue;
+      if (effect === "grid") redraw = true;
+      else if (effect === "looks") looks = true;
+      else if ("level" in effect) {
+        if (effect.level > this.structureStage) this.raisingCastle = true;
+        this.removeCastleFromScene();
+        redraw = true;
+      } else plots.push(effect);
+    }
+    for (const plot of plots) this.handleBuildingUpdate(plot);
+    if (redraw) return this.redrawStaleGrid();
+    if (looks && buildingsScoped) this.refreshBuildingLooks();
+  }
+
+  private refreshBuildingLooks(): void {
+    if (!this.buildings.length) return;
+    const rows = new Map(this.tileManager.existingBuildings().map((row) => [buildingKey(row), row]));
+    const changed = [];
+    let turned = false;
+    for (const building of this.buildings) {
+      const row = rows.get(buildingKey(building));
+      if (!row || isCentralKeep(building) || (row.tier === building.tier && row.facing === building.facing)) continue;
+      if (row.facing !== building.facing) {
+        turned = true;
+        building.facing = row.facing;
+        building.matrix = this.createBuildingMatrix(building);
+      }
+      building.tier = row.tier;
+      changed.push(building);
+    }
+    if (turned) {
+      this.planVillage(this.buildings);
+      if (this.isEntered) this.applyRealmGround();
+      else this.gridIsStale = true;
+    }
+    if (this.isEntered)
+      for (const building of changed)
+        this.reconcileBuildingInstance(building, building, this.tileManager.structureType());
   }
 
   private areShownBuildingsInScope(): boolean {
@@ -2018,50 +2202,6 @@ export default class HexceptionScene extends HexagonScene {
     );
   }
 
-  private changesShownRealmSkin(change: NativeFactChange): boolean {
-    const gameId = configManager.getActiveGameId();
-    if (change.model === "RealmSkin") {
-      if (change.previous?.family === change.current?.family) return false;
-      const row = change.current ?? change.previous;
-      return row?.game_id === gameId && row.entity_id === BigInt(this.shownRealmId);
-    }
-    if (change.model === "HomeAspect") {
-      if (change.previous?.aspect === change.current?.aspect) return false;
-      const row = change.current ?? change.previous;
-      return row?.game_id === gameId && row.home === BigInt(this.shownRealmId);
-    }
-    if (change.model === "Seal") {
-      if (Boolean(change.previous) === Boolean(change.current)) return false;
-      const row = change.current ?? change.previous;
-      if (row?.game_id !== gameId) return false;
-      const shown = this.game.store.get("Structure", { game_id: gameId, entity_id: BigInt(this.shownRealmId) });
-      return shown?.owner === row.account;
-    }
-    return false;
-  }
-
-  /** The shown structure's new level, when the change is one to its level. */
-  private changedCastleLevel(change: NativeFactChange): number | undefined {
-    if (change.model !== "Structure" || !change.current) return undefined;
-    const { current, previous } = change;
-    const shown =
-      current.game_id === configManager.getActiveGameId() && current.entity_id === BigInt(this.shownRealmId);
-    return shown && previous?.base.level !== current.base.level ? current.base.level : undefined;
-  }
-
-  /** A tile under the local view was revealed or rewritten: its neighbour explored, or its row arriving after the view. */
-  private changesShownGround(change: NativeFactChange): boolean {
-    if (change.model !== "TileOpt") return false;
-    const tile = change.current ?? change.previous;
-    return (
-      tile !== undefined &&
-      !tile.alt &&
-      tile.game_id === configManager.getActiveGameId() &&
-      change.current?.data !== change.previous?.data &&
-      this.shownMapHexes.has(`${tile.col},${tile.row}`)
-    );
-  }
-
   /** The grid redraws now while the view is open, and on the next entry otherwise. */
   private redrawStaleGrid(): void {
     this.gridIsStale = true;
@@ -2070,7 +2210,7 @@ export default class HexceptionScene extends HexagonScene {
 
   removeBuilding(innerCol: number, innerRow: number) {
     const key = `${innerCol},${innerRow}`;
-    this.removePausedLabelFromBuilding({ col: innerCol, row: innerRow });
+    this.words.drop(pausedKey({ col: innerCol, row: innerRow }));
     const instance = this.buildingInstances.get(key);
     if (instance) {
       this.scene.remove(instance);
@@ -2124,9 +2264,15 @@ export default class HexceptionScene extends HexagonScene {
 
   public updatePlayerStructures(structures: Structure[]) {
     this.playerStructures = structures;
+    this.showBuildSign();
     if (this.structureIndex >= structures.length) {
       this.structureIndex = 0;
     }
+  }
+
+  private drawPlantsSeen(): void {
+    const isNewView = this.proceduralTerrain.drawPropsSeenFrom(this.camera, this.mainDirectionalLight) !== null;
+    if (isNewView) markShadowCastersChanged();
   }
 
   private updateSettlementPresentations(deltaTime: number): void {
@@ -2165,9 +2311,23 @@ export default class HexceptionScene extends HexagonScene {
     }
   }
 
+  override getGroundLights() {
+    return this.proceduralTerrain.groundLights;
+  }
+
   update(deltaTime: number) {
+    this.drawPlantsSeen();
     super.update(deltaTime);
+    this.getGroundLights().setStrength(groundLightStrength(true, this.worldAtmosphereController.shownProgress));
+    this.words.follow(
+      this.camera,
+      this.localZoomPersistTimeout !== null || this.cameraOwnedByFlight || this.isCameraTransitionInProgress(),
+    );
     if (this.animationsPaused) return;
+    this.interactiveHexManager.pulsePlots(wantsLessMotion());
+    this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
+    this.stepVillage(deltaTime);
+    this.openPlotMark.update(deltaTime);
     this.updateSettlementPresentations(deltaTime);
     this.buildingMixers.forEach((mixer) => {
       mixer.update(deltaTime);
@@ -2179,10 +2339,6 @@ export default class HexceptionScene extends HexagonScene {
     this.ambienceSystem?.setTimeProgress(cycleProgress);
     this.ambienceSystem?.update(deltaTime);
   }
-
-  public hasActiveLabelAnimations(): boolean {
-    return this.hoverLabelManager.hasActiveLabel();
-  }
 }
 
 function resolveHexceptionBiome(biomeKey: string, fallback: BiomeType): BiomeType {
@@ -2191,8 +2347,10 @@ function resolveHexceptionBiome(biomeKey: string, fallback: BiomeType): BiomeTyp
   return Object.values(BiomeType).includes(normalized as BiomeType) ? (normalized as BiomeType) : fallback;
 }
 
-const plotOf = (building: HexceptionBuilding): HexPosition =>
-  LOCAL_HEX_SPACE.hexForPosition(new Vector3().setFromMatrixPosition(building.matrix));
+const plotOf = ({ col, row }: HexPosition): HexPosition => ({ col, row });
+
+const lifeSignature = (life: VillageLife): string =>
+  JSON.stringify(life, (_key, value) => (typeof value === "bigint" ? value.toString() : value));
 
 const plotKey = ({ col, row }: HexPosition) => `${col}:${row}`;
 
@@ -2201,12 +2359,18 @@ function realmGroundOf(
   stage: RealmLevels | StructureProgress,
 ): RealmVillageInput {
   const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  const raised = buildings.filter(({ category }) => !isNaturePlace(category));
   return {
     castle,
     boardRadius: buildableRadius(stage),
     paving: Math.min(3, Math.max(0, Number(stage))),
-    built: buildings.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
-    paved: buildings.filter((building) => !isFarm(building)).map(plotOf),
+    built: raised
+      .map((building) => ({ ...plotOf(building), facing: building.facing }))
+      .filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+    paved: raised.filter((building) => !isFarm(building)).map(plotOf),
+    wild: buildings
+      .filter(({ category }) => isNaturePlace(category))
+      .map((b) => ({ ...plotOf(b), category: b.category })),
   };
 }
 

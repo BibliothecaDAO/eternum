@@ -1,12 +1,16 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
-import environments from "./environments.json";
 import type { Secrets } from "./platform";
-import { deploymentEnvironment } from "./deploy";
-import { PrivateStore } from "./private-store";
+import {
+  accountAddress,
+  d1,
+  identityTarget,
+  privateRecord,
+  type IdentityTarget as Target,
+  type Row,
+} from "./identity-database";
 import type { Inputs } from "./settings";
 import { sendEmail, type Email } from "../../packages/notifications/src/email";
 import type { EmailArt } from "../../packages/notifications/src/email-art.gen";
@@ -30,23 +34,6 @@ interface Copy {
   preheader: string;
   art: EmailArt;
   lines: CopyLine[];
-}
-
-interface Target {
-  app: string;
-  wranglerEnv: string;
-  store: PrivateStore;
-}
-type Row = Record<string, unknown>;
-
-function targetOf(name: string | undefined, privateDirectory: string | undefined): Target {
-  if (!privateDirectory) throw new Error(USAGE);
-  const environment = environments[deploymentEnvironment(name)];
-  return {
-    app: environment.origin,
-    wranglerEnv: environment.worker,
-    store: new PrivateStore(privateDirectory, new URL("../..", import.meta.url).pathname),
-  };
 }
 
 const NAME = /^[a-z0-9-]{1,40}$/;
@@ -101,45 +88,15 @@ function buildEmail(copy: Copy, lines: Line[], reader: { to: string; app: string
   });
 }
 
-function d1(target: Target, query: string): Row[] {
-  if (query.includes(";")) throw new Error("refused: one statement at a time");
-  const { cloudflareToken } = privateRecord<Inputs>(target, "inputs.json");
-  const run = spawnSync(
-    "pnpm",
-    ["exec", "wrangler", "d1", "execute", "DB", "--remote", "--env", target.wranglerEnv, "--json", "--command", query],
-    {
-      cwd: new URL("../../apps/realms/", import.meta.url).pathname,
-      env: { ...process.env, CLOUDFLARE_API_TOKEN: cloudflareToken },
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
-  if (run.status !== 0) throw new Error(wranglerFailure(run.status, `${run.stderr}\n${run.stdout}`));
-  return JSON.parse(run.stdout)[0].results as Row[];
-}
-
-function wranglerFailure(status: number | null, output: string): string {
-  const named = output.match(/no such (?:table|column): [A-Za-z_][\w.]*|\bSQLITE_[A-Z_]+\b|\bD1_[A-Z_]+\b/);
-  return `wrangler exit ${status}${named ? `: ${named[0]}` : ""}`;
-}
-
-function privateRecord<T>(target: Target, name: string): T {
-  const record = target.store.read<T>(name);
-  if (!record) throw new Error(`${target.store.directory}/${name} is missing`);
-  return record;
-}
-
 const optOutLinkOf = (target: Target, realmsId: string) =>
   newsEmailOptOutLink(target.app, privateRecord<Secrets>(target, "secrets.json").auth, realmsId);
 const resendKey = (target: Target) => privateRecord<Inputs>(target, "inputs.json").resend;
-
-const address = (value: string) => `0x${BigInt(value).toString(16)}`;
 
 function walletsOf(copy: Copy): Set<string> {
   const [header, ...rows] = readFileSync(copy.audience.wallets, "utf8").trim().split("\n");
   const column = header!.split("\t").indexOf("wallet_address");
   if (column < 0) throw new Error("the audience file has no wallet_address column");
-  return new Set(rows.map((row) => address(row.split("\t")[column]!)));
+  return new Set(rows.map((row) => accountAddress(row.split("\t")[column]!)));
 }
 
 function audienceOf(target: Target, copy: Copy) {
@@ -150,7 +107,7 @@ function audienceOf(target: Target, copy: Copy) {
     target,
     `SELECT a.address, u.realmsId, u.email, u.emailVerified AS verified, u.newsEmailOptOutAt IS NOT NULL AS optedOut, ${sent} AS alreadySent FROM realms_accounts a JOIN "user" u ON u.realmsId = a.realmsId`,
   ))
-    if (wallets.has(address(String(row.address)))) accounts.set(String(row.realmsId), row);
+    if (wallets.has(accountAddress(String(row.address)))) accounts.set(String(row.realmsId), row);
   return { wallets: wallets.size, accounts: accounts.size, rows: [...accounts.values()] };
 }
 
@@ -250,10 +207,11 @@ async function send(target: Target, copyDir: string, copy: Copy) {
 
 const args = process.argv.slice(2);
 const valueOf = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-const target = targetOf(valueOf("--env"), valueOf("--private"));
 const copyDir = valueOf("--copy");
+const privateDirectory = valueOf("--private");
 const [mode, argument] = args;
-if (!copyDir) throw new Error(USAGE);
+if (!copyDir || !privateDirectory) throw new Error(USAGE);
+const target = identityTarget(valueOf("--env"), privateDirectory);
 const copy = loadCopy(copyDir);
 if (mode === "render" && argument) await render(target, argument, copyDir, copy);
 else if (mode === "test" && argument) await test(target, argument, copyDir, copy);

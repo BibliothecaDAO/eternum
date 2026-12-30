@@ -1,3 +1,5 @@
+import { TerrainPageWorkerClient } from "../terrain/terrain-page-worker-client";
+import { createAllBiomesTerrainRequest } from "../terrain/verification/terrain-verification-fixtures";
 import { afterEach, expect, it, vi } from "vitest";
 import { RealmGridBuilds } from "./hexception-grid-builds";
 
@@ -59,6 +61,34 @@ it("presents nothing of a build whose realm was left before its page came back",
   expect(scene.released).toEqual([1]);
 });
 
+it("lets a frame through after laying a realm out, and another after presenting it", async () => {
+  vi.useFakeTimers();
+  const presented: number[] = [];
+  const builds = new RealmGridBuilds();
+  builds.start({
+    layOut: () => 1,
+    loadModels: () => Promise.resolve(),
+    preparePage: (layout) => Promise.resolve(layout),
+    present: (page) => {
+      presented.push(page);
+      requestAnimationFrame(() => (drawnBeforeBuilt = !isBuilt));
+    },
+    release: () => {},
+  });
+  let isBuilt = false;
+  let drawnBeforeBuilt = false;
+  void builds.whenBuilt().then(() => (isBuilt = true));
+
+  await vi.advanceTimersByTimeAsync(0);
+  let framePassed = false;
+  requestAnimationFrame(() => (framePassed = presented.length === 0));
+  await vi.runAllTimersAsync();
+
+  expect(framePassed).toBe(true);
+  expect(presented).toEqual([1]);
+  expect([drawnBeforeBuilt, isBuilt]).toEqual([true, true]);
+});
+
 it("presents a build once its buildings' models are in, and nothing of one whose realm was left meanwhile", async () => {
   vi.useFakeTimers();
   const builds = new RealmGridBuilds();
@@ -77,12 +107,14 @@ it("presents a build once its buildings' models are in, and nothing of one whose
   await vi.advanceTimersByTimeAsync(0);
   expect(presented).toEqual([]);
   modelsIn();
+  await vi.runAllTimersAsync();
   await builds.whenBuilt();
   expect(presented).toEqual([1]);
 
   start();
   builds.supersede();
   modelsIn();
+  await vi.runAllTimersAsync();
   await builds.whenBuilt();
   expect(presented).toEqual([1]);
 });
@@ -100,4 +132,46 @@ it("is built only once the latest build has presented, not when a superseded one
   await scene.replyNext();
   expect(built).toBe(true);
   expect(scene.presented).toEqual([{ page: 2, cells: 2 }]);
+});
+
+it.each(["leave", "failure"])("settles a pending Realm page on %s and releases its layout", async (end) => {
+  const postMessage = vi.fn();
+  const worker = new EventTarget();
+  vi.stubGlobal(
+    "Worker",
+    class {
+      addEventListener = worker.addEventListener.bind(worker);
+      removeEventListener = worker.removeEventListener.bind(worker);
+      postMessage = postMessage;
+      terminate = vi.fn();
+    },
+  );
+  const client = new TerrainPageWorkerClient();
+  try {
+    const builds = new RealmGridBuilds();
+    const present = vi.fn(),
+      release = vi.fn();
+    builds.start({
+      layOut: () => createAllBiomesTerrainRequest(),
+      loadModels: async () => {},
+      preparePage: (layout) => client.prepare(layout),
+      present,
+      release,
+    });
+    const waiting = builds.whenBuilt();
+    expect(postMessage).toHaveBeenCalledOnce();
+    if (end === "leave") {
+      builds.supersede();
+      client.dispose();
+      await expect(waiting).resolves.toBeUndefined();
+    } else {
+      worker.dispatchEvent(Object.assign(new Event("error"), { message: "page build failed" }));
+      await expect(waiting).rejects.toThrow("page build failed");
+    }
+    expect(present).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
+  } finally {
+    client.dispose();
+    vi.unstubAllGlobals();
+  }
 });

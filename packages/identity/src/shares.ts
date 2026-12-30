@@ -57,6 +57,5 @@ export const SHARED_MOMENT_WORDS = {
 } as const;
 
 export const REFERRAL_LABELS = {
-  gift: (leader: string | null) => `Gift from ${sharerName(leader)}`,
   leaderCodes: "Referral leader",
 } as const;

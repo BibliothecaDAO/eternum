@@ -6,7 +6,7 @@ export const patchNotes = [
   {
     "date": "2026-12-09",
     "title": "Starknet Bunker",
-    "summary": "Connect a Starknet wallet to get the free Starknet Bunker Realm skin and 100 Fragments.",
+    "summary": "Link a wallet for a free Realm skin and 100 Fragments.",
     "modes": {
       "all": [],
       "frontier": [
@@ -24,7 +24,7 @@ export const patchNotes = [
   {
     "date": "2026-12-08",
     "title": "Catch-up",
-    "summary": "Every realm gets Empire castle Labor, daily quest rewards, and storage so new and smaller realms reach Kingdom fast.",
+    "summary": "New Realms grow faster, with 16 Labor a minute.",
     "modes": {
       "all": [],
       "frontier": [
@@ -60,7 +60,7 @@ export const patchNotes = [
   {
     "date": "2026-12-06",
     "title": "Shared Deep sites",
-    "summary": "Allies guard every Deep site, Essence cores and Ethereal mines pay 3.2 times as much, and a Stamina Refill fills each army slot once a game day.",
+    "summary": "Guard Deep sites with your Faction and share the pay.",
     "modes": {
       "all": [
         {
@@ -99,7 +99,7 @@ export const patchNotes = [
   {
     "date": "2026-12-02",
     "title": "Season 1",
-    "summary": "Frontier's first season opens on release 38. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
+    "summary": "The shop opens, and armies fight all over the Deep.",
     "modes": {
       "all": [
         {
@@ -740,7 +740,7 @@ export const patchNotes = [
   {
     "date": "2026-11-24",
     "title": "Season 1 playtest",
-    "summary": "The playtest opens Season 1's Frontier at real speed. Four Aspects race their hyperstructures in the Deep, a daily quest pays your Realm, and Oaths and relics replace skill points.",
+    "summary": "Four Factions race in the Deep, with a daily quest.",
     "modes": {
       "all": [],
       "frontier": [
@@ -1217,7 +1217,7 @@ export const patchNotes = [
   {
     "date": "2026-11-02",
     "title": "Devcon season",
-    "summary": "Armies grow by skill points, the Devcon season opens with 300,000 LORDS, and you choose the home your realm is founded on.",
+    "summary": "300,000 LORDS to win, and you choose your home.",
     "modes": {
       "all": [
         {
@@ -1528,7 +1528,7 @@ export const patchNotes = [
   {
     "date": "2026-10-29",
     "title": "Season alpha",
-    "summary": "Frontier opens, the app and the HUD are new, and Blitz changes almost everywhere it meets the map.",
+    "summary": "Frontier opens, in a new app.",
     "modes": {
       "all": [
         {

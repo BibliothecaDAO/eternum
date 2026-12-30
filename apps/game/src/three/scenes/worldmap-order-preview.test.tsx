@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { act, type ReactElement } from "react";
 import { deepScenario } from "@/lab/game/deep-scenario";
 import { createRoot } from "react-dom/client";
 import type { ActionPath } from "@bibliothecadao/eternum";
-import { formatHeldAgainst, StructureType } from "@bibliothecadao/types";
+import { StructureType } from "@bibliothecadao/types";
+import { reasonLine } from "@/ui/design-system/kit/reasons";
 import { words as wordTable } from "@/ui/design-system/kit/words";
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, type Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import type { GameType } from "../../../../../config/source/common/types";
@@ -19,9 +21,11 @@ vi.mock("@/utils/can-issue-orders", async (original) => ({
 const { ActionPaths, ActionType, configManager, Position, setBlockTimestampSource } =
   await import("@bibliothecadao/eternum");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
-const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
+const { holdOnce, sendOnce } = await import("@/hooks/store/use-actions-in-flight");
+const { ATTACK_SURFACES, usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { default: WorldmapScene } = await import("./worldmap");
+const { getWorldPositionForHex } = await import("../utils");
 const { realmBoard } = await import("@/ui/features/frontier/build/build-fixture");
 const { LeftView } = await import("@/types");
 const { ActorType, Direction } = await import("@bibliothecadao/types");
@@ -66,6 +70,7 @@ const worldMap = (frontier: boolean) => {
   const pinned: unknown[] = [];
   /** The tiles whose facts (their order's line) a tap or a hold put up. */
   const facts: unknown[] = [];
+  const said: string[] = [];
   /** The army the map draws as selected, and the route it previews (its tiles, or null), after each change. */
   const routes: unknown[] = [];
   const scene = Object.assign(Object.create(WorldmapScene.prototype), {
@@ -74,7 +79,13 @@ const worldMap = (frontier: boolean) => {
     exploredTiles: new Map(),
     game: { store: { get: () => undefined } },
     worldSpatialProjection: { getArmy: () => ({}), getStructuresAtHex: () => [] },
-    pointerOrderTip: { take: () => {}, refresh: () => {} },
+    pointerOrderTip: {
+      take: () => {},
+      refresh: () => {},
+      sayRefusal: (_tile: unknown, reasonNow: () => string | null) =>
+        said.push(...[reasonNow()].filter((why) => why !== null)),
+      dropRefusal: () => said.splice(0),
+    },
     state: {
       updateEntityActionHoveredHex: (hex: { col: number; row: number } | null) => {
         pinned.push(hex);
@@ -84,7 +95,6 @@ const worldMap = (frontier: boolean) => {
         useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, actionPaths } })),
     },
     isFrontierHud: () => frontier,
-    queuesNextOrder: () => false,
     getHexagonEntity: () => ({}),
     armyManager: {
       setSelectedArmy: () => {},
@@ -101,7 +111,7 @@ const worldMap = (frontier: boolean) => {
     answerTapWithSelectedOrder: (hex: { col: number; row: number }) => boolean;
     updateEntityActionPaths: (actionPaths: Map<string, ActionPath[]>) => void;
   };
-  return { scene, sent, pinned, facts, routes };
+  return { scene, sent, pinned, facts, said, routes };
 };
 
 beforeEach(() => {
@@ -433,6 +443,30 @@ it.each([ActionType.Explore, ActionType.Move, ActionType.Attack])(
   },
 );
 
+it.each([
+  { press: "a press off the map", event: () => new Event("pointerdown", { bubbles: true }) },
+  { press: "a key", event: () => new KeyboardEvent("keydown", { key: "Escape" }) },
+])("puts a held tile's facts away at $press, and keeps them while the map is dragged", ({ event }) => {
+  const map = document.body.appendChild(document.createElement("canvas"));
+  const pointed: unknown[] = [];
+  const { scene } = worldMap(true);
+  const held = Object.assign(scene, {
+    showTileFacts: (WorldmapScene.prototype as unknown as { showTileFacts: (hex: unknown) => void }).showTileFacts,
+    onHexagonMouseMove: (at: { hexCoords: unknown } | null) => pointed.push(at?.hexCoords ?? null),
+    inputSurface: map,
+    tileFacts: null,
+  }) as unknown as { showTileFacts: (hex: unknown) => void; pointerOrderTip: { hold: () => void } };
+  held.pointerOrderTip.hold = () => {};
+
+  held.showTileFacts(BESIDE);
+  map.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  expect(pointed).toEqual([BESIDE]);
+  document.body.dispatchEvent(event());
+  document.body.dispatchEvent(event());
+  expect(pointed).toEqual([BESIDE, null]);
+  map.remove();
+});
+
 it("on a Frontier phone, holding the spire opens its depth choice with the army kept and sends nothing", () => {
   screen(false);
   vi.spyOn(configManager, "isCommandEnabled").mockReturnValue(true);
@@ -505,6 +539,14 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
   };
   const rightClick = () => new MouseEvent("contextmenu", { button: 2 });
 
+  it("puts a refusal away at the next press on the map, which no finger's leaving would", () => {
+    screen(false);
+    const { scene, said } = lowStaminaMap(true);
+    said.push(wordTable.orderNotSent);
+    scene.onHexagonClick(BESIDE);
+    expect(said).not.toContain(wordTable.orderNotSent);
+  });
+
   beforeEach(() => {
     vi.spyOn(configManager, "isCommandEnabled").mockReturnValue(true);
   });
@@ -559,47 +601,30 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect(blitz.cleared).toEqual([1]);
   });
 
-  it("a right-click on a tile whose wheat the realm lacks shows the wheat it needs against what it holds", () => {
+  it.each([
+    ["wheat the realm lacks", { reason: "food", of: "wheat", need: 300 }],
+    ["stamina the army lacks", { reason: "stamina", need: 20 }],
+  ] as const)("a right-click on a tile that needs %s says why there, and opens nothing", (_, refusal) => {
     screen(true);
-    const { scene, sent, cleared } = lowStaminaMap(false);
+    const { scene, sent, cleared, said } = lowStaminaMap(false);
     const fog = { col: 4, row: 6 };
-    (scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.set(ActionPaths.posKey(fog, true), {
-      reason: "food",
-      need: 300,
-    });
+    (scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.set(
+      ActionPaths.posKey(fog, true),
+      refusal,
+    );
 
     scene.onHexagonRightClick(rightClick(), fog);
 
-    const drawn = drawnSurface()!;
-    const reason = drawn.host.querySelector<HTMLElement>("[role=alert]")!;
-    const shown = formatHeldAgainst(undefined, 300);
-    expect([reason.dataset.refusedOrder, reason.textContent]).toEqual(["food", `${shown.held} / ${shown.need}`]);
-    expect(reason.querySelector("img, svg")).not.toBeNull();
-    expect(verbOf(drawn.host, "Explore").disabled).toBe(true);
-    expect([sent, cleared]).toEqual([[], []]);
-  });
-
-  it("a right-click on a tile the army lacks the stamina to explore opens Explore there, disabled, with why", () => {
-    screen(true);
-    const { scene, sent, cleared } = lowStaminaMap(false);
-    const fog = { col: 4, row: 6 };
-    (scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.set(ActionPaths.posKey(fog, true), {
-      reason: "stamina",
-      need: 20,
-    });
-
-    scene.onHexagonRightClick(rightClick(), fog);
-
-    const drawn = drawnSurface()!;
-    expect(drawn.id).toBe("order-preview");
-    // The stub's store holds no army row, so what the army holds reads as unknown.
-    const reason = drawn.host.querySelector<HTMLElement>("[role=alert]")!;
-    const shown = formatHeldAgainst(undefined, 20);
-    expect([reason.dataset.refusedOrder, reason.textContent]).toEqual(["stamina", `${shown.held} / ${shown.need}`]);
-    expect(reason.querySelector("img, svg")).not.toBeNull();
-    expect(verbOf(drawn.host, "Explore").disabled).toBe(true);
-    expect(drawn.host.textContent).not.toContain("A right-click sends it at once.");
-    expect([sent, cleared]).toEqual([[], []]);
+    expect(said).toEqual([
+      reasonLine({
+        kind: "short",
+        of: refusal.reason === "stamina" ? "stamina" : refusal.of,
+        held: undefined,
+        need: refusal.need,
+        wait: undefined,
+      }),
+    ]);
+    expect([drawnSurface(), sent, cleared]).toEqual([null, [], []]);
   });
 
   it("a right-click on a tile the army can explore still sends it at once", () => {
@@ -638,54 +663,41 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect([sent, cleared, dropped]).toEqual([[], [], []]);
   });
 
-  /** The preview open over the map: its verb, whether it can be pressed, and the reason it shows. */
-  const shownPreview = () => {
-    const drawn = drawnSurface();
-    if (drawn?.id !== "order-preview") return null;
-    const verb = drawn.host.querySelector("button:not([aria-label])") as HTMLButtonElement;
-    return {
-      verb: verb.textContent,
-      disabled: verb.disabled,
-      reason: drawn.host.querySelector<HTMLElement>("[role=alert]")?.textContent,
-    };
-  };
+  it.each([
+    ["desktop", true, true],
+    ["Blitz phone", false, false],
+  ] as const)("keeps the army on a nearby %s press during exploration", async (_, desktop, frontier) => {
+    screen(desktop);
+    const { scene, sent, selections, cleared, said } = lowStaminaMap(frontier);
+    const nearby = { col: ARMY_HEX.col - 1, row: ARMY_HEX.row };
+
+    await holdOnce("army", ARMY, { order: "explore", to: BESIDE }, async () => {
+      if (desktop) scene.onHexagonRightClick(rightClick(), nearby);
+      else scene.onHexagonClick(nearby);
+    });
+
+    expect([drawnSurface(), said, sent, selections, cleared]).toEqual([null, [], [], [], []]);
+  });
 
   describe.each([
     ["Frontier", true],
     ["Blitz", false],
   ])("in %s, a tile far beyond the army's routes, which the rules said nothing of", (_, frontier) => {
-    it("a right-click on revealed land opens Move there, disabled, too far", () => {
-      screen(true);
-      const { scene, sent, selections, cleared } = lowStaminaMap(frontier);
-      (scene as unknown as { exploredTiles: Map<number, Set<number>> }).exploredTiles.set(FAR.col, new Set([FAR.row]));
+    it.each(["land", "fog"])("lets go silently on distant %s by mouse or touch", (ground) => {
+      for (const desktop of [true, false]) {
+        screen(desktop);
+        const { scene, sent, selections, cleared, said } = lowStaminaMap(frontier);
+        if (ground === "land")
+          (scene as unknown as { exploredTiles: Map<number, Set<number>> }).exploredTiles.set(
+            FAR.col,
+            new Set([FAR.row]),
+          );
 
-      scene.onHexagonRightClick(rightClick(), FAR);
+        if (desktop) scene.onHexagonRightClick(rightClick(), FAR);
+        else scene.onHexagonClick(FAR);
 
-      expect(shownPreview()).toEqual({
-        verb: wordTable.move,
-        disabled: true,
-        reason: wordTable.orderRefusal["too-far"],
-      });
-      expect([sent, selections, cleared, useUIStore.getState().entityActions.selectedEntityId]).toEqual([
-        [],
-        [],
-        [],
-        ARMY,
-      ]);
-    });
-
-    it("a right-click in the fog opens Explore there, disabled, too far", () => {
-      screen(true);
-      const { scene, sent, cleared } = lowStaminaMap(frontier);
-
-      scene.onHexagonRightClick(rightClick(), FAR);
-
-      expect(shownPreview()).toEqual({
-        verb: wordTable.explore,
-        disabled: true,
-        reason: wordTable.orderRefusal["too-far"],
-      });
-      expect([sent, cleared]).toEqual([[], []]);
+        expect([drawnSurface(), said, sent, selections, cleared]).toEqual([null, [], [], [], [1]]);
+      }
     });
 
     it("a left-click there lets the army go and opens nothing", () => {
@@ -694,7 +706,7 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
 
       scene.onHexagonClick(FAR);
 
-      expect([shownPreview(), sent, cleared]).toEqual([null, [], [1]]);
+      expect([drawnSurface(), sent, cleared]).toEqual([null, [], [1]]);
     });
   });
 
@@ -780,6 +792,8 @@ describe("the click matrix: what is selected × what is clicked", () => {
   const OTHER_REALM = 98;
   /** Another player's realm, beside none of the player's things: off the matrix's columns. */
   const OTHER_REALM_TILE = { col: 11, row: 3 };
+  const BEATEN_BESIDE = { col: 3, row: 6 };
+  const BEATEN_FAR = { col: 13, row: 4 };
   const OWN = 0x111n;
   const tiles = {
     "your army beside": { col: 3, row: 5 },
@@ -834,7 +848,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
       [SPIRE_ARMY_ON_IT, tiles["your army on its spire"]],
       [CLEARED_ARMY, tiles["your army on a cleared site"]],
     ]);
-    const cleared = contract(tiles["your army on a cleared site"]);
+    const cleared = [tiles["your army on a cleared site"], BEATEN_BESIDE, BEATEN_FAR].map(contract);
     const selectedId = selected === "army" ? ARMY : selected === "realm" ? REALM : null;
     // The map's own selection for the row: the army on its own tile, the realm, or nothing.
     useUIStore.setState({
@@ -853,6 +867,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
           selected === "army"
             ? new Map([
                 order(tiles["bare ground in reach"], ActionType.Explore),
+                order(BEATEN_BESIDE, ActionType.Move),
                 order(tiles["enemy army"], ActionType.Attack),
                 order(tiles["your army beside"], ActionType.Help),
                 order(tiles["your realm beside"], ActionType.Help),
@@ -879,7 +894,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
       worldSpatialProjection: {
         getArmy: (id: number) => (armies.has(id) ? { hexCoords: contract(armies.get(id)!) } : undefined),
         getStructuresAtHex: (at: { col: number; row: number }) =>
-          at.col === cleared.col && at.row === cleared.row ? [{ clearedSite: true }] : [],
+          cleared.some(({ col, row }) => at.col === col && at.row === row) ? [{ clearedSite: true }] : [],
         getTileAtHex: () => undefined,
       },
       getHexagonEntity: (hex: { col: number; row: number }) => entities.get(key(hex)) ?? {},
@@ -917,14 +932,11 @@ describe("the click matrix: what is selected × what is clicked", () => {
       const drawn = drawnSurface();
       return [
         ...did,
-        ...(drawn
-          ? [
-              `${drawn.id}: ${drawn.host.querySelector("[data-refused-order]")?.textContent} ${drawn.host.querySelector("button:not([aria-label])")?.textContent}`,
-            ]
-          : []),
+        ...(drawn ? [drawn.id] : []),
         ...map.sent.map(() => "its order runs"),
         ...map.pinned.filter(Boolean).map(() => "order pinned"),
         ...map.facts.map(() => "its facts"),
+        ...map.said,
       ].join(", ");
     };
     return { scene, outcome };
@@ -979,6 +991,29 @@ describe("the click matrix: what is selected × what is clicked", () => {
     });
   });
 
+  it.each([
+    ["one step away", BEATEN_BESIDE],
+    ["out of its reach", BEATEN_FAR],
+  ])("Frontier desktop, a click on a beaten site %s: its card opens for the army, and lets a realm go", (_, tile) => {
+    const clicked = (selected: Selected) => {
+      screen(true);
+      const { scene, outcome } = mapWith(selected, true);
+      scene.onHexagonClick(tile);
+      return outcome();
+    };
+    expect([clicked("army"), clicked("realm"), clicked("nothing")]).toEqual(["army kept, tile card", letsGo, letsGo]);
+  });
+
+  it.each([
+    ["one step away runs the army's order", BEATEN_BESIDE, "its order runs"],
+    ["out of its reach says why", BEATEN_FAR, wordTable.orderRefusal["too-far"]],
+  ])("Frontier desktop, a right-click on a beaten site %s", (_, tile, does) => {
+    screen(true);
+    const { scene, outcome } = mapWith("army", true);
+    scene.onHexagonRightClick(new MouseEvent("contextmenu", { button: 2 }), tile);
+    expect(outcome()).toBe(does);
+  });
+
   it("Frontier desktop, a right-click: the army's order or why it has none, everywhere", () => {
     const none = {
       "your army beside": "",
@@ -993,13 +1028,13 @@ describe("the click matrix: what is selected × what is clicked", () => {
       nothing: { ...none, "your realm beside": "realm menu" },
       army: {
         "your army beside": "its order runs",
-        "your army far": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.transferTroops.title}`,
-        "your army on its spire": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.transferTroops.title}`,
-        "your army on a cleared site": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.transferTroops.title}`,
+        "your army far": wordTable.orderRefusal["too-far"],
+        "your army on its spire": wordTable.orderRefusal["too-far"],
+        "your army on a cleared site": wordTable.orderRefusal["too-far"],
         "your realm beside": "its order runs",
         "enemy army": "its order runs",
         "bare ground in reach": "its order runs",
-        "bare ground far": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.explore}`,
+        "bare ground far": "let go",
       },
       realm: { ...none, "your realm beside": "realm menu" },
     });
@@ -1013,7 +1048,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
         ...selects,
         "enemy army": "attack card",
         "bare ground in reach": "order pinned",
-        "bare ground far": letsGo,
+        "bare ground far": "let go",
       },
       realm: { ...selects, ...elsewhere },
     });
@@ -1105,4 +1140,96 @@ it.each([true, false])("opens a Deep site for the selected army on desktop=%s", 
   expect(scene.answerTapWithSelectedOrder(target)).toBe(true);
   expect(selected).toEqual([{ kind: "army", entityId: 201, tile: { col: site.col, row: site.row } }]);
   expect(usePopoverStore.getState().surface).toBeNull();
+});
+
+it("keeps another army's order line on every tile while a fight is shown, but for the fighters' own tiles", () => {
+  const { scene } = worldMap(true);
+  const [FIGHTER, FOE] = [8, 90];
+  const standing = [
+    { hex: { col: 7, row: 5 }, army: { id: FIGHTER } },
+    { hex: { col: 8, row: 5 }, structure: { id: FOE } },
+  ];
+  Object.assign(scene, {
+    getHexagonEntity: ({ col, row }: { col: number; row: number }) =>
+      standing.find(({ hex }) => hex.col === col && hex.row === row) ?? {},
+    nameOrderAt: () => ({ line: "Explore", cost: null }),
+    placeBesideTile: (hex: object) => hex,
+  });
+  const lineAt = (hex: { col: number; row: number }) =>
+    (scene as unknown as { placeOrderTip: (hex: object) => object | null }).placeOrderTip(hex);
+  const { letGo } = holdFightFigures([FIGHTER, FOE]);
+  expect(lineAt(BESIDE)).toEqual(BESIDE);
+  expect(standing.map(({ hex }) => lineAt(hex))).toEqual([null, null]);
+  letGo();
+  expect(standing.map(({ hex }) => lineAt(hex))).toEqual(standing.map(({ hex }) => hex));
+});
+
+it("aims a picked attack from the army to its foe, held while it is sent, until the fight has ended, the chosen light kept under the army", async () => {
+  const { scene } = worldMap(true);
+  const contractOf = ({ col, row }: { col: number; row: number }) => {
+    const { x, y } = Position.fromNormalized({ x: col, y: row }).getContract();
+    return { col: x, row: y };
+  };
+  const [OTHER_ARMY, FOE] = [8, 90];
+  const lit: { x: number; z: number }[] = [];
+  const fought: object[] = [];
+  Object.assign(scene, {
+    selectableArmies: [{ entityId: ARMY }, { entityId: OTHER_ARMY }],
+    worldSpatialProjection: {
+      getArmy: (id: number) => (id === FOE ? undefined : { hexCoords: contractOf(ARMY_HEX) }),
+      getStructure: () => ({ hexCoords: contractOf(BESIDE) }),
+      getStructuresAtHex: () => [],
+    },
+    combatPresentationRuntime: { ownAttacks: () => fought },
+    selectedHexManager: { setPosition: (x: number, z: number) => lit.push({ x, z }), resetPosition: () => {} },
+  });
+  const map = scene as unknown as {
+    ownAttacks: () => { army: number; from: Vector3; to: Vector3 }[];
+    showSelectedHexRing: (hex: { col: number; row: number }) => void;
+  };
+  const offer = (actionPaths: Map<string, ActionPath[]>) =>
+    useUIStore.setState((state) => ({
+      entityActions: { ...state.entityActions, selectedEntityId: ARMY, actionPaths },
+    }));
+  useUIStore.setState({ mapSelection: { kind: "army", entityId: ARMY, tile: contractOf(BESIDE) } });
+
+  offer(pathsBeside(ActionType.Move));
+  expect(map.ownAttacks()).toEqual([]);
+
+  offer(pathsBeside(ActionType.Attack));
+  const [aim] = map.ownAttacks();
+  expect(aim.to).toEqual(getWorldPositionForHex(BESIDE));
+  expect(aim.from).not.toEqual(aim.to);
+  map.showSelectedHexRing(contractOf(BESIDE));
+  expect(lit).toEqual([{ x: aim.from.x, z: aim.from.z }]);
+
+  const refusals: ((_: Error) => void)[] = [];
+  const send = (army: number) =>
+    sendOnce(
+      "army",
+      army,
+      { order: "attack", target: FOE },
+      () => new Promise((_, reject) => refusals.push(reject)),
+    ).catch(() => {});
+  const sent = [send(ARMY), send(OTHER_ARMY)];
+  offer(new Map());
+  const elsewhere = { kind: "army" as const, entityId: ARMY, tile: contractOf({ col: 9, row: 9 }) };
+  useUIStore.setState({ mapSelection: elsewhere });
+  expect(map.ownAttacks()).toEqual([aim, { ...aim, army: OTHER_ARMY }]);
+  refusals.forEach((refuse) => refuse(new Error("refused")));
+  await Promise.all(sent);
+  expect(map.ownAttacks()).toEqual([]);
+
+  Object.assign(scene, { quickAttackTile: contractOf(BESIDE) });
+  offer(pathsBeside(ActionType.Attack));
+  expect(map.ownAttacks()).toEqual([]);
+  for (const id of ATTACK_SURFACES) {
+    usePopoverStore.getState().openSurface({ id, content: null });
+    expect(map.ownAttacks()).toEqual([aim]);
+  }
+  usePopoverStore.getState().closeSurface();
+
+  useUIStore.setState({ mapSelection: { ...elsewhere, tile: contractOf(BESIDE) } });
+  fought.push({ ...aim, army: ARMY });
+  expect(map.ownAttacks()).toEqual([{ ...aim, army: ARMY }]);
 });

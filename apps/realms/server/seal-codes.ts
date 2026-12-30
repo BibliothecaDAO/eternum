@@ -36,7 +36,8 @@ import {
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import type { AwardCode } from "./operator-credits";
-import { accountKey, playerAccounts } from "./player-accounts";
+import { playerAccounts } from "./account-chain";
+import { accountKey } from "./player-accounts";
 import { realmsIdsOfAccounts } from "./realms-accounts";
 import {
   enteredGamesOf,
@@ -258,16 +259,18 @@ const answerUnheldCode = (db: D1Database, owner: string, hashes: SealCodeHashes)
 interface HeldSealCode extends CodeSeason {
   hash: string;
   owner: string;
-  address: string;
+  accounts: string;
 }
 
 const heldSealCodes = async (db: D1Database, owner: string | null): Promise<HeldSealCode[]> =>
   (
     await db
       .prepare(
-        `SELECT c."code_hash" AS "hash", c."owner", a."address", ${CODE_SEASON} FROM "seal_codes" c
-         JOIN "realms_accounts" a ON a."realmsId" = c."owner"
-         WHERE c."kind" = 'seal' AND (?1 IS NULL OR c."owner" = ?1)`,
+        `SELECT c."code_hash" AS "hash", c."owner", ${CODE_SEASON},
+                (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = c."owner") AS "accounts"
+         FROM "seal_codes" c
+         WHERE c."kind" = 'seal' AND (?1 IS NULL OR c."owner" = ?1)
+           AND c."owner" IN (SELECT "realmsId" FROM "realms_accounts")`,
       )
       .bind(owner)
       .all<HeldSealCode>()
@@ -308,10 +311,16 @@ const deliverGameSeals = async (world: SealCodeWorld, pass: SealPass, game: Open
   const { entered, sealed } = await world.readStanding(game);
   const failures: string[] = [];
   for (const [owner, codes] of pass.codesOf) {
-    const account = BigInt(codes[0]!.address);
-    if (!entered.has(account)) continue;
+    const accounts = codes[0]!.accounts.split(",").map(BigInt);
+    if (!accounts.some((account) => entered.has(account))) continue;
     try {
-      const code = await claimCodeFor(world.db, pass, game, codes, sealed.has(account));
+      const code = await claimCodeFor(
+        world.db,
+        pass,
+        game,
+        codes,
+        accounts.some((account) => sealed.has(account)),
+      );
       if (code) await sendSeal(world, game, code);
     } catch (error) {
       failures.push(`${error instanceof Error ? error.message : String(error)} ${owner}`);

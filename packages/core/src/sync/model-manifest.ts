@@ -27,6 +27,7 @@ type SyncSet = "owners" | "entities" | "realms" | "realmTraits" | "homes";
 type SyncRule =
   | "shared"
   | "actor"
+  | "asked"
   | "internal"
   | ({ readonly [set in SyncSet]?: readonly string[] } & {
       readonly regions?: readonly { readonly alt: string; readonly x: string; readonly y: string }[];
@@ -94,7 +95,7 @@ export function gameSyncRowKeys(
   spacing: number | undefined,
 ): "shared" | string[] {
   const rule = syncRule(model);
-  if (rule === "internal") return [];
+  if (rule === "asked" || rule === "internal") return [];
   if (rule === "shared" || (model === "StoryEvent" && isSharedChestStory(row))) return "shared";
   if (rule === "actor") return [`actor:${syncScalar(row.actor)}`];
   const epoch = rule.epoch === undefined ? "" : `@${Number(row[rule.epoch])}`;
@@ -135,7 +136,7 @@ function gameSyncScopeKeys(scope: GameSyncScope): ReadonlySet<string> {
  */
 export function rowInGameSyncScope(model: string, row: Record<string, unknown>, scope: GameSyncScope): boolean {
   const rule = syncRule(model);
-  if (rule === "internal") return false;
+  if (rule === "asked" || rule === "internal") return false;
   if (rule !== "actor" && holdsEveryScopedRow(scope)) return true;
   const keys = gameSyncRowKeys(model, row, scope.expedition?.spacing);
   if (keys === "shared") return true;
@@ -149,7 +150,6 @@ export const SCOPE_RULE_MODELS = ["SliceRules", "GameRegistry", "SettlementRules
 export const SCOPE_INPUT_MODELS = [
   ...SCOPE_RULE_MODELS,
   "DeepSite",
-  "AspectHyperstructure",
   "HomeAspect",
   "GarrisonSlot",
   "ArmyDay",

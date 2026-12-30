@@ -5,10 +5,10 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { chmodSync, existsSync, lstatSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Account, hash, num, type RpcProvider } from "starknet";
+import { Account, hash, num, shortString, type RpcProvider } from "starknet";
 import { PrivateStore } from "./private-store";
 import { runSteps, type Step } from "./run";
-import { KEY_ACCOUNT_CLASS_HASH } from "../../packages/identity/src/account";
+import { isPermanentChain, KEY_ACCOUNT_CLASS_HASH } from "../../packages/identity/src/account";
 import { addressBook, environments, WEI, root, type Inputs, type Target } from "./settings";
 import { accountIdentity, classAt, prepareAccounts, send, type Keys } from "./chain";
 import {
@@ -22,11 +22,18 @@ import {
   recordedLedgerBlock,
   type AssetPlan,
 } from "./ledger";
-import { identityInputSecrets, Platform, workerSecrets, workers, type Secrets } from "./platform";
+import {
+  identityInputSecrets,
+  Platform,
+  WALLET_REPLACEMENT_KEY,
+  workerSecrets,
+  workers,
+  type Secrets,
+} from "./platform";
 import { preparationSteps, type Deployment } from "./main";
 import { validateDates } from "./dates";
 import { artifactFiles } from "./box";
-import { buildLordsChestPreset, buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
+import { buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
 
 const temporary: string[] = [];
 const fetchBefore = globalThis.fetch;
@@ -63,7 +70,7 @@ const input: Inputs = {
   frontierStart: "2027-01-01T00:00:00Z",
   frontierEnd: "2027-01-21T00:00:00Z",
 };
-const assets = { ledger: "0x10", lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" };
+const assets = { ledger: "0x10", lords: "0x11", chests: "0x13", cosmetics: "0x14" };
 
 test("retired resource settings in saved owner inputs do not require setup again", () => {
   const { store } = storage();
@@ -134,7 +141,7 @@ test("production's ledger admin and funding payer is its deployer whatever its e
   expect(setupQuestions(environments.dev).map(([name]) => name)).not.toContain("treasury");
 });
 
-test("dry run inspects every step, including unavailable ones, and never calls a write", async () => {
+test("a dry run stops at the step it cannot read, reads nothing after it and never calls a write", async () => {
   const inspect = mock(async () => ({ done: false, detail: "missing", waiting: "owner action" }));
   const write = mock(async () => {
     throw new Error("write escaped dry run");
@@ -153,10 +160,15 @@ test("dry run inspects every step, including unavailable ones, and never calls a
     { name: "workers", payer: "none", cost: "0", inspect, apply: write },
   ];
   const output: string[] = [];
-  await runSteps(steps, false, (line) => output.push(line));
-  expect(inspect).toHaveBeenCalledTimes(2);
+  await expect(runSteps(steps, false, (line) => output.push(line))).rejects.toThrow("fake-secret");
+  expect(inspect).toHaveBeenCalledTimes(1);
   expect(write).not.toHaveBeenCalled();
-  expect(output).toHaveLength(6);
+  expect(output).toEqual([
+    "Checking accounts.",
+    "accounts: waiting; missing; signer deployer; reserve",
+    "Checking network.",
+    "network: could not be read: the read failed; signer none; 0",
+  ]);
   expect(output.join("\n")).not.toContain("fake-secret");
 });
 
@@ -273,14 +285,11 @@ test("a lost invoke response retries the same nonce while it remains current", a
 });
 
 test("production requires real LORDS and dev alone can deploy a test token", () => {
-  // Dev, from an empty book: its test LORDS, rating token and two collections, then its ledger once they exist.
   expect(assetPlans(environments.dev, "0x20", "0x21", "0x22", {}, "0x123").map((plan) => plan.name)).toEqual([
     "lords",
-    "mmr",
     "chests",
     "cosmetics",
   ]);
-  // Production deploys only its own rating token and collections around the canonical token.
   expect(addressBook(environments.production).lords).toBe(mainnetAddresses.lords);
   for (const lords of [undefined, "0x0", addressBook(environments.dev).lords]) {
     expect(() => assetPlans(environments.production, "0xc01d", "0x21", "0x22", { lords }, "0x123")).toThrow(
@@ -290,7 +299,6 @@ test("production requires real LORDS and dev alone can deploy a test token", () 
   const testLords = mainnetAddresses.lords;
   const production = assetPlans(environments.production, "0xc01d", "0x21", "0x22", { lords: testLords }, "0x123");
   expect(production.map((plan) => [plan.name, plan.artifact])).toEqual([
-    ["mmr", "MMRToken"],
     ["chests", "RealmsCollectible"],
     ["cosmetics", "RealmsCollectible"],
   ]);
@@ -302,10 +310,10 @@ test("production requires real LORDS and dev alone can deploy a test token", () 
     )!.constructor,
   );
   // Once they exist, its own ledger is built on real LORDS with production's admin, operator and treasury.
-  const deployed = { lords: testLords, mmr: "0x31", chests: "0x32", cosmetics: "0x33" };
+  const deployed = { lords: testLords, chests: "0x32", cosmetics: "0x33" };
   const ledger = assetPlans(environments.production, "0xc01d", "0x21", "0x22", deployed, "0x123");
   expect(ledger).toHaveLength(1);
-  expect(ledger[0]!.constructor).toEqual(["0xc01d", "0x21", "0x22", testLords, "0x31", "0x32", "0x33", "0x123"]);
+  expect(ledger[0]!.constructor).toEqual(["0xc01d", "0x21", "0x22", testLords, "0x32", "0x33", "0x123"]);
   expect(fixedSalt("dev", "0x123", "ledger")).not.toBe(fixedSalt("production", "0x123", "ledger"));
 });
 
@@ -370,27 +378,18 @@ const setupOf = (target: Target, entrypoint?: string) =>
   ).filter((call) => !entrypoint || call.entrypoint === entrypoint);
 const registered = (call: { calldata: unknown }) => call.calldata as string[];
 
-test("dev writes metadata for its mystery chests and every cosmetic they award", () => {
-  const mystery = buildMysteryChestPreset();
-  const cosmetics = setupOf(environments.dev, "set_attrs_raw_to_ipfs_cid").filter(
-    (call) => call.contractAddress === assets.cosmetics,
-  );
-  expect(cosmetics.map((call) => BigInt(registered(call)[0]!))).toEqual(mystery.items.flat().map(BigInt));
-});
-
-test("production's chests pay one entry of LORDS and award no cosmetic", () => {
-  const lords = buildLordsChestPreset();
-  for (const band of lords.bands) {
-    expect(band.lords_shares).toBe(1);
-    expect([band.odds.common, band.odds.uncommon, band.odds.rare, band.odds.epic, band.odds.legendary]).toEqual([
-      0, 0, 0, 0, 0,
-    ]);
-    expect(band.odds.lords + band.odds.sword + band.odds.shield).toBe(10000);
-  }
-  const metadata = setupOf(environments.production, "set_attrs_raw_to_ipfs_cid");
-  expect(metadata.every((call) => call.contractAddress === assets.chests)).toBe(true);
-  expect(metadata).toHaveLength(5);
-});
+test.each(["dev", "production"] as const)(
+  "%s writes metadata for its mystery chests and every cosmetic they award, and no chest pays a token or credit",
+  (environment) => {
+    const mystery = buildMysteryChestPreset();
+    for (const band of mystery.bands)
+      expect([band.lords_shares, band.odds.lords, band.odds.sword, band.odds.shield]).toEqual([0, 0, 0, 0]);
+    const cosmetics = setupOf(environments[environment], "set_attrs_raw_to_ipfs_cid").filter(
+      (call) => call.contractAddress === assets.cosmetics,
+    );
+    expect(cosmetics.map((call) => BigInt(registered(call)[0]!))).toEqual(mystery.items.flat().map(BigInt));
+  },
+);
 
 test("metadata presence follows all confirmed event pages; differing metadata refuses", async () => {
   const operation = setupCalls(environments.dev, assets, "0x33").find(
@@ -598,14 +597,61 @@ test("dry platform refuses every write entry before any network or subprocess ca
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test("an existing guardian secret is never uploaded or replaced", async () => {
+test.each(["GUARDIAN_PRIVATE_KEY", WALLET_REPLACEMENT_KEY])("an installed %s is never uploaded again", async (name) => {
   const { store } = storage();
   const platform = new Platform(environments.dev, input, store, true);
-  platform.secretNames = async () => ["GUARDIAN_PRIVATE_KEY"];
+  platform.secretNames = async () => [name];
   const wrangler = mock(async () => "");
   platform.wrangler = wrangler;
-  await platform.installSecrets(workers[0], { GUARDIAN_PRIVATE_KEY: "throwaway-new-key-must-not-be-used" });
+  await platform.installSecrets(workers[0], { [name]: "throwaway-new-key-must-not-be-used" });
   expect(wrangler).not.toHaveBeenCalled();
+});
+
+test("a replaced device key is uploaded over the old one, and the wallet key beside it stays", async () => {
+  const { store } = storage();
+  const platform = new Platform(environments.dev, input, store, true);
+  platform.secretNames = async () => ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
+  const uploaded: unknown[] = [];
+  platform.wrangler = async (_worker, _argv, body) => {
+    uploaded.push(JSON.parse(body!));
+    return "";
+  };
+  const guardian = workers.find((worker) => worker.id === "guardian")!;
+  const install = (deviceGuardian: string) =>
+    platform.installSecrets(
+      guardian,
+      workerSecrets(guardian, input, { ...secrets, guardian: "0x1", deviceGuardian }, keys, undefined),
+    );
+  await install("0x2");
+  await install("0x2");
+  await install("0x3");
+  expect(uploaded).toEqual([{ DEVICE_GUARDIAN_PRIVATE_KEY: "0x2" }, { DEVICE_GUARDIAN_PRIVATE_KEY: "0x3" }]);
+});
+
+test("setup gives a guardian Worker that lost its keys every key saved for it, and misses the newer one until then", async () => {
+  const { store } = storage();
+  const saved: Secrets = { ...secrets, guardian: "0x1", deviceGuardian: "0x2", walletReplacement: "0x3" };
+  store.write("secrets.json", saved);
+  const platform = new Platform(environments.dev, input, store, true);
+  const guardian = workers.find((worker) => worker.id === "guardian")!;
+  let installed: Record<string, string> = {};
+  platform.secretNames = async () => Object.keys(installed);
+  platform.wrangler = async (_worker, _argv, body) => {
+    installed = { ...installed, ...(JSON.parse(body!) as Record<string, string>) };
+    return "";
+  };
+  await platform.installSecrets(
+    guardian,
+    workerSecrets(guardian, input, { ...saved, walletReplacement: undefined }, keys, undefined),
+  );
+  expect(await platform.guardianKeysPresent()).toBe(false);
+  await platform.installSecrets(guardian, workerSecrets(guardian, input, saved, keys, undefined));
+  expect(installed).toEqual({
+    GUARDIAN_PRIVATE_KEY: "0x1",
+    DEVICE_GUARDIAN_PRIVATE_KEY: "0x2",
+    [WALLET_REPLACEMENT_KEY]: "0x3",
+  });
+  expect(await platform.guardianKeysPresent()).toBe(true);
 });
 
 test("missing secrets use stdin JSON, never argv; a retry preserves existing ones", async () => {
@@ -643,9 +689,9 @@ test("a changed alert address is re-sent by the next setup, replacing the old on
   expect(sent).toEqual([{ ALERT_EMAIL: "old@example.test" }, { ALERT_EMAIL: "new@example.test" }]);
 });
 
-test("release artifact list includes Sierra and CASM for each of the four declared classes", () => {
-  expect(artifactFiles).toHaveLength(8);
-  expect(new Set(artifactFiles.map((file) => file.packageName))).toEqual(new Set(["ledger", "mmr", "collectibles"]));
+test("release artifact list includes Sierra and CASM for each of the three declared classes", () => {
+  expect(artifactFiles).toHaveLength(6);
+  expect(new Set(artifactFiles.map((file) => file.packageName))).toEqual(new Set(["ledger", "collectibles"]));
 });
 
 test.each(["none", "relay", "monitor"])(
@@ -779,7 +825,8 @@ globalThis.fetch = async (url, init={}) => {
  }
  if (target.startsWith('https://api.cloudflare.com/client/v4/')) {
   if ((init.method ?? 'GET') !== 'GET') return deny();
-  let result = target.endsWith('/accounts') ? [{id:'test-account'}] : target.endsWith('/r2/buckets') ? {buckets:[]} : target.includes('/zones?name=') ? [{id:'test-zone'}] : [];
+  const path = new URL(target).pathname;
+  let result = path.endsWith('/accounts') ? [{id:'test-account'}] : path.endsWith('/r2/buckets') ? {buckets:[]} : target.includes('/zones?name=') ? [{id:'test-zone'}] : [];
   return Response.json({success:true,result});
  }
  return deny();
@@ -828,7 +875,7 @@ mock.module(${JSON.stringify(join(root, "deploy/first/process.ts"))}, () => ({..
   expect(output).not.toContain("b".repeat(40));
   expect(output).not.toContain("Published pool");
   expect(output).toContain("Public address book commit");
-  expect(output).not.toContain("unavailable; read failed");
+  expect(output).not.toContain("could not be read");
   for (const secret of [
     input.cloudflareToken,
     input.rpc,
@@ -869,7 +916,7 @@ test("publishes the ledger's deployment block beside its address, the same on a 
   writeFileSync(path, JSON.stringify({ l2Chain: "SN_MAIN" }));
   try {
     const target = { ...environments.dev, book } as unknown as Target;
-    const assets = { ledger: "0x1", lords: mainnetAddresses.lords, mmr: "0x3", chests: "0x4", cosmetics: "0x5" };
+    const assets = { ledger: "0x1", lords: mainnetAddresses.lords, chests: "0x4", cosmetics: "0x5" };
     expect(recordedLedgerBlock(target)).toBeUndefined();
     publishAssets(target, assets, 1234);
     expect(addressBook(target)).toMatchObject({ ledger: "0x1", ledgerDeploymentBlock: 1234 });
@@ -889,5 +936,10 @@ test("date validation uses Season 1's season clock", () => {
     frontierEnd: "2026-11-06T18:00:00Z",
   };
   expect(() => validateDates(dates)).not.toThrow();
-  expect(() => validateDates({ ...dates, frontierEnd: "2026-11-06T18:00:01Z" })).toThrow("120 s tick");
+  expect(() => validateDates({ ...dates, frontierEnd: "2026-11-06T18:00:01Z" })).toThrow("60 s tick");
+});
+
+test("every environment's chain is one the account rule knows as permanent", () => {
+  const names = Object.values(environments).map(({ chainName }) => chainName);
+  expect(names.filter((name) => !isPermanentChain(shortString.encodeShortString(name)))).toEqual([]);
 });

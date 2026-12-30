@@ -10,6 +10,8 @@ const UNLIMITED_MARGIN: u128 = 0x10000000000000000;
 pub const RESOURCE_RATE_SCALE: u128 = 0x10000000000000000;
 pub const FIRST_TROOP_RESOURCE: u8 = 26;
 pub const LAST_TROOP_RESOURCE: u8 = 34;
+pub const TROOP_STORE_KINDS: [u8; 3] = [26, 29, 32];
+pub const CART_RESOURCES: [u8; 2] = [WHEAT, LABOR];
 
 /// Whether a producer's output budget is the unlimited marker, the one comparison every reader makes.
 pub fn is_unlimited(output_amount_left: u128) -> bool {
@@ -20,9 +22,13 @@ pub fn is_troop_resource(resource_type: u8) -> bool {
     resource_type >= FIRST_TROOP_RESOURCE && resource_type <= LAST_TROOP_RESOURCE
 }
 
-/// The resources a board realm's castle stores up to a limit of their own: wheat, labor and troops.
 pub fn has_castle_limit(resource_type: u8) -> bool {
-    resource_type == WHEAT || resource_type == LABOR || is_troop_resource(resource_type)
+    resource_type == WHEAT || resource_type == LABOR || shares_troop_store(resource_type)
+}
+
+pub fn shares_troop_store(resource_type: u8) -> bool {
+    let [knights, archers, scouts] = TROOP_STORE_KINDS;
+    resource_type == knights || resource_type == archers || resource_type == scouts
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -105,6 +111,72 @@ pub struct ResourceSlot {
     pub resource_type: u8,
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmCart {
+    pub day: u64,
+    pub wheat: u128,
+    pub labor: u128,
+}
+
+#[generate_trait]
+pub impl RealmCartImpl of RealmCartTrait {
+    fn waiting(self: RealmCart, resource_type: u8) -> u128 {
+        if resource_type == WHEAT {
+            self.wheat
+        } else if resource_type == LABOR {
+            self.labor
+        } else {
+            0
+        }
+    }
+    fn holding(self: RealmCart, resource_type: u8, amount: u128) -> RealmCart {
+        if resource_type == WHEAT {
+            RealmCart { wheat: amount, ..self }
+        } else {
+            RealmCart { labor: amount, ..self }
+        }
+    }
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmHomecoming {
+    pub day: u64,
+    pub knights: u128,
+    pub archers: u128,
+    pub scouts: u128,
+}
+
+#[generate_trait]
+pub impl RealmHomecomingImpl of RealmHomecomingTrait {
+    fn joined_by(self: RealmHomecoming, troop: u8, count: u128) -> RealmHomecoming {
+        let [knights, archers, _] = TROOP_STORE_KINDS;
+        if troop == knights {
+            RealmHomecoming { knights: self.knights + count, ..self }
+        } else if troop == archers {
+            RealmHomecoming { archers: self.archers + count, ..self }
+        } else {
+            RealmHomecoming { scouts: self.scouts + count, ..self }
+        }
+    }
+}
+
+#[derive(Copy, Drop, Serde)]
+pub struct ReturningArmy {
+    pub troops: ResourceAmount,
+    pub from_deep: bool,
+}
+
+pub fn troops_coming_home(survivors: u128, level: u16, step_bps: u16) -> u128 {
+    let share = core::cmp::min(Into::<u16, u128>::into(level) * step_bps.into(), 10000);
+    survivors / RESOURCE_PRECISION * share / 10000 * RESOURCE_PRECISION
+}
+
+#[starknet::interface]
+pub trait IRealmStores<T> {
+    fn unload_cart(ref self: T, key: ResourceKey, timestamp: u64);
+    fn bring_troops_home(ref self: T, home: ResourceKey, day: u64, survivors: Span<ReturningArmy>);
+}
+
 #[derive(Copy, Drop)]
 pub struct SettledResource {
     pub balance: u128,
@@ -128,57 +200,20 @@ pub fn has_production(resource_type: u8) -> bool {
 }
 
 /// Pays a producer its rate for every second since it last settled.
-pub fn settle(
-    resource_type: u8,
-    ref balance: u128,
-    ref production: Production,
-    ref weight: Weight,
-    unit_weight: u128,
-    limit: Option<u128>,
-    now: u32,
-) {
-    settle_at_rate(resource_type, ref balance, ref production, ref weight, unit_weight, limit, now, 100);
-}
-
-fn settle_at_rate(
-    resource_type: u8,
-    ref balance: u128,
-    ref production: Production,
-    ref weight: Weight,
-    unit_weight: u128,
-    limit: Option<u128>,
-    now: u32,
-    percent: u16,
-) {
-    let since = production.last_settled_at;
-    production.last_settled_at = now;
-    if resource_type == LORDS || production.building_count == 0 {
+fn settle_at_rate(resource_type: u8, ref resource: SettledResource, unit_weight: u128, until: u32, rate: u64) {
+    let since = resource.production.last_settled_at;
+    resource.production.last_settled_at = until;
+    if resource_type == LORDS || resource.production.building_count == 0 {
         return;
     }
-    let seconds: u128 = (now - since).into();
-    let numerator = seconds * production.production_rate.into() * percent.into() + production.remainder.into();
-    let mut produced = numerator / 100;
-    production.remainder = (numerator % 100).try_into().unwrap();
-    if resource_type != 35 && resource_type != 36 && !is_unlimited(production.output_amount_left) {
-        produced = core::cmp::min(produced, production.output_amount_left);
-        production.output_amount_left -= produced;
-        if production.output_amount_left == 0 {
-            production.remainder = 0;
-        }
+    let seconds: u128 = (until - since).into();
+    let mut produced = seconds * rate.into();
+    if resource_type != 35 && resource_type != 36 && !is_unlimited(resource.production.output_amount_left) {
+        produced = core::cmp::min(produced, resource.production.output_amount_left);
+        resource.production.output_amount_left -= produced;
     }
     if produced != 0 {
-        let stored = add(resource_type, ref balance, ref weight, produced, unit_weight, limit);
-        if stored < produced {
-            production.remainder = 0;
-        }
-    }
-    let at_limit = match limit {
-        Some(cap) => balance >= cap,
-        None => false,
-    };
-    let weight_full = unit_weight != 0 && weight.capacity != UNLIMITED_OUTPUT && weight.weight >= weight.capacity;
-    if weight_full || at_limit {
-        production.remainder = 0;
+        add(resource_type, ref resource.balance, ref resource.weight, produced, unit_weight, resource.limit);
     }
 }
 
@@ -267,6 +302,7 @@ pub trait IResourceOperations<T> {
         timestamp: u64,
         game_context: crate::commands::ResourceContext,
     );
+    fn restart_troop_clocks(ref self: T, key: ResourceKey, resource_type: u8, at: u64);
     fn start_production(
         ref self: T,
         key: ResourceKey,
@@ -276,11 +312,12 @@ pub trait IResourceOperations<T> {
         timestamp: u64,
         game_context: crate::commands::ResourceContext,
     );
-    fn stop_production(
+    fn set_production(
         ref self: T,
         key: ResourceKey,
         resource_type: u8,
         rate: u64,
+        buildings: u8,
         timestamp: u64,
         game_context: crate::commands::ResourceContext,
     );
@@ -337,40 +374,61 @@ pub fn settle_windows(
     ref resource: SettledResource,
     unit_weight: u128,
     now: u32,
-    windows: Span<crate::banes::BaneWindow>,
-    percent: u16,
+    windows: Span<crate::boons::RateWindow>,
 ) {
+    let running_rate = resource.production.production_rate;
     for window in windows {
-        if *window.kind != crate::banes::ASH_FALL {
-            continue;
+        let start = core::cmp::max(*window.start, resource.production.last_settled_at);
+        if start < *window.end {
+            settle_at_rate(resource_type, ref resource, unit_weight, start, running_rate);
+            settle_at_rate(resource_type, ref resource, unit_weight, *window.end, *window.rate);
         }
-        settle(
-            resource_type,
-            ref resource.balance,
-            ref resource.production,
-            ref resource.weight,
-            unit_weight,
-            resource.limit,
-            (*window.start).try_into().unwrap(),
-        );
-        settle_at_rate(
-            resource_type,
-            ref resource.balance,
-            ref resource.production,
-            ref resource.weight,
-            unit_weight,
-            resource.limit,
-            (*window.end).try_into().unwrap(),
-            percent,
-        );
     }
-    settle(
-        resource_type,
-        ref resource.balance,
-        ref resource.production,
-        ref resource.weight,
-        unit_weight,
-        resource.limit,
-        now,
-    );
+    settle_at_rate(resource_type, ref resource, unit_weight, now, running_rate);
+}
+
+pub fn settle_together(
+    kinds: Span<u8>,
+    stored: Span<SettledResource>,
+    limit: u128,
+    now: u32,
+    windows: Span<Span<crate::boons::RateWindow>>,
+) -> Span<SettledResource> {
+    let mut made = array![];
+    let (mut held, mut total) = (0, 0);
+    for index in 0..kinds.len() {
+        let kind = *stored.at(index);
+        let (amount, production) = made_since(*kinds.at(index), kind.production, now, *windows.at(index));
+        held += kind.balance;
+        total += amount;
+        made.append((amount, production));
+    }
+    let room = limit - core::cmp::min(limit, held);
+    let full = total >= room;
+    let mut settled = array![];
+    for index in 0..kinds.len() {
+        let (amount, production) = *made.at(index);
+        let share = if full && total != 0 {
+            amount * room / total
+        } else {
+            amount
+        };
+        let kind = *stored.at(index);
+        settled.append(SettledResource { balance: kind.balance + share, production, ..kind });
+    }
+    settled.span()
+}
+
+fn made_since(
+    resource_type: u8, production: Production, now: u32, windows: Span<crate::boons::RateWindow>,
+) -> (u128, Production) {
+    let mut made = SettledResource {
+        balance: 0, production, weight: Weight { capacity: UNLIMITED_OUTPUT, weight: 0 }, limit: None,
+    };
+    if production.building_count == 0 || production.last_settled_at >= now {
+        made.production.last_settled_at = core::cmp::max(production.last_settled_at, now);
+    } else {
+        settle_windows(resource_type, ref made, 0, now, windows);
+    }
+    (made.balance, made.production)
 }

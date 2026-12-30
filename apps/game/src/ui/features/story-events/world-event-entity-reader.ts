@@ -90,7 +90,6 @@ export const createWorldEventEntityReader = (
     }
 
     return [...projection.getStructures(false), ...projection.getStructures(true)].flatMap((spatial) => {
-      if (spatial.entityId === null) return [];
       const structure = getStructure(safeInteger(spatial.entityId));
       return structure?.ownerAddress === normalizedOwner ? [structure] : [];
     });

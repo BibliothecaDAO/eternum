@@ -74,31 +74,60 @@ pub fn largest_size(settings: DeepSettings) -> u8 {
     1 + settings.growth_count
 }
 
-pub fn map_radius(settings: DeepSettings, size: u8) -> u32 {
-    gate_radius(settings, size) + settings.ring_spacing * Into::<u8, u32>::into(settings.edge_rings)
-}
-
-fn gate_radius(settings: DeepSettings, size: u8) -> u32 {
+pub fn gate_radius(settings: DeepSettings, size: u8) -> u32 {
     settings.ring_spacing * (Into::<u8, u32>::into(size) + 2)
 }
 
-pub fn fits(spacing: u32, settings: DeepSettings) -> bool {
-    let rings: u64 = Into::<u8, u64>::into(settings.growth_count) + 3 + settings.edge_rings.into();
-    Into::<u32, u64>::into(spacing) >= 2 * Into::<u32, u64>::into(settings.ring_spacing) * rings + 2
+pub fn contains(coord: Coord, spacing: u32) -> bool {
+    !coord.alt && coord.x / spacing == 0 && coord.y / spacing == 3
 }
 
-pub fn on_map(coord: Coord, spacing: u32, settings: DeepSettings, size: u8) -> bool {
-    !coord.alt && fits(spacing, settings) && from_heart(coord, spacing) <= map_radius(settings, size).into()
+pub fn ring_at(distance: u128, settings: DeepSettings, size: u8) -> u8 {
+    if distance > gate_radius(settings, size).into() {
+        return size + 3;
+    }
+    let spacing: u128 = settings.ring_spacing.into();
+    ((distance + spacing / 2) / spacing).try_into().unwrap()
 }
 
-pub fn contains(coord: Coord, spacing: u32, settings: DeepSettings) -> bool {
-    on_map(coord, spacing, settings, largest_size(settings))
+pub fn ring_row(size: u8, ring: u8) -> u32 {
+    assert!(size != 0 && ring <= size + 3, "invalid Deep ring");
+    let mut row = ring;
+    for smaller in 1..size {
+        row += smaller + 4;
+    }
+    row.into()
+}
+
+pub fn is_core(kind: u8) -> bool {
+    kind == crate::rules::DEEP_CORE || kind == crate::rules::DEEP_RICH_CORE
+}
+
+pub fn is_mine(kind: u8) -> bool {
+    kind == crate::rules::DEEP_MINE || kind == crate::rules::DEEP_RICH_MINE
+}
+
+pub fn altar_kind(kind: u8) -> Option<crate::boons::BoonKind> {
+    if kind == crate::rules::DEEP_ALTAR_TRAVELLER {
+        Some(crate::boons::BoonKind::Traveller)
+    } else if kind == crate::rules::DEEP_ALTAR_HUNTER {
+        Some(crate::boons::BoonKind::Hunter)
+    } else if kind == crate::rules::DEEP_ALTAR_WORKER {
+        Some(crate::boons::BoonKind::Worker)
+    } else if kind == crate::rules::DEEP_ALTAR_WARRIOR {
+        Some(crate::boons::BoonKind::Warrior)
+    } else {
+        None
+    }
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
-pub struct DeepBeast {
-    pub count: u128,
-    pub bow: bool,
+pub struct DeepRingRules {
+    pub first: u32,
+    pub count: u32,
+    pub guard: u128,
+    pub poison: u128,
+    pub pay: u128,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -111,10 +140,6 @@ pub struct DeepPay {
 pub struct DeepSettings {
     pub ring_spacing: u32,
     pub growth_count: u8,
-    pub edge_rings: u8,
-    pub loss_per_tick: u128,
-    pub core_per_tick: u128,
-    pub mine_per_tick: u128,
     pub building_pay: DeepPay,
     pub altar_threshold: u32,
 }
@@ -148,18 +173,11 @@ pub fn site_slot(index: u8) -> DeepSlot {
     if index < site_count(1) {
         return DeepSlot { ring: 2, corner: index - 7, step: 0 };
     }
-    let size = if index < site_count(2) {
-        2
+    let offset = index - site_count(1);
+    if offset < 6 {
+        DeepSlot { ring: 2, corner: offset, step: 1 }
     } else {
-        3
-    };
-    let prior = site_count(size - 1);
-    let offset = index - prior;
-    let steps = size - 1;
-    if offset < 6 * steps {
-        DeepSlot { ring: size, corner: offset / steps, step: offset % steps + 1 }
-    } else {
-        DeepSlot { ring: size + 1, corner: offset - 6 * steps, step: 0 }
+        DeepSlot { ring: 3, corner: offset - 6, step: 0 }
     }
 }
 
@@ -202,7 +220,33 @@ pub fn gate(size: u8, point: u8, spacing: u32, settings: DeepSettings) -> Coord 
     };
     let radius = gate_radius(settings, size);
     let corner = neighbor_at_distance(center(spacing), edge, radius);
-    neighbor_at_distance(corner, (edge + 2) % 6, radius / 2)
+    let along = if point % 2 == 0 {
+        radius / 2
+    } else {
+        radius - radius / 2
+    };
+    neighbor_at_distance(corner, (edge + 2) % 6, along)
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct DeepShadowKey {
+    pub game_id: u32,
+    pub aspect: u8,
+    pub day: u64,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct DeepShadow {
+    pub site_id: u64,
+    pub beaten: bool,
+    pub joining: u128,
+}
+
+#[derive(Copy, Drop)]
+pub struct DeepShadowRules {
+    pub guards_percent: u8,
+    pub dead_percent: u8,
+    pub straggler_percent: u8,
 }
 
 pub fn site_pay(pay: DeepPay, ring: u8) -> u32 {
@@ -211,10 +255,6 @@ pub fn site_pay(pay: DeepPay, ring: u8) -> u32 {
     } else {
         pay.ring
     }
-}
-
-pub fn altar_charge(previous: u32, amount: u32, threshold: u32) -> u32 {
-    previous + core::cmp::min(threshold - previous, amount)
 }
 
 pub const SEAT_BAG_DAYS: u64 = 6;
@@ -280,52 +320,12 @@ pub fn ring_draw(raw_root: u256, game_id: u32, ring: u8, day: u64) -> u256 {
         .into()
 }
 
-
-pub fn ring_kinds(mut draw: u256, size: u8, ring: u8) -> Span<u8> {
-    if ring == 0 {
-        return array![crate::rules::DEEP_FOUNDATION].span();
-    }
-
-    let outer = ring == size + 1;
-    let count: u32 = if outer {
-        6
-    } else {
-        6 * ring.into()
-    };
-    let first: u8 = if outer {
-        1
-    } else {
-        0
-    };
-    let weight: u256 = if outer {
-        8
-    } else {
-        9
-    };
+pub fn ring_kinds(mut draw: u256, set: Span<u8>) -> Span<u8> {
     let mut kinds: Felt252Dict<u8> = Default::default();
-    let mut length = 0_u32;
-    for kind in first..crate::rules::DEEP_KIND_COUNT {
-        kinds.insert(length.into(), kind);
-        length += 1;
+    for position in 0..set.len() {
+        kinds.insert(position.into(), *set.at(position));
     }
-    while length < count {
-        let digit: u8 = (draw % weight).try_into().unwrap();
-        let roll = digit + first;
-        let kind = if roll == 0 {
-            crate::rules::DEEP_FOUNDATION
-        } else if roll < 4 {
-            crate::rules::DEEP_CORE
-        } else if roll < 7 {
-            crate::rules::DEEP_MINE
-        } else {
-            crate::rules::DEEP_ALTAR
-        };
-        kinds.insert(length.into(), kind);
-        draw /= weight;
-        length += 1;
-    }
-
-    let mut i = count - 1;
+    let mut i = set.len() - 1;
     while i > 0 {
         let radix: u256 = (i + 1).into();
         let j: u32 = (draw % radix).try_into().unwrap();
@@ -338,37 +338,10 @@ pub fn ring_kinds(mut draw: u256, size: u8, ring: u8) -> Span<u8> {
     }
 
     let mut result = array![];
-    for position in 0..count {
+    for position in 0..set.len() {
         result.append(kinds.get(position.into()));
     }
     result.span()
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn assert_sizes_fit() {
-    let spacing = crate::logic::settlement::spacing();
-    let settings = crate::balance::deep::DEEP_SETTINGS;
-    assert!(fits(spacing, settings), "Deep does not fit its expedition region");
-    for size in 1..largest_size(settings) + 1 {
-        let mut gates = array![];
-        for point in 0_u8..4 {
-            let entrance = gate(size, point, spacing, settings);
-            assert!(on_map(entrance, spacing, settings, size), "Deep gate outside map");
-            gates.append(entrance);
-        }
-        let mut sites = array![];
-        for index in 0..site_count(size) {
-            let coord = site_place(site_slot(index), spacing, settings);
-            assert!(on_map(coord, spacing, settings, size), "Deep site outside map");
-            for entrance in gates.span() {
-                assert!(coord != *entrance, "Deep site blocks a gate");
-            }
-            for other in sites.span() {
-                assert!(distance(coord, *other) >= crate::rules::DEEP_SITE_SPACING, "Deep sites too close");
-            }
-            sites.append(coord);
-        }
-    }
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -403,33 +376,21 @@ pub struct DeepShare {
     pub troops: u128,
 }
 
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct AltarBar {
-    pub charge: u32,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TeamBaneKey {
-    pub game_id: u32,
-    pub aspect: u8,
-    pub day: u64,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TeamBane {
-    pub source: u8,
-    pub issued_day: u64,
-    pub quest: u8,
-}
-
 #[starknet::interface]
 pub trait IDeepTicks<T> {
     fn settle_deep(ref self: T, game_id: u32, context: crate::commands::ActionContext);
 }
 
+#[derive(Copy, Drop, Serde)]
+pub struct DeepCapture {
+    pub site: crate::resources::ResourceKey,
+    pub slot: Option<crate::guards::GuardKey>,
+    pub defender_home: u64,
+    pub defender_before: u128,
+    pub army_home: u64,
+}
+
 #[starknet::interface]
-pub trait IDeepBanes<T> {
-    fn height_block_end(self: @T, game_id: u32, aspect: u8, timestamp: u64) -> u64;
-    fn settle_altar(ref self: T, game_id: u32, source: u8, charge: u32, boundary: u64, heights: Span<u32>) -> u32;
-    fn team_quest(self: @T, home: crate::resources::ResourceKey, day: u64) -> Option<u8>;
+pub trait IDeepCaptures<T> {
+    fn capture_deep_guard(ref self: T, taken: DeepCapture, timestamp: u64);
 }

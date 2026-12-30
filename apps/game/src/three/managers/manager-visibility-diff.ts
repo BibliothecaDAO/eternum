@@ -27,11 +27,10 @@ interface CommitManagerVisibilityDiffSlicedInput<TEntity, TEntityId> extends Com
 > {
   getEntityId: (entity: TEntity) => TEntityId;
   /** Runs one slice as its own queue task; the frame-budget queue never splits a task. */
-  schedule: <T>(work: () => T, owner: string) => Promise<T>;
+  schedule: <T>(work: () => T, owner: string) => Promise<T | undefined>;
   owner: string;
   sliceBudgetMs: number;
   now?: () => number;
-  beginSlice?: () => void;
   endSlice?: (sliceMs: number) => void;
 }
 
@@ -142,7 +141,6 @@ function runVisibilityDiffSlice<TEntity, TEntityId>(
 
   const now = input.now ?? defaultNow;
   const sliceStartedAt = now();
-  input.beginSlice?.();
   try {
     while (applyNextVisibilityDiffUnit(input, plan, cursor)) {
       if (hasVisibilityDiffWork(plan, cursor) && now() - sliceStartedAt >= input.sliceBudgetMs) {

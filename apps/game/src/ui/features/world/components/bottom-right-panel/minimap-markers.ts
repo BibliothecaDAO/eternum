@@ -1,5 +1,6 @@
 import {
   configManager,
+  expeditionSpires,
   mapDay,
   getExplorerOwner,
   readDefaultTick,
@@ -26,14 +27,17 @@ import {
 } from "@/ui/design-system/domain-icon-meaning";
 import { realmSkinPainting } from "@/ui/design-system/home-icons";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import type { MarkerOwner } from "@/ui/design-system/hex-marker";
+import type { MarkerOwner } from "@/ui/design-system/marker-owner";
+
+const minimapSign = (name: IconMeaning): IconMeaning => (name === "hyperstructure" ? "hyperstructure-sign" : name);
+
 export interface MinimapMarker {
   name: IconMeaning;
   owner: MarkerOwner;
   value?: string;
   undefended?: boolean;
 }
-export const gateMarkerKey = (col: number, row: number) => `gate:${col}:${row}`;
+export const placeMarkerKey = (col: number, row: number) => `place:${col}:${row}`;
 const lastDeepMarkers = new WeakMap<NativeFactStore, Map<string, MinimapMarker>>();
 export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
   models: [
@@ -43,13 +47,15 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
     "PlayerEntry",
     "GameRegistry",
     "ExpeditionSite",
+    "ExpeditionSpire",
+    "RealmResearch",
     "SliceRules",
     "SettlementRules",
-    "DepthRules",
     "HomeAspect",
     "DeepSite",
     "DeepDay",
     "DeepRules",
+    "DeepRing",
     "DeepTick",
     "Guard",
     "GarrisonSlot",
@@ -83,10 +89,15 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
               ? mineMeaning(row.metadata.mine_kind)
               : readStructureMeaning(store, row);
       markers.set(String(row.entity_id), {
-        name,
+        name: minimapSign(name),
         owner: ownership(row.owner, false),
         value: category === StructureType.Realm ? String(row.base.level) : undefined,
       });
+    }
+    const now = readDefaultTick();
+    for (const { col, row, realm } of now === undefined ? [] : expeditionSpires(store, game, now)) {
+      if (ownership(realm.owner, false) === "own")
+        markers.set(placeMarkerKey(col, row), { name: "spire", owner: "own" });
     }
     const map = readDeepMap(store, readDefaultTick(), game);
     if (map.status !== "syncing") {
@@ -99,7 +110,7 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
         const rules = store.require("DeepRules", { game_id: game });
         const { spacing } = store.require("SettlementRules", { game_id: game });
         for (const gate of deepGateTiles(rules, map.day, spacing))
-          visible.set(gateMarkerKey(gate.col, gate.row), {
+          visible.set(placeMarkerKey(gate.col, gate.row), {
             name: "portal",
             owner: aspects.has(gate.aspect) ? "own" : "nobody",
           });
@@ -129,7 +140,7 @@ const deepSiteMarker = (
 ): MinimapMarker => {
   const held = holder !== 0n;
   return {
-    name: deepSiteMeaning(site.kind),
+    name: minimapSign(deepSiteMeaning(site.kind)),
     owner: held ? ownership(holder, aspects.has(site.aspect)) : "nobody",
     undefended: held && site.garrisons.length === 0,
   };

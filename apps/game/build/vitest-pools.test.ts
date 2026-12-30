@@ -17,12 +17,12 @@ async function poolsVitestPicks(files: string[]): Promise<Record<string, string>
 describe("the client suite's pools", () => {
   it("runs a map test on worker threads and a screen test in a vm context, as vitest resolves the config", async () => {
     const files = [
-      "src/three/terrain/terrain-wildlife.test.ts",
+      "src/three/terrain/terrain-field.test.ts",
       "build/lab-artwork.test.ts",
       "src/shell/news/news.test.tsx",
     ];
     expect(await poolsVitestPicks(files)).toEqual({
-      "src/three/terrain/terrain-wildlife.test.ts": "threads",
+      "src/three/terrain/terrain-field.test.ts": "threads",
       "build/lab-artwork.test.ts": "threads",
       "src/shell/news/news.test.tsx": "vmThreads",
     });

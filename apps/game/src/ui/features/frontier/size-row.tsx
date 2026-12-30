@@ -9,6 +9,7 @@ export const SizeRow = ({
   value,
   most,
   max = most,
+  step = 1,
   disabled = false,
   onChange,
 }: {
@@ -16,10 +17,11 @@ export const SizeRow = ({
   value: number;
   most: number;
   max?: number;
+  step?: number;
   disabled?: boolean;
   onChange: (amount: number) => void;
 }) => {
-  const set = (amount: number) => onChange(Math.max(0, Math.min(amount, most)));
+  const set = (amount: number) => onChange(Math.max(0, Math.min(amount - (amount % step), most)));
   return (
     <div className="size-row" data-disabled={disabled ? "" : undefined}>
       <button
@@ -27,19 +29,19 @@ export const SizeRow = ({
         className="size-row__step"
         aria-label={words.sizeRow.fewer}
         disabled={disabled || value <= 0}
-        onClick={() => set(value - 1)}
+        onClick={() => set(value - step)}
       >
         −
       </button>
       <span className="size-row__track">
-        <HudSlider label={label} value={value} max={most} disabled={disabled} onChange={set} />
+        <HudSlider label={label} value={value} max={most} step={step} disabled={disabled} onChange={set} />
       </span>
       <button
         type="button"
         className="size-row__step"
         aria-label={words.sizeRow.more}
         disabled={disabled || value >= most}
-        onClick={() => set(value + 1)}
+        onClick={() => set(value + step)}
       >
         +
       </button>

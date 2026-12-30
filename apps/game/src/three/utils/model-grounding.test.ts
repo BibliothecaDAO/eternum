@@ -7,7 +7,7 @@ describe("army ground contact", () => {
   it("places the authored standing base on the surface with instance scale and rotation", () => {
     const body = new Mesh(new BoxGeometry(1, 2, 1).translate(0, 1.166, 0));
     const meshes = [body];
-    const groundOffset = getArmyGroundOffset(meshes, ModelType.Knight2);
+    const groundOffset = getArmyGroundOffset(meshes, ModelType.Knight);
     expect(groundOffset).toBeCloseTo(-0.166);
     const base = new Vector3(0, 0.166, 0);
     const matrix = new Matrix4()
@@ -28,7 +28,7 @@ describe("army ground contact", () => {
     const body = new Mesh(new BoxGeometry(1, 2, 1).translate(0, 1.2, 0));
     const boot = new Mesh(new BoxGeometry(0.2, 0.2, 0.4));
     body.geometry.morphAttributes.position = [new Float32BufferAttribute([0, -20, 0], 3)];
-    expect(getArmyGroundOffset([body, boot], ModelType.Knight2)).toBeCloseTo(0.1);
+    expect(getArmyGroundOffset([body, boot], ModelType.Knight)).toBeCloseTo(0.1);
     body.geometry.dispose();
     boot.geometry.dispose();
   });

@@ -12,6 +12,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { holdTap } from "@/observability/slow-taps";
 import { gameplaySignerFor } from "../gameplay-signer";
 import { type DirectoryGame, useAwaitDirectoryBlock, useDirectory } from "../herald";
+import { lateLoads } from "@/utils/late-loads";
 
 type EquipRequest = { id: symbol; family: number; sessionId: string } & (
   | { phase: "preparing" | "sending" | "failed" }
@@ -88,7 +89,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           const resumeTap = holdTap();
           try {
             const [{ submitGameCommand }, signer] = await Promise.all([
-              import("@/services/game-command"),
+              lateLoads.load(() => import("@/services/game-command")),
               gameplaySignerFor(game.chainId, realmsId, previous?.sessionId === sessionId),
             ]);
             if (!isCurrent()) {

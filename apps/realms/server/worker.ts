@@ -37,7 +37,6 @@ const fetchLaunchDirectory = async (launch: IdentityEnv["LAUNCH"]) => {
   };
 };
 
-export { RatingReader } from "./rating-reader";
 export { ChatInbox } from "./chat/chat-inbox";
 export { ChatRoom } from "./chat/chat-room";
 export { ChatModeration } from "./chat/moderation";

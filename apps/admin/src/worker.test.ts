@@ -73,7 +73,7 @@ const launchAnswer = (request: Request, body: string): Response => {
   if (request.method !== "GET") return Response.json({ status: "queued" }, { status: 202 });
   if (url.pathname === "/api/factory/calendar")
     return Response.json({
-      phases: [{ phase: "frontier", startsAt: "2026-10-15T20:00:00Z", endsAt: "2026-10-22T20:00:00Z" }],
+      phases: [{ phase: "frontier", season: 1, startsAt: "2026-10-15T20:00:00Z", endsAt: "2026-10-22T20:00:00Z" }],
     });
   if (url.pathname === "/api/slots") return Response.json({ slots: [] });
   if (url.pathname === "/api/factory/runs") {
@@ -237,7 +237,7 @@ beforeAll(async () => {
     { OPERATOR_TOKEN: "production-operator-token", ADMIN_WRITERS: "owner@realms.world" },
     "0xmainnet",
   );
-}, 180_000);
+});
 
 afterEach(async () => {
   launchCalls = [];
@@ -434,7 +434,7 @@ describe("screens", () => {
       },
     });
     expect(body.calendar.value).toEqual([
-      { phase: "frontier", startsAt: "2026-10-15T20:00:00Z", endsAt: "2026-10-22T20:00:00Z" },
+      { phase: "frontier", season: 1, startsAt: "2026-10-15T20:00:00Z", endsAt: "2026-10-22T20:00:00Z" },
     ]);
     expect(body.runs.value.map((run: { gameName: string }) => run.gameName)).toEqual(
       GAME_ENVIRONMENTS.map((environment) => `${environment}-run`),

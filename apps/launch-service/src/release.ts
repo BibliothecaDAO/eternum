@@ -1,12 +1,8 @@
-/**
- * The release step of a deployment: running Frontier games on supported presets advance to the deployed release,
- * signed by the launcher, which alone may apply a release. The box half registers the release and has Herald publish
- * it; this step refuses until the shard's registered release is the commit's, contents included, and Herald maps every
- * release a game moves through to the commit's schema. Then it advances each game one release at a time.
- */
-
+import { readsSchema } from "../../../contracts/l3/world-native/codec/readable-schemas";
+import { liveGameCanFollow } from "../../../contracts/l3/world-native/codec/release-definition";
 import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import type { RegisteredShard } from "@realms-world/value-ledger";
+import { NATIVE_RELEASES, releaseNameOf } from "../../../deploy/release/native-release";
 
 /** What advancing reads and writes on the shard, as the launcher. */
 export interface ReleaseChain {
@@ -42,26 +38,26 @@ export interface ReleaseIdentity {
   migration: string;
 }
 
-export interface AdvancedGame {
+interface AdvancedGame {
   gameId: number;
   from: number;
   to: number;
   transactions: string[];
 }
 
-export interface ShardRelease {
-  chainId: string;
+export interface FamilyRelease {
   releaseId: number;
   games: AdvancedGame[];
   opened: string[];
 }
 
-/**
- * `POST /api/factory/release`: the release the deployed commit ships. Null when the box half has never built, which
- * only a deployment with no active shard yet may send.
- */
+export interface ShardRelease {
+  chainId: string;
+  releases: FamilyRelease[];
+}
+
 export interface ApplyReleaseRequest {
-  release: ReleaseIdentity | null;
+  releases: ReleaseIdentity[] | null;
   shard: RegisteredShard | null;
 }
 
@@ -77,6 +73,7 @@ export const RELEASE_REFUSALS = [
   "release_contents_differ",
   "release_unpublished",
   "release_downgrade",
+  "release_unfollowable",
 ] as const;
 
 const isFelt = (value: unknown): value is string => typeof value === "string" && /^0x[0-9a-f]{1,64}$/i.test(value);
@@ -87,7 +84,7 @@ export const isRegisteredShard = (value: unknown): value is RegisteredShard =>
   typeof (value as RegisteredShard).chainId === "string" &&
   typeof (value as RegisteredShard).url === "string";
 
-export const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
+const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
   const release = value as Partial<ReleaseIdentity> | null;
   return (
     typeof release?.releaseId === "number" &&
@@ -104,36 +101,54 @@ export const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
   );
 };
 
-/**
- * Advances supported running games among `gameNames` (the Frontier games the launch service created or may have created,
- * whatever their launch run's state) to `release`. Every check reads before anything is sent.
- */
-export async function advanceGames(
+export const areReleaseIdentities = (value: unknown): value is ReleaseIdentity[] =>
+  Array.isArray(value) && value.length > 0 && value.every(isReleaseIdentity);
+
+interface ReleasePlan {
+  releaseId: number;
+  games: { gameId: number; releaseId: number; line: number[] }[];
+  opening: number[];
+}
+
+export async function applyReleases(
+  chain: ReleaseChain,
+  herald: PublishedReleases,
+  releases: readonly ReleaseIdentity[],
+  gameNames: readonly string[],
+): Promise<FamilyRelease[]> {
+  const plans: ReleasePlan[] = [];
+  for (const release of releases) plans.push(await planRelease(chain, herald, release, gameNames));
+  const applied: FamilyRelease[] = [];
+  for (const plan of plans) applied.push(await applyPlan(chain, plan));
+  return applied;
+}
+
+async function planRelease(
   chain: ReleaseChain,
   herald: PublishedReleases,
   release: ReleaseIdentity,
   gameNames: readonly string[],
-): Promise<AdvancedGame[]> {
+): Promise<ReleasePlan> {
+  const { releaseId } = release;
   const { family } = await requireRegistered(chain, release);
-  const plans = [];
-  for (const pin of await runningGamePins(chain, gameNames, family))
-    plans.push({ ...pin, line: await releasesAfter(chain, release.releaseId, pin.releaseId) });
+  const games = [];
+  for (const pin of await followingGamePins(chain, gameNames, family))
+    games.push({ ...pin, line: await releasesAfter(chain, releaseId, pin.releaseId) });
+  requireFollowable(games);
   requirePublished(
     herald,
     release,
-    plans.flatMap(({ releaseId, line }) => [releaseId, ...line]),
+    games.flatMap((game) => [game.releaseId, ...game.line]),
   );
-  const advanced: AdvancedGame[] = [];
-  for (const plan of plans) advanced.push(await advanceGame(chain, plan, release.releaseId));
-  return advanced;
+  return { releaseId, games, opening: await releasesAfter(chain, releaseId, await chain.openReleaseOf(family)) };
 }
 
-export async function openForNewGames(chain: ReleaseChain, release: ReleaseIdentity): Promise<string[]> {
-  const { family } = await chain.registeredRelease(release.releaseId);
-  const transactions: string[] = [];
-  for (const next of await releasesAfter(chain, release.releaseId, await chain.openReleaseOf(family)))
-    transactions.push(await chain.openRelease(next));
-  return transactions;
+async function applyPlan(chain: ReleaseChain, { releaseId, games, opening }: ReleasePlan): Promise<FamilyRelease> {
+  const advanced: AdvancedGame[] = [];
+  for (const game of games) advanced.push(await advanceGame(chain, game, releaseId));
+  const opened: string[] = [];
+  for (const next of opening) opened.push(await chain.openRelease(next));
+  return { releaseId, games: advanced, opened };
 }
 
 /** The shard's registered release is the commit's, number and contents: the box half registers it first. */
@@ -167,7 +182,8 @@ function sameContents(registered: RegisteredRelease, release: ReleaseIdentity) {
 const sameFelt = (left: string | undefined, right: string | undefined) =>
   left !== undefined && right !== undefined && BigInt(left) === BigInt(right);
 
-async function runningGamePins(chain: ReleaseChain, gameNames: readonly string[], family: number) {
+async function followingGamePins(chain: ReleaseChain, gameNames: readonly string[], family: number) {
+  if (!NATIVE_RELEASES[releaseNameOf(family)].liveGamesFollow) return [];
   const pins: { gameId: number; releaseId: number }[] = [];
   for (const name of gameNames) {
     const gameId = await chain.gameId(name);
@@ -180,9 +196,18 @@ async function runningGamePins(chain: ReleaseChain, gameNames: readonly string[]
 }
 
 /** Herald decodes every release from the oldest pin up with the commit's schema, or a game would leave its clients. */
+function requireFollowable(games: readonly { releaseId: number; line: readonly number[] }[]) {
+  if (games.some(({ releaseId, line }) => line.some((next) => !liveGameCanFollow(releaseId, next))))
+    throw new Error("release_unfollowable");
+}
+
 function requirePublished(herald: PublishedReleases, release: ReleaseIdentity, releaseIds: readonly number[]) {
-  for (const releaseId of [release.releaseId, ...releaseIds])
-    if (herald.releases[String(releaseId)]?.schema !== release.schema) throw new Error("release_unpublished");
+  const schemaOf = (releaseId: number) => herald.releases[String(releaseId)]?.schema;
+  if (
+    schemaOf(release.releaseId) !== release.schema ||
+    !releaseIds.every((id) => readsSchema(release.schema, schemaOf(id)))
+  )
+    throw new Error("release_unpublished");
 }
 
 async function advanceGame(

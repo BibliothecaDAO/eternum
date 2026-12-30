@@ -79,6 +79,16 @@ const BUILDING_SOUNDS: Partial<Record<BuildingType, string>> = {
   [BuildingType.RationsDepot]: "building.construct.storehouse",
   [BuildingType.SupplyYard]: "building.construct.market",
   [BuildingType.ScoutsLodge]: "building.construct.stables",
+  [BuildingType.LaborStore]: "building.construct.storehouse",
+  [BuildingType.WheatStore]: "building.construct.storehouse",
+  [BuildingType.TroopStore]: "building.construct.storehouse",
+  [BuildingType.Pond]: "building.construct.fishing_village",
+  [BuildingType.Garden]: "building.construct.farm",
+  [BuildingType.Meadow]: "building.construct.farm",
+  [BuildingType.Orchard]: "building.construct.farm",
+  [BuildingType.Grove]: "building.construct.lumber_mill",
+  [BuildingType.Pasture]: "building.construct.stables",
+  [BuildingType.Tavern]: "building.construct.workhut",
   [BuildingType.ResourceAncientFragment]: "building.construct.mine",
   [BuildingType.ResourceKnightT1]: "building.construct.barracks",
   [BuildingType.ResourceKnightT2]: "building.construct.barracks",
@@ -127,17 +137,6 @@ export const buildingSoundId = (buildingType: BuildingType | undefined): string 
 
 export const playBuildingSound = (buildingType: BuildingType | undefined) => {
   const soundId = buildingSoundId(buildingType);
-
-  // AudioManager handles muted state and category volumes internally
-  AudioManager.getInstance().play(soundId);
-};
-
-/**
- * Play resource collection sound. Uses AudioManager state for muting/volume.
- * No need to pass hasSound/volume - AudioManager handles it via category volumes.
- */
-export const playResourceSound = (resourceId: ResourcesIds | undefined) => {
-  const soundId = getResourceSoundId(resourceId);
 
   // AudioManager handles muted state and category volumes internally
   AudioManager.getInstance().play(soundId);

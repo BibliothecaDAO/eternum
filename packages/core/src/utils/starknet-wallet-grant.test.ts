@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { hash } from "starknet";
 import { expect, it, vi } from "vitest";
 
-import { STARKNET_REALM_SKIN, starknetWalletCredit } from "./starknet-wallet-grant";
+import { nativeIdentifiers } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { starknetWalletCredit } from "./starknet-wallet-grant";
+
+const { STARKNET_REALM_SKIN } = nativeIdentifiers.realmSkin;
 
 vi.mock("starknet", async (original) => {
   const starknet = await original<typeof import("starknet")>();

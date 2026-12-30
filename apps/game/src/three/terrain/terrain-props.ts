@@ -2,6 +2,8 @@ import { isEtherealTerrainCell } from "./terrain-surface-presentation";
 import { BiomeType } from "@bibliothecadao/types/terrain";
 
 import {
+  TERRAIN_HEX_HORIZONTAL_SPACING,
+  TERRAIN_HEX_VERTICAL_SPACING,
   TERRAIN_HEX_CORNER_OFFSETS,
   findNearestTerrainHex,
   terrainCellKey,
@@ -12,19 +14,22 @@ import {
   EVERY_LAYER_BIOME,
   LAYER_BIOMES,
   LAYER_BIOME_LOOKS,
-  layerBiomeAt,
   type LayerBiome,
   type PersonalLayer,
 } from "./layer-biomes";
 import { isTerrainArmySpaceClear, TERRAIN_ARMY_ROUTE_HALF_WIDTH } from "./terrain-army-clearance";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
+import { standsOnLand } from "./terrain-shore";
+import { isTerrainWaterBiome } from "./terrain-water";
 import { TERRAIN_BIOME_ART_DIRECTIONS } from "./terrain-biome-art-direction";
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
+import { snowCover } from "./terrain-ground-profile";
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "./terrain-hash";
 import { linearColour } from "./flora-geometry";
 import { TERRAIN_BIOME_DESCRIPTORS } from "./terrain-palette";
 import {
   getLayerPropAnchor,
+  needsWarmGround,
   getTerrainPropFootprintRadius,
   getTerrainPropSpacingRadius,
   getTerrainPropDisturbanceAffinity,
@@ -153,7 +158,7 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
     ["birch", 1],
     ["fallen-log", 3],
     ["boulder", 2],
-    ["fern", 3],
+    ["shrub", 3],
     ["grass-tuft", 4],
   ),
   [BiomeType.Grassland]: profile(
@@ -175,14 +180,13 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
     ["wildflower", 3],
   ),
   [BiomeType.TemperateRainForest]: profile(
-    1.28,
-    ["conifer", 6],
-    ["broadleaf", 5],
-    ["shrub", 2],
+    1.2,
+    ["palm", 7],
+    ["rainforest-canopy", 4],
+    ["fern", 7],
+    ["wildflower", 5],
+    ["shrub", 3],
     ["fallen-log", 2],
-    ["boulder", 1],
-    ["mushroom", 1],
-    ["fern", 13],
   ),
   [BiomeType.SubtropicalDesert]: profile(0.64, ["cactus", 9], ["boulder", 3], ["grass-tuft", 2]),
   [BiomeType.TropicalSeasonalForest]: profile(
@@ -207,16 +211,22 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
   ),
 };
 const LAYER_BIOME_PROP_PROFILES: Readonly<Record<LayerBiome, PropProfile<LayerPropId>>> = {
-  rootweave: profile(0.6, ["root-arch", 6], ["glowcap", 1], ["moss-bush", 2], ["hollow-fern", 4]),
-  "glowcap-grove": profile(0.6, ["glowcap", 10], ["moss-bush", 3], ["hollow-fern", 3]),
-  bloomvault: profile(0.5, ["bloom-coral", 6], ["glowcap", 1]),
-  "amber-seep": profile(0.36, ["glowcap", 2], ["root-arch", 1], ["moss-bush", 1]),
-  "lantern-drift": profile(0.2, ["ice-crystal", 1], ["frost-tuft", 1]),
-  "pearl-flats": profile(0.5, ["frost-tuft", 1]),
+  coal: profile(0),
+  fissures: profile(0.35, ["glowcap", 1]),
+  cinder: profile(0.5, ["glowcap", 1]),
+  basalt: profile(0.18, ["charred-slab", 1]),
+  ash: profile(0.22, ["charred-slab", 1]),
+  glass: profile(0.48, ["bloom-coral", 1]),
+  rootweave: profile(0.22, ["root-arch", 1]),
+  "glowcap-grove": profile(0.83, ["glowcap", 1]),
+  bloomvault: profile(0),
+  "amber-seep": profile(0.63, ["honey-pod", 1]),
+  "lantern-drift": profile(0.58, ["ice-crystal", 1], ["frost-tuft", 2]),
+  "pearl-flats": profile(0.85, ["frost-tuft", 1]),
   frostfall: profile(2.4, ["frost-tuft", 1]),
-  stillstone: profile(0.3, ["ice-crystal", 1]),
+  stillstone: profile(0.86, ["ice-crystal", 1]),
 };
-const LAYER_WIND_AMPLITUDE: Readonly<Record<PersonalLayer, number>> = { 1: 0.12, 2: 0 };
+const LAYER_WIND_AMPLITUDE: Readonly<Record<PersonalLayer, number>> = { 1: 0.12, 2: 0, 3: 0 };
 const NO_GLOW = [0, 0, 0] as const;
 const LAYER_BIOME_GLOW = Object.fromEntries(
   EVERY_LAYER_BIOME.map((biome) => [biome, linearColour(LAYER_BIOME_LOOKS[biome].glow)]),
@@ -242,13 +252,103 @@ const MAX_PROFILE_DENSITY_BY_LAYER: Readonly<Record<TerrainPropPlacementLayer, n
   ) as Record<TerrainPropPlacementLayer, number>,
 );
 
+function villageForest(request: TerrainPageRequest, field: TerrainField) {
+  const centre = request.village;
+  if (!centre) return null;
+  const biome = field.getCell(centre.col, centre.row)?.biome;
+  if (biome !== BiomeType.Taiga && biome !== BiomeType.TemperateRainForest) return null;
+  const forest: PreparedTerrainPropCandidate[] = [];
+  const place = (
+    archetype: TerrainPropInstance["archetype"],
+    worldX: number,
+    worldZ: number,
+    scale: number,
+    yaw: number,
+    tint: TerrainPropAppearance["tint"],
+    snow = 0,
+  ) => {
+    const at = findNearestTerrainHex(worldX, worldZ);
+    const owner = field.getCell(at.col, at.row);
+    if (owner?.biome !== biome) return;
+    const { gate } = centre;
+    const radius = getTerrainPropFootprintRadius(archetype) * scale;
+    if (worldZ + radius >= gate.z && Math.abs(worldX - gate.x) < gate.halfWidth + radius) return;
+    if (!canGrowAt(archetype, scale, { owner, worldX, worldZ }, field)) return;
+    forest.push({
+      ownerKey: terrainCellKey(at.col, at.row),
+      latticeX: at.col,
+      latticeZ: at.row,
+      layer: getTerrainPropPlacementLayer(archetype),
+      priority: scale,
+      pageKey: request.pageKey,
+      ownerCol: at.col,
+      ownerRow: at.row,
+      archetype,
+      scale,
+      worldX,
+      worldZ,
+      worldY: field.sampleHeight(worldX, worldZ),
+      yaw,
+      appearance: { windAmplitude: 0.6, glow: [0, 0, 0], moss: 0, snow, tint },
+    });
+  };
+  if (biome === BiomeType.Taiga) {
+    const { x, z } = terrainHexToWorld(centre.col, centre.row);
+    const rear = z - TERRAIN_HEX_VERTICAL_SPACING * centre.radius - 2.5;
+    const flank = x + TERRAIN_HEX_HORIZONTAL_SPACING * centre.radius + 2.8;
+    const fir = (east: number, south: number, scale: number) =>
+      place("conifer", east, south, scale, scale * 10, [0.76, 0.89, 1.1], 1.3);
+    fir(x - 1.6, rear, 0.82);
+    fir(x - 0.9, rear - 0.3, 0.63);
+    fir(flank, z - 1.3, 1.1);
+    fir(flank + 0.7, z - 1.9, 0.79);
+    place("boulder", x + 1.3, rear - 0.2, 1.2, 1.8, [1.1, 1.2, 1.45], 2.8);
+    return { biome, trees: forest };
+  }
+  for (const cell of request.cells) {
+    if (cell.occupied || cell.biome !== biome) continue;
+    const { col, row } = cell;
+    const near = terrainNeighborCoordinates(col, row).find((n) => field.getCell(n.col, n.row)?.occupied);
+    const random = (n: number) => hashUnit(col - centre.col, row - centre.row, 21, 76, "fern" + n);
+    if (!near && random(0) > 0.28) continue;
+    const { x, z } = terrainHexToWorld(col, row);
+    const to = near ? terrainHexToWorld(near.col, near.row) : { x, z };
+    const plant = (
+      kind: TerrainPropInstance["archetype"],
+      scale: number,
+      n: number,
+      tint: TerrainPropAppearance["tint"],
+    ) => {
+      const lean = kind === "palm" ? 0 : 0.2;
+      const angle = random(n + 30) * Math.PI * 2;
+      place(
+        kind,
+        x + (to.x - x) * lean + Math.cos(angle) * 0.43,
+        z + (to.z - z) * lean + Math.sin(angle) * 0.43,
+        scale,
+        random(n + 15) * Math.PI * 2,
+        tint,
+      );
+    };
+    if (random(1) < 0.56 && random(2) > 0.33) plant("palm", 0.7 + random(2) * 0.53, 1, [1.02, 1.14, 0.64]);
+    if (random(4) > 0.33) plant("fern", 1.7 + random(4) * 1.3, 3, [0.65, 1.36, 0.61]);
+    if (near) {
+      if (random(5) > 0.33) plant("fern", 1.2 + random(5), 4, [1.45, 1.37, 0.55]);
+      plant("wildflower", 1.6, 5, [2.5, 0.74, 0.22]);
+    }
+  }
+  return { biome, trees: forest };
+}
+
 export function prepareTerrainPropInstances(request: TerrainPageRequest, field: TerrainField): TerrainPropInstance[] {
-  const surface = prepareSurfaceCandidates(request, field);
+  const forest = villageForest(request, field);
+  const surface = prepareSurfaceCandidates(request, field, forest?.biome);
   const layer = prepareLayerFloraCandidates(request, field);
   const owned = rejectCrowdedCandidates([...surface.candidates, ...layer.candidates]).filter(
     ({ ownerKey }) => surface.ownedKeys.has(ownerKey) || layer.ownedKeys.has(ownerKey),
   );
   const coveredKeys = indexCoveredCells(request);
+  if (forest) owned.push(...forest.trees);
   return capToPageSlots(owned.filter((prop) => !leansOutOfTheMist(prop, coveredKeys)))
     .map(toTerrainPropInstance)
     .toSorted(compareTerrainPropInstances);
@@ -274,10 +374,14 @@ const leansOutOfTheMist = (
     return !coveredKeys.has(terrainCellKey(under.col, under.row));
   });
 
-function prepareSurfaceCandidates(request: TerrainPageRequest, field: TerrainField): PreparedCandidates {
+function prepareSurfaceCandidates(
+  request: TerrainPageRequest,
+  field: TerrainField,
+  planted?: BiomeType,
+): PreparedCandidates {
   const ownedCells = request.cells.filter(
     (cell): cell is TerrainCellInput & { biome: BiomeType } =>
-      isExploredCell(cell) && cell.biome !== null && !isEtherealTerrainCell(request, cell),
+      isExploredCell(cell) && cell.biome !== null && cell.biome !== planted && !isEtherealTerrainCell(request, cell),
   );
   if (ownedCells.length === 0) return { candidates: [], ownedKeys: new Set() };
   const ownedByKey = new Map(ownedCells.map((cell) => [terrainCellKey(cell.col, cell.row), cell]));
@@ -305,12 +409,12 @@ function prepareSurfaceCandidates(request: TerrainPageRequest, field: TerrainFie
 }
 
 function prepareLayerFloraCandidates(request: TerrainPageRequest, field: TerrainField): PreparedCandidates {
-  const ownedByKey = indexLayerFloraCells(request.cells, request);
+  const ownedByKey = indexLayerFloraCells(request.cells, field);
   if (ownedByKey.size === 0) return { candidates: [], ownedKeys: new Set() };
   const context: LayerFloraContext = {
     densityMultiplier: resolveDensityMultiplier(request.propDensityMultiplier),
     elevationSeed: resolveSeed(request.climate.elevation_seed),
-    eligibleByKey: indexLayerFloraCells([...request.halo, ...request.cells], request),
+    eligibleByKey: indexLayerFloraCells([...request.halo, ...request.cells], field),
     field,
     moistureSeed: resolveSeed(request.climate.moisture_seed),
     ownedByKey,
@@ -326,16 +430,12 @@ function prepareLayerFloraCandidates(request: TerrainPageRequest, field: Terrain
   };
 }
 
-function indexLayerFloraCells(
-  cells: readonly TerrainCellInput[],
-  request: Pick<TerrainPageRequest, "climate" | "mapCenter">,
-): Map<string, LayerFloraCell> {
+function indexLayerFloraCells(cells: readonly TerrainCellInput[], field: TerrainField): Map<string, LayerFloraCell> {
   const byKey = new Map<string, LayerFloraCell>();
   for (const cell of cells) {
-    const layer = cell.surfacePresentation;
-    if (!isExploredCell(cell) || (layer !== 1 && layer !== 2)) continue;
-    const layerBiome = layerBiomeAt(layer, cell.col + request.mapCenter, cell.row + request.mapCenter, request.climate);
-    byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, layer, layerBiome });
+    if (!isExploredCell(cell)) continue;
+    const land = field.layerLand(cell);
+    if (land) byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, ...land });
   }
   return byKey;
 }
@@ -391,7 +491,7 @@ function buildLayerFloraCandidate(
   if (weights.length === 0 || hash("acceptance") >= density * context.densityMultiplier) return null;
   const archetype = chooseArchetype(weights, hash("archetype"));
   if (!archetype) return null;
-  const scale = 0.75 + hash("scale") * 0.5;
+  const scale = 0.5 + hash("scale") * 0.6;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),
@@ -509,17 +609,16 @@ function buildLayerCornerCandidate(
   const propProfile = LAYER_BIOME_PROP_PROFILES[owner.layerBiome];
   const atCorners = ({ archetype }: WeightedArchetype<LayerPropId>) => getLayerPropAnchor(archetype) === "corner";
   const weights = propProfile.weights.filter(atCorners);
-  if (
-    weights.length === 0 ||
-    hash("acceptance") >= resolveProfileShare(propProfile, atCorners) * context.densityMultiplier
-  )
-    return null;
+  if (!weights.length) return null;
+  const cluster = context.field.noise.sample(owner.col / 3, owner.row / 3, "ice-crystals");
+  const chance = resolveProfileShare(propProfile, atCorners) * context.densityMultiplier;
+  if (cluster < 0.5 || hash("acceptance") >= chance * 1.35) return null;
   const archetype = chooseArchetype(weights, hash("archetype"));
   if (!archetype) return null;
   const centres = [owner, ...neighbours].map(({ col, row }) => terrainHexToWorld(col, row));
   const worldX = centres.reduce((sum, { x }) => sum + x, 0) / centres.length;
   const worldZ = centres.reduce((sum, { z }) => sum + z, 0) / centres.length;
-  const scale = 0.8 + hash("scale") * 0.4;
+  const scale = 0.5 + hash("scale") * 0.54;
   if (!isClearOfUnits(archetype, scale, owner, worldX, worldZ, context.eligibleByKey)) return null;
   return {
     appearance: resolveLayerFloraAppearance(owner.layerBiome, hash("tint")),
@@ -563,12 +662,13 @@ function resolveHalfEdgePlacement(
 
 function resolveLayerFloraAppearance(biome: LayerBiome, tintVariation: number): TerrainPropAppearance {
   const shade = 0.9 + tintVariation * 0.1;
+  const layer = layerOfBiome(biome);
   return {
     glow: LAYER_BIOME_GLOW[biome],
     moss: 0,
     snow: 0,
-    tint: [shade, shade, shade],
-    windAmplitude: LAYER_WIND_AMPLITUDE[layerOfBiome(biome)],
+    tint: layer === 3 ? [shade * 0.34, shade * 0.46, shade * 0.47] : [shade, shade, shade],
+    windAmplitude: LAYER_WIND_AMPLITUDE[layer],
   };
 }
 
@@ -579,6 +679,7 @@ export function getLayerPropBiomes(archetype: LayerPropId): LayerBiome[] {
 }
 
 function layerOfBiome(biome: LayerBiome): PersonalLayer {
+  if (LAYER_BIOMES[3].some((b) => b === biome)) return 3;
   return LAYER_BIOMES[1].some((veil) => veil === biome) ? 1 : 2;
 }
 
@@ -698,6 +799,16 @@ function resolveAcceptedTerrainPropSite(
   return site.acceptance < effectiveDensity ? { densityContext, surface } : null;
 }
 
+function touchesFrost({ col, row, biome }: TerrainCellInput, field: TerrainField): boolean {
+  return (
+    (biome != null && TERRAIN_BIOME_DESCRIPTORS[biome].snow > 0) ||
+    terrainNeighborCoordinates(col, row).some((n) => {
+      const adjacent = field.getCell(n.col, n.row)?.biome;
+      return adjacent != null && TERRAIN_BIOME_DESCRIPTORS[adjacent].snow > 0;
+    })
+  );
+}
+
 function buildTerrainPropCandidate(
   latticeX: number,
   latticeZ: number,
@@ -718,8 +829,17 @@ function buildTerrainPropCandidate(
     context.moistureSeed,
     `prop-${layer}-scale-v2`,
   );
-  const scale = resolveTerrainPropScale(archetype, scaleValue, accepted.densityContext);
+  if (layer === "canopy" && scaleValue < 0.7) {
+    const { worldX: x, worldZ: z } = site;
+    if (Math.sin(x * 0.68 + z * 0.4) + Math.sin(z * 1.1 - x * 0.46) < 0.2) return null;
+  }
+  const grown = resolveTerrainPropScale(archetype, scaleValue, accepted.densityContext);
+  const scale =
+    layer === "canopy"
+      ? Math.min(grown, (2 - TERRAIN_HEX_HORIZONTAL_SPACING / 2) / getTerrainPropFootprintRadius(archetype))
+      : grown;
   if (!isClearOfUnits(archetype, scale, site.owner, site.worldX, site.worldZ, context.eligibleByKey)) return null;
+  if (!canGrowAt(archetype, scale, site, context.field)) return null;
   const tintValue = hashUnit(latticeX, latticeZ, context.elevationSeed, context.moistureSeed, `prop-${layer}-tint-v2`);
   return {
     appearance: resolveTerrainPropAppearance(archetype, tintValue, accepted.densityContext),
@@ -764,6 +884,21 @@ function isClearOfUnits(
   );
 }
 
+function canGrowAt(
+  archetype: TerrainPropArchetypeId,
+  scale: number,
+  { owner, worldX, worldZ }: { owner: TerrainCellInput; worldX: number; worldZ: number },
+  field: TerrainField,
+): boolean {
+  if (owner.occupied || (needsWarmGround(archetype) && touchesFrost(owner, field))) return false;
+  const footprint =
+    getTerrainPropPlacementLayer(archetype) === "canopy"
+      ? TRUNK_CLEARANCE_RADIUS
+      : getTerrainPropFootprintRadius(archetype);
+  const isSea = (col: number, row: number) => isTerrainWaterBiome(field.getCell(col, row)?.biome ?? null);
+  return standsOnLand({ x: worldX, z: worldZ }, isSea, footprint * scale, owner);
+}
+
 function resolveArmyClearanceFootprint(archetype: TerrainPropArchetypeId): number {
   const layer = getTerrainPropPlacementLayer(archetype);
   if (layer === "canopy") return TRUNK_CLEARANCE_RADIUS;
@@ -777,7 +912,8 @@ function resolveTerrainPropAppearance(
   context: TerrainPropDensityContext,
 ): TerrainPropAppearance {
   const climate = resolveTerrainPropClimate(context.biomeInfluences);
-  const snow = clampUnit(climate.snow * (0.75 + context.elevation * 0.25));
+  const cold = context.warmth === undefined ? context.elevation : snowCover(context.warmth);
+  const snow = clampUnit(climate.snow * (0.75 + cold * 0.25));
   const mossSupport =
     smoothstep(0.3, 0.8, context.moisture) * (0.3 + context.canopyCover * 0.6 + context.debrisCover * 0.25);
 
@@ -909,7 +1045,7 @@ function resolveTerrainPropScale(
       (layer === "understory" ? vegetation.successionStrength * 0.22 - vegetation.maturity * 0.08 : 0) +
       (layer === "debris" ? vegetation.maturity * 0.18 + vegetation.settlementEdgeStrength * 0.14 : 0),
   );
-  if (role === "canopy") return 0.76 + shapedValue * 0.48;
+  if (role === "canopy") return 0.64 + shapedValue * 0.6;
   if (role === "groundcover") return 0.72 + shapedValue * 0.5;
   if (role === "understory") return 0.54 + shapedValue * 0.42;
   const volcanicStone = archetype === "boulder" ? resolveScorchedCoverage(vegetation) : 0;
@@ -932,7 +1068,12 @@ function resolvePalettePropTint(
       tint[channel] += (1 + lean[channel] * strength) * dusty * weight;
     }
   }
-  return [base[0] * tint[0], base[1] * tint[1], base[2] * tint[2]];
+  const shift = getTerrainPropRole(archetype) === "canopy" ? value - 0.5 : 0;
+  return [
+    base[0] * tint[0] * (1 + shift * 0.8),
+    base[1] * tint[1] * (1 + shift * 0.32),
+    base[2] * tint[2] * (1 - shift * 0.5),
+  ];
 }
 
 function resolvePaletteGroundLean(biome: BiomeType): readonly [number, number, number] {

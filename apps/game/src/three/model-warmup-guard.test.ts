@@ -8,6 +8,7 @@ const PURE_ASSET_LOADER_ALLOWLIST = new Set([
   "characters/clip-troops/clip-troop-actor.ts",
   "cosmetics/asset-cache.ts",
   "cosmetics/skin-asset-source.ts",
+  "launcher/hall-trophies.ts",
   "structures/deep-landmarks.ts",
   "structures/procedural-model-resolver.ts",
   "structures/well-shrine-kit.ts",
@@ -28,17 +29,16 @@ const REQUIRED_WARMUP_OWNERS = [
   "managers/deep-arena-manager.ts",
   "terrain/procedural-terrain.ts",
   "terrain/terrain-wildlife.ts",
-  "managers/resource-fx-manager.ts",
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
-  "race/aspect-race-renderer.ts",
+  "launcher/launcher.ts",
 ];
 
 const MODEL_LOADER_SYMBOL =
   /\b(gltfLoader|loadCosmeticAsset|resolveAllSkinGltfs|resolvePrimarySkinGltf|loadTerrainPropCatalog|loadBiomeCreature|loadDeepLandmark|resolveProceduralWellShrineKit|createWellKit|createShrineKit)\b/;
 
 const HAS_WARMUP_INVOCATION =
-  /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(|\bwarmIconTexture(?:\?\.)?\s*\(/;
+  /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(|\bawait compile\(/;
 
 function collectRuntimeThreeFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -87,7 +87,6 @@ describe("model warm-up chokepoint guard", () => {
     const armyManagerSource = readFileSync(path.join(THREE_ROOT, "managers/army-manager.ts"), "utf8");
     const structureManagerSource = readFileSync(path.join(THREE_ROOT, "managers/structure-manager.ts"), "utf8");
     const requiredWorldmapWiring = [
-      /new ResourceFXManager\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new WorldmapProceduralTerrain\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new MapSiteManager\([^;]*this\.compilePipelines/,
       /new DeepArenaManager\([^;]*this\.compilePipelines/,
@@ -99,7 +98,7 @@ describe("model warm-up chokepoint guard", () => {
     for (const pattern of requiredWorldmapWiring) {
       expect(worldmapSource).toMatch(pattern);
     }
-    expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\)/);
+    expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\b/);
     expect(structureManagerSource).toMatch(/new RiggedBeastLayer\(scene,\s*\{[\s\S]*compilePipelines/);
   });
 });

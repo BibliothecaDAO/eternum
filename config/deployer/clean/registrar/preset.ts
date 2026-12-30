@@ -4,7 +4,7 @@ import { gameClockScale } from "../../../source/common/season-clock";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { CapacityConfig, type Config } from "@bibliothecadao/types";
 import { hash, shortString } from "starknet";
-import { BLITZ_REGISTRATION_COUNT_CAP } from "../constants";
+import { blitzMap } from "../../../source/blitz/map";
 
 export interface CreateGamePayloadInput {
   gameName: string;
@@ -13,7 +13,6 @@ export interface CreateGamePayloadInput {
   chainTimestamp: number;
   durationSeconds: number;
   devModeOn: boolean;
-  singleRealmMode: boolean;
   useMapOverride: boolean;
 }
 
@@ -143,8 +142,8 @@ function resolveRegistrationCountMax(config: Config, presetId: number): number {
   }
 
   const registrationCountMax = config.blitz.registration.registration_count_max;
-  if (registrationCountMax < 1 || registrationCountMax > BLITZ_REGISTRATION_COUNT_CAP) {
-    throw new Error(`Blitz registration_count_max must be between 1 and ${BLITZ_REGISTRATION_COUNT_CAP}`);
+  if (registrationCountMax < 1 || registrationCountMax > blitzMap.realms.length) {
+    throw new Error(`Blitz registration_count_max must be between 1 and ${blitzMap.realms.length}`);
   }
   return registrationCountMax;
 }
@@ -170,7 +169,6 @@ export function buildCreateGameParams(config: Config, input: CreateGamePayloadIn
     start_main_at: input.startMainAt,
     duration_seconds: input.durationSeconds,
     dev_mode_on: input.devModeOn,
-    single_realm_mode: nativePresetForId(input.presetId).settlementMode === "Single" || input.singleRealmMode,
     registration_count_max: registrationCountMax,
     registration_start_at: registrationStartAt,
     biome_climate_config: buildBiomeClimateConfig(config),

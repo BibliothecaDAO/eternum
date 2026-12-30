@@ -1,5 +1,8 @@
 import { nativeFactSchemaIdentity } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeBlitzBuildingConstants as raises,
+  nativeResearchConstants as research,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { describe, expect, it } from "vitest";
 import { type DecodedEvent, nameCommands, researchRows, shareOf } from "./commands";
 import { Counts, usageReport } from "./findings";
@@ -57,6 +60,16 @@ const named = (
 ) => nameCommands(events, modes, nativeFactSchemaIdentity);
 
 describe("naming a transaction by what it wrote", () => {
+  it("names a Blitz building paid for a Build, and one raised in place a Raise building", () => {
+    const first = raises.RAISED_TO.findIndex((to) => to !== 0) + 1;
+    const paid = (category: number) => story("BuildingPaymentStory", { category: hex(category), cost: [] });
+    const rows = named([...tx(2, paid(first)), ...tx(2, paid(raises.RAISED_TO[first - 1]!))]);
+    expect(rows.map(({ command, options }) => [command, options.building])).toEqual([
+      ["Build", first],
+      ["Raise building", raises.RAISED_TO[first - 1]],
+    ]);
+  });
+
   it("names a storyless step to a neighbouring tile a Move by the army's owner", () => {
     const rows = named([
       ...tx(1, structure("0x1", PLAYER), army("0xa", "0x1")),
@@ -65,61 +78,40 @@ describe("naming a transaction by what it wrote", () => {
     expect(rows.at(-1)).toMatchObject({ command: "Move", mode: "frontier", player: PLAYER });
   });
 
-  const learn = (learned: bigint) => ({
+  const learn = (row: number, level: number) => ({
     kind: "set" as const,
-    model: "RealmKnowledge",
-    key: { structure_id: "0x1" },
-    value: { learned: hex(learned) },
+    model: "RealmResearch",
+    key: { structure_id: "0x1", row: hex(BigInt(row)) },
+    value: { level: hex(BigInt(level)) },
   });
 
-  it.each([
-    [0n, 0x1000000n, "Rations", 1],
-    [0n, 0x40000000n, "Knight Oaths", 1],
-    [0x40000000n, 0x80000000n, "Knight Oaths", 2],
-    [0x80000000n, 0xc0000000n, "Knight Oaths", 3],
-    [0n, 0x100000000n, "Scout Oaths", 1],
-    [0x100000000n, 0x200000000n, "Scout Oaths", 2],
-    [0x200000000n, 0x300000000n, "Scout Oaths", 3],
-    [0n, 0x400000000n, "Archer Oaths", 1],
-    [0x400000000n, 0x800000000n, "Archer Oaths", 2],
-    [0x800000000n, 0xc00000000n, "Archer Oaths", 3],
-    [0n, 1n, "Farm", 1],
-    [1n, 2n, "Farm", 2],
-    [0n, 0x1000000000000n, "Lore", 1],
-  ])("names current knowledge %s → %s as %s purchase %s", (before, after, row, tier) => {
-    const rows = named([...tx(1, structure("0x1", PLAYER), learn(before)), ...tx(1, learn(after))]);
-    expect(rows.at(-1)).toMatchObject({ command: "Research", player: PLAYER, options: { row, tier } });
+  it("names each research row and the level bought", () => {
+    for (const { row, name } of researchRows) {
+      const rows = named([...tx(1, structure("0x1", PLAYER)), ...tx(1, learn(row, 7))]);
+      expect(rows.at(-1)).toMatchObject({ command: "Research", player: PLAYER, options: { row: name, level: 7 } });
+    }
+    expect(researchRows.map(({ name }) => name)).toContain("Oath Slots");
   });
 
   it("refuses a historical interpretation even when its rows have the current wire shape", () => {
-    const events = [...tx(1, structure("0x1", PLAYER), learn(0n)), ...tx(1, learn(9n))];
+    const events = [...tx(1, structure("0x1", PLAYER), learn(0, 1)), ...tx(1, learn(0, 2))];
     expect(() => nameCommands(events, { "1": "frontier" }, "retired-research-schema")).toThrow(
       "Unsupported command schema",
     );
   });
 
   it("counts every current research row in the published findings", () => {
-    const rows = named([
-      ...tx(1, learn(0n)),
-      ...tx(1, learn(0x1000000n)),
-      ...tx(1, learn(0x41000000n)),
-      ...tx(1, learn(0x141000000n)),
-      ...tx(1, learn(0x541000000n)),
-    ]);
+    const rows = named(researchRows.flatMap(({ row }) => tx(1, learn(row, 1))));
     const finding = usageReport(new Counts(rows, [], []), "", 100).findings.find(
       ({ title }) => title === "Research purchases by row",
     )!;
-    expect(finding.evidence).toContain("Rations: 1");
-    expect(finding.evidence).toContain("Knight Oaths: 1");
-    expect(finding.evidence).toContain("Scout Oaths: 1");
-    expect(finding.evidence).toContain("Archer Oaths: 1");
+    for (const { name } of researchRows) expect(finding.evidence).toContain(`${name}: 1`);
     expect(researchRows.map(({ row }) => row).sort((a, b) => a - b)).toEqual(
       Object.entries(research)
-        .filter(([name]) => name.startsWith("ROW_"))
+        .filter(([name]) => name.endsWith("_RESEARCH"))
         .map(([, row]) => row)
         .sort((a, b) => a - b),
     );
-    for (const row of researchRows) expect(finding.evidence).toContain(`${row.name}: `);
     expect(finding.evidence).not.toMatch(/War Hall|Scouts' Lodge|Hearth|Drill|Beasts/);
   });
 
@@ -144,6 +136,17 @@ describe("naming a transaction by what it wrote", () => {
       ...tx(2, battle, { kind: "event", model: "HyperstructurePoints", key: {} }),
     ]);
     expect(rows.at(-1)).toMatchObject({ command: "Attack", options: { target: "structure", won: true } });
+  });
+
+  it("names an ambush the exploration that uncovered it, by the army's player", () => {
+    const ambush = {
+      kind: "event" as const,
+      model: "BattleEvent",
+      key: { attacker_id: "0x9", defender_id: "0xa", attacker_owner: "0x0" },
+      value: { winner_id: "0x1", attacker: { player: "0x0" }, defender: { player: PLAYER } },
+    };
+    const rows = named([...tx(2, structure("0x1", PLAYER), army("0xa", "0x1")), ...tx(2, ambush)]);
+    expect(rows.at(-1)).toMatchObject({ command: "Explore", options: { spire: false }, player: PLAYER });
   });
 
   it("tells Automation's production (several outputs) from a manual run (one)", () => {

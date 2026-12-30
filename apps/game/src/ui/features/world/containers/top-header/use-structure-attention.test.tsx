@@ -24,14 +24,9 @@ vi.mock("@/hooks/context/game-context", () => ({
   }),
 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowMs: () => 100_000 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () =>
-  (await import("@/hooks/helpers/native-facts-mock")).nativeFactsMock(),
-);
+vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeFacts: () => useGameFacts(0) }));
 vi.mock("@/hooks/store/use-account-store", () => ({
   useAccountStore: (select: (state: unknown) => unknown) => select({ account: { address: ME } }),
-}));
-vi.mock("@/hooks/store/use-ui-store", () => ({
-  useUIStore: (select: (state: unknown) => unknown) => select({ arrivedArrivalStructureIds: [] }),
 }));
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => [{ entityId: 1 }] }));
 vi.mock("@/sync/fact-views", () => ({ playerStructuresView: {} }));
@@ -62,6 +57,7 @@ vi.mock("@/hooks/store/use-story-events-store", () => ({
   }),
 }));
 
+import { useGameFacts } from "@/hooks/helpers/game-facts-fixture";
 import { useStructureAttention } from "./use-structure-attention";
 
 /** A battle in `block`, delivered live this session unless read from history only. */

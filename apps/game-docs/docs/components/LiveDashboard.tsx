@@ -1,4 +1,4 @@
-import { formatDollars } from "@bibliothecadao/types";
+import { formatDollars, sharedWords } from "@bibliothecadao/types";
 import { useCallback, useEffect, useState } from "react";
 import { GameIcon } from "./GameIcon";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
@@ -292,7 +292,7 @@ export function LiveDashboard() {
               <span>{snapshot ? formatMaybe(snapshot.signedInAccounts) : "—"}</span>
             </li>
             <li>
-              <span>Ancient Seals</span>
+              <span>{sharedWords.ancientSeal.other}</span>
               <span>{snapshot ? formatMaybe(snapshot.seals) : "—"}</span>
             </li>
             <li>
@@ -372,14 +372,14 @@ export function LiveDashboard() {
               <span>{gameStatusLabel}</span>
             </li>
             <li>
-              <span>World Banes today</span>
-              <span>{snapshot ? formatMaybe(snapshot.activeWorldBanes) : "—"}</span>
+              <span>Banes today</span>
+              <span>{snapshot ? formatMaybe(snapshot.activeBanes) : "—"}</span>
             </li>
           </ul>
         </article>
       </section>
 
-      <h2>Aspect race and hyperstructures</h2>
+      <h2>Faction race and hyperstructures</h2>
       <div className="docs-dash-race">
         {standings.map((row) => {
           const percent = Math.min(100, row.finishHeight > 0 ? (row.height / row.finishHeight) * 100 : 0);
@@ -392,7 +392,7 @@ export function LiveDashboard() {
                 </span>
                 <span className="docs-dash-aspect-meta">
                   <strong>{snapshot ? n(row.height) : "—"}</strong>
-                  {row.finishHeight > 0 ? ` / ${n(row.finishHeight)} height` : " height"} ·{" "}
+                  {row.finishHeight > 0 ? ` / ${n(row.finishHeight)} Progress` : " Progress"} ·{" "}
                   {snapshot ? n(row.members) : "—"} members ·{" "}
                   <strong>{snapshot && row.gloryTotal !== null ? formatBig(row.gloryTotal) : "—"}</strong> Glory
                 </span>
@@ -450,7 +450,7 @@ export function LiveDashboard() {
         <RevenueTable title="By item" rows={revenue?.byItem ?? null} />
       </div>
 
-      <h2>Top Glory earners by Aspect</h2>
+      <h2>Top Glory earners by Faction</h2>
       <div className="docs-table">
         <table>
           <thead>
@@ -487,9 +487,9 @@ export function LiveDashboard() {
               <tr>
                 <td colSpan={4}>
                   {snapshot && snapshot.topGlory === null
-                    ? "Could not load Aspect rosters."
+                    ? "Could not load Faction rosters."
                     : activeGame
-                      ? "No ranked Aspect members yet."
+                      ? "No ranked Faction members yet."
                       : "Loading rosters…"}
                 </td>
               </tr>

@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createServer } from "vite";
+
+import { labelledTables } from "../labelled-tables.ts";
+import { createModuleServer } from "../module-server.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const docsRoot = resolve(dirname(here));
@@ -12,7 +14,7 @@ const vocs = dirname(fileURLToPath(import.meta.resolve("vocs")));
 const { resolveVocsConfig } = await import(pathToFileURL(join(vocs, "vite/utils/resolveVocsConfig.js")).href);
 
 const loadSidebarTree = async () => {
-  const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+  const server = await createModuleServer();
   try {
     return await server.ssrLoadModule(join(here, "../docs/utils/sidebar-tree.ts"));
   } finally {
@@ -75,4 +77,21 @@ test("Realms home game cards derive from sidebar.json with no empty games", asyn
     assert.ok(game.summary.length > 0);
   }
   assert.equal(firstLinkOf(games[0]), "/frontier");
+});
+
+test("a table's cells carry their column's name, also when the page reads that name from the game", () => {
+  const cell = (tagName, ...children) => ({ type: "element", tagName, children });
+  const text = (value) => ({ type: "text", value });
+  const readName = { type: "mdxTextExpression", value: "FRONTIER.depths[0].name" };
+  const body = [cell("td", text("Grain Raiders")), cell("td", text("Hydra"))];
+  const page = cell(
+    "div",
+    cell("table", cell("tr", cell("th", text("Family")), cell("th", readName)), cell("tr", ...body)),
+  );
+
+  labelledTables()(page);
+
+  assert.equal(body[0].properties.dataLabel, "Family");
+  assert.deepEqual(body[1].children[0].children, [readName]);
+  assert.deepEqual(body[1].children[1], text("Hydra"));
 });

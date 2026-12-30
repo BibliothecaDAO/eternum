@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="matrix(-734.6 -437.5 361.6 -676.8 53.4 1079.5) translate(0 0.55) scale(0.00122 -0.00122)" fill="none" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="8"><g stroke="#5a6690" stroke-width="7"><path d="M-240 -200 L-150 -250 L-60 -215 M240 -215 L170 -160 L215 -90 M-190 190 L-120 260 L-40 235 M60 290 L130 215 L190 230 M0 330 L60 290"/></g><g fill="#a9b6dc" stroke="none"><circle cx="-240" cy="-200" r="12"/><circle cx="-150" cy="-250" r="12"/><circle cx="-60" cy="-215" r="12"/><circle cx="240" cy="-215" r="12"/><circle cx="170" cy="-160" r="12"/><circle cx="215" cy="-90" r="12"/><circle cx="-190" cy="190" r="12"/><circle cx="-120" cy="260" r="12"/><circle cx="-40" cy="235" r="12"/><circle cx="130" cy="215" r="12"/><circle cx="190" cy="230" r="12"/></g>
+    <path d="M-205 -42 H-150 Q-105 -150 0 -154 Q105 -150 150 -42 H205 M-205 42 H-150 Q-105 150 0 154 Q105 150 150 42 H205 M0 -154 V-235 M0 154 V235" stroke="#0f1430" stroke-width="48"/>
+    <path d="M42 0 A42 42 0 1 0 -42 0 A42 42 0 1 0 42 0 M0 -42 V-118 M0 42 V118 M-205 0 H-125 M205 0 H125" stroke="#0f1430" stroke-width="46"/>
+    <path d="M-205 -42 H-150 Q-105 -150 0 -154 Q105 -150 150 -42 H205 M-205 42 H-150 Q-105 150 0 154 Q105 150 150 42 H205 M0 -154 V-235 M0 154 V235" stroke="#5d7df2" stroke-width="30"/>
+    <path d="M42 0 A42 42 0 1 0 -42 0 A42 42 0 1 0 42 0 M0 -42 V-118 M0 42 V118 M-205 0 H-125 M205 0 H125" stroke="#c266f2" stroke-width="28"/>
+  </g>
+</svg>

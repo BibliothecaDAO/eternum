@@ -1,3 +1,6 @@
+import { wordAt } from "../words-table.mjs";
+import { LABEL_PARTS_TAKING_A_PRESS } from "./map-labels.mjs";
+
 const OVERLAP_TOLERANCE_PX = 2;
 const OVERFLOW_TOLERANCE_PX = 2;
 const BUTTON_CLIP_TOLERANCE_PX = 1;
@@ -10,7 +13,10 @@ const CARD_HEIGHT_TOLERANCE_PX = 1.5;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
 const CARD_MIN_HEIGHT_PX = 32;
 const TABLET_DEAD_VOID_MAX_PX = 180;
-const TABLET_TOP_DROP_MIN_WIDTH_SHARE = 0.75;
+const PRESS_GRID_PX = 16;
+const DIMMED_AT_MOST = 0.7;
+
+export const isDimmed = (brightnessLeft) => typeof brightnessLeft === "number" && brightnessLeft <= DIMMED_AT_MOST;
 
 export const SWEEP_VIEWPORTS = {
   desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900, form: "desktop" },
@@ -46,13 +52,20 @@ const CONTROL_SELECTOR = [
   "[data-held-item]",
   ".ui-window__foot > *",
   ".ui-actions > *",
-  ".ui-foot > *",
 ].join(", ");
 
-const FLOATING_OVERLAY_SELECTOR =
-  '[role="tooltip"], [data-popover-panel], [data-unit-details-popover], .oath-sockets__hint';
+const FLOATING_OVERLAY_SELECTOR = '[role="tooltip"], [data-popover-panel], [data-unit-details-popover]';
 
 const IGNORED_OVERFLOW_SELECTOR = `[aria-hidden="true"], .sr-only, ${FLOATING_OVERLAY_SELECTOR}`;
+
+const PAGE_ERRORS = "__sweepPageErrors";
+
+export const KEEP_PAGE_ERRORS = `(() => {
+  const errors = (window.${PAGE_ERRORS} = []);
+  const keep = (reason) => errors.push(String(reason?.stack ?? reason).slice(0, 400));
+  addEventListener("error", (event) => keep(event.error ?? event.message));
+  addEventListener("unhandledrejection", (event) => keep(event.reason));
+})()`;
 
 export function buildPanelAuditExpression(selector) {
   return `JSON.stringify((() => {
@@ -62,6 +75,11 @@ export function buildPanelAuditExpression(selector) {
       if (style.display === "none" || style.visibility === "hidden" || (style.opacity !== "" && Number(style.opacity) === 0)) return false;
       const rect = element.getBoundingClientRect();
       return rect.width >= 1 && rect.height >= 1;
+    };
+
+    const isDrawn = (element) => {
+      for (let at = element; at; at = at.parentElement) if (getComputedStyle(at).opacity === "0") return false;
+      return isShown(element);
     };
 
     const toBox = (rect) => ({
@@ -210,7 +228,7 @@ export function buildPanelAuditExpression(selector) {
     };
 
     for (const element of panel.querySelectorAll("*")) {
-      if (!isShown(element)) continue;
+      if (!isDrawn(element)) continue;
       if (element.matches("svg, svg *, canvas, script, style, input[type='range'], img, video")) continue;
       if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const visible = visibleRectWithin(element, panel);
@@ -300,9 +318,18 @@ export function buildPanelAuditExpression(selector) {
       }
     }
 
+    for (const words of panel.querySelectorAll("[data-cut-words]"))
+      recordOverflow({
+        kind: "cut-words",
+        tag: words.tagName.toLowerCase(),
+        label: words.textContent.trim(),
+        detail: "the page draws it shortened",
+        rect: toBox(words.getBoundingClientRect()),
+      });
+
     const clippedControls = [];
     for (const element of panel.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="tab"]')) {
-      if (!isShown(element)) continue;
+      if (!isDrawn(element)) continue;
       if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const raw = toBox(element.getBoundingClientRect());
       const clipped = visibleRectWithin(element, panel, { hardOnly: true });
@@ -327,17 +354,46 @@ export function buildPanelAuditExpression(selector) {
       if (!isShown(strip)) continue;
       if (strip.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const items = [...strip.children]
-        .filter((child) => isShown(child) && !child.matches('[role="status"], [role="tooltip"], .oath-sockets__hint'))
+        .filter((child) => isShown(child) && !child.matches('[role="status"], [role="tooltip"]'))
         .map((child) => ({ label: describeElement(child), rect: toBox(child.getBoundingClientRect()) }));
       if (items.length >= 2) {
         strips.push({ label: describeElement(strip), items });
       }
     }
 
-    const tabBarEl = [...document.querySelectorAll('nav[aria-label="Places"], .frontier-tab-bar')].find(
+    const tabBarEl = [...document.querySelectorAll('[aria-label="Places"]')].find(
       (el) => isShown(el) && el !== panel && !panel.contains(el) && !el.contains(panel),
     );
     const tabBar = tabBarEl ? { label: describeElement(tabBarEl), rect: toBox(tabBarEl.getBoundingClientRect()) } : null;
+
+    const coversTheBar = (bar) => {
+      const shared = intersect(panelRect, bar);
+      return shared.width > ${OVERLAP_TOLERANCE_PX} && shared.height > ${OVERLAP_TOLERANCE_PX};
+    };
+    const takersBehind = () => {
+      const takers = new Set();
+      for (let y = ${PRESS_GRID_PX / 2}; y < window.innerHeight; y += ${PRESS_GRID_PX}) {
+        for (let x = ${PRESS_GRID_PX / 2}; x < window.innerWidth; x += ${PRESS_GRID_PX}) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && !hit.contains(panel) && !panel.contains(hit)) takers.add(describeElement(hit));
+        }
+      }
+      return [...takers];
+    };
+    const takesItsPress = (button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      return [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].every(([across, down]) => {
+        const hit = document.elementFromPoint(left + width * across, top + height * down);
+        return hit !== null && button.contains(hit);
+      });
+    };
+    const closeOf = () => {
+      const button = [...panel.querySelectorAll("button")].find(
+        (each) => isShown(each) && each.getAttribute("aria-label") === ${JSON.stringify(wordAt("close"))},
+      );
+      return button ? { rect: toBox(button.getBoundingClientRect()), takesItsPress: takesItsPress(button) } : null;
+    };
+    const covering = tabBar && coversTheBar(tabBar.rect) ? { takersBehind: takersBehind(), close: closeOf() } : null;
 
     const floating = [];
     const seenFloating = new Set();
@@ -355,7 +411,7 @@ export function buildPanelAuditExpression(selector) {
           ? element.className
               .trim()
               .split(/\\s+/)
-              .filter((name) => name && name !== "card-grid")[0] || "card-grid"
+              [0] || element.tagName.toLowerCase()
           : element.tagName.toLowerCase();
       return shelf ? cls + "[data-shelf=" + shelf + "]" : cls;
     };
@@ -394,7 +450,6 @@ export function buildPanelAuditExpression(selector) {
       if (grid.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const gridStyle = getComputedStyle(grid);
       if (gridStyle.display !== "grid" && gridStyle.display !== "inline-grid") continue;
-      const explicit = grid.classList.contains("card-grid");
       const shownChildren = [...grid.children].filter(isShown);
       if (shownChildren.length < 2) continue;
 
@@ -412,15 +467,13 @@ export function buildPanelAuditExpression(selector) {
       });
 
       const isListGrid = grid.tagName === "UL" || grid.tagName === "OL";
-      if (!explicit && !isListGrid) {
+      if (!isListGrid) {
         const framedCardCount = items.filter((item) => item.framed && item.rect.height >= ${CARD_MIN_HEIGHT_PX}).length;
         if (framedCardCount < 2) continue;
       }
 
       cardGrids.push({
         label: describeGrid(grid),
-        explicit,
-        equalRows: grid.hasAttribute("data-equal-rows"),
         items: items.map(({ label, tag, cellTop, rect }) => ({ label, tag, cellTop, rect })),
       });
     }
@@ -434,7 +487,7 @@ export function buildPanelAuditExpression(selector) {
       if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
         const contentItems = [
           ...body.querySelectorAll(
-            ".research-node, .research-bar, .research-bar-idle, .ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, .menu-tile, .today-sheet__quest, .day-gains__gain, button, p, li"
+            ".ui-table-row, [data-menu-tile], button, p, li"
           ),
         ]
           .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))
@@ -459,7 +512,7 @@ export function buildPanelAuditExpression(selector) {
         }
       }
       const menuTileRows = (() => {
-        const tiles = [...panel.querySelectorAll(".menu-tile")].filter(isShown);
+        const tiles = [...panel.querySelectorAll("[data-menu-tile]")].filter(isShown);
         if (tiles.length < 2) return [];
         const rows = [];
         for (const tile of tiles) {
@@ -477,7 +530,6 @@ export function buildPanelAuditExpression(selector) {
       tabletLayout = {
         hudForm,
         isChat: Boolean(panel.matches("[data-chat-pane]") || panel.querySelector("[data-chat-pane]")),
-        inTopBarDrop: Boolean(panel.closest(".frontier-phone-today")),
         hiddenMapChrome,
         maxEmptyGapPx,
         menuTileRows,
@@ -491,13 +543,12 @@ export function buildPanelAuditExpression(selector) {
       const tileRect = toBox(tile.getBoundingClientRect());
       const parts = [];
       const seenParts = new Set();
-      const addPart = (element, role) => {
+      const addPart = (element) => {
         if (!element || seenParts.has(element) || !isShown(element)) return;
         seenParts.add(element);
         const style = getComputedStyle(element);
         const intentionalEllipsis = style.textOverflow === "ellipsis" && style.whiteSpace === "nowrap";
         parts.push({
-          role,
           label: describeElement(element),
           rect: toBox(element.getBoundingClientRect()),
           clientWidth: element.clientWidth,
@@ -505,22 +556,16 @@ export function buildPanelAuditExpression(selector) {
           intentionalEllipsis,
         });
       };
-      for (const visual of tile.querySelectorAll(".relic-slot__art, .relic-slot__tier")) {
-        addPart(visual, "visual");
-      }
-      for (const text of tile.querySelectorAll(".relic-slot__name, .relic-slot__timer, .relic-slot__duration")) {
-        addPart(text, "text");
-      }
       for (const child of tile.querySelectorAll("*")) {
         if (seenParts.has(child) || !isShown(child)) continue;
-        if (child.matches("svg, svg *, img, .relic-slot__burst, .relic-slot__head")) continue;
+        if (child.matches("svg, svg *, img")) continue;
         if ([...seenParts].some((part) => part.contains(child))) continue;
         const ownText = [...child.childNodes]
           .filter((node) => node.nodeType === Node.TEXT_NODE)
           .map((node) => node.textContent || "")
           .join("")
           .trim();
-        if (ownText.length > 0) addPart(child, "text");
+        if (ownText.length > 0) addPart(child);
       }
       tileParts.push({
         label: describeElement(tile),
@@ -531,7 +576,8 @@ export function buildPanelAuditExpression(selector) {
 
     return {
       found: true,
-      notFound: Boolean(panel.querySelector('[data-state-card="not-found"]')),
+      notFound: document.querySelector('[data-message="lost"]') !== null,
+      pageErrors: (window.${PAGE_ERRORS} ?? []).splice(0),
       viewport: {
         width: window.innerWidth,
         height: window.innerHeight,
@@ -548,9 +594,11 @@ export function buildPanelAuditExpression(selector) {
       tabletLayout,
       strips,
       tabBar,
+      covering,
       clippedControls,
       floating,
       tileParts,
+      labelsTakingAPress: ${LABEL_PARTS_TAKING_A_PRESS}.map(describeElement),
     };
   })())`;
 }
@@ -693,18 +741,13 @@ function measureHeightSpread(items) {
   return { shortest, tallest, diffPx };
 }
 
-function shouldCompareRowsAcrossGrid(grid, rows) {
-  return Boolean(grid.equalRows) && rows.length >= 2 && rows.some((row) => row.items.length >= 2);
-}
-
 function findCardGridHeightFailures(cardGrids) {
   const failures = [];
   for (const grid of cardGrids ?? []) {
     const rows = groupGridRows(grid.items ?? []);
-    const beforeCount = failures.length;
     rows.forEach((row, index) => {
       if (row.items.length < 2) return;
-      if (!grid.explicit && !hasEqualColumnWidths(row.items)) return;
+      if (!hasEqualColumnWidths(row.items)) return;
       const { shortest, tallest, diffPx } = measureHeightSpread(row.items);
       if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
         failures.push({
@@ -718,22 +761,6 @@ function findCardGridHeightFailures(cardGrids) {
         });
       }
     });
-    if (failures.length === beforeCount && shouldCompareRowsAcrossGrid(grid, rows)) {
-      const allItems = rows.flatMap((row) => row.items);
-      if (hasEqualColumnWidths(allItems)) {
-        const { shortest, tallest, diffPx } = measureHeightSpread(allItems);
-        if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
-          failures.push({
-            kind: "card-grid-unequal-height",
-            grid: grid.label,
-            tallest: tallest.label,
-            shortest: shortest.label,
-            diffPx,
-            message: `Card grid "${grid.label}" rows have unequal heights: "${tallest.label}" (${tallest.rect.height}px) vs "${shortest.label}" (${shortest.rect.height}px, diff ${diffPx}px > ${CARD_HEIGHT_TOLERANCE_PX}px)`,
-          });
-        }
-      }
-    }
   }
   return failures;
 }
@@ -748,16 +775,6 @@ function findTabletLayoutFailures(snapshot, category) {
       gapPx: layout.maxEmptyGapPx,
       message: `Tablet panel "${snapshot.panel?.label ?? "panel"}" leaves ${layout.maxEmptyGapPx}px of empty vertical void (max ${TABLET_DEAD_VOID_MAX_PX}px)`,
     });
-  }
-  if (layout.inTopBarDrop && snapshot.panel?.rect && snapshot.viewport?.width) {
-    const share = snapshot.panel.rect.width / snapshot.viewport.width;
-    if (share < TABLET_TOP_DROP_MIN_WIDTH_SHARE) {
-      failures.push({
-        kind: "tablet-undersized-popover",
-        widthShare: Math.round(share * 100) / 100,
-        message: `Tablet panel "${snapshot.panel.label}" renders at ${snapshot.panel.rect.width}px (${Math.round(share * 100)}% of ${snapshot.viewport.width}px tablet width; min ${Math.round(TABLET_TOP_DROP_MIN_WIDTH_SHARE * 100)}%)`,
-      });
-    }
   }
   const rows = layout.menuTileRows ?? [];
   if (rows.length > 1 && rows[rows.length - 1] < rows[0]) {
@@ -783,20 +800,15 @@ function findStripWrapFailures(strips) {
   for (const strip of strips ?? []) {
     const items = (strip.items ?? []).filter((item) => item?.rect && item.rect.width >= 1 && item.rect.height >= 1);
     if (items.length < 2) continue;
-    let minTop = Infinity;
-    let maxTop = -Infinity;
-    for (const item of items) {
-      if (item.rect.top < minTop) minTop = item.rect.top;
-      if (item.rect.top > maxTop) maxTop = item.rect.top;
-    }
-    const spreadPx = Math.round((maxTop - minTop) * 10) / 10;
+    const middles = items.map(({ rect }) => rect.top + rect.height / 2);
+    const spreadPx = Math.round((Math.max(...middles) - Math.min(...middles)) * 10) / 10;
     if (spreadPx > STRIP_ROW_TOLERANCE_PX) {
       failures.push({
         kind: "strip-wrapped",
         strip: strip.label,
         spreadPx,
         itemCount: items.length,
-        message: `Single-row strip "${strip.label}" wrapped across vertical rows (${items.length} items, top spread ${spreadPx}px > ${STRIP_ROW_TOLERANCE_PX}px)`,
+        message: `Single-row strip "${strip.label}" wrapped across vertical rows (${items.length} items, middles ${spreadPx}px apart > ${STRIP_ROW_TOLERANCE_PX}px)`,
       });
     }
   }
@@ -805,6 +817,7 @@ function findStripWrapFailures(strips) {
 
 function findTabBarOverlapFailures(snapshot, category) {
   if (isShellCategory(category) || category === "overlay-sheet" || !snapshot?.tabBar?.rect) return [];
+  if (snapshot.covering) return findCoveringWindowFailures(snapshot);
   const bar = snapshot.tabBar;
   const failures = [];
   if (snapshot.panel?.rect) {
@@ -854,6 +867,32 @@ function findTabBarOverlapFailures(snapshot, category) {
   }
   return failures;
 }
+
+function findCoveringWindowFailures({ covering, panel, viewport }) {
+  const failures = [];
+  const { takersBehind, close, brightnessLeft } = covering;
+  if (takersBehind.length > 0)
+    failures.push({
+      kind: "press-behind-window",
+      message: `Behind "${panel.label}", which covers the bottom tab bar, a press still lands on ${takersBehind.slice(0, 3).join(", ")}`,
+    });
+  if (!isDimmed(brightnessLeft))
+    failures.push({
+      kind: "page-not-dimmed",
+      message: `The page behind "${panel.label}" keeps ${brightnessLeft ?? "an unread share"} of its brightness, more than the ${DIMMED_AT_MOST} allowed behind a window over the bottom tab bar`,
+    });
+  if (!close || !close.takesItsPress || !isInside(close.rect, panel.rect) || !isInside(close.rect, pageBox(viewport)))
+    failures.push({
+      kind: "close-out-of-reach",
+      message: `The close button of "${panel.label}", which covers the bottom tab bar, is ${close ? "not whole and reachable" : "missing"}`,
+    });
+  return failures;
+}
+
+const pageBox = ({ width, height }) => ({ left: 0, top: 0, right: width, bottom: height });
+
+const isInside = (inner, outer) =>
+  inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom;
 
 function findClippedControlFailures(clippedControls) {
   return (clippedControls ?? []).map((entry) => ({
@@ -915,7 +954,6 @@ function findTileContentFailures(tileParts) {
         });
       }
       if (
-        part.role === "text" &&
         !part.intentionalEllipsis &&
         typeof part.clientWidth === "number" &&
         typeof part.scrollWidth === "number" &&
@@ -952,6 +990,12 @@ function findTileContentFailures(tileParts) {
   return failures;
 }
 
+function findLabelPressFailures(parts) {
+  if (parts.length === 0) return [];
+  const named = [...new Set(parts)].slice(0, 3).join(", ");
+  return [{ kind: "label-takes-press", message: `A press meant for the map lands on its labels: ${named}` }];
+}
+
 export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) {
   if (!snapshot || !snapshot.found) {
     return {
@@ -966,6 +1010,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     };
   }
   const failures = [
+    ...(snapshot.pageErrors ?? []).map((message) => ({ kind: "page-error", message })),
     ...findControlOverlaps(snapshot.controls ?? [], category),
     ...findOverflowFailures(snapshot.overflows ?? []),
     ...findViewportFailures(snapshot, category),
@@ -976,6 +1021,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findClippedControlFailures(snapshot.clippedControls ?? []),
     ...findFloatingOverflowFailures(snapshot.floating ?? [], snapshot.viewport),
     ...findTileContentFailures(snapshot.tileParts ?? []),
+    ...findLabelPressFailures(snapshot.labelsTakingAPress ?? []),
   ];
   return { ok: failures.length === 0, failures };
 }

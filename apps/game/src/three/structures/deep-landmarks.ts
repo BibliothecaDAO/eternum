@@ -1,4 +1,4 @@
-import { type deepSites } from "@bibliothecadao/types";
+import type { DeepSiteFamily } from "@bibliothecadao/types";
 import {
   Box3,
   BufferGeometry,
@@ -19,7 +19,6 @@ import { MaterialPool } from "../utils/material-pool";
 import { createDeepAltarKit, createDeepArchiveKit, createDeepCoreKit, createDeepMineKit } from "./deep-site-kit";
 import { isGroundLight } from "./procgen-ground-light";
 
-type DeepSiteKey = (typeof deepSites)[number]["key"];
 type DeepSiteKitBuilder = () => Pick<GLTF, "scene" | "animations">;
 
 const DEEP_SITE_KITS = {
@@ -27,19 +26,19 @@ const DEEP_SITE_KITS = {
   core: createDeepCoreKit,
   mine: createDeepMineKit,
   altar: createDeepAltarKit,
-} as const satisfies Record<DeepSiteKey, DeepSiteKitBuilder>;
+} as const satisfies Record<DeepSiteFamily, DeepSiteKitBuilder>;
 
 export const DEEP_EMPTY_GEM = "#121828";
 const ACTIVE_GEM_INTENSITY = 1.6;
 const DORMANT_TINT_FACTOR = 0.58;
 
 export async function loadDeepLandmark(
-  key: DeepSiteKey,
+  family: DeepSiteFamily,
   activation: number,
 ): Promise<{ scene: Group; animations: [] }> {
   const root = new Group();
-  root.name = activation < 1 ? `deep-landmark-${key}-dormant` : `deep-landmark-${key}`;
-  const procedural = DEEP_SITE_KITS[key]();
+  root.name = activation < 1 ? `deep-landmark-${family}-dormant` : `deep-landmark-${family}`;
+  const procedural = DEEP_SITE_KITS[family]();
   applyLandmarkActivation(procedural.scene, activation);
   root.add(procedural.scene);
   return { scene: root, animations: [] };

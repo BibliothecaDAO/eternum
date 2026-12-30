@@ -6,7 +6,13 @@ import {
   setBlockTimestampSource,
   setChainProvenTimestampSource,
 } from "@bibliothecadao/eternum";
-import { ContractAddress, deepSites, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  ContractAddress,
+  type DeepSiteFamily,
+  type deepSites,
+  StructureType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,11 +25,12 @@ import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { setActiveGame } from "@/runtime/world";
 import { setOpenGameSeats } from "@/utils/entity-ownership";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
-import { minimapMarkersView, type MinimapMarker } from "./minimap-markers";
-import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
+import { minimapMarkersView, placeMarkerKey, type MinimapMarker } from "./minimap-markers";
+import { deepScenario, HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { wire } from "@/testing/frontier/facts";
 import { DEEP_SITE_MEANINGS } from "@/ui/design-system/domain-icon-meaning";
-import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { discoveredSpireDay, SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
+import { deepRingRates } from "../../../../../../../../packages/core/src/test-support/deep-rules";
 import { GAME_FAMILIES } from "../../../../../../../../config/source/common/native-preset-modes";
 
 afterEach(() => {
@@ -37,7 +44,7 @@ afterEach(() => {
 });
 
 describe("minimap icon meanings from game facts", () => {
-  it("uses the Golem in Frontier and the camp structure in Blitz", () => {
+  it("uses the camp's beast in Frontier and the camp structure in Blitz", () => {
     const { store } = campBeside();
     const game = store.require("GameRegistry", { game_id: 1 });
     for (const [family, expected] of [
@@ -90,6 +97,15 @@ describe("minimap icon meanings from game facts", () => {
   });
 });
 
+it("marks a player's own Spire as theirs, and nobody else's", () => {
+  const { store, spire } = discoveredSpireDay(0);
+  setBlockTimestampSource(() => SPIRE_DAY_NOW);
+  const spireTo = (viewer: string) =>
+    minimapMarkersView.read(store, ContractAddress(viewer)).get(placeMarkerKey(spire.col, spire.row));
+  expect(spireTo("0x111")).toEqual({ name: "spire", owner: "own" });
+  expect(spireTo("0x222")).toBeUndefined();
+});
+
 describe("the minimap to a watching viewer (side-colours-4)", () => {
   it("marks each player's things in their seat, nobody's in grey, whatever the viewer's account", () => {
     const { store } = campBeside();
@@ -108,10 +124,13 @@ describe("the minimap to a watching viewer (side-colours-4)", () => {
 
 const [VIEWER, ALLY, RIVAL] = ["0x111", "0x222", "0x333"];
 const [VIEWER_ASPECT, RIVAL_ASPECT] = [1, 2];
-type DeepKey = (typeof deepSites)[number]["key"];
-const siteOf = (key: DeepKey) => deepSites.find((site) => site.key === key)!;
-const siteEntity = (key: DeepKey) => BigInt(800 + siteOf(key).id);
-const HOLDERS: Record<DeepKey, string> = { foundation: "0x0", core: VIEWER, mine: RIVAL, altar: ALLY };
+const SITE_KEYS = { foundation: "foundation", core: "core", mine: "mine", altar: HELD_SITE } as const satisfies Record<
+  DeepSiteFamily,
+  (typeof deepSites)[number]["key"]
+>;
+const FAMILIES = Object.keys(SITE_KEYS) as DeepSiteFamily[];
+const siteEntity = (family: DeepSiteFamily) => siteId(SITE_KEYS[family]);
+const HOLDERS: Record<DeepSiteFamily, string> = { foundation: "0x0", core: VIEWER, mine: RIVAL, altar: ALLY };
 
 const deepMinimap = () => {
   const scenario = deepScenario();
@@ -123,15 +142,15 @@ const deepMinimap = () => {
   const coreSite = store.require("DeepSite", { game_id: 1, entity_id: siteEntity("core") });
   const mineBeast = store.require("Guard", { game_id: 1, structure_id: mine, slot: 0 });
   store.applyFacts([
-    ...deepSites.map((site) => {
-      const entity = siteEntity(site.key);
+    ...FAMILIES.map((family) => {
+      const entity = siteEntity(family);
       const existing = store.require("Structure", { game_id: 1, entity_id: entity });
       return {
         model: "Structure" as const,
         key: store.wireKeyOf("Structure", existing)!,
         value: wire({
           ...existing,
-          owner: HOLDERS[site.key],
+          owner: HOLDERS[family],
         }),
       };
     }),
@@ -158,9 +177,8 @@ describe("the Deep's sites on the minimap", () => {
   it("paints every Deep site by its kind and rings it by who holds it today, unclaimed in neutral grey and held-undefended dashed", () => {
     const { store } = deepMinimap();
     const markers = minimapMarkersView.read(store, ContractAddress(VIEWER));
-    expect(HELD_SITE).toBe("altar");
-    expect(Object.fromEntries(deepSites.map((site) => [site.key, markers.get(String(siteEntity(site.key)))]))).toEqual({
-      foundation: { name: DEEP_SITE_MEANINGS.foundation, owner: "nobody", undefended: false },
+    expect(Object.fromEntries(FAMILIES.map((family) => [family, markers.get(String(siteEntity(family)))]))).toEqual({
+      foundation: { name: "hyperstructure-sign", owner: "nobody", undefended: false },
       core: { name: DEEP_SITE_MEANINGS.core, owner: "own", undefended: true },
       mine: { name: DEEP_SITE_MEANINGS.mine, owner: "enemy", undefended: true },
       altar: { name: DEEP_SITE_MEANINGS.altar, owner: "ally", undefended: false },
@@ -172,9 +190,9 @@ describe("the Deep's sites on the minimap", () => {
     const tomorrow = dayOf(readExpeditionRules(store, 1)!, startsAt)!.end;
     setBlockTimestampSource(() => tomorrow);
     const markers = minimapMarkersView.read(store, ContractAddress(VIEWER));
-    for (const site of deepSites) {
-      expect(markers.get(String(siteEntity(site.key)))).toEqual({
-        name: DEEP_SITE_MEANINGS[site.key],
+    for (const family of FAMILIES) {
+      expect(markers.get(String(siteEntity(family)))).toEqual({
+        name: family === "foundation" ? "hyperstructure-sign" : DEEP_SITE_MEANINGS[family],
         owner: "nobody",
         undefended: false,
       });
@@ -192,7 +210,7 @@ describe("the Deep's sites on the minimap", () => {
   it("keeps the last Deep markers during reconnect and hides old gates when the next day is unopened", () => {
     const { store, startsAt } = deepMinimap();
     const read = () => minimapMarkersView.read(store, ContractAddress(VIEWER));
-    const gateKeys = () => [...read().keys()].filter((key) => key.startsWith("gate:"));
+    const gateKeys = () => [...read()].filter(([, { name }]) => name === "portal").map(([key]) => key);
     expect(gateKeys()).toHaveLength(4);
     const original = read().get("800");
     store.setSnapshot({ gameId: 1, complete: false, actor: VIEWER, timestamp: startsAt });
@@ -221,7 +239,7 @@ describe("the Deep's sites on the minimap", () => {
     const altarId = String(siteEntity("altar"));
     const slice = store.require("SliceRules", { game_id: 1 });
     const interval = Number(slice.tick_config.armies_tick_in_seconds);
-    const loss = store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+    const loss = BigInt(deepRingRates(1, 1).poison);
     const guard = store.require("Guard", { game_id: 1, structure_id: siteEntity("altar"), slot: 1 });
     const drainTicks = Number((guard.troops.count + loss - 1n) / loss) + 1;
     const drainedAt = startsAt + drainTicks * interval;

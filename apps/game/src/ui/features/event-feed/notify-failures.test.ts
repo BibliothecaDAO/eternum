@@ -69,7 +69,6 @@ describe("failure notices", () => {
   });
 
   it("keep a refusal a refusal where they show it: no caller takes actionFailure's reason alone", () => {
-    // Reading `.reason` alone turns "Starts in 2m 33s" back into an error line; ActionFailureNotice tells it as news.
     const REASON_ALONE = /actionFailure\([^;]*\)\s*\.reason\b|\{\s*reason\s*\}\s*=\s*actionFailure\(/;
     const offenders = sources(SRC).flatMap((path) => {
       const lines = readFileSync(path, "utf8").split("\n");

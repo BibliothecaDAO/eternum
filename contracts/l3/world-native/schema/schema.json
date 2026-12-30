@@ -5,7 +5,6 @@
       "ENTRY_OPEN": 1,
       "ENTRY_ROSTER": 2,
       "HOME_REWARDS": 1,
-      "DISCOVER_CAMPS": 2,
       "UNOWNED_TARGETS": 32,
       "CAPTURE_VILLAGES": 64,
       "DEPTH_CONTENTS": 128,
@@ -18,36 +17,56 @@
       "DEEP_CORE": 1,
       "DEEP_MINE": 2,
       "DEEP_ALTAR": 3,
-      "DEEP_KIND_COUNT": 4,
+      "DEEP_RICH_CORE": 4,
+      "DEEP_RICH_MINE": 5,
+      "DEEP_ALTAR_TRAVELLER": 6,
+      "DEEP_ALTAR_HUNTER": 7,
+      "DEEP_ALTAR_WORKER": 8,
+      "DEEP_ALTAR_WARRIOR": 9,
+      "DEEP_KIND_COUNT": 10,
       "DEEP_GUARD_SLOTS": 4
     },
+    "ring": {
+      "SURFACE": 0,
+      "VEIL": 1,
+      "HOLLOW": 2,
+      "DEEP": 3,
+      "RING_COUNT": 3,
+      "DARK": 4
+    },
     "quest": {
-      "HUNT": 0,
-      "CAMPS": 1,
-      "RIFTS": 2,
-      "RELICS": 3,
-      "VETERANS": 4,
-      "FINDS": 5,
-      "REVEALS": 6,
-      "QUEST_COUNT": 7,
-      "STAND": 7,
-      "LIGHTS": 8,
-      "CULL": 9
+      "DEPLOY": 0,
+      "MAP": 1,
+      "HUNT": 2,
+      "UPGRADE": 3,
+      "QUEST_COUNT": 4,
+      "UPGRADE_DAYS_BEFORE": 3
     },
-    "bane": {
-      "BLOOD_MOON": 1,
-      "MIST_TIDE": 2,
-      "ASH_FALL": 3,
-      "BLOOD_MOON_QUEST": 7,
-      "MIST_TIDE_QUEST": 8,
-      "ASH_FALL_QUEST": 9
-    },
-    "race": {
-      "STAGE_COUNT": 5,
-      "CLEAR_MIST_STAGE": 1,
-      "SECOND_WIND_STAGE": 2,
-      "PALE_MOON_STAGE": 3,
-      "SPOILS_STAGE": 4
+    "achievement": {
+      "CROWN": 1,
+      "BUILDER": 2,
+      "SCHOLAR": 3,
+      "GARDENER": 4,
+      "FIGHTER": 5,
+      "OATHKEEPER": 6,
+      "WELL_FINDER": 7,
+      "TACTICIAN": 8,
+      "EXPLORER": 9,
+      "CHAMPION": 10,
+      "SLAYER": 11,
+      "CONQUEROR": 12,
+      "SEEKER": 13,
+      "RELIC_MASTER": 14,
+      "BREAKER": 15,
+      "ARCHIVIST": 16,
+      "ALTAR_GUARD": 17,
+      "MINER": 18,
+      "ALLY": 19,
+      "RAIDER": 20,
+      "DUELIST": 21,
+      "WARLORD": 22,
+      "KEEPER": 23,
+      "SHEPHERD": 24
     },
     "arrival": {
       "SLOTS_PER_DAY": 48
@@ -72,46 +91,76 @@
       "REROLLED": 4096
     },
     "research": {
-      "ROW_FARM": 0,
-      "ROW_WORKSHOP": 1,
-      "ROW_CONSCRIPTION": 2,
-      "ROW_RATIONS": 4,
-      "ROW_SUPPLY_YARD": 5,
-      "ROW_KNIGHT_OATHS": 6,
-      "ROW_SCOUT_OATHS": 7,
-      "ROW_ARCHER_OATHS": 11,
-      "ROW_LORE": 10,
       "LORE_WELLS": 1,
       "LORE_SHRINES": 2,
       "LORE_SPIRES": 3,
-      "SHRINE_LORE_LEVEL": 1,
-      "SPIRE_LORE_LEVEL": 2,
+      "FIELDS_RESEARCH": 0,
+      "TOOLS_RESEARCH": 1,
+      "CONSCRIPTION_RESEARCH": 2,
+      "LORE_RESEARCH": 3,
+      "OATH_SLOTS_RESEARCH": 4,
+      "STAMINA_RESEARCH": 5,
+      "RATIONS_RESEARCH": 6,
+      "DOCTRINE_RESEARCH": 7,
+      "DOCTRINE_KIND": 8,
+      "DOCTRINE_KNIGHTS": 1,
+      "DOCTRINE_ARCHERS": 2,
+      "DOCTRINE_SCOUTS": 3,
+      "HOMECOMING_RESEARCH": 9,
+      "OATH_SLOTS_FIRST": 1,
       "STOREROOM": 2,
-      "STOREROOM_LEVEL": 1,
       "WORKSHOP": 25,
       "BARRACKS": 28,
       "RANGE": 31,
-      "RATIONS_DEPOT": 41,
-      "CONSCRIPTION_CAMP": 44,
-      "RANGE_LEVEL": 1,
-      "CONSCRIPTION_CAMP_LEVEL": 1,
-      "RATIONS_DEPOT_LEVEL": 2,
       "FARM": 37,
+      "RATIONS_DEPOT": 41,
       "SUPPLY_YARD": 42,
-      "SUPPLY_YARD_LEVEL": 2,
       "SCOUTS_LODGE": 43,
-      "SCOUTS_LODGE_LEVEL": 1
+      "CONSCRIPTION_CAMP": 44,
+      "LABOR_STORE": 45,
+      "WHEAT_STORE": 46,
+      "TROOP_STORE": 47,
+      "POND": 48,
+      "GARDEN": 49,
+      "MEADOW": 50,
+      "ORCHARD": 51,
+      "GROVE": 52,
+      "PASTURE": 53,
+      "TAVERN": 54,
+      "CASTLE_NEIGHBOUR": 100,
+      "EDGE_NEIGHBOUR": 101
     },
     "fragment": {
-      "WELCOME_PACK_REFILLS": 1,
-      "WELCOME_PACK_REROLLS": 1,
-      "EXPEDITION_PACK_REFILLS": 3,
-      "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1
+      "SEASON_ITEM_MASK": 24
     },
     "family": {
       "FRONTIER": 1,
       "BLITZ": 2
+    },
+    "structure": {
+      "GROWING_PLACES": [
+        48,
+        53,
+        54
+      ],
+      "PET_STRENGTHS": [
+        500,
+        700,
+        900,
+        500,
+        900,
+        500,
+        500,
+        500,
+        900,
+        500,
+        700,
+        700,
+        700,
+        700,
+        500,
+        700
+      ]
     },
     "realmSkin": {
       "DEFAULT_REALM_SKIN": 0,
@@ -119,7 +168,15 @@
       "SEASON_ONE_REALM_SKIN": 2,
       "WONDER_REALM_SKIN": 3,
       "DEVCON_REALM_SKIN": 4,
-      "GOLDEN_DEVCON_REALM_SKIN": 5
+      "GOLDEN_DEVCON_REALM_SKIN": 5,
+      "STARKNET_REALM_SKIN": 6
+    },
+    "armySkin": {
+      "PROWESS_KNIGHT_SKIN": 7,
+      "LUMINARY_KNIGHT_SKIN": 8,
+      "HAVOC_KNIGHT_SKIN": 9,
+      "INSIGHT_KNIGHT_SKIN": 10,
+      "GIFT_ARCHER_SKIN": 11
     }
   },
   "tilePackingConstants": {
@@ -313,49 +370,6 @@
         ]
       },
       {
-        "name": "StoryEvent",
-        "prefix": [
-          "0x33b7d96bc1ff34b0a89214516b6ef5d2b8bdd9c301222eda2a1e96f78b84b96"
-        ],
-        "members": [
-          {
-            "name": "version",
-            "type": "core::integer::u8",
-            "kind": "key"
-          },
-          {
-            "name": "game_id",
-            "type": "core::integer::u32",
-            "kind": "key"
-          },
-          {
-            "name": "owner",
-            "type": "core::option::Option::<core::starknet::contract_address::ContractAddress>",
-            "kind": "key"
-          },
-          {
-            "name": "entity_id",
-            "type": "core::option::Option::<core::integer::u64>",
-            "kind": "key"
-          },
-          {
-            "name": "tx_hash",
-            "type": "core::felt252",
-            "kind": "key"
-          },
-          {
-            "name": "story",
-            "type": "world_native::ownership::Story",
-            "kind": "data"
-          },
-          {
-            "name": "timestamp",
-            "type": "core::integer::u64",
-            "kind": "data"
-          }
-        ]
-      },
-      {
         "name": "RowSet",
         "prefix": [
           "0x1381128f2a0228389d1eba9d3aa09f8ed24da656b884a49eea09a5ed2e87724"
@@ -408,6 +422,49 @@
           {
             "name": "values",
             "type": "core::array::Span::<core::felt252>",
+            "kind": "data"
+          }
+        ]
+      },
+      {
+        "name": "StoryEvent",
+        "prefix": [
+          "0x33b7d96bc1ff34b0a89214516b6ef5d2b8bdd9c301222eda2a1e96f78b84b96"
+        ],
+        "members": [
+          {
+            "name": "version",
+            "type": "core::integer::u8",
+            "kind": "key"
+          },
+          {
+            "name": "game_id",
+            "type": "core::integer::u32",
+            "kind": "key"
+          },
+          {
+            "name": "owner",
+            "type": "core::option::Option::<core::starknet::contract_address::ContractAddress>",
+            "kind": "key"
+          },
+          {
+            "name": "entity_id",
+            "type": "core::option::Option::<core::integer::u64>",
+            "kind": "key"
+          },
+          {
+            "name": "tx_hash",
+            "type": "core::felt252",
+            "kind": "key"
+          },
+          {
+            "name": "story",
+            "type": "world_native::ownership::Story",
+            "kind": "data"
+          },
+          {
+            "name": "timestamp",
+            "type": "core::integer::u64",
             "kind": "data"
           }
         ]
@@ -1520,6 +1577,46 @@
       },
       {
         "type": "function",
+        "name": "family_view",
+        "inputs": [
+          {
+            "name": "family",
+            "type": "core::integer::u8"
+          },
+          {
+            "name": "slot",
+            "type": "core::integer::u8"
+          },
+          {
+            "name": "calldata",
+            "type": "core::array::Span::<core::felt252>"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "core::array::Span::<core::felt252>"
+          }
+        ],
+        "state_mutability": "view"
+      },
+      {
+        "type": "function",
+        "name": "record_roster",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          },
+          {
+            "name": "players",
+            "type": "core::array::Span::<core::starknet::contract_address::ContractAddress>"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "deposit_source",
         "inputs": [
           {
@@ -1727,6 +1824,26 @@
       },
       {
         "type": "function",
+        "name": "credit_boon_pack",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          },
+          {
+            "name": "credit",
+            "type": "world_native::fragments::PackCredit"
+          },
+          {
+            "name": "day",
+            "type": "core::integer::u64"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "credit_seal",
         "inputs": [
           {
@@ -1736,6 +1853,30 @@
           {
             "name": "credit",
             "type": "world_native::fragments::SealCredit"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "carry_glory",
+        "inputs": [
+          {
+            "name": "carry",
+            "type": "world_native::glory::GloryCarry"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "grant_skin",
+        "inputs": [
+          {
+            "name": "grant",
+            "type": "world_native::skins::SkinGrant"
           }
         ],
         "outputs": [],
@@ -1943,10 +2084,58 @@
         "inputs": [],
         "outputs": [
           {
-            "type": "world_native::games::Authentication"
+            "type": "realms_player_account::games::Authentication"
           }
         ],
         "state_mutability": "view"
+      },
+      {
+        "type": "function",
+        "name": "join",
+        "inputs": [
+          {
+            "name": "realms_id",
+            "type": "core::felt252"
+          },
+          {
+            "name": "device_key",
+            "type": "core::felt252"
+          },
+          {
+            "name": "guardian_r",
+            "type": "core::felt252"
+          },
+          {
+            "name": "guardian_s",
+            "type": "core::felt252"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "set_guardian",
+        "inputs": [
+          {
+            "name": "guardian_public_key",
+            "type": "core::felt252"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "approve_account_class",
+        "inputs": [
+          {
+            "name": "class_hash",
+            "type": "core::starknet::class_hash::ClassHash"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
       },
       {
         "type": "function",
@@ -1969,6 +2158,22 @@
           }
         ],
         "state_mutability": "view"
+      },
+      {
+        "type": "function",
+        "name": "set_randomness",
+        "inputs": [
+          {
+            "name": "vrf_public_key",
+            "type": "realms_vrf_verifier::vendor::ecvrf::Point"
+          },
+          {
+            "name": "l2_gas_bound",
+            "type": "core::integer::u64"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
       },
       {
         "type": "function",
@@ -1999,6 +2204,18 @@
           {
             "name": "launcher",
             "type": "core::starknet::contract_address::ContractAddress"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "upgrade",
+        "inputs": [
+          {
+            "name": "class_hash",
+            "type": "core::starknet::class_hash::ClassHash"
           }
         ],
         "outputs": [],
@@ -2349,6 +2566,222 @@
       }
     },
     {
+      "name": "VeilBoss",
+      "identity": "0x5665696c426f7373",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "epoch",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::veil_boss::VeilBossKind",
+          "id": "0x6b696e64",
+          "feltLength": 1
+        },
+        {
+          "name": "points",
+          "type": "core::integer::u8",
+          "id": "0x706f696e7473",
+          "feltLength": 1
+        },
+        {
+          "name": "troops_counted",
+          "type": "core::integer::u128",
+          "id": "0x74726f6f70735f636f756e746564",
+          "feltLength": 1
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64",
+          "id": "0x736974655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool",
+          "id": "0x62656174656e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 5,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "No army of this home has landed in the Veil on this day."
+      }
+    },
+    {
+      "name": "PowerEffects",
+      "identity": "0x506f77657245666665637473",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8",
+          "id": "0x76656e6f6d",
+          "feltLength": 1
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64",
+          "id": "0x76656e6f6d5f7469636b",
+          "feltLength": 1
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8",
+          "id": "0x636861726d",
+          "feltLength": 1
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128",
+          "id": "0x736869656c64",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64",
+          "id": "0x696e6665726e6f5f666f65",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8",
+          "id": "0x696e6665726e6f5f68697473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 6,
+      "absence": {
+        "parent": "GameRegistry",
+        "value": "zero",
+        "meaning": "This army or guard carries no effect of a Veil boss's power.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "DeepShadow",
+      "identity": "0x44656570536861646f77",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "site_id",
+          "type": "core::integer::u64",
+          "id": "0x736974655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool",
+          "id": "0x62656174656e",
+          "feltLength": 1
+        },
+        {
+          "name": "joining",
+          "type": "core::integer::u128",
+          "id": "0x6a6f696e696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 3
+    },
+    {
+      "name": "ExpeditionDark",
+      "identity": "0x45787065646974696f6e4461726b",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "alt",
+          "type": "core::bool",
+          "feltLength": 1
+        },
+        {
+          "name": "col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "opened",
+          "type": "core::integer::u32",
+          "id": "0x6f70656e6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1
+    },
+    {
       "name": "ExpeditionDiscovery",
       "identity": "0x45787065646974696f6e446973636f76657279",
       "scope": "game",
@@ -2542,6 +2975,105 @@
       "valueLength": 1
     },
     {
+      "name": "AccountRating",
+      "identity": "0x4163636f756e74526174696e67",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "rating",
+          "type": "core::integer::u32",
+          "id": "0x726174696e67",
+          "feltLength": 1
+        },
+        {
+          "name": "season_game_id",
+          "type": "core::integer::u32",
+          "id": "0x736561736f6e5f67616d655f6964",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2
+    },
+    {
+      "name": "AccountGlory",
+      "identity": "0x4163636f756e74476c6f7279",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "won",
+          "type": "core::integer::u128",
+          "id": "0x776f6e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountSkin",
+      "identity": "0x4163636f756e74536b696e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "held",
+          "type": "core::bool",
+          "id": "0x68656c64",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "CurrentSeason",
+      "identity": "0x43757272656e74536561736f6e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "family",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "season_game_id",
+          "type": "core::integer::u32",
+          "id": "0x736561736f6e5f67616d655f6964",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1
+    },
+    {
       "name": "PackClaimed",
       "identity": "0x5061636b436c61696d6564",
       "scope": "game",
@@ -2571,6 +3103,70 @@
         }
       ],
       "keyLength": 3,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountPackClaimed",
+      "identity": "0x4163636f756e745061636b436c61696d6564",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "BoonPackClaimed",
+      "identity": "0x426f6f6e5061636b436c61696d6564",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
       "valueLength": 1
     },
     {
@@ -2792,6 +3388,58 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "RaceGoal",
+      "identity": "0x52616365476f616c",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "season_days",
+          "type": "core::integer::u64",
+          "id": "0x736561736f6e5f64617973",
+          "feltLength": 1
+        },
+        {
+          "name": "height",
+          "type": "core::integer::u32",
+          "id": "0x686569676874",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "BlitzRules",
+      "identity": "0x426c69747a52756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "points_to_win",
+          "type": "core::integer::u128",
+          "id": "0x706f696e74735f746f5f77696e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1,
+      "derivedFrom": "preset"
+    },
+    {
       "name": "RaceMember",
       "identity": "0x526163654d656d626572",
       "scope": "game",
@@ -2827,6 +3475,167 @@
         "parent": "Structure",
         "value": "zero",
         "meaning": "This home has earned no Glory or height contribution yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "Achievement",
+      "identity": "0x416368696576656d656e74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "achievement",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "count",
+          "type": "core::integer::u128",
+          "id": "0x636f756e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has counted nothing for this yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "Renown",
+      "identity": "0x52656e6f776e",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "earned",
+          "type": "core::integer::u128",
+          "id": "0x6561726e6564",
+          "feltLength": 1
+        },
+        {
+          "name": "quests",
+          "type": "core::integer::u16",
+          "id": "0x717565737473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has earned no achievement Glory and done no daily quest yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "GlorySpent",
+      "identity": "0x476c6f72795370656e74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "spent",
+          "type": "core::integer::u128",
+          "id": "0x7370656e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has spent no Glory yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "GloryDay",
+      "identity": "0x476c6f7279446179",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "won",
+          "type": "core::integer::u128",
+          "id": "0x776f6e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has won no Glory yet.",
         "parentKeys": {
           "game_id": "game_id",
           "entity_id": "entity_id"
@@ -2890,6 +3699,104 @@
         }
       ],
       "keyLength": 3,
+      "valueLength": 1
+    },
+    {
+      "name": "BlitzPoints",
+      "identity": "0x426c69747a506f696e7473",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "player",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "points",
+          "type": "core::integer::u128",
+          "id": "0x706f696e7473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "GameRegistry",
+        "value": "zero",
+        "meaning": "This player has not scored in this game yet.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "HyperstructurePaid",
+      "identity": "0x487970657273747275637475726550616964",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "until",
+          "type": "core::integer::u64",
+          "id": "0x756e74696c",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "No holder has been paid for this hyperstructure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "PlayerStock",
+      "identity": "0x506c6179657253746f636b",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "player",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "id": "0x656e746974795f6964",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
       "valueLength": 1
     },
     {
@@ -2980,6 +3887,138 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "BoonRules",
+      "identity": "0x426f6f6e52756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "traveller_percent",
+          "type": "core::integer::u8",
+          "id": "0x74726176656c6c65725f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "hunter_percent",
+          "type": "core::integer::u8",
+          "id": "0x68756e7465725f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "worker_percent",
+          "type": "core::integer::u8",
+          "id": "0x776f726b65725f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "warrior_percent",
+          "type": "core::integer::u8",
+          "id": "0x77617272696f725f70657263656e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 4,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "AltarMinutes",
+      "identity": "0x416c7461724d696e75746573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "traveller",
+          "type": "core::integer::u32",
+          "id": "0x74726176656c6c6572",
+          "feltLength": 1
+        },
+        {
+          "name": "hunter",
+          "type": "core::integer::u32",
+          "id": "0x68756e746572",
+          "feltLength": 1
+        },
+        {
+          "name": "worker",
+          "type": "core::integer::u32",
+          "id": "0x776f726b6572",
+          "feltLength": 1
+        },
+        {
+          "name": "warrior",
+          "type": "core::integer::u32",
+          "id": "0x77617272696f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "DeepRules",
+        "value": "zero",
+        "meaning": "This Aspect has held no Altar in this game.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "BoonDay",
+      "identity": "0x426f6f6e446179",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "boon",
+          "type": "core::option::Option::<world_native::boons::BoonKind>",
+          "id": "0x626f6f6e",
+          "feltLength": null
+        },
+        {
+          "name": "banes",
+          "type": "core::array::Span::<world_native::boons::SentBane>",
+          "id": "0x62616e6573",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": null
+    },
+    {
       "name": "QuestRules",
       "identity": "0x517565737452756c6573",
       "scope": "game",
@@ -3066,6 +4105,33 @@
         "value": "zero",
         "meaning": "This home has made no daily quest progress on this day."
       }
+    },
+    {
+      "name": "QuestUpgrade",
+      "identity": "0x517565737455706772616465",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "home",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
     },
     {
       "name": "WorldBane",
@@ -3353,6 +4419,57 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "DeepRing",
+      "identity": "0x4465657052696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "size",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "ring",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "guard",
+          "type": "core::integer::u128",
+          "id": "0x6775617264",
+          "feltLength": 1
+        },
+        {
+          "name": "poison",
+          "type": "core::integer::u128",
+          "id": "0x706f69736f6e",
+          "feltLength": 1
+        },
+        {
+          "name": "pay",
+          "type": "core::integer::u128",
+          "id": "0x706179",
+          "feltLength": 1
+        },
+        {
+          "name": "sites",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x7369746573",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 3,
       "valueLength": null,
       "derivedFrom": "preset"
     },
@@ -4624,6 +5741,42 @@
       "valueLength": 4
     },
     {
+      "name": "ArmyStamina",
+      "identity": "0x41726d795374616d696e61",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "level",
+          "type": "core::integer::u16",
+          "id": "0x6c6576656c",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "ExplorerTroops",
+        "value": "zero",
+        "meaning": "This army deployed with no Stamina research.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "explorer_id": "explorer_id"
+        }
+      }
+    },
+    {
       "name": "ArmyDiscovery",
       "identity": "0x41726d79446973636f76657279",
       "scope": "game",
@@ -4935,6 +6088,123 @@
         },
         "value": "unused",
         "meaning": "This army slot has not been used on this season day."
+      }
+    },
+    {
+      "name": "TroopSlot",
+      "identity": "0x54726f6f70536c6f74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "id": "0x6578706c6f7265725f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina",
+          "id": "0x7374616d696e61",
+          "feltLength": 3
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "This army slot has never held an army."
+      }
+    },
+    {
+      "name": "RealmSlot",
+      "identity": "0x5265616c6d536c6f74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "id": "0x6578706c6f7265725f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina",
+          "id": "0x7374616d696e61",
+          "feltLength": 3
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8",
+          "id": "0x726566696c6c73",
+          "feltLength": 1
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16",
+          "id": "0x6f61746873",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 7,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "This army slot has never held an army."
       }
     },
     {
@@ -5386,6 +6656,149 @@
       "valueLength": 1
     },
     {
+      "name": "RealmResearch",
+      "identity": "0x5265616c6d5265736561726368",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "row",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "level",
+          "type": "core::integer::u16",
+          "id": "0x6c6576656c",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "This realm has not bought this research."
+      }
+    },
+    {
+      "name": "RealmCart",
+      "identity": "0x5265616c6d43617274",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128",
+          "id": "0x7768656174",
+          "feltLength": 1
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128",
+          "id": "0x6c61626f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 3,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No haul waits at this realm's gate."
+      }
+    },
+    {
+      "name": "RealmHomecoming",
+      "identity": "0x5265616c6d486f6d65636f6d696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "knights",
+          "type": "core::integer::u128",
+          "id": "0x6b6e6967687473",
+          "feltLength": 1
+        },
+        {
+          "name": "archers",
+          "type": "core::integer::u128",
+          "id": "0x61726368657273",
+          "feltLength": 1
+        },
+        {
+          "name": "scouts",
+          "type": "core::integer::u128",
+          "id": "0x73636f757473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No troops ever came home to this realm at nightfall."
+      }
+    },
+    {
       "name": "ResearchPrice",
       "identity": "0x52657365617263685072696365",
       "scope": "game",
@@ -5422,6 +6835,47 @@
       ],
       "keyLength": 3,
       "valueLength": 2,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "ResearchRules",
+      "identity": "0x526573656172636852756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "first_essence",
+          "type": "core::array::Span::<core::integer::u128>",
+          "id": "0x66697273745f657373656e6365",
+          "feltLength": null
+        },
+        {
+          "name": "doctrine_step_bps",
+          "type": "core::integer::u16",
+          "id": "0x646f637472696e655f737465705f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "homecoming_step_bps",
+          "type": "core::integer::u16",
+          "id": "0x686f6d65636f6d696e675f737465705f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "rows",
+          "type": "core::array::Span::<world_native::research::ResearchRow>",
+          "id": "0x726f7773",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
       "derivedFrom": "preset"
     },
     {
@@ -5500,6 +6954,427 @@
       "keyLength": 1,
       "valueLength": 10,
       "derivedFrom": "preset"
+    },
+    {
+      "name": "NatureRules",
+      "identity": "0x4e617475726552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>",
+          "id": "0x6761696e73",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "PlaceRules",
+      "identity": "0x506c61636552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "far_bps",
+          "type": "core::integer::u16",
+          "id": "0x6661725f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "copy_bps",
+          "type": "core::integer::u16",
+          "id": "0x636f70795f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "joined_bps",
+          "type": "core::integer::u16",
+          "id": "0x6a6f696e65645f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "rooms",
+          "type": "core::integer::u8",
+          "id": "0x726f6f6d73",
+          "feltLength": 1
+        },
+        {
+          "name": "growing",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x67726f77696e67",
+          "feltLength": null
+        },
+        {
+          "name": "likings",
+          "type": "core::array::Span::<world_native::buildings::PlaceLiking>",
+          "id": "0x6c696b696e6773",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "PetRules",
+      "identity": "0x50657452756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "chance_bps",
+          "type": "core::integer::u16",
+          "id": "0x6368616e63655f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "new_chance_bps",
+          "type": "core::integer::u16",
+          "id": "0x6e65775f6368616e63655f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "new_by_win",
+          "type": "core::integer::u8",
+          "id": "0x6e65775f62795f77696e",
+          "feltLength": 1
+        },
+        {
+          "name": "kind_bps",
+          "type": "core::integer::u16",
+          "id": "0x6b696e645f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "family_bps",
+          "type": "core::integer::u16",
+          "id": "0x66616d696c795f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "kind_strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x6b696e645f737472656e677468735f627073",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "Pet",
+      "identity": "0x506574",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "home_id",
+          "type": "core::integer::u64",
+          "id": "0x686f6d655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "kind",
+          "type": "core::integer::u8",
+          "id": "0x6b696e64",
+          "feltLength": 1
+        },
+        {
+          "name": "looks",
+          "type": "core::integer::u64",
+          "id": "0x6c6f6f6b73",
+          "feltLength": 1
+        },
+        {
+          "name": "born_at",
+          "type": "core::integer::u64",
+          "id": "0x626f726e5f6174",
+          "feltLength": 1
+        },
+        {
+          "name": "first_parent",
+          "type": "core::integer::u64",
+          "id": "0x66697273745f706172656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "second_parent",
+          "type": "core::integer::u64",
+          "id": "0x7365636f6e645f706172656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "id": "0x696e6e65725f636f6c",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "id": "0x696e6e65725f726f77",
+          "feltLength": 1
+        },
+        {
+          "name": "strength_bps",
+          "type": "core::integer::u16",
+          "id": "0x737472656e6774685f627073",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 9,
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "kind": "kind",
+          "home": "home_id",
+          "col": "inner_col",
+          "row": "inner_row",
+          "strength": "strength_bps"
+        }
+      }
+    },
+    {
+      "name": "PetsFreed",
+      "identity": "0x506574734672656564",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "kinds",
+          "type": "core::integer::u64",
+          "id": "0x6b696e6473",
+          "feltLength": 1
+        },
+        {
+          "name": "misses",
+          "type": "core::integer::u64",
+          "id": "0x6d6973736573",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This realm has freed no beast yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "kinds": "kinds",
+          "misses": "misses"
+        }
+      }
+    },
+    {
+      "name": "FishRules",
+      "identity": "0x4669736852756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "wait_seconds",
+          "type": "core::integer::u8",
+          "id": "0x776169745f7365636f6e6473",
+          "feltLength": 1
+        },
+        {
+          "name": "shimmer_bps",
+          "type": "core::integer::u16",
+          "id": "0x7368696d6d65725f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x737472656e677468735f627073",
+          "feltLength": null
+        },
+        {
+          "name": "chances_bps",
+          "type": "core::array::Span::<core::integer::u16>",
+          "id": "0x6368616e6365735f627073",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "PondFish",
+      "identity": "0x506f6e6446697368",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "fish",
+          "type": "core::integer::u64",
+          "id": "0x66697368",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Building",
+        "value": "zero",
+        "meaning": "No fish lives in this pond yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "structure_id": "structure_id",
+          "inner_col": "inner_col",
+          "inner_row": "inner_row"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "fish": "fish"
+        }
+      }
+    },
+    {
+      "name": "FishLine",
+      "identity": "0x466973684c696e65",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "caught_at",
+          "type": "core::integer::u64",
+          "id": "0x6361756768745f6174",
+          "feltLength": 1
+        },
+        {
+          "name": "fish",
+          "type": "core::integer::u16",
+          "id": "0x66697368",
+          "feltLength": 1
+        },
+        {
+          "name": "waiting",
+          "type": "core::bool",
+          "id": "0x77616974696e67",
+          "feltLength": 1
+        },
+        {
+          "name": "kinds",
+          "type": "core::integer::u16",
+          "id": "0x6b696e6473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nobody has fished at this realm yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "at": "caught_at",
+          "fish": "fish",
+          "waiting": "waiting",
+          "kinds": "kinds"
+        }
+      }
     },
     {
       "name": "BuildingRule",
@@ -5605,6 +7480,60 @@
       }
     },
     {
+      "name": "BuildingFacing",
+      "identity": "0x4275696c64696e67466163696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "facing",
+          "type": "core::integer::u8",
+          "id": "0x666163696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Building",
+        "value": "zero",
+        "meaning": "This building faces south, as it was authored.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "structure_id": "structure_id",
+          "inner_col": "inner_col",
+          "inner_row": "inner_row"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "facing": "facing"
+        }
+      }
+    },
+    {
       "name": "StructureBuildings",
       "identity": "0x5374727563747572654275696c64696e6773",
       "scope": "game",
@@ -5648,6 +7577,15 @@
       ],
       "keyLength": 2,
       "valueLength": 5,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nothing has been built on this structure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
       "observation": {
         "domain": "production",
         "fields": {
@@ -5655,6 +7593,48 @@
           "counts1": "packed_counts_1",
           "counts2": "packed_counts_2",
           "counts3": "packed_counts_3"
+        }
+      }
+    },
+    {
+      "name": "StructureBuildingsMore",
+      "identity": "0x5374727563747572654275696c64696e67734d6f7265",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "packed_counts_4",
+          "type": "core::integer::u128",
+          "id": "0x7061636b65645f636f756e74735f34",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nothing has been built on this structure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "counts4": "packed_counts_4"
         }
       }
     },
@@ -5786,6 +7766,64 @@
           "villageMaximum": "village_max"
         }
       },
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "StaminaTierRules",
+      "identity": "0x5374616d696e615469657252756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "t2_max_bonus",
+          "type": "core::integer::u16",
+          "id": "0x74325f6d61785f626f6e7573",
+          "feltLength": 1
+        },
+        {
+          "name": "t3_max_bonus",
+          "type": "core::integer::u16",
+          "id": "0x74335f6d61785f626f6e7573",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "ArmySlotRules",
+      "identity": "0x41726d79536c6f7452756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "first",
+          "type": "core::integer::u8",
+          "id": "0x6669727374",
+          "feltLength": 1
+        },
+        {
+          "name": "most",
+          "type": "core::integer::u8",
+          "id": "0x6d6f7374",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
       "derivedFrom": "preset"
     },
     {
@@ -5952,6 +7990,69 @@
           "revealSiteNeighbors": "reveal_site_neighbors"
         }
       },
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "RingRules",
+      "identity": "0x52696e6752756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "layer",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "ring",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "troops",
+          "type": "core::integer::u32",
+          "id": "0x74726f6f7073",
+          "feltLength": 1
+        },
+        {
+          "name": "spread_percent",
+          "type": "core::integer::u8",
+          "id": "0x7370726561645f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "growth_percent",
+          "type": "core::integer::u8",
+          "id": "0x67726f7774685f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16",
+          "id": "0x7061795f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16",
+          "id": "0x72657665616c5f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules",
+          "id": "0x646973636f76657279",
+          "feltLength": 8
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 13,
       "derivedFrom": "preset"
     },
     {
@@ -6480,6 +8581,16 @@
         }
       ]
     },
+    "core::array::Span::<core::starknet::contract_address::ContractAddress>": {
+      "type": "struct",
+      "name": "core::array::Span::<core::starknet::contract_address::ContractAddress>",
+      "members": [
+        {
+          "name": "snapshot",
+          "type": "@core::array::Array::<core::starknet::contract_address::ContractAddress>"
+        }
+      ]
+    },
     "core::array::Span::<world_native::resources::ResourceAmount>": {
       "type": "struct",
       "name": "core::array::Span::<world_native::resources::ResourceAmount>",
@@ -6626,6 +8737,20 @@
         }
       ]
     },
+    "core::option::Option::<world_native::boons::BoonKind>": {
+      "type": "enum",
+      "name": "core::option::Option::<world_native::boons::BoonKind>",
+      "variants": [
+        {
+          "name": "Some",
+          "type": "world_native::boons::BoonKind"
+        },
+        {
+          "name": "None",
+          "type": "()"
+        }
+      ]
+    },
     "core::option::Option::<world_native::deposits::DepositReceipt>": {
       "type": "enum",
       "name": "core::option::Option::<world_native::deposits::DepositReceipt>",
@@ -6760,6 +8885,24 @@
         }
       ]
     },
+    "realms_player_account::games::Authentication": {
+      "type": "struct",
+      "name": "realms_player_account::games::Authentication",
+      "members": [
+        {
+          "name": "origin_class",
+          "type": "core::starknet::class_hash::ClassHash"
+        },
+        {
+          "name": "account_class",
+          "type": "core::starknet::class_hash::ClassHash"
+        },
+        {
+          "name": "guardian_public_key",
+          "type": "core::felt252"
+        }
+      ]
+    },
     "realms_vrf_verifier::vendor::ecvrf::Point": {
       "type": "struct",
       "name": "realms_vrf_verifier::vendor::ecvrf::Point",
@@ -6771,20 +8914,6 @@
         {
           "name": "y",
           "type": "core::felt252"
-        }
-      ]
-    },
-    "world_native::army_relics::ArmyRelic": {
-      "type": "struct",
-      "name": "world_native::army_relics::ArmyRelic",
-      "members": [
-        {
-          "name": "kind",
-          "type": "world_native::army_relics::RelicKind"
-        },
-        {
-          "name": "rank",
-          "type": "core::integer::u8"
         }
       ]
     },
@@ -7058,6 +9187,166 @@
         }
       ]
     },
+    "world_native::boons::AltarMinutes": {
+      "type": "struct",
+      "name": "world_native::boons::AltarMinutes",
+      "members": [
+        {
+          "name": "traveller",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "hunter",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "worker",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "warrior",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::boons::BoonDay": {
+      "type": "struct",
+      "name": "world_native::boons::BoonDay",
+      "members": [
+        {
+          "name": "boon",
+          "type": "core::option::Option::<world_native::boons::BoonKind>"
+        },
+        {
+          "name": "banes",
+          "type": "core::array::Span::<world_native::boons::SentBane>"
+        }
+      ]
+    },
+    "world_native::boons::BoonDayKey": {
+      "type": "struct",
+      "name": "world_native::boons::BoonDayKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::boons::BoonKind": {
+      "type": "enum",
+      "name": "world_native::boons::BoonKind",
+      "variants": [
+        {
+          "name": "Traveller",
+          "type": "()"
+        },
+        {
+          "name": "Hunter",
+          "type": "()"
+        },
+        {
+          "name": "Worker",
+          "type": "()"
+        },
+        {
+          "name": "Warrior",
+          "type": "()"
+        }
+      ]
+    },
+    "world_native::boons::BoonRules": {
+      "type": "struct",
+      "name": "world_native::boons::BoonRules",
+      "members": [
+        {
+          "name": "traveller_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "hunter_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "worker_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "warrior_percent",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boons::SentBane": {
+      "type": "struct",
+      "name": "world_native::boons::SentBane",
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::boons::BoonKind"
+        },
+        {
+          "name": "sender",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boss_powers::PowerEffects": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffects",
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boss_powers::PowerEffectsKey": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffectsKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::buildings::BoardRules": {
       "type": "struct",
       "name": "world_native::buildings::BoardRules",
@@ -7119,6 +9408,16 @@
         {
           "name": "labor_paid",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::buildings::BuildingFacing": {
+      "type": "struct",
+      "name": "world_native::buildings::BuildingFacing",
+      "members": [
+        {
+          "name": "facing",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -7213,6 +9512,90 @@
         {
           "name": "use_simple",
           "type": "core::bool"
+        },
+        {
+          "name": "facing",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::buildings::NatureGain": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureGain",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "building",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "gain_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::NatureRules": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureRules",
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>"
+        }
+      ]
+    },
+    "world_native::buildings::PlaceLiking": {
+      "type": "struct",
+      "name": "world_native::buildings::PlaceLiking",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "neighbour",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "liked",
+          "type": "core::bool"
+        },
+        {
+          "name": "step_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::PlaceRules": {
+      "type": "struct",
+      "name": "world_native::buildings::PlaceRules",
+      "members": [
+        {
+          "name": "far_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "copy_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "joined_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rooms",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "growing",
+          "type": "core::array::Span::<core::integer::u8>"
+        },
+        {
+          "name": "likings",
+          "type": "core::array::Span::<world_native::buildings::PlaceLiking>"
         }
       ]
     },
@@ -7249,6 +9632,16 @@
         {
           "name": "population",
           "type": "world_native::buildings::Population"
+        }
+      ]
+    },
+    "world_native::buildings::StructureBuildingsMore": {
+      "type": "struct",
+      "name": "world_native::buildings::StructureBuildingsMore",
+      "members": [
+        {
+          "name": "packed_counts_4",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -7556,6 +9949,41 @@
           "name": "SetRealmSkin",
           "type": "world_native::names::SetRealmSkin",
           "wireId": 79
+        },
+        {
+          "name": "HousePet",
+          "type": "world_native::pets::HousePet",
+          "wireId": 90
+        },
+        {
+          "name": "SeatBlitzRoster",
+          "type": "()",
+          "wireId": 77
+        },
+        {
+          "name": "EnterMatch",
+          "type": "()",
+          "wireId": 88
+        },
+        {
+          "name": "PlaceBuildings",
+          "type": "world_native::logic::blitz::base::PlaceBuildings",
+          "wireId": 84
+        },
+        {
+          "name": "RaiseBuilding",
+          "type": "world_native::buildings::ChangeBuilding",
+          "wireId": 85
+        },
+        {
+          "name": "SettleCamp",
+          "type": "world_native::structures::SettleCamp",
+          "wireId": 86
+        },
+        {
+          "name": "CountPoints",
+          "type": "()",
+          "wireId": 87
         }
       ]
     },
@@ -7707,6 +10135,28 @@
         }
       ]
     },
+    "world_native::deep::DeepRing": {
+      "type": "struct",
+      "name": "world_native::deep::DeepRing",
+      "members": [
+        {
+          "name": "guard",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "poison",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "pay",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "sites",
+          "type": "core::array::Span::<core::integer::u8>"
+        }
+      ]
+    },
     "world_native::deep::DeepRules": {
       "type": "struct",
       "name": "world_native::deep::DeepRules",
@@ -7746,6 +10196,42 @@
         {
           "name": "altar_threshold",
           "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::deep::DeepShadow": {
+      "type": "struct",
+      "name": "world_native::deep::DeepShadow",
+      "members": [
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool"
+        },
+        {
+          "name": "joining",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::deep::DeepShadowKey": {
+      "type": "struct",
+      "name": "world_native::deep::DeepShadowKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -8015,6 +10501,16 @@
         }
       ]
     },
+    "world_native::expeditions::ExpeditionDark": {
+      "type": "struct",
+      "name": "world_native::expeditions::ExpeditionDark",
+      "members": [
+        {
+          "name": "opened",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
     "world_native::expeditions::ExpeditionDiscovery": {
       "type": "struct",
       "name": "world_native::expeditions::ExpeditionDiscovery",
@@ -8070,6 +10566,74 @@
         {
           "name": "clear",
           "type": "core::option::Option::<world_native::expeditions::SiteClear>"
+        }
+      ]
+    },
+    "world_native::expeditions::FrontierDiscoveryRules": {
+      "type": "struct",
+      "name": "world_native::expeditions::FrontierDiscoveryRules",
+      "members": [
+        {
+          "name": "herd_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "band_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "camp_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rift_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "ruin_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "shrine_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "well_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "empty_reveal_limit",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::expeditions::RingRules": {
+      "type": "struct",
+      "name": "world_native::expeditions::RingRules",
+      "members": [
+        {
+          "name": "troops",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "spread_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "growth_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules"
         }
       ]
     },
@@ -8143,6 +10707,60 @@
         }
       ]
     },
+    "world_native::fishing::FishLine": {
+      "type": "struct",
+      "name": "world_native::fishing::FishLine",
+      "members": [
+        {
+          "name": "caught_at",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "fish",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "waiting",
+          "type": "core::bool"
+        },
+        {
+          "name": "kinds",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::fishing::FishRules": {
+      "type": "struct",
+      "name": "world_native::fishing::FishRules",
+      "members": [
+        {
+          "name": "wait_seconds",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shimmer_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        },
+        {
+          "name": "chances_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        }
+      ]
+    },
+    "world_native::fishing::PondFish": {
+      "type": "struct",
+      "name": "world_native::fishing::PondFish",
+      "members": [
+        {
+          "name": "fish",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
     "world_native::fragments::BuyItem": {
       "type": "struct",
       "name": "world_native::fragments::BuyItem",
@@ -8199,7 +10817,7 @@
         },
         {
           "name": "pack_id",
-          "type": "world_native::fragments::ShopPackId"
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -8232,6 +10850,14 @@
         {
           "name": "FillRelics",
           "type": "()"
+        },
+        {
+          "name": "Sword",
+          "type": "()"
+        },
+        {
+          "name": "Shield",
+          "type": "()"
         }
       ]
     },
@@ -8257,6 +10883,34 @@
         },
         {
           "name": "FillRelics10",
+          "type": "()"
+        },
+        {
+          "name": "SwordsShields5",
+          "type": "()"
+        },
+        {
+          "name": "FirstPurchaseGift",
+          "type": "()"
+        },
+        {
+          "name": "City",
+          "type": "()"
+        },
+        {
+          "name": "Kingdom",
+          "type": "()"
+        },
+        {
+          "name": "Empire",
+          "type": "()"
+        },
+        {
+          "name": "Boss",
+          "type": "()"
+        },
+        {
+          "name": "Boon",
           "type": "()"
         }
       ]
@@ -8343,20 +10997,6 @@
         }
       ]
     },
-    "world_native::games::Authentication": {
-      "type": "struct",
-      "name": "world_native::games::Authentication",
-      "members": [
-        {
-          "name": "account_class",
-          "type": "core::starknet::class_hash::ClassHash"
-        },
-        {
-          "name": "guardian_public_key",
-          "type": "core::felt252"
-        }
-      ]
-    },
     "world_native::games::DeploymentConfiguration": {
       "type": "struct",
       "name": "world_native::games::DeploymentConfiguration",
@@ -8398,6 +11038,20 @@
         {
           "name": "SouthEast",
           "type": "()"
+        }
+      ]
+    },
+    "world_native::glory::GloryCarry": {
+      "type": "struct",
+      "name": "world_native::glory::GloryCarry",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "glory",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -8520,6 +11174,24 @@
         {
           "name": "player",
           "type": "core::starknet::contract_address::ContractAddress"
+        }
+      ]
+    },
+    "world_native::logic::blitz::base::PlaceBuildings": {
+      "type": "struct",
+      "name": "world_native::logic::blitz::base::PlaceBuildings",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "places",
+          "type": "core::array::Span::<world_native::troops::Coord>"
         }
       ]
     },
@@ -9003,6 +11675,11 @@
           "name": "GiftSealBought",
           "type": "world_native::fragments::GiftSealBought",
           "wireId": 38
+        },
+        {
+          "name": "PetFreed",
+          "type": "world_native::pets::PetFreed",
+          "wireId": 39
         }
       ]
     },
@@ -9049,6 +11726,154 @@
         {
           "name": "InstantArrivals",
           "type": "()"
+        }
+      ]
+    },
+    "world_native::pets::HousePet": {
+      "type": "struct",
+      "name": "world_native::pets::HousePet",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pasture",
+          "type": "core::option::Option::<world_native::troops::Coord>"
+        }
+      ]
+    },
+    "world_native::pets::Pet": {
+      "type": "struct",
+      "name": "world_native::pets::Pet",
+      "members": [
+        {
+          "name": "home_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "kind",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "looks",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "born_at",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "first_parent",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "second_parent",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "inner_col",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "inner_row",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "strength_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::pets::PetFreed": {
+      "type": "struct",
+      "name": "world_native::pets::PetFreed",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "kind",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "looks",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::pets::PetKey": {
+      "type": "struct",
+      "name": "world_native::pets::PetKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "pet_id",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::pets::PetRules": {
+      "type": "struct",
+      "name": "world_native::pets::PetRules",
+      "members": [
+        {
+          "name": "chance_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "new_chance_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "new_by_win",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "kind_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "family_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "kind_strengths_bps",
+          "type": "core::array::Span::<core::integer::u16>"
+        }
+      ]
+    },
+    "world_native::pets::PetsFreed": {
+      "type": "struct",
+      "name": "world_native::pets::PetsFreed",
+      "members": [
+        {
+          "name": "kinds",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "misses",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -9202,6 +12027,20 @@
         }
       ]
     },
+    "world_native::race::RaceGoal": {
+      "type": "struct",
+      "name": "world_native::race::RaceGoal",
+      "members": [
+        {
+          "name": "season_days",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "height",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
     "world_native::race::RaceMember": {
       "type": "struct",
       "name": "world_native::race::RaceMember",
@@ -9261,24 +12100,6 @@
         {
           "name": "spoils_percent",
           "type": "core::integer::u16"
-        }
-      ]
-    },
-    "world_native::race::TriumphKey": {
-      "type": "struct",
-      "name": "world_native::race::TriumphKey",
-      "members": [
-        {
-          "name": "game_id",
-          "type": "core::integer::u32"
-        },
-        {
-          "name": "aspect",
-          "type": "core::integer::u8"
-        },
-        {
-          "name": "stage",
-          "type": "core::integer::u8"
         }
       ]
     },
@@ -9579,6 +12400,10 @@
         {
           "name": "row",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "troop",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -9593,6 +12418,50 @@
         {
           "name": "labor",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::research::ResearchRow": {
+      "type": "struct",
+      "name": "world_native::research::ResearchRow",
+      "members": [
+        {
+          "name": "row",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "opens_at",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "last_level",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "ladder",
+          "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::research::ResearchRules": {
+      "type": "struct",
+      "name": "world_native::research::ResearchRules",
+      "members": [
+        {
+          "name": "first_essence",
+          "type": "core::array::Span::<core::integer::u128>"
+        },
+        {
+          "name": "doctrine_step_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "homecoming_step_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rows",
+          "type": "core::array::Span::<world_native::research::ResearchRow>"
         }
       ]
     },
@@ -9619,6 +12488,46 @@
         {
           "name": "remainder",
           "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::resources::RealmCart": {
+      "type": "struct",
+      "name": "world_native::resources::RealmCart",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::resources::RealmHomecoming": {
+      "type": "struct",
+      "name": "world_native::resources::RealmHomecoming",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "knights",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "archers",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "scouts",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -9733,6 +12642,20 @@
         {
           "name": "weight",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::rules::ArmySlotRules": {
+      "type": "struct",
+      "name": "world_native::rules::ArmySlotRules",
+      "members": [
+        {
+          "name": "first",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "most",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -9950,6 +12873,20 @@
         },
         {
           "name": "donkey_sec_per_km_troops",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::rules::StaminaTierRules": {
+      "type": "struct",
+      "name": "world_native::rules::StaminaTierRules",
+      "members": [
+        {
+          "name": "t2_max_bonus",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "t3_max_bonus",
           "type": "core::integer::u16"
         }
       ]
@@ -10342,6 +13279,20 @@
         }
       ]
     },
+    "world_native::skins::SkinGrant": {
+      "type": "struct",
+      "name": "world_native::skins::SkinGrant",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
     "world_native::spires::ExpeditionSpire": {
       "type": "struct",
       "name": "world_native::spires::ExpeditionSpire",
@@ -10375,6 +13326,16 @@
         {
           "name": "depth",
           "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::structures::SettleCamp": {
+      "type": "struct",
+      "name": "world_native::structures::SettleCamp",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -10738,6 +13699,50 @@
         }
       ]
     },
+    "world_native::troops::RealmSlot": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlot",
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::troops::RealmSlotKey": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlotKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::troops::Stamina": {
       "type": "struct",
       "name": "world_native::troops::Stamina",
@@ -10838,6 +13843,28 @@
         }
       ]
     },
+    "world_native::troops::TroopSlotKey": {
+      "type": "struct",
+      "name": "world_native::troops::TroopSlotKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::troops::TroopTier": {
       "type": "enum",
       "name": "world_native::troops::TroopTier",
@@ -10895,6 +13922,62 @@
         {
           "name": "costs",
           "type": "core::array::Span::<world_native::resources::ResourceAmount>"
+        }
+      ]
+    },
+    "world_native::veil_boss::VeilBoss": {
+      "type": "struct",
+      "name": "world_native::veil_boss::VeilBoss",
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::veil_boss::VeilBossKind"
+        },
+        {
+          "name": "points",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "troops_counted",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::veil_boss::VeilBossKind": {
+      "type": "enum",
+      "name": "world_native::veil_boss::VeilBossKind",
+      "variants": [
+        {
+          "name": "Hydra",
+          "type": "()"
+        },
+        {
+          "name": "Wyvern",
+          "type": "()"
+        },
+        {
+          "name": "Ammit",
+          "type": "()"
+        },
+        {
+          "name": "Kappa",
+          "type": "()"
+        },
+        {
+          "name": "Kitsune",
+          "type": "()"
+        },
+        {
+          "name": "Basilisk",
+          "type": "()"
         }
       ]
     },
@@ -10973,5 +14056,5 @@
       ]
     }
   },
-  "identity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05"
+  "identity": "91b68ded01530487d222b7e597690370f1b77ce57bddd1a802e09a18967a7d16"
 }

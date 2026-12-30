@@ -1,8 +1,10 @@
+import { ringExposure } from "./map-rings";
+import { GroundContacts } from "./ground-contacts";
+import { mistAnimationTime } from "../effects/endgame/state";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { Biome } from "@bibliothecadao/eternum/biome";
-import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
+import type { LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
-import type { RegionEdgeUniforms } from "./region-edge";
+import type { BlitzEdgeUniforms } from "./blitz-edge";
 import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
 import { TerrainWildlife } from "./terrain-wildlife";
@@ -17,15 +19,17 @@ import {
   Mesh,
   Sphere,
   Vector3,
+  type DirectionalLight,
   type Intersection,
   type Object3D,
+  type PerspectiveCamera,
   type Raycaster,
   type Scene,
 } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } from "three/webgpu";
 
 import { buildBasaltShell } from "./terrain-basalt";
 import { createRiftShell } from "./terrain-rift-shell";
@@ -38,13 +42,19 @@ import type { TerrainFogMask } from "./terrain-fog-mask";
 import { TerrainVillageMap } from "./terrain-village-map";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { GroundLights } from "./ground-lights";
-import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
-import { createTerrainMaterials, TERRAIN_GRID_NO_FOCUS, type TerrainMaterials } from "./terrain-material";
-import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
+import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "../structures/structure-ground";
+import {
+  createTerrainMaterials,
+  TERRAIN_GRID_NO_FOCUS,
+  type TerrainLook,
+  type TerrainMaterials,
+} from "./terrain-material";
+import { TerrainPageWorkerClient, TerrainPreparationCancelled } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
-import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
+import { TerrainPropView } from "./terrain-prop-view";
+import { lantern, TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 import type { LandSweep } from "./terrain-fog-reveal";
 
 export type TerrainQuality = "balanced" | "high";
@@ -139,6 +149,7 @@ export class ProceduralTerrain {
   readonly object3d = new Group();
   private readonly materials: TerrainMaterials;
   private readonly wildlife: TerrainWildlife;
+  private readonly contacts = new GroundContacts(this.object3d, (x, z) => this.sampleSurface(x, z));
   private readonly pages = new Map<string, PresentedTerrainPage>();
   private readonly retiredPageGroups = new Map<string, Group>();
   private readonly presentationGroup = new Group();
@@ -151,46 +162,59 @@ export class ProceduralTerrain {
   private surfacePresentation: "world" | "ethereal" = "world";
   private readonly biomeMap = new TerrainBiomeMap();
   private readonly villageMap = new TerrainVillageMap();
-  private villageOrigin: HexPosition | null = null;
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
+  private propView: TerrainPropView | null = null;
   private quality: TerrainQuality = "high";
   private propPools: TerrainPropPools | null = null;
   private propPoolsPromise: Promise<TerrainPropPools> | null = null;
   private propPoolFullRewrites = 0;
   private pageWorker: TerrainPageWorkerClient | null = null;
+  private readonly everHeldFog: boolean;
   private readonly fogField: TerrainFogField;
   private readonly movementEffects: TerrainMovementEffects;
   private disposed = false;
+  private wildlifeSync: number | null = null;
   private isPropTileOccupied: (col: number, row: number) => boolean = () => false;
   private readonly compilePipelines?: PipelineCompiler;
   private readonly targetScene?: Scene;
+  private readonly lightPropsFrom: Vector3 | null;
+  private readonly pagesHeld: number | undefined;
   private readonly releaseAppearance: () => void;
 
   constructor({
     streaming = false,
     deepFloor = DEEP_FLOOR,
-    regionEdge,
+    blitzEdge,
     compilePipelines,
     scene,
+    look,
+    lightPropsFrom = null,
+    pagesHeld,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
-    regionEdge?: RegionEdgeUniforms;
+    blitzEdge?: BlitzEdgeUniforms;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
+    look?: TerrainLook;
+    lightPropsFrom?: Vector3 | null;
+    pagesHeld?: number;
   } = {}) {
+    this.lightPropsFrom = lightPropsFrom;
+    this.pagesHeld = pagesHeld;
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
-    this.fogField = new TerrainFogField(deepFloor, regionEdge);
+    this.everHeldFog = (look?.land ?? "land") === "land";
+    this.fogField = new TerrainFogField(deepFloor, blitzEdge);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";
     this.presentationGroup.name = "procedural-terrain-pages";
     this.movementEffects = new TerrainMovementEffects((worldX, worldZ) => this.sampleSurface(worldX, worldZ).biome);
     this.wildlife = new TerrainWildlife(
       (x, z) => this.sampleSurface(x, z),
-      (material) => this.fogField.applyRevealToMaterial(material),
+      (material) => this.clearWithFog(material),
       compilePipelines,
       scene,
     );
@@ -198,22 +222,50 @@ export class ProceduralTerrain {
     this.object3d.add(this.presentationGroup);
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
-    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights);
-    setActiveTerrainBiomeMap(this.biomeMap.texture);
-    this.fogField.applyRevealToMaterial(this.materials.land);
-    this.fogField.applyRevealToMaterial(this.materials.layer);
-    this.fogField.applyRevealToMaterial(this.materials.layerRift);
-    this.fogField.applyRevealToMaterial(this.materials.water);
-    this.fogField.applyRevealToMaterial(this.etherealMaterial);
-    this.fogField.applyRevealToMaterial(this.etherealBorders.material);
+    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights, look);
+    this.tintWhatStandsOnIt();
+    this.fogField.focus.value = this.materials.grid.focus.value;
+    this.clearWithFog(this.materials.land);
+    this.clearWithFog(this.materials.openSea);
+    this.clearWithFog(this.materials.layer);
+    this.clearWithFog(this.materials.layerRift);
+    this.clearWithFog(this.etherealMaterial);
+    this.clearWithFog(this.etherealBorders.material);
     this.setQuality(this.quality);
     this.releaseAppearance = useWorldAppearanceStore.subscribe(() => this.applyAppearance());
+  }
+
+  get windStrength() {
+    return this.materials.groundMotion.value;
+  }
+
+  get biomeTexture() {
+    return this.biomeMap.texture;
+  }
+
+  tintWhatStandsOnIt(): void {
+    setActiveTerrainBiomeMap(this.biomeMap.texture);
   }
 
   preparePageAsync(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
     this.requireActive();
     this.pageWorker ??= new TerrainPageWorkerClient();
     return this.pageWorker.prepare(request);
+  }
+
+  async prepareGround(request: TerrainPageRequest): Promise<void> {
+    if (!this.compilePipelines || !this.targetScene) return;
+    const page = await this.preparePageAsync(oneHexOfGround(request)).catch((error) => {
+      if (error instanceof TerrainPreparationCancelled) return null;
+      throw error;
+    });
+    if (!page || this.disposed) return;
+    const { group } = this.createPresentedPage(page);
+    try {
+      await this.compilePipelines(group, this.targetScene);
+    } finally {
+      disposePageGroup(group);
+    }
   }
 
   /**
@@ -230,7 +282,7 @@ export class ProceduralTerrain {
 
   async loadProps(): Promise<void> {
     this.requireActive();
-    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load();
+    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load(this.lightPropsFrom, this.pagesHeld);
     const pools = await this.propPoolsPromise;
     if (this.disposed) {
       pools.dispose();
@@ -253,12 +305,16 @@ export class ProceduralTerrain {
     this.applyAppearance();
   }
 
+  private clearWithFog(material: NodeMaterial): void {
+    if (this.everHeldFog) this.fogField.applyRevealToMaterial(material);
+  }
+
   private applyPropExplorationReveal(pools: TerrainPropPools): void {
     const materials = new Set<MeshStandardNodeMaterial>();
     pools.object3d.traverse((object) => {
       if (object instanceof Mesh && object.material instanceof MeshStandardNodeMaterial) materials.add(object.material);
     });
-    materials.forEach((material) => this.fogField.applyRevealToMaterial(material));
+    materials.forEach((material) => this.clearWithFog(material));
   }
 
   setPropLod(lod: TerrainPropLod): void {
@@ -343,6 +399,8 @@ export class ProceduralTerrain {
   }
 
   setGridFocus(cursor: TerrainWorldCoordinate | null, army: TerrainWorldCoordinate | null): void {
+    if (army && (army.x !== lantern.value.x || army.z !== lantern.value.y))
+      lantern.value.set(army.x, army.z, mistAnimationTime.value);
     const far = TERRAIN_GRID_NO_FOCUS;
     this.materials.grid.focus.value.set(cursor?.x ?? far, cursor?.z ?? far, army?.x ?? far, army?.z ?? far);
   }
@@ -378,10 +436,26 @@ export class ProceduralTerrain {
     this.fogField.whenRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number): void {
+  update(
+    deltaSeconds: number,
+    animalsSeenFrom = this.propView,
+    sun?: DirectionalLight,
+    sites?: (contacts: GroundContacts) => void,
+  ): void {
     this.fogField.updateAnimation(deltaSeconds);
     this.movementEffects.update(deltaSeconds);
-    this.wildlife.update(deltaSeconds);
+    this.contacts.begin(animalsSeenFrom, sun);
+    this.wildlife.update(deltaSeconds, animalsSeenFrom, this.contacts);
+    sites?.(this.contacts);
+    this.contacts.finish();
+  }
+
+  keepAnimalsAway(): void {
+    this.wildlife.keepAway();
+  }
+
+  letAnimalsIn(): void {
+    this.wildlife.letIn();
   }
 
   loadWildlife(): Promise<void> {
@@ -490,8 +564,24 @@ export class ProceduralTerrain {
 
   refreshPropOccupancy(isOccupied: (col: number, row: number) => boolean): void {
     this.isPropTileOccupied = isOccupied;
+    this.pages.forEach(({ prepared }) => this.writePollenMask(prepared));
     this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
-    this.syncWildlife();
+    this.syncWildlifeInNextPicture();
+  }
+
+  drawPropsSeenFrom(camera: PerspectiveCamera, sun: DirectionalLight): TerrainPropView | null {
+    this.propView ??= new TerrainPropView();
+    if (!this.propView.lookFrom(camera, sun)) return null;
+    this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
+    return this.propView;
+  }
+
+  private syncWildlifeInNextPicture(): void {
+    if (this.wildlifeSync !== null) return;
+    this.wildlifeSync = requestAnimationFrame(() => {
+      this.wildlifeSync = null;
+      this.syncWildlife();
+    });
   }
 
   private syncWildlife(): void {
@@ -518,15 +608,18 @@ export class ProceduralTerrain {
       if (!occupancy.has(key)) occupancy.set(key, this.isPropTileOccupied(col, row));
       return occupancy.get(key)!;
     };
-    const visible = page.propInstances.filter((instance) =>
-      isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
+    const { propPools, propView } = this;
+    const visible = page.propInstances.filter(
+      (instance) =>
+        (!propView || propPools.isInView(instance, propView)) &&
+        isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
     );
     if (
       page.visiblePropInstances?.length === visible.length &&
       visible.every((instance, index) => instance === page.visiblePropInstances?.[index])
     )
       return;
-    this.propPools.writePage(pageKey, visible);
+    this.propPools.writePage(pageKey, visible, this.everHeldFog ? ringExposure : undefined);
     page.visiblePropInstances = visible;
   }
 
@@ -551,6 +644,7 @@ export class ProceduralTerrain {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.wildlifeSync !== null) cancelAnimationFrame(this.wildlifeSync);
     this.releaseAppearance();
     this.flushAllRetiredPageGroups();
     this.pages.forEach(disposePageGeometry);
@@ -569,12 +663,13 @@ export class ProceduralTerrain {
     this.propPools = null;
     this.fogField.dispose();
     this.movementEffects.dispose();
+    this.contacts.dispose();
     this.wildlife.dispose();
     new Set([
       this.materials.land,
+      this.materials.openSea,
       this.materials.layer,
       this.materials.layerRift,
-      this.materials.water,
       this.etherealMaterial,
       this.etherealBorders.material,
     ]).forEach((material) => material.dispose());
@@ -597,22 +692,25 @@ export class ProceduralTerrain {
     }
   }
 
+  private writePollenMask({ request, origin }: PreparedTerrainPage) {
+    if (request.cells.some((cell) => cell.surfacePresentation === 1))
+      this.biomeMap.writeOccupancy(request.cells, origin, this.isPropTileOccupied);
+  }
+
   private writePageState(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {
     const pageKey = preparedPage.request.pageKey;
     this.writeVisibleProps(pageKey, presented);
     this.fogField.setPage(pageKey, preparedPage.shroudInstances);
-    const { cells, climate, halo, mapCenter } = preparedPage.request;
+    const { cells, halo } = preparedPage.request;
     const allCells = [...cells, ...halo];
-    this.biomeMap.write(allCells, preparedPage.origin, (col, row) =>
-      Biome.sampleField(col + mapCenter, row + mapCenter, climate),
-    );
-    this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
-    this.villageMap.write(undefined, preparedPage.origin);
-    this.villageOrigin = preparedPage.origin;
+    this.biomeMap.write(allCells, preparedPage.origin);
+    this.writePollenMask(preparedPage);
+    this.biomeMap.writeLayers(preparedPage.layerPaint, preparedPage.origin);
+    this.villageMap.write(undefined);
   }
 
-  public writeVillage(village: TerrainVillage): void {
-    if (this.villageOrigin) this.villageMap.write(village, this.villageOrigin);
+  public writeVillage(village: TerrainVillage, animate: boolean): void {
+    this.villageMap.write(village, animate);
   }
 
   private installPageGeometry(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {
@@ -691,8 +789,8 @@ export class ProceduralTerrain {
     if (code === 0) return this.etherealMaterial;
     if (layerOfSurface(code)) return this.materials.layer;
     if (!this.deepFloor) {
-      this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms);
-      this.fogField.applyRevealToMaterial(this.deepFloor);
+      this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms, this.biomeMap.texture);
+      this.clearWithFog(this.deepFloor);
     }
     return this.deepFloor;
   }
@@ -700,15 +798,18 @@ export class ProceduralTerrain {
   private createPresentedPage(preparedPage: PreparedTerrainPage): PresentedTerrainPage {
     const group = new Group();
     group.name = `terrain-page:${preparedPage.request.pageKey}`;
+    const addGround = (ground: Mesh) => {
+      ground.renderOrder = DRAWN_AFTER_EVERY_MODEL;
+      group.add(ground);
+    };
     try {
-      if (preparedPage.buffers.indices.length)
-        group.add(createTerrainMesh(preparedPage.buffers, this.materials.land, "land"));
+      if (preparedPage.buffers.indices.length) addGround(createTerrainMesh(preparedPage.buffers, this.materials));
       if (preparedPage.basaltInstances) {
         this.basaltGeometry ??= createBasaltGeometry();
         for (const [depth, tiles] of groupBasaltByDepth(preparedPage.basaltInstances)) {
           const mesh = createBasaltPageMesh(new Float32Array(tiles), this.surfaceMaterial(depth), this.basaltGeometry);
           mesh.userData.surfaceDepth = depth;
-          group.add(mesh);
+          addGround(mesh);
         }
       }
       if (preparedPage.riftInstances) {
@@ -716,14 +817,11 @@ export class ProceduralTerrain {
         for (const [depth, tiles] of groupBasaltByDepth(preparedPage.riftInstances)) {
           const mesh = createBasaltPageMesh(new Float32Array(tiles), this.materials.layerRift, this.riftGeometry);
           mesh.userData.surfaceDepth = depth;
-          group.add(mesh);
+          addGround(mesh);
         }
       }
       if (preparedPage.borderBuffers) {
         group.add(createBorderMesh(preparedPage.borderBuffers, this.etherealBorders.material));
-      }
-      if (preparedPage.waterBuffers) {
-        group.add(createTerrainMesh(preparedPage.waterBuffers, this.materials.water, "water"));
       }
     } catch (error) {
       disposePageGroup(group);
@@ -754,6 +852,17 @@ export class ProceduralTerrain {
     if (this.disposed) throw new Error("ProceduralTerrain has been disposed");
   }
 }
+
+const oneHexOfGround = (request: TerrainPageRequest): TerrainPageRequest => ({
+  ...request,
+  cells: request.cells.slice(0, 1),
+  halo: [],
+  plain: true,
+  roadSegments: [],
+  settlementAnchors: [],
+});
+
+const DRAWN_AFTER_EVERY_MODEL = 1_000;
 
 type SurfaceCode = 0 | EtherealLayer | typeof DEEP_SURFACE_CODE;
 
@@ -843,16 +952,17 @@ function createBorderMesh(buffers: TerrainBorderBuffers, material: MeshBasicNode
 
 function createTerrainMesh(
   buffers: TerrainGeometryBuffers,
-  material: TerrainMaterials["land"],
-  layer: "land" | "water",
+  { land, openSea }: Pick<TerrainMaterials, "land" | "openSea">,
 ): Mesh {
   const geometry = new BufferGeometry();
   try {
-    geometry.name = `procedural-terrain-${layer}`;
-    geometry.setIndex(new BufferAttribute(buffers.indices, 1));
+    geometry.name = "procedural-terrain-land";
+    const { indices, openSeaFrom } = buffers;
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    if (openSeaFrom > 0) geometry.addGroup(0, openSeaFrom, 0);
+    if (openSeaFrom < indices.length) geometry.addGroup(openSeaFrom, indices.length - openSeaFrom, 1);
     geometry.setAttribute("position", new BufferAttribute(buffers.positions, 3));
     geometry.setAttribute("normal", new BufferAttribute(buffers.normals, 3));
-    geometry.setAttribute("uv", new BufferAttribute(buffers.uvs, 2));
     geometry.setAttribute(
       "terrainBasaltWeight",
       new BufferAttribute(buffers.basaltWeights ?? new Float32Array(buffers.positions.length / 3), 1),
@@ -861,12 +971,9 @@ function createTerrainMesh(
       "terrainRift",
       new BufferAttribute(buffers.rift ?? new Float32Array((buffers.positions.length / 3) * 3), 3),
     );
-    geometry.setAttribute("terrainColor", new BufferAttribute(buffers.colors, 3));
     geometry.setAttribute("terrainRoughness", new BufferAttribute(buffers.roughness, 1));
-    geometry.setAttribute("terrainShore", new BufferAttribute(buffers.shore, 1));
     geometry.setAttribute("terrainClimate", new BufferAttribute(buffers.climate, 3));
     geometry.setAttribute("terrainTint", new BufferAttribute(buffers.tints, 3));
-    geometry.setAttribute("terrainWaterDepth", new BufferAttribute(buffers.waterDepth, 1));
     geometry.boundingBox = new Box3(new Vector3(...buffers.bounds.boxMin), new Vector3(...buffers.bounds.boxMax));
     geometry.boundingSphere = new Sphere(new Vector3(...buffers.bounds.sphereCenter), buffers.bounds.sphereRadius);
   } catch (error) {
@@ -874,9 +981,9 @@ function createTerrainMesh(
     throw error;
   }
 
-  const mesh = new Mesh(geometry, material);
-  mesh.name = `procedural-terrain-${layer}`;
-  mesh.castShadow = layer === "land";
+  const mesh = new Mesh(geometry, [land, openSea]);
+  mesh.name = "procedural-terrain-land";
+  mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.raycast = disableTerrainRaycast;
   return mesh;

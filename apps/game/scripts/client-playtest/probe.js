@@ -7,6 +7,7 @@
 (() => {
   if (window.__playtest) return;
 
+  window.__eternumAudioStarts = [];
   const MAX_ENTRIES = 200_000;
   const HEAP_SAMPLE_MS = 500;
   const state = {
@@ -281,6 +282,11 @@
       bufferBytes: total(liveGpu.buffers),
     };
   };
+  const renderers = [];
+  window.__THREE_DEVTOOLS__ ??= new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+    if (detail.info?.memory) renderers.push(detail);
+  });
 
   // What keeps running on its own: every frame callback, repeating timer and timer of 100 ms or more the page schedules,
   // counted by the code that scheduled it (its first stack frames outside this probe). The counts only grow; a reader
@@ -376,7 +382,7 @@
   const watchRestyles = () => {
     restyleWatch ??= new MutationObserver((records) => {
       for (const record of records) {
-        if (record.target.closest?.("#labelrenderer")) continue;
+        if (record.target.closest?.('[data-game-layer="labels"]')) continue;
         tally(restyled, describeElement(record.target));
       }
     });
@@ -453,12 +459,13 @@
   };
   raw.requestAnimationFrame(onFrame);
 
-  // Every map label is drawn inside #labelrenderer, whichever renderer draws it; its element count is what they cost the
-  // page's layout and style work.
-  const labelNodes = () => document.getElementById("labelrenderer")?.getElementsByTagName("*").length ?? null;
+  const labelNodes = () =>
+    document.querySelector('[data-game-layer="labels"]')?.getElementsByTagName("*").length ?? null;
   // The selected army's stamina as its plate reads it ("Stamina 84 of 150"), or null while no army plate is selected.
   const selectedPlateStamina = () => {
-    const label = document.querySelector('[data-selected="true"] .mp-stamina')?.getAttribute("aria-label");
+    const label = document
+      .querySelector('[data-map-label][data-selected="true"] [data-label-stamina]')
+      ?.getAttribute("aria-label");
     const reading = label ? /^Stamina ([\d,]+) of/.exec(label) : null;
     return reading ? Number(reading[1].replaceAll(",", "")) : null;
   };
@@ -711,6 +718,10 @@
       const seen = state.watched.find((entry) => entry.name === name);
       return seen ? Math.round(seen.t) : null;
     },
+    heldByTheRenderers() {
+      const total = (part) => renderers.reduce((sum, { info }) => sum + (info.memory[part] ?? 0), 0);
+      return JSON.stringify({ bytes: total("total"), textures: total("textures"), geometries: total("geometries") });
+    },
     forget() {
       for (const list of Object.values(state)) list.length = 0;
     },
@@ -775,6 +786,7 @@
         workers: after(state.workers, (entry) => entry.t),
         timeOrigin: performance.timeOrigin,
         timeline: window.__eternumGameEntryTimeline ?? [],
+        audioStarts: window.__eternumAudioStarts,
       });
     },
   };

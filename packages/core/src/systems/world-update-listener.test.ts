@@ -86,7 +86,104 @@ describe("native scene updates", () => {
           kind,
           reward: amount === null ? null : { resourceId, amount },
           coord: { x: 40, y: 12 },
-          troopsLost: 100,
+        },
+      ],
+    ]);
+    stop();
+  });
+
+  it("pairs the freed pet with its own site's blow and preserves the full trait word", () => {
+    const { store, listener } = fixture();
+    const delivered = vi.fn();
+    const stop = listener.SitePayouts.onSitePayout(delivered);
+    const at = (event_index: number) => ({
+      block_number: 9,
+      transaction_hash: "0xab",
+      transaction_index: 0,
+      event_index,
+    });
+    const site = { structure_id: 3, explorer_id: 7, site_id: 9 };
+    const story = (key: string, index: number, story: Record<string, unknown>) =>
+      store.applyEvent({
+        model: "StoryEvent",
+        key,
+        value: { game_id: 1, owner: "0x111", timestamp: 100, event_position: at(index), story },
+      });
+    story("clear", 0, { SitePayout: { ...site, category: StructureType.Beasts, reward: null } });
+    const pet = { ...site, pet_id: "8", kind: 1, looks: "18446744073709551615" };
+    story("pet", 1, { PetFreed: pet });
+    story("other", 2, { PetFreed: { ...pet, site_id: 8, pet_id: "4" } });
+    expect(delivered).not.toHaveBeenCalled();
+    store.applyEvent({
+      model: "BattleEvent",
+      key: "win",
+      value: {
+        game_id: 1,
+        defender_id: 9,
+        coord: { x: 40, y: 12 },
+        attacker: { before: "1000000000000", after: "900000000000" },
+        defender: { before: "100000000000", after: "0" },
+        event_position: at(3),
+      },
+    });
+    expect(delivered.mock.calls).toEqual([
+      [
+        {
+          siteId: 9,
+          explorerId: 7,
+          ownerAddress: 0x111n,
+          kind: "Beasts",
+          reward: null,
+          coord: { x: 40, y: 12 },
+          freedPet: { id: 8n, home: 3, kind: 1, looks: 18446744073709551615n },
+        },
+      ],
+    ]);
+    stop();
+  });
+
+  it("pays a site whose foe ambushed the army, with what the army lost and the site's own tile", () => {
+    const { store, listener } = fixture();
+    const delivered = vi.fn();
+    const stop = listener.SitePayouts.onSitePayout(delivered);
+    const at = (event_index: number) => ({
+      event_position: { block_number: 9, transaction_hash: "0xab", transaction_index: 0, event_index },
+    });
+    store.applyEvent({
+      model: "StoryEvent",
+      key: "payout",
+      value: {
+        game_id: 1,
+        owner: "0x111",
+        timestamp: 100,
+        story: {
+          SitePayout: { structure_id: 3, explorer_id: 7, site_id: 9, category: StructureType.Rift, reward: null },
+        },
+        ...at(4),
+      },
+    });
+    store.applyEvent({
+      model: "BattleEvent",
+      key: "battle",
+      value: {
+        game_id: 1,
+        attacker_id: 9,
+        defender_id: 7,
+        coord: { x: 40, y: 12 },
+        attacker: { player: "0x0", before: "4000000000000", after: "0" },
+        defender: { player: "0x111", before: "25000000000000", after: "23933000000000" },
+        ...at(5),
+      },
+    });
+    expect(delivered.mock.calls).toEqual([
+      [
+        {
+          explorerId: 7,
+          siteId: 9,
+          ownerAddress: 0x111n,
+          kind: "Rift",
+          reward: null,
+          coord: { x: 40, y: 12 },
         },
       ],
     ]);
@@ -109,6 +206,7 @@ describe("native scene updates", () => {
           defender_owner: 0,
           winner_id: 7,
           max_reward: [],
+          coord: { alt: false, x: 12, y: 34 },
           timestamp: 100,
           attacker: { before: "4015000000000", after: attackerAfter },
           defender: { before: "999000000000", after: defenderAfter },
@@ -131,6 +229,48 @@ describe("native scene updates", () => {
         attacker: { before: 4015000000000, after: 4015000000000 },
         defender: { before: 999000000000, after: 0 },
       }),
+    ]);
+    stop();
+  });
+
+  it("names whose tile a battle's coord is: the site's in an ambush, the defender's in any other fight", () => {
+    const { store, listener } = fixture();
+    const updates = vi.fn();
+    const stop = listener.BattleEvent.onBattleUpdate(updates);
+    const fight = (key: string, sides: Record<string, unknown>) =>
+      store.applyEvent({
+        model: "BattleEvent",
+        key,
+        value: {
+          game_id: 1,
+          attacker_owner: 0,
+          defender_owner: 7,
+          winner_id: 0,
+          max_reward: [],
+          coord: { alt: false, x: 12, y: 34 },
+          timestamp: 100,
+          event_position: { block_number: 9, transaction_hash: key, transaction_index: 0, event_index: 0 },
+          ...sides,
+        },
+      });
+    const site = { category: "Archer", before: "9", after: "3" };
+    const army = { category: "Knight", before: "9", after: "8" };
+    fight("ambush", {
+      attacker_id: 710,
+      attacker: { player: "0x0", ...site },
+      defender_id: 201,
+      defender: { player: "0x5", ...army },
+    });
+    fight("attack", {
+      attacker_id: 201,
+      attacker: { player: "0x5", ...army },
+      defender_id: 710,
+      defender: { player: "0x0", ...site },
+    });
+    const placed = { entityId: 710, coord: { x: 12, y: 34 }, troops: "Archer" };
+    expect(updates.mock.calls.map(([{ battleData }]) => [battleData.ambush, battleData.placed])).toEqual([
+      [true, placed],
+      [false, placed],
     ]);
     stop();
   });
@@ -184,7 +324,6 @@ describe("native scene updates", () => {
         kind: "Camp",
         reward: { resourceId: 23, amount: 550 },
         coord: { x: 40, y: 12 },
-        troopsLost: 420,
       },
       expect.objectContaining({ siteId: 10, kind: "Beasts", reward: null }),
     ]);
@@ -282,7 +421,6 @@ describe("native scene updates", () => {
             kind,
             reward: resourceId === null ? null : { resourceId, amount: 1 },
             coord: { x: 40, y: 12 },
-            troopsLost: 100,
           })),
         );
       } finally {
@@ -364,7 +502,6 @@ describe("native scene updates", () => {
             kind: "Camp",
             reward: { resourceId: ResourcesIds.Labor, amount: 5 },
             coord: { x: 40, y: 12 },
-            troopsLost: 100,
           },
         ],
       ]);
@@ -382,28 +519,6 @@ describe("native scene updates", () => {
       stop();
       errors.mockRestore();
     }
-  });
-
-  it("reads building additions and removals from committed facts and unsubscribes", () => {
-    const { store, listener } = fixture();
-    const changed = vi.fn();
-    const stop = listener.Buildings.onBuildingUpdate(7, changed);
-    const building = {
-      game_id: 1,
-      structure_id: 7,
-      inner_col: 11,
-      inner_row: 10,
-      category: 3,
-      paused: false,
-      labor_paid: 0n,
-    };
-    store.applyFacts([{ model: "Building", key: "0x1", value: building }]);
-    expect(changed).toHaveBeenLastCalledWith({ buildingType: 3, innerCol: 11, innerRow: 10, paused: false });
-    store.applyFacts([{ model: "Building", key: "0x1", value: null }]);
-    expect(changed).toHaveBeenLastCalledWith({ buildingType: 0, innerCol: 11, innerRow: 10, paused: false });
-    stop();
-    store.applyFacts([{ model: "Building", key: "0x1", value: building }]);
-    expect(changed).toHaveBeenCalledTimes(2);
   });
 
   it("reports a reveal's pay exactly, so a flourish rounds it as the Log does", () => {

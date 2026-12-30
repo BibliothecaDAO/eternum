@@ -2,6 +2,7 @@ import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
+import { areaOf } from "@/testing/terrain/ground-area";
 import { terrainHexCorners, terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
@@ -16,11 +17,8 @@ describe("resident fog coverage", () => {
         const page = prepareTerrainPage(request(2, row, biome, true));
         const center = terrainHexToWorld(2, row);
         const corners = terrainHexCorners(2, row);
-        const edges = corners.map((corner, index) => {
-          const next = corners[(index + 1) % corners.length];
-          return { x: (corner.x + next.x) / 2, z: (corner.z + next.z) / 2 };
-        });
-        for (const point of [center, ...corners, ...edges]) {
+        expect(areaOf(page.buffers)).toBeCloseTo((3 * Math.sqrt(3)) / 2, 4);
+        for (const point of [center, ...corners]) {
           const vertices = Array.from({ length: page.buffers.positions.length / 3 }, (_, index) => index).filter(
             (index) => {
               const x = page.buffers.positions[index * 3];
@@ -39,7 +37,6 @@ describe("resident fog coverage", () => {
     const hidden = prepareTerrainPage(before);
     const after = prepareTerrainPage({ ...before, cells: [cell(0, 0, BiomeType.Scorched, true)] });
     expect(hidden.buffers.positions).toHaveLength(0);
-    expect(hidden.waterBuffers).toBeNull();
     expect(hidden.shroudInstances).toHaveLength(1);
     expect(after.buffers.positions.length).toBeGreaterThan(0);
   });

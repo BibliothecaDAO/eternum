@@ -3,6 +3,7 @@ import { HexagonScene, type SceneSetupContext } from "@/three/scenes/hexagon-sce
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
 import { traceFlightMark } from "@/three/flight-trace";
 import { formatReadableErrorForConsole } from "@/utils/error-message";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import {
   resolvePendingTransitionStart,
   resolveSceneSwitchRequest,
@@ -31,7 +32,13 @@ const markScene = (sceneName: SceneName, stage: "requested" | "presentable"): vo
   performance.mark(`scene:${sceneName}:${stage}`);
 };
 
-const startPreparingWhileFlying = (sceneName: SceneName, scene: HexagonScene): void => {
+const startPreparingWhileFlying = async (
+  sceneName: SceneName,
+  scene: HexagonScene,
+  { isCurrent }: SceneSetupContext,
+): Promise<void> => {
+  await afterFrameIsDrawn();
+  if (!isCurrent()) return;
   try {
     scene.prepareWhileFlying();
   } catch (error) {
@@ -119,7 +126,7 @@ export class SceneManager {
     this.transitionInProgress = true;
     const setupOwnership = this.createSetupOwnership(transitionToken);
     const flight = this.transitionManager.startSceneFlight(previousScene, this.currentScene, sceneNameToTransition);
-    if (flight) startPreparingWhileFlying(sceneNameToTransition, pendingScene);
+    if (flight) void startPreparingWhileFlying(sceneNameToTransition, pendingScene, setupOwnership.context);
     const fadeOutCompletion = flight ?? this.transitionManager.fadeOut();
     const prepare = () => {
       if (!setupOwnership.context.isCurrent())

@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { extractErrorMessage } from "@bibliothecadao/provider";
 import { buildableRadius } from "../utils/castle-reach";
 import { realmShowsWonder } from "../utils/realm-skin";
@@ -32,10 +33,12 @@ const OCCUPIED_SPACE_REASON = "space is occupied";
 export class OccupiedSpaceError extends Error {
   readonly _tag = "OccupiedSpaceError";
   constructor() {
-    super("This tile is occupied. Try another.");
+    super(message("notice.tileOccupied"));
     this.name = "OccupiedSpaceError";
   }
 }
+
+const FACING_AS_AUTHORED = 0;
 
 export class TileManager {
   private constructor(
@@ -80,6 +83,7 @@ export class TileManager {
           category,
           resource: getProducedResource(category),
           paused: value.paused,
+          facing: this.getFacing({ col, row }),
           tier: buildingTypeTier(this.store, this.gameId, this.structure.entity_id, category),
           structureType: null,
           pending: false,
@@ -98,6 +102,16 @@ export class TileManager {
       inner_row: hexCoords.row,
     });
 
+  private getFacing({ col, row }: HexPosition): number {
+    const turned = this.store.get("BuildingFacing", {
+      game_id: this.gameId,
+      structure_id: this.structure.entity_id,
+      inner_col: col,
+      inner_row: row,
+    });
+    return turned?.facing ?? FACING_AS_AUTHORED;
+  }
+
   isHexOccupied = (hexCoords: HexPosition) => {
     const building = this.getBuilding(hexCoords);
     return building !== undefined && building.category !== BuildingType.None;
@@ -105,28 +119,30 @@ export class TileManager {
 
   structureType = () => this.structure.base.category as StructureType;
 
-  placeBuilding = async (
+  placeBuildings = async (
     signer: GameplayAccount,
     structureEntityId: ID,
     buildingType: BuildingType,
-    hexCoords: HexPosition,
-    useSimpleCost: boolean,
+    hexes: HexPosition[],
+    facing: number,
   ) => {
-    const { col, row } = hexCoords;
-    if (this.isHexOccupied({ col, row })) {
+    if (hexes.some((hex) => this.isHexOccupied(hex))) {
       throw new OccupiedSpaceError();
     }
 
-    const startingPosition: [number, number] = [BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]];
-    const endPosition: [number, number] = [col, row];
-    const directions = getDirectionsArray(startingPosition, endPosition);
+    const building = { signer, entity_id: structureEntityId, building_category: buildingType };
     try {
+      if (configManager.isCommandEnabled("PlaceBuildings"))
+        return await this.systemCalls.place_buildings({
+          ...building,
+          places: hexes.map(({ col, row }) => ({ alt: DEFAULT_COORD_ALT, x: col, y: row })),
+        });
+      const [hex, ...more] = hexes;
+      if (hex === undefined || more.length > 0) throw new Error("A building order here builds one place");
       return await this.systemCalls.create_building({
-        signer,
-        entity_id: structureEntityId,
-        directions,
-        building_category: buildingType,
-        use_simple: useSimpleCost,
+        ...building,
+        directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [hex.col, hex.row]),
+        facing,
       });
     } catch (error) {
       console.error(error);
@@ -137,24 +153,15 @@ export class TileManager {
     }
   };
 
+  raiseBuilding = async (signer: GameplayAccount, structureEntityId: ID, { col, row }: HexPosition) =>
+    await this.systemCalls.raise_building({
+      signer,
+      entity_id: structureEntityId,
+      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
+    });
+
   destroyBuilding = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
     await this.systemCalls.destroy_building({
-      signer,
-      entity_id: structureEntityId,
-      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
-    });
-  };
-
-  pauseProduction = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
-    await this.systemCalls.pause_production({
-      signer,
-      entity_id: structureEntityId,
-      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
-    });
-  };
-
-  resumeProduction = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
-    await this.systemCalls.resume_production({
       signer,
       entity_id: structureEntityId,
       building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },

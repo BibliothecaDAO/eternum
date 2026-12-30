@@ -4,7 +4,6 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useStoryEvents } from "@/hooks/store/use-story-events-store";
-import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
 import { isAddressEqualToAccount } from "@/three/utils/utils";
@@ -14,13 +13,8 @@ import { guardActions, resolveStructureAttention, type CombatHistory } from "./a
 
 const COMBAT_HISTORY = 100;
 
-/**
- * What needs the player now, read one way for every surface that shows it (Next up, the phone's Attention): their
- * structures under attack, by someone else, and those with arrivals waiting.
- */
 export const useStructureAttention = () => {
   const structures = useFactView(playerStructuresView);
-  const arrivedIds = useUIStore((state) => state.arrivedArrivalStructureIds);
   const now = Math.floor(useNowMs() / 1000);
   const facts = useNativeFacts([...GUARD_MODELS]);
   const combat = usePlayerCombatHistory();
@@ -28,12 +22,11 @@ export const useStructureAttention = () => {
     () =>
       resolveStructureAttention(
         structures,
-        arrivedIds,
         now,
         [...facts.store.inGame("Guard", configManager.getActiveGameId())],
         combat,
       ),
-    [structures, arrivedIds, now, facts, combat],
+    [structures, now, facts, combat],
   );
 };
 

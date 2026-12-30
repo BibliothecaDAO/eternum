@@ -13,6 +13,7 @@ import { countSurfacePieces } from "./creature-surface.mjs";
 
 const ASSET_DIRECTORY = new URL("../../public/models/biome-creatures/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("manifest.json", ASSET_DIRECTORY), "utf8"));
+const everyModel = [...manifest.creatures, ...manifest.low];
 const io = await createModelIO();
 const ANIMATED_JOINTS = new Set([
   "body",
@@ -65,19 +66,36 @@ function walkAndTakeOff(animator, seconds) {
 }
 
 describe("the map's animals as shipped", () => {
-  it("has a model for every creature species the map places", () => {
+  it("has a whole and a light model for every creature species the map places", () => {
     const placed = new Set(Object.values(BiomeType).map((biome) => creatureForBiome(biome)));
     placed.delete(null);
     expect(manifest.creatures.map(({ id }) => id).toSorted()).toEqual([...placed].toSorted());
+    expect(manifest.low.map(({ id }) => id).toSorted()).toEqual([...placed].toSorted());
   });
 
-  it.each(manifest.creatures)("ships $id as its manifest records it", async ({ file, bytes, sha256 }) => {
+  it.each(manifest.low)(
+    "gives $id on Low the rig its whole model has, for a third of the triangles at most",
+    async ({ id, file }) => {
+      const whole = manifest.creatures.find((creature) => creature.id === id);
+      const jointsOf = async (model) =>
+        (await readModel(model))
+          .getRoot()
+          .listSkins()[0]
+          .listJoints()
+          .map((joint) => [joint.getName(), joint.getTranslation(), joint.getExtras()]);
+      const [primitive] = (await readModel(file)).getRoot().listMeshes()[0].listPrimitives();
+      expect(primitive.getIndices().getCount() / 3).toBeLessThan(whole.triangles / 3);
+      expect(await jointsOf(file)).toEqual(await jointsOf(whole.file));
+    },
+  );
+
+  it.each(everyModel)("ships $id as its manifest records it", async ({ file, bytes, sha256 }) => {
     const model = await readFile(new URL(file, ASSET_DIRECTORY));
     expect(model.byteLength).toBe(bytes);
     expect(createHash("sha256").update(model).digest("hex")).toBe(sha256);
   });
 
-  it.each(manifest.creatures)(
+  it.each(everyModel)(
     "walks $id with the one animator, every joint it poses leaving its bind",
     async ({ id, file, profile }) => {
       const animator = createCreatureAnimator(rigOf(await readModel(file)));
@@ -110,7 +128,7 @@ describe("the map's animals as shipped", () => {
     },
   );
 
-  it.each(manifest.creatures)(
+  it.each(everyModel)(
     "hangs $id's knees straight below its hips, on legs long enough for the animator to bend to the ground",
     async ({ file }) => {
       const document = await readModel(file);
@@ -129,24 +147,21 @@ describe("the map's animals as shipped", () => {
     },
   );
 
-  it.each(manifest.creatures)(
-    "skins $id whole, to joints it has, with textures the GPU reads directly",
-    async ({ file }) => {
-      const document = await readModel(file);
-      const [skin] = document.getRoot().listSkins();
-      const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
-      const joints = primitive.getAttribute("JOINTS_0").getArray();
-      const weights = primitive.getAttribute("WEIGHTS_0");
-      expect(Math.max(...joints)).toBeLessThan(skin.listJoints().length);
-      for (let vertex = 0; vertex < weights.getCount(); vertex++) {
-        const total = weights.getElement(vertex, [0, 0, 0, 0]).reduce((sum, weight) => sum + weight, 0);
-        expect(total).toBeCloseTo(1, 2);
-      }
-      for (const texture of document.getRoot().listTextures()) expect(texture.getMimeType()).toBe("image/ktx2");
-    },
-  );
+  it.each(everyModel)("skins $id whole, to joints it has, with textures the GPU reads directly", async ({ file }) => {
+    const document = await readModel(file);
+    const [skin] = document.getRoot().listSkins();
+    const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
+    const joints = primitive.getAttribute("JOINTS_0").getArray();
+    const weights = primitive.getAttribute("WEIGHTS_0");
+    expect(Math.max(...joints)).toBeLessThan(skin.listJoints().length);
+    for (let vertex = 0; vertex < weights.getCount(); vertex++) {
+      const total = weights.getElement(vertex, [0, 0, 0, 0]).reduce((sum, weight) => sum + weight, 0);
+      expect(total).toBeCloseTo(1, 2);
+    }
+    for (const texture of document.getRoot().listTextures()) expect(texture.getMimeType()).toBe("image/ktx2");
+  });
 
-  it.each(manifest.creatures)("skins $id in one piece, with nothing floating free of the body", async ({ file }) => {
+  it.each(everyModel)("skins $id in one piece, with nothing floating free of the body", async ({ file }) => {
     const document = await readModel(file);
     const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
     const vertexCount = primitive.getAttribute("POSITION").getCount();

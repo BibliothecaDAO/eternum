@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,12 +9,23 @@ import { readUntil } from "../client-playtest/wait.mjs";
 
 const APP = fileURLToPath(new URL("../../", import.meta.url));
 const START_SECONDS = 30;
+const HOST = "127.0.0.1";
+
+async function freePort() {
+  const socket = createServer();
+  socket.listen(0, HOST);
+  await once(socket, "listening");
+  const { port } = socket.address();
+  socket.close();
+  await once(socket, "close");
+  return String(port);
+}
 
 /** Runs `prove(baseUrl)` against the dev client, and writes the server's output to `<out>/client.log`. */
 export async function withDevClient({ base, out }, prove) {
   if (base) return prove(base.replace(/\/$/, ""));
   let log = "";
-  const server = spawn("pnpm", ["dev", "--host", "127.0.0.1", "--port", "0", "--strictPort"], {
+  const server = spawn("pnpm", ["dev", "--host", HOST, "--port", await freePort()], {
     cwd: APP,
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],

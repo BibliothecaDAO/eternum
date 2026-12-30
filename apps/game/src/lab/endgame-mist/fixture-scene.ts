@@ -3,7 +3,7 @@ import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset
 import { Euler, Matrix4, Vector3, type Camera, type Scene } from "three";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
-import { BiomeTypeToId, RealmLevels, TileOccupier, TroopType } from "@bibliothecadao/types";
+import { BiomeTypeToId, RealmLevels, TileOccupier, TroopTier, TroopType } from "@bibliothecadao/types";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { FELT_CENTER } from "@/ui/config";
 import {
@@ -108,6 +108,7 @@ export class EndgameFixtureScene {
       const pair = Math.floor(index / 2);
       return {
         category: TroopType.Knight,
+        tier: TroopTier.T1,
         entityId: index + 1,
         motion: "idle" as const,
         groundSpeed: 0,

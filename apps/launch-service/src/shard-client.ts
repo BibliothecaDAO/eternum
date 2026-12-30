@@ -1,11 +1,11 @@
-import { BLITZ_SLOT_PREPARATION_SECONDS } from "@realms-world/value-ledger";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { CairoOption, CairoOptionVariant, shortString } from "starknet";
 import { applyDeploymentConfigOverrides } from "../../../config/deployer/clean/config/config-loader";
 import { loadNativePresetConfiguration } from "../../../config/deployer/clean/registrar/native-preset";
 import { buildCreateGameParams } from "../../../config/deployer/clean/registrar/preset";
-import { presetIdForEnvironment } from "../../../config/deployer/clean/constants";
 import { resolveDeploymentEnvironment } from "../../../config/deployer/clean/environment";
+import { nativePresetIdFor } from "../../../config/source/native";
+import { recordedRosterSize } from "../../../packages/value-ledger/src/blitz-roster";
 import { testnetPresetId, type CreateGameRequest } from "./schemas";
 import type { ReleaseChain } from "./release";
 import type { LaunchGameSummary } from "../../../config/deployer/clean/types";
@@ -75,7 +75,13 @@ export class LaunchShard extends ShardOperator implements ReleaseChain {
     if (!gameId) throw new Error("created_game_not_readable");
     const game = await this.game(gameId);
     assertLaunchIdentity(game, params);
+    if (request.roster) await this.seatRoster(gameId, request.roster);
     return { ...this.summaryOf(request, gameId, game), createGameTxHash: transactionHash };
+  }
+  private async seatRoster(gameId: number, players: string[]) {
+    if ((await recordedRosterSize(this.provider, this.target.gamesAddress, gameId)) === 0)
+      await this.admin("record_roster", { game_id: gameId, players });
+    await this.seatBlitzRoster(gameId);
   }
   private summaryOf(request: CreateGameRequest, gameId: number, game: ShardGame): LaunchGameSummary {
     return {
@@ -98,7 +104,9 @@ export class LaunchShard extends ShardOperator implements ReleaseChain {
 function launchGameParams(request: CreateGameRequest, createdAt: number) {
   if (!request.gameStartTime) throw new Error("durable_launch_parameters_missing");
   const presetId =
-    request.speed === undefined ? presetIdForEnvironment(request.environment) : testnetPresetId(request.speed);
+    request.speed === undefined
+      ? nativePresetIdFor(resolveDeploymentEnvironment(request.environment).gameType)
+      : testnetPresetId(request.speed);
   const config = applyDeploymentConfigOverrides(loadNativePresetConfiguration(request.environment, presetId), {
     startMainAt: Math.floor(Date.parse(request.gameStartTime) / 1000),
     factoryAddress: "",
@@ -108,7 +116,6 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
     blitzRegistrationOverrides: request.blitzRegistrationOverrides,
   });
   const startMainAt = Math.floor(Date.parse(request.gameStartTime) / 1000);
-  const startSettlingAt = startMainAt - (request.environment === "madara.blitz" ? BLITZ_SLOT_PREPARATION_SECONDS : 0);
   const common = buildCreateGameParams(config, {
     gameName: request.gameName,
     presetId,
@@ -116,17 +123,16 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
     chainTimestamp: startMainAt,
     durationSeconds: request.durationSeconds ?? config.season.durationSeconds,
     devModeOn: request.devModeOn ?? false,
-    singleRealmMode: false,
     useMapOverride: !!request.mapConfigOverrides,
   });
   return {
     name: common.name,
     family: common.family,
-    start_settling_at: startSettlingAt,
+    start_settling_at: startMainAt,
     start_main_at: startMainAt,
     duration_seconds: common.duration_seconds,
     dev_mode_on: common.dev_mode_on,
-    registration_start: Math.min(Math.floor(createdAt / 1000), startSettlingAt - 1),
+    registration_start: Math.min(Math.floor(createdAt / 1000), startMainAt - 1),
     biome_climate: common.biome_climate_config,
     map_override: new CairoOption(
       request.mapConfigOverrides ? CairoOptionVariant.Some : CairoOptionVariant.None,
@@ -136,3 +142,6 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
     clock_scale: common.clock_scale,
   };
 }
+
+export const blitzDurationMs = () =>
+  loadNativePresetConfiguration("madara.blitz", nativePresetIdFor("blitz")).season.durationSeconds * 1_000;

@@ -1,0 +1,102 @@
+{
+  "body": [
+    { "part": "tunic", "ramp": { "dark": "#1b2a78", "light": "#4a66d8", "from": 0.12, "to": 0.45 } },
+    {
+      "part": "tunic",
+      "tone": { "saturation": [0.45, 1], "luma": [0.3, 1] },
+      "ramp": { "dark": "#a87224", "light": "#f0c45c", "from": 0.2, "to": 0.62 }
+    },
+    { "part": "trousers", "ramp": { "dark": "#1b1f2c", "light": "#3f4760", "from": 0.1, "to": 0.3 } },
+    { "part": "sleeves", "ramp": { "dark": "#1e2230", "light": "#454b60", "from": 0.1, "to": 0.8 } },
+    { "part": "straps", "ramp": { "dark": "#191b26", "light": "#3a3f52", "from": 0.08, "to": 0.4 } },
+    { "part": "collar", "ramp": { "dark": "#191b26", "light": "#3a3f52", "from": 0.08, "to": 0.4 } },
+    { "part": "neckCloth", "ramp": { "dark": "#191b26", "light": "#3a3f52", "from": 0.08, "to": 0.4 } },
+    { "part": "boots", "ramp": { "dark": "#20222f", "light": "#525770", "from": 0.12, "to": 0.42 } },
+    { "part": "buckle", "ramp": { "dark": "#7d5316", "light": "#f5cd62", "from": 0.1, "to": 0.6 } },
+    { "part": "pauldrons", "ramp": { "dark": "#4f5a67", "light": "#90a0b1", "from": 0.4, "to": 0.8 } },
+    { "part": "pauldrons", "border": { "width": 14 }, "color": "#33363a" },
+    { "part": "pauldrons", "border": { "width": 10 }, "color": "#6c7177" },
+    { "part": "pauldrons", "border": { "width": 5, "from": 2 }, "color": "#b3bac1" },
+    { "part": "knees", "ramp": { "dark": "#4f5a67", "light": "#90a0b1", "from": 0.4, "to": 0.8 } },
+    { "part": "knees", "border": { "width": 14 }, "color": "#33363a" },
+    { "part": "knees", "border": { "width": 10 }, "color": "#6c7177" },
+    { "part": "knees", "border": { "width": 5, "from": 2 }, "color": "#b3bac1" },
+    { "part": "pauldrons", "drawing": "astral-compass-body.svg" },
+    { "part": "knees", "drawing": "astral-compass-body.svg" }
+  ],
+  "hood": [
+    {
+      "part": "brow",
+      "border": {
+        "width": 22,
+        "along": [
+          [
+            [0.02, 1],
+            [0.2, 1],
+            [0.1, 1]
+          ],
+          [
+            [-1, -0.02],
+            [0.2, 1],
+            [0.1, 1]
+          ]
+        ],
+        "teeth": { "axis": 1, "period": 0.15, "depth": 52, "sharpness": 1.3 }
+      },
+      "color": "#6b4715"
+    },
+    {
+      "part": "brow",
+      "border": {
+        "width": 17,
+        "along": [
+          [
+            [0.02, 1],
+            [0.2, 1],
+            [0.1, 1]
+          ],
+          [
+            [-1, -0.02],
+            [0.2, 1],
+            [0.1, 1]
+          ]
+        ],
+        "teeth": { "axis": 1, "period": 0.15, "depth": 50, "sharpness": 1.4 }
+      },
+      "color": "#dcae58"
+    },
+    {
+      "part": "brow",
+      "border": {
+        "width": 5,
+        "from": 17,
+        "along": [
+          [
+            [0.02, 1],
+            [0.2, 1],
+            [0.1, 1]
+          ],
+          [
+            [-1, -0.02],
+            [0.2, 1],
+            [0.1, 1]
+          ]
+        ],
+        "teeth": { "axis": 1, "period": 0.15, "depth": 26, "sharpness": 1.4 }
+      },
+      "color": "#4a2a7a"
+    }
+  ],
+  "shield": [
+    { "ramp": { "dark": "#22358c", "light": "#5b7af0", "from": 0.35, "to": 0.78 } },
+    { "part": "face", "ramp": { "dark": "#141620", "light": "#282c3c", "from": 0.08, "to": 0.24 } },
+    { "part": "face", "border": { "width": 9 }, "color": "#141a40" },
+    { "part": "face", "border": { "width": 22, "from": 9 }, "color": "#dcae58" },
+    { "part": "face", "drawing": "astral-compass-shield.svg" }
+  ],
+  "sword": [
+    { "tone": { "saturation": [0, 0.2] }, "ramp": { "dark": "#4f5a67", "light": "#90a0b1", "from": 0.4, "to": 0.8 } },
+    { "tone": { "saturation": [0.6, 1] }, "ramp": { "dark": "#333d49", "light": "#8f9fb2", "from": 0.2, "to": 0.7 } },
+    { "drawing": "astral-compass-sword.svg" }
+  ]
+}

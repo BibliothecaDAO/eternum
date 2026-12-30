@@ -18,13 +18,14 @@ const STOP_GRACE_MS = 5_000;
 /** Each invocation builds into its own directory, so two runs from one checkout never serve each other's assets. */
 export const buildDirectoryFor = (runDir) => join(BUILDS_DIR, basename(runDir));
 
-export async function startClient({ owner, runDir }) {
+export async function startClient({ owner, runDir, apiOrigin }) {
   const logPath = join(runDir, "client.log");
   const distDir = await buildClient({ owner, runDir });
 
   const preview = spawnLogged(
     [VITE_BIN, "preview", "--outDir", distDir, "--host", "127.0.0.1", "--port", "0", "--strictPort"],
     logPath,
+    apiOrigin ? { PLAYTEST_API_ORIGIN: apiOrigin } : {},
   );
   owner.adopt(`preview pid ${preview.child.pid}`, () => stopProcess(preview));
   preview.child.once("exit", (code, signal) => {

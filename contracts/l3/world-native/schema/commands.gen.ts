@@ -43,32 +43,47 @@ export const nativeCommandBits = {
   "EnterDepth": "73786976294838206464",
   "Research": "147573952589676412928",
   "InteractSite": "590295810358705651712",
-  "SetRealmSkin": "604462909807314587353088"
+  "SetRealmSkin": "604462909807314587353088",
+  "HousePet": "1237940039285380274899124224"
 } as const;
 export const nativeBlitzCommandBits = {
   "SeatBlitzRoster": "151115727451828646838272",
-  "RaiseHyperstructure": "302231454903657293676544"
+  "PlaceBuildings": "19342813113834066795298816",
+  "RaiseBuilding": "38685626227668133590597632",
+  "SettleCamp": "77371252455336267181195264",
+  "CountPoints": "154742504910672534362390528",
+  "EnterMatch": "309485009821345068724781056"
 } as const;
 export const nativeFrontierOnlyCommandBits = {
   "SetRealmSkin": "604462909807314587353088",
   "BuyItem": "1208925819614629174706176",
   "UseItem": "4835703278458516698824704",
-  "BuyGiftSeal": "9671406556917033397649408"
+  "BuyGiftSeal": "9671406556917033397649408",
+  "HousePet": "1237940039285380274899124224"
 } as const;
 export const nativeGamesWrites = [
   "authority_call",
+  "record_roster",
   "deliver_deposit",
   "set_ledger_operator",
   "sweep_lords",
   "grant_seal",
   "credit_fragments",
   "credit_pack",
+  "credit_boon_pack",
   "credit_seal",
+  "carry_glory",
+  "grant_skin",
   "register_entitlement",
   "register_release",
   "open_release",
   "apply_release",
+  "join",
+  "set_guardian",
+  "approve_account_class",
+  "set_randomness",
   "set_launcher",
+  "upgrade",
   "play",
   "create_game",
   "initialize_realm_traits",
@@ -77,8 +92,8 @@ export const nativeGamesWrites = [
 export interface NativeCommandPayloads {
   BuySeal: undefined;
   BuyGiftSeal: undefined;
-  BuyItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined }; readonly quantity: BigNumberish };
-  UseItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined }; readonly explorer_id: BigNumberish };
+  BuyItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined } | { readonly kind: "Sword"; readonly value: undefined } | { readonly kind: "Shield"; readonly value: undefined }; readonly quantity: BigNumberish };
+  UseItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined } | { readonly kind: "Sword"; readonly value: undefined } | { readonly kind: "Shield"; readonly value: undefined }; readonly explorer_id: BigNumberish };
   ChooseOath: { readonly explorer_id: BigNumberish; readonly expected_pick: BigNumberish; readonly oath: { readonly kind: "Some"; readonly value: BigNumberish } | { readonly kind: "None"; readonly value: undefined }; readonly replace: { readonly kind: "Some"; readonly value: BigNumberish } | { readonly kind: "None"; readonly value: undefined } };
   RerollOath: { readonly explorer_id: BigNumberish; readonly expected_pick: BigNumberish; readonly index: BigNumberish };
   ClaimDailyQuest: { readonly home: BigNumberish; readonly day: BigNumberish };
@@ -98,7 +113,7 @@ export interface NativeCommandPayloads {
   SendResources: { readonly from_entity_id: BigNumberish; readonly to_entity_id: BigNumberish; readonly resources: readonly ({ readonly resource_type: BigNumberish; readonly amount: BigNumberish })[] };
   TransferExplorerResourcesToStructure: { readonly from_entity_id: BigNumberish; readonly to_entity_id: BigNumberish; readonly resources: readonly ({ readonly resource_type: BigNumberish; readonly amount: BigNumberish })[] };
   BurnResourceForResourceProduction: { readonly structure_id: BigNumberish; readonly resource_types: readonly (BigNumberish)[]; readonly amounts: readonly (BigNumberish)[] };
-  CreateBuilding: { readonly structure_id: BigNumberish; readonly directions: readonly (BigNumberish)[]; readonly category: BigNumberish; readonly use_simple: boolean };
+  CreateBuilding: { readonly structure_id: BigNumberish; readonly directions: readonly (BigNumberish)[]; readonly category: BigNumberish; readonly use_simple: boolean; readonly facing: BigNumberish };
   DestroyBuilding: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   PauseBuildingProduction: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   ResumeBuildingProduction: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
@@ -115,8 +130,15 @@ export interface NativeCommandPayloads {
   ProvisionAndUpgradeRealm: BigNumberish;
   SetEntityName: { readonly entity_id: BigNumberish; readonly name: BigNumberish };
   EnterDepth: { readonly explorer_id: BigNumberish; readonly depth: BigNumberish };
-  Research: { readonly structure_id: BigNumberish; readonly row: BigNumberish };
+  Research: { readonly structure_id: BigNumberish; readonly row: BigNumberish; readonly troop: BigNumberish };
   InteractSite: { readonly explorer_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SetRealmSkin: { readonly entity_id: BigNumberish; readonly family: BigNumberish };
+  HousePet: { readonly structure_id: BigNumberish; readonly pet_id: BigNumberish; readonly pasture: { readonly kind: "Some"; readonly value: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } } | { readonly kind: "None"; readonly value: undefined } };
+  SeatBlitzRoster: undefined;
+  EnterMatch: undefined;
+  PlaceBuildings: { readonly structure_id: BigNumberish; readonly category: BigNumberish; readonly places: readonly ({ readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish })[] };
+  RaiseBuilding: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
+  SettleCamp: { readonly structure_id: BigNumberish };
+  CountPoints: undefined;
 }
 export type NativeCommand = { [K in keyof NativeCommandPayloads]: { kind: K; value: NativeCommandPayloads[K] } }[keyof NativeCommandPayloads];

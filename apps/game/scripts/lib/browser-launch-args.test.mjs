@@ -62,10 +62,10 @@ it("starts a playtest's browser muted, on the GPU", () => {
   expectMuted(launchFlags()[0], { gpu: true });
 });
 
-it("starts a proof's or capture's agent-browser muted", () => {
+it("starts a proof's or capture's agent-browser muted, on the GPU", () => {
   process.env.AGENT_BROWSER_BIN = recorder("browser-driver");
   runAgentBrowser("quiet", ["get", "url"]);
-  expectMuted(launchFlags()[0], { gpu: false });
+  expectMuted(launchFlags()[0], { gpu: true });
 });
 
 it("starts remote-browser.sh's browser on the other machine muted, on the GPU", () => {

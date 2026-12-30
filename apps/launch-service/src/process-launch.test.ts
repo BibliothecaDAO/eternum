@@ -1,20 +1,17 @@
 import { Effect, Layer } from "effect";
 import { RpcError } from "starknet";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { LaunchExecutionFailure } from "./errors";
 import { LaunchExecutor } from "./executor";
 import { processNextLaunch } from "./process-launch";
 import { D1LaunchStore, databaseLayer } from "./store";
 import { createLaunchTestDatabase, testChain } from "./test-database";
 
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 let store: D1LaunchStore;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
-  store = new D1LaunchStore(database.db, testChain());
-});
-afterEach(async () => {
-  await database.close();
+  store = new D1LaunchStore(database, testChain());
 });
 
 const request = {

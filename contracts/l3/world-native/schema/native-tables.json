@@ -5,6 +5,7 @@
     "BatchProgress": "actor",
     "ChestRules": "shared",
     "DeepRules": "shared",
+    "DeepRing": "shared",
     "LordsBudget": "shared",
     "FrontierPrize": "shared",
     "DepositSource": "shared",
@@ -18,12 +19,20 @@
     "VillagePool": "shared",
     "ProductionRecipe": "shared",
     "BoardRules": "shared",
+    "NatureRules": "shared",
+    "PlaceRules": "shared",
+    "PetRules": "shared",
+    "FishRules": "shared",
     "ResearchPrice": "shared",
+    "ResearchRules": "shared",
     "BuildingRule": "shared",
     "ResourceRule": "shared",
     "UpgradeLimits": "shared",
     "UpgradeRecipe": "shared",
+    "StaminaTierRules": "shared",
+    "ArmySlotRules": "shared",
     "DepthRules": "shared",
+    "RingRules": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",
     "SliceRules": "shared",
@@ -50,22 +59,51 @@
     "AspectRules": "shared",
     "QuestRules": "shared",
     "BaneRules": "shared",
+    "BoonRules": "shared",
     "RaceRules": "shared",
+    "RaceGoal": "shared",
+    "BlitzRules": "shared",
     "RaceMember": "shared",
+    "Achievement": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "Renown": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "GlorySpent": "shared",
+    "GloryDay": {
+      "entities": [
+        "entity_id"
+      ]
+    },
     "AspectHyperstructure": "shared",
     "TriumphDay": "shared",
     "RaceResult": "shared",
+    "BlitzPoints": "shared",
+    "HyperstructurePaid": "shared",
+    "PlayerStock": "shared",
     "WorldBane": "shared",
     "FirstTeamBane": "shared",
     "BaneProgress": "shared",
     "TeamBane": "shared",
     "AltarBar": "shared",
+    "AltarMinutes": "shared",
+    "BoonDay": "shared",
     "BaneGrant": {
       "owners": [
         "account"
       ]
     },
     "QuestProgress": {
+      "entities": [
+        "home"
+      ]
+    },
+    "QuestUpgrade": {
       "entities": [
         "home"
       ]
@@ -128,7 +166,25 @@
         "account"
       ]
     },
+    "CurrentSeason": "shared",
+    "AccountRating": {
+      "owners": [
+        "account"
+      ]
+    },
+    "AccountGlory": "shared",
+    "AccountSkin": "shared",
     "PackClaimed": {
+      "owners": [
+        "account"
+      ]
+    },
+    "AccountPackClaimed": {
+      "owners": [
+        "account"
+      ]
+    },
+    "BoonPackClaimed": {
       "owners": [
         "account"
       ]
@@ -184,7 +240,47 @@
         "structure_id"
       ]
     },
+    "BuildingFacing": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "Pet": {
+      "realms": [
+        "home_id"
+      ]
+    },
+    "PetsFreed": {
+      "realms": [
+        "entity_id"
+      ]
+    },
+    "PondFish": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "FishLine": {
+      "realms": [
+        "entity_id"
+      ]
+    },
     "RealmKnowledge": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "RealmResearch": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "RealmCart": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "RealmHomecoming": {
       "realms": [
         "structure_id"
       ]
@@ -207,6 +303,11 @@
       ]
     },
     "ArmyProgress": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "ArmyStamina": {
       "entities": [
         "explorer_id"
       ]
@@ -243,6 +344,21 @@
       ],
       "epoch": "epoch"
     },
+    "VeilBoss": {
+      "entities": [
+        "structure_id"
+      ],
+      "epoch": "epoch"
+    },
+    "ExpeditionDark": {
+      "regions": [
+        {
+          "alt": "alt",
+          "x": "col",
+          "y": "row"
+        }
+      ]
+    },
     "ArmyDiscovery": {
       "entities": [
         "explorer_id"
@@ -253,17 +369,33 @@
         "explorer_id"
       ]
     },
-    "AspectActivity": "shared",
+    "PowerEffects": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "AspectActivity": "asked",
     "DeepTick": "shared",
     "DeepSite": "shared",
     "DeepDay": "shared",
     "GarrisonSlot": "shared",
     "DeepArmy": "shared",
+    "DeepShadow": "shared",
     "ArmySlot": {
       "entities": [
         "structure_id"
       ],
       "epoch": "epoch"
+    },
+    "TroopSlot": {
+      "entities": [
+        "structure_id"
+      ]
+    },
+    "RealmSlot": {
+      "entities": [
+        "structure_id"
+      ]
     },
     "ExplorerTroops": {
       "entities": [
@@ -314,6 +446,11 @@
         "entity_id"
       ]
     },
+    "StructureBuildingsMore": {
+      "entities": [
+        "entity_id"
+      ]
+    },
     "EntityName": {
       "entities": [
         "entity_id"
@@ -335,7 +472,9 @@
     "Rift": 9,
     "Ruin": 10,
     "Beasts": 11,
-    "DeepSite": 12
+    "DeepSite": 12,
+    "VeilBoss": 13,
+    "DeepShadow": 14
   },
   "tileOccupiers": {
     "None": 0,
@@ -363,12 +502,13 @@
     "Chest": 34,
     "Spire": 35,
     "Camp": 37,
-    "ReservedHyperstructure": 39,
     "Shrine": 40,
     "Well": 41,
     "DormantSpire": 45,
     "DeepSite": 46,
     "SupplyPost": 47,
+    "VeilBoss": 48,
+    "DeepShadow": 49,
     "Rift": 42,
     "Ruin": 43,
     "Beasts": 44

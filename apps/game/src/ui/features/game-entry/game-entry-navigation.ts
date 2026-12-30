@@ -1,5 +1,5 @@
 import { buildPlayHref, type PlayRouteDescriptor } from "@/play/navigation/play-route";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 
 type WorldMapPosition = {

@@ -6,12 +6,14 @@ import {
   REPLY_METADATA_KEY,
   worldChatPublishSchema,
   type PlayerPresencePayload,
+  type WorldChatHistory,
   type WorldChatMessage,
   type WorldChatPublishPayload,
   type WorldPublishMessage,
 } from "@bibliothecadao/types";
 
 import {
+  CHAT_HISTORY_PAGE,
   chatInboxOf,
   chatMemberOf,
   chatRoomOf,
@@ -98,6 +100,7 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     this.ctx.acceptWebSocket(server, [member.realmsId]);
     const canWrite = request.headers.get("x-chat-can-write") === "true";
     server.serializeAttachment({ ...member, canWrite } satisfies RoomMember);
+    await this.forgetExpired();
     // Accepted before the inbox is asked: a deletion that lands while it answers finds this socket to close.
     if (!(await chatInboxOf(this.env, member.realmsId).enterRoom(room))) {
       server.close(1008, "account_deleted");
@@ -107,6 +110,7 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
       type: "joined:zone",
       zoneId: room,
       canWrite,
+      history: this.page(room, undefined, CHAT_HISTORY_PAGE),
     });
     sendChat(server, { type: "presence:sync", players: this.presence() });
     this.broadcast({ type: "presence:update", player: presenceOf(member) }, server);
@@ -160,12 +164,12 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
   }
 
   /** The room's history, newest first, a page before the cursor (an ISO time). */
-  async history(
-    cursor: string | undefined,
-    limit: number,
-  ): Promise<{ messages: WorldChatMessage[]; nextCursor: string | null }> {
+  async history(cursor: string | undefined, limit: number): Promise<WorldChatHistory> {
     await this.forgetExpired();
-    const room = (await this.ctx.storage.get<string>("room")) ?? "";
+    return this.page((await this.ctx.storage.get<string>("room")) ?? "", cursor, limit);
+  }
+
+  private page(room: string, cursor: string | undefined, limit: number): WorldChatHistory {
     const before = cursor ? Date.parse(cursor) : Number.MAX_SAFE_INTEGER;
     const rows = this.ctx.storage.sql
       .exec<MessageRow>("SELECT * FROM messages WHERE createdAt < ? ORDER BY createdAt DESC LIMIT ?", before, limit)

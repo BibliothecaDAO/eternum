@@ -1,7 +1,6 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useGoToStructure } from "@/hooks/helpers/use-navigate";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readStructureMeaning, mineMeaning } from "@/ui/design-system/domain-icon-meaning";
 import {
   Position,
@@ -46,10 +45,6 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
     "Structure",
     ...REALM_SKIN_MODELS,
     "GameRegistry",
-    "ExpeditionSite",
-    "SliceRules",
-    "SettlementRules",
-    "DepthRules",
   ]);
   const playerGuild = structure ? getGuildFromPlayerAddress(ContractAddress(structure.owner), store) : undefined;
   const guards = structure ? getGuardsByStructure(structure, store) : [];
@@ -61,18 +56,15 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
     return mode.structure.getTypeName(structure.base.category as StructureType, presentedMineKind(structure));
   }, [mode, structure]);
 
-  const backgroundImage = useMemo(() => {
+  const icon = useMemo(() => {
     if (!structure?.base?.category) return undefined;
-
-    return iconUrl(
-      structure.base.category === StructureType.Mine
-        ? mineMeaning(structure.metadata.mine_kind)
-        : readStructureMeaning(facts.store, structure),
-      256,
-    );
+    return structure.base.category === StructureType.Mine
+      ? mineMeaning(structure.metadata.mine_kind)
+      : readStructureMeaning(facts.store, structure);
   }, [structure, facts]);
 
   const guardSlots = structureGuardSlots(structure);
+  const gains = structure ? mode.structure.findGains(structure) : undefined;
 
   const structureName = useMemo(() => {
     return structure ? mode.structure.getName(structure).name : undefined;
@@ -95,7 +87,8 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
     ownerDisplayName,
     isMine,
     typeLabel,
-    backgroundImage,
+    icon,
+    gains,
     structureName,
     isLoadingStructure: false,
     handleViewStructure,

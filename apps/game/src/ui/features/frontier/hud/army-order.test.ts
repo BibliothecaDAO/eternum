@@ -40,8 +40,11 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
     // The balance as the chain stores it, at the resource's precision.
     getBalance: () => ({ balance: Math.round(realm.wheat * 1_000_000_000) }),
     ResourceManager: class {
-      wheatPerHour() {
-        return 60;
+      productionData() {
+        return { productionPerSecond: 60 / 3_600 };
+      }
+      storeLimit() {
+        return undefined;
       }
     },
     StaminaManager: { getStamina: () => ({ amount: 120n }) },

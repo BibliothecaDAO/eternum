@@ -41,7 +41,7 @@ export interface PendingMessage {
  * never drawn in a room (owner, 28 October 2026: "its a bit weird mixing the dm with the global chat imo").
  */
 export type ChatView =
-  | { kind: "room"; zoneId: string }
+  | { kind: "room"; zoneId: string | null }
   | { kind: "messages" }
   | { kind: "conversation"; threadId: string };
 
@@ -81,6 +81,7 @@ export interface RealtimeChatState {
   activeZoneId?: string;
   activeThreadId?: string;
   isShellOpen: boolean;
+  drafts: Readonly<Record<string, string>>;
   /**
    * How many times chat was asked to open on what an alert is about (openAlert): each chat surface opens itself when it
    * rises (the rail's window, a phone's chat page, the app's pane or page).
@@ -88,7 +89,6 @@ export interface RealtimeChatState {
   chatRevealed: number;
   worldZones: Record<string, WorldChatZoneState>;
   dmThreads: Record<string, DirectMessageThreadState>;
-  unreadWorldTotal: number;
   onlinePlayers: Record<string, PlayerPresence>;
   typingIndicators: Record<string, DirectMessageTyping>;
   pendingReadReceipts: DirectMessageReadReceipt[];
@@ -124,17 +124,18 @@ export interface InitializeRealtimeClientParams {
   baseUrl: string;
   /** The rooms the player has where they stand (chatRooms): the only rooms opened, of those the server allows. */
   rooms: string[];
+  playerId: string;
 }
 
-export interface LoadWorldChatHistoryParams extends Pick<WorldChatHistoryQuery, "cursor" | "limit" | "since"> {
+export interface LoadWorldChatHistoryParams extends Pick<WorldChatHistoryQuery, "limit" | "since"> {
   zoneId: string;
+  cursor: string;
 }
 
 export interface RealtimeChatActions {
   initializeClient(params: InitializeRealtimeClientParams): void;
   resetClient(): void;
   setConnectionStatus(status: RealtimeConnectionStatus, errorMessage?: string): void;
-  joinZone(zoneId: string): void;
   /** Shows a room, joined and read there. */
   showRoom(zoneId: string): void;
   /** Shows the list of private conversations. */
@@ -147,6 +148,7 @@ export interface RealtimeChatActions {
   /** A room did not take the player's message (`code`, as the room said it): it leaves the room, and why is shown. */
   refuseInRoom(zoneId: string, code: string): void;
   setShellOpen(isOpen: boolean): void;
+  writeDraft(conversation: string, text: string): void;
   /** Opens chat on what a pressed alert is about: a room, or a conversation (its thread). */
   openAlert(alert: { room: string } | { thread: string }): void;
   ensureDirectThread(participantId: string): string | undefined;

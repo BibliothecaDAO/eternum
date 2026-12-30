@@ -9,9 +9,6 @@ export interface ContextMenuAction {
   icon?: string;
   iconComponent?: ReactNode;
   onSelect: () => void;
-  children?: ContextMenuAction[];
-  childTitle?: string;
-  childSubtitle?: string;
 }
 
 export interface ContextMenuMetadata {

@@ -1,13 +1,13 @@
 import { DeviceSigner } from "@bibliothecadao/eternum/device-signer";
 import { batchRemaining } from "@bibliothecadao/provider/batch-progress";
 import { Account, CallData, ec, type Abi, type BlockIdentifier, type Call, type RpcProvider } from "starknet";
-import { encodeNativeCommand, gameplayRejection } from "@bibliothecadao/provider";
+import { gameplayRejection } from "@bibliothecadao/provider";
 import { resolveGameTransactionResourceBounds } from "@bibliothecadao/eternum/shard-fees";
 import { readConfirmedLedgerHead } from "./codecs";
-import { rpcAt } from "./rpc";
+import { isDeployedAt, rpcAt } from "./rpc";
 import { assertAbiArguments, readShardAbi } from "./shard-abi";
 import type { AdminEntrypointName, GameEntrypointName } from "./shard-entrypoints";
-import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import wireIds from "../../../contracts/l3/world-native/schema/wire-ids.json";
 
 export interface ShardTarget {
   rpcUrl: string;
@@ -77,10 +77,21 @@ export class ShardOperator {
   async admin(entrypoint: AdminEntrypointName, args: Record<string, unknown>) {
     return this.invokeGames(entrypoint, ...(await this.adminCall(entrypoint, args)));
   }
+  isDeployed(address: string) {
+    return isDeployedAt(this.provider, address, "pre_confirmed");
+  }
   async revokeDevice(account: string, deviceKey: string, signature: readonly [string, string]) {
     return this.invoke(
       { contractAddress: account, entrypoint: "revoke_device", calldata: [deviceKey, ...signature] },
       await this.gasBound(),
+    );
+  }
+  async joinDevice(realmsId: string, deviceKey: string, signature: readonly [string, string]) {
+    const { gamesAddress } = this.target;
+    return this.invoke(
+      { contractAddress: gamesAddress, entrypoint: "join", calldata: [realmsId, deviceKey, ...signature] },
+      await this.gasBound(),
+      executedReceipt,
     );
   }
   private async adminCall(entrypoint: AdminEntrypointName, args: Record<string, unknown>): Promise<[string[], bigint]> {
@@ -104,21 +115,30 @@ export class ShardOperator {
       l2GasBound: await this.gasBound(),
     };
   }
-  async markGameSettled(gameId: number) {
-    return this.play(await this.pins(gameId), "MarkGameSettled");
+  async seatBlitzRoster(gameId: number) {
+    const pins = await this.pins(gameId);
+    while (await this.playBatch(pins, "SeatBlitzRoster"));
   }
   async settleGame(gameId: number) {
     while (!(await this.view<{ settled: boolean }>("game", [gameId])).settled) {
-      const result = await this.markGameSettled(gameId);
-      const remaining = batchRemaining(result.events, this.target.gamesAddress, result.transactionHash, {
-        gameId,
-        missing: "reject",
-      });
+      const remaining = await this.playBatch(await this.pins(gameId), "MarkGameSettled");
       if (!remaining && !(await this.view<{ settled: boolean }>("game", [gameId])).settled)
         throw new Error("point_settlement_not_complete");
     }
   }
-  private play(pins: PlayPins, name: AdminPlay) {
+  async payDeep(gameId: number) {
+    await this.play(await this.pins(gameId), "MarkGameSettled").catch((error: unknown) => {
+      if (!(error instanceof Error) || error.message !== STILL_RUNNING) throw error;
+    });
+  }
+  private async playBatch(pins: PlayPins, name: OperatorCommand) {
+    const { events, transactionHash } = await this.play(pins, name);
+    return batchRemaining(events, this.target.gamesAddress, transactionHash, {
+      gameId: pins.gameId,
+      missing: "reject",
+    });
+  }
+  private play(pins: PlayPins, name: OperatorCommand) {
     return this.invokeGames("play", playCalldata(pins, name), pins.l2GasBound);
   }
   private async codec(head: BlockIdentifier) {
@@ -127,9 +147,9 @@ export class ShardOperator {
   private invokeGames(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
     return this.invoke({ contractAddress: this.target.gamesAddress, entrypoint, calldata }, bound);
   }
-  private async invoke(call: Call, bound: bigint) {
+  private async invoke(call: Call, bound: bigint, receiptOf = closedBlockReceipt) {
     const submitted = await oneTransactionAtATime(this.target, () => this.submitInNonceOrder(call, bound));
-    const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash).catch((error: unknown) => {
+    const receipt = await receiptOf(this.provider, submitted.transaction_hash).catch((error: unknown) => {
       if (error instanceof Error && error.message === RECEIPT_UNAVAILABLE) nextNonces.delete(signerKey(this.target));
       throw error;
     });
@@ -164,22 +184,32 @@ export class ShardOperator {
   }
 }
 
-const playCalldata = (pins: PlayPins, name: AdminPlay) => {
-  const command = encodeNativeCommand(bindings.commandAbi, { kind: name, value: undefined });
-  return [String(pins.gameId), String(pins.release), String(command.length), ...command];
+const STILL_RUNNING = "gameplay_refused:game has not ended";
+
+type OperatorCommand = "MarkGameSettled" | "SeatBlitzRoster";
+
+const wireIdOf = (name: OperatorCommand) => {
+  const command = wireIds.commands.find((candidate) => candidate.name === name && !candidate.retired);
+  if (!command) throw new Error(`${name} has no wire id`);
+  return command.id;
 };
+
+const playCalldata = (pins: PlayPins, name: OperatorCommand) =>
+  [pins.gameId, pins.release, 1, wireIdOf(name)].map(String);
 
 export interface PlayPins {
   gameId: number;
   release: bigint;
   l2GasBound: bigint;
 }
-type AdminPlay = "MarkGameSettled";
 
 const CLOSED = ["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"] as const;
+const EXECUTED = ["PRE_CONFIRMED", ...CLOSED] as const;
 const RECEIPT_UNAVAILABLE = "shard_receipt_unavailable";
 const closedBlockReceipt = (provider: RpcProvider, transactionHash: string) =>
   pollReceipt(provider, transactionHash, CLOSED, 250, 30_000);
+const executedReceipt = (provider: RpcProvider, transactionHash: string) =>
+  pollReceipt(provider, transactionHash, EXECUTED, 100, 5_000);
 
 /** The public proxy masks missing receipts; polling transport errors is bounded and never assumes inclusion. */
 const pollReceipt = async (

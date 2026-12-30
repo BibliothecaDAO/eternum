@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use crate::decode::row_key;
 use crate::felt::Felt;
-use crate::fold::{Fold, Row};
+use crate::fold::{Fold, KeyedEntities, Row};
 use crate::holdings::Holdings;
 use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
-use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope};
+use crate::scope::{self, ReachRead, Reaches, Scope, ScopeReader, ScopeRow, derive_scope, lookup, read_reach, row_in_scope, stored_keys};
 use crate::tables::TABLES;
 use crate::values::{felt, field};
 
@@ -38,34 +38,46 @@ pub enum Refusal {
     Status(u16, Value),
 }
 
-struct GameReader<'a> {
+pub struct GameReader<'a> {
     fold: &'a Fold,
     registry: &'a Registry,
     game: u32,
+    reaches: Option<&'a Reaches>,
 }
 
-impl GameReader<'_> {
+impl<'a> GameReader<'a> {
+    pub fn sharing(self, reaches: &'a Reaches) -> GameReader<'a> {
+        GameReader { reaches: Some(reaches), ..self }
+    }
+
     fn model(&self, model: &str) -> Result<usize, String> {
         self.registry.model(model).ok_or_else(|| format!("Unknown native model {model}"))
     }
 }
 
 impl ScopeReader for GameReader<'_> {
-    fn key_member(&self, model: &str, keys: &[String], member: &str) -> Result<Vec<Value>, String> {
-        let index = self.model(model)?;
+    fn homes_of(&self, aspect: &str) -> Result<Vec<Value>, String> {
+        let index = self.model("HomeAspect")?;
         let names = &self.registry.models[index].keys;
-        let position = names.iter().position(|key| key.name == member).ok_or_else(|| format!("{member} is not a key of {model}"))?;
+        let position = names.iter().position(|key| key.name == "home").ok_or("HomeAspect is not kept by its home")?;
         self.fold
-            .scope_entities(index, self.game, keys)
+            .scope_entities(index, self.game, &[lookup::aspect_homes(&Value::String(aspect.to_string()))?])
             .into_iter()
             .map(|entity| {
                 let felts: Vec<&str> = entity.split(':').collect();
                 match felts.len() == names.len() {
                     true => Ok(Value::String(felts[position].to_string())),
-                    false => Err(format!("{model} has a key wider than one felt")),
+                    false => Err("HomeAspect has a key wider than one felt".into()),
                 }
             })
             .collect()
+    }
+
+    fn reach(&self, region: &str, day: i64, spacing: i64) -> ReachRead {
+        match self.reaches {
+            Some(reaches) => reaches.once(self.game, region, day, || read_reach(self, region, day, spacing)),
+            None => read_reach(self, region, day, spacing),
+        }
     }
 
     fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String> {
@@ -118,13 +130,11 @@ fn snapshot_models(
     registry: &Registry,
     requested: &[String],
 ) -> Result<Vec<usize>, Refusal> {
-    let client: Vec<usize> = (0..registry.models.len())
-        .filter(|index| scope::is_client_model(&registry.models[*index].name))
-        .collect();
     let chosen: Vec<usize> = if requested.is_empty() {
-        client
+        models_that(registry, |model| scope::is_streamed(model, true))
     } else {
-        let available: HashSet<&str> = client
+        let answered = models_that(registry, scope::is_answered);
+        let available: HashSet<&str> = answered
             .iter()
             .map(|index| registry.models[*index].name.as_str())
             .collect();
@@ -140,28 +150,39 @@ fn snapshot_models(
                 missing.join(", ")
             )));
         }
-        client
+        answered
             .into_iter()
             .filter(|index| requested.contains(&registry.models[*index].name))
             .collect()
     };
+    Ok(by_streaming_priority(registry, chosen))
+}
+
+fn models_that(registry: &Registry, fit: fn(&str) -> bool) -> Vec<usize> {
+    (0..registry.models.len()).filter(|index| fit(&registry.models[*index].name)).collect()
+}
+
+fn by_streaming_priority(registry: &Registry, mut models: Vec<usize>) -> Vec<usize> {
     let rank = |index: &usize| {
         STREAMING_PRIORITY
             .iter()
             .position(|name| *name == registry.models[*index].name)
             .unwrap_or(STREAMING_PRIORITY.len())
     };
-    let mut ordered = chosen;
-    ordered.sort_by_key(rank);
-    Ok(ordered)
+    models.sort_by_key(rank);
+    models
 }
 
 pub fn review_rows<'a>(fold: &'a Fold, registry: &'a Registry, game: u32) -> Vec<(&'a str, Vec<&'a Arc<Row>>)> {
-    let models = snapshot_models(registry, &[]).unwrap_or_else(|_| unreachable!("every client model is available"));
-    models
+    by_streaming_priority(registry, models_that(registry, scope::is_answered))
         .into_iter()
         .map(|model| (&*registry.models[model].name, fold.game_rows(model, owner_of(registry, model, game)).collect()))
         .collect()
+}
+
+fn key_rows<'f>(fold: &'f Fold, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &'f Arc<Row>)> {
+    let keyed = KeyedRows::under(fold, registry, game, keys);
+    models.iter().flat_map(|&model| keyed.of_model(model).into_iter().map(move |row| (model, row))).collect()
 }
 
 fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
@@ -172,19 +193,29 @@ fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
     }
 }
 
+struct KeyedRows<'w, 'r> {
+    fold: &'w Fold,
+    registry: &'r Registry,
+    game: u32,
+    of_game: KeyedEntities<'w>,
+    of_deployment: KeyedEntities<'w>,
+}
+
+impl<'w, 'r> KeyedRows<'w, 'r> {
+    fn under(fold: &'w Fold, registry: &'r Registry, game: u32, stored: &HashSet<String>) -> KeyedRows<'w, 'r> {
+        KeyedRows { fold, registry, game, of_game: fold.keyed_entities(game, stored), of_deployment: fold.keyed_entities(0, stored) }
+    }
+
+    fn of_model(&self, model: usize) -> Vec<&'w Arc<Row>> {
+        let owner = owner_of(self.registry, model, self.game);
+        let keyed = if owner == self.game { &self.of_game } else { &self.of_deployment };
+        keyed.get(&model).map_or_else(Vec::new, |entities| self.fold.rows_of(model, owner, entities))
+    }
+}
+
 impl World {
     pub fn preconfirmed(&self) -> World {
         World { fold: self.overlay.fold.clone(), ..self.clone() }
-    }
-
-    pub fn game_row_count(&self, registry: &Registry, model: &str, game: u32) -> usize {
-        match registry.model(model) {
-            Some(index) if registry.models[index].scope == ModelScope::Game => {
-                self.fold.game_row_count(index, game)
-            }
-            Some(index) => self.fold.model_row_count(index),
-            None => 0,
-        }
     }
 
     pub fn refuse_evicted(&self, registry: &Registry, game: u32, models: &[usize]) -> Result<(), String> {
@@ -207,24 +238,17 @@ impl World {
         actor: Option<&str>,
     ) -> Result<Scope, String> {
         match actor {
-            Some(actor) => self.stream_scope(registry, game, Some(actor), None),
+            Some(actor) => self.stream_scope(&self.reader(registry, game), Some(actor), None),
             None => Ok(Scope::default()),
         }
     }
 
-    pub fn stream_scope(
-        &self,
-        registry: &Registry,
-        game: u32,
-        actor: Option<&str>,
-        visit: Option<&str>,
-    ) -> Result<Scope, String> {
-        let reader = GameReader {
-            fold: &self.fold,
-            registry,
-            game,
-        };
-        derive_scope(actor, self.clock, self.fold.expedition_rules(game)?, &reader, visit)
+    pub fn stream_scope(&self, reader: &GameReader, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
+        derive_scope(actor, self.clock, self.fold.expedition_rules(reader.game)?, reader, visit)
+    }
+
+    pub fn reader<'a>(&'a self, registry: &'a Registry, game: u32) -> GameReader<'a> {
+        GameReader { fold: &self.fold, registry, game, reaches: None }
     }
 
     pub fn has_game(&self, registry: &Registry, game: u32) -> bool {
@@ -240,27 +264,26 @@ impl World {
         scope: &Scope,
         only: Option<&[usize]>,
     ) -> Result<ModelRows<'_>, String> {
-        let keys = scope.keys()?;
+        let keys = stored_keys(&scope.keys()?, &self.reader(registry, game))?;
         let models: Vec<usize> = match only {
             Some(only) => snapshot_models(registry, &[]).map_err(refusal_text)?.into_iter().filter(|model| only.contains(model)).collect(),
             None => snapshot_models(registry, &[]).map_err(refusal_text)?,
         };
         self.refuse_evicted(registry, game, &models)?;
-        models
-            .into_iter()
-            .map(|model| Ok((model, self.scoped_rows(registry, model, game, scope, &keys)?)))
-            .collect()
+        let keyed = KeyedRows::under(&self.fold, registry, game, &keys);
+        Ok(models.into_iter().map(|model| (model, self.scoped_rows(model, scope, &keyed))).collect())
     }
 
     pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
         self.refuse_evicted(registry, game, models)?;
-        let lookups: Vec<String> = keys.iter().cloned().collect();
-        Ok(models
-            .iter()
-            .flat_map(|&model| {
-                self.fold.scope_rows(model, owner_of(registry, model, game), &lookups).into_iter().map(move |row| (model, row))
-            })
-            .collect())
+        Ok(key_rows(&self.fold, registry, game, &stored_keys(keys, &self.reader(registry, game))?, models))
+    }
+
+    pub fn shown_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
+        let shown = &self.overlay.shown;
+        let now = |model: usize, shown: &Arc<Row>| self.overlay.fold.current(model, owner_of(registry, model, game), &shown.key);
+        let keys = stored_keys(keys, &GameReader { fold: shown, registry, game, reaches: None })?;
+        Ok(key_rows(shown, registry, game, &keys, models).into_iter().map(|(model, shown)| (model, now(model, shown).unwrap_or(shown))).collect())
     }
 
     pub fn snapshot(
@@ -288,10 +311,11 @@ impl World {
         }
         refuse_unnarrowed(registry, game, &models, &filters)?;
         let scope = self.scope(registry, game, actor).map_err(bad_request)?;
-        let scope_keys = scope.keys().map_err(bad_request)?;
+        let scope_keys = scope.keys().and_then(|keys| stored_keys(&keys, &self.reader(registry, game))).map_err(bad_request)?;
+        let keyed = KeyedRows::under(&self.fold, registry, game, &scope_keys);
         let held = models
             .iter()
-            .map(|model| Ok((*model, self.snapshot_rows(registry, *model, game, &scope, &scope_keys, &filters)?)))
+            .map(|model| Ok((*model, self.snapshot_rows(*model, &scope, &scope_keys, &keyed, &filters)?)))
             .collect::<Result<ModelRows, String>>()
             .map_err(bad_request)?;
         let rows: usize = held.iter().map(|(_, rows)| rows.len()).sum();
@@ -309,17 +333,17 @@ impl World {
         Ok(out)
     }
 
-    fn snapshot_rows(
-        &self,
-        registry: &Registry,
+    fn snapshot_rows<'w>(
+        &'w self,
         model: usize,
-        game: u32,
         scope: &Scope,
         scope_keys: &HashSet<String>,
+        keyed: &KeyedRows<'w, '_>,
         filters: &[Holdings],
-    ) -> Result<Vec<&Arc<Row>>, String> {
+    ) -> Result<Vec<&'w Arc<Row>>, String> {
+        let (registry, game) = (keyed.registry, keyed.game);
         let Some((first, others)) = filters.split_first() else {
-            return self.scoped_rows(registry, model, game, scope, scope_keys);
+            return Ok(self.scoped_rows(model, scope, keyed));
         };
         let mut rows = first.rows(&self.fold, registry, model, game)?;
         for filter in others {
@@ -338,28 +362,29 @@ impl World {
         Ok(in_scope)
     }
 
-    fn scoped_rows(
-        &self,
-        registry: &Registry,
-        model: usize,
-        game: u32,
-        scope: &Scope,
-        keys: &HashSet<String>,
-    ) -> Result<Vec<&Arc<Row>>, String> {
-        let owner = owner_of(registry, model, game);
-        if !scope::narrows_rows(&registry.models[model].name, scope) {
-            return Ok(self.fold.game_rows(model, owner).collect());
+    fn scoped_rows<'w>(&'w self, model: usize, scope: &Scope, keyed: &KeyedRows<'w, '_>) -> Vec<&'w Arc<Row>> {
+        if !scope::narrows_rows(&keyed.registry.models[model].name, scope) {
+            return self.fold.game_rows(model, owner_of(keyed.registry, model, keyed.game)).collect();
         }
-        let lookups: Vec<String> = keys.iter().cloned().collect();
-        let mut rows = self.fold.scope_rows(model, owner, &lookups);
-        rows.sort_by(|left, right| left.key.cmp(&right.key));
-        Ok(rows)
+        keyed.of_model(model)
     }
 
     pub fn expedition_site(&self, registry: &Registry, game: u32, entity: &str) -> Option<String> {
         let model = registry.model("ExpeditionSite")?;
         let key = row_key(&[Felt::from_u64(game as u64), Felt::parse(entity)?]).ok()?;
-        self.fold.current(model, game, &key).map(|row| row.json.to_string())
+        let mut site = self.fold.current(model, game, &key)?.value();
+        site.insert("guard_category".into(), self.site_guard_category(registry, game, entity));
+        Some(Value::Object(site).to_string())
+    }
+
+    fn site_guard_category(&self, registry: &Registry, game: u32, entity: &str) -> Value {
+        let row = || {
+            let model = registry.model("Guard")?;
+            let slot = Felt::from_u64(0);
+            let key = row_key(&[Felt::from_u64(game as u64), Felt::parse(entity)?, slot]).ok()?;
+            self.fold.current(model, game, &key)
+        };
+        row().map_or(Value::Null, |guard| guard.member("troops")["category"].clone())
     }
 
     pub fn gift_seals(&self, registry: &Registry, game: u32, buyer: Option<Felt>) -> Value {

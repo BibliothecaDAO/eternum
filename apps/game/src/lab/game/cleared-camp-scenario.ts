@@ -21,7 +21,7 @@ export const clearedCampScenario = (): LabScenario => {
   store.applyFacts([
     { model: "ExplorerTroops", key: "0x1ab97", value: wire({ ...first, explorer_id: SECOND_ARMY }) },
     { model: "TileOccupancy", key: "0x1ab98", value: wire({ ...occupancy, ...held, entity_id: SECOND_ARMY }) },
-    armyProgress(store, SECOND_ARMY, 0),
+    armyProgress(store, SECOND_ARMY),
     armyDay(store, SECOND_ARMY),
     clearedCampAt(held),
     clearedCampAt(empty, { key: "0x1ab99", entityId: EMPTY_CAMP }),

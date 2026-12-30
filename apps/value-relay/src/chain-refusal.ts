@@ -1,6 +1,6 @@
 import type { ShopRelayRefusal } from "@realms-world/identity";
 import { isContractRevert } from "@realms-world/value-ledger";
-import { PlayerRequestError } from "./player-request";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 
 interface ChainRefusalRule<Code extends string = string> {
   readonly reason: string;
@@ -14,7 +14,7 @@ interface OperatorChainErrorOptions {
   readonly rules?: readonly ChainRefusalRule[];
 }
 
-const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator"];
+const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator", "no Blitz season is open"];
 
 const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule<ShopRelayRefusal>[] = [
   { reason: "seal already held", status: 409, code: "seal_already_held" },
@@ -34,8 +34,11 @@ const INVALID_INPUT_REASONS: readonly string[] = [
   "invalid fragment account",
   "empty pack credit",
   "invalid pack account",
+  "only a Boon pack names a day",
   "empty seal credit",
   "invalid seal account",
+  "skin is not granted by hand",
+  "invalid account",
   "game id zero is reserved",
   "invalid entitlement owner",
 ];

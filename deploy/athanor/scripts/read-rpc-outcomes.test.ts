@@ -1,9 +1,10 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { connect } from "node:net";
 import { hash } from "starknet";
-import { identity, invoke } from "../vrf/fixtures";
+import { accountFrame, identity, invoke } from "../vrf/fixtures";
 import { STAMP_TAG, type PlayInvoke } from "../vrf/transaction";
 import { startReadRpc } from "./read-rpc";
+import { WRITE_METHODS } from "./public-rpc";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -15,7 +16,6 @@ async function fixture(
     stampFails?: boolean;
     admissionFails?: boolean;
     forwardWait?: Promise<void>;
-    accountClass?: string;
     admissionWait?: Promise<void>;
     stampStarted?: () => void;
   } = {},
@@ -32,7 +32,7 @@ async function fixture(
         await options.admissionWait;
         if (options.admissionFails) return Response.json({ error: { code: 99, data: "internal diagnostic" } });
         return Response.json({
-          result: call.method === "starknet_getNonce" ? "0x0" : (options.accountClass ?? identity.accountClassHash),
+          result: call.method === "starknet_getNonce" ? "0x0" : identity.accountClassHash,
         });
       }
       writes.push(call);
@@ -80,7 +80,6 @@ test("a failed stamp or private preflight refuses before any write reaches the n
   for (const [options, reason] of [
     [{ stampFails: true }, "stamp"],
     [{ admissionFails: true }, "unavailable"],
-    [{ accountClass: "0x999" }, "validation"],
   ] as const) {
     const f = await fixture(options);
     try {
@@ -97,45 +96,34 @@ test("a failed stamp or private preflight refuses before any write reaches the n
 });
 
 test("every refusal is logged once with its reason, and an accepted play logs nothing", async () => {
-  // Earlier tests' refusals are written on a later turn of the event loop; let them go before listening.
-  await Bun.sleep(20);
-  const logged = spyOn(console, "log").mockImplementation(() => undefined);
-  const refusals = () =>
-    logged.mock.calls.flatMap(([line]) =>
-      String(line)
-        .split("\n")
-        .map((entry) => JSON.parse(entry)),
-    );
-  const refused = await fixture({ accountClass: "0x999" });
+  const log = await listenToRefusals();
+  const refused = await fixture({ stampFails: true });
   const accepted = await fixture();
   try {
     await accepted.call("starknet_addInvokeTransaction", [invoke()]);
     await refused.call("starknet_addInvokeTransaction", [invoke()]);
     const invalid = await originalFetch(refused.proxy.url, { method: "POST", body: "{" }).then((reply) => reply.json());
     expect(invalid.error.code).toBe(-32700);
-    // Refusals are written on a later turn of the event loop, after their answers.
-    for (const deadline = Date.now() + 1000; refusals().length < 2 && Date.now() < deadline; ) await Bun.sleep(1);
-    expect(refusals()).toEqual([
+    expect(await log.first(2)).toEqual([
       {
         event: "rpc_refused",
         code: -32010,
         message: "Transaction refused",
         method: "starknet_addInvokeTransaction",
         sender: invoke().sender_address,
-        reason: "validation",
+        reason: "stamp",
       },
       { event: "rpc_refused", code: -32700, message: "Invalid JSON", status: 400 },
     ]);
   } finally {
-    logged.mockRestore();
+    log.stop();
     refused.close();
     accepted.close();
   }
 });
 
-test("a body that does not arrive within the preparation window is refused as never sent, and logged as such", async () => {
-  await Bun.sleep(20);
-  const logged = spyOn(console, "log").mockImplementation(() => undefined);
+test("a body that does not arrive within its two seconds is refused as never sent, and logged as such", async () => {
+  const log = await listenToRefusals();
   const f = await fixture();
   try {
     const body = JSON.stringify({
@@ -152,8 +140,7 @@ test("a body that does not arrive within the preparation window is refused as ne
     });
     expect(reply.startsWith("HTTP/1.1 408")).toBe(true);
     expect(f.writes).toHaveLength(0);
-    for (const deadline = Date.now() + 1000; !logged.mock.calls.length && Date.now() < deadline; ) await Bun.sleep(1);
-    const [refusal] = logged.mock.calls.map(([line]) => JSON.parse(String(line)));
+    const [refusal] = await log.first(1);
     expect(refusal).toMatchObject({
       event: "rpc_refused",
       code: -32010,
@@ -164,10 +151,38 @@ test("a body that does not arrive within the preparation window is refused as ne
     });
     expect(refusal.elapsedMs).toBeGreaterThanOrEqual(2_000);
   } finally {
-    logged.mockRestore();
+    log.stop();
     f.close();
   }
 });
+
+async function listenToRefusals() {
+  const lines: Record<string, any>[] = [];
+  let told = () => {};
+  const spy = spyOn(console, "log").mockImplementation((text) => {
+    lines.push(
+      ...String(text)
+        .split("\n")
+        .map((line) => JSON.parse(line)),
+    );
+    told();
+  });
+  const until = async (done: () => boolean) => {
+    while (!done()) await new Promise<void>((resolve) => (told = resolve));
+  };
+  const f = await fixture();
+  await originalFetch(new URL("/after-the-earlier-tests", f.proxy.url), { method: "POST" });
+  f.close();
+  await until(() => lines.at(-1)?.message === "RPC path is not public");
+  lines.length = 0;
+  return {
+    first: async (count: number) => {
+      await until(() => lines.length >= count);
+      return lines;
+    },
+    stop: () => spy.mockRestore(),
+  };
+}
 
 function lateBody(port: number, body: string, delayMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -470,9 +485,8 @@ test("forwarded account management is unknown, and a failed estimate is only a r
     calldata: ["0x1", invoke().sender_address, hash.getSelectorFromName("revoke_device"), "0x3", "0x1", "0x2", "0x3"],
   };
   const deploy = {
+    ...accountFrame(),
     type: "DEPLOY_ACCOUNT",
-    version: "0x3",
-    tip: "0x0",
     class_hash: identity.accountClassHash,
     constructor_calldata: ["0x42", identity.guardianPublicKey],
     contract_address_salt: "0x42",
@@ -495,13 +509,13 @@ test("forwarded account management is unknown, and a failed estimate is only a r
 });
 
 for (const phase of ["admission", "preflight"] as const) {
-  test(`the preparation deadline bounds ${phase} and discards a late completion`, async () => {
+  test(`a node that does not answer in time bounds ${phase} and discards a late completion`, async () => {
     let release!: () => void;
     const waiting = new Promise<void>((resolve) => {
       release = resolve;
     });
     const timeout = AbortSignal.timeout.bind(AbortSignal);
-    const timed = spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 2000 ? 30 : ms));
+    const timed = spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 5000 ? 30 : ms));
     const f = await fixture({ admissionWait: waiting });
     try {
       const transaction =
@@ -522,13 +536,13 @@ for (const phase of ["admission", "preflight"] as const) {
       expect((await f.call("starknet_addInvokeTransaction", [transaction])).error).toEqual({
         code: -32010,
         message: "Transaction refused",
-        data: { reason: "deadline" },
+        data: { reason: "unavailable" },
       });
-      release();
-      await Bun.sleep(20);
       expect(f.writes).toHaveLength(0);
+      release();
       timed.mockRestore();
       expect((await f.call("starknet_addInvokeTransaction", [invoke()])).result).toEqual({ transaction_hash: "0x777" });
+      expect(f.writes).toHaveLength(1);
     } finally {
       timed.mockRestore();
       release();
@@ -619,11 +633,7 @@ test("mixed read/write batches refuse at the gate before lookup, stamp or forwar
   });
   try {
     const read = { jsonrpc: "2.0", id: 41, method: "starknet_getTransactionStatus", params: ["0x777"] };
-    for (const method of [
-      "starknet_addInvokeTransaction",
-      "starknet_addDeployAccountTransaction",
-      "starknet_addDeclareTransaction",
-    ]) {
+    for (const method of WRITE_METHODS) {
       const write = { jsonrpc: "2.0", id: 42, method, params: [invoke()] };
       for (const payload of [
         [read, write],

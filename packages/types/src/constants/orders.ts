@@ -1,125 +1,194 @@
+import english from "../words/locales/en.json";
+import { message } from "../words/language";
 import type { AspectId, IOrder } from "../types";
-import { ASPECT_REWARD, aspects } from "./aspects";
-import { RESOURCE_PRECISION_BIGINT } from "./utils";
+import { aspects } from "./aspects";
 
 export const orders: IOrder[] = [
   {
     orderId: 0,
     aspect: null,
-    orderName: "gods",
-    fullOrderName: "Order of Gods",
+    get orderName() {
+      return message("orders.orders.0.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.0.fullOrderName");
+    },
     color: "#94a3b8",
   },
   {
     orderId: 1,
     aspect: 1,
-    orderName: "Giants",
-    fullOrderName: "Order of Giants",
+    get orderName() {
+      return message("orders.orders.1.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.1.fullOrderName");
+    },
     color: "#EB544D",
   },
   {
     orderId: 2,
     aspect: 2,
-    orderName: "Perfection",
-    fullOrderName: "Order of Perfection",
+    get orderName() {
+      return message("orders.orders.2.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.2.fullOrderName");
+    },
     color: "#8E35FF",
   },
   {
     orderId: 3,
     aspect: 3,
-    orderName: "Rage",
-    fullOrderName: "Order of Rage",
+    get orderName() {
+      return message("orders.orders.3.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.3.fullOrderName");
+    },
     color: "#C74800",
   },
   {
     orderId: 4,
     aspect: 4,
-    orderName: "Fox",
-    fullOrderName: "Order of the Fox",
+    get orderName() {
+      return message("orders.orders.4.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.4.fullOrderName");
+    },
     color: "#D47230",
   },
   {
     orderId: 5,
     aspect: 4,
-    orderName: "Twins",
-    fullOrderName: "Order of the Twins",
+    get orderName() {
+      return message("orders.orders.5.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.5.fullOrderName");
+    },
     color: "#0020C6",
   },
   {
     orderId: 6,
     aspect: 3,
-    orderName: "Fury",
-    fullOrderName: "Order of Fury",
+    get orderName() {
+      return message("orders.orders.6.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.6.fullOrderName");
+    },
     color: "#82005E",
   },
   {
     orderId: 7,
     aspect: 4,
-    orderName: "Reflection",
-    fullOrderName: "Order of Reflection",
+    get orderName() {
+      return message("orders.orders.7.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.7.fullOrderName");
+    },
     color: "#00A2AA",
   },
   {
     orderId: 8,
     aspect: 4,
-    orderName: "Detection",
-    fullOrderName: "Order of Detection",
+    get orderName() {
+      return message("orders.orders.8.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.8.fullOrderName");
+    },
     color: "#139757",
   },
   {
     orderId: 9,
     aspect: 1,
-    orderName: "Skill",
-    fullOrderName: "Order of Skill",
+    get orderName() {
+      return message("orders.orders.9.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.9.fullOrderName");
+    },
     color: "#706DFF",
   },
   {
     orderId: 10,
     aspect: 2,
-    orderName: "Brilliance",
-    fullOrderName: "Order of Brilliance",
+    get orderName() {
+      return message("orders.orders.10.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.10.fullOrderName");
+    },
     color: "#7DFFBA",
   },
   {
     orderId: 11,
     aspect: 2,
-    orderName: "Protection",
-    fullOrderName: "Order of Protection",
+    get orderName() {
+      return message("orders.orders.11.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.11.fullOrderName");
+    },
     color: "#00C3A1",
   },
   {
     orderId: 12,
     aspect: 1,
-    orderName: "Power",
-    fullOrderName: "Order of Power",
+    get orderName() {
+      return message("orders.orders.12.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.12.fullOrderName");
+    },
     color: "#F4B547",
   },
   {
     orderId: 13,
     aspect: 1,
-    orderName: "Titans",
-    fullOrderName: "Order of Titans",
+    get orderName() {
+      return message("orders.orders.13.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.13.fullOrderName");
+    },
     color: "#EC68A8",
   },
   {
     orderId: 14,
     aspect: 3,
-    orderName: "Vitriol",
-    fullOrderName: "Order of Vitriol",
+    get orderName() {
+      return message("orders.orders.14.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.14.fullOrderName");
+    },
     color: "#59A509",
   },
   {
     orderId: 15,
     aspect: 3,
-    orderName: "Anger",
-    fullOrderName: "Order of Anger",
+    get orderName() {
+      return message("orders.orders.15.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.15.fullOrderName");
+    },
     color: "#89192D",
   },
   {
     orderId: 16,
     aspect: 2,
-    orderName: "Enlightenment",
-    fullOrderName: "Order of Enlightenment",
+    get orderName() {
+      return message("orders.orders.16.orderName");
+    },
+    get fullOrderName() {
+      return message("orders.orders.16.fullOrderName");
+    },
     color: "#1380FF",
   },
 ];
@@ -131,12 +200,6 @@ export const catalogOrder = (orderId: number): IOrder => {
 };
 
 export const orderAspect = (orderId: number): AspectId | null => catalogOrder(orderId).aspect;
-
-export const sharesAspectReward = (glory: bigint): boolean =>
-  glory >= BigInt(ASPECT_REWARD.gloryToShare) * RESOURCE_PRECISION_BIGINT;
-
-export const aspectRewardShare = (amount: bigint, glory: bigint, sharingGlory: bigint): bigint =>
-  sharingGlory === 0n ? 0n : (amount * glory) / sharingGlory;
 
 export const ordersOfAspect = (aspect: AspectId): IOrder[] => orders.filter((order) => order.aspect === aspect);
 
@@ -152,3 +215,8 @@ export const aspectName = (aspect: number): string => catalogAspect(aspect).name
 
 /** A number read from elsewhere (a link, a row) as the catalog's Aspect; throws outside the catalog. */
 export const catalogAspectId = (aspect: number): AspectId => catalogAspect(aspect).id;
+
+export const aspectSlug = (aspect: number) =>
+  english[`aspects.aspects.${catalogAspect(aspect).id - 1}.name` as keyof typeof english].toLowerCase();
+export const orderSlug = (order: number) =>
+  english[`orders.orders.${catalogOrder(order).orderId}.orderName` as keyof typeof english].toLowerCase();

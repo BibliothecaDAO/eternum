@@ -1,49 +1,37 @@
 import { Color } from "three";
-import { describe, expect, it } from "vitest";
-
+import { expect, it } from "vitest";
 import { GroundLights } from "./ground-lights";
 
-const ember = { colour: new Color(1, 0.5, 0), reach: 2 };
+const FIRE = { colour: new Color(1, 0.6, 0.2), reach: 6 };
+const BETWEEN = Array.from({ length: 21 }, (_, step) => (step * 3) / 8);
 
-describe("the ground's lights", () => {
-  it("light the ground round them in their colour, brightest at the middle, nothing past their reach", () => {
-    const lights = new GroundLights();
-    lights.set("fire", 3, 5, ember);
-    lights.follow(0, 0);
+it("passes from one fire's flicker to its neighbour's little by little, so no stripe stands between them", () => {
+  const lights = new GroundLights();
+  lights.set("structure:2", 0, 0, FIRE);
+  lights.set("structure:7", 7.5, 0, FIRE);
+  lights.follow(0, 0);
+  const beats = BETWEEN.map((x) => lights.readBeat(x, 0));
+  const wholeWay = Math.abs(beats.at(-1)! - beats[0]);
+  const steps = beats.slice(1).map((beat, index) => Math.abs(beat - beats[index]));
+  expect(wholeWay).toBeGreaterThan(0.5);
+  expect(Math.max(...steps)).toBeLessThan(wholeWay / 4);
+  lights.dispose();
+});
 
-    const middle = lights.read(3, 5);
-    const halfway = lights.read(4, 5);
-    expect(middle.r).toBeGreaterThan(0.75);
-    expect(middle.g).toBeCloseTo(middle.r / 2, 1);
-    expect(middle.b).toBe(0);
-    expect(halfway.r).toBeGreaterThan(0.1);
-    expect(halfway.r).toBeLessThan(middle.r);
-    expect(lights.read(5.5, 5).r).toBe(0);
-  });
-
-  it("add up where two lights meet, and go dark when a light is removed", () => {
-    const lights = new GroundLights();
-    lights.set("a", 0, 0, ember);
-    lights.set("b", 1, 0, ember);
-    lights.follow(0, 0);
-    const both = lights.read(0.5, 0).r;
-    lights.remove("b");
-    lights.follow(0, 0);
-    const one = lights.read(0.5, 0).r;
-
-    expect(both).toBeGreaterThan(one * 1.5);
-    lights.remove("a");
-    lights.follow(0, 0);
-    expect(lights.read(0.5, 0).r).toBe(0);
-  });
-
-  it("cover the ground round the camera and follow it", () => {
-    const lights = new GroundLights();
-    lights.set("far", 100, 0, ember);
-    lights.follow(0, 0);
-    expect(lights.read(100, 0).r).toBe(0);
-
-    lights.follow(96, 0);
-    expect(lights.read(100, 0).r).toBeGreaterThan(0.75);
-  });
+it("lets a fire that goes out fade over half a second, and shows it whole at once when it is lit again", () => {
+  const lights = new GroundLights();
+  const seen = () => (lights.follow(0, 0), lights.read(0, 0).r);
+  lights.set("structure:2", 0, 0, FIRE);
+  const whole = seen();
+  lights.goOut("structure:2");
+  lights.remove("structure:2");
+  expect(seen()).toBe(whole);
+  lights.burnDown(0.1);
+  expect(seen() / whole).toBeCloseTo(0.8, 1);
+  lights.set("structure:2", 0, 0, FIRE);
+  expect(seen()).toBe(whole);
+  lights.goOut("structure:2");
+  lights.burnDown(0.5);
+  expect(seen()).toBe(0);
+  lights.dispose();
 });

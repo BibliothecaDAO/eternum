@@ -27,7 +27,13 @@ pub mod GamesFixture {
         TContractState, +Drop<TContractState>,
     > of crate::expeditions::IExpeditionRules<TContractState> {
         fn depth_rules(self: @TContractState, game_id: u32, depth: u8) -> crate::expeditions::DepthRules {
-            crate::logic::expeditions::depth_rules(depth)
+            crate::logic::expedition_rules::depth_rules(depth)
+        }
+        fn ring_rules(self: @TContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingRules {
+            crate::logic::expedition_rules::ring_rules(layer, ring)
+        }
+        fn expedition_dark(self: @TContractState, key: crate::map::TileKey) -> crate::expeditions::ExpeditionDark {
+            crate::logic::expeditions::dark(key)
         }
     }
 
@@ -143,6 +149,7 @@ pub mod GamesFixture {
         fn initialize_structure_guards(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
+            home: u64,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
@@ -153,6 +160,7 @@ pub mod GamesFixture {
                     class_hash: fixture_class(key.game_id, crate::slots::MAP),
                 },
                 key,
+                home,
                 seed,
                 timestamp,
                 rules,
@@ -766,21 +774,23 @@ pub mod GamesFixture {
                 game_context,
             )
         }
-        fn stop_production(
+        fn set_production(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
             resource_type: u8,
             rate: u64,
+            buildings: u8,
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) {
-            crate::resources::IResourceOperationsDispatcherTrait::stop_production(
+            crate::resources::IResourceOperationsDispatcherTrait::set_production(
                 crate::resources::IResourceOperationsLibraryDispatcher {
                     class_hash: fixture_class(key.game_id, crate::slots::RESOURCES),
                 },
                 key,
                 resource_type,
                 rate,
+                buildings,
                 timestamp,
                 game_context,
             )
@@ -853,6 +863,18 @@ pub mod GamesFixture {
                 key,
                 timestamp,
                 game_context,
+            )
+        }
+        fn restart_troop_clocks(
+            ref self: TContractState, key: crate::resources::ResourceKey, resource_type: u8, at: u64,
+        ) {
+            crate::resources::IResourceOperationsDispatcherTrait::restart_troop_clocks(
+                crate::resources::IResourceOperationsLibraryDispatcher {
+                    class_hash: fixture_class(key.game_id, crate::slots::RESOURCES),
+                },
+                key,
+                resource_type,
+                at,
             )
         }
         fn change_structure_capacity(
@@ -1354,6 +1376,16 @@ pub mod GamesFixture {
                 credit,
             )
         }
+        fn credit_boon_pack(ref self: TContractState, game_id: u32, credit: crate::fragments::PackCredit, day: u64) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_boon_pack(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+                day,
+            )
+        }
         fn credit_seal(ref self: TContractState, game_id: u32, credit: crate::fragments::SealCredit) {
             crate::entry::IHomeGrantsDispatcherTrait::credit_seal(
                 crate::entry::IHomeGrantsLibraryDispatcher {
@@ -1361,6 +1393,22 @@ pub mod GamesFixture {
                 },
                 game_id,
                 credit,
+            )
+        }
+        fn carry_glory(ref self: TContractState, carry: crate::glory::GloryCarry) {
+            crate::entry::IHomeGrantsDispatcherTrait::carry_glory(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                carry,
+            )
+        }
+        fn grant_skin(ref self: TContractState, grant: crate::skins::SkinGrant) {
+            crate::entry::IHomeGrantsDispatcherTrait::grant_skin(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                grant,
             )
         }
     }

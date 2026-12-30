@@ -1,21 +1,17 @@
+import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
-import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
+import { DEEP_RULES, deepRingRates } from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import {
-  formatDuration,
-  RESOURCE_PRECISION,
-  type AspectId,
-  type Troops,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
 
-import type { UnitRelicBoost } from "../troops/unit-details-popover";
-import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-view";
+import type { UnitRelicBoost } from "../troops/unit-details";
+import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-props";
 
 const TICK_SECONDS = 120;
-const deep = frontierSeasonOnePreset.deep;
-const LOSS_PER_TICK = deep.lossPerTick;
+const OUTER = deepRingRates(1, 2);
+const POISON = BigInt(OUTER.poison);
+const PAY = Number(OUTER.pay) / RESOURCE_PRECISION;
 
 const slot = (
   slot: number,
@@ -29,14 +25,14 @@ const slot = (
   oathMask = 0,
   relics: readonly UnitRelicBoost[] = [],
 ): DeepGarrisonSlot => {
-  const drain =
-    Number(deepLossForArmy(oathMask, BigInt(LOSS_PER_TICK) * RESOURCE_PRECISION_BIGINT, 0)) / RESOURCE_PRECISION;
+  const drain = Number(deepLossForArmy(oathMask, POISON, 0)) / RESOURCE_PRECISION;
   return {
     slot,
     ownerName,
     aspectId,
     side,
     troops: { category, tier: "T1" },
+    art: troopMeaning({ category, tier: "T1" }),
     oaths: oathMask,
     relics,
     count,
@@ -52,17 +48,15 @@ const knights = { category: "Knight", tier: "T1" } as const;
 const base = { onClose: noop, ring: 0 };
 const rates = {
   tickSeconds: TICK_SECONDS,
-  glory: deep.buildingPay.center,
   height: 0,
   essence: 0,
   labor: 0,
   bar: null,
-  baseDrain: LOSS_PER_TICK,
+  baseDrain: Number(POISON) / RESOURCE_PRECISION,
 };
 const altarRates = {
   ...rates,
-  bar: { perTick: deep.buildingPay.ring, charge: 48, threshold: deep.altarThreshold },
-  glory: deep.buildingPay.ring,
+  bar: { perTick: DEEP_RULES.building_pay.ring, charge: 48, threshold: DEEP_RULES.altar_threshold },
 };
 
 const ownAndAlly = [
@@ -126,6 +120,7 @@ export function deepTransferFixture(
       armyLabel: "1,200 Knights",
     }),
     onRelics: noop,
+    onSwear: noop,
     onSend: async () => {
       if (lastGuard === "bare") throw new ActionNotAppliedError("transfer loadout changed");
       return "0x1";
@@ -138,14 +133,14 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, open, its beast, army in reach": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: { kind: "beast", category: "Knight", troops: 15_000 },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
   "Hyperstructure archive held by the player and an ally, army beside": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -154,7 +149,6 @@ export const DEEP_SITE_CASES = {
       slots: ownAndAlly,
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",
@@ -167,7 +161,7 @@ export const DEEP_SITE_CASES = {
   "Altar of banes held by a rival Aspect, attack ready": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: {
       kind: "taken",
@@ -177,14 +171,13 @@ export const DEEP_SITE_CASES = {
       slots: rivals,
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
   "Hyperstructure archive held and undefended": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -193,7 +186,6 @@ export const DEEP_SITE_CASES = {
       slots: [],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",
@@ -202,11 +194,11 @@ export const DEEP_SITE_CASES = {
       guard: deepTransferFixture("guard"),
     },
   },
-  "Ethereal mine held by an ally, where only its owner guards": {
+  "Labor mine held by an ally, where only its owner guards": {
     ...base,
     ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: deep.minePerTick },
+    rates: { ...rates, labor: PAY },
     guard: {
       kind: "taken",
       ownerName: "Mira",
@@ -215,14 +207,13 @@ export const DEEP_SITE_CASES = {
       slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
       mayAdd: false,
       alliesMayGuard: false,
-      gloryWon: undefined,
     },
     order: "ownerOnly",
   },
   "Bane altar held by the player's Aspect, no army beside": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: {
       kind: "taken",
@@ -232,14 +223,13 @@ export const DEEP_SITE_CASES = {
       slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     order: "noAdjacent",
   },
   "Hyperstructure archive, every guard slot full": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -253,7 +243,6 @@ export const DEEP_SITE_CASES = {
       ],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     order: "slotsFull",
   },
@@ -261,7 +250,7 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "core",
-    rates: { ...rates, glory: 0, essence: deep.corePerTick },
+    rates: { ...rates, essence: PAY },
     guard: {
       kind: "taken",
       ownerName: "Vex",
@@ -270,19 +259,19 @@ export const DEEP_SITE_CASES = {
       slots: rivals,
       mayAdd: false,
       alliesMayGuard: false,
-      gloryWon: undefined,
     },
     order: "pickArmy",
   },
   "Hyperstructure archive, the beast's fight forecast": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: { kind: "beast", category: "Knight", troops: 15_000 },
     fight: {
       army: 12_400,
       defender: 15_000,
       attackerTroops: { category: "Knight", tier: "T1" },
+      attackerArt: troopMeaning({ category: "Knight", tier: "T1" }),
       defenderTroops: { category: "Knight", tier: "T1" },
       result: { troopsLost: 4_580, guardLeft: 0 },
     },
@@ -291,7 +280,7 @@ export const DEEP_SITE_CASES = {
   "Altar of banes, the rival guard's fight forecast": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: {
       kind: "taken",
@@ -301,29 +290,29 @@ export const DEEP_SITE_CASES = {
       slots: rivals,
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     fight: {
       army: 12_400,
       defender: 1_200,
       attackerTroops: { category: "Archer", tier: "T1" },
+      attackerArt: troopMeaning({ category: "Archer", tier: "T1" }),
       defenderTroops: { category: "Paladin", tier: "T1" },
       result: { troopsLost: 550, guardLeft: 0 },
     },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
-  "Ethereal mine, its beast, army short of stamina": {
+  "Labor mine, its beast, army short of stamina": {
     ...base,
     ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: deep.minePerTick },
+    rates: { ...rates, labor: PAY },
     guard: { kind: "beast", category: "Knight", troops: 10_000 },
     order: { kind: "short", line: "Needs 30 stamina, holds 12" },
   },
   "Bane altar, its beast, army away": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: { kind: "beast", category: "Archer", troops: 15_000 },
     order: {
@@ -338,7 +327,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, one bare guard, Reinforce can be refused": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -347,7 +336,6 @@ export const DEEP_SITE_CASES = {
       slots: [slot(0, "Kael", 2, "own", "Knight", LAST_GUARD_COUNT, 100)],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",
@@ -360,7 +348,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, last guard with Oaths, Withdraw": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -382,7 +370,6 @@ export const DEEP_SITE_CASES = {
       ],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",

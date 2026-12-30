@@ -1,0 +1,579 @@
+import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
+import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
+import {
+  buildStoryEventPresentation,
+  configManager,
+  expeditionDepth,
+  frontierBeast,
+  readExpeditionRules,
+  siteFrontierBeast,
+  VEIL_DEPTH,
+} from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import {
+  deepSites,
+  guardedSiteKind,
+  message,
+  rankedText,
+  ResourcesIds,
+  sharedWords,
+  StructureType,
+} from "@bibliothecadao/types";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
+import type { ToldPart, ToldStory } from "./told-stories";
+import rowFixture from "../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+
+/** The players the rows name, as the one name reader gives them. */
+const DJIZUS = "0x510";
+const KRUMP = "0x344";
+const NAMES: Record<string, string> = { [DJIZUS]: "djizus", [KRUMP]: "Krump" };
+const nameOf = (address: string | bigint) => NAMES[`0x${BigInt(address).toString(16)}`];
+const CAMP = 9001;
+const STORY_AT = 1_792_948_877;
+
+const game = { store: null as unknown as NativeFactStore };
+vi.mock("@/hooks/use-player-profile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-player-profile")>()),
+  usePlayerNames: () => ({ text: (address: string) => nameOf(address) ?? "?" }),
+}));
+// Where a row opens is the opener's, covered by its own tests (feed-row-line.test.tsx).
+vi.mock("./story-feed-row", () => ({ useStoryOpeners: (stories: readonly unknown[]) => stories.map(() => null) }));
+// Herald, as the game's shard names it; its answers are the `fetch` each test serves.
+vi.mock("@/runtime/world", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world")>()),
+  getActiveGame: () => ({ chainId: "0x1" }),
+}));
+vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
+  requireShard: () => ({ url: "http://herald.test", chainId: "0x1", worldAddress: "0xabc" }),
+}));
+
+const { useToldStories } = await import("./told-stories");
+const { GameProvider } = await import("@/hooks/context/game-context");
+const { useAccountStore } = await import("@/hooks/store/use-account-store");
+const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
+
+let root: Root;
+let host: HTMLDivElement;
+beforeEach(() => {
+  useAccountStore.setState({ account: { address: DJIZUS } as never });
+  useChainTimeStore.getState().anchor({ timestamp: (STORY_AT + 2 * 60) * 1_000 });
+  game.store = frontierDay().store;
+  configManager.setActiveGame(1);
+  configManager.setStore(game.store);
+  // A camp the player's army fights and finds, where the map keeps it.
+  game.store.applyFacts([
+    {
+      model: "ExpeditionSite",
+      key: "0x1:0x2329",
+      value: {
+        game_id: 1,
+        entity_id: CAMP,
+        category: StructureType.Camp,
+        initial_guard_count: "1400000000000",
+        alt: false,
+        col: 2147483660,
+        row: 2147483655,
+        clear: null,
+      },
+    },
+  ] as never);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  herald.clear();
+  asked.length = 0;
+  vi.stubGlobal("fetch", async (address: string) => {
+    asked.push(address);
+    const site = herald.get(Number(/\/games\/1\/sites\/(\d+)$/.exec(address)?.[1]));
+    return site
+      ? new Response(JSON.stringify(site))
+      : new Response(JSON.stringify({ error: "unknown_site" }), { status: 404 });
+  });
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+let queries: QueryClient;
+/** The sites Herald holds by entity, as it serves them: every scalar in hex, the way its fold writes rows. */
+const herald = new Map<number, Record<string, unknown>>();
+const asked: string[] = [];
+const holdsHomeInAspect = (owner: string, home: number, aspect: number) => {
+  const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
+  game.store.applyFacts([
+    { model: "Structure", key: `0x${home.toString(16)}`, value: { ...realm, entity_id: home, owner } },
+    { model: "HomeAspect", key: `0x1:${home}`, value: { game_id: 1, home, aspect } },
+  ] as never);
+};
+
+/** A story as the Feed receives it, worded by the game's one story formatter. */
+const story = (owner: string, kind: string, payload: Record<string, unknown>): ProcessedStoryEvent =>
+  ({
+    id: `${kind}-${owner}`,
+    event_id: `${kind}-${owner}`,
+    story: kind,
+    owner,
+    participants: [owner],
+    timestampMs: STORY_AT * 1_000,
+    storyPayload: payload,
+    presentation: buildStoryEventPresentation(
+      { storyType: kind, storyPayload: payload, ownerAddress: owner, viewerAddress: DJIZUS, timestamp: 0 } as never,
+      game.store,
+      (address) => nameOf(address) ?? null,
+    ),
+  }) as unknown as ProcessedStoryEvent;
+
+/** A reward of `units` of a resource, at the chain's precision. */
+const scaled = (units: number) => String(BigInt(Math.round(units * 1_000_000_000)));
+
+let told: ToldStory;
+const Told = ({ stories }: { stories: readonly ProcessedStoryEvent[] }) => {
+  told = useToldStories(stories)[0]!;
+  return null;
+};
+const wordOf = (part: ToldPart): string => {
+  if (typeof part === "string") return part;
+  if ("name" in part) return part.name;
+  if ("rank" in part) return rankedText([part]);
+  return "";
+};
+
+const draw = async (row: ProcessedStoryEvent) => {
+  const stories = [row];
+  await act(async () =>
+    root.render(
+      <GameProvider value={{ store: game.store } as never} account={{ address: DJIZUS } as never}>
+        <QueryClientProvider client={queries}>
+          <Told stories={stories} />
+        </QueryClientProvider>
+      </GameProvider>,
+    ),
+  );
+  await readsSettled(queries);
+  return {
+    words: told.parts.map(wordOf).join(""),
+    reward: told.reward?.amountText ?? null,
+    gold: told.own,
+  };
+};
+
+it("writes an exploration under one unit as who explored, with no amount (owner: 'just write djizus explored')", async () => {
+  const row = story(DJIZUS, "ExplorationReward", {
+    explorer_id: 70,
+    coord: { x: 2147483650, y: 2147483652, alt: false },
+    resource_type: ResourcesIds.Labor,
+    amount: scaled(0.4),
+  });
+  expect(row.presentation.title).not.toContain("<1");
+  expect(await draw(row)).toEqual({ words: "djizus explored", reward: null, gold: true });
+});
+
+it("names who explored on every line, another player's too, and writes what it paid whole at its end", async () => {
+  const row = story(KRUMP, "ExplorationReward", {
+    explorer_id: 71,
+    coord: { x: 2147483651, y: 2147483652, alt: false },
+    resource_type: ResourcesIds.Essence,
+    amount: scaled(646.7),
+  });
+  expect(await draw(row)).toEqual({ words: "Krump explored", reward: "+647", gold: false });
+});
+
+it("says a find by the site it found, with the guard's painting in the line", async () => {
+  const row = story(DJIZUS, "ExplorationReward", {
+    explorer_id: 70,
+    coord: { x: 2147483660, y: 2147483655, alt: false },
+    resource_type: ResourcesIds.Labor,
+    amount: scaled(288),
+  });
+  const read = await draw(row);
+  expect(read).toEqual({
+    words: `djizus found ${frontierBeast(campDepth().depth, "camp").name}`,
+    reward: "+288",
+    gold: true,
+  });
+  expect(paintings()).toEqual([expect.stringMatching(/^beast-/)]);
+});
+
+it.each([
+  ["won", { before: scaled(7_000), after: scaled(6_500) }, { before: scaled(1_400), after: "0" }, "Victory"],
+  [
+    "lost with its army",
+    { before: scaled(154), after: "0" },
+    { before: scaled(1_100), after: scaled(1_028) },
+    "Army lost",
+  ],
+])("reads a fight %s as its attacker's: who attacked what, and how it went", async (_end, own, guard, outcome) => {
+  const troops = { category: "Knight", tier: "T1", roll: 0 };
+  const row = story(DJIZUS, "BattleEvent", {
+    attacker_id: 70,
+    defender_id: CAMP,
+    attacker: { ...troops, player: DJIZUS, ...own },
+    defender: { ...troops, player: "0x0", ...guard },
+  });
+  expect((await draw(row)).words).toBe(`djizus attacked ${frontierBeast(campDepth().depth, "camp").name}`);
+  expect(told.outcome?.word).toBe(outcome);
+});
+
+it.each([
+  ["held the attack", "0", scaled(1_000), "good"],
+  ["lost the fight", scaled(6_500), "0", "bad"],
+])("colours a fight by how it went for the player attacked, who %s", async (_end, left, kept, tone) => {
+  const troops = { category: "Knight", tier: "T1", roll: 0, before: scaled(7_000) };
+  await draw(
+    story(KRUMP, "BattleEvent", {
+      attacker_id: 71,
+      defender_id: 70,
+      attacker: { ...troops, player: KRUMP, after: left },
+      defender: { ...troops, player: DJIZUS, after: kept },
+    }),
+  );
+  expect(told.outcome?.tone).toBe(tone);
+});
+
+it("names the army's player where a site's foe ambushed it", async () => {
+  const troops = { category: "Knight", tier: "T1", roll: 0 };
+  const row = story(DJIZUS, "BattleEvent", {
+    attacker_id: CAMP,
+    defender_id: 70,
+    attacker: { ...troops, player: "0x0", before: "1100000000000", after: "0" },
+    defender: { ...troops, player: DJIZUS, before: "7000000000000", after: "6500000000000" },
+  });
+  expect((await draw(row)).words).toBe(row.presentation.title);
+});
+
+it("colors actor and defender usernames by their NativeFactStore Aspect in the line", async () => {
+  const baseRealm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
+  game.store.applyFacts([
+    { model: "Structure", key: "0x71", value: { ...baseRealm, entity_id: 71, owner: DJIZUS } },
+    { model: "Structure", key: "0x72", value: { ...baseRealm, entity_id: 72, owner: KRUMP } },
+    { model: "HomeAspect", key: "0x1:0x71", value: { game_id: 1, home: 71, aspect: 1 } },
+    { model: "HomeAspect", key: "0x1:0x72", value: { game_id: 1, home: 72, aspect: 4 } },
+  ] as never);
+
+  const battle = story(DJIZUS, "BattleEvent", {
+    attacker_id: 70,
+    defender_id: 80,
+    attacker: { player: DJIZUS, category: "Knight", tier: "T1", before: scaled(7000), after: scaled(6500), roll: 0 },
+    defender: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(1400), after: "0", roll: 0 },
+  });
+
+  await draw(battle);
+  expect(named()).toEqual([
+    ["djizus", 1],
+    ["Krump", 4],
+  ]);
+});
+
+it("names a player with no Aspect in NativeFactStore without one", async () => {
+  await draw(
+    story(KRUMP, "ExplorationReward", {
+      explorer_id: 71,
+      coord: { x: 2147483651, y: 2147483652, alt: false },
+      resource_type: ResourcesIds.Essence,
+      amount: scaled(646.7),
+    }),
+  );
+  expect(named()).toEqual([["Krump", null]]);
+});
+
+/** A fight on the camp's site, the attacker's army lost to its guard. */
+const fightAt = (site: number) =>
+  story(KRUMP, "BattleEvent", {
+    attacker_id: 71,
+    defender_id: site,
+    attacker: { player: KRUMP, category: "Knight", tier: "T1", before: "300000000000", after: "0", roll: 0 },
+    defender: {
+      player: "0x0",
+      category: "Knight",
+      tier: "T1",
+      before: "1100000000000",
+      after: "1000000000000",
+      roll: 0,
+    },
+  });
+const paintings = () =>
+  told.parts.flatMap((part) => (typeof part === "object" && "picture" in part ? [part.picture] : []));
+
+const campDepth = () => {
+  const site = game.store.require("ExpeditionSite", { game_id: 1, entity_id: CAMP });
+  return { site, depth: expeditionDepth(readExpeditionRules(game.store, 1)!, { y: site.row }) };
+};
+const guardsAt = (depth: number) =>
+  [
+    [StructureType.Camp, "Knight", `beast-${frontierBeast(depth, "camp").beast}`],
+    [StructureType.Rift, "Archer", `beast-${frontierBeast(depth, "rift").beast}`],
+    [StructureType.Beasts, "Knight", `beast-${frontierBeast(depth, "herd").beast}`],
+    [StructureType.Beasts, "Archer", `beast-${frontierBeast(depth, depth === VEIL_DEPTH ? "herd" : "band").beast}`],
+    [StructureType.Ruin, "Knight", `beast-${frontierBeast(depth).beast}`],
+  ] as const;
+const beatenGuard = (category: string) => ({
+  model: "Guard",
+  key: "0x1:0x2329:0x0",
+  value: {
+    game_id: 1,
+    structure_id: CAMP,
+    slot: 0,
+    troops: { ...rowFixture.expected.value.troops, category, count: "0" },
+    destroyed_tick: 0,
+    oaths: 0,
+  },
+});
+const hex = (value: number | bigint | string) => `0x${BigInt(value).toString(16)}`;
+
+it("draws the guard a fight was against as the map draws it, for every kind of site the game guards", async () => {
+  const { site, depth } = campDepth();
+  for (const [category, guard, painting] of guardsAt(depth)) {
+    game.store.applyFacts([
+      {
+        model: "ExpeditionSite",
+        key: "0x1:0x2329",
+        value: { ...site, category },
+      },
+      beatenGuard(guard),
+    ] as never);
+    await draw(fightAt(CAMP));
+    expect(paintings()).toEqual([painting]);
+  }
+});
+
+// The owner, 28 October 2026: "the icons in the chat arent the new ones ?" ("Loaf attacked Runegrasp · Army lost").
+it("draws the guard of a fight far from the player's armies from Herald's row of that site, for every kind", async () => {
+  const { site, depth } = campDepth();
+  for (const [index, [category, guard, painting]] of guardsAt(depth).entries()) {
+    const far = 4_242 + index;
+    herald.set(far, {
+      game_id: "0x1",
+      entity_id: hex(far),
+      category: hex(category),
+      initial_guard_count: hex(scaled(1_000)),
+      guard_category: guard,
+      alt: false,
+      col: hex(site.col + 40),
+      row: hex(site.row),
+      clear: null,
+    });
+    const read = await draw(fightAt(far));
+    const beast = siteFrontierBeast(game.store, { ...site, category }, guard);
+    expect(read.words).toBe(`Krump attacked ${guardedSiteKind(category, beast)}`);
+    expect(told.outcome).toEqual({ word: sharedWords.armyLost, tone: "neutral" });
+    expect(paintings()).toEqual([painting]);
+  }
+});
+
+it("keeps a site's guard once the player's map lets the site go, as when their army leaves its region", async () => {
+  const { site } = campDepth();
+  herald.set(CAMP, {
+    game_id: "0x1",
+    entity_id: hex(CAMP),
+    category: hex(site.category),
+    initial_guard_count: hex(site.initial_guard_count),
+    alt: false,
+    col: hex(site.col),
+    row: hex(site.row),
+    clear: null,
+  });
+  await draw(fightAt(CAMP));
+  expect(paintings()).toEqual(["beast-golem"]);
+  await act(async () => game.store.applyFacts([{ model: "ExpeditionSite", key: "0x1:0x2329", value: null }] as never));
+  await readsSettled(queries);
+  expect(game.store.get("ExpeditionSite", { game_id: 1, entity_id: CAMP })).toBeUndefined();
+  expect(paintings()).toEqual(["beast-golem"]);
+});
+
+it("reads a clear's credited resources near or far without retired progression rewards", async () => {
+  const clear = (site: number, xp?: number, category = StructureType.Camp) =>
+    story(DJIZUS, "SitePayout", {
+      xp,
+      site_id: site,
+      category,
+      reward: { resource_type: ResourcesIds.Labor, amount: scaled(700) },
+    });
+  // The camp the map holds: 1,400 guards at the start pay floor(sqrt(25 × 1,400) / 2) = 93 base XP, scaled by Ethereal I to 139.
+  const near = game.store.require("ExpeditionSite", { game_id: 1, entity_id: CAMP });
+  const read = await draw(clear(CAMP, 139));
+  expect(read.words).toBe(`djizus cleared ${frontierBeast(campDepth().depth, "camp").name}`);
+  expect(told.reward?.amountText).toBe("+700");
+  // One the map does not hold, from Herald's row of that site.
+  const far = 4_400;
+  herald.set(far, {
+    game_id: "0x1",
+    entity_id: hex(far),
+    category: hex(StructureType.Rift),
+    initial_guard_count: hex(scaled(1_200)),
+    alt: false,
+    col: hex(near.col + 40),
+    row: hex(near.row),
+    clear: null,
+  });
+  await draw(clear(far, 129));
+  expect(told.reward?.amountText).toBe("+700");
+  // Neither holds it: what it paid alone, never a guessed XP.
+  const missing = await draw(clear(4_401, undefined, StructureType.Rift));
+  expect(missing.words).toBe(`djizus cleared ${guardedSiteKind(StructureType.Rift)}`);
+  expect(told.reward?.amountText).toBe("+700");
+});
+
+it("names an unclaimed Deep site by its catalog entry in both the Feed and Events", async () => {
+  const mine = deepSites.find(({ key }) => key === "mine")!;
+  const id = 4301;
+  game.store.applyFacts([
+    {
+      model: "DeepSite",
+      key: "0x1:0x10cd",
+      value: { game_id: 1, entity_id: id, kind: mine.id, ring: 0, day: 0, aspect: 0 },
+    },
+  ] as never);
+  const row = fightAt(id);
+  expect((await draw(row)).words).toBe(`Krump attacked ${mine.name}`);
+  expect(row.presentation.title).toContain(` vs ${mine.name} · `);
+});
+
+it("draws no guard, never an old or guessed one, for a site neither the map nor Herald holds", async () => {
+  const missing = await draw(fightAt(4_300));
+  expect(missing.words).toBe(`Krump attacked ${sharedWords.site}`);
+  expect(paintings()).toEqual([]);
+});
+
+const gems = () => told.parts.flatMap((part) => (typeof part === "object" && "rank" in part ? [part.rank] : []));
+
+it("reads a historical skill purchase through the story formatter", async () => {
+  const row = story(KRUMP, "SkillPointSpent", {
+    explorer_id: 71,
+    choice: "Battle",
+    tier: 4,
+    point_rank: 4,
+    stamina: 30,
+  });
+  expect((await draw(row)).words).toBe("Krump · Battle IV");
+  expect(gems()).toEqual([4]);
+});
+
+it("draws a tier bought in the story's own words, its rank as its gem", async () => {
+  expect(
+    (await draw(story(KRUMP, "TierBought", { explorer_id: 71, attribute: "Logistics", tier: 3, price: 400 }))).words,
+  ).toBe("Krump · Logistics III");
+  expect(gems()).toEqual([3]);
+});
+
+it("names who moved troops once, with how many moved (prod's day: 'Maelis Maelis moved 1,095 troops')", async () => {
+  const row = story(KRUMP, "TroopsTransferred", {
+    amount: "0xfef3160600",
+    source: { Explorer: "0x1703b000000026" },
+    target: { Explorer: "0x1703b00000002a" },
+  });
+  expect(await draw(row)).toEqual({ words: "Krump moved 1,095 troops", reward: null, gold: false });
+});
+
+const named = () =>
+  told.parts.flatMap((part) => (typeof part === "object" && "name" in part ? [[part.name, part.aspect]] : []));
+
+it("leads a story's own words with who did it where they name no one", async () => {
+  const row = story(KRUMP, "BankLiquidity", { resource_type: 23, add: true });
+  expect(row.presentation.title).toBe(message("story.archivedFormatters.BankLiquidity.title"));
+  expect(await draw(row)).toEqual({ words: "Krump · Liquidity added", reward: null, gold: false });
+  expect(named()).toEqual([["Krump", null]]);
+});
+
+it("names the player once where a story's own words already name them, in gold when they are the player's", async () => {
+  const row = story(DJIZUS, "RealmCreatedStory", { coord: { x: 2147483650, y: 2147483652, alt: false } });
+  expect(row.presentation.title).toBe(message("story.formatters.RealmCreatedStory.title.2", { value: "djizus" }));
+  expect(await draw(row)).toEqual({ words: "djizus created a Realm", reward: null, gold: true });
+  expect(named()).toEqual([["djizus", null]]);
+});
+
+it("names no one on a story no player owns", async () => {
+  const row = story("0x0", "BlitzFinalized", {});
+  expect(await draw(row)).toEqual({ words: "Blitz finalized", reward: null, gold: false });
+});
+
+it.each([
+  [
+    "explored",
+    () =>
+      story(KRUMP, "ExplorationReward", {
+        explorer_id: 71,
+        coord: { x: 2147483651, y: 2147483652, alt: false },
+        resource_type: ResourcesIds.Essence,
+        amount: scaled(646.7),
+      }),
+  ],
+  [
+    "cleared",
+    () =>
+      story(KRUMP, "SitePayout", {
+        site_id: CAMP,
+        category: StructureType.Camp,
+        reward: { resource_type: ResourcesIds.Labor, amount: scaled(700) },
+      }),
+  ],
+  [
+    "attacked",
+    () =>
+      story(KRUMP, "BattleEvent", {
+        attacker_id: 71,
+        defender_id: CAMP,
+        attacker: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(7000), after: scaled(6500), roll: 0 },
+        defender: { player: "0x0", category: "Knight", tier: "T1", before: scaled(1400), after: "0", roll: 0 },
+      }),
+  ],
+  [
+    "raised",
+    () => story(KRUMP, "ExplorerCreateStory", { explorer_id: 71, category: "Knight", tier: "T1", amount: scaled(455) }),
+  ],
+  [
+    "moved",
+    () =>
+      story(KRUMP, "TroopsTransferred", {
+        amount: "0xfef3160600",
+        source: { Explorer: "0x1703b000000026" },
+        target: { Explorer: "0x1703b00000002a" },
+      }),
+  ],
+  [
+    "built",
+    () =>
+      story(KRUMP, "BuildingPlacementStory", {
+        coord: { x: 2147483651, y: 2147483652, alt: false },
+        category: 3,
+        change: "Created",
+      }),
+  ],
+  [
+    "built (paid)",
+    () => story(KRUMP, "BuildingPaymentStory", { coord: { x: 2147483651, y: 2147483652, alt: false }, category: 3 }),
+  ],
+  ["created a Realm", () => story(KRUMP, "RealmCreatedStory", { coord: { x: 2147483650, y: 2147483652, alt: false } })],
+  ["levelled up", () => story(KRUMP, "StructureLevelUpStory", { new_level: 1 })],
+])(
+  "names a rival in their Aspect's colour on a '%s' row, from their home the store holds, asking Herald nothing",
+  async (_kind, row) => {
+    holdsHomeInAspect(KRUMP, 7702, 4);
+    await draw(row());
+    expect(named()).toEqual([["Krump", 4]]);
+    expect(asked.filter((address) => address.includes("/aspects/"))).toEqual([]);
+  },
+);
+
+it("names a fight's defender, a rival, in their Aspect's colour from their home the store holds", async () => {
+  holdsHomeInAspect(KRUMP, 7703, 3);
+  await draw(
+    story(DJIZUS, "BattleEvent", {
+      attacker_id: 70,
+      defender_id: 80,
+      attacker: { player: DJIZUS, category: "Knight", tier: "T1", before: scaled(7000), after: scaled(6500), roll: 0 },
+      defender: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(1400), after: "0", roll: 0 },
+    }),
+  );
+  expect(named()).toEqual([
+    ["djizus", null],
+    ["Krump", 3],
+  ]);
+});

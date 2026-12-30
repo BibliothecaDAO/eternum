@@ -9,6 +9,7 @@ import {
   getNeighborHexes,
   type HexEntityInfo,
   type HexPosition,
+  StructureType,
   TileOccupier,
   TroopType,
   RESOURCE_PRECISION_BIGINT,
@@ -19,6 +20,8 @@ import { configManager } from "./config-manager";
 import { StaminaManager } from "./stamina-manager";
 import { ActionPaths, ActionType } from "../utils/action-paths";
 import { deepCenter } from "../utils/deep-geometry";
+import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
+import { nativeBlitzMapConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 
 const TEST_ENTITY_ID = 1;
@@ -85,6 +88,8 @@ function createTestSetup(
       [
         TEST_ENTITY_ID.toString(),
         {
+          game_id: 1,
+          explorer_id: BigInt(TEST_ENTITY_ID),
           owner: 77,
           troops: {
             category: TroopType.Knight,
@@ -110,6 +115,7 @@ function createTestSetup(
     {
       get: read,
       require: read,
+      requireOrAbsent: (model: string, keys: never) => ({ known: read(model, keys) }),
       *inGame(model: string) {
         if (model === "AspectHyperstructure") yield* components.AspectHyperstructure;
         if (model === "DeepDay" && rows.DeepDay) yield rows.DeepDay;
@@ -171,16 +177,26 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
 
     const highlightedHexes = new Set(
-      actionPaths.getHighlightedHexes().map((action) => `${action.hex.col},${action.hex.row}`),
+      actionPaths.getHighlightDescriptors().map((action) => `${action.hex.col},${action.hex.row}`),
     );
 
     expect(highlightedHexes).toEqual(toNormalizedNeighborSet(oldFeltStart));
   });
 
   it("offers no move or explore onto a tile anything else holds, and no route across one, as the contract refuses both", () => {
-    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
+    let terrainReads = 0;
+    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup(
+      {},
+      {},
+      {
+        get TileOpt() {
+          terrainReads++;
+          return undefined;
+        },
+      },
+    );
     // The indexes this plan is handed leave these out; the tile's own occupancy holds them.
-    const [reservedHex, openHex, ruinHex] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
+    const [hyperstructureHex, openHex, ruinHex] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
     const beastsHex = getNeighborHexes(openHex.col, openHex.row).find(
       (hex) => getHexDistance(hex, oldFeltStart) === 2,
     )!;
@@ -192,7 +208,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     );
     exploredHexes.get(ruinHex.col - TEST_FELT_CENTER)?.delete(ruinHex.row - TEST_FELT_CENTER);
     for (const [hex, occupierType, biome] of [
-      [reservedHex, TileOccupier.ReservedHyperstructure, 1],
+      [hyperstructureHex, TileOccupier.Hyperstructure, 1],
       [ruinHex, TileOccupier.Ruin, 0],
       [beastsHex, TileOccupier.Beasts, 1],
     ] as const) {
@@ -204,14 +220,15 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
 
     const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
 
+    expect(terrainReads).toBe(0);
     expect(ActionPaths.getActionType(actionPaths.get(ActionPaths.posKey(openHex)) ?? [])).toBe(ActionType.Move);
-    for (const hex of [reservedHex, ruinHex, beastsHex]) {
+    for (const hex of [hyperstructureHex, ruinHex, beastsHex]) {
       expect(actionPaths.get(ActionPaths.posKey(hex))).toBeUndefined();
       expect(actionPaths.getRefusals().get(ActionPaths.posKey(hex))).toEqual({ reason: "occupied" });
     }
   });
 
-  it("offers no explore past its region's inner square in an expedition game, where the contract refuses the step", () => {
+  it("offers no explore past its region in an expedition game, where the contract refuses the step", () => {
     const expedition = {
       SliceRules: { day_unit_seconds: 14_400, command_mask: 0n },
       GameRegistry: { start_main_at: 0, end_at: 1_000_000, scheduled_end_at: 1_000_000, seed: 1n },
@@ -219,7 +236,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       ArmyProgress: { oaths: 0 },
     };
     const { manager, components, structureHexes, armyHexes } = createTestSetup({}, {}, expedition);
-    const edge = { col: 90, row: 100 };
+    const edge = { col: 80, row: 100 };
     components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: edge.col, y: edge.row });
 
     const paths = manager.findActionPaths(structureHexes, armyHexes, new Map(), 0, 0x123n as any);
@@ -232,6 +249,64 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(outside.length).toBeGreaterThan(0);
     for (const key of outside) expect(paths.get(key)).toBeUndefined();
     for (const key of inside) expect(ActionPaths.getActionType(paths.get(key) ?? [])).toBe(ActionType.Explore);
+  });
+
+  it.each([
+    { shadow: "stands", beaten: false, order: ActionType.Attack },
+    { shadow: "is beaten", beaten: true, order: ActionType.EnterDepth },
+  ])("offers $order at the Spire to the Deep while its Shadow $shadow, as the contract does", ({ beaten, order }) => {
+    const spacing = 40;
+    const spire = { col: (3 - 1) * spacing + spacing / 2, row: 2 * spacing + spacing / 2 };
+    const { manager, components, structureHexes, armyHexes, exploredHexes } = createTestSetup(
+      {},
+      {},
+      {
+        SliceRules: { day_unit_seconds: 14_400, command_mask: 0n },
+        GameRegistry: { start_main_at: 0, end_at: 1_000_000, scheduled_end_at: 1_000_000, seed: 1n },
+        SettlementRules: { spacing },
+        ArmyProgress: { oaths: 0 },
+        Structure: { game_id: 1, entity_id: 77n, owner: 1n, base: { category: StructureType.Realm } },
+        RealmResearch: { level: 9 },
+        DeepRules: { ring_spacing: 4, growth: 1, edge_rings: 2 },
+        HomeAspect: { aspect: 3 },
+        DeepShadow: { site_id: 900n, beaten },
+      },
+    );
+    const [beside] = getNeighborHexes(spire.col, spire.row);
+    components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: beside.col, y: beside.row });
+    if (!beaten)
+      setNestedMapValue(structureHexes, spire.col - TEST_FELT_CENTER, spire.row - TEST_FELT_CENTER, {
+        id: 900,
+        owner: 0n,
+      } as HexEntityInfo);
+    vi.spyOn(StaminaManager.prototype, "getStamina").mockReturnValue({ amount: 100n, settled_at: 0, remainder: 0 });
+
+    const paths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
+
+    expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(spire)) ?? [])).toBe(order);
+  });
+
+  it("offers no step past the edge of the Blitz map, where the contract refuses it", () => {
+    const { manager, components, structureHexes, armyHexes } = createTestSetup(
+      {},
+      {},
+      {
+        GameRegistry: { family: GAME_FAMILIES.blitz },
+        SliceRules: { map_center_offset: 2_147_483_546, command_mask: 0n, day_unit_seconds: 0 },
+        ArmyProgress: { oaths: 0 },
+      },
+    );
+    const edge = { col: 100 + nativeBlitzMapConstants.EDGE_STEPS, row: 100 };
+    components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: edge.col, y: edge.row });
+
+    const paths = manager.findActionPaths(structureHexes, armyHexes, new Map(), 0, 0x123n as any);
+
+    const offered = getNeighborHexes(edge.col, edge.row).filter((hex) => paths.get(ActionPaths.posKey(hex)));
+    expect(offered.map((hex) => getHexDistance(hex, { col: 100, row: 100 })).toSorted()).toEqual([
+      nativeBlitzMapConstants.EDGE_STEPS - 1,
+      nativeBlitzMapConstants.EDGE_STEPS,
+      nativeBlitzMapConstants.EDGE_STEPS,
+    ]);
   });
 
   it("offers no move onto a cleared camp's supply post, as the contract keeps its hex held", () => {
@@ -443,12 +518,9 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(actionPaths.getRefusals().get(ActionPaths.posKey(allyHex))).toEqual({ reason: "allied" });
   });
 
-  it.each([
-    [true, 3],
-    [false, 4],
-  ])(
-    "in the Deep (%s) a route to the tile beyond an army takes %i hexes and never stops on the army",
-    (deep, hexes) => {
+  it.each([true, false])(
+    "goes around an army to the tile beyond it, in the Deep (%s) as on every other map",
+    (deep) => {
       vi.spyOn(StaminaManager.prototype, "getStamina").mockReturnValue({
         amount: 10n,
         settled_at: 0,
@@ -482,8 +554,8 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       const paths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
 
       const route = paths.get(ActionPaths.posKey(beyond))!.map(({ hex }) => ActionPaths.posKey(hex));
-      expect(route).toHaveLength(hexes);
-      expect(route.includes(ActionPaths.posKey(army))).toBe(deep);
+      expect(route).toHaveLength(4);
+      expect(route).not.toContain(ActionPaths.posKey(army));
       expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(army)) ?? [])).not.toBe(ActionType.Move);
     },
   );
@@ -641,11 +713,29 @@ describe("ArmyActionManager food checks", () => {
         .get(ActionPaths.posKey(fog));
 
     vi.mocked(manager.getFood).mockReturnValue({ wheat: 99, fish: 0 });
-    expect(refusal()).toEqual({ reason: "food", need: 100 });
+    expect(refusal()).toEqual({ reason: "food", of: "wheat", need: 100 });
 
     vi.mocked(manager.getFood).mockReturnValue({ wheat: 999, fish: 0 });
     vi.mocked(StaminaManager.prototype.getStamina).mockReturnValue({ amount: 0n, settled_at: 0, remainder: 0 } as any);
     expect(refusal()).toEqual({ reason: "stamina", need: 1 });
+  });
+
+  it("says the fish a step needs where the march is paid in fish, whatever wheat the owner holds", () => {
+    vi.spyOn(configManager, "getTravelFoodCostConfig").mockReturnValue({
+      travelWheatBurnAmount: 0,
+      travelFishBurnAmount: 30,
+      exploreWheatBurnAmount: 0,
+      exploreFishBurnAmount: 100,
+    } as ReturnType<typeof configManager.getTravelFoodCostConfig>);
+    const { manager, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
+    const [fog, known] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
+    exploredHexes.get(fog.col - TEST_FELT_CENTER)!.delete(fog.row - TEST_FELT_CENTER);
+    vi.mocked(manager.getFood).mockReturnValue({ wheat: 999, fish: 29 });
+
+    const refusals = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any).getRefusals();
+
+    expect(refusals.get(ActionPaths.posKey(fog))).toEqual({ reason: "food", of: "fish", need: 100 });
+    expect(refusals.get(ActionPaths.posKey(known))).toEqual({ reason: "food", of: "fish", need: 30 });
   });
 
   it("names the smallest stamina a route two tiles off needs, and nothing for a tile some route reaches", () => {
@@ -680,7 +770,7 @@ describe("ArmyActionManager food checks", () => {
 
     // 59 wheat at 30 a step pays for one step; the 50 stamina would pay for fifty.
     expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(near))!)).toBe(ActionType.Move);
-    expect(paths.getRefusals().get(ActionPaths.posKey(far))).toEqual({ reason: "food", need: 60 });
+    expect(paths.getRefusals().get(ActionPaths.posKey(far))).toEqual({ reason: "food", of: "wheat", need: 60 });
   });
 });
 

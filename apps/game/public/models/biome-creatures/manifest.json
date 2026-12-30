@@ -128,5 +128,135 @@
       "bytes": 46384,
       "sha256": "9fc6ebc704fb84ce6bc11e1c41dedb4478124e845b27ad64ad8ffc1806f313c2"
     }
+  ],
+  "low": [
+    {
+      "id": "lantern-anglerfish",
+      "profile": "angler",
+      "file": "low/lantern-anglerfish.glb",
+      "triangles": 800,
+      "bytes": 13436,
+      "sha256": "e0f1920a88e252a99a4828b9e1e21b1e72ed5fb26e91504942868c54344d9962"
+    },
+    {
+      "id": "green-sea-turtle",
+      "profile": "turtle",
+      "file": "low/green-sea-turtle.glb",
+      "triangles": 800,
+      "bytes": 14560,
+      "sha256": "2c651e479698611203c7b3c04fa23757cae13fcf03b8fa4fe78b5435a07cf20f"
+    },
+    {
+      "id": "shore-crab",
+      "profile": "crab",
+      "file": "low/shore-crab.glb",
+      "triangles": 800,
+      "bytes": 18008,
+      "sha256": "bf7b1a9e15aba3f1264ecf36a1e0984e114a0e0d750737f88bfad9063e878947"
+    },
+    {
+      "id": "fire-beetle",
+      "profile": "beetle",
+      "file": "low/fire-beetle.glb",
+      "triangles": 800,
+      "bytes": 15800,
+      "sha256": "4f62bc00ed7e2dd12e9796aeebf0951a0190a32a034e1713881ccb49bfbcb419"
+    },
+    {
+      "id": "mountain-goat",
+      "profile": "goat",
+      "file": "low/mountain-goat.glb",
+      "triangles": 800,
+      "bytes": 15300,
+      "sha256": "d19507b5c505ed81c2a9a9082c941375b18a634941afa98d7149d3926e9a50b6"
+    },
+    {
+      "id": "arctic-fox",
+      "profile": "fox",
+      "file": "low/arctic-fox.glb",
+      "triangles": 800,
+      "bytes": 15788,
+      "sha256": "cdc2269f6caff0c0e51b41f1db428cb7f72b14225af3beaeb7a222133fc8a732"
+    },
+    {
+      "id": "emperor-penguin",
+      "profile": "penguin",
+      "file": "low/emperor-penguin.glb",
+      "triangles": 800,
+      "bytes": 14232,
+      "sha256": "cff039a32b0dc06042ca9f611632b279fa1c26665e0af5673e911de3baeba8c6"
+    },
+    {
+      "id": "jackrabbit",
+      "profile": "rabbit",
+      "file": "low/jackrabbit.glb",
+      "triangles": 800,
+      "bytes": 15436,
+      "sha256": "9045dd586d384175b657934f2f66b843e3a081b73d47c5e9f937678484aa2a22"
+    },
+    {
+      "id": "mediterranean-tortoise",
+      "profile": "tortoise",
+      "file": "low/mediterranean-tortoise.glb",
+      "triangles": 800,
+      "bytes": 16100,
+      "sha256": "7bea83692c9ea173c420870d0f9f306153a1c635a90e8dd9d4f9a9ef0d936dc6"
+    },
+    {
+      "id": "moose",
+      "profile": "moose",
+      "file": "low/moose.glb",
+      "triangles": 800,
+      "bytes": 14360,
+      "sha256": "5a12637e0ed941d19047d2ba1bc8d5aebfb27a6f2ef3a01c70dfd6519cc053dd"
+    },
+    {
+      "id": "plains-zebra",
+      "profile": "zebra",
+      "file": "low/plains-zebra.glb",
+      "triangles": 800,
+      "bytes": 52428,
+      "sha256": "e2f910c242ed34f06dffe3b15c3fb94e618f9ee9aced8698d4ad194530df15e4"
+    },
+    {
+      "id": "red-deer",
+      "profile": "deer",
+      "file": "low/red-deer.glb",
+      "triangles": 800,
+      "bytes": 15040,
+      "sha256": "e35797e00025f96fa962bb5633e0e022cbf6aa4537d5fee0241183de753d772b"
+    },
+    {
+      "id": "red-backed-salamander",
+      "profile": "salamander",
+      "file": "low/red-backed-salamander.glb",
+      "triangles": 800,
+      "bytes": 16092,
+      "sha256": "8958fb485eb941469103eae8ff653f47c3775b9ef5212532e57d7a1b7320b0d6"
+    },
+    {
+      "id": "desert-scorpion",
+      "profile": "scorpion",
+      "file": "low/desert-scorpion.glb",
+      "triangles": 800,
+      "bytes": 19364,
+      "sha256": "83e2ec2b4d8c86d988a69c363b9290cf13c49520055d334795b2b4c8d3c0c15d"
+    },
+    {
+      "id": "bengal-tiger",
+      "profile": "tiger",
+      "file": "low/bengal-tiger.glb",
+      "triangles": 800,
+      "bytes": 50736,
+      "sha256": "1fd15c646c1aa081b730ceff9c0c556e5efda31198e6831c861c2d8f67f8ebcf"
+    },
+    {
+      "id": "keel-billed-toucan",
+      "profile": "toucan",
+      "file": "low/keel-billed-toucan.glb",
+      "triangles": 798,
+      "bytes": 14336,
+      "sha256": "f0f154951b54ce75517a139f0694c95cbfece4b9a4589ae2de249d4dff60fa2d"
+    }
   ]
 }

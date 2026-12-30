@@ -23,7 +23,18 @@ interface WorldFxBurstCue {
   seed: number;
 }
 
-export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue;
+export interface WorldFxBlowCue {
+  kind: "blow";
+  isGreat: boolean;
+  position: Readonly<Vector3>;
+}
+
+interface WorldFxPowerUpCue {
+  kind: "power-up";
+  position: Readonly<Vector3>;
+}
+
+export type TransientWorldFxCue = WorldFxPowerUpCue | WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
 
 interface WorldFxFlameEmitter {
   id: string;
@@ -94,6 +105,22 @@ const SMOKE_CAPACITY = 1_024;
 const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
+const BLOW_FLASH_SECONDS = 0.15;
+const BLOW_STANDS_PROUD = 0.9;
+const GREAT_STAR = 0.9;
+const ANSWERING_STAR = 0.55;
+const STAR = [
+  { kind: "flash", size: 0.5, tone: 0.2, turn: 0 },
+  { kind: "flash", size: 0.32, tone: 1, turn: 0 },
+  { kind: "flash", size: 0.32, tone: 1, turn: 0 },
+  ...[1, 0.7, 1, 0.7].flatMap((reach, ray) => {
+    const turn = (ray * Math.PI) / 4 + 0.3;
+    return [
+      { kind: "ray", size: reach, tone: 0.2, turn } as const,
+      { kind: "ray", size: reach * 0.75, tone: 1, turn } as const,
+    ];
+  }),
+] as const;
 const WORLD_UP = new Vector3(0, 1, 0);
 
 class DefaultWorldFxRuntime implements WorldFxRuntime {
@@ -121,6 +148,8 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     requireFiniteVector(cue.position, `${cue.kind} position`);
     const effect = this.createEffect();
     if (cue.kind === "burst") this.spawnBurst(cue, effect.id);
+    else if (cue.kind === "blow") this.spawnBlow(cue, effect.id);
+    else if (cue.kind === "power-up") this.spawnPowerUp(cue.position, effect.id);
     else this.spawnImpact(cue, effect.id);
     this.refreshPools(0);
     return this.createEffectHandle(effect);
@@ -223,9 +252,8 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
 
   private settleCompletedEffects(): void {
     for (const effect of this.effects.values()) {
-      if (!this.additive.hasEffect(effect.id) && !this.smoke.hasEffect(effect.id) && !this.rings.hasEffect(effect.id)) {
-        this.settleEffect(effect);
-      }
+      const isShown = [this.additive, this.smoke, this.rings].some((pool) => pool.hasEffect(effect.id));
+      if (!isShown) this.settleEffect(effect);
     }
   }
 
@@ -234,6 +262,46 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     effect.settled = true;
     this.effects.delete(effect.id);
     effect.resolve();
+  }
+
+  private spawnPowerUp({ x, y, z }: Readonly<Vector3>, effectId: number): void {
+    this.rings.spawn({
+      effectId,
+      lifetimeSeconds: 1.2,
+      normalX: 0,
+      normalY: 1,
+      normalZ: 0,
+      positionX: x,
+      positionY: y + 0.1,
+      positionZ: z,
+      rotation: 0,
+      scale: 3,
+      tone: 1,
+    });
+    const rays = 16;
+    for (let index = 0; index < rays; index++) {
+      const turn = (index * Math.PI * 2) / rays;
+      const dx = Math.cos(turn);
+      const dz = Math.sin(turn);
+      const tall = index % 2 === 0;
+      const radius = tall ? 0.55 : 0.75;
+      this.additive.spawn({
+        effectId,
+        kind: "ray",
+        gravity: 0.6,
+        lifetimeSeconds: tall ? 1.2 : 0.8,
+        positionX: x + dx * radius,
+        positionY: y + 0.15,
+        positionZ: z + dz * radius,
+        rotation: 0,
+        spin: 0,
+        size: tall ? 0.7 : 0.35,
+        tone: tall ? 1 : 0.5,
+        velocityX: -dx * 0.35,
+        velocityY: tall ? 1.3 : 1,
+        velocityZ: -dz * 0.35,
+      });
+    }
   }
 
   private spawnImpact(cue: WorldFxImpactCue, effectId: number): void {
@@ -326,6 +394,33 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       velocityY: 0.16 + this.normal.y * 0.12,
       velocityZ: Math.sin(angle) * drift + this.normal.z * 0.12,
     });
+  }
+
+  private spawnBlow({ position, isGreat }: WorldFxBlowCue, effectId: number): void {
+    const star = isGreat ? GREAT_STAR : ANSWERING_STAR;
+    const at = this.inFrontOfBodies(position);
+    for (const { kind, size, tone, turn } of STAR)
+      this.additive.spawn({
+        effectId,
+        kind,
+        lifetimeSeconds: BLOW_FLASH_SECONDS,
+        positionX: at.x,
+        positionY: at.y,
+        positionZ: at.z,
+        rotation: turn,
+        size: star * size,
+        tone,
+        spin: 0,
+        velocityX: 0,
+        velocityY: 0,
+        velocityZ: 0,
+        gravity: 0,
+      });
+  }
+
+  private inFrontOfBodies(place: Readonly<Vector3>): Vector3 {
+    const towardCamera = this.options.camera.getWorldPosition(new Vector3()).sub(place);
+    return towardCamera.setLength(BLOW_STANDS_PROUD).add(place);
   }
 
   /** Puffs spread evenly round the point, thrown outward low and settling as they fade. */

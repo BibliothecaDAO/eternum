@@ -4,8 +4,12 @@ const QUANTIZE_SCALE = 100_000;
 const MIN_NORMAL_LENGTH_SQ = 1e-12;
 const CREASE_ANGLE_DEGREES = 42;
 
+export function flatCopyOf(geometry: BufferGeometry): BufferGeometry {
+  return geometry.index ? geometry.toNonIndexed() : new BufferGeometry().copy(geometry);
+}
+
 export function computeCreaseNormals(geometry: BufferGeometry): BufferGeometry {
-  const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  const flat = flatCopyOf(geometry);
   const positions = flat.getAttribute("position");
   const vertexCount = positions.count;
   const faceCount = Math.floor(vertexCount / 3);
@@ -108,15 +112,20 @@ export function weldVertices(geometry: BufferGeometry, tolerance: number): Buffe
   const multiplier = Math.pow(10, Math.log10(1 / tolerance));
   const additive = tolerance * 0.5 * multiplier;
   const index = geometry.getIndex();
-  const count = index ? index.count : geometry.getAttribute("position").count;
-  const keys = new Int32Array(count * width);
-  const keptKeyAt: number[] = [];
+  const vertices = geometry.getAttribute("position").count;
+  const count = index ? index.count : vertices;
+  const keys = new Int32Array(vertices * width);
+  const mapped = index ? new Int32Array(vertices).fill(-1) : null;
   const chains = new Map<number, number[]>();
   const kept: number[] = [];
   const newIndices: number[] = [];
   for (let at = 0; at < count; at += 1) {
     const vertex = index ? index.getX(at) : at;
-    const key = at * width;
+    if (mapped && mapped[vertex]! >= 0) {
+      newIndices.push(mapped[vertex]!);
+      continue;
+    }
+    const key = vertex * width;
     let hash = 2166136261;
     let slot = 0;
     for (const source of sources) {
@@ -128,12 +137,12 @@ export function weldVertices(geometry: BufferGeometry, tolerance: number): Buffe
       }
     }
     const chain = chains.get(hash);
-    const same = chain?.find((candidate) => sameKey(keys, keptKeyAt[candidate]!, key, width));
+    const same = chain?.find((candidate) => sameKey(keys, kept[candidate]! * width, key, width));
+    if (mapped) mapped[vertex] = same ?? kept.length;
     if (same !== undefined) {
       newIndices.push(same);
       continue;
     }
-    keptKeyAt.push(key);
     kept.push(vertex);
     if (chain) chain.push(kept.length - 1);
     else chains.set(hash, [kept.length - 1]);

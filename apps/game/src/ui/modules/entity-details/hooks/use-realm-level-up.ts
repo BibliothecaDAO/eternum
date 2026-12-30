@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -40,22 +41,25 @@ export type RealmLevelUp = LevelUpStep & {
  * included.
  */
 const resolveLevelUpStep = (upgrade: Upgrade, provision: Provision, closed: string | null): LevelUpStep => {
-  if (upgrade.isMaxLevel) return { mode: "max", word: "Fully upgraded", ready: false, loading: false, refusal: null };
+  if (upgrade.isMaxLevel)
+    return { mode: "max", word: message("notice.maxLevel"), ready: false, loading: false, refusal: null };
   const loading = upgrade.isUpgradeLocked;
   if (provision?.needsBootstrap) {
     const ready = !closed && !loading;
-    return { mode: "provision", word: words.buildOrder.create, ready, loading, refusal: loading ? null : closed };
+    return { mode: "provision", word: words.castleUpgrade.create, ready, loading, refusal: loading ? null : closed };
   }
-  const word = upgrade.nextLevelName ? words.buildOrder.upgradeTo(upgrade.nextLevelName) : words.buildOrder.levelUp;
+  const word = upgrade.nextLevelName
+    ? words.castleUpgrade.upgradeTo(upgrade.nextLevelName)
+    : words.castleUpgrade.levelUp;
   const ready = upgrade.isOwner && upgrade.canUpgrade && !closed && !loading;
   const refusal = ready || loading ? null : (closed ?? levelUpRefusal(upgrade));
   return { mode: "level-up", word, ready, loading, refusal };
 };
 
 const levelUpRefusal = (upgrade: Upgrade): string => {
-  if (!upgrade.isOwner) return "Not your realm";
-  if (!upgrade.hasRecipe) return "No recipe for the next level";
-  return "Need resources";
+  if (!upgrade.isOwner) return message("notice.wrongOwner");
+  if (!upgrade.hasRecipe) return message("notice.noRecipe");
+  return message("notice.needResources");
 };
 
 /** The realm's one level-up step. Every surface that offers it reads and sends it here. */
@@ -75,7 +79,7 @@ export const useRealmLevelUp = (structureEntityId: ID | null): RealmLevelUp | nu
     );
   const levelUp = () =>
     sendRealmLevelUp(setup.systemCalls, signer, entityId).catch((error) =>
-      toast.failed(error, words.buildOrder.upgradeFailed),
+      toast.failed(error, words.castleUpgrade.upgradeFailed),
     );
 
   return {

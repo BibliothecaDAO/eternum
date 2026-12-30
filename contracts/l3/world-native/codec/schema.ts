@@ -32,6 +32,9 @@ export interface NativeSchema {
   cairoVersion: string;
   logicClasses: { slot: number; name: string; contract: string }[];
   encoding: string;
+  modelIdentity: string;
+  memberIdentity: string;
+  tilePackingConstants: Record<string, string>;
   games: {
     contract: string;
     events: NativeEventLayout[];
@@ -56,11 +59,9 @@ export interface NativeRelease {
   schemas: Record<string, NativeSchema>;
   gamesClassHash: string;
   verifierClassHash?: string;
-  migrationClassHash: string;
-  releaseId: number;
+  current: Record<string, { releaseId: number; migrationClassHash: string; logic: Record<string, string> }>;
   releases: NativeReleases;
   releaseBalances?: Record<string, string>;
-  logic: Record<string, string>;
 }
 export interface NativeManifest {
   world: { address: string };

@@ -105,13 +105,6 @@ pub struct Days {
 }
 
 #[derive(Deserialize)]
-pub struct WorldBane {
-    pub id: i64,
-    pub quest: i64,
-    pub percent: String,
-}
-
-#[derive(Deserialize)]
 pub struct RealmSyllables {
     pub first: Vec<String>,
     pub middle: Vec<String>,
@@ -125,9 +118,14 @@ pub enum QuestRows {
     Entity,
     Home,
     Account,
-    BaneGame,
-    BaneAspect,
     Unused,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FrontierSeason {
+    pub season: i64,
+    pub games_from: i64,
 }
 
 #[derive(Deserialize)]
@@ -173,10 +171,10 @@ pub struct Tables {
     pub scope_rule_models: Vec<String>,
     pub days: Days,
     pub expedition_layers: Vec<i64>,
+    pub hollow_depth: i64,
     pub limits: Limits,
     pub quest: HashMap<String, i64>,
-    pub fragment: HashMap<String, i64>,
-    pub race: HashMap<String, i64>,
+    pub welcome_boost_days: i64,
     pub release: HashMap<String, i64>,
     pub tile_packing: TilePacking,
     pub home_ring_selector: String,
@@ -186,14 +184,11 @@ pub struct Tables {
     pub quest_ids: Vec<i64>,
     pub daily_quest_salt: String,
     pub quest_model_selectors: HashMap<String, QuestRows>,
-    pub world_banes: Vec<WorldBane>,
-    pub no_world_bane: i64,
-    pub quiet_days: i64,
-    pub triumph_percents: serde_json::Map<String, serde_json::Value>,
+    pub boon_kinds: Vec<String>,
+    pub frontier_seasons: Vec<FrontierSeason>,
     pub fragment_spend_commands: Vec<String>,
     pub realm_skins: HashMap<String, i64>,
     pub quest_level_step: i64,
-    pub catch_up_level: i64,
     pub resource_precision: i64,
     pub finalized_close: u16,
     pub frontier_reward_resources: FrontierRewardResources,

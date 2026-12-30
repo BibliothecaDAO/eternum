@@ -46,7 +46,7 @@ export const readGameFacts = async (
   catalogue: ReleaseCatalogue,
 ): Promise<NativeFactStore> => {
   const { actor, owned = [] } = scope;
-  const unowned = [...models, "GameRelease", "GameRegistry"].filter((model) => !owned.includes(model));
+  const unowned = [...new Set([...models, "GameRelease", "GameRegistry"])].filter((model) => !owned.includes(model));
   const snapshots = await Promise.all([
     readGameRows(shardUrl, { id: gameId, models: unowned, actor }),
     ...(owned.length > 0 ? [readHerald(shardUrl, "snapshot", { id: gameId, models: owned, actor, owner: actor })] : []),

@@ -1,6 +1,7 @@
+import type { LayerBiome, LayerClimate } from "./layer-biomes";
+import type { TerrainWorldCoordinate } from "./terrain-coordinates";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
-import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
 import type { BiomeType, HexPosition, StructureType } from "@bibliothecadao/types";
 import type { TerrainPropArchetypeId } from "./terrain-prop-catalog";
 
@@ -39,24 +40,23 @@ export interface TerrainSettlementAnchor {
   structureType: StructureType;
 }
 
-export interface TerrainVillageCell {
-  col: number;
-  row: number;
-  lanes: number;
-  paved: boolean;
-}
-
 export interface TerrainVillage {
-  centre: { col: number; row: number };
-  gate: { x: number; z: number };
+  centre: HexPosition;
+  gate: TerrainWorldCoordinate;
   paving: number;
-  cells: readonly TerrainVillageCell[];
+  roads: readonly { from: TerrainWorldCoordinate; to: TerrainWorldCoordinate; width: number }[];
+  yards: readonly TerrainWorldCoordinate[];
+  fields: readonly TerrainWorldCoordinate[];
+  ponds?: readonly TerrainWorldCoordinate[];
+  pastures?: readonly TerrainWorldCoordinate[];
+  rails?: readonly { a: TerrainWorldCoordinate; dx: number; dz: number }[];
 }
 
 export interface TerrainPageRequest {
+  village?: HexPosition & { radius: number; gate: { x: number; z: number; halfWidth: number } };
   surfacePresentation?: "world" | "ethereal";
   cells: readonly TerrainCellInput[];
-  climate: BiomeClimateConfig;
+  climate: LayerClimate;
   halo: readonly TerrainCellInput[];
   mapCenter: number;
   pageKey: string;
@@ -80,15 +80,12 @@ export interface TerrainGeometryBuffers {
   rift?: Float32Array;
   bounds: TerrainGeometryBounds;
   climate: Float32Array;
-  colors: Float32Array;
   tints: Float32Array;
   indices: Uint32Array;
+  openSeaFrom: number;
   normals: Float32Array;
   positions: Float32Array;
   roughness: Float32Array;
-  shore: Float32Array;
-  uvs: Float32Array;
-  waterDepth: Float32Array;
 }
 
 /** Border strips carry only what their unlit material and the fog reveal read. */
@@ -115,15 +112,11 @@ export function getTerrainGeometryBufferViews(
     ...(buffers.basaltWeights ? [buffers.basaltWeights] : []),
     ...(buffers.rift ? [buffers.rift] : []),
     buffers.climate,
-    buffers.colors,
     buffers.tints,
     buffers.indices,
     buffers.normals,
     buffers.positions,
     buffers.roughness,
-    buffers.shore,
-    buffers.uvs,
-    buffers.waterDepth,
   ];
 }
 
@@ -144,7 +137,10 @@ export interface TerrainPageDiagnostics {
   vertices: number;
 }
 
+export type LayerPaint = HexPosition & { biome: LayerBiome };
+
 export interface PreparedTerrainPage {
+  layerPaint: readonly LayerPaint[];
   origin: HexPosition;
   /** Three floats per explored ethereal-layer tile: world X, world Z, depth (0 is Eternum’s original surface). */
   basaltInstances?: Float32Array | null;
@@ -156,7 +152,6 @@ export interface PreparedTerrainPage {
   request: TerrainPageRequest;
   shroudInstances: readonly TerrainShroudInstance[];
   propInstances: readonly TerrainPropInstance[];
-  waterBuffers: TerrainGeometryBuffers | null;
 }
 
 export interface TerrainShroudInstance {

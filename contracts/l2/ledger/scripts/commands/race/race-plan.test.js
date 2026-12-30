@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertLedgerTreasury, buildRacePlan, fundingCalls, owedByRace, withRaceRewards } from "./race-plan.js";
+import { assertLedgerTreasury, buildRacePlan, fundingCalls, withRaceRewards } from "./race-plan.js";
 
 const addresses = { ledger: "0x1", lords: "0x2", treasury: "0x03" };
 const environment = { STARKNET_ACCOUNT_ADDRESS: "0x13" };
@@ -25,19 +25,6 @@ test("funds a race with one approval and one funding call for the same amount, t
     { contractAddress: "0x2", entrypoint: "approve", calldata: ["0x9", "0x1", "0x1"] },
     { contractAddress: "0x9", entrypoint: "fund_race", calldata: ["0x456", "7", "0x1", "0x1"] },
   ]);
-});
-
-test("sums what a race owes by Aspect, and names an Aspect that is owed nothing", () => {
-  const rewards = [
-    { home: 5n, aspect: 1, amount: 33n },
-    { home: 6n, aspect: 1, amount: 34n },
-    { home: 9n, aspect: 3, amount: 100n },
-  ];
-  assert.deepEqual(owedByRace({ total: 167n, rewards }), {
-    total: 167n,
-    homes: 3,
-    aspects: { Prowess: 67n, Luminary: 0n, Havoc: 100n, Insight: 0n },
-  });
 });
 
 test("refuses funding before the deploy step wrote the address, and a race without its game or shard", () => {

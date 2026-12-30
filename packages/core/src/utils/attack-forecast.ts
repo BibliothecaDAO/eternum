@@ -14,6 +14,7 @@ import type { NativeFactStore } from "../client/native-fact-store";
 import { readDeepSite, readDeepSiteDefender, type DeepGarrison } from "../client/views/deep-sites";
 import {
   inlineTroops,
+  nextStaminaRefill,
   resolveExplorerCombatTroops,
   resolveExplorerTroops,
   staminaAt,
@@ -31,9 +32,10 @@ import {
   type CombatRules,
   type ExchangeRefusal,
 } from "./combat-exchange";
+import { BOSS_POWER_MODELS, fightStances, type Fighter, type Stance } from "./boss-powers";
 import { isArmyCurrent, isExpeditionRealm, structureMapPosition } from "./expeditions";
 import { isModeRuleEnabled } from "./mode-rules";
-import { armyOaths, holdsOath, oathAttackStamina } from "./oaths";
+import { armyOaths, hasOpenOathPick, holdsOath, oathAttackStamina } from "./oaths";
 import { isTileOccupierArmy } from "./map/hex";
 import { entityMapOccupancy, getTileAt, storedBiomeAt } from "./tile";
 
@@ -41,6 +43,7 @@ export const ATTACK_FORECAST_MODELS = [
   ...STAMINA_MODELS,
   ...GUARD_MODELS,
   "ArmyRelicEffect",
+  ...BOSS_POWER_MODELS,
   "GarrisonSlot",
   "DeepTick",
   "DeepSite",
@@ -78,6 +81,7 @@ interface Combatant {
   guarding: boolean;
   tile: Tile;
   home: bigint;
+  fighter: Fighter;
   guardSlot?: number;
 }
 
@@ -87,6 +91,8 @@ interface AttackSides {
   queued: Combatant[];
 }
 
+type Stances = { attackerStance: Stance; defenderStance: Stance };
+
 type FightSides = AttackSides & { defender: Combatant };
 
 type Exchange = Extract<ReturnType<typeof resolveExchange>, { ok: true }>;
@@ -95,6 +101,7 @@ type Fight = Exclude<ReturnType<typeof forecastFight>, { outcome: "refused" }>;
 export interface ReadyFight {
   exchange: Exchange;
   fight: Fight;
+  biome: BiomeType;
   certainLoss: boolean;
   assumesRefill: boolean;
 }
@@ -105,6 +112,7 @@ export const projectedFightOf = (forecast: AttackForecast | undefined): ReadyFig
     return {
       exchange: forecast.exchange,
       fight: forecast.fight,
+      biome: forecast.biome,
       certainLoss: forecast.certainLoss,
       assumesRefill: false,
     };
@@ -163,6 +171,35 @@ export function forecastAttack(
   return fightOf(scene, defence.sides);
 }
 
+export function attacksToWin(
+  store: NativeFactStore,
+  attacker: EntityKey,
+  target: EntityKey,
+  chainSecond: number,
+  { armyOf }: { armyOf?: bigint } = {},
+): number | null | undefined {
+  const forecast = forecastAttack(store, attacker, target, chainSecond, { besideTarget: true });
+  const sides = forecast && forecast.outcome !== "claims" ? forecast.sides : undefined;
+  if (!sides?.defender || (forecast?.outcome === "refused" && forecast.refusal !== "insufficient-stamina"))
+    return undefined;
+  const rules = readCombatRules(store, attacker.game_id);
+  const scene = { store, gameId: attacker.game_id, chainSecond, rules, besideTarget: true, guardSlot: undefined };
+  const troops = restedTroops(sides.attacker.troops, chainSecond, rules);
+  const rested = { ...sides.attacker, troops: { ...troops, count: armyOf ?? troops.count } };
+  const fought = fightOf(scene, { ...sides, attacker: rested, defender: sides.defender });
+  if (fought?.outcome !== "fights") return undefined;
+  return fought.fight.outcome === "wins" ? fought.fight.exchanges : null;
+}
+
+const restedTroops = (troops: Troops, chainSecond: number, { stamina }: CombatRules): Troops => ({
+  ...troops,
+  stamina: {
+    amount: BigInt(troops.staminaMax ?? troopStaminaLimits(stamina, troops.category, troops.tier).staminaMax),
+    settled_at: chainSecond,
+    remainder: 0,
+  },
+});
+
 function claimOf(scene: Scene, attacker: Combatant): AttackForecast {
   const sides = { attacker, queued: [] };
   const stamina = staminaAt(attacker.troops, scene.chainSecond, scene.rules.stamina, scene.rules.tickSeconds);
@@ -177,11 +214,14 @@ function fightOf(scene: Scene, sides: FightSides): AttackForecast | undefined {
   const biome = storedBiomeAt(scene.store, tile.alt, tile.col, tile.row, scene.gameId);
   if (biome === undefined) return undefined;
   const twin = twinsCompanion(scene.store, scene.gameId, scene.chainSecond, sides.attacker);
-  const context = exchangeContext(scene.chainSecond, sides.attacker, sides.defender, biome, twin);
+  const stances = fightStances(scene.store, scene.gameId, sides.attacker.fighter, sides.defender.fighter);
+  const context = exchangeContext(scene.chainSecond, sides.attacker, sides.defender, biome, twin, stances);
   const exchange = resolveExchange(sides.attacker.troops, sides.defender.troops, context, scene.rules);
   if (!exchange.ok) {
     const readyFight =
-      exchange.refusal === "insufficient-stamina" ? forecastWhenStaminaReady(scene, sides, biome, twin) : undefined;
+      exchange.refusal === "insufficient-stamina"
+        ? forecastWhenStaminaReady(scene, sides, biome, twin, stances)
+        : undefined;
     return { outcome: "refused", refusal: exchange.refusal, sides, ...(readyFight ? { readyFight } : {}) };
   }
   const fight = forecastFight(sides.attacker.troops, sides.defender.troops, context, scene.rules);
@@ -195,6 +235,7 @@ function forecastWhenStaminaReady(
   sides: FightSides,
   biome: BiomeType,
   twin: Troops | null,
+  stances: Stances,
 ): ReadyFight | undefined {
   const need = oathAttackStamina(sides.attacker.oaths, scene.rules.stamina.stamina_attack_req);
   const wait = staminaWaitStatus(
@@ -209,8 +250,8 @@ function forecastWhenStaminaReady(
   const attackerTroops =
     wait.kind === "ready"
       ? sides.attacker.troops
-      : refilledTroops(sides.attacker.troops, scene.chainSecond, scene.rules.stamina);
-  const readyContext = exchangeContext(fightAt, sides.attacker, sides.defender, biome, twin);
+      : refilledTroops(sides.attacker.troops, scene.chainSecond, scene.rules);
+  const readyContext = exchangeContext(fightAt, sides.attacker, sides.defender, biome, twin, stances);
   const exchange = resolveExchange(attackerTroops, sides.defender.troops, readyContext, scene.rules);
   if (!exchange.ok) return undefined;
   const fight = forecastFight(attackerTroops, sides.defender.troops, readyContext, scene.rules);
@@ -218,16 +259,22 @@ function forecastWhenStaminaReady(
   return {
     exchange,
     fight,
+    biome,
     certainLoss: exchange.attacker.count < RESOURCE_PRECISION_BIGINT,
     assumesRefill: wait.kind === "day-ends-first",
   };
 }
 
-function refilledTroops(troops: Troops, timestamp: number, rules: CombatRules["stamina"]): Troops {
-  const maximum = troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+function refilledTroops(troops: Troops, timestamp: number, { stamina: rules, tickSeconds }: CombatRules): Troops {
+  const max = troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+  const current = Number(staminaAt(troops, timestamp, rules, tickSeconds).amount);
   return {
     ...troops,
-    stamina: { amount: BigInt(maximum), settled_at: timestamp, remainder: 0 },
+    stamina: {
+      amount: BigInt(current + nextStaminaRefill({ current, max }, troops.refillsToday ?? 0)),
+      settled_at: timestamp,
+      remainder: 0,
+    },
   };
 }
 
@@ -237,6 +284,7 @@ const exchangeContext = (
   defender: Combatant,
   biome: BiomeType,
   attackerTwin: Troops | null,
+  stances: Stances,
 ) => ({
   timestamp: chainSecond,
   attackerBiome: biome,
@@ -246,6 +294,7 @@ const exchangeContext = (
   attackerOaths: attacker.oaths,
   defenderOaths: defender.oaths,
   attackerTwin,
+  ...stances,
 });
 
 function twinsCompanion(
@@ -293,6 +342,10 @@ export function clearsEveryDefender(
         defender,
         forecast.biome,
         twinsCompanion(store, attacker.game_id, chainSecond, standing),
+        {
+          ...fightStances(store, attacker.game_id, standing.fighter, defender.fighter),
+          attackerStance: fight.attackerStance,
+        },
       ),
       rules,
     );
@@ -310,7 +363,7 @@ function armyAttack(scene: Scene, explorer: NativeRows["ExplorerTroops"], target
 }
 
 function commandingArmyRefusal(scene: Scene, explorerId: bigint): AttackRefusal | undefined {
-  if (hasOpenOathPick(scene, explorerId)) return "answer-oath-first";
+  if (hasOpenOathPick(scene.store, { game_id: scene.gameId, explorer_id: explorerId })) return "answer-oath-first";
   return (
     playingRefusal(scene) ??
     (isArmyCurrent(scene.store, scene.gameId, explorerId, scene.chainSecond) ? undefined : "expired-army")
@@ -398,8 +451,14 @@ function deepSiteDefence(scene: Scene, attacker: Combatant, siteId: bigint): Def
   if (!defence && site.beastTroops > 0n) return undefined;
   if (!defence) return allied ? refused("allied", alone) : { claims: attacker };
   const rules = scene.store.require("SliceRules", { game_id: scene.gameId });
-  const queued = site.garrisons.slice(1).map((next) => garrisonCombatant(next, tile, rules));
-  const defender = { ...defence, exact: true, tile, home: site.garrisons[0]?.home ?? 0n };
+  const queued = site.garrisons.slice(1).map((next) => garrisonCombatant(next, siteId, tile, rules));
+  const defender = {
+    ...defence,
+    exact: true,
+    tile,
+    home: site.garrisons[0]?.home ?? 0n,
+    fighter: guardFighter(siteId, site.garrisons[0]?.slot ?? 0),
+  };
   const sides = { attacker, defender, queued };
   return allied ? refused("allied", sides) : { sides };
 }
@@ -424,14 +483,15 @@ function structureDefence(scene: Scene, attacker: Combatant, structure: NativeRo
     return store.get("ExpeditionSite", { game_id: gameId, entity_id: structure.entity_id })
       ? refused("unguarded-site", alone)
       : { claims: attacker };
-  const guarding = isCombatGuard(structure.owner);
-  const standing = (guard: { troops: Troops; oaths: number }) => ({
+  const guarding = !unownedOnly || isCombatGuard(structure.owner);
+  const standing = (guard: { slot: number; troops: Troops; oaths: number }) => ({
     troops: guard.troops,
     exact: true,
     oaths: guard.oaths,
     guarding,
     tile,
     home: structure.entity_id,
+    fighter: guardFighter(structure.entity_id, guard.slot),
   });
   return {
     sides: { attacker, defender: standing(first), queued: queued.map(standing) },
@@ -458,6 +518,7 @@ function guardAttack(scene: Scene, structureId: bigint, targetId: bigint): Defen
     guarding: true,
     tile,
     home: structureId,
+    fighter: guardFighter(structureId, guard.slot),
     guardSlot: guard.slot,
   };
   const sides = { attacker, defender, queued: [] };
@@ -482,10 +543,18 @@ function armyCombatant(scene: Scene, army: NativeRows["ExplorerTroops"]): Combat
     guarding: false,
     tile: { col: position.col, row: position.row, alt: position.alt },
     home: army.owner,
+    fighter: { id: army.explorer_id, slot: 0, army: true },
   };
 }
 
-function garrisonCombatant(garrison: DeepGarrison, tile: Tile, rules: NativeRows["SliceRules"]): Combatant {
+const guardFighter = (id: bigint, slot: number): Fighter => ({ id, slot, army: false });
+
+function garrisonCombatant(
+  garrison: DeepGarrison,
+  siteId: bigint,
+  tile: Tile,
+  rules: NativeRows["SliceRules"],
+): Combatant {
   return {
     troops: inlineTroops(garrison.troops, rules),
     exact: true,
@@ -493,11 +562,8 @@ function garrisonCombatant(garrison: DeepGarrison, tile: Tile, rules: NativeRows
     guarding: true,
     tile,
     home: garrison.home,
+    fighter: guardFighter(siteId, garrison.slot),
   };
-}
-
-function hasOpenOathPick(scene: Scene, explorerId: bigint): boolean {
-  return scene.store.require("ArmyProgress", { game_id: scene.gameId, explorer_id: explorerId }).oath_pick !== 0;
 }
 
 function playingRefusal(scene: Scene): AttackRefusal | undefined {

@@ -1,5 +1,6 @@
 const testCosigner = { pay: async () => testSignature };
 const testSignature = { r: "0x123", s: "0x456" };
+import { CosignerRefusal, CosignerWait } from "./cosigner-client";
 import { ledgerCall } from "../../../packages/value-ledger/test-support/ledger-abi";
 import { Effect } from "effect";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -201,6 +202,17 @@ it("refuses unpaid prizes and chests once the season closes", async () => {
   expect(result.every((row) => row.error !== null)).toBe(true);
   expect(rpc.execute).toHaveBeenCalledTimes(1);
 });
+
+it.each([new CosignerWait(), new CosignerRefusal("cosigner_wallet_differs")])(
+  "keeps the co-signer's own answer as the reason a payment waits: %s",
+  async (answer) => {
+    const batch = ledgerBatches(credentials, async () => {}, { ...testCosigner, pay: () => Promise.reject(answer) });
+    await Effect.runPromise(batch.reportMany([claims[0]!]));
+    expect(await Effect.runPromise(batch.payMany([{ withdrawal: claims[0]!, wallet: "0x123" }]))).toEqual([
+      { claimId: "0x1", error: answer.message },
+    ]);
+  },
+);
 
 it("withholds a refused co-signature without blocking independently verified sibling payments", async () => {
   const pay = vi.fn(async (withdrawal) => {

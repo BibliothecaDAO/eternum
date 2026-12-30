@@ -101,10 +101,6 @@ export enum TickIds {
   Delivery,
 }
 
-export enum EntityType {
-  DONKEY,
-}
-
 /** Derived regeneration intervals and the last boundary this army can live through. */
 export type StaminaEffects = {
   readonly until: number;
@@ -113,9 +109,10 @@ export type StaminaEffects = {
 };
 
 export type Troops = Omit<NativeRows["ExplorerTroops"]["troops"], "stamina"> & {
-  readonly stamina: NativeRows["ArmySlot"]["stamina"];
+  readonly stamina: NativeRows["RealmSlot"]["stamina"];
   /** Derived from the slot army's current attributes; never a stored fact. */
   readonly staminaMax?: number;
+  readonly refillsToday?: number;
   readonly staminaEffects?: StaminaEffects;
 };
 export type TroopTier = Troops["tier"];
@@ -232,11 +229,6 @@ export interface ResourceCost {
   amount: number;
 }
 
-export interface ResourceMinMax {
-  resource: ResourcesIds;
-  min_amount: number;
-  max_amount: number;
-}
 export interface HyperstructureResourceCostMinMax {
   resource_type: ResourcesIds;
   resource_completion_points: number;
@@ -333,6 +325,8 @@ export interface Config {
       staminaKnightMax: number;
       staminaPaladinMax: number;
       staminaArcherMax: number;
+      staminaT2MaxBonus: number;
+      staminaT3MaxBonus: number;
       staminaAttackReq: number;
       staminaDefenseReq: number;
       staminaExploreWheatCost: number;
@@ -350,6 +344,7 @@ export interface Config {
       cityArmies: number;
       kingdomArmies: number;
       empireArmies: number;
+      armySlots?: { first: number; most: number };
       settlementGuardSlots: number;
       cityGuardSlots: number;
       kingdomGuardSlots: number;
@@ -384,7 +379,6 @@ export interface Config {
     spires_layer_distance: number;
     spires_max_count: number;
     spires_settled_count: number;
-    single_realm_mode: boolean;
   };
   biomeClimate: {
     elevationScaleBps: number;
@@ -421,7 +415,6 @@ export interface Config {
   buildings: {
     buildingCapacity: Partial<{ [key in BuildingType]: number }>;
     buildingPopulation: Partial<{ [key in BuildingType]: number }>;
-    buildingResourceProduced: Partial<{ [key in BuildingType]: number }>;
     complexBuildingCosts: ResourceInputs;
     simpleBuildingCost: ResourceInputs;
     buildingFixedCostScalePercent: number;
@@ -433,11 +426,9 @@ export interface Config {
   };
   victoryPoints: {
     pointsForWin: bigint;
-    hyperstructurePointsPerCycle: bigint;
     pointsForHyperstructureClaimAgainstBandits: bigint;
     pointsForNonHyperstructureClaimAgainstBandits: bigint;
-    pointsForTileExploration: bigint;
-    pointsForRelicDiscovery: bigint;
+    pointsForExploredTile: bigint;
   };
   wonderProductionBonus: {
     within_tile_distance: number;
@@ -445,7 +436,6 @@ export interface Config {
   };
   startingResources: ResourceCost[];
   villageStartingResources: ResourceCost[];
-  campStartingResources: ResourceMinMax[];
   campLaborPerSecond: number;
   realmUpgradeCosts: { [key in RealmLevels]: ResourceCost[] };
   realmMaxLevel: number;

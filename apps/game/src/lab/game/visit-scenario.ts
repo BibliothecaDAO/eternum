@@ -1,46 +1,85 @@
-import { setBuildingCount } from "@bibliothecadao/eternum";
-import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
-import { BUILDINGS_CENTER, BuildingType, getHexesWithinRadius } from "@bibliothecadao/types";
+import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
+import {
+  BUILDINGS_CENTER,
+  BuildingType,
+  FRONTIER_BUILDING_TYPES,
+  getHexesWithinRadius,
+  getNeighborHexes,
+} from "@bibliothecadao/types";
 
-import type { LabFact, LabScenario } from "@/testing/frontier/facts";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
-import { castlePriced } from "./realm-scenario";
+import { raceBetween } from "./race-scenario";
+import { castlePriced, laterBuildingCounts, packedCounts } from "./realm-scenario";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 
 /** The neighbour whose realm the player visits, and the realm. */
 export const NEIGHBOUR = "0x222";
 export const NEIGHBOUR_REALM = 8;
 
-/**
- * Each of the neighbour's plots holds another building than the player's same plot does (painted-buildings-scenario's
- * eight, turned by five): the Barracks stands where the player's Supply yard does, so a card read off the wrong realm
- * names the wrong building.
- */
+const TURNED_BY = 5;
 const NEIGHBOUR_BUILDINGS = [
-  BuildingType.SupplyYard,
-  BuildingType.ScoutsLodge,
-  BuildingType.ConscriptionCamp,
-  BuildingType.ResourceWheat,
-  BuildingType.ResourceLabor,
-  BuildingType.ResourceKnightT1,
-  BuildingType.Storehouse,
-  BuildingType.RationsDepot,
+  ...FRONTIER_BUILDING_TYPES.slice(TURNED_BY),
+  ...FRONTIER_BUILDING_TYPES.slice(0, TURNED_BY),
 ];
 
-/**
- * The painted Kingdom's game with a neighbour's Kingdom on the season board (/lab/game?scenario=visit): the board's
- * Visit opens it, the player's own realm one press away. Their plots are built in another order and the outer ring
- * stands open on both, so the visit shows whether its cards, plots, strip and panel read the realm on the board.
- */
+const PLAYER_WITH_NO_REALM = "0x333";
+const NEIGHBOUR_ARMY = 9_101n;
+
+export const watchingScenario = (): LabScenario => {
+  const game = visitScenario();
+  const { store, opensOn } = game;
+  const army = [...store.rows("ExplorerTroops")][0]!;
+  const stands = store.entityOccupancy(1, Number(army.explorer_id))!;
+  const [here, there] = getNeighborHexes(opensOn.col, opensOn.row).filter(
+    ({ col, row }) => !store.get("TileOccupancy", { game_id: 1, alt: false, col, row }),
+  );
+  const standsAt = (key: string, { col, row }: { col: number; row: number }, entity: bigint) => ({
+    model: "TileOccupancy",
+    key,
+    value: wire({ ...stands, col, row, entity_id: entity }),
+  });
+  store.applyFacts([
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", stands)!, value: null },
+    standsAt("0x1ad8", here!, army.explorer_id),
+    standsAt("0x1ad9", there!, NEIGHBOUR_ARMY),
+    ...ARMY_MODELS.map((model, at) => ({
+      model,
+      key: `0x1ada${at}`,
+      value: wire({
+        ...store.require(model, { game_id: 1, explorer_id: army.explorer_id }),
+        explorer_id: NEIGHBOUR_ARMY,
+        ...(model === "ExplorerTroops" && { owner: BigInt(NEIGHBOUR_REALM) }),
+      }),
+    })),
+  ] as never);
+  return { ...game, player: PLAYER_WITH_NO_REALM, history: [game.player, NEIGHBOUR].map(realmCreated) };
+};
+
+const ARMY_MODELS = ["ExplorerTroops", "ArmyProgress", "ArmyDay", "ArmyCombat"] as const;
+
+const realmCreated = (owner: string, index: number): HeraldHistoryEvent => ({
+  block_number: index + 1,
+  event_index: 0,
+  transaction_index: 0,
+  transaction_hash: `0x${index + 1}`,
+  game_id: "0x1",
+  model: "StoryEvent",
+  value: { owner, story: { RealmCreatedStory: { coord: { x: "0x1", y: "0x1", alt: false } } } },
+});
+
 export const visitScenario = (): LabScenario => {
   const game = paintedBuildingsScenario();
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
-  const wire = (value: unknown) =>
-    JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? String(field) : field)));
   const plots = getHexesWithinRadius(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1], 2).filter(
     ({ col, row }) => col !== BUILDINGS_CENTER[0] || row !== BUILDINGS_CENTER[1],
   );
   const facts: LabFact[] = [
     ...castlePriced(),
+    ...raceBetween([
+      { home: 7, aspect: 1, glory: 3_750 },
+      { home: NEIGHBOUR_REALM, aspect: 2, glory: 1_250 },
+    ]),
     {
       model: "Structure",
       key: "0x1ad0",
@@ -55,8 +94,14 @@ export const visitScenario = (): LabScenario => {
     {
       model: "StructureBuildings",
       key: "0x1ad1",
-      value: neighbourCounts(),
+      value: wire({
+        game_id: 1,
+        entity_id: NEIGHBOUR_REALM,
+        ...packedCounts([BuildingType.ResourceLabor, ...NEIGHBOUR_BUILDINGS]),
+        population: { current: 4, max: 6 },
+      }),
     },
+    laterBuildingCounts("0x1ad6", NEIGHBOUR_REALM, NEIGHBOUR_BUILDINGS),
     // What the realm holds and makes, as a visit streams it: the player's realm's, so its cards read as the player's do.
     ...RESOURCE_MODELS.flatMap((model, at) =>
       ownRealmRows(game.store, model).map((row, index) => ({
@@ -65,15 +110,7 @@ export const visitScenario = (): LabScenario => {
         value: wire({ ...row, entity_id: NEIGHBOUR_REALM }),
       })),
     ),
-    // What the realm has researched, which its strip and panel read as a visit streams them.
-    {
-      model: "RealmKnowledge",
-      key: "0x1ad4",
-      value: wire({
-        ...game.store.require("RealmKnowledge", { game_id: 1, structure_id: 7 }),
-        structure_id: NEIGHBOUR_REALM,
-      }),
-    },
+    ...ownResearch(game.store).map(({ row, level }) => researchedFact(row, level, NEIGHBOUR_REALM)),
     // The castle stands on the centre plot, as the player's does (painted-buildings-scenario).
     {
       model: "Building",
@@ -103,30 +140,7 @@ export const visitScenario = (): LabScenario => {
     })),
   ];
   game.store.applyFacts(facts as never);
-  return {
-    ...game,
-    board: [boardEntry(game.player, 7, 1), boardEntry(NEIGHBOUR, NEIGHBOUR_REALM, 2)],
-  };
-};
-
-/** The neighbour's buildings counted by type, as the game packs them: its eight and the castle's own labor maker. */
-const neighbourCounts = () => {
-  const counts = [...NEIGHBOUR_BUILDINGS, BuildingType.ResourceLabor].reduce(
-    (tally, category) => tally.set(category, (tally.get(category) ?? 0) + 1),
-    new Map<BuildingType, number>(),
-  );
-  const packed = [...counts].reduce<bigint[]>(
-    (values, [category, count]) => setBuildingCount(category, values, count),
-    [0n, 0n, 0n],
-  );
-  return {
-    game_id: 1,
-    entity_id: String(NEIGHBOUR_REALM),
-    packed_counts_1: String(packed[0]),
-    packed_counts_2: String(packed[1]),
-    packed_counts_3: String(packed[2]),
-    population: { current: 4, max: 6 },
-  };
+  return game;
 };
 
 /** What a realm holds, makes and carries: its resources are known only with all three (ResourceManager). */
@@ -136,14 +150,5 @@ const RESOURCE_MODELS = ["ResourceBalance", "ResourceProduction", "ResourceWeigh
 const ownRealmRows = (store: LabScenario["store"], model: (typeof RESOURCE_MODELS)[number]) =>
   [...store.entries(model)].map(([, row]) => row).filter((row) => BigInt(row.entity_id) === 7n);
 
-const boardEntry = (address: string, structureId: number, rank: number): HeraldFrontierLeaderboardEntry => ({
-  address,
-  structure_id: String(structureId),
-  rank,
-  sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0 },
-  chests_earned: 0,
-  rewards: { lords: "0", essence: "0", labor: "0" },
-  deepest_depth: 0,
-  level: 2,
-  order: 1,
-});
+const ownResearch = (store: LabScenario["store"]) =>
+  [...store.rows("RealmResearch")].filter(({ structure_id }) => structure_id === 7n);

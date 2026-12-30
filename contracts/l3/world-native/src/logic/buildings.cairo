@@ -90,7 +90,7 @@ pub fn pay_building_costs(
     let mut paid = array![];
     let mut labor_paid = 0;
     for cost in costs {
-        let amount = *cost.amount + scale * scale * crate::math::PercentageImpl::get(*cost.amount, increase.into());
+        let amount = crate::buildings::on_ladder(*cost.amount, scale, increase);
         assert!(amount != 0, "zero building erection cost");
         resources
             .spend_resource(
@@ -112,6 +112,16 @@ pub fn pay_building_costs(
     labor_paid
 }
 
+pub fn counts(key: crate::resources::ResourceKey) -> crate::buildings::BuildingCounts {
+    let storage = crate::state::read().buildings;
+    crate::buildings::BuildingCounts {
+        buildings: storage.structure_buildings.read((key.game_id, key.entity_id)),
+        more: crate::buildings::StructureBuildingsMore {
+            packed_counts_4: storage.structure_buildings_more.read((key.game_id, key.entity_id)),
+        },
+    }
+}
+
 #[cfg(feature: "blitz")]
 pub fn board() -> crate::buildings::BoardRules {
     panic!("Blitz has no realm board")
@@ -125,10 +135,12 @@ pub fn board() -> crate::buildings::BoardRules {
 #[starknet::component]
 pub mod BuildingState {
     use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-    use crate::buildings::{Building, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings, change_count};
+    use crate::buildings::{
+        Building, BuildingFacing, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings,
+        StructureBuildingsMore, change_building_count,
+    };
     use crate::events::{RowDeleted, RowSet};
     use crate::resources::ResourceKey;
-    use crate::structures::StructureBase;
 
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
@@ -144,37 +156,9 @@ pub mod BuildingState {
     }
     #[generate_trait]
     pub impl InternalImpl<TContractState, +HasComponent<TContractState>> of InternalTrait<TContractState> {
-        fn board_output(
-            self: @ComponentState<TContractState>,
-            key: ResourceKey,
-            base: StructureBase,
-            category: u8,
-            board: crate::buildings::BoardRules,
-            learned: u64,
-        ) -> (u8, u64) {
-            let resource_type = crate::buildings::produced_resource(category);
-            if resource_type == 0 {
-                return (0, 0);
-            }
-            let base_rate: u64 = if category == crate::research::WORKSHOP {
-                board.workshop_rate
-            } else {
-                let rule = crate::logic::resources::rule(resource_type);
-                if base.category == crate::taxonomy::REALM_CATEGORY {
-                    rule.realm_rate
-                } else {
-                    rule.village_rate
-                }
-            };
-            let makes: u128 = crate::research::make_picks(learned, category).into();
-            let base_rate: u128 = base_rate.into();
-            let rate = base_rate * (10000 + makes * board.output_step_bps.into()) / 10000;
-            (resource_type, rate.try_into().unwrap())
-        }
         fn rule(self: @ComponentState<TContractState>, key: BuildingRuleKey) -> BuildingRule {
             assert!(
-                key.category > 0 && key.category <= crate::buildings::BUILDING_CATEGORY_COUNT,
-                "invalid building category",
+                key.category > 0 && key.category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category",
             );
             let row = *crate::balance::structures::BUILDINGS.span().at(key.category.into() - 1);
             let costs = crate::balance::structures::BUILDING_COSTS.span();
@@ -190,15 +174,11 @@ pub mod BuildingState {
         }
         fn create(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
             assert!(self.building(key).is_none(), "building location occupied");
-            let mut counts = self.data.buildings.structure_buildings.read((key.game_id, key.structure_id));
-            change_count(ref counts, building.category, true);
             self.write_building(key, building);
-            self.write_counts(key.game_id, key.structure_id, counts);
+            self.change_count(key, building.category, true);
         }
         fn remove(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
-            let mut counts = self.data.buildings.structure_buildings.read((key.game_id, key.structure_id));
-            change_count(ref counts, building.category, false);
-            self.write_counts(key.game_id, key.structure_id, counts);
+            self.change_count(key, building.category, false);
             self
                 .data
                 .buildings
@@ -207,6 +187,28 @@ pub mod BuildingState {
             let mut keys = array![];
             key.serialize(ref keys);
             self.emit(RowDeleted { version: 1, model: 'Building', keys: keys.span() });
+            self.clear_facing(key);
+        }
+        fn turn(ref self: ComponentState<TContractState>, key: BuildingKey, facing: u8) {
+            if facing == 0 {
+                return;
+            }
+            self.data.buildings.facings.write((key.game_id, key.structure_id, key.inner_col, key.inner_row), facing);
+            let mut keys = array![];
+            key.serialize(ref keys);
+            let mut values = array![];
+            BuildingFacing { facing }.serialize(ref values);
+            self.emit(RowSet { version: 1, model: 'BuildingFacing', keys: keys.span(), values: values.span() });
+        }
+        fn clear_facing(ref self: ComponentState<TContractState>, key: BuildingKey) {
+            let place = (key.game_id, key.structure_id, key.inner_col, key.inner_row);
+            if self.data.buildings.facings.read(place) == 0 {
+                return;
+            }
+            self.data.buildings.facings.write(place, 0);
+            let mut keys = array![];
+            key.serialize(ref keys);
+            self.emit(RowDeleted { version: 1, model: 'BuildingFacing', keys: keys.span() });
         }
         fn write_building(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
             self
@@ -220,6 +222,18 @@ pub mod BuildingState {
             building.serialize(ref values);
             self.emit(RowSet { version: 1, model: 'Building', keys: keys.span(), values: values.span() });
         }
+        fn change_count(ref self: ComponentState<TContractState>, key: BuildingKey, category: u8, adding: bool) {
+            let structure = ResourceKey { game_id: key.game_id, entity_id: key.structure_id };
+            let before = super::counts(structure);
+            let mut counts = before;
+            change_building_count(ref counts, category, adding);
+            if counts.buildings != before.buildings {
+                self.write_counts(key.game_id, key.structure_id, counts.buildings);
+            }
+            if counts.more != before.more {
+                self.write_more_counts(structure, counts.more);
+            }
+        }
         fn write_counts(
             ref self: ComponentState<TContractState>, game_id: u32, entity_id: u64, counts: StructureBuildings,
         ) {
@@ -232,6 +246,20 @@ pub mod BuildingState {
                         version: 1,
                         model: 'StructureBuildings',
                         keys: array![game_id.into(), entity_id.into()].span(),
+                        values: values.span(),
+                    },
+                );
+        }
+        fn write_more_counts(ref self: ComponentState<TContractState>, key: ResourceKey, more: StructureBuildingsMore) {
+            self.data.buildings.structure_buildings_more.write((key.game_id, key.entity_id), more.packed_counts_4);
+            let mut values = array![];
+            more.serialize(ref values);
+            self
+                .emit(
+                    RowSet {
+                        version: 1,
+                        model: 'StructureBuildingsMore',
+                        keys: array![key.game_id.into(), key.entity_id.into()].span(),
                         values: values.span(),
                     },
                 );

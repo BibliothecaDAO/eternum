@@ -33,9 +33,6 @@ const GAME_STATUS_PHASE: Record<HeraldGameStatus, "upcoming" | "live" | "over"> 
   Settled: "over",
 };
 
-export const isGameNotStarted = (game: Pick<HeraldGameDirectoryEntry, "status">): boolean =>
-  GAME_STATUS_PHASE[game.status] === "upcoming";
-
 export const isGameLive = (game: Pick<HeraldGameDirectoryEntry, "status">): boolean =>
   GAME_STATUS_PHASE[game.status] === "live";
 

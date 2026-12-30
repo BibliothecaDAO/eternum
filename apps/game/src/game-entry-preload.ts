@@ -1,4 +1,5 @@
 import { GAME_ENTRY_PREFETCH_MILESTONE, markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
+import { lateLoads } from "@/utils/late-loads";
 
 type GameRouteModule = typeof import("./game-route");
 
@@ -34,7 +35,7 @@ export const createWebGpuRendererModulePrimer = ({
 // A dynamic import settles only after the backend chunk's own top-level awaits (the blockchain
 // vendor chunk carries one), so the export is a function by the time it is called.
 const preloadWebGpuRendererBackendModules = async (): Promise<void> => {
-  const { preloadWebGpuRendererModules } = await import("./three/webgpu-renderer-backend");
+  const { preloadWebGpuRendererModules } = await lateLoads.load(() => import("./three/webgpu-renderer-backend"));
   preloadWebGpuRendererModules();
 };
 
@@ -69,10 +70,12 @@ let gameRoutePreloadPromise: Promise<GameRouteModule> | null = null;
 
 const preloadGameRouteModule = (): Promise<GameRouteModule> => {
   if (!gameRoutePreloadPromise) {
-    gameRoutePreloadPromise = import("./game-route").catch((error) => {
-      gameRoutePreloadPromise = null;
-      throw error;
-    });
+    gameRoutePreloadPromise = lateLoads
+      .load(() => import("./game-route"))
+      .catch((error) => {
+        gameRoutePreloadPromise = null;
+        throw error;
+      });
   }
 
   return gameRoutePreloadPromise;

@@ -1,6 +1,6 @@
 ---
 title: Troops and stamina
-description: Frontier troop kinds, deploying, stamina, Logistics, Wells, merging, and reinforcing
+description: Frontier troop kinds, deploying, stamina, Wells, merging, and reinforcing
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -18,53 +18,57 @@ home, and your realm keeps the Oath slots it has researched.
 
 Each army holds one of these troop kinds:
 
-| Troop                                                  | Trained at                                                 | Mark   | Role                                                                                                                                                                                       |
-| ------------------------------------------------------ | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <GameIcon name="knight-t1" /> {FRONTIER.troops.knight} | {FRONTIER.names.barracks}                                  | Melee  | Full damage. Built for holding Deep sites (takes {FRONTIER.attributes.knightGuardReduction} less damage while guarding); takes first-strike damage if sent into ranged enemies.            |
-| <GameIcon name="archer-t1" /> {FRONTIER.troops.archer} | {FRONTIER.names.range} ({FRONTIER.rangeOpens})             | Ranged | Strikes first against melee enemies and trades evenly with ranged enemies. Deals {FRONTIER.attributes.archerDamageReduction} less damage than {FRONTIER.troops.knight}.                    |
-| <GameIcon name="paladin-t1" /> {FRONTIER.troops.scout} | {FRONTIER.names.scoutsLodge} ({FRONTIER.scoutsLodgeOpens}) | Melee  | Reveals tiles for {FRONTIER.stamina.scoutReveal} stamina instead of {FRONTIER.stamina.reveal}. Deals {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}. |
+| Troop                                                  | Trained at                                                 | Mark   | Role                                                                                                                                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <GameIcon name="knight-t1" /> {FRONTIER.troops.knight} | {FRONTIER.names.barracks}                                  | Melee  | Full damage; takes first-strike damage if sent into ranged enemies.                                                                                                                         |
+| <GameIcon name="archer-t1" /> {FRONTIER.troops.archer} | {FRONTIER.names.range} ({FRONTIER.rangeOpens})             | Ranged | Strikes first against melee enemies and trades evenly with ranged enemies. Deals {FRONTIER.attributes.archerDamageReduction} less damage than {FRONTIER.troops.knight}.                     |
+| <GameIcon name="paladin-t1" /> {FRONTIER.troops.scout} | {FRONTIER.names.scoutsLodge} ({FRONTIER.scoutsLodgeOpens}) | Melee  | Explores tiles for {FRONTIER.stamina.scoutReveal} stamina instead of {FRONTIER.stamina.reveal}. Deals {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}. |
 
 ## Deploying
 
-Tap an open army slot (**Deploy**) to place troops on a tile beside your realm: {FRONTIER.realm.armies[0]} slots at
-{FRONTIER.realm.castleLevelInline[0]}, up to {FRONTIER.realm.armies[3]} at {FRONTIER.realm.castleLevelInline[3]}, and
+Tap an open **Deploy** diamond beside your army banners to place troops from your home stock on a tile beside your
+realm. Your realm leads {FRONTIER.realm.armies[0]} armies at {FRONTIER.realm.castleLevelInline[0]}, and one army more
+for each castle level: {FRONTIER.realm.armies[1]} at {FRONTIER.realm.castleLevelInline[1]}, {FRONTIER.realm.armies[2]}
+at {FRONTIER.realm.castleLevelInline[2]} and {FRONTIER.realm.armies[3]} at {FRONTIER.realm.castleLevelInline[3]}, of
+every troop kind together. Once they are all out, Deploy says so ("{FRONTIER.armyLimitRefusal}"). Troops per deploy go
 from {FRONTIER.realm.deployCaps[0]} troops per deploy at {FRONTIER.realm.castleLevelInline[0]} up to
-{FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot displays the stamina bar its
-next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each troop costs
-{FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} per Rations rank; see
-[Realm and research](/frontier/realm#the-castle) for the full castle table).
+{FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot shows the stamina bar and any
+Oaths its next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each
+troop costs {FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} wheat per Rations
+level, down to {FRONTIER.research.leastDeployWheat} at {FRONTIER.research.rations.last.toLowerCase()}; see
+[Realm and research](/frontier/realm#research)).
 
 <Shot
   name="frontier/deploy"
-  caption="Tap an open army slot to open Deploy, pick a troop kind, type or slide a count, choose another slot if you want, and press Deploy to place the army beside your realm."
+  caption="Tap an open Deploy diamond to open Deploy, check your home troop stock, pick a troop kind and count, choose another slot if you want, and press Deploy to place the army beside your realm."
 />
 
 ## Stamina
 
 An army holds {FRONTIER.stamina.max} stamina and recovers {FRONTIER.stamina.perTick} every
 {FRONTIER.stamina.tickMinutes} minutes ({FRONTIER.stamina.perMinute}), so an empty bar fills in
-{FRONTIER.stamina.fullHours} hours. Revealing a tile costs {FRONTIER.stamina.reveal} for {FRONTIER.troops.knight} and
+{FRONTIER.stamina.fullHours} hours. Exploring a tile costs {FRONTIER.stamina.reveal} for {FRONTIER.troops.knight} and
 {FRONTIER.troops.archer}, and {FRONTIER.stamina.scoutReveal} for {FRONTIER.troops.scout}. A step on an explored tile
-costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Every step and every reveal also costs
+costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Every step and every explore also costs
 {FRONTIER.stamina.wheatPerTroop} wheat per troop, so a large army needs many farms.
 
 <Shot
   name="frontier/army"
-  caption="Each army is listed by its troop count and kind. Select it to see current and max stamina, held Oath effects, and the delete button at the bottom right. Right-click a highlighted hex on desktop or tap one on a phone to move or reveal."
+  caption="Army banners along the bottom show each army's troops and stamina. Select an army to see green Move and blue Explore tiles; on a phone, tap once to preview cost and tap again (or press the order button) to send, and tap the army again for its details, Oaths, relics, and Delete."
 />
 
-- <GameIcon name={FRONTIER.buildingIcons.supplyYard} /> A {FRONTIER.names.supplyYard} gives new armies Logistics rank I,
-  and research raises it to rank V. Each rank adds {FRONTIER.stamina.logisticsStepAmount} to the base
-  {FRONTIER.stamina.max} bar, adding {FRONTIER.stamina.logisticsBonus} bonus stamina at rank V for
-  {FRONTIER.stamina.logisticsMax} max stamina total. The Titans Oath adds a flat {FRONTIER.oaths.titansBonus} on top of
-  Logistics ({FRONTIER.oaths.titansBaseMax} max stamina at Logistics 0 up to {FRONTIER.oaths.titansLogisticsMax} at
-  Logistics V; [Oaths](/frontier/oaths#how-key-oaths-work)).
-- <GameIcon name="well" /> Using a Well with an adjacent army refills {FRONTIER.stamina.well}:
-  {FRONTIER.stamina.wellBase}
-  on a {FRONTIER.stamina.max} bar, or {FRONTIER.stamina.wellLogisticsBase} at Logistics V. The Well is then removed from
-  the map. With the Reflection Oath, a Well refills {FRONTIER.oaths.reflectionWell}: {FRONTIER.stamina.wellReflection}
-  on a {FRONTIER.stamina.max} bar, or {FRONTIER.stamina.wellLogisticsReflection} at Logistics V. Stamina above the bar
-  maximum is lost.
+- <GameIcon name="stamina" /> Stamina research opens at {FRONTIER.research.stamina.first.opensAt} and has no last level.
+  Each level adds {FRONTIER.stamina.researchStep} to the base {FRONTIER.stamina.max} stamina bar for armies deployed
+  after the research (armies already out keep their current bar until the day ends). For example, Stamina level
+  {FRONTIER.stamina.exampleLevel} gives a {FRONTIER.stamina.exampleMax} bar. The Titans Oath adds a flat
+  {FRONTIER.oaths.titansBonus} on top of Stamina research ({FRONTIER.oaths.titansBaseMax} max stamina at Stamina 0, or
+  {FRONTIER.oaths.titansExampleMax} at Stamina {FRONTIER.stamina.exampleLevel};
+  [Oaths](/frontier/oaths#how-key-oaths-work)).
+- <GameIcon name="well" /> Using a Well with an adjacent army refills {FRONTIER.stamina.wellRefill}. The Well is then
+  removed from the map. With the Reflection Oath, a Well refills
+  {FRONTIER.oaths.reflectionWell} ({FRONTIER.stamina.wellReflection} on a {FRONTIER.stamina.max} bar, or
+  {FRONTIER.stamina.wellExampleReflection} on a {FRONTIER.stamina.exampleMax} bar). Stamina above the bar maximum is
+  lost.
 - <GameIcon name="fragment" /> {FRONTIER.shop.staminaRule} See [Shop and referrals](/frontier/shop-and-referrals) for
   current Shop status.
 
@@ -73,27 +77,31 @@ costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Ev
   caption="Move an army beside a standing Well and select it to preview the stamina refill and press Use. The Well disappears from the map once used."
 />
 
-### Stamina stays with the slot
+### Stamina and Oaths stay with the slot
 
-Stamina stays on the army slot rather than on the troops inside it. Deploy picks your first open slot, or you can choose
-another before deploying.
+Each army slot holds one army of any troop kind and carries one stamina bar, one Stamina Refill count, and one set of
+Oaths for the game day. Deploy picks your first open slot, or you can choose another before deploying.
 
-- A slot's first army of the day starts with a full bar ({FRONTIER.stamina.max} stamina, plus your Logistics bonus).
-- When an army dies, is deleted, or merges into another, its slot keeps the stamina it had left and keeps recovering.
-- The next army deployed into that slot starts with that remaining stamina.
-- When the day ends, every slot resets so tomorrow's first army starts full again.
+- At day start, every slot starts fresh with a full stamina bar (the new army's maximum, including Stamina research), no
+  Oaths, and no Stamina Refills used.
+- When an army dies, is deleted, or moves all its troops into another army, its slot drops to 0 stamina and recovers
+  from there. Its troops, carried resources, relics, and any open Oath pick are lost, while its sworn Oaths stay on the
+  slot until day end (unless the whole army moved into an empty Deep guard slot, which takes those Oaths instead).
+- The next army deployed into a slot that day starts with the slot's current stamina, its kept Oaths, and its Stamina
+  Refill count, whatever its troop kind.
+- A kept Titans Oath raises the next army's max stamina, without giving its one-time stamina again.
 
-## Merging, reinforcing, and deleting
+## Merging troops, reinforcing, and deleting
 
-Two adjacent armies of the same troop kind can merge, moving **troops only**. The receiving army keeps its own Oaths,
-relics, and Logistics rank and takes the lower of the two stamina values. Nothing transfers from the sending army except
-troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops, it is deleted along with
-its Oaths and relics.
+You can merge troops between two adjacent armies of the same troop kind. It moves **troops only**. The receiving army
+keeps its own Oaths, relics, and Stamina level and takes the lower of the two stamina values. Nothing transfers from the
+sending army except troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops, it
+ends and loses its relics, its slot drops to 0 stamina, and its sworn Oaths stay on that slot until day end.
 
-You can also reinforce an army beside your realm or beside any camp your realm cleared today (supply post) on the
-{FRONTIER.layers.personalOr} using troops and wheat from home. Select your realm or supply post, then pick an adjacent
-army (or right-click it on desktop, or hold it on a phone) to enter or slide how many troops to add. Deleting an army
-removes its troops permanently after you confirm.
+You can also reinforce an army beside your realm or beside your {FRONTIER.depths[1].name} Outpost (opened by defeating
+today's Veil Boss) using troops and wheat from home. Select your realm or Outpost, then pick an adjacent army (or
+right-click it on desktop, or hold it on a phone) to enter or slide how many troops to add. Deleting an army removes its
+troops permanently after you confirm.
 
 **Oaths and relics in a guard slot:** troops fight under the Oaths and relics of the army or guard slot they join. A
 slot gains Oaths and active Blade, Ward and Antidote only from a whole army that guards it while it is empty. An army

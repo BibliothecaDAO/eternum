@@ -3,8 +3,10 @@ import type { AuthContext, User } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
 
+import type { BackupNoticeKind } from "./wallet-backup";
+
 /** What a security notice is about: the payout wallet changed, or a recovery of the default wallet started. */
-type WalletNoticeKind = "payout" | WalletRecoveryNoticeKind;
+type WalletNoticeKind = "payout" | WalletRecoveryNoticeKind | BackupNoticeKind;
 
 /** Sends one queued notice; its id is the provider's idempotency key, so a retry sends it once. */
 export type SendWalletNotice = (
@@ -12,6 +14,7 @@ export type SendWalletNotice = (
   address: string | null,
   id: string,
   kind: WalletNoticeKind,
+  readyAt: number | null,
 ) => Promise<void>;
 
 /**
@@ -178,12 +181,12 @@ export const deliverWalletNotices = (db: D1Database, send: WalletChangeServices[
   Effect.gen(function* () {
     const { results } = yield* Effect.promise(() =>
       db
-        .prepare("SELECT id, email, address, kind FROM wallet_change_notices ORDER BY rowid LIMIT 50")
-        .all<{ id: string; email: string; address: string | null; kind: WalletNoticeKind }>(),
+        .prepare("SELECT id, email, address, kind, ready_at FROM wallet_change_notices ORDER BY rowid LIMIT 50")
+        .all<{ id: string; email: string; address: string | null; kind: WalletNoticeKind; ready_at: number | null }>(),
     );
     for (const notice of results) {
       yield* Effect.tryPromise({
-        try: () => send(notice.email, notice.address, notice.id, notice.kind),
+        try: () => send(notice.email, notice.address, notice.id, notice.kind, notice.ready_at),
         catch: () => new Error("wallet_notice_delivery_failed"),
       }).pipe(
         Effect.flatMap(() =>

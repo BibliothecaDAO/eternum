@@ -3,49 +3,68 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FRONTIER_REHEARSAL_SCALES } from "../../../config/source/common/native-preset-modes";
 import { createLaunchApp } from "./app";
 import { D1LaunchStore } from "./store";
+import type { SeasonWait } from "./season-release";
 import { D1SlotStore } from "./slot-store";
 import { D1CalendarStore } from "./calendar-store";
-import { createLaunchTestDatabase, testChain, slotValueFixture, TEST_CHAIN, DEV_CHAIN } from "./test-database";
-import type { ReleaseIdentity, ReleaseReport } from "./release";
+import {
+  blitzQueueFixture,
+  createLaunchTestDatabase,
+  testChain,
+  slotValueFixture,
+  TEST_CHAIN,
+  DEV_CHAIN,
+  signedOutIdentity,
+  seasonStillRuns,
+} from "./test-database";
+import { RELEASE_REFUSALS, type ReleaseIdentity, type ReleaseReport } from "./release";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 import { serviceDependencies } from "@realms-world/chain";
 
 const token = { authorization: "Bearer operator-test-token", "content-type": "application/json" };
 const session = { cookie: "session=valid", origin: "https://play.realms.party", "content-type": "application/json" };
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  await database.close();
 });
 const fixture = (chain = TEST_CHAIN, environment = "staging") => {
-  const store = new D1LaunchStore(database.db, testChain(chain));
+  const store = new D1LaunchStore(database, testChain(chain));
   const value = slotValueFixture();
-  const slots = new D1SlotStore(database.db, store, value);
-  const calendar = new D1CalendarStore(database.db);
+  const slots = new D1SlotStore(database, store, value);
+  const calendar = new D1CalendarStore(database, seasonStillRuns);
+  const seasonWait = vi.fn(async (): Promise<SeasonWait | null> => null);
   const armFor = vi.fn();
   const wakeAt = vi.fn(async (): Promise<number | null> => 0);
   const joinFailure = vi.fn(async (): Promise<import("./registrar").JoinFailure | null> => null);
   const applyRelease = vi.fn(
-    async (_release: ReleaseIdentity | null, _shard: RegisteredShard | null): Promise<ReleaseReport> => ({
+    async (_releases: ReleaseIdentity[] | null, _shard: RegisteredShard | null): Promise<ReleaseReport> => ({
       shard: null,
     }),
   );
+  const blitz = blitzQueueFixture(database, store, environment as "staging" | "production", chain);
   const app = createLaunchApp({
     config: { operatorToken: "operator-test-token" },
     deployment: { environment, version: "test", revision: "abc1234" },
     store,
     slots,
     calendar,
+    seasonWait,
     registrar: { armFor, joinFailure, wakeAt, applyRelease },
+    blitz: blitz.queue,
+    identity: playerIdentity,
   });
-  return { app, store, slots, calendar, value, armFor, joinFailure, wakeAt, applyRelease };
+  return { app, store, slots, calendar, seasonWait, value, armFor, joinFailure, wakeAt, applyRelease, blitz };
+};
+const playerIdentity = {
+  origin: "https://play.realms.party",
+  authenticate: async (cookie: string) => (cookie === "session=valid" ? { realmsId: "0x7" } : null),
+  accountForRealmsId: async () => "0xa11ce",
 };
 const close = () => new Date(Math.floor(Date.now() / 1000) * 1000 + 60000).toISOString();
 const openedSlot = (name: string, closesAt: string) =>
-  database.db
+  database
     .prepare("INSERT INTO playtest_slots (name, closes_at, chain_id) VALUES (?, ?, ?)")
     .bind(name, Date.parse(closesAt), TEST_CHAIN)
     .run();
@@ -78,6 +97,9 @@ test.each([
   ["POST", "/api/factory/runs/madara.frontier/old/actions/delete"],
   ["POST", "/api/factory/release"],
   ["POST", "/api/factory/testnet-games"],
+  ["POST", "/api/blitz/window"],
+  ["DELETE", "/api/blitz/window"],
+  ["POST", "/api/blitz/test-accounts"],
 ])("requires an operator token for %s %s", async (method, url) => {
   const { app } = fixture();
   for (const headers of [session, {}, { authorization: "Bearer wrong" }] as Record<string, string>[])
@@ -118,7 +140,7 @@ test("only operator recovery continues a failed run in every format", async () =
     { environment: "madara.frontier", gameName: "old-factory" },
   ] as const) {
     const run = await store.enqueue(request);
-    await database.db.prepare("UPDATE launch_runs SET status='running' WHERE id=?").bind(run.id).run();
+    await database.prepare("UPDATE launch_runs SET status='running' WHERE id=?").bind(run.id).run();
     await store.fail(run.id, "unavailable");
     const url = `/api/factory/runs/${request.environment}/${request.gameName}/actions/continue`;
     expect((await app.request(url, { method: "POST", headers: session })).status).toBe(403);
@@ -159,6 +181,7 @@ test("health names the dependency it could not read, and every dependency when a
   expect(serviceDependencies((await healthy.json()) as { dependencies?: unknown })).toEqual([
     { name: "store", ok: true, code: null },
     { name: "registrar", ok: true, code: null },
+    { name: "calendar", ok: true, code: null },
   ]);
   joinFailure.mockRejectedValue(new Error("Durable Object reset at https://internal.test/key"));
   const failing = await app.request("/api/factory/health");
@@ -169,7 +192,27 @@ test("health names the dependency it could not read, and every dependency when a
   expect(serviceDependencies(body)).toEqual([
     { name: "store", ok: true, code: null },
     { name: "registrar", ok: false, code: "registrar_unavailable" },
+    { name: "calendar", ok: true, code: null },
   ]);
+});
+
+test("health is down and names the season whose start has come while its release is not deployed", async () => {
+  const { app, calendar, seasonWait } = fixture();
+  const start = day(0);
+  await calendar.set(
+    { phase: "frontier", startsAt: start.toISOString(), endsAt: frontierSeasonEnd(start) },
+    Date.now(),
+  );
+  seasonWait.mockResolvedValue("season_rules_not_deployed");
+  expect((await app.request("/api/factory/health")).status).toBe(200);
+  vi.spyOn(Date, "now").mockReturnValue(start.getTime());
+  const waiting = await app.request("/api/factory/health");
+  expect([waiting.status, ((await waiting.json()) as { waitingSeason: unknown }).waitingSeason]).toEqual([
+    503,
+    { season: 2, startsAt: start.toISOString(), wait: "season_rules_not_deployed" },
+  ]);
+  seasonWait.mockResolvedValue(null);
+  expect((await app.request("/api/factory/health")).status).toBe(200);
 });
 
 test("public health names a failed join before any run has failed", async () => {
@@ -182,14 +225,17 @@ test("public health names a failed join before any run has failed", async () => 
 });
 
 test("health answers healthy and empty before the directory lists any chain", async () => {
-  const store = new D1LaunchStore(database.db, async () => null);
+  const store = new D1LaunchStore(database, async () => null);
   const app = createLaunchApp({
     config: { operatorToken: "operator-test-token" },
     deployment: { environment: "staging", version: "test", revision: "abc1234" },
     store,
-    slots: new D1SlotStore(database.db, store, slotValueFixture()),
-    calendar: new D1CalendarStore(database.db),
+    slots: new D1SlotStore(database, store, slotValueFixture()),
+    calendar: new D1CalendarStore(database, seasonStillRuns),
+    seasonWait: async () => null,
     registrar: { armFor: vi.fn(), joinFailure: async () => null, wakeAt: async () => 0, applyRelease: vi.fn() },
+    blitz: blitzQueueFixture(database, store).queue,
+    identity: signedOutIdentity,
   });
   const response = await app.request("/api/factory/health");
   expect(response.status).toBe(200);
@@ -198,7 +244,7 @@ test("health answers healthy and empty before the directory lists any chain", as
 
 test("health forgets retired work but names an unarmed due run on the live chain", async () => {
   const { app, store, wakeAt } = fixture();
-  const retired = new D1LaunchStore(database.db, testChain("0xdead"));
+  const retired = new D1LaunchStore(database, testChain("0xdead"));
   await retired.enqueue({ environment: "madara.frontier", gameName: "old" });
   wakeAt.mockResolvedValue(null);
   expect((await app.request("/api/factory/health")).status).toBe(200);
@@ -225,26 +271,24 @@ const RELEASE = {
 };
 const SHARD = { chainId: DEV_CHAIN, url: "https://herald.dev.test" };
 
-test("the release route hands the commit's release to the registrar and answers its report", async () => {
+test("the release route hands the commit's releases to the registrar and answers its report", async () => {
   const { app, applyRelease: registrar } = fixture();
   const report = {
     shard: {
       chainId: DEV_CHAIN,
-      releaseId: 2,
-      games: [{ gameId: 1, from: 1, to: 2, transactions: ["0xa"] }],
-      opened: ["0xb"],
+      releases: [{ releaseId: 2, games: [{ gameId: 1, from: 1, to: 2, transactions: ["0xa"] }], opened: ["0xb"] }],
     },
   };
   registrar.mockResolvedValueOnce(report);
-  const response = await applyRelease(app, { release: RELEASE, shard: SHARD });
+  const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(report);
-  expect(registrar).toHaveBeenCalledWith(RELEASE, SHARD);
+  expect(registrar).toHaveBeenCalledWith([RELEASE], SHARD);
 });
 
 test("a deployment whose box never built sends no release and no shard", async () => {
   const { app, applyRelease: registrar } = fixture();
-  expect((await applyRelease(app, { release: null, shard: null })).status).toBe(200);
+  expect((await applyRelease(app, { releases: null, shard: null })).status).toBe(200);
   expect(registrar).toHaveBeenCalledWith(null, null);
 });
 
@@ -252,13 +296,15 @@ test.each([
   [{}],
   [null],
   [{ releaseId: 2 }],
-  [{ release: { ...RELEASE, releaseId: 0 } }],
-  [{ release: { ...RELEASE, schema: "0x2fbd" } }],
-  [{ release: { ...RELEASE, logic: {} } }],
-  [{ release: { ...RELEASE, logic: { season: "season" } } }],
-  [{ release: { ...RELEASE, migration: undefined }, shard: SHARD }],
-  [{ release: RELEASE }],
-  [{ release: RELEASE, shard: { chainId: DEV_CHAIN } }],
+  [{ release: RELEASE, shard: SHARD }],
+  [{ releases: [], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, releaseId: 0 }], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, schema: "0x2fbd" }], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, logic: {} }], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, logic: { season: "season" } }], shard: SHARD }],
+  [{ releases: [RELEASE, { ...RELEASE, migration: undefined }], shard: SHARD }],
+  [{ releases: [RELEASE] }],
+  [{ releases: [RELEASE], shard: { chainId: DEV_CHAIN } }],
 ])("the release route refuses %j before the registrar signs anything", async (body) => {
   const { app, applyRelease: registrar } = fixture();
   const response = await applyRelease(app, body);
@@ -267,17 +313,10 @@ test.each([
   expect(registrar).not.toHaveBeenCalled();
 });
 
-test.each([
-  "release_unverified",
-  "release_not_registered",
-  "release_older_than_shard",
-  "release_contents_differ",
-  "release_unpublished",
-  "release_downgrade",
-])("the release route names the refusal %s", async (code) => {
+test.each(RELEASE_REFUSALS)("the release route names the refusal %s", async (code) => {
   const { app, applyRelease: registrar } = fixture();
   registrar.mockRejectedValueOnce(new Error(code));
-  const response = await applyRelease(app, { release: RELEASE, shard: SHARD });
+  const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });
   expect(response.status).toBe(409);
   expect(await response.json()).toEqual({ error: code });
 });
@@ -286,7 +325,7 @@ test("an unexpected release failure is reported without its detail", async () =>
   const { app, applyRelease: registrar } = fixture();
   vi.spyOn(console, "error").mockImplementation(() => {});
   registrar.mockRejectedValueOnce(new Error("rpc https://secret.test failed"));
-  const response = await applyRelease(app, { release: RELEASE, shard: SHARD });
+  const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ error: "release_apply_failed" });
 });
@@ -321,18 +360,18 @@ test("a repeated testnet call lands on the same run, and another end for the sam
   expect(await store.list("madara.frontier")).toHaveLength(1);
 });
 
-test("a testnet end off the 120 s tick is refused before anything is queued", async () => {
+test("a testnet end off the 60 s tick is refused before anything is queued", async () => {
   const { app, store } = fixture(TEST_CHAIN, "production");
   const response = await app.request(
     "/api/factory/testnet-games",
-    testnet({ ...FINAL_TESTNET, endsAt: "2026-12-01T23:59:00Z" }),
+    testnet({ ...FINAL_TESTNET, endsAt: "2026-12-01T23:59:30Z" }),
   );
   expect(response.status).toBe(409);
-  expect(await response.json()).toEqual({ error: "A Frontier season ends on a 120 s tick" });
+  expect(await response.json()).toEqual({ error: "A Frontier season ends on a 60 s tick" });
   expect(await store.list("madara.frontier")).toEqual([]);
 });
 
-test("staging queues 4x (30 s ticks) and 12x (10 s ticks) rehearsals in dev mode; production refuses every scaled speed", async () => {
+test("staging queues 4x (15 s ticks) and 12x (5 s ticks) rehearsals in dev mode; production refuses every scaled speed", async () => {
   const staging = fixture();
   const rehearsal1x = { startsAt: "2026-11-24T12:00:00Z", endsAt: "2026-11-25T12:00:00Z", speed: 1 };
   const rehearsal4x = { startsAt: "2026-11-24T12:00:30Z", endsAt: "2026-11-25T12:00:30Z", speed: 4 };
@@ -365,10 +404,10 @@ test("staging queues 4x (30 s ticks) and 12x (10 s ticks) rehearsals in dev mode
 
   const offTick = await staging.app.request(
     "/api/factory/testnet-games",
-    testnet({ ...rehearsal12x, startsAt: "2026-11-24T12:00:05Z" }),
+    testnet({ ...rehearsal12x, startsAt: "2026-11-24T12:00:03Z" }),
   );
   expect(offTick.status).toBe(409);
-  expect(await offTick.json()).toEqual({ error: "A Frontier season starts on a 10 s tick" });
+  expect(await offTick.json()).toEqual({ error: "A Frontier season starts on a 5 s tick" });
 
   for (const badSpeed of [2, 16, 20]) {
     const unknown = await staging.app.request(

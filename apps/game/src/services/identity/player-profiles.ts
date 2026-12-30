@@ -9,16 +9,20 @@ import {
   profileOfIdentityUser,
 } from "@realms-world/identity";
 
+import { seasonOneRowOf } from "@/shell/season-tab/archive/season-one";
+import { fetchSeasonOneProfiles } from "./season-one-players";
+
 type Listener = () => void;
 
-interface IdentityProfilesDeps {
+interface ProfileService {
+  answersFor(account: string): boolean;
   fetchProfiles(accounts: string[]): Promise<Record<string, IdentityProfile>>;
 }
 
 /**
  * The client's copy of identity's public profiles, keyed by gameplay account address. Addresses are asked for once, in batches; the answer wakes whoever derives player rows.
  */
-const createIdentityProfiles = (deps: IdentityProfilesDeps) => {
+const createIdentityProfiles = (services: readonly ProfileService[]) => {
   const profiles = new Map<string, IdentityProfile>();
   const requested = new Set<string>();
   /** Addresses identity has answered for: a profile, or none to give, which leaves the player unclaimed. */
@@ -36,12 +40,12 @@ const createIdentityProfiles = (deps: IdentityProfilesDeps) => {
 
   // A failed batch stays asked: retrying on the next derive would loop, since the derive is what asks. A reload
   // asks again; until then those players' names are unavailable.
-  const load = async (accounts: string[]) => {
+  const load = async ({ fetchProfiles }: ProfileService, accounts: string[]) => {
     let landed = false;
     for (let start = 0; start < accounts.length; start += IDENTITY_PROFILES_BATCH_LIMIT) {
       const batch = accounts.slice(start, start + IDENTITY_PROFILES_BATCH_LIMIT);
       try {
-        Object.entries(await deps.fetchProfiles(batch)).forEach(([account, profile]) =>
+        Object.entries(await fetchProfiles(batch)).forEach(([account, profile]) =>
           profiles.set(normalize(account), profile),
         );
         batch.forEach((account) => answered.add(account));
@@ -52,6 +56,11 @@ const createIdentityProfiles = (deps: IdentityProfilesDeps) => {
       landed = true;
     }
     if (landed) notify();
+  };
+
+  const askEachService = () => {
+    const accounts = pending.splice(0);
+    services.forEach((service) => void load(service, accounts.filter(service.answersFor)));
   };
 
   return {
@@ -65,7 +74,7 @@ const createIdentityProfiles = (deps: IdentityProfilesDeps) => {
       const fresh = [...accounts].map(normalize).filter((account) => !requested.has(account));
       if (fresh.length === 0) return;
       fresh.forEach((account) => requested.add(account));
-      if (pending.length === 0) queueMicrotask(() => void load(pending.splice(0)));
+      if (pending.length === 0) queueMicrotask(askEachService);
       pending.push(...fresh);
     },
     subscribe: (listener: Listener): (() => void) => {
@@ -79,9 +88,19 @@ const createIdentityProfiles = (deps: IdentityProfilesDeps) => {
 
 const normalize = (account: string | bigint): string => `0x${BigInt(account).toString(16)}`;
 
-export const identityProfiles = createIdentityProfiles({
-  fetchProfiles: (accounts) => fetchIdentityProfiles(window.location.origin, accounts),
-});
+const isOfSeasonOne = (account: string): boolean => seasonOneRowOf(account) !== null;
+
+export const identityProfiles = createIdentityProfiles([
+  {
+    answersFor: (account) => !isOfSeasonOne(account),
+    fetchProfiles: (accounts) => fetchIdentityProfiles(window.location.origin, accounts),
+  },
+  {
+    answersFor: isOfSeasonOne,
+    fetchProfiles: (accounts) =>
+      fetchSeasonOneProfiles(accounts, useIdentitySessionStore.getState().session?.user.realmsId ?? null),
+  },
+]);
 
 /**
  * Whether a player's name and portrait are known: an internal account's, the signed-in player's own, or one identity
@@ -115,7 +134,6 @@ const readOwnProfile = (address: string | bigint): IdentityProfile | null => {
 
 /** What a name not known shows: waiting on identity, or identity's ask failed. */
 const NAME_WAITING_MARK = "…";
-const NAME_UNAVAILABLE_MARK = sharedWords.unknown;
 
 /**
  * How a player's name reads, decided in one place for every surface, drawn or imperative:
@@ -135,7 +153,7 @@ export const readPlayerName = (address: string | bigint): PlayerNameReading => {
   const { name } = readPlayerProfile(address);
   if (isPlayerProfileKnown(address)) return readKnownPlayerName(address, name);
   return identityProfiles.isUnavailable(address)
-    ? { state: "unavailable", text: NAME_UNAVAILABLE_MARK }
+    ? { state: "unavailable", text: sharedWords.unknown }
     : { state: "waiting", text: NAME_WAITING_MARK };
 };
 

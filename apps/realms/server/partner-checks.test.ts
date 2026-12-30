@@ -11,7 +11,7 @@ import {
   handlePartnerCheck,
   type PartnerWorld,
 } from "./partner-checks";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { walletSignaturesOnBase } from "./wallet-signatures";
 import { migrationStatements } from "./workerd-harness";
 

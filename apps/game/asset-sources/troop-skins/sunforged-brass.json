@@ -1,0 +1,102 @@
+{
+  "body": [
+    { "part": "tunic", "ramp": { "dark": "#171312", "light": "#453730", "from": 0.12, "to": 0.45 } },
+    {
+      "part": "tunic",
+      "tone": { "saturation": [0.45, 1], "luma": [0.3, 1] },
+      "ramp": { "dark": "#a87224", "light": "#f5cd62", "from": 0.2, "to": 0.62 }
+    },
+    { "part": "trousers", "ramp": { "dark": "#171211", "light": "#3f312b", "from": 0.1, "to": 0.3 } },
+    { "part": "sleeves", "ramp": { "dark": "#1d1512", "light": "#5d4030", "from": 0.1, "to": 0.8 } },
+    { "part": "straps", "ramp": { "dark": "#1c1210", "light": "#5a3322", "from": 0.08, "to": 0.4 } },
+    { "part": "collar", "ramp": { "dark": "#1c1210", "light": "#5a3322", "from": 0.08, "to": 0.4 } },
+    { "part": "neckCloth", "ramp": { "dark": "#1c1210", "light": "#5a3322", "from": 0.08, "to": 0.4 } },
+    { "part": "boots", "ramp": { "dark": "#2a150d", "light": "#6b3c24", "from": 0.12, "to": 0.42 } },
+    { "part": "bootCuffs", "border": { "width": 20, "along": [[null, [0, 0.37], null]] }, "color": "#e9b840" },
+    { "part": "bootAnkles", "ramp": { "dark": "#a87224", "light": "#e9b840", "from": 0.1, "to": 0.3 } },
+    { "part": "buckle", "ramp": { "dark": "#7d5316", "light": "#f5cd62", "from": 0.1, "to": 0.6 } },
+    { "part": "pauldrons", "ramp": { "dark": "#242223", "light": "#5d5857", "from": 0.4, "to": 0.8 } },
+    { "part": "pauldrons", "cells": { "size": 0.04, "facet": 0.6 }, "color": "#a39c98" },
+    { "part": "pauldrons", "border": { "width": 23 }, "color": "#5e3b10" },
+    { "part": "pauldrons", "border": { "width": 19 }, "color": "#d59b34" },
+    { "part": "pauldrons", "border": { "width": 10, "from": 3 }, "color": "#ffd86e" },
+    { "part": "knees", "ramp": { "dark": "#242223", "light": "#5d5857", "from": 0.4, "to": 0.8 } },
+    { "part": "knees", "cells": { "size": 0.04, "facet": 0.6 }, "color": "#a39c98" },
+    { "part": "knees", "border": { "width": 20 }, "color": "#5e3b10" },
+    { "part": "knees", "border": { "width": 16 }, "color": "#d59b34" },
+    { "part": "knees", "border": { "width": 8, "from": 2 }, "color": "#ffd86e" }
+  ],
+  "hood": [
+    {
+      "part": "brow",
+      "border": {
+        "width": 42,
+        "along": [
+          [
+            [0.02, 1],
+            [0.2, 1],
+            [0.1, 1]
+          ],
+          [
+            [-1, -0.02],
+            [0.2, 1],
+            [0.1, 1]
+          ]
+        ]
+      },
+      "color": "#7a2f12"
+    },
+    {
+      "part": "brow",
+      "border": {
+        "width": 38,
+        "along": [
+          [
+            [0.02, 1],
+            [0.2, 1],
+            [0.1, 1]
+          ],
+          [
+            [-1, -0.02],
+            [0.2, 1],
+            [0.1, 1]
+          ]
+        ]
+      },
+      "color": "#d0622b"
+    },
+    {
+      "part": "brow",
+      "border": {
+        "width": 6,
+        "along": [
+          [
+            [0.02, 1],
+            [0.2, 1],
+            [0.1, 1]
+          ],
+          [
+            [-1, -0.02],
+            [0.2, 1],
+            [0.1, 1]
+          ]
+        ],
+        "teeth": { "axis": 1, "period": 0.075, "depth": 24 }
+      },
+      "color": "#8a3614"
+    }
+  ],
+  "shield": [
+    { "ramp": { "dark": "#9c6a1c", "light": "#ffdb70", "from": 0.35, "to": 0.78 } },
+    { "cells": { "size": 0.17, "line": 0.03, "veined": 0.4, "strength": 0.8 }, "color": "#6b4312" },
+    { "part": "face", "ramp": { "dark": "#1a1819", "light": "#353132", "from": 0.08, "to": 0.24 } },
+    { "part": "face", "cells": { "size": 0.17, "line": 0.05, "strength": 0.7 }, "color": "#110f10" },
+    { "part": "face", "border": { "width": 9 }, "color": "#6b4312" },
+    { "part": "face", "drawing": "sunforged-brass-shield.svg" }
+  ],
+  "sword": [
+    { "tone": { "saturation": [0, 0.2] }, "ramp": { "dark": "#2a2829", "light": "#5e5a59", "from": 0.4, "to": 0.8 } },
+    { "tone": { "saturation": [0.6, 1] }, "ramp": { "dark": "#5a2f1a", "light": "#f5cd62", "from": 0.2, "to": 0.7 } },
+    { "drawing": "sunforged-brass-sword.svg" }
+  ]
+}

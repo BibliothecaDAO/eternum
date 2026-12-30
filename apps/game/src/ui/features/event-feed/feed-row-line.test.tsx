@@ -25,8 +25,7 @@ vi.mock("@/hooks/context/game-context", () => ({
     },
   }),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () => {
-  const { useGame } = await import("@/hooks/context/game-context");
+vi.mock("@/hooks/helpers/use-native-facts", () => {
   return {
     useNativeRevision: () => 0,
     useNativeRow: () => undefined,
@@ -47,13 +46,14 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
     structure.entity_id === 5n ? { x: 70, y: 80 } : null,
 }));
 
+import { useGame } from "@/hooks/context/game-context";
 import { FeedRowLine } from "./feed-row-line";
 import { eventsReads, selectEventStories } from "./event-stories";
 import { StoryFeedRow } from "./story-feed-row";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
-import { sharedWords } from "@bibliothecadao/types";
+import { message, sharedWords } from "@bibliothecadao/types";
 
 const PLAYER = "0x1";
 const story = (id: string, kind: string, owner: string, payload: Record<string, unknown>, title: string) =>
@@ -148,7 +148,13 @@ it("draws each story in Events and the Log by its act, as Frontier's Feed does, 
     { attacker_id: 9, defender_id: 4_242 },
     "clientlane vs Emberdeep · Army lost",
   );
-  const found = story("found", "ExplorationReward", PLAYER, { explorer_id: 9, coord: { x: 3, y: 4 } }, "Explored");
+  const found = story(
+    "found",
+    "ExplorationReward",
+    PLAYER,
+    { explorer_id: 9, coord: { x: 3, y: 4 } },
+    message("story.formatters.ExplorationReward.title.3"),
+  );
   const icons = (markup: string) => [...markup.matchAll(/data-icon="([^"]+)"/g)].map(([, icon]) => icon);
   for (const Row of [FeedRowLine, StoryFeedRow]) {
     expect(icons(renderToStaticMarkup(<Row event={fight} />))).toEqual(["attack"]);

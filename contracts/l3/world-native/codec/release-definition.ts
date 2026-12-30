@@ -1,4 +1,5 @@
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
+import blitzReleaseFile from "../schema/blitz-release-definition.json";
 import releaseFile from "../schema/release-definition.json";
 import releaseArchive from "../schema/release-definitions.json";
 import type { DecodedRecord } from "./json";
@@ -26,15 +27,19 @@ function readReleaseDefinitions(...files: unknown[]): ReleaseDefinitions {
   return definitions;
 }
 
-type ReleaseFile = { release: number; definition: unknown };
+export type ReleaseFile = { release: number; definition: unknown };
 
-type ArchivedDefinition = { releases: number[]; definition: unknown };
+export type ArchivedDefinition = { releases: number[]; definition: unknown };
 
 function archivedReleaseFiles(archive: readonly ArchivedDefinition[]): ReleaseFile[] {
   return archive.flatMap(({ releases, definition }) => releases.map((release) => ({ release, definition })));
 }
 
-export const RELEASE_DEFINITIONS = readReleaseDefinitions(...archivedReleaseFiles(releaseArchive), releaseFile);
+export const RELEASE_DEFINITIONS = readReleaseDefinitions(
+  ...archivedReleaseFiles(releaseArchive),
+  releaseFile,
+  blitzReleaseFile,
+);
 
 export function archiveOutgoingRelease(
   archive: readonly ArchivedDefinition[],
@@ -43,14 +48,6 @@ export function archiveOutgoingRelease(
 ): readonly ArchivedDefinition[] {
   if (outgoing.release > incoming.release)
     throw new Error(`Release ${incoming.release} cannot follow release ${outgoing.release}`);
-  if (gameClock(outgoing) !== gameClock(incoming))
-    throw new Error(
-      `Release ${incoming.release} changes the game clock of release ${outgoing.release} (tick_config, day_unit_seconds, mode_rules), which a live game cannot follow`,
-    );
-  if (raceTerms(outgoing) !== raceTerms(incoming))
-    throw new Error(
-      `Release ${incoming.release} changes the race terms of release ${outgoing.release} (stage_height, altar_threshold), which a live game's heights and altar bars cannot follow`,
-    );
   if (outgoing.release === incoming.release || archive.some(({ releases }) => releases.includes(outgoing.release)))
     return archive;
   const definition = JSON.stringify(outgoing.definition);
@@ -61,19 +58,95 @@ export function archiveOutgoingRelease(
   );
 }
 
-function gameClock({ definition }: ReleaseFile): string {
-  const { tick_config, day_unit_seconds, mode_rules } = (definition as { rules: Record<string, unknown> }).rules;
-  return JSON.stringify({ tick_config, day_unit_seconds, mode_rules });
+export type ArchiveStep = {
+  commit: string;
+  archive: readonly ArchivedDefinition[];
+  heldBefore: readonly ReleaseFile[];
+  registered: number;
+};
+
+export function rewrittenReleases(steps: readonly ArchiveStep[]): string[] {
+  const archived = new Map<number, string>();
+  const refusals = new Map<number, string>();
+  for (const { commit, archive, heldBefore, registered } of steps) {
+    const files = archivedReleaseFiles(archive);
+    for (const release of archived.keys())
+      if (release > registered && !files.some((file) => file.release === release)) archived.delete(release);
+    for (const { release, definition } of files) {
+      const text = JSON.stringify(definition);
+      const first = archived.get(release);
+      if (first === undefined) {
+        archived.set(release, text);
+        const held = heldBefore.find((file) => file.release === release);
+        if (held && JSON.stringify(held.definition) !== text)
+          refusals.set(release, `${commit} archives release ${release} with numbers the line did not hold under it`);
+      } else if (first !== text && release <= registered)
+        refusals.set(release, `${commit} rewrites the archived release ${release}`);
+      else archived.set(release, text);
+    }
+  }
+  return [...refusals.values()];
 }
 
-interface RaceTermsDefinition {
-  economy?: { race?: { Some?: { stage_height?: number } }; deep?: { Some?: { altar_threshold?: number } } };
+export type ShippedRelease = { name: string; release: number; text: string };
+
+export type RecordStep = { commit: string; registered: number | undefined; shipped: readonly ShippedRelease[] };
+
+export function registeredReleaseRefusals(steps: readonly RecordStep[], head: readonly ShippedRelease[]): string[] {
+  const refusals = recordFalls(steps);
+  const registered = steps.at(-1)?.registered;
+  if (registered === undefined) return refusals;
+  const ids = head.map(({ release }) => release);
+  const consecutive = ids.every((release, index) => release === ids[0]! + index);
+  if (!consecutive || !(ids[0] === registered + 1 || ids.at(-1)! <= registered))
+    refusals.push(
+      `the line ships releases ${ids.join(", ")} while the chain records register up to ${registered}: a release up to it stays as recorded, and a change opens ${registered + 1} onward, one id per family in the table's order`,
+    );
+  for (const shipped of head) {
+    if (shipped.release > registered) continue;
+    const frozen = steps.find((step) => (step.registered ?? 0) >= shipped.release);
+    if (frozen && frozen.shipped.find(({ name }) => name === shipped.name)?.text !== shipped.text)
+      refusals.push(
+        `release ${shipped.release} (${shipped.name}) changed after ${frozen.commit} recorded it for the deploy that registers it: open ${registered + 1} instead`,
+      );
+  }
+  return refusals;
 }
 
-function raceTerms({ definition }: ReleaseFile): string {
-  const { economy } = definition as RaceTermsDefinition;
+function recordFalls(steps: readonly RecordStep[]): string[] {
+  let highest: number | undefined;
+  const refusals: string[] = [];
+  for (const { commit, registered } of steps) {
+    if (highest !== undefined && (registered ?? 0) < highest)
+      refusals.push(`${commit} lowers the recorded release from ${highest} to ${registered ?? "none"}`);
+    else highest = registered;
+  }
+  return refusals;
+}
+
+export function liveGameCanFollow(from: number, to: number): boolean {
+  return termsLiveGamesKeep(from) === termsLiveGamesKeep(to);
+}
+
+interface LiveGameTerms {
+  rules: { tick_config: unknown; day_unit_seconds: unknown; mode_rules: unknown };
+  economy?: {
+    race?: { Some?: { stage_height?: number } };
+    race_goal?: { height?: number };
+    deep?: { Some?: { altar_threshold?: number } };
+  };
+}
+
+function termsLiveGamesKeep(release: number): string {
+  const definition = RELEASE_DEFINITIONS.get(release) as LiveGameTerms | undefined;
+  if (!definition) throw new Error(`No rule definition for release ${release}`);
+  const { rules, economy } = definition;
   return JSON.stringify({
+    tick_config: rules.tick_config,
+    day_unit_seconds: rules.day_unit_seconds,
+    mode_rules: rules.mode_rules,
     stage_height: economy?.race?.Some?.stage_height,
+    goal_height: economy?.race_goal?.height,
     altar_threshold: economy?.deep?.Some?.altar_threshold,
   });
 }

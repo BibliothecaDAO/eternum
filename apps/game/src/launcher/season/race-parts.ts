@@ -1,0 +1,371 @@
+import { aspectName, aspects, type AspectId, formatCount, formatExact } from "@bibliothecadao/types";
+
+import { placeFor } from "@/shell/season-tab/glory-rows";
+import { appLook, icon, kitOf } from "@/three/ui/ui-kit";
+import type { UiLook } from "@/three/ui/ui-look";
+import {
+  column,
+  row,
+  text,
+  type UiBox,
+  type UiChildren,
+  type UiColor,
+  type UiInsets,
+  type UiNode,
+  unseen,
+} from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
+import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
+import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
+
+import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
+import type { RosterRow, SeasonRace } from "./season-screen";
+
+export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "stands">;
+
+interface RaceActions {
+  chooseBoard: (aspect: AspectId | 0) => void;
+  whenEmpty?: UiBox;
+}
+
+interface BoardRoom {
+  light?: boolean;
+  phone: boolean;
+  width: number;
+  height?: number;
+  head?: UiBox;
+}
+
+const RANK_WIDTH = 36;
+const LEAST_RANK_ROOM = 26;
+const LIST_ROW = 45;
+const LIST_ROW_AROUND = 25;
+const CELL_GAP = 8;
+const FACE_GAP = 4;
+const FIGURE_PICTURE = 24;
+const OWN_ROW = 50;
+const BOARD_GAP = 12;
+const LIST_SIDES: UiInsets = [0, 16, 0, 5];
+const OWN_ROW_SIDES: UiInsets = [0, 22, 0, 8];
+const FEWEST_ROWS = 3;
+const isMedal = (rank: number | null): rank is 1 | 2 | 3 => rank !== null && rank >= 1 && rank <= 3;
+const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
+const ROW_EFFECT = 24;
+const ROW_EFFECT_GAP = 6;
+
+const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
+
+const rowsInSight = (phone: boolean, height: number | undefined, fewest: number = FEWEST_ROWS): number =>
+  height === undefined ? BOARD_ROWS[phone ? "phone" : "desktop"] : Math.max(fewest, Math.floor(height / LIST_ROW));
+
+const rankText = (rank: number | null): string => (rank === null ? "" : formatExact(rank));
+
+const rankRoomOf = (rows: readonly RosterRow[]): number =>
+  Math.max(LEAST_RANK_ROOM, 2 + 9 * Math.max(...rows.map(({ rank }) => rankText(rank).length)));
+
+export const playersOf = ({ roster }: Pick<RaceBoard, "roster">): string | undefined =>
+  roster.state === "ready" ? formatCount(roster.players, words.count.player) : undefined;
+
+export const emptyBoardWords = (board: AspectId | 0): string =>
+  board === 0 ? words.season.boardEmpty : words.season.aspectRosterEmpty(aspectName(board));
+
+const placeOf = ({ height }: AspectCardData, cards: readonly AspectCardData[]): number | null =>
+  placeFor(height, 1 + cards.filter((other) => other.height > height).length);
+
+const aspectFacts = ({ aspectId, height, own }: AspectCardData): Record<string, string> => ({
+  "data-aspect-id": String(aspectId),
+  "data-height": String(height),
+  ...(own && { "data-own": "" }),
+});
+
+export const wornRaceParts = () => racePartsOf(appLook());
+
+export const racePartsOf = (look: UiLook) => {
+  const { type: TYPE, tone: TONE } = look;
+  const { button, emptyState, list, listRow, loadingRows, mark, name, notice, panel, tabs, tip } = kitOf(look);
+  const aspectTone = (aspect: AspectId): UiColor => look.aspect[aspect];
+  const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(art(aspectMeaning(aspect)), size);
+
+  const failed = (line: string, retry: () => void): UiBox =>
+    notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
+
+  const aspectLine = ({ aspectId, members, altar, effects }: AspectCardData): UiBox =>
+    row(
+      [
+        ...(members === null
+          ? []
+          : [
+              icon(art("people"), 16),
+              text(formatCount(members, words.count.player), TYPE.label, TONE.ink, { lines: 1 }),
+            ]),
+        text(altar ? words.seasonBoard.altarLine(altar.charge, altar.threshold) : "", TYPE.label, TONE.muted, {
+          grow: 1,
+          lines: 1,
+          align: "end",
+        }),
+        ...(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT))),
+      ],
+      {
+        gap: 8,
+        align: "center",
+        element: { tag: "section", label: aspectName(aspectId), attributes: { "data-aspect-head": String(aspectId) } },
+      },
+    );
+
+  const aspectRows = (cards: readonly AspectCardData[]): UiBox => {
+    const ranked = cards.toSorted((one, other) => other.height - one.height);
+    const heights = ranked.map(({ height }) => formatExact(height));
+    const effects = Math.max(0, ...ranked.map((card) => card.effects?.length ?? 1));
+    return column(
+      ranked.map((card) => aspectRow(card, placeOf(card, cards), effects, heights)),
+      { element: { tag: "section", label: words.aspectPage.race } },
+    );
+  };
+
+  const rowEffects = ({ effects }: AspectCardData, most: number): UiNode =>
+    row(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT)), {
+      width: most * (ROW_EFFECT + ROW_EFFECT_GAP) - ROW_EFFECT_GAP,
+      gap: ROW_EFFECT_GAP,
+      justify: "end",
+    });
+
+  const aspectRow = (
+    card: AspectCardData,
+    place: number | null,
+    mostEffects: number,
+    heights: readonly string[],
+  ): UiBox => {
+    const { aspectId, height, finishHeight, own } = card;
+    const label = words.aspectPage.height(height, finishHeight);
+    return listRow({
+      key: `aspect-${aspectId}`,
+      own,
+      label: `${aspectName(aspectId)}, ${label}`,
+      attributes: aspectFacts(card),
+      lead: [place === null ? row([], { width: RANK_WIDTH }) : rankMark(place), altarMark(card)],
+      title: text(aspectName(aspectId), TYPE.strong, aspectTone(aspectId), { lines: 1 }),
+      bar: { label, value: height, max: finishHeight, tint: aspectTone(aspectId) },
+      end: mostEffects > 0 ? [rowEffects(card, mostEffects)] : undefined,
+      amount: { value: formatExact(height), column: heights },
+    });
+  };
+
+  const altarMark = ({ aspectId, altar }: AspectCardData): UiNode => {
+    const face = { size: 32, iconUrl: art(aspectMeaning(aspectId)) } as const;
+    if (!altar) return mark({ ...face, label: aspectName(aspectId) });
+    const { charge, threshold } = altar;
+    return mark({
+      ...face,
+      label: words.seasonBoard.altarLine(charge, threshold),
+      ring: { share: shareOf(charge, threshold), tint: aspectTone(aspectId) },
+      opensTip: true,
+      tip: tip({ title: words.seasonBoard.altar, aside: words.seasonBoard.altarCharge(charge, threshold) }),
+    });
+  };
+
+  const loadingMark = (size: 24 | 32): UiBox =>
+    row([mark({ size, iconUrl: art("hourglass"), label: words.seasonBoard.effectsLoading, state: "faint" })], {
+      element: {
+        tag: "span",
+        label: words.seasonBoard.effectsLoading,
+        attributes: { role: "status", "aria-busy": "true" },
+      },
+    });
+
+  const effectMark = ({ effect, name, iconUrl }: BoonFace, size: 24 | 32): UiBox =>
+    mark({
+      size,
+      iconUrl,
+      label: name,
+      tint: effect === "bane" ? "bad" : "gold",
+      state: "lit",
+      opensTip: true,
+      tip: tip({ title: name }),
+    });
+
+  const boardTabs = (race: RaceBoard, actions: RaceActions, phone: boolean, light = false): UiBox =>
+    tabs<AspectId | 0>({
+      phone,
+      label: words.season.gloryLeaderboard,
+      choices: [
+        { key: 0, label: words.season.allPlayers, iconUrl: light ? undefined : art("crown"), narrow: !light },
+        ...aspects.map(({ id, name }) => ({
+          key: id,
+          label: name,
+          iconUrl: light ? undefined : art(aspectMeaning(id)),
+        })),
+      ],
+      chosen: race.board,
+      choose: actions.chooseBoard,
+    });
+
+  const boardTitle = ({ cards }: RaceBoard): string =>
+    cards.length > 0 ? words.season.gloryLeaderboard : words.standings;
+
+  const playersLine = (race: RaceBoard): UiBox | undefined => {
+    const players = playersOf(race);
+    return players === undefined ? undefined : row([text(players, TYPE.label, TONE.muted, { lines: 1 })]);
+  };
+
+  const boardOnSheet = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox => {
+    const title = boardTitle(race);
+    return column(
+      [
+        row(
+          [
+            icon(art("leaderboard"), look.panel.iconSize),
+            text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 2, shrink: true }),
+          ],
+          { gap: 10, align: "center" },
+        ),
+        ...boardInside(race, actions, { head: playersLine(race), ...room }),
+      ],
+      {
+        gap: BOARD_GAP,
+        element: { tag: "section", label: title, attributes: { "data-roster": String(race.board) } },
+      },
+    );
+  };
+
+  const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiChildren => {
+    return [
+      !room.light && room.head,
+      race.cards.length > 0 && boardTabs(race, actions, room.phone, room.light),
+      room.light && room.head,
+      ...rosterParts(race, actions, room),
+    ];
+  };
+
+  function rosterParts(
+    { board, roster, stands }: RaceBoard,
+    actions: RaceActions,
+    { phone, width, height, light }: BoardRoom,
+  ): UiNode[] {
+    if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
+    if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
+    if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
+    const { rankRoom, playerCell, rowsOf } = rowsWithin(roster.rows, { phone, width }, stands);
+    const own = roster.rows.find((entry) => entry.own);
+    const standingRow = (entry: RosterRow) => column([rowsOf(`own-${board}`, [entry], 1)], { pad: LIST_SIDES });
+    const forList = height === undefined || !own ? height : height - OWN_ROW - BOARD_GAP;
+    return [
+      column([rowsOf(`board-${board}`, roster.rows, rowsInSight(phone, forList, light ? 1 : undefined))], {
+        pad: LIST_SIDES,
+      }),
+      ...(own ? [light ? standingRow(own) : ownRow(own, rankCell(own.rank, rankRoom), playerCell(own))] : []),
+    ];
+  }
+
+  const bestRows = (rows: readonly RosterRow[], room: Pick<BoardRoom, "phone" | "width">): UiBox =>
+    column([rowsWithin(rows, room).rowsOf("best", rows, rows.length)], { pad: LIST_SIDES });
+
+  function rowsWithin(
+    rows: readonly RosterRow[],
+    { phone, width }: Pick<BoardRoom, "phone" | "width">,
+    stands?: RaceBoard["stands"],
+  ) {
+    const rankRoom = rankRoomOf(rows);
+    const face = ROW_FACE[phone ? "phone" : "desktop"];
+    const nameRoom = width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figureRoom(rows);
+    const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
+    const rowsOf = (key: string, entries: readonly RosterRow[], visibleRows: number) =>
+      list({
+        key,
+        stands,
+        bare: true,
+        rowHeight: LIST_ROW,
+        entries,
+        isOwn: (entry) => entry.own,
+        figuresOf: ({ figure: { icon: meaning, ...figure } }) => [
+          { ...figure, strong: true, iconUrl: meaning && art(meaning) },
+        ],
+        rowOf: (entry) => ({
+          key: entry.key,
+          lead: [rankCell(entry.rank, rankRoom)],
+          title: playerCell(entry),
+          press: entry.open,
+        }),
+        visibleRows,
+      });
+    return { rankRoom, playerCell, rowsOf };
+  }
+
+  const ownRow = (entry: RosterRow, rank: UiBox, player: UiBox): UiBox =>
+    panel({
+      face: "button",
+      height: OWN_ROW,
+      pad: OWN_ROW_SIDES,
+      press: entry.open,
+      attributes: { "data-own-row": "" },
+      body: [
+        row(
+          [
+            rank,
+            player,
+            row([text(entry.figure.value, TYPE.strong, TONE.gold), unseen(entry.figure.label, TYPE.label)]),
+          ],
+          { height: OWN_ROW, gap: CELL_GAP, align: "center" },
+        ),
+      ],
+    });
+
+  const rankCell = (rank: number | null, width: number): UiBox =>
+    row(
+      [rank !== null && text(rankText(rank), TYPE.labelStrong, isMedal(rank) ? TONE.gold : TONE.muted, { lines: 1 })],
+      {
+        width,
+        justify: "end",
+      },
+    );
+
+  const rankMark = (rank: number): UiBox => {
+    const shown = isMedal(rank)
+      ? mark({
+          size: 24,
+          sign: String(rank),
+          label: String(rank),
+          medal: rank,
+          crownUrl: rank === 1 ? art("crown") : undefined,
+        })
+      : text(String(rank), TYPE.strong, TONE.muted);
+    return row([shown], { width: RANK_WIDTH, justify: "center" });
+  };
+
+  const figureRoom = (rows: readonly RosterRow[]): number => {
+    const widest = Math.max(...rows.map(({ figure }) => textWidth(figure.value, TYPE.strong)));
+    return CELL_GAP + Math.ceil(widest) + (rows[0]!.figure.icon ? FIGURE_PICTURE : 0);
+  };
+
+  const playerName = (
+    { face, own, gloryRank, prize }: RosterRow,
+    { ring, room, letters }: (typeof ROW_FACE)[keyof typeof ROW_FACE],
+    nameRoom: number,
+  ): UiBox => {
+    const tint = own ? TONE.good : TONE.ink;
+    return row(
+      [
+        rankedPortrait({ portraitUrl: face.portraitUrl, own, rank: gloryRank }, { ring, room }),
+        column([
+          face.state === "named"
+            ? name({ name: face.name, room: nameRoom, most: letters, tint })
+            : name({ ...writtenPlayerName({ state: face.state, text: face.name }) }),
+          prize !== undefined && text(prize, TYPE.label, TONE.gold, { lines: 1 }),
+        ]),
+      ],
+      { gap: FACE_GAP, align: "center", grow: 1 },
+    );
+  };
+
+  return {
+    aspectIcon,
+    failed,
+    aspectLine,
+    aspectRows,
+    boardOnSheet,
+    boardInside,
+    bestRows,
+  };
+};

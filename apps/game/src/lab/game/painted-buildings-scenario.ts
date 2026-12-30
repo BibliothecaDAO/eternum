@@ -1,23 +1,22 @@
 import {
   BUILDINGS_CENTER,
   BuildingType,
-  isFrontierBuilding,
+  FRONTIER_BUILDING_TYPES,
   getHexesWithinRadius,
   getNeighborHexes,
   TileOccupier,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { packedCounts } from "./realm-scenario";
+import { laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 
 /** A built Kingdom and its nearby sites, using the game's own board, map and placement controls, on the given ground. */
 export const paintedBuildingsScenario = (): LabScenario => {
   const game = spireScenario();
-  const types = Object.values(BuildingType).filter(
-    (type): type is BuildingType => typeof type === "number" && isFrontierBuilding(type),
-  );
   const plots = getHexesWithinRadius(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1], 2).filter(
     ({ col, row }) => col !== BUILDINGS_CENTER[0] || row !== BUILDINGS_CENTER[1],
   );
@@ -35,19 +34,6 @@ export const paintedBuildingsScenario = (): LabScenario => {
         entity_id: 710,
         category: TileOccupier.Ruin,
         is_structure: true,
-      },
-    },
-    {
-      model: "Building",
-      key: "0x1ab89",
-      value: {
-        game_id: 1,
-        structure_id: "7",
-        inner_col: BUILDINGS_CENTER[0],
-        inner_row: BUILDINGS_CENTER[1],
-        category: BuildingType.ResourceLabor,
-        paused: false,
-        labor_paid: "0",
       },
     },
     {
@@ -75,16 +61,10 @@ export const paintedBuildingsScenario = (): LabScenario => {
       },
     },
     { model: "Structure", key: "0x7", value: wire({ ...realm, base: { ...realm.base, level: 2 } }) },
-    {
-      model: "RealmKnowledge",
-      key: "0xd",
-      value: {
-        game_id: 1,
-        structure_id: 7,
-        learned: String((2n << 46n) | 3n | (3n << 7n) | (3n << 14n) | (3n << 21n)),
-      },
-    },
-    ...types.map((category, index) => ({
+    researchedFact(research.FIELDS_RESEARCH, 3),
+    researchedFact(research.TOOLS_RESEARCH, 3),
+    researchedFact(research.CONSCRIPTION_RESEARCH, 3),
+    ...FRONTIER_BUILDING_TYPES.map((category, index) => ({
       model: "Building",
       key: `0x1abb${index}`,
       value: {
@@ -94,7 +74,7 @@ export const paintedBuildingsScenario = (): LabScenario => {
         inner_row: plots[index].row,
         category,
         paused: false,
-        labor_paid: "0",
+        labor_paid: String(2_000n * RESOURCE_PRECISION_BIGINT),
       },
     })),
     {
@@ -102,9 +82,10 @@ export const paintedBuildingsScenario = (): LabScenario => {
       key: game.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
       value: wire({
         ...game.store.require("StructureBuildings", { game_id: 1, entity_id: 7 }),
-        ...packedCounts([BuildingType.ResourceLabor, ...types]),
+        ...packedCounts([BuildingType.ResourceLabor, ...FRONTIER_BUILDING_TYPES]),
       }),
     },
+    laterBuildingCounts("0x1abd", 7, FRONTIER_BUILDING_TYPES),
   ];
   const occupied = new Set([...game.store.rows("TileOccupancy")].map((tile) => `${tile.col},${tile.row}`));
   const sitePlots = getHexesWithinRadius(game.opensOn.col, game.opensOn.row, 2).filter(

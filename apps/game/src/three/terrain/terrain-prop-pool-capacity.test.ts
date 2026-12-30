@@ -1,3 +1,4 @@
+import { buildWorldmapTerrainPageRequests } from "@/testing/worldmap-page-requests";
 import { BiomeType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
@@ -6,17 +7,21 @@ import { TERRAIN_PROP_PAGE_SLOT_CAPACITY, type TerrainPropArchetypeId } from "./
 import { prepareTerrainPropInstances } from "./terrain-props";
 import type { TerrainPageRequest } from "./terrain-types";
 import { createTerrainBenchmarkFixture } from "./verification/terrain-benchmark-fixture";
-import { buildWorldmapTerrainPageRequests } from "./worldmap-procedural-terrain";
 
 const PAGE_SIZE = 24;
 const PAGE_ORIGIN = { col: -12, row: -12 };
-const PERSONAL_LAYERS = [1, 2] as const;
+const PERSONAL_LAYERS = [1, 2, "deep"] as const;
 const CLIMATE_SEED = { elevation_seed: 137, moisture_seed: 991 };
 
 describe("terrain prop page slot capacity", () => {
   it("keeps every prop kind within its slot on a realm-sized page of every biome and layer", () => {
     // The realm view draws its whole board as one page, larger than a world page: nine pages of one biome in one.
-    const climate = { ...createTerrainBenchmarkFixture().climate, ...CLIMATE_SEED };
+    const climate = {
+      ...createTerrainBenchmarkFixture().climate,
+      ...CLIMATE_SEED,
+      layerCentre: { col: 0, row: 0 },
+      deepBoard: { centre: { col: 0, row: 0 }, edge: 20, ringSpacing: 5, troopsLostByRing: [500, 400, 300, 200, 100] },
+    };
     const capped = new Set<TerrainPropArchetypeId>();
     const blocks = [
       ...Object.values(BiomeType)
@@ -45,7 +50,13 @@ describe("terrain prop page slot capacity", () => {
 });
 
 function pageRequests(
-  cells: ReadonlyArray<{ biomeKey: string; col: number; occupied: boolean; row: number; surfacePresentation?: 1 | 2 }>,
+  cells: ReadonlyArray<{
+    biomeKey: string;
+    col: number;
+    occupied: boolean;
+    row: number;
+    surfacePresentation?: 1 | 2 | "deep";
+  }>,
   climate: ReturnType<typeof createTerrainBenchmarkFixture>["climate"],
 ): TerrainPageRequest[] {
   return buildWorldmapTerrainPageRequests({
@@ -60,7 +71,7 @@ function pageRequests(
 }
 
 /** A 3×3-page block of one biome so the centre page sees the densest possible neighbourhood on every side. */
-function homogeneousBlockCells(biome: BiomeType, surfacePresentation?: 1 | 2) {
+function homogeneousBlockCells(biome: BiomeType, surfacePresentation?: 1 | 2 | "deep") {
   const span = PAGE_SIZE * 3;
   return Array.from({ length: span * span }, (_, index) => ({
     ...(surfacePresentation ? { surfacePresentation } : {}),

@@ -1,3 +1,4 @@
+import { readsSchema } from "./readable-schemas";
 import type { DecodedRecord } from "./json";
 import { decodeMembers } from "./serde";
 import { schemaIdentity, type NativeEventLayout, type NativeManifest, type NativeSchema } from "./schema";
@@ -62,13 +63,11 @@ export class NativeDecoder {
     this.schema = active;
     this.emitter = normalizeFelt(manifest.world.address);
     if (BigInt(this.emitter) === 0n) throw new Error("Zero Games emitter");
-    if (
-      Object.keys(release.logic).sort().join() !==
-      active.logicClasses
-        .map(({ name }) => name)
-        .sort()
-        .join()
-    )
+    const slots = active.logicClasses
+      .map(({ name }) => name)
+      .sort()
+      .join();
+    if (Object.values(release.current).some(({ logic }) => Object.keys(logic).sort().join() !== slots))
       throw new Error("Native logic class set mismatch");
     this.layouts = active.games.events;
   }
@@ -115,7 +114,7 @@ export class NativeDecoder {
 
   private requireReleaseSchema(releaseId: string): void {
     const identity = this.manifest.native.releases[releaseId]?.schema;
-    if (identity !== this.schema.identity) throw new NativeReleaseSchemaUnavailable(releaseId, identity);
+    if (!readsSchema(this.schema.identity, identity)) throw new NativeReleaseSchemaUnavailable(releaseId, identity);
   }
 }
 

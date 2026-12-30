@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from "three";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
@@ -9,6 +9,8 @@ import {
   resolveWorldmapCameraPitchRadians,
   WORLDMAP_CAMERA_ZOOM,
 } from "../scenes/worldmap-camera-view-profile";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
@@ -17,7 +19,7 @@ const plate: ArmyPlate = {
   relation: "own",
   owner: "djizus",
   homeName: "Queuvaingauv",
-  troops: { type: "knight", tier: 1, count: 5282 },
+  troops: { type: "knight", tier: null, count: 5282 },
   stamina: { current: 8, max: 170, perExplore: 20 },
 };
 
@@ -50,16 +52,14 @@ const groundUnder = (camera: PerspectiveCamera, point: Vector3) => {
   return ray.origin.clone().addScaledVector(ray.direction, -ray.origin.y / ray.direction.y);
 };
 
-/** Every layer a test made: each owns a React root, unmounted (a microtask after dispose) before the test's page goes. */
+beforeAll(giveTestPageAnInterfaceSurface);
+
 const layers: MapPlateLayer[] = [];
-afterEach(async () => {
-  layers.splice(0).forEach((layer) => layer.dispose());
-  await Promise.resolve();
-});
+afterEach(() => layers.splice(0).forEach((layer) => layer.dispose()));
 
 /** The layer with an army whose label point stands over each tile: as the army manager sets its label. */
 const layerWith = (...tiles: Vector3[]) => {
-  const layer = new MapPlateLayer(() => null);
+  const layer = new MapPlateLayer(mapLabelDrawing("frontier"));
   layers.push(layer);
   const armies = layer.createScope("army");
   tiles.forEach((tile, index) =>
@@ -70,6 +70,21 @@ const layerWith = (...tiles: Vector3[]) => {
 
 const ZOOMS = [WORLDMAP_CAMERA_ZOOM.minDistance, 12, 14, 16.5, 20, 27, 35, WORLDMAP_CAMERA_ZOOM.maxDistance];
 const HEIGHTS = [0.05, 0.4, 0.7, 1.0, MODEL_TOP];
+
+it("reserves the Frontier army down to the lower edge of its count", () => {
+  const tile = new Vector3(0, 0, 0);
+  const layer = layerWith(tile);
+  const camera = cameraAt(20, tile.clone().setY(ARMY_PLATE_HEIGHT));
+  layer.update(camera, 1440, 900);
+  const [army, ...others] = layer.unitsOnScreen();
+  expect(others).toEqual([]);
+  expect(army.x + army.width / 2).toBeCloseTo(720);
+  expect(army.y).toBeCloseTo(450);
+  expect(army.y + army.height).toBeGreaterThan((1 - tile.project(camera).y) * 450);
+  const [count] = layer.platesOnScreen();
+  expect(army.y + army.height).toBeCloseTo(count.y + count.height);
+  expect(layer.armyTokenHeight(1)).toBeNull();
+});
 
 describe("the thing under the pointer (owner, 2026-10-27: 'at a certain zoom level I cant get the hover modal')", () => {
   const tile = new Vector3(0, 0, 0);
@@ -124,7 +139,7 @@ const site: StructurePlate = {
 /** A model 1.2 tall on its tile, its label point over its roof as the structure manager sets it. */
 const SITE_TOP = 1.2;
 const layerWithSite = (tile: Vector3) => {
-  const layer = new MapPlateLayer(() => null);
+  const layer = new MapPlateLayer(mapLabelDrawing("frontier"));
   layer
     .createScope("structure")
     .setLabel({ entityId: 9, position: tile.clone().setY(SITE_TOP + PLATE_CLEARANCE), plate: site });

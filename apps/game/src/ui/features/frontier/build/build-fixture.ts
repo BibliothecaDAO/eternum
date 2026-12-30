@@ -1,3 +1,4 @@
+import { placeRulesFacts } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
@@ -12,6 +13,8 @@ import {
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
+const STORES = release.definition.structures.board.Some;
+
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 export const HOUR = 3600;
 
@@ -19,7 +22,7 @@ export const HOUR = 3600;
  * A Frontier realm holding 1,000 labor and growing 300 wheat an hour with no barracks yet, on a board whose workshop
  * makes 50 labor an hour.
  */
-export const realmBoard = () => {
+export const realmBoard = (level = 0) => {
   const store = new NativeFactStore();
   store.applyFacts([
     set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 0 }),
@@ -38,18 +41,19 @@ export const realmBoard = () => {
     ...release.definition.structures.buildings.map(({ category, rule }) =>
       set(`0x6${category}`, "BuildingRule", { ...rule, category, game_id: 1 }),
     ),
+    ...placeRulesFacts(),
     set("0x70", "BoardRules", {
       game_id: 1,
       demolition_refund_bps: 0,
       workshop_rate: String((50n * RESOURCE_PRECISION_BIGINT) / BigInt(HOUR)),
       output_step_bps: 2500,
-      storage_step_bps: 5000,
+      storage_step_bps: STORES.storage_step_bps,
       ration_step: String(RESOURCE_PRECISION_BIGINT / 4n),
-      troop_store_deploys: 2,
-      settlement_resource_cap: 6000,
-      city_resource_cap: 18000,
-      kingdom_resource_cap: 40000,
-      empire_resource_cap: 80000,
+      troop_store_deploys: STORES.troop_store_deploys,
+      settlement_resource_cap: STORES.settlement_resource_cap,
+      city_resource_cap: STORES.city_resource_cap,
+      kingdom_resource_cap: STORES.kingdom_resource_cap,
+      empire_resource_cap: STORES.empire_resource_cap,
     }),
     set("0x71", "ProductionRecipe", {
       game_id: 1,
@@ -65,7 +69,7 @@ export const realmBoard = () => {
       owner: "0x111",
       base: {
         category: StructureType.Realm,
-        level: 0,
+        level,
         created_at: "0x1",
         troop_max_guard_count: 0,
         troop_max_explorer_count: 3,
@@ -110,8 +114,6 @@ export const realmBoard = () => {
       category: TileOccupier.RealmRegularLevel1,
       is_structure: true,
     }),
-    // Nothing researched yet: every building type stands at common.
-    set("0x77", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: "0" }),
     set("0x75", "ResourceBalance", {
       game_id: 1,
       entity_id: 7,

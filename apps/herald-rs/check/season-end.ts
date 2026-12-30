@@ -11,13 +11,15 @@ import {
   structureValue,
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import setFixture from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+import { isScopedGameSyncModel } from "../../../packages/core/src/sync/model-manifest";
 import { aspects } from "../../../packages/types/src/constants/aspects";
 import { StructureType } from "../../../packages/types/src/constants/structures";
+import { stranger } from "./callers";
 import { startFakeMadara } from "./fake-madara";
 import { canonical } from "./golden";
 import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
-import { homeRingAnswer, StreamClient, streamUrl } from "./streams";
+import { homeRingAnswer, stateAfter, StreamClient, streamUrl, type Subject } from "./streams";
 
 const GAME = "1";
 const START = 1_800_000_000;
@@ -26,11 +28,18 @@ const SCHEDULED_END = START + 80 * DAY_UNIT;
 const WON_AT = START + 600;
 const PLAYER = "0x111";
 const RIVAL = "0x222";
+const COLD_STREAM = "0x333";
+const SLOW_CHAIN = "0x444";
+const SLOW_NEIGHBOUR = "0x555";
+const RUSH = Array.from({ length: 16 }, (_, index) => `0x${(0x600 + index).toString(16)}`);
 const SPACING = 100;
 const CHECKPOINT = manifest.native.deploymentBlock + 10;
 
 const WON = CHECKPOINT + 2;
 const STREAM_WAIT_MS = 10_000;
+const RING_READ_MS = 200;
+const SLOW_RING_READ_MS = 4_000;
+const LONGEST_ENTRY_MS = 3_000;
 
 const registry = (endAt: number) =>
   gameRegistryEvent({
@@ -108,6 +117,10 @@ const checkpoint = () =>
     }),
     ...realm(1, PLAYER),
     ...realm(2, RIVAL),
+    ...realm(3, COLD_STREAM),
+    ...realm(4, SLOW_CHAIN),
+    ...realm(5, SLOW_NEIGHBOUR),
+    ...RUSH.flatMap((player, index) => realm(6 + index, player)),
   ]);
 
 const finish = [
@@ -144,8 +157,10 @@ const ringRules = new Map([
 
 type MapRows = Record<string, string[]>;
 
-const mapOf = (client: StreamClient): MapRows => {
-  const rows = [...client.state()];
+const mapOf = (client: StreamClient): MapRows => mapRows(client.state());
+
+const mapRows = (state: Map<string, string>): MapRows => {
+  const rows = [...state];
   return Object.fromEntries(
     ON_THE_MAP.map((name) => [
       name,
@@ -161,8 +176,8 @@ async function until(met: () => boolean) {
     await Bun.sleep(20);
 }
 
-function openMap(base: string, player: string): StreamClient {
-  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }));
+function openMap(base: string, player: string, address?: string): StreamClient {
+  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }), false, address);
   own(() => client.kill());
   client.open();
   return client;
@@ -175,16 +190,123 @@ async function firstOpened(base: string, player: string): Promise<MapRows> {
   return mapOf(client);
 }
 
+const firstSnapshot = (client: StreamClient): MapRows => {
+  const ended = client.messages.findIndex((message) => message.type === "snapshot_end");
+  return mapRows(stateAfter(client.messages.slice(0, ended + 1)));
+};
+
+async function openedCold(
+  base: string,
+  player: string,
+  address?: string,
+): Promise<{ client: StreamClient; ms: number }> {
+  const asked = performance.now();
+  const client = openMap(base, player, address);
+  await until(() => client.snapshotEnded());
+  return { client, ms: performance.now() - asked };
+}
+
+async function coldEntryDifferences(base: string, slowChain: () => void): Promise<string[]> {
+  const cold = await openedCold(base, COLD_STREAM);
+  const first = firstSnapshot(cold.client);
+  const beside = await firstOpened(base, COLD_STREAM);
+  slowChain();
+  const household = stranger();
+  const [slow, neighbour] = await Promise.all([
+    openedCold(base, SLOW_CHAIN, household),
+    openedCold(base, SLOW_NEIGHBOUR, household),
+  ]);
+  const slowest = Math.max(slow.ms, neighbour.ms);
+  const early = firstSnapshot(slow.client);
+  await until(() => hasItsHomeRing(slow.client));
+  const followed = hasItsHomeRing(slow.client);
+  [cold, slow, neighbour].forEach(({ client }) => client.kill());
+  console.log(
+    `cold entry: a stream in ${cold.ms.toFixed(0)} ms with the chain answering in ${RING_READ_MS} ms, ${slowest.toFixed(0)} ms for two behind one address with it answering in ${SLOW_RING_READ_MS} ms`,
+  );
+  return [
+    ...(canonical(first) === canonical(beside)
+      ? []
+      : [`cold entry: the first snapshot holds ${countsOf(first)}, a later stream ${countsOf(beside)}`]),
+    ...(slowest < LONGEST_ENTRY_MS ? [] : [`cold entry: a slow chain held a stream ${slowest.toFixed(0)} ms`]),
+    ...(early.TileOpt!.length < HOME_RING_TILES && followed
+      ? []
+      : [`cold entry: past a slow chain the snapshot held ${countsOf(early)}, then ${countsOf(mapOf(slow.client))}`]),
+  ];
+}
+
+async function rushDifferences(base: string): Promise<string[]> {
+  const entered = await Promise.all(RUSH.map((player) => openedCold(base, player, stranger())));
+  entered.forEach(({ client }) => client.kill());
+  const without = entered.filter(({ client }) => firstSnapshot(client).TileOpt!.length < HOME_RING_TILES);
+  const slowest = Math.max(...entered.map(({ ms }) => ms));
+  console.log(`rush: ${RUSH.length} players entered at once, the last in ${slowest.toFixed(0)} ms`);
+  return without.length === 0
+    ? []
+    : [`rush: ${without.length} of ${RUSH.length} players entered at once without their home ring`];
+}
+
+interface Reselection {
+  name: string;
+  from: { actor?: string };
+  visit?: string;
+}
+
+const RESELECTIONS: Reselection[] = [
+  { name: "a signed-out visit", from: {}, visit: PLAYER },
+  { name: "a sign-out", from: { actor: PLAYER } },
+];
+
+async function openedSubject(base: string, subject: Omit<Subject, "game">): Promise<StreamClient> {
+  const client = new StreamClient(streamUrl(base, { game: GAME, ...subject }));
+  own(() => client.kill());
+  client.open();
+  await until(() => client.snapshotEnded());
+  return client;
+}
+
+async function reselectionDifferences(base: string, { name, from, visit }: Reselection): Promise<string[]> {
+  const direct = await openedSubject(base, { visit });
+  const moved = await openedSubject(base, from);
+  moved.select(null, visit);
+  const scope = () => moved.messages.find((message) => message.type === "scope");
+  await until(() => moved.closes.length > 0 || scope() !== undefined);
+  [direct, moved].forEach((client) => client.kill());
+  const answer = scope();
+  if (!answer) return [`${name}: no scope came, closed ${moved.closes[0] ?? "never"}`];
+  const rows = answer.set as { model: string; key: string; value: unknown }[];
+  const shown = new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)]));
+  const expected = new Map(
+    [...direct.state()].filter(([key]) => isScopedGameSyncModel(key.split(":")[0]!, answer.expedition === true)),
+  );
+  const unlike = [...new Set([...shown.keys(), ...expected.keys()])].filter(
+    (key) => shown.get(key) !== expected.get(key),
+  );
+  console.log(`${name}: ${shown.size} rows, opened directly ${expected.size}`);
+  return [
+    ...(answer.actor === undefined && answer.visit === visit
+      ? []
+      : [`${name}: answered for ${answer.actor} visiting ${answer.visit}`]),
+    ...(expected.size > 0 && unlike.length === 0
+      ? []
+      : [`${name}: ${unlike.length} of ${expected.size} rows unlike a stream opened there, e.g. ${unlike[0]}`]),
+  ];
+}
+
 const countsOf = (map: MapRows) => canonical(Object.fromEntries(ON_THE_MAP.map((name) => [name, map[name]!.length])));
 
 export async function seasonEndDifferences(postgres: Postgres): Promise<string[]> {
   const manifestPath = join(out, "season-end-world.json");
   writeFileSync(manifestPath, JSON.stringify(chainDocument()));
+  let ringReadMs = RING_READ_MS;
   const fake = startFakeMadara({
     blocks,
     chainId: CHAIN_ID,
     head: CHECKPOINT + 1,
-    call: (calldata) => homeRingAnswer(ringRules, calldata),
+    call: async (calldata) => {
+      await Bun.sleep(ringReadMs);
+      return homeRingAnswer(ringRules, calldata);
+    },
   });
   const stopFake = own(() => fake.stop());
   const databaseUrl = await postgres.database("herald_season_end");
@@ -192,9 +314,15 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
   const herald = startHerald("season-end", { rpcUrl: fake.url, manifestPath, databaseUrl });
   try {
     await herald.untilConfirmed(CHECKPOINT + 1);
+    const rush = await rushDifferences(herald.base);
+    const cold = await coldEntryDifferences(herald.base, () => (ringReadMs = SLOW_RING_READ_MS));
+    ringReadMs = RING_READ_MS;
     const player = openMap(herald.base, PLAYER);
     await until(() => player.snapshotEnded() && hasItsHomeRing(player));
     const played = mapOf(player);
+    const reselected = [];
+    for (const reselection of RESELECTIONS)
+      reselected.push(...(await reselectionDifferences(herald.base, reselection)));
     fake.setHead(WON + 1);
     await herald.untilConfirmed(WON + 1);
     await until(() => player.heard(WON + 1));
@@ -203,6 +331,9 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const reopened = await firstOpened(herald.base, PLAYER);
     const rival = await firstOpened(herald.base, RIVAL);
     const differences = [
+      ...rush,
+      ...cold,
+      ...reselected,
       ...(played.TileOpt!.length >= HOME_RING_TILES
         ? []
         : [`season end: the player's map holds ${countsOf(played)}, without its home ring`]),

@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { buildWorldmapTerrainPageRequests } from "@/testing/worldmap-page-requests";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { BiomeType, StructureType, TileOccupier } from "@bibliothecadao/types";
@@ -12,7 +13,6 @@ import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import {
   WorldmapProceduralTerrain,
-  buildWorldmapTerrainPageRequests,
   type WorldmapProceduralPresentationDiagnostics,
   type WorldmapProceduralPresentationInput,
 } from "@/three/terrain/worldmap-procedural-terrain";
@@ -58,21 +58,16 @@ describe("worldmap terrain ecology refresh", () => {
     );
     expect(harness.latestDiagnostics()).toMatchObject({ builtPages: 2, reusedPages: 1 });
 
-    await harness.writeTile("reserved", 2, 0, 0, TileOccupier.ReservedHyperstructure);
+    await harness.writeStructure(3, 3n, StructureType.Hyperstructure, 1);
+    await harness.writeTile("hyperstructure", 2, 0, 3, TileOccupier.Hyperstructure);
     harness.projection.flush();
     await harness.waitForPresentation(4);
-    expect(harness.latestAnchors().settlementAnchors.map(({ structureId }) => structureId)).toEqual(["1", "2"]);
-
-    await harness.writeStructure(3, 3n, StructureType.Hyperstructure, 1);
-    await harness.writeTile("reserved", 2, 0, 3, TileOccupier.Hyperstructure);
-    harness.projection.flush();
-    await harness.waitForPresentation(5);
     expect(harness.latestAnchors().settlementAnchors).toContainEqual(
       expect.objectContaining({ level: 1, structureId: "3", structureType: StructureType.Hyperstructure }),
     );
 
-    await harness.removeStructureAndTile(3, "reserved");
-    await harness.waitForPresentation(6);
+    await harness.removeStructureAndTile(3, "hyperstructure");
+    await harness.waitForPresentation(5);
     expect(harness.latestAnchors().settlementAnchors.map(({ structureId }) => structureId)).toEqual(["1", "2"]);
 
     unsubscribe();
@@ -145,7 +140,7 @@ function createHarness() {
     return {
       cells: cells.map((cell) => ({
         ...cell,
-        occupied: projection.getStructuresAtHex({ ...cell, alt: false }).some((structure) => !structure.reserved),
+        occupied: projection.getStructuresAtHex({ ...cell, alt: false }).length > 0,
       })),
       commitMode: "atomic",
       mapCenter: 0,

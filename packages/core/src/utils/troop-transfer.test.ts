@@ -12,17 +12,17 @@ const cases = Array.from({ length: Number(length) }, (_, index) =>
 const blade = { kind: "Blade", rank: 4, secondsLeft: 4800, expiresAt: 4800 } as const;
 const ward = { kind: "Ward", rank: 3, secondsLeft: 2400, expiresAt: 2400 } as const;
 const antidote = { kind: "Antidote", rank: 5, secondsLeft: 7200, expiresAt: 7200 } as const;
-const plunder = { kind: "Plunder", rank: 2, secondsLeft: 4800, expiresAt: 4800 } as const;
+const stamina = { kind: "StaminaRegen", rank: 2, secondsLeft: 4800, expiresAt: 4800 } as const;
 const unused = { kind: "Ward", rank: 2 } as const;
 const armyLoadout = {
   oaths: 12,
-  active: [blade, ward, plunder, antidote],
+  active: [blade, ward, stamina, antidote],
   unused: [unused],
-  logistics: 2,
+  staminaLevel: 2,
   oathSlots: 4,
 };
 const slotLoadout = { oaths: 4, active: [ward], unused: [] };
-const receiver = { oaths: 8, active: [antidote], unused: [], logistics: 3, oathSlots: 2 };
+const receiver = { oaths: 8, active: [antidote], unused: [], staminaLevel: 3, oathSlots: 2 };
 const body = (kind: number, count: number, loadout: TransferLoadout): TransferBody => ({
   kind: kind === 0 ? "army" : "deep-slot",
   count,
@@ -48,10 +48,10 @@ it.each(cases)(
     expect(result.stays.source).toEqual(sourceEnds ? null : sourceLoadout);
     expect(result.stays.target).toEqual(seatsLoadout ? seated : targetLoadout);
     if (seatsLoadout) {
-      expect(result.ends).toEqual({ oaths: 0, active: [plunder], unused: [unused], logistics: 2, oathSlots: 4 });
+      expect(result.ends).toEqual({ oaths: 0, active: [stamina], unused: [unused], staminaLevel: 2, oathSlots: 4 });
     } else if (sourceEnds) {
       expect(result.ends).toEqual(
-        sourceKind === 0 && targetKind === 0 ? { ...sourceLoadout, logistics: undefined } : sourceLoadout,
+        sourceKind === 0 && targetKind === 0 ? { ...sourceLoadout, staminaLevel: undefined } : sourceLoadout,
       );
     } else {
       expect(result.ends).toEqual(emptyTransferLoadout);
@@ -78,7 +78,7 @@ const commitmentFields = readFileSync(sharedCommitments, "utf8").trim().split(/\
 const take = () => Number(commitmentFields.shift());
 const timestamp = take();
 const sharedArmyOaths = take();
-const sharedArmyRelics = (["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"] as const).map((kind) => ({
+const sharedArmyRelics = (["Blade", "Ward", "StaminaRegen", "Antidote"] as const).map((kind) => ({
   kind,
   carried: take(),
   rank: take(),
@@ -98,10 +98,10 @@ const sharedArmy = {
   oaths: sharedArmyOaths,
   active: sharedActive(sharedArmyRelics),
   unused: sharedArmyRelics.flatMap(({ kind, carried }) => (carried ? [{ kind, rank: carried }] : [])),
-  logistics: take(),
+  staminaLevel: take(),
   oathSlots: take(),
 };
-const sharedReceiver = { ...emptyTransferLoadout, logistics: take(), oathSlots: take() };
+const sharedReceiver = { ...emptyTransferLoadout, staminaLevel: take(), oathSlots: take() };
 const sharedGuard = { oaths: sharedGuardOaths, active: sharedActive(sharedGuardRelics), unused: [] };
 
 const commitmentCases = [];

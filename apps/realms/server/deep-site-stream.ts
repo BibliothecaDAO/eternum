@@ -16,7 +16,7 @@ const WATCH_INPUTS = new Set([
   "DeepDay",
   "Guard",
   "ArmyRelicEffect",
-  "RealmKnowledge",
+  "RealmResearch",
   "PlayerEntry",
 ]);
 

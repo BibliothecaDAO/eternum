@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { Suspense, type ReactNode } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
@@ -8,36 +9,34 @@ import "./index.css";
 // The HUD sheet's classes, read by its elements and by the few app-wide surfaces drawn in its look (the tooltip).
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
+import { useIsHeldAtTheGate } from "./launcher/gate/crossing";
+import { OverOneGatesPage } from "./launcher/gate/gates-page";
+import { MatchGate } from "./launcher/gate/match-gate";
+import { LinkPlace } from "./launcher/invite/link-place";
+import { PlacePage } from "./launcher/place-page";
+import { InstallCard } from "./launcher/windows/install-card";
+import { AccountWindows } from "./launcher/windows/account-windows";
+import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
+import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
+import { AppMusic } from "./shell/app-music";
 import { AppShell } from "./shell/app-shell";
-import { WhatsNewPage } from "./shell/news/news";
-import { ChatPage } from "./shell/chat/chat-page";
+import { ChatConnection } from "./shell/chat/app-chat";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
-import { NotFoundPage } from "./shell/not-found";
-import { PlayPage } from "./shell/play/play-page";
-import { PlayerPage, ProfilePage, SettingsRedirect } from "./shell/profile/profile-pages";
+import { LostPage } from "./launcher/windows/lost-page";
+import { SettingsRedirect } from "./shell/profile/settings-redirect";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
 import { FRAGMENTS_PATH } from "./shell/shop/fragments-route";
-import { ResultsPage } from "./shell/season-tab/results-page";
-import { SeasonPage } from "./shell/season-tab/season-page";
-import { SharedLinkPage } from "./shell/share/shared-link-page";
-import { FragmentsPage } from "./shell/shop/fragments-page";
-import { CosmeticsPage } from "./shell/cosmetics/cosmetics-page";
-import { ReferralsPage } from "./shell/referrals/referrals-page";
+import { ResultsPage } from "./launcher/results-page";
 import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
 
 const LabApp = lazyComponent(() => import("./lab/lab-app"), "LabApp");
 const LabGameRoute = lazyComponent(() => import("./lab/game/lab-game-route"), "LabGameRoute");
-// Reading matter loads on demand, so the cold path carries no post or legal text.
-const TermsPage = lazyComponent(() => import("./shell/legal"), "TermsPage");
-const PrivacyPage = lazyComponent(() => import("./shell/legal"), "PrivacyPage");
-const AccountDeletionPage = lazyComponent(() => import("./shell/legal"), "AccountDeletionPage");
-const CreditsPage = lazyComponent(() => import("./shell/legal"), "CreditsPage");
 const GameClientApp = lazyComponent(() => import("./game-client-app"), "GameClientApp");
 
 const AppFallback = FirstFrame;
@@ -50,6 +49,7 @@ export const RETIRED_REDIRECTS = [
   ["/dominion", "/"],
   ["/sign-in", "/"],
   ["/shop/fragments", FRAGMENTS_PATH],
+  ["/islands", SHELL_ROUTE_PATHS.games],
 ] as const;
 
 export const RetiredRedirect = ({ to }: { to: string }) => {
@@ -57,66 +57,45 @@ export const RetiredRedirect = ({ to }: { to: string }) => {
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 };
 
+const MatchRoute = ({ children }: { children: ReactNode }) => {
+  const isHeld = useIsHeldAtTheGate();
+  return (
+    <>
+      <MatchGate />
+      {isHeld && <AppMusic />}
+      <SceneRoute fallback={null}>{children}</SceneRoute>
+    </>
+  );
+};
+
 const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback={<AppFallback />}>{children}</Suspense>;
 
-export const appRoutes = (
-  <>
+export const appRoutes = () => (
+  <Route element={<OverOneGatesPage />}>
     <Route element={<AppShell />}>
-      <Route index element={<PlayPage />} />
+      <Route index element={<PlacePage name="home" />} />
+      <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={null} />
+      <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}
-      <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
-      <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+      <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
+      <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
       <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
+      <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
       <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-      <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
-      <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-      <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
-      <Route
-        path={SHELL_ROUTE_PATHS.terms.slice(1)}
-        element={
-          <LazyRoute>
-            <TermsPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS.privacy.slice(1)}
-        element={
-          <LazyRoute>
-            <PrivacyPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS["account-delete"].slice(1)}
-        element={
-          <LazyRoute>
-            <AccountDeletionPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path={SHELL_ROUTE_PATHS.credits.slice(1)}
-        element={
-          <LazyRoute>
-            <CreditsPage />
-          </LazyRoute>
-        }
-      />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
+      <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
+      <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
+      <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
+      <Route path="*" element={<LostPage />} />
     </Route>
     <Route
       path="/g/:chain/:game/*"
       element={
-        <SceneRoute fallback={<AppFallback />}>
+        <MatchRoute>
           <GameClientApp />
-        </SceneRoute>
+        </MatchRoute>
       }
     />
     {IS_DEV_ENVIRONMENT && (
@@ -133,13 +112,13 @@ export const appRoutes = (
       <Route
         path={LAB_GAME_ROUTE}
         element={
-          <LazyRoute>
+          <MatchRoute>
             <LabGameRoute />
-          </LazyRoute>
+          </MatchRoute>
         }
       />
     )}
-  </>
+  </Route>
 );
 
 /**
@@ -148,6 +127,11 @@ export const appRoutes = (
  */
 export type AppShellModalKind = "sign-in";
 
+const AppPages = () => {
+  useLanguage();
+  return <Routes location={usePageBeneath()}>{appRoutes()}</Routes>;
+};
+
 function App() {
   useKeyboardInset();
   return (
@@ -155,7 +139,11 @@ function App() {
       <QueryClientProvider client={appQueryClient}>
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
-        <Routes>{appRoutes}</Routes>
+        <ChatConnection />
+        <LocalNotificationLifecycle />
+        <AppPages />
+        <AccountWindows />
+        <InstallCard />
         <ConnectFlow />
       </QueryClientProvider>
     </BrowserRouter>

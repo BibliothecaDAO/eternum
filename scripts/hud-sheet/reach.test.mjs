@@ -71,21 +71,19 @@ test("a control the sheet replaced stays retired however it draws now: every kit
     [
       "ui/design-system/atoms/number-input.tsx",
       "ui/design-system/atoms/tab/tab-list.tsx",
-      "ui/design-system/kit/sheet.tsx",
       "ui/design-system/kit/tier-chip.tsx",
       "ui/design-system/kit/season-row.tsx",
       "ui/design-system/kit/pill.tsx",
       "ui/design-system/kit/reason-plate.tsx",
       "ui/features/world/components/entities/collapsible-bubble.tsx",
     ].map(isRetired),
-    [true, true, true, true, true, true, true, true],
+    [true, true, true, true, true, true, true],
   ));
 
 test("only what the sheet is made of passes in the kit: its elements, the sheet's close behaviour, the tip line, helpers", () =>
   assert.deepEqual(
     [
       "ui/design-system/kit/hud-elements.tsx",
-      "ui/design-system/kit/quest-panel.tsx",
       "ui/design-system/kit/sheet-closes.tsx",
       "ui/design-system/kit/named-tips.tsx",
       "ui/design-system/kit/order-emblem.tsx",
@@ -94,7 +92,7 @@ test("only what the sheet is made of passes in the kit: its elements, the sheet'
       "ui/design-system/kit/price-faces.ts",
       "ui/design-system/atoms/button-group.tsx",
     ].map(isRetired),
-    [false, false, false, false, false, false, false, false, false],
+    [false, false, false, false, false, false, false, false],
   ));
 
 test("an area that renders a kit control through another area's child fails, the way there named", () => {

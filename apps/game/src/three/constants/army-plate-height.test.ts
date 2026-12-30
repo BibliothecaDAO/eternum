@@ -1,54 +1,24 @@
 // @vitest-environment node
 import { fileURLToPath } from "node:url";
 import type { NodeIO } from "@gltf-transform/core";
-import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Vector3 } from "three";
+import { Box3, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { ARMY_MODEL_TOP as PROBED_ARMY_TOP } from "../../../scripts/client-playtest/plates.mjs";
 import { createModelIO } from "../../../scripts/lib/model-io.mjs";
-import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { SHIP_WORLD_SCALE } from "../characters/ships/ship-design";
-import { isProceduralShipPath, resolveProceduralShipKit } from "../characters/ships/ship-kit";
+import { resolveProceduralShipKit } from "../characters/ships/ship-kit";
 import { ModelType } from "../types/army";
-import { getArmyGroundOffset } from "../utils/model-grounding";
-import {
-  ARMY_MODEL_TOP,
-  ARMY_PLATE_HEIGHT,
-  isClipTroopModelType,
-  isShipModel,
-  MODEL_TYPE_TO_FILE,
-} from "./army-constants";
+import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT, isShipModel, MODEL_TYPE_TO_FILE } from "./army-constants";
 
 /** How far over every army's drawn top its token's foot stands at least, and at most over the tallest one. */
 const CLEARANCE = 0.15;
 const LOOSEST = 0.2;
 
-/** A model's meshes as the army model draws them: its raw geometry, without the file's node transforms. */
-const rawMeshes = async (io: NodeIO, path: string) => {
-  const document = await io.read(fileURLToPath(new URL(`../../../public/models/${path}`, import.meta.url)));
-  return document
-    .getRoot()
-    .listMeshes()
-    .flatMap((mesh) => mesh.listPrimitives())
-    .map(
-      (primitive) =>
-        new Mesh(
-          new BufferGeometry().setAttribute(
-            "position",
-            new Float32BufferAttribute(primitive.getAttribute("POSITION")!.getArray()!, 3),
-          ),
-        ),
-    );
-};
-
 const topOf = (meshes: readonly Mesh[]) =>
   Math.max(...meshes.map((mesh) => (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox!.max.y)));
 
-/**
- * Each army's top as players see it on its tile: a land model grounded by its lowest vertex (`getArmyGroundOffset`, as
- * the army model places it), a ship at its waterline and world scale, and the T1 knight as it ships, its articulated
- * model standing at `T1_KNIGHT_WORLD_SCALE`.
- */
 const proceduralShipMeshes = (path: string): Mesh[] => {
   const gltf = resolveProceduralShipKit(path);
   if (!gltf) throw new Error(`Unknown procedural ship path: ${path}`);
@@ -60,7 +30,7 @@ const proceduralShipMeshes = (path: string): Mesh[] => {
 };
 
 const CLIP_TROOP_WORLD_SCALE_BY_FILE = new Map(
-  Object.values(T1_CLIP_TROOP_MODELS).map((model) => [model.file, model.worldScale]),
+  Object.values(CLIP_TROOP_MODELS).map((model) => [model.file, model.worldScale]),
 );
 
 const clipTroopDrawnTop = async (io: NodeIO, path: string): Promise<number> => {
@@ -89,14 +59,9 @@ const drawnTops = async () => {
   const io = await createModelIO();
   const tops: { model: string; top: number }[] = [];
   for (const [modelType, file] of Object.entries(MODEL_TYPE_TO_FILE) as [ModelType, string][]) {
-    if (isClipTroopModelType(modelType)) {
-      tops.push({ model: file, top: await clipTroopDrawnTop(io, file) });
-      continue;
-    }
-    const meshes = isProceduralShipPath(file) ? proceduralShipMeshes(file) : await rawMeshes(io, file);
     const top = isShipModel(modelType)
-      ? topOf(meshes) * SHIP_WORLD_SCALE
-      : topOf(meshes) + getArmyGroundOffset(meshes, modelType);
+      ? topOf(proceduralShipMeshes(file)) * SHIP_WORLD_SCALE
+      : await clipTroopDrawnTop(io, file);
     tops.push({ model: file, top });
   }
   return tops;

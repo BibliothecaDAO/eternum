@@ -6,14 +6,13 @@ import { dirname, resolve } from "node:path";
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sources = [
   "three/managers/worldmap-interaction-palette.ts",
-  "three/managers/worldmap-highlight-view-policy.ts",
   "three/managers/hex-ring.ts",
   "three/managers/hover-hex-manager.ts",
   "three/managers/ownership-ring-layer.ts",
   "three/managers/highlight-hex-manager.ts",
   "three/managers/path-renderer.ts",
   "three/scenes/path-readability-policy.ts",
-  "three/scenes/worldmap-order-tip.tsx",
+  "three/scenes/worldmap-order-tip.ts",
   "three/systems/player-colors.ts",
   "three/managers/strategic-marker-layer.ts",
   "three/managers/aura.ts",
@@ -22,7 +21,6 @@ const sources = [
   "three/terrain/terrain-fog-field.ts",
   "three/terrain/terrain-fog-style.ts",
   "three/managers/biome-colors.ts",
-  "three/map-plates/map-plates.css",
   "ui/design-system/hex-marker.tsx",
   "ui/features/world/components/bottom-right-panel/hex-minimap.tsx",
 ];

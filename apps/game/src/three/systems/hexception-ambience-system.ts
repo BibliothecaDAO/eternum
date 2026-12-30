@@ -7,7 +7,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  PointLight,
   Points,
   PointsMaterial,
   RGBAFormat,
@@ -18,7 +17,10 @@ import {
   Vector3,
 } from "three";
 
+import { sceneLightOf, type SceneLight } from "../scene-light";
 import { seededRandom } from "../utils/seeded-random";
+
+const CENTRE_LIGHT_HEIGHT = 3;
 
 interface FogParticleState {
   x: number;
@@ -51,7 +53,6 @@ function lerp(a: number, b: number, t: number): number {
  * HexceptionAmbienceSystem — atmospheric ambience for the hexception (settlement) view.
  *
  * Features:
- *  1. CentralSettlementLight — warm PointLight at grid center
  *  2. RadialColorTemperature — ground-plane radial gradient DataTexture
  *  3. GroundFogLayer — low-altitude particle mist drifting across hex surfaces
  *  4. EdgeBoundaryMist — ring of particles at hex grid perimeter
@@ -66,10 +67,7 @@ export class HexceptionAmbienceSystem {
   private timeProgress = 50; // 0-100
   private weatherIntensity = 0; // 0-1
 
-  // Feature 1: Central Settlement Light
-  private settlementLight: PointLight | null = null;
-  private settlementLightEnabled = true;
-  private settlementLightBaseIntensity = 0.3;
+  private readonly centreLight: SceneLight | null;
 
   // Feature 2: Radial Color Temperature
   private radialMesh: Mesh | null = null;
@@ -113,20 +111,27 @@ export class HexceptionAmbienceSystem {
 
   constructor(scene: Scene) {
     this.scene = scene;
+    this.centreLight = sceneLightOf(scene);
 
-    this.initSettlementLight();
+    this.initCentreLight();
     this.initRadialGradient();
     this.initGroundFog();
     this.initBackground();
   }
 
-  // ───────── Feature 1: Central Settlement Light ─────────
+  private initCentreLight(): void {
+    if (!this.centreLight?.claim(this)) return;
+    const { light } = this.centreLight;
+    light.color.set(0xffaa66);
+    light.distance = 12;
+    light.decay = 2;
+    light.position.set(0, CENTRE_LIGHT_HEIGHT, 0);
+    this.applyCentreLight();
+  }
 
-  private initSettlementLight(): void {
-    this.settlementLight = new PointLight(0xffaa66, 0.3, 12, 2);
-    this.settlementLight.position.set(0, 3, 0);
-    this.settlementLight.castShadow = false;
-    this.scene.add(this.settlementLight);
+  private applyCentreLight(): void {
+    if (!this.centreLight) return;
+    this.centreLight.light.intensity = this.enabled ? lerp(0.3, 1.2, this.getNightFactor()) : 0;
   }
 
   // ───────── Feature 2: Radial Color Temperature ─────────
@@ -460,9 +465,7 @@ export class HexceptionAmbienceSystem {
   // ───────── Public API ─────────
 
   setup(gridCenter: Vector3, gridRadius: number): void {
-    if (this.settlementLight) {
-      this.settlementLight.position.set(gridCenter.x, gridCenter.y + 3, gridCenter.z);
-    }
+    this.centreLight?.light.position.set(gridCenter.x, gridCenter.y + CENTRE_LIGHT_HEIGHT, gridCenter.z);
     if (this.radialMesh) {
       this.radialMesh.position.set(gridCenter.x, -0.03, gridCenter.z);
     }
@@ -489,7 +492,7 @@ export class HexceptionAmbienceSystem {
 
   setTimeProgress(progress: number): void {
     this.timeProgress = progress;
-    this.updateSettlementLightIntensity();
+    this.applyCentreLight();
     this.updateRadialOpacity();
     this.updateBackgroundOpacity();
     this.updateFogTimeOfDay();
@@ -506,16 +509,11 @@ export class HexceptionAmbienceSystem {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    this.applySettlementLightState();
+    this.applyCentreLight();
     this.applyRadialState();
     this.applyBackgroundState();
     this.applyFogState();
     this.applyMistState();
-  }
-
-  setSettlementLightEnabled(enabled: boolean): void {
-    this.settlementLightEnabled = enabled;
-    this.applySettlementLightState();
   }
 
   setRadialGradientEnabled(enabled: boolean): void {
@@ -539,11 +537,7 @@ export class HexceptionAmbienceSystem {
   }
 
   dispose(): void {
-    if (this.settlementLight) {
-      this.scene.remove(this.settlementLight);
-      this.settlementLight.dispose();
-      this.settlementLight = null;
-    }
+    this.centreLight?.release(this);
     if (this.radialMesh) {
       this.scene.remove(this.radialMesh);
       this.radialGeometry?.dispose();
@@ -605,21 +599,6 @@ export class HexceptionAmbienceSystem {
       return 1.0 - Math.abs(t - 0.5) * 2; // peaks at 0.5 (progress=75)
     }
     return 0;
-  }
-
-  private updateSettlementLightIntensity(): void {
-    if (!this.settlementLight) return;
-    const nightFactor = this.getNightFactor();
-    this.settlementLightBaseIntensity = lerp(0.3, 1.2, nightFactor);
-    if (this.enabled && this.settlementLightEnabled) {
-      this.settlementLight.intensity = this.settlementLightBaseIntensity;
-    }
-  }
-
-  private applySettlementLightState(): void {
-    if (!this.settlementLight) return;
-    const active = this.enabled && this.settlementLightEnabled;
-    this.settlementLight.intensity = active ? this.settlementLightBaseIntensity : 0;
   }
 
   private updateRadialOpacity(): void {

@@ -8,9 +8,8 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => app.channel,
 }));
 
-import { useInstallState } from "./install-state";
-
-import { InstallButton, PwaInstallRuntime } from "./pwa-install-control";
+import { useInstall, useInstallState } from "./install-state";
+import { PwaInstallRuntime } from "./pwa-install-control";
 
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0";
 const IPHONE_SAFARI =
@@ -23,7 +22,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const installIcon = () => document.querySelector<HTMLButtonElement>('button[aria-label="Install"]');
+const Offer = () => {
+  const { offered, install } = useInstall();
+  return offered && <button data-offer onClick={() => void install()} />;
+};
+const offer = () => document.querySelector<HTMLButtonElement>("[data-offer]");
 
 const promptEvent = (prompt = vi.fn().mockResolvedValue(undefined)) =>
   Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
@@ -40,60 +43,56 @@ async function mount(userAgent = FIREFOX) {
     root.render(
       <>
         <PwaInstallRuntime />
-        <InstallButton />
+        <Offer />
       </>,
     ),
   );
   return { close: () => act(async () => root.unmount()) };
 }
 
-it("shows the install icon once the browser offers its prompt, opens it on a press, and goes once installed", async () => {
+it("offers the install once the browser has its prompt, opens it on a press, and stops once installed", async () => {
   const ui = await mount();
   const prompt = vi.fn().mockResolvedValue(undefined);
   const event = promptEvent(prompt);
   try {
-    expect(installIcon()).toBeNull();
+    expect(offer()).toBeNull();
     await act(async () => {
       window.dispatchEvent(event);
     });
     expect(event.defaultPrevented).toBe(true);
     expect(prompt).not.toHaveBeenCalled();
-    await act(async () => installIcon()!.click());
+    await act(async () => offer()!.click());
     expect(prompt).toHaveBeenCalledOnce();
     await act(async () => {
       window.dispatchEvent(new Event("appinstalled"));
     });
-    expect(installIcon()).toBeNull();
+    expect(offer()).toBeNull();
   } finally {
     await ui.close();
   }
 });
 
-it("shows the install icon on Safari, which has no prompt, and opens its steps", async () => {
+it("offers the install on Safari, which has no prompt, and asks for its steps", async () => {
   const ui = await mount(IPHONE_SAFARI);
   try {
-    await act(async () => installIcon()!.click());
-    expect([...document.querySelectorAll("li")].map((step) => step.textContent)).toEqual([
-      "1Share",
-      "2Add to Home Screen",
-      "3Add",
-    ]);
+    await act(async () => offer()!.click());
+    expect(useInstallState.getState().steps).toBe(true);
   } finally {
     await ui.close();
   }
 });
 
-it("shows no install icon where the browser cannot install the app", async () => {
+it("offers no install where the browser cannot install the app", async () => {
   const ui = await mount();
   try {
-    expect(installIcon()).toBeNull();
+    expect(offer()).toBeNull();
   } finally {
     await ui.close();
   }
 });
 
 it.each(["play", "app-store"] as const)(
-  "shows no install icon inside the %s app, even when the browser would offer one",
+  "offers no install inside the %s app, even when the browser would offer one",
   async (channel) => {
     app.channel = channel;
     const ui = await mount();
@@ -101,7 +100,7 @@ it.each(["play", "app-store"] as const)(
       await act(async () => {
         window.dispatchEvent(promptEvent());
       });
-      expect(installIcon()).toBeNull();
+      expect(offer()).toBeNull();
     } finally {
       await ui.close();
     }

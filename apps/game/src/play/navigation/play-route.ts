@@ -1,6 +1,7 @@
 import { resolveRendererBuildMode, type RendererBuildMode } from "@/three/renderer-build-mode";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import { gamePath } from "@bibliothecadao/notifications";
+import { type AspectId, aspects } from "@bibliothecadao/types";
 
 import { hasSpectateQuery, isExplicitSpectateSession } from "@/utils/spectator-session";
 import type { Position } from "@bibliothecadao/eternum";
@@ -174,12 +175,24 @@ export const parseEntryRoute = (location: LocationLike): EntryRouteDescriptor | 
   };
 };
 
-export const buildEntryHref = (game: GameRef): string => {
+const PICKED_ASPECT = "faction";
+const CHANGES_KEPT = "change";
+
+export const pickedAspectIn = (search: string): AspectId | null => {
+  const picked = new URLSearchParams(search).get(PICKED_ASPECT);
+  return aspects.find(({ id }) => String(id) === picked)?.id ?? null;
+};
+
+export const changesKeptAspect = (search: string): boolean => new URLSearchParams(search).has(CHANGES_KEPT);
+
+export const buildEntryHref = (game: GameRef, picked: AspectId | null = null, changesKept = false): string => {
   const searchParams = new URLSearchParams();
   const renderer = parseRendererOptions(new URLSearchParams(globalThis.location?.search));
 
   if (renderer.rendererMode) searchParams.set("rendererMode", renderer.rendererMode);
   if (renderer.verboseLogs) searchParams.set("logs", "1");
+  if (picked !== null) searchParams.set(PICKED_ASPECT, String(picked));
+  if (changesKept) searchParams.set(CHANGES_KEPT, "");
 
   return `${gamePath(game)}${buildSearch(searchParams)}`;
 };

@@ -24,8 +24,18 @@ interface MilitaryModalProps {
 }
 
 const MILITARY_TABS = [
-  { key: "deploy", label: words.deployWord },
-  { key: "armies", label: words.armyCreation.existingArmies },
+  {
+    key: "deploy",
+    get label() {
+      return words.deployWord;
+    },
+  },
+  {
+    key: "armies",
+    get label() {
+      return words.armyCreation.existingArmies;
+    },
+  },
 ] as const;
 
 /** The structure the form deploys from: its name and level. */

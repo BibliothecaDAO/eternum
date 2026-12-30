@@ -1,13 +1,11 @@
 import { nativeFactSchemaIdentity } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { researchTier } from "../../../../packages/core/src/utils/realm-research";
+import {
+  nativeBlitzBuildingConstants as raises,
+  nativeResearchConstants as research,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 
 /**
  * Every game transaction named by the command that sent it, with the options it used, its game and its player.
- *
- * A transaction body is not public on prod's RPC, so a command is recognised by what it wrote: its story when it has
- * one, else its row writes (a Move vacates one tile and occupies a neighbour; Research rewrites RealmKnowledge; a Shrine
- * vacates a site and grants XP). Entity ids repeat from one game to the next, so ownership is followed per game.
  */
 
 /** One decoded Games event, its values as JSON (felts as hex strings, enums as `{ variant: { Name: … } }`). */
@@ -39,7 +37,7 @@ const DONKEY = 25;
 const TROOPS = ["Knight", "Archer", "Paladin"];
 const TIERS = ["T1", "T2", "T3"];
 export const researchRows = Object.entries(research)
-  .filter(([name]) => name.startsWith("ROW_"))
+  .filter(([name]) => name.endsWith("_RESEARCH"))
   .map(([name, row]) => ({ row, name: researchLabel(name) }));
 const BUILDING_CHANGE: Record<string, string> = {
   Created: "Build",
@@ -120,20 +118,14 @@ export function nameCommands(
     );
   }
   const owners = new Map<string, Owners>();
-  const knowledge = new Map<string, Map<string, bigint>>();
   const rows: CommandRow[] = [];
   for (const events_ of groupByTransaction(events)) {
     const game = gameOf(events_);
     const gameOwners = owners.get(game ?? "") ?? new Owners();
     owners.set(game ?? "", gameOwners);
-    const gameKnowledge = knowledge.get(game ?? "") ?? new Map<string, bigint>();
-    knowledge.set(game ?? "", gameKnowledge);
     events_.forEach((event) => gameOwners.learn(event));
     const mode = game === null ? null : (modes[game] ?? null);
-    const [command, options, player] = nameOne(new Transaction(events_), mode, gameOwners, gameKnowledge);
-    for (const event of events_)
-      if (event.model === "RealmKnowledge" && event.kind === "set")
-        gameKnowledge.set(event.key.structure_id, big(event.value.learned));
+    const [command, options, player] = nameOne(new Transaction(events_), mode, gameOwners);
     rows.push({ tx: events_[0].tx, block: events_[0].block, game, mode, command, options, player: address(player) });
   }
   return rows;
@@ -157,14 +149,14 @@ function gameOf(events: DecodedEvent[]): string | null {
 
 type Named = [command: string, options: Record<string, any>, player: string | null];
 
-function nameOne(t: Transaction, mode: Mode | null, owners: Owners, knowledge: Map<string, bigint>): Named {
+function nameOne(t: Transaction, mode: Mode | null, owners: Owners): Named {
   return (
     nameSystem(t) ??
     nameFight(t, mode, owners) ??
     nameArmy(t, owners) ??
     nameRealm(t) ??
     nameEconomy(t) ??
-    nameStoryless(t, owners, knowledge) ?? ["(unclassified)", {}, null]
+    nameStoryless(t, owners) ?? ["(unclassified)", {}, null]
   );
 }
 
@@ -188,6 +180,7 @@ function nameFight(t: Transaction, mode: Mode | null, owners: Owners): Named | n
   if (t.has("BattleEvent")) {
     const body = t.story("BattleEvent");
     const key = t.stories.find((story) => story.name === "BattleEvent")!.event.key;
+    if (big(body.attacker.player) === 0n) return ["Explore", { spire: false }, body.defender.player];
     const defenderIsArmy = owners.isArmy(key.defender_id);
     const target = !owners.isArmy(key.attacker_id)
       ? "guard attacks army"
@@ -196,11 +189,10 @@ function nameFight(t: Transaction, mode: Mode | null, owners: Owners): Named | n
         : defenderIsArmy
           ? "army"
           : "structure";
-    const player = big(body.attacker.player) === 0n ? null : body.attacker.player;
     return [
       "Attack",
       { target, won: body.winner_id === key.attacker_owner, captured: t.has("StructureCapturedStory") },
-      player,
+      body.attacker.player,
     ];
   }
   if (t.has("StructureCapturedStory")) return ["Capture (walk-in)", {}, t.storyOwner];
@@ -268,6 +260,14 @@ function nameRealm(t: Transaction): Named | null {
     const b = t.story("BuildingPlacementStory");
     return [BUILDING_CHANGE[variantOf(b.change)], { building: small(b.category) }, owner];
   }
+  if (t.has("BuildingPaymentStory")) {
+    const building = small(t.story("BuildingPaymentStory").category);
+    return [
+      (raises.RAISED_TO as readonly number[]).includes(building) ? "Raise building" : "Build",
+      { building },
+      owner,
+    ];
+  }
   if (t.has("StructureLevelUpStory"))
     return ["Level up realm", { level: small(t.story("StructureLevelUpStory").new_level) }, owner];
   if (t.has("ProductionStory")) {
@@ -330,15 +330,14 @@ export function shareOf(sent: bigint, after: bigint): Share {
   return "typed";
 }
 
-function nameStoryless(t: Transaction, owners: Owners, knowledge: Map<string, bigint>): Named | null {
-  const research = t.writes.find((w) => w.model === "RealmKnowledge" && w.kind === "set");
+function nameStoryless(t: Transaction, owners: Owners): Named | null {
+  const research = t.writes.find((w) => w.model === "RealmResearch" && w.kind === "set");
   if (research) {
-    const structure = research.key.structure_id;
-    return [
-      "Research",
-      researchStep(knowledge.get(structure) ?? 0n, big(research.value.learned)),
-      owners.ofStructure(structure),
-    ];
+    const step = {
+      row: researchRows.find(({ row }) => row === small(research.key.row))?.name ?? null,
+      level: small(research.value.level),
+    };
+    return ["Research", step, owners.ofStructure(research.key.structure_id)];
   }
   const grant = t.write("LaborGrant");
   if (grant) return ["Claim Realm labor", {}, grant.value.account];
@@ -362,17 +361,9 @@ function nameStoryless(t: Transaction, owners: Owners, knowledge: Map<string, bi
   return null;
 }
 
-function researchStep(before: bigint, after: bigint): { row: string | null; tier: number | null } {
-  for (const { name, row } of researchRows) {
-    const reached = researchTier(after, row);
-    if (reached === researchTier(before, row) + 1) return { row: name, tier: reached };
-  }
-  return { row: null, tier: null };
-}
-
 function researchLabel(name: string): string {
   return name
-    .replace(/^ROW_/, "")
+    .replace(/_RESEARCH$/, "")
     .toLowerCase()
     .replace(/(^|_)([a-z])/g, (_, gap, letter) => `${gap ? " " : ""}${letter.toUpperCase()}`);
 }

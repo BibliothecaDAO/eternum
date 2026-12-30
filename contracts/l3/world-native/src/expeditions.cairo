@@ -6,8 +6,9 @@ use crate::troops::Coord;
 pub fn is_site_category(category: u8) -> bool {
     category == crate::taxonomy::CAMP_CATEGORY
         || category == crate::taxonomy::RIFT_CATEGORY
-        || category == crate::taxonomy::RUIN_CATEGORY
         || category == crate::taxonomy::BEASTS_CATEGORY
+        || category == crate::taxonomy::VEIL_BOSS_CATEGORY
+        || category == crate::taxonomy::DEEP_SHADOW_CATEGORY
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -43,50 +44,22 @@ pub struct SitePayout {
 
 // Camps pay labor, herds wheat, and rifts Essence.
 pub fn site_reward(
-    category: u8, site: ExpeditionSite, depth: u8, band: bool, rules: DepthRules,
+    category: u8, site: ExpeditionSite, band: bool, pay_percent: u16,
 ) -> Option<crate::resources::ResourceAmount> {
-    if band {
+    if band || pay_percent == 0 {
         return None;
     }
     use crate::resources::{ESSENCE, LABOR, ResourceAmount, WHEAT};
-    let reward = if category == crate::taxonomy::CAMP_CATEGORY {
-        Some(
-            ResourceAmount {
-                resource_type: LABOR, amount: site.initial_guard_count * rules.camp_labor_bps.into() / 10000,
-            },
-        )
+    let resource_type = if category == crate::taxonomy::CAMP_CATEGORY {
+        LABOR
     } else if category == crate::taxonomy::BEASTS_CATEGORY {
-        Some(ResourceAmount { resource_type: WHEAT, amount: site.initial_guard_count * 4 })
+        WHEAT
     } else if category == crate::taxonomy::RIFT_CATEGORY {
-        Some(
-            ResourceAmount {
-                resource_type: ESSENCE, amount: site.initial_guard_count * rules.rift_essence_bps.into() / 10000,
-            },
-        )
+        ESSENCE
     } else {
-        None
+        return None;
     };
-    reward.map(|reward| ResourceAmount { amount: depth_reward(reward.amount, depth), ..reward })
-}
-
-
-pub fn is_band(site: ExpeditionSite, rules: DepthRules) -> bool {
-    site.category == crate::taxonomy::BEASTS_CATEGORY
-        && site.initial_guard_count > Into::<u16, u128>::into(rules.beast_weak_upper)
-        * crate::rules::RESOURCE_PRECISION
-}
-
-
-pub fn is_supply_post(site: ExpeditionSite, home: u64, today: u64, spacing: u32) -> bool {
-    !site.alt
-        && site.category == crate::taxonomy::CAMP_CATEGORY
-        && (site.row / spacing) % 4 < 3
-        && Into::<u32, u64>::into(site.row / spacing / 4) == today
-        && site.clear.map(|receipt| receipt.home_id == home).unwrap_or(false)
-}
-
-pub fn depth_reward(amount: u128, depth: u8) -> u128 {
-    amount * (2 + depth.into()) / 2
+    Some(ResourceAmount { resource_type, amount: site.initial_guard_count * pay_percent.into() / 100 })
 }
 
 pub fn validate_game(game: crate::game::GameRegistry) {
@@ -125,40 +98,78 @@ pub fn region_day(coord: Coord, spacing: u32) -> u64 {
     (coord.y / spacing / 4).into()
 }
 
+pub fn layer(coord: Coord, spacing: u32) -> u8 {
+    (coord.y / spacing % 4).try_into().unwrap()
+}
+
+pub fn hollow(spacing: u32, aspect: u8, day: u64) -> Coord {
+    site(spacing, aspect.into(), day, HOLLOW)
+}
+
 // A realm's home ring: its region's surface site and the six tiles around it. It counts as explored from the day's
 // first second, by rule and for every realm, so no transaction opens a day; storage catches up when a command first
 // uses the ring, atomically materializing all seven tiles. Every surface region is one realm's day, so the ring follows
 // from the coordinate alone.
 pub fn is_home_ring(coord: Coord, spacing: u32) -> bool {
-    if coord.alt || (coord.y / spacing) % 4 != 0 {
+    if coord.alt || layer(coord, spacing) != 0 {
         return false;
     }
-    let centre = home_ring_center(coord, spacing);
-    let mut ring = coord == centre;
-    for direction in 0_u8..6 {
-        ring = ring || crate::geometry::neighbor(centre, direction) == coord;
-    }
-    ring
+    crate::geometry::distance(coord, region_center(coord, spacing)) <= 1
 }
 
-pub fn home_ring_center(coord: Coord, spacing: u32) -> Coord {
+pub fn region_center(coord: Coord, spacing: u32) -> Coord {
     Coord { alt: false, x: coord.x / spacing * spacing + spacing / 2, y: coord.y / spacing * spacing + spacing / 2 }
 }
 
+pub const SURFACE: u8 = 0;
+pub const VEIL: u8 = 1;
+pub const HOLLOW: u8 = 2;
+pub const DEEP: u8 = 3;
+pub const RING_COUNT: u32 = 3;
+pub const DARK: u8 = 4;
+
+pub fn ring(coord: Coord, spacing: u32, width: u32) -> u8 {
+    let distance = core::cmp::max(crate::geometry::distance(coord, region_center(coord, spacing)), 1);
+    let outward: u8 = ((distance - 1) / width.into() + 1).try_into().unwrap_or(DARK);
+    if outward > RING_COUNT.try_into().unwrap() {
+        return DARK;
+    }
+    if layer(coord, spacing) == 0 {
+        outward
+    } else {
+        DARK - outward
+    }
+}
+
+pub fn is_dark(coord: Coord, spacing: u32, width: u32) -> bool {
+    !coord.alt && layer(coord, spacing) < 3 && ring(coord, spacing, width) == DARK
+}
+
+pub fn landing_corner(spire: Coord, below: Coord, spacing: u32, width: u32) -> Coord {
+    let reach = RING_COUNT * width;
+    let above = region_center(spire, spacing);
+    let mut side = 0_u8;
+    let mut nearest = crate::geometry::distance(spire, crate::geometry::neighbor_at_distance(above, 0, reach));
+    for direction in 1_u8..6 {
+        let distance = crate::geometry::distance(spire, crate::geometry::neighbor_at_distance(above, direction, reach));
+        if distance < nearest {
+            side = direction;
+            nearest = distance;
+        }
+    }
+    crate::geometry::neighbor_at_distance(region_center(below, spacing), side, reach)
+}
 
 pub fn assert_same_region(origin: Coord, destination: Coord, spacing: u32) {
     assert!(inside_region(origin, destination, spacing), "outside expedition region");
 }
 
 pub fn inside_region(origin: Coord, destination: Coord, spacing: u32) -> bool {
-    let same_region = origin.x / spacing == destination.x / spacing && origin.y / spacing == destination.y / spacing;
-    let local_x = destination.x % spacing;
-    let local_y = destination.y % spacing;
-    let margin = spacing / 4;
-    let inside_region = local_x >= margin && local_x < spacing
-        - margin && local_y >= margin && local_y < spacing
-        - margin;
-    !destination.alt && same_region && inside_region
+    !destination.alt && origin.x / spacing == destination.x / spacing && origin.y / spacing == destination.y / spacing
+}
+
+pub fn day_number(coord: Coord, start: u64, unit_seconds: u32, spacing: u32) -> u64 {
+    start / unit_seconds.into() + region_day(coord, spacing)
 }
 
 // Each day's map draws its own terrain: the climate seeds move by the day, counted in units from absolute time so
@@ -185,7 +196,6 @@ pub struct DepthRules {
     pub rift_guard_lower: u16,
     pub rift_guard_upper: u16,
     pub reveal_site_neighbors: bool,
-    // Each chest tier's odds, in basis points, for a ruin found at this depth.
     pub chest: crate::relics::ChestTiers,
     pub guard_step: u32,
     pub beast_weak_lower: u16,
@@ -194,10 +204,50 @@ pub struct DepthRules {
     pub beast_strong_upper: u16,
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
+pub struct RingRules {
+    pub troops: u32,
+    pub spread_percent: u8,
+    pub growth_percent: u8,
+    pub pay_percent: u16,
+    pub reveal_percent: u16,
+    pub discovery: FrontierDiscoveryRules,
+}
+
+pub fn guard_count(guard: RingRules, opened: u32, seed: u256) -> u128 {
+    let base: u128 = guard.troops.into() * (100 + Into::<u8, u128>::into(guard.growth_percent) * opened.into()) / 100;
+    let spread: u128 = base * guard.spread_percent.into() / 100;
+    base - spread + crate::random::range(seed, 1, 2 * spread + 1)
+}
+
+pub fn straggler(ring: u8, seed: u256) -> crate::troops::TroopType {
+    let kind = if ring == DARK {
+        crate::random::range(seed, 'straggler', RING_COUNT.into()) + 1
+    } else {
+        ring.into()
+    };
+    if kind == 1 {
+        crate::troops::TroopType::Paladin
+    } else if kind == 2 {
+        crate::troops::TroopType::Knight
+    } else {
+        crate::troops::TroopType::Archer
+    }
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct ExpeditionDark {
+    pub opened: u32,
+}
+
 #[starknet::interface]
 pub trait IExpeditionRules<T> {
     #[cfg(feature: "test_support")]
     fn depth_rules(self: @T, game_id: u32, depth: u8) -> DepthRules;
+    #[cfg(feature: "test_support")]
+    fn ring_rules(self: @T, game_id: u32, layer: u8, ring: u8) -> RingRules;
+    #[cfg(feature: "test_support")]
+    fn expedition_dark(self: @T, key: crate::map::TileKey) -> ExpeditionDark;
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -220,7 +270,6 @@ pub struct ExpeditionDiscoveryKey {
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ExpeditionDiscovery {
-    // Aggregate daily history; per-depth eligibility comes from the clear receipts.
     pub ruin_cleared: bool,
 }
 #[starknet::interface]

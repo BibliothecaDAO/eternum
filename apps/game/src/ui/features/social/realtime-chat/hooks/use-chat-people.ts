@@ -1,7 +1,8 @@
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { useRealmsAccountOf } from "@/shell/herald";
-import { useMemo } from "react";
+import { UNCLAIMED_NAME } from "@bibliothecadao/types";
+import { useCallback, useMemo } from "react";
 
 /**
  * Chat names its players by their Realms id, while identity keys every name and portrait by the player's account on our
@@ -19,21 +20,25 @@ interface ChatPeople {
 
 const isHex = (value: string): boolean => /^0x[0-9a-fA-F]+$/.test(value);
 
+export const useChatAccountOf = (): ChatPeople["accountOf"] => {
+  const realmsAccountOf = useRealmsAccountOf();
+  return useCallback((playerId) => (isHex(playerId) ? realmsAccountOf(playerId) : null), [realmsAccountOf]);
+};
+
 export const useChatPeople = (): ChatPeople => {
-  const accountOf = useRealmsAccountOf();
+  const accountOf = useChatAccountOf();
   const names = usePlayerNames();
   return useMemo(() => chatPeople(accountOf, names), [accountOf, names]);
 };
 
-const chatPeople = (realmsAccountOf: (realmsId: string) => string | null, names: PlayerNames): ChatPeople => {
-  const accountOf = (playerId: string) => (isHex(playerId) ? realmsAccountOf(playerId) : null);
+const chatPeople = (accountOf: ChatPeople["accountOf"], names: PlayerNames): ChatPeople => {
   return {
     accountOf,
     nameOf: (playerId, displayName) => {
       // The chat server stores the sender's address as their display name when they had none; that never shows.
       const serverName = displayName?.trim() && !isHex(displayName.trim()) ? displayName.trim() : null;
       const account = accountOf(playerId);
-      if (!account) return serverName ?? playerId;
+      if (!account) return serverName ?? UNCLAIMED_NAME;
       const reading = names.reading(account);
       return reading.state === "named" && reading.claimed ? reading.text : (serverName ?? reading.text);
     },

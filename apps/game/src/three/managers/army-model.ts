@@ -1,3 +1,5 @@
+import { crossRings, ringExposure } from "../terrain/map-rings";
+import type { GroundContacts } from "../terrain/ground-contacts";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { gltfLoader } from "@/three/utils/utils";
 import { FELT_CENTER } from "@/ui/config";
@@ -19,7 +21,7 @@ import { applyEasing, EasingType, easingSlope } from "../utils/easing";
 import { getArmyGroundOffset, groundModelMatrix } from "../utils/model-grounding";
 import { MaterialPool } from "../utils/material-pool";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "./army-model-materials";
-import { ArmyContactShadows } from "./army-contact-shadow";
+import { ArmyFootMarks } from "./army-foot-marks";
 import { ArmySigns } from "./army-signs";
 import type { RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import type { ResolvedCosmeticSkin } from "../cosmetics/types";
@@ -62,35 +64,23 @@ function isWaterBiome(biome: BiomeType): boolean {
 export const armyGroundBiome = (biome: BiomeType, belowTheSurface: boolean): BiomeType =>
   belowTheSurface && isWaterBiome(biome) ? BiomeType.None : biome;
 
-/** Unknown troop types or tiers are loud in dev but still render the table's first model rather than nothing. */
-function resolveTroopModel(
-  table: Record<TroopType, Record<TroopTier, ModelType>>,
-  troopType: TroopType,
-  troopTier: TroopTier,
-  entityId: number,
-): ModelType {
-  const defaultModel = table[TroopType.Knight][TroopTier.T1];
-  const troopModels = table[troopType];
-  if (!troopModels) {
-    console.warn(
-      `[ArmyModel] Unknown troop type "${troopType}" for entity ${entityId}; falling back to ${defaultModel}.`,
-    );
-    return defaultModel;
-  }
+const isKnownTroop = (troopType: TroopType, entityId: number): boolean => {
+  if (troopType in TROOP_TO_MODEL) return true;
+  console.warn(`[ArmyModel] Unknown troop type "${troopType}" for entity ${entityId}; drawn as a Knight.`);
+  return false;
+};
 
-  const modelForTier = troopModels[troopTier];
-  if (modelForTier) {
-    return modelForTier;
-  }
+const resolveLandModel = (troopType: TroopType, entityId: number): ModelType =>
+  TROOP_TO_MODEL[isKnownTroop(troopType, entityId) ? troopType : TroopType.Knight];
 
-  const fallbackModel =
-    troopModels[TroopTier.T1] ?? troopModels[TroopTier.T2] ?? troopModels[TroopTier.T3] ?? defaultModel;
-  console.warn(
-    `[ArmyModel] Unknown troop tier "${troopTier}" for type ${troopType} on entity ${entityId}; using ${fallbackModel}.`,
-  );
-  return fallbackModel;
+function resolveShipModel(troopType: TroopType, troopTier: TroopTier, entityId: number): ModelType {
+  const hulls = TROOP_TO_SHIP_MODEL[isKnownTroop(troopType, entityId) ? troopType : TroopType.Knight];
+  if (troopTier in hulls) return hulls[troopTier];
+  console.warn(`[ArmyModel] Unknown troop tier "${troopTier}" on entity ${entityId}; drawn at its first level.`);
+  return hulls[TroopTier.T1];
 }
 
+const NONE_HELD: ReadonlySet<number> = new Set();
 const NO_RELICS: readonly RelicKind[] = [];
 
 const STRIDING_SHARE_OF_CRUISE = 0.3;
@@ -106,6 +96,9 @@ export class ArmyModel {
   private readonly entityModelMap: Map<number, ModelType> = new Map();
   private readonly movingInstances: Map<number, MovementData> = new Map();
   private readonly instanceData: Map<number, ArmyInstanceData> = new Map();
+  private readonly entityRings = new Map<number, Color>();
+  private stepsFromRest: ReadonlyMap<number, Vector3> = new Map();
+  private readonly markPosition = new Vector3();
   private readonly entityRelics: Map<number, readonly RelicKind[]> = new Map();
   private readonly banedEntities: Set<number> = new Set();
   private readonly matrixIndexOwners: Map<number, number> = new Map();
@@ -155,7 +148,7 @@ export class ArmyModel {
   }
 
   private hasWarnedInstanceCapacityOverflow = false;
-  private readonly shadows: ArmyContactShadows;
+  private readonly footMarks: ArmyFootMarks;
   private readonly signs: ArmySigns;
 
   // Memory monitoring
@@ -178,8 +171,8 @@ export class ArmyModel {
     private readonly compilePipelines?: PipelineCompiler,
   ) {
     this.scene = scene;
-    this.shadows = new ArmyContactShadows(this.ARMY_INSTANCE_CAPACITY);
-    scene.add(this.shadows.mesh);
+    this.footMarks = new ArmyFootMarks(this.ARMY_INSTANCE_CAPACITY);
+    scene.add(this.footMarks.mesh);
     this.signs = new ArmySigns(this.ARMY_INSTANCE_CAPACITY);
     for (const mesh of this.signs.meshes) {
       scene.add(mesh);
@@ -384,7 +377,7 @@ export class ArmyModel {
     });
 
     instancedMesh.frustumCulled = true;
-    instancedMesh.castShadow = true;
+    instancedMesh.castShadow = false;
     instancedMesh.instanceMatrix.needsUpdate = true;
     instancedMesh.renderOrder = 10 + meshIndex;
 
@@ -417,7 +410,7 @@ export class ArmyModel {
       this.clearSlotFromEveryRenderable(matrixIndex);
     }
 
-    this.shadows.clear(matrixIndex);
+    this.footMarks.clear(matrixIndex);
     this.signs.clear(matrixIndex);
   }
 
@@ -701,7 +694,7 @@ export class ArmyModel {
     this.matrixIndexOwners.set(index, entityId);
 
     const state = this.storeInstanceState(entityId, index, position, scale, rotation, color);
-    this.placeShadow(index, state);
+    this.placeMarks(index, state);
 
     const desiredModelType = this.entityModelMap.get(entityId) ?? null;
     const desiredCosmeticId = this.entityCosmeticMap.get(entityId);
@@ -766,19 +759,45 @@ export class ArmyModel {
     }
   }
 
-  private placeShadow(slot: number, state: ArmyInstanceData): void {
+  public drawContacts(contacts: GroundContacts): void {
+    contacts.troops(this.footMarks.mesh);
+  }
+
+  private placeMarks(slot: number, state: ArmyInstanceData): void {
     if (state.scale.x === 0 && state.scale.z === 0) {
-      this.shadows.clear(slot);
+      this.footMarks.clear(slot);
       this.signs.clear(slot);
       return;
     }
-    this.shadows.place(slot, state.position);
+    const position = this.markPosition.copy(state.position);
+    const step = this.stepsFromRest.get(state.entityId);
+    if (step) position.add(step);
+    this.footMarks.place(slot, position, this.entityRings.get(state.entityId) ?? null);
     this.signs.place(
       slot,
-      state.position,
+      position,
       this.entityRelics.get(state.entityId) ?? NO_RELICS,
       this.banedEntities.has(state.entityId),
     );
+  }
+
+  private replaceMarks(entityId: number): void {
+    const state = this.instanceData.get(entityId);
+    if (state?.matrixIndex !== undefined) this.placeMarks(state.matrixIndex, state);
+  }
+
+  public standMarksWith(steps: ReadonlyMap<number, Vector3>): void {
+    const before = this.stepsFromRest;
+    this.stepsFromRest = steps;
+    steps.forEach((_step, entityId) => this.replaceMarks(entityId));
+    before.forEach((_step, entityId) => {
+      if (!steps.has(entityId)) this.replaceMarks(entityId);
+    });
+  }
+
+  public setEntityRing(entityId: number, ring: Color | null): void {
+    if (ring) this.entityRings.set(entityId, ring);
+    else this.entityRings.delete(entityId);
   }
 
   public setEntityRelics(entityId: number, running: readonly RelicKind[]): void {
@@ -786,16 +805,14 @@ export class ArmyModel {
     if (shown.length === running.length && shown.every((kind, index) => kind === running[index])) return;
     if (running.length === 0) this.entityRelics.delete(entityId);
     else this.entityRelics.set(entityId, running);
-    const state = this.instanceData.get(entityId);
-    if (state?.matrixIndex !== undefined) this.placeShadow(state.matrixIndex, state);
+    this.replaceMarks(entityId);
   }
 
   public setEntityBaned(entityId: number, baned: boolean): void {
     if (this.banedEntities.has(entityId) === baned) return;
     if (baned) this.banedEntities.add(entityId);
     else this.banedEntities.delete(entityId);
-    const state = this.instanceData.get(entityId);
-    if (state?.matrixIndex !== undefined) this.placeShadow(state.matrixIndex, state);
+    this.replaceMarks(entityId);
   }
 
   private syncRenderableInstance(
@@ -850,6 +867,7 @@ export class ArmyModel {
     this.instanceData.delete(entityId);
     this.entityModelMap.delete(entityId);
     this.entityCosmeticMap.delete(entityId);
+    this.entityRings.delete(entityId);
     this.entityRelics.delete(entityId);
     this.banedEntities.delete(entityId);
     this.activeBaseModelByEntity.delete(entityId);
@@ -862,7 +880,7 @@ export class ArmyModel {
   public purgeDrawnSlot(slot: number): void {
     this.clearMovementStateForSlot(slot);
     this.clearSlotFromEveryRenderable(slot);
-    this.shadows.clear(slot);
+    this.footMarks.clear(slot);
     this.signs.clear(slot);
     this.matrixIndexOwners.delete(slot);
     if (!this.freeSlotSet.has(slot)) {
@@ -1088,7 +1106,6 @@ export class ArmyModel {
         finalTangent: null,
         currentSpeedMultiplier: 1.0,
         category,
-        tier,
         elapsedTime: 0,
         arrivalSlamTimer: 0,
         isArrivalSlamming: false,
@@ -1155,8 +1172,9 @@ export class ArmyModel {
     }
   }
 
-  public updateMovements(deltaTime: number): void {
+  public updateMovements(deltaTime: number, heldInPlace: ReadonlySet<number> = NONE_HELD): void {
     this.movingInstances.forEach((movement, entityId) => {
+      if (heldInPlace.has(entityId)) return;
       const instanceData = this.instanceData.get(entityId);
       if (!instanceData) {
         this.stopMovement(entityId);
@@ -1178,12 +1196,10 @@ export class ArmyModel {
 
       // Use spline movement if available
       const splineData = this.splineMovingInstances.get(entityId);
-      if (splineData) {
-        this.updateSplineMovement(splineData, entityId, instanceData, matrixIndex, deltaTime);
-        return;
-      }
-
-      this.updateMovingInstance(movement, entityId, instanceData, matrixIndex, deltaTime);
+      const before = ringExposure(instanceData.position.x, instanceData.position.z);
+      if (splineData) this.updateSplineMovement(splineData, entityId, instanceData, matrixIndex, deltaTime);
+      else this.updateMovingInstance(movement, entityId, instanceData, matrixIndex, deltaTime);
+      crossRings(before, instanceData.position);
     });
   }
 
@@ -1509,10 +1525,10 @@ export class ArmyModel {
     biome: BiomeType,
   ): ModelType {
     if (isWaterBiome(biome)) {
-      return resolveTroopModel(TROOP_TO_SHIP_MODEL, troopType, troopTier, entityId);
+      return resolveShipModel(troopType, troopTier, entityId);
     }
 
-    return resolveTroopModel(TROOP_TO_MODEL, troopType, troopTier, entityId);
+    return resolveLandModel(troopType, entityId);
   }
 
   private clearMovementState(entityId: number): void {
@@ -1573,25 +1589,12 @@ export class ArmyModel {
     this.modelsVisible = visible;
     this.models.forEach((modelData) => (modelData.group.visible = visible));
     this.cosmeticModels.forEach((modelData) => (modelData.group.visible = visible));
-    this.shadows.mesh.visible = visible;
+    this.footMarks.mesh.visible = visible;
     this.signs.setVisible(visible);
   }
 
   public hasMovingInstances(): boolean {
     return this.movingInstances.size > 0;
-  }
-
-  public setShadowsEnabled(enabled: boolean): void {
-    this.models.forEach((model) => {
-      model.instancedMeshes.forEach((mesh) => {
-        mesh.castShadow = enabled;
-      });
-    });
-    this.cosmeticModels.forEach((model) => {
-      model.instancedMeshes.forEach((mesh) => {
-        mesh.castShadow = enabled;
-      });
-    });
   }
 
   public setMovementCompleteCallback(entityId: number, callback?: () => void): void {
@@ -1628,7 +1631,7 @@ export class ArmyModel {
 
   private groundSpeedNow(entityId: number, spline: SplineMovementData): number {
     const sailing = isShipModel(this.entityModelMap.get(entityId));
-    return armyGroundSpeedOf(spline.category, spline.tier, sailing) * spline.currentSpeedMultiplier;
+    return armyGroundSpeedOf(spline.category, sailing) * spline.currentSpeedMultiplier;
   }
 
   /**
@@ -1771,7 +1774,7 @@ export class ArmyModel {
   public flushInstanceUploads(): void {
     this.models.forEach(flushArmyModelSlotUploads);
     this.cosmeticModels.forEach(flushArmyModelSlotUploads);
-    this.shadows.flush();
+    this.footMarks.flush();
     this.signs.flush();
   }
 
@@ -1789,7 +1792,7 @@ export class ArmyModel {
 
     this.currentVisibleCount = activeCount;
     this.guardInstanceCapacity(maxIndex >= 0 ? maxIndex + 1 : 0);
-    this.shadows.setDrawCount(maxIndex + 1);
+    this.footMarks.setDrawCount(maxIndex + 1);
     this.signs.setDrawCount(maxIndex + 1);
 
     // Set per-model draw counts based on their active instances
@@ -1902,7 +1905,7 @@ export class ArmyModel {
       this.scene.remove(modelData.group);
     });
 
-    this.shadows.dispose();
+    this.footMarks.dispose();
     this.signs.dispose();
 
     // Clear all data structures

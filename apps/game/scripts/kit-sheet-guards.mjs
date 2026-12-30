@@ -7,41 +7,19 @@ const KIT_DIR = resolve(REPO, "apps/game/src/ui/design-system/kit");
 
 const PREEXISTING_UNOWNED = {
   "hud-sheet.css": new Set([
-    "ui-seat",
     "ui-board-own",
-    "ui-feed-line",
-    "ui-feed-line__glyph",
-    "ui-feed-line__reward",
     "ui-popover",
     "ui-workspace",
-    "ui-transfer__preview",
-    "ui-coin",
-    "ui-float",
     "ui-contours__line",
     "ui-contours__glow",
     "ui-contours__vignette",
     "ui-contours__grid",
   ]),
-  "app-sheet.css": new Set([
-    "app-frame",
-    "app-frame__painting",
-    "app-frame__page",
-    "app-mark",
-    "app-well",
-    "app-window",
-    "app-window__head",
-    "app-window__painting",
-    "app-window__close",
-    "app-window__body",
-  ]),
 };
 
 export const findUnownedKitSheetClasses = ({
   kitDir = KIT_DIR,
-  sheets = [
-    { file: "hud-sheet.css", prefix: "ui" },
-    { file: "app-sheet.css", prefix: "app" },
-  ],
+  sheets = [{ file: "hud-sheet.css", prefix: "ui" }],
   allowed = PREEXISTING_UNOWNED,
 } = {}) => {
   const kitSource = readdirSync(kitDir)

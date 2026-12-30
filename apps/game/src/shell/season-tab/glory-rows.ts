@@ -2,7 +2,10 @@ import { compareAspectMembers, gloryAmount, type RaceMemberRow } from "@biblioth
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import { formatAmount, type AspectId } from "@bibliothecadao/types";
 
-import { realmHomeOf } from "../season";
+import type { Rank } from "@/three/ui/parts/ranked-face";
+
+import { gloryRankOf } from "../glory-rank";
+import { gloryOf } from "./race-home";
 
 type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
   owner: string | null;
@@ -10,19 +13,18 @@ type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
   place?: number;
 };
 
-export interface GloryRoster {
+interface GloryRoster {
   total: number;
   members: RosterMember[];
 }
 
 export interface GloryRow {
   key: string;
-  rank: number;
+  rank: number | null;
   aspect?: AspectId;
   owner: string;
-  sealed: boolean;
+  gloryRank: Rank | undefined;
   own: boolean;
-  order: { orderId: number; orderName: string } | null;
   glory: string;
 }
 
@@ -30,6 +32,7 @@ export interface GloryIdentity {
   owner: string;
   realm_id: number;
   ancient_seal: boolean;
+  eternal_glory?: string;
 }
 
 export const globalPlaces = (aspects: readonly { members: readonly RaceMemberRow[] }[]): ReadonlyMap<bigint, number> =>
@@ -76,21 +79,29 @@ export const mergeAspectRosters = <M extends RosterMember>(
     .map((entry, index) => ({ ...entry, rank: entry.member.place ?? index + 1 })),
 });
 
+interface RosterPlace {
+  rank: number;
+  member: { glory: string };
+}
+
+export const placeFor = (amount: number, place: number): number | null => (amount > 0 ? place : null);
+
+export const racePlaceOf = (row: RosterPlace | undefined): number | null =>
+  row ? placeFor(gloryOf(row.member), row.rank) : null;
+
 export const gloryRowOf = (
   rank: number,
   member: HeraldAspectRosterMember,
   own: boolean,
   aspect?: AspectId,
 ): GloryRow => {
-  const { order } = realmHomeOf(member.realm_id);
   return {
     key: member.entity_id,
-    rank,
+    rank: racePlaceOf({ rank, member }),
     aspect,
     owner: member.owner,
-    sealed: member.ancient_seal,
+    gloryRank: gloryRankOf(member.eternal_glory),
     own,
-    order: order && { orderId: order.orderId, orderName: order.orderName },
     glory: formatAmount(gloryAmount(member.glory)),
   };
 };

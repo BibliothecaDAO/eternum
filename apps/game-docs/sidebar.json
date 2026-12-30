@@ -4,7 +4,7 @@
     "kind": "global",
     "items": [
       { "text": "Sign in", "link": "/account/sign-in" },
-      { "text": "Payout wallet", "link": "/account/payout-wallet" },
+      { "text": "Realms wallet", "link": "/account/payout-wallet" },
       { "text": "LORDS", "link": "/account/lords" }
     ]
   },
@@ -43,12 +43,12 @@
         "text": "The Deep",
         "items": [
           { "text": "The Deep", "link": "/frontier/deep" },
-          { "text": "Banes and Triumphs", "link": "/frontier/banes" }
+          { "text": "Boons and Banes", "link": "/frontier/banes" }
         ]
       },
       {
         "text": "The season",
-        "items": [{ "text": "Aspects and rewards", "link": "/frontier/aspects" }]
+        "items": [{ "text": "Factions and rewards", "link": "/frontier/aspects" }]
       },
       {
         "text": "Shop and friends",

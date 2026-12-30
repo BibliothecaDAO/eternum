@@ -74,7 +74,7 @@ class LabGround {
       this.ambient,
       new Fog(new Color()),
     );
-    this.weather = new WeatherLabRuntime(scene, this.sun, controls, (x, z) => this.terrain.sampleHeight(x, z));
+    this.weather = new WeatherLabRuntime(scene, controls, (x, z) => this.terrain.sampleHeight(x, z));
     this.terrain.setQuality("high");
   }
 

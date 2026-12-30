@@ -5,7 +5,7 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { HudActions, HudButton, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { COMBAT_DETAILS_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { usePlayerDisplayName } from "@/hooks/use-player-profile";
 import { surfaceAnchorFrom } from "@/ui/design-system/molecules/popover";
 import {
@@ -15,6 +15,7 @@ import {
   projectedFightOf,
   oathAttackStamina,
   StaminaManager,
+  storedBiomeAt,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
@@ -26,6 +27,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
 import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
+import { ArmyOnLand, FightLandTitle } from "./fight-land";
 import { GuardSurvivorsRow } from "./guard-survivors-row";
 import { useAttackTargetData } from "./hooks/use-attack-target";
 import { AttackTarget, TargetType } from "./types";
@@ -41,6 +43,8 @@ import {
 } from "@bibliothecadao/types";
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";
+import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
+import { sendMapAttack } from "./send-map-attack";
 
 interface ActorSummary {
   type: ActorType;
@@ -67,8 +71,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       systemCalls: {
         attack_explorer_vs_explorer,
         attack_explorer_vs_guard,
-        attack_explorer_vs_guard_and_garrison,
         attack_guard_vs_explorer,
+        explorer_guard_swap,
       },
     },
   } = useGame();
@@ -115,6 +119,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   const refusal = forecast?.outcome === "refused" ? forecast.refusal : undefined;
   const attackerTroops = sides?.attacker.troops;
   const defenderTroops = sides?.defender?.troops;
+  const fightTile = sides?.defender?.tile;
+  const biome = fightTile && storedBiomeAt(facts.store, fightTile.alt, fightTile.col, fightTile.row);
   const queuedTargetGuards = useMemo(() => sides?.queued ?? [], [sides]);
   const isStructureTarget = targetData?.targetType === TargetType.Structure;
   const attackerIsArmy = attackerType === AttackerType.Army;
@@ -183,7 +189,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   // Shared submit pipeline: guards, pending worldmap FX, sound, and teardown are identical across
   // every attack variant — only the system call differs, so callers just provide that call.
   const runWorldmapAttack = async (
-    performCall: (ctx: { direction: number | null; resolvedTarget: AttackTarget }) => Promise<unknown>,
+    performCall: (ctx: { direction: number | null; resolvedTarget: AttackTarget }) => Promise<SentCommand>,
   ) => {
     if (!targetData || attackDisabled) return;
     // Range-2 pokes are not adjacent, so direction is null for them; only the adjacency-only
@@ -194,13 +200,16 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
     try {
       setIsSubmitting(true);
 
-      playUnitCommandSound("attack");
-      await performCall({ direction, resolvedTarget });
-
-      closeSurface();
+      playUnitCommandSound("attack", attackerTroops?.category);
+      await sendMapAttack({
+        attacker: { kind: attackerType === AttackerType.Structure ? "structure" : "army", id: attacker.id },
+        targetId: resolvedTarget.id,
+        send: () => performCall({ direction, resolvedTarget }),
+      });
     } catch (error) {
-      setIsSubmitting(false);
       toast.failed(error, words.fight.attackFailed);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -233,22 +242,36 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       }
     });
 
-  // Capture the structure and, in the same atomic multicall, garrison the surviving troops into its
-  // first open guard slot. Claiming requires adjacency, so a direction is always available here.
+  const isHeldByPlayer = (structureId: ID) => {
+    const structure = facts.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: structureId,
+    });
+    return structure !== undefined && BigInt(structure.owner) === BigInt(account.address);
+  };
+
   const handleClaimAndGarrison = () =>
     runWorldmapAttack(async ({ direction, resolvedTarget }) => {
       if (direction === null || garrisonGuardSlot === null || garrisonTroopCount < 1) {
         throw new Error("No valid garrison target is selected");
       }
 
-      return attack_explorer_vs_guard_and_garrison({
-        signer: account,
-        explorer_id: attacker.id,
-        structure_id: resolvedTarget.id,
-        structure_direction: direction,
-        to_guard_slot: garrisonGuardSlot,
-        count: garrisonTroopCount * RESOURCE_PRECISION,
-      });
+      return nextOnceApplied(
+        attack_explorer_vs_guard({ signer: account, explorer_id: attacker.id, structure_id: resolvedTarget.id }),
+        () => isHeldByPlayer(resolvedTarget.id),
+        () =>
+          explorer_guard_swap({
+            signer: account,
+            from_explorer_id: attacker.id,
+            to_structure_id: resolvedTarget.id,
+            to_structure_direction: direction,
+            to_guard_slot: garrisonGuardSlot,
+            count: garrisonTroopCount * RESOURCE_PRECISION,
+            expected_source_ends: false,
+            expected_target_empty: true,
+            expected_loadout: 0,
+          }),
+      );
     });
 
   // The Claim button garrisons the survivors only when the opt-in toggle is enabled.
@@ -256,7 +279,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
   const handleShowDetails = (event: MouseEvent<HTMLButtonElement>) => {
     openSurface({
-      id: "combat-details",
+      id: COMBAT_DETAILS_SURFACE,
       anchor: surfaceAnchorFrom(event.currentTarget),
       placement: "beside",
       content: (
@@ -273,7 +296,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   };
 
   return (
-    <div className="w-72 max-w-full px-3 py-2.5">
+    <div className="w-full px-3 py-2.5 lg:w-80">
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="min-w-0 break-words text-hud-label text-hud-muted">{title}</span>
         <HudIconButton icon="close" label={words.quickAttack.close} kind="quiet" onClick={closeSurface} />
@@ -287,6 +310,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
         <div className="space-y-1.5">
           {defenderTroops ? (
             <>
+              {biome && <FightLandTitle biome={biome} />}
               {/* Both sides in every state: without a forecast (short of stamina, on cooldown, out of range) each keeps
                   a dash, and the state is the line under them with Attack held. */}
               <div className="flex gap-2">
@@ -295,6 +319,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   mark={attackerTroops && <Icon name={troopMeaning(attackerTroops)} size={64} className="size-full" />}
                   before={attackerTroops ? attackerTroopsTotal : undefined}
                   kept={attackerKept}
+                  bonus={biome && attackerTroops && <ArmyOnLand army={attackerTroops} biome={biome} />}
                   side="ours"
                 />
                 <FightSide
@@ -302,6 +327,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   mark={<Icon name={troopMeaning(defenderTroops)} size={64} className="size-full" />}
                   before={defenderTroopsTotal}
                   kept={defenderKept}
+                  bonus={biome && <ArmyOnLand army={defenderTroops} biome={biome} />}
                   side="theirs"
                 />
               </div>

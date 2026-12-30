@@ -3,12 +3,15 @@ import { SceneManager } from "@/three/scene-manager";
 import {
   TOUCH_POINTER_EVENT_TYPES,
   TouchGestureRecognizer,
+  isTouchPointer,
   toTouchPointerSample,
   type TouchGesture,
+  type TouchPointerSample,
 } from "@/three/utils/touch-gesture-recognizer";
 import * as THREE from "three";
 import { SceneName } from "../types";
 import type { TouchNavigation } from "./touch-camera-navigation";
+import type { PreviewBuilding } from "./building-ghost";
 import { CLICK_SLOP_PX } from "./map-click";
 
 type ListenerTypes = "click" | "mousemove" | "mouseleave" | "contextmenu" | "dblclick" | "mousedown";
@@ -21,6 +24,9 @@ interface InputListener {
 }
 
 export class InputManager {
+  placement?: () => Pick<PreviewBuilding, "turn"> | null;
+  private rightPress: { id: number; x: number; y: number; dragged: boolean } | null = null;
+  private twist = 0;
   private listeners: InputListener[] = [];
   private isDragged = false;
   private currentDragListener: ((e: PointerEvent) => void) | null = null;
@@ -36,6 +42,37 @@ export class InputManager {
   private readonly touchPointerHandler = (event: PointerEvent) => this.handleTouchPointerEvent(event);
   private latestTouchEvent: PointerEvent | null = null;
   private lastPointerWasTouch = false;
+  private hudFinger: { layer: Element | null; down: TouchPointerSample } | null = null;
+  private readonly onHudPointer = (event: PointerEvent) => {
+    if (!isTouchPointer(event) || this.sceneManager.getCurrentScene() !== this.sceneName) return;
+    if (event.type === "lostpointercapture") return;
+    if (event.type === "pointerdown" && event.isPrimary) this.hudFinger = null;
+    if (this.hudFinger?.down.pointerId === event.pointerId) {
+      if (event.type === "pointermove") {
+        this.hudFinger.down.x = event.clientX;
+        this.hudFinger.down.y = event.clientY;
+      } else {
+        this.hudFinger = null;
+      }
+      return;
+    }
+    if (event.target === this.surface) return;
+    if (this.capturedTouches.has(event.pointerId)) return this.handleTouchPointerEvent(event);
+    if (event.type !== "pointerdown" || !(event.target instanceof Element)) return;
+    const layer = event.target.closest("[data-game-layer]") ?? event.target;
+    const overWindow = event.target.closest(
+      '[data-kit-frame], [data-kit-sheet], [data-kit-modal], [role="dialog"], [role="alertdialog"], dialog[open]',
+    );
+    if (this.hudFinger || this.capturedTouches.size) {
+      if (overWindow || this.hudFinger?.layer === null) this.resetTouchTracking();
+      else this.handleTouchPointerEvent(event);
+    } else {
+      this.hudFinger = { layer: overWindow ? null : layer, down: toTouchPointerSample(event)! };
+    }
+  };
+  private readonly preventPinchClick = (event: TouchEvent) => {
+    if (this.capturedTouches.size >= 2 && event.cancelable) event.preventDefault();
+  };
   private readonly capturedTouches = new Set<number>();
   private readonly cancelTouchGesture = () => this.resetTouchTracking();
   /**
@@ -103,6 +140,10 @@ export class InputManager {
         return;
       }
 
+      if (event === "contextmenu" && this.placement?.()) {
+        e.preventDefault();
+        return;
+      }
       if (this.lastPointerWasTouch) {
         this.suppressNativeMouseEventAfterTouch(event, e);
         return;
@@ -210,6 +251,10 @@ export class InputManager {
     for (const pointerEventType of TOUCH_POINTER_EVENT_TYPES) {
       this.surface.addEventListener(pointerEventType, this.touchPointerHandler, { capture: true, passive: false });
     }
+    if (this.touchNavigation) {
+      for (const type of TOUCH_POINTER_EVENT_TYPES) document.addEventListener(type, this.onHudPointer, true);
+      document.addEventListener("touchstart", this.preventPinchClick, { capture: true, passive: false });
+    }
     this.surface.addEventListener("touchend", this.withholdNativeClick, { passive: false });
   }
 
@@ -228,7 +273,50 @@ export class InputManager {
     for (const pointerEventType of TOUCH_POINTER_EVENT_TYPES) {
       this.surface?.removeEventListener(pointerEventType, this.touchPointerHandler, true);
     }
+    for (const type of TOUCH_POINTER_EVENT_TYPES) document.removeEventListener(type, this.onHudPointer, true);
+    document.removeEventListener("touchstart", this.preventPinchClick, true);
     this.surface?.removeEventListener("touchend", this.withholdNativeClick);
+  }
+
+  private handleRightDrag(event: PointerEvent) {
+    if (
+      event.type === "pointerdown" &&
+      event.button === 2 &&
+      this.sceneManager.getCurrentScene() === this.sceneName &&
+      this.placement?.()
+    ) {
+      this.rightPress = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false };
+      this.surface?.setPointerCapture?.(event.pointerId);
+    }
+    const start = this.rightPress;
+    if (!start || start.id !== event.pointerId) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === "pointermove" || event.type === "pointerup") {
+      const dx = event.clientX - start.x;
+      if (Math.hypot(dx, event.clientY - start.y) > CLICK_SLOP_PX) start.dragged = true;
+      const stepPixels = 60;
+      const steps = Math.round(dx / stepPixels);
+      if (steps) {
+        this.placement?.()?.turn?.(steps);
+        start.x += steps * stepPixels;
+      }
+      if (event.type === "pointerup" && !start.dragged && this.placement?.())
+        this.dispatchToListeners("contextmenu", event);
+    }
+    if (event.type !== "pointerdown" && event.type !== "pointermove") this.rightPress = null;
+  }
+
+  private takeHudFinger(): void {
+    const held = this.hudFinger;
+    if (!held?.layer) return;
+    this.hudFinger = null;
+    const { pointerId } = held.down;
+    held.layer.dispatchEvent(new PointerEvent("pointercancel", { pointerId, pointerType: "touch", bubbles: true }));
+    this.surface?.setPointerCapture?.(pointerId);
+    this.capturedTouches.add(pointerId);
+    this.latestTouchEvent = null;
+    this.touchGestures.feed(held.down);
   }
 
   private handleTouchPointerEvent(event: PointerEvent): void {
@@ -236,6 +324,7 @@ export class InputManager {
     if (!sample) {
       if (event.type === "pointerdown") this.resetTouchTracking();
       this.lastPointerWasTouch = false;
+      this.handleRightDrag(event);
       return;
     }
 
@@ -248,8 +337,12 @@ export class InputManager {
     if (sample.kind === "cancel" && !this.capturedTouches.has(event.pointerId)) return;
 
     if (sample.kind === "down") {
+      if (this.hudFinger?.layer === null) return;
+      this.takeHudFinger();
       // No compatibility mousedown/mousemove/mouseup for touch: the recognizer owns touch input.
       event.preventDefault();
+      this.latestTouchEvent = event;
+      if (!this.lastPointerWasTouch) this.dispatchTouchAs("mouseleave", event.clientX, event.clientY, 0);
       this.lastPointerWasTouch = true;
       this.isDragged = false;
       this.capturedTouches.add(event.pointerId);
@@ -272,18 +365,37 @@ export class InputManager {
   private dispatchTouchGesture(gesture: TouchGesture): void {
     if (gesture.kind === "start") {
       this.touchNavigation?.begin();
+      const touchEvent = this.latestTouchEvent;
+      if (touchEvent) this.dispatchTouchAs("mousedown", touchEvent.clientX, touchEvent.clientY, 1);
       return;
     }
     if (gesture.kind === "end") {
+      this.twist = 0;
       this.touchNavigation?.end();
       return;
     }
     if (gesture.kind === "pan" || gesture.kind === "pinch") {
+      const placement = this.placement?.();
+      if (gesture.kind === "pinch" && placement) {
+        this.twist += gesture.twist;
+        const stepAngle = Math.PI / 3;
+        const steps = Math.round(this.twist / stepAngle);
+        if (steps) {
+          this.twist -= steps * stepAngle;
+          placement.turn?.(steps);
+        }
+        return;
+      }
       if (this.surface) this.touchNavigation?.move(gesture, this.surface);
+      if (gesture.kind === "pan") this.dispatchTouchAs("mousemove", gesture.x, gesture.y, 1);
       return;
     }
     // A double tap is a touch's double-click: the map answers both in one place (onHexagonDoubleClick).
     const listenerType = gesture.kind === "tap" ? "click" : gesture.kind === "double-tap" ? "dblclick" : "contextmenu";
+    this.dispatchTouchAs(listenerType, gesture.x, gesture.y, 0);
+  }
+
+  private dispatchTouchAs(listenerType: ListenerTypes, clientX: number, clientY: number, buttons: number): void {
     const touchEvent = this.latestTouchEvent;
     if (!touchEvent || !this.isActive || this.isDestroyed) {
       return;
@@ -292,10 +404,10 @@ export class InputManager {
       return;
     }
 
-    // Use the recognized location: small finger drift must not retarget a held order across a hex boundary.
     const gestureEvent = new PointerEvent(listenerType, {
-      clientX: gesture.x,
-      clientY: gesture.y,
+      clientX,
+      clientY,
+      buttons,
       pointerId: touchEvent.pointerId,
       pointerType: "touch",
       altKey: touchEvent.altKey,
@@ -304,6 +416,10 @@ export class InputManager {
       shiftKey: touchEvent.shiftKey,
       cancelable: true,
     });
+    this.dispatchToListeners(listenerType, gestureEvent);
+  }
+
+  private dispatchToListeners(listenerType: ListenerTypes, gestureEvent: MouseEvent) {
     for (const listener of this.listeners) {
       if (listener.event === listenerType) {
         this.processImmediateEvent(listenerType, gestureEvent, listener.callback);
@@ -312,6 +428,8 @@ export class InputManager {
   }
 
   private resetTouchTracking(): void {
+    this.hudFinger = null;
+    this.rightPress = null;
     this.touchGestures.reset();
     this.latestTouchEvent = null;
     for (const pointerId of this.capturedTouches) this.releaseTouchPointer(pointerId);
@@ -332,7 +450,7 @@ export class InputManager {
 
     // Seen first, in the window's capture phase: a move inside the slop never reaches the map controls.
     this.currentDragListener = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+      if (isTouchPointer(e)) return;
       if (Math.hypot(mouseX - e.clientX, mouseY - e.clientY) <= CLICK_SLOP_PX) {
         e.stopImmediatePropagation();
         return;

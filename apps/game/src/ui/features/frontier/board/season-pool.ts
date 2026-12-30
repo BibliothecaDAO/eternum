@@ -4,17 +4,16 @@ import {
   type HeraldFrontierLeaderboardEntry,
   type HeraldFrontierPrize,
 } from "@bibliothecadao/eternum/game-sync";
-import { type AspectId, orderAspect } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
 
 /**
  * Who holds a prize place: a player; "open" while no player who cleared a site does; "awarding" once the ledger fixed the
  * place's winner but has not paid it yet, so no receipt names them.
  */
-export type PodiumHolder = { address: string } | "open" | "awarding";
+type PodiumHolder = { address: string } | "open" | "awarding";
 
 /** A prize place on the season's podium: its place, its LORDS, and who holds it. */
-export type PodiumPlace = { place: number; lords: number; holder: PodiumHolder };
+type PodiumPlace = { place: number; lords: number; holder: PodiumHolder };
 
 /**
  * The season's podium from Herald's board: null while no prize pool is published. Until the winners are posted, the
@@ -22,7 +21,7 @@ export type PodiumPlace = { place: number; lords: number; holder: PodiumHolder }
  * (frontierPrizeHolders, the rule the relay posts by) or open. Once posted, the `count` places the ledger fixed, each
  * named by its award receipt: the fixed list is the ledger's, never the board's again.
  */
-export const seasonPodium = (board: {
+const seasonPodium = (board: {
   prize: HeraldFrontierPrize | null;
   entries: readonly Pick<HeraldFrontierLeaderboardEntry, "address" | "sites_cleared">[];
 }): PodiumPlace[] | null => {
@@ -60,10 +59,7 @@ export const seasonWinner = (
   return first === "awarding" ? first : { address: first.address };
 };
 
-export const boardEntryAspect = (
-  entries: readonly Pick<HeraldFrontierLeaderboardEntry, "address" | "order">[],
-  address: string,
-): AspectId | null => {
-  const entry = entries.find((each) => isSameStarknetAddress(each.address, address));
-  return entry ? orderAspect(entry.order) : null;
-};
+export const seasonPrizeOf = (board: Parameters<typeof seasonPodium>[0], address: string): number | undefined =>
+  seasonPodium(board)?.find(
+    ({ holder }) => typeof holder === "object" && isSameStarknetAddress(holder.address, address),
+  )?.lords;

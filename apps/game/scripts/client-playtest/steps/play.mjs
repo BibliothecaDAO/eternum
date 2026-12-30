@@ -1,11 +1,14 @@
 import { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
+import { sharedWords } from "@bibliothecadao/types";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season.ts";
 import { blocked, completed, describeOrders, failed, judgeNextOrder, refusalErrors } from "../evidence.mjs";
 import { watchReleaseMove } from "../stale-release.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { openOrderSendGate } from "../browser-session.mjs";
 import { judgeHudLayout } from "../hud-layout.mjs";
+import { labelCount } from "../map-labels.mjs";
 import {
   BURST_SELECT_WAIT_MS,
   ENTER_ON_MAP,
@@ -22,7 +25,7 @@ import {
   TAP_PASSES,
   armySelected,
   buttonNamed,
-  closePickedArmy,
+  letThePickedArmyGo,
   deployFromTheDock,
   exploreBesideArmy,
   explored,
@@ -105,18 +108,13 @@ function hudLaidOut(onMap) {
 }
 
 async function readTheSeason({ browser }) {
-  const board = seasonBoardTitle(onADesktop());
   await openPlace(browser, HUD_WORDS.season);
-  const opened = await readUntil(
-    () => browser.observe(),
-    (seen) => seen.panels.includes(board),
-    SHEET_WAIT_MS,
-  );
+  const opened = await readUntil(() => browser.observe(), showsSeasonBoard, SHEET_WAIT_MS);
   if (onADesktop()) await openPlace(browser, HUD_WORDS.season);
   else browser.click(HUD_WORDS.close);
   const closed = await readUntil(
     () => browser.observe(),
-    (seen) => !seen.panels.includes(board),
+    (seen) => !showsSeasonBoard(seen),
     SHEET_WAIT_MS,
   );
   return { desktop: onADesktop(), opened, closed };
@@ -127,9 +125,11 @@ async function openAFeedEvent({ browser }) {
   const from = browser.read(ROUTE_HEX_EXPRESSION);
   const feed = onADesktop() ? undefined : await openTheFeed(browser);
   if (feed === false) return { feed, row: null };
-  const row = browser.read(`JSON.stringify(document.querySelector(".ui-event__open")?.textContent.trim() ?? null)`);
+  const row = browser.read(
+    `JSON.stringify(document.querySelector("button[data-feed-line]")?.textContent.trim() ?? null)`,
+  );
   if (!row) return { feed, row: null };
-  browser.run(["click", ".ui-event__open"]);
+  browser.run(["click", "button[data-feed-line]"]);
   await waitFor(browser, (seen) => seen.playable && seen.scene === "map", SCENE_WAIT_MS);
   const to = browser.read(ROUTE_HEX_EXPRESSION);
   const feedLeftOpen = feed
@@ -198,22 +198,20 @@ function visitMissed(visit) {
 function seasonReadAndClosed({ played }) {
   if (played.desktop && !played.opened.pressed.includes(HUD_WORDS.season))
     return failed("the Season place was not lit", played);
-  const board = seasonBoardTitle(played.desktop);
-  if (!played.opened.panels.includes(board)) return failed("the Season's board was not drawn", played);
-  if (played.closed.panels.includes(board)) return failed("the Season's board did not close", played);
+  if (!showsSeasonBoard(played.opened)) return failed("the Season's board was not drawn", played);
+  if (showsSeasonBoard(played.closed)) return failed("the Season's board did not close", played);
   return completed(played);
 }
 
-const seasonBoardTitle = (desktop) => wordAt(desktop ? "seasonBoard.title" : "seasonBoard.phoneTitle");
+const SEASON_NAME = sharedWords.seasonName(FRONTIER_SEASON);
+const showsSeasonBoard = ({ panels }) => panels.some((name) => name.startsWith(SEASON_NAME));
 
-const WHEAT_STORE = '.frontier-realm-card [data-store="wheat"]';
+const WHEAT_STORE = 'section[aria-label="Realm"] [data-store="wheat"]';
 
 async function openAndCloseWheatStore({ browser }) {
   const card = () => browser.read(`Boolean(document.querySelector('[data-store-card="wheat"]'))`);
   const store = () => browser.read(`Boolean(document.querySelector(${JSON.stringify(WHEAT_STORE)}))`);
-  browser.read(
-    `(() => { if (!document.querySelector('.frontier-realm-card')) document.querySelector('.frontier-bar button.frontier-stock-chips')?.click(); return true; })()`,
-  );
+  browser.openRealmCard();
   await readUntil(store, Boolean, SHEET_WAIT_MS);
   browser.run(["click", WHEAT_STORE]);
   const opened = await readUntil(card, Boolean, SHEET_WAIT_MS);
@@ -243,9 +241,9 @@ const EQUIP_MARKS = `JSON.stringify(Object.fromEntries(performance.getEntriesByT
 
 const CLEAR_EQUIP_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).forEach((mark) => performance.clearMarks(mark.name))`;
 
-const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('.cosmetics__card[data-equipped]') === null ? [] : [...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
+const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('[data-skin][data-equipped]') === null ? [] : [...document.querySelectorAll('[data-skin][data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
 
-const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped="true"]') !== null`;
+const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped]') !== null`;
 
 export function cosmeticsEquipSteps() {
   return [
@@ -262,40 +260,51 @@ export function cosmeticsEquipSteps() {
   ];
 }
 
-const SEAL_CODE_STATE = `JSON.stringify(document.querySelector("[data-seal-code]")?.dataset.sealCode ?? null)`;
+const SEAL_LINE = `document.querySelector('[data-ware="seal"]')`;
 
-const SEAL_CODE_FIELD = '[data-seal-code="open"] input';
+const SEAL_HELD = `(${SEAL_LINE}?.textContent.includes(${JSON.stringify(wordAt("shop.giftPass"))}) ?? false)`;
+
+const SEAL_REVEALED = `document.querySelector('[role="dialog"][aria-label=${JSON.stringify(wordAt("shop.sealYours"))}]') !== null`;
+
+const SEAL_ROW = `JSON.stringify(${SEAL_LINE} !== null)`;
+
+const CODE_FIELD = "[data-code-entry] input";
+
+const CODE_BOX_SHOWN = `JSON.stringify(document.querySelector("${CODE_FIELD}") !== null)`;
 
 async function applySealCode({ browser }) {
   browser.run(["eval", "location.assign('/shop')"]);
-  const state = await readUntil(() => browser.read(SEAL_CODE_STATE), Boolean, SKIN_WAIT_MS);
-  if (state === "held") return { held: true, already: true };
-  if (state !== "open") return { missing: "the Shop shows no Ancient Seal code box" };
+  if (!(await readUntil(() => browser.read(SEAL_ROW), Boolean, SKIN_WAIT_MS)))
+    return { missing: "the Shop shows no Season Pass" };
+  if (browser.read(`JSON.stringify(${SEAL_HELD})`)) return { held: true, already: true };
+  browser.click(wordAt("sealCode.haveCode"));
+  if (!(await readUntil(() => browser.read(CODE_BOX_SHOWN), Boolean, SKIN_WAIT_MS)))
+    return { missing: "the Shop opened no code box" };
   const codeFile = process.env.PERF_SEAL_CODE_FILE;
   if (!codeFile) return { missing: "PERF_SEAL_CODE_FILE names no code to apply" };
   const [code] = JSON.parse(readFileSync(codeFile, "utf8")).codes;
-  browser.run(["fill", SEAL_CODE_FIELD, code]);
-  browser.run([
-    "eval",
-    `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
-  ]);
+  browser.run(["fill", CODE_FIELD, code]);
+  browser.run(["eval", `window.__playtest?.watch("seal-revealed", ${JSON.stringify(SEAL_REVEALED)})`]);
   const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
   browser.click(wordAt("sealCode.redeem"));
-  const held =
-    (await readUntil(
-      () => browser.read(SEAL_CODE_STATE),
-      (shown) => shown === "held",
-      EQUIP_WAIT_MS,
-    )) === "held";
-  if (!held) browser.run(["fill", SEAL_CODE_FIELD, ""]);
-  const heldAt = browser.read(`JSON.stringify(window.__playtest?.seenAt("seal-held") ?? null)`);
-  return { held, pressToHeldMs: heldAt === null ? null : heldAt - pressedAt };
+  if (!(await readUntil(() => browser.read(`JSON.stringify(${SEAL_REVEALED})`), Boolean, EQUIP_WAIT_MS))) {
+    browser.run(["fill", CODE_FIELD, ""]);
+    return { held: false };
+  }
+  const revealedAt = browser.read(`JSON.stringify(window.__playtest?.seenAt("seal-revealed") ?? null)`);
+  browser.click(wordAt("shop.collect"));
+  if (!(await readUntil(() => browser.read(CODE_BOX_SHOWN), Boolean, SKIN_WAIT_MS)))
+    return { missing: "Collect led to no code box" };
+  if (onADesktop()) browser.press("Escape");
+  else browser.click(wordAt("close"));
+  const held = Boolean(await readUntil(() => browser.read(`JSON.stringify(${SEAL_HELD})`), Boolean, SKIN_WAIT_MS));
+  return { held, pressToRevealedMs: revealedAt === null ? null : revealedAt - pressedAt };
 }
 
 function sealHeld({ played }) {
   if (played.missing) return failed(played.missing, played);
-  if (!played.held) return failed("the applied Ancient Seal code never showed held", played);
-  return completed(played.already ? { already: true } : { pressToHeldMs: played.pressToHeldMs });
+  if (!played.held) return failed("the applied Season Pass code never showed held", played);
+  return completed(played.already ? { already: true } : { pressToRevealedMs: played.pressToRevealedMs });
 }
 
 const equipTimed =
@@ -345,9 +354,7 @@ function equipShown({ played }) {
 export function armyManagementSteps() {
   let armyId;
   const count = (browser) =>
-    browser.read(
-      `JSON.stringify(document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-count')?.textContent ?? null)`,
-    );
+    browser.read(`JSON.stringify(document.querySelector('${labelCount(`army:${armyId}`)}')?.dataset.strength ?? null)`);
   const press = async (browser, verb, asked = false) => {
     const within = asked ? '[data-kit-sheet] [role="alertdialog"]' : "[data-kit-sheet]";
     const button = await readUntil(() => browser.read(sheetButton(`^${verb}$`, within)), Boolean, SHEET_WAIT_MS);
@@ -370,8 +377,7 @@ export function armyManagementSteps() {
         if (!arrived) return { arrived: false };
         await pickArmy(browser, arrived.label);
         armyId = browser.observe().selection?.army?.id;
-        if (onADesktop()) return { armyId, troops: count(browser) };
-        browser.click(`${arrived.label}: details`);
+        browser.click(arrived.label);
         return { armyId, troops: count(browser) };
       },
       watchMs: 10_000,
@@ -657,7 +663,7 @@ async function armyWithAnOrder(browser, owner) {
   const army = await focusTheReadiestArmy(browser);
   const found = army ? await findOrderTiles(browser, army, oneOrderTile) : { scanned: [], targets: null };
   if (found.targets) return { army, ...found };
-  await closePickedArmy(browser);
+  await letThePickedArmyGo(browser);
   const deployed = await deployFromTheDock({ browser });
   const fresh = deployed.locate
     ? await readUntil(deployed.locate, Boolean, ORDER_OUTCOME_WAIT_MS, { pause: owner.sleep })

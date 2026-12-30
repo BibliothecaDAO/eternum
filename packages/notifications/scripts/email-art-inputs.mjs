@@ -14,12 +14,15 @@ export const ART = {
   "wallet-unlinked": { painting: "season-citadel", focus: 0.45, title: "Wallet unlinked" },
   "wallet-recovery": { painting: "season-citadel", focus: 0.45, title: "Recovery started" },
   "wallet-recovered": { painting: "season-citadel", focus: 0.45, title: "Recovery finished" },
+  "backup-added": { painting: "season-citadel", focus: 0.45, title: "Backup added" },
+  "backup-removed": { painting: "season-citadel", focus: 0.45, title: "Backup removed" },
+  "backup-started": { painting: "season-citadel", focus: 0.45, title: "Backup taking over" },
   "frontier-back": { painting: "frontier-mist", focus: 0.35, title: "Frontier is back" },
 };
 
 export const paintingFile = (name) => new URL(`images/landscapes/${name}-1536.webp`, publicDir);
 export const markFile = () => new URL(BRAND.marks.lettered.slice(1), publicDir);
-export const headingFontFile = () => new URL(BRAND.faces.display.files[0].slice(1), publicDir);
+export const headingFontFile = () => new URL("../assets/RealmsLetterpressSC-Regular.ttf", import.meta.url);
 
 /** One digest of every input: a header drawn from other inputs carries another. */
 export const inputsDigest = async () => {

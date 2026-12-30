@@ -1,14 +1,20 @@
-import { type SentCommand, untilApplied, untilSettled } from "@/sync/action-outcome";
+import { holdFightFigures } from "@/three/combat/fight-hold";
+import { type SentCommand, untilApplied } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
+import type { PetMove } from "@bibliothecadao/eternum";
 import type { BuildingType } from "@bibliothecadao/types";
+import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { useMemo } from "react";
 import { create } from "zustand";
 
 /** The order an army has in flight. */
-export type OrderInFlight = "explore" | "move" | "attack" | "use";
+export type OrderInFlight = "explore" | "move" | "attack" | "use" | "empower" | "enter";
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
-type ArmyOrderInFlight = { order: OrderInFlight; to?: { col: number; row: number }; keepCardOnFailure?: boolean };
+type ArmyOrderInFlight = { to?: { col: number; row: number }; keepCardOnFailure?: boolean } & (
+  | { order: "attack"; target: number }
+  | { order: Exclude<OrderInFlight, "attack">; target?: undefined }
+);
 
 /**
  * What an action is sent for, and what the place that shows it needs to draw it while it is in flight. One action at
@@ -17,19 +23,26 @@ type ArmyOrderInFlight = { order: OrderInFlight; to?: { col: number; row: number
  */
 interface InFlight {
   army: ArmyOrderInFlight;
-  plot: { type: BuildingType; plot: { col: number; row: number } };
+  plot: { type: BuildingType; plots: { col: number; row: number }[]; facing: number };
+  troops: true;
   deploy: number;
   research: true;
   quest: true;
   castle: true;
+  settle: true;
+  count: true;
   refill: true;
   tier: true;
   shipment: true;
+  pet: PetMove;
   seal: SealCall;
   relics: true;
   shopItem: ShopItemKind;
+  dollars: { order: ShopOrder; line: string };
 }
 export type SealCall = "buy_seal" | "buy_gift_seal";
+export const SHOP_ITEM_FLIGHT = "bag";
+export const DOLLARS_FLIGHT = "wallet";
 type Subject = keyof InFlight;
 type Key = string | number;
 
@@ -56,11 +69,16 @@ export const inFlight = <S extends Subject>(subject: S, key: Key): InFlight[S] |
 /** Every action in flight for one kind of subject, by its key: a list reads each of its rows from it. */
 export const useAllInFlight = <S extends Subject>(subject: S): ReadonlyMap<string, InFlight[S]> => {
   const flights = useActionsInFlight((state) => state.flights);
-  return useMemo(() => {
-    const prefix = `${subject}:`;
-    const ofSubject = [...flights].filter(([id]) => id.startsWith(prefix));
-    return new Map(ofSubject.map(([id, what]) => [id.slice(prefix.length), what as InFlight[S]]));
-  }, [flights, subject]);
+  return useMemo(() => flightsOf(flights, subject), [flights, subject]);
+};
+
+const flightsOf = <S extends Subject>(
+  flights: ReadonlyMap<string, unknown>,
+  subject: S,
+): ReadonlyMap<string, InFlight[S]> => {
+  const prefix = `${subject}:`;
+  const ofSubject = [...flights].filter(([id]) => id.startsWith(prefix));
+  return new Map(ofSubject.map(([id, what]) => [id.slice(prefix.length), what as InFlight[S]]));
 };
 
 /** Hears each action as it goes in flight for one kind of subject, by its key, with what it is. */
@@ -75,12 +93,15 @@ export const onSent = <S extends Subject>(subject: S, heard: (key: string, what:
  * Hears each outcome for one kind of subject, by its key: the action is no longer in flight (applied, refused or
  * unanswered), and a surface that held its subject can offer it again.
  */
-export const onOutcome = (subject: Subject, heard: (key: string, applied: boolean) => void): (() => void) =>
+export const onOutcome = <S extends Subject>(
+  subject: S,
+  heard: (key: string, applied: boolean, what: InFlight[S]) => void,
+): (() => void) =>
   useActionsInFlight.subscribe(({ flights, lastOutcome }, { flights: before }) => {
     const prefix = `${subject}:`;
-    for (const id of before.keys())
+    for (const [id, what] of before)
       if (id.startsWith(prefix) && !flights.has(id))
-        heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false);
+        heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false, what as InFlight[S]);
   });
 
 export const sendOnce = async <S extends Subject>(
@@ -91,22 +112,24 @@ export const sendOnce = async <S extends Subject>(
 ): Promise<string | null> => {
   const hold = take(idOf(subject, key), what);
   if (!hold) return null;
+  const figures = holdFiguresOf(subject, key, what);
   let applied = false;
   try {
     const transactionHash = await untilApplied(send());
     applied = true;
+    figures?.chainSettled();
     return transactionHash;
   } finally {
+    if (!applied) figures?.letGo();
     free(hold, applied);
   }
 };
 
-export const payOnce = <S extends Subject>(
-  subject: S,
-  key: Key,
-  what: InFlight[S],
-  send: () => Promise<SentCommand>,
-): Promise<string | null> => holdOnce(subject, key, what, () => untilSettled(send()));
+const holdFiguresOf = <S extends Subject>(subject: S, army: Key, what: InFlight[S]) => {
+  if (subject !== "army") return undefined;
+  const { order, target } = what as InFlight["army"];
+  return order === "attack" ? holdFightFigures([Number(army), target]) : undefined;
+};
 
 export const holdOnce = async <S extends Subject, T>(
   subject: S,

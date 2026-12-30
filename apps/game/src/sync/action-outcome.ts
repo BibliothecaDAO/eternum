@@ -29,6 +29,15 @@ export const untilApplied = async (sent: Promise<SentCommand>): Promise<string> 
   return transactionHash;
 };
 
+export const nextOnceApplied = async (
+  first: Promise<SentCommand>,
+  isReady: () => boolean,
+  next: () => Promise<SentCommand>,
+): Promise<SentCommand> => {
+  const transactionHash = await untilApplied(first);
+  return isReady() ? next() : { transaction_hash: transactionHash };
+};
+
 export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> => {
   const transactionHash = sentTransactionHash(await sent);
   appliedOrRefused(await settledOutcome(requireActiveGameClient(), transactionHash));

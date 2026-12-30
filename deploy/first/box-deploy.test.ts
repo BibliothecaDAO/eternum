@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import * as failureTools from "./errors";
 import * as processTools from "./process";
+import * as loadProof from "../../apps/herald-rs/check/load-proof";
 import { deployShard, artifactsReady, artifactFiles, operatorTokenMatches, valueSources } from "./box";
 import {
   mkdtempSync,
@@ -20,21 +21,47 @@ import { environments, root } from "./settings";
 
 afterEach(() => mock.restore());
 
+function boxRefuses(stdout: string) {
+  spyOn(loadProof, "loadPassed").mockReturnValue(true);
+  spyOn(processTools, "command").mockImplementation(async ({ argv }) => {
+    if (argv[0] === "git") return `${"b".repeat(40)}\n`;
+    throw new processTools.CommandFailure(stdout);
+  });
+}
+
 test("the laptop exposes the box's filtered Docker refusal as a public error", async () => {
   const message =
     "Shard deployment stopped at start Herald. failed to create network: all predefined address pools have been fully subnetted";
-  spyOn(processTools, "command").mockRejectedValue(
-    new processTools.CommandFailure(JSON.stringify({ kind: "shard-deployment-refused", message })),
-  );
+  boxRefuses(JSON.stringify({ kind: "shard-deployment-refused", message }));
   const error = await deployShard(environments.dev, "a".repeat(40), () => {}).catch((error) => error);
   expect(error).toBeInstanceOf(PublicError);
   expect(error.message).toBe(message);
 });
 
+test.each(["dev", "production"] as const)(
+  "%s deploys only a commit whose files passed Herald's load test",
+  async (target) => {
+    const revision = "a".repeat(40);
+    const sent: string[] = [];
+    spyOn(processTools, "command").mockImplementation(async ({ argv }) => {
+      sent.push(argv[0]!);
+      return argv[0] === "git" ? `${"b".repeat(40)}\n` : JSON.stringify({ log: "/private/deploy.log" });
+    });
+    const passed = spyOn(loadProof, "loadPassed").mockReturnValue(false);
+    await expect(deployShard(environments[target], revision, () => {})).rejects.toThrow(
+      `build.sh herald-rs-load ${revision}`,
+    );
+    expect(sent).toEqual(["git"]);
+    passed.mockImplementation((tree) => tree === "b".repeat(40));
+    await deployShard(environments[target], revision, () => {});
+    expect(sent).toEqual(["git", "git", "ssh"]);
+  },
+);
+
 test.each(["private output", JSON.stringify({ message: "private output" })])(
   "unstructured remote failures stay private",
   async (stdout) => {
-    spyOn(processTools, "command").mockRejectedValue(new processTools.CommandFailure(stdout));
+    boxRefuses(stdout);
     await expect(deployShard(environments.dev, "a".repeat(40), () => {})).rejects.toThrow(
       "Deployment subprocess failed; no captured output was printed",
     );
@@ -135,10 +162,9 @@ test("a plain refusal prints its full diagnostic without making a temporary log 
 });
 
 test("the value build copies every source its packages link to, and a change to one rebuilds the artifacts", () => {
-  const listed = Bun.spawnSync(
-    ["git", "ls-files", "-s", "contracts/l2/ledger", "contracts/l2/mmr", "contracts/l2/collectibles"],
-    { cwd: root },
-  );
+  const listed = Bun.spawnSync(["git", "ls-files", "-s", "contracts/l2/ledger", "contracts/l2/collectibles"], {
+    cwd: root,
+  });
   const links = listed.stdout
     .toString()
     .split("\n")

@@ -1,129 +1,170 @@
 import { describe, expect, it } from "vitest";
-import { raceLordsCeiling, raceRewards, type RaceFacts } from "@bibliothecadao/types";
+import {
+  prizePoolStandings,
+  RACE_POOL_LORDS,
+  racePoolsOf,
+  raceRewards,
+  raceTermsOf,
+  type RaceModel,
+  type RacePool,
+  type RaceRows,
+} from "@bibliothecadao/types";
 
 const LORDS = 10n ** 18n;
 const GLORY = 10n ** 9n;
-const facts = (overrides: Partial<RaceFacts> = {}): RaceFacts => ({
-  winner: null,
-  heights: [
-    { aspect: 1, height: 0 },
-    { aspect: 2, height: 0 },
-    { aspect: 3, height: 0 },
-    { aspect: 4, height: 0 },
-  ],
-  members: [],
-  ...overrides,
+const pool = (name: RacePool["name"], ...held: [bigint, bigint][]): RacePool => ({
+  name,
+  holdings: held.map(([home, amount]) => ({ home, held: amount })),
 });
-const heights = (...values: number[]) => values.map((height, index) => ({ aspect: index + 1, height }));
 
 describe("raceRewards", () => {
-  it("pays 10 LORDS per point of height and 100,000 LORDS more to the Aspect that finished, shared by Glory", () => {
-    const result = raceRewards(
-      facts({
-        winner: 2,
-        heights: heights(300, 10_000, 0, 50),
-        members: [
-          { home: 7n, aspect: 1, glory: 300n * GLORY },
-          { home: 5n, aspect: 1, glory: 100n * GLORY },
-          { home: 9n, aspect: 2, glory: 250n * GLORY },
-          { home: 8n, aspect: 4, glory: 1000n * GLORY },
-        ],
-      }),
+  it("holds the three pools the rules name", () => {
+    expect(RACE_POOL_LORDS).toEqual({
+      glory: 100_000n * LORDS,
+      progress: 100_000n * LORDS,
+      winnersBonus: 50_000n * LORDS,
+    });
+  });
+
+  it("shares a funded pool by what each home holds, in home order", () => {
+    expect(raceRewards([pool("funded", [7n, 300n], [5n, 100n])], 4_000n * LORDS)).toEqual({
+      total: 4_000n * LORDS,
+      rewards: [
+        { home: 5n, amount: 1_000n * LORDS },
+        { home: 7n, amount: 3_000n * LORDS },
+      ],
+    });
+  });
+
+  it("adds the shares of a home that is in several pools", () => {
+    expect(raceRewards([pool("glory", [1n, 1n], [2n, 3n]), pool("winnersBonus", [2n, 9n])], 0n)).toEqual({
+      total: 150_000n * LORDS,
+      rewards: [
+        { home: 1n, amount: 25_000n * LORDS },
+        { home: 2n, amount: 125_000n * LORDS },
+      ],
+    });
+  });
+
+  it("floors each share of each pool to the wei and never owes more than the pools", () => {
+    const thirds: [bigint, bigint][] = [
+      [1n, 100n],
+      [2n, 100n],
+      [3n, 100n],
+    ];
+    const result = raceRewards([pool("glory", ...thirds), pool("progress", ...thirds)], 0n);
+    expect(result.rewards.map((reward) => reward.amount)).toEqual(Array(3).fill(66_666_666_666_666_666_666_666n));
+    expect(result.total).toBe(200_000n * LORDS - 2n);
+  });
+
+  it("pays nobody from an empty pool and adds nothing to the other pools", () => {
+    expect(raceRewards([pool("glory"), pool("progress", [1n, 1n])], 0n)).toEqual({
+      total: 100_000n * LORDS,
+      rewards: [{ home: 1n, amount: 100_000n * LORDS }],
+    });
+    expect(raceRewards([pool("funded", [1n, 1n])], 0n)).toEqual({ total: 0n, rewards: [] });
+  });
+
+  it("refuses a negative funding", () => {
+    expect(() => raceRewards([pool("funded", [1n, 1n])], -1n)).toThrow("race_pool_invalid");
+  });
+});
+
+type Rows = Partial<Record<RaceModel, Record<string, unknown>[]>>;
+const rowsOf = (rows: Rows): RaceRows => ({
+  of: (model) => rows[model] ?? [],
+  uint: (value) => BigInt(String(value)),
+});
+const threePoolRace = { sharesThreePools: true, winner: 2n };
+const fundedRace = { sharesThreePools: false, winner: 2n };
+const realm = (aspect: number, glory: bigint, progress: bigint, bosses: number, spent = 0n) =>
+  rowsOf({
+    HomeAspect: [{ home: 5, aspect }],
+    RaceMember: [{ entity_id: 5, glory, contribution: progress }],
+    GlorySpent: [{ entity_id: 5, spent }],
+    Achievement: [{ entity_id: 5, achievement: 11, count: bosses }],
+  });
+
+describe("racePoolsOf", () => {
+  it("refuses rows that cannot be a race", () => {
+    const [home] = realm(1, 1n, 1n, 1).of("HomeAspect");
+    expect(() => racePoolsOf(threePoolRace, rowsOf({ HomeAspect: [home!, home!] }))).toThrow("race_member_duplicated");
+    expect(() => racePoolsOf(threePoolRace, rowsOf({ HomeAspect: [{ home: 0, aspect: 1 }] }))).toThrow(
+      "race_member_invalid",
     );
-    expect(result.rewards).toEqual([
-      { home: 5n, aspect: 1, amount: 750n * LORDS },
-      { home: 7n, aspect: 1, amount: 2250n * LORDS },
-      { home: 8n, aspect: 4, amount: 500n * LORDS },
-      { home: 9n, aspect: 2, amount: 200_000n * LORDS },
-    ]);
-    expect(result.total).toBe(203_500n * LORDS);
+    expect(() => racePoolsOf(fundedRace, realm(1, GLORY, 0n, 0, 2n * GLORY))).toThrow("race_member_invalid");
   });
+});
 
-  it("owes at most 500,000 LORDS when every Aspect is as high as it can be", () => {
-    const members = [1, 2, 3, 4].map((aspect) => ({ home: BigInt(aspect), aspect, glory: 100n * GLORY }));
-    expect(raceRewards(facts({ winner: 1, heights: heights(10_000, 9_999, 9_999, 9_999), members })).total).toBe(
-      499_970n * LORDS,
-    );
-  });
-
-  it("shares from 1 Glory, gives nothing below it and counts only sharing Glory in the shares", () => {
-    const result = raceRewards(
-      facts({
-        heights: heights(100, 0, 0, 0),
-        members: [
-          { home: 1n, aspect: 1, glory: GLORY },
-          { home: 2n, aspect: 1, glory: 3n * GLORY },
-          { home: 3n, aspect: 1, glory: GLORY - 1n },
-          { home: 4n, aspect: 1, glory: 0n },
-        ],
-      }),
-    );
-    expect(result.rewards).toEqual([
-      { home: 1n, aspect: 1, amount: 250n * LORDS },
-      { home: 2n, aspect: 1, amount: 750n * LORDS },
-    ]);
-  });
-
-  it("floors each share to the wei and leaves the remainder unassigned", () => {
-    const members = [1n, 2n, 3n].map((home) => ({ home, aspect: 3, glory: 100n * GLORY }));
-    const result = raceRewards(facts({ heights: heights(0, 0, 1, 0), members }));
-    expect(result.rewards.map((reward) => reward.amount)).toEqual(Array(3).fill(3_333_333_333_333_333_333n));
-    expect(result.total).toBe(10n * LORDS - 1n);
-  });
-
-  it("leaves an Aspect's amount and the finish bonus unassigned when nobody can share them", () => {
-    const result = raceRewards(
-      facts({
-        winner: 4,
-        heights: heights(500, 0, 0, 10_000),
-        members: [{ home: 1n, aspect: 2, glory: 900n * GLORY }],
-      }),
-    );
-    expect(result).toEqual({ total: 0n, rewards: [] });
-  });
-
-  it("splits the finish bonus equally among every Aspect that finished on the same tick", () => {
-    const members = [1, 2, 3, 4].map((aspect) => ({ home: BigInt(aspect), aspect, glory: 100n * GLORY }));
-    const tied = raceRewards(facts({ winner: 2, heights: heights(10_000, 10_000, 4_000, 10_000), members }));
-    const third = (100_000n * LORDS) / 3n;
-    expect(tied.rewards.map(({ aspect, amount }) => [aspect, amount])).toEqual([
-      [1, 100_000n * LORDS + third],
-      [2, 100_000n * LORDS + third],
-      [3, 40_000n * LORDS],
-      [4, 100_000n * LORDS + third],
-    ]);
-  });
-
-  it("pays no finish bonus when the season ends with no Aspect finished", () => {
-    const members = [{ home: 1n, aspect: 1, glory: 100n * GLORY }];
-    expect(raceRewards(facts({ heights: heights(9_999, 0, 0, 0), members })).total).toBe(99_990n * LORDS);
-  });
-
-  it("owes at most the ceiling a race is funded with: every Aspect at the finish height and the bonus", () => {
-    const members = [1, 2, 3, 4].map((aspect) => ({ home: BigInt(aspect), aspect, glory: 100n * GLORY }));
-    const all = raceRewards(facts({ winner: 3, heights: heights(10_000, 10_000, 10_000, 10_000), members }));
-    expect(all.total).toBe(BigInt(raceLordsCeiling(10_000)) * LORDS);
-    expect(all.total).toBe(500_000n * LORDS);
-  });
-
-  it.each<[string, Partial<RaceFacts>]>([
-    ["race_heights_incomplete", { heights: heights(1, 2, 3) }],
-    ["race_heights_incomplete", { heights: [...heights(1, 2, 3), { aspect: 3, height: 4 }] }],
-    ["race_height_invalid", { heights: heights(-1, 0, 0, 0) }],
-    ["race_height_invalid", { heights: heights(1.5, 0, 0, 0) }],
-    ["race_winner_invalid", { winner: 5 }],
-    [
-      "race_member_duplicated",
-      {
-        members: [
-          { home: 1n, aspect: 1, glory: 0n },
-          { home: 1n, aspect: 2, glory: 0n },
-        ],
-      },
+describe("prizePoolStandings", () => {
+  const rivals = rowsOf({
+    HomeAspect: [
+      { home: 5, aspect: 1 },
+      { home: 6, aspect: 2 },
     ],
-    ["race_member_invalid", { members: [{ home: 1n, aspect: 5, glory: 0n }] }],
-    ["race_member_invalid", { members: [{ home: 0n, aspect: 1, glory: 0n }] }],
-  ])("refuses facts that cannot be a finished race: %s", (error, overrides) => {
-    expect(() => raceRewards(facts(overrides))).toThrow(error);
+    RaceMember: [
+      { entity_id: 5, glory: 300n, contribution: 0n },
+      { entity_id: 6, glory: 100n, contribution: 7n },
+    ],
+    Achievement: [5, 6].map((entity_id) => ({ entity_id, achievement: 11, count: 1 })),
+  });
+
+  it("gives a Realm its share of each pool so far, and none where it does not qualify", () => {
+    expect(prizePoolStandings(5n, 1n, rivals)).toEqual([
+      { name: "glory", lords: 100_000n * LORDS, share: 75_000n * LORDS },
+      { name: "progress", lords: 100_000n * LORDS, share: null },
+      { name: "winnersBonus", lords: 50_000n * LORDS, share: null },
+    ]);
+  });
+
+  it("counts the winners' bonus for a Realm of the Aspect given as the winner alone", () => {
+    const bonus = (winner: bigint | null) => prizePoolStandings(6n, winner, rivals)[2]!.share;
+    expect([bonus(2n), bonus(1n), bonus(null)]).toEqual([50_000n * LORDS, null, null]);
+  });
+});
+
+describe("the prize a player reads", () => {
+  const share = (rows: RaceRows, winner: bigint | null = 2n) =>
+    prizePoolStandings(5n, winner, rows).flatMap((pool) => (pool.share === null ? [] : [pool.name]));
+
+  it.each([
+    ["Glory and no Veil boss", realm(1, 500n * GLORY, 0n, 0), []],
+    ["Glory and a Veil boss", realm(1, 500n * GLORY, 0n, 1), ["glory"]],
+    ["Progress only", realm(1, 0n, 1n, 0), ["progress"]],
+    ["Progress only, in the winning Aspect", realm(2, 0n, 1n, 0), ["progress", "winnersBonus"]],
+    ["a Veil boss and Progress, in the winning Aspect", realm(2, 1n, 1n, 1), ["glory", "progress", "winnersBonus"]],
+    ["neither, in the winning Aspect", realm(2, 0n, 0n, 0), []],
+  ])("names the pools of a Realm with %s", (_, rows, shared) => {
+    expect(share(rows)).toEqual(shared);
+  });
+
+  it("names no winners' bonus when the Mist wins", () => {
+    expect(share(realm(2, 1n, 1n, 1), null)).toEqual(["glory", "progress"]);
+  });
+
+  it("is what the relay pays, to the last unit", () => {
+    const thirds = rowsOf({
+      HomeAspect: [5, 6, 7].map((home) => ({ home, aspect: 2 })),
+      RaceMember: [5, 6, 7].map((entity_id) => ({ entity_id, glory: 1n, contribution: 1n })),
+      Achievement: [5, 6].map((entity_id) => ({ entity_id, achievement: 11, count: 1 })),
+    });
+    const { rewards } = raceRewards(racePoolsOf(threePoolRace, thirds), 0n);
+    const read = [5n, 6n, 7n].map((home) => ({
+      home,
+      amount: prizePoolStandings(home, 2n, thirds).reduce((sum, pool) => sum + (pool.share ?? 0n), 0n),
+    }));
+    expect(read).toEqual(rewards);
+  });
+});
+
+describe("raceTermsOf", () => {
+  const terms = (created_release_id: number, RaceResult: Record<string, unknown>[]) =>
+    raceTermsOf(rowsOf({ GameRelease: [{ release_id: 52, created_release_id }], RaceResult }));
+
+  it("tells the seasons apart by the release a game was created on, whatever release it runs now", () => {
+    expect(terms(51, [{ winner: 2 }])).toEqual({ sharesThreePools: false, winner: 2n });
+    expect(terms(52, [{ winner: null }])).toEqual({ sharesThreePools: true, winner: null });
+    expect(terms(52, [])).toEqual({ sharesThreePools: true, winner: null });
+    expect(() => raceTermsOf(rowsOf({}))).toThrow("race_release_missing");
   });
 });

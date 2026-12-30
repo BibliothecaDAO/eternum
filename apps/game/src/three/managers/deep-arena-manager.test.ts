@@ -1,12 +1,13 @@
-import { Color, Mesh, type Material, Scene } from "three";
+import { Color, Mesh, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
 import { configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { deepGateTiles } from "@bibliothecadao/eternum/game-client";
-import { aspects } from "@bibliothecadao/types";
 import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
 import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
+import { isGroundLight } from "../structures/procgen-ground-light";
+import { setWorldOrigin, worldOrigin } from "../world-origin";
 import { DeepArenaManager } from "./deep-arena-manager";
 
 const { viewer } = vi.hoisted(() => ({
@@ -22,6 +23,7 @@ vi.mock("@/ui/config", async (importOriginal) => ({
 beforeEach(() => {
   viewer.address = null;
   vi.spyOn(configManager, "getTick").mockReturnValue(1);
+  vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   setBlockTimestampSource(() => firstTime);
 });
 
@@ -47,27 +49,6 @@ const dayRows = {
 const dayOne = { day: 0n, size: 1, points: [0, 1, 2, 3] };
 
 describe("the Deep arena", () => {
-  it.each([
-    [1, 24.5, [6, 12, -1, -1]],
-    [2, 30.5, [6, 12, 18, -1]],
-    [3, 36.5, [6, 12, 18, 24]],
-  ])("fits the floor's hexagon and the rings to size %s", (size, radius, ringRadii) => {
-    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
-    const day = { ...dayOne, size };
-    const rows: Record<string, unknown> = { ...dayRows, DeepRules: geometry, DeepDay: day };
-    const store = {
-      get: (model: string) => rows[model],
-      inGame: () => [day],
-      absenceKnown: () => ({ known: true }),
-      subscribe: () => () => {},
-    };
-    const manager = new DeepArenaManager(new Scene(), store as never, FLAT_TERRAIN_SURFACE);
-    expect(DEEP_FLOOR.ringRadii.value.toArray()).toEqual(ringRadii);
-    expect(DEEP_FLOOR.edgeRadius.value).toBe(radius);
-    expect(DEEP_FLOOR.edgeFade.value).toBe(5);
-    manager.destroy();
-  });
-
   it("hides the prior day's gates at the boundary and places the new seats on preparation", () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
@@ -104,7 +85,7 @@ describe("the Deep arena", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("colours the viewer's own gate green and every other Aspect gate from the Aspect palette", async () => {
+  it("builds the gates once on reaching the Deep and colours them for the viewer", async ({ onTestFinished }) => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
     viewer.address = 42n;
     const rules = geometry;
@@ -126,18 +107,46 @@ describe("the Deep arena", () => {
       },
     };
     const scene = new Scene();
-    const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE);
+    const origin = worldOrigin();
+    const surface = { col: 1000000, row: 0 };
+    setWorldOrigin(surface);
+    onTestFinished(() => setWorldOrigin(origin));
+    const compile = vi.fn(async () => {});
+    const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE, compile);
     const arena = scene.getObjectByName("deep-arena")!;
+    expect(arena.visible).toBe(false);
+    expect(compile).not.toHaveBeenCalled();
+    expect(manager.gatesReady).toBeUndefined();
+    const warming = manager.prepareGates();
+    expect(compile).not.toHaveBeenCalled();
+    await warming;
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(arena.visible).toBe(false);
+    setWorldOrigin(origin);
+    expect(arena.visible).toBe(true);
     const portalEdge = (aspect: number) => {
       let edge: Color | undefined;
       arena.getObjectByName(`deep-gateway-${aspect}`)!.traverse((node) => {
-        const paint = node instanceof Mesh ? (node.material as Material).userData.deepGatePortal : undefined;
-        if (paint) edge = paint.edge.value;
+        const paint = node instanceof Mesh ? node.userData.deepGatePortal : undefined;
+        if (paint) edge = paint.edge;
       });
       return edge;
     };
     const gates = deepGateTiles(rules, dayOne, spacing);
-    await vi.waitFor(() => expect(nonEmpty(gates).every((gate) => portalEdge(gate.aspect))).toBe(true));
+    expect(manager.gatesReady).toBeDefined();
+    await manager.gatesReady;
+    expect(nonEmpty(gates).every((gate) => portalEdge(gate.aspect))).toBe(true);
+    const lights = nonEmpty(gates).map(({ aspect }) => {
+      const light = arena
+        .getObjectByName(`deep-gateway-${aspect}`)!
+        .getObjectsByProperty("isMesh", true)
+        .find((part): part is Mesh => part instanceof Mesh && isGroundLight(part));
+      if (!light || Array.isArray(light.material)) throw new Error("Missing gate light");
+      expect(light.userData.gateTint).toEqual(new Color(ASPECT_HEX[aspect]));
+      return light.material;
+    });
+    expect(new Set(lights).size).toBe(1);
+    const dispose = vi.spyOn(lights[0]!, "dispose");
     for (const gate of nonEmpty(gates)) {
       expect(portalEdge(gate.aspect)!.getHex()).toBe(
         new Color(gate.aspect === 2 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
@@ -150,43 +159,12 @@ describe("the Deep arena", () => {
         new Color(gate.aspect === 4 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
       );
     }
+    setWorldOrigin(surface);
+    expect(arena.visible).toBe(false);
+    setWorldOrigin(origin);
+    expect(arena.visible).toBe(true);
+    expect(compile).toHaveBeenCalledTimes(1);
     manager.destroy();
-  });
-
-  it("compiles every Aspect gate through compilePipelines before attaching it to the arena", async () => {
-    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
-    const store = {
-      get: () => undefined,
-      inGame: () => [],
-      absenceKnown: () => ({ known: true }),
-      subscribe: () => () => {},
-    };
-    const scene = new Scene();
-    const release: Array<() => void> = [];
-    const compilePipelines = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          release.push(resolve);
-        }),
-    );
-
-    const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE, compilePipelines);
-    await vi.waitFor(() => expect(compilePipelines).toHaveBeenCalledTimes(4));
-
-    const arena = scene.getObjectByName("deep-arena")!;
-    const gateGroups = arena.children.filter((child) => child.name.startsWith("deep-gateway-"));
-    expect(gateGroups).toHaveLength(aspects.length);
-    expect(gateGroups.every((group) => group.children.length === 0)).toBe(true);
-
-    release.splice(0).forEach((resolve) => resolve());
-    await vi.waitFor(() => expect(gateGroups.every((group) => group.children.length === 1)).toBe(true));
-    for (const group of gateGroups) {
-      let portals = 0;
-      group.traverse((node) => {
-        if (node instanceof Mesh && node.name.startsWith("deep-gate-portal")) portals += 1;
-      });
-      expect(portals).toBe(1);
-    }
-    manager.destroy();
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

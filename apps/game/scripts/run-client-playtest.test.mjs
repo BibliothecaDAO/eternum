@@ -48,6 +48,13 @@ describe("allocateRunDirectory", () => {
 });
 
 describe("readPlaytestOptions", () => {
+  it("waits for no sign-in code inside a flow job, with or without the flag", () => {
+    const signedInOnly = (argv, env) => readPlaytestOptions(argv, "/", env).signedInOnly;
+    expect(signedInOnly([], { FLOW_JOB: "1" })).toBe(true);
+    expect(signedInOnly(["--signed-in-only"], {})).toBe(true);
+    expect(signedInOnly([], {})).toBe(false);
+  });
+
   it("shapes the page's link only when --network names its bandwidth and round trip", () => {
     expect(readPlaytestOptions([]).network).toBeNull();
     expect(readPlaytestOptions(["--network", "20,80"]).network).toEqual({ downMbps: 20, roundTripMs: 80 });
@@ -252,9 +259,9 @@ describe("the page a run opens", () => {
       "lab-visit",
       // Its Leave is judged as the visit's is: the player's own realm board, read off the drawn world.
       "lab-far-place",
+      "lab-ambush",
       "frame-census",
-      "lab-map-signs-lifting",
-      "lab-map-signs-deep-lifting",
+      ...Object.keys(STEP_SETS).filter((name) => name.startsWith("lab-army-skins-")),
     ].map((name) => STEP_SETS[name].steps),
   );
   const worldLists = Object.keys(STEP_SETS).filter((name) => worldSteps.has(STEP_SETS[name].steps));

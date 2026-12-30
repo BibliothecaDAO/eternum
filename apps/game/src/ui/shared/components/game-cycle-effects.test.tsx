@@ -6,8 +6,7 @@ const day = vi.hoisted(() => ({
   rules: null as { name: string } | null,
   shareLeft: 1 as number | undefined,
   now: 1_000,
-  blockNow: 300,
-  tickDuration: 100,
+  blockNow: 540,
   clock: vi.fn(),
   realm: null as { game_id: number; entity_id: bigint } | null,
   baned: vi.fn(() => false),
@@ -29,10 +28,10 @@ vi.mock("@/ui/features/frontier/hud/day-clock", () => ({
 }));
 vi.mock("@bibliothecadao/eternum", async (original) => ({
   ...(await original<object>()),
-  configManager: { getTick: () => day.tickDuration, getActiveGameId: () => 1 },
+  configManager: { getActiveGameId: () => 1 },
   cameraLayer: (_rules: unknown, _store: unknown, _gameId: number, hex: { row: number; alt: boolean } | null) =>
     hex && !hex.alt && hex.row >= 100 ? 1 : 0,
-  underTeamBane: day.baned,
+  underBane: day.baned,
 }));
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -77,7 +76,7 @@ afterEach(() => {
 });
 
 describe("the moment the map is lit at", () => {
-  it("keeps the six-tick army day cycle in a game without Frontier expedition rules", () => {
+  it("lights a six-minute day in a game without Frontier expedition rules", () => {
     render();
     expect(progress()).toBeCloseTo(50, 6);
   });
@@ -117,8 +116,8 @@ describe("the moment the map is lit at", () => {
   });
 });
 
-describe("the day a Team Bane falls on the viewer's team", () => {
-  it("is baned while the viewer's realm is under a Team Bane at the day's time", () => {
+describe("the day a Bane falls on the viewer's Aspect", () => {
+  it("is baned while the viewer's realm is under a Bane at the day's time", () => {
     frontierDay(1);
     day.realm = { game_id: 1, entity_id: 7n };
     day.baned.mockReturnValue(true);

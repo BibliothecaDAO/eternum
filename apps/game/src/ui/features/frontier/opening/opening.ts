@@ -1,14 +1,16 @@
 import { TroopType, type AspectId } from "@bibliothecadao/types";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { words, type OpeningRules } from "@/ui/design-system/kit/words";
+import { words, type OpeningRules, type WheatNeed } from "@/ui/design-system/kit/words";
 
 export interface OpeningContext {
   readonly hasRealm: boolean;
   readonly hasBarracks: boolean;
   readonly troopsAtHome: number;
   readonly deployedArmies: number;
-  readonly hasExplored: boolean;
+  readonly hasFoundEnemy: boolean;
+  readonly enemyStands: boolean;
+  readonly hasWonFight: boolean;
   readonly hasOpenOathPick: boolean;
   readonly hasSwornOath: boolean;
   readonly hasEssence: boolean;
@@ -21,20 +23,18 @@ export interface OpeningContext {
   readonly hasWellLore: boolean;
   readonly hasShrineLore: boolean;
   readonly isCity: boolean;
+  readonly besideSurfaceSpire: boolean;
   readonly inVeil: boolean;
+  readonly hasBeatenBoss: boolean;
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
-  readonly hasActiveBane: boolean;
-  readonly hasBrokenBane: boolean;
   readonly dayEndingSoon: boolean;
-  readonly hyperstructureAdvanced: boolean;
-  readonly hasAspectRace: boolean;
+  readonly wheatNeed: WheatNeed["level"] | null;
   readonly fragmentsSold: boolean;
   readonly outOfStamina: boolean;
   readonly hasRelic: boolean;
   readonly canFillRelics: boolean;
   readonly openedToday: boolean;
-  readonly openedQuest: boolean;
   readonly openedResearch: boolean;
   readonly openedSeason: boolean;
   readonly openedShop: boolean;
@@ -46,8 +46,11 @@ type OpeningTeacher = AspectId | "own";
 
 interface OpeningEntry {
   readonly icon: IconMeaning;
+  readonly picture?: IconMeaning;
   readonly teacher: OpeningTeacher;
   readonly parts: readonly string[];
+  readonly toldOnMap?: true;
+  readonly doneOn?: "realm" | "map";
   readonly asks?: { readonly sheet: string; readonly line: (rules: OpeningRules) => string };
   readonly skipForVeteran?: boolean;
   readonly reachedWhen: (ctx: OpeningContext) => boolean;
@@ -55,7 +58,14 @@ interface OpeningEntry {
   readonly completesWhen?: (ctx: OpeningContext) => boolean;
   readonly completesWhileShowing?: (ctx: OpeningContext) => boolean;
   readonly readyWhen?: (rules: OpeningRules) => boolean;
+  readonly actsWhen?: (rules: OpeningRules) => boolean;
+  readonly comesFirstWhen?: (ctx: OpeningContext) => boolean;
+  readonly closesAs?: (ctx: OpeningContext) => string;
 }
+
+export const canWin = (fight: { attacks: number | null } | undefined): boolean => typeof fight?.attacks === "number";
+
+const hasGoneBelow = (ctx: OpeningContext): boolean => ctx.inEthereal || ctx.inDeep;
 
 export const OPENING = {
   "season0-welcome": {
@@ -71,7 +81,15 @@ export const OPENING = {
     icon: "barracks",
     teacher: 2,
     parts: ["building-list"],
-    asks: { sheet: words.build, line: words.opening.inSheet.barracks },
+    doneOn: "realm",
+    asks: {
+      get sheet() {
+        return words.build;
+      },
+      get line() {
+        return words.opening.inSheet.barracks;
+      },
+    },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasBarracks,
     showsWhen: (ctx) => ctx.hasRealm && !ctx.hasBarracks && !ctx.inDeep && !ctx.inEthereal,
@@ -81,7 +99,14 @@ export const OPENING = {
     icon: troopTypeMeaning(TroopType.Knight),
     teacher: 1,
     parts: [],
-    asks: { sheet: words.deployWord, line: words.opening.inSheet.deploy },
+    asks: {
+      get sheet() {
+        return words.deployWord;
+      },
+      get line() {
+        return words.opening.inSheet.deploy;
+      },
+    },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.deployedArmies > 0,
     showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && ctx.troopsAtHome > 0 && ctx.deployedArmies === 0,
@@ -91,10 +116,35 @@ export const OPENING = {
     icon: "explore",
     teacher: 4,
     parts: [],
+    doneOn: "map",
     skipForVeteran: true,
-    reachedWhen: (ctx) => ctx.hasExplored,
-    showsWhen: (ctx) => ctx.deployedArmies > 0 && !ctx.hasExplored,
-    completesWhen: (ctx) => ctx.hasExplored,
+    reachedWhen: (ctx) => ctx.hasFoundEnemy,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && !ctx.hasFoundEnemy && ctx.wheatNeed !== "out",
+    completesWhen: (ctx) => ctx.hasFoundEnemy,
+  },
+  attack: {
+    icon: "attack",
+    teacher: 1,
+    parts: [],
+    doneOn: "map",
+    skipForVeteran: true,
+    toldOnMap: true,
+    reachedWhen: (ctx) => ctx.hasWonFight,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && ctx.enemyStands && !ctx.hasWonFight,
+    completesWhen: (ctx) => ctx.hasWonFight,
+    readyWhen: (rules) => rules.firstFight !== undefined,
+    actsWhen: (rules) => canWin(rules.firstFight),
+  },
+  wheat: {
+    icon: "farm",
+    picture: "farm",
+    teacher: 2,
+    parts: [],
+    reachedWhen: (ctx) => ctx.wheatNeed !== null,
+    showsWhen: (ctx) => ctx.wheatNeed !== null,
+    actsWhen: () => false,
+    comesFirstWhen: (ctx) => ctx.wheatNeed === "out" || (ctx.wheatNeed === "low" && !ctx.enemyStands),
+    closesAs: (ctx) => (ctx.wheatNeed === "low" ? "wheat-low" : "wheat"),
   },
   oath: {
     icon: "shrine",
@@ -132,46 +182,23 @@ export const OPENING = {
     completesWhileShowing: (ctx) => ctx.openedToday,
     readyWhen: (rules) => rules.ownAspect !== undefined,
   },
-  bane: {
-    icon: "flame",
-    teacher: 3,
-    parts: ["bane-row"],
-    reachedWhen: (ctx) => ctx.hasActiveBane || ctx.hasBrokenBane,
-    showsWhen: (ctx) => ctx.hasActiveBane && ctx.deployedArmies > 0,
-    completesWhileShowing: (ctx) => ctx.openedQuest,
-  },
-  deep: {
-    icon: "depth-3",
-    teacher: "own",
-    parts: [],
-    reachedWhen: (ctx) => ctx.inDeep,
-    showsWhen: (ctx) => ctx.inDeep,
-    readyWhen: (rules) => rules.ownAspect !== undefined && rules.deepLossPerTick !== undefined,
-  },
   quest: {
     icon: "crown",
     teacher: 1,
     parts: [],
     reachedWhen: (ctx) => ctx.questRunning,
-    showsWhen: (ctx) => ctx.hasExplored && ctx.questRunning && !ctx.questProgressed,
+    showsWhen: (ctx) => ctx.hasFoundEnemy && ctx.questRunning && !ctx.questProgressed,
     completesWhen: (ctx) => ctx.questProgressed || ctx.dailyQuestClaimable || ctx.dailyQuestClaimed,
-  },
-  aspects: {
-    icon: "hyperstructure",
-    teacher: "own",
-    parts: [],
-    reachedWhen: (ctx) =>
-      (ctx.hasExplored && ctx.hasAspectRace) || ctx.inDeep || ctx.hasActiveBane || ctx.hyperstructureAdvanced,
-    showsWhen: (ctx) => ctx.hasExplored && ctx.hasAspectRace,
-    completesWhileShowing: (ctx) => ctx.openedSeason,
-    readyWhen: (rules) => rules.ownAspect !== undefined,
   },
   spire: {
     icon: "spire",
     teacher: 4,
     parts: [],
-    reachedWhen: (ctx) => ctx.inVeil,
+    reachedWhen: (ctx) => ctx.besideSurfaceSpire || ctx.inVeil,
     showsWhen: (ctx) => ctx.inVeil,
+    comesFirstWhen: (ctx) => ctx.inVeil,
+    completesWhen: (ctx) => ctx.hasBeatenBoss,
+    actsWhen: (rules) => canWin(rules.veil?.boss),
   },
   shop: {
     icon: "fragment",
@@ -193,13 +220,15 @@ export const OPENING = {
     icon: "well",
     teacher: 4,
     parts: [],
+    doneOn: "map",
     reachedWhen: (ctx) => ctx.hasWellLore,
     showsWhen: (ctx) => ctx.hasWellLore,
   },
   "shrine-lore": {
     icon: "shrine",
     teacher: 4,
-    parts: [],
+    parts: ["depth-tabs"],
+    doneOn: "map",
     reachedWhen: (ctx) => ctx.hasShrineLore,
     showsWhen: (ctx) => ctx.hasShrineLore,
   },
@@ -217,12 +246,18 @@ export type OpeningPart = (typeof OPENING)[OpeningMoment]["parts"][number];
 
 export const OPENING_MOMENTS = Object.keys(OPENING) as OpeningMoment[];
 
+export const screenOf = (moment: OpeningMoment): "realm" | "map" | undefined => {
+  const entry = OPENING[moment];
+  return "doneOn" in entry ? entry.doneOn : undefined;
+};
+
 export const teacherAspectOf = (moment: OpeningMoment, ownAspect: AspectId | undefined): AspectId | null => {
   const teacher = OPENING[moment].teacher;
   return teacher === "own" ? (ownAspect ?? null) : teacher;
 };
 
-export type Opened = "all" | ReadonlySet<OpeningMoment>;
+export type Milestone = OpeningMoment | "deep";
+export type Opened = "all" | ReadonlySet<Milestone>;
 
 export const partShown = (opened: Opened, part: OpeningPart): boolean =>
   opened === "all" ||

@@ -1,7 +1,4 @@
-import type { RendererSurfaceLike } from "./renderer-backend";
-import type { RendererBackend } from "./renderer-backend";
 import type { RendererInteractionRuntime } from "./renderer-interaction-runtime";
-import type { RendererLabelRuntime } from "./renderer-label-runtime";
 import type { RendererMonitoringRuntime } from "./renderer-monitoring-runtime";
 import type { RendererEffectsBridgeRuntime } from "./renderer-effects-bridge-runtime";
 import type { RendererRouteRuntime } from "./renderer-route-runtime";
@@ -14,16 +11,13 @@ type Destroyable = {
 };
 
 interface DestroyRendererRuntimeInput {
-  backend?: RendererBackend & { renderer: RendererSurfaceLike };
   controls?: { dispose(): void };
   effectsBridgeRuntime?: Pick<RendererEffectsBridgeRuntime, "dispose">;
   guiFolders: TrackableGuiFolder[];
   handleWindowResize: EventListenerOrEventListenerObject;
   interactionRuntime?: RendererInteractionRuntime;
-  labelRuntime?: RendererLabelRuntime;
   monitoringRuntime?: RendererMonitoringRuntime;
   removeWindowListener: (type: string, listener: EventListenerOrEventListenerObject) => void;
-  renderer?: RendererSurfaceLike;
   routeRuntime?: RendererRouteRuntime;
   scenes: {
     hexceptionScene?: Destroyable;
@@ -34,30 +28,14 @@ interface DestroyRendererRuntimeInput {
 }
 
 export function destroyRendererRuntime(input: DestroyRendererRuntimeInput): void {
-  detachRendererSurface(input.renderer);
-  disposeRendererResources(input.backend);
   destroyRendererScenes(input.scenes);
   clearCosmeticAssetCache();
   disposeRendererInteraction(input.interactionRuntime, input.controls);
   destroyRendererTransitionManager(input.transitionManager);
   destroyTrackedGuiFolders(input.guiFolders);
   input.removeWindowListener("resize", input.handleWindowResize);
-  disposeSupportRuntimes(input.effectsBridgeRuntime, input.labelRuntime, input.monitoringRuntime, input.routeRuntime);
+  disposeSupportRuntimes(input.effectsBridgeRuntime, input.monitoringRuntime, input.routeRuntime);
   disposeContactShadowResources();
-}
-
-function detachRendererSurface(renderer?: RendererSurfaceLike): void {
-  if (renderer?.domElement?.parentElement) {
-    renderer.domElement.parentElement.removeChild(renderer.domElement);
-  }
-}
-
-function disposeRendererResources(backend?: RendererBackend & { renderer: RendererSurfaceLike }): void {
-  if (!backend) {
-    return;
-  }
-
-  backend.dispose();
 }
 
 function destroyRendererScenes(scenes: DestroyRendererRuntimeInput["scenes"]): void {
@@ -84,12 +62,10 @@ function destroyRendererTransitionManager(transitionManager?: Destroyable): void
 
 function disposeSupportRuntimes(
   effectsBridgeRuntime?: Pick<RendererEffectsBridgeRuntime, "dispose">,
-  labelRuntime?: RendererLabelRuntime,
   monitoringRuntime?: RendererMonitoringRuntime,
   routeRuntime?: RendererRouteRuntime,
 ): void {
   effectsBridgeRuntime?.dispose();
-  labelRuntime?.dispose();
   monitoringRuntime?.dispose();
   routeRuntime?.dispose();
 }

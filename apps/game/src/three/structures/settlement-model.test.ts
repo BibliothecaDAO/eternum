@@ -32,6 +32,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const canvases: { width: number; height: number }[] = [];
+
 function fixture(kind: "village" | "realm" = "village") {
   const context = {
     clearRect: vi.fn(),
@@ -44,7 +46,12 @@ function fixture(kind: "village" | "realm" = "village") {
     fill: vi.fn(),
     drawImage: vi.fn(),
   };
-  vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
+  const createElement = () => {
+    const canvas = { width: 0, height: 0, getContext: () => context };
+    canvases.push(canvas);
+    return canvas;
+  };
+  vi.stubGlobal("document", { createElement });
   const scene = new Group();
   const timber = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
   const banner = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial());
@@ -65,7 +72,8 @@ function fixture(kind: "village" | "realm" = "village") {
 describe("gameplay villages", () => {
   it("selects the approved model in world and local views", () => {
     expect(getStructureModelPaths()[StructureType.Village]).toEqual([VILLAGE_MODEL_PATH]);
-    expect(getStructureModelPaths()[StructureType.Camp]).toEqual([CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH]);
+    expect(getStructureModelPaths()[StructureType.Camp]).toEqual([CAMP_MODEL_PATH]);
+    expect(getStructureModelPaths()[StructureType.VeilBoss]).toEqual([SUPPLY_POST_MODEL_PATH]);
     expect(getStructureModelPaths()[StructureType.Beasts]).toEqual([]);
     expect(new Set([VILLAGE_MODEL_PATH, CAMP_MODEL_PATH]).size).toBe(2);
     expect(buildingModelPaths()[BUILDINGS_GROUPS.VILLAGE][StructureType.Village]).toBe(VILLAGE_MODEL_PATH);
@@ -106,6 +114,21 @@ describe("gameplay villages", () => {
 });
 
 describe("gameplay realms", () => {
+  it("wears one banner sheet however many models are made, given back with the last", () => {
+    const sheetsPainted = () => canvases.filter(({ width, height }) => width === 512 && height === 1792).length;
+    const before = sheetsPainted();
+    const { model: home } = fixture("realm");
+    const { model: match } = fixture("realm");
+    expect(sheetsPainted() - before).toBe(1);
+    home.dispose();
+    const { model: next } = fixture("realm");
+    expect(sheetsPainted() - before).toBe(1);
+    match.dispose();
+    next.dispose();
+    fixture("realm").model.dispose();
+    expect(sheetsPainted() - before).toBe(2);
+  });
+
   it("selects all four approved tiers in both game views", () => {
     const paths = [
       RealmLevelNames.Settlement,

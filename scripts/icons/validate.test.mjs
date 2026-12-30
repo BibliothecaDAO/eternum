@@ -33,6 +33,7 @@ for (const [meaning, wrongArt, expected] of [
   ["production", "settings", "production"],
   ["shop", "trade", "shop"],
   ["shop", "fragment", "shop"],
+  ["realm", "realm-2", "realm"],
 ]) {
   test(`${meaning} rejects the previously reused ${wrongArt} painting`, () => {
     const input = valid();
@@ -99,26 +100,29 @@ test("an official mark ships only as a brand of its own name, and only reviewed"
 });
 
 test("reward tiers reject the map-crate mapping and another band's artwork", () => {
-  for (const name of Object.keys(meanings).filter((name) => name.startsWith("reward-chest"))) {
+  for (const name of Object.keys(meanings).filter((name) => name.startsWith("reward-chest-"))) {
     const input = valid();
     input.meanings[name] = { art: "chest", label: "Chest", family: "Rewards" };
     assert.throws(() => validateIcons(input), /must use its approved reward tier/);
   }
+  const gift = valid();
+  gift.meanings["reward-chest"].art = "chest";
+  assert.throws(() => validateIcons(gift), /unranked gift/);
   const wrongBand = valid();
   wrongBand.meanings["reward-chest-0"].rewardChest = "band-4-sealed";
   assert.throws(() => validateIcons(wrongBand), /must use its approved reward tier/);
 });
 
-test("UI glyph validation rejects the former style even with a passing review", () => {
+test("UI glyphs require a source even with a passing review", () => {
   const input = valid();
-  delete input.icons.find(({ id }) => id === "settings").source;
-  assert.throws(() => validateIcons(input), /UI glyph settings must use the approved Ivory relief master/);
+  delete input.icons.find(({ id }) => id === "attack").source;
+  assert.throws(() => validateIcons(input), /UI glyph attack must use a reviewed glyph/);
 });
 
 test("new UI meanings cannot introduce an unrelated content painting", () => {
   const input = valid();
   input.meanings.newUtility = { art: "farm", label: "New utility", family: "Controls" };
-  assert.throws(() => validateIcons(input), /UI glyph newUtility must use the approved Ivory relief master/);
+  assert.throws(() => validateIcons(input), /UI glyph newUtility must use a reviewed glyph/);
 });
 
 test("Transfer cannot reuse the Donkey resource painting and resource 25 cannot become a utility", () => {
@@ -128,4 +132,10 @@ test("Transfer cannot reuse the Donkey resource painting and resource 25 cannot 
   const wrongResource = valid();
   wrongResource.resources[25].meaning = "transfer";
   assert.throws(() => validateIcons(wrongResource), /Resource 25 must retain the Donkey resource painting/);
+});
+
+test("replaced paintings cannot remain in the catalog", () => {
+  const input = valid();
+  input.icons.push({ id: "unused" });
+  assert.throws(() => validateIcons(input), /Unused icon master: unused/);
 });

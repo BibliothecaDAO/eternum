@@ -1,11 +1,12 @@
+use realms_player_account::games::Authentication;
 use realms_player_account::realms_account::{
     ADD_DEVICE, IRealmsAccountDispatcher, IRealmsAccountDispatcherTrait, MAX_DEVICES, REVOKE_DEVICE, device_change_hash,
 };
 use snforge_std::signature::KeyPairTrait;
 use snforge_std::signature::stark_curve::{StarkCurveKeyPair, StarkCurveKeyPairImpl, StarkCurveSignerImpl};
 use snforge_std::{
-    ContractClassTrait, DeclareResultTrait, start_cheat_chain_id, start_cheat_chain_id_global, start_cheat_signature,
-    start_cheat_transaction_hash,
+    ContractClassTrait, DeclareResultTrait, start_cheat_chain_id, start_cheat_signature, start_cheat_transaction_hash,
+    start_mock_call,
 };
 use starknet::{ContractAddress, VALIDATED};
 
@@ -27,7 +28,16 @@ fn account_class() -> snforge_std::ContractClass {
 }
 
 fn deploy_account() -> IRealmsAccountDispatcher {
-    let (address, _) = account_class().deploy(@array![REALMS_ID, guardian().public_key]).unwrap();
+    let games: ContractAddress = 'games'.try_into().unwrap();
+    let class_hash = account_class().class_hash;
+    start_mock_call(
+        games,
+        selector!("authentication"),
+        Authentication {
+            origin_class: class_hash, account_class: class_hash, guardian_public_key: guardian().public_key,
+        },
+    );
+    let (address, _) = account_class().deploy(@array![REALMS_ID, games.into()]).unwrap();
     start_cheat_chain_id(address, CHAIN);
     IRealmsAccountDispatcher { contract_address: address }
 }
@@ -38,19 +48,9 @@ fn guardian_approval(
     guardian().sign(device_change_hash(chain_id, account, action, device_key, counter)).unwrap()
 }
 
-/// Sends the account a transaction signed by `joining`, carrying the guardian's approval to add it.
-fn join_with(account: IRealmsAccountDispatcher, joining: StarkCurveKeyPair, approval: (felt252, felt252)) -> felt252 {
-    let (r, s) = joining.sign(TX_HASH).unwrap();
-    let (guardian_r, guardian_s) = approval;
-    start_cheat_transaction_hash(account.contract_address, TX_HASH);
-    start_cheat_signature(account.contract_address, array![joining.public_key, r, s, guardian_r, guardian_s].span());
-    account.__validate__(array![])
-}
-
-fn join(account: IRealmsAccountDispatcher, joining: StarkCurveKeyPair, counter: u64) -> felt252 {
-    join_with(
-        account, joining, guardian_approval(CHAIN, account.contract_address, ADD_DEVICE, joining.public_key, counter),
-    )
+fn join(account: IRealmsAccountDispatcher, joining: StarkCurveKeyPair, counter: u64) {
+    let (r, s) = guardian_approval(CHAIN, account.contract_address, ADD_DEVICE, joining.public_key, counter);
+    account.add_device(joining.public_key, r, s);
 }
 
 fn device_signature(signer: StarkCurveKeyPair, hash: felt252) -> Array<felt252> {
@@ -159,10 +159,54 @@ fn unknown_device_cannot_send_a_transaction() {
 }
 
 #[test]
-#[should_panic(expected: "invalid guardian signature")]
-fn replayed_guardian_change_is_refused() {
+fn a_device_change_sent_twice_changes_nothing_more() {
     let account = deploy_account();
     join(account, device(0), 1);
+    join(account, device(0), 1);
+    assert!(account.device_change_counter() == 1, "second add counted");
+
+    let key = device(0).public_key;
+    let (r, s) = guardian_approval(CHAIN, account.contract_address, REVOKE_DEVICE, key, 2);
+    account.revoke_device(key, r, s);
+    account.revoke_device(key, r, s);
+    assert!(account.device_change_counter() == 2, "second revocation counted");
+    assert!(!account.is_device(key), "device kept");
+}
+
+#[test]
+#[should_panic(expected: "invalid guardian signature")]
+fn revoking_an_absent_device_kills_the_approval_still_waiting_to_add_it() {
+    let account = deploy_account();
+    let key = device(0).public_key;
+    let (add_r, add_s) = guardian_approval(CHAIN, account.contract_address, ADD_DEVICE, key, 1);
+    let (r, s) = guardian_approval(CHAIN, account.contract_address, REVOKE_DEVICE, key, 1);
+    account.revoke_device(key, r, s);
+    account.revoke_device(key, r, s);
+    assert!(account.device_change_counter() == 1, "the revocation must count once");
+
+    account.add_device(key, add_r, add_s);
+}
+
+#[test]
+fn a_stranger_cannot_use_up_a_waiting_approval() {
+    let account = deploy_account();
+    let key = device(0).public_key;
+
+    account.revoke_device(key, 1, 1);
+
+    assert!(account.device_change_counter() == 0, "an unsigned revocation counted");
+    join(account, device(0), 1);
+    assert!(account.is_device(key), "device refused");
+}
+
+#[test]
+#[should_panic(expected: "invalid guardian signature")]
+fn an_approval_used_before_a_revocation_is_refused() {
+    let account = deploy_account();
+    let key = device(0).public_key;
+    join(account, device(0), 1);
+    let (r, s) = guardian_approval(CHAIN, account.contract_address, REVOKE_DEVICE, key, 2);
+    account.revoke_device(key, r, s);
 
     join(account, device(0), 1);
 }
@@ -179,21 +223,20 @@ fn out_of_order_guardian_change_is_refused() {
 #[should_panic(expected: "invalid guardian signature")]
 fn guardian_change_for_another_chain_is_refused() {
     let account = deploy_account();
-    let joining = device(0);
+    let key = device(0).public_key;
+    let (r, s) = guardian_approval(OTHER_CHAIN, account.contract_address, ADD_DEVICE, key, 1);
 
-    join_with(
-        account, joining, guardian_approval(OTHER_CHAIN, account.contract_address, ADD_DEVICE, joining.public_key, 1),
-    );
+    account.add_device(key, r, s);
 }
 
 #[test]
 #[should_panic(expected: "invalid guardian signature")]
 fn guardian_change_for_another_account_is_refused() {
     let account = deploy_account();
-    let joining = device(0);
-    let other_account: ContractAddress = 'other account'.try_into().unwrap();
+    let key = device(0).public_key;
+    let (r, s) = guardian_approval(CHAIN, 'other account'.try_into().unwrap(), ADD_DEVICE, key, 1);
 
-    join_with(account, joining, guardian_approval(CHAIN, other_account, ADD_DEVICE, joining.public_key, 1));
+    account.add_device(key, r, s);
 }
 
 #[test]
@@ -208,74 +251,22 @@ fn device_set_is_bounded() {
 }
 
 #[test]
-fn account_deployed_on_one_chain_lands_at_the_chain_free_address() {
-    assert_deploys_at_the_chain_free_address(CHAIN);
-}
-
-#[test]
-fn account_deployed_on_another_chain_lands_at_the_same_address() {
-    assert_deploys_at_the_chain_free_address(OTHER_CHAIN);
-}
-
-#[test]
-#[should_panic(expected: "invalid guardian signature")]
-fn deployment_approved_for_another_chain_is_refused() {
-    start_cheat_chain_id_global(OTHER_CHAIN);
-    let account = deploy_at_the_chain_free_address();
-
-    validate_deployment(account, CHAIN);
+#[should_panic(expected: "only the account upgrades")]
+fn a_stranger_cannot_upgrade_an_account() {
+    deploy_account().upgrade();
 }
 
 #[test]
 #[should_panic(expected: "invalid signature")]
-fn deployment_without_the_guardian_approval_is_refused() {
-    let account = deploy_at_the_chain_free_address();
-    start_cheat_transaction_hash(account.contract_address, TX_HASH);
-    start_cheat_signature(account.contract_address, device_signature(device(0), TX_HASH).span());
-
-    account.__validate_deploy__(account_class().class_hash.into(), REALMS_ID, REALMS_ID, guardian().public_key);
-}
-
-/// A deploy-account transaction as the protocol runs it: the constructor at the address the Realms id fixes, then
-/// `__validate_deploy__` under the chain's own guardian approval for the first device.
-fn assert_deploys_at_the_chain_free_address(chain_id: felt252) {
-    start_cheat_chain_id_global(chain_id);
-    let account = deploy_at_the_chain_free_address();
-
-    assert!(validate_deployment(account, chain_id) == VALIDATED, "deployment refused");
-    assert!(account.is_valid_signature('intent', device_signature(device(0), 'intent')) == VALIDATED, "device refused");
-}
-
-fn deploy_at_the_chain_free_address() -> IRealmsAccountDispatcher {
-    let class_hash = account_class().class_hash;
-    let calldata = array![REALMS_ID, guardian().public_key].span();
-
-    let (address, _) = starknet::syscalls::deploy_syscall(class_hash, REALMS_ID, calldata, true).unwrap();
-
-    let expected = pedersen_on_elements(
-        array!['STARKNET_CONTRACT_ADDRESS', 0, REALMS_ID, class_hash.into(), pedersen_on_elements(calldata)].span(),
-    );
-    assert!(address.into() == expected, "address depends on the chain");
-    IRealmsAccountDispatcher { contract_address: address }
-}
-
-/// Runs the deployment's validation, signed by the first device and carrying the guardian's approval for `approved_on`.
-fn validate_deployment(account: IRealmsAccountDispatcher, approved_on: felt252) -> felt252 {
-    let first = device(0);
-    let (r, s) = first.sign(TX_HASH).unwrap();
+fn a_five_part_signature_no_longer_adds_a_device() {
+    let account = deploy_account();
+    let joining = device(0);
+    let (r, s) = joining.sign(TX_HASH).unwrap();
     let (guardian_r, guardian_s) = guardian_approval(
-        approved_on, account.contract_address, ADD_DEVICE, first.public_key, 1,
+        CHAIN, account.contract_address, ADD_DEVICE, joining.public_key, 1,
     );
     start_cheat_transaction_hash(account.contract_address, TX_HASH);
-    start_cheat_signature(account.contract_address, array![first.public_key, r, s, guardian_r, guardian_s].span());
-    account.__validate_deploy__(account_class().class_hash.into(), REALMS_ID, REALMS_ID, guardian().public_key)
-}
+    start_cheat_signature(account.contract_address, array![joining.public_key, r, s, guardian_r, guardian_s].span());
 
-/// Starknet's contract address derivation for an account deployed by itself (deployer zero); no chain id enters it.
-fn pedersen_on_elements(elements: Span<felt252>) -> felt252 {
-    let mut state = 0;
-    for element in elements {
-        state = core::pedersen::pedersen(state, *element);
-    }
-    core::pedersen::pedersen(state, elements.len().into())
+    account.__validate__(array![]);
 }

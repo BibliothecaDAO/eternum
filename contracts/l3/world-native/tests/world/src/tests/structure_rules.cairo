@@ -5,6 +5,7 @@ pub use world_test_support::tests::structure_rules::*;
 fn level_up_rejects_unowned_missing_wrong_category_unfunded_and_maximum_structures() {
     let (d, home, _) = super::resource_commands::setup();
     let at = super::play_fixture::FIXTURE_START + 60;
+    world_test_support::tests::frontier_economy::drain(d, home, crate::resources::LABOR, at);
     let original = record(d, home);
     assert_terminal_rejection(d, Command::LevelUp(999), at);
     assert_terminal_rejection(d, Command::LevelUp(home.entity_id), at);

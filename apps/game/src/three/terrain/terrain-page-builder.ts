@@ -1,12 +1,13 @@
 import { BiomeType } from "@bibliothecadao/types";
 import { worldOrigin } from "@/three/world-origin";
-import { surfaceCode, type EtherealSurface } from "./ethereal-depths";
+import { surfaceCode } from "./ethereal-depths";
 import { layerOfSurface } from "./layer-biomes";
 
 import { BASALT_SHELL_TRIANGLES, BASALT_SHELL_VERTICES } from "./terrain-basalt";
 import type { SurfaceBasaltTransition } from "./terrain-basalt-transition";
 import { buildEtherealBorderCell } from "./terrain-ethereal-borders";
 import {
+  findNearestTerrainHex,
   terrainHexCorners,
   terrainHexToWorld,
   terrainNeighborCoordinates,
@@ -18,8 +19,11 @@ import { hexCellKey } from "./hex-cell-key";
 import { RIFT_GLOW_RADIUS, RIFT_SUBDIVISIONS, riftCells, sampleRiftGround, type RiftGround } from "./terrain-rift";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER, prepareTerrainPropInstances } from "./terrain-props";
 import { prepareTerrainShroudInstances } from "./terrain-shroud";
+import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { applySettlementIslands } from "./terrain-settlement-ground";
+import { VERTEX_FLOATS } from "./terrain-vertex";
 import type {
+  LayerPaint,
   PreparedTerrainPage,
   TerrainBorderBuffers,
   TerrainCellInput,
@@ -31,47 +35,102 @@ import {
   getTerrainBorderBufferViews,
   getTerrainGeometryBufferViews,
 } from "./terrain-types";
-import {
-  isTerrainWaterBiome,
-  isTerrainWaterCovered,
-  resolveTerrainWaterCrossing,
-  resolveTerrainWaterDepth,
-  TERRAIN_MIN_RENDERED_WATER_DEPTH,
-  TERRAIN_WATER_LEVEL,
-} from "./terrain-water";
+import { isTerrainWaterBiome } from "./terrain-water";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
-interface GeometryAccumulator {
-  basaltWeights: number[];
-  rift: number[];
-  climate: number[];
-  colors: number[];
-  tints: number[];
-  indices: number[];
-  normals: number[];
-  positions: number[];
-  roughness: number[];
-  shore: number[];
-  uvs: number[];
-  waterDepth: number[];
+type VertexField = keyof typeof VERTEX_FLOATS;
+
+const VERTEX_FIELDS = Object.keys(VERTEX_FLOATS) as VertexField[];
+
+class GeometryAccumulator {
+  vertices = 0;
+  private triangles = 0;
+  private indices = new Uint32Array(1 << 12);
+  private readonly fields: Record<VertexField, Float32Array>;
+  private readonly standing = new Map<VertexLook, number>();
+
+  constructor() {
+    this.fields = Object.fromEntries(
+      VERTEX_FIELDS.map((field) => [field, new Float32Array(VERTEX_FLOATS[field] << 10)]),
+    ) as Record<VertexField, Float32Array>;
+  }
+
+  sharedVertex(look: VertexLook, append: () => number): number {
+    const standing = this.standing.get(look);
+    if (standing !== undefined) return standing;
+    const index = append();
+    this.standing.set(look, index);
+    return index;
+  }
+
+  addVertex(): number {
+    if (this.vertices === this.fields.roughness.length)
+      for (const field of VERTEX_FIELDS) this.fields[field] = grown(this.fields[field]);
+    this.vertices += 1;
+    return this.vertices - 1;
+  }
+
+  write(field: VertexField, vertex: number, a: number, b = 0, c = 0): void {
+    const size = VERTEX_FLOATS[field];
+    const values = this.fields[field];
+    values[vertex * size] = a;
+    if (size > 1) values[vertex * size + 1] = b;
+    if (size > 2) values[vertex * size + 2] = c;
+  }
+
+  addTriangle(a: number, b: number, c: number): void {
+    if (this.triangles * 3 + 3 > this.indices.length) this.indices = grown(this.indices);
+    this.indices.set([a, b, c], this.triangles * 3);
+    this.triangles += 1;
+  }
+
+  get indexCount(): number {
+    return this.triangles * 3;
+  }
+
+  finish(openSeaFrom: number): TerrainGeometryBuffers {
+    const fields = Object.fromEntries(
+      VERTEX_FIELDS.map((field) => [field, this.fields[field].slice(0, this.vertices * VERTEX_FLOATS[field])]),
+    ) as Record<VertexField, Float32Array<ArrayBuffer>>;
+    return {
+      ...fields,
+      bounds: resolveGeometryBounds(fields.positions),
+      indices: this.indices.slice(0, this.triangles * 3),
+      openSeaFrom,
+    };
+  }
 }
 
-type VertexLook = Pick<
-  TerrainVisualSample,
-  "height" | "uvOffset" | "normal" | "color" | "roughness" | "shore" | "climate" | "tint"
->;
-
-interface SampledWaterVertex {
-  point: TerrainWorldCoordinate;
-  sample: TerrainVisualSample;
-  waterDepth: number;
+function grown<Values extends Float32Array | Uint32Array>(values: Values): Values {
+  const next = new (values.constructor as new (length: number) => Values)(values.length * 2);
+  next.set(values);
+  return next;
 }
+
+type VertexLook = Pick<TerrainVisualSample, "height" | "normal" | "roughness" | "climate" | "tint">;
+
+const OPEN_SEA: VertexLook = {
+  height: TERRAIN_GROUND_HEIGHT,
+  normal: [0, 1, 0],
+  roughness: 0.2,
+  climate: [0.5, 0.5, 0.5],
+  tint: [1, 1, 1],
+};
 
 class TerrainVertexSampler {
   exploredSamples = 0;
   private readonly exploredByCoordinate = new Map<string, TerrainVisualSample>();
 
+  private readonly openSeaByCoordinate = new Map<string, VertexLook>();
+
   constructor(private readonly field: TerrainField) {}
+
+  openSea(point: TerrainWorldCoordinate): VertexLook {
+    const key = `${point.x}:${point.z}`;
+    const look = this.openSeaByCoordinate.get(key) ?? { ...OPEN_SEA };
+    this.openSeaByCoordinate.set(key, look);
+    return look;
+  }
 
   sample(cell: TerrainCellInput, point: TerrainWorldCoordinate): TerrainVisualSample {
     const key = `${point.x}:${point.z}`;
@@ -117,8 +176,8 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const subdivisions = resolveSubdivisions(request.subdivisions);
   const field = new TerrainField(request);
   const vertexSampler = new TerrainVertexSampler(field);
-  const land = createGeometryAccumulator();
-  const water = createGeometryAccumulator();
+  const land = new GeometryAccumulator();
+  const openSea: TerrainCellInput[] = [];
   const basalt: number[] = [];
   const layerRifts: number[] = [];
   const borders = createBorderAccumulator();
@@ -126,8 +185,9 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   let fogTerrainCells = 0;
 
   for (const cell of canonicalCells(request.cells)) {
+    if (cell.surfacePresentation === "dark") continue;
     if (isExploredCell(cell) && cell.biome) {
-      if (request.surfacePresentation === "ethereal" || isLayerSurface(cell.surfacePresentation)) {
+      if (request.surfacePresentation === "ethereal" || layerOfSurface(cell.surfacePresentation) !== null) {
         const center = terrainHexToWorld(cell.col, cell.row);
         const tiles = carvesLayerRift(rifts, cell) ? layerRifts : basalt;
         tiles.push(center.x, center.z, surfaceCode(cell.surfacePresentation));
@@ -135,18 +195,23 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
           appendBorderCell(borders, buildEtherealBorderCell(cell.col, cell.row));
         continue;
       }
+      if (isOpenSea(field, rifts, cell)) {
+        openSea.push(cell);
+        continue;
+      }
       const stoneAt = spireStoneAt(field.basaltTransition, cell);
       if (isRiftCell(rifts, cell)) appendRiftCellPatch(land, vertexSampler, cell, subdivisions, stoneAt);
       else appendCellPatch(land, vertexSampler, cell, subdivisions, stoneAt, riftGlowNear(rifts, cell));
-      if (shouldAppendWaterCellPatch(field, cell)) appendWaterCellPatch(water, vertexSampler, cell, subdivisions);
       continue;
     }
     fogTerrainCells += 1;
     // Unknown space belongs to the single fog backdrop; no competing preview surface is built.
   }
 
-  const buffers = finalizeGeometry(land);
-  const waterBuffers = water.positions.length > 0 ? finalizeGeometry(water) : null;
+  const openSeaFrom = land.indexCount;
+  for (const cell of openSea)
+    appendOpenSeaPatch(land, vertexSampler, cell, (across) => (isLeanBeside(field, rifts, across) ? 1 : subdivisions));
+  const buffers = land.finish(openSeaFrom);
   const basaltInstances = basalt.length ? new Float32Array(basalt) : null;
   const riftInstances = layerRifts.length ? new Float32Array(layerRifts) : null;
   const borderBuffers = borders.positions.length ? finalizeBorders(borders) : null;
@@ -154,20 +219,10 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const shroudInstances = prepareTerrainShroudInstances(request, field);
   const geometryBytes =
     countGeometryBytes(buffers) +
-    (waterBuffers ? countGeometryBytes(waterBuffers) : 0) +
     (borderBuffers ? countViewBytes(getTerrainBorderBufferViews(borderBuffers)) : 0) +
     (basaltInstances?.byteLength ?? 0) +
     (riftInstances?.byteLength ?? 0);
-  const fingerprint = fingerprintPreparedPage(
-    request,
-    buffers,
-    waterBuffers,
-    propInstances,
-    shroudInstances,
-    basaltInstances,
-    riftInstances,
-    borderBuffers,
-  );
+  const fingerprint = fingerprintPage(request);
   const prepareMs = performance.now() - startedAt;
 
   return {
@@ -185,133 +240,88 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
       settlementSites: request.settlementAnchors.length,
       shroudInstances: shroudInstances.length,
       triangles:
-        [buffers, waterBuffers, borderBuffers].reduce((sum, geometry) => sum + (geometry?.indices.length ?? 0), 0) / 3 +
+        [buffers, borderBuffers].reduce((sum, geometry) => sum + (geometry?.indices.length ?? 0), 0) / 3 +
         (basalt.length / 3) * BASALT_SHELL_TRIANGLES,
       vertices:
-        [buffers, waterBuffers, borderBuffers].reduce((sum, geometry) => sum + (geometry?.positions.length ?? 0), 0) /
-          3 +
+        [buffers, borderBuffers].reduce((sum, geometry) => sum + (geometry?.positions.length ?? 0), 0) / 3 +
         (basalt.length / 3) * BASALT_SHELL_VERTICES,
     },
     fingerprint,
     origin: worldOrigin(),
+    layerPaint: prepareLayerPaint(request, field),
     propInstances,
     request,
     shroudInstances,
-    waterBuffers,
   };
 }
 
-function appendWaterCellPatch(
+function prepareLayerPaint(request: TerrainPageRequest, field: TerrainField): LayerPaint[] {
+  const paint: LayerPaint[] = [];
+  for (const cells of [request.cells, request.halo]) {
+    for (const cell of cells) {
+      const land = field.layerLand(cell);
+      if (land) paint.push({ col: cell.col, row: cell.row, biome: land.layerBiome });
+    }
+  }
+  return paint;
+}
+
+type Rifts = ReadonlyMap<number, { col: number; row: number }>;
+type HexAt = Pick<TerrainCellInput, "col" | "row">;
+
+function isOpenSea(field: TerrainField, rifts: Rifts, { col, row }: HexAt): boolean {
+  const cell = field.getCell(col, row);
+  if (!cell || !isExploredCell(cell) || !isTerrainWaterBiome(cell.biome)) return false;
+  if (field.basaltTransition.affects(cell) || riftGlowNear(rifts, cell) !== NO_RIFT_AT) return false;
+  return terrainNeighborCoordinates(col, row).every((beside) => {
+    const neighbour = field.getCell(beside.col, beside.row);
+    return !neighbour || !isExploredCell(neighbour) || isTerrainWaterBiome(neighbour.biome);
+  });
+}
+
+function isLeanBeside(field: TerrainField, rifts: Rifts, across: HexAt): boolean {
+  const neighbour = field.getCell(across.col, across.row);
+  if (!neighbour || !isExploredCell(neighbour)) return true;
+  return field.ownsCell(across.col, across.row) && isOpenSea(field, rifts, across);
+}
+
+function appendOpenSeaPatch(
   target: GeometryAccumulator,
   vertexSampler: TerrainVertexSampler,
   cell: TerrainCellInput,
-  subdivisions: number,
+  partsAlong: (across: HexAt) => number,
 ): void {
   const center = terrainHexToWorld(cell.col, cell.row);
   const corners = terrainHexCorners(cell.col, cell.row);
-  for (let wedge = 0; wedge < 6; wedge += 1) {
-    forEachSubdividedTriangle(center, corners[wedge], corners[(wedge + 1) % 6], subdivisions, (points) => {
-      const polygon = clipTerrainWaterTriangle(
-        points.map((point) => sampleWaterVertex(vertexSampler, cell, point)),
-        vertexSampler,
-        cell,
-      );
-      appendWaterPolygon(target, polygon);
-    });
-  }
-}
-
-function shouldAppendWaterCellPatch(field: TerrainField, cell: TerrainCellInput): boolean {
-  if (isPresentedWaterCell(field, cell.col, cell.row)) return true;
-  return terrainNeighborCoordinates(cell.col, cell.row).some(({ col, row }) => isPresentedWaterCell(field, col, row));
-}
-
-function isPresentedWaterCell(field: TerrainField, col: number, row: number): boolean {
-  const cell = field.getCell(col, row);
-  if (!cell) return false;
-  return isExploredCell(cell) && isTerrainWaterBiome(cell.biome);
-}
-
-function sampleWaterVertex(
-  vertexSampler: TerrainVertexSampler,
-  cell: TerrainCellInput,
-  point: TerrainWorldCoordinate,
-): SampledWaterVertex {
-  const sample = vertexSampler.sample(cell, point);
-  return { point, sample, waterDepth: resolveTerrainWaterDepth(sample.height) };
-}
-
-function clipTerrainWaterTriangle(
-  triangle: readonly SampledWaterVertex[],
-  vertexSampler: TerrainVertexSampler,
-  cell: TerrainCellInput,
-): SampledWaterVertex[] {
-  const clipped: SampledWaterVertex[] = [];
-  for (let index = 0; index < triangle.length; index += 1) {
-    const current = triangle[index];
-    const next = triangle[(index + 1) % triangle.length];
-    const currentCovered = isTerrainWaterCovered(current.sample.height);
-    const nextCovered = isTerrainWaterCovered(next.sample.height);
-    if (currentCovered && nextCovered) clipped.push(next);
-    else if (currentCovered) clipped.push(interpolateWaterCrossing(current, next, vertexSampler, cell));
-    else if (nextCovered) {
-      clipped.push(interpolateWaterCrossing(current, next, vertexSampler, cell));
-      clipped.push(next);
-    }
-  }
-  return clipped;
-}
-
-function interpolateWaterCrossing(
-  start: SampledWaterVertex,
-  end: SampledWaterVertex,
-  vertexSampler: TerrainVertexSampler,
-  cell: TerrainCellInput,
-): SampledWaterVertex {
-  const progress = resolveTerrainWaterCrossing(start.waterDepth, end.waterDepth);
-  const point = {
-    x: snapTerrainCoordinate(start.point.x + (end.point.x - start.point.x) * progress),
-    z: snapTerrainCoordinate(start.point.z + (end.point.z - start.point.z) * progress),
-  };
-  return {
-    point,
-    sample: vertexSampler.sample(cell, point),
-    waterDepth: TERRAIN_MIN_RENDERED_WATER_DEPTH,
-  };
-}
-
-function appendWaterPolygon(target: GeometryAccumulator, polygon: readonly SampledWaterVertex[]): void {
-  for (let index = 1; index < polygon.length - 1; index += 1) {
-    target.indices.push(
-      appendWaterVertex(target, polygon[0]),
-      appendWaterVertex(target, polygon[index]),
-      appendWaterVertex(target, polygon[index + 1]),
+  const vertexAt = (point: TerrainWorldCoordinate): number =>
+    appendLandVertex(target, point, vertexSampler.openSea(point), 0, null);
+  corners.forEach((from, wedge) => {
+    const to = corners[(wedge + 1) % 6];
+    const parts = partsAlong(findNearestTerrainHex(from.x + to.x - center.x, from.z + to.z - center.z));
+    const rim = Array.from({ length: parts + 1 }, (_, part) =>
+      vertexAt(pointInWedge(center, from, to, 1 - part / parts, part / parts)),
     );
-  }
+    for (let part = 0; part < parts; part += 1) target.addTriangle(vertexAt(center), rim[part + 1], rim[part]);
+  });
 }
 
-function appendWaterVertex(target: GeometryAccumulator, vertex: SampledWaterVertex): number {
-  return appendVertex(
-    target,
-    vertex.point,
-    {
-      ...vertex.sample,
-      height: TERRAIN_WATER_LEVEL,
-      normal: [0, 1, 0],
-      roughness: 0.24,
-      uvOffset: [0, 0],
-    },
-    vertex.waterDepth,
-  );
+function pointInWedge(
+  center: TerrainWorldCoordinate,
+  cornerA: TerrainWorldCoordinate,
+  cornerB: TerrainWorldCoordinate,
+  weightA: number,
+  weightB: number,
+): TerrainWorldCoordinate {
+  return {
+    x: snapTerrainCoordinate(center.x + (cornerA.x - center.x) * weightA + (cornerB.x - center.x) * weightB),
+    z: snapTerrainCoordinate(center.z + (cornerA.z - center.z) * weightA + (cornerB.z - center.z) * weightB),
+  };
 }
 
 type StoneAt = (point: TerrainWorldCoordinate) => number;
 
 const NO_STONE = (): number => 0;
 const NO_RIFT_AT = (): null => null;
-
-const isLayerSurface = (surface: EtherealSurface | undefined): boolean =>
-  typeof surface === "number" || surface === "deep";
 
 function spireStoneAt(transition: SurfaceBasaltTransition, cell: TerrainCellInput): StoneAt {
   return transition.affects(cell) ? (point) => transition.stoneWeight(point.x, point.z, cell) : NO_STONE;
@@ -346,13 +356,10 @@ function isRiftCell(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput)
 }
 
 function carvesLayerRift(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput): boolean {
-  return layerOfSurface(cell.surfacePresentation) !== null && rifts.has(hexCellKey(cell.col, cell.row));
+  return typeof cell.surfacePresentation === "number" && rifts.has(hexCellKey(cell.col, cell.row));
 }
 
-function riftGlowNear(
-  rifts: ReadonlyMap<number, { col: number; row: number }>,
-  cell: TerrainCellInput,
-): (point: TerrainWorldCoordinate) => RiftGround | null {
+function riftGlowNear(rifts: Rifts, cell: HexAt): (point: TerrainWorldCoordinate) => RiftGround | null {
   const center = terrainHexToWorld(cell.col, cell.row);
   const near = [...rifts.values()]
     .map(({ col, row }) => terrainHexToWorld(col, row))
@@ -424,12 +431,7 @@ function sampleWedgeGrid(
     for (let column = 0; column <= subdivisions - row; column += 1) {
       const weightA = row / subdivisions;
       const weightB = column / subdivisions;
-      grid[row].push(
-        samplePoint({
-          x: snapTerrainCoordinate(center.x + (cornerA.x - center.x) * weightA + (cornerB.x - center.x) * weightB),
-          z: snapTerrainCoordinate(center.z + (cornerA.z - center.z) * weightA + (cornerB.z - center.z) * weightB),
-        }),
-      );
+      grid[row].push(samplePoint(pointInWedge(center, cornerA, cornerB, weightA, weightB)));
     }
   }
   return {
@@ -467,11 +469,8 @@ function blendLooks(looks: readonly VertexLook[], weights: readonly number[]): V
   const length = Math.hypot(...normal) || 1;
   return {
     height: mix((look) => look.height),
-    uvOffset: [mix((look) => look.uvOffset[0]), mix((look) => look.uvOffset[1])],
     normal: [normal[0] / length, normal[1] / length, normal[2] / length],
-    color: triple((look) => look.color),
     roughness: mix((look) => look.roughness),
-    shore: mix((look) => look.shore),
     climate: triple((look) => look.climate),
     tint: triple((look) => look.tint),
   };
@@ -487,124 +486,69 @@ function appendSubdividedTriangle(
   stoneAt: StoneAt,
   riftAt: (point: TerrainWorldCoordinate) => RiftGround | null = NO_RIFT_AT,
 ): void {
-  const rowStarts: number[] = [];
+  const grid: number[][] = [];
   for (let row = 0; row <= subdivisions; row += 1) {
-    rowStarts.push(target.positions.length / 3);
+    grid.push([]);
     for (let column = 0; column <= subdivisions - row; column += 1) {
       const weightA = row / subdivisions;
       const weightB = column / subdivisions;
-      const point = {
-        x: snapTerrainCoordinate(center.x + (cornerA.x - center.x) * weightA + (cornerB.x - center.x) * weightB),
-        z: snapTerrainCoordinate(center.z + (cornerA.z - center.z) * weightA + (cornerB.z - center.z) * weightB),
-      };
-      appendVertex(target, point, samplePoint(point), 0, stoneAt(point), riftAt(point));
+      const point = pointInWedge(center, cornerA, cornerB, weightA, weightB);
+      grid[row].push(appendLandVertex(target, point, samplePoint(point), stoneAt(point), riftAt(point)));
     }
   }
 
   for (let row = 0; row < subdivisions; row += 1) {
     const columns = subdivisions - row;
     for (let column = 0; column < columns; column += 1) {
-      const centerIndex = rowStarts[row] + column;
-      const towardA = rowStarts[row + 1] + column;
-      const towardB = rowStarts[row] + column + 1;
-      target.indices.push(centerIndex, towardB, towardA);
+      const centerIndex = grid[row][column];
+      const towardA = grid[row + 1][column];
+      const towardB = grid[row][column + 1];
+      target.addTriangle(centerIndex, towardB, towardA);
       if (column < columns - 1) {
-        const diagonal = rowStarts[row + 1] + column + 1;
-        target.indices.push(towardA, towardB, diagonal);
+        const diagonal = grid[row + 1][column + 1];
+        target.addTriangle(towardA, towardB, diagonal);
       }
     }
   }
 }
 
-function forEachSubdividedTriangle(
-  center: TerrainWorldCoordinate,
-  cornerA: TerrainWorldCoordinate,
-  cornerB: TerrainWorldCoordinate,
-  subdivisions: number,
-  visit: (triangle: readonly [TerrainWorldCoordinate, TerrainWorldCoordinate, TerrainWorldCoordinate]) => void,
-): void {
-  const pointAt = (row: number, column: number): TerrainWorldCoordinate => {
-    const weightA = row / subdivisions;
-    const weightB = column / subdivisions;
-    return {
-      x: snapTerrainCoordinate(center.x + (cornerA.x - center.x) * weightA + (cornerB.x - center.x) * weightB),
-      z: snapTerrainCoordinate(center.z + (cornerA.z - center.z) * weightA + (cornerB.z - center.z) * weightB),
-    };
-  };
-  for (let row = 0; row < subdivisions; row += 1) {
-    const columns = subdivisions - row;
-    for (let column = 0; column < columns; column += 1) {
-      const centerPoint = pointAt(row, column);
-      const towardA = pointAt(row + 1, column);
-      const towardB = pointAt(row, column + 1);
-      visit([centerPoint, towardB, towardA]);
-      if (column < columns - 1) visit([towardA, towardB, pointAt(row + 1, column + 1)]);
-    }
-  }
+function appendLandVertex(
+  target: GeometryAccumulator,
+  point: TerrainWorldCoordinate,
+  look: VertexLook,
+  stone: number,
+  rift: RiftGround | null,
+): number {
+  if (stone !== 0 || rift) return appendVertex(target, point, look, stone, rift);
+  return target.sharedVertex(look, () => appendVertex(target, point, look));
 }
 
 function appendVertex(
   target: GeometryAccumulator,
   point: TerrainWorldCoordinate,
-  sample: VertexLook,
-  waterDepth = 0,
+  look: VertexLook,
   basaltWeight = 0,
   rift: RiftGround | null = null,
 ): number {
-  const index = target.positions.length / 3;
-  target.basaltWeights.push(basaltWeight);
-  target.rift.push(rift?.depth ?? 0, rift?.glow ?? 0, rift?.along ?? 0);
-  target.positions.push(point.x, sample.height, point.z);
-  target.uvs.push(point.x + sample.uvOffset[0], point.z + sample.uvOffset[1]);
-  target.normals.push(...sample.normal);
-  target.colors.push(...sample.color);
-  target.roughness.push(sample.roughness);
-  target.shore.push(sample.shore);
-  target.climate.push(...sample.climate);
-  target.tints.push(...sample.tint);
-  target.waterDepth.push(waterDepth);
-  return index;
-}
-
-function createGeometryAccumulator(): GeometryAccumulator {
-  return {
-    basaltWeights: [],
-    rift: [],
-    climate: [],
-    colors: [],
-    tints: [],
-    indices: [],
-    normals: [],
-    positions: [],
-    roughness: [],
-    shore: [],
-    uvs: [],
-    waterDepth: [],
-  };
-}
-
-function finalizeGeometry(source: GeometryAccumulator): TerrainGeometryBuffers {
-  const positions = new Float32Array(source.positions);
-  return {
-    basaltWeights: new Float32Array(source.basaltWeights),
-    rift: new Float32Array(source.rift),
-    bounds: resolveGeometryBounds(positions),
-    climate: new Float32Array(source.climate),
-    colors: new Float32Array(source.colors),
-    tints: new Float32Array(source.tints),
-    indices: new Uint32Array(source.indices),
-    normals: new Float32Array(source.normals),
-    positions,
-    roughness: new Float32Array(source.roughness),
-    shore: new Float32Array(source.shore),
-    uvs: new Float32Array(source.uvs),
-    waterDepth: new Float32Array(source.waterDepth),
-  };
+  const vertex = target.addVertex();
+  target.write("basaltWeights", vertex, basaltWeight);
+  target.write("rift", vertex, rift?.depth ?? 0, rift?.glow ?? 0, rift?.along ?? 0);
+  target.write("positions", vertex, point.x, look.height, point.z);
+  target.write("normals", vertex, ...look.normal);
+  target.write("roughness", vertex, look.roughness);
+  target.write("climate", vertex, ...look.climate);
+  target.write("tints", vertex, ...look.tint);
+  return vertex;
 }
 
 function resolveGeometryBounds(positions: ArrayLike<number>): TerrainGeometryBuffers["bounds"] {
   if (positions.length === 0) {
-    return { boxMax: [0, 0, 0], boxMin: [0, 0, 0], sphereCenter: [0, 0, 0], sphereRadius: 0 };
+    return {
+      boxMax: [0, 0, 0],
+      boxMin: [0, 0, 0],
+      sphereCenter: [0, 0, 0],
+      sphereRadius: 0,
+    };
   }
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
@@ -658,52 +602,20 @@ function countViewBytes(views: readonly ArrayBufferView[]): number {
   return views.reduce((total, view) => total + view.byteLength, 0);
 }
 
-function fingerprintPreparedPage(
-  request: TerrainPageRequest,
-  land: TerrainGeometryBuffers,
-  water: TerrainGeometryBuffers | null,
-  props: PreparedTerrainPage["propInstances"],
-  shroud: PreparedTerrainPage["shroudInstances"],
-  basalt: Float32Array | null,
-  rifts: Float32Array | null,
-  borders: TerrainBorderBuffers | null,
-): string {
-  let hash = hashString(
+function fingerprintPage(request: TerrainPageRequest): string {
+  const { cells, halo, propDensityMultiplier, subdivisions, ...rest } = request;
+  const hash = hashString(
     JSON.stringify({
-      cells: canonicalCells(request.cells),
-      climate: request.climate,
-      surfacePresentation: request.surfacePresentation,
-      halo: canonicalCells(request.halo),
-      mapCenter: request.mapCenter,
-      pageKey: request.pageKey,
-      props,
-      propDensityMultiplier: request.propDensityMultiplier ?? PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER,
-      roadSegments: request.roadSegments,
-      settlementAnchors: request.settlementAnchors,
-      shroud,
-      subdivisions: request.subdivisions ?? DEFAULT_SUBDIVISIONS,
+      ...rest,
+      cells: canonicalCells(cells),
+      halo: canonicalCells(halo),
+      origin: worldOrigin(),
+      propDensityMultiplier: propDensityMultiplier ?? PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER,
       styleVersion: PROCEDURAL_TERRAIN_STYLE_VERSION,
+      subdivisions: subdivisions ?? DEFAULT_SUBDIVISIONS,
     }),
   );
-  hash = hashGeometry(land, hash);
-  if (water) hash = hashGeometry(water, hash);
-  if (basalt) hash = hashViews([basalt], hash);
-  if (rifts) hash = hashViews([rifts], hash);
-  if (borders) hash = hashViews(getTerrainBorderBufferViews(borders), hash);
   return hash.toString(16).padStart(8, "0");
-}
-
-function hashGeometry(buffers: TerrainGeometryBuffers, initialHash: number): number {
-  return hashViews(getTerrainGeometryBufferViews(buffers), initialHash);
-}
-
-function hashViews(views: readonly ArrayBufferView[], initialHash: number): number {
-  let hash = initialHash;
-  for (const view of views) {
-    const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
-    for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
-  }
-  return hash;
 }
 
 function hashString(value: string): number {

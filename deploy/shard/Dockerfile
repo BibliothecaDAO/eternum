@@ -37,7 +37,8 @@ RUN version=$(awk '$1=="scarb" {print $2}' /app/contracts/l3/world-native/.tool-
 RUN --mount=type=cache,target=/scarb-cache version=$(awk '$1=="scarb" {print $2}' /app/contracts/l3/world-native/.tool-versions) && \
     export XDG_CACHE_HOME=/scarb-cache/$version && cd contracts/l3/world-native && \
     for attempt in 1 2 3; do "/tools/$version/bin/scarb" fetch && break; test "$attempt" -lt 3 || exit 1; sleep 5; done && \
-    taskset -c 8-11 "/tools/$version/bin/scarb" build
+    taskset -c 8-11 "/tools/$version/bin/scarb" build && \
+    taskset -c 8-11 "/tools/$version/bin/scarb" --target-dir target/blitz build --features blitz
 # Keep the compiled artifacts available for schema generation without repeating the package assembly.
 FROM contracts AS build
 COPY . .
@@ -67,8 +68,6 @@ ENTRYPOINT ["/app/herald-rs"]
 
 FROM build AS init
 COPY --from=vrf-build /prover/target/release/librealms_vrf_prover.so /app/deploy/athanor/vrf/prover/target/release/librealms_vrf_prover.so
-# The harness runs as the host user and writes each game's launch summary here.
-RUN mkdir -m 1777 /app/.context
 # The image carries no repository, so commands run from it record this commit as the code they ran.
 ARG SHARD_REVISION
 ENV SHARD_REVISION=${SHARD_REVISION}
@@ -84,7 +83,6 @@ COPY contracts/l3/world-native/src/days.cairo contracts/l3/world-native/src/days
 COPY contracts/l3/world-native/src/day_schedule.cairo contracts/l3/world-native/src/day_schedule.cairo
 COPY contracts/l3/world-native/src/approved_frontier_extension.cairo contracts/l3/world-native/src/approved_frontier_extension.cairo
 COPY contracts/l2/ledger/ contracts/l2/ledger/
-COPY contracts/l2/mmr/ contracts/l2/mmr/
 COPY contracts/l2/collectibles/ contracts/l2/collectibles/
 RUN for pins in .tool-versions contracts/l2/ledger/.tool-versions; do \
       version=$(awk '$1=="scarb" {print $2}' "$pins"); \
@@ -96,4 +94,4 @@ RUN --mount=type=cache,target=/scarb-cache build() { \
       version=$(awk '$1=="scarb" {print $2}' "$1") && \
       (cd "contracts/l2/$2" && XDG_CACHE_HOME=/scarb-cache/$version taskset -c 8-11 "/tools/$version/bin/scarb" --release build); \
     }; \
-    build contracts/l2/ledger/.tool-versions ledger && build .tool-versions mmr && build .tool-versions collectibles
+    build contracts/l2/ledger/.tool-versions ledger && build .tool-versions collectibles

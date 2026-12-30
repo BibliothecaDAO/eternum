@@ -12,6 +12,12 @@ import {
 } from "../build/asset-links";
 import { parseShellRoutes } from "../scripts/shell-routes.mjs";
 import { appRoutes, RETIRED_REDIRECTS, RetiredRedirect } from "./app";
+import { OverOneGatesPage } from "./launcher/gate/gates-page";
+import { LinkPlace } from "./launcher/invite/link-place";
+import { PlacePage } from "./launcher/place-page";
+import { GAMES_PATH, isPlaceAddress } from "./launcher/places-route";
+import { ResultsPage } from "./launcher/results-page";
+import { windowAt } from "./launcher/windows/window-address";
 import iosApp from "../../ios/capacitor.config";
 
 /**
@@ -22,7 +28,7 @@ import iosApp from "../../ios/capacitor.config";
 
 const NOT_FOUND_PATH = "/*";
 
-const routes = createRoutesFromChildren(appRoutes);
+const routes = createRoutesFromChildren(appRoutes());
 
 const readHostingFile = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
 
@@ -90,11 +96,30 @@ const sampleUrls = (pattern: string) => {
   return [base || "/", `${base}/x`, `${base}/x/x`];
 };
 
-/** A path the router renders a page for, rather than its not-found catch-all. */
 const isPage = (path: string) => {
+  if (windowAt({ pathname: path, search: "", hash: "" }) !== null) return true;
   const leaf = matchRoutes(routes, path)?.at(-1)?.route;
   return leaf !== undefined && leaf.path !== "*";
 };
+
+const elementsOf = (url: string) =>
+  matchRoutes(routes, url)?.flatMap(({ route: { element } }) => (isValidElement(element) ? [element.type] : [])) ?? [];
+
+const isDrawnUnderTheGatesPage = (url: string) => elementsOf(url).includes(OverOneGatesPage);
+
+const PLACE_ELEMENTS: readonly unknown[] = [PlacePage, LinkPlace, ResultsPage];
+
+const isDrawnAsPlace = (url: string) => {
+  if (url === GAMES_PATH) return isDrawnUnderTheGatesPage(url);
+  const element = matchRoutes(routes, url)?.at(-1)?.route.element;
+  return isValidElement(element) && PLACE_ELEMENTS.includes(element.type);
+};
+
+it("knows as a place's address each page the router draws as a place, and no other", () => {
+  const urls = pagePaths.flatMap(sampleUrls);
+  expect(urls.filter(isDrawnAsPlace)).toContain("/season");
+  expect(urls.filter(isPlaceAddress)).toEqual(urls.filter(isDrawnAsPlace));
+});
 
 describe("hosting files", () => {
   it("load every page of the router directly, with a revalidated shell", () => {

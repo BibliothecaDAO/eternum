@@ -10,11 +10,13 @@ use crate::resources::ResourceKey;
 use crate::troop_management::{ManageTroops, TransferTroopsCommand};
 use crate::troops::ExplorerKey;
 use super::army_activity::player;
-use super::deep_sites::{applied, beside, deployed, fight, garrison, slot, withdraw, wound_beast};
+use super::deep_sites::{
+    applied, assert_an_army_loses_each_rings_poison, assert_board_matches_the_table, beside, deployed, fight, garrison,
+    ring_of, slot, withdraw, wound_beast,
+};
 
-const TICK: u64 = 120;
+const TICK: u64 = crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds;
 const START: u64 = world_test_support::tests::play_fixture::FIXTURE_START;
-const ONE_TICK_OF_POISON: u128 = 200;
 const MAX_EVENTS: u32 = 1000;
 const EXECUTE_MAX_SIERRA_GAS: u128 = 1100000000;
 const CEILING_EVENTS: u32 = 900;
@@ -28,6 +30,7 @@ struct Shape {
     sites: u8,
     guards_per_site: u8,
     troops: u128,
+    poisoned_ticks: u128,
 }
 
 #[derive(Drop)]
@@ -47,27 +50,27 @@ fn settlement_cap() -> u128 {
 }
 
 fn full_race() -> u32 {
-    crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into()
+    crate::balance::race::RACE_GOAL.height
 }
 
 fn every_site_at_the_empire_cap() -> Shape {
-    Shape { sites: 13, guards_per_site: crate::rules::DEEP_GUARD_SLOTS, troops: empire_cap() }
+    Shape { sites: 13, guards_per_site: crate::rules::DEEP_GUARD_SLOTS, troops: empire_cap(), poisoned_ticks: 0 }
 }
 
 fn every_site_held_by_two_settlement_armies() -> Shape {
-    Shape { sites: 13, guards_per_site: 2, troops: settlement_cap() }
+    Shape { sites: 13, guards_per_site: 2, troops: settlement_cap(), poisoned_ticks: 0 }
 }
 
 fn one_guard_on_every_site() -> Shape {
-    Shape { sites: 13, guards_per_site: 1, troops: empire_cap() }
+    Shape { sites: 13, guards_per_site: 1, troops: empire_cap(), poisoned_ticks: 0 }
 }
 
 fn guards_dying_on_tick(tick: u128) -> Shape {
-    Shape { troops: tick * ONE_TICK_OF_POISON, ..one_guard_on_every_site() }
+    Shape { troops: 0, poisoned_ticks: tick, ..one_guard_on_every_site() }
 }
 
 fn the_rehearsal_guard() -> Shape {
-    Shape { sites: 1, guards_per_site: 1, troops: settlement_cap() }
+    Shape { sites: 1, guards_per_site: 1, troops: settlement_cap(), poisoned_ticks: 0 }
 }
 
 fn held_deep(
@@ -131,13 +134,18 @@ fn held_deep_in(seed: felt252, shape: Shape) -> (Deployment, u32, Span<GuardKey>
     for index in 0..shape.sites {
         let site = site_at(d, game_id, index);
         hold_site(d, site, *homes.at(0));
+        let troops = shape.troops + shape.poisoned_ticks * poison_a_tick(d, site);
         for place in 0_u8..shape.guards_per_site {
             let key = slot(site, place);
-            seat_garrison(d, key, *homes.at(place.into()), shape.troops);
+            seat_garrison(d, key, *homes.at(place.into()), troops);
             guards.append(key);
         }
     }
     (d, game_id, guards.span(), *members.at(0), homes)
+}
+
+fn poison_a_tick(d: Deployment, site: ResourceKey) -> u128 {
+    ring_of(d, site).poison / crate::rules::RESOURCE_PRECISION
 }
 
 fn site_count(d: Deployment, game_id: u32) -> u8 {
@@ -289,7 +297,7 @@ fn digest(d: Deployment, game_id: u32, guards: Span<GuardKey>, homes: Span<u64>)
             let mut values: Array<felt252> = array![];
             for key in guards {
                 values.append(crate::logic::guards::guard(*key).troops.count.into());
-                values.append(crate::logic::deep_garrisons::home(*key).into());
+                values.append(place_in(homes, crate::logic::deep_garrisons::home(*key)).into());
             }
             append_accounting(ref values, game_id, homes);
             values.append(crate::state::read().deep.paid_tick.read(game_id).unwrap().into());
@@ -298,6 +306,16 @@ fn digest(d: Deployment, game_id: u32, guards: Span<GuardKey>, homes: Span<u64>)
     )
 }
 
+fn place_in(homes: Span<u64>, home: u64) -> u32 {
+    if home == 0 {
+        return 0;
+    }
+    let mut place = 0;
+    while *homes.at(place) != home {
+        place += 1;
+    }
+    place + 1
+}
 
 fn append_accounting(ref values: Array<felt252>, game_id: u32, homes: Span<u64>) {
     let state = crate::state::read();
@@ -311,11 +329,13 @@ fn append_accounting(ref values: Array<felt252>, game_id: u32, homes: Span<u64>)
     }
     for aspect in 1_u8..5 {
         values.append(state.season.aspect_heights.read((game_id, aspect)).into());
-        values.append(state.banes.altar_bars.read((game_id, aspect)).into());
-        for stage in 1_u8..crate::race::STAGE_COUNT {
-            values.append(state.season.triumph_days.read((game_id, aspect, stage)).unwrap_or(0).into());
-        }
+        values.append(altar_minutes(game_id, aspect).into());
     }
+}
+
+fn altar_minutes(game_id: u32, aspect: u8) -> u32 {
+    let bar = crate::logic::altars::minutes(crate::race::AspectKey { game_id, aspect });
+    bar.traveller + bar.hunter + bar.worker + bar.warrior
 }
 
 fn cap(guards: u64) -> u64 {
@@ -576,34 +596,38 @@ fn comparison_board(
         let first = deployed(visitor, game_id, 1, 10);
         let visitor_home = super::army_activity::army(d, first).owner;
         let second = super::army_activity::slot_army(
-            d, crate::troops::ArmySlotKey { game_id, structure_id: visitor_home, epoch: 0, slot: 1 },
+            d, crate::troops::RealmSlotKey { game_id, structure_id: visitor_home, slot: 1 },
         );
         super::deep_sites::descend(visitor, ExplorerKey { game_id, explorer_id: second }, START);
     }
-    let mut seen = 0;
+    let mut seen: core::dict::Felt252Dict<bool> = Default::default();
+    let mut kinds = 0;
     let mut guards = array![];
     for index in 0..site_count(d, game_id) {
         let site = site_at(d, game_id, index);
         let kind = interact_with_state(d.games, || crate::logic::deep_sites::site(site).unwrap().kind);
-        let bit = crate::deep::seat_bit(kind);
-        if !all_sites && seen & bit != 0 {
+        let repeated = seen.get(kind.into());
+        if !all_sites && repeated {
             continue;
         }
         hold_site(d, site, home);
-        let dies = kind == crate::rules::DEEP_CORE && seen & bit == 0;
-        seen = seen | bit;
+        let dies = kind == crate::rules::DEEP_CORE && !repeated;
+        if !repeated {
+            seen.insert(kind.into(), true);
+            kinds += 1;
+        }
         let first = slot(site, 0);
         let second = slot(site, 1);
         seat_garrison(d, first, home, empire_cap());
         seat_garrison(d, second, mate, if dies {
-            ONE_TICK_OF_POISON
+            poison_a_tick(d, site)
         } else {
             empire_cap()
         });
         guards.append(first);
         guards.append(second);
     }
-    assert_eq!(seen, 15);
+    assert_eq!(kinds, 6);
     (d, game_id, guards.span(), owner, homes)
 }
 
@@ -828,6 +852,10 @@ fn roll_until_ready(d: Deployment, game_id: u32, home: u64, day: u64, now: u64, 
     plays
 }
 
+fn growth_entries() -> u32 {
+    *crate::balance::deep::DEEP_GROWTH.span().at(0)
+}
+
 fn set_entries(d: Deployment, game_id: u32, day: u64, entries: u32) {
     interact_with_state(d.games, || crate::state::write().deep.realms_entered.write((game_id, day), entries));
 }
@@ -872,27 +900,19 @@ fn distinct_home(d: Deployment, game_id: u32, real: u64, home: u64) {
     );
 }
 
-fn full_size_three(seed: felt252, dying: u32) -> GrownBoard {
-    full_grown_board(seed, 3, dying)
-}
-
-fn full_grown_board(seed: felt252, size: u8, dying: u32) -> GrownBoard {
+fn grown_deep(seed: felt252) -> (Deployment, u32, Deployment, u64, u64) {
     let (d, game_id, _, owner, home_set) = held_deep_in(seed, Shape { sites: 0, ..the_rehearsal_guard() });
     let home = *home_set.at(0);
     let now = day_start(d, game_id, 1);
-    set_entries(d, game_id, 0, if size == 2 {
-        100
-    } else {
-        230
-    });
+    set_entries(d, game_id, 0, growth_entries());
     let costs = roll_until_ready(owner, game_id, home, 1, now, 987654321);
-    let label = if size == 2 {
-        "size one to two, unheld"
-    } else {
-        "size one to three, unheld"
-    };
-    assert_roll_measurement(label, costs);
-    assert_eq!(site_count(d, game_id), crate::deep::site_count(size));
+    assert_roll_measurement("size one to two, unheld", costs);
+    assert_eq!(site_count(d, game_id), 25);
+    (d, game_id, owner, home, now)
+}
+
+fn full_grown_board(seed: felt252, dying: u32) -> GrownBoard {
+    let (d, game_id, owner, home, now) = grown_deep(seed);
     let mut guards = array![];
     let mut homes = array![];
     for index in 0..site_count(d, game_id) {
@@ -902,8 +922,8 @@ fn full_grown_board(seed: felt252, size: u8, dying: u32) -> GrownBoard {
             let ordinal = guards.len();
             let holder = 8_000_000 + Into::<u32, u64>::into(ordinal);
             distinct_home(d, game_id, home, holder);
-            let troops = if dying == 172 || (dying == 86 && ordinal % 2 == 0) {
-                ONE_TICK_OF_POISON
+            let troops = if dying == 100 || (dying == 50 && ordinal % 2 == 0) {
+                poison_a_tick(d, site)
             } else {
                 empire_cap()
             };
@@ -916,7 +936,7 @@ fn full_grown_board(seed: felt252, size: u8, dying: u32) -> GrownBoard {
     GrownBoard { d: owner, game_id, home, day_start: now, guards: guards.span(), homes: homes.span() }
 }
 
-fn size_three_play(board: GrownBoard, case_name: ByteArray, now: u64) -> Cost {
+fn size_two_play(board: GrownBoard, case_name: ByteArray, now: u64) -> Cost {
     let cost = measured(board.d, board.game_id, nudge(board.home), now);
     println!("{}: {} Sierra gas, {} events", case_name, cost.gas, cost.events);
     assert_eq!(cost.refusal, "");
@@ -924,10 +944,10 @@ fn size_three_play(board: GrownBoard, case_name: ByteArray, now: u64) -> Cost {
 }
 
 #[test]
-fn every_guard_dying_on_the_first_tick_at_size_three_fits_one_play() {
-    let board = full_size_three(14, 172);
+fn every_guard_dying_on_the_first_tick_at_size_two_fits_one_play() {
+    let board = full_grown_board(14, 100);
     let now = board.day_start + TICK;
-    let cost = size_three_play(board, "172 deaths", now);
+    let cost = size_two_play(board, "100 deaths", now);
     assert_eq!(cost.paid_ticks, now / TICK);
     interact_with_state(
         board.d.games,
@@ -937,7 +957,7 @@ fn every_guard_dying_on_the_first_tick_at_size_three_fits_one_play() {
             }
             for home in board.homes {
                 let key = ResourceKey { game_id: board.game_id, entity_id: *home };
-                assert_eq!(crate::logic::race::member(key).glory, 0);
+                assert_eq!(crate::logic::race::member(key), crate::race::RaceMember { glory: 0, contribution: 0 });
             }
         },
     );
@@ -945,10 +965,10 @@ fn every_guard_dying_on_the_first_tick_at_size_three_fits_one_play() {
 }
 
 #[test]
-fn one_tick_with_every_site_full_at_size_three_fits_one_play() {
-    let board = full_size_three(14, 0);
+fn one_tick_with_every_site_full_at_size_two_fits_one_play() {
+    let board = full_grown_board(14, 0);
     let now = board.day_start + TICK;
-    let cost = size_three_play(board, "172 survivors", now);
+    let cost = size_two_play(board, "100 survivors", now);
     assert_eq!(cost.paid_ticks, now / TICK);
     interact_with_state(
         board.d.games,
@@ -956,7 +976,15 @@ fn one_tick_with_every_site_full_at_size_three_fits_one_play() {
             for key in board.guards {
                 assert_eq!(
                     crate::logic::guards::guard(*key).troops.count,
-                    (empire_cap() - ONE_TICK_OF_POISON) * crate::rules::RESOURCE_PRECISION,
+                    empire_cap() * crate::rules::RESOURCE_PRECISION
+                        - crate::logic::deep_sites::site_rules(
+                            board.game_id,
+                            crate::logic::deep_sites::site(
+                                ResourceKey { game_id: board.game_id, entity_id: *key.structure_id },
+                            )
+                                .unwrap(),
+                        )
+                            .poison,
                 );
             }
         },
@@ -965,10 +993,10 @@ fn one_tick_with_every_site_full_at_size_three_fits_one_play() {
 }
 
 #[test]
-fn a_mixed_death_and_survival_tick_at_size_three_fits_one_play() {
-    let board = full_size_three(14, 86);
+fn a_mixed_death_and_survival_tick_at_size_two_fits_one_play() {
+    let board = full_grown_board(14, 50);
     let now = board.day_start + TICK;
-    let cost = size_three_play(board, "86 deaths and 86 survivors", now);
+    let cost = size_two_play(board, "50 deaths and 50 survivors", now);
     assert_eq!(cost.paid_ticks, now / TICK);
     interact_with_state(
         board.d.games,
@@ -988,20 +1016,20 @@ fn a_mixed_death_and_survival_tick_at_size_three_fits_one_play() {
 }
 
 #[test]
-fn the_capped_play_with_every_site_full_at_size_three_fits() {
-    let board = full_size_three(14, 0);
-    let now = board.day_start + 8 * TICK;
-    let cost = size_three_play(board, "size-three capped tick payment", now);
+fn the_capped_play_with_every_site_full_at_size_two_fits() {
+    let board = full_grown_board(14, 0);
+    let now = board.day_start + 12 * TICK;
+    let cost = size_two_play(board, "size-two capped tick payment", now);
     assert_eq!(cost.paid_ticks, board.day_start / TICK + cap(board.guards.len().into()));
     assert_under_the_ceiling(cost);
 }
 
 #[test]
-fn the_day_turn_play_at_size_three_pays_its_last_ticks_and_rolls_nothing() {
-    let board = full_size_three(14, 0);
+fn the_day_turn_play_at_size_two_pays_its_last_ticks_and_rolls_nothing() {
+    let board = full_grown_board(14, 0);
     let end = day_start(board.d, board.game_id, 2);
-    set_paid(board.d, board.game_id, end / TICK - 5);
-    let cost = size_three_play(board, "size-three exact boundary payment", end);
+    set_paid(board.d, board.game_id, end / TICK - cap(100));
+    let cost = size_two_play(board, "size-two exact boundary payment", end);
     assert_eq!(cost.paid_ticks, end / TICK);
     assert_eq!(rolled_sites(board.d, board.game_id, 2), 0);
     assert_under_the_ceiling(cost);
@@ -1029,23 +1057,23 @@ fn seat_antidotes(board: GrownBoard, expires_at: u64) {
 
 #[test]
 fn occupied_board_with_antidotes_fits_payment() {
-    let board = full_size_three(14, 0);
+    let board = full_grown_board(14, 0);
     let end = day_start(board.d, board.game_id, 2);
-    set_paid(board.d, board.game_id, end / TICK - 5);
+    set_paid(board.d, board.game_id, end / TICK - cap(100));
     seat_antidotes(board, end);
-    let cost = size_three_play(board, "size-three boundary payment with Antidotes", end);
+    let cost = size_two_play(board, "size-two boundary payment with Antidotes", end);
     assert_eq!(cost.paid_ticks, end / TICK);
     assert_under_the_ceiling(cost);
 }
 
 #[test]
 fn occupied_board_with_antidotes_fits_rollover() {
-    let board = full_size_three(14, 0);
+    let board = full_grown_board(14, 0);
     let end = day_start(board.d, board.game_id, 2);
     set_paid(board.d, board.game_id, end / TICK);
     seat_antidotes(board, end);
     let costs = roll_until_ready(board.d, board.game_id, board.home, 2, end, 987654321);
-    assert_roll_measurement("size-three rollover with Antidotes", costs);
+    assert_roll_measurement("size-two rollover with Antidotes", costs);
     interact_with_state(
         board.d.games,
         || {
@@ -1068,8 +1096,10 @@ fn antidote_catch_up(split: bool) -> felt252 {
         interact_with_state(
             d.games,
             || {
+                let poison = crate::logic::deep_rules::ring_rules(1, 2).poison;
+                let spared = poison - crate::army_relics::deep_loss_for_army(0, poison, 5);
                 for key in guards {
-                    assert_eq!(crate::logic::guards::guard(*key).troops.count, 100 * crate::rules::RESOURCE_PRECISION);
+                    assert_eq!(crate::logic::guards::guard(*key).troops.count, 2 * spared);
                 }
             },
         );
@@ -1111,67 +1141,159 @@ fn assert_roll_measurement(label: ByteArray, costs: Plays) {
     assert!(costs.gas <= ROLL_CEILING_GAS, "rollover exceeds half the gas ceiling");
 }
 
-fn roll_full_grown_board(size: u8, label: ByteArray) {
-    let board = full_grown_board(14, size, 0);
+#[test]
+fn a_fully_held_size_two_day_rolls_under_the_ceiling() {
+    let board = full_grown_board(14, 0);
     let end = day_start(board.d, board.game_id, 2);
     set_paid(board.d, board.game_id, end / TICK);
     let costs = roll_until_ready(board.d, board.game_id, board.home, 2, end, 987654321);
     assert_eq!(paid(board.d, board.game_id), end / TICK);
-    assert_eq!(rolled_sites(board.d, board.game_id, 2), crate::deep::site_count(size));
-    assert_roll_measurement(label, costs);
+    assert_eq!(rolled_sites(board.d, board.game_id, 2), 25);
+    assert_roll_measurement("size two", costs);
+}
+
+fn garrison_every_place_with_oaths(board: @GrownBoard, kinds: u32) -> u16 {
+    interact_with_state(
+        *board.d.games,
+        || {
+            let state = crate::state::write();
+            let mut sworn = 0;
+            let mut ordinal = 0_u32;
+            for key in *board.guards {
+                let place = (*key.game_id, *key.structure_id, *key.slot);
+                let oath = crate::oaths::bit((ordinal % kinds + 1).try_into().unwrap());
+                let guard = state.guards.guards.read(place);
+                state.guards.guards.write(place, crate::guards::Guard { oaths: oath, ..guard });
+                state.deep.slots.write(place, *board.home);
+                sworn = sworn | oath;
+                ordinal += 1;
+            }
+            sworn
+        },
+    )
 }
 
 #[test]
-fn a_fully_held_size_two_day_rolls_under_the_ceiling() {
-    roll_full_grown_board(2, "size two");
+fn an_oath_draw_with_every_guard_of_twenty_five_sites_ours_fits_one_play() {
+    let board = full_grown_board(14, 0);
+    assert_eq!(board.guards.len(), 100);
+    let army = prepare_descent(board.d, board.game_id, board.home, board.day_start);
+    let sworn = garrison_every_place_with_oaths(@board, 13);
+    let descended = super::army_activity::army(board.d, army).coord;
+    let (scan, draw) = interact_with_state(
+        board.d.games,
+        || {
+            let surface = crate::troops::Coord {
+                y: descended.y - 2 * crate::logic::settlement::spacing(), ..descended,
+            };
+            let before = core::testing::get_available_gas();
+            let held = crate::logic::slot_rows::oaths_held_elsewhere(army, board.home);
+            let scan = before - core::testing::get_available_gas();
+            assert_eq!(held, sworn);
+            let before = core::testing::get_available_gas();
+            crate::logic::oaths::offer(army, surface, 987654321);
+            let draw = before - core::testing::get_available_gas();
+            let pick = crate::logic::progression::require(army).oath_pick;
+            for index in 0_u8..3 {
+                assert_eq!(crate::oaths::bit(crate::oaths::card(pick, index)) & sworn, 0);
+            }
+            (scan, draw)
+        },
+    );
+    println!("oath draw, 100 guards ours: {} Sierra gas, {} of it the Realm's held Oaths", draw, scan);
+    budget_headroom(draw, 0);
+}
+
+fn oath_play(board: @GrownBoard, label: ByteArray, command: Command) {
+    let cost = measured(*board.d, *board.game_id, command, *board.day_start);
+    println!("{}, 100 guards ours: {} Sierra gas, {} events", label, cost.gas, cost.events);
+    assert_eq!(cost.refusal, "");
+    assert_under_the_ceiling(cost);
 }
 
 #[test]
-fn a_fully_held_size_three_day_rolls_under_the_ceiling() {
-    roll_full_grown_board(3, "size three");
+fn an_oath_reroll_and_choice_with_every_guard_of_twenty_five_sites_ours_fit_one_play_each() {
+    let board = full_grown_board(14, 0);
+    let army = prepare_descent(board.d, board.game_id, board.home, board.day_start);
+    let descended = super::army_activity::army(board.d, army).coord;
+    let surface = crate::troops::Coord { y: descended.y - 2 * crate::logic::settlement::spacing(), ..descended };
+    battlefield_position(board.d, army, surface);
+    let sworn = garrison_every_place_with_oaths(@board, 12);
+    let pick = || interact_with_state(board.d.games, || crate::logic::progression::require(army).oath_pick);
+    interact_with_state(
+        board.d.games,
+        || {
+            crate::logic::oaths::offer(army, surface, 987654321);
+            let reroll = crate::fragments::item_kind_id(crate::fragments::ShopItemKind::OathReroll);
+            crate::state::write().entry.account_items.write((board.game_id, board.d.actor, reroll), 1);
+        },
+    );
+    oath_play(@board, "a plain play", nudge(board.home));
+    let offered = pick();
+    oath_play(
+        @board,
+        "oath reroll",
+        Command::RerollOath(
+            crate::oaths::RerollOath { explorer_id: army.explorer_id, expected_pick: offered, index: 0 },
+        ),
+    );
+    let rerolled = pick();
+    let oath = crate::oaths::card(rerolled, 0);
+    assert_ne!(oath, crate::oaths::card(offered, 0));
+    assert_eq!(crate::oaths::bit(oath) & sworn, 0);
+    oath_play(
+        @board,
+        "oath choice",
+        Command::ChooseOath(
+            crate::oaths::ChooseOath {
+                explorer_id: army.explorer_id, expected_pick: rerolled, oath: Some(oath), replace: None,
+            },
+        ),
+    );
+    assert_eq!(
+        interact_with_state(board.d.games, || crate::logic::progression::require(army).oaths), crate::oaths::bit(oath),
+    );
 }
 
 #[test]
-fn every_play_of_a_one_to_three_rollover_fits() {
+fn every_play_of_a_one_to_two_rollover_fits() {
     let (d, game_id, _, owner, homes) = held_deep_in(20, every_site_at_the_empire_cap());
-    set_entries(d, game_id, 0, 230);
+    set_entries(d, game_id, 0, growth_entries());
     let end = to_the_day_turn(d, game_id, 0);
     let costs = roll_until_ready(owner, game_id, *homes.at(0), 1, end, 4321);
-    assert_roll_measurement("size one to three", costs);
-    assert_eq!(rolled_sites(d, game_id, 1), 43);
+    assert_roll_measurement("size one to two", costs);
+    assert_eq!(rolled_sites(d, game_id, 1), 25);
 }
 
 #[test]
-fn two_to_three_rollover_fits_when_yesterdays_armies_occupy_every_new_site() {
+fn one_to_two_rollover_fits_when_yesterdays_armies_occupy_every_new_site() {
     let (d, game_id, _, owner, homes) = held_deep_in(20, Shape { sites: 0, ..the_rehearsal_guard() });
     let home = *homes.at(0);
     let now = day_start(d, game_id, 1);
-    set_entries(d, game_id, 0, 100);
     roll_until_ready(owner, game_id, home, 1, now, 987654321);
-    let old_count = crate::deep::site_count(2);
-    let new_count = crate::deep::site_count(3);
+    let old_count = crate::deep::site_count(1);
+    let new_count = crate::deep::site_count(2);
     assert_eq!(site_count(d, game_id), old_count);
 
-    let source = prepare_descent(owner, game_id, home, 1, now);
+    let source = prepare_descent(owner, game_id, home, now);
     let tiles = interact_with_state(
         d.games,
         || {
             let spacing = crate::logic::settlement::spacing();
-            let settings = crate::logic::deep_sites::rules();
+            let settings = crate::logic::deep_rules::rules();
             let mut tiles = array![];
             for index in old_count..new_count {
                 let coord = crate::deep::site_place(crate::deep::site_slot(index), spacing, settings);
-                assert!(crate::logic::deep::on_map(game_id, coord));
                 tiles.append(coord);
             }
             tiles
         },
     );
     let armies = place_deep_armies(owner, source, now, tiles.span());
-    set_entries(d, game_id, 1, 200);
+    set_entries(d, game_id, 1, growth_entries());
     let end = day_start(d, game_id, 2);
     let costs = roll_until_ready(owner, game_id, home, 2, end, 4321);
-    assert_roll_measurement("size two to three, unheld with expired armies", costs);
+    assert_roll_measurement("size one to two, unheld with expired armies", costs);
     assert_eq!(rolled_sites(d, game_id, 2), new_count);
     interact_with_state(
         d.games, || {
@@ -1194,7 +1316,7 @@ fn creating_a_frontier_game_fits_one_transaction() {
     budget_headroom(gas, count);
     assert_eq!(phase(d, game_id, 0), (Some(1), true));
     assert_eq!(rolled_sites(d, game_id, 0), 13);
-    let outer = site_at(d, game_id, 42);
+    let outer = site_at(d, game_id, 24);
     assert!(outer.entity_id != 0);
     assert!(interact_with_state(d.games, || crate::logic::deep_sites::site(outer)).is_none());
 }
@@ -1220,7 +1342,7 @@ fn assert_first_root_draw(d: Deployment, game_id: u32, day: u64, root: u256) {
                 let entity_id = crate::logic::deep_sites::site_id(game_id, index);
                 let slot = crate::deep::site_slot(index);
                 let draw = crate::deep::ring_draw(root, game_id, slot.ring, day);
-                let kinds = crate::deep::ring_kinds(draw, record.size, slot.ring);
+                let kinds = crate::deep::ring_kinds(draw, crate::logic::deep_rules::ring_sites(record.size, slot.ring));
                 let row = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id }).unwrap();
                 assert_eq!(row.day, day);
                 assert_eq!(row.kind, *kinds.at(crate::deep::ring_position(record.size, slot).into()));
@@ -1274,28 +1396,24 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
     }
     assert_first_root_draw(d, game_id, 2, root);
     assert_eq!(paid(d, game_id), final_now / TICK);
-    let (glory, height, altar) = interact_with_state(
+    let (height, altar) = interact_with_state(
         d.games,
         || {
-            let mut glory = 0;
             let mut height = 0;
             for member in homes {
                 let row = crate::logic::race::member(ResourceKey { game_id, entity_id: *member });
-                glory += row.glory;
                 height += row.contribution;
             }
-            (glory, height, crate::state::read().banes.altar_bars.read((game_id, 1)))
+            (height, altar_minutes(game_id, 1))
         },
     );
-    let (expected_glory, expected_height) = played_day_pay(game_id, 20);
-    assert_eq!(glory, expected_glory * ticks.into() * crate::rules::RESOURCE_PRECISION);
+    let (expected_charge, expected_height) = played_day_pay(game_id, 20);
     assert_eq!(height, expected_height * ticks.into() * crate::rules::RESOURCE_PRECISION);
-    assert_eq!(altar.into(), (expected_glory - expected_height) * ticks.into());
+    assert_eq!(altar.into(), expected_charge * ticks.into());
     for member in homes {
         let row = interact_with_state(
             d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: *member }),
         );
-        assert_eq!(row.glory, glory / 2);
         assert_eq!(row.contribution, height / 2);
     }
     let digest = turn_digest(d, game_id, guards, homes);
@@ -1305,21 +1423,21 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
 }
 
 fn played_day_pay(game_id: u32, seed: u256) -> (u128, u128) {
-    let settings = crate::logic::deep_sites::rules();
-    let mut glory = 0;
+    let settings = crate::logic::deep_rules::rules();
+    let mut charge = 0;
     let mut height = 0;
     for ring in 0_u8..3 {
         let pay: u128 = crate::deep::site_pay(settings.building_pay, ring).into();
-        for kind in crate::deep::ring_kinds(crate::deep::ring_draw(seed, game_id, ring, 0), 1, ring) {
+        let draw = crate::deep::ring_draw(seed, game_id, ring, 0);
+        for kind in crate::deep::ring_kinds(draw, crate::logic::deep_rules::ring_sites(1, ring)) {
             if *kind == crate::rules::DEEP_FOUNDATION {
                 height += pay;
-                glory += pay;
-            } else if *kind == crate::rules::DEEP_ALTAR {
-                glory += pay;
+            } else if crate::deep::altar_kind(*kind).is_some() {
+                charge += 1;
             }
         }
     }
-    (glory, height)
+    (charge, height)
 }
 
 #[test]
@@ -1369,11 +1487,11 @@ fn battlefield_position(d: Deployment, army: ExplorerKey, coord: crate::troops::
     );
 }
 
-fn prepare_descent(d: Deployment, game_id: u32, home: u64, day: u64, now: u64) -> ExplorerKey {
-    prepare_descent_with_root(d, game_id, home, day, now, 987654321)
+fn prepare_descent(d: Deployment, game_id: u32, home: u64, now: u64) -> ExplorerKey {
+    prepare_descent_with_root(d, game_id, home, now, 987654321)
 }
 
-fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, day: u64, now: u64, root: u256) -> ExplorerKey {
+fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, now: u64, root: u256) -> ExplorerKey {
     let count = 10;
     world_test_support::tests::resource_commands::grant(
         d,
@@ -1384,18 +1502,14 @@ fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, day: u64, n
     let muster = super::army_activity::muster(home, 0, 0, count);
     assert_eq!(measured_root(d, game_id, muster, now, root).refusal, "");
     let explorer_id = super::army_activity::slot_army(
-        d, crate::troops::ArmySlotKey { game_id, structure_id: home, epoch: day, slot: 0 },
+        d, crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 0 },
     );
     let army = ExplorerKey { game_id, explorer_id };
     let explorer = super::army_activity::army(d, army);
     let spacing = crate::logic::settlement::spacing();
     let coord = crate::troops::Coord { y: explorer.coord.y + 2 * spacing, ..explorer.coord };
     battlefield_position(d, army, coord);
-    let key = crate::spires::ExpeditionSpireKey { game_id, structure_id: home, epoch: day, depth: 2 };
-    let spire = crate::geometry::neighbor(coord, 0);
-    interact_with_state(d.games, || {
-        while !crate::logic::spires::discover(key, spire, 0) {}
-    });
+    super::deep_sites::beat_shadow_outside_a_play(d, army, now);
     army
 }
 
@@ -1426,10 +1540,10 @@ fn crowd_tile(tiles: Span<(u8, u8)>, index: u32) -> crate::troops::Coord {
 fn roll_to_point_zero(d: Deployment, game_id: u32, home: u64, root: u256) -> u64 {
     assert_eq!(game_id, 1);
     let now = to_the_day_turn(d, game_id, 0);
-    set_entries(d, game_id, 0, JUMP_ENTRIES);
+    set_entries(d, game_id, 0, growth_entries());
     roll_until_ready(d, game_id, home, 1, now, root);
     let record = stored_day(d, game_id, 1).unwrap();
-    assert_eq!(record.size, 3);
+    assert_eq!(record.size, 2);
     assert_eq!(crate::deep::point_of(record.arrangement, record.mirror, 1), 0);
     now
 }
@@ -1447,7 +1561,7 @@ fn expired_armies_on_the_gate_and_in_the_first_shell_leave_the_first_two_arrival
     let old_shell = ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            owner, crate::troops::ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 },
+            owner, crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 1 },
         ),
     };
     super::deep_sites::descend(owner, old_shell, START);
@@ -1457,12 +1571,12 @@ fn expired_armies_on_the_gate_and_in_the_first_shell_leave_the_first_two_arrival
     battlefield_position(owner, old_shell, crowd_tile(tiles, 1));
     battlefield_position(owner, old_other, crowd_tile(tiles, 2));
 
-    let first = prepare_descent(owner, game_id, home, 1, now);
+    let first = prepare_descent(owner, game_id, home, now);
     applied(owner, game_id, enter_deep(first), now);
     assert_eq!(super::army_activity::army(owner, first).coord, crowd_tile(tiles, 0));
     interact_with_state(owner.games, || assert!(crate::logic::troops::explorer(old_gate).is_none()));
 
-    let second = prepare_descent(second_owner, game_id, second_home, 1, now);
+    let second = prepare_descent(second_owner, game_id, second_home, now);
     applied(second_owner, game_id, enter_deep(second), now);
     assert_eq!(super::army_activity::army(owner, second).coord, crowd_tile(tiles, 1));
     interact_with_state(
@@ -1484,10 +1598,9 @@ fn place_deep_armies(
         || {
             let state = crate::state::write();
             let template_home = state.structures.structures.read((source.game_id, template.owner));
-            let template_slot = state.troops.slots.read((source.game_id, template.owner, 1, 0));
+            let template_slot = state.troops.realm_slots.read((source.game_id, template.owner, 0)).unwrap();
             let progress = state.troops.progress.read((source.game_id, source.explorer_id));
             let weight = state.resources.weights.read((source.game_id, source.explorer_id));
-            assert!(template_slot.initialized);
             let mut armies = array![];
             for index in 0..tiles.len() {
                 let ordinal: u64 = index.into();
@@ -1510,12 +1623,9 @@ fn place_deep_armies(
                 state.troops.army_days.write(key, Some(1));
                 state
                     .troops
-                    .slots
+                    .realm_slots
                     .write(
-                        (source.game_id, home, 1, 0),
-                        crate::troops::ArmySlotRecord {
-                            value: crate::troops::ArmySlot { explorer_id: id, ..template_slot.value }, ..template_slot,
-                        },
+                        (source.game_id, home, 0), Some(crate::troops::RealmSlot { explorer_id: id, ..template_slot }),
                     );
                 state.deep.army_ticks.write(key, Some(now / TICK));
                 state.troops.progress.write(key, progress);
@@ -1540,7 +1650,7 @@ fn an_arrival_through_two_hundred_live_armies_fits_one_play() {
     let home = *homes.at(0);
     let crowd = crowd_vector();
     let now = roll_to_point_zero(owner, game_id, home, crowd.root);
-    let army = prepare_descent(owner, game_id, home, 1, now);
+    let army = prepare_descent(owner, game_id, home, now);
     let tiles = crowd.tiles;
     let mut occupied = array![];
     for index in 0..count {
@@ -1559,7 +1669,6 @@ fn enter_deep(army: ExplorerKey) -> Command {
 }
 
 const JUMP_ROOT: u256 = 12345;
-const JUMP_ENTRIES: u32 = 230;
 
 #[derive(Drop, Serde)]
 struct JumpVector {
@@ -1574,23 +1683,22 @@ fn jump_vector() -> JumpVector {
     let mut fields = data.span();
     let vector: JumpVector = Serde::deserialize(ref fields).unwrap();
     assert!(fields.is_empty());
-    assert_eq!(vector.sites.len(), 43);
+    assert_eq!(vector.sites.len(), 25);
     vector
 }
 
-fn reset_guard(kind: u8, place: u8, start: u64) -> crate::guards::Guard {
+fn reset_guard(kind: u8, ring: u8, place: u8, start: u64) -> crate::guards::Guard {
     if place != 0 {
         return Default::default();
     }
-    let beast = crate::logic::deep_sites::beast(kind);
     crate::guards::Guard {
         troops: crate::troops::Troops {
-            category: if beast.bow {
+            category: if crate::logic::deep_rules::is_ranged(kind) {
                 crate::troops::TroopType::Archer
             } else {
                 crate::troops::TroopType::Knight
             },
-            count: beast.count,
+            count: crate::logic::deep_rules::ring_rules(2, ring).guard,
             stamina: crate::troops::Stamina { amount: 0, settled_at: start.try_into().unwrap(), remainder: 0 }.into(),
             ..Default::default(),
         },
@@ -1611,7 +1719,7 @@ fn expected_jump(
                 let entity_id = crate::logic::deep_sites::site_id(game_id, index.try_into().unwrap());
                 let mut guards = array![];
                 for place in 0..crate::rules::DEEP_GUARD_SLOTS {
-                    let beast = reset_guard(kind, place, start);
+                    let beast = reset_guard(kind, ring, place, start);
                     if place == 0 {
                         counts.insert(entity_id.into(), beast.troops.count);
                     }
@@ -1645,9 +1753,9 @@ fn expected_jump(
             let mut values = array![guarded, 1, game.end_at.into()];
             let unfinished: Option<crate::race::RaceResult> = None;
             unfinished.serialize(ref values);
-            TurnDay { draw: Some(20), bag: mask, record: Some((1, first, first_mirror)), entries: JUMP_ENTRIES }
+            TurnDay { draw: Some(20), bag: mask, record: Some((1, first, first_mirror)), entries: growth_entries() }
                 .serialize(ref values);
-            TurnDay { draw: Some(JUMP_ROOT), bag: mask, record: Some((3, next, next_mirror)), entries: 1 }
+            TurnDay { draw: Some(JUMP_ROOT), bag: mask, record: Some((2, next, next_mirror)), entries: 1 }
                 .serialize(ref values);
             values.append_span(sites.span());
             core::poseidon::poseidon_hash_span(values.span())
@@ -1656,54 +1764,42 @@ fn expected_jump(
 }
 
 fn assert_jump(whole: bool) {
-    let (d, game_id, guards, owner, homes) = comparison_board(false, true);
+    let (d, game_id, guards, owner, homes) = comparison_board(true, true);
     assert_eq!(game_id, 1);
-    set_entries(d, game_id, 0, JUMP_ENTRIES);
-    let end = to_the_day_turn(d, game_id, 0);
+    set_entries(d, game_id, 0, growth_entries());
+    let end = to_the_day_turn(d, game_id, 5);
     let home = *homes.at(0);
     let visitor = player(d, 2199);
     let visitor_home = interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, visitor.actor));
     let old_army = first_army(d, game_id, visitor_home);
     let spacing = crate::logic::settlement::spacing();
-    assert_eq!(spacing, 100);
-    let old_edge = crate::deep::to_coord(12, 12, spacing);
+    let old_edge = crate::deep::to_coord(7, 8, spacing);
     battlefield_position(d, old_army, old_edge);
-    let new_site = crate::deep::site_place(crate::deep::site_slot(37), spacing, crate::logic::deep_sites::rules());
+    let new_site = crate::deep::site_place(crate::deep::site_slot(19), spacing, crate::logic::deep_rules::rules());
     let edge_army = ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            d, crate::troops::ArmySlotKey { game_id, structure_id: visitor_home, epoch: 0, slot: 1 },
+            d, crate::troops::RealmSlotKey { game_id, structure_id: visitor_home, slot: 1 },
         ),
     };
     battlefield_position(d, edge_army, new_site);
-    let outside = crate::deep::to_coord(15, 15, spacing);
-    assert!(!interact_with_state(d.games, || crate::logic::deep::on_map(game_id, outside)));
 
     let vector = jump_vector();
-    let expected = expected_jump(d, game_id, guards, homes, end, @vector);
     let root = JUMP_ROOT;
-    let arrival = if whole {
-        interact_with_state(d.games, || {
-            crate::logic::deep_sites::record_day_draw(game_id, 1, root);
-        });
+    let arrival = prepare_descent_with_root(owner, game_id, home, end, root);
+    assert_eq!(phase(d, game_id, 1), (Some(root), false));
+    assert!(stored_day(d, game_id, 1).is_none());
+    let expected = expected_jump(d, game_id, guards, homes, end, @vector);
+    if whole {
         unbudgeted_roll(d, game_id, end, 54321);
-        prepare_descent(owner, game_id, home, 1, end)
     } else {
-        let arrival = prepare_descent_with_root(owner, game_id, home, 1, end, root);
-        assert_eq!(stored_day(d, game_id, 1).unwrap().size, 3);
-        assert!(!day_ready(d, game_id, 1));
-        assert!(interact_with_state(d.games, || crate::logic::deep::on_map(game_id, outside)));
-        let record = stored_day(d, game_id, 1);
-        let rolled = rolled_sites(d, game_id, 1);
-        assert!(rolled > 0);
         let cost = measured_root(owner, game_id, enter_deep(arrival), end, 54321);
         assert_eq!(cost.refusal, "Deep is settling, try again");
-        assert!(rolled_sites(d, game_id, 1) > rolled);
-        assert_eq!(stored_day(d, game_id, 1), record);
+        assert_partial_roll(d, game_id, 1);
+        assert_eq!(stored_day(d, game_id, 1).unwrap().size, 2);
         assert_eq!(phase(d, game_id, 1), (Some(root), false));
         roll_until_ready(owner, game_id, home, 1, end, 7890);
-        arrival
-    };
+    }
     assert_first_root_draw(d, game_id, 1, root);
     let context = crate::tests::context(d.games, game_id);
     interact_with_state(
@@ -1721,25 +1817,26 @@ fn assert_jump(whole: bool) {
     let landed = super::army_activity::army(d, arrival).coord;
     let (x, y) = vector.gate;
     assert_eq!(landed, crate::troops::Coord { alt: false, x, y });
-    assert_eq!(crate::deep::from_heart(landed, spacing), 30);
+    assert_eq!(
+        crate::deep::from_heart(landed, spacing), crate::deep::gate_radius(crate::logic::deep_rules::rules(), 2).into(),
+    );
     assert_eq!(paid(d, game_id), end / TICK);
     assert_eq!(turn_digest(d, game_id, guards, homes), expected);
 }
 
 #[test]
-fn a_direct_jump_from_one_to_three_widens_at_preparation_and_lands_on_the_size_three_gate() {
+fn the_growth_from_one_to_two_sizes_the_day_at_preparation_and_lands_on_the_size_two_gate() {
     assert_jump(false);
 }
 
 #[test]
 fn a_refused_arrival_advances_rollover_without_costing_the_army() {
-    let (d, game_id, _, owner, homes) = comparison_board(false, true);
+    let (d, game_id, _, owner, homes) = comparison_board(true, true);
     let home = *homes.at(0);
-    set_entries(d, game_id, 0, JUMP_ENTRIES);
-    let end = to_the_day_turn(d, game_id, 0);
-    let arrival = prepare_descent_with_root(owner, game_id, home, 1, end, JUMP_ROOT);
-    let rolled = rolled_sites(d, game_id, 1);
-    assert_partial_roll(d, game_id, 1);
+    set_entries(d, game_id, 0, growth_entries());
+    let end = to_the_day_turn(d, game_id, 5);
+    let arrival = prepare_descent_with_root(owner, game_id, home, end, JUMP_ROOT);
+    assert_eq!(rolled_sites(d, game_id, 1), 0);
     let before = interact_with_state(
         d.games, || crate::logic::army_slots::resolve(arrival, crate::logic::troops::explorer(arrival).unwrap(), None),
     );
@@ -1747,7 +1844,7 @@ fn a_refused_arrival_advances_rollover_without_costing_the_army() {
     let cost = measured_root(owner, game_id, enter_deep(arrival), end, 54321);
 
     assert_eq!(cost.refusal, "Deep is settling, try again");
-    assert!(rolled_sites(d, game_id, 1) > rolled);
+    assert_partial_roll(d, game_id, 1);
     let after = interact_with_state(
         d.games, || crate::logic::army_slots::resolve(arrival, crate::logic::troops::explorer(arrival).unwrap(), None),
     );
@@ -1762,41 +1859,190 @@ fn the_unbudgeted_direct_jump_lands_on_the_same_derived_board() {
 }
 
 #[test]
-fn growth_moves_the_edge_with_the_day() {
+fn the_deep_grows_for_good_the_day_after_the_hundred_and_fiftieth_realm_entered() {
     let (d, game_id, _, owner, homes) = held_deep_in(20, Shape { sites: 0, ..the_rehearsal_guard() });
     let home = *homes.at(0);
-    let army = first_army(d, game_id, home);
-    let spacing = crate::logic::settlement::spacing();
-    let edge = crate::deep::to_coord(12, 12, spacing);
-    let outside = crate::geometry::neighbor(edge, 0);
-    let outside_key = crate::geometry::tile_key(game_id, outside);
-    battlefield_position(d, army, edge);
-    let command = Command::Move(crate::commands::Move { explorer_id: army.explorer_id, directions: array![0].span() });
-    assert_eq!(measured(owner, game_id, command, START).refusal, "movement leaves Deep");
-    let before = interact_with_state(d.games, || crate::logic::map::tile(outside_key)).unwrap().data;
-    assert!(interact_with_state(d.games, || crate::logic::map::occupancy(outside_key)).is_none());
-    let biome: u128 = Into::<u8, u128>::into(crate::biome::Biome::Underground.into());
-    assert_eq!(before / crate::map::BIOME_SCALE % crate::map::BYTE_RANGE, biome);
-
-    set_entries(d, game_id, 0, 99);
-    let tomorrow = day_start(d, game_id, 1);
-    roll_until_ready(owner, game_id, home, 1, tomorrow, 12345);
-    assert_eq!(stored_day(d, game_id, 1).unwrap().size, 1);
-    set_entries(d, game_id, 1, 100);
-    let next = day_start(d, game_id, 2);
-    roll_until_ready(owner, game_id, home, 2, next, 54321);
-    assert_eq!(stored_day(d, game_id, 2).unwrap().size, 2);
-    assert_eq!(interact_with_state(d.games, || crate::logic::map::tile(outside_key)).unwrap().data, before);
-    let arrival = prepare_descent(owner, game_id, home, 2, next);
-    applied(owner, game_id, enter_deep(arrival), next);
-    battlefield_position(d, arrival, edge);
-    applied(
-        owner,
-        game_id,
-        Command::Move(crate::commands::Move { explorer_id: arrival.explorer_id, directions: array![0].span() }),
-        next,
+    let newcomer = player(d, 2055);
+    set_entries(d, game_id, 0, growth_entries() - 2);
+    let first = deployed(newcomer, game_id, 1, 10);
+    let newcomer_home = super::army_activity::army(d, first).owner;
+    let second = super::army_activity::slot_army(
+        d, crate::troops::RealmSlotKey { game_id, structure_id: newcomer_home, slot: 1 },
     );
-    assert_eq!(super::army_activity::army(d, arrival).coord, outside);
+    super::deep_sites::descend(newcomer, ExplorerKey { game_id, explorer_id: second }, START);
+    assert_eq!(entries(d, game_id, 0), growth_entries() - 1);
+
+    let next = opened_day(d, owner, game_id, home, 1, 1);
+    set_entries(d, game_id, 1, growth_entries() - 1);
+    assert_eq!(landing_distance(owner, game_id, home, next), 15);
+    assert_eq!(entries(d, game_id, 1), growth_entries());
+
+    let grown = opened_day(d, owner, game_id, home, 2, 2);
+    assert_board_matches_the_table(d, game_id, 2);
+    assert_eq!(landing_distance(owner, game_id, home, grown), 20);
+
+    set_entries(d, game_id, 2, 0);
+    opened_day(d, owner, game_id, home, 3, 2);
+    assert_board_matches_the_table(d, game_id, 2);
+}
+
+fn entries(d: Deployment, game_id: u32, day: u64) -> u32 {
+    interact_with_state(d.games, || crate::state::read().deep.realms_entered.read((game_id, day)))
+}
+
+fn opened_day(d: Deployment, owner: Deployment, game_id: u32, home: u64, day: u64, size: u8) -> u64 {
+    let start = day_start(d, game_id, day);
+    roll_until_ready(owner, game_id, home, day, start, 12345 + day.into());
+    assert_eq!(stored_day(d, game_id, day).unwrap().size, size);
+    assert_eq!(rolled_sites(d, game_id, day), crate::deep::site_count(size));
+    start
+}
+
+fn landing_distance(owner: Deployment, game_id: u32, home: u64, now: u64) -> u128 {
+    let army = prepare_descent(owner, game_id, home, now);
+    applied(owner, game_id, enter_deep(army), now);
+    let coord = super::army_activity::army(owner, army).coord;
+    crate::deep::from_heart(coord, crate::logic::settlement::spacing())
+}
+
+#[test]
+fn an_army_loses_the_poison_of_its_ring_each_minute_in_the_grown_deep() {
+    let board = full_grown_board(14, 0);
+    let army = prepare_descent(board.d, board.game_id, board.home, board.day_start);
+    applied(board.d, board.game_id, enter_deep(army), board.day_start);
+    assert_an_army_loses_each_rings_poison(board.d, board.game_id, army, 2, board.day_start);
+}
+
+#[test]
+fn every_core_and_mine_of_the_grown_deep_pays_its_rings_minute_shared_by_its_guards_troops() {
+    let board = full_grown_board(14, 0);
+    size_two_play(board, "size-two paid tick", board.day_start + TICK);
+    let paid = interact_with_state(
+        board.d.games,
+        || {
+            let mut rich = 0;
+            let mut plain = 0;
+            for index in 0..board.guards.len() {
+                let guard = *board.guards.at(index);
+                let site = crate::logic::deep_sites::site(
+                    ResourceKey { game_id: board.game_id, entity_id: guard.structure_id },
+                )
+                    .unwrap();
+                let home = ResourceKey { game_id: board.game_id, entity_id: *board.homes.at(index) };
+                let resource = if crate::deep::is_core(site.kind) {
+                    crate::resources::ESSENCE
+                } else if crate::deep::is_mine(site.kind) {
+                    crate::resources::LABOR
+                } else {
+                    continue;
+                };
+                if site.ring == 2 {
+                    rich += 1;
+                } else {
+                    plain += 1;
+                }
+                let pay = crate::logic::deep_rules::ring_rules(2, site.ring).pay;
+                assert_eq!(
+                    crate::logic::resources::balance(home, resource), pay / crate::rules::DEEP_GUARD_SLOTS.into(),
+                );
+            }
+            (rich, plain)
+        },
+    );
+    assert_eq!(paid, (24, 24));
+}
+
+fn progress_of(d: Deployment, game_id: u32, home: u64) -> u128 {
+    interact_with_state(d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: home }).contribution)
+}
+
+fn aspect_progress(d: Deployment, game_id: u32) -> u32 {
+    interact_with_state(
+        d.games, || crate::logic::race::hyperstructure(crate::race::AspectKey { game_id, aspect: 1 }).height,
+    )
+}
+
+fn site_of_ring(d: Deployment, game_id: u32, kind: u8, ring: u8) -> ResourceKey {
+    for index in 0..site_count(d, game_id) {
+        let key = site_at(d, game_id, index);
+        let row = interact_with_state(d.games, || crate::logic::deep_sites::site(key).unwrap());
+        if row.kind == kind && row.ring == ring {
+            return key;
+        }
+    }
+    panic!("no site of that kind on the ring")
+}
+
+#[test]
+fn a_hundred_minutes_give_progress_at_the_archives_and_none_at_an_altar_a_core_or_a_mine() {
+    let (d, game_id, owner, home, start) = grown_deep(14);
+    let pay = crate::balance::deep::DEEP_SETTINGS.building_pay;
+    let minutes: u32 = 100;
+    let held = array![
+        (crate::rules::DEEP_FOUNDATION, 0_u8, minutes * pay.center),
+        (crate::rules::DEEP_FOUNDATION, 1, minutes * pay.ring), (crate::rules::DEEP_ALTAR_TRAVELLER, 2, 0),
+        (crate::rules::DEEP_CORE, 3, 0), (crate::rules::DEEP_MINE, 3, 0),
+    ]
+        .span();
+    let mut holder = 8_000_000;
+    for (kind, ring, _) in held {
+        let site = site_of_ring(d, game_id, *kind, *ring);
+        hold_site(d, site, home);
+        distinct_home(d, game_id, home, holder);
+        seat_garrison(d, slot(site, 0), holder, (Into::<u32, u128>::into(minutes) + 1) * poison_a_tick(d, site));
+        holder += 1;
+    }
+    let end = start + Into::<u32, u64>::into(minutes) * TICK;
+    play_until_caught_up(owner, game_id, home, end);
+    assert_eq!(paid(d, game_id), end / TICK);
+    let mut holder = 8_000_000;
+    let mut contributed = 0;
+    for (_, _, expected) in held {
+        let progress = progress_of(d, game_id, holder);
+        assert_eq!(progress, Into::<u32, u128>::into(*expected) * crate::rules::RESOURCE_PRECISION);
+        contributed += progress;
+        holder += 1;
+    }
+    assert_eq!(aspect_progress(d, game_id), minutes * (pay.center + pay.ring));
+    assert_eq!(contributed, Into::<u32, u128>::into(aspect_progress(d, game_id)) * crate::rules::RESOURCE_PRECISION);
+}
+
+#[test]
+fn guards_of_six_and_two_thousand_on_the_heart_share_a_hundred_minutes_as_three_to_one() {
+    let shape = Shape { sites: 1, guards_per_site: 2, troops: 1, poisoned_ticks: 1 };
+    let (d, game_id, guards, owner, homes) = held_deep_in(long_first_day(31), shape);
+    let poison = poison_a_tick(d, site_at(d, game_id, 0));
+    let troops = array![6000_u128, 2000].span();
+    for minute in 1_u64..101 {
+        for index in 0..guards.len() {
+            seat_garrison(d, *guards.at(index), *homes.at(index), *troops.at(index) + poison);
+        }
+        measured(owner, game_id, nudge(*homes.at(0)), START + minute * TICK);
+    }
+    let whole = 100
+        * Into::<u32, u128>::into(crate::balance::deep::DEEP_SETTINGS.building_pay.center)
+        * crate::rules::RESOURCE_PRECISION;
+    assert_eq!(progress_of(d, game_id, *homes.at(0)), whole * 3 / 4);
+    assert_eq!(progress_of(d, game_id, *homes.at(1)), whole / 4);
+    assert_eq!(Into::<u32, u128>::into(aspect_progress(d, game_id)) * crate::rules::RESOURCE_PRECISION, whole);
+}
+
+#[test]
+fn an_aspect_one_short_of_the_goal_has_not_won_and_the_minute_it_arrives_ends_the_race() {
+    let left = crate::balance::deep::DEEP_SETTINGS.building_pay.center + 1;
+    let shape = Shape { poisoned_ticks: 6, ..the_rehearsal_guard() };
+    let (d, game_id, _, owner, homes) = held_deep(32, left, shape);
+    let home = *homes.at(0);
+    measured(owner, game_id, nudge(home), START + TICK);
+    assert_eq!(aspect_progress(d, game_id), full_race() - 1);
+    assert!(interact_with_state(d.games, || crate::logic::race::result(game_id)).is_none());
+    for minute in array![2_u64, 5] {
+        measured(owner, game_id, nudge(home), START + minute * TICK);
+        assert_eq!(aspect_progress(d, game_id), full_race());
+        assert_eq!(progress_of(d, game_id, home), Into::<u32, u128>::into(left) * crate::rules::RESOURCE_PRECISION);
+        let result = interact_with_state(d.games, || crate::logic::race::result(game_id)).unwrap();
+        assert_eq!((result.winner, result.ended_at), (Some(1), (START / TICK + 2) * TICK));
+    }
 }
 
 #[derive(Drop, Serde)]
@@ -1814,9 +2060,8 @@ struct FinishVector {
     before: (u32, u32, u32, u32),
     sites: Span<FinishSite>,
     winner: u8,
-    finishers: Span<u8>,
     after: (u32, u32, u32, u32),
-    payouts: Span<(u64, u128, u128)>,
+    payouts: Span<(u64, u128)>,
 }
 
 fn finish_home(id: u64) -> u64 {
@@ -1828,7 +2073,7 @@ fn finishing_state(row: @FinishVector) {
     assert_eq!(game_id, 1);
     let home = *homes.at(0);
     let start = day_start(d, game_id, 1);
-    set_entries(d, game_id, 0, 100);
+    set_entries(d, game_id, 0, growth_entries());
     set_paid(d, game_id, start / TICK);
     roll_until_ready(owner, game_id, home, 1, start, *row.root);
     assert_eq!(site_count(d, game_id), 25);
@@ -1853,7 +2098,7 @@ fn finishing_state(row: @FinishVector) {
                 let old = crate::logic::deep_sites::site(key).unwrap();
                 assert_eq!(old.kind, *site.kind);
                 assert_eq!(
-                    crate::deep::site_pay(crate::logic::deep_sites::rules().building_pay, old.ring), *site.amount,
+                    crate::deep::site_pay(crate::logic::deep_rules::rules().building_pay, old.ring), *site.amount,
                 );
                 state
                     .deep
@@ -1866,7 +2111,7 @@ fn finishing_state(row: @FinishVector) {
             let guard = slot(key, place);
             let holder = finish_home(*holder);
             distinct_home(d, game_id, home, holder);
-            seat_garrison(d, guard, holder, *troops + ONE_TICK_OF_POISON);
+            seat_garrison(d, guard, holder, *troops + poison_a_tick(d, key));
             guarded.append(guard);
             place += 1;
         }
@@ -1878,7 +2123,6 @@ fn finishing_state(row: @FinishVector) {
         || {
             let result = crate::logic::race::result(game_id).unwrap();
             assert_eq!(result.winner, Some(*row.winner));
-            assert_eq!(*(*row.finishers).at(0), *row.winner);
             assert_eq!(result.ended_at, boundary);
             assert_eq!(crate::logic::game::game(game_id).end_at, boundary);
             let (one, two, three, four) = *row.after;
@@ -1887,14 +2131,13 @@ fn finishing_state(row: @FinishVector) {
                     crate::logic::race::hyperstructure(crate::race::AspectKey { game_id, aspect }).height, height,
                 );
             }
-            for (home, glory, contribution) in *row.payouts {
+            for (home, contribution) in *row.payouts {
                 let member = crate::logic::race::member(ResourceKey { game_id, entity_id: finish_home(*home) });
-                assert_eq!(member.glory, *glory);
                 assert_eq!(member.contribution, *contribution);
             }
         },
     );
-    for (home, _, _) in *row.payouts {
+    for (home, _) in *row.payouts {
         paid_homes.append(finish_home(*home));
     }
     let guarded = guarded.span();
@@ -1910,42 +2153,53 @@ fn finish_from_vector(index: u32) {
     let mut fields = vectors.span();
     let rows: Span<FinishVector> = Serde::deserialize(ref fields).unwrap();
     assert!(fields.is_empty());
-    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.len(), 9);
     finishing_state(rows.at(index));
 }
 
 #[test]
-fn two_aspects_finishing_on_one_tick_record_one_winner_and_pay_once() {
+fn the_heart_and_an_archive_from_99998_beat_one_archive_from_99999() {
     finish_from_vector(0);
 }
 
 #[test]
-fn a_finishing_tie_between_ring_archives_follows_slot_order() {
+fn a_higher_total_on_the_last_minute_beats_the_map_order() {
     finish_from_vector(1);
 }
 
 #[test]
-fn a_finishing_tie_uses_the_same_slot_after_swapping_aspects() {
+fn a_higher_total_on_the_last_minute_beats_the_holder_of_the_heart() {
     finish_from_vector(2);
 }
 
 #[test]
-fn a_finishing_aspect_still_earns_glory_on_its_second_archive() {
+fn equal_totals_on_the_last_minute_go_to_the_holder_of_the_heart() {
     finish_from_vector(3);
 }
 
 #[test]
-fn a_finishing_archive_credits_three_homes_by_their_surviving_troops() {
+fn equal_totals_without_the_heart_go_to_the_first_archive_of_the_map() {
     finish_from_vector(4);
 }
 
 #[test]
-fn a_same_ring_tie_uses_slot_order_even_when_ring_positions_disagree() {
-    let earlier = crate::deep::site_slot(8);
-    let later = crate::deep::site_slot(13);
-    assert_eq!((earlier.ring, later.ring), (2, 2));
-    assert_eq!((crate::deep::ring_position(2, earlier), crate::deep::ring_position(2, later)), (2, 1));
+fn equal_totals_go_to_the_same_archive_after_swapping_aspects_while_a_third_aspect_holds_the_heart() {
     finish_from_vector(5);
+}
+
+#[test]
+fn the_highest_of_three_aspects_finishing_at_once_wins() {
+    finish_from_vector(6);
+}
+
+#[test]
+fn a_finishing_aspect_builds_nothing_more_on_its_second_archive() {
+    finish_from_vector(7);
+}
+
+#[test]
+fn a_finishing_archive_credits_three_homes_by_their_surviving_troops() {
+    finish_from_vector(8);
 }
 
 #[test]
@@ -1954,6 +2208,8 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
     let army = deployed(d, game_id, 1, 1500);
     let home = super::army_activity::army(d, army).owner;
     let site = site_at(d, game_id, 0);
+    let poison = interact_with_state(d.games, || crate::logic::deep_rules::ring_rules(1, 0).poison);
+    super::deep_sites::resize(d, army, 7 * poison / crate::rules::RESOURCE_PRECISION + 100);
     let held = super::deep_sites::seize(d, army, site, 0);
     let end = START + 7 * TICK;
     let cost = measured(d, game_id, nudge(home), end);
@@ -1965,7 +2221,8 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
             let result = crate::logic::race::result(game_id).unwrap();
             assert_eq!((result.winner, result.ended_at), (None, end));
             let member = crate::logic::race::member(ResourceKey { game_id, entity_id: home });
-            assert_eq!(member.glory, 14 * crate::rules::RESOURCE_PRECISION);
+            let center = crate::logic::deep_rules::rules().building_pay.center;
+            assert_eq!(member.contribution, 7 * Into::<u32, u128>::into(center) * crate::rules::RESOURCE_PRECISION);
         },
     );
     assert!(stored_day(d, game_id, 1).is_none());
@@ -1976,7 +2233,7 @@ fn final_day_catch_up_finishes_after_the_last_tick_without_a_growth_roll() {
     let (d, game_id, guards, owner, homes) = held_deep_in(20, every_site_at_the_empire_cap());
     let end = day_start(d, game_id, 1) - TICK;
     end_season_at(d, game_id, end);
-    set_entries(d, game_id, 0, 230);
+    set_entries(d, game_id, 0, growth_entries());
     set_paid(d, game_id, end / TICK - 40);
     let home = *homes.at(0);
     let first = measured(owner, game_id, nudge(home), end);
@@ -1999,7 +2256,7 @@ fn settlement_waits_until_the_deep_catch_up_writes_the_race_result() {
     let (d, game_id, _, owner, _) = held_deep_in(22, every_site_at_the_empire_cap());
     let end = day_start(d, game_id, 1) - TICK;
     end_season_at(d, game_id, end);
-    set_entries(d, game_id, 0, 230);
+    set_entries(d, game_id, 0, growth_entries());
     set_paid(d, game_id, end / TICK - 40);
     let mut plays: u32 = 0;
     loop {
@@ -2043,8 +2300,8 @@ fn race_standing(d: Deployment, game_id: u32, homes: Span<u64>) -> Span<u128> {
             let mut values = array![];
             for home in homes {
                 let member = crate::logic::race::member(ResourceKey { game_id, entity_id: *home });
-                values.append(member.glory);
                 values.append(member.contribution);
+                values.append(member.glory);
             }
             values.span()
         },
@@ -2054,13 +2311,13 @@ fn race_standing(d: Deployment, game_id: u32, homes: Span<u64>) -> Span<u128> {
 fn idle_after_the_first_days_last_command(seed: felt252) -> (Deployment, u32, Deployment, Span<u64>, u64) {
     let (d, game_id, _, owner, homes) = held_deep_in(seed, one_guard_on_every_site());
     let day_end = day_start(d, game_id, 1);
-    set_entries(d, game_id, 0, 230);
+    set_entries(d, game_id, 0, growth_entries());
     set_paid(d, game_id, day_end / TICK - 40);
     (d, game_id, owner, homes, day_end)
 }
 
 #[test]
-fn live_garrisons_left_a_day_before_the_end_still_write_the_race_result_and_their_last_glory() {
+fn live_garrisons_left_a_day_before_the_end_still_write_the_race_result_and_their_last_progress() {
     let (d, game_id, owner, homes, day_end) = idle_after_the_first_days_last_command(26);
     let end = day_start(d, game_id, 2) + 5 * TICK;
     end_season_at(d, game_id, end);

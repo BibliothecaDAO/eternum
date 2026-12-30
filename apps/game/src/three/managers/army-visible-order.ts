@@ -1,4 +1,4 @@
-export interface VisibleArmyOrderState<TId> {
+interface VisibleArmyOrderState<TId> {
   order: TId[];
   indices: Map<TId, number>;
 }

@@ -12,22 +12,44 @@ import {
   whatsNewLine,
   type IdentityChainId,
 } from "@realms-world/identity";
-import { botRealmsId, deviceChangeHash, realmsAccountAddress } from "@realms-world/identity/account";
+import {
+  botRealmsId,
+  deviceChangeHash,
+  realmsAccountAddress,
+  firstAccountClassOn,
+  SEASON_ONE_ACCOUNT_CLASS_HASH,
+} from "@realms-world/identity/account";
+import { backupProofMessage } from "@realms-world/identity";
 import { createGuardian } from "@realms-world/guardian";
-import { byteArray, CallData, constants, ec, hash, outsideExecution, typedData, type TypedData } from "starknet";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import {
+  byteArray,
+  CallData,
+  constants,
+  ec,
+  hash,
+  outsideExecution,
+  shortString,
+  typedData,
+  type TypedData,
+} from "starknet";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";
 import { createIdentityAuth } from "./auth";
-import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
-import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
+import { ControllerLinkError, WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
+import type { IdentityEnv } from "./env";
 import { PaymasterRefusedError, type Paymaster, type WalletFee } from "./paymaster";
 import { finishRecoveries, readAttemptState } from "./wallet-recovery";
 import { RpcError, type ProviderInterface } from "starknet";
 import type { WalletEscape } from "@realms-world/identity/wallet";
 import {
+  backupAddCall,
+  backupRemoveCall,
+  coSignerReplacement,
   defaultWalletDeployment,
+  NO_ESCAPE,
   passkeyChallenge,
   passkeyOwnerSignature,
   passkeySigner,
@@ -43,24 +65,21 @@ import { recordApprovedAccount } from "./realms-accounts";
 import { accountDeletion, DELETED_BY_REALMS_ID } from "./account-deletion";
 import { accountKey } from "./player-accounts";
 import { settleShareInvites, shareWorldOf } from "./shares";
-import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
-import type { NamedGame } from "./shop-game";
-import { raceEndedAt } from "./player-accounts";
 import { ORIGIN } from "./workerd-harness";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import {
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
-  LEADER_PAYOUT_CURRENCY,
+  LEADER_EXTRA_FRAGMENTS,
   LEADER_SEAL_CODES,
-  leaderGiftCents,
   orders,
   seasonGameName,
   testnetGameName,
 } from "@bibliothecadao/types";
 
+const WALLET_GUARDIAN_KEY = "0x5a11e7";
 const GUARDIAN_KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f182136c";
 const CHAIN_ID = "0x5245414c4d535f53484152445f41";
+const GAMES = "0x6a3e5";
 
 let database: D1Database;
 const workAfterResponses: Promise<unknown>[] = [];
@@ -78,14 +97,16 @@ const STALLED = Symbol("stalled");
 let launchDirectory: {
   chains: { chainId: string; games: { gameId: number; slotId: number | null }[] }[];
 } = { chains: [] };
-let seasonPhases: { phase: "frontier"; startsAt: string; endsAt: string }[] = [];
-const seasonFrom = (startsAt: number) => [
+const seasonFrom = (startsAt: number, season = 1) => [
   {
     phase: "frontier" as const,
+    season,
     startsAt: new Date(startsAt).toISOString(),
     endsAt: new Date(startsAt + 86_400_000).toISOString(),
   },
 ];
+const comingSeason = () => seasonFrom(Date.now() + 86_400_000);
+let seasonPhases: ReturnType<typeof seasonFrom> | null = comingSeason();
 const fetchShard = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const body = heralds.get(new URL(input instanceof Request ? input.url : input).href);
   if (body === STALLED)
@@ -137,8 +158,12 @@ const valueOperator: ValueOperatorPort = {
   creditFragments: async (credit) => relayAnswer(await relay("creditFragments", credit)),
   creditPack: async (credit) => relayAnswer(await relay("creditPack", credit)),
   grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
+  carryGlory: async (carry) => relayAnswer(await relay("carryGlory", carry)),
+  grantSkin: async (grant) => relayAnswer(await relay("grantSkin", grant)),
   grantStarknetWallet: async (grant) => relayAnswer(await relay("grantStarknetWallet", grant)),
   removeDevice: async (removal) => relayAnswer(await relay("removeDevice", removal)),
+  joinDevice: async (join) => relayAnswer(await relay("joinDevice", join)),
+  takesDevices: async () => true,
 };
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];
@@ -156,6 +181,17 @@ const listShard = (url: string, chainId: string) =>
     .bind(url, chainId)
     .run();
 let auth: ReturnType<typeof createIdentityAuth>;
+const createAuth = () =>
+  createIdentityAuth(env, {
+    verifyWalletSignature: verifyAsWallet,
+    sendWalletNotice: notices,
+    sendSignInCode: async (email, code) => void sentCodes.set(email, code),
+    paymaster,
+    isDeployed: (address) => isDeployed(address),
+    readEscape: (address) => readEscape(address),
+    readBackup: (address) => readBackup(address),
+    isCoSigner: (address, publicKey) => isCoSigner(address, publicKey),
+  });
 
 /** The default wallets' paymaster, as AVNU answers: it builds what it is asked and submits what it is given; our key lets it sponsor. */
 const paymaster = {
@@ -167,10 +203,11 @@ const paymaster = {
 const built = (typedData: unknown, fee: WalletFee | null = null) => ({ typedData, fee }) as never;
 /** Whether the chain holds a contract at an address; default wallets start undeployed. */
 const isDeployed = vi.fn(async (_address: string) => false);
+const isCoSigner = vi.fn(async (_address: string, _publicKey: string) => false);
 /** A wallet's owner escape as the chain answers; none unless a test starts one. */
-const readEscape = vi.fn(
-  async (_address: string): Promise<WalletEscape> => ({ status: "none", readyAt: null, newOwner: null }),
-);
+const readEscape = vi.fn(async (_address: string): Promise<WalletEscape> => NO_ESCAPE);
+
+const readBackup = vi.fn(async (_address: string): Promise<string | null> => null);
 
 /** The email provider's inbox: the last sign-in code sent to each address. */
 const sentCodes = new Map<string, string>();
@@ -261,7 +298,6 @@ beforeAll(async () => {
     ENVIRONMENT: "staging",
     BASE_URL: ORIGIN,
     BETTER_AUTH_SECRET: "identity-test-secret-identity-test-secret",
-    RATING_READER: {} as IdentityEnv["RATING_READER"],
     MARKETPLACE_API_URL: "https://market.test/api/marketplace",
     L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
     EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/test",
@@ -281,7 +317,7 @@ beforeAll(async () => {
     CHAT_ROOM: {} as IdentityEnv["CHAT_ROOM"],
     CHAT_INBOX: {} as IdentityEnv["CHAT_INBOX"],
     DB: database,
-    GUARDIAN: createGuardian(GUARDIAN_KEY),
+    GUARDIAN: createGuardian({ wallet: WALLET_GUARDIAN_KEY, device: GUARDIAN_KEY }),
     LAUNCH: {
       fetch: vi.fn(async (input: RequestInfo | URL) =>
         new URL(input instanceof Request ? input.url : input).pathname === "/api/factory/calendar"
@@ -293,24 +329,19 @@ beforeAll(async () => {
     DIRECTORY_RATE_LIMIT: { limit: async () => ({ success: true }) },
     PUBLIC_RATE_LIMIT: { limit: async () => ({ success: true }) },
     CODE_RATE_LIMIT: { limit: async ({ key }) => ({ success: countCodeTry(key) <= 3 }) },
+    SIGN_IN_RATE_LIMIT: { limit: async () => ({ success: true }) },
     VERSION: { id: "test", tag: "", timestamp: "" },
     SHARE_CARDS: shareCards as unknown as IdentityEnv["SHARE_CARDS"],
   };
-  auth = createIdentityAuth(env, {
-    verifyWalletSignature: verifyAsWallet,
-    sendWalletNotice: notices,
-    sendSignInCode: async (email, code) => void sentCodes.set(email, code),
-    paymaster,
-    isDeployed: (address) => isDeployed(address),
-    readEscape: (address) => readEscape(address),
-  });
-}, 60_000);
+  auth = createAuth();
+});
 
 /** A shard manifest under our guardian and account class, the only kind our directory lists. */
 const shardManifest = (chainId: string) => ({
   chainId,
-  accountClassHash: ACCOUNT_CLASS_HASH,
+  accountClassHash: SEASON_ONE_ACCOUNT_CLASS_HASH,
   guardianPublicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
+  contracts: { games: GAMES },
 });
 
 /**
@@ -363,6 +394,7 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
   const session = async () =>
     (await (await request("/api/auth/get-session")).json()) as {
       user: {
+        createdAt: string;
         walletLinkedAt: number | null;
         email: string;
         id: string;
@@ -492,14 +524,21 @@ const signInWithDiscord = async (
 const returnInAnotherBrowser = async (
   starter: ReturnType<typeof createBrowser>,
   finisher: ReturnType<typeof createBrowser>,
-  profile: { id: string; username: string; email: string; verified: boolean },
-) => {
+  profile: DiscordProfile,
+) => returnFromDiscord(finisher, await startDiscord(starter), profile);
+
+type DiscordProfile = { id: string; username: string; email: string; verified: boolean };
+
+const startDiscord = async (starter: ReturnType<typeof createBrowser>) => {
   const started = (await (
     await starter.request("/api/auth/sign-in/social", { body: { provider: "discord", callbackURL: "/" } })
   ).json()) as { url: string };
+  return new URL(started.url).searchParams.get("state")!;
+};
+
+const returnFromDiscord = (finisher: ReturnType<typeof createBrowser>, state: string, profile: DiscordProfile) => {
   const code = `code-${profile.id}`;
   discordProfiles.set(code, profile);
-  const state = new URL(started.url).searchParams.get("state");
   return finisher.request(`/api/auth/callback/discord?code=${code}&state=${state}`);
 };
 
@@ -586,9 +625,11 @@ const otherCode = (code: string) => String((Number(code) + 1) % 1_000_000).padSt
 
 const userCount = async () => ((await database.prepare('SELECT count(*) AS n FROM "user"').first()) as { n: number }).n;
 
+const FIRST_CLASS = firstAccountClassOn(shortString.encodeShortString("REALMS_DEV"));
+
 const deviceChangeFor = (realmsId: string, overrides: Partial<{ account: string; counter: number }> = {}) => ({
   chainId: CHAIN_ID,
-  account: realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY)),
+  account: realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY)),
   action: "ADD" as const,
   deviceKey: "0x3ab1c9",
   counter: 1,
@@ -596,12 +637,85 @@ const deviceChangeFor = (realmsId: string, overrides: Partial<{ account: string;
 });
 
 describe("identity Worker", () => {
-  it("publishes the guardian key and account class a shard's manifest must carry", async () => {
+  it("publishes the guardian key, and no account class while no chain is listed", async () => {
     const published = await (await createBrowser().request("/api/guardian")).json();
     expect(published).toEqual({
       publicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
-      accountClassHash: ACCOUNT_CLASS_HASH,
+      accountClassHash: null,
+      approver: null,
     });
+  });
+
+  it("lists a permanent chain only under the origin class and its Games, and places every account from them", async () => {
+    const before = await env.DB.prepare('SELECT "url", "chainId" FROM "shards"').first<{
+      url: string;
+      chainId: string;
+    }>();
+    onTestFinished(async () => {
+      await env.DB.prepare('DELETE FROM "shards"').run();
+      if (before) await listShard(before.url, before.chainId);
+    });
+    const url = "https://permanent.realms.test";
+    const chainId = shortString.encodeShortString("REALMS_DEV");
+    const manifest = { ...shardManifest(chainId), accountClassHash: FIRST_CLASS };
+    const register = async (served: unknown) => {
+      heralds.set(`${url}/manifest`, served);
+      return (
+        await createBrowser().request("/api/directory/shard", { method: "PUT", body: { url }, token: OPERATOR_TOKEN })
+      ).status;
+    };
+    expect(await register(shardManifest(chainId))).toBe(409);
+    expect(await register({ ...manifest, contracts: {} })).toBe(409);
+    expect(await register(manifest)).toBe(200);
+    expect(await register(manifest)).toBe(200);
+    expect(await (await createBrowser().request("/api/guardian")).json()).toEqual({
+      publicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
+      accountClassHash: FIRST_CLASS,
+      approver: GAMES,
+    });
+
+    const named = async (chain: string) =>
+      (await createBrowser().request(`/api/guardian/${chain}`)).json() as Promise<{ accountClassHash: string }>;
+    expect((await named(CHAIN_ID)).accountClassHash).toBe(SEASON_ONE_ACCOUNT_CLASS_HASH);
+    await listShard("https://devices.realms.test", CHAIN_ID);
+    expect((await named(chainId)).accountClassHash).toBe(FIRST_CLASS);
+    expect(await register(manifest)).toBe(200);
+
+    const browser = createBrowser();
+    await signInWithCode(browser, "permanent@realms.test");
+    const { realmsId } = (await browser.session())!.user;
+    const account = hash.calculateContractAddressFromHash(realmsId, FIRST_CLASS, [realmsId, GAMES], 0);
+    const ask = (change: object) => browser.request("/api/devices", { body: change });
+    const change = { ...deviceChangeFor(realmsId, { account }), chainId };
+    relay.mockClear();
+    expect((await ask({ ...deviceChangeFor(realmsId), chainId })).status).toBe(403);
+    expect((await ask({ ...change, chainId: CHAIN_ID })).status).toBe(403);
+    expect(relay).not.toHaveBeenCalled();
+    const budget = vi.spyOn(env.PUBLIC_RATE_LIMIT, "limit").mockResolvedValueOnce({ success: false });
+    onTestFinished(() => budget.mockRestore());
+    expect((await ask(change)).status).toBe(429);
+    expect(budget).toHaveBeenCalledWith({ key: `devices:${realmsId}` });
+    expect(relay).not.toHaveBeenCalled();
+    relay.mockResolvedValueOnce(Response.json({ error: "device_counter_moved" }, { status: 409 }));
+    const moved = await ask(change);
+    expect([moved.status, await moved.json()]).toEqual([409, { error: "device_counter_moved" }]);
+    relay.mockRejectedValueOnce(new Error("relay away"));
+    const away = await ask(change);
+    expect([away.status, await away.json()]).toEqual([503, { error: "device_join_unavailable" }]);
+    relay.mockClear();
+    const answer = await ask(change);
+    expect(answer.status).toBe(200);
+    const [r, s] = ((await answer.json()) as { signature: [string, string] }).signature;
+    expect(
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(BigInt(r), BigInt(s)),
+        deviceChangeHash(change),
+        ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+      ),
+    ).toBe(true);
+    expect(relay.mock.calls).toEqual([
+      ["joinDevice", { chainId, realmsId, deviceKey: change.deviceKey, signature: [r, s] }],
+    ]);
   });
 
   it("keeps a new session when another realms.party service's session cookie is sent first", async () => {
@@ -786,7 +900,7 @@ describe("identity Worker", () => {
     expect((await player.request("/api/auth/siws/unlink", { body: { otp: await walletCode(player) } })).status).toBe(
       200,
     );
-  }, 30_000);
+  });
   it("creates an account on a Discord user's first sign-in, and signs the same account in after", async () => {
     const discord = fakeDiscord();
     try {
@@ -854,6 +968,77 @@ describe("identity Worker", () => {
       expect((await app.session())?.user.email).toBe(profile.email);
       const spent = await app.request("/api/auth/social-handoff", { body: { code } });
       expect(await spent.json()).toEqual({ code: "HANDOFF_NOT_STARTED" });
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("signs a browser in from each of two starts, whichever returns first, without a code", async () => {
+    const discord = fakeDiscord();
+    try {
+      const browser = createBrowser();
+      const profile = { id: "80351110224670011", username: "tabs", email: "tabs@discord.test", verified: true };
+      const states = [await startDiscord(browser), await startDiscord(browser)];
+      for (const state of states) {
+        const returned = await returnFromDiscord(browser, state, profile);
+        expect([returned.status, returned.headers.get("location")]).toEqual([302, "/"]);
+        expect((await browser.session())?.user.email).toBe(profile.email);
+        await browser.request("/api/auth/sign-out", { body: {} });
+        expect(await browser.session()).toBeNull();
+      }
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("keeps a browser's last four starts: the oldest of five returns to a code, the next signs in", async () => {
+    const discord = fakeDiscord();
+    try {
+      const browser = createBrowser();
+      const profile = { id: "80351110224670012", username: "five", email: "five@discord.test", verified: true };
+      const states: string[] = [];
+      for (let start = 0; start < 5; start += 1) states.push(await startDiscord(browser));
+      const oldest = await returnFromDiscord(browser, states[0]!, profile);
+      expect(handoffCodeOf(await oldest.text())).toMatch(/^\d{6}$/);
+      expect(await browser.session()).toBeNull();
+      expect((await returnFromDiscord(browser, states[1]!, profile)).status).toBe(302);
+      expect((await browser.session())?.user.email).toBe(profile.email);
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("takes the code of a first start finished in another browser after a second start", async () => {
+    const discord = fakeDiscord();
+    try {
+      const app = createBrowser();
+      const profile = { id: "80351110224670013", username: "early", email: "early@discord.test", verified: true };
+      const first = await startDiscord(app);
+      await startDiscord(app);
+      const code = handoffCodeOf(await (await returnFromDiscord(createBrowser(), first, profile)).text());
+      expect((await app.request("/api/auth/social-handoff", { body: { code } })).status).toBe(200);
+      expect((await app.session())?.user.email).toBe(profile.email);
+    } finally {
+      discord.mockRestore();
+    }
+  });
+
+  it("gives a browser that never started only the code, whichever of another browser's starts it finishes", async () => {
+    const discord = fakeDiscord();
+    try {
+      const starter = createBrowser();
+      const stranger = createBrowser();
+      const profile = { id: "80351110224670014", username: "stranger", email: "stranger@discord.test", verified: true };
+      const states = [await startDiscord(starter), await startDiscord(starter)];
+      for (const state of states) {
+        const shown = await returnFromDiscord(stranger, state, profile);
+        expect(shown.headers.getSetCookie()).toEqual([]);
+        const code = handoffCodeOf(await shown.text());
+        expect(code).toMatch(/^\d{6}$/);
+        const claim = await stranger.request("/api/auth/social-handoff", { body: { code } });
+        expect(await claim.json()).toEqual({ code: "HANDOFF_NOT_STARTED" });
+        expect(await stranger.session()).toBeNull();
+      }
     } finally {
       discord.mockRestore();
     }
@@ -973,6 +1158,20 @@ describe("identity Worker", () => {
     expect(refused.headers.get("location")).toBe("/season?error=access_denied");
     const claim = await app.request("/api/auth/social-handoff", { body: { code: "000000" } });
     expect(await claim.json()).toEqual({ code: "OTP_EXPIRED" });
+  });
+
+  it("signs a browser in from a first provider after it started a second one", async () => {
+    const discord = fakeDiscord();
+    try {
+      const browser = createBrowser();
+      const profile = { id: "80351110224670015", username: "both", email: "both@discord.test", verified: true };
+      const first = await startDiscord(browser);
+      await browser.request("/api/auth/sign-in/social", { body: { provider: "google", callbackURL: "/" } });
+      expect((await returnFromDiscord(browser, first, profile)).status).toBe(302);
+      expect((await browser.session())?.user.email).toBe(profile.email);
+    } finally {
+      discord.mockRestore();
+    }
   });
 
   it("offers every configured provider, in the sign-in sheet's order", async () => {
@@ -1144,7 +1343,11 @@ describe("identity Worker", () => {
     const bot = {
       ...player,
       label: "0xb07",
-      account: realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, await env.GUARDIAN.publicKey()),
+      account: realmsAccountAddress(
+        botRealmsId("0xb07"),
+        SEASON_ONE_ACCOUNT_CLASS_HASH,
+        await env.GUARDIAN.devicePublicKey(),
+      ),
     };
     const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange");
     const ask = async (path: string, change: object, chainId: string) => {
@@ -1217,6 +1420,52 @@ describe("identity Worker", () => {
     ]);
   });
 
+  it("names the keys of a permanent chain it never approved, and signs the removal of those alone", async () => {
+    const chainId = shortString.encodeShortString("REALMS_DEV");
+    const approved = { account: "0x00a1", deviceKey: "0x0d1" };
+    const stolen = { account: "0xa1", deviceKey: "0xbad" };
+    await env.DB.prepare(
+      'INSERT INTO "approved_devices" ("account", "deviceKey", "approvedAt") VALUES (?, ?, 1) ON CONFLICT DO NOTHING',
+    )
+      .bind(normalizeStarknetAddress(approved.account), normalizeStarknetAddress(approved.deviceKey))
+      .run();
+    const operator = createBrowser();
+    const ask = async (path: string, body: object, token: string | undefined = OPERATOR_TOKEN) => {
+      const response = await operator.request(`/api/operator/devices/${path}`, { body, token });
+      return [response.status, await response.json()];
+    };
+    onTestFinished(() => listShard("https://devices.realms.test", CHAIN_ID).then(() => undefined));
+    await listShard("https://permanent.realms.test", chainId);
+    relay.mockClear();
+
+    expect(await ask("unapproved", { chainId, devices: [approved, stolen] })).toEqual([
+      200,
+      {
+        unapproved: [
+          {
+            account: normalizeStarknetAddress(stolen.account),
+            deviceKey: normalizeStarknetAddress(stolen.deviceKey),
+          },
+        ],
+      },
+    ]);
+    expect(await ask("remove-unapproved", { chainId, ...approved, counter: 3 })).toEqual([
+      409,
+      { error: "device_approved" },
+    ]);
+    expect(await ask("remove-unapproved", { chainId: CHAIN_ID, ...stolen, counter: 3 })).toEqual([
+      403,
+      { error: "approvals_not_recorded_on_this_chain" },
+    ]);
+    expect((await ask("unapproved", { chainId, devices: [stolen] }, "wrong"))[0]).toBe(401);
+    expect((await ask("remove-unapproved", { chainId, ...stolen, counter: 3 }, "wrong"))[0]).toBe(401);
+    expect(relay).not.toHaveBeenCalled();
+
+    expect(await ask("remove-unapproved", { chainId, ...stolen, counter: 3 })).toEqual([200, { removed: "0xbad" }]);
+    const { r, s } = await env.GUARDIAN.signDeviceChange({ chainId, ...stolen, action: "REVOKE", counter: 3 });
+    expect(relay.mock.calls).toEqual([["removeDevice", { chainId, ...stolen, signature: [r, s] }]]);
+  });
+
   it("approves only a verified account's own exact change, and never re-adds a revoked key", async () => {
     const browser = createBrowser();
     expect((await signInWithCode(browser, "approver@realms.test")).status).toBe(200);
@@ -1254,9 +1503,12 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/devices", { body: revoked })).status).toBe(200);
     const signedInAgain = createBrowser();
     await signInWithCode(signedInAgain, "approver@realms.test");
+    onTestFinished(() => listShard("https://devices.realms.test", CHAIN_ID).then(() => undefined));
+    await listShard("https://devices.realms.test", "0x1");
     const readd = await signedInAgain.request("/api/devices", { body: { ...requested, chainId: "0x1", counter: 6 } });
     expect(readd.status).toBe(403);
     expect(await readd.json()).toEqual({ error: "device_revoked" });
+    await listShard("https://devices.realms.test", CHAIN_ID);
     const newDevice = { ...requested, deviceKey: "0x3ab1ca", counter: 6 };
     expect((await signedInAgain.request("/api/devices", { body: newDevice })).status).toBe(200);
   });
@@ -1325,7 +1577,7 @@ describe("identity Worker", () => {
 
   it("approves only a bot's first device, only for the operator and only on the account its label places", async () => {
     const guardianPublicKey = ec.starkCurve.getStarkKey(GUARDIAN_KEY);
-    const botAccount = realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, guardianPublicKey);
+    const botAccount = realmsAccountAddress(botRealmsId("0xb07"), SEASON_ONE_ACCOUNT_CLASS_HASH, guardianPublicKey);
     const change = {
       chainId: CHAIN_ID,
       account: botAccount,
@@ -1354,7 +1606,11 @@ describe("identity Worker", () => {
     // A shard's operator is the bot its deployer address labels, and the Games authority. Once it has its first device,
     // the token can add no second device to it and revoke none: a leaked token cannot take the authority over.
     const deployerLabel = "0x2f1a6c0de";
-    const operatorAccount = realmsAccountAddress(botRealmsId(deployerLabel), ACCOUNT_CLASS_HASH, guardianPublicKey);
+    const operatorAccount = realmsAccountAddress(
+      botRealmsId(deployerLabel),
+      SEASON_ONE_ACCOUNT_CLASS_HASH,
+      guardianPublicKey,
+    );
     const operatorChange = { ...request, label: deployerLabel, account: operatorAccount };
     for (const later of [
       { ...operatorChange, deviceKey: "0xa77ac4", counter: 2 },
@@ -1375,6 +1631,117 @@ describe("identity Worker", () => {
     expect((await ask({ ...request, action: "REVOKE", account: playerAccount }, OPERATOR_TOKEN)).status).toBe(403);
   });
 
+  it("records an approved key before the guardian signs it, and keeps it when the player signs out", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "recorded-key@realms.test");
+    const change = {
+      ...deviceChangeFor((await browser.session())!.user.realmsId, { counter: 1 }),
+      deviceKey: "0x4ec0",
+    };
+    const approvals = async () =>
+      (
+        await env.DB.prepare('SELECT "deviceKey" FROM "approved_devices" WHERE "account" = ?')
+          .bind(normalizeStarknetAddress(change.account))
+          .all<{ deviceKey: string }>()
+      ).results.map(({ deviceKey }) => BigInt(deviceKey));
+    const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange");
+    onTestFinished(() => signing.mockRestore());
+
+    await env.DB.prepare('ALTER TABLE "approved_devices" RENAME TO "approved_devices_away"').run();
+    const unrecorded = await browser.request("/api/devices", { body: change }).then(
+      ({ status }) => status,
+      () => 500,
+    );
+    await env.DB.prepare('ALTER TABLE "approved_devices_away" RENAME TO "approved_devices"').run();
+    expect(unrecorded).toBe(500);
+    expect(signing).not.toHaveBeenCalled();
+
+    signing.mockRejectedValueOnce(new Error("guardian_unavailable"));
+    const unsigned = await browser.request("/api/devices", { body: change }).then(
+      ({ status }) => status,
+      () => 500,
+    );
+    expect(unsigned).toBe(500);
+    expect(await approvals()).toEqual([0x4ec0n]);
+
+    expect((await browser.request("/api/devices", { body: change })).status).toBe(200);
+    expect((await browser.request("/api/auth/sign-out", { body: {} })).status).toBe(200);
+    expect(await browser.session()).toBeNull();
+    expect(await approvals()).toEqual([0x4ec0n]);
+  });
+
+  it("signs a bot's first device on a permanent chain for the address its Games and the origin class place", async () => {
+    const gamesAddress = "0x6a3e5";
+    const account = hash.calculateContractAddressFromHash(
+      botRealmsId("0xb07"),
+      FIRST_CLASS,
+      [botRealmsId("0xb07"), gamesAddress],
+      0,
+    );
+    const change = {
+      chainId: shortString.encodeShortString("REALMS_DEV"),
+      account,
+      action: "ADD" as const,
+      deviceKey: "0xb0d1ce",
+      counter: 1,
+    };
+    const ask = async (body: unknown) => {
+      const response = await createBrowser().request("/api/devices/bots", { body, token: OPERATOR_TOKEN });
+      return { status: response.status, answer: (await response.json()) as { signature: [string, string] } };
+    };
+    const request = { label: "0xb07", gamesAddress, ...change };
+
+    const approved = await ask(request);
+    const [r, s] = approved.answer.signature;
+    expect(
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(BigInt(r), BigInt(s)),
+        deviceChangeHash(change),
+        ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+      ),
+    ).toBe(true);
+    expect(await ask(request)).toEqual(approved);
+
+    const listed = await env.DB.prepare('SELECT "url", "chainId" FROM "shards"').first<{
+      url: string;
+      chainId: string;
+    }>();
+    onTestFinished(async () => {
+      await env.DB.prepare('DELETE FROM "shards"').run();
+      if (listed) await listShard(listed.url, listed.chainId);
+    });
+    relay.mockClear();
+    expect(await ask(request)).toEqual(approved);
+    expect(relay).not.toHaveBeenCalled();
+    await listShard("https://permanent.realms.test", change.chainId);
+    expect(await ask(request)).toEqual(approved);
+    expect(relay.mock.calls).toEqual([
+      [
+        "joinDevice",
+        { chainId: change.chainId, realmsId: botRealmsId("0xb07"), deviceKey: change.deviceKey, signature: [r, s] },
+      ],
+    ]);
+
+    expect(await ask({ ...request, gamesAddress: undefined })).toEqual({
+      status: 400,
+      answer: { error: "invalid_device_change" },
+    });
+    for (const misplaced of [
+      { gamesAddress: "0x6a3e6" },
+      {
+        account: realmsAccountAddress(
+          botRealmsId("0xb07"),
+          SEASON_ONE_ACCOUNT_CLASS_HASH,
+          ec.starkCurve.getStarkKey(GUARDIAN_KEY),
+        ),
+      },
+    ])
+      expect(await ask({ ...request, ...misplaced })).toEqual({
+        status: 403,
+        answer: { error: "not_a_bot_account" },
+      });
+  });
+
   it("names an account and gives its Realms id only through our guardian's approval, never through the Realms id it claims", async () => {
     const browser = createBrowser();
     await signInWithCode(browser, "galen@realms.test");
@@ -1384,7 +1751,7 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/devices", { body: approved })).status).toBe(200);
 
     // Anyone can deploy an account under their own guardian that claims this Realms id; it gets no name.
-    const impostor = realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey("0x5eed"));
+    const impostor = realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey("0x5eed"));
     const stranger = createBrowser();
     const response = await stranger.request(`/api/profiles?accounts=${approved.account},${impostor}`);
     expect(await response.json()).toEqual({
@@ -1480,24 +1847,24 @@ describe("identity Worker", () => {
 
     expect(
       await (
-        await inSeason(SEASON_ONE, { reached: ["barracks"], seen: ["barracks", "tutorial-skipped", "alerts-popup"] })
+        await inSeason(SEASON_ONE, { reached: ["barracks"], seen: ["barracks", "tutorial-skipped", "backup-offer"] })
       ).json(),
     ).toEqual({
       reached: ["barracks"],
-      seen: ["alerts-popup", "barracks", "tutorial-skipped"],
+      seen: ["backup-offer", "barracks", "tutorial-skipped"],
     });
-    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
-    expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
+    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["backup-offer"] });
+    expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: ["backup-offer"] });
 
     const [firstOpen, secondOpen] = GAME_OPENS;
     await inSeason(SEASON_ONE, { reached: [firstOpen] });
     expect(await (await inSeason(SEASON_TWO, { reached: [secondOpen] })).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup"],
+      seen: ["backup-offer"],
     });
     expect(await (await inSeason(SEASON_ONE)).json()).toEqual({
       reached: ["barracks", firstOpen, secondOpen],
-      seen: ["alerts-popup", "barracks", "tutorial-skipped"],
+      seen: ["backup-offer", "barracks", "tutorial-skipped"],
     });
 
     const newestNote = whatsNewLine("2026-12-08");
@@ -1505,7 +1872,7 @@ describe("identity Worker", () => {
     await inSeason(SEASON_ONE, { seen: [newestNote, gift] });
     expect(await (await browser.request("/api/opening")).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup", gift, newestNote],
+      seen: ["backup-offer", gift, newestNote],
     });
 
     const unseasoned = await browser.request("/api/opening", { body: { seen: ["barracks"] } });
@@ -1513,12 +1880,12 @@ describe("identity Worker", () => {
     expect((await inSeason("season-one")).status).toBe(400);
     expect(await (await inSeason(SEASON_TWO)).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup", gift, newestNote],
+      seen: ["backup-offer", gift, newestNote],
     });
   });
 
   it("keeps each account's Order once the season has started, changed only to another Order of its Aspect, and counts every Order's members", async () => {
-    seasonPhases = seasonFrom(Date.now() - 1_000);
+    seasonPhases = seasonFrom(Date.now() - 1_000, 7);
     const first = createBrowser();
     await signInWithCode(first, "order-one@realms.test");
     const second = createBrowser();
@@ -1535,8 +1902,12 @@ describe("identity Worker", () => {
     expect((await choose(first, { order: 17 })).status).toBe(400);
     expect((await choose(first, { order: 0 })).status).toBe(400);
     expect((await choose(first, { order: "4" })).status).toBe(400);
-    expect((await createBrowser().request("/api/order-intent")).status).toBe(401);
-    seasonPhases = [];
+    expect(await (await createBrowser().request("/api/order-intent")).json()).toEqual({
+      order: null,
+      members: { 4: 1, 5: 1 },
+    });
+    expect((await choose(createBrowser(), { order: 4 })).status).toBe(401);
+    seasonPhases = comingSeason();
   });
 
   it("lets an account change its Order to any Aspect's until the season starts, and only within its Aspect from the start", async () => {
@@ -1550,7 +1921,43 @@ describe("identity Worker", () => {
     const afterStart = await choose({ order: 4 });
     expect([afterStart.status, await afterStart.json()]).toEqual([409, { error: "aspect_chosen" }]);
     expect(await (await player.request("/api/order-intent")).json()).toMatchObject({ order: 16 });
+    seasonPhases = comingSeason();
+  });
+
+  it("starts every season's picks afresh: a pick of the season before neither counts nor binds, and a changed pick keeps its first time", async () => {
+    const veteran = createBrowser();
+    await signInWithCode(veteran, "two-seasons@realms.test");
+    const { realmsId } = (await veteran.session())!.user;
+    const choose = (body: unknown) => veteran.request("/api/order-intent", { body });
+    const pick = () =>
+      env.DB.prepare(`SELECT "order", "season", "chosen_at" FROM "order_intents" WHERE "owner" = ?`)
+        .bind(realmsId)
+        .first<{ order: number; season: number; chosen_at: number }>();
+    seasonPhases = seasonFrom(Date.now() - 1_000, 20);
+    expect(await (await choose({ order: 4 })).json()).toEqual({ order: 4, members: { 4: 1 } });
+    await env.DB.prepare(`UPDATE "order_intents" SET "chosen_at" = 5 WHERE "owner" = ?`).bind(realmsId).run();
+
+    seasonPhases = seasonFrom(Date.now() + 3_600_000, 21);
+    expect(await (await veteran.request("/api/order-intent")).json()).toEqual({ order: null, members: {} });
+    expect(await (await choose({ order: 16 })).json()).toEqual({ order: 16, members: { 16: 1 } });
+    const registered = await pick();
+    expect(registered).toMatchObject({ order: 16, season: 21 });
+    expect(registered!.chosen_at).toBeGreaterThan(5);
+
+    await env.DB.prepare(`UPDATE "order_intents" SET "chosen_at" = 6 WHERE "owner" = ?`).bind(realmsId).run();
+    expect(await (await choose({ order: 4 })).json()).toEqual({ order: 4, members: { 4: 1 } });
+    expect(await pick()).toEqual({ order: 4, season: 21, chosen_at: 6 });
+    seasonPhases = comingSeason();
+  });
+
+  it("takes no pick while the calendar names no season", async () => {
+    const player = createBrowser();
+    await signInWithCode(player, "no-season@realms.test");
     seasonPhases = [];
+    const refused = await player.request("/api/order-intent", { body: { order: 4 } });
+    expect([refused.status, await refused.json()]).toEqual([409, { error: "no_season" }]);
+    expect(await (await player.request("/api/order-intent")).json()).toEqual({ order: null, members: {} });
+    seasonPhases = comingSeason();
   });
 
   it("credits through the relay's operator binding only with the operator token, passing each body and refusal through unchanged", async () => {
@@ -1824,6 +2231,21 @@ describe("identity Worker", () => {
     expect(verifyAsWallet.mock.calls.at(-1)![0].domain.chainId).toBe("SN_MAIN");
   });
 
+  it("refuses a Controller replacement, preserves the existing payout and still allows unlink by email", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "keep-payout@realms.test");
+    const wallet = createWallet();
+    expect((await proveWallet(browser, wallet, "link")).status).toBe(200);
+    verifyAsWallet.mockRejectedValueOnce(new ControllerLinkError());
+    const refused = await proveWallet(browser, createWallet(), "link");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ code: "WALLET_UNSUPPORTED" });
+    expect(BigInt((await browser.session())!.user.address ?? 0)).toBe(BigInt(wallet));
+    const unlink = await browser.request("/api/auth/siws/unlink", { body: { otp: await walletCode(browser) } });
+    expect(unlink.status).toBe(200);
+    expect((await browser.session())!.user.address).toBeNull();
+  });
+
   it("names an undeployed wallet without linking it or consuming its nonce", async () => {
     const browser = createBrowser();
     await signInWithCode(browser, "undeployed-wallet@realms.test");
@@ -1889,7 +2311,7 @@ describe("identity Worker", () => {
     expect((await proveWallet(other, second, "link")).status).toBe(200);
     expect(BigInt((await other.session())?.user.address ?? 0)).toBe(BigInt(second));
     expect((await proveWallet(holder, first, "link")).status).toBe(200);
-  }, 10_000);
+  });
 
   it("keeps wallet linkage in identity without a ledger readiness state or account-link stores", async () => {
     const player = createBrowser();
@@ -1915,6 +2337,7 @@ describe("identity Worker", () => {
       expect.any(String),
       expect.any(String),
       "payout",
+      null,
     );
     for (const otp of [undefined, "12345", "1234567", "12345678", "abcdef"]) {
       expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(400);
@@ -1925,7 +2348,7 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp: wrong } })).status).toBe(400);
     expect((await browser.session())!.user.address).not.toBeNull();
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(200);
-    expect(notices).toHaveBeenLastCalledWith("wallet-factor@realms.test", null, expect.any(String), "payout");
+    expect(notices).toHaveBeenLastCalledWith("wallet-factor@realms.test", null, expect.any(String), "payout", null);
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(400);
     const expired = await walletCode(browser);
     await env.DB.prepare("UPDATE verification SET expiresAt = ? WHERE identifier = ?")
@@ -2000,6 +2423,15 @@ describe("identity Worker", () => {
     });
     expect(response.status).toBe(401);
     expect((await browser.session())!.user.address).toBeNull();
+  });
+
+  it("tells the account the day it was made, which its news starts from", async () => {
+    const browser = createBrowser();
+    const before = Date.now();
+    await signInWithCode(browser, "made-today@realms.test");
+    const { createdAt } = (await browser.session())!.user;
+    expect(new Date(createdAt).toISOString()).toBe(createdAt);
+    expect(Math.abs(Date.parse(createdAt) - before)).toBeLessThan(60_000);
   });
 
   it("exposes only the current linked wallet immediately after each change", async () => {
@@ -2339,7 +2771,7 @@ describe("the account's own arithmetic", () => {
     expect(
       deviceChangeHash({ chainId: CHAIN_ID, account: "0x1234", action: "REVOKE", deviceKey: "0xabc", counter: 7 }),
     ).toBe("0x6391ae16e59af5b3e7a103409189beb1ef6ac55e4a9e2c0e02898f6b7cb390a");
-    expect(realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY))).toBe(
+    expect(realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY))).toBe(
       "0x3b5a624d64098f9369e61f21d89fc5a0bf2bd3137e7123f53234db67c8af69",
     );
   });
@@ -2395,7 +2827,7 @@ describe("default wallet", () => {
     );
     expect(wallet.address).toBe(expected.address);
     expect(user.address).toBe(expected.address);
-    expect(notices).toHaveBeenCalledWith(user.email, expected.address, expect.any(String), "payout");
+    expect(notices).toHaveBeenCalledWith(user.email, expected.address, expect.any(String), "payout", null);
     const history = await env.DB.prepare(
       "SELECT wallet FROM wallet_link_history WHERE account = ? AND replaced_at IS NULL",
     )
@@ -2445,8 +2877,22 @@ describe("default wallet", () => {
       signature: sign("sha256", signed, passkey.privateKey),
     });
   };
-  const waiting = { status: "waiting", readyAt: 1_900_000_000, newOwner: "0x1" } as const;
-  const noEscape = { status: "none", readyAt: null, newOwner: null } as const;
+  const signedSend = (
+    { passkey, wallet }: { passkey: ReturnType<typeof makePasskey>; wallet: { address: string } },
+    execution: ReturnType<typeof executionFor>,
+  ) => ({
+    typedData: execution,
+    ownerSignature: signedBy(passkey, typedData.getMessageHash(execution, wallet.address)),
+  });
+  const readStanding = async (browser: ReturnType<typeof createBrowser>) =>
+    (await (await browser.request("/api/auth/wallet/default/standing")).json()) as {
+      backup: string | null;
+      backupPage: string | null;
+      escape: WalletEscape;
+      coSignerReplacement: { from: string; to: string } | null;
+      takenOver: boolean;
+    };
+  const waiting = { status: "waiting", kind: "recovery", readyAt: 1_900_000_000, newOwner: "0x1" } as const;
   const passkeyBody = (passkey: ReturnType<typeof makePasskey>) => ({
     credentialId: passkey.credentialId,
     publicKey: passkey.publicKey,
@@ -2586,6 +3032,295 @@ describe("default wallet", () => {
     paymaster.build.mockReset();
   });
 
+  describe("with a newer co-signer", () => {
+    const NEWER_KEY = "0x5ec0d";
+    const NEWER = ec.starkCurve.getStarkKey(NEWER_KEY);
+    const FIRST = ec.starkCurve.getStarkKey(WALLET_GUARDIAN_KEY);
+    const CO_SIGNER_KEY = -3;
+    const installNewer = () => {
+      const newer = createGuardian({ wallet: WALLET_GUARDIAN_KEY, walletReplacement: NEWER_KEY, device: GUARDIAN_KEY });
+      const spies = [
+        vi.spyOn(env.GUARDIAN, "replacementKey").mockImplementation(newer.replacementKey),
+        vi.spyOn(env.GUARDIAN, "signWalletExecution").mockImplementation(newer.signWalletExecution),
+      ];
+      onTestFinished(() => {
+        spies.forEach((spy) => spy.mockRestore());
+        isCoSigner.mockReset().mockResolvedValue(false);
+        paymaster.build.mockReset();
+        paymaster.execute.mockReset();
+      });
+    };
+    const keysOf = (address: string) =>
+      env.DB.prepare("SELECT deploy_guardian_key, guardian_key FROM default_wallets WHERE address = ?")
+        .bind(address)
+        .first();
+    const send = (made: Awaited<ReturnType<typeof withWallet>>, calls: (typeof transfer)[], nonce: string) =>
+      made.browser.request("/api/auth/wallet/default/execute", {
+        body: signedSend(made, executionFor(calls, nonce)),
+      });
+
+    it("asks nothing of a wallet while there is one key", async () => {
+      isCoSigner.mockClear();
+      const { browser, wallet } = await withWallet();
+      expect((await readStanding(browser)).coSignerReplacement).toBeNull();
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
+      expect(isCoSigner).toHaveBeenCalledExactlyOnceWith(wallet.address, FIRST);
+    });
+
+    it("creates an unused wallet with its first key and moves it in one step, then signs with the newer key", async () => {
+      const made = await withWallet();
+      const { browser, passkey, wallet } = made;
+      const { realmsId } = (await browser.session())!.user;
+      installNewer();
+      expect((await readStanding(browser)).coSignerReplacement).toEqual({ from: FIRST, to: NEWER });
+      const call = coSignerReplacement(wallet.address, FIRST, NEWER);
+      const replacement = { ...call, calldata: [...call.calldata] };
+      paymaster.execute.mockResolvedValue("0xabc");
+      expect((await send(made, [replacement], "0xc1")).status).toBe(200);
+      const [, , signature, deployment, payer] = paymaster.execute.mock.lastCall!;
+      expect(BigInt(signature.at(CO_SIGNER_KEY)!)).toBe(BigInt(FIRST));
+      expect(payer).toBe("sponsor");
+      const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
+      expect(deployment).toEqual(defaultWalletDeployment(owner, FIRST, realmsId));
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
+
+      isCoSigner.mockResolvedValue(true);
+      expect((await readStanding(browser)).coSignerReplacement).toBeNull();
+      expect(isCoSigner).toHaveBeenLastCalledWith(wallet.address, NEWER);
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: NEWER });
+      expect((await send(made, [transfer, transfer], "0xc2")).status).toBe(200);
+      expect(BigInt(paymaster.execute.mock.lastCall![2].at(CO_SIGNER_KEY)!)).toBe(BigInt(NEWER));
+      expect((await send(made, [replacement], "0xc3")).status).toBe(403);
+    });
+
+    it("refuses any other change of co-signer", async () => {
+      const made = await withWallet();
+      const { wallet } = made;
+      installNewer();
+      const call = coSignerReplacement(wallet.address, FIRST, "0x5eed");
+      const refused = await send(made, [{ ...call, calldata: [...call.calldata] }], "0xc4");
+      expect(((await refused.json()) as { message: string }).message).toBe("WALLET_SELF_CALL");
+      expect(paymaster.execute).not.toHaveBeenCalled();
+    });
+
+    it("makes a new wallet with the newer key", async () => {
+      installNewer();
+      const { browser, passkey, wallet } = await withWallet();
+      const { realmsId } = (await browser.session())!.user;
+      const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
+      expect(wallet.address).toBe(defaultWalletDeployment(owner, NEWER, realmsId).address);
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: NEWER, guardian_key: NEWER });
+      expect((await readStanding(browser)).coSignerReplacement).toBeNull();
+    });
+  });
+
+  describe("backup wallet", () => {
+    const PAGE = "https://backup.realms.test";
+    const asked = ({ contractAddress, entrypoint, calldata }: ReturnType<typeof backupAddCall>) => ({
+      contractAddress,
+      entrypoint,
+      calldata: [...calldata],
+    });
+    const publishBackupPage = (page: string | undefined) => {
+      env = { ...env, WALLET_BACKUP_PAGE: page };
+      auth = createAuth();
+    };
+    const withBackupPage = async () => {
+      publishBackupPage(PAGE);
+      onTestFinished(() => {
+        publishBackupPage(undefined);
+        readBackup.mockReset().mockResolvedValue(null);
+        readEscape.mockReset().mockResolvedValue(NO_ESCAPE);
+        isDeployed.mockReset().mockResolvedValue(false);
+        isCoSigner.mockReset().mockResolvedValue(false);
+        paymaster.build.mockReset();
+        paymaster.execute.mockReset();
+        notices.mockReset().mockResolvedValue(undefined);
+      });
+      const made = await withWallet();
+      notices.mockClear();
+      const backup = privateKeyToAccount(generatePrivateKey());
+      return { ...made, backup, address: backup.address.toLowerCase() };
+    };
+    type Made = Awaited<ReturnType<typeof withBackupPage>>;
+    const proofOf = ({ backup, wallet }: Made) => backup.signMessage({ message: backupProofMessage(wallet.address) });
+    const change = (
+      made: Made,
+      call: ReturnType<typeof backupAddCall>,
+      { nonce = "0xb1", ...extra }: { nonce?: string; backupProof?: string } = {},
+    ) =>
+      made.browser.request("/api/auth/wallet/default/execute", {
+        body: { ...signedSend(made, executionFor([asked(call)], nonce)), ...extra },
+      });
+    const answered = async (response: Response) => [
+      response.status,
+      ((await response.json()) as { message?: string }).message,
+    ];
+    const queued = async (address: string) =>
+      (
+        await env.DB.prepare("SELECT kind FROM wallet_change_notices WHERE address = ?")
+          .bind(address)
+          .all<{ kind: string }>()
+      ).results.map(({ kind }) => kind);
+
+    it("is added with its own signature, sponsored, on a wallet not yet on chain, and told by email once", async () => {
+      const made = await withBackupPage();
+      const { user } = (await made.browser.session())!;
+      const add = backupAddCall(made.wallet.address, made.address);
+      paymaster.build.mockResolvedValueOnce(built(executionFor([asked(add)])));
+      const build = await made.browser.request("/api/auth/wallet/default/build", { body: { calls: [asked(add)] } });
+      expect(build.status).toBe(200);
+      paymaster.execute.mockResolvedValue("0xadd");
+      const sent = await change(made, add, { backupProof: await proofOf(made) });
+      expect(await sent.json()).toEqual({ transactionHash: "0xadd" });
+      const [, , , deployment, payer] = paymaster.execute.mock.lastCall!;
+      expect(deployment?.address).toBe(made.wallet.address);
+      expect(payer).toBe("sponsor");
+      expect(notices.mock.calls).toEqual([
+        [user.email, made.address, `${made.wallet.address}:0xb1`, "backup-added", null],
+      ]);
+      expect(await queued(made.address)).toEqual([]);
+      const { realmsId } = user;
+      expect(
+        await env.DB.prepare("SELECT warned_ready_at FROM wallet_backup_watches WHERE realms_id = ?")
+          .bind(realmsId)
+          .first(),
+      ).toEqual({ warned_ready_at: null });
+    });
+
+    it("is not added without its own signature over this wallet", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const stranger = privateKeyToAccount(generatePrivateKey());
+      const message = backupProofMessage(made.wallet.address);
+      for (const backupProof of [
+        undefined,
+        await stranger.signMessage({ message }),
+        await made.backup.signMessage({ message: backupProofMessage("0x5") }),
+      ])
+        expect(await answered(await change(made, add, backupProof ? { backupProof } : {}))).toEqual([
+          403,
+          "BACKUP_NOT_PROVEN",
+        ]);
+      expect(paymaster.execute).not.toHaveBeenCalled();
+      expect(await queued(made.address)).toEqual([]);
+    });
+
+    it("is refused while its page is not published, beside another backup, and while an escape stands", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const backupProof = await proofOf(made);
+      const refusals = async () => {
+        const build = await made.browser.request("/api/auth/wallet/default/build", { body: { calls: [asked(add)] } });
+        return [await answered(build), await answered(await change(made, add, { backupProof }))];
+      };
+      readBackup.mockResolvedValue("0x00000000000000000000000000000000000000aa");
+      expect(await refusals()).toEqual(Array(2).fill([409, "BACKUP_ALREADY_SET"]));
+      readBackup.mockResolvedValue(null);
+      readEscape.mockResolvedValue(waiting);
+      expect(await refusals()).toEqual(Array(2).fill([409, "RECOVERY_UNDER_WAY"]));
+      readEscape.mockResolvedValue(NO_ESCAPE);
+      publishBackupPage(undefined);
+      expect(await refusals()).toEqual(Array(2).fill([409, "BACKUP_UNAVAILABLE"]));
+      expect(paymaster.build).not.toHaveBeenCalled();
+      expect(paymaster.execute).not.toHaveBeenCalled();
+    });
+
+    it("signs no send for the wallet, which only the passkey sends from", async () => {
+      const made = await withBackupPage();
+      const execution = executionFor();
+      const digest = typedData.getMessageHash(execution, made.wallet.address) as `0x${string}`;
+      const raw = `0x${BigInt(digest).toString(16).padStart(64, "0")}` as const;
+      const signature = await made.backup.signMessage({ message: { raw } });
+      const felts = ["0x3", made.address, `0x${signature.slice(34, 66)}`, `0x${signature.slice(2, 34)}`, "0x1", "0x0"];
+      const refused = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { typedData: execution, ownerSignature: [...felts, "0x0"] },
+      });
+      expect(await answered(refused)).toEqual([403, "NOT_SIGNED_BY_PASSKEY"]);
+    });
+
+    it("is removed while it takes control, and by its own address alone", async () => {
+      const made = await withBackupPage();
+      const { user } = (await made.browser.session())!;
+      readBackup.mockResolvedValue(made.address);
+      readEscape.mockResolvedValue({ status: "waiting", kind: "backup", readyAt: 1_900_000_000, newOwner: null });
+      paymaster.execute.mockResolvedValue("0xremove");
+      const other = backupRemoveCall(made.wallet.address, "0x00000000000000000000000000000000000000aa");
+      expect(await answered(await change(made, other))).toEqual([403, "WALLET_SELF_CALL"]);
+      expect((await change(made, backupRemoveCall(made.wallet.address, made.address))).status).toBe(200);
+      expect(notices.mock.calls).toEqual([
+        [user.email, made.address, `${made.wallet.address}:0xb1`, "backup-removed", null],
+      ]);
+    });
+
+    it("counts and tells nothing of a change its passkey did not sign", async () => {
+      const made = await withBackupPage();
+      readBackup.mockResolvedValue(made.address);
+      const remove = backupRemoveCall(made.wallet.address, made.address);
+      const other = await withWallet();
+      const forged = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { ...signedSend({ ...made, passkey: other.passkey }, executionFor([asked(remove)], "0xb1")) },
+      });
+      expect(await answered(forged)).toEqual([403, "NOT_SIGNED_BY_PASSKEY"]);
+      expect(await queued(made.address)).toEqual([]);
+      paymaster.execute.mockResolvedValue("0xchange");
+      for (const nonce of ["0xb2", "0xb3", "0xb4"]) expect((await change(made, remove, { nonce })).status).toBe(200);
+    });
+
+    it("changes three times a day, the last of them only a removal", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const backupProof = await proofOf(made);
+      paymaster.execute.mockResolvedValue("0xchange");
+      expect((await change(made, add, { nonce: "0xb1", backupProof })).status).toBe(200);
+      expect((await change(made, add, { nonce: "0xb2", backupProof })).status).toBe(200);
+      expect(await answered(await change(made, add, { nonce: "0xb3", backupProof }))).toEqual([
+        429,
+        "SPONSOR_CAP_REACHED",
+      ]);
+      readBackup.mockResolvedValue(made.address);
+      const remove = backupRemoveCall(made.wallet.address, made.address);
+      expect((await change(made, remove, { nonce: "0xb4" })).status).toBe(200);
+      expect(await answered(await change(made, remove, { nonce: "0xb5" }))).toEqual([429, "SPONSOR_CAP_REACHED"]);
+    });
+
+    it("tells nothing of a change proven unsent, and keeps the notice of one whose answer was lost", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const backupProof = await proofOf(made);
+      paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("busy"));
+      expect(await answered(await change(made, add, { backupProof }))).toEqual([502, "PAYMASTER_REFUSED"]);
+      expect(await queued(made.address)).toEqual([]);
+      paymaster.execute.mockRejectedValueOnce(new TypeError("fetch failed"));
+      expect(await answered(await change(made, add, { backupProof }))).toEqual([503, "SEND_UNCERTAIN"]);
+      expect(await queued(made.address)).toEqual(["backup-added"]);
+      paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("nonce used"));
+      expect(await answered(await change(made, add, { backupProof }))).toEqual([502, "PAYMASTER_REFUSED"]);
+      expect(await queued(made.address)).toEqual(["backup-added"]);
+      expect(notices).not.toHaveBeenCalled();
+    });
+
+    it("is read apart from the wallet, which answers without the chain", async () => {
+      const made = await withBackupPage();
+      const escape = { status: "waiting", kind: "backup", readyAt: 1_900_000_000, newOwner: null } as const;
+      readBackup.mockResolvedValue(made.address);
+      readEscape.mockResolvedValue(escape);
+      isDeployed.mockResolvedValue(true);
+      isCoSigner.mockResolvedValue(true);
+      const standing = { backup: made.address, backupPage: PAGE, escape, coSignerReplacement: null };
+      expect(await readStanding(made.browser)).toEqual({ ...standing, takenOver: false });
+      isCoSigner.mockResolvedValue(false);
+      expect(await readStanding(made.browser)).toEqual({ ...standing, takenOver: true });
+      publishBackupPage(undefined);
+      expect(await readStanding(made.browser)).toEqual({ ...standing, backupPage: null, takenOver: true });
+      readBackup.mockRejectedValue(new TypeError("fetch failed"));
+      const unread = await made.browser.request("/api/auth/wallet/default/standing");
+      expect(await answered(unread)).toEqual([503, "WALLET_STANDING_UNREAD"]);
+      const wallet = await made.browser.request("/api/auth/wallet/default");
+      expect(((await wallet.json()) as { wallet: { address: string } }).wallet.address).toBe(made.wallet.address);
+    });
+  });
+
   it("refuses to build a call to the wallet itself", async () => {
     const { browser, wallet } = await withWallet();
     const selfCall = { contractAddress: wallet.address, entrypoint: "trigger_escape_guardian", calldata: ["0x1"] };
@@ -2595,12 +3330,13 @@ describe("default wallet", () => {
   });
 
   it("submits the passkey's signature with the guardian's over the execution's hash, the wallet paying, with no daily cap", async () => {
-    const { browser, wallet } = await withWallet();
+    const made = await withWallet();
+    const { browser, wallet } = made;
     const execution = executionFor([transfer, transfer]);
-    const ownerSignature = ["0x4", "0x1", "0x2"];
+    const signed = signedSend(made, execution);
     paymaster.execute.mockResolvedValue("0xabc");
     const sent = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: execution, ownerSignature },
+      body: signed,
     });
     expect(await sent.json()).toEqual({ transactionHash: "0xabc" });
     const [address, submitted, signature, , payer] = paymaster.execute.mock.lastCall!;
@@ -2608,16 +3344,20 @@ describe("default wallet", () => {
     expect(submitted).toEqual(execution);
     expect(payer).toBe("wallet");
     const guardian = await env.GUARDIAN.publicKey();
-    expect(signature.slice(0, 6).map(BigInt)).toEqual([2n, 4n, 1n, 2n, 0n, BigInt(guardian)]);
+    expect(signature.slice(0, -2).map(BigInt)).toEqual(["0x2", ...signed.ownerSignature, "0x0", guardian].map(BigInt));
     const digest = typedData.getMessageHash(execution, wallet.address);
-    const [r, s] = signature.slice(6).map(BigInt);
+    const [r, s] = signature.slice(-2).map(BigInt);
     expect(
-      ec.starkCurve.verify(new ec.starkCurve.Signature(r!, s!), digest, ec.starkCurve.getPublicKey(GUARDIAN_KEY)),
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(r!, s!),
+        digest,
+        ec.starkCurve.getPublicKey(WALLET_GUARDIAN_KEY),
+      ),
     ).toBe(true);
     // The wallet pays its own fees, so nothing caps how often it sends.
     for (let call = 1; call <= 4; call += 1) {
       const next = await browser.request("/api/auth/wallet/default/execute", {
-        body: { typedData: executionFor([transfer, transfer], `0x${(0x100 + call).toString(16)}`), ownerSignature },
+        body: signedSend(made, executionFor([transfer, transfer], `0x${(0x100 + call).toString(16)}`)),
       });
       expect(next.status).toBe(200);
     }
@@ -2626,10 +3366,10 @@ describe("default wallet", () => {
   });
 
   it("answers a send the paymaster refuses as proven never sent", async () => {
-    const { browser } = await withWallet();
+    const made = await withWallet();
     paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("invalid signature"));
-    const refused = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: executionFor(), ownerSignature: ["0x4"] },
+    const refused = await made.browser.request("/api/auth/wallet/default/execute", {
+      body: signedSend(made, executionFor()),
     });
     expect(refused.status).toBe(502);
     expect(((await refused.json()) as { message: string }).message).toBe("PAYMASTER_REFUSED");
@@ -2637,19 +3377,21 @@ describe("default wallet", () => {
   });
 
   it("answers a lost paymaster answer as uncertain, and resubmits the same signed execution", async () => {
-    const { browser } = await withWallet();
+    const made = await withWallet();
+    const { browser } = made;
     const execution = executionFor([transfer], "0x77");
+    const signed = signedSend(made, execution);
     // The paymaster accepted the execution, then its answer was lost.
     paymaster.execute.mockRejectedValueOnce(new TypeError("fetch failed"));
     const lost = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: execution, ownerSignature: ["0x4"] },
+      body: signed,
     });
     expect(lost.status).toBe(503);
     expect(((await lost.json()) as { message: string }).message).toBe("SEND_UNCERTAIN");
     // The browser sends the same signed execution again: the same nonce, so it can run once.
     paymaster.execute.mockResolvedValueOnce("0xsame");
     const again = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: execution, ownerSignature: ["0x4"] },
+      body: signed,
     });
     expect(await again.json()).toEqual({ transactionHash: "0xsame" });
     expect(paymaster.execute.mock.calls.map(([, submitted]) => submitted)).toEqual([execution, execution]);
@@ -2667,7 +3409,7 @@ describe("default wallet", () => {
       );
       paymaster.execute.mockResolvedValueOnce("0xpaid");
       const sent = await browser.request("/api/auth/wallet/default/execute", {
-        body: { typedData: executionFor(paidCalls), ownerSignature: ["0x4"] },
+        body: signedSend({ passkey, wallet }, executionFor(paidCalls)),
       });
       expect(await sent.json()).toEqual({ transactionHash: "0xpaid" });
       const sponsoredSend = await browser.request("/api/auth/wallet/default/build", { body: { calls: [transfer] } });
@@ -2687,7 +3429,7 @@ describe("default wallet", () => {
         },
       });
       expect(((await cancelSend.json()) as { message: string }).message).toBe("SPONSOR_UNAVAILABLE");
-      readEscape.mockResolvedValue(noEscape);
+      readEscape.mockResolvedValue(NO_ESCAPE);
       const lost = makePasskey();
       const recovery = await browser.request("/api/auth/wallet/default/recovery", {
         body: { passkey: passkeyBody(lost), otp: await walletCode(browser) },
@@ -2697,11 +3439,28 @@ describe("default wallet", () => {
       expect(paymaster.build).toHaveBeenCalledTimes(1);
       expect(paymaster.execute).toHaveBeenCalledTimes(1);
     } finally {
-      readEscape.mockResolvedValue(noEscape);
+      readEscape.mockResolvedValue(NO_ESCAPE);
       paymaster.canSponsor = true;
       paymaster.build.mockReset();
       paymaster.execute.mockReset();
     }
+  });
+
+  it("co-signs nothing the wallet's own passkey did not sign", async () => {
+    const made = await withWallet();
+    const execution = executionFor();
+    const { ownerSignature } = signedSend({ ...made, passkey: makePasskey() }, execution);
+    const another = signedSend(made, executionFor([transfer], "0x98")).ownerSignature;
+    for (const signature of [ownerSignature, another, ["0x4"]]) {
+      const refused = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { typedData: execution, ownerSignature: signature },
+      });
+      expect([refused.status, ((await refused.json()) as { message: string }).message]).toEqual([
+        403,
+        "NOT_SIGNED_BY_PASSKEY",
+      ]);
+    }
+    expect(paymaster.execute).not.toHaveBeenCalled();
   });
 
   it("co-signs only an outside execution for this chain", async () => {
@@ -2780,7 +3539,7 @@ describe("default wallet", () => {
         ec.starkCurve.verify(
           new ec.starkCurve.Signature(BigInt(signature[0]!), BigInt(signature[1]!)),
           digest,
-          ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+          ec.starkCurve.getPublicKey(WALLET_GUARDIAN_KEY),
         ),
       ).toBe(true);
       expect(await recoveryRow(user.realmsId)).toMatchObject({
@@ -2788,7 +3547,7 @@ describe("default wallet", () => {
         public_key_x: lost.x,
         nonce: "0xe1",
       });
-      expect(notices).toHaveBeenCalledWith(user.email, wallet.address, expect.any(String), "recovery");
+      expect(notices).toHaveBeenCalledWith(user.email, wallet.address, expect.any(String), "recovery", null);
       // The wallet keeps its owner until the 7 days are up.
       expect((await walletRow(user.realmsId))?.public_key_x).toBe(passkey.x);
       resetPaymaster();
@@ -2845,7 +3604,7 @@ describe("default wallet", () => {
       await Effect.runPromise(deliverWalletNotices(env.DB, sent));
       expect(
         sent.mock.calls.filter(([, address, , kind]) => address === lost.wallet.address && kind === "recovery"),
-      ).toEqual([[expect.any(String), lost.wallet.address, queued[0]!.id, "recovery"]]);
+      ).toEqual([[expect.any(String), lost.wallet.address, queued[0]!.id, "recovery", null]]);
       resetPaymaster();
     });
 
@@ -2881,6 +3640,7 @@ describe("default wallet", () => {
         chainId: encodeChainName(environmentL2(env.ENVIRONMENT).chain),
         isDeployed: async () => true,
         readEscape: async () => chain.escape,
+        isCoSigner: (address, publicKey) => isCoSigner(address, publicKey),
         readAttemptState: async () => ({
           escape: chain.escape,
           newOwnerOwns: chain.owner,
@@ -2930,7 +3690,7 @@ describe("default wallet", () => {
       resetPaymaster();
       readEscape.mockResolvedValue(waiting);
       onTestFinished(() => {
-        readEscape.mockResolvedValue(noEscape);
+        readEscape.mockResolvedValue(NO_ESCAPE);
         resetPaymaster();
       });
       return started;
@@ -3008,7 +3768,7 @@ describe("default wallet", () => {
         await cancelBy(signedOut, passkey, "0x1234", "0x4d1"),
         await cancelWith(signedOut, wallet.address, "0x4d1", ["0x4"]),
       ];
-      readEscape.mockResolvedValue(noEscape);
+      readEscape.mockResolvedValue(NO_ESCAPE);
       answers.push(await buildCancel(signedOut, wallet.address));
       answers.push(await cancelBy(signedOut, passkey, wallet.address, "0x4d1"));
       const told = await Promise.all(answers.map(async (answer) => [answer.status, await answer.text()]));
@@ -3101,6 +3861,38 @@ describe("default wallet", () => {
       expect((await browser.session())?.user.realmsId).toBe(realmsId);
     });
 
+    it("keeps the wallet's record when its account is deleted, and the next account of that email starts with no wallet", async () => {
+      resetPaymaster();
+      const { browser, wallet, passkey } = await withWallet();
+      const { realmsId, email } = (await browser.session())!.user;
+      vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
+        const { id } = JSON.parse(init.body as string) as { id: number };
+        return Response.json({ jsonrpc: "2.0", id, result: ["0x0", "0x0", "0x1", "0x0"] });
+      });
+      onTestFinished(() => void vi.unstubAllGlobals());
+      const removed = await browser.request("/api/account", {
+        method: "DELETE",
+        body: { otp: await walletCode(browser) },
+      });
+      expect(removed.status).toBe(200);
+      expect(await walletRow(realmsId)).toEqual({
+        credential_id: passkey.credentialId,
+        public_key_x: passkey.x,
+        deploy_key_x: passkey.x,
+      });
+      expect(await env.DB.prepare(`SELECT 1 FROM "user" WHERE "email" = ?`).bind(email).first()).toBeNull();
+      expect(
+        await env.DB.prepare("SELECT realms_id FROM default_wallets WHERE address = ?").bind(wallet.address).first(),
+      ).toEqual({ realms_id: realmsId });
+      expect((await browser.request("/api/auth/wallet/default")).status).toBe(401);
+      const next = createBrowser();
+      expect((await signInWithCode(next, email)).status).toBe(200);
+      const { user: newcomer } = (await next.session())!;
+      expect(newcomer.email).toBe(email);
+      expect(newcomer.realmsId).not.toBe(realmsId);
+      expect(await (await next.request("/api/auth/wallet/default")).json()).toEqual({ wallet: null });
+    });
+
     it("queues one push for each device of the account and one notice when a recovery starts, and none when it is refused", async () => {
       resetPaymaster();
       const { browser, wallet } = await withWallet();
@@ -3143,7 +3935,7 @@ describe("default wallet", () => {
       const { browser, passkey, wallet } = await withWallet();
       const { user } = (await browser.session())!;
       const start = async (nonce: string) => {
-        readEscape.mockResolvedValue(noEscape);
+        readEscape.mockResolvedValue(NO_ESCAPE);
         const next = makePasskey();
         paymaster.build.mockResolvedValueOnce(built(executionFor([escapeStart(wallet.address, next)], nonce)));
         paymaster.execute.mockResolvedValueOnce("0xescape");
@@ -3153,7 +3945,7 @@ describe("default wallet", () => {
         readEscape.mockResolvedValue(waiting);
         paymaster.execute.mockResolvedValueOnce("0xcancel");
         expect((await cancelBy(browser, passkey, wallet.address, nonce)).status).toBe(200);
-        await finishWith(wallet.address, { escape: noEscape, owner: false, nonceSpent: true });
+        await finishWith(wallet.address, { escape: NO_ESCAPE, owner: false, nonceSpent: true });
         resetPaymaster();
       };
       try {
@@ -3170,7 +3962,7 @@ describe("default wallet", () => {
           await nextDay(user.realmsId);
         }
       } finally {
-        readEscape.mockResolvedValue(noEscape);
+        readEscape.mockResolvedValue(NO_ESCAPE);
         resetPaymaster();
       }
     });
@@ -3181,7 +3973,7 @@ describe("default wallet", () => {
       await nextDay(realmsId);
       resetPaymaster();
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const ready = { status: "ready" as const, readyAt: 1, newOwner: guidOf(lost) };
+      const ready = { status: "ready" as const, kind: "recovery" as const, readyAt: 1, newOwner: guidOf(lost) };
       const pass = async (nonce: string, refusedByPaymaster: boolean) => {
         if (refusedByPaymaster) paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("busy"));
         return finishWith(wallet.address, { escape: ready, owner: true }, nonce);
@@ -3203,17 +3995,14 @@ describe("default wallet", () => {
 
     it("counts no wallet-paid send: after many sends the account still has its sponsored steps", async () => {
       resetPaymaster();
-      const { browser, user } = await withWallet().then(async (made) => ({
-        ...made,
-        user: (await made.browser.session())!.user,
+      const { user, ...made } = await withWallet().then(async (created) => ({
+        ...created,
+        user: (await created.browser.session())!.user,
       }));
       paymaster.execute.mockResolvedValue("0xpaid");
       for (let send = 0; send < 6; send += 1) {
-        const sent = await browser.request("/api/auth/wallet/default/execute", {
-          body: {
-            typedData: executionFor([transfer, transfer], `0x${(0x500 + send).toString(16)}`),
-            ownerSignature: ["0x4"],
-          },
+        const sent = await made.browser.request("/api/auth/wallet/default/execute", {
+          body: signedSend(made, executionFor([transfer, transfer], `0x${(0x500 + send).toString(16)}`)),
         });
         expect(sent.status).toBe(200);
       }
@@ -3223,14 +4012,14 @@ describe("default wallet", () => {
 
     it("sponsors five sends of one transfer a day apart from recovery's steps, and refuses the sixth before the paymaster", async () => {
       resetPaymaster();
-      const { browser, user } = await withWallet().then(async (made) => ({
-        ...made,
-        user: (await made.browser.session())!.user,
+      const { user, ...made } = await withWallet().then(async (created) => ({
+        ...created,
+        user: (await created.browser.session())!.user,
       }));
       paymaster.execute.mockResolvedValue("0xsponsored");
       const send = (nonce: string) =>
-        browser.request("/api/auth/wallet/default/execute", {
-          body: { typedData: executionFor([transfer], nonce), ownerSignature: ["0x4"] },
+        made.browser.request("/api/auth/wallet/default/execute", {
+          body: signedSend(made, executionFor([transfer], nonce)),
         });
       for (const nonce of ["0x601", "0x602", "0x603", "0x604", "0x605"]) expect((await send(nonce)).status).toBe(200);
       expect(paymaster.execute.mock.calls.map((call) => call[4])).toEqual(Array(5).fill("sponsor"));
@@ -3239,7 +4028,7 @@ describe("default wallet", () => {
       const sixth = await send("0x606");
       expect([sixth.status, ((await sixth.json()) as { message: string }).message]).toEqual([429, "SEND_CAP_REACHED"]);
       expect(paymaster.execute).not.toHaveBeenCalled();
-      const build = await browser.request("/api/auth/wallet/default/build", { body: { calls: [transfer] } });
+      const build = await made.browser.request("/api/auth/wallet/default/build", { body: { calls: [transfer] } });
       expect(((await build.json()) as { message: string }).message).toBe("SEND_CAP_REACHED");
       expect(paymaster.build).not.toHaveBeenCalled();
       paymaster.execute.mockResolvedValue("0xsponsored");
@@ -3253,7 +4042,7 @@ describe("default wallet", () => {
       const { realmsId, passkey, lost, wallet } = await startedRecovery();
       resetPaymaster();
       await finishWith(wallet.address, {
-        escape: { status: "ready", readyAt: 1, newOwner: guidOf(lost) },
+        escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(lost) },
         owner: true,
       });
       expect(paymaster.build.mock.lastCall).toEqual([wallet.address, [escapeFinish(wallet.address)], null, "sponsor"]);
@@ -3271,7 +4060,7 @@ describe("default wallet", () => {
       const { realmsId, passkey, wallet } = await startedRecovery();
       resetPaymaster();
       await finishWith(wallet.address, {
-        escape: { status: "ready", readyAt: 1, newOwner: guidOf(makePasskey()) },
+        escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(makePasskey()) },
         owner: false,
       });
       expect(paymaster.build).not.toHaveBeenCalled();
@@ -3283,7 +4072,7 @@ describe("default wallet", () => {
 
     it("forgets an attempt only once the chain proves it over, and adopts a finish cut short", async () => {
       resetPaymaster();
-      const none = { status: "none" as const, readyAt: null, newOwner: null };
+      const none = NO_ESCAPE;
       const delayed = await startedRecovery();
       // Not on chain yet, its nonce unspent and its window open: it may still land.
       await finishWith(delayed.wallet.address, { escape: none, owner: false, nonceSpent: false, chainTime: 1_000 });
@@ -3306,7 +4095,7 @@ describe("default wallet", () => {
       expect((await walletRow(cutShort.realmsId))?.public_key_x).toBe(cutShort.lost.x);
       const unconfirmed = await startedRecovery();
       await finishWith(unconfirmed.wallet.address, {
-        escape: { status: "ready", readyAt: 1, newOwner: guidOf(unconfirmed.lost) },
+        escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(unconfirmed.lost) },
         owner: false,
         succeeded: false,
       });
@@ -3342,7 +4131,7 @@ describe("default wallet", () => {
         return [emails, pushes].map((rows) => rows!.results.map(({ kind }) => kind));
       };
       expect(await waiting()).toEqual([["recovery"], ["recovery"]]);
-      const over = { escape: { status: "none" as const, readyAt: null, newOwner: null }, ...chain };
+      const over = { escape: NO_ESCAPE, ...chain };
       await Promise.all([finishWith(wallet.address, over), finishWith(wallet.address, over)]);
       const expected = told === null ? [] : [told];
       expect(await waiting()).toEqual([expected, expected]);
@@ -3392,7 +4181,7 @@ describe("default wallet", () => {
       );
       // Block 100 throughout: no escape and the nonce unspent, never "no escape, nonce spent".
       expect(state).toEqual({
-        escape: { status: "none", readyAt: null, newOwner: null },
+        escape: NO_ESCAPE,
         newOwnerOwns: false,
         nonceSpent: false,
         time: 1_000,
@@ -3410,7 +4199,7 @@ describe("default wallet", () => {
       } as unknown as ProviderInterface;
       const owner = { origin: ORIGIN, rpId, publicKeyX: "0x1" };
       expect(await readAttemptState(absent, "0x123", owner, "0x1")).toEqual({
-        escape: { status: "none", readyAt: null, newOwner: null },
+        escape: NO_ESCAPE,
         newOwnerOwns: false,
         nonceSpent: false,
         time: 2_000,
@@ -3427,7 +4216,7 @@ describe("default wallet", () => {
       const lostStart = await startedRecovery(async () => {
         throw new TypeError("fetch failed");
       });
-      const none = { status: "none" as const, readyAt: null, newOwner: null };
+      const none = NO_ESCAPE;
       // The wallet was never deployed: nothing on chain, and the block is past the start's window.
       await finishWith(lostStart.wallet.address, {
         escape: none,
@@ -3446,7 +4235,7 @@ describe("default wallet", () => {
 
     it("keeps a start made after an older expired escape until its own nonce or window settles it", async () => {
       resetPaymaster();
-      const expired = { status: "expired" as const, readyAt: 1, newOwner: "0xold" };
+      const expired = { status: "expired" as const, kind: "recovery" as const, readyAt: 1, newOwner: "0xold" };
       // An older escape expired; this start's answer was lost, so it may still land.
       readEscape.mockResolvedValueOnce(expired);
       const later = await startedRecovery(async () => {
@@ -3506,6 +4295,29 @@ describe("shared links", () => {
         },
       ],
     });
+  const bossUrlOf = (game: number) => `${shard}/games/${game}/snapshot?models=VeilBoss%2CStructure&aspect_members=true`;
+  const bosses = new Map<string, boolean>();
+  const publishBosses = (game = gameId, landed: ReadonlyMap<string, boolean> = bosses) =>
+    heralds.set(bossUrlOf(game), {
+      game_id: String(game),
+      confirmed_block: 1,
+      models: [
+        {
+          model: "VeilBoss",
+          rows: [...landed].map(([, beaten], index) => ({
+            key: `${game}:${index + 1}:4`,
+            value: { game_id: game, structure_id: String(index + 1), epoch: "4", kind: "Hydra", points: 12, beaten },
+          })),
+        },
+        {
+          model: "Structure",
+          rows: [...landed].map(([account], index) => ({
+            key: `${game}:${index + 1}`,
+            value: { game_id: game, entity_id: String(index + 1), owner: account },
+          })),
+        },
+      ],
+    });
   const publishGames = (name = seasonGameName(1_801_000_000)) =>
     heralds.set(`${shard}/games`, {
       chain: chainId,
@@ -3516,6 +4328,7 @@ describe("shared links", () => {
     await listShard(shard, chainId);
     publishGames();
     publishRace();
+    publishBosses();
   });
   afterAll(async () => {
     await env.DB.prepare("DELETE FROM shards WHERE url = ?").bind(shard).run();
@@ -3537,7 +4350,9 @@ describe("shared links", () => {
     const { realmsId } = (await browser.session())!.user;
     signedInBrowsers.add(browser);
     await claimCarriedCode(browser);
-    const account = accountKey(realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await env.GUARDIAN.publicKey()));
+    const account = accountKey(
+      realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, await env.GUARDIAN.devicePublicKey()),
+    );
     await recordApprovedAccount(env.DB, account, realmsId);
     return {
       browser,
@@ -3563,6 +4378,14 @@ describe("shared links", () => {
       earn: (points: number) => {
         glory.set(account, points);
         publishRace();
+      },
+      landInTheVeil: () => {
+        bosses.set(account, false);
+        publishBosses();
+      },
+      beatBoss: () => {
+        bosses.set(account, true);
+        publishBosses();
       },
     };
   };
@@ -3605,7 +4428,7 @@ describe("shared links", () => {
     ).toBe(401);
   });
 
-  it(`counts a friend who opened the link, then joined, then earned ${FRIEND_GLORY} Glory`, async () => {
+  it("counts a friend who opened the link, then joined, then beat a Veil boss", async () => {
     const sharer = await player("sharer-funnel");
     expect(await sharer.tally()).toEqual({
       links: 0,
@@ -3644,10 +4467,11 @@ describe("shared links", () => {
       friendsPaid: 0,
       fragmentsEarned: 0,
     });
-    friend.earn(FRIEND_GLORY - 1);
+    friend.earn(32_100);
+    friend.landInTheVeil();
     await minuteCron();
-    expect((await sharer.tally()).activated).toBe(0);
-    friend.earn(FRIEND_GLORY);
+    expect(await sharer.tally()).toMatchObject({ activated: 0, friendsPaid: 0, fragmentsEarned: 0 });
+    friend.beatBoss();
     await minuteCron();
     expect(await sharer.tally()).toEqual({
       links: 1,
@@ -3660,12 +4484,12 @@ describe("shared links", () => {
     });
   });
 
-  it("dates a join from the account's making, and counts Glory earned in the link's game however late it is first settled", async () => {
+  it("dates a join from the account's making, and counts a boss beaten in the link's game however late it is first settled", async () => {
     const sharer = await player("sharer-late-read");
     const friendBrowser = createBrowser();
     await visit(friendBrowser, await sharer.share(6));
     const friend = await player("friend-late-read", friendBrowser);
-    friend.earn(200);
+    friend.beatBoss();
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 21 * 24 * 3_600_000, shouldAdvanceTime: true });
     onTestFinished(() => {
       vi.useRealTimers();
@@ -3686,7 +4510,7 @@ describe("shared links", () => {
     const friendBrowser = createBrowser();
     await visit(friendBrowser, await sharer.share(7));
     const friend = await player("friend-silent-board", friendBrowser);
-    friend.earn(FRIEND_GLORY);
+    friend.beatBoss();
     const activatedAt = async () =>
       (
         await env.DB.prepare(`SELECT "activated_at" AS "at" FROM "share_joins" WHERE "friend" = ?`)
@@ -3697,15 +4521,15 @@ describe("shared links", () => {
     expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 0 });
     expect(await activatedAt()).toBeNull();
 
-    heralds.delete(raceUrl);
+    heralds.delete(bossUrlOf(gameId));
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 0 });
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 28 * 24 * 3_600_000, shouldAdvanceTime: true });
     onTestFinished(() => {
       vi.useRealTimers();
-      publishRace();
+      publishBosses();
     });
-    publishRace();
+    publishBosses();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1 });
   });
@@ -3789,7 +4613,7 @@ describe("shared links", () => {
     expect((await second.tally()).joined).toBe(0);
   });
 
-  it("says whether the signed-in account can still join an invite: open in its first week, closed once joined, old or playing", async () => {
+  it("says whether the signed-in account can still join an invite: open in its first week, closed once joined, old or past a first Veil boss", async () => {
     const claimOpen = async (who: Awaited<ReturnType<typeof player>>) =>
       ((await (await who.browser.request("/api/shares/claim")).json()) as { open: boolean | null }).open;
     const sharer = await player("claim-open-sharer");
@@ -3802,6 +4626,9 @@ describe("shared links", () => {
     expect(await claimOpen(old)).toBe(false);
     const playing = await player("claim-open-playing");
     playing.earn(10);
+    playing.landInTheVeil();
+    expect(await claimOpen(playing)).toBe(true);
+    playing.beatBoss();
     expect(await claimOpen(playing)).toBe(false);
     const unread = await player("claim-open-unread");
     const games = heralds.get(`${shard}/games`);
@@ -3811,16 +4638,22 @@ describe("shared links", () => {
     expect((await createBrowser().request("/api/shares/claim")).status).toBe(401);
   });
 
-  it("takes a typed invite code only in an account's first week, and only before it earns Glory", async () => {
+  it("takes a typed invite code only in an account's first week, and only before it beats a Veil boss, whatever Glory it has", async () => {
     const sharer = await player("typed-window");
     const code = await typedInvite(sharer);
     const old = await player("typed-old-friend");
     await pastFirstWeek(old);
     expect(await typeCode(old, code)).toEqual([409, { error: "account_too_old" }]);
     const playing = await player("typed-playing-friend");
-    playing.earn(10);
+    playing.earn(32_100);
+    playing.beatBoss();
     expect(await typeCode(playing, code)).toEqual([409, { error: "already_playing" }]);
     expect((await sharer.tally()).joined).toBe(0);
+    const scoring = await player("typed-scoring-friend");
+    scoring.earn(32_100);
+    scoring.landInTheVeil();
+    expect((await typeCode(scoring, code))[0]).toBe(200);
+    expect((await sharer.tally()).joined).toBe(1);
   });
 
   it("answers a typed invite code and an opened link while Herald's games are down, and joins neither", async () => {
@@ -3874,6 +4707,16 @@ describe("shared links", () => {
     ]);
     const named = await sharer.browser.request("/api/shares", { body: { kind: "aspect", chainId, gameId, moment: 2 } });
     expect(named.status).toBe(400);
+  });
+
+  it("names a playing sharer's Aspect from the game's Herald alone, even while the calendar cannot answer", async () => {
+    const sharer = await player("calendar-down-inviter");
+    publishAspects(sharer.account, 3);
+    seasonPhases = null;
+    onTestFinished(() => void (seasonPhases = comingSeason()));
+    const made = (await (await ownInvite(sharer)).json()) as { code: string; aspect: number };
+    expect(made).toEqual({ code: expect.any(String), aspect: 3 });
+    expect(await visit(createBrowser(), made.code)).toMatchObject([200, { kind: "aspect", moment: 3 }]);
   });
 
   it("invites to the coming season before any game, to the Aspect of the Order the sharer chose, and records the friend who came by it as joined", async () => {
@@ -3939,8 +4782,7 @@ describe("shared links", () => {
     });
   });
 
-  const joinBy = async (code: string, name: string) => {
-    const browser = createBrowser();
+  const joinBy = async (code: string, name: string, browser = createBrowser()) => {
     await visit(browser, code);
     return player(name, browser);
   };
@@ -3948,6 +4790,7 @@ describe("shared links", () => {
     relay.mock.calls
       .filter(([operation]) => operation === "creditFragments")
       .map(([, credit]) => credit as Record<string, unknown>);
+  const inviterCredits = () => fragmentCredits().filter(({ id }) => String(id).startsWith("friend:"));
 
   it("names the Aspect a sharer picked before the season while they have not founded in it yet", async () => {
     const sharer = await player("pledged-unfounded");
@@ -3983,25 +4826,42 @@ describe("shared links", () => {
     const playing = await joinBy(code, "friends-playing");
     const reached = await joinBy(code, "friends-reached");
     await env.DB.prepare(`UPDATE "user" SET "name" = 'Rowan' WHERE "realmsId" = ?`).bind(paid.realmsId).run();
-    paid.earn(FRIEND_GLORY);
-    playing.earn(FRIEND_GLORY - 1);
+    paid.earn(100);
+    paid.beatBoss();
+    playing.earn(40);
     await minuteCron();
     reached.earn(120);
+    reached.beatBoss();
     relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
     await minuteCron();
     const friends = await sharer.browser.request("/api/shares/friends");
     expect(friends.status).toBe(200);
     expect(await friends.json()).toEqual({
       friends: [
-        { id: expect.any(Number), name: null, joinedAt: expect.any(Number), glory: 120, state: "reached" },
         {
           id: expect.any(Number),
+          realmsId: reached.realmsId,
           name: null,
           joinedAt: expect.any(Number),
-          glory: FRIEND_GLORY - 1,
+          glory: 120,
+          state: "reached",
+        },
+        {
+          id: expect.any(Number),
+          realmsId: playing.realmsId,
+          name: null,
+          joinedAt: expect.any(Number),
+          glory: 40,
           state: "joined",
         },
-        { id: expect.any(Number), name: "Rowan", joinedAt: expect.any(Number), glory: FRIEND_GLORY, state: "paid" },
+        {
+          id: expect.any(Number),
+          realmsId: paid.realmsId,
+          name: "Rowan",
+          joinedAt: expect.any(Number),
+          glory: 100,
+          state: "paid",
+        },
       ],
       leader: null,
     });
@@ -4014,16 +4874,16 @@ describe("shared links", () => {
     expect(delivered.friends.map(({ state }) => state)).toEqual(["paid", "joined", "paid"]);
   });
 
-  it(`pays an Aspect invite's sharer ${FRIEND_FRAGMENTS} Fragments for each friend at ${FRIEND_GLORY} Glory, past ten, with no bonus`, async () => {
+  it(`pays an Aspect invite's sharer ${FRIEND_FRAGMENTS} Fragments for each friend who beats a Veil boss, past ten, with no bonus`, async () => {
     const sharer = await player("payout-sharer");
     publishAspects(sharer.account, 2);
     const code = await inviteCode(sharer);
     const friends = await bringFriends(code, "payout-friend", 11);
     relay.mockClear();
-    friends.earn(9);
+    friends.beatBosses(9);
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 9, friendsPaid: 9, fragmentsEarned: 9 * FRIEND_FRAGMENTS });
-    friends.earn(11);
+    friends.beatBosses(11);
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({
@@ -4041,8 +4901,8 @@ describe("shared links", () => {
     const code = await inviteCode(sharer);
     const alt = await joinBy(code, "mailbox-sharer+alt");
     const friend = await joinBy(code, "mailbox-friend");
-    alt.earn(FRIEND_GLORY);
-    friend.earn(FRIEND_GLORY);
+    alt.beatBoss();
+    friend.beatBoss();
     relay.mockClear();
     relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
     await minuteCron();
@@ -4057,7 +4917,11 @@ describe("shared links", () => {
       gameId,
       amount: FRIEND_FRAGMENTS,
     };
-    expect(fragmentCredits()).toEqual([paid, paid]);
+    expect(fragmentCredits()).toEqual([
+      paid,
+      { ...paid, id: `invited:${friend.realmsId}`, realmsId: friend.realmsId },
+      paid,
+    ]);
   });
 
   it("stops retrying a permanently refused invite payout without counting it as paid, while retrying 409 shard_chain_differs", async () => {
@@ -4066,15 +4930,15 @@ describe("shared links", () => {
     const code = await inviteCode(sharer);
     const permanentlyRefused = await joinBy(code, "refused-payout-friend");
     const transientChain = await joinBy(code, "transient-payout-friend");
-    permanentlyRefused.earn(FRIEND_GLORY);
+    permanentlyRefused.beatBoss();
     relay.mockClear();
-    relay.mockResolvedValueOnce(Response.json({ error: "already_credited" }, { status: 409 }));
+    relay.mockResolvedValueOnce(Response.json({ error: "game_not_found" }, { status: 409 }));
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
-    expect(fragmentCredits()).toHaveLength(1);
+    expect(inviterCredits()).toHaveLength(1);
 
-    transientChain.earn(FRIEND_GLORY);
+    transientChain.beatBoss();
     relay.mockClear();
     relay.mockResolvedValueOnce(Response.json({ error: "shard_chain_differs" }, { status: 409 }));
     await minuteCron();
@@ -4082,10 +4946,10 @@ describe("shared links", () => {
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits()).toHaveLength(2);
+    expect(inviterCredits()).toHaveLength(2);
   });
 
-  it("keeps the pre-season invite while only a testnet game runs, and its Glory neither pays the sharer nor uses up the friend", async () => {
+  it("keeps the pre-season invite while only a testnet game runs, and a boss beaten there neither pays the sharer nor uses up the friend", async () => {
     publishGames(testnetGameName(1_801_000_000));
     onTestFinished(() => void publishGames());
     const sharer = await player("testnet-sharer");
@@ -4096,14 +4960,14 @@ describe("shared links", () => {
     expect(invite).toEqual({ code: expect.any(String), aspect: titans.aspect });
     const friend = await joinBy(invite.code, "testnet-friend");
     relay.mockClear();
-    friend.earn(FRIEND_GLORY);
+    friend.beatBoss();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 0, friendsPaid: 0, fragmentsEarned: 0 });
     expect(fragmentCredits()).toEqual([]);
     publishGames();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits()).toEqual([
+    expect(inviterCredits()).toEqual([
       {
         id: `friend:${friend.realmsId}`,
         realmsId: sharer.realmsId,
@@ -4114,7 +4978,7 @@ describe("shared links", () => {
     ]);
   });
 
-  it("pays a sharer once per friend, whichever Season game the friend earned their Glory in, and counts none whose credit still waits", async () => {
+  it("pays a sharer once per friend, whichever Season game the friend beat their first Veil boss in, and counts none whose credit still waits", async () => {
     const otherGame = gameId + 1;
     withoutSeasonGame();
     const sharer = await player("two-games-sharer");
@@ -4136,39 +5000,20 @@ describe("shared links", () => {
     });
     onTestFinished(() => {
       publishGames();
-      heralds.delete(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure&aspect_members=true`);
+      heralds.delete(bossUrlOf(otherGame));
     });
-    first.earn(FRIEND_GLORY);
-    third.earn(FRIEND_GLORY);
+    first.beatBoss();
+    third.beatBoss();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
-    heralds.set(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure&aspect_members=true`, {
-      game_id: String(otherGame),
-      confirmed_block: 1,
-      models: [
-        {
-          model: "RaceMember",
-          rows: [1, 2].map((entity) => ({
-            key: String(entity),
-            value: { game_id: otherGame, entity_id: String(entity), glory: String(100e9) },
-          })),
-        },
-        {
-          model: "Structure",
-          rows: [second, first].map(({ account }, index) => ({
-            key: String(index + 1),
-            value: { game_id: otherGame, entity_id: String(index + 1), owner: account },
-          })),
-        },
-      ],
-    });
+    publishBosses(otherGame, new Map([second, first].map(({ account }) => [account, true])));
     relay.mockClear();
     relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 2, fragmentsEarned: 2 * FRIEND_FRAGMENTS });
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 3, fragmentsEarned: 3 * FRIEND_FRAGMENTS });
-    expect(fragmentCredits().map(({ id, gameId: paidIn }) => [id, paidIn])).toEqual([
+    expect(inviterCredits().map(({ id, gameId: paidIn }) => [id, paidIn])).toEqual([
       [`friend:${second.realmsId}`, otherGame],
       [`friend:${second.realmsId}`, otherGame],
     ]);
@@ -4178,29 +5023,47 @@ describe("shared links", () => {
     const sharer = await player("day-sharer");
     const friend = await joinBy(await sharer.share(4), "day-sharer-friend");
     relay.mockClear();
-    friend.earn(FRIEND_GLORY);
+    friend.beatBoss();
     for (const _ of [1, 2, 3]) await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits()).toEqual([
+    expect(inviterCredits()).toEqual([
       { id: `friend:${friend.realmsId}`, realmsId: sharer.realmsId, chainId, gameId, amount: FRIEND_FRAGMENTS },
     ]);
   });
 
-  it("pays nothing to a sharer who deleted their account, however late their friend earns the Glory", async () => {
-    const sharer = await player("deleted-sharer");
-    publishAspects(sharer.account, 4);
-    const friend = await joinBy(await inviteCode(sharer), "deleted-sharer-friend");
-    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(sharer.realmsId).first<User>();
-    await env.DB.batch(accountDeletion(env.DB, user!, sharer.realmsId, Date.now()));
+  const deleteAccount = async ({ realmsId }: { realmsId: string }) => {
+    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(realmsId).first<User>();
+    await env.DB.batch(accountDeletion(env.DB, user!, realmsId, Date.now()));
+  };
+
+  it("pays nobody when the sharer deleted their account before the Veil boss, whoever comes by its code and whenever", async () => {
+    const sharer = await player("deleted-early-sharer");
+    const code = await inviteCode(sharer);
+    const friend = await joinBy(code, "deleted-early-friend");
+    const ownEarlier = await joinBy(code, "deleted-early-sharer+earlier");
+    await deleteAccount(sharer);
+    const ownLater = await joinBy(code, "deleted-early-sharer+later", sharer.browser);
     relay.mockClear();
-    friend.earn(FRIEND_GLORY);
+    for (const joined of [friend, ownEarlier, ownLater]) joined.beatBoss();
+    await minuteCron();
     await minuteCron();
     expect(fragmentCredits()).toEqual([]);
-    expect(
-      await env.DB.prepare('SELECT COUNT(*) AS "rows" FROM "share_payouts" WHERE "sharer" = ?')
-        .bind(sharer.realmsId)
-        .first<{ rows: number }>(),
-    ).toEqual({ rows: 0 });
+  });
+
+  it("still pays the friend, and only them, when the sharer deletes their account while the credits wait", async () => {
+    const sharer = await player("deleted-late-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "deleted-late-friend");
+    friend.beatBoss();
+    relay.mockRejectedValueOnce(new Error("the relay is down"));
+    relay.mockRejectedValueOnce(new Error("the relay is down"));
+    await minuteCron();
+    await deleteAccount(sharer);
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(fragmentCredits()).toEqual([
+      { id: `invited:${friend.realmsId}`, realmsId: friend.realmsId, chainId, gameId, amount: FRIEND_FRAGMENTS },
+    ]);
   });
 
   it("tells a new account the invite it came by, and nothing to an account no link brought", async () => {
@@ -4386,14 +5249,14 @@ describe("shared links", () => {
     await player("friend-report", friendBrowser);
     expect((await createBrowser().request("/api/operator/shares")).status).toBe(401);
 
-    heralds.delete(raceUrl);
+    heralds.delete(bossUrlOf(gameId));
     const waiting = (await (
       await createBrowser().request("/api/operator/shares", { token: OPERATOR_TOKEN })
     ).json()) as {
       unsettledJoins: number;
     };
     expect(waiting.unsettledJoins).toBeGreaterThan(0);
-    publishRace();
+    publishBosses();
 
     const report = (await (
       await createBrowser().request("/api/operator/shares", { token: OPERATOR_TOKEN })
@@ -4419,40 +5282,11 @@ describe("shared links", () => {
 
   const leaders = (method: "POST" | "DELETE", realmsId: string, token: string | undefined = OPERATOR_TOKEN) =>
     createBrowser().request("/api/operator/referral-leaders", { method, body: { realmsId }, token });
-  const cashouts = async (realmsId?: string) => {
-    const response = await createBrowser().request("/api/operator/referral-cashouts", {
-      ...(realmsId ? { body: { realmsId, chainId, gameId } } : {}),
-      token: OPERATOR_TOKEN,
-    });
-    return [response.status, await response.json()] as [number, any];
-  };
   const friendsOf = async (who: Awaited<ReturnType<typeof player>>) =>
     (await (await who.browser.request("/api/shares/friends")).json()) as {
       friends: { id: number; name: string | null }[];
-      leader: {
-        bands: number[];
-        earnedCents: number;
-        leftCents: number;
-        gifts: number;
-        open: boolean;
-        codes: string[];
-      } | null;
+      leader: { codes: string[] } | null;
     };
-  const give = async (who: Awaited<ReturnType<typeof player>>, friend: number, fragments: number, after: number) => {
-    const response = await who.browser.request("/api/referrals/gifts", { body: { friend, fragments, after } });
-    return [response.status, await response.json()] as [number, any];
-  };
-  const nowSeconds = () => Math.floor(Date.now() / 1000);
-  const leaderWorld = () => ({
-    ...shareWorldOf(env, fetchShard),
-    raceEndedAt: (season: NamedGame) => raceEndedAt(env, fetchShard, season),
-    now: nowSeconds,
-  });
-  const leaderCron = () => settleLeaderFriends(leaderWorld());
-  const listedLeader = async (realmsId: string) => {
-    const [, listed] = await cashouts();
-    return listed.leaders.find((row: { realmsId: string }) => row.realmsId === realmsId);
-  };
   const bringFriends = async (code: string, tag: string, count: number) => {
     const friends = Array.from({ length: count }, (_, index) => ({
       realmsId: `0x${createHash("sha256").update(`${tag}-${index}`).digest("hex").slice(0, 62)}`,
@@ -4464,7 +5298,10 @@ describe("shared links", () => {
           `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId")
            VALUES (?1, ?1, ?2, 1, '2026-12-01', '2026-12-01', ?3)`,
         ).bind(name, `${name}@friends.test`, realmsId),
-        env.DB.prepare('INSERT INTO "realms_accounts" ("address", "realmsId") VALUES (?1, ?1)').bind(realmsId),
+        env.DB.prepare('INSERT INTO "realms_accounts" ("address", "realmsId") VALUES (?1, ?2), (?2, ?2)').bind(
+          `0x1${realmsId.slice(2)}`,
+          realmsId,
+        ),
         env.DB.prepare(`INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES (?, ?, 1)`).bind(
           realmsId,
           code,
@@ -4473,357 +5310,346 @@ describe("shared links", () => {
     );
     const accounts = friends.map(({ realmsId }) => accountKey(realmsId));
     onTestFinished(() => {
-      for (const account of accounts) glory.delete(account);
-      publishRace();
+      for (const account of accounts) bosses.delete(account);
+      publishBosses();
     });
     return {
       realmsIds: friends.map(({ realmsId }) => realmsId),
       accounts,
-      earn: (first: number) => {
-        for (const account of accounts.slice(0, first)) glory.set(account, FRIEND_GLORY);
-        publishRace();
+      beatBosses: (first: number) => {
+        for (const account of accounts.slice(0, first)) bosses.set(account, true);
+        publishBosses();
       },
     };
   };
-  const deleteAccountOf = async (realmsId: string, at = Date.now()) => {
-    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(realmsId).first<User>();
-    await env.DB.batch(accountDeletion(env.DB, user!, realmsId, at));
+  const joinOnBrowserOf = async (held: Awaited<ReturnType<typeof player>>, code: string, name: string) => {
+    const friend = await player(name, held.browser);
+    await visit(held.browser, code);
+    return friend;
   };
-  const seasonEnds = (endAt: number) => {
+  const paidFor = () => fragmentCredits().map(({ id, amount }) => [id, amount]);
+  const bothSides = (friend: string, inviterAmount = 100): [string, number][] => [
+    [`friend:${friend}`, inviterAmount],
+    [`invited:${friend}`, 100],
+  ];
+
+  it("counts two friends on one browser as one, whether they earn it in the same minute or later", async () => {
+    const sharer = await player("one-browser-sharer");
+    const code = await inviteCode(sharer);
+    const first = await joinBy(code, "one-browser-first");
+    const second = await joinOnBrowserOf(first, code, "one-browser-second");
+    const third = await joinOnBrowserOf(first, code, "one-browser-third");
+    const elsewhere = await joinBy(code, "one-browser-elsewhere");
+    expect((await sharer.tally()).joined).toBe(4);
+    relay.mockClear();
+    first.beatBoss();
+    second.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: 100 });
+    third.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 1, fragmentsEarned: 100 });
+    elsewhere.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 4, friendsPaid: 2, fragmentsEarned: 200 });
+    expect(paidFor().slice(2)).toEqual(bothSides(elsewhere.realmsId));
+  });
+
+  it("counts one person once whoever invited their accounts, by browser or by mailbox", async () => {
+    const sharer = await player("ring-sharer");
+    const other = await player("ring-other");
+    const first = await joinBy(await inviteCode(sharer), "ring-friend");
+    const sameBrowser = await joinOnBrowserOf(first, await inviteCode(other), "ring-browser");
+    const sameMailbox = await joinBy(await inviteCode(other), "ring-friend+alt");
+    relay.mockClear();
+    first.beatBoss();
+    await minuteCron();
+    sameBrowser.beatBoss();
+    sameMailbox.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: 100 });
+    expect(await other.tally()).toMatchObject({ joined: 2, activated: 2, friendsPaid: 0, fragmentsEarned: 0 });
+    expect(paidFor()).toEqual(bothSides(first.realmsId));
+  });
+
+  it("pays nothing for a friend whose browser the sharer signed in on after they joined", async () => {
+    const sharer = await player("late-browser-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "late-browser-friend");
+    await player("late-browser-sharer", friend.browser);
+    relay.mockClear();
+    friend.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
+    expect(paidFor()).toEqual([]);
+  });
+
+  const openSecondSeason = (endedGame = gameId) => {
+    const nextGame = endedGame + 1;
     heralds.set(`${shard}/games`, {
       chain: chainId,
       games: [
         {
-          game_id: gameId,
-          name: seasonGameName(1_801_000_000),
+          game_id: nextGame,
+          name: seasonGameName(1_801_000_001),
           mode: "frontier",
-          status: endAt > nowSeconds() ? "Live" : "Ended",
-          clock: { end_at: endAt },
-        },
-      ],
-    });
-    onTestFinished(() => void publishGames());
-  };
-  const raceResultUrl = `${shard}/games/${gameId}/snapshot?models=RaceResult`;
-  const raceResults = (endedAt: number) => {
-    heralds.set(raceResultUrl, {
-      game_id: String(gameId),
-      confirmed_block: 1,
-      models: [
-        { model: "RaceResult", rows: [{ key: "1", value: { game_id: gameId, winner: null, ended_at: endedAt } }] },
-      ],
-    });
-    onTestFinished(() => void heralds.delete(raceResultUrl));
-  };
-  const closeSeason = async (endAt = nowSeconds() - 1) => {
-    seasonEnds(endAt);
-    raceResults(endAt);
-    await leaderCron();
-  };
-  const oldPayout = (id: string, sharer: string, friend: string | null, game: number) =>
-    env.DB.prepare(
-      `INSERT INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at", "paid_at")
-       VALUES (?, ?, ?, ?, ?, 100, 1, 1)`,
-    ).bind(id, sharer, friend, chainId, game);
-
-  it("earns a leader each band's dollars at its edges and nothing past the last friend it pays", async () => {
-    const leader = await player("leader-edges");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "edge", 121);
-    for (const [friends, counted, leftCents] of [
-      [40, 40, 4_000],
-      [41, 41, 4_200],
-      [80, 80, 12_000],
-      [81, 81, 12_300],
-      [120, 120, 24_000],
-      [121, 120, 24_000],
-    ] as const) {
-      brought.earn(friends);
-      await leaderCron();
-      await leaderCron();
-      expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: counted, leftCents });
-    }
-  });
-
-  it("takes from a leader only what a deleted friend earned them: each friend who stayed keeps their place, and the next friend takes the freed one", async () => {
-    const leader = await player("leader-places");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "place", 121);
-    brought.earn(41);
-    await leaderCron();
-    await deleteAccountOf(brought.realmsIds[0]!);
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 40, leftCents: 4_100 });
-    brought.earn(120);
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 119, leftCents: 23_700 });
-    brought.earn(121);
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 120, leftCents: 24_000 });
-  });
-
-  it("lets the 121st friend take a place a deleted friend freed, at that place's price", async () => {
-    const leader = await player("leader-full");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "full", 121);
-    brought.earn(121);
-    await leaderCron();
-    await deleteAccountOf(brought.realmsIds[0]!);
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 119, leftCents: 23_900 });
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 120, leftCents: 24_000 });
-  });
-
-  it("claws back nothing spent when a friend is deleted, and takes no gift until the balance is positive again", async () => {
-    const leader = await player("leader-below");
-    await leaders("POST", leader.realmsId);
-    const code = await inviteCode(leader);
-    const brought = await bringFriends(code, "below", 4);
-    brought.earn(1);
-    await leaderCron();
-    const friend = async () => (await friendsOf(leader)).friends[0]!.id;
-    const stays = await friend();
-    for (const after of [0, 1]) expect((await give(leader, stays, 100, after))[0]).toBe(200);
-    await deleteAccountOf(brought.realmsIds[0]!);
-    await leaderCron();
-    relay.mockClear();
-    expect((await friendsOf(leader)).leader).toMatchObject({
-      bands: [0, 0, 0],
-      earnedCents: 0,
-      leftCents: 0,
-      open: true,
-    });
-    expect((await give(leader, stays, 100, 2))[1]).toEqual({ error: "bank_short" });
-    glory.set(brought.accounts[1]!, FRIEND_GLORY);
-    publishRace();
-    await leaderCron();
-    expect((await give(leader, stays, 100, 2))[1]).toEqual({ error: "bank_short" });
-    glory.set(brought.accounts[2]!, FRIEND_GLORY);
-    publishRace();
-    await leaderCron();
-    expect((await give(leader, stays, 100, 2))[1].bank).toMatchObject({
-      earnedCents: 200,
-      leftCents: 50,
-    });
-    expect(fragmentCredits()).toHaveLength(1);
-  });
-
-  it("fixes a leader's payout at the season's close: a friend deleted just before it is not counted, one deleted just after it changes nothing", async () => {
-    const leader = await player("leader-fixed");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "fixed", 3);
-    brought.earn(3);
-    await leaderCron();
-    const closedAt = nowSeconds() - 10;
-    await deleteAccountOf(brought.realmsIds[0]!, (closedAt - 1) * 1000);
-    await deleteAccountOf(brought.realmsIds[1]!, (closedAt + 1) * 1000);
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "season_open" }]);
-    await closeSeason(closedAt);
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 2, leftCents: 200, paid: false });
-    await deleteAccountOf(brought.realmsIds[2]!);
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 2, leftCents: 200 });
-    for (const _ of [1, 2])
-      expect(await cashouts(leader.realmsId)).toEqual([
-        200,
-        { id: `cashout:${leader.realmsId}:${chainId}:${gameId}`, cents: 200, currency: LEADER_PAYOUT_CURRENCY },
-      ]);
-  });
-
-  it("counts at the close a friend who earned their Glory before it, and takes no missing or running game for a close", async () => {
-    const leader = await player("leader-last-minute");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "lastminute", 1);
-    withoutSeasonGame();
-    await leaderCron();
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "season_open" }]);
-    seasonEnds(nowSeconds() + 3_600);
-    await leaderCron();
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "season_open" }]);
-    brought.earn(1);
-    await closeSeason();
-    expect((await cashouts(leader.realmsId))[1].cents).toBe(100);
-  });
-
-  it("waits for the finished race: Glory settled after the season's end is counted before the payout is fixed", async () => {
-    const leader = await player("leader-late-glory");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "lateglory", 1);
-    const endedAt = nowSeconds() - 30;
-    seasonEnds(endedAt);
-    await leaderCron();
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "season_open" }]);
-    brought.earn(1);
-    raceResults(endedAt);
-    await leaderCron();
-    expect((await cashouts(leader.realmsId))[1].cents).toBe(100);
-  });
-
-  it("pays a place once when an early win ends the season before the place was freed and filled again", async () => {
-    const leader = await player("leader-early-win");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "earlywin", 3);
-    brought.earn(2);
-    await leaderCron();
-    await deleteAccountOf(brought.realmsIds[0]!);
-    brought.earn(3);
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 2, leftCents: 200 });
-    await closeSeason(nowSeconds() - 60);
-    expect((await cashouts(leader.realmsId))[1].cents).toBe(200);
-  });
-
-  it("fixes nothing while the closed game's Glory cannot be read, and keeps the friends deleted meanwhile", async () => {
-    const leader = await player("leader-silent");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "silent", 1);
-    brought.earn(1);
-    await leaderCron();
-    const race = heralds.get(raceUrl);
-    heralds.delete(raceUrl);
-    await closeSeason();
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "season_open" }]);
-    await deleteAccountOf(brought.realmsIds[0]!);
-    heralds.set(raceUrl, race);
-    await leaderCron();
-    expect((await cashouts(leader.realmsId))[1].cents).toBe(100);
-  });
-
-  it("pays no cash-out on a balance below zero, and keeps one already paid when a friend is deleted after it", async () => {
-    const below = await player("leader-below-out");
-    await leaders("POST", below.realmsId);
-    const belowFriends = await bringFriends(await inviteCode(below), "belowout", 2);
-    belowFriends.earn(1);
-    const paid = await player("leader-paid-out");
-    await leaders("POST", paid.realmsId);
-    const paidFriends = await bringFriends(await inviteCode(paid), "paidout", 1);
-    paidFriends.earn(1);
-    await leaderCron();
-    const stays = (await friendsOf(below)).friends[0]!.id;
-    expect((await give(below, stays, 100, 0))[0]).toBe(200);
-    await deleteAccountOf(belowFriends.realmsIds[0]!, Date.now() - 60_000);
-    await closeSeason();
-    expect(await cashouts(below.realmsId)).toEqual([409, { error: "nothing_left" }]);
-    const [, first] = await cashouts(paid.realmsId);
-    expect(first.cents).toBe(100);
-    await deleteAccountOf(paidFriends.realmsIds[0]!);
-    expect(await cashouts(paid.realmsId)).toEqual([200, first]);
-    expect(await listedLeader(paid.realmsId)).toMatchObject({ friends: 1, leftCents: 0, paid: true });
-  });
-
-  it("counts a leader's friends by their join and their Glory in the leader's own season game, never by payout rows or an earlier activation", async () => {
-    const otherGame = gameId + 7;
-    const leader = await player("leader-ledger");
-    await leaders("POST", leader.realmsId);
-    const code = await inviteCode(leader);
-    const brought = await bringFriends(code, "ledger", 4);
-    const [activated, paidBefore, , idle] = brought.realmsIds;
-    await env.DB.batch([
-      env.DB.prepare(`UPDATE "share_joins" SET "activated_at" = 1 WHERE "friend" = ?`).bind(activated),
-      oldPayout("old:a", leader.realmsId, paidBefore!, otherGame),
-      oldPayout("old:b", leader.realmsId, paidBefore!, otherGame + 1),
-      oldPayout("old:c", leader.realmsId, idle!, gameId),
-      oldPayout("old:bonus", leader.realmsId, null, gameId),
-    ]);
-    heralds.set(`${shard}/games`, {
-      chain: chainId,
-      games: [gameId, otherGame].map((id) => ({
-        game_id: id,
-        name: seasonGameName(1_801_000_000 + id),
-        mode: "frontier",
-        status: "Live",
-        clock: { end_at: 0 },
-      })),
-    });
-    const otherRace = `${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure&aspect_members=true`;
-    heralds.set(otherRace, {
-      game_id: String(otherGame),
-      confirmed_block: 1,
-      models: [
-        {
-          model: "RaceMember",
-          rows: [{ key: "1", value: { game_id: otherGame, entity_id: "1", glory: String(100e9) } }],
-        },
-        {
-          model: "Structure",
-          rows: [
-            {
-              key: "1",
-              value: { game_id: otherGame, entity_id: "1", owner: brought.accounts[2] },
-            },
-          ],
+          status: "Live",
+          clock: { end_at: 0 },
         },
       ],
     });
     onTestFinished(() => {
       publishGames();
-      heralds.delete(otherRace);
+      heralds.delete(bossUrlOf(nextGame));
     });
-    await leaderCron();
-    expect((await friendsOf(leader)).leader).toMatchObject({
-      bands: [0, 0, 0],
-      earnedCents: 0,
-      leftCents: 0,
-      open: true,
+    return nextGame;
+  };
+
+  const answerAsEndedGame = (endedGame: number, taken: ReadonlyMap<string, "same" | "differs">) => {
+    relay.mockImplementation(async (_operation, input) => {
+      const credit = input as { id: string; gameId: number };
+      if (credit.gameId !== endedGame || taken.get(credit.id) === "same") return Response.json({});
+      const error = taken.get(credit.id) === "differs" ? "already_credited" : "game_ended";
+      return Response.json({ error }, { status: 409 });
     });
-    glory.set(brought.accounts[0]!, FRIEND_GLORY);
-    publishRace();
-    await leaderCron();
-    expect((await friendsOf(leader)).leader).toMatchObject({
-      bands: [1, 0, 0],
-      earnedCents: 100,
-      leftCents: 100,
-      open: true,
-    });
+    onTestFinished(() => void relay.mockImplementation(async () => Response.json({})));
+  };
+  const askedIn = (game: number) =>
+    fragmentCredits()
+      .filter((credit) => credit.gameId === game)
+      .map(({ id, amount }) => [id, amount])
+      .sort();
+
+  it("pays the inviter and the friend 100 Fragments each, once, and tries again only the side whose credit failed", async () => {
+    const sharer = await player("both-sharer");
+    await env.DB.prepare(`UPDATE "user" SET "name" = 'Bothwell' WHERE "realmsId" = ?`).bind(sharer.realmsId).run();
+    const friend = await joinBy(await inviteCode(sharer), "both-friend");
+    const credit = (id: string, realmsId: string) => ({ id, realmsId, chainId, gameId, amount: 100 });
+    const inviterSide = credit(`friend:${friend.realmsId}`, sharer.realmsId);
+    const friendSide = credit(`invited:${friend.realmsId}`, friend.realmsId);
+    friend.beatBoss();
+    relay.mockClear();
+    relay.mockResolvedValueOnce(Response.json({}));
+    relay.mockRejectedValueOnce(new Error("the answer was lost"));
+    await minuteCron();
+    expect(fragmentCredits()).toEqual([inviterSide, friendSide]);
+    await minuteCron();
+    await minuteCron();
+    expect(fragmentCredits()).toEqual([inviterSide, friendSide, friendSide]);
+    expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: 100 });
+    expect(await friend.tally()).toMatchObject({ friendsPaid: 0, fragmentsEarned: 0 });
+    const giftsOf = async (who: Awaited<ReturnType<typeof player>>) =>
+      ((await (await who.browser.request("/api/account/history")).json()) as { gifts: unknown[] }).gifts;
+    expect(await giftsOf(sharer)).toMatchObject([{ gameId, reason: { kind: "friend" } }]);
+    expect(await giftsOf(friend)).toMatchObject([{ gameId, reason: { kind: "inviter", inviter: "Bothwell" } }]);
   });
 
-  it("counts a friend who joined during the testnet once they earn Glory in the season, and none on a mailbox already counted", async () => {
-    publishGames(testnetGameName(1_801_000_000));
-    onTestFinished(() => void publishGames());
-    const leader = await player("leader-testnet");
-    const code = await inviteCode(leader);
-    const friend = await joinBy(code, "leader-testnet-friend");
-    const own = await joinBy(code, "leader-testnet+alt");
-    const twin = await joinBy(code, "leader-testnet-friend+alt");
-    for (const joined of [friend, own, twin]) joined.earn(FRIEND_GLORY);
-    expect((await leaders("POST", leader.realmsId)).status).toBe(409);
-    await leaderCron();
-    publishGames();
-    await leaders("POST", leader.realmsId);
-    await leaderCron();
-    expect((await friendsOf(leader)).leader).toMatchObject({
-      bands: [1, 0, 0],
-      earnedCents: 100,
-      leftCents: 100,
-      open: true,
-    });
+  it("moves only the refused side of a friend's reward to the next season", async () => {
+    const sharer = await player("one-side-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "one-side-friend");
+    friend.beatBoss();
+    relay.mockResolvedValueOnce(Response.json({}));
+    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
+    await minuteCron();
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([[friend.account, true]]));
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(nextGame)).toEqual([[`invited:${friend.realmsId}`, 100]]);
+    expect(paidFor()).toEqual(askedIn(nextGame));
   });
 
-  it("keeps a removed leader's balance on the cash-out list, earns them no more, and pays it once the season closes", async () => {
-    const leader = await player("leader-removed");
-    await leaders("POST", leader.realmsId);
-    const brought = await bringFriends(await inviteCode(leader), "removed", 2);
-    brought.earn(1);
-    await leaderCron();
-    await leaders("DELETE", leader.realmsId);
-    brought.earn(2);
-    await leaderCron();
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 1, leftCents: 100, paid: false });
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "season_open" }]);
-    await closeSeason();
-    for (const _ of [1, 2])
-      expect(await cashouts(leader.realmsId)).toEqual([
-        200,
-        {
-          id: `cashout:${leader.realmsId}:${chainId}:${gameId}`,
-          cents: 100,
-          currency: LEADER_PAYOUT_CURRENCY,
-        },
+  it("moves a refused friend's side to the next season though the sharer deleted their account meanwhile", async () => {
+    const sharer = await player("refused-deleted-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "refused-deleted-friend");
+    friend.beatBoss();
+    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
+    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
+    await minuteCron();
+    await deleteAccount(sharer);
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([[friend.account, true]]));
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(nextGame)).toEqual([[`invited:${friend.realmsId}`, 100]]);
+    expect(paidFor()).toEqual(askedIn(nextGame));
+  });
+
+  it("pays for a friend's first Veil boss once ever: a second season pays nothing", async () => {
+    const sharer = await player("once-ever-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "once-ever-friend");
+    relay.mockClear();
+    friend.beatBoss();
+    await minuteCron();
+    await minuteCron();
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([[friend.account, true]]));
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: 100 });
+    expect(paidFor()).toEqual(bothSides(friend.realmsId));
+  });
+
+  const earlierPayout = (
+    sharer: { realmsId: string },
+    { realmsId }: { realmsId: string },
+    paidAt: number | null,
+    refusedAt: number | null,
+  ) => [
+    env.DB.prepare(`UPDATE "share_joins" SET "activated_at" = 1 WHERE "friend" = ?`).bind(realmsId),
+    env.DB.prepare(
+      `INSERT INTO "share_payouts"
+         ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at", "paid_at", "refused_at")
+       VALUES (?, ?, ?, ?, ?, 100, 1, ?, ?)`,
+    ).bind(`friend:${realmsId}`, sharer.realmsId, realmsId, chainId, gameId, paidAt, refusedAt),
+  ];
+
+  it("pays once for one person whose accounts an earlier season refused, by browser or by mailbox", async () => {
+    const sharer = await player("refused-pair-sharer");
+    const code = await inviteCode(sharer);
+    const browserFirst = await joinBy(code, "refused-pair-browser");
+    const browserSecond = await joinOnBrowserOf(browserFirst, code, "refused-pair-browser-second");
+    const mailboxFirst = await joinBy(code, "refused-pair-mailbox");
+    const mailboxSecond = await joinBy(code, "refused-pair-mailbox+alt");
+    const pairs = [browserFirst, browserSecond, mailboxFirst, mailboxSecond];
+    const nextGame = openSecondSeason();
+    await env.DB.batch(pairs.flatMap((friend) => earlierPayout(sharer, friend, null, 1)));
+    publishBosses(nextGame, new Map(pairs.map(({ account }) => [account, true])));
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(nextGame)).toHaveLength(4);
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
+  });
+
+  it("pays for a person's other account when an earlier season refused the first, and lists the refused one as joined", async () => {
+    const sharer = await player("refused-idle-sharer");
+    const code = await inviteCode(sharer);
+    const idle = await joinBy(code, "refused-idle-browser");
+    const playing = await joinOnBrowserOf(idle, code, "refused-idle-playing");
+    const idleMailbox = await joinBy(code, "refused-idle-mailbox");
+    const playingMailbox = await joinBy(code, "refused-idle-mailbox+alt");
+    const nextGame = openSecondSeason();
+    await env.DB.batch([idle, idleMailbox].flatMap((friend) => earlierPayout(sharer, friend, null, 1)));
+    const seasonBosses = (idleWon: boolean) =>
+      new Map([
+        ...[playing, playingMailbox].map(({ account }) => [account, true] as const),
+        ...[idle, idleMailbox].map(({ account }) => [account, idleWon] as const),
       ]);
-    expect(await listedLeader(leader.realmsId)).toMatchObject({ friends: 1, leftCents: 0, paid: true });
+    publishBosses(nextGame, seasonBosses(false));
+    relay.mockClear();
+    await minuteCron();
+    const paid = [playing, playingMailbox].flatMap(({ realmsId }) => bothSides(realmsId)).sort();
+    expect(askedIn(nextGame)).toEqual(paid);
+    const { friends } = (await (await sharer.browser.request("/api/shares/friends")).json()) as {
+      friends: { state: string }[];
+    };
+    expect(friends.map(({ state }) => state)).toEqual(["paid", "joined", "paid", "joined"]);
+    publishBosses(nextGame, seasonBosses(true));
+    await minuteCron();
+    expect(askedIn(nextGame)).toEqual(paid);
   });
 
-  it("makes a leader with five Ancient Seal codes, once however often the operator asks, pays out no empty bank, and takes the bank away on removal", async () => {
+  it("pays for a friend an earlier season left unpaid or refused in the season of their first Veil boss, and never one it paid", async () => {
+    const sharer = await player("earlier-season-sharer");
+    const code = await inviteCode(sharer);
+    const left = await joinBy(code, "earlier-season-left");
+    const paid = await joinBy(code, "earlier-season-paid");
+    const refused = await joinBy(code, "earlier-season-refused");
+    const idle = await joinBy(code, "earlier-season-idle");
+    const nextGame = openSecondSeason();
+    await env.DB.batch([
+      ...earlierPayout(sharer, left, null, null),
+      ...earlierPayout(sharer, paid, 1, null),
+      ...earlierPayout(sharer, refused, null, 1),
+    ]);
+    publishBosses(nextGame, new Map([left, paid, refused, idle].map(({ account }) => [account, false])));
+    relay.mockClear();
+    answerAsEndedGame(gameId, new Map());
+    await minuteCron();
+    expect(askedIn(gameId)).toEqual([[`friend:${left.realmsId}`, 100]]);
+    expect(askedIn(nextGame)).toEqual([]);
+    publishBosses(nextGame, new Map([left, paid, refused, idle].map(({ account }) => [account, true])));
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(gameId)).toHaveLength(1);
+    expect(askedIn(nextGame)).toEqual([left, refused, idle].flatMap(({ realmsId }) => bothSides(realmsId)).sort());
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 4, fragmentsEarned: 400 });
+  });
+
+  it("asks an ended season first whether it took a payout whose answer was lost, and pays it nowhere else when it did", async () => {
+    const sharer = await player("lost-answer-sharer");
+    const code = await inviteCode(sharer);
+    const lost = await joinBy(code, "lost-answer-friend");
+    const changed = await joinBy(code, "lost-answer-changed");
+    for (const friend of [lost, changed]) friend.beatBoss();
+    relay.mockClear();
+    relay.mockRejectedValueOnce(new Error("the answer was lost"));
+    relay.mockRejectedValueOnce(new Error("the answer was lost"));
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 0 });
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([lost, changed].map(({ account }) => [account, true])));
+    relay.mockClear();
+    answerAsEndedGame(
+      gameId,
+      new Map([
+        [`friend:${lost.realmsId}`, "same"],
+        [`friend:${changed.realmsId}`, "differs"],
+      ]),
+    );
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(gameId)).toEqual([lost, changed].map(({ realmsId }) => [`friend:${realmsId}`, 100]).sort());
+    expect(askedIn(nextGame)).toEqual([]);
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
+  });
+
+  it("pays a leader 200 Fragments in one payout for each friend, the first and the 200th alike, and in the next season too", async () => {
+    const leader = await player("flat-leader");
+    await leaders("POST", leader.realmsId);
+    const brought = await bringFriends(await inviteCode(leader), "flat", 201);
+    relay.mockClear();
+    brought.beatBosses(1);
+    await minuteCron();
+    expect(paidFor()).toEqual(bothSides(brought.realmsIds[0]!, FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS));
+    brought.beatBosses(200);
+    await minuteCron();
+    const paid = new Map(paidFor() as [string, number][]);
+    expect(paid.size).toBe(400);
+    expect(paid.get(`friend:${brought.realmsIds[199]}`)).toBe(200);
+    expect(paid.get(`invited:${brought.realmsIds[199]}`)).toBe(100);
+    expect(await leader.tally()).toMatchObject({ friendsPaid: 200, fragmentsEarned: 40_000 });
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([[brought.accounts[200]!, true]]));
+    await minuteCron();
+    expect(inviterCredits().at(-1)).toMatchObject({
+      id: `friend:${brought.realmsIds[200]}`,
+      gameId: nextGame,
+      amount: 200,
+    });
+  });
+
+  it("retries a leader's payout the relay did not take under the same id and amount, though the leader is removed meanwhile, and pays the next friend 100", async () => {
+    const leader = await player("removed-flat-leader");
+    await leaders("POST", leader.realmsId);
+    const brought = await bringFriends(await inviteCode(leader), "removedflat", 2);
+    relay.mockClear();
+    relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
+    brought.beatBosses(1);
+    await minuteCron();
+    await leaders("DELETE", leader.realmsId);
+    await minuteCron();
+    await minuteCron();
+    const [first, firstFriend] = bothSides(brought.realmsIds[0]!, 200);
+    expect(paidFor()).toEqual([first, firstFriend, first]);
+    brought.beatBosses(2);
+    await minuteCron();
+    expect(paidFor()).toEqual([first, firstFriend, first, ...bothSides(brought.realmsIds[1]!)]);
+    expect(await leader.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 300 });
+  });
+
+  it("makes a leader with five Season Pass codes, once however often the operator asks, and no leader once removed", async () => {
     const leader = await player("leader-made");
     await env.DB.prepare(`UPDATE "user" SET "name" = 'Nexo' WHERE "realmsId" = ?`).bind(leader.realmsId).run();
     const named = async (name?: string) => {
@@ -4857,136 +5683,9 @@ describe("shared links", () => {
       new Set(shown.gifts.map(({ eventId }) => eventId)),
     );
     expect(await named("NEXO")).toEqual([200, { realmsId: leader.realmsId, name: "Nexo", leader: true }]);
-    expect((await friendsOf(leader)).leader).toMatchObject({
-      bands: [0, 0, 0],
-      earnedCents: 0,
-      leftCents: 0,
-      open: true,
-    });
     await leaders("DELETE", leader.realmsId);
     expect((await friendsOf(leader)).leader).toBeNull();
     expect((await leaders("POST", "0xabc")).status).toBe(404);
-    await closeSeason();
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "nothing_left" }]);
-  });
-
-  it("gives a leader's own friends shop bundles at half price, never past the bank, and lists nothing left to pay", async () => {
-    const leader = await player("leader-bank");
-    await env.DB.prepare(`UPDATE "user" SET "name" = 'Mira' WHERE "realmsId" = ?`).bind(leader.realmsId).run();
-    await leaders("POST", leader.realmsId);
-    const friend = await joinBy(await inviteCode(leader), "leader-bank-friend");
-    const stranger = await player("leader-bank-stranger");
-    const strangersFriend = await joinBy(await inviteCode(stranger), "leader-bank-strangers-friend");
-    friend.earn(FRIEND_GLORY);
-    await leaderCron();
-    const { friends, leader: bank } = await friendsOf(leader);
-    expect(bank).toMatchObject({ bands: [1, 0, 0], earnedCents: 100, leftCents: 100, open: true });
-    const friendId = friends[0]!.id;
-    const strangersFriendId = (await friendsOf(stranger)).friends[0]!.id;
-    expect(strangersFriend.realmsId).not.toBe(friend.realmsId);
-
-    relay.mockClear();
-    expect((await give(leader, friendId, 500, 0))[1]).toEqual({ error: "bank_short" });
-    expect((await give(leader, friendId, 250, 0))[0]).toBe(400);
-    expect((await give(leader, strangersFriendId, 100, 0))[0]).toBe(404);
-    expect((await give(stranger, strangersFriendId, 100, 0))[1]).toEqual({ error: "not_leader" });
-    const left = 100 - leaderGiftCents(100);
-    for (const _ of [1, 2])
-      expect(await give(leader, friendId, 100, 0)).toEqual([
-        200,
-        {
-          id: `gift:${leader.realmsId}:1`,
-          fragments: 100,
-          bank: { bands: [1, 0, 0], earnedCents: 100, leftCents: left, gifts: 1 },
-        },
-      ]);
-    expect(fragmentCredits()).toEqual([
-      { id: `gift:${leader.realmsId}:1`, realmsId: friend.realmsId, chainId, gameId, amount: 100 },
-    ]);
-    await give(leader, friendId, 100, 1);
-    expect((await give(leader, friendId, 100, 2))[1]).toEqual({ error: "bank_short" });
-
-    await closeSeason();
-    expect(await cashouts(leader.realmsId)).toEqual([409, { error: "nothing_left" }]);
-    expect(await listedLeader(leader.realmsId)).toEqual({
-      realmsId: leader.realmsId,
-      chainId,
-      gameId,
-      name: "Mira",
-      wallet: null,
-      friends: 1,
-      leftCents: 0,
-      paid: false,
-    });
-  });
-
-  it("sends again with the cron a gift the relay could not take yet, and gives the bank back for one it refuses for good", async () => {
-    const leader = await player("leader-retry");
-    await leaders("POST", leader.realmsId);
-    const friend = await joinBy(await inviteCode(leader), "leader-retry-friend");
-    friend.earn(FRIEND_GLORY);
-    await leaderCron();
-    const { id } = (await friendsOf(leader)).friends[0]!;
-    const left = 100 - leaderGiftCents(100);
-    relay.mockClear();
-    relay.mockResolvedValueOnce(Response.json({ error: "settlement_not_open" }, { status: 503 }));
-    expect((await give(leader, id, 100, 0))[1].bank.leftCents).toBe(left);
-    await deliverLeaderGifts(leaderWorld());
-    await deliverLeaderGifts(leaderWorld());
-    const sent = `gift:${leader.realmsId}:1`;
-    expect(fragmentCredits().map((credit) => credit.id)).toEqual([sent, sent]);
-    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
-    expect(await give(leader, id, 100, 1)).toEqual([409, { error: "game_ended" }]);
-    expect((await friendsOf(leader)).leader).toMatchObject({ leftCents: left, gifts: 2 });
-    expect(await give(leader, id, 100, 1)).toEqual([409, { error: "gift_refused" }]);
-    expect((await give(leader, id, 100, 2))[1]).toMatchObject({ id: `gift:${leader.realmsId}:3`, bank: { gifts: 3 } });
-    expect(fragmentCredits().map((credit) => credit.id)).toEqual([
-      sent,
-      sent,
-      `gift:${leader.realmsId}:2`,
-      `gift:${leader.realmsId}:3`,
-    ]);
-  });
-
-  it("pays one gift once, however often it is sent from the same bank: after a lost answer, twice at once, or from a second tab", async () => {
-    const leader = await player("leader-once");
-    await leaders("POST", leader.realmsId);
-    const code = await inviteCode(leader);
-    for (const name of ["once-one", "once-two"]) (await joinBy(code, name)).earn(FRIEND_GLORY);
-    await leaderCron();
-    const { friends, leader: bank } = await friendsOf(leader);
-    expect(bank).toMatchObject({ leftCents: 200, gifts: 0 });
-    const [first, second] = friends.map(({ id }) => id);
-    relay.mockClear();
-    const answers = await Promise.all([1, 2, 3].map(() => give(leader, first!, 100, 0)));
-    answers.push(await give(leader, first!, 100, 0));
-    expect(answers.map(([status, { id }]) => [status, id])).toEqual(
-      answers.map(() => [200, `gift:${leader.realmsId}:1`]),
-    );
-    expect(new Set(fragmentCredits().map((credit) => credit.id))).toEqual(new Set([`gift:${leader.realmsId}:1`]));
-    const paid = { leftCents: 200 - leaderGiftCents(100), gifts: 1 };
-    expect((await friendsOf(leader)).leader).toMatchObject(paid);
-    expect(await give(leader, second!, 100, 0)).toEqual([409, { error: "bank_moved" }]);
-    expect(await give(leader, first!, 250, 0)).toEqual([400, { error: "invalid_gift" }]);
-    expect((await friendsOf(leader)).leader).toMatchObject(paid);
-    expect((await give(leader, first!, 100, 1))[1].bank).toMatchObject({ leftCents: 100, gifts: 2 });
-  });
-
-  it("gives nothing under a gift's old name, or from a bank the leader has not seen", async () => {
-    const leader = await player("leader-names");
-    await leaders("POST", leader.realmsId);
-    const friend = await joinBy(await inviteCode(leader), "leader-names-friend");
-    friend.earn(FRIEND_GLORY);
-    await leaderCron();
-    const { id } = (await friendsOf(leader)).friends[0]!;
-    relay.mockClear();
-    const unnamed = await leader.browser.request("/api/referrals/gifts", {
-      body: { friend: id, fragments: 100, id: "gift-old-0001" },
-    });
-    expect(unnamed.status).toBe(400);
-    expect((await give(leader, id, 100, 7))[0]).toBe(409);
-    expect(fragmentCredits()).toEqual([]);
-    expect((await friendsOf(leader)).leader).toMatchObject({ leftCents: 100, gifts: 0 });
   });
 
   it("deletes with an account every table column tied to it, but for the ones a deletion keeps by name", async () => {
@@ -5002,6 +5701,7 @@ describe("shared links", () => {
     const deleted = new Set(DELETED_BY_REALMS_ID.map(([table, column]) => `${table}.${column}`));
     expect(tied.filter((key) => !deleted.has(key)).sort()).toEqual([
       "account_deletions.realms_id",
+      "default_wallets.realms_id",
       "external_payment_quotes.owner",
       "fragment_quotes.owner",
       "referral_bank.friend",
@@ -5012,54 +5712,10 @@ describe("shared links", () => {
       "share_joins.friend",
       "share_links.sharer",
       "share_payouts.friend",
+      "share_payouts.sharer",
       "store_receipts.owner",
       "stripe_payment_intents.owner",
       "user.realmsId",
     ]);
-  });
-
-  it("forgets a leader who deleted their account: no bank left to pay out, no row of theirs kept", async () => {
-    const leader = await player("leader-deleted");
-    await leaders("POST", leader.realmsId);
-    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(leader.realmsId).first<User>();
-    await env.DB.batch(accountDeletion(env.DB, user!, leader.realmsId, Date.now()));
-    const [, listed] = await cashouts();
-    expect(listed.leaders.map((row: { realmsId: string }) => row.realmsId)).not.toContain(leader.realmsId);
-  });
-
-  it("uncounts a friend who deleted their account, gives back a gift still on its way to them, and gives them no other", async () => {
-    const leader = await player("leader-left");
-    await leaders("POST", leader.realmsId);
-    const code = await inviteCode(leader);
-    const brought = await bringFriends(code, "staying", 1);
-    const friend = await joinBy(code, "leader-left-friend");
-    brought.earn(1);
-    friend.earn(FRIEND_GLORY);
-    await leaderCron();
-    const id = (await friendsOf(leader)).friends.find(({ name }) => name === null)!.id;
-    relay.mockResolvedValueOnce(Response.json({ error: "settlement_not_open" }, { status: 503 }));
-    expect((await give(leader, id, 100, 0))[1].bank.leftCents).toBe(150);
-    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(friend.realmsId).first<User>();
-    await env.DB.batch(accountDeletion(env.DB, user!, friend.realmsId, Date.now()));
-    await deliverLeaderGifts(leaderWorld());
-    await leaderCron();
-    expect((await friendsOf(leader)).leader).toMatchObject({
-      bands: [1, 0, 0],
-      earnedCents: 100,
-      leftCents: 100,
-      open: true,
-    });
-    expect(await give(leader, id, 100, 1)).toEqual([404, { error: "friend_unknown" }]);
-  });
-
-  it("stops a leader's gifts once no Season game is open", async () => {
-    const leader = await player("leader-closed");
-    await leaders("POST", leader.realmsId);
-    const friend = await joinBy(await inviteCode(leader), "leader-closed-friend");
-    friend.earn(FRIEND_GLORY);
-    await leaderCron();
-    const { id } = (await friendsOf(leader)).friends[0]!;
-    withoutSeasonGame();
-    expect(await give(leader, id, 100, 0)).toEqual([409, { error: "season_closed" }]);
   });
 });

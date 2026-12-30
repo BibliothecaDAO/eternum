@@ -30,6 +30,10 @@ pub enum Decoded {
         key_fields: usize,
         place: EventPlace,
     },
+    Unreadable {
+        game: u32,
+        reason: String,
+    },
 }
 
 pub struct EventPlace {
@@ -52,9 +56,24 @@ impl Decoded {
             Decoded::Set { model, .. }
             | Decoded::Member { model, .. }
             | Decoded::Delete { model, .. } => Some(*model),
-            Decoded::Event { .. } => None,
+            Decoded::Event { .. } | Decoded::Unreadable { .. } => None,
         }
     }
+
+    pub fn game(&self, registry: &Registry) -> Option<u32> {
+        match self {
+            Decoded::Set { model, key, .. } | Decoded::Member { model, key, .. } | Decoded::Delete { model, key, .. } => {
+                named_game(registry.models[*model].scope, key)
+            }
+            Decoded::Event { game, .. } => *game,
+            Decoded::Unreadable { game, .. } => Some(*game),
+        }
+    }
+}
+
+fn named_game(scope: Scope, key: &Fields) -> Option<u32> {
+    let named = (scope == Scope::Game).then(|| scalar_field(key, "game_id"))??;
+    u32::try_from(named.low_u64()?).ok().filter(|game| *game != 0)
 }
 
 pub fn row_key(felts: &[Felt]) -> Result<String, String> {
@@ -159,6 +178,20 @@ impl<'a> Decoder<'a> {
         }
     }
 
+    pub fn game_named_by(&self, keys: &[Felt], data: &[Felt]) -> Option<u32> {
+        let layout = self.registry.layouts.iter().find(|layout| keys.starts_with(&layout.prefix))?;
+        let header = &keys[layout.prefix.len()..];
+        if let Some((scope, _)) = layout.projection {
+            let members: Vec<Member> = layout.members.iter().filter(|member| member.kind.as_deref() == Some("key") && member.name != "version").cloned().collect();
+            let named = header.get(header.len().checked_sub(members.len())?..)?;
+            return named_game(scope, &self.decode_members(&members, named).ok()?);
+        }
+        let model = &self.registry.models[*self.registry.by_identity.get(header.get(1)?)?];
+        let length = usize::try_from(data.first()?.low_u64()?).ok()?;
+        let key = data.get(1..length.checked_add(1)?)?;
+        named_game(model.scope, &self.decode_members(&model.keys, key).ok()?)
+    }
+
     fn decode_row(&self, layout: &str, header: &[Felt], data: &[Felt]) -> Result<Decoded, String> {
         if header.first() != Some(&Felt::from_u64(1)) {
             return Err("Unsupported native event version".into());
@@ -226,7 +259,7 @@ impl<'a> Decoder<'a> {
                 .get(&release.decimal())
                 .cloned()
                 .flatten();
-            if schema.as_deref() != Some(self.registry.schema_identity.as_str()) {
+            if !schema.as_ref().is_some_and(|schema| self.registry.schemas.contains(schema)) {
                 return Err(format!(
                     "Native release {} requires unavailable schema {}",
                     release.decimal(),

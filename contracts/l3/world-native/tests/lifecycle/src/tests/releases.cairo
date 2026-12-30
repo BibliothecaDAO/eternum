@@ -5,13 +5,12 @@ use crate::games::IGamesSlotsSafeDispatcherTrait;
 #[feature("safe_dispatcher")]
 fn fresh_shard_uses_the_published_release_without_running_its_upgrade_migration() {
     let d = super::registrar::setup();
-    let authentication = IGamesAuthenticationDispatcher { contract_address: d.games }.authentication();
     let release = Release {
         migration: declare_logic("FailingReleaseMigrationFixture"),
         ..IReleasesDispatcher { contract_address: d.games }.release(1),
     };
-    let mut args = array![authority().into(), authority().into()];
-    authentication.serialize(ref args);
+    let mut args = array![authority().into()];
+    super::append_accounts(ref args);
     args.append(7);
     release.serialize(ref args);
     IReleasesDispatcher { contract_address: d.games }.release_classes(1).serialize(ref args);
@@ -23,7 +22,7 @@ fn fresh_shard_uses_the_published_release_without_running_its_upgrade_migration(
     assert_eq!(releases.release(7), release);
     assert!(safe.release(1).is_err());
     let registrar = IRegistrarDispatcher { contract_address: games };
-    start_cheat_caller_address(games, authority());
+    super::set_launcher(super::Deployment { games, ..d }, authority());
     let game_id = registrar.create_game(super::play_fixture::fixture_params('native'));
     assert_eq!(releases.game_release(game_id), 7);
     releases.register_release(7, release, releases.release_classes(7));
@@ -209,7 +208,7 @@ fn launcher_hotfix_migrates_a_populated_frontier_day_once_and_play_continues() {
     let d = super::registrar::setup();
     let (game_id, home, _) = super::registrar::expedition_home(d);
     let (first, second) = super::registrar::expedition_armies(d, home);
-    let other = super::bind_authority(d);
+    let other = super::second_player(d);
     let other_home = super::play_fixture::settled_home(d, game_id, other.actor, 2, super::play_fixture::FIXTURE_START);
     let home_state = crate::structures::IStructureOperationsDispatcher { contract_address: d.games }
         .structure(other_home)

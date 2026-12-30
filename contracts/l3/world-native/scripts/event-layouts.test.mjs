@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { eventLayouts, uniqueEventLayouts } from "./event-layouts.mjs";
+import { assertEventsInSchema, eventLayouts, uniqueEventLayouts } from "./event-layouts.mjs";
+
+test("Games carries no game catalog: its only enums are core types and its own event lists", async () => {
+  const { abi } = JSON.parse(
+    await readFile(new URL("../target/dev/world_native_Games.contract_class.json", import.meta.url), "utf8"),
+  );
+  const catalogs = abi
+    .filter(({ type, name }) => type === "enum" && !name.startsWith("core::") && !name.endsWith("::Event"))
+    .map(({ name }) => name);
+  assert.deepEqual(catalogs, []);
+});
 
 test("Games exposes the published player frame and roles", async () => {
   const { abi } = JSON.parse(
@@ -21,7 +31,16 @@ test("Games exposes the published player frame and roles", async () => {
   assert.deepEqual(method("play").outputs, []);
   assert.deepEqual(
     method("constructor").inputs.map(({ name }) => name),
-    ["owner", "launcher", "authentication", "release_id", "release", "classes", "vrf_public_key", "l2_gas_bound"],
+    [
+      "owner",
+      "account_class",
+      "guardian_public_key",
+      "release_id",
+      "release",
+      "classes",
+      "vrf_public_key",
+      "l2_gas_bound",
+    ],
   );
   for (const name of [
     "owner",
@@ -29,6 +48,11 @@ test("Games exposes the published player frame and roles", async () => {
     "ledger_operator",
     "set_launcher",
     "set_ledger_operator",
+    "join",
+    "set_guardian",
+    "approve_account_class",
+    "set_randomness",
+    "upgrade",
     "create_game",
     "release_classes",
     "view_call",
@@ -95,4 +119,11 @@ test("libraries sharing a Games selector must agree on every wire member", () =>
     () => eventLayouts([...abi("MapLogic", "core::felt252"), ...abi("MapLogic", "core::integer::u256")]),
     /Conflicting event definition/,
   );
+});
+
+test("a family's event must be one the shared schema decodes", () => {
+  const row = { name: "RowSet", prefix: ["0x1"], members: [{ name: "model", type: "core::felt252", kind: "key" }] };
+  assert.doesNotThrow(() => assertEventsInSchema([row], [structuredClone(row)]));
+  assert.throws(() => assertEventsInSchema([row], [{ ...row, prefix: ["0x2"] }]), /RowSet at 0x2/);
+  assert.throws(() => assertEventsInSchema([row], [{ ...row, members: [] }]), /RowSet at 0x1/);
 });

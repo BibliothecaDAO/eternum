@@ -46,14 +46,14 @@ class CiFileOwnership(unittest.TestCase):
             "contracts/l3/world-native/schema/fixtures/row-set.json",
         ):
             with self.subTest(path=path):
-                self.assertEqual(areas_run_by(path), {"client", "herald", "services", "native", "runtime", "docs"})
+                self.assertEqual(areas_run_by(path), {"client", "herald", "services", "native", "docs"})
 
     def test_launch_migrations_select_every_area_that_reads_the_launch_tests(self):
         for migration in ("0004_season_calendar.sql", "0013_calendar_preset.sql", "future.sql"):
             with self.subTest(migration=migration):
                 self.assertEqual(
                     areas_run_by(f"apps/launch-service/migrations/{migration}"),
-                    {"client", "services", "native", "runtime"},
+                    {"client", "services", "native"},
                 )
 
     def test_docs_build_runs_when_a_number_it_states_changes(self):
@@ -77,12 +77,12 @@ class CiFileOwnership(unittest.TestCase):
                 self.assertIn("client", areas_run_by(path))
 
     def test_client_publisher_inputs_select_both_deployment_areas(self):
-        self.assertEqual(areas_run_by("apps/game/package.json"), {"client", "native", "runtime"})
-        self.assertEqual(areas_run_by("deploy/first/publish.test.ts"), {"native", "runtime"})
+        self.assertEqual(areas_run_by("apps/game/package.json"), {"client", "native"})
+        self.assertEqual(areas_run_by("deploy/first/publish.test.ts"), {"native"})
 
     def test_the_native_codec_selects_every_area_that_decodes_a_row(self):
         self.assertEqual(areas_run_by("contracts/l3/world-native/codec/decoder.ts"),
-                         {"client", "herald", "services", "native", "runtime", "docs"})
+                         {"client", "herald", "services", "native", "docs"})
 
     def test_herald_deployment_python_inputs_select_herald(self):
         for path in (
@@ -90,10 +90,10 @@ class CiFileOwnership(unittest.TestCase):
             "deploy/athanor/scripts/service_requests.py",
         ):
             with self.subTest(path=path):
-                self.assertEqual(areas_run_by(path), {"herald", "native", "runtime"})
+                self.assertEqual(areas_run_by(path), {"herald", "native"})
 
     def test_release_inputs_select_every_area_reading_the_preset_tests(self):
-        self.assertEqual(areas_run_by("deploy/release/dev.json"), {"client", "herald", "services", "native", "runtime", "docs"})
+        self.assertEqual(areas_run_by("deploy/release/dev.json"), {"client", "herald", "services", "native", "docs"})
 
     def test_landing_with_no_optional_inputs_runs_only_core_areas(self):
         for files in ([], ["README.md"], ["apps/value-relay/src/relay.ts"], ["apps/game/src/shell/blitz.ts"]):

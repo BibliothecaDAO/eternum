@@ -7,8 +7,25 @@ export const HYPERSTRUCTURE_BASE_HEIGHT = 0.22;
 export const HYPERSTRUCTURE_SHAFT_HEIGHT = 2.78;
 export const HYPERSTRUCTURE_MODEL_PATH = "procedural:hyperstructure";
 
+const SHAFT_BUILT_AT = 90;
+export const HYPERSTRUCTURE_COURSE_HEIGHT = HYPERSTRUCTURE_SHAFT_HEIGHT / HYPERSTRUCTURE_COURSES;
+
+export const coursesBuilt = (progress: number): number =>
+  Math.min(HYPERSTRUCTURE_COURSES, (progress / SHAFT_BUILT_AT) * HYPERSTRUCTURE_COURSES);
+
+export const courseHeight = (courses: number, course: number): number => {
+  const rise = Math.max(0, Math.min(1, courses - course));
+  return HYPERSTRUCTURE_COURSE_HEIGHT * rise * rise * (3 - 2 * rise);
+};
+
+export const builtHeight = (progress: number): number => {
+  const courses = coursesBuilt(progress);
+  const whole = Math.floor(courses);
+  return HYPERSTRUCTURE_BASE_HEIGHT + HYPERSTRUCTURE_COURSE_HEIGHT * whole + courseHeight(courses, whole);
+};
+
 export const HYPERSTRUCTURE_FAMILIES = ["citadel", "needle", "helix", "trident", "obelisk", "reliquary"] as const;
-export const HYPERSTRUCTURE_CROWNS = [
+const HYPERSTRUCTURE_CROWNS = [
   "prongs",
   "astrolabe",
   "petals",
@@ -20,6 +37,15 @@ export const HYPERSTRUCTURE_CROWNS = [
 ] as const;
 export type HyperstructureFamily = (typeof HYPERSTRUCTURE_FAMILIES)[number];
 export type HyperstructureCrown = (typeof HYPERSTRUCTURE_CROWNS)[number];
+export function belongsToCrown(part: string, crown: HyperstructureCrown): boolean {
+  if (part === "core" || part === "orb") {
+    const usesOrb = crown === "astrolabe" || crown === "petals";
+    return (part === "orb") === usesOrb;
+  }
+  const family = part.split(":")[0] as HyperstructureCrown;
+  return !HYPERSTRUCTURE_CROWNS.includes(family) || family === crown;
+}
+
 export interface HyperstructureConstruction {
   entityId: number;
   progress: number;

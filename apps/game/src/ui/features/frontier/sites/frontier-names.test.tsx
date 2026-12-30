@@ -1,45 +1,46 @@
-import { act, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { getGameModeConfig } from "@/config/game-modes";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
-import { Plate } from "@/three/map-plates/map-plates";
-import { buildStructurePlate } from "@/three/map-plates/map-plate-model";
+import { drawPart } from "@/testing/drawn-part";
+import { hudLook } from "@/three/ui/hud-look";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
+import { buildStructurePlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { kindsHeld } from "@/ui/features/world/hud/holdings-model";
-import { buildStoryEventPresentation, readFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
-import { StructureType } from "@bibliothecadao/types";
+import { buildStoryEventPresentation, readStandingFrontierBeast } from "@bibliothecadao/eternum";
+import { BEASTS, siteName, structureName, StructureType } from "@bibliothecadao/types";
 import { attackTargetName } from "./site-marks";
-import { SiteCardView } from "./site-card-view";
-import { SiteReceipt } from "./site-receipt";
+import type { UiNode } from "@/three/ui/ui-node";
+import { siteCard } from "./site-card-screen";
+import { receiptOf } from "./site-receipt";
+import { receiptLines } from "./site-receipt-screen";
 import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 
-/** Inspect visible words and accessible labels, not contract keys or artwork URLs. */
-const publicText = (view: ReactNode) => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  act(() => root.render(view));
-  const text = [
-    host.textContent,
-    ...[...host.querySelectorAll("[aria-label],[title],[alt]")].flatMap((node) => [
-      node.getAttribute("aria-label"),
-      node.getAttribute("title"),
-      node.getAttribute("alt"),
-    ]),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  act(() => root.unmount());
-  host.remove();
+const FRONTIER_LOOK = hudLook("frontier", false);
+
+const drawnText = (node: UiNode) => {
+  const { surface, clear } = drawPart(FRONTIER_LOOK, node);
+  const spoken = [...surface.querySelectorAll("[aria-label]")].map((each) => each.getAttribute("aria-label"));
+  const text = [surface.textContent, ...spoken].join("\n");
+  clear();
   return text;
 };
 
-it("names a known camp by its beast on the plate, cards, receipt and Events, and the kind alone by its family", () => {
+const plateText = (plate: StructurePlate) => {
+  const { surface, clear } = drawPart(
+    FRONTIER_LOOK,
+    mapLabelDrawing(getGameModeConfig(GAME_FAMILIES.frontier).id).faceOf(plate, "open", false),
+  );
+  const text = surface.textContent!;
+  clear();
+  return text;
+};
+
+it("names a known camp by its beast on the plate, cards, receipt and Events, and an unknown guard as beasts", () => {
   const { store, site, structure } = campBeside();
   const mode = getGameModeConfig(GAME_FAMILIES.frontier);
-  const beast = readFrontierBeast(store, 1, SITE)!;
-  expect(beast.name).toBe("Golem");
-  const identity = { ...beast, art: "beast-troll" as const, combatClass: "Knight" as const };
+  const beast = readStandingFrontierBeast(store, 1, SITE)!;
+  expect(beast.name).toBe(BEASTS.golem.name);
+  const identity = { ...beast, art: "beast-golem" as const, combatClass: "Knight" as const };
   const plate = buildStructurePlate({
     frontier: true,
     entityId: SITE,
@@ -74,49 +75,48 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
       store,
     ),
   ];
-  const kindWords = {
-    listHeading: kindsHeld([{ category: StructureType.Camp, structure }], mode.id)[0].plural,
-    unknownGuard: attackTargetName("Camp"),
-  };
   const words = {
-    kindLine: publicText(<Plate plate={plate} />),
+    kindLine: plateText(plate),
     selectionLabel: attackTargetName("Camp", identity),
     events: events.map(({ title, description }) => `${title} ${description}`).join(" "),
-    card: publicText(
-      <SiteCardView
-        site="Camp"
-        beast={identity}
-        army={null}
-        guard={1100}
-        fight={undefined}
-        pay={null}
-        verb={null}
-        onClose={() => {}}
-      />,
+    card: drawnText(
+      siteCard(
+        {
+          site: "Camp",
+          beast: identity,
+          army: null,
+          guard: 1100,
+          fight: undefined,
+          pay: null,
+          verb: null,
+          onClose: () => {},
+        },
+        null,
+        { expanded: false, toggle: () => {} },
+        { look: FRONTIER_LOOK, width: 380, height: 700 },
+      ),
     ),
-    receipt: publicText(<SiteReceipt selected={{ site: clear, beast }} />),
+    receipt: drawnText(receiptLines(receiptOf({ site: clear, beast }), FRONTIER_LOOK)),
   };
   for (const [surface, text] of Object.entries(words)) {
     expect(text, surface).toContain(beast.name);
     expect(text, surface).not.toMatch(/\bcamps?\b/i);
     expect(text, surface).not.toContain(`${beast.name} ${beast.name}`);
   }
-  for (const [surface, text] of Object.entries(kindWords)) {
-    expect(text, surface).toMatch(/\bCamps?\b/);
-    expect(text, surface).not.toContain(beast.name);
-  }
-  expect(mode.structure.getName(structure, {} as never).name).toBe(siteDisplayName(Number(structure.entity_id)));
+  expect(attackTargetName("Camp")).toBe(structureName(StructureType.Beasts));
+  expect(mode.structure.getName(structure, store).name).toBe(beast.name);
   expect(words.kindLine.split(beast.name)).toHaveLength(2);
-  expect(events[0].title).toBe(`${siteDisplayName(SITE)} cleared`);
-  // A discovery names the site as its clear does; what guards it is the kind beside it.
-  expect(events[1].title).toContain(`${siteDisplayName(SITE)} found`);
-  expect(events[1].description?.startsWith(`${beast.name} · `)).toBe(true);
+  expect(events[0].title).toBe(`${beast.name} cleared`);
+  expect(events[1].title).toContain(`${beast.name} found`);
+  for (const text of Object.values(words)) expect(text).not.toContain(siteName(SITE));
 });
 
 it("retains site proper names and Camp for Blitz kind lines and lists", () => {
   const { structure } = campBeside();
   const mode = getGameModeConfig(GAME_FAMILIES.blitz);
-  expect(mode.structure.getName(structure, {} as never).name).toBe(siteDisplayName(Number(structure.entity_id)));
+  expect(mode.structure.getName(structure, { get: () => undefined } as never).name).toBe(
+    siteName(Number(structure.entity_id)),
+  );
   expect(mode.structure.getTypeName(StructureType.Camp)).toBe("Camp");
   expect(kindsHeld([{ category: StructureType.Camp, structure }], mode.id)[0].plural).toBe("Camps");
 });

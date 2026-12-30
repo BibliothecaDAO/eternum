@@ -9,10 +9,6 @@
  */
 export interface Registration {
   registered: boolean;
-  sword: boolean;
-  shield: boolean;
-  swordCredit: boolean;
-  shieldCredit: boolean;
   paid: bigint;
   refundable: boolean;
   gameId: number;
@@ -71,10 +67,6 @@ export const decodeRegistration = (fields: readonly string[]): Registration => {
   if (fields.length !== 10) throw new Error("invalid_ledger_registration");
   return {
     registered: ledgerBool(fields[0]!),
-    sword: ledgerBool(fields[1]!),
-    shield: ledgerBool(fields[2]!),
-    swordCredit: ledgerBool(fields[3]!),
-    shieldCredit: ledgerBool(fields[4]!),
     paid: BigInt(ledgerU256(fields[5]!, fields[6]!)),
     refundable: ledgerBool(fields[7]!),
     gameId: ledgerInteger(fields[8]!),
@@ -127,27 +119,6 @@ export const CHEST_DRAW_BLOCKS = 11;
 export const chestDrawBlocksLeft = (requestBlock: number, head: number): number =>
   Math.max(0, requestBlock + CHEST_DRAW_BLOCKS - head);
 
-/** get_season_winner returns the wallet and its allocated u256 share. */
-export const decodeSeasonWinner = (fields: readonly string[]) => {
-  if (fields.length !== 3 || unsigned(fields[0]!) === 0n) throw new Error("invalid_season_winner");
-  return { wallet: fields[0]!, share: BigInt(ledgerU256(fields[1]!, fields[2]!)) };
-};
-
-export const decodeBlitzSeason = (fields: readonly string[]) => {
-  if (fields.length !== 16 || !ledgerBool(fields[10]!)) throw new Error("invalid_ledger_season");
-  return {
-    participantCount: ledgerInteger(fields[2]!),
-    topCount: ledgerInteger(fields[3]!),
-    posted: ledgerBool(fields[4]!),
-    challenged: ledgerBool(fields[5]!),
-    reviewUntil: ledgerInteger(fields[6]!),
-    settlementStarted: ledgerBool(fields[7]!),
-    presetId: ledgerInteger(fields[11]!),
-    start: ledgerInteger(fields[12]!),
-    end: ledgerInteger(fields[13]!),
-    pool: ledgerU256(fields[14]!, fields[15]!),
-  };
-};
 /** One confirmed header format for immutable reads; no pending head can become a cache anchor. */
 export const readConfirmedLedgerHead = async (
   provider: { getBlock(number: number | "latest" | "l1_accepted"): Promise<unknown> },
@@ -226,15 +197,6 @@ export const LEDGER_PRESET_FIELD_COUNT = 20;
 export const decodeLedgerPreset = (fields: readonly string[]) => {
   if (fields.length !== LEDGER_PRESET_FIELD_COUNT) throw new Error("invalid_ledger_preset");
   return {
-    entryFee: ledgerU256(fields[0]!, fields[1]!),
-    protocolCut: ledgerInteger(fields[2]!),
-    chestLords: ledgerInteger(fields[3]!),
-    paidFraction: ledgerInteger(fields[4]!),
-    decay: ledgerInteger(fields[5]!),
-    swordPrice: ledgerU256(fields[6]!, fields[7]!),
-    shieldPrice: ledgerU256(fields[8]!, fields[9]!),
-    /** Whether the preset's games are rated: mmr.enabled, the first of the six rating fields. */
-    rated: ledgerBool(fields[10]!),
     dayUnit: ledgerInteger(fields[16]!),
     claimWindow: ledgerInteger(fields[17]!),
     frontierTopN: ledgerInteger(fields[18]!),

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|BOOST_SECONDS|QTY)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS|TICKS_MIN|PER_REALM)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -15,36 +15,46 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance, discovery) {
-  const numbers = Object.entries(balance)
-    .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
-    .map(([, value]) => value);
-  if (discovery) {
-    const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"];
-    const discoveryNumbers = [
-      discovery.empty_reveal_limit,
-      ...discovery.layers.flatMap((layer) => weights.map((name) => layer[name])),
-    ];
-    if (discoveryNumbers.some((number) => !Number.isSafeInteger(number)))
-      throw new Error("Frontier discovery balance must contain integer weights and an empty-reveal limit");
-    numbers.push(...discoveryNumbers);
-  }
-  return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
+export async function readPublishedBalance(root, { surfaceLand, shopOffers }) {
+  return {
+    ...(await readBalanceConstants(root)),
+    nativeBlitzMapConstants: await readBlitzMapConstants(root),
+    nativeBlitzBuildingConstants: await readBlitzBuildingConstants(root),
+    nativeBlitzFinds: await readBlitzFinds(root),
+    nativeLands: await readLands(root),
+    nativeSurfaceLand: surfaceLand,
+    nativeOffers: shopOffers,
+  };
 }
 
-export async function readDiscoveryBalance(root) {
+export function balanceIdentity(publishedBalance, ringRules) {
+  const numbers = Object.values(publishedBalance).flatMap((table) => Object.values(table));
+  if (ringRules) {
+    const ringNumbers = ringRules
+      .flat()
+      .flatMap(({ discovery, ...rule }) => [...Object.values(rule), ...Object.values(discovery)]);
+    if (ringNumbers.some((number) => !Number.isSafeInteger(number)))
+      throw new Error("Each ring's rules must be whole numbers");
+    numbers.push(...ringNumbers);
+  }
+  return createHash("sha256").update(JSON.stringify(numbers, withoutShopMoment)).digest("hex");
+}
+
+const withoutShopMoment = (name, value) => (name === "moment" ? undefined : value);
+
+export async function readRingRules(root) {
   const release = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8"));
-  const discovery = release.definition.economy.discovery.Some;
-  if (!discovery) throw new Error("The Frontier release definition is missing its discovery balance");
-  return discovery;
+  const rules = release.definition.settlement.rings?.rules;
+  if (!rules) throw new Error("The Frontier release definition is missing its ring rules");
+  return rules;
 }
 
 export async function readBalanceConstants(root) {
   return {
     nativeRuleConstants: await readRuleConstants(root),
+    nativeRingConstants: await readRingConstants(root),
     nativeQuestConstants: await readQuestConstants(root),
-    nativeBaneConstants: await readBaneConstants(root),
-    nativeRaceConstants: await readRaceConstants(root),
+    nativeAchievementConstants: await readAchievementConstants(root),
     nativeArrivalConstants: await readArrivalConstants(root),
     nativeOathConstants: await readOathConstants(root),
     nativeResearchConstants: await readResearchConstants(root),
@@ -52,6 +62,7 @@ export async function readBalanceConstants(root) {
     nativeFamilyConstants: await readFamilyConstants(root),
     nativeStructureConstants: await readStructureConstants(root),
     nativeRealmSkinConstants: await readRealmSkinConstants(root),
+    nativeArmySkinConstants: await readArmySkinConstants(root),
   };
 }
 
@@ -74,64 +85,86 @@ export async function readRuleConstants(root) {
 function unsignedConstants(source, widths = "8|32") {
   return Object.fromEntries(
     [...source.matchAll(new RegExp(`^pub const ([A-Z][A-Z0-9_]*): u(?:${widths}) = ([0-9]+);$`, "gm"))].map(
-      ([, name, value]) => [name, Number(value)],
+      ([, name, value]) => [name, wholeNumber(name, value)],
     ),
   );
+}
+
+function wholeNumber(name, value) {
+  const number = Number(value);
+  if (!Number.isSafeInteger(number)) throw new Error(`${name} is too wide for the generated balance: ${value}`);
+  return number;
+}
+
+export async function readBlitzMapConstants(root) {
+  return unsignedConstants(await readFile(new URL("src/balance/blitz/map.cairo", root), "utf8"), "32|128");
+}
+
+async function readRingConstants(root) {
+  const [rings, balance] = await Promise.all(
+    ["expeditions", "balance/expeditions"].map((name) => readFile(new URL(`src/${name}.cairo`, root), "utf8")),
+  );
+  return { ...unsignedConstants(rings), ...unsignedConstants(balance) };
 }
 
 async function readQuestConstants(root) {
   return unsignedConstants(await readFile(new URL("src/quests.cairo", root), "utf8"));
 }
 
+export async function readBlitzBuildingConstants(root) {
+  return unsignedLists(await readFile(new URL("src/balance/blitz/structures.cairo", root), "utf8"));
+}
+
 export async function readStructureConstants(root) {
   return unsignedLists(await readFile(new URL("src/balance/structures.cairo", root), "utf8"));
 }
 
-export async function readDevconHolders(root) {
-  const source = await readFile(new URL("src/devcon_holders.cairo", root), "utf8");
-  const lists = Object.fromEntries(
-    [...source.matchAll(/^pub const ([A-Z][A-Z0-9_]*): \[felt252; ([0-9]+)\] = \[([0-9a-fx,\s]*)\];$/gm)].map(
-      ([, name, length, body]) => {
-        const values = body
-          .split(",")
-          .map((value) => value.trim())
-          .filter(Boolean);
-        if (values.length !== Number(length))
-          throw new Error(`${name} declares ${length} values and lists ${values.length}`);
-        for (let index = 0; index < values.length; index++) {
-          if (!/^0x[1-9a-f][0-9a-f]*$/.test(values[index]))
-            throw new Error(`${name}[${index}] must be canonical lowercase hex`);
-          if (index > 0 && BigInt(values[index]) <= BigInt(values[index - 1]))
-            throw new Error(`${name} must be strictly sorted ascending`);
-        }
-        return [name, values];
-      },
-    ),
+export async function readBlitzFinds(root) {
+  const [structures, resources] = await Promise.all(
+    ["structures", "resources"].map((name) => readFile(new URL(`src/balance/blitz/${name}.cairo`, root), "utf8")),
   );
-  const golden = lists.GOLDEN_DEVCON_HOLDERS;
-  const regular = lists.REGULAR_DEVCON_HOLDERS;
-  if (!golden || !regular) throw new Error("Missing GOLDEN_DEVCON_HOLDERS or REGULAR_DEVCON_HOLDERS");
-  const goldenSet = new Set(golden);
-  for (const holder of regular) {
-    if (goldenSet.has(holder)) throw new Error("Devcon golden and regular holder sets overlap");
-  }
-  return { GOLDEN_DEVCON_HOLDERS: golden, REGULAR_DEVCON_HOLDERS: regular };
+  return {
+    MINE_FLOWS: rowsOf(resources, "MINE_KINDS").map(({ resource_type, production_rate }) => ({
+      resource_type,
+      rate: production_rate,
+    })),
+    CAMP_LABOR_RATE: unsignedConstants(structures, "64").CAMP_LABOR_RATE,
+  };
 }
 
-function unsignedLists(source) {
+function rowsOf(source, table) {
+  const found = new RegExp(`^pub const ${table}: \\[\\w+; ([0-9]+)\\] = \\[([^\\]]*)\\];$`, "m").exec(source);
+  if (!found) throw new Error(`Missing the ${table} table`);
+  const rows = [...found[2].matchAll(/\{([^}]*)\}/g)].map(([, fields]) =>
+    Object.fromEntries([...fields.matchAll(/(\w+): ([0-9]+)/g)].map(([, name, value]) => [name, Number(value)])),
+  );
+  if (rows.length !== Number(found[1])) throw new Error(`${table} declares ${found[1]} rows and lists ${rows.length}`);
+  return rows;
+}
+
+export async function readLands(root) {
+  return {
+    frontier: unsignedLists(await readFile(new URL("src/balance/land.cairo", root), "utf8")),
+    blitz: unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8")),
+  };
+}
+
+function unsignedLists(source, widths = "8|16|32") {
   return Object.fromEntries(
-    [...source.matchAll(/^pub const ([A-Z][A-Z0-9_]*): \[u(?:8|16|32); ([0-9]+)\] = \[([0-9,\s]*)\];$/gm)].map(
-      ([, name, length, body]) => {
-        const values = body
-          .split(",")
-          .map((value) => value.trim())
-          .filter(Boolean)
-          .map(Number);
-        if (values.length !== Number(length))
-          throw new Error(`${name} declares ${length} values and lists ${values.length}`);
-        return [name, values];
-      },
-    ),
+    [
+      ...source.matchAll(
+        new RegExp(`^pub const ([A-Z][A-Z0-9_]*): \\[u(?:${widths}); ([0-9]+)\\] = \\[([0-9,\\s]*)\\];$`, "gm"),
+      ),
+    ].map(([, name, length, body]) => {
+      const values = body
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .map(Number);
+      if (values.length !== Number(length))
+        throw new Error(`${name} declares ${length} values and lists ${values.length}`);
+      return [name, values];
+    }),
   );
 }
 
@@ -149,6 +182,10 @@ async function readFamilyConstants(root) {
 
 async function readRealmSkinConstants(root) {
   return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "8");
+}
+
+async function readArmySkinConstants(root) {
+  return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "16");
 }
 
 async function readFragmentConstants(root) {
@@ -178,19 +215,13 @@ export async function readReleaseConstants(root) {
   return unsignedConstants(await readFile(new URL("src/logic/release.cairo", root), "utf8"));
 }
 
-async function readRaceConstants(root) {
-  return unsignedConstants(await readFile(new URL("src/race.cairo", root), "utf8"));
-}
-
-async function readBaneConstants(root) {
-  const source = await readFile(new URL("src/banes.cairo", root), "utf8");
-  const quests = await readQuestConstants(root);
-  const resolved = source.replace(
-    /^pub const ([A-Z][A-Z0-9_]*): u8 = crate::quests::([A-Z][A-Z0-9_]*);$/gm,
-    (_line, name, quest) => {
-      if (!Object.hasOwn(quests, quest)) throw new Error(`Unknown bane quest ${quest}`);
-      return `pub const ${name}: u8 = ${quests[quest]};`;
-    },
+async function readAchievementConstants(root) {
+  const [names, balance] = await Promise.all(
+    ["achievements", "balance/glory"].map((name) => readFile(new URL(`src/${name}.cairo`, root), "utf8")),
   );
-  return unsignedConstants(resolved);
+  return {
+    ...unsignedConstants(names, "8"),
+    ...unsignedConstants(balance, "8|16|32|64|128"),
+    ...unsignedLists(balance, "32|128"),
+  };
 }

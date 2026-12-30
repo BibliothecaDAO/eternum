@@ -41,19 +41,32 @@ test("only one canonical V3 Games.play with the manifest bounds is admitted", ()
 test("only the single data-listed Games entries admit administrative invokes", () => {
   expect(GAME_ENTRYPOINTS.map((entry) => entry.name).sort()).toEqual([
     "apply_release",
+    "carry_glory",
     "create_game",
+    "credit_boon_pack",
     "credit_fragments",
     "credit_pack",
     "credit_seal",
+    "grant_skin",
+    "join",
     "open_release",
     "play",
+    "record_roster",
     "register_entitlement",
     "register_release",
     "register_village_pass",
     "set_launcher",
     "set_ledger_operator",
   ]);
-  for (const refused of ["authority_call", "initialize_realm_traits", "deliver_deposit", "sweep_lords", "grant_seal"]) {
+  for (const refused of [
+    "authority_call",
+    "initialize_realm_traits",
+    "deliver_deposit",
+    "sweep_lords",
+    "grant_seal",
+    "upgrade",
+    "set_guardian",
+  ]) {
     const calldata = ["0x1", identity.games, hash.getSelectorFromName(refused), "0x1", "0x1"];
     expect(gameInvoke({ ...invoke(), signature: ["0x2", "0x3"], calldata }, identity)).toBeUndefined();
   }

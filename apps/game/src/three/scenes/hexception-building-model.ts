@@ -20,6 +20,7 @@ import {
 } from "../constants/scene-constants";
 import { buildingTierModelPath } from "../structures/building-tiers";
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
+import { joinedNaturePath } from "../structures/nature-kit";
 import { REALM_PATHS, realmModelIndex } from "../structures/realm-design";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -33,7 +34,7 @@ export interface BoardBuilding {
 }
 
 /** Labor is shared by Workshops and the board's keep; position identifies the keep. */
-function isCentralKeep(building: BoardBuilding): boolean {
+export function isCentralKeep(building: BoardBuilding): boolean {
   return building.col === BUILDINGS_CENTER[0] && building.row === BUILDINGS_CENTER[1];
 }
 
@@ -42,6 +43,7 @@ export interface BuildingModelSelection {
   type: BUILDINGS_CATEGORIES_TYPES;
   /** The tier's own model, for a building upgraded past tier I. */
   tierPath?: string;
+  joins?: number;
 }
 
 /**
@@ -59,6 +61,8 @@ const KEEP_NAMES: Record<StructureType, string> = {
   [StructureType.Ruin]: "Ruin",
   [StructureType.Beasts]: "Beasts",
   [StructureType.DeepSite]: "Hyperstructure",
+  [StructureType.VeilBoss]: "Beasts",
+  [StructureType.DeepShadow]: "Beasts",
 };
 
 export function getBuildingDisplayName(
@@ -98,6 +102,7 @@ export function resolveBuildingModelSelection(
     aspect?: AspectId | null;
     frontier?: boolean;
     realmSkin?: number | null;
+    joins?: number;
   },
 ): BuildingModelSelection {
   const { stage, mainStructureType, wonder } = context;
@@ -115,6 +120,11 @@ export function resolveBuildingModelSelection(
   if (group === BUILDINGS_GROUPS.BUILDINGS && type === BuildingType.ResourceLabor && isCentralKeep(building)) {
     group = BUILDINGS_GROUPS.REALMS;
     type = castleLevelToRealmCastle[stage];
+  }
+
+  if (context.joins) {
+    const alone = frontierPaintedBuildingPath(type as BuildingType)!;
+    return { group, type, tierPath: joinedNaturePath(alone, context.joins), joins: context.joins };
   }
 
   const isCenterBuilding = isCentralKeep(building);

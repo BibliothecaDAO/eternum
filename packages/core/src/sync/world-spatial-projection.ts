@@ -1,4 +1,5 @@
 import { dayAtIndex } from "../utils/days";
+import { isPoisoned } from "../utils/boss-powers";
 import { currentArmy, deepTiles, deepTerrain } from "../utils/deep";
 import { realmShowsWonder } from "../utils/realm-skin";
 import { getBlockTimestamp } from "../utils/timestamp";
@@ -6,6 +7,7 @@ import {
   isArmyCurrent,
   isCurrentExpeditionArmy,
   isExpeditionRealm,
+  isInTheDark,
   readExpeditionRules,
   siteKindOf,
   structureMapPosition,
@@ -57,41 +59,22 @@ export interface ArmySpatialRenderable {
   readonly troopTier: TroopTier;
 }
 
-interface EntityStructureSpatialRenderable {
+export interface StructureSpatialRenderable {
   readonly kind: "structure";
   readonly spatialId: `entity:${ID}`;
   readonly entityId: ID;
-  readonly reserved: false;
   readonly clearedSite?: true;
   /** Contract-space coordinates, matching TileOpt. */
   readonly hexCoords: WorldSpatialHex;
   readonly occupierType: number;
 }
 
-interface ReservedHyperstructureSpatialRenderable {
-  readonly kind: "structure";
-  readonly spatialId: `reserved:${0 | 1}:${number}:${number}`;
-  /** Reserved construction sites have no Structure entity until construction starts. */
-  readonly entityId: null;
-  readonly reserved: true;
-  readonly clearedSite?: never;
-  /** Contract-space coordinates, matching TileOpt. */
-  readonly hexCoords: WorldSpatialHex;
-  readonly occupierType: TileOccupier.ReservedHyperstructure;
-}
-
-export type StructureSpatialRenderable = EntityStructureSpatialRenderable | ReservedHyperstructureSpatialRenderable;
-
 /** A structure standing on its hex: what the hex shows and answers for. */
-export type StandingStructureSpatialRenderable = EntityStructureSpatialRenderable & { readonly clearedSite?: never };
+export type StandingStructureSpatialRenderable = StructureSpatialRenderable & { readonly clearedSite?: never };
 
-/**
- * Whether a structure stands on its hex: neither a reserved construction site (no entity yet) nor a cleared site's
- * marker, whose tile is empty and open to an army (clear_site vacates it).
- */
 export const isStandingStructure = (
   structure: StructureSpatialRenderable,
-): structure is StandingStructureSpatialRenderable => !structure.reserved && !structure.clearedSite;
+): structure is StandingStructureSpatialRenderable => !structure.clearedSite;
 
 export interface StructureSpatialProjectionChange {
   readonly kind: "structure";
@@ -229,7 +212,6 @@ const resolveClearedSiteRenderable = (
     kind: "structure",
     spatialId: `entity:${safeInteger(site.entity_id)}`,
     entityId: safeInteger(site.entity_id),
-    reserved: false,
     clearedSite: true,
     hexCoords: { alt: site.alt, col: site.col, row: site.row },
     occupierType: TileOccupier[siteKindOf(site.category)],
@@ -253,7 +235,6 @@ const resolveUnoccupiedStructureRenderable = (
     kind: "structure",
     spatialId: `entity:${safeInteger(structure.entity_id)}` as const,
     entityId: safeInteger(structure.entity_id),
-    reserved: false,
     hexCoords: { alt: false, col: site.col, row: site.row },
     occupierType,
   };
@@ -267,7 +248,6 @@ const resolveStructureRenderable = (tile: Tile | undefined): StructureSpatialRen
       kind: "structure" as const,
       spatialId: `entity:${tile.occupier_id}` as const,
       entityId: tile.occupier_id,
-      reserved: false as const,
       clearedSite: true as const,
       hexCoords,
       occupierType: TileOccupier.SupplyPost,
@@ -275,22 +255,10 @@ const resolveStructureRenderable = (tile: Tile | undefined): StructureSpatialRen
   }
   if (!isTileOccupierStructure(tile.occupier_type)) return undefined;
 
-  if (tile.occupier_type === TileOccupier.ReservedHyperstructure) {
-    return Object.freeze({
-      kind: "structure" as const,
-      spatialId: `reserved:${layerIndex(tile.alt)}:${tile.col}:${tile.row}` as const,
-      entityId: null,
-      reserved: true as const,
-      hexCoords,
-      occupierType: TileOccupier.ReservedHyperstructure,
-    });
-  }
-
   return Object.freeze({
     kind: "structure" as const,
     spatialId: `entity:${tile.occupier_id}` as const,
     entityId: tile.occupier_id,
-    reserved: false as const,
     hexCoords,
     occupierType: tile.occupier_type,
   });
@@ -306,7 +274,7 @@ const resolveArmyRenderable = (
   if (calendar) {
     const now = getBlockTimestamp().currentDefaultTick;
     if (!isArmyCurrent(store, key.game_id, key.explorer_id, now)) return undefined;
-    if (store.get("DeepArmy", key) && currentArmy(store, explorerTroops, now).troops.count <= 0n) return undefined;
+    if (isPoisoned(store, key) && currentArmy(store, explorerTroops, now).troops.count <= 0n) return undefined;
   }
 
   const position = entityMapPosition(store, explorerTroops.game_id, explorerTroops.explorer_id);
@@ -581,18 +549,6 @@ export class WorldSpatialProjection {
       this.rebuild();
       return;
     }
-    if (
-      changes.some(
-        (change) =>
-          (change.model === "ExpeditionSite" && change.current?.clear !== change.previous?.clear) ||
-          (change.model === "ExpeditionDiscovery" && change.current?.ruin_cleared !== change.previous?.ruin_cleared) ||
-          (change.model === "GameRelease" && change.current?.release_id !== change.previous?.release_id),
-      )
-    ) {
-      for (const [, occupancy] of this.store.entries("TileOccupancy")) {
-        if (occupancy.category === TileOccupier.Ruin) this.applyTileUpdate(occupancy);
-      }
-    }
     for (const change of changes) {
       if (change.model === "TileOpt" || change.model === "TileOccupancy") {
         const tile = change.current ?? change.previous;
@@ -606,6 +562,12 @@ export class WorldSpatialProjection {
         }
       }
       if (change.model === "ExplorerTroops") this.applyExplorerTroopsUpdate([change.current, change.previous]);
+      if (change.model === "PowerEffects") {
+        const effects = change.current ?? change.previous;
+        const army =
+          effects && this.store.get("ExplorerTroops", { game_id: effects.game_id, explorer_id: effects.entity_id });
+        if (army) this.armyIndex.update(safeInteger(army.explorer_id), resolveArmyRenderable(this.store, army));
+      }
       if (change.model === "DeepArmy" || change.model === "ArmyDay" || change.model === "ArmyProgress") {
         const key = change.current ?? change.previous;
         if (key) {
@@ -619,6 +581,7 @@ export class WorldSpatialProjection {
         (change) =>
           change.model === "ExplorerTroops" ||
           change.model === "DeepArmy" ||
+          change.model === "PowerEffects" ||
           change.model === "ArmyDay" ||
           change.model === "ArmyProgress",
       )
@@ -634,11 +597,11 @@ export class WorldSpatialProjection {
         for (const source of [change.previous, change.current]) {
           if (source && source.entity_id !== 0n) this.applyStructureEntityUpdate(source);
         }
-      } else if (change.model === "Seal") {
+      } else if (change.model === "AccountSkin") {
         const row = change.current ?? change.previous;
         if (!row) continue;
         for (const [, structure] of this.store.entries("Structure")) {
-          if (structure.game_id === row.game_id && structure.owner === row.account) {
+          if (structure.owner === row.account) {
             this.applyStructureEntityUpdate(structure);
           }
         }
@@ -663,7 +626,7 @@ export class WorldSpatialProjection {
       const now = getBlockTimestamp().currentDefaultTick;
       if (!isCurrentExpeditionArmy(calendar, birth.day, now)) continue;
       if (now < calendar.endAt) boundary = Math.min(boundary, dayAtIndex(calendar, Number(birth.day)).end);
-      if (!this.store.get("DeepArmy", key)) continue;
+      if (!isPoisoned(this.store, key)) continue;
       if (currentArmy(this.store, army, now).troops.count === 0n) continue;
       const interval = Number(
         this.store.require("SliceRules", { game_id: birth.game_id }).tick_config.armies_tick_in_seconds,
@@ -735,11 +698,16 @@ export class WorldSpatialProjection {
   }
 
   private tileAt(key: NativeKeys["TileOccupancy"]): Tile | undefined {
-    return tileFactsToTile(
+    const tile = tileFactsToTile(
       key,
       deepTerrain(this.store, key) ?? this.store.get("TileOpt", key),
       activeTileOccupancy(this.store, key),
     );
+    if (tile?.biome === 0 && !key.alt) {
+      const rules = readExpeditionRules(this.store, key.game_id);
+      if (rules && isInTheDark(rules, key)) return;
+    }
+    return tile;
   }
 
   private applyTileUpdate(key: NativeKeys["TileOccupancy"]): void {
@@ -852,9 +820,8 @@ export class WorldSpatialProjection {
     return this.tileIndex.getInBounds(bounds);
   }
 
-  public getStructure(entityId: ID): EntityStructureSpatialRenderable | undefined {
-    const structure = this.structureIndex.get(`entity:${entityId}`);
-    return structure && !structure.reserved ? structure : undefined;
+  public getStructure(entityId: ID): StructureSpatialRenderable | undefined {
+    return this.structureIndex.get(`entity:${entityId}`);
   }
 
   public getStructures(alt: boolean): readonly StructureSpatialRenderable[] {

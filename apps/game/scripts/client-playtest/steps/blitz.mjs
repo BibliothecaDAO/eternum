@@ -35,7 +35,7 @@ const BURST_ARMIES_MAX = 6;
 
 const BURST_POLL_MS = 10;
 
-export const BLITZ = { mode: "blitz", card: { verbs: ["enter"] } };
+export const BLITZ = { mode: "blitz" };
 
 export const BLITZ_MAP = {
   opening: [{ name: "open-world", play: toTheWorldMap, watchMs: 3_000, verify: drawn("map") }],

@@ -23,7 +23,11 @@ const listeners = new Set<(view: CameraView) => void>();
  * camera (the minimap) draws it in the same frame.
  */
 export const publishCameraView = (target: GroundPoint, distance: number): void => {
-  latest = { origin: worldOrigin(), target: { x: target.x, z: target.z }, distance };
+  latest = {
+    origin: worldOrigin(),
+    target: { x: target.x, z: target.z },
+    distance,
+  };
   for (const listener of listeners) listener(latest);
 };
 

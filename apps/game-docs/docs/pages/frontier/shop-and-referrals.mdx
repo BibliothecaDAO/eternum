@@ -1,6 +1,6 @@
 ---
 title: Shop and referrals
-description: Fragments, the Ancient Seal, Realm NFT and Wonder comparison, free Fragment caches, and inviting friends
+description: Fragments, the Season Pass, Realm NFT and Wonder comparison, and inviting friends
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -12,36 +12,42 @@ import { GameIcon } from "@/components/GameIcon";
 
 ## Opening the Shop
 
-- **In a match (desktop):** click your **Fragments** count (or any item or Seal in your bag) on your realm card to open
-  the Shop as a sheet in the right rail.
-- **In a match (phone):** tap **Menu → Shop** at the top right, or tap your stores bar to open your realm card and tap
+- **In a match (desktop):** open **Shop** from the left rail, or click your resources at the top to open your realm card
+  and click your **Fragments**. The Shop opens at the right.
+- **In a match (phone):** open **Menu → Shop**, or tap your resources at the top to open your realm card and tap
   **Fragments**; the Shop opens as a full page.
-- **Outside a match:** open **Shop** in the app top bar on desktop or the bottom bar on a phone.
+- **Outside a match:** on **{FRONTIER.app.home}**, press the **{FRONTIER.app.shop}** sign.
 
-Inside a match, the Shop has three tabs ({FRONTIER.shop.tabsList}; any empty tab is hidden):
+The Shop is the same in a match and outside it. It has three tabs ({FRONTIER.shop.tabsList}):
 
-- **{FRONTIER.shop.tabs.featured}:** offers you can still get for yourself ({FRONTIER.shop.featuredOffers}).
-- **{FRONTIER.shop.tabs.packs}:** single consumable items (Fragments only), value packs, and Fragment bundles.
-- **{FRONTIER.shop.tabs.gifts}:** offers you already own that you can buy as gift codes ({FRONTIER.shop.giftOffers}),
-  any gift codes you bought (copy code, share link, Ready or Used), and the code field to redeem a code.
+- **{FRONTIER.shop.tabs.packs}:** the {FRONTIER.names.seasonPass} and every pack. A milestone pack that is not open yet
+  says when it opens.
+- **{FRONTIER.shop.tabs.fragments}:** Fragment bundles.
+- **{FRONTIER.shop.tabs.items}:** single consumable items (Fragments only).
+
+Your first payment also gives you {FRONTIER.shop.firstPurchase}, once per account.
+
+Once you own one of these, buying it again gives you a gift code: {FRONTIER.shop.giftOffers}.
+**{FRONTIER.shop.haveCode}** in the Shop applies a code and lists the gift codes you bought.
 
 ## Fragments and how to pay
 
-<GameIcon name="fragment" /> **Fragments** are the optional in-game currency for Season 1. Fragments stay on your
+<GameIcon name="fragment" /> **Fragments** are the optional in-game currency of Frontier. Fragments stay on your
 account, cannot be sent or withdrawn, and never become LORDS. You do not need Fragments to play, enter the Deep, or earn
 LORDS.
 
 - Fragment bundles cost {FRONTIER.shop.fragmentPrice} per Fragment, up to {FRONTIER.shop.dailyCap} Fragments per day:
   {FRONTIER.shop.packs[0].fragments} ({FRONTIER.shop.packs[0].price}), {FRONTIER.shop.packs[1].fragments}
   ({FRONTIER.shop.packs[1].price}), and {FRONTIER.shop.packs[2].fragments} ({FRONTIER.shop.packs[2].price}).
-- On the web, you can buy Fragment bundles, the **Ancient Seal** (for yourself or as a gift), and all five **Packs**
-  directly in dollars without converting to Fragments first. Single consumable items are Fragments-only.
+- On the web, you can buy Fragment bundles, the **{FRONTIER.names.seasonPass}** (for yourself or as a gift), and all
+  five **Packs** directly in dollars without converting to Fragments first. Single consumable items are Fragments-only.
 
 Checkout offers three ways to pay:
 
 1. **{FRONTIER.shop.cardMethod}:** {FRONTIER.shop.cardHeading}. Needs no wallet. Gifts can also be paid by card.
-2. **{FRONTIER.shop.starknetMethod}:** lists your **{FRONTIER.shop.realmsWallet}** first, then your linked
-   [Payout wallet](/account/payout-wallet) ({FRONTIER.shop.starknetWallets}). Accepts {FRONTIER.shop.payTokens}.
+2. **{FRONTIER.shop.starknetMethod}:** lists your **{FRONTIER.shop.realmsWallet}** first, then your
+   [linked Starknet wallet](/account/payout-wallet) ({FRONTIER.shop.starknetWallets}). Accepts
+   {FRONTIER.shop.payTokens}.
 3. **{FRONTIER.shop.otherWalletMethod} ({FRONTIER.shop.otherWalletNote}):** tap **Pay**, then **Choose wallet** to
    connect an EVM or Solana wallet (the chain follows the wallet you connect). Through Layerswap, it accepts
    {FRONTIER.shop.layerswapRoutes} (plus {FRONTIER.shop.directEvmTokens} on Ethereum).
@@ -50,7 +56,7 @@ Checkout offers three ways to pay:
 
 | Use                                                             | Cost                                                                | Rule                           |
 | --------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------ |
-| <GameIcon name="final-seal" /> **The Ancient Seal**             | {FRONTIER.shop.sealFragments} Fragments / {FRONTIER.shop.sealPrice} | {FRONTIER.shop.sealRule}       |
+| <GameIcon name="final-seal" /> **{FRONTIER.names.seasonPass}**  | {FRONTIER.shop.sealFragments} Fragments / {FRONTIER.shop.sealPrice} | {FRONTIER.shop.sealRule}       |
 | <GameIcon name="final-seal" /> **{FRONTIER.shop.giftSealName}** | {FRONTIER.shop.sealFragments} Fragments / {FRONTIER.shop.sealPrice} | {FRONTIER.shop.giftSealRule}   |
 | <GameIcon name="item-stamina-refill" /> **Stamina Refill**      | {FRONTIER.shop.staminaRefillFragments} Fragments                    | {FRONTIER.shop.staminaRule}    |
 | <GameIcon name="item-oath-reroll" /> **Oath Reroll**            | {FRONTIER.shop.oathRerollFragments} Fragments                       | {FRONTIER.oaths.rerollNote}    |
@@ -59,7 +65,7 @@ Checkout offers three ways to pay:
 ### Packs
 
 All five packs are bought directly on the web, priced in dollars (by card, Starknet wallet, or another wallet). Once you
-claim the **Welcome Pack**, you can buy it again as a gift code from the **{FRONTIER.shop.tabs.gifts}** tab.
+claim the **Welcome Pack**, you can buy it again as a gift code from the **{FRONTIER.shop.tabs.packs}** tab.
 
 | Pack                                                                                     | Cost                                  | Contents                                            |
 | ---------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------- |
@@ -71,49 +77,44 @@ claim the **Welcome Pack**, you can buy it again as a gift code from the **{FRON
 
 Nothing sold adds Glory: troops, army slots, extra quests, and stamina inside the Deep are never sold.
 
-### Ancient Seal, Realm NFT, and Wonder Realm NFT
+### Season Pass, Realm NFT, and Wonder Realm NFT
 
-| Holder                                                                                         | Daily quest labor and Essence    | Extra Fragments per quest                                                                                                                 | Season 1 Realm skin         |
-| ---------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| **Ancient Seal** ({FRONTIER.shop.sealFragments} Fragments, {FRONTIER.shop.sealPrice}, or code) | {FRONTIER.quest.bonusExtra}      | +{FRONTIER.quest.sealDailyFragments} ({FRONTIER.quest.sealSeasonDrip} over {FRONTIER.day.seasonDays} days — {FRONTIER.shop.sealPaysNext}) | Yes (kept after the season) |
-| **Realm NFT** (your home settled on it)                                                        | {FRONTIER.quest.realmBonusExtra} | None                                                                                                                                      | No                          |
-| **Wonder Realm NFT** (your home settled on it)                                                 | {FRONTIER.quest.bonusExtra}      | None                                                                                                                                      | No (Wonder Realm skin)      |
+| Holder                                                                                                        | Daily quest labor and Essence    | Extra Fragments per quest                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **{FRONTIER.names.seasonPass}** ({FRONTIER.shop.sealFragments} Fragments, {FRONTIER.shop.sealPrice}, or code) | {FRONTIER.quest.bonusExtra}      | +{FRONTIER.quest.sealDailyFragments} ({FRONTIER.quest.sealSeasonDrip} over {FRONTIER.day.seasonDays} days — {FRONTIER.shop.sealPaysNext}) |
+| **Realm NFT** (your home settled on it)                                                                       | {FRONTIER.quest.realmBonusExtra} | None                                                                                                                                      |
+| **Wonder Realm NFT** (your home settled on it)                                                                | {FRONTIER.quest.bonusExtra}      | None                                                                                                                                      |
 
-View owned Realm skins and preview every castle rank on **Cosmetics** in the app top bar on desktop, or under **You →
-Cosmetics** on a phone.
+On **{FRONTIER.app.home}**, press the **{FRONTIER.app.skins}** sign to view your Realm skins and preview every castle
+rank.
 
 ### Free and daily ways to earn Fragments
 
-- Ruins hold either a relic or a Fragment cache ({FRONTIER.caches.surface} on the {FRONTIER.depths[0].name},
-  {FRONTIER.caches.veil} in the {FRONTIER.depths[1].name}, {FRONTIER.caches.hollow} in the {FRONTIER.depths[2].name}),
-  paying 1 Fragment per {FRONTIER.caches.troopsPerFragment} guard troops.
-- The **Ancient Seal** adds +{FRONTIER.quest.sealDailyFragments} Fragments every time you collect your daily quest
-  ({FRONTIER.quest.sealSeasonDrip} over a {FRONTIER.day.seasonDays}-day season — {FRONTIER.shop.sealPaysNext}). An
-  active **Welcome Pack** adds +{FRONTIER.quest.welcomeDailyFragments} Fragments per daily quest for
-  {FRONTIER.shop.welcomePackDays} days ({FRONTIER.quest.welcomeTotalDrip} Fragments total; stacks with the Ancient Seal
-  to +{FRONTIER.quest.combinedDailyFragments}/day during those {FRONTIER.shop.welcomePackDays} days).
-- Inviting friends pays {FRONTIER.shop.friendFragments} Fragments when a friend reaches {FRONTIER.shop.friendGlory}
-  Glory in the Deep.
+- The **{FRONTIER.names.seasonPass}** adds +{FRONTIER.quest.sealDailyFragments} Fragments every time you claim your
+  daily quest ({FRONTIER.quest.sealSeasonDrip} over a {FRONTIER.day.seasonDays}-day season —
+  {FRONTIER.shop.sealPaysNext}). An active **Welcome Pack** adds +{FRONTIER.quest.welcomeDailyFragments} Fragments per
+  daily quest for {FRONTIER.shop.welcomePackDays} days ({FRONTIER.quest.welcomeTotalDrip} Fragments total; stacks with
+  the {FRONTIER.names.seasonPass} to +{FRONTIER.quest.combinedDailyFragments}/day during those
+  {FRONTIER.shop.welcomePackDays} days).
+- Inviting friends gives you and your friend {FRONTIER.shop.friendFragments} Fragments each when your friend defeats
+  their first Veil Boss.
 
 ## Referrals (invite friends)
 
-<GameIcon name="share" /> Every account has one invite link, ready from the start. Copy it or post it on X from the
-**Referral program** page: **Invite friends** on Play, Season and your card, or **You → Referral program**. A friend who
-opens it starts in the Aspect you play in the season game, or in the one you picked before the season; if you have
-neither, they pick their own. An account can have only one inviter. An invited friend who holds a Realm NFT can settle
-with it, in that Realm's own Aspect and with its quest bonus, or create a free home in your Aspect without it. A free
-home is final: a Realm NFT can't be added to it later. Your own accounts, on the same browser or the same email, do not
-count as referrals.
+<GameIcon name="share" /> Every account has one invite link, ready from the start. Open **{FRONTIER.app.greatHall} →
+{FRONTIER.app.friends}** to copy it or post it on X. A friend who opens it starts in the Faction you play in the season
+game, or in the one you picked before the season; if you have neither, they pick their own. An account can have only one
+inviter. An invited friend who holds a Realm NFT can settle with it, in that Realm's own Faction and with its quest
+bonus, or create a free home in your Faction without it. A free home is final: a Realm NFT can't be added to it later.
+Your own accounts, on the same browser or the same email, do not count as referrals.
 
-Each friend who joins through your link and reaches {FRONTIER.shop.friendGlory} Glory in the Deep pays you
-{FRONTIER.shop.friendFragments} Fragments, once per friend, with no cap per season. The Referral program page lists your
-friends with their Glory and whether they reached it.
+When a friend joins through your link and defeats their first Veil Boss, you both get {FRONTIER.shop.friendFragments}
+Fragments, once ever per friend, with no cap. Only one friend per browser counts for the reward. The same page lists
+your friends and shows who defeated their first Veil Boss.
 
 ### Referral leaders
 
-Some community leaders are made referral leaders. A leader gets {FRONTIER.shop.leaderSealCodes} Ancient Seal codes to
-give away, and earns dollars for each friend who reaches {FRONTIER.shop.friendGlory} Glory, in the order they reach it:
-{FRONTIER.shop.leaderBands}.
-
-A leader can spend their earnings on Fragments for their own friends, at {FRONTIER.shop.leaderFragmentShare} of the shop
-price. What is left when the season ends is paid to the leader's payout wallet in {FRONTIER.shop.leaderCurrency}.
+Some community leaders are made referral leaders. A leader gets {FRONTIER.shop.leaderSealCodes}
+{FRONTIER.names.seasonPass} codes to give away, and {FRONTIER.shop.leaderFriendFragments} Fragments for each friend who
+defeats their first Veil Boss, with no limit, once ever per friend. The friend gets {FRONTIER.shop.friendFragments}
+Fragments.

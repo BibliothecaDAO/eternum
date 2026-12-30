@@ -9,7 +9,7 @@ export type LordsReading = bigint | "reading" | "failed";
 export const useLordsBalance = (owner: string | null) => {
   const { data, isError } = useQuery({
     ...tokenBalanceQuery(L2_LORDS, owner),
-    refetchInterval: BALANCE_FRESH_MS,
+    refetchInterval: ({ state }) => state.status === "error" && BALANCE_FRESH_MS,
   });
   if (owner === null) return { owner, lords: null, reading: null as LordsReading | null };
   const reading: LordsReading = data ?? (isError ? "failed" : "reading");

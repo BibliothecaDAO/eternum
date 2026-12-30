@@ -1,10 +1,9 @@
+import { sharedWords } from "@bibliothecadao/types";
+
+import { ATTACK_KEY } from "./client-playtest/offered-fight.mjs";
+import { wordAt } from "./words-table.mjs";
+
 /**
- * The tasks a game's proof drives (`prove:play --game … --tasks <task,task>`), each as a player does it on the HUD as it
- * stands: the view it starts from at rest, the presses in order, and the end state that must show. A press is a control
- * whose words match `text` (inside `within`), a `word` clicked where it shows, a `key`, a field `fill`ed with `value`,
- * for `tile` the map tile whose tooltip matches that pattern (`button: "right"` sends it at once), or for `holdingTile`
- * another of the player's holdings on the map than the one selected; a press with a `layout` is made at that size only.
- *
  * A task that changes the game names a `reading` of what its order changes, read where the order is given just before
  * its last press and again after it, and `expect`s how it changes (`changes` says what): one more farm, not merely the
  * Build panel opening. A reading the page does not give fails the task, as does one that does not change as expected.
@@ -19,11 +18,12 @@ const oneMore = (before, after) => after === before + 1;
 const STRUCTURE_ACTIONS = 'nav[aria-label="Structure actions"]';
 /** An open panel by its id: the strip's and a card's Build buttons carry the Build workspace's name, not its id. */
 const panel = (id) => `[data-popover-panel="${id}"]`;
-const BUILD_PANEL = panel("build");
+const BASE_SHEET = "[data-base-sheet]";
 const DEPLOY_PANEL = panel("army-deployment");
 
+const TROOP_NAMES = Object.values(sharedWords.troop).flatMap((tiers) => Object.values(tiers).map(({ other }) => other));
+
 /**
- * The troops the selected realm holds, every kind and tier, as its card's resources name them ("Knight T2 · 300 held").
  * Null, not 0, when the card names none of its resources: a card that lost its names says nothing about troops.
  */
 const TROOPS_HELD = `(() => {
@@ -32,54 +32,14 @@ const TROOPS_HELD = `(() => {
     .filter(Boolean);
   if (names.length === 0) return null;
   return names
-    .map((name) => name.match(/^(?:Knight|Archer|Paladin) T[123] · ([\\d,]+) held/)?.[1])
+    .map((name) => name.match(/^(?:${TROOP_NAMES.join("|")}) · ([\\d,]+) held/)?.[1])
     .filter(Boolean)
     .reduce((sum, held) => sum + Number(held.replaceAll(",", "")), 0);
 })()`;
 
-const TRANSFER_PANEL = panel("transfer");
-const HOLDING_ROWS = 'aside[aria-label="Holdings"] [role=tabpanel]';
-const SEND_TO_UNPICKED = `${TRANSFER_PANEL} section[aria-label="Send to"] [role=tabpanel] button[aria-selected="false"]`;
-const WHEAT_TOTAL = `${TRANSFER_PANEL} input[aria-label="Wheat: total to send"]`;
-const sendWheat = (total) => [
-  { name: `${total} wheat`, fill: WHEAT_TOTAL, value: String(total) },
-  { name: "Send", within: TRANSFER_PANEL, text: "^Send " },
-];
-
-/** Wheat's resource id, as the game numbers it. */
-const WHEAT = 35;
-
-/**
- * A transfer sent: the window has let its destinations go, and the game's facts show every chosen holding's wheat
- * (held, and on the road to it) up by at least its share of the total. Read from the facts, not the window, so a
- * shipment that landed nowhere or got no answer fails the task, and a delivery merging into one already on the road
- * still counts. Each holding row carries its id as its button's value.
- */
-const TRANSFER_SENT = {
-  reading: `(() => {
-    const surface = document.querySelector(${JSON.stringify(TRANSFER_PANEL)});
-    const total = surface?.querySelector('input[aria-label="Wheat: total to send"]');
-    const stock = window.__eternumHoldingGoods?.(${WHEAT});
-    if (!total || !stock) return null;
-    const rows = surface.querySelectorAll('section[aria-label="Send to"] button[aria-selected="true"]');
-    return { total: Number(total.value), chosen: [...rows].map((row) => Number(row.value)), stock };
-  })()`,
-  changes: "every chosen holding's wheat up by its share",
-  expect: (before, after) => everyShareArrived(before, after),
-  done: `document.querySelector(${JSON.stringify(TRANSFER_PANEL)})?.innerText.includes("Choose where to send") === true`,
-};
-
-/** Whether each holding chosen before Send holds at least its even share more wheat after it. */
-const everyShareArrived = (before, after) => {
-  if (!Array.isArray(before?.chosen) || before.chosen.length === 0 || !(before.total > 0) || !after?.stock)
-    return false;
-  const share = Math.floor(before.total / before.chosen.length);
-  return before.chosen.every((id) => (after.stock[id] ?? 0) - (before.stock[id] ?? 0) >= share);
-};
-
 /** How many order surfaces stand open: the workspaces and the popovers where an order is given. */
 const ORDER_SURFACES = `document.querySelectorAll(${JSON.stringify(
-  ["build", "military", "logistics", "production", "market", "army-deployment", "quick-attack"].map(panel).join(", "),
+  [BASE_SHEET, ...["military", "army-deployment", "quick-attack"].map(panel)].join(", "),
 )}).length`;
 
 /**
@@ -162,7 +122,7 @@ const verbAloneAtRight = (within, verb) => `(() => {
  */
 const chatPlaceReading = (token) => `(() => {
   const map = window.__eternumMapSelection ?? {};
-  const pane = document.querySelector('section[aria-label="Chat"]');
+  const pane = document.querySelector("[data-chat-pane]");
   const sent = [...(pane?.querySelectorAll("li[data-message-id]") ?? [])].findLast((row) =>
     row.innerText.includes(${JSON.stringify(token)}),
   );
@@ -174,7 +134,7 @@ const chatPlaceReading = (token) => `(() => {
       ? {
           key: chip.getAttribute("data-place-key"),
           here: !chip.hasAttribute("data-elsewhere"),
-          opens: !(chip.querySelector("button")?.disabled ?? true),
+          opens: !chip.disabled,
         }
       : null,
     structure: map.structure ?? null,
@@ -236,8 +196,8 @@ export const GAME_TASKS = {
     layouts: PHONE_AND_DESKTOP,
     view: "map",
     // The desktop's Chat strip, or a phone's Chat tab.
-    presses: [{ name: "Chat", text: "^Chat( strip)?$" }],
-    done: `document.querySelector('section[aria-label="Chat"]') !== null`,
+    presses: [{ name: "Chat", text: "^Chat$" }],
+    done: `document.querySelector("[data-chat-pane]") !== null`,
   },
   // Sharing a place in chat, as a player does it: the realm selected on the map, Chat opened (on a phone its tab puts
   // the realm's card away), the place button, words this run alone writes, Send. Then the map is moved off the realm
@@ -248,20 +208,20 @@ export const GAME_TASKS = {
     view: "map",
     presses: [
       { name: "the next structure", key: "Shift+Tab" },
-      { name: "Chat", text: "^Chat( strip)?$" },
-      { name: "the place button", within: 'section[aria-label="Chat"]', text: "^Share selected place$" },
+      { name: "Chat", text: "^Chat$" },
+      { name: "the place button", within: "[data-chat-pane]", text: "^Share selected place$" },
       {
         name: "words",
-        fill: 'section[aria-label="Chat"] input[aria-label="Message"]',
+        fill: 'input[aria-label^="Message"]',
         value: (token) => `hold here ${token}`,
       },
-      { name: "Send", within: 'section[aria-label="Chat"] form', text: "^Send$" },
-      { name: "Chat, put away", layout: "phone", within: 'nav[aria-label="Places"]', text: "^Chat" },
+      { name: "Send", within: "[data-chat-pane]", text: "^Send$" },
+      { name: "Chat, put away", layout: "phone", within: '[aria-label="Places"]', text: "^Chat" },
       { name: "the map, dragged away", drag: [-260, -180] },
-      { name: "Chat, again", layout: "phone", within: 'nav[aria-label="Places"]', text: "^Chat" },
+      { name: "Chat, again", layout: "phone", within: '[aria-label="Places"]', text: "^Chat" },
       {
         name: "the place in the message sent",
-        within: 'section[aria-label="Chat"] li[data-message-id]',
+        within: "[data-chat-pane] li[data-message-id]",
         having: (token) => token,
         inside: "[data-place-key]",
         text: ".",
@@ -278,38 +238,29 @@ export const GAME_TASKS = {
     presses: [{ name: "Build", within: STRUCTURE_ACTIONS, text: "^Build$" }],
     ...REFUSED_BEFORE_PLAY,
   },
-  "gate-production": {
-    goal: "Before play opens: double-click the realm's keep, which opens its production",
-    layouts: ["desktop"],
-    presses: [{ name: "the realm's keep, double-clicked", dblclick: "canvas" }],
-    ...REFUSED_BEFORE_PLAY,
-    view: "realm",
-  },
   "blitz-farm": {
     goal: "Blitz: order a farm in the selected realm",
     layouts: PHONE_AND_DESKTOP,
     view: "map",
     presses: [
       { name: "Build", within: STRUCTURE_ACTIONS, text: "^Build$" },
-      { name: "Farm", layout: "desktop", word: "Farm" },
-      { name: "Farm's Build", layout: "phone", within: BUILD_PANEL, text: "^Build$" },
+      { name: "Farm", within: BASE_SHEET, text: "Farm" },
+      { name: "the farm's Build", within: "[data-kit-sheet]", text: "^Build$" },
     ],
-    // The open Build panel's count for the selected realm: a phone's "Farm N built", desktop's "N total" ("Empty realm" is 0).
     reading: `(() => {
-      const text = document.querySelector(${JSON.stringify(BUILD_PANEL)})?.innerText ?? "";
-      const count = text.match(/Farm\\s+(\\d+) built/) ?? text.match(/(\\d+) total/);
-      return count ? Number(count[1]) : text.includes("Empty realm") ? 0 : null;
+      const farm = [...document.querySelectorAll("[data-base-building]")].find((card) => card.innerText.includes("Farm"));
+      return farm ? Number(farm.innerText.match(/×\\s*(\\d+)/)?.[1] ?? 0) : null;
     })()`,
-    changes: "one more building in the realm",
+    changes: "one more farm in the realm",
     expect: oneMore,
-    done: `document.querySelector(${JSON.stringify(BUILD_PANEL)}) !== null`,
+    done: `document.querySelector(${JSON.stringify(BASE_SHEET)}) !== null`,
   },
   "blitz-build-window": {
-    goal: "Blitz: open Build and read what each building costs and makes, at 1920x1080",
-    layouts: ["wide"],
+    goal: "Blitz: open the base and read each building's copies and output",
+    layouts: [...PHONE_AND_DESKTOP, "wide"],
     view: "map",
-    presses: [{ name: "Build", text: "^Build$" }],
-    done: `document.querySelector(${JSON.stringify(BUILD_PANEL)}) !== null`,
+    presses: [{ name: "Build", within: STRUCTURE_ACTIONS, text: "^Build$" }],
+    done: `document.querySelectorAll("[data-base-building]").length === 9`,
   },
   "blitz-army": {
     goal: "Blitz: create a field army from the selected realm",
@@ -365,7 +316,7 @@ export const GAME_TASKS = {
     presses: [
       { name: "the next army", key: "Tab" },
       // The tile's order line; "Transfer" alone is also the action strip's button.
-      { name: "its realm's tile, right-clicked", tile: "Transfer troops", button: "right" },
+      { name: "its realm's tile, right-clicked", tile: wordAt("troopTransfer.send"), button: "right" },
     ],
     // A full modal stands in the middle of the screen, wherever on the map it was opened from, and wholly on it.
     done: `(() => {
@@ -375,78 +326,6 @@ export const GAME_TASKS = {
       const centredAcross = Math.abs(box.left + box.width / 2 - innerWidth / 2) <= 2;
       return centredAcross && box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth;
     })()`,
-  },
-  "blitz-transfer-window": {
-    goal: "Blitz: send a realm's wheat to two other holdings at once from the Transfer button",
-    // The window stacks its stages in a phone's sheet, upright and sideways; Send is scrolled to there.
-    layouts: ["desktop", "phone", "landscape"],
-    view: "map",
-    presses: [
-      { name: "Transfer", within: STRUCTURE_ACTIONS, text: "^Transfer$" },
-      // Two destinations: the wheat total splits evenly between them, a shipment each.
-      { name: "a holding to send to", within: SEND_TO_UNPICKED, text: "." },
-      { name: "a second holding to send to", within: SEND_TO_UNPICKED, text: "." },
-      ...sendWheat(2),
-    ],
-    ...TRANSFER_SENT,
-  },
-  "blitz-transfer-tabs": {
-    goal: "Blitz: open the Transfer window, see its views as tabs and its three columns as panels, and come back",
-    layouts: ["desktop"],
-    view: "map",
-    presses: [
-      { name: "Transfer", within: STRUCTURE_ACTIONS, text: "^Transfer$" },
-      {
-        name: "the Balances tab",
-        within: `${TRANSFER_PANEL} [aria-label="Transfer views"]`,
-        text: "^(Balances|BALANCES)$",
-      },
-      {
-        name: "the Transfer tab",
-        within: `${TRANSFER_PANEL} [aria-label="Transfer views"]`,
-        text: "^(Transfer|TRANSFER)$",
-      },
-    ],
-    // Back on Transfer: Send from and Send to each lead with their kind tabs.
-    done: `document.querySelectorAll(${JSON.stringify(`${TRANSFER_PANEL} [role="tablist"][aria-label$="by kind"]`)}).length === 2`,
-  },
-  "blitz-transfer-balances": {
-    goal: "Blitz: send wheat to two holdings from the Transfer window's Balances tab",
-    layouts: ["desktop"],
-    view: "map",
-    presses: [
-      { name: "Transfer", within: STRUCTURE_ACTIONS, text: "^Transfer$" },
-      { name: "Balances", within: `${TRANSFER_PANEL} [aria-label="Transfer views"]`, text: "^(Balances|BALANCES)$" },
-      { name: "the wheat's Transfer in Balances", text: "^Transfer Wheat$" },
-      { name: "a holding to send to", within: SEND_TO_UNPICKED, text: "." },
-      { name: "a second holding to send to", within: SEND_TO_UNPICKED, text: "." },
-      ...sendWheat(2),
-    ],
-    ...TRANSFER_SENT,
-  },
-  "blitz-transfer-gesture": {
-    goal: "Blitz: choose a holding in the holdings list, right-click another of yours on the map, and send it wheat",
-    layouts: ["desktop"],
-    view: "map",
-    presses: [
-      // The row's own button: the star beside it is named by its pin words.
-      { name: "the first holding", within: HOLDING_ROWS, text: "^(?!Pin |Unpin ).+" },
-      { name: "another of your holdings, right-clicked", holdingTile: true, button: "right" },
-      ...sendWheat(1),
-    ],
-    ...TRANSFER_SENT,
-  },
-  "blitz-transfer-gesture-map": {
-    goal: "Blitz: select a holding on the map, right-click another of yours, and send it wheat",
-    layouts: ["desktop"],
-    view: "map",
-    presses: [
-      // Selecting a holding on the map draws its deploy tiles: the right-click on another must still be the transfer.
-      { name: "another of your holdings, selected on the map", holdingTile: true },
-      { name: "another of your holdings, right-clicked", holdingTile: true, button: "right" },
-      ...sendWheat(1),
-    ],
-    ...TRANSFER_SENT,
   },
   "blitz-order-hint": {
     goal: "Blitz: with an army selected, a tile says what a right-click does there, its cost and its payoff",
@@ -516,7 +395,10 @@ export const GAME_TASKS = {
     goal: "Open Research for depth unlocks and Supply yard training",
     layouts: PHONE_AND_DESKTOP,
     view: "map",
-    presses: [{ name: "Research", text: "^Research$" }],
+    presses: [
+      { name: "Menu", layout: "phone", text: "^Menu$" },
+      { name: "Research", text: "^Research$" },
+    ],
     done: `document.querySelector('section[aria-label="Research"]') !== null`,
   },
   deploy: {
@@ -533,14 +415,14 @@ export const GAME_TASKS = {
     done: `!document.querySelector("[data-kit-sheet]")`,
   },
   "attack-forecast": {
-    goal: "An army's attack forecast on its target's card, Attack alone at the right, nothing sent",
+    goal: "An army's attack forecast beside its target, Attack offered, nothing sent",
     layouts: ["desktop"],
     view: "map",
     presses: [
       { name: "the army", within: '[aria-label="Armies"]', text: "^Army" },
       { name: "a tile it can attack, right-clicked", tile: ATTACK_TILE, button: "right" },
     ],
-    done: verbAloneAtRight("[data-kit-sheet] .ui-frame__body", "^Attack$"),
+    done: `Boolean(${ATTACK_KEY})`,
   },
   explore: {
     goal: "Explore a tile with an army",

@@ -13,9 +13,22 @@ export interface DefaultWalletRow {
   public_key_x: string;
   origin: string;
   rp_id: string;
+  deploy_guardian_key: string | null;
+  guardian_key: string | null;
 }
 
-const WALLET_COLUMNS = "realms_id, address, deploy_key_x, credential_id, public_key_x, origin, rp_id";
+export const WALLET_COLUMN_NAMES = [
+  "realms_id",
+  "address",
+  "deploy_key_x",
+  "credential_id",
+  "public_key_x",
+  "origin",
+  "rp_id",
+  "deploy_guardian_key",
+  "guardian_key",
+] as const satisfies readonly (keyof DefaultWalletRow)[];
+const WALLET_COLUMNS = WALLET_COLUMN_NAMES.join(", ");
 
 export const readDefaultWallet = (db: D1Database, realmsId: string) =>
   db
@@ -36,6 +49,9 @@ export const ownerOf = (row: DefaultWalletRow): PasskeyOwner => ({
   publicKeyX: row.public_key_x,
 });
 
-/** What deploys the wallet at its address: its first passkey's constructor, whoever owns it now. */
-export const walletDeploymentOf = (row: DefaultWalletRow, guardianPublicKey: string) =>
-  defaultWalletDeployment({ ...ownerOf(row), publicKeyX: row.deploy_key_x }, guardianPublicKey, row.realms_id);
+export const walletDeploymentOf = (row: DefaultWalletRow, firstCoSigner: string) =>
+  defaultWalletDeployment(
+    { ...ownerOf(row), publicKeyX: row.deploy_key_x },
+    row.deploy_guardian_key ?? firstCoSigner,
+    row.realms_id,
+  );

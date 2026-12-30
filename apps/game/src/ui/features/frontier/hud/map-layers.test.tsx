@@ -1,3 +1,4 @@
+import { TroopType } from "@bibliothecadao/types";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,13 +11,19 @@ import {
   type ExpeditionRules,
   expeditionDayEndsAt,
   readExpeditionRules,
+  realmPlaceInLayer,
   setBlockTimestampSource,
   structureMapPosition,
-  viewInLayer,
 } from "@bibliothecadao/eternum";
-import { deepCenter, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  deepCenter,
+  nativeResearchConstants as research,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 
+import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { campBeside } from "../sites/site-fixture";
 
@@ -99,11 +106,9 @@ describe("the map's layers", () => {
   });
 });
 
-const researchedDay = (researched = 3n) => {
+const researchedDay = (lore: number = research.LORE_SPIRES) => {
   const { store } = campBeside();
-  store.applyFacts([
-    { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: researched << 48n } },
-  ] as never);
+  store.applyFacts([researchedFact(research.LORE_RESEARCH, lore)] as never);
   context.store = store;
   const rules = readExpeditionRules(store, 1)!;
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -132,8 +137,18 @@ const LayerSwitch = ({ rules, realm }: { rules: ExpeditionRules; realm: NativeRo
 };
 
 describe("the layer switch over the real layers", () => {
+  it("keeps Surface selected when the camera points below row zero", () => {
+    const { rules, realm } = researchedDay();
+    showMap(true);
+    useUIStore.setState({ cameraTargetHex: { col: 5, row: -1 } });
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
+    expect(tabNamed("Surface").getAttribute("aria-selected")).toBe("true");
+    pressTab("Surface");
+    expect(requestLayerView).not.toHaveBeenCalled();
+  });
+
   it("locks all depths before Veil and selects Realm on the realm board", () => {
-    const { rules, realm } = researchedDay(0n);
+    const { rules, realm } = researchedDay(0);
     showMap(true);
     act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
     expect(
@@ -143,7 +158,7 @@ describe("the layer switch over the real layers", () => {
     ).toBe(true);
     act(() => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
 
-    const unlocked = researchedDay(3n);
+    const unlocked = researchedDay(3);
     showMap(false);
     act(() => root.render(inGame(<LayerSwitch rules={unlocked.rules} realm={unlocked.realm} />)));
     expect(host.querySelector('[data-place-switch] button[aria-label="Realm"]')!.getAttribute("aria-pressed")).toBe(
@@ -172,7 +187,7 @@ const DEEP_RULES = {
 
 describe("the shared Deep in the map layer menu", () => {
   it("shows Deep and visits its shared center", () => {
-    const { store, realm } = researchedDay(3n);
+    const { store, realm } = researchedDay(3);
     store.applyFacts([
       {
         model: "SettlementRules",
@@ -198,7 +213,7 @@ describe("the shared Deep in the map layer menu", () => {
   });
 
   it("opens the Deep at the gate of the player's own Aspect", () => {
-    const { store, realm } = researchedDay(3n);
+    const { store, realm } = researchedDay(3);
     store.applyFacts([
       {
         model: "SettlementRules",
@@ -218,7 +233,7 @@ describe("the shared Deep in the map layer menu", () => {
   });
 
   it("recognizes a Deep camera tile even when the watched realm has not reached depth 3 and returns to the realm site on Surface", () => {
-    const { store, realm } = researchedDay(1n);
+    const { store, realm } = researchedDay(1);
     store.applyFacts([
       {
         model: "SettlementRules",
@@ -242,7 +257,41 @@ describe("the shared Deep in the map layer menu", () => {
     expect(seen.current?.layers).toEqual([0]);
     act(() => seen.current!.go(0));
     expect(requestLayerView).toHaveBeenCalledTimes(1);
-    expect(requestLayerView).toHaveBeenCalledWith(viewInLayer(rules, { col: site.x, row: site.y }, 0));
+    expect(requestLayerView).toHaveBeenCalledWith({ col: site.x, row: site.y });
+  });
+
+  it("finds the army before the last view and otherwise returns to that view", () => {
+    const { store, row: realm } = frontierDay(undefined, [TroopType.Knight]);
+    context.store = store;
+    store.applyFacts([spireLoreFact()] as never);
+    const rules = readExpeditionRules(store, 1)!;
+    const now = rules.startMainAt + 1;
+    clockAt(store, now);
+    const home = realmPlaceInLayer(store, realm, 0, now)!;
+    const veil = realmPlaceInLayer(store, realm, 1, now)!;
+    const remembered = { ...veil, col: veil.col + 2 };
+    const army = { ...veil, col: veil.col - 1 };
+    const move = (at: { col: number; row: number }) => {
+      const current = store.entityOccupancy(1, 80)!;
+      store.applyFacts([
+        { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", current)!, value: null },
+        { model: "TileOccupancy", key: at === army ? "0x701" : "0x702", value: { ...current, ...at } },
+      ] as never);
+    };
+    move(army);
+    showMap(true);
+    useUIStore.setState({ cameraTargetHex: remembered });
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
+    act(() => {
+      useUIStore.setState({ cameraTargetHex: home });
+    });
+    pressTab("Veil");
+    expect(requestLayerView).toHaveBeenLastCalledWith(army);
+    act(() => {
+      move(home);
+    });
+    pressTab("Veil");
+    expect(requestLayerView).toHaveBeenLastCalledWith(remembered);
   });
 
   it("keeps explored Veil and Hollow tiles in scope and visible when switching layers with zero armies", () => {
@@ -253,7 +302,8 @@ describe("the shared Deep in the map layer menu", () => {
         key: "0x2",
         value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 100 },
       },
-      { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: 3n << 48n } },
+      spireLoreFact(),
+      { model: "HomeAspect", key: "0xa59", value: { game_id: 1, home: realm.entity_id, aspect: 3 } },
     ] as never);
     context.store = store;
     const rules = readExpeditionRules(store, 1)!;
@@ -261,10 +311,17 @@ describe("the shared Deep in the map layer menu", () => {
     clockAt(store, now);
     const site = structureMapPosition(store, realm)!;
     const origin = { col: site.x, row: site.y };
-    const veil = viewInLayer(rules, origin, 1);
-    const hollow = viewInLayer(rules, origin, 2);
+    const siteBelow = realmPlaceInLayer(store, realm, 1, now)!;
+    const veil = { ...siteBelow, col: siteBelow.col + 15 };
+    const hollow = realmPlaceInLayer(store, realm, 2, now)!;
+    expect([siteBelow.col, hollow.col]).toEqual([origin.col, 250]);
 
     store.applyFacts([
+      {
+        model: "TileOpt",
+        key: "0x700",
+        value: { game_id: 1, alt: false, col: veil.col + 5, row: veil.row, data: 4n << 41n },
+      },
       {
         model: "TileOpt",
         key: "0x701",

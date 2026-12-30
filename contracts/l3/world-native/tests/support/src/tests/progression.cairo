@@ -11,12 +11,19 @@ pub fn read_progress(d: super::Deployment, key: crate::troops::ExplorerKey) -> A
 pub fn write_progress(d: super::Deployment, key: crate::troops::ExplorerKey, progress: ArmyProgress) {
     snforge_std::interact_with_state(d.games, || crate::logic::progression::write(key, progress));
 }
+pub fn stamina_level(d: super::Deployment, key: crate::troops::ExplorerKey) -> u16 {
+    snforge_std::interact_with_state(d.games, || crate::logic::progression::stamina_level(key))
+}
+pub fn write_stamina_level(d: super::Deployment, key: crate::troops::ExplorerKey, level: u16) {
+    snforge_std::interact_with_state(
+        d.games, || crate::state::write().troops.stamina_levels.write((key.game_id, key.explorer_id), level),
+    );
+}
 
-pub fn bar(d: super::Deployment, key: crate::troops::ExplorerKey, game_id: u32) -> u64 {
+pub fn bar(d: super::Deployment, key: crate::troops::ExplorerKey, game_id: u32, now: u64) -> u64 {
     snforge_std::interact_with_state(
         d.games,
         || {
-            let now = super::play_fixture::FIXTURE_START;
             let context = crate::commands::load_context(game_id, 123, now);
             crate::logic::troops::active_explorer(key, now, context).troops.stamina.inline().amount
         },
@@ -38,6 +45,13 @@ pub /// Sets the slot army's bar to `amount` at the current second, through the 
 pub fn deploy(
     d: super::Deployment, home: crate::resources::ResourceKey, category: u8, slot: u8, timestamp: u64,
 ) -> crate::troops::ExplorerKey {
+    let deployed: u16 = crate::tests::state::StructureObservationTrait::home_armies(
+        crate::structures::IStructureOperationsDispatcher { contract_address: d.games }, home,
+    )
+        .len()
+        .try_into()
+        .unwrap();
+    super::play_fixture::raise_army_cap(d, home, core::cmp::max(slot.into(), deployed) + 1);
     let command = super::registrar::muster_command(home, category, slot, slot);
     super::resource_commands::assert_executes(d, home.game_id, command, timestamp);
     let armies = crate::tests::state::StructureObservationTrait::home_armies(
@@ -47,16 +61,13 @@ pub fn deploy(
 }
 
 
-pub fn place_army_at_depth(d: super::Deployment, key: crate::troops::ExplorerKey, depth: u8) {
-    if depth == 0 {
-        return;
-    }
+pub fn place_army_in_deep(d: super::Deployment, key: crate::troops::ExplorerKey) {
     let game_id = key.game_id;
     let map = crate::map::IMapLogicDispatcher { contract_address: d.games };
     let troops = super::state::GameState { contract_address: d.games };
     let mut army = troops.resolved_explorer(key).unwrap();
     let spacing = snforge_std::interact_with_state(d.games, || crate::logic::settlement::rules(game_id).spacing);
-    army.coord.y += Into::<u8, u32>::into(depth) * spacing;
+    army.coord.y += 3 * spacing;
     let tile = crate::geometry::tile_key(game_id, army.coord);
     map.reveal(tile, 2);
     super::resource_commands::set_explorer_fixture(d.games, key, army);

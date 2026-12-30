@@ -185,7 +185,7 @@ test.each([
 test("dry-run output keeps the sanitized refusal instead of hiding its cause", async () => {
   globalThis.fetch = (async (_url, _init) => refused(403, 10042)) as typeof fetch;
   const lines: string[] = [];
-  await runSteps(
+  const run = runSteps(
     [
       {
         name: "Cloudflare resources",
@@ -203,6 +203,7 @@ test("dry-run output keeps the sanitized refusal instead of hiding its cause", a
     false,
     (line) => lines.push(line),
   );
+  await expect(run).rejects.toThrow(namedError("R2 buckets", 403, 10042));
   expect(lines[1]).toContain(namedError("R2 buckets", 403, 10042));
   expect(lines.join("\n")).not.toContain(privateMessage);
 });

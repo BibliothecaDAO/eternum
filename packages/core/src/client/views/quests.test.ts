@@ -1,32 +1,25 @@
 import { gameRegistryRow } from "../../test-support/game-registry";
 import { readFileSync } from "node:fs";
-import { readBaneDay, readBaneEffects, underTeamBane } from "./banes";
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
+import { FRAGMENT_SPEND_COMMANDS, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import {
-  catchUpLevel,
-  FRAGMENT_SPEND_COMMANDS,
-  RealmLevels,
-  ResourcesIds,
-  worldBanes,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
-import {
-  nativeBaneConstants,
   nativeFragmentConstants,
+  nativeOffers,
   nativeQuestConstants,
   nativeResearchConstants,
-  nativeStructureConstants,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
+import { dailyQuest } from "../../utils/daily-quest";
 import { dayAtIndex } from "../../utils/days";
 import { setBuildingCount } from "../../utils/packed-data";
 import { NativeFactStore } from "../native-fact-store";
 import {
   fragmentCommandSold,
   fragmentsSold,
+  questFitsAfterUpgrade,
   questRewardOverflow,
   readDailyQuest,
   readDailyQuestFragmentDrip,
@@ -41,9 +34,12 @@ const BONUS_SOURCES = {
 
 const WONDER_HELD = { model: "SettledRealm", key: "1:538", value: { game_id: 1, realm_id: 538, home: 7 } } as const;
 
-const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
-const SETTLEMENT_LABOR =
-  BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]) * RESOURCE_PRECISION_BIGINT;
+const SEED = 1n;
+const questTargets = (kind: number) =>
+  frontierSeasonOnePreset.dailyQuest.baseCounts.slice(kind * 4, kind * 4 + 4).map(BigInt);
+const MAP_TARGETS = questTargets(nativeQuestConstants.MAP);
+const BOARD = release.definition.structures.board.Some;
+const SETTLEMENT_LABOR = BigInt(BOARD.settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
 
 function chainBonusSources(): string[] {
   const source = readFileSync(
@@ -61,7 +57,7 @@ function fixture() {
     {
       model: "GameRegistry",
       key: "1",
-      value: gameRegistryRow({ scheduled_end_at: "10000", end_at: "10000", seed: "5" }),
+      value: gameRegistryRow({ scheduled_end_at: "10000", end_at: "10000", seed: String(SEED) }),
     },
     {
       model: "SettlementRules",
@@ -79,7 +75,7 @@ function fixture() {
       key: "1",
       value: {
         game_id: 1,
-        base_counts: [1, 1, 1, 1, 1, 2, 15],
+        base_counts: frontierSeasonOnePreset.dailyQuest.baseCounts,
         labor: 1000,
         essence: 1500,
         bonus_percent: 150,
@@ -125,13 +121,12 @@ describe("daily quest facts", () => {
       day: 0,
       reading: {
         known: {
-          target: 15n,
+          target: MAP_TARGETS[0],
           progress: 0n,
-          quest: { name: "Cartographers" },
-          bane: null,
+          quest: { id: nativeQuestConstants.MAP },
           state: "running",
-          receipts: { ordinary: undefined, bonus: undefined },
-          reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
+          receipt: undefined,
+          reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
         },
       },
     });
@@ -142,19 +137,26 @@ describe("daily quest facts", () => {
     expect(readDailyQuest(store, 1, 7, 100)).toBeUndefined();
   });
 
+  it("reads no quest in a game whose rules hold an earlier season's seven targets", () => {
+    const { store, read } = fixture();
+    const rules = store.require("QuestRules", { game_id: 1 });
+    expect(read()).toMatchObject({ reading: { known: { quest: { id: nativeQuestConstants.MAP } } } });
+    store.applyFacts([{ model: "QuestRules", key: "1", value: { ...rules, base_counts: [2, 2, 1, 1, 1, 3, 15] } }]);
+    expect(read()).toBeUndefined();
+  });
+
   it("keeps the level recorded at completion after the Realm upgrades, then reads the collection receipt", () => {
     const { store, read, progress } = fixture();
-    progress(15, 1);
+    progress(Number(MAP_TARGETS[0]), 1);
     const home = store.require("Structure", { game_id: 1, entity_id: 7 });
     store.applyFacts([{ model: "Structure", key: "1:7", value: { ...home, base: { ...home.base, level: 3 } } }]);
     expect(read()?.reading.known).toMatchObject({
-      target: 15n,
-      progress: 15n,
+      target: MAP_TARGETS[0],
+      progress: MAP_TARGETS[0],
       state: "done",
-      quest: { name: "Cartographers" },
-      bane: null,
-      receipts: { ordinary: undefined, bonus: undefined },
-      reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
+      quest: { id: nativeQuestConstants.MAP },
+      receipt: undefined,
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
     });
     store.applyFacts([
       {
@@ -165,15 +167,15 @@ describe("daily quest facts", () => {
           home: 7,
           day: 0,
           account: "0x111",
-          amount: 8_000_000_000_000,
-          essence: 12_000_000_000_000,
+          amount: 1_000_000_000_000,
+          essence: 1_500_000_000_000,
         },
       },
     ]);
     expect(read()?.reading.known).toMatchObject({
       state: "collected",
-      reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
-      receipts: { ordinary: { amount: 8_000_000_000_000n, essence: 12_000_000_000_000n } },
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
+      receipt: { amount: 1_000_000_000_000n, essence: 1_500_000_000_000n },
     });
   });
 
@@ -204,7 +206,7 @@ describe("daily quest facts", () => {
   const LEVELS = [1, 2, 3, 4] as const;
 
   it.each(COMBINED.flatMap((one) => LEVELS.map((level) => ({ ...one, level }))))(
-    "pays $held on home $home the highest bonus, $percent% on labor and Essence, once, at level $level, the Empire reward at every level",
+    "pays $held on home $home the highest bonus, $percent% on labor and Essence, once, at level $level, doubling at each level",
     ({ held, home, source, percent, level }) => {
       const { store, read, progress } = fixture();
       const row = store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -212,9 +214,10 @@ describe("daily quest facts", () => {
         store.applyFacts([
           { model: "Structure", key: "1:7", value: { ...row, metadata: { ...row.metadata, ...home } } },
         ]);
-      progress(15 * level, level);
+      progress(Number(MAP_TARGETS[level - 1]), level);
       store.applyFacts(held.map((name) => ROWS[name]));
-      const paid = (base: number) => BigInt((base * 2 ** 3 * (100 + percent)) / 100) * RESOURCE_PRECISION_BIGINT;
+      const paid = (base: number) =>
+        BigInt((base * 2 ** (level - 1) * (100 + percent)) / 100) * RESOURCE_PRECISION_BIGINT;
       expect(read()?.reading.known).toMatchObject({
         reward: { labor: paid(1000), essence: paid(1500) },
         boost: source === null ? null : { source, percent },
@@ -224,22 +227,22 @@ describe("daily quest facts", () => {
 
   it("ignores an expired QuestBoost at or past its expiry timestamp", () => {
     const { store, read, progress } = fixture();
-    progress(30, 2);
+    progress(Number(MAP_TARGETS[1]), 2);
     store.applyFacts([
       { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: 100 } },
     ]);
     expect(read()?.reading.known).toMatchObject({
-      target: 30n,
-      reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
+      target: MAP_TARGETS[1],
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
       boost: null,
     });
   });
 
   it("does not infer a missing receipt or bonus from an incomplete snapshot", () => {
     const { store, read, progress } = fixture();
-    progress(15, 1);
+    progress(Number(MAP_TARGETS[0]), 1);
     store.setSnapshot({ gameId: 1, complete: false, actor: "0x111", timestamp: 100 });
-    expect(read()?.reading.unknown).toBe("INCOMPLETE_SNAPSHOT: BaneRules");
+    expect(read()?.reading.unknown).toBe("INCOMPLETE_SNAPSHOT: LaborGrant");
     store.applyFacts([
       {
         model: "LaborGrant",
@@ -254,7 +257,7 @@ describe("daily quest facts", () => {
         },
       },
     ]);
-    expect(read()?.reading.unknown).toBe("INCOMPLETE_SNAPSHOT: BaneRules");
+    expect(read()?.reading.unknown).toBe("INCOMPLETE_SNAPSHOT: Seal");
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 100 });
     expect(read()?.reading.known).toMatchObject({ state: "collected", reward: { labor: 1n, essence: 1n } });
   });
@@ -266,404 +269,73 @@ describe("daily quest facts", () => {
   });
 });
 
-function worldQuestFixture() {
-  const { store } = fixture();
-  const calendar = { seed: 5n, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 };
-  const startsAt = dayAtIndex(calendar, BANE_DAY).start;
-  store.applyFacts([
-    { model: "HomeAspect", key: "0xd000", value: { game_id: 1, home: 7, aspect: 1 } },
-    { model: "AspectActivity", key: "0xd001", value: { game_id: 1, aspect: 1, day: BANE_DAY - 1, active: 5 } },
-    {
-      model: "BaneRules",
-      key: "0xd002",
-      value: {
-        game_id: 1,
-        chance_step: frontierSeasonOnePreset.banes.chanceStep,
-        quorum_percent: 40,
-        beast_percent: 150,
-        stamina_percent: 50,
-        production_percent: 50,
-        quest_counts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10_000, 15_000],
-      },
+describe("Upgrade, read from the Realm's last purchase", () => {
+  const UPGRADE_DAY = Array.from({ length: 12 }, (_, day) => day).find(
+    (day) => day > nativeQuestConstants.UPGRADE_DAYS_BEFORE && dailyQuest(SEED, day) === nativeQuestConstants.UPGRADE,
+  )!;
+  const upgradeFixture = (bought: number | null, level = 0) => {
+    const { store } = fixture();
+    const home = store.require("Structure", { game_id: 1, entity_id: 7 });
+    store.applyFacts([
+      { model: "Structure", key: "1:7", value: { ...home, base: { ...home.base, level } } },
+      ...(bought === null
+        ? []
+        : [{ model: "QuestUpgrade" as const, key: "1:7", value: { game_id: 1, home: 7, day: bought } }]),
+    ]);
+    const { start } = dayAtIndex(
+      { seed: SEED, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 },
+      UPGRADE_DAY,
+    );
+    store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: start });
+    return { store, read: () => readDailyQuest(store, 1, 7, start)?.reading };
+  };
+
+  it.each([0, 1, nativeQuestConstants.UPGRADE_DAYS_BEFORE])("is done by a purchase %i game days old", (age) => {
+    const { read } = upgradeFixture(UPGRADE_DAY - age, 1);
+    expect(read()?.known).toMatchObject({
+      quest: { id: nativeQuestConstants.UPGRADE },
+      progress: 1n,
+      target: questTargets(nativeQuestConstants.UPGRADE)[1],
+      state: "done",
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
+    });
+  });
+
+  it.each([UPGRADE_DAY - nativeQuestConstants.UPGRADE_DAYS_BEFORE - 1, null])(
+    "runs when the last purchase was on day %s",
+    (bought) => {
+      expect(upgradeFixture(bought).read()?.known).toMatchObject({ progress: 0n, state: "running" });
     },
-    { model: "WorldBane", key: "0xd003", value: { game_id: 1, day: BANE_DAY, kind: nativeBaneConstants.ASH_FALL } },
-  ]);
-  store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: startsAt + 10 });
-  const read = () => readDailyQuest(store, 1, 7, startsAt + 10);
-  const finish = (level = 1, amount = [2500, 6000, 10_000, 15_000][level - 1]) =>
+  );
+
+  it("stays unknown while the last purchase is not known", () => {
+    const { store, read } = upgradeFixture(null);
     store.applyFacts([
       {
         model: "QuestProgress",
-        key: "0xd004",
-        value: {
-          game_id: 1,
-          home: 7,
-          day: BANE_DAY,
-          progress: amount,
-          completed_level: level,
-        },
+        key: "1:7",
+        value: { game_id: 1, home: 7, day: UPGRADE_DAY, progress: 0, completed_level: 0 },
       },
     ]);
-  const win = () =>
-    store.applyFacts([
-      {
-        model: "BaneProgress",
-        key: "0xd005",
-        value: {
-          game_id: 1,
-          aspect: 1,
-          day: BANE_DAY,
-          completed: 2,
-          ended_at: startsAt + 5,
-        },
-      },
-    ]);
-  const receipt = (model: "LaborGrant" | "BaneGrant", labor = 1000, essence = 1500) =>
-    store.applyFacts([
-      {
-        model,
-        key: "0xff10",
-        value: {
-          game_id: 1,
-          home: 7,
-          day: BANE_DAY,
-          account: "0x111",
-          amount: BigInt(labor) * RESOURCE_PRECISION_BIGINT,
-          essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
-        },
-      },
-    ]);
-  return { store, read, finish, win, receipt, startsAt };
-}
-
-describe("recorded bane quest rewards", () => {
-  it("keeps the world quest after quorum and advertises both grants for a late first collection", () => {
-    const { read, finish, win } = worldQuestFixture();
-    expect(read()?.reading.known).toMatchObject({
-      quest: { id: nativeQuestConstants.CULL },
-      target: 2500n,
-      state: "running",
-      bane: { type: "world", required: 2, completed: 0 },
-      reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
-    });
-    finish();
-    win();
-    expect(read()?.reading.known).toMatchObject({
-      quest: { id: nativeQuestConstants.CULL },
-      target: 2500n,
-      state: "done",
-      bane: { type: "world", required: 2, completed: 2 },
-      reward: { labor: 16000n * RESOURCE_PRECISION_BIGINT, essence: 24000n * RESOURCE_PRECISION_BIGINT },
-    });
-  });
-
-  it("offers Collect again only after own completion and quorum, then retains both exact receipts", () => {
-    const { read, finish, win, receipt } = worldQuestFixture();
-    finish();
-    receipt("LaborGrant");
-    expect(read()?.reading.known?.state).toBe("collected");
-    win();
-    expect(read()?.reading.known).toMatchObject({
-      state: "again",
-      reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
-    });
-    receipt("BaneGrant", 250, 500);
-    expect(read()?.reading.known).toMatchObject({
-      state: "collected",
-      reward: { labor: 1250n * RESOURCE_PRECISION_BIGINT, essence: 2000n * RESOURCE_PRECISION_BIGINT },
-      receipts: { bonus: { amount: 250n * RESOURCE_PRECISION_BIGINT, essence: 500n * RESOURCE_PRECISION_BIGINT } },
-    });
-  });
-
-  it("uses the bane's level table and freezes the completion level when the home upgrades", () => {
-    const { store, read, finish, win } = worldQuestFixture();
-    finish(2);
-    const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-    store.applyFacts([
-      { model: "Structure", key: "1:7", value: { ...realm, base: { ...realm.base, level: 3 } } },
-      { model: "Seal", key: "0xd006", value: { game_id: 1, account: "0x111", granted_at: 100 } },
-    ]);
-    win();
-    expect(read()?.reading.known).toMatchObject({
-      target: 6000n,
-      reward: { labor: 24000n * RESOURCE_PRECISION_BIGINT, essence: 36000n * RESOURCE_PRECISION_BIGINT },
-    });
-  });
-
-  it("leaves the whole quest unknown when its recorded roll or second receipt is not known", () => {
-    const { store, read, finish, win, receipt } = worldQuestFixture();
-    store.applyFacts([{ model: "WorldBane", key: "0xd003", value: null }]);
-    expect(read()?.reading).toEqual({ unknown: "UNROLLED_WORLD_DAY" });
-    store.applyFacts([
-      { model: "WorldBane", key: "0xd003", value: { game_id: 1, day: BANE_DAY, kind: nativeBaneConstants.ASH_FALL } },
-    ]);
-    finish();
-    win();
-    receipt("LaborGrant");
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x222", timestamp: 100 });
-    expect(read()?.reading.unknown).toContain("OUTSIDE_SNAPSHOT_SCOPE: BaneGrant");
-  });
-
-  it("uses a rival's quest and never adds a world reward to a completed team bane", () => {
-    const { store, read, finish, win, receipt } = worldQuestFixture();
-    store.applyFacts([
-      { model: "FirstTeamBane", key: "0xd007", value: { game_id: 1, issued_day: 0 } },
-      {
-        model: "TeamBane",
-        key: "0xd008",
-        value: { game_id: 1, aspect: 1, day: BANE_DAY, source: 2, issued_day: 0, quest: nativeQuestConstants.STAND },
-      },
-    ]);
-    finish(1, 3);
-    win();
-    expect(read()?.reading.known).toMatchObject({
-      quest: { id: nativeQuestConstants.STAND },
-      bane: { type: "team", source: 2 },
-      target: 3n,
-      state: "done",
-      reward: { labor: 8000n * RESOURCE_PRECISION_BIGINT, essence: 12000n * RESOURCE_PRECISION_BIGINT },
-    });
-    receipt("LaborGrant");
-    expect(read()?.reading.known?.state).toBe("collected");
-  });
-  it("keeps a cap-clipped receipt below one whole unit exact", () => {
-    const { store, read, finish, win, receipt } = worldQuestFixture();
-    finish();
-    win();
-    receipt("LaborGrant", 0, 0);
-    store.applyFacts([
-      {
-        model: "BaneGrant",
-        key: "0xff10",
-        value: {
-          game_id: 1,
-          home: 7,
-          day: BANE_DAY,
-          account: "0x111",
-          amount: 500_000_000n,
-          essence: 250_000_000n,
-        },
-      },
-    ]);
-    expect(read()?.reading.known).toMatchObject({
-      state: "collected",
-      reward: { labor: 500_000_000n, essence: 250_000_000n },
-    });
+    expect(read()?.unknown).toBe("OUTSIDE_SNAPSHOT_SCOPE: QuestUpgrade");
   });
 });
 
-const calendar = { seed: 5n, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 };
-const firstDay = dayAtIndex(calendar, 0);
-const lastQuietDay = dayAtIndex(calendar, BANE_DAY - 1);
-const baneDay = dayAtIndex(calendar, BANE_DAY);
-const nextDay = dayAtIndex(calendar, BANE_DAY + 1);
-
-function baneFixture() {
-  const { store } = fixture();
+it("keeps a cap-clipped receipt below one whole unit exact", () => {
+  const { store, read, progress } = fixture();
+  progress(Number(MAP_TARGETS[0]), 1);
   store.applyFacts([
     {
-      model: "BaneRules",
-      key: "1",
-      value: {
-        game_id: 1,
-        chance_step: frontierSeasonOnePreset.banes.chanceStep,
-        quorum_percent: 25,
-        beast_percent: 150,
-        stamina_percent: 50,
-        production_percent: 50,
-        quest_counts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
-      },
-    },
-    { model: "HomeAspect", key: "1:7", value: { game_id: 1, home: 7, aspect: 1 } },
-    { model: "AspectActivity", key: "1:1:0", value: { game_id: 1, aspect: 1, day: BANE_DAY - 1, active: 5 } },
-    { model: "WorldBane", key: "1:0", value: { game_id: 1, day: BANE_DAY - 1, kind: 0 } },
-    { model: "WorldBane", key: "1:1", value: { game_id: 1, day: BANE_DAY, kind: nativeBaneConstants.ASH_FALL } },
-  ]);
-  return store;
-}
-
-it("reads the recorded bane and ceiling quorum, keeping its quest after the effect ends", () => {
-  const store = baneFixture();
-  expect(readBaneDay(store, 1, 7, baneDay)).toEqual({
-    known: {
-      bane: {
-        type: "world",
-        kind: nativeBaneConstants.ASH_FALL,
-        quest: nativeQuestConstants.CULL,
-        aspect: 1,
-        required: 2,
-        completed: 0,
-        endedAt: 0,
-      },
-    },
-  });
-  store.applyFacts([
-    {
-      model: "BaneProgress",
-      key: "1:1:1",
-      value: {
-        game_id: 1,
-        aspect: 1,
-        day: BANE_DAY,
-        completed: 2,
-        ended_at: baneDay.start + 60,
-      },
+      model: "LaborGrant",
+      key: "1:7:0",
+      value: { game_id: 1, home: 7, day: 0, account: "0x111", amount: 500_000_000n, essence: 250_000_000n },
     },
   ]);
-  expect(readBaneDay(store, 1, 7, baneDay).known?.bane).toMatchObject({
-    quest: nativeQuestConstants.CULL,
-    required: 2,
-    completed: 2,
-    endedAt: baneDay.start + 60,
+  expect(read()?.reading.known).toMatchObject({
+    state: "collected",
+    reward: { labor: 500_000_000n, essence: 250_000_000n },
   });
-  expect(readBaneEffects(store, 1, 7, baneDay.start - 10, baneDay.start + 120)).toEqual({
-    known: {
-      productionPercent: 50,
-      staminaPercent: 50,
-      beastPercent: 150,
-      windows: [{ kinds: [nativeBaneConstants.ASH_FALL], start: baneDay.start, end: baneDay.start + 60 }],
-    },
-  });
-});
-
-it("leaves the quest of a day no command has rolled yet unknown while its effects span the whole day", () => {
-  const store = baneFixture();
-  store.applyFacts([{ model: "WorldBane", key: "1:1", value: null }]);
-  expect(readBaneDay(store, 1, 7, baneDay)).toEqual({ unknown: "UNROLLED_WORLD_DAY" });
-  const effects = readBaneEffects(store, 1, 7, baneDay.start + 10, nextDay.start + 1);
-  const anyBane = worldBanes.map(({ id }) => id);
-  expect(effects.known?.windows).toEqual([
-    { kinds: anyBane, start: baneDay.start + 10, end: baneDay.end },
-    { kinds: anyBane, start: nextDay.start, end: nextDay.start + 1 },
-  ]);
-  store.setSnapshot({ gameId: 1, actor: "0x111", complete: false, timestamp: baneDay.start });
-  expect(readBaneDay(store, 1, 7, baneDay).unknown).toContain("INCOMPLETE_SNAPSHOT");
-  expect(readBaneEffects(store, 1, 7, baneDay.start, baneDay.start + 1).unknown).toContain("INCOMPLETE_SNAPSHOT");
-});
-
-it("reads the day after a world bane as ordinary before its roll, as the chain's chance is then zero", () => {
-  const store = baneFixture();
-  expect(readBaneDay(store, 1, 7, nextDay)).toEqual({ known: { bane: null } });
-  expect(readBaneEffects(store, 1, 7, nextDay.start, nextDay.start + 1).known?.windows).toEqual([]);
-});
-
-it("ends a zero-quorum effect at day start while retaining the bane quest", () => {
-  const store = baneFixture();
-  store.applyFacts([{ model: "AspectActivity", key: "1:1:0", value: null }]);
-  expect(readBaneDay(store, 1, 7, baneDay).known?.bane).toMatchObject({
-    quest: nativeQuestConstants.CULL,
-    required: 0,
-    endedAt: baneDay.start,
-  });
-  expect(readBaneEffects(store, 1, 7, baneDay.start, baneDay.end)).toEqual({
-    known: {
-      productionPercent: 50,
-      staminaPercent: 50,
-      beastPercent: 150,
-      windows: [],
-    },
-  });
-});
-
-it("keeps today's world bane when the first team bane is issued, then reads tomorrow's team quest", () => {
-  const store = baneFixture();
-  store.applyFacts([
-    { model: "FirstTeamBane", key: "1", value: { game_id: 1, issued_day: BANE_DAY } },
-    {
-      model: "TeamBane",
-      key: "1:1:2",
-      value: {
-        game_id: 1,
-        aspect: 1,
-        day: BANE_DAY + 1,
-        source: 2,
-        issued_day: BANE_DAY,
-        quest: nativeQuestConstants.STAND,
-      },
-    },
-    { model: "AspectActivity", key: "1:1:1", value: { game_id: 1, aspect: 1, day: BANE_DAY, active: 5 } },
-  ]);
-  expect(readBaneDay(store, 1, 7, baneDay).known?.bane).toMatchObject({
-    type: "world",
-    quest: nativeQuestConstants.CULL,
-  });
-  expect(readBaneDay(store, 1, 7, nextDay).known?.bane).toEqual({
-    type: "team",
-    source: 2,
-    quest: nativeQuestConstants.STAND,
-    aspect: 1,
-    required: 2,
-    completed: 0,
-    endedAt: 0,
-  });
-  expect(readBaneEffects(store, 1, 7, nextDay.start, nextDay.end)).toEqual({
-    known: { productionPercent: 50, staminaPercent: 50, beastPercent: 150, windows: [] },
-  });
-});
-
-it("holds a home under a team bane while it holds, and not on a world bane's day, once it breaks, or without banes", () => {
-  const store = baneFixture();
-  store.applyFacts([
-    { model: "FirstTeamBane", key: "1", value: { game_id: 1, issued_day: BANE_DAY } },
-    {
-      model: "TeamBane",
-      key: "1:1:2",
-      value: {
-        game_id: 1,
-        aspect: 1,
-        day: BANE_DAY + 1,
-        source: 2,
-        issued_day: BANE_DAY,
-        quest: nativeQuestConstants.STAND,
-      },
-    },
-    { model: "AspectActivity", key: "1:1:1", value: { game_id: 1, aspect: 1, day: BANE_DAY, active: 5 } },
-  ]);
-  expect(underTeamBane(store, 1, 7, baneDay.start + 10)).toBe(false);
-  expect(underTeamBane(store, 1, 7, nextDay.start + 10)).toBe(true);
-  store.applyFacts([
-    {
-      model: "BaneProgress",
-      key: "1:1:2",
-      value: { game_id: 1, aspect: 1, day: BANE_DAY + 1, completed: 2, ended_at: nextDay.start + 60 },
-    },
-  ]);
-  expect(underTeamBane(store, 1, 7, nextDay.start + 59)).toBe(true);
-  expect(underTeamBane(store, 1, 7, nextDay.start + 60)).toBe(false);
-  const { store: calm } = fixture();
-  expect(underTeamBane(calm, 1, 7, nextDay.start + 10)).toBe(false);
-});
-
-it("waits for optional-rule absence before showing ordinary quests or production", () => {
-  const { store, read } = fixture();
-  store.setSnapshot({ gameId: 1, actor: "0x111", complete: false, timestamp: 100 });
-  expect(readBaneDay(store, 1, 7, firstDay)).toEqual({ unknown: "INCOMPLETE_SNAPSHOT: BaneRules" });
-  expect(readBaneEffects(store, 1, 7, 100, 101)).toEqual({ unknown: "INCOMPLETE_SNAPSHOT: BaneRules" });
-  expect(read()?.reading).toEqual({ unknown: "INCOMPLETE_SNAPSHOT: BaneRules" });
-  store.setSnapshot({ gameId: 1, actor: "0x111", complete: true, timestamp: 100 });
-  expect(readBaneDay(store, 1, 7, firstDay)).toEqual({ known: { bane: null } });
-  expect(readBaneEffects(store, 1, 7, 100, 101)).toEqual({
-    known: { windows: [], productionPercent: 100, staminaPercent: 100, beastPercent: 100 },
-  });
-  expect(read()?.reading.known?.quest.id).toBe(nativeQuestConstants.REVEALS);
-});
-
-it("keeps a world bane a quiet day recorded before the quiet days began, as the chain reads its stored roll", () => {
-  const store = baneFixture();
-  store.applyFacts([
-    { model: "WorldBane", key: "1:0", value: { game_id: 1, day: BANE_DAY - 1, kind: nativeBaneConstants.ASH_FALL } },
-  ]);
-  expect(readBaneDay(store, 1, 7, lastQuietDay).known?.bane).toMatchObject({
-    type: "world",
-    kind: nativeBaneConstants.ASH_FALL,
-  });
-});
-
-it("reads the first days as calm before any roll, as the chain rolls no world bane on them", () => {
-  const store = baneFixture();
-  store.applyFacts([{ model: "WorldBane", key: "1:0", value: null }]);
-  expect(readBaneDay(store, 1, 7, lastQuietDay)).toEqual({ known: { bane: null } });
-  expect(readBaneEffects(store, 1, 7, 100, baneDay.start).known?.windows).toEqual([]);
 });
 
 it("checks each fragment spend command bit individually against SliceRules.command_mask and SEAL_RELEASE", () => {
@@ -737,8 +409,9 @@ describe("daily quest fragment drip", () => {
     expect(chainFragmentDripReads()).toEqual(["quest_boosts", "quest_drip_grants", "seals", "welcome_drip_claims"]);
     expect(chainFragmentDripConstants()).toEqual([
       "SEAL_DAILY_QUEST_FRAGMENTS",
-      "WELCOME_PACK_BOOST_SECONDS",
+      "ShopPackId",
       "WELCOME_PACK_DAILY_QUEST_FRAGMENTS",
+      "offer",
     ]);
   });
 
@@ -772,7 +445,7 @@ describe("daily quest fragment drip", () => {
     const dayUnit = 4 * 3_600;
     const startMainAt = 1_000_000;
     const endAt = startMainAt + 21 * 20 * dayUnit;
-    const calendar = { seed: 5n, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds: dayUnit };
+    const calendar = { seed: SEED, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds: dayUnit };
     store.applyFacts([
       { model: "SliceRules", key: "1", value: { ...release.definition.rules, game_id: 1, day_unit_seconds: dayUnit } },
       {
@@ -789,7 +462,7 @@ describe("daily quest fragment drip", () => {
     ]);
     const day2Start = dayAtIndex(calendar, 2).start;
     const boostStart = day2Start + 60;
-    const boostExpires = boostStart + nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
+    const boostExpires = boostStart + nativeOffers.Welcome.questBoostDays * 86_400;
     store.applyFacts([
       { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: boostExpires } },
       {
@@ -851,7 +524,7 @@ describe("daily quest fragment drip", () => {
 
   it("omits fragments once collected or when another home already claimed the day's drip", () => {
     const { store, read, progress } = fixture();
-    progress(15, 1);
+    progress(Number(MAP_TARGETS[0]), 1);
     store.applyFacts([
       BONUS_SOURCES.seals,
       BONUS_SOURCES.quest_boosts,
@@ -880,24 +553,6 @@ describe("daily quest fragment drip", () => {
     ]);
     expect(read()?.reading.known).toMatchObject({ state: "collected", reward: { fragments: { min: 0, max: 0 } } });
   });
-
-  it("omits fragment drip on the second Bane collection because Cairo grants fragments only on the ordinary claim", () => {
-    const { store, read, finish, win, receipt, startsAt } = worldQuestFixture();
-    const seal = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
-    const welcome = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
-    store.applyFacts([
-      { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
-      { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: startsAt + 500 } },
-    ]);
-    finish();
-    expect(read()?.reading.known?.reward.fragments).toEqual({ min: seal + welcome, max: seal + welcome });
-    receipt("LaborGrant", 1500, 1500);
-    win();
-    expect(read()?.reading.known).toMatchObject({
-      state: "again",
-      reward: { fragments: { min: 0, max: 0 } },
-    });
-  });
 });
 
 describe("quest reward storage overflow", () => {
@@ -906,26 +561,14 @@ describe("quest reward storage overflow", () => {
     essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
   });
 
-  function cappedFixture(laborBalance: bigint, storerooms = 0) {
+  function cappedFixture(laborBalance: bigint, laborStores = 0) {
     const { store } = fixture();
-    const counts = setBuildingCount(nativeResearchConstants.STOREROOM, [0n, 0n, 0n], storerooms);
+    const counts = setBuildingCount(nativeResearchConstants.LABOR_STORE, [0n, 0n, 0n], laborStores);
     store.applyFacts([
       {
         model: "BoardRules",
         key: "0xe001",
-        value: {
-          game_id: 1,
-          demolition_refund_bps: 0,
-          workshop_rate: 0n,
-          output_step_bps: 2500,
-          troop_store_deploys: 3,
-          settlement_resource_cap: 5000,
-          city_resource_cap: 10000,
-          kingdom_resource_cap: 20000,
-          empire_resource_cap: 40000,
-          storage_step_bps: 5000,
-          ration_step: RESOURCE_PRECISION_BIGINT / 4n,
-        },
+        value: { ...BOARD, game_id: 1 },
       },
       {
         model: "StructureBuildings",
@@ -963,7 +606,7 @@ describe("quest reward storage overflow", () => {
     return store;
   }
 
-  it("reports exact lost labor at cap, partial overflow, and zero when room or storerooms fit the reward", () => {
+  it("reports exact lost labor at cap, partial overflow, and zero when room or a labor store fits the reward", () => {
     expect(questRewardOverflow(cappedFixture(SETTLEMENT_LABOR), 1, 7, reward(1500), 100)).toEqual({
       labor: 1500,
       essence: 0,
@@ -984,7 +627,34 @@ describe("quest reward storage overflow", () => {
     });
   });
 
-  it("ignores sub-unit dust and handles double Bane rewards or missing board rules safely", () => {
+  it("tells whether the reward fits once the next castle is paid, by its cost and its storage", () => {
+    const costs = [{ resource: ResourcesIds.Labor, amount: 4_000 }];
+    const store = cappedFixture(SETTLEMENT_LABOR);
+    const today = readDailyQuest(store, 1, 7, 100)!;
+    const done = (completed_level: number) =>
+      store.applyFacts([
+        {
+          model: "QuestProgress",
+          key: "1:7:0",
+          value: { game_id: 1, home: 7, day: today.day, progress: 0, completed_level },
+        },
+      ] as never);
+    done(0);
+    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(false);
+    done(1);
+    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(true);
+    const full = SETTLEMENT_LABOR * 10n;
+    store.applyFacts([
+      {
+        model: "ResourceBalance",
+        key: "0xe004",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: full },
+      },
+    ] as never);
+    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(false);
+  });
+
+  it("ignores sub-unit dust and handles a larger reward or missing board rules safely", () => {
     expect(
       questRewardOverflow(
         cappedFixture(SETTLEMENT_LABOR - 1500n * RESOURCE_PRECISION_BIGINT + 400_000_000n),

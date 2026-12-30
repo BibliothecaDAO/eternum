@@ -1,23 +1,33 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { useMemo, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { useAccountAddress, useAccountStore } from "@/hooks/store/use-account-store";
+import { useShortcutStore } from "@/hooks/store/use-shortcut-store";
 import { useGameEntry } from "@/hooks/use-game-entry";
 import { parsePlayRoute } from "@/play/navigation/play-route";
-import { isGameNotStarted } from "@/runtime/world/directory";
 import type { DirectoryGame } from "@/shell/herald";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-preparation";
+import { beginOpeningView, openingViewShare, subscribeModelPreparation } from "@/three/model-preparation";
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
-import { doorwayFoundedHome, toPaddedFeltAddress } from "./doorway-realm";
-import { DoorwayScreen } from "./doorway-screen";
+import { seasonRealm } from "@/shell/season-pick";
+import { useWallClockSeconds } from "@/shell/use-now";
+import { GateHold } from "@/launcher/gate/gate-hold";
+import { entryOpensAt, entryTime } from "../game-entry-phase";
+import { toPaddedFeltAddress } from "../player-felt";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
 import { useEntryStalled } from "./entry-stall";
+
+const useGameKeysOff = () =>
+  useLayoutEffect(() => {
+    const { setEnabled } = useShortcutStore.getState();
+    setEnabled(false);
+    return () => setEnabled(true);
+  }, []);
 
 export const PlayRouteDoorway = ({
   phase,
@@ -36,39 +46,42 @@ export const PlayRouteDoorway = ({
   retry: () => void;
   currentTaskLabel: string;
 }) => {
+  useGameKeysOff();
+  useLayoutEffect(beginOpeningView, []);
   const location = useLocation();
   const route = parsePlayRoute(location);
   const requestSignIn = useRequestSignIn();
   const entry = useRouteGame(route);
-  const realm = useOwnRealm(audience, entry);
+  const now = useWallClockSeconds();
+  const realmCanOpen = useOwnsRealm(audience, entry);
   const failedScene = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
-  const modelShare = useSyncExternalStore(subscribeModelPreparation, modelPreparationShare);
-  const stalled = useEntryStalled(`${phase}:${Math.floor(modelShare * 100)}`);
+  const viewShare = useSyncExternalStore(subscribeModelPreparation, openingViewShare);
+  const stalled = useEntryStalled(`${phase}:${Math.floor(viewShare * 100)}`);
   const view = doorwayView({
     source: "boot",
     phase,
     audience,
     accountError,
     failedScene,
-    realmCanOpen: realm !== null,
+    realmCanOpen,
     ended,
     refused,
-    waiting: entry !== null && !ended && isGameNotStarted(entry),
-    modelShare,
+    waiting: entry !== null && !ended && entryTime(entry, now) === "before",
+    viewShare,
     stalled,
   });
   return (
-    <DoorwayScreen
-      view={view}
-      realm={realm}
-      game={entry ?? undefined}
-      onRetry={phase === "error" ? retry : () => pageNavigation.reload()}
-      onOpenRealm={openRealmWithoutMap}
-      onSignIn={() => requestSignIn()}
-      results={route ? resultsHref(route) : undefined}
-    >
+    <>
+      <GateHold
+        view={view}
+        opensAt={entry && entryOpensAt(entry.mode, entry.clock)}
+        retry={phase === "error" ? retry : () => pageNavigation.reload()}
+        openRealm={openRealmWithoutMap}
+        signIn={() => requestSignIn()}
+        results={route ? resultsHref(route) : null}
+      />
       <BootDebugPanel currentTaskLabel={currentTaskLabel} />
-    </DoorwayScreen>
+    </>
   );
 };
 
@@ -84,8 +97,7 @@ const useRouteGame = (route: ReturnType<typeof parsePlayRoute>) => {
   );
 };
 
-const useOwnRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "player_state"> | null) => {
+const useOwnsRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "mode" | "player_state"> | null) => {
   const viewer = useAccountAddress();
-  if (audience === "spectator" || viewer === null) return null;
-  return doorwayFoundedHome(entry);
+  return audience !== "spectator" && viewer !== null && entry !== null && seasonRealm(entry) !== null;
 };

@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { configManager, Position } from "@bibliothecadao/eternum";
+import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetEntryDestination, settleEntryDestination } from "@/game-entry/entry-destination";
 
+import { fromRenderHex, worldOrigin } from "@/three/world-origin";
+import { WORLD_HEX_SPACE } from "@/three/utils/utils";
+import { latticeHexAt } from "@/three/utils/hex-lattice";
+import { SceneName } from "@/three/types/common";
+
+import { forgetCameraView, publishCameraView, readCameraView } from "./worldmap-camera-view";
 import { cameraHexOf } from "./worldmap-camera-target";
 import { MAP_CENTER, worldMapCamera } from "./worldmap-camera.test-support";
 
@@ -13,7 +20,10 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/g/0xa1/1/map");
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  forgetCameraView();
+  vi.restoreAllMocks();
+});
 
 describe("the world map's camera target", () => {
   it("is a map position's normalized hex, from whichever space the position was read in", () => {
@@ -34,5 +44,54 @@ describe("the world map's camera target", () => {
     await scene.openOnEntryDestination();
 
     expect(aimed).toEqual([{ col: 2790 - MAP_CENTER, row: 8850 - MAP_CENTER }]);
+  });
+
+  const enteredMap = async (site: { x: number; y: number }) => {
+    const { aimed, scene } = worldMapCamera({ col: 0, row: 0 });
+    const target = new Vector3();
+    let current: SceneName | undefined;
+    const map = Object.assign(scene as object, {
+      controls: { target },
+      sceneManager: { getCurrentScene: () => current },
+      inputManager: { activate: () => {} },
+      selectAwaitedArmy: () => {},
+      isFrontierHud: () => false,
+      getCurrentCameraDistance: () => 20,
+      chunkWorkQueue: { setHeld: () => {} },
+      cameraHolds: 0,
+    }) as unknown as { activateInputSurface: () => void; holdCamera: () => () => void };
+    const show = (hex: { col: number; row: number }) => target.copy(WORLD_HEX_SPACE.positionForHex(hex));
+    publishCameraView(target, 20);
+    settleEntryDestination(Position.fromContract(site));
+    await scene.openOnEntryDestination();
+    show(aimed.at(-1)!);
+    current = SceneName.WorldMap;
+    map.activateInputSurface();
+    return { map, show };
+  };
+
+  const hexLookedAt = () => {
+    const { origin, target } = readCameraView()!;
+    const { col, row } = latticeHexAt(target.x, target.z);
+    return { origin, hex: { col: origin.col + col, row: origin.row + row } };
+  };
+
+  it("tells the minimap where the entry opened the map, before anyone moves the camera", async () => {
+    await enteredMap({ x: 2790, y: 8850 });
+
+    expect(hexLookedAt()).toEqual({
+      origin: worldOrigin(),
+      hex: { col: 2790 - MAP_CENTER, row: 8850 - MAP_CENTER },
+    });
+  });
+
+  it("tells the minimap where a flight left the camera", async () => {
+    const { map, show } = await enteredMap({ x: 2790, y: 8850 });
+    const land = map.holdCamera();
+    const landed = fromRenderHex(12, 6);
+    show(landed);
+    land();
+
+    expect(hexLookedAt().hex).toEqual(landed);
   });
 });

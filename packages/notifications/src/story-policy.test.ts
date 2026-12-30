@@ -36,6 +36,7 @@ it("covers every native story with the catalog kind that carries it", () => {
       "LordsWithdrawn",
       "SiteUsed",
       "GiftSealBought",
+      "PetFreed",
     ],
   };
   expect([...variants, "BattleEvent", "RaidEvent"].sort()).toEqual(Object.values(nativeKinds).flat().sort());

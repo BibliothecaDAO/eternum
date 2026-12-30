@@ -14,7 +14,7 @@ import {
   executeContractCalls,
   getProvider,
 } from "../../../../../scripts-runtime/js/starknet.js";
-import { readFinishedRace } from "../../../../../../apps/value-relay/src/race-facts.ts";
+import { owedRace, readRaceHoldings } from "../../../../../../apps/value-relay/src/race-facts.ts";
 import { shardConnection } from "../../../../../../apps/value-relay/src/shard-rpc.ts";
 import { readRegisteredShard } from "../../../../../../packages/value-ledger/src/official-shards.ts";
 import { assertLedgerRpc } from "../ledger-rpc.js";
@@ -66,7 +66,7 @@ async function mainnetPorts(book) {
     },
     builtClassHash,
     addressBook: addressBookPath(book),
-    readFinishedRace: (plan) => readShardRace(book, plan),
+    readOwedLords: (plan) => readOwedLords(book, plan),
     readRelayReceipt: (plan) => readRelayReceipt(book, plan),
     log,
   };
@@ -82,9 +82,10 @@ function rewardsArtifacts() {
   return getContractArtifactPaths(path.join(ledgerPackage, "target", "release"), "game_ledger", "RaceRewards");
 }
 
-async function readShardRace(book, plan) {
+async function readOwedLords(book, plan) {
   const shard = await readRegisteredShard({ shard: () => readDirectoryShard(book) }, plan.shard);
-  return readFinishedRace(shardConnection(shard), shard.url, plan.game);
+  const holdings = await readRaceHoldings(shardConnection(shard), shard.url, plan.game);
+  return holdings ? owedRace(holdings, 0n).total : null;
 }
 
 async function readDirectoryShard(book) {

@@ -10,14 +10,13 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { BuildModeStore, createBuildModeStoreSlice } from "./use-build-mode-store";
 import { createRealmStoreSlice, RealmStore } from "./use-realm-store";
 import { createThreeStoreSlice, ThreeStore } from "./use-three-store";
-import { createWorldStoreSlice, WorldStore } from "./use-world-loading";
 import { resolveLeftViewSurface } from "@/ui/features/world/containers/left-view-policy";
 import { refusedBeforePlay } from "@/utils/can-issue-orders";
 
 type BottomPanelTabId = "tile" | "minimap";
 
 export type LeftListFilter = StructureType | "all";
-export type LeftListSort = "favorites" | "level" | "population" | "name";
+export type LeftListSort = "favorites" | "level" | "name";
 
 /**
  * The deployment a player asked for (openArmyDeployment), for the HUD's deploy surface under the Military view: the
@@ -41,6 +40,8 @@ interface UIStore {
   /** The map layer the scene shows: false is the surface, true the ethereal layer, as in TileOpt.alt. */
   mapLayer: boolean;
   setMapLayer: (alt: boolean) => void;
+  detailsOpen: boolean;
+  setDetailsOpen: (open: boolean) => void;
   isSideMenuOpened: boolean;
   toggleSideMenu: () => void;
   isSoundOn: boolean;
@@ -94,13 +95,6 @@ interface UIStore {
   militaryMapVersion: number;
   bumpMilitaryMapVersion: () => void;
   // labor
-  useSimpleCost: boolean;
-  setUseSimpleCost: (useSimpleCost: boolean) => void;
-  // camera follow
-  isFollowingArmy: boolean;
-  setIsFollowingArmy: (following: boolean) => void;
-  followingArmyMessage: string | null;
-  setFollowingArmyMessage: (message: string | null) => void;
   // cycle timing for storm effects
   cycleProgress: number;
   dayCycleProgress: number;
@@ -111,7 +105,7 @@ interface UIStore {
   setDayBaned: (baned: boolean) => void;
 }
 
-export type AppStore = UIStore & ThreeStore & BuildModeStore & RealmStore & WorldStore;
+export type AppStore = UIStore & ThreeStore & BuildModeStore & RealmStore;
 
 const readLocalBool = (key: string, fallback: boolean): boolean => {
   if (typeof window === "undefined") return fallback;
@@ -140,7 +134,7 @@ const readLeftListFilter = (): LeftListFilter => {
 const readLeftListSort = (): LeftListSort => {
   if (typeof window === "undefined") return "favorites";
   const raw = localStorage.getItem(LEFT_LIST_SORT_KEY);
-  const options: LeftListSort[] = ["favorites", "level", "population", "name"];
+  const options: LeftListSort[] = ["favorites", "level", "name"];
   return options.includes(raw as LeftListSort) ? (raw as LeftListSort) : "favorites";
 };
 
@@ -158,6 +152,8 @@ export const useUIStore = create(
       // The selection shows only on the layer its entity stands on.
       get().refreshMapSelection();
     },
+    detailsOpen: false,
+    setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
     isSideMenuOpened: true,
     toggleSideMenu: () => set((state) => ({ isSideMenuOpened: !state.isSideMenuOpened })),
     isSoundOn: readLocalBool("soundEnabled", true),
@@ -231,22 +227,7 @@ export const useUIStore = create(
     ...createThreeStoreSlice(set, get),
     ...createBuildModeStoreSlice(set),
     ...createRealmStoreSlice(set),
-    ...createWorldStoreSlice(set),
     // labor
-    useSimpleCost: readLocalBool("useSimpleCost", true),
-    setUseSimpleCost: (useSimpleCost: boolean) => {
-      set({ useSimpleCost });
-      localStorage.setItem("useSimpleCost", String(useSimpleCost));
-    },
-    // camera follow
-    isFollowingArmy: false,
-    setIsFollowingArmy: (following: boolean) => {
-      set({ isFollowingArmy: following });
-    },
-    followingArmyMessage: null,
-    setFollowingArmyMessage: (message: string | null) => {
-      set({ followingArmyMessage: message });
-    },
     // cycle timing for storm effects
     cycleProgress: 0,
     dayCycleProgress: 0,

@@ -1,28 +1,71 @@
 import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import PHONE_GRAPHICS_BUDGET from "../../src/three/phone-graphics-budget.json" with { type: "json" };
 import { describe, expect, it, vi } from "vitest";
 
 import { WORLDMAP_CAMERA_ZOOM } from "../../src/three/scenes/worldmap-camera-view-profile";
 import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
-import { layerName } from "@bibliothecadao/types";
+import { aspects, layerName, ordersOfAspect } from "@bibliothecadao/types";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
+import { OPEN_PLACE } from "./player-entry.mjs";
 import { STEP_SETS } from "./steps.mjs";
-import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE } from "./steps/shared.mjs";
-import { leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
+import {
+  armyOffers,
+  LAB_SPIRE,
+  CLOSEST_CAMERA_DISTANCE,
+  FARTHEST_CAMERA_DISTANCE,
+  wheelIntoView,
+} from "./steps/shared.mjs";
+import {
+  faultAsTheScreenLifted,
+  faultInWhatAPhoneHolds,
+  faultOnTheWayIn,
+  leftForHome,
+  openedTheFarPlace,
+} from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
-const onTheMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
+const onTheMap = {
+  scene: "map",
+  rendered: "map",
+  drawnMsAgo: 16,
+  place: "Map",
+  playable: true,
+  dialogs: [],
+  pressed: [],
+};
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
+
+describe("the army's way down", () => {
+  const offers = (warning, layer = 2) => {
+    const state = { army: "1,498 Knights", wayDown: layerName(layer), warning };
+    return armyOffers(layerName(2))({ played: { state } }).status;
+  };
+
+  it("passes the next layer with the word that the army cannot come back up, and nothing else", () => {
+    expect(offers(words.spire.cannotComeBack)).toBe("completed");
+    expect(offers(words.spire.cannotComeBack, 1)).not.toBe("completed");
+    for (const warning of ["", null]) expect(offers(warning)).not.toBe("completed");
+  });
+});
 
 // Playtest 29 October 2026 (B5): a realm and an army out of the player's view, opened from their messages and left.
 describe("the far place's steps", () => {
-  const onMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
+  const onMap = {
+    scene: "map",
+    rendered: "map",
+    drawnMsAgo: 16,
+    place: "Map",
+    playable: true,
+    dialogs: [],
+    pressed: [],
+  };
   const own = { actor: "0x111", visit: null, structures: [7], armies: [201] };
   const visit = { actor: "0x111", visit: "0x222", structures: [7, 8], armies: [201, 211] };
   const realmOpened = { structure: { id: 8 }, army: null, hex: { col: 750, row: 50 }, camera: { col: 750, row: 50 } };
@@ -134,7 +177,7 @@ describe("the pan step", () => {
       read: (expression) => (expression === "window.__playtest.panning()" ? readsWhilePanning-- > 0 : null),
     };
 
-    await play({ browser, extraScreenshot: () => "before.png" });
+    await play({ browser, extraScreenshot: () => "before.jpg" });
 
     expect(readsWhilePanning).toBe(-1);
     expect(sent).toHaveLength(1);
@@ -144,7 +187,7 @@ describe("the pan step", () => {
   it("fails loudly when the page never lets go of its keys", async () => {
     vi.useFakeTimers();
     const browser = { run: () => "", read: () => true };
-    const played = play({ browser, extraScreenshot: () => "before.png" });
+    const played = play({ browser, extraScreenshot: () => "before.jpg" });
     const refused = expect(played).rejects.toThrow(/still holding/);
     await vi.runAllTimersAsync();
     await refused;
@@ -152,9 +195,38 @@ describe("the pan step", () => {
   });
 });
 
+it("requires the race winner and both actions on the result for this match", () => {
+  const result = STEP_SETS["lab-race-finished"].steps.at(-1);
+  const expired = STEP_SETS["lab-race-expired"].steps.at(-1);
+  const path = `/results/${LAB_SPIRE.chainId}-${LAB_SPIRE.gameId}?end`;
+  const buttons = [wordAt("launcherVictory.playAgain"), wordAt("app.results")];
+  const played = { path, buttons, outcome: aspects[1].name };
+  const withoutWinner = { ...played, outcome: wordAt("aspectPage.noFinisher") };
+  expect(result.verify({ played }).status).toBe("completed");
+  expect(expired.verify({ played: withoutWinner }).status).toBe("completed");
+  expect(expired.verify({ played }).status).toBe("failed");
+  expect(result.verify({ played: withoutWinner }).status).toBe("failed");
+  for (const change of [
+    { path: "/" },
+    { buttons: buttons.slice(1) },
+    { buttons: buttons.slice(0, 1) },
+    { outcome: aspects[0].name },
+  ]) {
+    expect(result.verify({ played: { ...played, ...change } }).status).toBe("failed");
+  }
+});
+
 describe("the Blitz spectator's zoom", () => {
   const verify = STEP_SETS["blitz-spectator"].steps.find((step) => step.name === "zoom").verify;
-  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
+  const blitzMap = {
+    scene: "map",
+    rendered: "map",
+    drawnMsAgo: 16,
+    place: null,
+    playable: true,
+    dialogs: [],
+    pressed: [],
+  };
 
   it("completes on the drawn world map, which lights no place", () => {
     expect(verify({ seen: blitzMap, played: { before: 20, zoomedOut: 45, zoomedIn: 11 } }).status).toBe("completed");
@@ -227,7 +299,15 @@ describe("the Blitz realm load", () => {
     const blitz = STEP_SETS["blitz-realm-load"];
     const names = (steps) => steps.map((step) => step.name);
     const firstRealm = blitz.steps.find((step) => step.name === "first-realm").verify;
-    const onTheRealm = { scene: "hex", rendered: "hex", drawnMsAgo: 16, place: "Realm", dialogs: [], pressed: [] };
+    const onTheRealm = {
+      scene: "hex",
+      rendered: "hex",
+      drawnMsAgo: 16,
+      place: "Realm",
+      playable: true,
+      dialogs: [],
+      pressed: [],
+    };
 
     expect(blitz.game.mode).toBe("blitz");
     expect(names(blitz.steps)).toEqual(names(STEP_SETS["lab-realm-load"].steps));
@@ -237,7 +317,15 @@ describe("the Blitz realm load", () => {
 });
 
 describe("the Blitz still map", () => {
-  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
+  const blitzMap = {
+    scene: "map",
+    rendered: "map",
+    drawnMsAgo: 16,
+    place: null,
+    playable: true,
+    dialogs: [],
+    pressed: [],
+  };
   const stepNames = (set) => STEP_SETS[set].steps.map((step) => step.name);
 
   it("opens the world map and holds the closest view to the same distance check, with no place bar to light", () => {
@@ -316,6 +404,12 @@ describe("reading the season", () => {
     expect(verify({ seen: onTheMap, played: empty }).reason).toBe("the Season's board was not drawn");
     const stayed = { ...desktop, closed: seen(["Minimap", board]) };
     expect(verify({ seen: onTheMap, played: stayed }).reason).toBe("the Season's board did not close");
+  });
+
+  it("knows the board by its short name too, as a computer's rail writes it", () => {
+    const short = seen(["Minimap", words.seasonBoard.phoneTitle], ["Season"]);
+    expect(verify({ seen: onTheMap, played: { ...desktop, opened: short } }).status).toBe("completed");
+    expect(verify({ seen: onTheMap, played: { ...desktop, closed: short } }).status).toBe("failed");
   });
 
   it("reads a phone's season from its tab: the board drew, then its × closed it", () => {
@@ -419,13 +513,13 @@ describe("visiting other realms", () => {
 
 describe("a neighbour's realm visited, left, and visited and left again (lab-visit)", () => {
   const verify = (name) => STEP_SETS["lab-visit"].steps.find((step) => step.name === name).verify;
-  const card = (title, controls = ["Close"]) => ({ title, controls });
+  const card = (title, controls = []) => ({ title, controls });
   const building = (hover, opened) => ({ offset: [0, 0], hover, card: opened });
   const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened });
   const found = ["Barracks", "Farm", "Storeroom", "Castle"];
   const visitTaps = [...found.map((name) => building(name, card(name))), plot(null)];
 
-  it("passes a visit where each building's card is its hover's with its close alone, and nothing is signed", () => {
+  it("passes a visit with no action on a visited desktop building and nothing signed", () => {
     for (const name of ["visit-plots", "visit-again-plots"])
       expect(verify(name)({ played: { taps: visitTaps, signed: 0 } }).status).toBe("completed");
   });
@@ -469,11 +563,14 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
 
   const onTheBoard = { ...onTheMap, scene: "hex", rendered: "hex", place: null };
   const drawn = (realm) => ({ board: { realm, laidOut: 9, missing: [] }, offScreen: [] });
-  const arrived = { row: "#2 Lord 0222", realm: true, foot: "Visit Lord 0222", ...drawn(8) };
+  const arrived = { row: "#2 Lord 0222", map: true, realm: true, foot: "Visit Lord 0222", ...drawn(8) };
 
   it("takes a visit by its drawn board and its foot, with no place lit (a phone's place bar gives way to Leave)", () => {
     for (const name of ["visit", "visit-again"]) {
       expect(verify(name)({ seen: onTheBoard, played: arrived }).status).toBe("completed");
+      expect(verify(name)({ seen: onTheBoard, played: { ...arrived, map: null } }).reason).toBe(
+        "the visit never opened the map",
+      );
       expect(verify(name)({ seen: onTheMap, played: arrived }).reason).toBe("the visited realm never opened");
       expect(verify(name)({ seen: onTheBoard, played: { ...arrived, foot: null } }).status).toBe("failed");
       expect(verify(name)({ seen: onTheBoard, played: { row: null } }).status).toBe("blocked");
@@ -525,6 +622,33 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
 });
 
 describe("an order beside the army whose plate is open", () => {
+  it("counts the move once even when the previous step also moved an army", async () => {
+    const move = STEP_SETS["lab-actions"].steps.find((step) => step.name === "move");
+    const verify = (sent) =>
+      move.verify({
+        played: { armyId: 201, chainFrom: 1 },
+        window: { from: 0 },
+        probe: { inputs: [{ t: 1 }], frames: [0, 10], marks: [{ name: "presented:walk:201", t: 9 }] },
+        actionLatency: {
+          chainAnswers: ["Move", ...sent].map((kind) => ({ kind })),
+          clientActions: [
+            {
+              send: {
+                stages: [
+                  { stage: "command", at: 2 },
+                  { stage: "answered", at: 3 },
+                ],
+              },
+              phases: { diff_received: 4, store_applied: 5 },
+            },
+          ],
+        },
+      });
+    expect((await verify(["Move"])).status).toBe("completed");
+    expect((await verify([])).reason).toBe("expected one Move, received nothing");
+    expect((await verify(["Move", "Move"])).reason).toBe("expected one Move, received Move, Move");
+  });
+
   it("aims from the selected army's tile when its plate stands in place of its token", async () => {
     const move = STEP_SETS["lab-actions"].steps.find((step) => step.name === "move");
     const army = "1,498 Knights";
@@ -533,8 +657,8 @@ describe("an order beside the army whose plate is open", () => {
     const browser = {
       armies: () => [{ label: army, stamina: 80 }],
       read: (expression) => {
-        if (expression.includes("data-picked-army")) return army;
-        if (expression.includes("ui-tip__line")) return "Move";
+        if (expression.includes('button[aria-pressed="true"]')) return army;
+        if (expression.includes("data-order-line")) return "Move";
         if (expression.includes('"army:"')) return {};
         return null;
       },
@@ -549,7 +673,7 @@ describe("an order beside the army whose plate is open", () => {
       hover: (offset) => hovered.push(offset),
       rightClick: (offset) => rightClicked.push(offset),
     };
-    const played = await move.play({ browser, owner: { sleep: async () => {} }, extraScreenshot: () => "before.png" });
+    const played = await move.play({ browser, owner: { sleep: async () => {} }, extraScreenshot: () => "before.jpg" });
     expect(played).toMatchObject({ army, armyId: 201, armyAt: [40, -40], offered: ["Move"], target: [105, -135] });
     expect(hovered).toEqual([[105, -135]]);
     expect(rightClicked).toEqual([[105, -135]]);
@@ -569,6 +693,13 @@ describe("the system Back from the realm", () => {
     expect(verify({ seen: realmDrawnUnderTheMapRoute, played: inThePage })).toMatchObject({
       status: "failed",
       reason: expect.stringContaining("hex drawn"),
+    });
+  });
+
+  it("fails a map drawn behind a gate that still stands over it", () => {
+    expect(verify({ seen: { ...onTheMap, playable: false }, played: inThePage })).toMatchObject({
+      status: "failed",
+      reason: expect.stringContaining("the gate still over it"),
     });
   });
 
@@ -844,6 +975,10 @@ describe("the HUD's layout on the map", () => {
     expect(judged({ parts, spilled: ["Realm"] }).reason).toBe("content past its edge: Realm");
   });
 
+  it("fails words cut short or broken between their letters, naming them", () => {
+    expect(judged({ parts, unread: ["Watchtowers"] }).reason).toBe("words cut short or broken: Watchtowers");
+  });
+
   it("fails a region holding more than seven parts, and holds one of seven", () => {
     expect(judged({ parts, regions: { holdings: 4, commands: 7 } }).status).toBe("completed");
     expect(judged({ parts, regions: { holdings: 4, commands: 8 } }).reason).toBe("more than seven parts: commands (8)");
@@ -1045,41 +1180,103 @@ it("delete-rehearsal-army refuses to act before the rehearsal army is identified
   expect(browser.click).not.toHaveBeenCalled();
 });
 
+it("requires the first army choice to use programs prepared before the press", () => {
+  const step = STEP_SETS["lab-way-down"].steps.find(({ name }) => name === "pick-army");
+  const check = (at) =>
+    step.verify({ played: { army: "1" }, window: { from: 10, to: 20 }, probe: { pipelineLabels: [[at, "mesh"]] } });
+  expect(check(9).status).toBe("completed");
+  expect(check(10).status).toBe("failed");
+  expect(check(20).status).toBe("completed");
+});
+
 describe("lab-hud-devices", () => {
   const steps = STEP_SETS["lab-hud-devices"].steps;
-  const share = (map) => ({ played: { share: { canvas: true, map } } });
+  const share = (map) => ({ played: {}, mapShare: () => ({ canvas: true, map }) });
 
   it("holds the map to the least share the phone panel's cap keeps", () => {
     expect(MAP_LEAST_SHARE).toBe(HUD_MAP_LEAST_SHARE);
   });
 
-  it("fails a state that leaves the map under its least share, Chat's sheet as any other", () => {
+  it("fails a state that leaves the map under its least share", () => {
     const menu = steps.find((step) => step.name === "menu").verify;
     expect(menu(share(24.9)).status).toBe("failed");
     expect(menu(share(25)).status).toBe("completed");
-    const chat = steps.find((step) => step.name === "chat").verify;
-    expect(chat(share(8.6)).status).toBe("failed");
-    expect(chat(share(25)).status).toBe("completed");
-    expect(menu({ played: { share: { canvas: false, map: 0 } } }).status).toBe("blocked");
+    expect(menu({ played: {}, mapShare: () => ({ canvas: false, map: 0 }) }).status).toBe("blocked");
   });
 
-  const pressesOf = async (viewport) => {
+  const chatPage = (presses) => {
+    const { document } = new JSDOM(`<main><button data-chat-strip></button></main>`).window;
+    const pane = () => document.querySelector("[data-chat-pane]");
+    const open = () => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<section data-chat-pane><input><button aria-label="${words.close}"></button></section>`,
+      );
+      pane()
+        .querySelector("button")
+        .addEventListener("click", () => pane().remove());
+    };
+    document.querySelector("[data-chat-strip]").addEventListener("click", () => (pane() ? pane().remove() : open()));
+    return {
+      read: (expression) => {
+        const value = runInNewContext(expression, { document });
+        return typeof value === "string" ? JSON.parse(value) : value;
+      },
+      run: ([verb, target, value]) => {
+        if (verb === "fill") {
+          document.querySelector(target).value = value;
+          return;
+        }
+        presses.push([verb, target]);
+        document.querySelector(target).click();
+      },
+      tapPlace: (word) => {
+        presses.push(["place", word]);
+        if (word === words.chatWord) open();
+      },
+    };
+  };
+
+  it("asks of Chat that it opens, takes what is written and closes back to the match", async () => {
+    const chat = steps.find((step) => step.name === "chat");
+    setViewport({ width: 390, height: 844 });
+    try {
+      const browser = {
+        ...chatPage([]),
+        press: () => undefined,
+      };
+      const played = await chat.play({ browser });
+      expect(chat.verify({ played }).status).toBe("completed");
+      expect(chat.verify({ played: { ...played, opened: false } }).status).toBe("failed");
+      expect(chat.verify({ played: { ...played, written: "" } }).status).toBe("failed");
+      const close = steps.find((step) => step.name === "close-chat");
+      const closed = await close.play({ browser });
+      expect((await close.verify({ ...share(60), played: closed })).status).toBe("completed");
+      expect((await close.verify({ ...share(24), played: closed })).status).toBe("failed");
+      expect((await close.verify({ played: { closed: false } })).status).toBe("failed");
+    } finally {
+      setViewport({ width: 1920, height: 1080 });
+    }
+  });
+
+  const pressesOf = async (viewport, chatLeavesMap) => {
     const presses = [];
     const browser = {
+      ...chatPage(presses),
       press: () => undefined,
-      run: ([verb, target]) => presses.push([verb, target]),
-      clickTab: (name) => presses.push(["tab", name]),
-      tapPlace: (word) => presses.push(["place", word]),
-      mapShare: () => ({ canvas: true, map: 60 }),
       hudLayout: () => ({ parts: Object.fromEntries(presses.map((press) => [press.join(" "), {}])) }),
     };
     setViewport(viewport);
     vi.useFakeTimers();
     try {
-      for (const name of ["chat", "menu"]) {
-        const playing = steps.find((step) => step.name === name).play({ browser });
+      for (const name of ["chat", "close-chat", "menu"]) {
+        const step = steps.find((step) => step.name === name);
+        const playing = step.play({ browser });
         await vi.runAllTimersAsync();
-        await playing;
+        const played = (await playing) ?? {};
+        const mapShare = vi.fn(share(60).mapShare);
+        expect((await step.verify({ played, mapShare })).status).toBe("completed");
+        expect(mapShare).toHaveBeenCalledTimes(name === "chat" && !chatLeavesMap ? 0 : 1);
       }
       return presses;
     } finally {
@@ -1088,23 +1285,31 @@ describe("lab-hud-devices", () => {
     }
   };
 
-  it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
-    expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
-      ["click", '[aria-label="Chat strip"]'],
-      ["tab", words.settingsWord],
+  it("opens a desktop's Chat and Feed directly, and a phone's Chat and Menu, by their places", async () => {
+    expect(await pressesOf({ width: 1920, height: 1080 }, true)).toEqual([
+      ["click", "[data-chat-strip]"],
+      ["place", words.events.feed],
     ]);
-    expect(await pressesOf({ width: 390, height: 844 })).toEqual([
+    expect(await pressesOf({ width: 390, height: 844 }, false)).toEqual([
       ["place", words.chatWord],
       ["place", words.menu],
     ]);
   });
 });
 
-it("the ruin fight proof completes once the card opens with its Attack, the camera still", () => {
-  const verify = STEP_SETS["lab-ruin-fight"].steps.find((step) => step.name === "open-the-fight").verify;
+it("the camp fight proof requires both counts clear of the forecast and the desktop camera still", () => {
+  const verify = STEP_SETS["lab-camp-fight"].steps.find((step) => step.name === "open-the-fight").verify;
   const camera = { col: 1, row: 2 };
-  const before = { ruinToken: [0, 180], camera };
-  const after = { camera, buttons: ["Attack"], sheet: "Ruin" };
+  const before = { campToken: [0, 180], camera };
+  const after = {
+    camera,
+    counts: ["4,015", "999"],
+    fight: { attacks: true, canAttack: true, sides: [] },
+    sheet: null,
+    buttons: [],
+  };
+  expect(verify({ played: { before, after: { ...after, counts: ["999"] } } }).status).toBe("failed");
+  expect(verify({ played: { before, after: { ...after, camera: { col: 5, row: 6 } } } }).status).toBe("failed");
   expect(verify({ played: { before, after } }).status).toBe("completed");
 });
 
@@ -1116,11 +1321,21 @@ it("requires an opened army panel and no retired LORDS controls", () => {
   expect(verify({ played: { panel: { army: "1,498 Knights" }, controls: [] } }).status).toBe("failed");
 });
 
+it("requires an unread note to wait while the match stands, then to open on Home", () => {
+  const { steps } = STEP_SETS["lab-whats-new"];
+  const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
+  const verdictOf = (name, played) => steps.find((each) => each.name === name).verify({ seen, played }).status;
+  expect(verdictOf("note-on-home", { lines: ["title", "summary"] })).toBe("completed");
+  expect(verdictOf("note-on-home", { lines: null })).toBe("failed");
+  expect(verdictOf("note-waits-in-the-match", { onMap: true, opened: null })).toBe("completed");
+  expect(verdictOf("note-waits-in-the-match", { onMap: true, opened: "a window" })).toBe("failed");
+});
+
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
-  const choice = { sent: 0, cards: ["Join Prowess", "Join Luminary", "Join Havoc", "Join Insight"] };
+  const choice = { sent: 0, choices: aspects.map(({ name }) => ({ name, open: true })), opensOnRealm: true };
   const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
-  const orders = [{ label: "Play as the Order shown first", order: "3" }];
+  const order = { name: ordersOfAspect(3)[0].fullOrderName, order: "3" };
   const release = JSON.parse(
     readFileSync(
       new URL("../../../../contracts/l3/world-native/schema/release-definition.json", import.meta.url),
@@ -1140,24 +1355,25 @@ it("requires the selected Aspect in both the founding command and its membership
     ],
   };
   const deploy = { sheet: "Deploy", offered: true, notice: null };
-  const answering = (answered) => ({ seen, played: { orders, choice, deploy, founded: [{ ...founded, answered }] } });
-  expect(verify({ seen, played: { orders, choice, deploy, founded: [founded] } }).status).toBe("completed");
-  expect(verify({ seen, played: { orders, choice: { ...choice, sent: 1 }, deploy, founded: [founded] } }).status).toBe(
-    "failed",
-  );
-  expect(verify({ seen, played: { orders, choice, deploy, founded: [] } }).status).toBe("failed");
+  const answering = (answered) => ({ seen, played: { order, ...choice, deploy, founded: [{ ...founded, answered }] } });
+  expect(verify({ seen, played: { order, ...choice, deploy, founded: [founded] } }).status).toBe("completed");
+  expect(verify({ seen, played: { order, ...choice, sent: 1, deploy, founded: [founded] } }).status).toBe("failed");
+  expect(verify({ seen, played: { order, ...choice, deploy, founded: [] } }).status).toBe("failed");
+  const played = { order, ...choice, deploy, founded: [founded] };
+  expect(verify({ seen, played: { ...played, opensOnRealm: false } }).status).toBe("failed");
+  expect(verify({ seen: { ...seen, rendered: "hex" }, played }).status).toBe("failed");
   for (const shown of [
     undefined,
     { sheet: null, offered: false, notice: null },
     { sheet: "Deploy", offered: false, notice: "No troops at home" },
     { sheet: "Deploy", offered: true, notice: "No troops at home · in 10s" },
   ])
-    expect(verify({ seen, played: { orders, choice, deploy: shown, founded: [founded] } }).status).toBe("failed");
+    expect(verify({ seen, played: { order, ...choice, deploy: shown, founded: [founded] } }).status).toBe("failed");
   expect(verify(answering([])).status).toBe("failed");
   expect(
     verify({
       seen,
-      played: { orders, choice, deploy, founded: [{ ...founded, command: { span: ["10", "1", "0", "2"] } }] },
+      played: { order, ...choice, deploy, founded: [{ ...founded, command: { span: ["10", "1", "0", "2"] } }] },
     }).status,
   ).toBe("failed");
   expect(verify(answering([{ model: "HomeAspect", value: { home: 7, aspect: 2 } }, founded.answered[1]])).status).toBe(
@@ -1175,7 +1391,7 @@ it("requires the selected Aspect in both the founding command and its membership
       ),
     ).status,
   ).toBe("failed");
-  for (const army of ["ExplorerTroops", "ArmySlot", "ArmyDay"])
+  for (const army of ["ExplorerTroops", "RealmSlot", "ArmyDay"])
     expect(verify(answering([...founded.answered, { model: army, value: { explorer_id: 201 } }])).status).toBe(
       "failed",
     );
@@ -1227,69 +1443,6 @@ it("requires one quest command, its exact receipt, both balances credited by it 
     expect(verify({ played: failed }).status).toBe("failed");
 });
 
-it.each([
-  [
-    "world",
-    ["LaborGrant"],
-    "World Bane: Ash Fall · The Cull · Defeat 2,500 guard troops · 2,500 of 2,500 guard troops",
-  ],
-  ["again", ["BaneGrant"], "World Bane: Ash Fall · The Cull · Defeat 2,500 guard troops · 2,500 of 2,500 guard troops"],
-  [
-    "late",
-    ["LaborGrant", "BaneGrant"],
-    "World Bane: Ash Fall · The Cull · Defeat 2,500 guard troops · 2,500 of 2,500 guard troops",
-  ],
-  ["team", ["LaborGrant"], "Bane from Prowess · The Stand · Clear 3 guarded sites · 3 of 3 guarded sites"],
-])(
-  "requires exact %s bane receipts, each credited once whatever the balances held, identity and collected UI",
-  (stage, models, text) => {
-    const verify = STEP_SETS[`lab-bane-${stage}`].steps[1].verify;
-    const held = { labor: 731_000_000_000n, essence: 42_000_000_000n };
-    const credited = (each) => String(BigInt(models.length) * each);
-    const sent = {
-      command: { fields: { home: "7", day: "1" } },
-      answered: [
-        ...models.map((model) => ({
-          model,
-          value: { home: "7", day: "1", amount: "1000000000000", essence: "1000000000000" },
-        })),
-        {
-          model: "ResourceBalance",
-          value: { resource_type: 23, balance: String(held.labor + BigInt(credited(1_000_000_000_000n))) },
-        },
-        {
-          model: "ResourceBalance",
-          value: { resource_type: 38, balance: String(held.essence + BigInt(credited(1_000_000_000_000n))) },
-        },
-      ],
-      before: [...models.map(() => null), { balance: String(held.labor) }, { balance: String(held.essence) }],
-    };
-    const played = { ready: { collect: true, text }, collected: true, grants: [sent] };
-    expect(verify({ played }).status).toBe("completed");
-    const withAnswers = (answered) => ({ ...played, grants: [{ ...sent, answered }] });
-    for (const bad of [
-      { ...played, collected: false },
-      { ...played, ready: { collect: true, text: "A different quest" } },
-      { ...played, grants: [sent, sent] },
-      { ...played, grants: [{ ...sent, command: { fields: { home: "7", day: "0" } } }] },
-      withAnswers(sent.answered.slice(1)),
-      withAnswers([...sent.answered, sent.answered[0]]),
-      withAnswers(
-        sent.answered.map((fact) =>
-          fact.model === models[0] ? { ...fact, value: { ...fact.value, amount: "0" } } : fact,
-        ),
-      ),
-      withAnswers(
-        sent.answered.map((fact) =>
-          fact.model === "ResourceBalance" ? { ...fact, value: { ...fact.value, balance: "0" } } : fact,
-        ),
-      ),
-      withAnswers(sent.answered.filter((fact) => fact.model !== "ResourceBalance")),
-    ])
-      expect(verify({ played: bad }).status).toBe("failed");
-  },
-);
-
 it("reports the failed Oath capacity assertion without trying to time a missing result", async () => {
   const step = STEP_SETS["lab-oath-slots"].steps.find(({ name }) => name === "deploy-with-oath-slots");
   await expect(
@@ -1301,22 +1454,21 @@ it("reports the failed Oath capacity assertion without trying to time a missing 
         chainAnswers: [{ kind: "CreateExplorer", answered: [{ model: "ArmyProgress", value: { oath_slots: 1 } }] }],
       },
     }),
-  ).resolves.toMatchObject({ status: "failed", reason: "The new army did not inherit three Oath slots" });
+  ).resolves.toMatchObject({ status: "failed", reason: "The new army did not take the realm's two Oath slots" });
 });
 
 describe("the supply post's steps", () => {
   const steps = STEP_SETS["lab-supply-post"].steps;
   const open = steps.find(({ name }) => name === "open-supply-post");
+  const sheet = wordAt("supplyPost.title");
+  const listing = (count) =>
+    `${sheet}${wordAt("supplyPost.inRange")}${wordTemplateAt("supplyPost.beside", [String(count)])}`;
 
   it("passes a post that lists the army beside it, then reinforces it from the map as the realm does", () => {
-    const shown = (text) => ({ found: true, state: { sheet: "Supply Post", text } });
+    const shown = (text) => ({ found: true, state: { sheet, text } });
     expect(open.verify({ played: { found: false } }).status).toBe("failed");
-    expect(open.verify({ played: shown("Supply PostDraws from realm stockArmies in range0 beside post") }).status).toBe(
-      "failed",
-    );
-    expect(open.verify({ played: shown("Supply PostArmies in range1 beside postArmy 1 · Knights") }).status).toBe(
-      "completed",
-    );
+    expect(open.verify({ played: shown(listing(0)) }).status).toBe("failed");
+    expect(open.verify({ played: shown(listing(1)) }).status).toBe("completed");
     expect(steps.map(({ name }) => name)).toEqual([
       "enter-on-map",
       "pick-army",
@@ -1324,13 +1476,13 @@ describe("the supply post's steps", () => {
       "pick-army-again",
       "open-supply-post-with-army",
       "open-reinforce",
-      "reinforce-from-camp",
+      "reinforce-from-outpost",
     ]);
   });
 
   it("passes a click on the post with the army picked only when the post opens and lists that army", () => {
     const fromArmy = steps.find(({ name }) => name === "open-supply-post-with-army");
-    const listed = { sheet: "Supply Post", text: "Supply PostArmies in range1 beside postArmy 1 · Knights" };
+    const listed = { sheet, text: listing(1) };
     expect(fromArmy.verify({ played: { found: true, picked: null, state: listed } }).status).toBe("failed");
     expect(
       fromArmy.verify({ played: { found: false, picked: 201, state: { sheet: "Army 1", text: "" } } }).status,
@@ -1379,27 +1531,30 @@ describe("the Season 1 rehearsal", () => {
     const startsIn = wordTemplateAt("referrals.startsIn", ["Prowess"]);
     const opened = [];
     let lineReads = 0;
+    let coverReads = 0;
     const browser = {
       run: ([command, url]) => command === "open" && opened.push(url),
       read: (expression) => {
         if (expression.includes("location.href")) return game;
-        if (expression.includes("[data-referrals-invite] p")) return lineReads++ ? ["reward", startsIn] : ["reward"];
+        if (expression.includes(JSON.stringify(OPEN_PLACE))) return coverReads++ ? "/referrals" : false;
         if (expression.includes("JSON.stringify(window.__copiedInvite")) return link;
-        if (expression.includes("[data-referrals-invite]")) return { offset: [3, 4] };
+        if (expression.includes("textContent ?? null")) return lineReads++ ? `reward${startsIn}` : "reward";
+        if (expression.includes(`^${wordAt("referrals.invite")}$`)) return coverReads > 1 && { offset: [1, 2] };
+        if (expression.includes(`^${wordAt("invite.copy")}$`)) return { offset: [3, 4] };
         return null;
       },
       tap: vi.fn(),
       observe: () => ({ playable: true }),
     };
     const played = await step("copy-the-invite-link").play({ browser, extraScreenshot: () => null });
-    expect(played).toEqual({ lines: ["reward", startsIn], aspect: "Prowess", link });
+    expect(played).toEqual({ lines: `reward${startsIn}`, aspect: "Prowess", link });
     expect(opened).toEqual(["https://play.dev-realms.party/referrals", game]);
-    expect(browser.tap).toHaveBeenCalledWith([3, 4]);
+    expect(browser.tap.mock.calls).toEqual([[[1, 2]], [[3, 4]]]);
   });
 
   it("names in the agents' guide the win the rehearsal forecasts", () => {
     expect(readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8").replace(/\s+/g, " ")).toContain(
-      `forecasts a win ("${words.fightResult.victory}")`,
+      `forecasts a win ("${words.fight.willWin}")`,
     );
   });
 
@@ -1474,38 +1629,48 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
 
 describe("the realm world's deploy sheet (lab-realm-world)", () => {
   const step = STEP_SETS["lab-realm-world"].steps.find(({ name }) => name === "deploy-sheet");
-  const page = (
-    dock = `<nav aria-label="Armies"><button aria-label="Deploy" data-kind="primary">Deploy</button></nav>`,
-  ) => {
-    const { document } = new JSDOM(dock).window;
+  const surface = layerName(0);
+  const deploy = wordAt("deployWord");
+  const page = (hasSlot = true) => {
+    const { document } = new JSDOM(`<button role="tab" aria-label="${surface}"></button>`).window;
     const clicked = [];
     const browser = {
       press: () => {},
+      observe: () =>
+        clicked.includes(surface) ? onTheMap : { ...onTheMap, scene: "hex", rendered: "hex", place: wordAt("realm") },
+      clickTab: (name) => {
+        clicked.push(name);
+        if (hasSlot && name === surface)
+          document.body.insertAdjacentHTML(
+            "beforeend",
+            `<div role="navigation"><button aria-label="${deploy}"></button></div>`,
+          );
+      },
       read: (expression) => {
-        const value = runInNewContext(expression, { document });
+        const value = runInNewContext(expression, { document, innerWidth: 1920 });
         return typeof value === "string" ? JSON.parse(value) : value;
       },
       click: (name) => {
         clicked.push(name);
-        if (name !== "Deploy" || !document.querySelector('nav[aria-label="Armies"] button[aria-label="Deploy"]'))
-          return;
+        if (name !== deploy || !document.querySelector(`[role="navigation"] button[aria-label="${deploy}"]`)) return;
         document.body.insertAdjacentHTML(
           "beforeend",
-          `<div data-rail-panel><section data-kit-sheet aria-label="Deploy">
+          `<section data-kit-sheet aria-label="${deploy}">
             <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Archers"></button><button aria-label="Scouts"></button></div>
-            <div class="size-row"><input type="range" /></div>
-            <div class="ui-window__foot"><button data-kind="primary">Deploy</button></div>
-          </section></div>`,
+            <div data-size-row=""><input type="range" /></div>
+            <button aria-label="${deploy}"></button>
+          </section>`,
         );
+        document.querySelector("[data-kit-sheet]").getBoundingClientRect = () => ({ left: 1500 });
       },
     };
     return { browser, clicked };
   };
 
-  it("opens Deploy from the army dock's Deploy, which the realm card no longer carries", async () => {
+  it("returns to the Surface before opening Deploy from a free slot", async () => {
     const { browser, clicked } = page();
-    const played = await step.play({ browser, extraScreenshot: () => "deploy.png" });
-    expect(clicked).toEqual(["Deploy"]);
+    const played = await step.play({ browser, extraScreenshot: () => "deploy.jpg" });
+    expect(clicked).toEqual([surface, deploy]);
     expect(played.deployHud).toEqual({
       troopCards: ["Knights", "Archers", "Scouts"],
       hasSize: true,
@@ -1516,11 +1681,18 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
   });
 
   it("names the Deploy it waited for when the dock never draws it", async () => {
-    const { browser, clicked } = page("<main></main>");
-    await expect(step.play({ browser, extraScreenshot: () => "deploy.png" })).rejects.toThrow(
-      `No ${wordAt("deployWord")} drawn to press`,
-    );
-    expect(clicked).toEqual([]);
+    const { browser, clicked } = page(false);
+    vi.useFakeTimers();
+    try {
+      const refused = expect(step.play({ browser, extraScreenshot: () => "deploy.jpg" })).rejects.toThrow(
+        `No ${wordAt("deployWord")} drawn to press`,
+      );
+      await vi.runAllTimersAsync();
+      await refused;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(clicked).toEqual([surface]);
   });
 });
 
@@ -1573,10 +1745,10 @@ describe("a place pressed under a standing popup", () => {
 
   it("declines the popup, then presses the place, as the popup hides the place from the page's buttons", async () => {
     const dom = new JSDOM(
-      `<main><button>${wordAt("realm")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
+      `<main><button>${wordAt("realm")}</button></main><section role="dialog" data-message="invite-popup"><button>Not now</button></section>`,
       { runScripts: "outside-only" },
     );
-    const popup = () => dom.window.document.querySelector("[data-standing-popup]");
+    const popup = () => dom.window.document.querySelector("[data-message]");
     let seen = { ...onTheMap, playable: true, timeOrigin: 1 };
     const presses = [];
     const browser = {
@@ -1640,5 +1812,148 @@ describe("the frame census", () => {
     expect(lost.unweighed).toMatchObject([
       { label: "tone map and sRGB output pass", on: { draws: 100 }, off: { draws: 2 } },
     ]);
+  });
+});
+
+describe("a card below the fold of a drawn sheet", () => {
+  const pageWithCardAt = (top, left) => {
+    const dom = new JSDOM('<div id="room" style="overflow-y: clip"><button id="card"></button></div>', {
+      runScripts: "outside-only",
+    });
+    let scrolled = 0;
+    const boxOf = (left, from, width, height) => () => ({
+      left,
+      top: from(),
+      width,
+      height,
+      right: left + width,
+      bottom: from() + height,
+    });
+    const find = (id) => dom.window.document.getElementById(id);
+    find("room").getBoundingClientRect = boxOf(100, () => 100, 200, 400);
+    find("card").getBoundingClientRect = boxOf(120, () => top - scrolled, 80, 90);
+    if (left !== undefined) {
+      find("room").style.overflowX = "clip";
+      find("card").getBoundingClientRect = () => boxOf(left - scrolled, () => top, 80, 90)();
+    }
+    const wheel = vi.fn((_from, distance) => (scrolled += distance));
+    return { wheel, read: (expression) => JSON.parse(dom.window.eval(expression)) };
+  };
+
+  it("is wheeled into view from inside its sheet, and read where it then stands", async () => {
+    const browser = pageWithCardAt(700);
+    const card = await wheelIntoView(browser, "#card");
+    expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], 290]]);
+    expect(card.region).toEqual({ left: 120, top: 410, width: 80, height: 90 });
+  });
+
+  it("wheels back along a shelf to reach a card clipped on its left", async () => {
+    const browser = pageWithCardAt(200, -80);
+    const card = await wheelIntoView(browser, "#card");
+    expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], -180]]);
+    expect(card.region.left).toBe(100);
+  });
+
+  it("is left alone when it already shows whole", async () => {
+    const browser = pageWithCardAt(200);
+    expect((await wheelIntoView(browser, "#card")).region.top).toBe(200);
+    expect(browser.wheel).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(Object.entries(PHONE_GRAPHICS_BUDGET.heldMb))("what a phone holds %s", (when, budgetMb) => {
+  const held = (megabytes, { isPhone = true, unpacksToBc7 = false } = {}) =>
+    faultInWhatAPhoneHolds(when, { isPhone, unpacksToBc7, bytes: megabytes * 1024 * 1024 });
+
+  it("may fill its budget", () => {
+    expect(held(budgetMb)).toBeNull();
+  });
+
+  it("is refused over the budget, with the figure", () => {
+    expect(held(budgetMb + 1)).toBe(
+      `a phone holds ${budgetMb + 1} MB on the graphics chip ${when}, over ${budgetMb} MB`,
+    );
+  });
+
+  it("may hold what BC7 adds on a card that unpacks to it, and no more", () => {
+    const onThisCardMb = budgetMb + PHONE_GRAPHICS_BUDGET.bc7AddsMb;
+    expect(held(onThisCardMb, { unpacksToBc7: true })).toBeNull();
+    expect(held(onThisCardMb + 1, { unpacksToBc7: true })).toBe(
+      `a phone holds ${onThisCardMb + 1} MB on the graphics chip ${when}, over ${budgetMb} MB and the ${PHONE_GRAPHICS_BUDGET.bc7AddsMb} MB this card's BC7 pictures add`,
+    );
+  });
+
+  it("is refused when the client says nothing", () => {
+    expect(held(0)).toBe(`the client did not report what it holds on the graphics chip ${when}`);
+  });
+
+  it("is not asked of a computer", () => {
+    expect(held(900, { isPhone: false })).toBeNull();
+  });
+});
+
+describe("interface pictures behind the first screen", () => {
+  const play = { url: "/images/avatars/04.png", start: 300, end: 900 };
+
+  it("finds no fault when those asked for were there before it lifted", () => {
+    const askedLater = { url: "/images/kit/coins.webp", start: 1100, end: 1300 };
+    expect(faultAsTheScreenLifted(1000, [play, askedLater])).toBeNull();
+  });
+
+  it("names a picture that came after the first screen lifted", () => {
+    expect(faultAsTheScreenLifted(800, [play])).toBe(
+      "the first screen lifted before 1 of the pictures it asked for were there: /images/avatars/04.png",
+    );
+  });
+
+  it("finds a fault when nothing was reported or loaded", () => {
+    expect(faultAsTheScreenLifted(null, [play])).toBe("the client did not report when the first screen lifted");
+    expect(faultAsTheScreenLifted(1000, [])).toBe("the page loaded no interface picture");
+  });
+});
+
+describe("the places a player passes on the way to the game", () => {
+  const opened = "place:opened-with:home,games,shop";
+  const passed = [opened, "place:waited:gate"];
+  const waitedFor = (place) => `the player waited for a place on the way to the game: ${place}`;
+
+  it("finds no fault when only the gate was waited for", () => {
+    expect(faultOnTheWayIn(passed)).toBeNull();
+  });
+
+  it("names Games when it was waited for, and a place waited for after a match", () => {
+    expect(faultOnTheWayIn([opened, "place:waited:games"])).toBe(waitedFor("place:waited:games"));
+    expect(faultOnTheWayIn([...passed, "place:waited:home"])).toBe(waitedFor("place:waited:home"));
+  });
+
+  it("lets a phone wait after a match for a place it gave back, but never for Home or Games", () => {
+    const afterTheMatch = ["place:given-back", "place:waited:gate", "place:waited:skins"];
+    expect(faultOnTheWayIn([...passed, ...afterTheMatch])).toBeNull();
+    expect(faultOnTheWayIn([opened, "place:waited:skins", ...afterTheMatch])).toBe(waitedFor("place:waited:skins"));
+    for (const kept of ["place:waited:home", "place:waited:games"])
+      expect(faultOnTheWayIn([...passed, ...afterTheMatch, kept])).toBe(waitedFor(kept));
+  });
+
+  it("lets a phone wait for Games once a match over the budget gave it back, and only then", () => {
+    const afterALargeMatch = ["place:given-back:over-budget", "place:waited:games"];
+    expect(faultOnTheWayIn([...passed, ...afterALargeMatch])).toBeNull();
+    expect(faultOnTheWayIn([...passed, "place:waited:games", ...afterALargeMatch])).toBe(
+      waitedFor("place:waited:games"),
+    );
+    expect(faultOnTheWayIn([...passed, "place:given-back:over-budget", "place:waited:home"])).toBe(
+      waitedFor("place:waited:home"),
+    );
+  });
+
+  it("finds a fault when the first screen lifted before Games stood, however late Games was pressed", () => {
+    expect(faultOnTheWayIn(["place:opened-with:home,shop", "place:waited:gate"])).toBe(
+      "the first screen lifted before Games stood: place:opened-with:home,shop",
+    );
+  });
+
+  it("finds a fault when the client does not report what stood", () => {
+    expect(faultOnTheWayIn(["place:waited:gate"])).toBe(
+      "the client did not report which places stood as the first screen lifted",
+    );
   });
 });

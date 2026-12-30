@@ -1,4 +1,4 @@
-import { ActionRefusedError, createSystemCalls } from "@bibliothecadao/types";
+import { message, ActionRefusedError, createSystemCalls } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { playSound } from "@/audio/sound-cues";
@@ -25,7 +25,7 @@ it("plays the refusal sound once with every refusal or error notice, and none wi
 
 it("tells a refused action's reason as news, and logs nothing: the game simply takes no action yet", () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-  toast.failed(new ActionRefusedError("Starts in 2m 33s"), "Failed to found the tribe.");
+  toast.failed(new ActionRefusedError(message("notice.startsIn", { time: "2m 33s" })), "Failed to found the tribe.");
   expect(notices()).toEqual([{ kind: "info", title: "Starts in 2m 33s" }]);
   expect(logged).not.toHaveBeenCalled();
 });

@@ -3,14 +3,6 @@ pub use world_test_support::tests::frontier_economy::*;
 use super::play_fixture::FIXTURE_START;
 
 
-fn empire_labor_store() -> u128 {
-    Into::<u32, u128>::into(*crate::balance::structures::LABOR_STORES.span().at(3)) * RESOURCE_PRECISION
-}
-
-fn empire_wheat_store() -> u128 {
-    Into::<u32, u128>::into(crate::balance::structures::BOARD.empire_resource_cap) * RESOURCE_PRECISION
-}
-
 #[test]
 fn a_farm_produces_wheat_from_nothing_and_barracks_take_none_of_it() {
     let (deployment, home) = frontier_realm();
@@ -49,7 +41,7 @@ fn troops_train_with_no_wheat_and_settle_without_touching_it() {
 #[test]
 fn raising_troops_pays_two_wheat_each_from_settled_wheat_and_fails_when_the_realm_is_short() {
     let (deployment, home) = frontier_realm();
-    allow_armies(deployment, home);
+    super::play_fixture::raise_army_cap(deployment, home, 4);
     let starting = IStructureOperationsDispatcher { contract_address: deployment.games }.home_armies(home).len();
     store_exactly(deployment, home, KNIGHT, 20 * RESOURCE_PRECISION);
     store_exactly(deployment, home, WHEAT, 0);
@@ -96,7 +88,8 @@ fn stores_pay_every_second_independently_of_the_armies_tick() {
     assert!(execute(deployment, build(home, BARRACKS, EAST), built));
     let knights = rate(deployment, home, KNIGHT);
     let tick = crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds;
-    for settled_at in array![2 * tick - 1, 2 * tick, 3 * tick - 1, 3 * tick] {
+    let boundary = (built / tick + 1) * tick;
+    for settled_at in array![boundary - 1, boundary, boundary + tick - 1, boundary + tick] {
         settle(deployment, home, KNIGHT, settled_at);
         assert_eq!(stored(deployment, home, KNIGHT), (settled_at - built).into() * knights);
     }
@@ -105,7 +98,7 @@ fn stores_pay_every_second_independently_of_the_armies_tick() {
 #[test]
 fn each_muster_pays_the_wheat_price_for_its_troops() {
     let (deployment, home) = frontier_realm();
-    allow_armies(deployment, home);
+    super::play_fixture::raise_army_cap(deployment, home, 4);
     store_exactly(deployment, home, KNIGHT, 20 * RESOURCE_PRECISION);
     store_exactly(deployment, home, WHEAT, 20 * RESOURCE_PRECISION);
     assert!(execute(deployment, raise(home, 4, 2, 2), FIXTURE_START + 40));
@@ -115,17 +108,14 @@ fn each_muster_pays_the_wheat_price_for_its_troops() {
 }
 
 #[test]
-fn a_settlement_fills_wheat_labor_and_troops_to_the_empire_stores_and_essence_has_none() {
+fn a_settlement_fills_wheat_labor_and_troops_to_one_base_store_and_essence_has_none() {
     let (deployment, home) = frontier_realm();
-    let limit = castle_limit(3);
+    let limit = base_store(0);
     assert_eq!(resources(deployment).resource_weight(home).capacity, core::num::traits::Bounded::<u128>::MAX);
-    grant(deployment, home, WHEAT, 2 * empire_wheat_store());
-    assert_eq!(stored(deployment, home, WHEAT), empire_wheat_store());
-    // A full granary leaves every other store its whole room.
-    grant(deployment, home, crate::resources::LABOR, 2 * empire_labor_store());
-    assert_eq!(stored(deployment, home, crate::resources::LABOR), empire_labor_store());
-    grant(deployment, home, KNIGHT, 2 * limit);
-    assert_eq!(stored(deployment, home, KNIGHT), limit);
+    for resource_type in array![WHEAT, crate::resources::LABOR, KNIGHT] {
+        grant(deployment, home, resource_type, 2 * limit);
+        assert_eq!(stored(deployment, home, resource_type), limit);
+    }
     grant(deployment, home, crate::resources::ESSENCE, 2 * limit);
     assert_eq!(stored(deployment, home, crate::resources::ESSENCE), 2 * limit);
 }
@@ -134,7 +124,7 @@ fn a_settlement_fills_wheat_labor_and_troops_to_the_empire_stores_and_essence_ha
 fn a_payout_pays_what_fits_and_never_blocks() {
     let (deployment, home) = frontier_realm();
     assert!(execute(deployment, build(home, FARM, WEST), FIXTURE_START + 40));
-    let limit = empire_labor_store();
+    let limit = base_store(0);
     store_exactly(deployment, home, crate::resources::LABOR, limit - 10);
     assert!(execute(deployment, demolish(home, WEST), FIXTURE_START + 50));
     assert_eq!(stored(deployment, home, crate::resources::LABOR), limit);
@@ -158,7 +148,7 @@ fn production_past_a_limit_is_gone_and_later_spending_sees_what_was_kept() {
     let (deployment, home) = frontier_realm();
     assert!(execute(deployment, build(home, BARRACKS, EAST), FIXTURE_START + 40));
     let knights = rate(deployment, home, KNIGHT);
-    let limit = castle_limit(3);
+    let limit = base_store(0);
     store_exactly(deployment, home, KNIGHT, limit - 15 * knights);
     settle(deployment, home, KNIGHT, FIXTURE_START + 100);
     assert_eq!(stored(deployment, home, KNIGHT), limit);
@@ -180,19 +170,19 @@ fn production_past_a_limit_is_gone_and_later_spending_sees_what_was_kept() {
 }
 
 #[test]
-fn a_level_up_below_empire_keeps_the_empire_stores() {
+fn a_level_up_settles_under_the_old_store_then_opens_the_next_one() {
     let (deployment, home) = frontier_realm();
     assert!(execute(deployment, build(home, BARRACKS, EAST), FIXTURE_START + 40));
     let knights = rate(deployment, home, KNIGHT);
-    store_exactly(deployment, home, KNIGHT, castle_limit(3) - 15 * knights);
+    store_exactly(deployment, home, KNIGHT, base_store(0) - 15 * knights);
     for cost in crate::logic::upgrades::recipe(1).costs {
         grant(deployment, home, *cost.resource_type, *cost.amount);
     }
     assert!(execute(deployment, Command::LevelUp(home.entity_id), FIXTURE_START + 100));
     settle(deployment, home, KNIGHT, FIXTURE_START + 100);
-    assert_eq!(stored(deployment, home, KNIGHT), castle_limit(3));
+    assert_eq!(stored(deployment, home, KNIGHT), base_store(0));
     settle(deployment, home, KNIGHT, FIXTURE_START + 130);
-    assert_eq!(stored(deployment, home, KNIGHT), castle_limit(3));
+    assert_eq!(stored(deployment, home, KNIGHT), base_store(0) + 30 * knights);
 }
 
 #[test]
@@ -216,7 +206,6 @@ fn a_changed_rate_applies_only_after_production_settles_at_the_old_one() {
 #[test]
 fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
     let (d, home) = frontier_realm();
-    allow_armies(d, home);
     let lodge = build(home, crate::research::SCOUTS_LODGE, EAST);
     let before = super::resource_commands::resource_facts(d, home);
     assert_terminal_rejection(d, lodge, FIXTURE_START + 40);
@@ -254,30 +243,26 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
 }
 
 #[test]
-fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforcement_at_each_tier() {
+fn rations_take_a_tenth_of_wheat_off_each_troop_a_level_down_to_a_tenth_at_the_last_level() {
     let (d, home) = frontier_realm();
-    allow_armies(d, home);
-    grant(d, home, crate::resources::ESSENCE, 1000000 * RESOURCE_PRECISION);
+    grant(d, home, crate::resources::ESSENCE, 30000000 * RESOURCE_PRECISION);
     grant(d, home, WHEAT, 10000 * RESOURCE_PRECISION);
     grant(d, home, 29, 30 * RESOURCE_PRECISION);
     super::building_commands::level_up(d, home, FIXTURE_START + 40);
     assert!(execute(d, build(home, crate::research::RANGE, WEST), FIXTURE_START + 40));
     super::building_commands::level_up(d, home, FIXTURE_START + 40);
-    grant(d, home, crate::resources::LABOR, 100000 * RESOURCE_PRECISION);
+    super::building_commands::level_up(d, home, FIXTURE_START + 40);
     let archers = rate(d, home, 29);
+    let rations = crate::research::RATIONS_RESEARCH;
     let mut army = 0_u64;
-    for tier in 0_u8..6 {
-        if tier == 1 {
-            assert!(execute(d, build(home, crate::research::RATIONS_DEPOT, 2), FIXTURE_START + 100));
-        } else if tier > 1 {
-            let price = crate::logic::research::price(crate::research::ROW_RATIONS, tier);
-            grant(d, home, crate::resources::LABOR, price.labor);
-            assert!(
-                execute(d, super::building_commands::research(home, crate::research::ROW_RATIONS), FIXTURE_START + 100),
-            );
+    let mut learned = 0_u16;
+    for (level, wheat) in array![(0_u16, 20_u128), (10, 10), (19, 1)] {
+        while learned < level {
+            assert!(execute(d, super::building_commands::research(home, rations), FIXTURE_START + 100));
+            learned += 1;
         }
         let before = stored(d, home, WHEAT);
-        if tier == 0 {
+        if army == 0 {
             assert!(
                 execute(
                     d,
@@ -287,7 +272,7 @@ fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforceme
                             structure_id: home.entity_id,
                             category: 2,
                             tier: 0,
-                            amount: 5 * RESOURCE_PRECISION,
+                            amount: 10 * RESOURCE_PRECISION,
                             direction: 2,
                         },
                     ),
@@ -296,13 +281,15 @@ fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforceme
             );
             army = newest_army(d, home);
         } else {
-            assert!(execute(d, reinforce(army, 5), FIXTURE_START + 100));
+            assert!(execute(d, reinforce(army, 10), FIXTURE_START + 100));
         }
-        assert_eq!(before - stored(d, home, WHEAT), (10 - Into::<u8, u128>::into(tier)) * RESOURCE_PRECISION);
-        assert_eq!(
-            stored(d, home, 29), (30 - 5 * (Into::<u8, u128>::into(tier) + 1)) * RESOURCE_PRECISION + 60 * archers,
-        );
+        assert_eq!(before - stored(d, home, WHEAT), wheat * RESOURCE_PRECISION);
     }
+    assert_eq!(stored(d, home, 29), 60 * archers);
+    let mut refused = snforge_std::spy_events();
+    assert!(!execute(d, super::building_commands::research(home, rations), FIXTURE_START + 100));
+    assert_eq!(super::play_fixture::rejection(ref refused, d.games).reason, "research row is complete");
+    assert_eq!(super::building_commands::research_level(d, home, rations), 19);
 }
 
 fn newest_army(d: super::Deployment, home: crate::resources::ResourceKey) -> u64 {

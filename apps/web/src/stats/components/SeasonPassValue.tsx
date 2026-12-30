@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { ETERNUM_SEASON_PASS } from "@/lib/constants";
 
 interface MarketplaceSale {
   hex_price: string;
@@ -172,7 +173,7 @@ const SeasonPassValue: React.FC<SeasonPassValueProps> = ({ lordsPrice }) => {
 
   return (
     <div className="container">
-      <h1>Season Pass Value Analysis</h1>
+      <h1>{ETERNUM_SEASON_PASS} Value Analysis</h1>
 
       <div className="season-pass-analysis">
         <div className="analysis-header">

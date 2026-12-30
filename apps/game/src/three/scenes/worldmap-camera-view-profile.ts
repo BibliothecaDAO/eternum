@@ -10,7 +10,7 @@ const WORLDMAP_CAMERA_FOV_DEGREES = 38;
 export const WORLDMAP_CAMERA_ZOOM = {
   minDistance: 10,
   maxDistance: WORLDMAP_BAND_BOUNDARIES.mediumFar,
-  defaultDistance: 20,
+  defaultDistance: 17,
 } as const;
 
 /**
@@ -19,7 +19,7 @@ export const WORLDMAP_CAMERA_ZOOM = {
  */
 const WORLDMAP_CAMERA_PITCH_KEYFRAMES: ReadonlyArray<readonly [distance: number, pitchDegrees: number]> = [
   [10, 42],
-  [20, 52],
+  [17, 52],
   [45, 58],
   [80, 66],
 ];

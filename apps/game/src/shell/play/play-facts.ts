@@ -14,7 +14,7 @@ const RECENT_FINISHED = 8;
  * A read the board stands on that has not answered in full: still on its way, or failed with its retry. A source that
  * is missing here answered; one that is listed here is never drawn as "nothing there".
  */
-export type SourceGap = { service: "season" | "results" } & (
+type SourceGap = { service: "season" | "results" } & (
   | { kind: "pending" }
   | { kind: "failed"; error: unknown; retry: () => void }
 );

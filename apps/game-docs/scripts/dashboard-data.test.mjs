@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { createServer } from "vite";
+
+import { createModuleServer } from "../module-server.mjs";
 
 const app = fileURLToPath(new URL("..", import.meta.url));
-const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
+const server = await createModuleServer();
 const mod = await server.ssrLoadModule(join(app, "docs/utils/dashboard-data.ts"));
 const { ASPECT_HEX } = await server.ssrLoadModule(join(app, "../game/src/tokens.ts"));
 const { words } = await server.ssrLoadModule(join(app, "../game/src/ui/design-system/kit/words.ts"));
@@ -124,7 +125,14 @@ test("summarizeSnapshot counts armies, Deep sites, Seals, and active World Banes
           { key: "3", value: { pack_id: "Expedition", claimed: true } },
         ],
       },
-      { model: "WorldBane", rows: [{ key: "1", value: { day: "0x3", kind: "0x1" } }] },
+      {
+        model: "BoonDay",
+        rows: [
+          { key: "1", value: { day: "0x3", boon: "Worker", banes: [] } },
+          { key: "2", value: { day: "0x3", boon: null, banes: [{ kind: "Worker", sender: "0x1" }] } },
+          { key: "3", value: { day: "0x2", boon: null, banes: [{ kind: "Hunter", sender: "0x1" }] } },
+        ],
+      },
     ],
     3,
   );
@@ -134,7 +142,7 @@ test("summarizeSnapshot counts armies, Deep sites, Seals, and active World Banes
   assert.equal(summary.deepSites, 2);
   assert.equal(summary.seals, 1);
   assert.equal(summary.welcomePacksClaimed, 1);
-  assert.equal(summary.activeWorldBanes, 1);
+  assert.equal(summary.activeBanes, 1);
   assert.equal(summary.activeToday, 4);
 });
 
@@ -171,8 +179,8 @@ test("summarizeRevenue keeps the public route's dollars and names each rail and 
     ],
     byItem: [
       { key: "gift", label: words.shop.giftsHeading, count: 1, cents: 999 },
-      { key: "pack", label: words.shop.packsHeading, count: 1, cents: 499 },
-      { key: "seal", label: sharedWords.ancientSeal, count: 1, cents: 999 },
+      { key: "pack", label: words.shop.tabs.packs, count: 1, cents: 499 },
+      { key: "seal", label: sharedWords.ancientSeal.one, count: 1, cents: 999 },
     ],
   });
 });
@@ -264,6 +272,38 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
   assert.equal(result.topGlory[0].displayName, "Nexonik");
   assert.deepEqual(result.revenue, summarizeRevenue(paidRevenue));
   assert.equal(formatShortAddress(owner), "0x57b9…4340");
+});
+
+test("a finished game's figures come from its review, and what the review holds in part is not shown", async () => {
+  const game = { game_id: 1, name: "testnet-1795521600", mode: "frontier", status: "Settled", player_count: 2 };
+  const rows = (count, value) => Array.from({ length: count }, (_, index) => ({ key: String(index), value }));
+  const review = {
+    confirmed_block: 500,
+    models: [
+      { model: "AspectActivity", rows: rows(1, { day: "0x3", active: "0x4" }) },
+      { model: "ExplorerTroops", rows: rows(1, {}) },
+      { model: "DeepArmy", rows: rows(2, {}) },
+      { model: "DeepSite", rows: rows(13, {}) },
+      { model: "Seal", rows: rows(5, {}) },
+      { model: "PackClaimed", rows: [] },
+      { model: "BoonDay", rows: [] },
+      { model: "Structure", rows: rows(1, {}) },
+    ],
+  };
+  const fetcher = async (url) => {
+    if (url.includes("/games/1/snapshot?")) {
+      return { ok: false, status: 409, json: async () => ({ error: "game_finalized" }) };
+    }
+    if (url.endsWith("/games/1/review/snapshot")) return { ok: true, status: 200, json: async () => review };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const { activeToday, deepArmies, deepSites, seals, totalArmies, expeditionArmies, welcomePacksClaimed } =
+    await loadDashboardData(game, 499, fetcher, 123456);
+  assert.deepEqual(
+    { activeToday, deepArmies, deepSites, seals },
+    { activeToday: 4, deepArmies: 2, deepSites: 13, seals: 5 },
+  );
+  assert.deepEqual([totalArmies, expeditionArmies, welcomePacksClaimed], [null, null, null]);
 });
 
 test("failed Herald reads return null instead of silent zeros and are never cached", async () => {

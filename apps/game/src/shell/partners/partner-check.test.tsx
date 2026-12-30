@@ -1,18 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { partnerCheckMessage, type AccountPartner, type Session } from "@realms-world/identity";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { accountAnswers, ClearPlace, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { nonEmpty } from "@/testing/non-empty";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
-import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PartnerCheckCard, PartnerCheckFlow, PartnerCheckPopup, type PartnerCheckStep } from "./partner-check";
-import { PartnerRows, ProfilePartnerRows } from "./partner-profile";
 
 const WALLET = "0xbbe3a1c09d2f4e7b8c55a6f0e91d2c3b5a7f43bc";
 const UNTAGGED: AccountPartner = { partner: "clash-of-coins", invited: true, tag: null };
@@ -36,6 +35,8 @@ vi.mock("@privy-io/react-auth", () => ({
 }));
 vi.mock("@privy-io/react-auth/solana", () => ({ toSolanaWalletConnectors: () => ({}) }));
 
+beforeEach(standGameInterfaceInTestPage);
+
 afterEach(async () => {
   await leaveThePage("another");
   vi.restoreAllMocks();
@@ -52,7 +53,9 @@ const render = async (node: ReactNode) => {
     text: () => document.body.textContent ?? "",
     press: (label: string) =>
       act(async () =>
-        [...document.body.querySelectorAll("button")].find((button) => button.textContent === label)?.click(),
+        [...document.body.querySelectorAll("button")]
+          .find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label)!
+          .click(),
       ),
     done: async () => {
       await act(async () => root.unmount());
@@ -60,16 +63,6 @@ const render = async (node: ReactNode) => {
     },
   };
 };
-
-it("shows a partner whose list is loaded with the partner's own mark and its check", async () => {
-  vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: "privy", partners: [UNTAGGED] });
-  const page = await render(<ProfilePartnerRows owner="0xa1" />);
-
-  expect(document.body.querySelector("[data-icon='brand-clash-of-coins']")).not.toBeNull();
-  expect(document.body.querySelector("[data-partner-check='clash-of-coins']")).not.toBeNull();
-  expect(page.text()).toContain(words.partnerCheck.check);
-  await page.done();
-});
 
 it("keeps the popup up on the verified card once the account is tagged, until the player presses OK", async () => {
   const service = accountAnswers();
@@ -93,8 +86,13 @@ it("keeps the popup up on the verified card once the account is tagged, until th
     partners.mockResolvedValue({ privyAppId: "privy", partners: [TAGGED] });
     return { verdict: "verified", wallet: WALLET, verifiedAt: 1_765_300_000 };
   });
-  const line = () => document.body.querySelector("[data-partner-check-line]")?.textContent ?? null;
-  const popup = await render(<PartnerCheckPopup clear />);
+  const line = () => document.body.querySelector("[data-message-line]")?.textContent ?? null;
+  const popup = await render(
+    <>
+      <ClearPlace place="home" />
+      <PartnerCheckPopup />
+    </>,
+  );
   await vi.waitFor(() => expect(line()).toBe(words.partnerCheck.line("clash-of-coins")));
 
   await popup.press(words.partnerCheck.check);
@@ -107,20 +105,6 @@ it("keeps the popup up on the verified card once the account is tagged, until th
   await popup.press(words.partnerCheck.ok);
   expect(line()).toBeNull();
   await popup.done();
-});
-
-it("offers the check on a partner row until the account is tagged, then names the wallet that verified it", async () => {
-  const checked: string[] = [];
-  const untagged = await render(<PartnerRows partners={[UNTAGGED]} onCheck={(partner) => checked.push(partner)} />);
-  await untagged.press(words.partnerCheck.check);
-  expect(checked).toEqual(["clash-of-coins"]);
-  expect(untagged.text()).toContain(words.partnerCheck.line("clash-of-coins"));
-  await untagged.done();
-
-  const tagged = await render(<PartnerRows partners={[TAGGED]} onCheck={() => undefined} />);
-  expect(tagged.text()).toContain(words.partnerCheck.verified(shortAddress(WALLET)));
-  expect(tagged.text()).not.toContain(words.partnerCheck.check);
-  await tagged.done();
 });
 
 it("says on the card what each step of the check means and offers the one thing to do next", async () => {
@@ -170,7 +154,7 @@ it("says on the card what each step of the check means and offers the one thing 
         onClose={() => pressed.push("close")}
       />,
     );
-    expect(document.body.querySelector("[data-partner-check-line]")?.textContent).toBe(say.line);
+    expect(document.body.querySelector("[data-message-line]")?.textContent).toBe(say.line);
     if (say.action) await card.press(say.action);
     await card.press(say.dismiss);
     expect(pressed).toEqual(say.action ? ["check", "close"] : ["close"]);
@@ -185,6 +169,6 @@ it("says the check could not run when no wallet chooser is configured, instead o
 
   await card.press(words.partnerCheck.check);
 
-  expect(document.body.querySelector("[data-partner-check-line]")?.textContent).toBe(words.partnerCheck.failed);
+  expect(document.body.querySelector("[data-message-line]")?.textContent).toBe(words.partnerCheck.failed);
   await card.done();
 });

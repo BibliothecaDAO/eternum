@@ -9,7 +9,8 @@ import fnmatch
 import re
 
 # A change to any of these runs every area: every area's checks install from them.
-SHARED = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "scripts/ci/**", "tooling/vitest/**"]
+SHARED = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "scripts/ci/**", "tooling/vitest/**", "tooling/bun/**",
+          "bunfig.toml"]
 # The checkout of every job that reads no media: a change to it runs each of them.
 MEDIA_FREE_CHECKOUT = ".github/actions/checkout-without-media/**"
 # CI files the static job owns. Static runs on every run, so a change to one selects no further area: static tests the
@@ -27,7 +28,7 @@ STATIC = [
 ]
 VALUE_READERS = [
     f"apps/value-relay/src/{name}.ts"
-    for name in ("cosigner-client", "failure", "final-facts", "frontier-end", "frontier-games", "ports", "race-facts", "race-rewards", "shard-jobs",
+    for name in ("cosigner-client", "failure", "final-facts", "game-end", "frontier-games", "payout-answers", "ports", "race-facts", "race-rewards", "shard-jobs",
                  "shard-page", "shard-rpc", "shard-snapshot", "source-url")
 ]
 DEEP_ALERT_READERS = [
@@ -41,6 +42,7 @@ NATIVE_FACT_SCHEMA = [
     "contracts/l3/world-native/src/combat.cairo",
     "contracts/l3/world-native/src/logic/quests.cairo",
     "contracts/l3/world-native/src/research.cairo",
+    "contracts/l3/world-native/src/veil_boss.cairo",
 ]
 AREAS = {
     "client": [
@@ -48,12 +50,12 @@ AREAS = {
         "contracts/l3/world-native/scripts/generate-site-previews.mjs",
         "contracts/l3/world-native/scripts/site-previews.test.mjs",
         "contracts/l3/world-native/src/expeditions.cairo",
+        "contracts/l3/world-native/src/pets.cairo",
         "contracts/l3/world-native/src/progression.cairo",
         "contracts/l3/world-native/src/taxonomy.cairo",
         "contracts/l3/world-native/src/resources.cairo",
         "contracts/l3/world-native/src/rules.cairo",
         "contracts/l3/world-native/src/troops.cairo",
-        "contracts/l3/player-account/class-hash.json",
         ".github/workflows/test-client.yml",
         MEDIA_FREE_CHECKOUT,
         "apps/game/**",
@@ -65,6 +67,11 @@ AREAS = {
         # The client artifact emits its documentation export from the current pages and renderer.
         "apps/game-docs/**",
         "apps/status/public/index.html",
+        "apps/web/src/site/styles.css",
+        "apps/web/src/stats/styles.css",
+        "apps/web/public/fonts/**",
+        "apps/admin/public/admin.css",
+        "apps/admin/public/fonts/**",
         *DEEP_ALERT_READERS,
         # The iOS app's bundle id, which src/app-hosting.test.ts holds the site's apple-app-site-association to.
         "apps/ios/capacitor.config.ts",
@@ -94,6 +101,12 @@ AREAS = {
         "contracts/utils/**"
     ],
     "herald": [
+        "apps/game-docs/docs/utils/dashboard-data.ts",
+        "apps/game/src/brand/palette.json",
+        "apps/game/src/config/app-address.ts",
+        "apps/game/src/shell/frame/environment.ts",
+        "apps/game/src/tokens.ts",
+        "apps/game/src/ui/design-system/kit/words.ts",
         *DEEP_ALERT_READERS,
         ".github/workflows/test-herald.yml",
         MEDIA_FREE_CHECKOUT,
@@ -103,8 +116,10 @@ AREAS = {
         "deploy/athanor/scripts/rpc-client-limit.ts",
         "apps/game-docs/docs/utils/public-data.ts",
         "apps/game/src/ui/design-system/icon-meaning.ts",
+        "apps/game/src/three/constants/kit-pictures.ts",
         "apps/game/asset-sources/facets/resources.json",
         "apps/game/asset-sources/facets/semantic-map.json",
+        "apps/game/asset-sources/hud-headers.json",
         *VALUE_READERS,
         "apps/launch-service/src/release.ts",
         "packages/**",
@@ -123,7 +138,6 @@ AREAS = {
         "contracts/utils/**"
     ],
     "services": [
-        "contracts/l3/player-account/class-hash.json",
         ".github/workflows/test-services.yml",
         MEDIA_FREE_CHECKOUT,
         "apps/launch-service/**",
@@ -147,6 +161,7 @@ AREAS = {
         "contracts/l2/ledger/schema/**",
         "contracts/l2/ledger/src/contract.cairo",
         "contracts/l2/ledger/src/race.cairo",
+        "deploy/first/ON-CALL.md",
         "contracts/l3/world-native/src/**",
         *NATIVE_FACT_SCHEMA,
         "contracts/l3/world-native/tests/fixtures/**",
@@ -184,6 +199,8 @@ AREAS = {
         "contracts/l2/ledger/src/contract.cairo",
         "deploy/athanor/**",
         "deploy/first/**",
+        "apps/herald-rs/check/load-proof.ts",
+        "apps/herald-rs/check/recording-directory.ts",
         "apps/game/package.json",
         "apps/game/src/shell/frame/environment.ts",
         "contracts/l2/ledger/scripts/commands/deployment/**",
@@ -191,55 +208,20 @@ AREAS = {
         "apps/value-relay/src/**",
         # The relay's Realm-entry test runs the identity Worker's holdings reader, as the IDENTITY binding serves it.
         "apps/realms/server/realm-holdings.ts",
+        "apps/realms/server/realm-map-path.ts",
         "apps/realms/server/l2.ts",
         "apps/realms/server/news-email-link.ts",
+        "apps/realms/server/mailbox.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
         "apps/realms/server/layerswap.ts",
         "apps/realms/server/error-message.ts",
         "apps/realms/server/evm-nodes.ts",
         "apps/realms/server/paymaster.ts",
+        "apps/realms/scripts/season-one-*",
         "deploy/release/**",
         "deploy/shard/**",
         "scripts/generate-realm-metadata.py"
-    ],
-    "runtime": [
-        ".github/workflows/test-harness.yml",
-        MEDIA_FREE_CHECKOUT,
-        "apps/launch-service/**",
-        *NATIVE_FACT_SCHEMA,
-        "contracts/l3/world-native/release-classes.json",
-        "contracts/l3/world-native/tests/fixtures/**",
-        "contracts/common/addresses/**",
-        "contracts/utils/**",
-        "deploy/athanor/**",
-        "deploy/first/**",
-        "apps/game/package.json",
-        "apps/game/src/shell/frame/environment.ts",
-        "contracts/l2/ledger/scripts/commands/deployment/**",
-        "contracts/scripts-runtime/**",
-        "apps/value-relay/src/**",
-        # The relay's Realm-entry test runs the identity Worker's holdings reader, as the IDENTITY binding serves it.
-        "apps/realms/server/realm-holdings.ts",
-        "apps/realms/server/l2.ts",
-        "apps/realms/server/news-email-link.ts",
-        # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
-        "apps/realms/server/chat/chat-objects.ts",
-        "apps/realms/server/layerswap.ts",
-        "apps/realms/server/error-message.ts",
-        "apps/realms/server/evm-nodes.ts",
-        "apps/realms/server/paymaster.ts",
-        # The release files this area reads: the release id (deploy/first) and the shard settings (deploy/athanor).
-        "deploy/release/native-release.ts",
-        "deploy/release/*.json",
-        "deploy/shard/**",
-        "packages/**",
-        "config/**",
-        "contracts/l3/world-native/scripts/balance-modules.ts",
-        "deploy/first/environments.json",
-        "contracts/l2/ledger/schema/**",
-        "contracts/l2/ledger/src/race.cairo",
-        "contracts/l2/ledger/scripts/chest-preset.js"
     ],
     "amm": [
         ".github/workflows/test-ammv2.yml",
@@ -278,9 +260,13 @@ AREAS = {
         "apps/game/build/pwa-assets.mjs",
         "apps/game/build/pwa-release.ts",
         "apps/game/build/hashed-models.ts",
+        "apps/game/build/launcher-grounds.ts",
+        "apps/game/build/opening-mist.ts",
+        "apps/game/src/opening-mist/**",
         "apps/game/build/asset-links.ts",
         "apps/game/build/lab-artwork.ts",
         "apps/game/build/app-identity-html.ts",
+        "apps/game/src/three/graphics-chip.ts",
         "apps/android/twa-manifest.json",
         "apps/game/build/renderer-vite-config.ts",
         "apps/game/src/tokens.ts",
@@ -309,13 +295,17 @@ AREAS = {
         "apps/game/src/config/game-modes/resolved-mode.ts",
         "apps/game/src/shell/frame/environment.ts",
         "apps/game/asset-sources/facets/**",
+        "apps/game/asset-sources/hud-headers.json",
+        "apps/game/src/ui/design-system/army-face.ts",
         "apps/game/src/ui/design-system/domain-icon-meaning.ts",
         "apps/game/src/ui/design-system/home-icons.ts",
         "apps/game/src/ui/design-system/home-icons.json",
         "apps/game/src/ui/design-system/icon-meaning.ts",
-        "apps/game/src/ui/design-system/kit/paintings.ts",
+        "apps/game/src/three/constants/kit-pictures.ts",
+        "apps/game/src/three/constants/paintings.ts",
         "apps/game/src/ui/design-system/kit/words.ts",
         "apps/game/src/ui/features/frontier/army/oath-details.ts",
+        "apps/game/src/ui/features/frontier/build/place-gain.ts",
         "apps/game/src/ui/features/frontier/pick-effect-format.ts",
         "apps/game/src/ui/features/frontier/relics/relic-catalog.ts",
         "apps/game/src/ui/modules/identity/starknet-wallets.ts",

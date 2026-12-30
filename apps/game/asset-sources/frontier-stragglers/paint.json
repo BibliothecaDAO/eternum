@@ -1,0 +1,32 @@
+{
+  "cloth": {
+    "dark": "#1e1420",
+    "light": "#7a4a82",
+    "from": 0.02,
+    "to": 0.45
+  },
+  "gold": {
+    "dark": "#3a2a10",
+    "light": "#c99a3a",
+    "from": 0.2,
+    "to": 0.75
+  },
+  "skin": {
+    "dark": "#3e3846",
+    "light": "#9d93a6",
+    "from": 0.4,
+    "to": 0.85
+  },
+  "leather": {
+    "dark": "#100b10",
+    "light": "#4c3646",
+    "from": 0.03,
+    "to": 0.6
+  },
+  "steel": {
+    "dark": "#141216",
+    "light": "#706a74",
+    "from": 0.03,
+    "to": 0.85
+  }
+}

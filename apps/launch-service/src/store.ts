@@ -163,12 +163,12 @@ export class D1LaunchStore implements LaunchServiceStore {
     return results.map(toRun);
   }
 
-  /**
-   * The name of every game this service launched or is launching in one environment on this chain, whatever its run's
-   * state: a run names its game before creating it, and one interrupted after creating it may not have recorded it.
-   */
-  async gameNames(environment: GameEnvironmentId): Promise<string[]> {
-    return (await this.list(environment)).map(({ name }) => name);
+  async gameNames(): Promise<string[]> {
+    const { results } = await this.db
+      .prepare("SELECT name FROM launch_runs WHERE chain_id = ? AND kind = 'game' ORDER BY updated_at DESC, id")
+      .bind(await this.chainId())
+      .all<Pick<LaunchRunRow, "name">>();
+    return results.map(({ name }) => name);
   }
 
   async playerDirectoryGames(): Promise<{ chainId: string; games: { gameId: number; slotId: number | null }[] }[]> {

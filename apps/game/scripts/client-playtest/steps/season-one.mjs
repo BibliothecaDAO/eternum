@@ -1,20 +1,24 @@
-import { deepAxialToTile } from "@bibliothecadao/eternum/game-client";
-import { aspects } from "@bibliothecadao/types";
+import { deepAxialToTile, nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
+import { aspects, dailyQuests, Direction, getHexDistance, getNeighborHexes } from "@bibliothecadao/types";
 import { readFileSync } from "node:fs";
+import { boxOfFace, KEY_OF_FACE, labelFaces, tileOfFace } from "../map-labels.mjs";
+import { FIGHT_PLACES } from "../offered-fight.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordTemplateAt } from "../../words-table.mjs";
-import { answerStandingPrompts, ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
+import { answerStandingPrompts, ENTRY_BUTTON, findGameEntry, OPEN_PLACE } from "../player-entry.mjs";
 import { SENT_ACTIONS } from "../chain-receipts.mjs";
 import {
-  ASPECT_CARDS,
+  ASPECT_CHOICES,
+  askedForAnAspect,
   BARRACKS,
   BUILD_BARRACKS_STEP,
   DEEP_LAYER,
   DEEP_SITE_NAMES,
-  FRONTIER,
   FRONTIER_MAP,
   HUD_WORDS,
+  NEIGHBOUR_RING,
   OATH_PICK,
+  ORDER_LINE,
   ORDER_OUTCOME_WAIT_MS,
   PLAYABLE_WAIT_MS,
   RACE_BOARD_STATE,
@@ -25,6 +29,7 @@ import {
   armyOnScreen,
   buttonLabelled,
   chooseAspect,
+  claimTheDailyQuest,
   deployAnArmy,
   elementAt,
   findTheAttack,
@@ -38,10 +43,11 @@ import {
   openPlace,
   openTheWaitingOath,
   pickArmy,
-  pressSpire,
-  readTheArmyPanel,
+  readTheArmysWayDown,
+  readTheQuestObjective,
   receiptOfTheNextAction,
   rehearsalStep,
+  sameHex,
   selectArmy,
   sendOneOrder,
   sheetButton,
@@ -51,23 +57,23 @@ import {
 
 const buttonIn = (selector, pattern) => `JSON.stringify((() => {
   const nameOf = (candidate) => candidate.getAttribute("aria-label") || candidate.textContent.trim();
-  const button = [...(document.querySelector(${JSON.stringify(selector)})?.querySelectorAll("button") ?? [])]
+  const button = [...document.querySelectorAll(${JSON.stringify(selector)})].flatMap((place) => [...place.querySelectorAll("button")])
     .find((candidate) => new RegExp(${JSON.stringify(pattern)}).test(nameOf(candidate)));
   if (!button) return null;
   const rect = button.getBoundingClientRect();
   return { name: nameOf(button), offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)] };
 })())`;
 
-const DEEP_SITE_SLOTS = `[...document.querySelectorAll('.mp-at[data-key^="deep-site:"]')]`;
+const DEEP_SITE_FACES = `[...document.querySelectorAll('${labelFaces("deep-site")}')]`;
 
 const DEEP_SITE_KEYS = new Set(DEEP_SITE_NAMES.map(({ name }) => name));
 
-const DEEP_SITE_PLATES = `JSON.stringify(${DEEP_SITE_SLOTS}.flatMap((slot) => {
-    if (getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
-    const box = slot.firstElementChild.getBoundingClientRect();
+const DEEP_SITE_PLATES = `JSON.stringify(${DEEP_SITE_FACES}.flatMap((face) => {
+    const box = ${boxOfFace("face")};
+    if (!box) return [];
     if (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight) return [];
-    return [{ key: slot.getAttribute("data-key"),
-      token: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)] }];
+    return [{ key: ${KEY_OF_FACE}(face),
+      token: ${tileOfFace("face", SITE_MODEL_BELOW_PLATE)} }];
   }))`;
 
 const DEEP_SITE_CARD = `JSON.stringify((() => {
@@ -77,7 +83,7 @@ const DEEP_SITE_CARD = `JSON.stringify((() => {
     text: sheet?.textContent ?? "",
     holder: sheet?.querySelector("[data-deep-side]")?.dataset.deepSide ?? null,
     guard: sheet?.querySelector("[data-deep-guard]")?.dataset.deepGuard ?? null,
-    occupiedSlots: sheet?.querySelectorAll("[data-deep-guards] [data-guard-slot]").length ?? null,
+    occupiedSlots: Number(sheet?.querySelector("[data-deep-guards-on]")?.dataset.deepGuardsOn ?? NaN),
     buttons: [...(sheet?.querySelectorAll("button:not([disabled])") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   };
 })())`;
@@ -170,6 +176,219 @@ export function seatThen(step) {
   return [rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }), step];
 }
 
+export function dailyQuestSteps() {
+  return [
+    ...seatThen(rehearsalStep({ name: "play-the-daily-quest", play: playTheQuest })),
+    rehearsalStep({ name: "claim-the-daily-quest", play: claimTheQuestOnce }),
+  ];
+}
+
+const QUEST_STANDING = `JSON.stringify(document.querySelector("[data-quest-standing]")?.dataset.questStanding ?? null)`;
+
+const standIn = (place, scene) => async (context) =>
+  isIn(context.browser.observe(), place, scene) ? null : goTo(place, scene)(context);
+
+const QUEST_PLAYS = {
+  [quest.DEPLOY]: { reach: standIn("Map", "map"), play: (context) => deployAnArmy(context, QUEST_ARMY_TROOPS) },
+  [quest.MAP]: {
+    reach: standIn("Map", "map"),
+    play: (context) => sendOneOrder(context, REHEARSAL_WORDS.explore),
+  },
+  [quest.HUNT]: { reach: standIn("Map", "map"), play: huntAGuard },
+  [quest.UPGRADE]: { reach: standIn("Realm", "hex"), play: BUILD_BARRACKS_STEP.play },
+};
+
+const HUNT_STEPS = 16;
+
+async function huntAGuard(context) {
+  const { browser } = context;
+  const home = browser.read(MAP_CENTRE_HEX);
+  const hunt = { guards: await guardsBesideTheArmies(browser), refused: [], steps: [] };
+  while (hunt.steps.length < HUNT_STEPS) {
+    if (!hunt.raised && shouldRaiseAnArmy(browser, hunt)) {
+      hunt.raised = await deployAnArmy(context, Infinity);
+      if (hunt.raised.failed) return { ...hunt, failed: hunt.raised.failed };
+    }
+    const hunter = strongestArmy(browser);
+    if (!hunter) return { ...hunt, blocked: "the dock holds no army to hunt with" };
+    const fight = await strikeTheGuardBeside(context, hunter);
+    if (fight.failed || fight.receipt) return { ...hunt, ...fight };
+    if (fight.hex) {
+      hunt.refused.push(fight);
+      hunt.guards.push(fight);
+      if (!hunt.raised && shouldRaiseAnArmy(browser, hunt)) continue;
+    }
+    const prey = hunt.guards.find(({ hex }) => !hasRefused(hunt, fight.army, hex));
+    const step = prey
+      ? await stepTowards(context, hunter, REHEARSAL_WORDS.move, prey.hex)
+      : await stepTowards(context, hunter, REHEARSAL_WORDS.explore, home);
+    hunt.steps.push(step);
+    if (step.blocked || !step.receipt?.applied)
+      return { ...hunt, blocked: step.blocked ?? "the chain did not apply the hunting army's order" };
+  }
+  return { ...hunt, blocked: `no guard was beaten in ${HUNT_STEPS} steps` };
+}
+
+const shouldRaiseAnArmy = (browser, { guards }) => {
+  const armies = browser.armies();
+  return Boolean(browser.read(buttonLabelled("^Deploy"))) && (guards.length > 0 || armies.length === 0);
+};
+
+const hasRefused = ({ refused }, hunter, guard) =>
+  refused.some(({ army, hex }) => army === hunter && sameHex(hex, guard));
+
+const MAP_CENTRE_HEX = `JSON.stringify(window.__eternumMapSelection?.camera ?? null)`;
+
+const troopsIn = ({ label }) => Number(label.match(/[\d,]+/)?.[0].replaceAll(",", "") ?? 0);
+
+const strongestArmy = (browser) =>
+  browser.armies().toSorted((left, right) => troopsIn(right) - troopsIn(left))[0]?.label ?? null;
+
+async function guardsBesideTheArmies(browser) {
+  const guards = [];
+  for (const { label } of browser.armies()) {
+    const { army, hex } = await findTheGuardBeside(browser, label);
+    if (hex) guards.push({ army, hex });
+  }
+  return guards;
+}
+
+async function findTheGuardBeside(browser, label) {
+  await pickArmy(browser, label);
+  const army = browser.observe().selection?.army ?? null;
+  const armyAt = armyOnScreen(browser, army?.id);
+  if (!armyAt) return { army: army?.id ?? null, hex: null };
+  const { offset } = await findTheAttack(browser, armyAt);
+  const beside = tilesBeside(army.hex, armyAt).find(({ at }) => offset && at[0] === offset[0] && at[1] === offset[1]);
+  return { army: army.id, hex: beside?.hex ?? null, offset };
+}
+
+const RING_DIRECTIONS = [
+  Direction.SOUTH_EAST,
+  Direction.EAST,
+  Direction.NORTH_EAST,
+  Direction.NORTH_WEST,
+  Direction.WEST,
+  Direction.SOUTH_WEST,
+];
+
+const tilesBeside = ({ col, row }, [x, y]) =>
+  NEIGHBOUR_RING.map(([dx, dy], index) => {
+    const beside = getNeighborHexes(col, row).find(({ direction }) => direction === RING_DIRECTIONS[index]);
+    return { at: [x + dx, y + dy], hex: { col: beside.col, row: beside.row } };
+  });
+
+async function strikeTheGuardBeside(context, label) {
+  const { browser, extraScreenshot } = context;
+  const { army, hex, offset } = await findTheGuardBeside(browser, label);
+  if (!hex) return { army };
+  const before = browser.read(SENT_ACTIONS);
+  browser.rightClick(offset);
+  const attack = await readUntil(
+    () => browser.read(buttonIn(FIGHT_PLACES, `^${REHEARSAL_WORDS.attack}$`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("hunt-attack-offered");
+  if (!attack) return { army, failed: "the guard beside the army opened no card offering Attack" };
+  const forecast = browser.read(FIGHT_FORECAST);
+  const [ours, theirs] = ["ours", "theirs"].map((side) => browser.read(sideCounts(side)));
+  if (!winsByStriking(forecast, ours, theirs)) {
+    browser.press("Escape");
+    return { army, hex, forecast, ours, theirs };
+  }
+  browser.tap(attack.offset);
+  const receipt = await receiptOfTheNextAction(context, before);
+  if (!receipt?.applied) return { army, forecast, receipt, failed: "the chain did not apply the attack" };
+  const oath = await chooseAnOfferedOath(context);
+  const refused = oathRefusal(oath);
+  return { army, forecast, ours, theirs, receipt, oath, ...(refused && { failed: refused }) };
+}
+
+const sideCounts = (side) => `JSON.stringify(document
+  .querySelector('[data-fight-side="${side}"]')
+  ?.getAttribute("aria-label")
+  .match(/([\\d,]+) → ([\\d,]+)/)
+  ?.slice(1)
+  .map((count) => Number(count.replaceAll(",", ""))) ?? null)`;
+
+const shareKept = ([before, kept]) => kept / before;
+
+const winsByStriking = (forecast, ours, theirs) =>
+  WINNING_FORECASTS.includes(forecast) ||
+  (forecast === REHEARSAL_WORDS.forecasts.holds && ours && theirs && shareKept(ours) > shareKept(theirs));
+
+async function stepTowards(context, label, verb, goal) {
+  const { browser } = context;
+  await pickArmy(browser, label);
+  const army = browser.observe().selection?.army;
+  const armyAt = armyOnScreen(browser, army?.id);
+  if (!army || !armyAt) return { label, blocked: "the army is not on screen" };
+  const nearestFirst = tilesBeside(army.hex, armyAt).toSorted(
+    (left, right) => getHexDistance(goal, left.hex) - getHexDistance(goal, right.hex),
+  );
+  for (const { at, hex } of nearestFirst) {
+    browser.hover(at);
+    const offered = await readUntil(
+      () => browser.read(ORDER_LINE),
+      (title) => title === verb,
+      SHEET_WAIT_MS / 3,
+    );
+    if (offered !== verb) continue;
+    const before = browser.read(SENT_ACTIONS);
+    browser.rightClick(at);
+    const receipt = await receiptOfTheNextAction(context, before);
+    const step = { verb, from: army.hex, to: hex, receipt };
+    if (verb !== REHEARSAL_WORDS.move || !receipt?.applied) return step;
+    const arrived = await readUntil(
+      () => browser.observe().selection?.army?.hex ?? null,
+      (at) => sameHex(at, hex),
+      ORDER_OUTCOME_WAIT_MS,
+    );
+    return sameHex(arrived, hex) ? step : { ...step, arrived, blocked: "the army is not on the tile it was sent to" };
+  }
+  return { verb, from: army.hex, blocked: `no tile beside the army offers ${verb}` };
+}
+
+const QUEST_ARMY_TROOPS = 100;
+
+const PLAYS_A_UNIT = 6;
+
+const unitsAsked = (objective) => Number(objective.match(/[\d,]+/)[0].replaceAll(",", ""));
+
+async function playTheQuest(context) {
+  const { browser } = context;
+  if (!onADesktop()) return { blocked: "the daily quest is played at a desktop size" };
+  const standing = await readUntil(() => browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
+  if (!standing) return { failed: "the top bar shows no daily quest" };
+  if (standing !== "running") return { standing, already: "the day's quest needs no play" };
+  const objective = await readTheQuestObjective(browser);
+  const today = dailyQuests.find(({ verb }) => objective?.startsWith(verb));
+  if (!today) return { objective, failed: "the quest panel names no quest the game has" };
+  const { reach, play } = QUEST_PLAYS[today.id];
+  await reach(context);
+  const plays = [];
+  const playsAtMost = unitsAsked(objective) * PLAYS_A_UNIT;
+  while (plays.length < playsAtMost) {
+    const played = await play(context);
+    plays.push(played);
+    if (played.failed || played.blocked) return { ...played, objective, plays };
+    const done = await readUntil(
+      () => browser.read(QUEST_STANDING),
+      (now) => now !== "running",
+      ORDER_OUTCOME_WAIT_MS,
+    );
+    if (done && done !== "running") return { objective, plays, standing: done };
+  }
+  return { objective, plays, failed: `the day's quest still runs after ${plays.length} plays` };
+}
+
+async function claimTheQuestOnce(context) {
+  const claim = await claimTheDailyQuest(context);
+  if (!claim.collected) return { ...claim, failed: "the day's quest was not claimed" };
+  return claim.ready.collect ? claim : { ...claim, already: "the day's quest was claimed earlier" };
+}
+
 async function openTheSeason(browser) {
   await openPlace(browser, HUD_WORDS.season);
   return readUntil(
@@ -179,24 +398,32 @@ async function openTheSeason(browser) {
   );
 }
 
-const REFERRALS_INVITE = "[data-referrals-invite]";
+const INVITE_WINDOW = `[role="dialog"][aria-label="${REHEARSAL_WORDS.invite}"]`;
 
-const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
+const INVITE_LINES = `JSON.stringify(document.querySelector(${JSON.stringify(INVITE_WINDOW)})?.textContent ?? null)`;
 
 function readerOfTheAspectFriendsStartIn() {
   const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("referrals.startsIn", [name]) }));
-  return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
+  return (said) => startsIn.find(({ line }) => said?.includes(line))?.name ?? null;
 }
 
 async function copyInviteLink({ browser, extraScreenshot }, shared) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}/referrals`]);
+  await readUntil(() => browser.read(LAUNCHER_STANDS), Boolean, PLAYABLE_WAIT_MS);
+  const invite = await readUntil(
+    () => browser.read(buttonIn("body", `^${REHEARSAL_WORDS.invite}$`)),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  if (!invite) return { failed: "the Friends tab offers no invite" };
+  browser.tap(invite.offset);
   const aspectFriendsStartIn = readerOfTheAspectFriendsStartIn();
-  const lines = await readUntil(() => browser.read(REFERRALS_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
+  const lines = await readUntil(() => browser.read(INVITE_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
   const aspect = aspectFriendsStartIn(lines);
-  if (!aspect) return { lines, failed: "the referrals page does not say which Aspect friends start in" };
+  if (!aspect) return { lines, failed: "the invite does not say which Aspect friends start in" };
   if (shared.aspect && shared.aspect !== aspect)
-    return { lines, failed: `the referrals page does not say friends start in ${shared.aspect}` };
+    return { lines, failed: `the invite does not say friends start in ${shared.aspect}` };
   shared.aspect = aspect;
   browser.read(`(() => {
     const write = navigator.clipboard.writeText.bind(navigator.clipboard);
@@ -204,7 +431,7 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
     return true;
   })()`);
   const copy = await readUntil(
-    () => browser.read(buttonIn(REFERRALS_INVITE, `^${REHEARSAL_WORDS.copyLink}$`)),
+    () => browser.read(buttonIn(INVITE_WINDOW, `^${REHEARSAL_WORDS.copyLink}$`)),
     Boolean,
     PLAYABLE_WAIT_MS,
   );
@@ -223,37 +450,29 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
   return { lines, aspect: shared.aspect, link: shared.link };
 }
 
-const SHARED_LINK_TITLE = `JSON.stringify(document.querySelector("h1")?.textContent ?? null)`;
-
-const INVITED_LINE = `JSON.stringify(document.querySelector(".aspect-picker__invited")?.textContent ?? null)`;
+const LAUNCHER_STANDS = `JSON.stringify(document.querySelector(${JSON.stringify(OPEN_PLACE)}) !== null && location.pathname)`;
 
 async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   if (!shared.link || !shared.game) return { blocked: "the host made no invite link" };
   browser.run(["open", shared.link]);
-  const landing = await readUntil(() => browser.read(SHARED_LINK_TITLE), Boolean, PLAYABLE_WAIT_MS);
+  const landing = await readUntil(() => browser.read(LAUNCHER_STANDS), Boolean, PLAYABLE_WAIT_MS);
   extraScreenshot("invite-landing");
   await answerStandingPrompts(browser, owner);
-  browser.click(REHEARSAL_WORDS.startAdventure);
   const game = { chainId: shared.game.chainId, gameId: shared.game.gameId };
-  await findHomeCardEntry(browser, owner, PLAYABLE_WAIT_MS, { card: FRONTIER.card, game });
+  await findGameEntry(browser, owner, PLAYABLE_WAIT_MS, game);
   browser.run(["click", ENTRY_BUTTON]);
-  const cards = await readUntil(
-    () => browser.read(ASPECT_CARDS),
-    (shown) => shown.length === 4 && shown.every(({ open }) => open),
-    PLAYABLE_WAIT_MS,
-  );
-  const invited = browser.read(INVITED_LINE);
+  const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
   extraScreenshot("invited-aspect-step");
-  if (cards.length !== 4) return { landing, already: "the friend founded in this game earlier" };
-  const hosts = cards.find(({ label }) => label === REHEARSAL_WORDS.join(shared.aspect));
-  if (!hosts) return { landing, cards, invited, failed: `the friend was not offered ${shared.aspect}` };
-  const tagged = cards[0] === hosts && hosts.invite === REHEARSAL_WORDS.invited;
-  const orders = await chooseAspect(browser, hosts.label);
+  if (!askedForAnAspect(choices)) return { landing, already: "the friend founded in this game earlier" };
+  if (!choices.some(({ name }) => name === shared.aspect))
+    return { landing, choices, failed: `the friend was not offered ${shared.aspect}` };
+  const tagged = choices[0].name === shared.aspect;
+  const order = await chooseAspect(browser, shared.aspect);
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
-  return { landing, cards, invited, tagged, orders, ...(await knightsAtHome(browser)) };
+  return { landing, choices, tagged, order, ...(await knightsAtHome(browser)) };
 }
 
-const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-own] .season-board__aspect-name")?.textContent ?? null)`;
+const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-aspect-id][data-own]")?.getAttribute("aria-label") ?? null)`;
 
 async function readOwnAspect({ browser }, shared) {
   await openTheSeason(browser);
@@ -288,17 +507,9 @@ function secondDeepArrival(size, gate, spacing) {
 async function enterTheDeep(context, shared, slot) {
   const { browser, extraScreenshot } = context;
   await focusTheArmyFromItsDock(browser);
-  const panel = await readTheArmyPanel({ browser });
-  if (!panel.spireButton) return { blocked: "no army stands beside its realm's Spire", panel: panel.state };
-  const { state } = await pressSpire({ browser });
-  const deep = state.depths.find(({ depth }) => depth === DEEP_LAYER);
-  if (!deep)
-    return { blocked: `the Spire offers no ${DEEP_LAYER} row: its depth is not researched`, depths: state.depths };
-  if (!deep.enabled || deep.button !== REHEARSAL_WORDS.enter)
-    return {
-      blocked: `the Spire's ${DEEP_LAYER} row offers ${deep.button ?? "nothing"}: ${deep.line}`,
-      depths: state.depths,
-    };
+  const { state } = await readTheArmysWayDown({ browser });
+  if (state.wayDown !== DEEP_LAYER)
+    return { blocked: `the army offers ${state.wayDown ?? "no way down"}, not ${DEEP_LAYER}`, state };
   shared[slot] = state.army?.id ?? null;
   const aspect = aspects.find(({ name }) => name === shared.aspect)?.id;
   const board = browser.read(READ_GATES);
@@ -308,10 +519,10 @@ async function enterTheDeep(context, shared, slot) {
   if (occupant && (slot === "deepArmy" || occupant !== shared.deepArmy))
     return { failed: `The gate is occupied by entity ${occupant}`, board, aspect };
   const before = browser.read(SENT_ACTIONS);
-  browser.click(`${REHEARSAL_WORDS.enter} ${DEEP_LAYER}`);
+  browser.click(REHEARSAL_WORDS.enterDeep);
   const arrived = await waitFor(browser, (seen) => isIn(seen, DEEP_LAYER, "map"), PLAYABLE_WAIT_MS);
   extraScreenshot("arrived-at-the-gate");
-  if (!arrived) return { depths: state.depths, failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };
+  if (!arrived) return { failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };
   const receipt = await receiptOfTheNextAction(context, before);
   if (!receipt?.applied) return { failed: "The chain did not apply entry to the Deep", receipt };
   const expected = occupant ? secondDeepArrival(board.day.size, gate, board.spacing) : gate;
@@ -327,7 +538,7 @@ async function enterTheDeep(context, shared, slot) {
       selection,
       receipt,
     };
-  return { depths: state.depths, army: state.army, expected, selection, receipt };
+  return { army: state.army, expected, selection, receipt };
 }
 
 const BEAST_SITE = {
@@ -492,7 +703,7 @@ async function fightOnTheSurface(context) {
 }
 
 const FIGHT_FORECAST = `JSON.stringify(${JSON.stringify(Object.values(REHEARSAL_WORDS.forecasts))}
-  .find((word) => document.querySelector("[data-kit-sheet]")?.textContent.includes(word)) ?? null)`;
+  .find((word) => [...document.querySelectorAll("${FIGHT_PLACES}")].some((place) => place.textContent.includes(word))) ?? null)`;
 
 const WINNING_FORECASTS = [REHEARSAL_WORDS.forecasts.victory];
 
@@ -512,7 +723,7 @@ async function attackBesideAnArmy(context) {
     if (onADesktop()) browser.rightClick(target.offset);
     else if (!target.opened) browser.tap(target.offset);
     const attack = await readUntil(
-      () => browser.read(buttonIn("[data-kit-sheet]", `^${REHEARSAL_WORDS.attack}$`)),
+      () => browser.read(buttonIn(FIGHT_PLACES, `^${REHEARSAL_WORDS.attack}$`)),
       Boolean,
       SHEET_WAIT_MS,
     );

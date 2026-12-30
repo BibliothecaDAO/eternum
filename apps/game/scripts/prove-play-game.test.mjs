@@ -2,6 +2,7 @@ import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { gameAddresses, parseArgs, proveGame, spiralPoints } from "./prove-play-game.mjs";
+import { wordAt } from "./words-table.mjs";
 
 /**
  * A browser on an ended game: every entrance shows the ended plate and its Results leads to the game's Results. Each
@@ -174,7 +175,7 @@ const documentIn = (documents, markup) =>
 
 const liveMapBrowser = ({ page, onPress = () => {}, consoleErrors = [], documents = new Map() }) => ({
   run: (command, ...args) => {
-    if ((command === "mouse" && args[0] === "up") || ["press", "find", "click", "dblclick"].includes(command))
+    if ((command === "mouse" && args[0] === "up") || ["press", "find", "click"].includes(command))
       onPress(command, ...args);
     if (command === "errors") return JSON.stringify({ success: true, data: { errors: [] } });
     if (command === "console") {
@@ -242,30 +243,27 @@ describe("a task that changes the game", () => {
     expect(records[0].problem).toBeUndefined();
   });
 
-  it("fails a farm when the Build panel only opens", async () => {
-    const records = await proveTask(
-      liveMapBrowser({
-        page: () => `${STRIP}<section data-popover-panel="build" aria-label="Build">Built here\n3 total</section>`,
-      }),
-      "blitz-farm",
-    );
+  const base = (farms) =>
+    `${STRIP}<section data-kit-sheet><div data-base-sheet><div data-base-building="37">Farm\n×${farms}</div></div></section>`;
+
+  it("fails a farm when the base only opens", async () => {
+    const records = await proveTask(liveMapBrowser({ page: () => base(3) }), "blitz-farm");
     expect(records.map((record) => record.problem)).toEqual(
-      Array(2).fill("expected one more building in the realm, read 3 → 3"),
+      Array(2).fill("expected one more farm in the realm, read 3 → 3"),
     );
   });
 
-  it("passes a farm once the realm has one more building, at both sizes", async () => {
+  it("passes a farm once the realm has one more, at both sizes", async () => {
     let presses = 0;
     let built = 3;
     const records = await proveTask(
       liveMapBrowser({
-        page: () =>
-          `${STRIP}<section data-popover-panel="build" aria-label="Build">Built here\n${built} total</section>`,
-        // The second press of each run is the farm's order: Build, then Farm.
-        onPress: () => (presses += 1) % 2 === 0 && (built += 1),
+        page: () => base(built),
+        onPress: () => (presses += 1) % 3 === 0 && (built += 1),
       }),
       "blitz-farm",
     );
+    const inputs = ["Build", "Farm", "the farm's Build"];
     expect(
       records.map((record) => [
         record.layout,
@@ -275,8 +273,8 @@ describe("a task that changes the game", () => {
         record.reading,
       ]),
     ).toEqual([
-      ["desktop", 2, ["Build", "Farm"], undefined, { before: 3, after: 4 }],
-      ["phone", 2, ["Build", "Farm's Build"], undefined, { before: 4, after: 5 }],
+      ["desktop", 3, inputs, undefined, { before: 3, after: 4 }],
+      ["phone", 3, inputs, undefined, { before: 4, after: 5 }],
     ]);
   });
 });
@@ -288,7 +286,7 @@ describe("the boot smoke", () => {
     let open = false;
     const records = await proveTask(
       liveMapBrowser({
-        page: () => `${CHAT_TRIGGER}${open ? '<section aria-label="Chat">Global</section>' : ""}`,
+        page: () => `${CHAT_TRIGGER}${open ? "<section data-chat-pane>Global</section>" : ""}`,
         onPress: () => (open = true),
       }),
       "boot",
@@ -303,7 +301,7 @@ describe("the boot smoke", () => {
     let open = false;
     const records = await proveTask(
       liveMapBrowser({
-        page: () => `${CHAT_TRIGGER}${open ? '<section aria-label="Chat">Global</section>' : ""}`,
+        page: () => `${CHAT_TRIGGER}${open ? "<section data-chat-pane>Global</section>" : ""}`,
         onPress: () => (open = true),
         consoleErrors: ["BootCrashBoundary caught an error: TypeError: Cannot convert undefined or null to object"],
       }),
@@ -323,7 +321,7 @@ describe("a full modal opened from the map", () => {
     proveTask(
       liveMapBrowser({
         page: () =>
-          `<p>Right-click · Transfer troops</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
+          `<p>Right-click · ${wordAt("troopTransfer.send")}</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
       }),
       "blitz-transfer",
     );
@@ -356,10 +354,10 @@ describe("an action tried before play opens", () => {
     const records = await proveTask(
       liveMapBrowser({
         page: () =>
-          `<canvas></canvas>\n<p>Starts in 2m 10s</p>${open ? '<section data-popover-panel="production" aria-label="production"></section>' : ""}`,
+          `${STRIP}\n<p>Starts in 2m 10s</p>${open ? '<section data-popover-panel="military" aria-label="Military"></section>' : ""}`,
         onPress: () => (open = true),
       }),
-      "gate-production",
+      "gate-build",
     );
     expect(records[0].problem).toBe("expected no order surface to open, read 0 → 1");
   });

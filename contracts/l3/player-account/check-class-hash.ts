@@ -8,7 +8,7 @@ export function checkAccountClass(artifactPath: string | URL, pinnedHash: string
   const builtHash = hash.computeSierraContractClassHash(artifact);
   if (BigInt(builtHash) !== BigInt(pinnedHash))
     throw new Error(
-      `Player account class differs: built ${builtHash}, pinned ${pinnedHash}. Update contracts/l3/player-account/class-hash.json before landing.`,
+      `Player account class differs: built ${builtHash}, pinned ${pinnedHash}. Update contracts/l3/player-account/class-hash.json before landing, and in packages/identity/src/account.ts the first class of each permanent chain that has no block yet: the deployer refuses to start it on another class.`,
     );
 }
 

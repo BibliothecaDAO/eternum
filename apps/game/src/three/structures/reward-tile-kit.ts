@@ -16,15 +16,13 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { createEssenceRiftKit, createEssenceRiftTileKit } from "./rift-kit";
 
 export const PROCEDURAL_RIFT_PATH = "procedural:reward-tile:rift";
 export const PROCEDURAL_RIFT_TILE_PATH = "procedural:reward-tile:rift-tile";
 export const PROCEDURAL_CHEST_PATH = "procedural:reward-tile:chest";
-
-export const REWARD_CHEST_HEIGHT = 0.9;
 
 interface ColoredPart {
   readonly geometry: BufferGeometry;
@@ -54,7 +52,7 @@ export function resolveProceduralRewardTileKit(path: string): GLTF | null {
   return null;
 }
 
-export function createArcaneChestKit(): GLTF {
+function createArcaneChestKit(): GLTF {
   const chestParts: ColoredPart[] = [];
 
   buildCofferBaseAndWalls(chestParts);
@@ -352,7 +350,7 @@ function combineColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const scratchColor = new Color();
 
   for (const part of parts) {
-    const nonIndexed = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+    const nonIndexed = flatCopyOf(part.geometry);
     part.geometry.dispose();
     if (!nonIndexed.getAttribute("normal")) nonIndexed.computeVertexNormals();
     for (const key of Object.keys(nonIndexed.attributes)) {

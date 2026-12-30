@@ -3,7 +3,6 @@ import type {
   HeraldAspectRosterMember,
   HeraldGameDirectory,
   HeraldGameDirectoryEntry,
-  HeraldGameSnapshot,
   HeraldGameStatus,
   HeraldHistoryPage,
   HeraldSnapshotModel,
@@ -11,7 +10,13 @@ import type {
 import environments from "../../../../deploy/first/environments.json";
 import devRelease from "../../../../deploy/release/dev.json";
 import productionRelease from "../../../../deploy/release/production.json";
-import { readHerald, type HeraldRead, type HeraldRouteName } from "../../../../packages/core/src/sync/herald-routes";
+import { syncScopes } from "../../../../contracts/l3/world-native/schema/native-tables.json";
+import {
+  readGameRows,
+  readHerald,
+  type HeraldRead,
+  type HeraldRouteName,
+} from "../../../../packages/core/src/sync/herald-routes";
 import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "../../../../packages/core/src/sync/herald-http-limits";
 import type { PublicRevenue, PurchaseRail, RevenueItem } from "../../../../packages/identity/src/revenue";
 import { fetchIdentityProfiles } from "../../../../packages/identity/src/profiles";
@@ -104,8 +109,8 @@ export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] 
 const RAIL_LABELS: Record<PurchaseRail, string> = words.fragmentsPage.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
   fragments: sharedWords.fragments.other,
-  pack: words.shop.packsHeading,
-  seal: sharedWords.ancientSeal,
+  pack: words.shop.tabs.packs,
+  seal: sharedWords.ancientSeal.one,
   gift: words.shop.giftsHeading,
 };
 
@@ -171,7 +176,7 @@ export interface DashboardSnapshot {
   expeditionArmies: number | null;
   deepArmies: number | null;
   deepSites: number | null;
-  activeWorldBanes: number | null;
+  activeBanes: number | null;
   aspectStandings: AspectStandingRow[];
   activityByDay: ChartPoint[] | null;
   realmsByUtcDay: ChartPoint[] | null;
@@ -296,36 +301,49 @@ export function aggregateRealmsByUtcDay(items: readonly { value?: Record<string,
     }));
 }
 
+const DASHBOARD_MODELS = [
+  "AspectActivity",
+  "ExplorerTroops",
+  "DeepArmy",
+  "DeepSite",
+  "Seal",
+  "PackClaimed",
+  "BoonDay",
+] as const satisfies readonly (keyof typeof syncScopes)[];
+const MODELS_WHOLE_IN_REVIEW = DASHBOARD_MODELS.filter((model) =>
+  ["shared", "asked"].includes(String(syncScopes[model])),
+);
+
 export function summarizeSnapshot(models: readonly HeraldSnapshotModel[], currentDayIndex: number | null) {
-  const rowsOf = (name: string) => models.find((entry) => entry.model === name)?.rows ?? [];
-  const activityByDay = aggregateActivityByDay(rowsOf("AspectActivity"));
-  const totalArmies = rowsOf("ExplorerTroops").length;
-  const deepArmies = rowsOf("DeepArmy").length;
-  const expeditionArmies = Math.max(0, totalArmies - deepArmies);
-  const deepSites = rowsOf("DeepSite").length;
-  const seals = rowsOf("Seal").length;
-  const welcomePacksClaimed = rowsOf("PackClaimed").filter(
-    (row) => row.value.claimed === true && row.value.pack_id === WELCOME_PACK,
-  ).length;
-  const worldBaneRows = rowsOf("WorldBane");
-  const activeWorldBanes =
+  const rowsOf = (name: (typeof DASHBOARD_MODELS)[number]) =>
+    models.find((entry) => entry.model === name)?.rows ?? null;
+  const countOf = (name: (typeof DASHBOARD_MODELS)[number]) => rowsOf(name)?.length ?? null;
+  const activity = rowsOf("AspectActivity");
+  const activityByDay = activity && aggregateActivityByDay(activity);
+  const totalArmies = countOf("ExplorerTroops");
+  const deepArmies = countOf("DeepArmy");
+  const expeditionArmies = totalArmies === null || deepArmies === null ? null : Math.max(0, totalArmies - deepArmies);
+  const welcomePacksClaimed =
+    rowsOf("PackClaimed")?.filter((row) => row.value.claimed === true && row.value.pack_id === WELCOME_PACK).length ??
+    null;
+  const activeBanes =
+    rowsOf("BoonDay")
+      ?.filter((row) => toInt(row.value.day) === currentDayIndex)
+      .reduce((sum, row) => sum + (Array.isArray(row.value.banes) ? row.value.banes.length : 0), 0) ?? null;
+  const today =
     currentDayIndex === null
-      ? 0
-      : worldBaneRows.filter((row) => toInt(row.value.day) === currentDayIndex && toInt(row.value.kind) > 0).length;
-  const activeToday =
-    currentDayIndex === null
-      ? (activityByDay.at(-1)?.value ?? 0)
-      : (activityByDay.find((entry) => entry.key === String(currentDayIndex))?.value ?? 0);
+      ? activityByDay?.at(-1)
+      : activityByDay?.find((entry) => entry.key === String(currentDayIndex));
   return {
     activityByDay,
-    activeToday,
+    activeToday: activityByDay && (today?.value ?? 0),
     totalArmies,
     expeditionArmies,
     deepArmies,
-    deepSites,
-    seals,
+    deepSites: countOf("DeepSite"),
+    seals: countOf("Seal"),
     welcomePacksClaimed,
-    activeWorldBanes,
+    activeBanes,
   };
 }
 
@@ -392,13 +410,15 @@ export async function loadDashboardData(
   now = Date.now(),
 ): Promise<DashboardSnapshot> {
   const gameId = game.game_id;
-  const models = ["AspectActivity", "ExplorerTroops", "DeepArmy", "DeepSite", "Seal", "PackClaimed", "WorldBane"];
-
   const [stats, accounts, revenue, snapshot, realmsHistory, rpcBlock, ...rosters] = await Promise.all([
     heraldOrNull(fetcher, "stats", { id: gameId }),
     fetchJsonOrNull<{ accounts?: number }>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/accounts`),
     fetchJsonOrNull<PublicRevenue>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/revenue?game=${gameId}`),
-    heraldOrNull(fetcher, "snapshot", { id: gameId, models }),
+    readGameRows(
+      DASHBOARD_CONFIG.heraldUrl,
+      { id: gameId, models: DASHBOARD_MODELS },
+      { network: fetcher, fromReview: MODELS_WHOLE_IN_REVIEW },
+    ).catch(() => null),
     fetchAllRealmHistory(fetcher, gameId),
     fetchJsonOrNull<{ result?: { block_number?: number; transactions?: unknown[] } }>(
       fetcher,
@@ -507,7 +527,7 @@ export async function loadDashboardData(
     expeditionArmies: snapSummary ? snapSummary.expeditionArmies : null,
     deepArmies: snapSummary ? snapSummary.deepArmies : null,
     deepSites: snapSummary ? snapSummary.deepSites : null,
-    activeWorldBanes: snapSummary ? snapSummary.activeWorldBanes : null,
+    activeBanes: snapSummary ? snapSummary.activeBanes : null,
     aspectStandings,
     activityByDay: snapSummary ? snapSummary.activityByDay : null,
     realmsByUtcDay: realmsHistory ? aggregateRealmsByUtcDay(realmsHistory) : null,

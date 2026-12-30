@@ -26,11 +26,8 @@ const AREAS = {
     "ui/features/frontier/research",
     "ui/features/frontier/rollover",
     "ui/features/frontier/value",
-    "ui/features/frontier/deploy/deploy-view.tsx",
     "ui/features/frontier/deploy/deploy-sheet.tsx",
-    "ui/features/frontier/amount-range.tsx",
     "ui/features/frontier/refused-verb.tsx",
-    "ui/features/frontier/full-in.tsx",
   ],
   "D. Military, rings, leaderboard": [
     "ui/features/military",
@@ -61,7 +58,6 @@ const AREAS = {
     "ui/features/frontier/frontier-hud.tsx",
     "ui/features/frontier/frontier-selection-sheet.tsx",
     "ui/features/frontier/spire-card.tsx",
-    "ui/features/frontier/full-in.tsx",
     "ui/features/frontier/hud",
     "ui/features/frontier/army",
     "ui/features/frontier/sites",
@@ -70,24 +66,18 @@ const AREAS = {
   "E. Map plates, order line, structure menu": [
     "three/map-plates",
     "three/scenes/context-menu",
-    "three/scenes/worldmap-order-tip.tsx",
+    "three/scenes/worldmap-order-tip.ts",
     "ui/features/world/components/context-menu",
   ],
   "F. Shared surfaces": [
-    "ui/modules/settings",
     "ui/modules/boot-loader",
-    "ui/modules/loading-oroborus.tsx",
     "ui/modules/entity-details/realm/realm-details.tsx",
     "ui/shared/error-boundary.tsx",
-    "ui/shared/components/world-loading.tsx",
-    "ui/shared/components/count-up-number.tsx",
     "ui/features/news-headlines",
-    "ui/features/game-entry/realm-number-picker.tsx",
     "ui/motion",
     "ui/design-system/hex-marker.tsx",
     "ui/design-system/molecules/popover.tsx",
     "ui/design-system/molecules/requirement-chips.tsx",
-    "ui/design-system/molecules/resource-cost.tsx",
     "ui/design-system/molecules/structure-select.tsx",
     "ui/design-system/molecules/structure-workspace.tsx",
     "ui/design-system/molecules/tooltip.tsx",
@@ -97,10 +87,8 @@ const AREAS = {
     "ui/features/event-feed",
     "ui/features/frontier/upgrade",
     "ui/features/world/components/structure-edit-popup.tsx",
-    "ui/features/world/containers/construction-modal.tsx",
     "ui/features/world/containers/military-modal.tsx",
   ],
-  "C. Transfer": ["ui/features/economy/transfers", "ui/features/economy/resources"],
 };
 
 /** Modules an area renders that another area has still to migrate, each with the area that owns it. */
@@ -111,10 +99,6 @@ const WAITING = {
   "ui/features/world/containers/left-facets/structure-actions-panel.tsx":
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
   "ui/features/world/containers/left-facets/structure-list-column.tsx":
-    "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
-  "ui/features/world/containers/left-facets/suggestion-chip.tsx":
-    "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
-  "ui/features/world/containers/left-facets/suggestions-panel.tsx":
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
   "ui/design-system/atoms/hud-typography.ts": "A, mobile pass: the parked phone facets' typography",
   "ui/design-system/atoms/overlay-surface.ts":
@@ -148,13 +132,7 @@ const RETIRED = {
  * words, amounts) draw nothing.
  */
 const KIT = "ui/design-system/kit/";
-const KIT_FOR_HUD = new Set([
-  "hud-elements.tsx",
-  "quest-panel.tsx",
-  "sheet-closes.tsx",
-  "named-tips.tsx",
-  "order-emblem.tsx",
-]);
+const KIT_FOR_HUD = new Set(["hud-elements.tsx", "sheet-closes.tsx", "named-tips.tsx", "order-emblem.tsx"]);
 
 /** Whether an app file is a retired control, a retired folder's (the old tabs), or a kit component, whatever it draws now. */
 export const isRetired = (path) => {

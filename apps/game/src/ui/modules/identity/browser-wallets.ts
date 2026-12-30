@@ -1,10 +1,10 @@
-import { BROWSER_EXTENSIONS, type BrowserExtensionId } from "./starknet-wallets";
+import { STARKNET_WALLETS, type StarknetWalletId } from "./starknet-wallets";
 
 type Extension = { request: (call: { type: string; params?: object }) => Promise<unknown> };
 
 /** An account a wallet extension shares with this site, and the extension that holds it. */
 interface BrowserWallet {
-  extension: BrowserExtensionId;
+  extension: StarknetWalletId;
   address: string;
 }
 
@@ -15,7 +15,7 @@ interface BrowserWallet {
 export const readBrowserWallets = async (): Promise<BrowserWallet[]> => {
   const injected = window as unknown as Partial<Record<string, Extension>>;
   const answers = await Promise.all(
-    BROWSER_EXTENSIONS.map(async (extension) =>
+    STARKNET_WALLETS.map(async ({ id: extension }) =>
       (await sharedAccountsOf(injected[`starknet_${extension}`])).map((address) => ({ extension, address })),
     ),
   );

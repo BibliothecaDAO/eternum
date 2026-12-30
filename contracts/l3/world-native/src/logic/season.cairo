@@ -60,13 +60,11 @@ pub mod SeasonLogic {
             assert!(
                 crate::game::status_at(game, context.timestamp) == crate::game::GameStatus::Ended, "game has not ended",
             );
-            let remaining = crate::logic::blitz::hyperstructures::pay_final_holders(game_id, game.end_at);
-            if remaining != 0 {
-                return (remaining.into());
-            }
+            crate::logic::blitz::hyperstructures::pay_holders(game_id, game.end_at);
             game.settled = true;
             crate::logic::game::write_game(game_id, game);
             crate::logic::blitz::results::announce(game_id, context.timestamp);
+            crate::logic::blitz::rating::rate_match(game_id);
             (0)
         }
     }
@@ -124,13 +122,6 @@ pub mod SeasonLogic {
             if !crate::rules::command_enabled(crate::balance::rules::SWITCHES.command_mask, index.into()) {
                 return Err(rejection('COMMAND_DISABLED'));
             }
-            crate::banes::IWorldBanesDispatcherTrait::prepare_bane_day(
-                crate::banes::IWorldBanesLibraryDispatcher {
-                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
-                },
-                game_id,
-                crate::commands::action_context(context),
-            );
             crate::deep::IDeepTicksDispatcherTrait::settle_deep(
                 crate::deep::IDeepTicksLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::PRIZES),

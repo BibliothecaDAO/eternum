@@ -46,7 +46,7 @@ fn reveals_share_one_spire_only_within_the_same_home_day_and_layer() {
     assert_eq!(world_native::logic::spires::read(key).unwrap().location, Some(HERE));
     for other in array![
         ExpeditionSpireKey { game_id: 2, ..key }, ExpeditionSpireKey { structure_id: 18, ..key },
-        ExpeditionSpireKey { epoch: 3, ..key }, ExpeditionSpireKey { depth: 1, ..key },
+        ExpeditionSpireKey { epoch: 3, ..key },
     ] {
         assert!(world_native::logic::spires::read(other).is_none());
         assert!(!world_native::logic::spires::discover(other, HERE, seed));
@@ -80,9 +80,28 @@ fn a_discovered_spire_cannot_be_used_from_far_away() {
 
 #[test]
 #[should_panic(expected: "spires require an upper layer")]
-fn the_deep_has_no_spire_roll() {
+fn the_veil_has_no_spire_roll() {
     world_native::logic::spires::discover(
-        ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 3 }, HERE, 0,
+        ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 1 }, HERE, 0,
+    );
+}
+
+#[test]
+fn the_hollows_spire_is_its_centre_and_needs_no_finding() {
+    let centre = world_native::expeditions::region_center(HERE, world_native::logic::settlement::spacing());
+    let beside = world_native::geometry::neighbor(centre, 2);
+    let key = ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 2 };
+    assert_eq!(world_native::logic::spires::descent_origin(key, beside, 3), centre);
+}
+
+#[test]
+#[should_panic(expected: "army must be at its realm's spire")]
+fn the_hollows_spire_is_used_only_beside_its_centre() {
+    let centre = world_native::expeditions::region_center(HERE, world_native::logic::settlement::spacing());
+    world_native::logic::spires::descent_origin(
+        ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 2 },
+        world_native::geometry::neighbor_at_distance(centre, 2, 2),
+        3,
     );
 }
 

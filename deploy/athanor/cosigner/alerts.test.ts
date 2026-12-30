@@ -1,13 +1,27 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BACKUP_SUCCEEDED, channelOf, channelWired, checkPayoutAlerts, postToDiscord, succeededWithin } from "./alerts";
+import { relayPaying } from "../../../apps/value-relay/src/fixtures/relay-paying";
+import {
+  BACKUP_SUCCEEDED,
+  backupOnTime,
+  channelOf,
+  channelWired,
+  checkPayoutAlerts,
+  postToDiscord,
+  readWaitingPayouts,
+} from "./alerts";
 import { openCosignerWallets, readWalletRecords } from "./wallets";
 
 let directory: string, walletsPath: string, statePath: string, now: number;
-let box: { cosignerAnswers: boolean; ledgerPaused: boolean | null; backedUp: boolean };
+let box: {
+  cosignerAnswers: boolean;
+  ledgerPaused: boolean | null;
+  backedUp: boolean;
+  waiting: Awaited<ReturnType<typeof readWaitingPayouts>>;
+};
 let wallets: ReturnType<typeof openCosignerWallets>;
 const posts: string[] = [];
 const post = async (content: string) => void posts.push(content);
@@ -19,10 +33,20 @@ const header = "Production payouts:\n- ";
 const wired =
   "Payout alerts are wired for ledger 0x1234. This channel hears when a wallet change is held, when the ledger is " +
   "paused, when the co-signer stops answering, when the ledger RPC cannot be read, when the wallet history cannot be " +
-  "read, when the nightly backup is late, then again when each clears.";
+  "read, when two hourly backups in a row fail, when the relay stops or cannot be read, when a payout has waited for " +
+  "15 minutes, when a payout needs a person, then again when each clears.";
 const paused = "The ledger is paused. No payout goes out until the ledger admin unpauses it.";
+const unread =
+  "The box has not read the ledger RPC since 1970-01-01 00:16 UTC. A pause would go unseen, and the co-signer signs " +
+  "nothing it cannot check.";
 const failing = async () => {
   throw new Error("discord_webhook_unreachable");
+};
+const checkEachMinute = async (minutes: number) => {
+  for (let minute = 1; minute <= minutes; minute++) {
+    now += 60;
+    await check();
+  }
 };
 const holdFor = (realm: number) => {
   wallets.assertWallet(`0x${(0xa00 + realm).toString(16)}`, `0x${realm.toString(16)}`, "0x100");
@@ -36,7 +60,7 @@ beforeEach(async () => {
   walletsPath = join(directory, "wallets.sqlite");
   statePath = join(directory, "alerts.json");
   now = 1_000;
-  box = { cosignerAnswers: true, ledgerPaused: false, backedUp: true };
+  box = { cosignerAnswers: true, ledgerPaused: false, backedUp: true, waiting: [] };
   posts.length = 0;
   wallets = openCosignerWallets(
     walletsPath,
@@ -47,6 +71,7 @@ beforeEach(async () => {
   posts.length = 0;
 });
 afterEach(() => {
+  setSystemTime();
   wallets.close();
   rmSync(directory, { recursive: true });
 });
@@ -132,10 +157,10 @@ test("the co-signer is announced down after three silent minutes, once, and back
     now = silentFrom + minute * 60;
     await check();
   }
-  now += 60;
   box.cosignerAnswers = true;
-  await check();
-  await check();
+  await checkEachMinute(3);
+  expect(posts).toHaveLength(1);
+  await checkEachMinute(5);
   expect(posts).toEqual([
     `${header}The co-signer has not answered on the box since 1970-01-01 00:17 UTC. Withdrawals and prizes wait until it is back.`,
     `${header}The co-signer answers again; it was silent from 1970-01-01 00:17 UTC.`,
@@ -155,12 +180,40 @@ test("a ledger RPC unreadable for ten minutes is announced once, without its add
     await check();
   }
   box.ledgerPaused = true;
-  await check();
-  await check();
+  await checkEachMinute(30);
   expect(posts).toEqual([
-    `${header}The box has not read the ledger RPC since 1970-01-01 00:16 UTC. A pause would go unseen, and the co-signer signs nothing it cannot check.`,
-    `${header}${paused}\n- The ledger RPC reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
+    `${header}${unread}`,
+    `${header}${paused}`,
+    `${header}The ledger RPC reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
   ]);
+});
+
+test("a ledger RPC that fails every other minute is never announced", async () => {
+  for (let round = 1; round <= 60; round++) {
+    box.ledgerPaused = null;
+    await checkEachMinute(1);
+    box.ledgerPaused = false;
+    await checkEachMinute(1);
+  }
+  expect(posts).toEqual([]);
+});
+
+test("once announced, a ledger RPC that fails every other minute stays one alert until ten steady minutes", async () => {
+  box.ledgerPaused = null;
+  await checkEachMinute(11);
+  expect(posts).toEqual([`${header}${unread.replace("00:16", "00:17")}`]);
+  for (let round = 1; round <= 60; round++) {
+    box.ledgerPaused = false;
+    await checkEachMinute(1);
+    box.ledgerPaused = null;
+    await checkEachMinute(1);
+  }
+  expect(posts).toHaveLength(1);
+  box.ledgerPaused = false;
+  await checkEachMinute(10);
+  expect(posts).toHaveLength(1);
+  await checkEachMinute(20);
+  expect(posts.slice(1)).toEqual([`${header}The ledger RPC reads again; it was unreadable from 1970-01-01 00:17 UTC.`]);
 });
 
 test("a wallet history unreadable for ten minutes is announced once, and once when it reads", async () => {
@@ -169,16 +222,14 @@ test("a wallet history unreadable for ten minutes is announced once, and once wh
     now = 1_000 + minute * 60;
     await checkPayoutAlerts(unreadable, statePath, post, now, channel);
   }
-  now += 60;
-  await check();
-  await check();
+  await checkEachMinute(30);
   expect(posts).toEqual([
     `${header}The box has not read its wallet history since 1970-01-01 00:16 UTC. A held wallet change would go unseen.`,
     `${header}The wallet history reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
   ]);
 });
 
-test("a late nightly backup is announced once, and once when one succeeds", async () => {
+test("a late hourly backup is announced once, and once when one succeeds", async () => {
   box.backedUp = false;
   await check();
   now += 60;
@@ -187,33 +238,45 @@ test("a late nightly backup is announced once, and once when one succeeds", asyn
   await check();
   await check();
   expect(posts).toEqual([
-    `${header}The nightly backup has not succeeded for 26 hours. The newest copy off the box is getting old.`,
-    `${header}The nightly backup succeeded; it was late from 1970-01-01 00:16 UTC.`,
+    `${header}The last two hourly backups did not succeed. The newest copy off the box is more than 2.5 hours old.`,
+    `${header}The hourly backup succeeded; it was late from 1970-01-01 00:16 UTC.`,
   ]);
 });
 
-test("the nightly backup's unit marks its success where the alerts look", () => {
+test("the alarm's unit marks a good check where the season change looks", () => {
+  const unit = readFileSync(new URL("./payout-alerts.service", import.meta.url), "utf8");
+  const facts = readFileSync(new URL("../../first/season-change/box-facts.py", import.meta.url), "utf8");
+  const checked = /^ALERTS_CHECKED = "(.+)"$/m.exec(facts)![1];
+  expect(unit).toContain(`\nExecStartPost=/usr/bin/touch ${checked}\n`);
+});
+
+test("the hourly backup's unit marks its success where the alerts look", () => {
   const unit = readFileSync(new URL("../host/shard-backup.service", import.meta.url), "utf8");
   expect(unit).toContain(`\nExecStartPost=/usr/bin/touch ${BACKUP_SUCCEEDED}\n`);
 });
 
-test("a backup counts from its last success, and one that never ran is late", () => {
+test("a box without the backup's timer is never late", () => {
+  expect(backupOnTime(join(directory, "shard-backup.timer"), join(directory, "succeeded"))).toBe(true);
+});
+
+test("a box with the backup's timer is late until a backup succeeds, and again 2.5 hours after the last one", () => {
+  const timer = join(directory, "shard-backup.timer");
   const succeeded = join(directory, "succeeded");
   const hoursAgo = (hours: number) => Date.now() / 1000 - hours * 3600;
-  expect(succeededWithin(succeeded, 26 * 3600)).toBe(false);
+  writeFileSync(timer, "");
+  expect(backupOnTime(timer, succeeded)).toBe(false);
   writeFileSync(succeeded, "");
-  utimesSync(succeeded, hoursAgo(25), hoursAgo(25));
-  expect(succeededWithin(succeeded, 26 * 3600)).toBe(true);
-  utimesSync(succeeded, hoursAgo(27), hoursAgo(27));
-  expect(succeededWithin(succeeded, 26 * 3600)).toBe(false);
+  utimesSync(succeeded, hoursAgo(2), hoursAgo(2));
+  expect(backupOnTime(timer, succeeded)).toBe(true);
+  utimesSync(succeeded, hoursAgo(3), hoursAgo(3));
+  expect(backupOnTime(timer, succeeded)).toBe(false);
 });
 
 test("a silence recorded before the sources shared one rule is still closed with its own start", async () => {
   const recorded = JSON.parse(readFileSync(statePath, "utf8"));
   delete recorded.silences;
   writeFileSync(statePath, JSON.stringify({ ...recorded, cosignerSilentSince: 400, cosignerDownAnnounced: true }));
-  await check();
-  await check();
+  await checkEachMinute(10);
   expect(posts).toEqual([`${header}The co-signer answers again; it was silent from 1970-01-01 00:06 UTC.`]);
 });
 
@@ -279,6 +342,8 @@ test("news that happens while Discord is down for a whole hold is all sent, in o
     await expect(check(failing)).rejects.toThrow();
   }
   box.cosignerAnswers = true;
+  now += 60;
+  await expect(check(failing)).rejects.toThrow();
   now = 1_000 + 24 * 60 * 60;
   wallets.assertWallet("0xa01", "0x1", "0x200");
   await check();
@@ -320,4 +385,128 @@ test("a failed post never repeats the webhook address in its error", async () =>
   expect(error).toBeInstanceOf(Error);
   expect((error as Error).message).toBe("discord_webhook_unreachable");
   expect(String((error as Error).stack)).not.toContain("secret-token");
+});
+
+function alarmOn(names: string[]) {
+  const { store, refusals, tick } = relayPaying(names);
+  let last: Awaited<ReturnType<typeof tick>>;
+  const minutes = async (count: number) => {
+    for (let minute = 0; minute < count; minute++) {
+      now += 60;
+      setSystemTime(new Date(now * 1000));
+      last = await tick();
+      const health = async () => Response.json({ shard: { checked_at: now }, waiting: await store.waiting() });
+      box.waiting = await readWaitingPayouts("https://play.example", health as unknown as typeof fetch);
+      await check();
+    }
+  };
+  return { store, refusals, minutes, deferred: () => (last.status === "ready" ? last.deferred : []) };
+}
+const down = "cosigner_unavailable";
+const sinceStart = "1970-01-01 00:17 UTC";
+
+test("a payout refused for 15 minutes is one message, a later one adds none, and one message says none waits", async () => {
+  const relay = alarmOn(["0xa", "0xb"]);
+  relay.refusals.set("0xa", down);
+  await relay.minutes(15);
+  expect(posts).toEqual([]);
+  await relay.minutes(1);
+  expect(posts).toEqual([
+    `${header}Payouts have waited since ${sinceStart}: 0xa (${down}). The relay's health lists every one.`,
+  ]);
+  await relay.minutes(60);
+  expect(posts).toHaveLength(1);
+  expect(relay.deferred()).toEqual([{ key: "0xa", reason: down }]);
+  relay.refusals.clear();
+  await relay.minutes(30);
+  expect(posts.slice(1)).toEqual([`${header}No payout waits any more.`]);
+  expect(relay.deferred()).toEqual([]);
+});
+
+test("a payout paid by a pass that dies before it notes anything is not owed any more, and the latest reason is shown", async () => {
+  const relay = relayPaying(["0xa"]);
+  relay.refusals.set("0xa", "read ledger payment");
+  await relay.tick();
+  relay.refusals.set("0xa", down);
+  await relay.tick();
+  expect((await relay.store.waiting()).map(({ payout, reason }) => [payout, reason])).toEqual([["0xa", down]]);
+  relay.refusals.clear();
+  relay.store.noteAnswers = async () => Promise.reject(new Error("killed"));
+  await expect(relay.tick()).rejects.toThrow();
+  expect(await relay.store.waiting()).toEqual([]);
+});
+
+test("a wallet change on its 24 hour hold is no alarm, and becomes one 15 minutes after the hold turns into a fault", async () => {
+  const relay = alarmOn(["0xa"]);
+  relay.refusals.set("0xa", "cosigner_wallet_change_waiting");
+  await relay.minutes(60);
+  expect(posts).toEqual([]);
+  relay.refusals.set("0xa", down);
+  await relay.minutes(15);
+  expect(posts).toEqual([]);
+  await relay.minutes(1);
+  expect(posts).toHaveLength(1);
+});
+
+test("a payout set aside for good is named once, stays in held, and hides neither the next one nor a waiting one", async () => {
+  const relay = alarmOn(["0xa", "0xb", "0xc"]);
+  relay.refusals.set("0xa", "ledger_report_voided").set("0xb", down).set("0xc", down);
+  await relay.minutes(40);
+  relay.refusals.set("0xb", "cosigner_wallet_differs");
+  await relay.minutes(40);
+  relay.refusals.delete("0xc");
+  await relay.minutes(40);
+  expect(posts).toEqual([
+    `${header}Payouts have waited since ${sinceStart}: 0xb (${down}), 0xc (${down}). The relay's health lists every one.\n` +
+      "- Not paid until a person decides: 0xa (ledger_report_voided). The relay's health lists every one.",
+    `${header}Not paid until a person decides: 0xb (cosigner_wallet_differs). The relay's health lists every one.`,
+    `${header}No payout waits any more.`,
+  ]);
+  expect((await relay.store.held()).map(({ reason }) => reason)).toEqual(["ledger_report_voided"]);
+  expect(relay.deferred()).toEqual([{ key: "0xb", reason: "cosigner_wallet_differs" }]);
+});
+
+test("five payouts refused at once are one message that names three and says where all five are listed", async () => {
+  const names = ["0xa", "0xb", "0xc", "0xd", "0xe"];
+  const relay = alarmOn(names);
+  names.forEach((name) => relay.refusals.set(name, "cosigner_wallet_differs"));
+  await relay.minutes(40);
+  const named = names.slice(0, 3).map((name) => `${name} (cosigner_wallet_differs)`);
+  expect(posts).toEqual([
+    `${header}Not paid until a person decides: ${named.join(", ")} and 2 more. The relay's health lists every one.`,
+  ]);
+  expect((await relay.store.waiting()).filter(({ needsPerson }) => needsPerson).map(({ payout }) => payout)).toEqual(
+    names,
+  );
+});
+
+test("a stopped co-signer with 250 payouts queued is one message and one all-clear", async () => {
+  const names = Array.from({ length: 250 }, (_, index) => `0x${(index + 256).toString(16)}`);
+  const relay = alarmOn(names);
+  names.forEach((name) => relay.refusals.set(name, down));
+  await relay.minutes(30);
+  expect(await relay.store.waiting()).toHaveLength(250);
+  relay.refusals.clear();
+  await relay.minutes(30);
+  expect(await relay.store.waiting()).toEqual([]);
+  expect(posts).toHaveLength(2);
+  expect(posts[1]).toBe(`${header}No payout waits any more.`);
+});
+
+test("a relay that cannot be read, answers without its list or stopped ticking is announced after 10 minutes, and once when it works", async () => {
+  const answers = [
+    async () => Promise.reject(new Error("down")),
+    async () => Response.json({ shard: { checked_at: Date.now() / 1000 } }),
+    async () => Response.json({ shard: { checked_at: Date.now() / 1000 - 301 }, waiting: [] }),
+  ];
+  for (const answer of answers)
+    expect(await readWaitingPayouts("https://play.example", answer as unknown as typeof fetch)).toBeNull();
+  box.waiting = null;
+  await checkEachMinute(11);
+  expect(posts).toEqual([
+    `${header}The box has not read a working relay since ${sinceStart}. No withdrawal or prize is sure to be paid.`,
+  ]);
+  box.waiting = [];
+  await checkEachMinute(30);
+  expect(posts.slice(1)).toEqual([`${header}The relay works again; it did not from ${sinceStart}.`]);
 });

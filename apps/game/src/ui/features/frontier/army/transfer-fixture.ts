@@ -1,14 +1,16 @@
 import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 import { campBeside } from "../sites/site-fixture";
 
-const TRANSFER_PICKED = { col: 41, row: 12 };
-export const TRANSFER_TAPPED = getNeighborHexes(41, 12)[0]!;
-export const transferArmies = (pickedLogistics = 1, tappedLogistics = 0) => {
+const TRANSFER_PICKED = { col: 41, row: 2 };
+export const TRANSFER_TAPPED = getNeighborHexes(41, 2)[0]!;
+export const transferArmies = (pickedStamina = 1, tappedStamina = 0) => {
   const { store } = campBeside();
   const first = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
   const facts = [
     ...[201, 202].flatMap((id, slot) => [
+      armyStaminaFact(id, slot === 0 ? pickedStamina : tappedStamina),
       { model: "ArmyDay", key: `0xad${id}`, value: { game_id: 1, explorer_id: id, day: 0 } },
       {
         model: "ExplorerTroops",
@@ -29,19 +31,21 @@ export const transferArmies = (pickedLogistics = 1, tappedLogistics = 0) => {
         value: {
           game_id: 1,
           explorer_id: id,
-          logistics: slot === 0 ? pickedLogistics : tappedLogistics,
-          oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+          logistics: 0,
+          oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
           oaths: 0,
           oath_pick: 0,
         },
       },
       {
-        model: "ArmySlot",
+        model: "RealmSlot",
         key: slot === 0 ? "0x9" : "0xf2023",
         value: {
           game_id: 1,
           structure_id: 7,
-          epoch: "0",
+          day: 0,
+          refills: 0,
+          oaths: 0,
           slot,
           explorer_id: id,
           stamina: { amount: slot === 0 ? "7" : "100", settled_at: "350", remainder: 0 },
@@ -68,16 +72,14 @@ export const transferArmies = (pickedLogistics = 1, tappedLogistics = 0) => {
   return store;
 };
 
-/** The reported 500 into 1,500 transfer: stronger Logistics on the source army. */
 export const transferTrainedArmies = () => {
   const store = transferArmies(2, 1);
-  store.applyFacts([{ model: "ArmySlot", key: "0xf2023", value: null }]);
+  store.applyFacts([{ model: "RealmSlot", key: "0xf2023", value: null }]);
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const facts = [
     { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, level: 1 } } },
     ...[201, 202].flatMap((id, index) => {
       const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: id });
-      const progress = store.require("ArmyProgress", { game_id: 1, explorer_id: id });
       const slot = index === 0 ? 0 : 2;
       return [
         {
@@ -93,17 +95,14 @@ export const transferTrainedArmies = () => {
           },
         },
         {
-          model: "ArmyProgress",
-          key: `0xf${id}2`,
-          value: { ...progress, logistics: index === 0 ? 2 : 1 },
-        },
-        {
-          model: "ArmySlot",
+          model: "RealmSlot",
           key: index === 0 ? "0x9" : "0xf2024",
           value: {
             game_id: 1,
             structure_id: 7,
-            epoch: "0",
+            day: 0,
+            refills: 0,
+            oaths: 0,
             slot,
             explorer_id: id,
             stamina: { amount: index === 0 ? "5" : "15", settled_at: "350", remainder: 0 },

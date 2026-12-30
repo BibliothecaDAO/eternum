@@ -12,9 +12,9 @@ export const useHeadlineFeedStore = create<{
         : { headlines: [...state.headlines, headline].slice(-100) },
     ),
 }));
-export function orderHeadlineFeed(headlines: ThemedHeadline[], now: number, tickSeconds: number) {
-  const tick = Math.floor(now / 1000 / tickSeconds);
-  const pinned = headlines.filter((headline) => Math.floor(headline.timestamp / 1000 / tickSeconds) === tick);
-  const recent = headlines.filter((headline) => Math.floor(headline.timestamp / 1000 / tickSeconds) !== tick);
-  return { pinned: [...pinned].reverse(), recent: [...recent].reverse() };
+
+const MILESTONE_MS = 60_000;
+
+export function standingMilestones(headlines: ThemedHeadline[], now: number): ThemedHeadline[] {
+  return headlines.filter((headline) => now - headline.timestamp < MILESTONE_MS).toReversed();
 }

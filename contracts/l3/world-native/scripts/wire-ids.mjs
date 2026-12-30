@@ -40,13 +40,14 @@ export function familyWireIds(kind, family) {
 export function assignWireIds(kind, variants, family = "frontier") {
   validateWireIds(wireIds);
   const live = familyWireIds(kind, family).filter(({ retired }) => !retired);
-  if (live.length !== variants.length || new Set(variants.map(({ name }) => name)).size !== variants.length)
-    throw new Error(`${kind} variants must match the live wire registry`);
-  return variants.map((variant) => {
+  const assigned = variants.map((variant) => {
     const entry = live.find(({ name }) => name === variant.name);
     if (!entry) throw new Error(`Allocate a permanent ${kind} wire ID for ${variant.name}`);
     return { ...variant, wireId: entry.id };
   });
+  if (live.length !== variants.length || new Set(variants.map(({ name }) => name)).size !== variants.length)
+    throw new Error(`${kind} variants must match the live wire registry`);
+  return assigned;
 }
 
 export function renderWireSerde(name, variants) {

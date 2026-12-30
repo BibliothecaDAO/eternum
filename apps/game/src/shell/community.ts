@@ -33,11 +33,5 @@ export const HOW_TO_PLAY_BY_MODE = {
   blitz: `${DOCS_ADDRESS}/`,
 } satisfies Record<GameModeId, string>;
 
-/**
- * How to play outside a game: the Frontier guide, the rules a new player reads before their first season (owner, 29
- * October 2026: "the how to play link should go to frontier not blitz"). The site's front page only points at each game.
- */
-export const HOW_TO_PLAY = HOW_TO_PLAY_BY_MODE.frontier;
-
 /** Realms' marketplace: a site of its own, opened from You in a new tab. */
 export const MARKET = "https://realms.market/";

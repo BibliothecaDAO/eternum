@@ -1,4 +1,4 @@
-import { type IconMeaning } from "@/ui/design-system/icon";
+import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import {
   HudButton,
   HudPrice,
@@ -14,7 +14,19 @@ import {
   type DeployTile,
   RealmHexDeployMap,
 } from "@/ui/features/military/components/unified-army-creation-modal/realm-hex-deploy-map";
-import { BiomeType, BiomeTypeToId, Direction, getNeighborHexes } from "@bibliothecadao/types";
+import {
+  message,
+  BiomeType,
+  BiomeTypeToId,
+  Direction,
+  getNeighborHexes,
+  getTroopResourceId,
+  sharedWords,
+  TROOP_TIERS,
+  type TroopTier,
+  troopTierIndex,
+  TroopType,
+} from "@bibliothecadao/types";
 import { useState } from "react";
 
 import { Element } from "./sheet-element";
@@ -24,23 +36,22 @@ import { Element } from "./sheet-element";
  * right-clicked) and as the Military window's create-army form, where the army goes stays today's map selector.
  */
 
-type TroopType = "knight" | "archer" | "paladin";
-
 /** A realm's garrison: what each troop and tier holds. */
-const GARRISON: readonly { type: TroopType; name: string; tiers: readonly [number, number, number] }[] = [
-  { type: "knight", name: "Knights", tiers: [2_400, 600, 0] },
-  { type: "archer", name: "Archers", tiers: [1_200, 0, 0] },
-  { type: "paladin", name: "Paladins", tiers: [900, 300, 120] },
+const GARRISON: readonly { type: TroopType; tiers: Record<TroopTier, number> }[] = [
+  { type: TroopType.Knight, tiers: { T1: 2_400, T2: 600, T3: 0 } },
+  { type: TroopType.Archer, tiers: { T1: 1_200, T2: 0, T3: 0 } },
+  { type: TroopType.Paladin, tiers: { T1: 900, T2: 300, T3: 120 } },
 ];
 
-const TROOPS = GARRISON.map(({ type, name, tiers }) => ({
-  name,
-  stacks: tiers.map(
-    (held, at): HudTroopStack => ({
-      key: `${type}-t${at + 1}`,
-      icon: `${type}-t${at + 1}` as IconMeaning,
-      tier: (at + 1) as 1 | 2 | 3,
-      held,
+const TROOPS = GARRISON.map(({ type, tiers }) => ({
+  name: sharedWords.troop[type].T1.other,
+  stacks: TROOP_TIERS.map(
+    (tier): HudTroopStack => ({
+      key: `${type.toLowerCase()}-${tier.toLowerCase()}`,
+      name: sharedWords.troop[type][tier].other,
+      icon: resourceMeaning(getTroopResourceId(type, tier)),
+      tier: (troopTierIndex(tier) + 1) as 1 | 2 | 3,
+      held: tiers[tier],
     }),
   ),
 }));
@@ -96,7 +107,7 @@ const useDeploy = () => {
 const DeployFoot = ({ amount }: { amount: number }) => (
   <HudWindowFoot note={<HudPrice prices={[{ of: "wheat", amount: amount * WHEAT_A_TROOP }]} />}>
     <HudButton kind="primary" icon="military" disabled={amount === 0}>
-      Deploy
+      {message("kit.DEPLOY")}
     </HudButton>
   </HudWindowFoot>
 );
@@ -114,7 +125,7 @@ const MapPicker = () => {
   const deploy = useDeploy();
   return (
     <div className="w-[26rem]">
-      <HudWindow title="Deploy field army" icon="military" onClose={() => undefined}>
+      <HudWindow title={message("notice.deployArmy")} icon="military" onClose={() => undefined}>
         <DeployFoot amount={deploy.amount} />
         {deploy.body}
       </HudWindow>
@@ -130,13 +141,13 @@ const MilitaryForm = () => {
   const [slot, setSlot] = useState(2);
   return (
     <div className="w-[30rem]">
-      <HudWindow title="Military" icon="military" onClose={() => undefined}>
+      <HudWindow title={message("kit.MILITARY")} icon="military" onClose={() => undefined}>
         <DeployFoot amount={deploy.amount} />
         <div className="flex flex-col gap-4">
           <HudTabs
             tabs={[
               { key: "field", label: "Field army", count: 2 },
-              { key: "guard", label: "Guard", count: 2 },
+              { key: "guard", label: message("kit.DEEP.guardShort"), count: 2 },
             ]}
             value={kind}
             onChange={setKind}

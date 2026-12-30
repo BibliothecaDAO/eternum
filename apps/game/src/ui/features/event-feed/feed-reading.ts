@@ -2,7 +2,7 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 
-import { configManager, findGain, siteDisplayName } from "@bibliothecadao/eternum";
+import { configManager, findGain, isAmbush, siteIdentity } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   buildingName,
@@ -13,6 +13,7 @@ import {
   resourceName,
   type ResourcesIds,
   scaledToUnits,
+  type StructureType,
   VERDICT_WORDS,
 } from "@bibliothecadao/types";
 
@@ -69,7 +70,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return {
         actor,
         verb: site ? "found" : "explored",
-        object: site && siteObject(site.entity_id),
+        object: site && siteObject(site.entity_id, store),
         reward: paid(payload.resource_type, payload.amount, findGain),
       };
     }
@@ -78,11 +79,12 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return {
         actor,
         verb: "cleared",
-        object: siteObject(payload.site_id),
+        object: siteObject(payload.site_id, store, payload.category == null ? undefined : Number(payload.category)),
         reward: reward ? paid(reward.resource_type, reward.amount, formatGain) : undefined,
       };
     }
     case "BattleEvent": {
+      if (isAmbush(payload)) return ownWords(story);
       const attacker = payload.attacker as Record<string, unknown>;
       const defender = payload.defender as Record<string, unknown>;
       const verdict = fightVerdict({ army: BigInt(String(attacker.after)), guard: BigInt(String(defender.after)) });
@@ -91,7 +93,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
         verb: "attacked",
         object:
           BigInt(String(defender.player)) === 0n
-            ? siteObject(payload.defender_id)
+            ? siteObject(payload.defender_id, store)
             : { player: String(defender.player), icon: "military" },
         outcome: {
           word: VERDICT_WORDS[verdict],
@@ -122,11 +124,14 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return { actor, verb, object: { name: buildingName(Number(payload.category), true) } };
     }
     default:
-      return story.presentation.ranked
-        ? { actor: playerOwner(story.owner), words: story.presentation.ranked.title }
-        : { actor: playerOwner(story.owner), words: story.presentation.title, named: ownerNamed(story.presentation) };
+      return ownWords(story);
   }
 };
+
+const ownWords = ({ owner, presentation }: ProcessedStoryEvent): OwnWords =>
+  presentation.ranked
+    ? { actor: playerOwner(owner), words: presentation.ranked.title }
+    : { actor: playerOwner(owner), words: presentation.title, named: ownerNamed(presentation) };
 
 /** A fight is its attacker's act; any other story its owner's. */
 const actorOf = (story: ProcessedStoryEvent): string =>
@@ -156,6 +161,9 @@ const paid = (
   return { amountText: written, icon: resourceMeaning(id), name: resourceName(id, true) };
 };
 
+export const foundSite = (story: ProcessedStoryEvent, store: NativeFactStore): boolean =>
+  story.story === "ExplorationReward" && siteAt(story.storyPayload.coord, store) !== undefined;
+
 /** The site the revealed tile holds, as the game's facts keep it. */
 const siteAt = (coord: unknown, store: NativeFactStore) => {
   const place = coord as { x: unknown; y: unknown; alt: unknown } | undefined;
@@ -165,7 +173,7 @@ const siteAt = (coord: unknown, store: NativeFactStore) => {
 };
 
 /** A site by its one name; the line paints it by its guard (useSiteBeastMeaning). */
-const siteObject = (entityId: unknown): ToldReading["object"] => {
+const siteObject = (entityId: unknown, store: NativeFactStore, category?: StructureType): ToldReading["object"] => {
   const id = Number(entityId);
-  return { name: siteDisplayName(id), site: id };
+  return { name: siteIdentity(id, store, category).name, site: id };
 };

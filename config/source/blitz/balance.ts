@@ -1,121 +1,223 @@
-import { BuildingType, RealmLevels, ResourcesIds } from "../../../packages/types/src/constants";
-import { COMPLEX_BUILDING_COSTS, SIMPLE_BUILDING_COSTS } from "../common/arena/building";
-import { VICTORY_POINTS_MULTIPLIER } from "../common/arena/points";
-import type { ConfigPatch } from "../common/merge-config";
 import {
-  buildArenaStartingResources,
-  buildComplexBuildingCost,
-  buildEliteBuildingCost,
-  buildOfficialArenaComplexRecipes,
-  buildOfficialArenaResourceOutputs,
-} from "../common/arena/shared";
+  BiomeType,
+  BLITZ_BUILDING_TYPES,
+  BLITZ_MINE_TROOPS,
+  type BlitzBuilding,
+  BuildingType,
+  getBuildingFromResource,
+  getProducedResource,
+  RealmLevels,
+  ResourcesIds,
+  VICTORY_POINTS_MULTIPLIER,
+} from "../../../packages/types/src/constants";
+import { type ResourceCost, TroopType } from "../../../packages/types/src/types/common";
+import { arenaStamina } from "../common/arena/troop";
+import type { ConfigPatch } from "../common/merge-config";
+import { buildingIds } from "../frontier/native";
+import { seasonOneDesign } from "../frontier/season-one-design";
 
 const BLITZ_DURATION_MINUTES = 60;
 const BLITZ_DURATION_SECONDS = BLITZ_DURATION_MINUTES * 60;
+const BLITZ_ARMIES_TICK_SECONDS = 1;
 
-const blitzComplexBuildingCosts = {
-  ...COMPLEX_BUILDING_COSTS,
-  [BuildingType.ResourceAdamantine]: [
-    { resource: ResourcesIds.Labor, amount: 240 },
-    { resource: ResourcesIds.Wood, amount: 180 },
-    { resource: ResourcesIds.Copper, amount: 120 },
-    { resource: ResourcesIds.Ironwood, amount: 60 },
-    { resource: ResourcesIds.Essence, amount: 300 },
-  ],
-  [BuildingType.ResourceMithral]: [
-    { resource: ResourcesIds.Labor, amount: 240 },
-    { resource: ResourcesIds.Wood, amount: 180 },
-    { resource: ResourcesIds.Copper, amount: 120 },
-    { resource: ResourcesIds.ColdIron, amount: 60 },
-    { resource: ResourcesIds.Essence, amount: 300 },
-  ],
-  [BuildingType.ResourceDragonhide]: [
-    { resource: ResourcesIds.Labor, amount: 240 },
-    { resource: ResourcesIds.Wood, amount: 180 },
-    { resource: ResourcesIds.Copper, amount: 120 },
-    { resource: ResourcesIds.Gold, amount: 60 },
-    { resource: ResourcesIds.Essence, amount: 300 },
-  ],
-  [BuildingType.ResourceKnightT2]: buildComplexBuildingCost(ResourcesIds.ColdIron, 300),
-  [BuildingType.ResourceArcherT2]: buildComplexBuildingCost(ResourcesIds.Ironwood, 300),
-  [BuildingType.ResourcePaladinT2]: buildComplexBuildingCost(ResourcesIds.Gold, 300),
-  [BuildingType.ResourceKnightT3]: buildEliteBuildingCost(ResourcesIds.ColdIron, ResourcesIds.Mithral, 600),
-  [BuildingType.ResourceArcherT3]: buildEliteBuildingCost(ResourcesIds.Ironwood, ResourcesIds.Adamantine, 600),
-  [BuildingType.ResourcePaladinT3]: buildEliteBuildingCost(ResourcesIds.Gold, ResourcesIds.Dragonhide, 600),
+const FRONTIER_HOUR_IN_BLITZ_SECONDS = 30;
+const FRONTIER_HOURLY = seasonOneDesign.ratesPerHour;
+const FARM_LABOR = 500;
+const BUILDING_LABOR = 1000;
+const CASTLE_LABOR = [4000, 12000, 40000];
+const MINE_OUTPUT = 2;
+
+const perSecond = (frontierHourly: number) => frontierHourly / FRONTIER_HOUR_IN_BLITZ_SECONDS;
+const labor = (amount: number): ResourceCost[] => [{ resource: ResourcesIds.Labor, amount }];
+
+type BuildingPrice = { wheat: number; wood: number; labor: number };
+
+const price = (wheat: number, wood: number, labor: number): BuildingPrice => ({ wheat, wood, labor });
+
+const MATERIAL_MINE_PRICE = price(150, 100, 150);
+
+const blitzBuildings: Record<BlitzBuilding, { price: BuildingPrice; output: number }> = {
+  [BuildingType.ResourceWheat]: {
+    price: price(0, 0, FARM_LABOR),
+    output: perSecond(FRONTIER_HOURLY.farmWheat),
+  },
+  [BuildingType.ResourceFish]: {
+    price: price(250, 100, FARM_LABOR),
+    output: perSecond(FRONTIER_HOURLY.farmWheat),
+  },
+  [BuildingType.ResourceLabor]: {
+    price: price(250, 100, BUILDING_LABOR),
+    output: perSecond(FRONTIER_HOURLY.workshopLabor),
+  },
+  [BuildingType.ResourceWood]: { price: price(0, 0, 150), output: MINE_OUTPUT },
+  [BuildingType.ResourceColdIron]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
+  [BuildingType.ResourceIronwood]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
+  [BuildingType.ResourceGold]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
+  [BuildingType.ResourceKnightT1]: {
+    price: price(500, 200, BUILDING_LABOR),
+    output: perSecond(FRONTIER_HOURLY.barracksKnights),
+  },
+  [BuildingType.ResourceArcherT1]: {
+    price: price(500, 200, BUILDING_LABOR),
+    output: perSecond(FRONTIER_HOURLY.rangeArchers),
+  },
+  [BuildingType.ResourcePaladinT1]: {
+    price: price(500, 200, BUILDING_LABOR),
+    output: perSecond(FRONTIER_HOURLY.lodgeScouts),
+  },
 };
 
-const blitzSimpleBuildingCosts = {
-  ...SIMPLE_BUILDING_COSTS,
-  [BuildingType.ResourceCoal]: [{ resource: ResourcesIds.Labor, amount: 150 }],
-  [BuildingType.ResourceCopper]: [{ resource: ResourcesIds.Labor, amount: 540 }],
-  [BuildingType.ResourceIronwood]: [{ resource: ResourcesIds.Labor, amount: 1320 }],
-  [BuildingType.ResourceColdIron]: [{ resource: ResourcesIds.Labor, amount: 1320 }],
-  [BuildingType.ResourceGold]: [{ resource: ResourcesIds.Labor, amount: 1320 }],
-  [BuildingType.ResourceDonkey]: [{ resource: ResourcesIds.Labor, amount: 300 }],
-  [BuildingType.WorkersHut]: [{ resource: ResourcesIds.Labor, amount: 100 }],
-};
+const buildingCost = ({ wheat, wood, labor }: BuildingPrice): ResourceCost[] =>
+  [
+    { resource: ResourcesIds.Wheat, amount: wheat },
+    { resource: ResourcesIds.Wood, amount: wood },
+    { resource: ResourcesIds.Labor, amount: labor },
+  ].filter(({ amount }) => amount > 0);
 
-const blitzRealmUpgradeCosts = {
-  [RealmLevels.Settlement]: [],
-  [RealmLevels.City]: [],
-  [RealmLevels.Kingdom]: [
-    { resource: ResourcesIds.Labor, amount: 720 },
-    { resource: ResourcesIds.Wheat, amount: 2_400 },
-    { resource: ResourcesIds.Essence, amount: 600 },
-    { resource: ResourcesIds.Wood, amount: 360 },
-  ],
-  [RealmLevels.Empire]: [
-    { resource: ResourcesIds.Labor, amount: 1_440 },
-    { resource: ResourcesIds.Wheat, amount: 4_800 },
-    { resource: ResourcesIds.Essence, amount: 1_200 },
-    { resource: ResourcesIds.Wood, amount: 720 },
-    { resource: ResourcesIds.Coal, amount: 360 },
-    { resource: ResourcesIds.Copper, amount: 360 },
-  ],
-};
+type Raise = { from: BuildingType; to: BuildingType; castle: RealmLevels; essence: number };
 
-const blitzStartingResources = buildArenaStartingResources({
-  [ResourcesIds.Wheat]: 1_000,
-  [ResourcesIds.Labor]: 1_500,
-  [ResourcesIds.Wood]: 360,
-  [ResourcesIds.Coal]: 240,
-  [ResourcesIds.Copper]: 120,
-  [ResourcesIds.Donkey]: 500,
-});
+const SECOND_LEVEL_ESSENCE = 300;
+const THIRD_LEVEL_ESSENCE = 600;
 
-export const blitzExplorationRewards: { resource_type: number; percent: number; weight: number }[] = [
-  { resource_type: ResourcesIds.Essence, percent: 5, weight: 3_500 },
-  { resource_type: ResourcesIds.Essence, percent: 10, weight: 2_500 },
-  { resource_type: ResourcesIds.Essence, percent: 20, weight: 1_500 },
-  { resource_type: ResourcesIds.Labor, percent: 10, weight: 1_500 },
-  { resource_type: ResourcesIds.Labor, percent: 20, weight: 500 },
-  { resource_type: ResourcesIds.Donkey, percent: 10, weight: 500 },
+const BLITZ_CASTLE_LEVELS = [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom] as const;
+const [, SECOND_LEVEL_CASTLE, THIRD_LEVEL_CASTLE] = BLITZ_CASTLE_LEVELS;
+
+const MATERIAL_MINES = [
+  [BuildingType.ResourceColdIron, BuildingType.ResourceAdamantine],
+  [BuildingType.ResourceIronwood, BuildingType.ResourceHartwood],
+  [BuildingType.ResourceGold, BuildingType.ResourceDragonhide],
+] as const;
+
+const ARMY_LINES = [
+  [BuildingType.ResourceKnightT1, BuildingType.ResourceKnightT2, BuildingType.ResourceKnightT3],
+  [BuildingType.ResourceArcherT1, BuildingType.ResourceArcherT2, BuildingType.ResourceArcherT3],
+  [BuildingType.ResourcePaladinT1, BuildingType.ResourcePaladinT2, BuildingType.ResourcePaladinT3],
+] as const;
+
+export const blitzRaises: Raise[] = [
+  ...MATERIAL_MINES.map(([from, to]) => ({ from, to, castle: THIRD_LEVEL_CASTLE, essence: THIRD_LEVEL_ESSENCE })),
+  ...ARMY_LINES.flatMap(([from, middle, last]) => [
+    { from, to: middle, castle: SECOND_LEVEL_CASTLE, essence: SECOND_LEVEL_ESSENCE },
+    { from: middle, to: last, castle: THIRD_LEVEL_CASTLE, essence: THIRD_LEVEL_ESSENCE },
+  ]),
 ];
 
-function buildBlitzResourceOutputs() {
-  return {
-    ...buildOfficialArenaResourceOutputs(2),
-    [ResourcesIds.Donkey]: 3,
-    [ResourcesIds.Essence]: 20,
-  };
-}
+export const blitzCastleFor: ReadonlyMap<BuildingType, RealmLevels> = new Map<BuildingType, RealmLevels>([
+  ...MATERIAL_MINES.map(([first]) => [first, SECOND_LEVEL_CASTLE] as const),
+  ...blitzRaises.map(({ to, castle }) => [to, castle] as const),
+]);
 
-// Moving and exploring cost the same wheat per troop, so big armies need farms while scouts stay cheap.
-const blitzStaminaConfig = {
-  staminaInitial: 30,
-  staminaGainPerTick: 30,
-  staminaTravelWheatCost: 0.05,
-  staminaExploreWheatCost: 0.05,
+const resourceIds = Array.from({ length: 58 }, (_, index) => index + 1);
+const nothingPerResource = Object.fromEntries(resourceIds.map((id) => [id, []]));
+const nothingPerBuilding = Object.fromEntries(buildingIds.map((id) => [id, []]));
+const zeroPerBuilding = Object.fromEntries(buildingIds.map((id) => [id, 0]));
+
+const FISH_PER_TROOP = 0.2;
+
+const blitzTroopRecipes: Record<number, ResourceCost[]> = Object.fromEntries(
+  Object.values(BLITZ_MINE_TROOPS).map((troop) => [troop, [{ resource: ResourcesIds.Fish, amount: FISH_PER_TROOP }]]),
+);
+
+const ORDERED_TROOPS = 10;
+
+const secondLevelTroops = (under: ResourcesIds, material: ResourcesIds): ResourceCost[] => [
+  { resource: under, amount: 20 },
+  { resource: material, amount: 1.2 },
+];
+
+const thirdLevelTroops = (under: ResourcesIds, material: ResourcesIds): ResourceCost[] => [
+  { resource: under, amount: 20 },
+  { resource: material, amount: 1.6 },
+];
+
+const raisedFrom = (building: BuildingType): BuildingType | undefined =>
+  blitzRaises.find(({ from }) => from === building)?.to;
+
+export const blitzLineOf = (first: BuildingType): BuildingType[] => {
+  const next = raisedFrom(first);
+  return next === undefined ? [first] : [first, ...blitzLineOf(next)];
+};
+
+const made = (building: BuildingType): ResourcesIds => getProducedResource(building)!;
+
+const blitzTroopOrders: Record<number, ResourceCost[]> = Object.fromEntries(
+  Object.entries(BLITZ_MINE_TROOPS).flatMap(([mine, troop]) => {
+    const [secondMine, thirdMine] = blitzLineOf(Number(mine));
+    const [first, second, third] = blitzLineOf(getBuildingFromResource(troop));
+    return [
+      [made(second), secondLevelTroops(made(first), made(secondMine))],
+      [made(third), thirdLevelTroops(made(second), made(thirdMine))],
+    ];
+  }),
+);
+
+const raisedOutput = (building: BuildingType): number =>
+  getProducedResource(building)! in blitzTroopOrders ? ORDERED_TROOPS : MINE_OUTPUT;
+
+const blitzRealmUpgradeCosts = Object.fromEntries(
+  BLITZ_CASTLE_LEVELS.map((level) => [level, level === RealmLevels.Settlement ? [] : labor(CASTLE_LABOR[level - 1]!)]),
+);
+
+const blitzStartingResources: ResourceCost[] = [
+  { resource: ResourcesIds.Wheat, amount: 1_000 },
+  { resource: ResourcesIds.Fish, amount: 1_000 },
+  { resource: ResourcesIds.Labor, amount: 1_500 },
+  { resource: ResourcesIds.Wood, amount: 360 },
+  { resource: ResourcesIds.Paladin, amount: 100 },
+];
+
+export const blitzExplorationRewards: { resource_type: number; amount: number; weight: number }[] = [
+  { resource_type: ResourcesIds.Essence, amount: 50, weight: 3_500 },
+  { resource_type: ResourcesIds.Essence, amount: 100, weight: 2_500 },
+  { resource_type: ResourcesIds.Essence, amount: 200, weight: 1_500 },
+  { resource_type: ResourcesIds.Labor, amount: 100, weight: 1_500 },
+  { resource_type: ResourcesIds.Labor, amount: 200, weight: 500 },
+];
+
+export const blitzLands = {
+  forest: { strong: TroopType.Knight, weak: TroopType.Paladin },
+  open: { strong: TroopType.Paladin, weak: TroopType.Archer },
+  snowAndShore: { strong: TroopType.Archer, weak: TroopType.Knight },
+} as const satisfies Record<string, { strong: TroopType; weak: TroopType }>;
+
+export const blitzRating = {
+  start: 1_000,
+  floor: 100,
+  mean: 1_500,
+  spread: 450,
+  maxChange: 45,
+  k: 50,
+  regressionBps: 150,
+  resetPercent: 50,
+} as const;
+
+export const blitzLandOfBiome: Record<
+  Exclude<BiomeType, BiomeType.None | BiomeType.Underground>,
+  keyof typeof blitzLands
+> = {
+  [BiomeType.Taiga]: "forest",
+  [BiomeType.TemperateDeciduousForest]: "forest",
+  [BiomeType.TemperateRainForest]: "forest",
+  [BiomeType.TropicalSeasonalForest]: "forest",
+  [BiomeType.TropicalRainForest]: "forest",
+  [BiomeType.Grassland]: "open",
+  [BiomeType.Shrubland]: "open",
+  [BiomeType.Bare]: "open",
+  [BiomeType.TemperateDesert]: "open",
+  [BiomeType.SubtropicalDesert]: "open",
+  [BiomeType.Snow]: "snowAndShore",
+  [BiomeType.Tundra]: "snowAndShore",
+  [BiomeType.Beach]: "snowAndShore",
+  [BiomeType.Ocean]: "snowAndShore",
+  [BiomeType.DeepOcean]: "snowAndShore",
+  [BiomeType.Scorched]: "snowAndShore",
 };
 
 const blitzVictoryPointConfig = {
-  pointsForTileExploration: 5n * BigInt(VICTORY_POINTS_MULTIPLIER),
-  pointsForNonHyperstructureClaimAgainstBandits: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
-  pointsForRelicDiscovery: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
-  pointsForHyperstructureClaimAgainstBandits: 1_000n * BigInt(VICTORY_POINTS_MULTIPLIER),
+  pointsForNonHyperstructureClaimAgainstBandits: 100n * BigInt(VICTORY_POINTS_MULTIPLIER),
+  pointsForHyperstructureClaimAgainstBandits: 300n * BigInt(VICTORY_POINTS_MULTIPLIER),
+  pointsForExploredTile: BigInt(VICTORY_POINTS_MULTIPLIER),
 };
-
-export const BLITZ_EXPLORATION_STRENGTH_CAP = 3_000;
 
 export const blitzBalance: ConfigPatch = {
   mines: {
@@ -124,31 +226,74 @@ export const blitzBalance: ConfigPatch = {
   season: {
     durationSeconds: BLITZ_DURATION_SECONDS,
   },
+  tick: { armiesTickIntervalInSeconds: BLITZ_ARMIES_TICK_SECONDS },
   resources: {
-    productionByComplexRecipe: buildOfficialArenaComplexRecipes(2),
-    productionByComplexRecipeOutputs: buildBlitzResourceOutputs(),
+    productionBySimpleRecipe: blitzTroopRecipes,
+    productionBySimpleRecipeOutputs: Object.fromEntries(Object.keys(blitzTroopRecipes).map((troop) => [troop, 1])),
+    productionByComplexRecipe: { ...nothingPerResource, ...blitzTroopOrders },
+    productionByComplexRecipeOutputs: {
+      ...Object.fromEntries(resourceIds.map((id) => [id, 0])),
+      ...Object.fromEntries(
+        BLITZ_BUILDING_TYPES.map((building) => [getProducedResource(building), blitzBuildings[building].output]),
+      ),
+      ...Object.fromEntries(blitzRaises.map(({ to }) => [getProducedResource(to), raisedOutput(to)])),
+    },
   },
   troop: {
-    stamina: blitzStaminaConfig,
+    stamina: {
+      staminaInitial: 30,
+      staminaBonusValue: 5,
+      staminaTravelStaminaCost: 15,
+      staminaKnightMax: 120,
+      staminaPaladinMax: 120,
+      staminaArcherMax: 120,
+      staminaT2MaxBonus: 40,
+      staminaT3MaxBonus: 100,
+      staminaExploreWheatCost: 0,
+      staminaExploreFishCost: arenaStamina.staminaExploreWheatCost,
+      staminaTravelWheatCost: 0,
+      staminaTravelFishCost: arenaStamina.staminaTravelWheatCost,
+    },
     limit: {
+      armySlots: { first: 1, most: 5 },
       lightGuardLowerBound: 999,
       lightGuardUpperBound: 1_499,
       heavyGuardLowerBound: 1_499,
       heavyGuardUpperBound: 1_999,
+      settlementDeploymentCap: 1_500,
+      cityDeploymentCap: 7_500,
+      kingdomDeploymentCap: 22_500,
+      empireDeploymentCap: 45_000,
+      t1TierStrength: 1,
+      t2TierStrength: 1,
+      t3TierStrength: 1,
+      t1TierModifier: 100,
+      t2TierModifier: 100,
+      t3TierModifier: 100,
     },
   },
   victoryPoints: blitzVictoryPointConfig,
   buildings: {
-    complexBuildingCosts: blitzComplexBuildingCosts,
-    simpleBuildingCost: blitzSimpleBuildingCosts,
+    buildingFixedCostScalePercent: 1_000,
+    buildingPopulation: zeroPerBuilding,
+    buildingCapacity: zeroPerBuilding,
+    complexBuildingCosts: {
+      ...nothingPerBuilding,
+      ...Object.fromEntries(
+        blitzRaises.map(({ to, essence }) => [to, [{ resource: ResourcesIds.Essence, amount: essence }]]),
+      ),
+    },
+    simpleBuildingCost: {
+      ...nothingPerBuilding,
+      ...Object.fromEntries(
+        BLITZ_BUILDING_TYPES.map((building) => [building, buildingCost(blitzBuildings[building].price)]),
+      ),
+    },
   },
+  populationCapacity: { basePopulation: 0 },
   realmUpgradeCosts: blitzRealmUpgradeCosts,
+  realmMaxLevel: BLITZ_CASTLE_LEVELS.length,
   startingResources: blitzStartingResources,
-  campStartingResources: [
-    { resource: ResourcesIds.Wheat, min_amount: 500, max_amount: 500 },
-    { resource: ResourcesIds.Labor, min_amount: 5_000, max_amount: 5_000 },
-    { resource: ResourcesIds.Donkey, min_amount: 1_000, max_amount: 1_000 },
-  ],
   // Half of Blitz's labor rate, the rate its camps produced at under the village rule.
   campLaborPerSecond: 1,
 };

@@ -4,36 +4,23 @@ pub const SEAL_FRAGMENTS: u16 = 1000;
 pub const STARKNET_WALLET_FRAGMENTS: u16 = 100;
 pub const SEAL_DAILY_QUEST_FRAGMENTS: u16 = 20;
 pub const WELCOME_PACK_DAILY_QUEST_FRAGMENTS: u16 = 20;
-pub const CACHE_TROOPS_PER_FRAGMENT: u16 = 100;
-pub const SURFACE_CACHE_PERCENT: u8 = 19;
-pub const VEIL_CACHE_PERCENT: u8 = 10;
-pub const HOLLOW_CACHE_PERCENT: u8 = 5;
 
 pub const ITEM_PRICE_STAMINA_REFILL: u16 = 100;
 pub const ITEM_PRICE_OATH_REROLL: u16 = 25;
 pub const ITEM_PRICE_FILL_RELICS: u16 = 75;
-pub const PACK_PRICE_WELCOME: u16 = 499;
-pub const PACK_PRICE_EXPEDITION: u16 = 299;
-pub const PACK_PRICE_REFILLS_10: u16 = 799;
-pub const PACK_PRICE_REROLLS_10: u16 = 199;
-pub const PACK_PRICE_FILL_RELICS_10: u16 = 499;
-pub const WELCOME_PACK_FRAGMENTS: u16 = 500;
-pub const WELCOME_PACK_REFILLS: u8 = 1;
-pub const WELCOME_PACK_REROLLS: u8 = 1;
-pub const WELCOME_PACK_BOOST_SECONDS: u32 = 432000;
-pub const EXPEDITION_PACK_REFILLS: u8 = 3;
-pub const EXPEDITION_PACK_REROLLS: u8 = 3;
-pub const EXPEDITION_PACK_FILL_RELICS: u8 = 1;
-pub const REFILL_PACK_QTY: u8 = 10;
-pub const REROLL_PACK_QTY: u8 = 10;
-pub const FILL_RELICS_PACK_QTY: u8 = 10;
-pub const STAMINA_REFILL_DAILY_LIMIT: u8 = 1;
+pub const ITEM_PRICE_SWORD: u16 = 100;
+pub const ITEM_PRICE_SHIELD: u16 = 100;
+pub const STAMINA_REFILL_DECAY_PERCENT: u8 = 20;
+pub const SEASON_ITEM_MASK: u16 = 24;
+const SECONDS_PER_DAY: u64 = 86400;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum ShopItemKind {
     StaminaRefill,
     OathReroll,
     FillRelics,
+    Sword,
+    Shield,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -43,6 +30,30 @@ pub enum ShopPackId {
     Refills10,
     Rerolls10,
     FillRelics10,
+    SwordsShields5,
+    FirstPurchaseGift,
+    City,
+    Kingdom,
+    Empire,
+    Boss,
+    Boon,
+}
+
+#[derive(Copy, Drop, Debug, PartialEq)]
+pub enum OfferRepeat {
+    Always,
+    Season,
+    Account,
+    Boon,
+}
+
+#[derive(Copy, Drop)]
+pub struct ShopOffer {
+    pub repeat: OfferRepeat,
+    pub fragments: u16,
+    pub item_counts: [u8; 5],
+    pub quest_boost_days: u8,
+    pub archer_skin: bool,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -56,7 +67,7 @@ pub struct FragmentCredit {
 pub struct PackCredit {
     pub id: felt252,
     pub account: ContractAddress,
-    pub pack_id: ShopPackId,
+    pub pack_id: u8,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -103,6 +114,8 @@ pub fn item_kind_id(kind: ShopItemKind) -> u8 {
         ShopItemKind::StaminaRefill => 0,
         ShopItemKind::OathReroll => 1,
         ShopItemKind::FillRelics => 2,
+        ShopItemKind::Sword => 3,
+        ShopItemKind::Shield => 4,
     }
 }
 
@@ -113,7 +126,58 @@ pub fn pack_id_index(pack: ShopPackId) -> u8 {
         ShopPackId::Refills10 => 2,
         ShopPackId::Rerolls10 => 3,
         ShopPackId::FillRelics10 => 4,
+        ShopPackId::SwordsShields5 => 5,
+        ShopPackId::FirstPurchaseGift => 6,
+        ShopPackId::City => 7,
+        ShopPackId::Kingdom => 8,
+        ShopPackId::Empire => 9,
+        ShopPackId::Boss => 10,
+        ShopPackId::Boon => 11,
     }
+}
+
+pub fn pack_of(pack_id: u8) -> ShopPackId {
+    let mut fields = array![pack_id.into()].span();
+    Serde::deserialize(ref fields).expect('unknown pack')
+}
+
+pub fn offer(pack: ShopPackId) -> ShopOffer {
+    *crate::balance::offers::OFFERS.span().at(pack_id_index(pack).into())
+}
+
+pub fn quest_boost_seconds(pack: ShopPackId) -> u64 {
+    offer(pack).quest_boost_days.into() * SECONDS_PER_DAY
+}
+
+fn item_kind_of(kind_id: u8) -> ShopItemKind {
+    let mut fields = array![kind_id.into()].span();
+    Serde::deserialize(ref fields).expect('unknown item')
+}
+
+pub fn offered_items(offer: ShopOffer) -> Array<(ShopItemKind, u8)> {
+    let mut items = array![];
+    let mut kind_id: u8 = 0;
+    for count in offer.item_counts.span() {
+        if *count != 0 {
+            items.append((item_kind_of(kind_id), *count));
+        }
+        kind_id += 1;
+    }
+    items
+}
+
+pub fn stamina_refill_gain(maximum: u64, used_today: u8) -> u64 {
+    let kept: u256 = (100 - STAMINA_REFILL_DECAY_PERCENT).into();
+    let mut gain: u256 = maximum.into();
+    let mut whole: u256 = 1;
+    for _ in 0..used_today {
+        gain = gain * kept;
+        whole = whole * 100;
+        if gain < whole {
+            return 0;
+        }
+    }
+    (gain / whole).try_into().unwrap()
 }
 
 pub fn item_price(kind: ShopItemKind) -> u128 {
@@ -121,21 +185,12 @@ pub fn item_price(kind: ShopItemKind) -> u128 {
         ShopItemKind::StaminaRefill => ITEM_PRICE_STAMINA_REFILL.into(),
         ShopItemKind::OathReroll => ITEM_PRICE_OATH_REROLL.into(),
         ShopItemKind::FillRelics => ITEM_PRICE_FILL_RELICS.into(),
+        ShopItemKind::Sword => ITEM_PRICE_SWORD.into(),
+        ShopItemKind::Shield => ITEM_PRICE_SHIELD.into(),
     }
 }
 
-pub fn holds_cache(seed: u256, depth: u8) -> bool {
-    let percent = match depth {
-        0 => SURFACE_CACHE_PERCENT,
-        1 => VEIL_CACHE_PERCENT,
-        2 => HOLLOW_CACHE_PERCENT,
-        _ => 0,
-    };
-    let roll: u256 = core::poseidon::poseidon_hash_span(array!['cache', seed.low.into(), seed.high.into()].span())
-        .into();
-    roll % 100 < percent.into()
-}
 
-pub fn cache_fragments(relic: crate::army_relics::ArmyRelic, depth: u8) -> u128 {
-    crate::army_relics::ruin_strength(relic.rank, depth) / CACHE_TROOPS_PER_FRAGMENT.into()
+pub fn is_season_item(kind: ShopItemKind) -> bool {
+    (SEASON_ITEM_MASK / core::num::traits::Pow::pow(2_u16, item_kind_id(kind).into())) % 2 == 1
 }

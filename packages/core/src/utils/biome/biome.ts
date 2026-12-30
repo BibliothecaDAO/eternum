@@ -2,7 +2,10 @@ import { BiomeType } from "@bibliothecadao/types/terrain";
 import { Fixed, FixedTrait } from "./fixed-point";
 import { noise as snoise } from "./simplex-noise";
 import { noiseFloat } from "./simplex-noise-float";
+import { surfaceFieldAt, surfaceLandAt, type SurfaceDay } from "./surface-land";
 import { Vec3 } from "./vec3";
+
+export { surfaceKindOn, SURFACE_WARMTH_STEPS } from "./surface-land";
 
 const MAP_AMPLITUDE = FixedTrait.fromInt(24n);
 const MOISTURE_OCTAVE = FixedTrait.fromInt(5n);
@@ -29,18 +32,21 @@ export interface BiomeClimateConfig {
   moisture_bias_bps: number;
   elevation_seed?: number;
   moisture_seed?: number;
+  day?: SurfaceDay;
 }
 
 export interface BiomeEnvironmentSample {
   biome: BiomeType;
   elevation: number;
   moisture: number;
+  warmth?: number;
 }
 
 export interface BiomeClimateField {
   elevation: number;
   moisture: number;
   landform: number;
+  warmth?: number;
 }
 
 export const NEUTRAL_BIOME_CLIMATE: BiomeClimateConfig = {
@@ -72,6 +78,7 @@ export class Biome {
     row: number,
     climate: BiomeClimateConfig = NEUTRAL_BIOME_CLIMATE,
   ): BiomeEnvironmentSample {
+    if (climate.day) return surfaceLandAt({ col, row }, climate.day, climate);
     const elevation = Biome.applyClimateAdjustment(
       Biome.calculateElevation(
         col,
@@ -103,6 +110,10 @@ export class Biome {
   }
 
   static sampleField(col: number, row: number, climate: BiomeClimateConfig = NEUTRAL_BIOME_CLIMATE): BiomeClimateField {
+    if (climate.day) {
+      const field = surfaceFieldAt({ col, row }, climate.day, climate);
+      return { ...field, landform: field.elevation };
+    }
     const elevationSeed = Biome.resolveClimateSeed(climate.elevation_seed);
     const moistureSeed = Biome.resolveClimateSeed(climate.moisture_seed);
     const elevationAt = (octave: number) =>

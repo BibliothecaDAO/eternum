@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as processTools from "./process";
 import {
-  advanceFrontierRelease,
+  advanceReleases,
   keepChatRetention,
   clientEnvironment,
   buildClient,
@@ -47,6 +47,8 @@ function platform(environment: keyof typeof environments = "dev", apply = true) 
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), apply);
   const value = new Platform(environments[environment], input, store, apply);
   value.accountId = async () => "test-account";
+  const cfList = value.cfList.bind(value);
+  value.cfList = async (path, items) => (path.includes("/deployments?env=production") ? [] : cfList(path, items));
   return value;
 }
 function commands() {
@@ -98,6 +100,21 @@ test.each(["dev", "production"] as const)(
     expect(JSON.stringify(calls.map((call) => call.argv))).not.toContain(input.cloudflareToken);
   },
 );
+test("dev's client publish looks for the version before it, production's does not", async () => {
+  commands();
+  const looked: string[] = [];
+  for (const environment of ["dev", "production"] as const) {
+    const value = platform(environment);
+    value.cfList = async (path) => {
+      looked.push(path);
+      return [];
+    };
+    await publishClient(value, revision);
+  }
+  expect(looked).toEqual([
+    `/accounts/test-account/pages/projects/${environments.dev.pages}/deployments?env=production`,
+  ]);
+});
 test("the client build runs no tests, which the landing and CI ran on its commit: it builds, then checks the build", async () => {
   const value = platform();
   const calls = commands();
@@ -236,25 +253,26 @@ test("dry publish refuses every write before commands or transports", async () =
   await expect(deployDocs(value, revision)).rejects.toThrow("Dry run");
   await expect(buildPackages(value)).rejects.toThrow("Dry run");
   await expect(deployWorkers(value, revision, workers)).rejects.toThrow("Dry run");
-  await expect(advanceFrontierRelease(value, revision)).rejects.toThrow("Dry run");
+  await expect(advanceReleases(value, revision)).rejects.toThrow("Dry run");
   await expect(listOfficialShard(value, revision)).rejects.toThrow("Dry run");
   expect(calls).toEqual([]);
 });
 
-/** The release the checkout's run read from the box's build, recorded for `commit`. */
-const IDENTITY = {
-  releaseId: NATIVE_RELEASES.frontier.release,
-  schema: "2fbdecd09f961d7b387524eef591d8a0185c2dea59c7c334560c9789a444149e",
+const SHIPPED = Object.values(NATIVE_RELEASES).map(({ release }) => release);
+const SCHEMA = "2fbdecd09f961d7b387524eef591d8a0185c2dea59c7c334560c9789a444149e";
+const IDENTITIES = SHIPPED.map((releaseId) => ({
+  releaseId,
+  schema: SCHEMA,
   logic: { season: "0x55e0", troops: "0x77a2" },
   migration: "0x0",
-};
+}));
 const CHAIN = "0x5245414c4d535f444556";
 const recordIdentity = (value: Platform, commit = revision) =>
-  value.store.write("release-identity.json", { commit, release: IDENTITY, chainId: CHAIN });
+  value.store.write("release-identity.json", { commit, releases: IDENTITIES, chainId: CHAIN });
 const HERALD = {
   version: 1,
   chainId: CHAIN,
-  releases: releaseLine(IDENTITY.schema, [NATIVE_RELEASES.frontier.release]),
+  releases: releaseLine(SCHEMA, SHIPPED),
 };
 const PREVIOUS = { url: "https://old-herald.test", chainId: "0x1" };
 const boxOf = (value: Platform) => ({ chainId: CHAIN, url: shardInputs(value.target).public_herald_url });
@@ -314,11 +332,14 @@ function releaseRoute(
   return { requests, directory, order };
 }
 
+const secretNamesOf = (worker: string, uploaded: Set<string>) =>
+  ({ identity: [...uploaded], guardian: ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"] })[worker] ?? [];
+
 function workerDeploys(value: Platform, order: string[], refuse = (_worker: string, _args: string[]) => false) {
   const deployed = new Set<string>();
   const uploadedSecrets = new Set<string>();
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.secretNames = async (worker) => secretNamesOf(worker.id, uploadedSecrets);
   value.wrangler = async (worker, args, body) => {
     if (refuse(worker.id, args)) throw new Error("wrangler connection reset");
     order.push(`${worker.id}:${args.join(" ")}`);
@@ -332,52 +353,60 @@ function workerDeploys(value: Platform, order: string[], refuse = (_worker: stri
 const REPORT = {
   shard: {
     chainId: "0x1",
-    releaseId: NATIVE_RELEASES.frontier.release,
-    games: [{ gameId: 1, from: 1, to: NATIVE_RELEASES.frontier.release, transactions: ["0xa"] }],
-    opened: [],
+    releases: [
+      {
+        releaseId: NATIVE_RELEASES.frontier.release,
+        games: [{ gameId: 1, from: 1, to: NATIVE_RELEASES.frontier.release, transactions: ["0xa"] }],
+        opened: [] as string[],
+      },
+      { releaseId: NATIVE_RELEASES.blitz.release, games: [], opened: [] as string[] },
+    ],
   },
 };
 
 test.each(["dev", "production"] as const)(
-  "%s asks the launch Worker, as the operator, to advance its Frontier games to the box's build of this release",
+  "%s asks the launch Worker, as the operator, to advance each family's games to the box's build of this commit",
   async (environment) => {
     const value = platform(environment);
     const { requests } = releaseRoute(value, () => Response.json(REPORT));
     spyOn(console, "log").mockImplementation(() => {});
-    await advanceFrontierRelease(value, revision);
+    await advanceReleases(value, revision);
     expect(requests).toHaveLength(1);
     expect(requests[0]!.url).toBe(`${value.target.origin}/api/factory/release`);
     expect(requests[0]!.init!.method).toBe("POST");
     expect(new Headers(requests[0]!.init!.headers).get("authorization")).toBe("Bearer operator-test");
-    expect(JSON.parse(String(requests[0]!.init!.body))).toEqual({ release: IDENTITY, shard: boxOf(value) });
+    expect(JSON.parse(String(requests[0]!.init!.body))).toEqual({ releases: IDENTITIES, shard: boxOf(value) });
     expect(value.store.read<typeof REPORT>("release-advance.json")).toEqual(REPORT);
   },
 );
 
-test("the launch Worker's report of the release opened for new games is printed", async () => {
+test("the launch Worker's report of each release opened for new games is printed", async () => {
   const value = platform();
-  releaseRoute(value, () => Response.json({ shard: { ...REPORT.shard, opened: ["0xb"] } }));
+  releaseRoute(value, () =>
+    Response.json({
+      shard: { ...REPORT.shard, releases: REPORT.shard.releases.map((release) => ({ ...release, opened: ["0xb"] })) },
+    }),
+  );
   const log = spyOn(console, "log").mockImplementation(() => {});
-  await advanceFrontierRelease(value, revision);
-  expect(log).toHaveBeenCalledWith(`New games on 0x1 start on release ${NATIVE_RELEASES.frontier.release}.`);
+  await advanceReleases(value, revision);
+  for (const release of SHIPPED)
+    expect(log).toHaveBeenCalledWith(`New games of its family on 0x1 start on release ${release}.`);
 });
 
 test.each([
-  ["release_not_registered", "the shard has not registered it yet; run the box half (pnpm run deploy) first"],
+  ["release_not_registered", "the shard has not registered one yet; run the box half (pnpm run deploy) first"],
   [
     "release_contents_differ",
-    "the shard registered other contents under this release number; run the box half at this commit, or bump the release",
+    "the shard registered other contents under a release number; run the box half at this commit, or bump the release",
   ],
-  ["release_unpublished", "Herald does not publish it with this commit's schema; rerun the box half"],
-  ["release_unverified", "the box half has never built this release; run it (pnpm run deploy) first"],
+  ["release_unpublished", "Herald does not publish one with this commit's schema; rerun the box half"],
+  ["release_unverified", "the box half has never built these releases; run it (pnpm run deploy) first"],
 ])("a release the launch Worker refuses (%s) stops the deploy before any game reader changes", async (code, reason) => {
   const value = platform();
   const calls = commands();
   const order = deployOrder(value);
   releaseRoute(value, () => Response.json({ error: code }, { status: 409 }), { rows: [boxOf(value)] });
-  await expect(publishCloudflare(value, revision)).rejects.toThrow(
-    `Release ${NATIVE_RELEASES.frontier.release}: ${reason}.`,
-  );
+  await expect(publishCloudflare(value, revision)).rejects.toThrow(`Releases ${SHIPPED.join(", ")}: ${reason}.`);
   expect(order).toEqual(["launch"]);
   expect(calls.map((call) => call.argv.join(" "))).toContain("pnpm --dir apps/game build");
   expect(calls.some((call) => call.argv.includes("wrangler"))).toBe(false);
@@ -427,12 +456,23 @@ test.each([
   expect(calls).toEqual([]);
 });
 
+test("a guardian Worker without its device key stops the publish before any Worker changes", async () => {
+  const value = platform();
+  value.store.write("secrets.json", { operator: "operator-test" } as Secrets);
+  const calls = commands();
+  const order = deployOrder(value);
+  value.secretNames = async () => ["GUARDIAN_PRIVATE_KEY"];
+  await expect(publishCloudflare(value, revision)).rejects.toThrow("The guardian Worker lacks a private key");
+  expect(order).toEqual([]);
+  expect(calls).toEqual([]);
+});
+
 function deployOrder(value: Platform) {
   const order: string[] = [];
   const deployed = new Set<string>();
   const uploadedSecrets = new Set<string>();
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.secretNames = async (worker) => secretNamesOf(worker.id, uploadedSecrets);
   value.wrangler = async (worker, args, body) => {
     if (args[0] === "secret" && args[1] === "bulk" && body) {
       for (const key of Object.keys(JSON.parse(body))) uploadedSecrets.add(key);
@@ -451,7 +491,7 @@ test("a release read for another commit, or none, asks nothing of the launch Wor
   const value = platform();
   const { requests } = releaseRoute(value, () => Response.json(REPORT));
   recordIdentity(value, "d".repeat(40));
-  await expect(advanceFrontierRelease(value, revision)).rejects.toThrow("No release identity was read for this commit");
+  await expect(advanceReleases(value, revision)).rejects.toThrow("No release identity was read for this commit");
   expect(requests).toEqual([]);
 });
 
@@ -463,28 +503,32 @@ const published = (ids: readonly string[]) =>
       ...(databaseWorkers.some((id) => id === worker.id) ? [`${worker.id}:d1 migrations apply DB --remote`] : []),
       `${worker.id}:deploy --tag ${revision}`,
     ]);
-const readerIds = workers.map((worker) => worker.id).filter((id) => id !== "launch" && id !== "identity");
+const directoryIds = ["guardian", "identity"];
+const readerIds = workers.map((worker) => worker.id).filter((id) => id !== "launch" && !directoryIds.includes(id));
 
 test.each([
   ["a fresh chain", { rows: [] as DirectoryRow[] }],
   ["another listed chain", { rows: [PREVIOUS] }],
   ["an identity Worker without the one-row directory", { legacy: true }],
-])("%s: identity and the box's row come before the launch Worker joins the launcher", async (_, directory) => {
-  const value = platform();
-  commands();
-  value.chatObjects = async () => [];
-  const { order } = releaseRoute(value, () => Response.json(REPORT), directory);
-  workerDeploys(value, order);
-  spyOn(console, "log").mockImplementation(() => {});
-  await publishCloudflare(value, revision);
-  expect(order).toEqual([
-    ...published(["identity"]),
-    "directory",
-    ...published(["launch"]),
-    "release",
-    ...published(readerIds),
-  ]);
-});
+])(
+  "%s: the guardian, identity and the box's row come before the launch Worker joins the launcher",
+  async (_, directory) => {
+    const value = platform();
+    commands();
+    value.chatObjects = async () => [];
+    const { order } = releaseRoute(value, () => Response.json(REPORT), directory);
+    workerDeploys(value, order);
+    spyOn(console, "log").mockImplementation(() => {});
+    await publishCloudflare(value, revision);
+    expect(order).toEqual([
+      ...published(directoryIds),
+      "directory",
+      ...published(["launch"]),
+      "release",
+      ...published(readerIds),
+    ]);
+  },
+);
 
 test("on the listed chain no row is written and identity goes live after the release step", async () => {
   const value = platform();
@@ -494,7 +538,7 @@ test("on the listed chain no row is written and identity goes live after the rel
   workerDeploys(value, order);
   spyOn(console, "log").mockImplementation(() => {});
   await publishCloudflare(value, revision);
-  expect(order).toEqual([...published(["launch"]), "release", ...published(["identity", ...readerIds])]);
+  expect(order).toEqual([...published(["launch"]), "release", ...published([...directoryIds, ...readerIds])]);
   expect(directory.puts).toEqual([]);
 });
 
@@ -506,8 +550,8 @@ test("a refused release on a fresh chain leaves identity, the row and the launch
     Response.json({ error: "release_unpublished" }, { status: 409 }),
   );
   workerDeploys(value, order);
-  await expect(publishCloudflare(value, revision)).rejects.toThrow(`Release ${NATIVE_RELEASES.frontier.release}`);
-  expect(order).toEqual([...published(["identity"]), "directory", ...published(["launch"]), "release"]);
+  await expect(publishCloudflare(value, revision)).rejects.toThrow(`Releases ${SHIPPED.join(", ")}`);
+  expect(order).toEqual([...published(directoryIds), "directory", ...published(["launch"]), "release"]);
   expect(directory.rows).toEqual([boxOf(value)]);
 });
 
@@ -544,7 +588,7 @@ test.each([
     );
     expect(directory.rows).toEqual([boxOf(value)]);
     expect(directory.puts.length).toBe(listed ? 0 : 1);
-    expect(JSON.parse(String(requests.at(-1)!.init!.body))).toEqual({ release: IDENTITY, shard: boxOf(value) });
+    expect(JSON.parse(String(requests.at(-1)!.init!.body))).toEqual({ releases: IDENTITIES, shard: boxOf(value) });
   },
 );
 
@@ -594,11 +638,17 @@ test.each([
     CHAIN,
     `Herald does not publish release ${NATIVE_RELEASES.frontier.release} with the box's schema`,
   ],
+  [
+    "Herald publishes the Frontier's release alone",
+    { ...HERALD, releases: releaseLine(SCHEMA, [NATIVE_RELEASES.frontier.release]) },
+    CHAIN,
+    `Herald does not publish release ${NATIVE_RELEASES.blitz.release} with the box's schema`,
+  ],
   ["the box has not prepared its shard", HERALD, null, "The box half has not prepared its shard"],
 ])("%s: the listing is refused before any PUT, and the previous row stays", async (_, herald, chainId, message) => {
   const value = platform();
   const { directory } = releaseRoute(value, () => Response.json(REPORT), { herald, rows: [PREVIOUS] });
-  value.store.write("release-identity.json", { commit: revision, release: IDENTITY, chainId });
+  value.store.write("release-identity.json", { commit: revision, releases: IDENTITIES, chainId });
   await expect(listOfficialShard(value, revision)).rejects.toThrow(message);
   expect(directory.puts).toEqual([]);
   expect(directory.rows).toEqual([PREVIOUS]);
@@ -607,7 +657,7 @@ test.each([
 test("a box that never built lists nothing and leaves the previous row", async () => {
   const value = platform();
   const { directory } = releaseRoute(value, () => Response.json(REPORT), { rows: [PREVIOUS] });
-  value.store.write("release-identity.json", { commit: revision, release: null, chainId: null });
+  value.store.write("release-identity.json", { commit: revision, releases: null, chainId: null });
   spyOn(console, "log").mockImplementation(() => {});
   await listOfficialShard(value, revision);
   expect(directory.puts).toEqual([]);
@@ -621,7 +671,7 @@ test("a deploy without setup's service credentials asks nothing of the launch Wo
   globalThis.fetch = mock(
     async (url: unknown) => (requests.push(url), Response.json(REPORT)),
   ) as unknown as typeof fetch;
-  await expect(advanceFrontierRelease(value, revision)).rejects.toThrow("Service credentials are missing");
+  await expect(advanceReleases(value, revision)).rejects.toThrow("Service credentials are missing");
   expect(requests).toEqual([]);
 });
 

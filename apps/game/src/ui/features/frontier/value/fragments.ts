@@ -7,7 +7,7 @@ import {
   fragmentCommandSold,
   fragmentsSold,
   visibleFragmentsBalance,
-  type FragmentSpendCommand,
+  type GameCommand,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
@@ -17,7 +17,7 @@ const selectFragmentsSold = (store: NativeFactStore) => fragmentsSold(store, con
 
 export const useFragmentsSold = (): boolean => useNativeSelection(FRAGMENT_MODELS, selectFragmentsSold);
 
-export const useFragmentCommandEnabled = (command: FragmentSpendCommand): boolean => {
+export const useFragmentCommandEnabled = (command: GameCommand): boolean => {
   const select = useCallback(
     (store: NativeFactStore) => fragmentCommandSold(store, configManager.getActiveGameId(), command),
     [command],

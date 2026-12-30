@@ -14,6 +14,7 @@ blitz = []
 starknet = "=2.17.0"
 eternum_cubit = { path = "vendor/cubit" }
 games_storage = { path = "storage" }
+realms_player_account = { path = "../player-account" }
 realms_vrf_verifier = { path = "../vrf-verifier" }
 
 [lib]

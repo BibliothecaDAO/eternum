@@ -1,26 +1,33 @@
-import { SeasonOver } from "@/shell/season-tab/season-over";
-
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerLabChat } from "@/shell/lab/lab-chat";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
-import { useDocumentClass } from "@/hooks/use-document-class";
+import { QUICK_ATTACK_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useHudMode } from "@/hooks/use-hud-mode";
+import type { HudMode } from "@/tokens";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
-import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { QuickAttackPreview } from "@/ui/features/military/battle/quick-attack-preview";
-import { ArenaHud } from "@/ui/features/world/hud/arena-hud";
-import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
-import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
+import { GameHud } from "@/ui/layouts/game-hud";
+import { hudFor } from "@/ui/layouts/hud-for";
+import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
+import { NewsBand } from "@/ui/features/news-headlines/news-band";
 import { readExpeditionRules, structureMapPosition } from "@bibliothecadao/eternum";
 import { nativeResearchConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ActorType, ResourcesIds, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  ActorType,
+  ResourcesIds,
+  StructureType,
+  TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
+  VICTORY_POINTS_MULTIPLIER,
+} from "@bibliothecadao/types";
+import { gameEndTimeline } from "@/three/effects/endgame/sequence";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
 import ROW_SET from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame } from "../../../../testing/frontier/lab-game";
+import { DrawnGround } from "./drawn-ground";
 
 const VIEWS = {
   blitz: { mode: "blitz", spectating: false, finished: false, army: false, attack: false },
@@ -41,6 +48,7 @@ const VIEWS = {
   "frontier-army": { mode: "frontier", spectating: false, finished: false, army: true, attack: false },
   "blitz-spectator": { mode: "blitz", spectating: true, finished: false, army: false, attack: false },
   "blitz-finished": { mode: "blitz", spectating: true, finished: true, army: false, attack: false },
+  "blitz-ending": { mode: "blitz", spectating: false, finished: false, army: false, attack: false, ending: true },
   "blitz-out": { mode: "blitz", spectating: false, finished: false, army: false, attack: false, out: true },
   "blitz-out-watching": { mode: "blitz", spectating: true, finished: false, army: false, attack: false, out: true },
 } as const;
@@ -70,8 +78,8 @@ const ViewLab = ({ view }: { view: View }) => {
   const start = "start" in VIEWS[view];
   const out = "out" in VIEWS[view];
   const tired = "tired" in VIEWS[view];
+  const ending = "ending" in VIEWS[view];
   const frontier = mode === "frontier";
-  useDocumentClass(frontier ? "frontier-hud" : "classic-hud");
   useHudMode(mode);
   // The lab's player is signed in, as a player in a game is, and chat connects to the lab's chat server, in the tab.
   useEffect(() => {
@@ -81,41 +89,33 @@ const ViewLab = ({ view }: { view: View }) => {
   }, []);
   return (
     <>
-      <div
-        aria-hidden
-        data-lab="unified"
-        className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.kit.line),theme(colors.kit.ground))]"
-      />
+      <DrawnGround lab="unified" />
       <LabGame
         mode={mode}
         spectating={spectating}
         finished={finished}
-        facts={
-          army
-            ? (store) => [
-                ...labArmyOut(store, tired ? TIRED_STAMINA : LAB_ARMY_STAMINA),
+        facts={(store) => [
+          ...(frontier ? [] : pointsRace(store)),
+          ...(army
+            ? [
+                ...(frontier ? labArmyInRealmSlot(store) : labArmyOut(store, tired ? TIRED_STAMINA : LAB_ARMY_STAMINA)),
                 ...(attack ? enemyArmyBeside(store) : []),
               ]
             : stocked
-              ? stockedRealm
+              ? stockedRealm()
               : out
-                ? lastRealmLost
-                : undefined
-        }
+                ? lastRealmLost(store)
+                : []),
+        ]}
       >
         {(store) => {
           const rules = frontier ? readExpeditionRules(store, 1) : null;
           return (
             <>
-              {frontier ? (
-                rules && <FrontierHud seasonOver={SeasonOver} rules={rules} />
-              ) : (
-                <>
-                  <ArenaHud />
-                  {attack && <AttackForecast store={store} />}
-                  {start && <GameStartNews />}
-                </>
-              )}
+              <GameHud hud={hudFor(mode, rules !== null)} rules={rules} />
+              {attack && <AttackForecast store={store} />}
+              {start && <GameStartNews mode={mode} />}
+              {ending && <MatchEnds store={store} />}
               {/* The surfaces a HUD control opens, drawn where the game's world layout draws them. */}
               <SurfaceHost />
             </>
@@ -127,7 +127,103 @@ const ViewLab = ({ view }: { view: View }) => {
 };
 
 /** The news that the game has begun, as the game shows it over the HUD. */
-const GameStartNews = () => <NewsHeadlineBanner headline={gameStartHeadline(0)} />;
+const GameStartNews = ({ mode }: { mode: HudMode }) => <NewsBand headline={gameStartHeadline(0)} mode={mode} />;
+
+const MatchEnds = ({ store }: { store: NativeFactStore }) => {
+  useEffect(() => {
+    gameEndTimeline.observe(1, false, 0);
+    const registry = store.require("GameRegistry", { game_id: 1 });
+    store.applyFacts([{ model: "GameRegistry", key: "0x3", value: { ...registry, end_at: "300" } }] as never);
+    let frame = 0;
+    let last = performance.now();
+    const drawVeil = (now: number) => {
+      gameEndTimeline.observe(1, true, (now - last) / 1_000);
+      last = now;
+      frame = requestAnimationFrame(drawVeil);
+    };
+    frame = requestAnimationFrame(drawVeil);
+    return () => cancelAnimationFrame(frame);
+  }, [store]);
+  return null;
+};
+
+const RACE_POINTS = [
+  [PLAYER, 2_500n],
+  ["0x222", 4_000n],
+  ["0x333", 1_000n],
+] as const;
+
+const HELD_HYPERSTRUCTURE = 60;
+const OPEN_HYPERSTRUCTURE = 61;
+const PAID_UNTIL = 250;
+const POINTS_TO_WIN = 5_000n;
+
+const pointsRace = (store: NativeFactStore): unknown[] => {
+  const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+  return [
+    ...RACE_POINTS.map(([player, points], index) => ({
+      model: "BlitzPoints",
+      key: `0xb9${index}`,
+      value: { game_id: 1, player, points: String(points * BigInt(VICTORY_POINTS_MULTIPLIER)) },
+    })),
+    {
+      model: "Structure",
+      key: "0xb960",
+      value: {
+        ...realm,
+        entity_id: HELD_HYPERSTRUCTURE,
+        owner: PLAYER,
+        base: { ...realm.base, category: StructureType.Hyperstructure },
+      },
+    },
+    {
+      model: "TileOccupancy",
+      key: "0xb961",
+      value: {
+        game_id: 1,
+        alt: false,
+        col: 44,
+        row: 40,
+        entity_id: HELD_HYPERSTRUCTURE,
+        category: TileOccupier.Hyperstructure,
+        is_structure: true,
+      },
+    },
+    {
+      model: "Structure",
+      key: "0xb963",
+      value: {
+        ...realm,
+        entity_id: OPEN_HYPERSTRUCTURE,
+        owner: "0x0",
+        base: { ...realm.base, category: StructureType.Hyperstructure },
+      },
+    },
+    {
+      model: "TileOccupancy",
+      key: "0xb964",
+      value: {
+        game_id: 1,
+        alt: false,
+        col: 48,
+        row: 44,
+        entity_id: OPEN_HYPERSTRUCTURE,
+        category: TileOccupier.Hyperstructure,
+        is_structure: true,
+      },
+    },
+    {
+      model: "HyperstructurePaid",
+      key: "0xb962",
+      value: { game_id: 1, entity_id: HELD_HYPERSTRUCTURE, until: String(PAID_UNTIL) },
+    },
+    {
+      model: "BlitzRules",
+      key: "0xb965",
+      value: { game_id: 1, points_to_win: String(POINTS_TO_WIN * BigInt(VICTORY_POINTS_MULTIPLIER)) },
+    },
+  ];
+};
 
 /**
  * The lab realm stocked with the building inputs it lacks, 50,000 of each (it holds wheat already), so the build order's
@@ -186,6 +282,7 @@ const lastRealmLost = (store: NativeFactStore): unknown[] => {
 export const LAB_ARMY_ID = 90;
 
 const LAB_ARMY_STAMINA = "90";
+const LAB_ARMY_COUNT = String(5_000n * RESOURCE_PRECISION_BIGINT);
 const TIRED_STAMINA = "5";
 
 export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): unknown[] => {
@@ -202,7 +299,7 @@ export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): 
         owner: 7,
         troops: {
           ...ROW_SET.expected.value.troops,
-          count: String(5_000n * RESOURCE_PRECISION_BIGINT),
+          count: LAB_ARMY_COUNT,
           stamina: { Inline: { amount: stamina, settled_at: "350000", remainder: "0" } },
         },
       },
@@ -223,6 +320,33 @@ export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): 
     { model: "ArmyProgress", key: "0x9a2", value: { ...LAB_PROGRESS, explorer_id: LAB_ARMY_ID } },
   ];
 };
+
+const LAB_ARMY_SLOT = { game_id: 1, structure_id: 7, slot: 0 };
+
+const labArmyInRealmSlot = (store: NativeFactStore): unknown[] => [
+  ...labArmyOut(store),
+  {
+    model: "ExplorerTroops",
+    key: "0x9a0",
+    value: {
+      game_id: 1,
+      explorer_id: LAB_ARMY_ID,
+      owner: LAB_ARMY_SLOT.structure_id,
+      troops: { ...ROW_SET.expected.value.troops, count: LAB_ARMY_COUNT, stamina: { Slot: LAB_ARMY_SLOT.slot } },
+    },
+  },
+  {
+    model: "RealmSlot",
+    key: store.wireKeyOf("RealmSlot", LAB_ARMY_SLOT)!,
+    value: {
+      ...store.require("RealmSlot", LAB_ARMY_SLOT),
+      explorer_id: LAB_ARMY_ID,
+      stamina: { amount: LAB_ARMY_STAMINA, settled_at: "350000", remainder: "0" },
+      day: "0",
+      refills: 0,
+    },
+  },
+];
 
 /** An enemy army of 3,000 beside the lab army, sent out by an enemy realm. */
 const ENEMY_ARMY_ID = 91;
@@ -275,7 +399,7 @@ const AttackForecast = ({ store }: { store: NativeFactStore }) => {
     const site = structureMapPosition(store, store.require("Structure", { game_id: 1, entity_id: 7 }))!;
     const on = (id: number, col: number) => ({ id, hex: { x: col, y: site.y }, alt: false });
     usePopoverStore.getState().openSurface({
-      id: "quick-attack",
+      id: QUICK_ATTACK_SURFACE,
       content: (
         <QuickAttackPreview
           attacker={{ type: ActorType.Explorer, ...on(LAB_ARMY_ID, site.x + 1) }}
@@ -292,7 +416,7 @@ const AttackForecast = ({ store }: { store: NativeFactStore }) => {
 const LAB_PROGRESS = {
   game_id: 1,
   logistics: 1,
-  oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+  oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
   oaths: 0,
   oath_pick: 0,
 };

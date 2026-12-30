@@ -1,3 +1,4 @@
+import { ratePeriod } from "../deep/rate-period";
 import "./army-token.css";
 
 import {
@@ -16,8 +17,9 @@ import { words as wordTable, type Rank } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
+import { KeptOaths } from "../army/kept-oaths";
 import { reachMark } from "../depth-art";
 
 const TOKEN_FRAME = "relative flex w-14 min-w-0 flex-col items-center justify-start gap-1 rounded-xl py-1";
@@ -27,40 +29,6 @@ const Portrait = ({ art }: { art: IconMeaning | undefined }) => (
   <span className="block size-full overflow-hidden rounded-full border-2 border-hud-line-strong bg-hud-surface">
     {art && <SemanticIcon name={art} alt="" className="size-full object-cover" />}
   </span>
-);
-
-/**
- * A site's guard drawn as an army's token is (owner, 28 October 2026: "the 386 number for the troll should maybe be
- * shown like for the army"): its portrait, and its strength under it, where the card does not say it already.
- */
-export const GuardToken = ({
-  label,
-  art,
-  troops,
-  tip,
-  mark,
-}: {
-  label: string;
-  art: IconMeaning;
-  mark?: ReactNode;
-  /** Its strength; none where the card says it elsewhere (beside the army's, in the fight). */
-  troops?: number;
-  tip?: string;
-}) => (
-  <div
-    role="img"
-    aria-label={troops === undefined ? label : `${label} ${formatAmount(troops)}`}
-    data-tip={tip}
-    className={cn(TOKEN_FRAME, "border border-hud-line bg-hud-surface")}
-  >
-    <span className="relative size-10 shrink-0">
-      <Portrait art={art} />
-      {mark}
-    </span>
-    {troops !== undefined && (
-      <span className="text-hud-body leading-none text-hud-ink tabular-nums">{formatAmount(troops)}</span>
-    )}
-  </div>
 );
 
 export const EtherealMark = ({ layer, at = "corner" }: { layer: EtherealLayer | undefined; at?: "corner" | "side" }) =>
@@ -164,6 +132,7 @@ export const OpenSlot = ({
   filling,
   tip,
   bar,
+  oaths = 0,
   selected,
   onDeploy,
 }: {
@@ -175,6 +144,7 @@ export const OpenSlot = ({
   filling?: string;
   tip?: string;
   bar?: StaminaBar;
+  oaths?: number;
   onDeploy: () => void;
 }) => (
   <button
@@ -189,6 +159,7 @@ export const OpenSlot = ({
     className={cn("ui-pick", TOKEN_LOOK, "border-dashed", !bar && "justify-center")}
   >
     <SlotRing pulse={pulse} filling={filling} />
+    <KeptOaths oaths={oaths} size={14} />
     {bar && filling === undefined && <TokenStamina stamina={bar} />}
   </button>
 );
@@ -216,14 +187,14 @@ export const DeepDrain = ({
 }) => {
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const loss = Number(drain.lossPerTick) / RESOURCE_PRECISION;
-  const cadence = formatShortDuration(drain.tickSeconds);
+  const period = ratePeriod(drain.tickSeconds);
   const time = formatDuration(drain.secondsLeft);
-  const line = wordTable.deep.poisonPanel(loss, cadence, drain.ticksLeft, time);
+  const line = wordTable.deep.poisonPanel(loss, formatShortDuration(drain.tickSeconds), time);
   const shown = compact
-    ? wordTable.deep.poisonCompact(loss, cadence, time)
+    ? wordTable.deep.poisonCompact(loss, period, time)
     : words
       ? line
-      : wordTable.deep.poisonToken(loss);
+      : wordTable.deep.poisonToken(loss, period);
   const breakdown = words && !compact ? drain.breakdown : undefined;
   return (
     <span
@@ -255,14 +226,14 @@ export const DeepDrain = ({
                 <span className="deep-poison__row">
                   <span>{wordTable.deep.poisonBase}</span>
                   <span>
-                    {wordTable.deep.poisonRate(Number(breakdown.baseLossPerTick) / RESOURCE_PRECISION, cadence)}
+                    {wordTable.deep.poisonRate(Number(breakdown.baseLossPerTick) / RESOURCE_PRECISION, period)}
                   </span>
                 </span>
                 {breakdown.vitriolActive && (
                   <span className="deep-poison__row">
                     <span>{wordTable.deep.poisonVitriol(nativeOathConstants.VITRIOL_TROOPS_PER_TICK)}</span>
                     <span>
-                      {wordTable.deep.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, cadence)}
+                      {wordTable.deep.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, period)}
                     </span>
                   </span>
                 )}
@@ -274,14 +245,12 @@ export const DeepDrain = ({
                         breakdown.antidoteReductionTroops,
                       )}
                     </span>
-                    <span>
-                      {wordTable.deep.poisonRate(Number(breakdown.lossPerTick) / RESOURCE_PRECISION, cadence)}
-                    </span>
+                    <span>{wordTable.deep.poisonRate(Number(breakdown.lossPerTick) / RESOURCE_PRECISION, period)}</span>
                   </span>
                 )}
                 <span className="deep-poison__row" data-total="true">
                   <span>{wordTable.deep.poisonTotal}</span>
-                  <span>{wordTable.deep.poisonTotalRate(loss, cadence)}</span>
+                  <span>{wordTable.deep.poisonTotalRate(loss, period)}</span>
                 </span>
               </span>
             )}

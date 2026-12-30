@@ -11,6 +11,7 @@ import { nativeOathConstants as oaths, nativeRuleConstants as rules } from "@bib
 import {
   catalogOrder,
   formatExact,
+  formatFigure,
   formatGain,
   formatPercent,
   formatRate,
@@ -22,7 +23,7 @@ import { words } from "../../../design-system/kit/words";
 
 import type { PickEffectBase } from "../pick-effect-format";
 
-export type OathHero = string | { from: string; to: string };
+type OathHero = string | { from: string; to: string };
 
 interface OathStatBadge {
   hero: OathHero;
@@ -33,7 +34,7 @@ interface OathStatBadge {
 const signedPercent = (percent: number) => formatPercent(percent / 100, { signed: true });
 const fromTo = (from: string, to: string): OathHero => ({ from, to });
 
-export const heroPieces = (hero: OathHero): string[] =>
+const heroPieces = (hero: OathHero): string[] =>
   typeof hero === "string" ? [hero] : words.figureStepPieces(hero.from, hero.to);
 
 export const heroText = (hero: OathHero): string => heroPieces(hero).join(" ");
@@ -89,8 +90,10 @@ const titansBadge = (base: PickEffectBase): OathStatBadge => {
 };
 
 const enlightenmentBadge = (base: PickEffectBase): OathStatBadge => {
-  const bonusPerSecond = oathRegenBonusPerHour(oathBit(oaths.ENLIGHTENMENT)) / 3600;
-  const ownRegen = base.staminaPerSecond && base.staminaPerSecond - oathRegenBonusPerHour(base.oaths ?? 0) / 3600;
+  const clockScale = base.clockScale ?? 1;
+  const bonusPerSecond = oathRegenBonusPerHour(oathBit(oaths.ENLIGHTENMENT), clockScale) / 3600;
+  const ownRegen =
+    base.staminaPerSecond && base.staminaPerSecond - oathRegenBonusPerHour(base.oaths ?? 0, clockScale) / 3600;
   return {
     hero: ownRegen ? signedPercent(Math.round((bonusPerSecond / ownRegen) * 100)) : formatRate(bonusPerSecond),
     unit: words.pickEffect.oathStaminaRegen,
@@ -197,7 +200,7 @@ const OATH_RULES: Record<number, () => string> = {
   [oaths.TITANS]: () => words.oathRule.titans(formatExact(oaths.TITANS_STAMINA)),
   [oaths.VITRIOL]: () => words.oathRule.vitriol(formatExact(oaths.VITRIOL_TROOPS_PER_TICK)),
   [oaths.ANGER]: () => words.oathRule.anger(formatExact(oaths.ANGER_ATTACK_STAMINA)),
-  [oaths.ENLIGHTENMENT]: () => words.oathRule.enlightenment(formatExact(oaths.ENLIGHTENMENT_REGEN_STAMINA)),
+  [oaths.ENLIGHTENMENT]: () => words.oathRule.enlightenment(formatFigure(oaths.ENLIGHTENMENT_REGEN_STAMINA / 60)),
 };
 
 export function oathRule(id: number): string {

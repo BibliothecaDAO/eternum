@@ -5,7 +5,7 @@ import { getGameModeId } from "@/config/game-modes";
  * Game route module - lazy loaded to avoid pulling heavy deps (World, native contracts, Three.js, etc.)
  * into the landing page bundle.
  */
-import { ErrorBoundary, WorldLoading } from "@/ui/shared";
+import { ErrorBoundary } from "@/ui/shared";
 import { useEffect, useLayoutEffect } from "react";
 import { PlaySceneHandoff } from "./game-entry/play-scene-handoff";
 import { markGameEntryMilestone } from "./ui/layouts/game-entry-timeline";
@@ -16,18 +16,19 @@ import { usePlayRouteBootController } from "./game-entry/play-route-boot";
 import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-store";
 import { GameProvider } from "./hooks/context/game-context";
 import { useTransactionListener } from "./hooks/use-transaction-listener";
-import type { SetupResult } from "./init/bootstrap";
-import { WalletRecoveryNotice } from "./shell/value/wallet-recovery-notice";
+import { holdMatchOnPage, type SetupResult } from "./init/bootstrap";
 import { NewsHeadlineBridge } from "./ui/features/news-headlines";
 import { StoryEventAudioCues } from "./ui/features/story-events";
+import { MatchHistory } from "./play/navigation/match-history";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
-import { presentUncovered } from "./three/presented-results";
+import { openMatchGate, useIsHeldAtTheGate } from "./launcher/gate/crossing";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
 import { World } from "./ui/layouts/world";
 import { refusalOf, resolveGameRouteView } from "./game-route.utils";
 import type { BootstrapTask } from "./game-entry/bootstrap-controller";
+import { lateLoads } from "@/utils/late-loads";
 
-if (import.meta.env.DEV) void import("./hooks/store/transaction-debug");
+if (import.meta.env.DEV) void lateLoads.load(() => import("./hooks/store/transaction-debug"));
 
 type ReadyAppProps = {
   setupResult: SetupResult;
@@ -45,18 +46,20 @@ const GameMusic = () => {
 };
 
 const ReadyApp = ({ setupResult, account }: ReadyAppProps) => {
+  const isHeld = useIsHeldAtTheGate();
   return (
     <GameProvider value={setupResult} account={account}>
-      <GameMusic />
+      {!isHeld && <GameMusic />}
       <ErrorBoundary>
         <PlaySceneHandoff />
-        <StoryEventAudioCues />
-        <NewsHeadlineBridge>
-          <WalletRecoveryNotice />
-        </NewsHeadlineBridge>
+        {!isHeld && (
+          <>
+            <StoryEventAudioCues />
+            <NewsHeadlineBridge />
+          </>
+        )}
         <TransactionListenerBridge />
         <World />
-        <WorldLoading />
       </ErrorBoundary>
     </GameProvider>
   );
@@ -90,6 +93,7 @@ const GameRoute = () => {
     isReconnectRequired,
     sceneFailed,
   });
+  const isHeld = useIsHeldAtTheGate();
   useBootDocumentState(
     phase === "ready" ? "app-ready" : "app-loading",
     phase === "ready" ? "boot_world_visible" : "boot_react_loader_visible",
@@ -98,10 +102,10 @@ const GameRoute = () => {
   useEffect(() => {
     markGameEntryMilestone("overlay-mounted");
   }, [bootToken]);
-  // The doorway leaves in this commit, uncovering the scene drawn under it.
+  useEffect(holdMatchOnPage, []);
   useLayoutEffect(() => {
-    if (phase === "ready") presentUncovered("entered");
-  }, [phase]);
+    if (phase === "ready" && hasActiveBoot) openMatchGate();
+  }, [phase, hasActiveBoot]);
 
   const currentTaskLabel = resolveCurrentTaskLabel({ currentTask, phase, tasks });
 
@@ -123,6 +127,7 @@ const GameRoute = () => {
           currentTaskLabel={currentTaskLabel}
         />
       )}
+      <MatchHistory isOpen={phase === "ready" && hasGameContext && !isHeld} />
       {hasGameContext && <ReadyApp key={bootToken} setupResult={setupResult} account={account} />}
     </>
   );

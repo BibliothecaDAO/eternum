@@ -6,14 +6,16 @@ use std::sync::{Arc, OnceLock};
 
 use crate::decode::row_key;
 use crate::days::{Calendar, SeasonDay, day_of, total_season_days};
+use crate::eternal_glory::eternal_glory;
 use crate::facts::{FactStore, Miss};
 use crate::felt::Felt;
 use crate::fold::Fold;
-use crate::hash::{felt_of, poseidon, stark};
 use crate::names::{RealmHome, home_name, safe_integer};
-use crate::quests::{BaneKind, Today, aspect_bane_day, daily_quest_reading};
+use crate::quests::{daily_quest_reading, plays_these_quests};
+use crate::race::{gives_boons, race_goal};
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
+use crate::skins::account_skins;
 use crate::tables::{QuestRows, TABLES, constant};
 use crate::values::{Fact, amount, felt, field, number};
 
@@ -99,10 +101,6 @@ pub fn is_check_game(game: &Fact) -> bool {
     felt(field(game, "name")).unwrap_or_default().hex().trim_start_matches("0x").starts_with(&prefix)
 }
 
-pub fn starknet_skin_credit(account: Felt) -> Felt {
-    felt_of(poseidon(&[stark(Felt::from_u64(TABLES.realm_skins["STARKNET_REALM_SKIN"] as u64)), stark(account)]))
-}
-
 fn game_mode(game: &Fact) -> Result<&'static str, String> {
     let family = number(field(game, "family"));
     TABLES
@@ -115,6 +113,17 @@ fn game_mode(game: &Fact) -> Result<&'static str, String> {
 
 fn is_season_game(name: &str) -> bool {
     name.strip_prefix(TABLES.season_name_prefix.as_str()).is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn season_number(game: &Fact) -> Result<Option<i64>, String> {
+    if game_mode(game)? != "frontier" || !is_season_game(&short_string(field(game, "name"))) {
+        return Ok(None);
+    }
+    Ok(season_starting_at(number(field(game, "start_main_at"))))
+}
+
+fn season_starting_at(start: i64) -> Option<i64> {
+    TABLES.frontier_seasons.iter().rev().find(|season| season.games_from <= start).map(|season| season.season)
 }
 
 fn catalog_aspect(aspect: i64) -> Result<i64, String> {
@@ -225,8 +234,9 @@ impl<'a> Game<'a> {
         );
         entry.insert("player_count".into(), json!(owners.len()));
         entry.insert("aspect_members".into(), self.aspect_members());
-        entry.insert("aspect_race".into(), self.aspect_race(calendar.as_ref(), day, timestamp)?);
+        entry.insert("aspect_race".into(), self.aspect_race(calendar.as_ref(), day)?);
         entry.insert("quest_bonus_percent".into(), json!(self.first("QuestRules").map(|rules| number(field(&rules, "bonus_percent")) - 100)));
+        entry.insert("fragment_spends".into(), json!(self.fragment_spends()));
         entry.insert("player_state".into(), Value::Null);
         entry.insert("realm_skin_enabled".into(), json!(mode == "frontier" && rules.contains_key("command_mask") && command_enabled(&rules, "SetRealmSkin")));
         entry.insert(
@@ -256,99 +266,63 @@ impl<'a> Game<'a> {
         Self::per_aspect(&self.rows("AspectMembers"), "members")
     }
 
-    fn aspect_race(&self, calendar: Option<&Calendar>, day: Option<SeasonDay>, timestamp: i64) -> Result<Value, String> {
-        let Some(rules) = self.first("RaceRules") else { return Ok(Value::Null) };
+    fn aspect_race(&self, calendar: Option<&Calendar>, day: Option<SeasonDay>) -> Result<Value, String> {
+        let Some(goal) = race_goal(self.input.fold, self.input.registry, self.id) else { return Ok(Value::Null) };
         let winner = match self.first("RaceResult").map(|result| field(&result, "winner").clone()) {
             Some(Value::Null) | None => Value::Null,
             Some(winner) => json!(catalog_aspect(number(&winner))?),
         };
-        let season_days = calendar.and_then(total_season_days).unwrap_or_else(|| number(field(&rules, "season_days")));
-        let triumph_percents: Map<String, Value> = TABLES
-            .triumph_percents
-            .iter()
-            .map(|(stage, name)| (stage.clone(), json!(number(field(&rules, name.as_str().unwrap_or_default())))))
-            .collect();
         let mut race = Map::new();
-        race.insert("finish_height".into(), json!(number(field(&rules, "stage_height")) * constant(&TABLES.race, "STAGE_COUNT")));
-        race.insert("season_days".into(), json!(season_days));
+        race.insert("finish_height".into(), json!(goal.height));
+        race.insert("season_days".into(), json!(calendar.and_then(total_season_days).unwrap_or(goal.season_days)));
         race.insert("heights".into(), Self::per_aspect(&self.rows("AspectHyperstructure"), "height"));
-        race.insert("triumph_percents".into(), Value::Object(triumph_percents));
         race.insert("winner".into(), winner);
-        if let Some(deep) = self.first("DeepRules") {
-            race.insert("altar_threshold".into(), json!(number(field(&deep, "altar_threshold"))));
-            race.insert("altars".into(), Self::per_aspect(&self.rows("AltarBar"), "charge"));
-        }
-        let triumph_days = self.rows("TriumphDay");
-        if !triumph_days.is_empty() {
-            race.insert("triumph_days".into(), Self::triumph_days(&triumph_days));
-        }
-        if let Some(day) = day {
-            let banes = self.aspect_banes(Today { index: day.index, start: day.start }, timestamp)?;
-            if !banes.is_null() {
-                race.insert("active_banes".into(), banes);
+        if gives_boons(self.input.fold, self.input.registry, self.id) {
+            if let Some(deep) = self.first("DeepRules") {
+                race.insert("altar_threshold".into(), json!(number(field(&deep, "altar_threshold"))));
+                race.insert("altars".into(), self.altar_minutes());
+            }
+            if let Some(day) = day {
+                race.insert("boons".into(), self.boons_on(day.index)?);
             }
         }
         Ok(Value::Object(race))
     }
 
-    fn triumph_days(rows: &[Fact]) -> Value {
-        Value::Object(
+    fn altar_minutes(&self) -> Value {
+        let rows = self.rows("AltarMinutes");
+        let minutes_of = |aspect: i64| -> Map<String, Value> {
+            let held = rows.iter().find(|row| number(field(row, "aspect")) == aspect);
             TABLES
-                .aspects
+                .boon_kinds
                 .iter()
-                .map(|id| {
-                    let mut days: Vec<(i64, i64)> = rows
-                        .iter()
-                        .filter(|row| number(field(row, "aspect")) == *id)
-                        .map(|row| (number(field(row, "stage")), number(field(row, "day"))))
-                        .collect();
-                    days.sort_by_key(|(stage, _)| *stage);
-                    (id.to_string(), Value::Array(days.into_iter().map(|(stage, day)| json!({ "stage": stage, "day": day })).collect()))
-                })
-                .collect(),
-        )
+                .map(|kind| (kind.clone(), json!(held.map_or(0, |row| number(field(row, &kind.to_lowercase()))))))
+                .collect()
+        };
+        Value::Object(TABLES.aspects.iter().map(|id| (id.to_string(), Value::Object(minutes_of(*id)))).collect())
     }
 
-    fn aspect_banes(&self, today: Today, timestamp: i64) -> Result<Value, String> {
-        let mut store = FactStore::new(self.input.registry, self.id, "0x0", timestamp);
-        for (model, rows) in &TABLES.quest_model_selectors {
-            if matches!(rows, QuestRows::BaneGame | QuestRows::BaneAspect) {
-                store.add(model, self.rows(model).iter().cloned());
-            }
-        }
-        let Some(rules) = store.get("BaneRules", &[("game_id", Felt::from_u64(self.id as u64))]).cloned() else {
-            return Ok(Value::Null);
-        };
-        let mut any = false;
-        let mut banes = Map::new();
+    fn boons_on(&self, day: i64) -> Result<Value, String> {
+        let rows = self.rows("BoonDay");
+        let mut boons = Map::new();
         for &aspect in &TABLES.aspects {
-            let bane = match aspect_bane_day(&store, self.id, aspect, today) {
-                Ok(bane) => bane,
-                Err(Miss::Unknown) => None,
-                Err(Miss::Fault(error)) => return Err(error),
+            let row = rows.iter().find(|row| number(field(row, "aspect")) == aspect && number(field(row, "day")) == day);
+            let answer = match row {
+                Some(row) => json!({ "boon": field(row, "boon"), "banes": sent_banes(field(row, "banes"))? }),
+                None => json!({ "boon": null, "banes": [] }),
             };
-            let Some(bane) = bane else {
-                banes.insert(aspect.to_string(), Value::Null);
-                continue;
-            };
-            any = true;
-            let lifted = bane.ended_at != 0 && bane.ended_at <= timestamp;
-            let answer = match bane.kind {
-                BaneKind::Team(source) => json!({ "kind": "team", "source": catalog_aspect(source)?, "lifted": lifted }),
-                BaneKind::World(kind) => {
-                    let mut world = Map::new();
-                    world.insert("kind".into(), json!("world"));
-                    world.insert("world_kind".into(), json!(kind));
-                    if let Some(bane) = TABLES.world_banes.iter().find(|bane| bane.id == kind) {
-                        world.insert("percent".into(), json!(number(field(&rules, &bane.percent))));
-                    }
-                    world.insert("lifted".into(), json!(lifted));
-                    Value::Object(world)
-                }
-            };
-            banes.insert(aspect.to_string(), answer);
+            boons.insert(aspect.to_string(), answer);
         }
-        Ok(if any { Value::Object(banes) } else { Value::Null })
+        Ok(Value::Object(boons))
+    }
+
+    fn fragment_spends(&self) -> Vec<String> {
+        match self.first("SliceRules") {
+            Some(rules) if sells_release(self.first("GameRelease").as_ref()) => {
+                TABLES.fragment_spend_commands.iter().filter(|command| command_enabled(&rules, command)).cloned().collect()
+            }
+            _ => Vec::new(),
+        }
     }
 
     fn player_state(&self, player: Felt) -> Result<Value, String> {
@@ -359,17 +333,14 @@ impl<'a> Game<'a> {
         let own = entitlements.iter().find(|row| same(field(row, "owner"), player));
         let held = own.filter(|row| number(field(row, "pass_kind")) == 2);
         let settlement = self.required("SettlementRules")?;
-        let release = self.first("GameRelease");
-        let rules = self.first("SliceRules");
         let mut placed = Vec::new();
         for structure in &structures {
             placed.push(self.player_structure(structure, &settlement)?);
         }
         let realm = SCOPE.realm_category;
-        let sold = fragment_spends(release.as_ref(), rules.as_ref());
         let balance = self.rows("Fragments").iter().find(|row| same(field(row, "account"), player)).map_or(0, |row| number(field(row, "balance")));
+        let sold = self.fragment_spends();
         let fragments = if balance > 0 || !sold.is_empty() { json!(balance) } else { Value::Null };
-        let credit = starknet_skin_credit(player);
         Ok(json!({
             "registered": self.rows("PlayerEntry").iter().any(|row| same(field(row, "player"), player)),
             "settled": structures.iter().any(|row| number(&row["base"]["category"]) == realm),
@@ -381,7 +352,8 @@ impl<'a> Game<'a> {
             "fragments": fragments,
             "fragment_spends": sold,
             "ancient_seal": self.rows("Seal").iter().any(|row| same(field(row, "account"), player)),
-            "starknet_skin": self.rows("FragmentCredit").iter().any(|row| same(field(row, "id"), credit) && same(field(row, "account"), player)),
+            "eternal_glory": eternal_glory(self.input.fold, self.input.registry, player)?,
+            "skins": account_skins(self.input.fold, self.input.registry, player)?,
             "welcome_pack": self.rows("PackClaimed").iter().any(|row| same(field(row, "account"), player) && row.get("pack_id") == Some(&json!("Welcome")) && row.get("claimed") == Some(&Value::Bool(true))),
         }))
     }
@@ -407,6 +379,7 @@ impl<'a> Game<'a> {
             "resources_packed": felt(field(row, "resources_packed")).unwrap_or_default().decimal(),
             "aspect": aspect,
             "has_wonder": truthy(&row["metadata"]["has_wonder"]),
+            "order": number(&row["metadata"]["order"]),
             "realm_skin": skin,
         }))
     }
@@ -450,19 +423,12 @@ impl<'a> Game<'a> {
             return Ok(Value::Null);
         };
         let home = felt(field(realm, "entity_id")).unwrap_or_default();
-        if self.first("QuestRules").is_none() {
+        if !self.first("QuestRules").is_some_and(|rules| plays_these_quests(&rules)) {
             return Ok(Value::Null);
         }
-        let has_bane_rules = self.first("BaneRules").is_some();
-        let aspect = if has_bane_rules {
-            self.rows("HomeAspect").iter().find(|row| same(field(row, "home"), home)).map(|row| number(field(row, "aspect")))
-        } else {
-            None
-        };
         let mut store = FactStore::new(self.input.registry, self.id, &player.hex(), self.input.timestamp);
         for (model, selector) in &TABLES.quest_model_selectors {
-            let bane = matches!(selector, QuestRows::BaneGame | QuestRows::BaneAspect);
-            if *selector == QuestRows::Unused || bane && !has_bane_rules || *selector == QuestRows::BaneAspect && aspect.is_none() {
+            if *selector == QuestRows::Unused {
                 continue;
             }
             if *selector == QuestRows::Entity {
@@ -471,12 +437,11 @@ impl<'a> Game<'a> {
             }
             let all = self.rows(model);
             let rows = all.iter().filter(|row| match selector {
-                QuestRows::Game | QuestRows::BaneGame => true,
+                QuestRows::Game => true,
                 QuestRows::Unused => false,
                 QuestRows::Entity => same(field(row, "entity_id"), home),
                 QuestRows::Home => same(field(row, "home"), home),
                 QuestRows::Account => same(field(row, "account"), player),
-                QuestRows::BaneAspect => Some(number(field(row, "aspect"))) == aspect,
             });
             store.add(model, rows.cloned());
         }
@@ -496,6 +461,11 @@ impl<'a> Game<'a> {
     }
 }
 
+fn sent_banes(banes: &Value) -> Result<Vec<Value>, String> {
+    let sent = |bane: &Value| Ok(json!({ "kind": bane["kind"], "sender": catalog_aspect(number(&bane["sender"]))? }));
+    banes.as_array().map_or(Ok(Vec::new()), |banes| banes.iter().map(sent).collect())
+}
+
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Bool(flag) => *flag,
@@ -508,13 +478,6 @@ fn truthy(value: &Value) -> bool {
 
 fn sells_release(release: Option<&Fact>) -> bool {
     release.is_some_and(|release| number(field(release, "release_id")) >= constant(&TABLES.release, "SEAL_RELEASE"))
-}
-
-fn fragment_spends(release: Option<&Fact>, rules: Option<&Fact>) -> Vec<String> {
-    match rules {
-        Some(rules) if sells_release(release) => TABLES.fragment_spend_commands.iter().filter(|command| command_enabled(rules, command)).cloned().collect(),
-        _ => Vec::new(),
-    }
 }
 
 fn public_games<'a>(input: &'a DirectoryInput<'a>) -> Result<Vec<Game<'a>>, String> {
@@ -532,17 +495,10 @@ fn public_games<'a>(input: &'a DirectoryInput<'a>) -> Result<Vec<Game<'a>>, Stri
 
 pub fn build_directory(input: &DirectoryInput) -> Result<Value, String> {
     let games = public_games(input)?;
-    let mut seasons: Vec<u32> = Vec::new();
-    for game in &games {
-        if game_mode(&game.registry)? == "frontier" && is_season_game(&short_string(field(&game.registry, "name"))) {
-            seasons.push(game.id);
-        }
-    }
-    seasons.sort_unstable();
     let mut entries = Vec::new();
     for game in &games {
         let mut entry = game.entry(input.timestamp)?;
-        entry.insert("season_number".into(), json!(seasons.iter().position(|id| *id == game.id).map(|index| index + 1)));
+        entry.insert("season_number".into(), json!(season_number(&game.registry)?));
         entries.push((game.id, Value::Object(entry)));
     }
     entries.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
@@ -598,5 +554,31 @@ impl DirectoryCache {
 impl DirectoryInput<'_> {
     pub fn revision(&self) -> Result<String, String> {
         Ok(format!("{}:{}", self.fold.directory.revision, directory_clock(self)?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn numbered(name: &str, start_main_at: i64) -> Option<i64> {
+        let game = json!({
+            "family": TABLES.game_families["frontier"],
+            "name": format!("0x{}", name.bytes().map(|byte| format!("{byte:02x}")).collect::<String>()),
+            "start_main_at": start_main_at,
+        });
+        season_number(game.as_object().expect("a game")).expect("a known family")
+    }
+
+    #[test]
+    fn the_first_season_game_of_a_fresh_chain_keeps_its_own_number() {
+        assert_eq!(numbered("frontier-1799323200", 1_799_323_200), Some(2));
+    }
+
+    #[test]
+    fn a_season_keeps_its_number_whatever_other_games_its_chain_holds() {
+        assert_eq!(numbered("frontier-1796212800", 1_796_212_800), Some(1));
+        assert_eq!(numbered("frontier-1798000000", 1_798_000_000), Some(2));
+        assert_eq!(numbered("testnet-1799323200", 1_799_323_200), None);
     }
 }

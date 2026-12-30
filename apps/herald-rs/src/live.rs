@@ -1,32 +1,33 @@
-use futures_util::{FutureExt, SinkExt, StreamExt};
+use futures_util::{FutureExt, SinkExt, StreamExt, stream};
 use arc_swap::ArcSwap;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
-use tokio::task::JoinHandle;
+use tokio::task::{JoinError, JoinHandle, JoinSet};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
 use crate::review_freeze;
-use crate::places::{Place, Places, Turn};
+use crate::places::{Place, Places};
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
-use crate::fold::{Change, Fold};
+use crate::fold::Fold;
 use crate::outcome::{Outcome, read_outcomes};
-use crate::overlay::{Confirmed, Ledger, Publication, Routes};
+use crate::overlay::{Publication, Routes, Told, ToldPlay, Untold};
 use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
 use crate::stream::{Acting, Captured, DelRow, Diff, Hub, Outgoing, SetRow};
-use crate::subscription::{Selection, View};
+use crate::scope::Reaches;
+use crate::subscription::{Selection, View, moves_views};
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -35,7 +36,9 @@ use crate::watch::{DiffLatency, HeadPhases, Phase};
 use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
-const SNAPSHOT_WORKERS: usize = 4;
+const SNAPSHOT_WORKERS: usize = 8;
+const HOME_RING_READERS: usize = 8;
+const HOME_RING_WAIT: Duration = Duration::from_secs(2);
 const RECONNECT: Duration = Duration::from_millis(200);
 const DATABASE_RETRY: Duration = Duration::from_secs(1);
 const CHAIN_CLOCK: Duration = Duration::from_millis(500);
@@ -80,7 +83,7 @@ pub struct Head {
 }
 
 impl Head {
-    fn new(world: World) -> Head {
+    pub fn new(world: World) -> Head {
         Head { preconfirmed: world.preconfirmed(), world, directory: Default::default(), directory_rows: Default::default(), rosters: Default::default() }
     }
 
@@ -146,7 +149,7 @@ impl Shared {
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
-        View { head, registry: &self.registry, ring: &self.ring }
+        View { head, registry: &self.registry, ring: &self.ring, reaches: Reaches::default() }
     }
 
     pub async fn streaming_hub(&self) -> Result<parking_lot::MutexGuard<'_, Hub>, String> {
@@ -187,14 +190,15 @@ impl Shared {
     pub fn take_over(&self, world: &World, changes: Vec<BlockChanges>, handed: Handed) -> Result<(), String> {
         self.ring.adopt(&self.registry, handed.rings)?;
         let mut hub = self.hub.lock();
+        let shown = self.head();
         self.publish(world);
-        for (block, changes) in changes {
-            self.broadcast(&mut hub, collapse(changes), Some(block), false, None, None)?;
+        for (block, told) in Untold::between(&self.registry, &shown.world.overlay, &world.overlay, changes).blocks {
+            self.broadcast(&mut hub, told, Some(block), false, None, None);
         }
         self.publish_heads(&mut hub, world.confirmed_block, world.clock, false);
-        let (streams, messages) = (handed.streams.len(), handed.replay.len());
+        let (streams, messages) = (handed.streams.len(), handed.texts.iter().map(|text| text.told.len()).sum::<usize>());
         let head = self.head();
-        let adopted = hub.adopt(handed.streams, handed.replay, &self.view(&head));
+        let adopted = hub.adopt(handed.streams, handed.texts, &self.view(&head));
         println!("{}", json!({ "event": "herald_streams_adopted", "streams": streams, "adopted": adopted.streams, "rebuilt": adopted.rebuilt, "messages": messages }));
         Ok(())
     }
@@ -213,13 +217,8 @@ impl Shared {
         let Ok(mut hub) = self.streaming_hub().await else { return };
         self.ring.accept(day, felts, rows.clone());
         let head = self.head();
-        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
-        let published = head
-            .world
-            .fold
-            .expedition_rules(day.game)
-            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head), None));
-        if let Err(error) = published {
+        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, moves_views: true, set: rows, del: Vec::new() };
+        if let Err(error) = hub.publish_diff(day.game, diff, &[], &self.view(&head), None) {
             eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
         }
     }
@@ -254,14 +253,22 @@ impl Shared {
         if let Some(session) = resumed {
             return Ok(session);
         }
-        let turn = place.snapshot_turn().await?;
-        let (capturing, captured) = self.capture(selection.clone(), turn).await?;
+        let (capturing, captured) = self.capture(selection.clone(), place).await?;
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.attach(capturing.ticket, selection, captured, sender, &self.view(&head))
     }
 
-    async fn capture(self: &Arc<Self>, selection: Selection, turn: Turn) -> Result<(Capturing, Captured), String> {
+    async fn home_ring_read(&self, selection: &Selection) -> Result<(), String> {
+        let head = self.head();
+        let scope = self.view(&head).scope(selection.game, selection.actor.as_deref(), selection.visit.as_deref())?;
+        let read = self.ring.until_read(selection.game, &scope);
+        tokio::time::timeout(HOME_RING_WAIT, read).await.unwrap_or(Ok(()))
+    }
+
+    async fn capture(self: &Arc<Self>, selection: Selection, place: &Arc<Place>) -> Result<(Capturing, Captured), String> {
+        self.home_ring_read(&selection).await?;
+        let turn = place.snapshot_turn().await?;
         let worker = self.snapshot_workers.clone().acquire_owned().await.map_err(|error| error.to_string())?;
         let shared = self.clone();
         tokio::task::spawn_blocking(move || {
@@ -278,25 +285,39 @@ impl Shared {
         .map_err(|error| error.to_string())?
     }
 
-    pub async fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
+    pub async fn select_actor(&self, session: u64, actor: Option<String>, visit: Option<String>) -> Result<(), String> {
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.select_actor(session, actor, visit, &self.view(&head))
     }
 
-    pub fn broadcast(&self, hub: &mut Hub, changes: Vec<Change>, block: Option<u64>, preconfirmed: bool, hash: Option<&str>, acting: Option<&Acting>) -> Result<(), String> {
+    pub fn broadcast(&self, hub: &mut Hub, changes: Vec<Told>, block: Option<u64>, preconfirmed: bool, hash: Option<&str>, acting: Option<&Acting>) {
         let streamed = hub.streamed_games();
         if streamed.is_empty() || changes.is_empty() {
-            return Ok(());
+            return;
         }
         let head = self.head();
         let view = self.view(&head);
-        for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
-            let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
-            let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
-            hub.publish_diff(game, diff, &previous, spacing, &view, acting)?;
+        for (game, (mut set, del, previous)) in group_by_game(changes, &streamed) {
+            let published = view.spacing(game).and_then(|spacing| {
+                let moves_views = moves_views(&set, &del, &previous, spacing)?;
+                let told: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
+                let rows = view.rows_with_other_keys(game, set.iter().chain(&previous))?;
+                set.extend(rows.into_iter().filter(|row| !told.contains(&row.identity())));
+                let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), moves_views, set, del };
+                hub.publish_diff(game, diff, &previous, &view, acting)
+            });
+            if let Err(error) = published {
+                hub.end_game(game, &error);
+            }
         }
-        Ok(())
+    }
+
+    pub fn publish_waiting(&self, hub: &mut Hub, block: Option<u64>, plays: Vec<ToldPlay>, taken_back: Vec<Told>) {
+        for play in plays {
+            self.broadcast(hub, play.rows, play.block, true, Some(&play.hash), None);
+        }
+        self.broadcast(hub, taken_back, block, true, None, None);
     }
 
     pub fn publish_statuses(&self, hub: &mut Hub, publications: Vec<Publication>) {
@@ -358,46 +379,25 @@ impl Drop for Capturing {
     }
 }
 
-pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: RingRequests) {
-    while let Some((day, timestamp)) = requests.recv().await {
-        let shared = shared.clone();
-        let rpc = rpc.clone();
-        tokio::spawn(async move { shared.read_ring(&rpc, day, timestamp).await });
-    }
-}
-
-pub fn collapse(changes: Vec<Change>) -> Vec<Change> {
-    let mut order: Vec<(Arc<str>, Arc<str>)> = Vec::new();
-    let mut latest: HashMap<(Arc<str>, Arc<str>), Change> = HashMap::new();
-    for change in changes {
-        let identity = (change.model.clone(), change.entity.clone());
-        match latest.get_mut(&identity) {
-            Some(first) => {
-                let previous = first.previous.take().or(change.previous.clone());
-                *first = Change { previous, ..change };
-            }
-            None => {
-                order.push(identity.clone());
-                latest.insert(identity, change);
-            }
-        }
-    }
-    order.into_iter().filter_map(|identity| latest.remove(&identity)).collect()
+pub async fn read_rings(shared: Arc<Shared>, rpc: Rpc, mut requests: RingRequests) {
+    stream::poll_fn(|context| requests.poll_recv(context))
+        .for_each_concurrent(HOME_RING_READERS, |(day, timestamp)| shared.read_ring(&rpc, day, timestamp))
+        .await;
 }
 
 type GameChanges = (Vec<SetRow>, Vec<DelRow>, Vec<SetRow>);
 
-fn group_by_game(changes: Vec<Change>, streamed: &[u32]) -> Vec<(u32, GameChanges)> {
+fn group_by_game(changes: Vec<Told>, streamed: &[u32]) -> Vec<(u32, GameChanges)> {
     let mut order: Vec<u32> = Vec::new();
     let mut grouped: HashMap<u32, GameChanges> = HashMap::new();
-    for change in changes {
+    for Told { change, previous } in changes {
         let games: Vec<u32> = match change.game {
             Some(game) if streamed.contains(&game) => vec![game],
             Some(_) => continue,
             None => streamed.to_vec(),
         };
         let set = change.row.map(|row| SetRow::new(change.model.clone(), row));
-        let previous = change.previous.map(|row| SetRow::new(change.model.clone(), row));
+        let previous = previous.map(|row| SetRow::new(change.model.clone(), row));
         for game in games {
             let entry = grouped.entry(game).or_insert_with(|| {
                 order.push(game);
@@ -518,18 +518,27 @@ impl Checkpoints {
     }
 }
 
-#[derive(Default)]
-pub struct Pending {
-    pub ledger: Ledger,
-    pub routes: Routes,
-    pub confirmed: Confirmed,
-}
-
 type Applied = (Fold, Vec<BlockChanges>);
 
 enum HeadWork {
     Current,
     Head(ChainHead),
+}
+
+fn newest_waiting(mut work: HeadWork, queued: &mut mpsc::UnboundedReceiver<HeadWork>) -> HeadWork {
+    while let Ok(next) = queued.try_recv() {
+        if matches!(work, HeadWork::Head(_)) {
+            work = next;
+        }
+    }
+    work
+}
+
+fn reader_end(read: Result<Result<Infallible, Ended>, JoinError>) -> Ended {
+    match read {
+        Ok(Err(ended)) => ended,
+        Err(error) => Ended::Failed(format!("The node reader stopped: {error}")),
+    }
 }
 
 pub enum Ended {
@@ -551,7 +560,7 @@ impl From<&str> for Ended {
 
 pub struct Follower {
     pub world: parking_lot::Mutex<World>,
-    pub pending: parking_lot::Mutex<Pending>,
+    pub routes: parking_lot::Mutex<Routes>,
     pub shared: Arc<Shared>,
     pub rpc: Rpc,
     pub checkpoints: Arc<Mutex<Checkpoints>>,
@@ -581,7 +590,7 @@ impl Follower {
                 self.shared.recover_store(error, &mut retried).await?;
             }
             phases.time(Phase::Fold, || review_freeze::archive_finalized(&self.shared, &mut fold, window.through_block))?;
-            phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp))?;
+            phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp));
         }
         if self.world.lock().halted.is_some() {
             return Ok(());
@@ -651,27 +660,29 @@ impl Follower {
         }
     }
 
-    fn commit_window(&self, window: &Window, (fold, changes): Applied, outcomes: Vec<Outcome>, head_timestamp: u64) -> Result<(), String> {
+    fn commit_window(&self, window: &Window, (fold, changes): Applied, outcomes: Vec<Outcome>, head_timestamp: u64) {
         let mut world = self.world.lock();
         world.fold = fold;
         world.confirmed_block = window.through_block;
         world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
         *self.window_timestamp.lock() = world.confirmed_timestamp;
-        let mut pending = self.pending.lock();
+        let mut routes = self.routes.lock();
         let mut hub = self.shared.hub.lock();
         for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
-            pending.routes.forget(hash);
-            pending.confirmed.insert(hash);
+            routes.forget(hash);
         }
-        let carried = self.carry_overlay(&mut world, &mut pending);
+        let shown = self.carry_overlay(&mut world);
         self.shared.publish(&world);
-        let registry = &self.shared.registry;
-        for (block, changes) in changes {
-            let settled = pending.ledger.settle_confirmed(collapse(changes), |model| registry.model(model).is_none());
-            self.shared.broadcast(&mut hub, settled, Some(block), false, None, None)?;
+        for (game, stop) in world.fold.stops() {
+            hub.end_game(*game, &stop.error);
+        }
+        let untold = Untold::between(&self.shared.registry, &shown, &world.overlay, changes);
+        for (block, told) in untold.blocks {
+            self.shared.broadcast(&mut hub, told, Some(block), false, None, None);
         }
         self.shared.publish_outcomes(&mut hub, outcomes);
-        self.publish_refolded(&world, &mut pending, &mut hub, carried)
+        self.shared.publish_waiting(&mut hub, world.overlay.block, untold.plays, untold.taken_back);
+        world.overlay.block = Some(window.through_block + 1);
     }
 
     fn publish_confirmed_head(&self, head: &ChainHead) {
@@ -709,9 +720,15 @@ impl Follower {
 
     pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>, successors: mpsc::Receiver<Successor>) -> Ended {
         let (heads, queued) = mpsc::unbounded_channel();
+        let follower = Arc::new(self);
+        let mut reader = JoinSet::new();
+        reader.spawn({
+            let (follower, heads) = (follower.clone(), heads.clone());
+            async move { follower.read_node(&ws_url, heads).await }
+        });
         tokio::select! {
-            Err(ended) = self.read_node(&ws_url, heads) => ended,
-            Err(ended) = self.reconcile_heads(queued, ready, successors) => ended,
+            Some(read) = reader.join_next() => reader_end(read),
+            Err(ended) = follower.reconcile_heads(queued, ready, successors) => ended,
         }
     }
 
@@ -736,17 +753,16 @@ impl Follower {
 
     fn stop_streaming(&self) -> Result<Handed, String> {
         let mut world = self.world.lock();
-        let mut pending = self.pending.lock();
         let mut hub = self.shared.hub.lock();
         let confirmed = world.fold.clone();
-        world.overlay.restart(&confirmed);
-        pending.ledger.reset();
+        let shown = world.overlay.restart(&confirmed);
         self.shared.publish(&world);
-        self.publish_refolded(&world, &mut pending, &mut hub, Vec::new())?;
+        let untold = Untold::between(&self.shared.registry, &shown, &world.overlay, Vec::new());
+        self.shared.publish_waiting(&mut hub, world.overlay.block, untold.plays, untold.taken_back);
         self.shared.duty.send_replace(Duty::HandingOver);
         let head = self.shared.head();
-        let (streams, replay) = hub.hand_over(&self.shared.view(&head));
-        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, replay })
+        let (streams, texts) = hub.hand_over(&self.shared.view(&head));
+        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, texts, replay: [] })
     }
 
     async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<Infallible, Ended> {
@@ -776,6 +792,7 @@ impl Follower {
                 if payload.get("id").is_none() {
                     if acknowledged.len() == SUBSCRIPTIONS {
                         self.dispatch(payload, received, &heads)?;
+                        tokio::task::yield_now().await;
                     } else {
                         held.push((payload, received));
                     }
@@ -804,7 +821,7 @@ impl Follower {
         let mut clock = tokio::time::interval(CHAIN_CLOCK);
         loop {
             let work = tokio::select! {
-                work = queued.recv() => work.ok_or("The node reader stopped")?,
+                work = queued.recv() => newest_waiting(work.ok_or("The node reader stopped")?, &mut queued),
                 Some(successor) = successors.recv(), if ready.is_none() => {
                     self.hand_over(successor).await?;
                     continue;
@@ -851,14 +868,18 @@ impl Follower {
             Ok(header) => header,
             Err(error) => return eprintln!("{}", json!({ "event": "herald_chain_clock_failed", "error": error })),
         };
+        self.tell_clock(header.block_number, header.timestamp as i64);
+    }
+
+    fn tell_clock(&self, open_block: u64, timestamp: i64) {
         let mut world = self.world.lock();
-        if header.timestamp as i64 <= world.clock {
+        if timestamp <= world.clock {
             return;
         }
-        world.clock = header.timestamp as i64;
+        world.clock = timestamp;
         let mut hub = self.shared.hub.lock();
         self.shared.publish(&world);
-        self.shared.publish_heads(&mut hub, header.block_number, header.timestamp as i64, true);
+        self.shared.publish_heads(&mut hub, open_block, timestamp, true);
     }
 
     async fn accept_head(&self, head: ChainHead) -> Result<(), String> {
@@ -866,5 +887,56 @@ impl Follower {
             return Ok(());
         }
         self.reconcile(head).await
+    }
+}
+
+#[cfg(test)]
+#[path = "orders.rs"]
+mod orders;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn head(block_number: u64) -> HeadWork {
+        HeadWork::Head(ChainHead { block_number, timestamp: block_number })
+    }
+
+    fn taken(waiting: Vec<HeadWork>) -> Option<u64> {
+        let (heads, mut queued) = mpsc::unbounded_channel();
+        for work in waiting {
+            assert!(heads.send(work).is_ok());
+        }
+        let first = queued.try_recv().ok().unwrap();
+        let work = newest_waiting(first, &mut queued);
+        assert!(queued.try_recv().is_err());
+        match work {
+            HeadWork::Head(head) => Some(head.block_number),
+            HeadWork::Current => None,
+        }
+    }
+
+    #[test]
+    fn of_the_waiting_blocks_the_newest_is_worked_to() {
+        assert_eq!(taken(vec![head(7), head(8), head(9)]), Some(9));
+    }
+
+    #[test]
+    fn a_new_connection_among_them_reads_the_nodes_own_head() {
+        assert_eq!(taken(vec![head(7), HeadWork::Current, head(9)]), None);
+        assert_eq!(taken(vec![HeadWork::Current, head(8)]), None);
+    }
+
+    #[tokio::test]
+    async fn the_end_of_the_reader_says_why() {
+        let reason = |ended| match ended {
+            Ended::Failed(reason) => reason,
+            Ended::HandedOver => "handed over".to_string(),
+        };
+        let mut reader: JoinSet<Result<Infallible, Ended>> = JoinSet::new();
+        reader.spawn(async { Err(Ended::Failed("a malformed head".into())) });
+        assert_eq!(reason(reader_end(reader.join_next().await.unwrap())), "a malformed head");
+        reader.spawn(async { panic!("the reader broke") });
+        assert!(reason(reader_end(reader.join_next().await.unwrap())).contains("the reader broke"));
     }
 }

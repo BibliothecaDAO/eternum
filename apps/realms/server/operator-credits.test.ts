@@ -1,16 +1,17 @@
 import { expect, it, vi } from "vitest";
-import { SHOP_PACK_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
-import { handleOperatorCredit } from "./fragment-credit";
+import { deliverFirstPurchaseGifts } from "./first-purchase-gift";
+import { handleGloryCarry, handleOperatorCredit, handleSkinGrant } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { awardCodeMinterOf } from "./seal-codes";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
-const QUOTED_CENTS = SHOP_PACK_PRICE_CENTS.Expedition + 50;
+const QUOTED_CENTS = SHOP_PACKS.Expedition.cents + 50;
 
 const PLAYER = "0xa1";
 const GAME = { chainId: "0x1", gameId: 7 };
@@ -30,6 +31,8 @@ const setup = async (held: { seal: boolean; welcome: boolean }) => {
     creditFragments: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
     creditPack: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
     grantDirectSeal: vi.fn(async (_grant: unknown) => ({ entry: { id: "0x1", granted: true } })),
+    carryGlory: vi.fn(async (_carry: unknown) => ({ entry: { glory: "629250000000" } })),
+    grantSkin: vi.fn(async (_grant: unknown) => ({ entry: { skin: 4 } })),
   };
   const env = { DB: db, OPERATOR_TOKEN: "operator-secret", BETTER_AUTH_SECRET: "hash-secret", VALUE_RELAY: relay };
   const world = {
@@ -162,10 +165,76 @@ it("records each labelled operator credit to the player's game account and lists
       id: "before-cents",
       rail: "starknet",
       target: { kind: "pack", packId: "Expedition", gift: false },
-      cents: SHOP_PACK_PRICE_CENTS.Expedition,
+      cents: SHOP_PACKS.Expedition.cents,
       paidAt: 1700000000,
       refunded: false,
     },
   ]);
   expect(listed.redeemed).toEqual([{ kind: "welcome-pack", redeemedAt: 1700000100 }]);
+});
+
+it("brings no first purchase gift with an award or a credit of ours", async () => {
+  const { db, env, award } = await setup({ seal: false, welcome: false });
+  expect(await award("giveaway-1:ana", "seal")).toEqual([200, { id: "giveaway-1:ana", given: "credit", kind: "seal" }]);
+  const credited = await handleOperatorCredit(
+    new Request("https://realms.test/api/operator/credits/pack", {
+      method: "POST",
+      body: JSON.stringify({ ...GAME, realmsId: PLAYER, id: "thanks:ana", packId: "Expedition", label: "Thanks" }),
+    }),
+    env as unknown as IdentityEnv,
+    "pack",
+    () => NOW,
+  );
+  expect(credited.status).toBe(200);
+  const creditFirstPurchaseGift = vi.fn(async () => Response.json({ id: "0x1" }));
+  await deliverFirstPurchaseGifts({ db, creditFirstPurchaseGift });
+  expect(creditFirstPurchaseGift.mock.calls).toEqual([]);
+});
+
+it("sends a Season 1 Glory carry to the relay as given and keeps no credit record of it, its receipt being on the chain", async () => {
+  const { relay, env, history } = await setup({ seal: false, welcome: false });
+  const carry = { chainId: "0x1", realmsId: PLAYER, glory: "629250000000" };
+  const response = await handleGloryCarry(
+    new Request("https://realms.test/api/operator/glory-carry", { method: "POST", body: JSON.stringify(carry) }),
+    env as unknown as IdentityEnv,
+  );
+  expect([response.status, await response.json()]).toEqual([200, { glory: "629250000000" }]);
+  expect(relay.carryGlory).toHaveBeenCalledWith(carry);
+  expect((await history()).credits).toEqual([]);
+  const refused = await handleGloryCarry(
+    new Request("https://realms.test/api/operator/glory-carry", { method: "GET" }),
+    env as unknown as IdentityEnv,
+  );
+  expect(refused.status).toBe(404);
+});
+
+it("sends an account's skin to the relay as given and keeps no credit record of it, its receipt being on the chain", async () => {
+  const { relay, env, history } = await setup({ seal: false, welcome: false });
+  const grant = { chainId: "0x1", realmsId: PLAYER, skin: 4 };
+  const response = await handleSkinGrant(
+    new Request("https://realms.test/api/operator/skin-grant", { method: "POST", body: JSON.stringify(grant) }),
+    env as unknown as IdentityEnv,
+  );
+  expect([response.status, await response.json()]).toEqual([200, { skin: 4 }]);
+  expect(relay.grantSkin).toHaveBeenCalledWith(grant);
+  expect((await history()).credits).toEqual([]);
+});
+
+it("answers that an account is deleted for every carry, and sends nothing to the relay", async () => {
+  const { relay, db, env } = await setup({ seal: false, welcome: false });
+  await db.prepare(`INSERT INTO "account_deletions" ("realms_id", "deleted_at") VALUES (?, ?)`).bind(PLAYER, NOW).run();
+  const post = (body: object) =>
+    new Request("https://realms.test/api/operator", { method: "POST", body: JSON.stringify(body) });
+  const identity = env as unknown as IdentityEnv;
+  const credit = { ...GAME, realmsId: PLAYER, id: "carry:1", amount: 5, label: "Carry" };
+  const answers = [
+    await handleGloryCarry(post({ chainId: "0x1", realmsId: PLAYER, glory: "1" }), identity),
+    await handleSkinGrant(post({ chainId: "0x1", realmsId: PLAYER, skin: 4 }), identity),
+    await handleOperatorCredit(post(credit), identity, "fragments", () => NOW),
+  ];
+  for (const answer of answers)
+    expect([answer.status, await answer.json()]).toEqual([410, { error: "account_deleted" }]);
+  expect(relay.carryGlory).not.toHaveBeenCalled();
+  expect(relay.grantSkin).not.toHaveBeenCalled();
+  expect(relay.creditFragments).not.toHaveBeenCalled();
 });

@@ -6,21 +6,24 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import {
   balanceIdentity,
+  readPublishedBalance,
   identifierConstants,
   readBalanceConstants,
-  readDiscoveryBalance,
-  readDevconHolders,
+  readRingRules,
   readLogicSlots,
   readRuleConstants,
   readReleaseConstants,
   readStructureConstants,
 } from "./rule-constants.mjs";
+import * as balanceModule from "../schema/balance.gen.ts";
+import { shopOffers } from "../../../../config/source/frontier/offers.ts";
 import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
 
 const readSchema = async () => JSON.parse(await readFile(new URL("schema/schema.json", root), "utf8"));
 const readBalanceModule = () => readFile(new URL("schema/balance.gen.ts", root), "utf8");
+const { nativeBalanceIdentity, ...publishedTables } = structuredClone({ ...balanceModule });
 const sha256 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 test("the schema identity hashes every identifier and no tunable number", async () => {
@@ -30,7 +33,7 @@ test("the schema identity hashes every identifier and no tunable number", async 
   const identifiers = identifierConstants(balance);
   assert.deepEqual(wire.identifierConstants, identifiers);
   const identifierNames = new Set(Object.values(identifiers).flatMap(Object.keys));
-  assert.ok(["ENTRY_OPEN", "ENTRY_ROSTER", "ASH_FALL", "POWER"].every((name) => identifierNames.has(name)));
+  assert.ok(["ENTRY_OPEN", "ENTRY_ROSTER", "POWER"].every((name) => identifierNames.has(name)));
   const hashed = JSON.stringify(wire);
   const tunables = Object.values(balance)
     .flatMap(Object.keys)
@@ -62,22 +65,14 @@ test("Oath identifiers are exactly the sixteen Oaths and the reroll marker", asy
 });
 
 const QUANTITY =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|QTY)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS)$/;
 const HASHED_QUANTITIES = [
   "rule.FRONTIER_REPORT_GRACE_SECONDS",
   "rule.DEEP_KIND_COUNT",
   "rule.DEEP_GUARD_SLOTS",
   "quest.QUEST_COUNT",
-  "race.STAGE_COUNT",
+  "ring.RING_COUNT",
   "arrival.SLOTS_PER_DAY",
-  "research.STOREROOM_LEVEL",
-  "research.RANGE_LEVEL",
-  "research.CONSCRIPTION_CAMP_LEVEL",
-  "research.RATIONS_DEPOT_LEVEL",
-  "research.SUPPLY_YARD_LEVEL",
-  "research.SCOUTS_LODGE_LEVEL",
-  "research.SHRINE_LORE_LEVEL",
-  "research.SPIRE_LORE_LEVEL",
 ];
 
 test("every constant is either a hashed identifier or a tunable number, and a quantity-named identifier is named here", async () => {
@@ -124,33 +119,35 @@ test("the game families the contract names are the families every reader is gene
   for (const [name, id] of Object.entries(families)) assert.match(schemaModule, new RegExp(`"${name}": ${id}`));
 });
 
-test("the balance identity moves with a tunable number only, not with a rename or an identifier", () => {
+test("the balance identity moves with a number, not with a rename", () => {
   const balance = {
     nativeOathConstants: { POWER: 12, SKILL_BELOW_STAMINA: 10, POWER_DAMAGE_PERCENT: 20 },
   };
   const identity = balanceIdentity(balance);
   const renamed = { ...balance, nativeOathConstants: { POWER: 12, SKILL_UNDER_STAMINA: 10, POWER_DAMAGE_PERCENT: 20 } };
   assert.equal(balanceIdentity(renamed), identity);
-  const identifier = { ...balance, nativeOathConstants: { ...balance.nativeOathConstants, POWER: 13 } };
-  assert.equal(balanceIdentity(identifier), identity);
   const tuned = { ...balance, nativeOathConstants: { ...balance.nativeOathConstants, POWER_DAMAGE_PERCENT: 25 } };
   assert.notEqual(balanceIdentity(tuned), identity);
   const swapped = { ...balance, nativeOathConstants: { POWER: 12, SKILL_BELOW_STAMINA: 20, POWER_DAMAGE_PERCENT: 10 } };
   assert.notEqual(balanceIdentity(swapped), identity);
 });
 
-test("Frontier discovery weights and the empty-reveal limit are part of the balance identity", async () => {
-  const discovery = await readDiscoveryBalance(root);
-  const identity = balanceIdentity({}, discovery);
-  const changedLimit = { ...discovery, empty_reveal_limit: discovery.empty_reveal_limit + 1 };
-  assert.notEqual(balanceIdentity({}, changedLimit), identity);
-  for (const [index, layer] of discovery.layers.entries()) {
-    for (const name of Object.keys(layer)) {
-      const changed = structuredClone(discovery);
-      changed.layers[index][name]++;
-      assert.notEqual(balanceIdentity({}, changed), identity, `layer ${index} ${name}`);
+test("every number of a ring's rules is part of the balance identity", async () => {
+  const rules = await readRingRules(root);
+  const identity = balanceIdentity({}, rules);
+  for (const [layer, rings] of rules.entries())
+    for (const [ring, { discovery, ...numbers }] of rings.entries()) {
+      for (const name of Object.keys(numbers)) {
+        const changed = structuredClone(rules);
+        changed[layer][ring][name]++;
+        assert.notEqual(balanceIdentity({}, changed), identity, `layer ${layer} ring ${ring + 1} ${name}`);
+      }
+      for (const name of Object.keys(discovery)) {
+        const changed = structuredClone(rules);
+        changed[layer][ring].discovery[name]++;
+        assert.notEqual(balanceIdentity({}, changed), identity, `layer ${layer} ring ${ring + 1} ${name}`);
+      }
     }
-  }
 });
 
 test("a change to Vitriol, Antidote or the Spire reveal limit changes the balance identity", async () => {
@@ -168,14 +165,46 @@ test("a change to Vitriol, Antidote or the Spire reveal limit changes the balanc
   }
 });
 
-test("the balance module publishes the identity of the numbers it carries", async () => {
-  assert.match(
-    await readBalanceModule(),
-    new RegExp(
-      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readDiscoveryBalance(root))}";$`,
-      "m",
-    ),
-  );
+test("an offer's price, contents and repeat are part of the balance identity", () => {
+  const identity = balanceIdentity({ nativeOffers: shopOffers });
+  for (const change of [
+    { cents: 399 },
+    { fragments: 501 },
+    { items: [] },
+    { questBoostDays: 6 },
+    { archerSkin: true },
+    { repeat: "always" },
+  ]) {
+    const changed = { ...shopOffers, Welcome: { ...shopOffers.Welcome, ...change } };
+    assert.notEqual(balanceIdentity({ nativeOffers: changed }), identity, JSON.stringify(change));
+  }
+  const shownLater = { ...shopOffers, Welcome: { ...shopOffers.Welcome, moment: "cityCastle" } };
+  assert.equal(balanceIdentity({ nativeOffers: shownLater }), identity);
+});
+
+test("every number the balance module exports is part of the balance identity", () => {
+  const identity = balanceIdentity(publishedTables);
+  const moveEach = (table, path) => {
+    let moved = 0;
+    for (const [key, value] of Object.entries(table)) {
+      if (typeof value === "object" && value !== null) moved += moveEach(value, [...path, key]);
+      if (typeof value !== "number") continue;
+      table[key] = value + 1;
+      assert.notEqual(balanceIdentity(publishedTables), identity, [...path, key].join("."));
+      table[key] = value;
+      moved++;
+    }
+    return moved;
+  };
+  for (const [name, table] of Object.entries(publishedTables)) assert.ok(moveEach(table, [name]) > 0, name);
+  assert.equal(balanceIdentity(publishedTables), identity);
+});
+
+test("the balance module exports the published balance and its identity, and nothing beside them", async () => {
+  const { nativeSurfaceLand: surfaceLand } = publishedTables;
+  const published = await readPublishedBalance(root, { surfaceLand, shopOffers });
+  assert.deepEqual(publishedTables, JSON.parse(JSON.stringify(published)));
+  assert.equal(nativeBalanceIdentity, balanceIdentity(published, await readRingRules(root)));
 });
 
 test("a wire change changes the schema identity", async () => {
@@ -227,23 +256,20 @@ test("release thresholds are generated for every reader, decoders included, in t
 });
 
 test("every release threshold is a release this commit ships or an earlier one", async () => {
-  const shipped = (await readFile(new URL("../../../deploy/release/native-release.ts", root), "utf8")).match(
-    /^  frontier: \{ family: [^,]+, release: ([0-9]+), since: [0-9]+ \},$/m,
-  );
-  assert.ok(shipped, "missing the Frontier release line");
+  const shipped = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8")).release;
   for (const [name, release] of Object.entries(await readReleaseConstants(root)))
-    assert.ok(release <= Number(shipped[1]), `${name} is release ${release}, after the release this commit ships`);
+    assert.ok(release <= shipped, `${name} is release ${release}, after the release this commit ships`);
 });
 
-test("a castle's labor store at each level is read from the release's structures, tables and records left out", async () => {
+test("the levels each building opens at are read from the release's structures, tables and records left out", async () => {
   const release = await mkdtemp(join(tmpdir(), "structure-constants-"));
   try {
     await mkdir(join(release, "src/balance"), { recursive: true });
     await writeFile(
       join(release, "src/balance/structures.cairo"),
       [
-        "pub const BOARD: BoardRules = BoardRules { troop_store_deploys: 2, settlement_resource_cap: 6000 };",
-        "pub const LABOR_STORES: [u32; 4] = [5000, 15000, 50000, 100000];",
+        "pub const BOARD: BoardRules = BoardRules { output_step_bps: 5000, settlement_resource_cap: 6000 };",
+        "pub const OPENS_AT_LEVELS: [u8; 4] = [0, 1, 2, 3];",
         "pub const UPGRADE_LEVELS: [u8; 3] = [",
         "    1, 2,",
         "    3,",
@@ -252,51 +278,12 @@ test("a castle's labor store at each level is read from the release's structures
       ].join("\n"),
     );
     assert.deepEqual(await readStructureConstants(pathToFileURL(release + sep)), {
-      LABOR_STORES: [5000, 15000, 50000, 100000],
+      OPENS_AT_LEVELS: [0, 1, 2, 3],
       UPGRADE_LEVELS: [1, 2, 3],
     });
-    await writeFile(
-      join(release, "src/balance/structures.cairo"),
-      "pub const LABOR_STORES: [u32; 4] = [5000, 15000, 50000];",
-    );
+    await writeFile(join(release, "src/balance/structures.cairo"), "pub const OPENS_AT_LEVELS: [u8; 4] = [0, 1, 2];");
     await assert.rejects(readStructureConstants(pathToFileURL(release + sep)), /declares 4 values and lists 3/);
   } finally {
     await rm(release, { recursive: true, force: true });
-  }
-});
-
-test("the release in the tree stores 5k, 15k, 50k and 100k labor by castle level", async () => {
-  assert.deepEqual((await readStructureConstants(root)).LABOR_STORES, [5000, 15000, 50000, 100000]);
-});
-
-test("devcon holders are read from src/devcon_holders.cairo with strict ordering and no overlap", async () => {
-  const holders = await readDevconHolders(root);
-  assert.equal(holders.GOLDEN_DEVCON_HOLDERS.length, 9);
-  assert.equal(holders.REGULAR_DEVCON_HOLDERS.length, 116);
-  const overlap = holders.GOLDEN_DEVCON_HOLDERS.filter((address) => holders.REGULAR_DEVCON_HOLDERS.includes(address));
-  assert.deepEqual(overlap, []);
-
-  const scratch = await mkdtemp(join(tmpdir(), "devcon-holders-"));
-  try {
-    await mkdir(join(scratch, "src"), { recursive: true });
-    await writeFile(
-      join(scratch, "src/devcon_holders.cairo"),
-      [
-        "pub const GOLDEN_DEVCON_HOLDERS: [felt252; 1] = [0x10];",
-        "pub const REGULAR_DEVCON_HOLDERS: [felt252; 1] = [0x10];",
-      ].join("\n"),
-    );
-    await assert.rejects(readDevconHolders(pathToFileURL(scratch + sep)), /overlap/);
-
-    await writeFile(
-      join(scratch, "src/devcon_holders.cairo"),
-      [
-        "pub const GOLDEN_DEVCON_HOLDERS: [felt252; 2] = [0x20, 0x10];",
-        "pub const REGULAR_DEVCON_HOLDERS: [felt252; 1] = [0x30];",
-      ].join("\n"),
-    );
-    await assert.rejects(readDevconHolders(pathToFileURL(scratch + sep)), /strictly sorted ascending/);
-  } finally {
-    await rm(scratch, { recursive: true, force: true });
   }
 });

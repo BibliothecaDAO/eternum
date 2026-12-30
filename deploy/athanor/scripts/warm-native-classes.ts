@@ -77,7 +77,8 @@ export async function warmClasses(
 /** Every class a play can execute: the Games world, its logic libraries, the stamp verifier and the player account. */
 function worldClasses(manifest: NativeWorldManifest): string[] {
   const { native, shard, world } = manifest;
-  const hashes = [world.class_hash, native.verifierClassHash, shard.accountClassHash, ...Object.values(native.logic)];
+  const logic = Object.values(native.current).flatMap((release) => Object.values(release.logic));
+  const hashes = [world.class_hash, native.verifierClassHash, shard.accountClassHash, ...logic];
   return [...new Set(hashes.filter((hash): hash is string => !!hash && BigInt(hash) !== 0n).map(canonicalHash))];
 }
 

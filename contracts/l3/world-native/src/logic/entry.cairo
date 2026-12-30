@@ -109,9 +109,23 @@ pub mod EntryAdministration {
             super::assert_ledger_operator();
             crate::logic::fragments::credit_pack(game_id, credit)
         }
+        fn credit_boon_pack(
+            ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::PackCredit, day: u64,
+        ) {
+            super::assert_ledger_operator();
+            crate::logic::fragments::credit_boon_pack(game_id, credit, day)
+        }
         fn credit_seal(ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::SealCredit) {
             super::assert_ledger_operator();
             crate::logic::fragments::credit_seal(game_id, credit)
+        }
+        fn carry_glory(ref self: ComponentState<TContractState>, carry: crate::glory::GloryCarry) {
+            super::assert_ledger_operator();
+            crate::logic::glory::carry(carry)
+        }
+        fn grant_skin(ref self: ComponentState<TContractState>, grant: crate::skins::SkinGrant) {
+            super::assert_ledger_operator();
+            crate::logic::skins::grant(grant)
         }
     }
     #[embeddable_as(ResourceContextImpl)]
@@ -143,8 +157,8 @@ pub fn grant_seal(game_id: u32, account: starknet::ContractAddress) {
             },
         ),
     );
+    crate::logic::skins::give_knight_skins(account);
     let home = crate::state::read().games.open_homes.read((game_id, account));
-    crate::logic::structures::auto_equip_season_one_skin(game_id, home, account);
     catch_up_seal_drip(game_id, account, home, game, timestamp);
 }
 

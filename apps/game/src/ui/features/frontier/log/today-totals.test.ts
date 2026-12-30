@@ -11,7 +11,7 @@ const story = (name: string, payload: Record<string, unknown>, owner = "0x111", 
 });
 
 describe("the player's day in totals", () => {
-  it("adds up the player's own reveals, clears and chests within today", () => {
+  it("adds up the player's own reveals, clears and what the day's quest paid", () => {
     const stories = [
       story("ExplorationReward", { resource_type: ResourcesIds.Essence, amount: whole(150) }),
       story("ExplorationReward", { resource_type: ResourcesIds.Labor, amount: whole(149) }),
@@ -36,11 +36,12 @@ describe("the player's day in totals", () => {
       story("ExplorationReward", { resource_type: ResourcesIds.Essence, amount: whole(900) }, "0x222"),
       story("ExplorationReward", { resource_type: ResourcesIds.Essence, amount: whole(900) }, "0x111", 500),
     ];
-    expect(totalToday(stories, "0x0111", { startMs: 1_000, endMs: 9_000 })).toEqual({
+    const questPaid = { essence: 3_000n * RESOURCE_PRECISION_BIGINT, labor: 1_460n * RESOURCE_PRECISION_BIGINT };
+    expect(totalToday(stories, "0x0111", { startMs: 1_000, endMs: 9_000 }, questPaid)).toEqual({
       reveals: 2,
       cleared: 5,
-      essence: 150,
-      labor: 916,
+      essence: 3_150,
+      labor: 2_376,
     });
   });
 });

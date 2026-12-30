@@ -1,12 +1,25 @@
 import { handlePayoutIdentity } from "./payout-identity";
-import { isPartner, presentsOperatorToken, SHARE_PATH, SLOW_TAP_PATH, type Partner } from "@realms-world/identity";
+import {
+  isPartner,
+  presentsOperatorToken,
+  SEASON_ONE_PLAYERS_PATH,
+  SEASON_ZERO_PLAYER_PATH,
+  SHARE_PATH,
+  type Partner,
+} from "@realms-world/identity";
 
+import { accountApproverOn, firstAccountClassOn } from "@realms-world/identity/account";
+import { listedAccountChain } from "./account-chain";
 import { handleAccountDeletion } from "./account-deletion";
 import { handleAccountHistory } from "./account-history";
-import type { IdentityAuth } from "./auth";
+import { signInCodeKey, type IdentityAuth } from "./auth";
 import { handleChatRetention } from "./chat/retention";
 import { routeChat } from "./chat/routes";
+import { clientNetworkOf } from "./client-network";
+import { clientReportAt, logClientReport } from "./client-reports";
 import { handleBotDeviceApproval, handleDeviceChange } from "./devices";
+import { handleUnapprovedDeviceRemoval, handleUnapprovedDevices } from "./unapproved-devices";
+import { giveSignInMailBack, handleSignInMailsHealth, takeSignInMail, uncountSignInMail } from "./sign-in-mails";
 import { claimSocialHandoff, returnFromProvider, startSocialSignIn } from "./social-handoff";
 import {
   directoryShard,
@@ -15,10 +28,10 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
+import { socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { evmNodeUrlsOf } from "./evm-nodes";
-import { handleOperatorCredit } from "./fragment-credit";
+import { handleGloryCarry, handleSkinGrant, handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { keepBrowser, noteBrowser } from "./browsers";
 import { firstTouchOf, noteFirstTouch } from "./first-touch";
@@ -42,10 +55,10 @@ import {
 import { handleLayerswapAuthorize, handleLayerswapWebhook } from "./layerswap-payments";
 import { handlePaymentMethods } from "./payment-methods";
 import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
-import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
+import { shopAccessOf, shopEntitlementsOf, shopStandingOf } from "./shop-game";
 import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
-import { readSeasonStart } from "./launch-calendar";
+import { readSeason } from "./launch-calendar";
 import {
   awardCodeMinterOf,
   giftSealWorldOf,
@@ -59,9 +72,9 @@ import { handleNotificationPreferences } from "./notification-preferences";
 import { NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-link";
 import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
+import { handleKeepSeasonPlayers, handleSeasonOnePlayers, handleSeasonZeroPlayer } from "./season-players";
 import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
 import { handleLayerswapRoutes, routeCheckWorldOf } from "./layerswap-routes";
-import { handleRatingTop } from "./rating-top";
 import { handleAccountsHealth, handleChatHealth } from "./health";
 import { handlePushSubscriptions } from "./push-notifications";
 import { handleShareCard, handleShareCardUpload, handleSharedPage } from "./share-cards";
@@ -78,10 +91,10 @@ import {
   claimShareCode,
   shareWorldOf,
 } from "./shares";
-import { signedInRealmsId } from "./session";
+import { REALM_MAPS } from "./realm-map-path";
+import { realmMap } from "./realm-maps";
 import { identityProvider } from "./l2";
 import { readWalletEscape } from "./wallet-recovery";
-import { handleSlowTap } from "./slow-taps";
 import {
   handleAccountPartners,
   handleOperatorPartnerTags,
@@ -90,7 +103,7 @@ import {
   type PartnerWorld,
 } from "./partner-checks";
 import { walletSignaturesOnBase } from "./wallet-signatures";
-import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
+import { handleOperatorLeaders } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
 interface WorkerPlatform {
@@ -111,16 +124,15 @@ export const routeIdentityRequest = async (
   platform: WorkerPlatform,
 ) => {
   const { pathname } = new URL(request.url);
+  if (pathname.startsWith(REALM_MAPS)) return realmMap(request, env, platform.cache);
   if (pathname.startsWith(`${SHARE_PATH}/`) && request.method === "GET")
     return handleSharedPage(request, { db: env.DB, cards: env.SHARE_CARDS, origin: env.BASE_URL }, platform.fetchPage);
-  const sendsCode = pathname === "/api/auth/email-otp/send-verification-otp";
-  const verifiesCode = ["/api/auth/sign-in/email-otp", "/api/auth/email-otp/check-verification-otp"].includes(pathname);
-  const requestsCodeAccess = request.method === "POST" && (sendsCode || verifiesCode);
-  if (requestsCodeAccess) {
-    const refusal = await codeAccess(env, request, sendsCode);
+  if (pathname.startsWith("/api/auth/")) {
+    const refusal = await refusedByAuthBudgets(env, request, pathname);
     if (refusal) return refusal;
-    if (sendsCode) return sendCodeWithExpiry(request, auth);
   }
+  if (pathname === SEND_CODE_PATH && request.method === "POST") return sendCode(request, auth, env);
+  if (pathname === ENTER_CODE_PATH && request.method === "POST") return enterCode(request, auth, env);
   if (pathname === "/api/auth/get-session" && request.method === "GET")
     return accountSession(request, auth, env.DB, platform.afterResponse);
   if (pathname === "/api/auth/providers" && request.method === "GET")
@@ -130,19 +142,15 @@ export const routeIdentityRequest = async (
   // Every provider's return (Apple's POST is turned into this GET by better-auth).
   if (pathname.startsWith("/api/auth/callback/") && request.method === "GET")
     return returnFromProvider(request, auth, env);
-  if (pathname === "/api/auth/social-handoff" && request.method === "POST") {
-    if (!(await withinPublicBudget(env, "sign-in-code", request))) return json({ error: "too_many_attempts" }, 429);
-    return claimSocialHandoff(request, env);
-  }
+  if (pathname === "/api/auth/social-handoff" && request.method === "POST") return claimSocialHandoff(request, env);
   if (WALLET_CALL_PATHS.has(pathname) && !(await withinPublicBudget(env, pathname, request)))
     return json({ error: "too_many_requests" }, 429);
   if (pathname.startsWith("/api/auth/")) return auth.handler(request);
   // A news email's stop link: its signature is its authority, and a mail client's one-click POST carries no Origin.
   if (pathname === NEWS_EMAIL_OPT_OUT_PATH && (request.method === "GET" || request.method === "POST"))
     return handleNewsEmailOptOut(request, env);
-  if (requiresSameOrigin(request, pathname) && request.headers.get("origin") !== new URL(env.BASE_URL).origin) {
+  if (requiresSameOrigin(request, pathname) && !isFromOurPage(request, env))
     return json({ error: "invalid_origin" }, 403);
-  }
   if (isOperatorRoute(pathname) && !(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
     return json({ error: "unauthorized" }, 401);
   if (pathname === "/api/account" && request.method === "DELETE")
@@ -152,23 +160,25 @@ export const routeIdentityRequest = async (
       auth,
       db: env.DB,
       guardian: env.GUARDIAN,
-      accountClassHash: ACCOUNT_CLASS_HASH,
       relay: env.VALUE_RELAY,
+      allowsChange: async (realmsId) => (await env.PUBLIC_RATE_LIMIT.limit({ key: `devices:${realmsId}` })).success,
     });
   }
   if (pathname === "/api/devices/bots" && request.method === "POST") {
     return handleBotDeviceApproval(request, {
+      db: env.DB,
       guardian: env.GUARDIAN,
-      accountClassHash: ACCOUNT_CLASS_HASH,
+      relay: env.VALUE_RELAY,
     });
   }
-  if (pathname === SLOW_TAP_PATH && request.method === "POST") {
-    if (!(await withinPublicBudget(env, "slow-tap", request))) return json({ error: "too_many_requests" }, 429);
-    return handleSlowTap(request);
-  }
-  if (pathname === "/api/ratings/top" && request.method === "GET") {
-    if (!(await withinPublicBudget(env, "ratings", request))) return json({ error: "too_many_requests" }, 429);
-    return handleRatingTop(env, new URL(request.url));
+  if (pathname === "/api/operator/devices/unapproved" && request.method === "POST")
+    return handleUnapprovedDevices(request, { db: env.DB, guardian: env.GUARDIAN, relay: env.VALUE_RELAY });
+  if (pathname === "/api/operator/devices/remove-unapproved" && request.method === "POST")
+    return handleUnapprovedDeviceRemoval(request, { db: env.DB, guardian: env.GUARDIAN, relay: env.VALUE_RELAY });
+  const clientReport = clientReportAt(pathname);
+  if (clientReport && request.method === "POST") {
+    if (!(await withinPublicBudget(env, clientReport.event, request))) return json({ error: "too_many_requests" }, 429);
+    return logClientReport(request, clientReport);
   }
   if (pathname === "/api/profiles" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
@@ -181,6 +191,14 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
     return readableByDocs(await handleProfile(env.DB, pathname.slice("/api/profiles/".length)), env.ENVIRONMENT);
   }
+  if (pathname === SEASON_ONE_PLAYERS_PATH && request.method === "GET") {
+    if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
+    return handleSeasonOnePlayers(request, auth, env.DB);
+  }
+  if (pathname === SEASON_ZERO_PLAYER_PATH && request.method === "GET") {
+    if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
+    return handleSeasonZeroPlayer(request, auth, env.DB);
+  }
   if (pathname === "/api/stats/accounts" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
     return readableByDocs(await handleAccountCount(request, env.DB, platform.cache), env.ENVIRONMENT);
@@ -189,7 +207,8 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
     return readableByDocs(await handleRevenue(request, env.DB, platform.cache), env.ENVIRONMENT);
   }
-  if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
+  if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env);
+  if (pathname === "/api/health/sign-in-mails" && request.method === "GET") return handleSignInMailsHealth(env);
   if (pathname === "/api/health/layerswap" && request.method === "GET")
     return handleLayerswapRoutes(routeCheckWorldOf(env));
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
@@ -199,8 +218,11 @@ export const routeIdentityRequest = async (
   if (pathname.startsWith("/api/chat/")) return routeChat(request, env, auth, pathname);
   if (pathname === "/api/notifications/preferences") return handleNotificationPreferences(request, auth, env.DB);
   if (pathname === "/api/opening") return handleOpeningProgress(request, auth, env.DB);
-  if (pathname === "/api/order-intent")
-    return handleOrderIntent(request, auth, env.DB, () => readSeasonStart(env.LAUNCH));
+  if (pathname === "/api/order-intent") {
+    if (request.method === "GET" && !(await withinPublicBudget(env, "order-intent", request)))
+      return json({ error: "too_many_requests" }, 429);
+    return handleOrderIntent(request, auth, env.DB, () => readSeason(env.LAUNCH));
+  }
   if (pathname === "/api/seal-code") {
     if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
       return json({ error: "too_many_attempts" }, 429);
@@ -233,14 +255,6 @@ export const routeIdentityRequest = async (
       now: nowSeconds,
     });
   }
-  if (pathname === "/api/operator/referral-cashouts") {
-    return handleReferralCashouts(request, { db: env.DB, now: nowSeconds });
-  }
-  if (pathname === "/api/referrals/gifts" && request.method === "POST") {
-    const leader = await signedInRealmsId(request, auth);
-    if (typeof leader !== "string") return leader;
-    return handleLeaderGift(leader, request, { ...shareWorldOf(env, platform.fetchShard), now: nowSeconds });
-  }
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));
   if (pathname === "/api/operator/seal-codes") {
@@ -251,13 +265,21 @@ export const routeIdentityRequest = async (
     return handleExternalQuote(
       request,
       auth,
-      externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+      externalPaymentWorldOf(
+        env,
+        shopAccessOf(env, platform.fetchShard, nowSeconds),
+        shopStandingOf(env, platform.fetchShard, nowSeconds),
+      ),
     );
   if (pathname === "/api/shop/external/sources")
     return handleWalletSources(
       request,
       auth,
-      externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+      externalPaymentWorldOf(
+        env,
+        shopAccessOf(env, platform.fetchShard, nowSeconds),
+        shopStandingOf(env, platform.fetchShard, nowSeconds),
+      ),
     );
   if (pathname === "/api/shop/external/pay") return handleExternalPay(request, auth, externalPaymentWorldOf(env));
   if (pathname.startsWith("/api/shop/external/quote/"))
@@ -266,7 +288,11 @@ export const routeIdentityRequest = async (
     return handleStripeIntent(
       request,
       auth,
-      stripePaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+      stripePaymentWorldOf(
+        env,
+        shopAccessOf(env, platform.fetchShard, nowSeconds),
+        shopStandingOf(env, platform.fetchShard, nowSeconds),
+      ),
     );
   if (pathname.startsWith("/api/shop/stripe/intent/"))
     return handleStripePayment(request, auth, stripePaymentWorldOf(env));
@@ -278,6 +304,7 @@ export const routeIdentityRequest = async (
     return handleFragmentPrice(request, auth, {
       db: env.DB,
       access: shopAccessOf(env, platform.fetchShard, nowSeconds),
+      readStanding: shopStandingOf(env, platform.fetchShard, nowSeconds),
       readEntitlements: shopEntitlementsOf(env, nowSeconds),
       readLordsQuote: ekuboQuote,
       payee: lordsPayeeOf(env),
@@ -300,6 +327,12 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "directory", request))) return json({ error: "too_many_requests" }, 429);
     return handleDirectoryHistory(request, { db: env.DB, ...platform });
   }
+  if (pathname === "/api/operator/season-zero-players")
+    return handleKeepSeasonPlayers("season_zero_players", request, env.DB);
+  if (pathname === "/api/operator/season-one-players")
+    return handleKeepSeasonPlayers("season_one_players", request, env.DB);
+  if (pathname === "/api/operator/glory-carry") return handleGloryCarry(request, env);
+  if (pathname === "/api/operator/skin-grant") return handleSkinGrant(request, env);
   if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {
     return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length), nowSeconds);
   }
@@ -307,12 +340,26 @@ export const routeIdentityRequest = async (
     return handlePayoutIdentity(request, env);
   if (pathname === "/api/directory/shard") return routeDirectoryShard(request, env, platform);
   if (pathname === "/api/guardian" && request.method === "GET") {
-    return json({ publicKey: await env.GUARDIAN.publicKey(), accountClassHash: ACCOUNT_CLASS_HASH });
+    return json(await accountIdentityOf(env));
+  }
+  const newChain = /^\/api\/guardian\/(0x[0-9a-fA-F]{1,64})$/.exec(pathname)?.[1];
+  if (newChain && request.method === "GET") {
+    return json({ publicKey: await env.GUARDIAN.devicePublicKey(), accountClassHash: firstAccountClassOn(newChain) });
   }
   if (pathname === "/api/health" && request.method === "GET") {
     return json({ service: "realms-identity", environment: env.ENVIRONMENT, version: env.VERSION.id });
   }
   return json({ error: "not_found" }, 404);
+};
+
+const accountIdentityOf = async (env: IdentityEnv) => {
+  const publicKey = await env.GUARDIAN.devicePublicKey();
+  const chain = await listedAccountChain(env);
+  return {
+    publicKey,
+    accountClassHash: chain && chain.accountClassHash,
+    approver: chain && accountApproverOn(chain),
+  };
 };
 
 const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform: WorkerPlatform) => {
@@ -322,7 +369,7 @@ const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform:
       request,
       env.DB,
       platform.fetchShard,
-      { accountClassHash: ACCOUNT_CLASS_HASH, guardianPublicKey: await env.GUARDIAN.publicKey() },
+      await env.GUARDIAN.devicePublicKey(),
       env.SHARD_NOTIFIER,
     );
   if (request.method === "DELETE") return handleRemoveShard(env.DB, env.SHARD_NOTIFIER);
@@ -330,24 +377,30 @@ const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform:
 };
 
 /** Unauthenticated routes share one per-client budget, counted per route. */
-const withinPublicBudget = async (env: IdentityEnv, route: string, request: Request) => {
-  const client = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const budget = route === "directory" ? env.DIRECTORY_RATE_LIMIT : env.PUBLIC_RATE_LIMIT;
-  return (await budget.limit({ key: `${route}:${client}` })).success;
+const withinPublicBudget = (env: IdentityEnv, route: string, request: Request) =>
+  withinClientBudget(route === "directory" ? env.DIRECTORY_RATE_LIMIT : env.PUBLIC_RATE_LIMIT, route, request);
+
+const withinClientBudget = async (budget: RateLimit, route: string, request: Request) => {
+  return (await budget.limit({ key: `${route}:${clientNetworkOf(request)}` })).success;
 };
 
-/** Each client and address may request only a few codes per minute. */
-const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean) => {
-  if (!(await withinPublicBudget(env, "sign-in-code", request))) return json({ error: "too_many_attempts" }, 429);
-  if (!sendsCode) return null;
-  const { email } = (await request
-    .clone()
-    .json()
-    .catch(() => ({}))) as { email?: unknown };
-  const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (address && !(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
-    return json({ error: "too_many_codes" }, 429);
-  return null;
+const SEND_CODE_PATH = "/api/auth/email-otp/send-verification-otp";
+const ENTER_CODE_PATH = "/api/auth/sign-in/email-otp";
+
+const signInStepOf = ({ method }: Request, pathname: string): "ask" | "start" | "enter" | null => {
+  if (method !== "POST") return null;
+  if (pathname === SEND_CODE_PATH) return "ask";
+  if (pathname === "/api/auth/sign-in/social") return "start";
+  return /^\/api\/auth\/(sign-in|email-otp|social-handoff)(\/|$)/.test(pathname) ? "enter" : null;
+};
+
+const refusedByAuthBudgets = async (env: IdentityEnv, request: Request, pathname: string): Promise<Response | null> => {
+  const step = signInStepOf(request, pathname);
+  if (step && !isFromOurPage(request, env)) return json({ error: "invalid_origin" }, 403);
+  const withinBudget = step
+    ? await withinClientBudget(env.SIGN_IN_RATE_LIMIT, `sign-in-${step}`, request)
+    : await withinClientBudget(env.DIRECTORY_RATE_LIMIT, pathname, request);
+  return withinBudget ? null : json({ error: step ? "too_many_sign_ins" : "too_many_requests" }, 429);
 };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -424,18 +477,42 @@ const requiresSameOrigin = (request: Request, pathname: string): boolean => {
   );
 };
 
-/** Read the verification the auth plugin wrote; mail delivery time must not extend the code's life. */
-const sendCodeWithExpiry = async (request: Request, auth: IdentityAuth): Promise<Response> => {
+const isFromOurPage = (request: Request, env: IdentityEnv): boolean =>
+  request.headers.get("origin") === new URL(env.BASE_URL).origin;
+
+const sendCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
+  const email = await emailAskingForSignInCode(request);
+  if (!email) return json({ error: "invalid_email" }, 400);
+  const network = clientNetworkOf(request);
+  if (!(await takeSignInMail(env.DB, network))) return json({ error: "no_codes_today" }, 429);
+  if (!(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${email}` })).success) {
+    await uncountSignInMail(env.DB, network);
+    return json({ error: "too_many_codes" }, 429);
+  }
+  const answer = await auth.handler(request);
+  if (answer.ok) return withCodeExpiry(answer, email, auth);
+  await uncountSignInMail(env.DB, network);
+  return answer;
+};
+
+const emailAskingForSignInCode = async (request: Request): Promise<string | null> => {
   const body = (await request
     .clone()
     .json()
-    .catch(() => ({}))) as { email?: unknown; type?: unknown };
-  const response = await auth.handler(request);
-  if (!response.ok) return response;
-  if (typeof body.email !== "string" || body.type !== "sign-in") return json({ error: "code_expiry_unavailable" }, 503);
+    .catch(() => null)) as { email?: unknown; type?: unknown } | null;
+  return typeof body?.email === "string" && body.email && body.type === "sign-in" ? body.email.toLowerCase() : null;
+};
+
+const enterCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
+  const entered = await auth.handler(request);
+  if (entered.ok) await giveSignInMailBack(env.DB, clientNetworkOf(request));
+  return entered;
+};
+
+const withCodeExpiry = async (response: Response, email: string, auth: IdentityAuth): Promise<Response> => {
   const context = await auth.$context;
-  const verification = await context.internalAdapter.findVerificationValue(`sign-in-otp-${body.email.toLowerCase()}`);
-  if (!verification) return json({ error: "code_expiry_unavailable" }, 503);
+  const verification = await context.internalAdapter.findVerificationValue(signInCodeKey(email));
+  if (!verification) return json({ error: "code_not_sent" }, 503);
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
   headers.delete("content-length");

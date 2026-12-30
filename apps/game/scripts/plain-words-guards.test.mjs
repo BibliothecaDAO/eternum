@@ -16,7 +16,6 @@ import {
   readBannedWords,
 } from "./plain-words-guards.mjs";
 import { scanSource } from "../../../scripts/words/check.mjs";
-import { words } from "../src/ui/design-system/kit/words";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const BASE = {
@@ -60,6 +59,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     ["Far-Eye in JSX", `export const A = () => <span>Far-Eye</span>;`, PLAIN_WORDS_STRICT_RULE],
     ["far-eye lowercase in string", `export const label = "Use far-eye relic";`, PLAIN_WORDS_STRICT_RULE],
     ["far-eye standalone label", `export const item = { label: "far-eye" };`, PLAIN_WORDS_STRICT_RULE],
+    ["Aspect for the team", `export const cta = "Pick your Aspect";`, PLAIN_WORDS_STRICT_RULE],
     ["Battle Pass in a shop line", `export const line = "Buy the Battle Pass";`, PLAIN_WORDS_STRICT_RULE],
     ["Pledge in string", `export const cta = "Pledge to Luminary";`, PLAIN_WORDS_RULE],
     ["Redeem in JSX", `export const A = () => <button>Redeem</button>;`, PLAIN_WORDS_RULE],
@@ -83,13 +83,20 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     expect(found).toEqual([{ ruleId: expectedRule, message: expect.stringMatching(/^Plain words:/) }]);
   });
 
+  it("reads no player words in the address of a module loaded late", async () => {
+    expect(
+      await hits("apps/game/src/launcher/zz.ts", `export const late = () => import("@/three/launcher/founding");`),
+    ).toEqual([]);
+  });
+
   it("refuses banned words in shared packages too", async () => {
     const found = await hits(CORE, "export const title = (r: string) => `${r} founded`;");
     expect(found).toEqual([{ ruleId: PLAIN_WORDS_STRICT_RULE, message: expect.stringMatching(/^Plain words:/) }]);
   });
 
   it.each([
-    [words.countdown.create, `export const TITLE = "Create your Realm";`],
+    ["a plain title", `export const TITLE = "Create your Realm";`],
+    ["the character of a Faction", `export const SPEAKER = "Aspect of Havoc";`],
     ["Not found error screen", `export const A = () => <p>Not found</p>;`],
     ["Sites are found while exploring", `export const A = () => <p>Sites are found at 100%</p>;`],
     ["property key named founding", `export const WORDS = { founding: "Creating your Realm…" };`],
@@ -214,12 +221,12 @@ describe("plain-words guard reads the player docs too", () => {
     return repo;
   };
 
-  it("names each docs page line that calls the Ancient Seal a Battle Pass, and leaves the rest and published patch notes alone", () => {
+  it("names each docs page line that calls the Season Pass a Battle Pass, and leaves the rest and published patch notes alone", () => {
     const repo = docs({
-      "apps/game/content/patch-notes/2026-12-01.md": "The Ancient Seal is here.\nBuy the battle pass today.\n",
+      "apps/game/content/patch-notes/2026-12-01.md": "The Season Pass is here.\nBuy the battle pass today.\n",
       "apps/game-docs/docs/pages/frontier/shop.mdx": "# Shop\n\nThe Battle-Pass gives more.\n",
       "apps/game-docs/docs/pages/frontier/wrapped.mdx": "- Anyone may buy the Battle\n  Pass in the shop.\n",
-      "apps/game-docs/docs/pages/frontier/clean.mdx": "The Ancient Seal gives more.\n",
+      "apps/game-docs/docs/pages/frontier/clean.mdx": "The Season Pass gives more.\n",
     });
     expect(
       findBannedInDocs(repo)

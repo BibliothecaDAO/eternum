@@ -1,7 +1,7 @@
 import { Box3, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, Vector3 } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { gltfLoader } from "../../utils/gltf-loader";
-import { modelPath } from "../../utils/model-url";
+import { qualityModelPath } from "../../utils/quality-model";
 import { creatureTraits, type CreatureSpecies } from "./biome-creature-catalog";
 import { createCreatureAnimator } from "./biome-creature-animator.js";
 
@@ -10,10 +10,10 @@ export async function loadBiomeCreature(
   species: CreatureSpecies,
   reveal: (material: MeshStandardNodeMaterial) => void,
 ): Promise<Group> {
-  const { scene } = await gltfLoader.loadAsync(modelPath(`biome-creatures/${species}.glb`));
+  const { scene } = await gltfLoader.loadAsync(qualityModelPath(`biome-creatures/${species}.glb`));
   try {
     createCreatureAnimator(scene).reset();
-    prepareCreatureMaterials(scene, creatureTraits(species).movement !== "water", reveal);
+    prepareCreatureMaterials(scene, reveal);
     fitCreatureToItsSize(scene, species);
     return scene;
   } catch (error) {
@@ -22,11 +22,7 @@ export async function loadBiomeCreature(
   }
 }
 
-function prepareCreatureMaterials(
-  scene: Group,
-  castsShadow: boolean,
-  reveal: (material: MeshStandardNodeMaterial) => void,
-): void {
+function prepareCreatureMaterials(scene: Group, reveal: (material: MeshStandardNodeMaterial) => void): void {
   const materials = new Map<MeshStandardMaterial, MeshStandardNodeMaterial>();
   scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -41,7 +37,7 @@ function prepareCreatureMaterials(
       return material;
     };
     object.material = Array.isArray(object.material) ? object.material.map(convert) : convert(object.material);
-    object.castShadow = castsShadow;
+    object.castShadow = false;
     object.receiveShadow = true;
     object.raycast = () => {};
   });
@@ -55,6 +51,8 @@ function fitCreatureToItsSize(scene: Group, species: CreatureSpecies): void {
   const scale = traits.size / Math.max(size.x, size.y, size.z);
   if (!Number.isFinite(scale) || scale <= 0) throw new Error(`Invalid creature bounds: ${species}`);
   scene.scale.setScalar(scale);
+  scene.userData.standingHeight = size.y * scale;
+  if (traits.movement === "land") scene.position.y = -0.01;
   if (traits.movement === "water") {
     // Aquatic assets have raised display pivots; center their bodies on the swimming depth.
     scene.position.y = -bounds.getCenter(new Vector3()).y * scale;

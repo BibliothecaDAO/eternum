@@ -1,6 +1,9 @@
+import { SHOP_PACKS, isPackForSale } from "@bibliothecadao/eternum/game-client";
+import { armyFaceMeaning } from "./army-face";
 import { describe, expect, it } from "vitest";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import {
+  ASPECT_KNIGHT_SKINS,
   aspectName,
   aspects,
   BuildingType,
@@ -9,10 +12,11 @@ import {
   ResourcesIds,
   StructureType,
   TroopTier,
+  TROOP_SKINS,
   TroopType,
-  RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
 } from "@bibliothecadao/types";
+import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
@@ -22,17 +26,27 @@ import {
   DEEP_SITE_MEANINGS,
   deepSiteMeaning,
   readStructureMeaning,
+  readTroopMeaning,
   realmMarkerMeaning,
   RELIC_KINDS,
   relicMeaning,
+  shopPackArt,
+  shopPackMeaning,
   storyMeaning,
   structureMeaning,
   troopMeaning,
+  troopSkinMeaning,
   troopTypeMeaning,
   type RelicKind,
 } from "./domain-icon-meaning";
 import { realmSkinPainting } from "./home-icons";
 import { iconDefinition, resourceMeaning } from "./icon-meaning";
+
+it("gives every pack its own shelf painting and a product or realm meaning", () => {
+  const packs = Object.keys(SHOP_PACKS).filter(isPackForSale);
+  expect(new Set(packs.map(shopPackArt)).size).toBe(packs.length);
+  for (const pack of packs) expect(iconDefinition(shopPackMeaning(pack)).art).toMatch(/^(pack-|item-|realm-)/);
+});
 
 describe("story icon meanings", () => {
   it("paints every story the game can emit, and refuses one it cannot", () => {
@@ -46,7 +60,7 @@ describe("guard and site icon meanings", () => {
   it("keeps Blitz camps as sites and Frontier camps as Trolls in every category caller", () => {
     expect(structureMeaning(StructureType.Camp, "blitz", "troll")).toBe("camp");
     expect(structureMeaning(StructureType.Camp, "frontier")).toBe("beast-troll");
-    expect(structureMeaning(StructureType.Beasts, "frontier")).toBe("beast-cyclops");
+    expect(structureMeaning(StructureType.Beasts, "frontier")).toBe("beasts");
     expect(structureMeaning(StructureType.Beasts, "frontier", "wraith")).toBe("beast-wraith");
     expect(structureMeaning(StructureType.Rift, "frontier")).toBe("beast-dark-fey");
     for (const species of ["ammit", "wyvern", "hydra"] as const)
@@ -61,47 +75,21 @@ describe("guard and site icon meanings", () => {
     );
   });
 
-  it("reads the actual encounter band from native facts, unaffected by casualties, and ignores it in Blitz", () => {
+  it("reads a beast from its guard's kind, unaffected by casualties, and ignores it in Blitz", () => {
     const { store } = campBeside("Beasts");
     const game = store.require("GameRegistry", { game_id: 1 });
     const structure = store.require("Structure", { game_id: 1, entity_id: SITE });
-    const site = store.require("ExpeditionSite", { game_id: 1, entity_id: SITE });
-    const bounds = {
-      game_id: 1,
-      depth: 0,
-      beast_weak_lower: 300,
-      beast_weak_upper: 350,
-      beast_strong_lower: 450,
-      beast_strong_upper: 550,
-      site_guard_lower: 1000,
-      site_guard_upper: 1600,
-      rift_guard_lower: 1000,
-      rift_guard_upper: 1600,
-      reveal_site_neighbors: false,
-      reveal_percent: 5,
-      reveal_cap: 500,
-      camp_labor_bps: 6250,
-      rift_essence_bps: 15000,
-      chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
-      guard_step: 100,
-    };
-    store.applyFacts([{ model: "DepthRules", key: "0x777", value: bounds }]);
-    for (const [count, expected] of [
-      [bounds.beast_weak_lower, "beast-cyclops"],
-      [bounds.beast_strong_lower, "beast-wraith"],
+    for (const [category, expected] of [
+      [TroopType.Knight, "beast-cyclops"],
+      [TroopType.Archer, "beast-wraith"],
     ] as const) {
-      store.applyFacts([
-        {
-          model: "ExpeditionSite",
-          key: "0x72",
-          value: { ...site, row: 2, initial_guard_count: BigInt(count) * RESOURCE_PRECISION_BIGINT },
-        },
-      ]);
+      guardSiteWith(store, { category });
       expect(readStructureMeaning(store, structure)).toBe(expected);
-      const guard = store.require("Guard", { game_id: 1, structure_id: SITE, slot: 0 });
-      store.applyFacts([{ model: "Guard", key: "0x73", value: { ...guard, troops: { ...guard.troops, count: 1n } } }]);
+      guardSiteWith(store, { count: 1n });
       expect(readStructureMeaning(store, structure)).toBe(expected);
     }
+    store.applyFacts([{ model: "Guard", key: "0x73", value: null }]);
+    expect(readStructureMeaning(store, structure)).toBe("beasts");
     store.applyFacts([{ model: "GameRegistry", key: "0x3", value: { ...game, family: GAME_FAMILIES.blitz } }]);
     expect(readStructureMeaning(store, structure)).toBe("beasts");
     expect(
@@ -161,13 +149,13 @@ it("reads native Aspect Wonder identity at each level, falling back to base real
   expect(realmMarkerMeaning(0, true, realmSkinPainting(store, homeAspectWonder))).toBe("wonder-havoc-realm-0");
 });
 
-it("reads Season 1 Aspect paintings at each rank when the owner holds a Seal and respects Base equip overrides", () => {
+it("reads Season 1 Aspect paintings at each rank when the owner holds the skin and respects Base equip overrides", () => {
   const { store, structure } = campBeside();
   store.applyFacts([
     {
-      model: "Seal",
+      model: "AccountSkin",
       key: "0x5ea1",
-      value: { game_id: structure.game_id, account: structure.owner, granted_at: 1n },
+      value: { account: structure.owner, skin: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN, held: true },
     },
   ]);
   for (const aspect of aspects) {
@@ -208,7 +196,7 @@ describe("Deep site icon meanings", () => {
   it("maps every catalog Deep site kind to its single-source icon and rejects unknown kinds", () => {
     const { store, structure } = campBeside();
     for (const site of deepSites) {
-      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.key]);
+      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.family]);
       expect(iconDefinition(deepSiteMeaning(site.id)).label).toBeTruthy();
       store.applyFacts([
         {
@@ -223,14 +211,14 @@ describe("Deep site icon meanings", () => {
           entity_id: BigInt(900 + site.id),
           base: { ...structure.base, category: StructureType.DeepSite },
         }),
-      ).toBe(DEEP_SITE_MEANINGS[site.key]);
+      ).toBe(DEEP_SITE_MEANINGS[site.family]);
     }
     expect(() => deepSiteMeaning(99)).toThrow("Unknown Deep site kind 99");
   });
 });
 
 describe("Season 1 relic and item icon meanings", () => {
-  it("maps every army relic kind to a distinct Relics painting and places Ancient Seal beside Ancient Fragment in Resources", () => {
+  it("maps every army relic kind to a distinct Relics painting and places Season Pass beside Fragments in Resources", () => {
     expect(RELIC_KINDS.length).toBeGreaterThan(0);
     const resolved = RELIC_KINDS.map((kind) => relicMeaning(kind));
     expect(new Set(resolved).size).toBe(RELIC_KINDS.length);
@@ -254,5 +242,29 @@ describe("Season 1 relic and item icon meanings", () => {
       expect(meaning).toBe(resourceMeaning(getTroopResourceId(type, TroopTier.T1)));
       expect(iconDefinition(meaning)).toBeDefined();
     }
+  });
+});
+
+describe("the picture of a troop's skin", () => {
+  it("is each skin's own", () => {
+    const pictures = TROOP_SKINS.map(troopSkinMeaning);
+    expect(pictures).toEqual(TROOP_SKINS.map(({ paint }) => `troop-skin-${paint}`));
+  });
+
+  it("is what an army wears on every card, the plain troop's when its owner holds none", () => {
+    const store = (held: boolean) =>
+      ({
+        get: (model: string) =>
+          ({
+            Structure: { game_id: 1, entity_id: 7n, owner: 9n, metadata: { order: 2 } },
+            HomeAspect: { aspect: 2 },
+            AccountSkin: { held },
+          })[model],
+      }) as never;
+    const army = { game_id: 1, home: 7n, troops: { category: TroopType.Knight, tier: TroopTier.T1 } };
+    expect([true, false].map((held) => readTroopMeaning(store(held), army))).toEqual([
+      armyFaceMeaning({ troop: TroopType.Knight, order: 2, aspect: 2, skin: ASPECT_KNIGHT_SKINS[2] }),
+      armyFaceMeaning({ troop: TroopType.Knight, order: 2, aspect: 2, skin: undefined }),
+    ]);
   });
 });

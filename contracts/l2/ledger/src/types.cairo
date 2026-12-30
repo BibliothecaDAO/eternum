@@ -68,9 +68,7 @@ pub struct RankedPlayer {
 
 #[derive(Copy, Drop, Serde)]
 pub struct ChestContent {
-    pub kind: u8,
     pub cosmetic: u128,
-    pub lords: u256,
 }
 
 #[derive(Copy, Drop, Serde, starknet::Store)]
@@ -101,12 +99,6 @@ pub struct ChestBandPreset {
     pub metadata: u128,
     pub odds: ChestOdds,
     pub lords_shares: u8,
-}
-
-#[derive(Copy, Default, Drop, Serde, starknet::Store)]
-pub struct Credits {
-    pub swords: u32,
-    pub shields: u32,
 }
 
 #[derive(Copy, Default, Drop, Serde, starknet::Store)]
@@ -161,12 +153,4 @@ pub struct GameKey {
 pub struct SlotKey {
     pub shard: felt252,
     pub slot_id: u32,
-}
-
-#[derive(Copy, Drop, Serde, PartialEq, Debug)]
-pub struct MmrPreview {
-    pub wallet: ContractAddress,
-    pub mmr_before: u128,
-    pub mmr_after: u128,
-    pub delta: i32,
 }

@@ -8,14 +8,12 @@ import {
   TroopTier,
   TroopType,
   aspects,
-  beastOfModel,
   catalogOrder,
   type AspectId,
   type ID,
 } from "@bibliothecadao/types";
 import { Box3, Group, Matrix4, Mesh, Vector3, type PerspectiveCamera, type Scene } from "three";
 
-import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Lens } from "@/three/map-finish";
 import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
@@ -30,7 +28,8 @@ import { RiggedBeastActor, disposeRiggedTemplate } from "@/three/structures/rigg
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
-import { disposeBuildingModel, prepareBuildingModel } from "@/three/scenes/hexception-models";
+import { disposeSceneTemplates } from "@/three/utils/scene-templates";
+import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
@@ -192,7 +191,6 @@ export class StudioStage {
   private dust: RiggedBeastEffects | null = null;
   private growth: { to: number; elapsed: number; shown: boolean; wait: number } | null = null;
   private armies: StudioArmies | null = null;
-  private combat: CombatPresentationCoordinator | null = null;
   private combatBridge: WorldmapCombatPresentation | null = null;
   private troops: Record<"attacker" | "defender", StudioTroop> = {
     attacker: { category: TroopType.Knight, tier: TroopTier.T1 },
@@ -265,7 +263,6 @@ export class StudioStage {
     scene.add(this.hyperstructure.group);
     this.armies = new StudioArmies(scene, terrain, compile);
     await this.armies.prepare();
-    this.combat = new CombatPresentationCoordinator(scene);
     await this.loadBeasts();
     this.combatBridge = new WorldmapCombatPresentation(this.combatDeps(this.armies.roster()));
     this.reset();
@@ -415,7 +412,6 @@ export class StudioStage {
     this.advanceExploration(delta);
     if (this.context && this.veil) this.veil.update(delta, this.context.terrain, this.context.camera);
     this.fellTheCaught();
-    this.combat?.update(delta);
     this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
     for (const realm of [...this.realms, ...this.castles]) if (realm.group.visible) realm.updateAnimations(delta);
@@ -426,7 +422,6 @@ export class StudioStage {
     this.stop();
     this.dust?.dispose();
     this.standard?.dispose();
-    this.combat?.dispose();
     this.armies?.dispose();
     for (const beast of this.beasts) {
       beast.actor?.root.removeFromParent();
@@ -440,7 +435,7 @@ export class StudioStage {
     }
     for (const model of [...this.buildings, ...this.finds.map((find) => find.model)]) {
       model.removeFromParent();
-      disposeBuildingModel(model);
+      disposeSceneTemplates([model]);
     }
     this.context = null;
   }
@@ -484,6 +479,7 @@ export class StudioStage {
         defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
+        ambush: false,
         ...result,
         maxReward: [],
         timestamp: 0,
@@ -724,7 +720,7 @@ export class StudioStage {
   private combatDeps(armyManager: WorldmapCombatPresentationDeps["armyManager"]): WorldmapCombatPresentationDeps {
     return {
       armyManager,
-      getCombatPresentation: () => this.combat ?? undefined,
+      showBlow: (blow) => this.dust?.blow(blow),
       getArmyDisplayPosition: (entityId) => this.armyHex(entityId),
       getStructureHexPosition: (entityId) => this.beastAt(Number(entityId))?.hex,
       structureFighter: (entityId, foe) => {
@@ -754,7 +750,7 @@ export class StudioStage {
       if (!scene || !this.cast.has("battle")) continue;
       const actor = new RiggedBeastActor(beast.template, beast.species, { castShadow: true });
       const { attacker } = STUDIO_PLACES.battleLine[beast.pair]!;
-      actor.setPlacement(this.hexPosition(beast.hex), facing(beast.hex, attacker), beastOfModel(beast.species).scale);
+      actor.setPlacement(this.hexPosition(beast.hex), facing(beast.hex, attacker), 1);
       scene.add(actor.root);
       beast.actor = actor;
     }

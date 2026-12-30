@@ -91,7 +91,8 @@ async function siteDifference(base: string, game: string, site: string) {
   const route = await fetch(`${base}/games/${game}/sites/${site}`);
   const { body } = await readQuery(base, `/games/${game}/query?model=ExpeditionSite&entity_id=${site}`, "sites");
   const rows = (body as Page).rows;
-  const expected = route.status === 200 ? [canonical(await route.json())] : [];
+  const { guard_category, ...row } = await route.json();
+  const expected = route.status === 200 ? [canonical(row)] : [];
   const found = rows.map((row) => canonical(row.value));
   return canonical(found) === canonical(expected)
     ? undefined

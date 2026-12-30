@@ -4,6 +4,7 @@ import { NavMain } from "@/components/layout/nav-main";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from "@/components/ui/sidebar";
 import { Banknote, BookOpen, Castle, ClipboardPen, ExternalLink, LayoutDashboard, Vote } from "lucide-react";
 import { appUrl } from "@/site/lib/app-links";
+import { ETERNUM_SEASON_PASS } from "@/lib/constants";
 
 const data = {
   assets: [
@@ -27,7 +28,7 @@ const data = {
           url: "/realms/claims",
         },
         {
-          title: "Eternum Season Passes",
+          title: ETERNUM_SEASON_PASS,
           target: "_blank",
           url: "https://realms.market",
         },

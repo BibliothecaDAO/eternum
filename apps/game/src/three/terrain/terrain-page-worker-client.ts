@@ -1,8 +1,15 @@
 import { worldOrigin } from "../world-origin";
 import type { TerrainFogMask } from "./terrain-fog-mask";
-import type { PreparedTerrainPage, TerrainPageRequest, TerrainShroudInstance } from "./terrain-types";
+import type { TerrainPageWorkerResponse } from "./terrain-page-worker";
+import type {
+  PreparedTerrainPage,
+  TerrainPageRequest,
+  TerrainPropInstance,
+  TerrainShroudInstance,
+} from "./terrain-types";
 
 interface PendingTerrainPage {
+  props: TerrainPropInstance[];
   reject(error: Error): void;
   resolve(page: PreparedTerrainPage): void;
 }
@@ -12,13 +19,7 @@ interface PendingTerrainFogMask {
   resolve(mask: TerrainFogMask | null): void;
 }
 
-interface TerrainPageWorkerResponse {
-  error?: string;
-  fogMask?: TerrainFogMask | null;
-  id: number;
-  kind: "fog-mask" | "terrain-page";
-  page?: PreparedTerrainPage;
-}
+export class TerrainPreparationCancelled extends Error {}
 
 export class TerrainPageWorkerClient {
   private readonly pending = new Map<number, PendingTerrainPage>();
@@ -41,7 +42,7 @@ export class TerrainPageWorkerClient {
     const id = this.nextId;
     this.nextId += 1;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { reject, resolve });
+      this.pending.set(id, { props: [], reject, resolve });
       // The worker's module has its own origin; a page is built around the caller's.
       this.worker.postMessage({ id, kind: "terrain-page", origin: worldOrigin(), request });
     });
@@ -63,7 +64,7 @@ export class TerrainPageWorkerClient {
     this.worker.removeEventListener("message", this.handleMessage);
     this.worker.removeEventListener("error", this.handleWorkerError);
     this.worker.terminate();
-    this.rejectAll(new Error("Terrain page worker was disposed before completing pending work"));
+    this.rejectAll(new TerrainPreparationCancelled());
   }
 
   private readonly handleMessage = (event: MessageEvent<TerrainPageWorkerResponse>) => {
@@ -73,6 +74,10 @@ export class TerrainPageWorkerClient {
     }
     const pending = this.pending.get(event.data.id);
     if (!pending) return;
+    if (event.data.kind === "terrain-props") {
+      pending.props.push(...(event.data.props ?? []));
+      return;
+    }
     this.pending.delete(event.data.id);
     if (event.data.error) {
       pending.reject(new Error(event.data.error));
@@ -82,7 +87,7 @@ export class TerrainPageWorkerClient {
       pending.reject(new Error("Terrain page worker returned no page"));
       return;
     }
-    pending.resolve(event.data.page);
+    pending.resolve({ ...event.data.page, propInstances: pending.props });
   };
 
   private resolveFogMaskResponse(response: TerrainPageWorkerResponse): void {

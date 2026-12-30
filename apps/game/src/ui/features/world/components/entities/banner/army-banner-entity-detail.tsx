@@ -1,11 +1,10 @@
-import { words, getArmyFoodRequirementLabel } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import { armyOaths, configManager } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { memo, type ReactNode, useMemo } from "react";
 
-import { useResolvedWorldGameMode } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
@@ -14,7 +13,7 @@ import { HudChip, HudIconButton, HudPanel, HudPortrait, HudStamina } from "@/ui/
 import { TroopChip } from "@/ui/features/military/components/troop-chip";
 import { isStaminaRecharging } from "@/ui/shared/lib/stamina-visuals";
 import { resolveStaminaDisplay } from "@/ui/shared/lib/stamina-display";
-import { ID } from "@bibliothecadao/types";
+import { message, ID } from "@bibliothecadao/types";
 import { useArmyMovementReadiness } from "../../armies/army-movement-readiness";
 import { ArmyWarning } from "../../armies/army-warning";
 import { buildDisplayItems, CompactEntityInventory } from "../compact-entity-inventory";
@@ -60,7 +59,6 @@ const ArmyBannerEntityDetailContent = memo(
       () => buildDisplayItems(explorerResources, currentDefaultTick),
       [currentDefaultTick, explorerResources],
     );
-    const resolvedWorldMode = useResolvedWorldGameMode();
     const movementReadiness = useArmyMovementReadiness(explorer, structureResources);
     const owner = ownerStructure?.owner || null;
     const ownerProfile = usePlayerProfile(owner);
@@ -80,7 +78,7 @@ const ArmyBannerEntityDetailContent = memo(
     const inventoryLimit = compact ? 10 : undefined;
     const ownerDisplay = derivedData.addressName;
     const stationedDisplay = derivedData.structureOwnerName ?? words.entityDetail.fieldDeployment;
-    const ownerInitial = (ownerDisplay || "?").charAt(0).toUpperCase();
+    const ownerInitial = (ownerDisplay || "?").charAt(0);
     const currentStamina = derivedData.staminaDisplay?.committedCurrent ?? Number(derivedData.stamina.amount);
     const maxStamina = derivedData.maxStamina;
     const travelBlocked = movementReadiness ? !movementReadiness.canTravel : false;
@@ -90,7 +88,6 @@ const ArmyBannerEntityDetailContent = memo(
           minTravelStamina: movementReadiness.minTravelStamina,
           missingWheat: movementReadiness.foodWarnings.travel.missingWheat,
           missingFish: movementReadiness.foodWarnings.travel.missingFish,
-          wheatLabel: getArmyFoodRequirementLabel(resolvedWorldMode),
         })
       : null;
     const showResourceInventoryInline = inventoryItems.length > 0;
@@ -161,7 +158,7 @@ const ArmyBannerEntityDetailContent = memo(
             <CompactEntityInventory
               resources={explorerResources}
               maxItems={inventoryLimit}
-              emptyMessage="No resources carried."
+              emptyMessage={message("notice.noCargo")}
               showHiddenCount={false}
             />
           )}

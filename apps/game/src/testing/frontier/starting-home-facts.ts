@@ -1,5 +1,5 @@
 import { NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { type LabFact, wire } from "@/testing/frontier/facts";
 
@@ -34,23 +34,25 @@ function castleProductionRows(home: bigint, store: NativeFactStore, now: number)
         last_settled_at: now,
       }),
     },
-    {
-      model: "Building",
-      key: "0xb301",
-      value: wire({
-        game_id: 1,
-        structure_id: home,
-        inner_col: 10,
-        inner_row: 10,
-        category: BuildingType.ResourceLabor,
-        paused: false,
-        labor_paid: 0,
-      }),
-    },
+    castleAtTheCentre(home),
   ];
 }
 
-function startingBalances(home: bigint): LabFact[] {
+export const castleAtTheCentre = (home: bigint): LabFact => ({
+  model: "Building",
+  key: "0xb301",
+  value: wire({
+    game_id: 1,
+    structure_id: home,
+    inner_col: BUILDINGS_CENTER[0],
+    inner_row: BUILDINGS_CENTER[1],
+    category: BuildingType.ResourceLabor,
+    paused: false,
+    labor_paid: 0,
+  }),
+});
+
+export function startingBalances(home: bigint): LabFact[] {
   const starting = frontierSeasonOnePreset.balance.startingResources;
   return [...starting, { resource: ResourcesIds.Essence, amount: 0 }].map(
     ({ resource, amount }): LabFact => ({
@@ -74,8 +76,6 @@ function homeRows(founded: LabFact[], realm: NativeRows["Structure"], rules: Nat
       return [
         { ...row, value: wire({ game_id: 1, entity_id: realm.entity_id, capacity: (1n << 128n) - 1n, weight: 0n }) },
       ];
-    if (row.model === "RealmKnowledge")
-      return [{ ...row, value: wire({ game_id: 1, structure_id: realm.entity_id, learned: 0 }) }];
     if (row.model === "StructureBuildings")
       return [
         {

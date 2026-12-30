@@ -7,8 +7,8 @@ import { remark } from "remark";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkStringify from "remark-stringify";
-import { createServer } from "vite";
 
+import { createModuleServer } from "./module-server.mjs";
 import { docsAliases, docsDir } from "./paths.ts";
 
 const processor = remark().use(remarkMdx).use(remarkInclude).use(remarkGfm).use(remarkStringify);
@@ -112,10 +112,7 @@ const joinText = (parent) => {
 
 /** A Vite server that serves each page's expression module from memory. */
 const createExpressionServer = (modules) =>
-  createServer({
-    configFile: false,
-    logLevel: "silent",
-    appType: "custom",
+  createModuleServer({
     resolve: { alias: docsAliases },
     plugins: [
       {

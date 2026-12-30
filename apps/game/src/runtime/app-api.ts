@@ -26,8 +26,11 @@ const readSignal = (signal: AbortSignal | null | undefined) => {
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 };
 
+export const readApi = (input: string | URL, init: RequestInit = {}): Promise<Response> =>
+  fetch(input, { ...init, signal: readSignal(init.signal) });
+
 export const fetchApi = (input: string | URL, init: RequestInit = {}): Promise<Response> =>
-  fetch(input, isRead(init) ? { ...init, signal: readSignal(init.signal) } : init);
+  isRead(init) ? readApi(input, init) : fetch(input, init);
 
 const isRead = (init: RequestInit) => (init.method ?? "GET").toUpperCase() === "GET";
 

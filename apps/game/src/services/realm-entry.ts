@@ -1,4 +1,6 @@
-import { fetchApi } from "@/runtime/app-api";
+import { message } from "@bibliothecadao/types";
+import { contractReasonOf } from "@bibliothecadao/provider";
+import { fetchApi, readApi } from "@/runtime/app-api";
 import { words } from "@/ui/design-system/kit/words";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
@@ -13,24 +15,26 @@ export async function registerHomeSource(game: GameRef, realmId: number): Promis
   if (response.ok) return;
   const reply = (await response.json().catch(() => null)) as { error?: string } | null;
   const messages: Record<string, string> = {
-    realm_not_owned: "Linked wallet does not hold this Realm.",
-    realm_wallet_missing: "Link your Realm's wallet in Settings.",
-    realm_already_settled: "Realm already used in this game.",
-    realm_registration_refused: "This Realm cannot create your home.",
-    conflicting_entry_entitlement: "Another Realm is already registered for you in this game.",
+    realm_not_owned: message("notice.realmNotHeld"),
+    realm_wallet_missing: message("notice.missingWallet"),
+    realm_already_settled: message("notice.realmUsed"),
+    realm_registration_refused: message("notice.realmRefused"),
+    conflicting_entry_entitlement: message("notice.conflictingRealm"),
     settlement_not_open: words.homeStep.settlementNotOpen,
-    settlement_closed: "This game's settlement is closed.",
-    realm_check_unavailable: "Realm check unavailable. Try again.",
+    settlement_closed: message("notice.registrationClosed"),
+    realm_check_unavailable: message("notice.realmUnavailable"),
   };
-  throw new Error(messages[reply?.error ?? ""] ?? "Realm registration failed. Try again.");
+  throw new Error(messages[reply?.error ?? ""] ?? message("notice.registrationFailed"));
 }
+
+export const isHomeAlreadyFounded = (error: unknown): boolean => contractReasonOf(error) === "owner already settled";
 
 /**
  * The Realms the player's linked wallet holds, each with the index's map of it, from the Realm holdings index; empty
  * without a linked wallet.
  */
 export async function readHeldRealms(): Promise<HeldRealm[]> {
-  const response = await fetchApi("/api/value/held-realms", {
+  const response = await readApi("/api/value/held-realms", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

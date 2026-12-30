@@ -172,10 +172,6 @@ const earliestOfEach = (
   return phases;
 };
 
-/**
- * Every action's admission to visible, as the provider measures it: from sending the invoke to the stream reporting
- * its outcome with its facts applied. The harness reports the same figure for its bots.
- */
 export function recordAdmissionToVisible(milliseconds: number): void {
   admissionToVisibleMs = [...admissionToVisibleMs, milliseconds].slice(-MAX_MEASUREMENTS);
   publish();

@@ -1,16 +1,16 @@
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import sharp from "sharp";
 import { completed, failed, contextLossErrors } from "../evidence.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
-import { DAY_SUMMARY_GO_ON } from "../player-entry.mjs";
-import { FRONTIER, POLL_MS, cameraAtRest, inScene, readInPage, setWindowState, tabShown } from "./shared.mjs";
+import { continuePastTheDaySummary, ENTRY_DAY_SUMMARY_WAIT_MS } from "../player-entry.mjs";
+import { POLL_MS, cameraAtRest, inScene, readInPage, setWindowState, tabShown } from "./shared.mjs";
 
 export const labDayTurn = (scenario) => ({
   mode: "frontier",
   lab: scenario,
   chainId: "0x1ab9",
   gameId: 1,
-  card: FRONTIER.card,
 });
 
 export const labDayTurnSteps = (expected) => [
@@ -20,16 +20,21 @@ export const labDayTurnSteps = (expected) => [
 ];
 
 export const RECORDED_DAY_2 = {
-  totals: ["35Reveals", "5Sites cleared", "+524Labor", "+7.2KEssence"],
+  totals: ["+7,246Essence", "+524Labor", "0Glory"],
   notice: null,
 };
 
 export const DAY_2_OUT_OF_REACH = {
-  totals: ["—Reveals", "—Sites cleared", "—Labor", "—Essence"],
+  totals: ["—Essence", "—Labor", "0Glory"],
   notice: wordAt("dayTotalsUnknown"),
 };
 
-const LAB_DAY_3_SITE = { col: 650, row: 850 };
+const { spacing: REALM_SPACING } = release.definition.settlement;
+
+const labSiteOnRow = (row) => ({ col: REALM_SPACING * 6.5, row: REALM_SPACING * row });
+
+const LAB_DAY_2_SITE = labSiteOnRow(4.5);
+const LAB_DAY_3_SITE = labSiteOnRow(8.5);
 
 const DAY_SUMMARY_WAIT_MS = 90_000;
 
@@ -39,11 +44,11 @@ const DAY_END_STATE = `JSON.stringify({
   phase: document.querySelector("[data-day-end]")?.dataset.dayEnd ?? "day",
   card: document.querySelector("section[aria-label$=' complete']")?.getAttribute("aria-label") ?? null,
   totals: [...document.querySelectorAll("section[aria-label$=' complete'] [data-total]")].map((cell) => cell.textContent),
-  notice: document.querySelector("section[aria-label$=' complete'] .ui-notice")?.textContent ?? null,
+  notice: document.querySelector("section[aria-label$=' complete'] :is([role='status'], [role='alert'])")?.textContent ?? null,
   camera: window.__eternumMapSelection?.camera ?? null,
 })`;
 
-async function readTheDaySummary({ browser }) {
+export async function readTheDaySummary({ browser }) {
   return readUntil(
     () => browser.read(DAY_END_STATE),
     (shown) => shown.card !== null,
@@ -51,7 +56,7 @@ async function readTheDaySummary({ browser }) {
   );
 }
 
-function summaryShows(expected) {
+export function summaryShows(expected) {
   return ({ played }) => {
     if (played.card !== "Day 2 complete") return failed(`the summary shown is ${played.card ?? "none"}`, played);
     if (JSON.stringify(played.totals) !== JSON.stringify(expected.totals))
@@ -65,9 +70,10 @@ function summaryShows(expected) {
   };
 }
 
-async function continueIntoTheNewDay({ browser }) {
+async function continueIntoTheNewDay({ browser, owner }) {
   const before = browser.read(DAY_END_STATE);
-  browser.run(["click", DAY_SUMMARY_GO_ON]);
+  if (!(await continuePastTheDaySummary(browser, owner, ENTRY_DAY_SUMMARY_WAIT_MS)))
+    throw new Error("the day's summary offered no button to go on");
   await readUntil(
     () => browser.read(DAY_END_STATE),
     (shown) => shown.phase === "day",
@@ -77,13 +83,14 @@ async function continueIntoTheNewDay({ browser }) {
   return { before, after: browser.read(DAY_END_STATE) };
 }
 
+const onSite = (on, site) => on && Math.abs(on.col - site.col) <= 1 && Math.abs(on.row - site.row) <= 1;
 const cameraOnSite =
   (site, day) =>
   ({ played }) => {
     const { before, after } = played;
     if (after.phase !== "day") return failed(`the screen is still on the day's end (${after.phase})`, played);
     const on = after.camera;
-    if (!on || Math.abs(on.col - site.col) > 1 || Math.abs(on.row - site.row) > 1)
+    if (!onSite(on, site))
       return failed(
         `the camera looks at ${JSON.stringify(on)}, not the realm's ${day} site ${JSON.stringify(site)}`,
         played,
@@ -279,7 +286,7 @@ export const LAB_SEASON_OPENS_STEPS = [
   { name: "into-day-1", play: waitForADayTurn(SEASON_OPENS_WAIT_MS), watchMs: 0, verify: dayOneTurnedOntoTheRealm },
 ];
 
-const LAB_DAY_1_SITE = { col: 650, row: 50 };
+const LAB_DAY_1_SITE = labSiteOnRow(0.5);
 
 const cameraOnTheFirstSite = cameraOnSite(LAB_DAY_1_SITE, "day-1");
 
@@ -289,3 +296,30 @@ function dayOneTurnedOntoTheRealm({ played }) {
   const camera = cameraOnTheFirstSite({ played });
   return camera.status === "completed" ? completed({ ...camera, phases: played.phases }) : camera;
 }
+
+export const watchedDayTurnSteps = [
+  { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
+  {
+    name: "follow-realm",
+    watchMs: 1000,
+    play: async ({ browser }) => {
+      const before = browser.read(DAY_END_STATE);
+      const after = await readUntil(
+        () => browser.read(DAY_END_STATE),
+        (shown) => shown.phase !== "day" || shown.card !== null || onSite(shown.camera, LAB_DAY_3_SITE),
+        SEASON_OPENS_WAIT_MS,
+      );
+      await cameraAtRest(browser);
+      return { before, after, rest: browser.read(DAY_END_STATE) };
+    },
+    verify: ({ played }) => {
+      if (!onSite(played.before.camera, LAB_DAY_2_SITE))
+        return failed("Watch opened away from its day-2 Realm", played);
+      if (played.after.phase !== "day" || played.after.card !== null)
+        return failed("Spectator saw the player's summary", played);
+      return cameraOnTheNewSiteWithNoSummary({
+        played: { before: played.before, after: played.rest, phases: [played.after.phase] },
+      });
+    },
+  },
+];

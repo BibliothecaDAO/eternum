@@ -2,9 +2,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
-import { formatAmount } from "@bibliothecadao/types";
+import { frontierSeasonOnePreset as preset } from "../../../../../../../config/source/frontier/season-one";
+import { formatAmount, formatCharge } from "@bibliothecadao/types";
 import { CastleView } from "../upgrade/castle-view";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -21,6 +22,13 @@ afterEach(() => {
   host.remove();
 });
 
+const Castle = (view: Pick<Parameters<typeof CastleView>[0], "now" | "upgrade">) => (
+  <>
+    <DrawnSheet />
+    <CastleView laborRate="+1.7/min" lore={[]} onLore={() => {}} onClose={() => {}} {...view} />
+  </>
+);
+
 const buttons = () => [...host.querySelectorAll<HTMLButtonElement>("button")];
 
 describe("the castle", () => {
@@ -29,8 +37,8 @@ describe("the castle", () => {
     art: "realm-1" as const,
     plots: [6, 18, 36, 60][level],
     slots: [3, 4, 5, 6][level],
-    wheatStore: [6_000, 18_000, 40_000, 80_000][level],
-    laborStore: nativeStructureConstants.LABOR_STORES[level],
+    wheatStore: preset.board.resourceStoreCaps[level],
+    laborStore: preset.board.resourceStoreCaps[level],
     maxArmySize: [3_000, 9_000, 25_000, 60_000][level],
   });
 
@@ -38,17 +46,15 @@ describe("the castle", () => {
     const onUpgrade = vi.fn();
     act(() =>
       root.render(
-        <CastleView
-          laborRate="+1.7/min"
+        <Castle
           now={side(1)}
           upgrade={{
             next: side(2),
-            prices: [{ of: "labor", amount: 15_000 }],
+            prices: [{ of: "labor", amount: 15_000, short: false }],
             refusal: undefined,
             sending: false,
             onUpgrade: onUpgrade,
           }}
-          onClose={() => {}}
         />,
       ),
     );
@@ -56,60 +62,51 @@ describe("the castle", () => {
     expect(sheet.textContent).toContain("City");
     expect(sheet.textContent).toContain("Kingdom");
     // One table read across, each thing the level gives now → next, in the owner's words (no "troops a deploy").
-    const rows = [...sheet.querySelectorAll("[data-compare] > div:not(:first-child)")].map((row) =>
-      [...row.children].map((cell) => cell.textContent),
-    );
-    expect(rows).toEqual([
-      ["Plots", "18", "→", "36"],
-      ["Army slots", "4", "→", "5"],
-      ["Wheat storage", "18K", "→", "40K"],
-      ["Labor storage", formatAmount(side(1).laborStore), "→", formatAmount(side(2).laborStore)],
-      [words.maxArmySize, "9,000", "→", "25K"],
+    const rows = [...sheet.querySelectorAll("[data-compare-row]")].map((row) => [
+      row.querySelector("[data-compare-word]")!.textContent,
+      ...[...row.querySelectorAll("[data-compare-figure]")].map((figure) => figure.textContent),
     ]);
-    expect(host.querySelector('.ui-window__foot .ui-price [role="img"]')?.getAttribute("aria-label")).toBe("15K Labor");
-    expect(
-      buttons()
-        .find((button) => button.textContent === "Upgrade")!
-        .closest(".ui-window__foot"),
-    ).not.toBeNull();
-    act(() =>
-      buttons()
-        .find((button) => button.textContent === "Upgrade")!
-        .click(),
-    );
+    expect(rows).toEqual([
+      ["Plots", "18", "36"],
+      ["Wheat storage", formatAmount(side(1).wheatStore), formatAmount(side(2).wheatStore)],
+      ["Labor storage", formatAmount(side(1).laborStore), formatAmount(side(2).laborStore)],
+      [words.castleGives.slots, "4", "5"],
+      [words.maxArmySize, "9,000", "25K"],
+    ]);
+    expect(sheet.textContent).toContain("15K");
+    act(() => buttonSeen(sheet, words.upgrade)!.click());
     expect(onUpgrade).toHaveBeenCalled();
   });
 
-  it("keeps Upgrade, dimmed, beside what it needs against what is held when the realm cannot pay, and nothing else", () => {
+  it("keeps the short price beside disabled Upgrade without repeating the stock", () => {
     const onUpgrade = vi.fn();
     act(() =>
       root.render(
-        <CastleView
-          laborRate="+1.7/min"
+        <Castle
           now={side(0)}
           upgrade={{
             next: side(1),
-            prices: [{ of: "labor", amount: 4_000 }],
+            prices: [{ of: "labor", amount: 4_000, short: true }],
             refusal: { reason: { kind: "short", of: "labor", held: 2_011, need: 4_000, wait: 19 * 3_600 + 44 * 60 } },
             sending: false,
             onUpgrade: onUpgrade,
           }}
-          onClose={() => {}}
         />,
       ),
     );
-    const upgrade = buttons().find((button) => button.getAttribute("aria-label") === "Upgrade")!;
+    const sheet = host.querySelector("section[aria-label='Castle']")!;
+    const upgrade = buttonSeen(sheet, words.upgrade)!;
     expect(upgrade.disabled).toBe(true);
-    // The foot is the line and the verb: no price line repeating the need, no Explore (owner, 27 October).
-    const foot = upgrade.closest(".ui-window__foot")!;
-    expect(foot.textContent).toBe("Needs 4,000 Labor, have 2,011 · in 19h 44m");
-    expect(foot.querySelectorAll("button")).toHaveLength(1);
+    const price = [formatCharge(4_000), words.labor, words.researchTree.states.short].join(" ");
+    expect(sheet.querySelector(`[role="img"][aria-label="${price}"]`)).not.toBeNull();
+    expect(sheet.textContent).not.toContain(formatCharge(2_011));
+    expect(buttons().map(seenText)).toEqual(["", words.upgrade]);
     act(() => upgrade.click());
     expect(onUpgrade).not.toHaveBeenCalled();
   });
 
   it("has no next side and no verb without an upgrade: the last level, or a castle the viewer does not own", () => {
-    act(() => root.render(<CastleView laborRate="+1.7/min" now={side(3)} onClose={() => {}} />));
-    expect(buttons().some((button) => button.textContent?.startsWith("Upgrade"))).toBe(false);
+    act(() => root.render(<Castle now={side(3)} upgrade={undefined} />));
+    expect(buttonSeen(host, words.upgrade) !== undefined).toBe(false);
   });
 });

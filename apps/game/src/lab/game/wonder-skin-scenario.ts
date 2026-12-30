@@ -1,6 +1,9 @@
-import { devconHoldingOf, devCosmeticsUnlocked, holdsRealmSkin, holdsWonder } from "@bibliothecadao/eternum";
+import { accountSkins, devCosmeticsUnlocked, holdsRealmSkin, holdsWonder } from "@bibliothecadao/eternum";
+
+import { ASPECT_KNIGHT_SKINS } from "@bibliothecadao/types";
 
 import { type LabScenario, wire } from "@/testing/frontier/facts";
+import { heldSkin } from "./held-skin-scenario";
 import { withBarracks } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
 
@@ -16,6 +19,7 @@ export const wonderSkinScenario = (): LabScenario => {
       value: wire({ ...realm, metadata: { ...realm.metadata, has_wonder: true } }),
     },
     { model: "HomeAspect", key: "0x5c11", value: wire({ game_id: HOME.game_id, home: HOME.entity_id, aspect: 3 }) },
+    ...Object.values(ASPECT_KNIGHT_SKINS).map(({ skin }) => heldSkin(BigInt(realm.owner), skin)),
   ]);
   return {
     ...scenario,
@@ -27,10 +31,9 @@ export const wonderSkinScenario = (): LabScenario => {
       const home = chain.require("Structure", { game_id: 1, entity_id });
       if (BigInt(home.owner) !== BigInt(scenario.player)) throw new Error("actor does not own realm");
       const holding = {
-        sealHeld: chain.get("Seal", { game_id: 1, account: home.owner }) !== undefined,
+        skins: accountSkins(chain, home.owner),
         aspect: chain.get("HomeAspect", { game_id: 1, home: home.entity_id })?.aspect ?? null,
         hasWonder: holdsWonder(home),
-        ...devconHoldingOf(home.owner),
         devUnlocked: devCosmeticsUnlocked(chain.get("GameRegistry", { game_id: 1 })),
       };
       if (!holdsRealmSkin(holding, family)) throw new Error("realm skin not held");

@@ -1,15 +1,11 @@
 use core::pedersen::pedersen;
+pub use realms_player_account::games::{
+    Authentication, IGamesAuthentication, IGamesAuthenticationDispatcher, IGamesAuthenticationDispatcherTrait,
+};
 use starknet::{ClassHash, ContractAddress};
 
-#[derive(Copy, Drop, Serde, starknet::Store)]
-pub struct Authentication {
-    pub account_class: ClassHash,
-    pub guardian_public_key: felt252,
-}
-
-/// The shard fixes both the account class and guardian; both determine every player address.
-pub fn player_account_address(realms_id: felt252, class: ClassHash, guardian: felt252) -> ContractAddress {
-    let calldata_hash = pedersen(pedersen(pedersen(0, realms_id), guardian), 2);
+pub fn player_account_address(realms_id: felt252, class: ClassHash, games: ContractAddress) -> ContractAddress {
+    let calldata_hash = pedersen(pedersen(pedersen(0, realms_id), games.into()), 2);
     let prefix = pedersen(pedersen(0, 'STARKNET_CONTRACT_ADDRESS'), 0);
     let raw = pedersen(pedersen(pedersen(pedersen(prefix, realms_id), class.into()), calldata_hash), 5);
     let normalized: u256 = raw.into() % 0x7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00;
@@ -24,8 +20,10 @@ pub struct DeploymentConfiguration {
 }
 
 #[starknet::interface]
-pub trait IGamesAuthentication<T> {
-    fn authentication(self: @T) -> crate::games::Authentication;
+pub trait IGamesAccounts<T> {
+    fn join(ref self: T, realms_id: felt252, device_key: felt252, guardian_r: felt252, guardian_s: felt252);
+    fn set_guardian(ref self: T, guardian_public_key: felt252);
+    fn approve_account_class(ref self: T, class_hash: ClassHash);
 }
 
 #[starknet::interface]
@@ -33,6 +31,7 @@ pub trait IGamesRoles<T> {
     fn owner(self: @T) -> ContractAddress;
     fn launcher(self: @T) -> ContractAddress;
     fn set_launcher(ref self: T, launcher: ContractAddress);
+    fn upgrade(ref self: T, class_hash: ClassHash);
 }
 
 #[starknet::interface]
@@ -44,21 +43,26 @@ pub trait IGamesPlay<T> {
 pub trait IGamesRandomness<T> {
     fn vrf_public_key(self: @T) -> realms_vrf_verifier::vendor::ecvrf::Point;
     fn l2_gas_bound(self: @T) -> u64;
+    fn set_randomness(ref self: T, vrf_public_key: realms_vrf_verifier::vendor::ecvrf::Point, l2_gas_bound: u64);
 }
 
 #[starknet::interface]
 pub trait IGamesSlots<T> {
     fn view_call(self: @T, game_id: u32, slot: u8, calldata: Span<felt252>) -> Span<felt252>;
     fn authority_call(ref self: T, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252>;
+    fn family_view(self: @T, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252>;
+    fn record_roster(ref self: T, game_id: u32, players: Span<ContractAddress>);
 }
 
 #[starknet::contract]
 pub mod Games {
-    use starknet::ContractAddress;
     use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
-    use crate::games::Authentication;
+    use starknet::{ClassHash, ContractAddress};
     use crate::games_entry::GamesEntry;
-    use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState};
+    use crate::logic::release::{
+        ISlotAuthorityDispatcherTrait, ISlotFamilyViewDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState,
+    };
+    use crate::settlement::IRosterSeatingDispatcherTrait;
     component!(path: GamesEntry, storage: entry, event: EntryEvent);
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
     impl EntryInternal = GamesEntry::InternalImpl<ContractState>;
@@ -67,6 +71,8 @@ pub mod Games {
     impl Releases = ReleaseState::ReleasesImpl<ContractState>;
     #[abi(embed_v0)]
     impl AuthenticationViews = GamesEntry::AuthenticationImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl Accounts = GamesEntry::AccountsImpl<ContractState>;
     #[abi(embed_v0)]
     impl RandomnessViews = GamesEntry::RandomnessImpl<ContractState>;
     #[abi(embed_v0)]
@@ -89,6 +95,19 @@ pub mod Games {
                 class_hash: filled(crate::logic::release::family_class(family, slot)),
             }
                 .slot_authority(family, calldata)
+        }
+        fn family_view(self: @ContractState, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252> {
+            crate::logic::release::ISlotFamilyViewLibraryDispatcher {
+                class_hash: filled(crate::logic::release::family_class(family, slot)),
+            }
+                .slot_family_view(family, calldata)
+        }
+        fn record_roster(ref self: ContractState, game_id: u32, players: Span<ContractAddress>) {
+            crate::logic::release::assert_launcher();
+            crate::settlement::IRosterSeatingLibraryDispatcher {
+                class_hash: filled(crate::logic::release::class_of(game_id, crate::slots::SETTLEMENT)),
+            }
+                .record_roster(game_id, players);
         }
     }
 
@@ -218,6 +237,16 @@ pub mod Games {
                 credit,
             )
         }
+        fn credit_boon_pack(ref self: ContractState, game_id: u32, credit: crate::fragments::PackCredit, day: u64) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_boon_pack(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+                day,
+            )
+        }
         fn credit_seal(ref self: ContractState, game_id: u32, credit: crate::fragments::SealCredit) {
             crate::entry::IHomeGrantsDispatcherTrait::credit_seal(
                 crate::entry::IHomeGrantsLibraryDispatcher {
@@ -225,6 +254,22 @@ pub mod Games {
                 },
                 game_id,
                 credit,
+            )
+        }
+        fn carry_glory(ref self: ContractState, carry: crate::glory::GloryCarry) {
+            crate::entry::IHomeGrantsDispatcherTrait::carry_glory(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                carry,
+            )
+        }
+        fn grant_skin(ref self: ContractState, grant: crate::skins::SkinGrant) {
+            crate::entry::IHomeGrantsDispatcherTrait::grant_skin(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                grant,
             )
         }
     }
@@ -248,8 +293,8 @@ pub mod Games {
     fn constructor(
         ref self: ContractState,
         owner: ContractAddress,
-        launcher: ContractAddress,
-        authentication: Authentication,
+        account_class: ClassHash,
+        guardian_public_key: felt252,
         release_id: u32,
         release: crate::logic::release::Release,
         classes: Span<starknet::ClassHash>,
@@ -258,7 +303,9 @@ pub mod Games {
     ) {
         self
             .entry
-            .initializer(owner, launcher, authentication, release_id, release, classes, vrf_public_key, l2_gas_bound);
+            .initializer(
+                owner, account_class, guardian_public_key, release_id, release, classes, vrf_public_key, l2_gas_bound,
+            );
     }
 
     #[external(v0)]

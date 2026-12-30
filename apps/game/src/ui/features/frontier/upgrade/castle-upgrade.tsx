@@ -1,6 +1,11 @@
+import { useState } from "react";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { PetVisit } from "../building/pet-visit";
+import { words } from "@/ui/design-system/kit/words";
+import { readCollectionCount } from "../building/pet-collection";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
-import { realmSkinPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
+import { realmSkinPainting } from "@/ui/design-system/home-icons";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { type RealmLevelUp, useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
@@ -8,15 +13,15 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { storePriceKind } from "../stores";
-import type { Refusal } from "@/ui/design-system/kit/refusal";
-import { knownAmount } from "@/ui/utils/utils";
-import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
+import { buildablePlotCount, configManager, ResourceManager } from "@bibliothecadao/eternum";
+import { castleArmies } from "@bibliothecadao/eternum/troop-stamina";
 import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
-import { realmPerHour } from "../hud/army-order";
-import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
+import { realmStock } from "../hud/army-order";
+import type { CastleSide, CastleUpgradeOrder } from "./castle-screen";
+import { CastleView } from "./castle-view";
 import { useResearchTree } from "../research/research-facts";
 import { castleLabor } from "../production/store-makers";
 
@@ -52,17 +57,20 @@ export const CastleUpgrade = ({
   const ordersAllowed = useUIStore(canIssueOrders);
   const levelUp = useRealmLevelUp(safeInteger(realm.entity_id));
   const tree = useResearchTree(realm);
+  const [inside, open] = useState(false);
+  const count = useNativeSelection(
+    ["PetsFreed", "PetRules"],
+    (store) => store.get("PetRules", { game_id: realm.game_id }) && readCollectionCount(store, realm),
+  );
   if (!levelUp) return null;
+  if (ordersAllowed && inside && count) return <PetVisit realm={realm} from={words.castle} leave={() => open(false)} />;
   return (
     <CastleView
-      now={castleSide(setup.store, realm.game_id, levelUp.currentLevel, realmSkinPainting(setup.store, realm))}
-      laborRate={formatRate(castleLabor(setup.store, realm, tick))}
-      research={
-        ordersAllowed &&
-        tree && (
-          <CastleResearch nodes={tree.nodes.filter(({ branch }) => branch === "castle")} onOpen={onResearchPage} />
-        )
-      }
+      clearing={ordersAllowed && count ? { count, open: () => open(true) } : undefined}
+      now={castleSide(setup.store, realm, levelUp.currentLevel)}
+      laborRate={formatRate(castleLabor(setup.store, realm))}
+      lore={ordersAllowed && tree ? tree.nodes.filter(({ branch }) => branch === "castle") : []}
+      onLore={onResearchPage}
       upgrade={ordersAllowed && levelUp.mode !== "max" ? upgradeOrder(setup.store, realm, levelUp, tick) : undefined}
       onClose={onClose}
     />
@@ -77,45 +85,43 @@ const upgradeOrder = (
   tick: number,
 ): CastleUpgradeOrder => {
   return {
-    next: castleSide(store, realm.game_id, levelUp.nextLevel, realmSkinPainting(store, realm)),
-    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount })),
-    refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
+    next: castleSide(store, realm, levelUp.nextLevel),
+    ...castleUpgradeCost(store, realm, levelUp, tick),
     sending: levelUp.loading,
     onUpgrade: levelUp.run,
   };
 };
 
-export const castleUpgradeRefusal = (
+export const castleUpgradeCost = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   levelUp: RealmLevelUp,
   tick: number,
-): Refusal | undefined => {
+): Pick<CastleUpgradeOrder, "prices" | "refusal"> => {
   const realmId = safeInteger(realm.entity_id);
-  const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
-  const short = levelUp.requirements.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
-  if (short)
-    return {
-      reason: realmShortfall(
-        storePriceKind(short.resource),
-        held(short.resource),
-        short.amount,
-        realmPerHour(store, realmId, short.resource, tick),
-      ),
-    };
-  return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
+  const costs = levelUp.requirements.map(({ resource, amount }) => {
+    const of = resourcePriceKind(resource);
+    const stock = realmStock(store, realmId, resource, tick);
+    const short = (stock.held ?? 0) < amount;
+    return { price: { of, amount, short }, reason: short ? realmShortfall(of, stock, amount) : undefined };
+  });
+  const missing = costs.find(({ reason }) => reason?.counted === "limit") ?? costs.find(({ price }) => price.short);
+  const reason =
+    missing?.reason ?? (levelUp.refusal ? { kind: "failed" as const, line: `${levelUp.refusal}.` } : undefined);
+  return { prices: costs.map(({ price }) => price), refusal: reason && { reason } };
 };
 
-const castleSide = (store: NativeFactStore, gameId: number, level: number, painting: HomePaintingKind): CastleSide => {
-  const art = realmMeaning(level, false, painting);
+const castleSide = (store: NativeFactStore, realm: NativeRows["Structure"], level: number): CastleSide => {
+  const art = realmMeaning(level, false, realmSkinPainting(store, realm));
   if (!art) throw new Error(`No castle art for level ${level}`);
+  const manager = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
   return {
     level,
     art,
     plots: buildablePlotCount(level),
-    slots: configManager.getArmySlots(level),
-    wheatStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Wheat)),
-    laborStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Labor)),
+    wheatStore: wholeOrUnknown(manager.storeLimitAt(level, ResourcesIds.Wheat)),
+    laborStore: wholeOrUnknown(manager.storeLimitAt(level, ResourcesIds.Labor)),
+    slots: castleArmies(store, realm.game_id, level),
     maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),
   };
 };

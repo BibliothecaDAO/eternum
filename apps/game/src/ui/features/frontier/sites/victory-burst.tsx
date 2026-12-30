@@ -1,119 +1,252 @@
-import "./victory-burst.css";
-
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { followOpenMapArea, type ScreenArea } from "@/three/utils/labels/hud-clearance";
-import { Icon } from "@/ui/design-system/icon";
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
+import { useGameView } from "@/hooks/use-game-view";
+import { gameLayers } from "@/three/game-ui/game-layers";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
+import { FigureRoll } from "@/three/ui/figure-roll";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { stack, type UiBox } from "@/three/ui/ui-node";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import type { Rect, Size } from "@/three/map-plates/map-plate-layout";
+import { followOpenMapArea, PAGE_INSET, type ScreenArea } from "@/three/utils/labels/hud-clearance";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
-import { formatShort } from "@bibliothecadao/types";
-import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { configManager, isSupplyPost, siteIdentity } from "@bibliothecadao/eternum";
+import { formatGain, resourceName, sharedWords, StructureType } from "@bibliothecadao/types";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 
-import { useHudPixels } from "../hud/hud-popover";
+import { useFrontierRealm } from "../frontier-home";
+import { useVeilBoss } from "../use-veil-boss";
+import { PetNotice } from "./pet-notice";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
-const ABOVE_THE_FIGHT_PX = 150;
+const REWARD_ABOVE_FIGHT_PX = 45;
+const WORD_ABOVE_REWARD_PX = 24;
+const REWARD_CLEAR_PX = 16;
+const UNTOLD = { won: null, opensPost: false } as const;
 
 interface Burst {
   clear: SiteClear;
   at: { x: number; y: number };
+  units: readonly Rect[];
+  isFirst: boolean;
 }
 
-const useVictoryBurstStore = create<{ burst: Burst | "due" | null }>(() => ({ burst: null }));
+const useVictoryBurstStore = create<{
+  due: readonly SiteClear["siteId"][];
+  bursts: readonly Burst[];
+  pet?: SiteClear["freedPet"];
+}>(() => ({
+  due: [],
+  bursts: [],
+}));
 
-export const victoryBurstDue = (): void => useVictoryBurstStore.setState({ burst: "due" });
+useVictoryBurstStore.subscribe(({ bursts }) =>
+  useFightHoldStore.setState({ isVictoryTold: bursts.some(({ isFirst }) => isFirst) }),
+);
 
-export const showVictoryBurst = (clear: SiteClear, at: Burst["at"]): void =>
-  useVictoryBurstStore.setState({ burst: { clear, at } });
+export const victoryBurstDue = ({ siteId }: SiteClear): void =>
+  useVictoryBurstStore.setState(({ due }) => ({ due: [...due, siteId] }));
 
-const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null });
+export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], units: Burst["units"], isFirst = true): void =>
+  useVictoryBurstStore.setState(({ due, bursts }) => ({
+    due: due.filter((siteId) => siteId !== clear.siteId),
+    bursts: [...bursts.filter((burst) => burst.clear.siteId !== clear.siteId), { clear, at, units, isFirst }],
+  }));
 
-export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
+const endVictoryBurst = (ended: Burst): void =>
+  useVictoryBurstStore.setState(({ bursts }) => ({
+    bursts: bursts.filter((burst) => burst !== ended),
+    ...(ended.clear.freedPet ? { pet: ended.clear.freedPet } : {}),
+  }));
+
+type Bursts = ReturnType<typeof useVictoryBurstStore.getState>;
+const isBurstTold = ({ due, bursts }: Bursts): boolean => due.length > 0 || bursts.length > 0;
+
+export const isVictoryBurstPlaying = (): boolean => isBurstTold(useVictoryBurstStore.getState());
+
+export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore(isBurstTold);
 
 export const VictoryBurst = () => {
-  const burst = useVictoryBurstStore((state) => (state.burst === "due" ? null : state.burst));
-  useEffect(() => {
-    if (!burst) return;
-    const ends = setTimeout(endVictoryBurst, VICTORY_BURST_MS);
-    window.addEventListener("pointerdown", endVictoryBurst, { once: true, capture: true });
-    return () => {
-      clearTimeout(ends);
-      window.removeEventListener("pointerdown", endVictoryBurst, { capture: true });
-    };
-  }, [burst]);
-  return burst ? <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} /> : null;
-};
-
-const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
-  const opensPost = useClearOpenedPost(clear.siteId);
-  const block = useRef<HTMLDivElement>(null);
-  const place = usePlaceOverFight(block, at);
+  const bursts = useVictoryBurstStore((state) => state.bursts);
+  const pet = useVictoryBurstStore((state) => state.pet);
   return (
-    <div className="victory-burst-area" style={place ? { visibility: "visible", ...place.area } : undefined}>
-      <div
-        ref={block}
-        role="status"
-        aria-label={`${words.fightResult.victory}: ${siteDisplayName(Number(clear.siteId))} ${words.fightResult.cleared}`}
-        className="victory-burst"
-        data-victory-burst
-        style={{ ...place?.block, "--victory-burst-ms": `${VICTORY_BURST_MS}ms` } as CSSProperties}
-      >
-        <span className="victory-burst__ring" aria-hidden="true" />
-        <b className="victory-burst__word">{words.fightResult.victory}</b>
-        {opensPost && (
-          <span className="victory-burst__figure" data-tone="gold">
-            <Icon name="flag" size={18} />
-            {words.supplyPost.open}
-          </span>
-        )}
-        {clear.troopsLost > 0 && (
-          <span className="victory-burst__figure" data-tone="bad" aria-label={words.troops}>
-            <Icon name="troops" size={18} />
-            {formatShort(-clear.troopsLost, { signed: true })}
-          </span>
-        )}
-      </div>
-    </div>
+    <>
+      {bursts.map((burst) => (
+        <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} />
+      ))}
+      {pet && (
+        <PetNotice key={String(pet.id)} pet={pet} dismiss={() => useVictoryBurstStore.setState({ pet: undefined })} />
+      )}
+    </>
   );
 };
 
-interface Place {
-  area: { left: number; top: number; width: number; height: number };
-  block: { left: number; top: number };
-}
+const BURST = "victory-burst";
 
-const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Place | null => {
-  const toHud = useHudPixels();
-  const [place, setPlace] = useState<Place | null>(null);
-  useLayoutEffect(() => {
-    return followOpenMapArea((area) => {
-      const { offsetWidth: width, offsetHeight: height } = block.current!;
-      const open = {
-        left: toHud(area.left),
-        right: toHud(area.right),
-        top: toHud(area.top),
-        bottom: toHud(area.bottom),
-      };
-      setPlace(placeInOpenMap({ x: toHud(at.x), y: toHud(at.y) }, { width, height }, open));
-    });
-  }, [block, at, toHud]);
-  return place;
+const BurstAtFight = ({ burst }: { burst: Burst }) => {
+  const { clear } = burst;
+  const { setup } = useGame();
+  const { name } = siteIdentity(Number(clear.siteId), setup.store, StructureType[clear.kind]);
+  const opensPost = useClearOpenedPost(clear.siteId);
+  const won = useWon(clear);
+  const open = useOpenMapArea();
+  const [startedAt] = useState(() => performance.now());
+  const [roll] = useState(() => new FigureRoll(wantsLessMotion));
+  useEffect(() => {
+    roll.play(BURST, startedAt, VICTORY_BURST_MS);
+    const end = () => endVictoryBurst(burst);
+    const ends = setTimeout(end, VICTORY_BURST_MS);
+    if (burst.isFirst) window.addEventListener("pointerdown", end, { once: true, capture: true });
+    return () => {
+      clearTimeout(ends);
+      window.removeEventListener("pointerdown", end, { capture: true });
+    };
+  }, [burst, roll, startedAt]);
+  useGameView(
+    "labels",
+    "frontier",
+    (look, page) => {
+      const passedMs = () => performance.now() - startedAt;
+      const facts = { name, won, opensPost, pageWidth: page.width, passedMs };
+      return stack([open && standingInOpenMap(look, facts, burst, open)], {
+        ...page,
+        untouched: true,
+      });
+    },
+    roll,
+  );
+  return null;
 };
 
-const placeInOpenMap = (fight: Burst["at"], block: { width: number; height: number }, open: ScreenArea): Place => {
-  const area = { left: open.left, top: open.top, width: open.right - open.left, height: open.bottom - open.top };
+const useOpenMapArea = (): ScreenArea | null => {
+  const [open, setOpen] = useState<ScreenArea | null>(null);
+  useEffect(() => {
+    return followOpenMapArea(setOpen);
+  }, []);
+  return open;
+};
+
+interface Won {
+  amount: number;
+  of: string;
+}
+
+interface BurstFacts {
+  name: string;
+  won: Won | null;
+  opensPost: boolean;
+  pageWidth: number;
+  passedMs: () => number;
+}
+
+const burstOf = (look: HudLook, { name, won, opensPost, pageWidth, passedMs }: BurstFacts, wordless = false): UiBox => {
+  const { bigTitle, chip, floating } = kitOf(look);
+  const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
+  const reward = won !== null && floating(formatGain(won.amount), "gold", { of: won.of });
   return {
-    area,
-    block: {
-      left: keptBetween(fight.x - open.left - block.width / 2, 0, area.width - block.width),
-      top: keptBetween(fight.y - open.top - ABOVE_THE_FIGHT_PX - block.height, 0, area.height - block.height),
+    ...bigTitle(words.fightResult.victory, {
+      bursts: true,
+      pageWidth,
+      wordless,
+      notes: [reward, post].filter((note) => note !== false),
+      gap: 0,
+      lastsMs: VICTORY_BURST_MS,
+      passedMs,
+      isStill: wantsLessMotion,
+    }),
+    element: {
+      tag: "div",
+      label: `${words.fightResult.victory}: ${words.siteCleared.cleared(name)}`,
+      attributes: { role: "status", "data-victory-burst": "" },
     },
   };
 };
 
+const standingInOpenMap = (
+  look: HudLook,
+  facts: BurstFacts,
+  { at, units, isFirst }: Burst,
+  area: ScreenArea,
+): UiBox => {
+  const { scale } = gameLayers;
+  const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
+  const open = { width: right! - left!, height: bottom! - top! };
+  const inset = PAGE_INSET / scale;
+  const isTold = facts.won !== null || facts.opensPost;
+  const reward = burstOf(look, facts, true);
+  const word = burstOf(look, { ...facts, ...UNTOLD });
+  const { width, height } = sizeWithin(isTold ? reward : word, Infinity);
+  const over = isTold ? REWARD_ABOVE_FIGHT_PX + height : height / 2;
+  const room = { top: top!, bottom: bottom! };
+  const standing = units.map((unit) => onPage(unit, scale));
+  const overFallen = {
+    x: left! + keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset),
+    y: top! + keptBetween(at.y / scale - top! - over, 0, open.height - height) - REWARD_CLEAR_PX,
+    width,
+    height: height + REWARD_CLEAR_PX,
+  };
+  const rewardAt = { ...overFallen, y: freeHeight(overFallen, standing, room) + REWARD_CLEAR_PX, height };
+  const fallen = { x: rewardAt.x - left!, y: rewardAt.y - top! };
+  const taken = isTold ? [...standing, rewardAt] : standing;
+  const wanted = wordInTheMiddle(sizeWithin(word, Infinity), facts.pageWidth / 2, rewardAt.y);
+  return stack(
+    [
+      isTold && { ...reward, offset: [fallen.x, fallen.y] },
+      isFirst && {
+        ...word,
+        element: isTold ? WORD_BESIDE_REWARD : word.element,
+        offset: [wanted.x - left!, freeHeight(wanted, taken, room) - top!],
+      },
+      !isFirst && !isTold && { ...word, offset: [fallen.x, fallen.y] },
+    ],
+    { ...open, offset: [left!, top!], clipped: true },
+  );
+};
+
+const WORD_BESIDE_REWARD = {
+  tag: "div",
+  attributes: { "aria-hidden": "true", "data-victory-word": "" },
+} as const;
+
+const wordInTheMiddle = ({ width, height }: Size, middle: number, rewardTop: number): Rect => ({
+  x: middle - width / 2,
+  y: rewardTop - WORD_ABOVE_REWARD_PX - height,
+  width,
+  height,
+});
+
+const onPage = ({ x, y, width, height }: Rect, scale: number): Rect => ({
+  x: x / scale,
+  y: y / scale,
+  width: width / scale,
+  height: height / scale,
+});
+
+const freeHeight = (word: Rect, taken: readonly Rect[], { top, bottom }: { top: number; bottom: number }): number => {
+  const inItsWay = taken.filter((other) => other.x < word.x + word.width && word.x < other.x + other.width);
+  const isFree = (y: number) =>
+    y >= top &&
+    y + word.height <= bottom &&
+    inItsWay.every((other) => y + word.height <= other.y || other.y + other.height <= y);
+  const besideOthers = inItsWay.flatMap((other) => [other.y - word.height, other.y + other.height]);
+  const nearestFirst = [word.y, top, ...besideOthers].toSorted(
+    (one, next) => Math.abs(one - word.y) - Math.abs(next - word.y),
+  );
+  return nearestFirst.find(isFree) ?? keptBetween(word.y, top, bottom - word.height);
+};
+
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
+
+const useWon = ({ siteId, reward }: SiteClear): Won | null => {
+  const boss = useVeilBoss(useFrontierRealm());
+  if (reward) return { amount: reward.amount, of: resourceName(reward.resourceId, false, reward.amount) };
+  return boss?.siteId === BigInt(siteId) ? { amount: boss.now.fragments, of: sharedWords.fragments.other } : null;
+};
 
 const useClearOpenedPost = (siteId: SiteClear["siteId"]) => {
   const { setup } = useGame();

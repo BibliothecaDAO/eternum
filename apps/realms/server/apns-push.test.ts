@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { PushEnvelope } from "@bibliothecadao/notifications";
 import { sendApnsPush } from "./apns-push";
 import { pushTopic } from "./web-push";
-import { apnsKey } from "./workerd-harness";
+import { apnsKey } from "./fixtures/apns-key";
 
 afterEach(() => vi.restoreAllMocks());
 

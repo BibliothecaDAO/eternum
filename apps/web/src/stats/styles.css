@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&family=IM+Fell+English+SC&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap");
 
 @scope (.stats-page) {
   :scope {
@@ -3263,7 +3263,7 @@
   .scenarios-section h3,
   .card-header h3,
   .token-name {
-    font-family: "IM Fell English SC", Cinzel, Georgia, serif !important;
+    font-family: var(--face-display) !important;
     text-transform: uppercase;
     font-weight: 400 !important;
     color: var(--realm-title) !important;
@@ -3545,7 +3545,7 @@
   .season-title h2,
   .total-token,
   .breakdown-category {
-    font-family: "IM Fell English SC", Cinzel, Georgia, serif !important;
+    font-family: var(--face-display) !important;
     text-transform: uppercase;
     font-weight: 400 !important;
     color: var(--realm-accent-brass) !important;
@@ -3672,7 +3672,7 @@
   .chest-title h3,
   .marketplace-summary-heading,
   .scenarios-section h3 {
-    font-family: "IM Fell English SC", Georgia, serif;
+    font-family: var(--face-display);
     text-transform: uppercase;
     letter-spacing: 0 !important;
     color: #e7cf88;
@@ -3689,7 +3689,7 @@
   .summary-label,
   .stat-label,
   .total-token {
-    font-family: "IM Fell English SC", Georgia, serif;
+    font-family: var(--face-display);
     text-transform: uppercase;
     letter-spacing: 0 !important;
   }

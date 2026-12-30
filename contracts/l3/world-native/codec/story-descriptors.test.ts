@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { buildStoryEventPresentation } from "../../../../packages/core/src/systems/story-event-formatter";
-import { GuardSlot, sharedWords } from "../../../../packages/types/src";
+import { GuardSlot, sharedWords, troopName, TroopTier, TroopType } from "../../../../packages/types/src";
 import { NativeDecoder } from "./decoder";
 import { manifest, raw, schema, storyTag } from "./fixtures";
 import { toJsonValue } from "./json";
 
-const categories = ["Knight", "Paladin", "Archer"];
-const tiers = ["T1", "T2", "T3"];
+const categories = [TroopType.Knight, TroopType.Paladin, TroopType.Archer];
+const tiers = [TroopTier.T1, TroopTier.T2, TroopTier.T3];
 const directions = ["East", "NorthEast", "NorthWest", "West", "SouthWest", "SouthEast"];
 const slots = ["Delta", "Gamma", "Beta", "Alpha"];
 
@@ -57,7 +57,7 @@ describe("compiled native story descriptors", () => {
             tier: tierName,
           });
           const told = renderedStory("GuardAddStory", payload);
-          expect(told).toContain(`${categoryName} ${tierName}`);
+          expect(told).toContain(troopName(categoryName, tierName, false));
           expect(told).toContain(sharedWords.guardSlotNames[GuardSlot[slotName as keyof typeof GuardSlot]]);
           expect(told).not.toMatch(new RegExp(`\\b${slotName}\\b`));
         });
@@ -71,7 +71,7 @@ describe("compiled native story descriptors", () => {
             spawn_direction: directionName,
           });
           const told = renderedStory("ExplorerCreateStory", payload);
-          expect(told).toContain(`${categoryName} ${tierName}`);
+          expect(told).toContain(troopName(categoryName, tierName, false));
           expect(told).not.toMatch(/East|West|Spawn/);
         });
       }

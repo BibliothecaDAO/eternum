@@ -1,33 +1,32 @@
 import { exploreStaminaCost } from "../utils/explore-stamina";
+import { landEdge } from "../utils/land-edge";
 import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
-import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
   type AspectId,
   BiomeType,
   BuildingType,
   CapacityConfig,
-  EntityType,
   getProducedResource,
   RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
   TickIds,
   troopTierIndex,
+  TROOP_TYPES,
   TroopTier,
   TroopType,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
-import { buildingCostModeOf, type BuildingCostMode } from "../utils/building-cost-mode";
 import { enabledHelpTransfers, type HelpBetween, type HelpTransfer } from "../utils/army-help";
-import { isCommandEnabled, isModeRuleEnabled } from "../utils/mode-rules";
+import { type GameCommand, isCommandEnabled, isModeRuleEnabled } from "../utils/mode-rules";
 import { tierStrength } from "../utils/tier-strength";
-import { hasEnabledProductionPath } from "../utils/production-path";
 import { disposeActiveGameSyncRuntime } from "../sync/game-sync-runtime";
 import { getBlockTimestamp } from "../utils/timestamp";
 import type { BiomeClimateConfig } from "../utils/biome";
 import { readCombatRules, type CombatRules } from "../utils/combat-exchange";
+import { readTroopStaminaRules } from "./troop-stamina";
 
 import { mapCenter } from "../utils/map-center";
 type ResourceAmount = { readonly resource_type: number; readonly amount: bigint };
@@ -105,45 +104,15 @@ export class ClientConfigManager {
    * The resources this game can produce. Every game holds a recipe row for all 58 resources (the chain refuses fewer);
    * relics and similar carry an empty one.
    */
-  producibleResources(): ResourcesIds[] {
-    return [...this.facts().inGame("ProductionRecipe", this.gameId)]
-      .filter((row) => row.complex_output > 0n || row.simple_output > 0n)
-      .map((row) => row.resource_type as ResourcesIds)
-      .toSorted((a, b) => a - b);
-  }
   getRecipeInputs(resourceId: ResourcesIds, simple: boolean) {
     const recipe = this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
     if (!recipe) return missingRule(`production recipe for resource ${resourceId}`);
     return displayAmounts(simple ? recipe.simple_inputs : recipe.complex_inputs);
   }
-  /**
-   * A producible resource's recipe inputs, for callers that plan production. Producible means a recipe row with an
-   * output, so the row exists; a miss is a bug in every environment, never a recipe of no inputs.
-   */
-  requireRecipeInputs(resourceId: ResourcesIds, simple: boolean) {
-    const inputs = this.getRecipeInputs(resourceId, simple);
-    if (inputs === undefined) throw new Error(`Producible resource ${resourceId} has no readable recipe`);
-    return inputs;
-  }
   getRecipeOutput(resourceId: ResourcesIds, simple: boolean) {
     const recipe = this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
     if (!recipe) return missingRule(`production recipe for resource ${resourceId}`);
     return this.divideByPrecision(Number(simple ? recipe.simple_output : recipe.complex_output));
-  }
-  /**
-   * A recipe in the chain's own integer units, as refill_from_recipes spends and makes it: what each cycle burns and
-   * makes. The simple recipe is labor's, the complex one resources'.
-   */
-  getRecipeUnits(resourceId: ResourcesIds, simple: boolean) {
-    const recipe = this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
-    if (!recipe) return missingRule(`production recipe for resource ${resourceId}`);
-    return {
-      inputs: (simple ? recipe.simple_inputs : recipe.complex_inputs).map(({ resource_type, amount }) => ({
-        resource: resource_type as ResourcesIds,
-        units: BigInt(amount),
-      })),
-      outputUnits: BigInt(simple ? recipe.simple_output : recipe.complex_output),
-    };
   }
   /** The upgrade recipes this game defines, by the level they unlock. */
   realmUpgradeRecipes() {
@@ -162,14 +131,10 @@ export class ClientConfigManager {
       .map((row) => row.category as BuildingType)
       .toSorted((a, b) => a - b);
   }
-  getBuildingCosts(buildingType: BuildingType, simple: boolean) {
+  getBuildingCosts(buildingType: BuildingType) {
     const rule = this.facts().get("BuildingRule", { game_id: this.gameId, category: buildingType });
     if (!rule) return missingRule(`building rule for building ${buildingType}`);
-    return displayAmounts(simple ? rule.simple_cost : rule.complex_cost);
-  }
-  /** Which building costs this game's rules carry; see buildingCostModeOf. */
-  get buildingCostMode(): BuildingCostMode {
-    return buildingCostModeOf(this.facts().inGame("BuildingRule", this.gameId));
+    return displayAmounts(rule.simple_cost.length > 0 ? rule.simple_cost : rule.complex_cost);
   }
   get mapCenter() {
     return this.getMapCenter();
@@ -187,40 +152,11 @@ export class ClientConfigManager {
     if (category === StructureType.Village) return limits.village_max;
     return 0;
   }
-  getResourceWeightKg(resourceId: number) {
-    const rule = this.facts().get("ResourceRule", { game_id: this.gameId, resource_type: resourceId });
-    if (!rule) return missingRule(`resource rule for resource ${resourceId}`);
-    return Number(rule.unit_weight) / 1000;
-  }
   getTravelStaminaCost(biome: BiomeType, troopType: TroopType) {
     const config = this.rules().troop_stamina_config;
-    let modifier = 0;
-    if (biome === BiomeType.Ocean || biome === BiomeType.DeepOcean) modifier = -1;
-    else if (biome === BiomeType.Scorched) modifier = 1;
-    else if (troopType === TroopType.Paladin) {
-      if (
-        [
-          BiomeType.Grassland,
-          BiomeType.Shrubland,
-          BiomeType.SubtropicalDesert,
-          BiomeType.TemperateDesert,
-          BiomeType.Tundra,
-          BiomeType.Bare,
-        ].includes(biome)
-      )
-        modifier = -1;
-      else if (
-        [
-          BiomeType.TropicalRainForest,
-          BiomeType.TropicalSeasonalForest,
-          BiomeType.TemperateRainForest,
-          BiomeType.TemperateDeciduousForest,
-          BiomeType.Taiga,
-        ].includes(biome)
-      )
-        modifier = 1;
-    }
-    return config.stamina_travel_stamina_cost + modifier * config.stamina_bonus_value;
+    const edge = landEdge(troopType, biome, this.getFamily());
+    const bonus = edge === "strong" ? -config.stamina_bonus_value : edge === "weak" ? config.stamina_bonus_value : 0;
+    return config.stamina_travel_stamina_cost + bonus;
   }
   /** Whether any structure of this game can hold guards, at any level. */
   hasGuardSlots(): boolean {
@@ -251,97 +187,9 @@ export class ClientConfigManager {
     return this.rules().troop_damage_config.damage_biome_bonus_num > 0;
   }
   public getBiomeCombatBonus(troopType: TroopType, biome: BiomeType): number {
-    const biomeBonusNum = this.rules().troop_damage_config.damage_biome_bonus_num;
-    const biomeBonus = biomeBonusNum / 10_000;
-
-    const biomeModifiers: Record<BiomeType, Record<TroopType, number>> = {
-      [BiomeType.Underground]: { [TroopType.Knight]: 0, [TroopType.Archer]: 0, [TroopType.Paladin]: 0 },
-      [BiomeType.None]: { [TroopType.Knight]: 0, [TroopType.Archer]: 0, [TroopType.Paladin]: 0 },
-      [BiomeType.Ocean]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.DeepOcean]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.Beach]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: 0,
-      },
-      [BiomeType.Grassland]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: -biomeBonus,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.Shrubland]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: -biomeBonus,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.SubtropicalDesert]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.TemperateDesert]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.TropicalRainForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.TropicalSeasonalForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.TemperateRainForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.TemperateDeciduousForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.Tundra]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.Taiga]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.Snow]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: 0,
-      },
-      [BiomeType.Bare]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: -biomeBonus,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.Scorched]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-    };
-
-    const modifier = biomeModifiers[biome]?.[troopType];
-    if (modifier === undefined) throw new Error(`No biome combat modifier for ${troopType} on ${biome}`);
-    return 1 + modifier;
+    const bonus = this.rules().troop_damage_config.damage_biome_bonus_num / 10_000;
+    const edge = landEdge(troopType, biome, this.getFamily());
+    return edge === "strong" ? 1 + bonus : edge === "weak" ? 1 - bonus : 1;
   }
 
   getExploreStaminaCost(category: TroopType, oaths: number) {
@@ -375,13 +223,6 @@ export class ClientConfigManager {
     if (cap === undefined) throw new Error(`Unknown army level ${level}`);
     return cap;
   }
-  /** Field armies a structure of this level may keep. */
-  getArmySlots(level: number): number {
-    const config = this.rules().troop_limit_config;
-    const slots = [config.settlement_armies, config.city_armies, config.kingdom_armies, config.empire_armies][level];
-    if (slots === undefined) throw new Error(`Unknown army level ${level}`);
-    return slots;
-  }
   getTierStrength(tier: TroopTier): number {
     return tierStrength(tier, this.rules().troop_limit_config);
   }
@@ -403,8 +244,11 @@ export class ClientConfigManager {
     };
   }
   getMinTravelStaminaCost() {
-    const config = this.rules().troop_stamina_config;
-    return Math.max(config.stamina_travel_stamina_cost - config.stamina_bonus_value, 10);
+    return Math.min(
+      ...TROOP_TYPES.flatMap((troop) =>
+        Object.values(BiomeType).map((biome) => this.getTravelStaminaCost(biome, troop)),
+      ),
+    );
   }
   getTick(tickId: TickIds): number {
     if (tickId === TickIds.Default) return 1;
@@ -431,11 +275,6 @@ export class ClientConfigManager {
     return Number(grams) / 1000;
   }
   /** Seconds a donkey takes per tile; donkeys carrying troops have their own pace. */
-  getSpeedConfig(entityType: EntityType, carriesTroops = false): number {
-    if (entityType !== EntityType.DONKEY) throw new Error("Unknown entity speed");
-    const speed = this.rules().speed_config;
-    return carriesTroops ? speed.donkey_sec_per_km_troops : speed.donkey_sec_per_km;
-  }
   getBuildingConfig() {
     return this.rules().building_config;
   }
@@ -445,15 +284,8 @@ export class ClientConfigManager {
   isFrontier(): boolean {
     return nativeGameModeOfFamily(this.getFamily()) === "frontier";
   }
-  isCommandEnabled(command: keyof typeof nativeCommandBits): boolean {
+  isCommandEnabled(command: GameCommand): boolean {
     return isCommandEnabled(this.rules(), command);
-  }
-  /** Whether a player can refill this resource's production in this game; see hasEnabledProductionPath. */
-  canRefillProduction(resourceId: number): boolean {
-    return hasEnabledProductionPath(
-      this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId }),
-      this.isCommandEnabled("BurnResourceForResourceProduction"),
-    );
   }
   getSettlementConfig() {
     return this.facts().require("SettlementRules", { game_id: this.gameId });
@@ -478,7 +310,7 @@ export class ClientConfigManager {
     };
   }
   getTroopStaminaRules() {
-    return this.rules().troop_stamina_config;
+    return readTroopStaminaRules(this.facts(), this.gameId);
   }
   getResourcePrecision() {
     return RESOURCE_PRECISION;

@@ -3,7 +3,7 @@ import { type Call, hash, num, type ProviderInterface } from "starknet";
 import { raceCalldata } from "@realms-world/value-ledger";
 import { decodeRaceReward, decodeRaceSeason } from "@realms-world/value-ledger/codecs";
 
-import { formatTokenBalance, formatTokenShort, tokenBalanceFractionDigits } from "@bibliothecadao/types";
+import { formatPurse, formatTokenBalance, formatTokenShort, tokenBalanceFractionDigits } from "@bibliothecadao/types";
 
 import { L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 
@@ -20,6 +20,8 @@ export const wholeLordsOf = (wei: bigint): number => Number(wei / LORDS_UNIT);
 export const lordsTextOf = (wei: bigint): string => tokenBalanceTextOf(wei, LORDS_DECIMALS);
 
 export const lordsShortTextOf = (wei: bigint): string => formatTokenShort(tokenTextOf(wei, LORDS_DECIMALS));
+
+export const lordsPurseTextOf = (wei: bigint): string => formatPurse(tokenTextOf(wei, LORDS_DECIMALS));
 
 export const tokenBalanceTextOf = (units: bigint, decimals: number): string =>
   formatTokenBalance(tokenTextOf(units, decimals));
@@ -63,9 +65,19 @@ export const transferCall = (token: string, recipient: string, amount: bigint): 
   calldata: [recipient, ...u256(amount)],
 });
 
-const raceRewardsReader = (provider: ProviderInterface, raceRewards: string) => {
+export interface RacePayment {
+  transactionHash: string;
+  paidAt: number | null;
+}
+
+export const raceRewardsReader = (provider: ProviderInterface, raceRewards: string) => {
   const view = (entrypoint: string, calldata: string[]) =>
     provider.callContract({ contractAddress: raceRewards, entrypoint, calldata });
+  const timeOfBlock = async (blockHash: string | undefined): Promise<number | null> => {
+    if (!blockHash) return null;
+    const block = await provider.getBlockWithTxHashes(blockHash).catch(() => null);
+    return block?.timestamp ?? null;
+  };
   return {
     raceSeason: async (shard: string, seasonId: number) =>
       decodeRaceSeason(await view("get_race", raceCalldata("get_race", { shard, season_id: seasonId }))),
@@ -73,12 +85,12 @@ const raceRewardsReader = (provider: ProviderInterface, raceRewards: string) => 
       decodeRaceReward(
         await view("get_race_reward", raceCalldata("get_race_reward", { shard, season_id: seasonId, home })),
       ),
-    racePaymentTransaction: async (
+    racePayment: async (
       shard: string,
       seasonId: number,
       home: number,
       fromBlock: number,
-    ): Promise<string | null> => {
+    ): Promise<RacePayment | null> => {
       const { events } = await provider.getEvents({
         address: raceRewards,
         from_block: { block_number: fromBlock },
@@ -86,7 +98,9 @@ const raceRewardsReader = (provider: ProviderInterface, raceRewards: string) => 
         keys: [[RACE_PAID], [num.toHex(shard)], [num.toHex(seasonId)], [num.toHex(home)]],
         chunk_size: 10,
       });
-      return events[0]?.transaction_hash ?? null;
+      const [paid] = events;
+      if (!paid) return null;
+      return { transactionHash: paid.transaction_hash, paidAt: await timeOfBlock(paid.block_hash) };
     },
   };
 };

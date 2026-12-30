@@ -1,12 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { buildStoryEventPresentation, configManager, type SiteKind } from "@bibliothecadao/eternum";
-import { BEASTS, siteName } from "@bibliothecadao/types";
+import { BEASTS, guardedSiteKind, sharedWords, StructureType } from "@bibliothecadao/types";
 import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 
 vi.stubGlobal("localStorage", { getItem: () => null });
 afterEach(() => vi.restoreAllMocks());
 const KINDS = ["Camp", "Rift", "Ruin", "Beasts"] as const;
-const SPECIES = { Camp: BEASTS.troll.name, Rift: "Fairy", Ruin: "Wyvern", Beasts: "Cyclops" };
+const SPECIES = { Camp: BEASTS.golem.name, Rift: BEASTS.fairy.name, Ruin: "Wyvern", Beasts: BEASTS.cyclops.name };
+
+const titleOf = (kind: (typeof KINDS)[number]) => guardedSiteKind(StructureType[kind], { name: SPECIES[kind] });
 
 function encounter(kind: SiteKind) {
   const { store } = campBeside(kind);
@@ -17,36 +19,10 @@ function encounter(kind: SiteKind) {
       value: {
         ...store.require("ExpeditionSite", { game_id: 1, entity_id: SITE }),
         row: 2,
-        initial_guard_count: kind === "Beasts" ? "314000000000" : "1000000000000",
+        initial_guard_count: "1000000000000",
       },
     },
   ] as never);
-  if (kind === "Beasts")
-    store.applyFacts([
-      {
-        model: "DepthRules",
-        key: "0x777",
-        value: {
-          game_id: 1,
-          depth: 0,
-          beast_weak_lower: 300,
-          beast_weak_upper: 350,
-          beast_strong_lower: 450,
-          beast_strong_upper: 550,
-          site_guard_lower: 1,
-          site_guard_upper: 2,
-          rift_guard_lower: 1,
-          rift_guard_upper: 2,
-          reveal_site_neighbors: false,
-          chest: { common: 1, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
-          reveal_percent: 1,
-          reveal_cap: 500,
-          camp_labor_bps: 6250,
-          rift_essence_bps: 15000,
-          guard_step: 1,
-        },
-      },
-    ] as never);
   return store;
 }
 
@@ -94,11 +70,10 @@ it.each(KINDS)(
             },
           },
           { model: "Structure", key: "0x71", value: null },
-          { model: "Guard", key: "0x73", value: null },
         ] as never);
       const story = buildStoryEventPresentation(battle(army, guard), store, names);
-      expect(story.title).toBe(`clientlane vs ${siteName(SITE)} · ${verdict}`);
-      expect(story.description).toContain(`Defender [${siteName(SITE)}]: ${siteName(SITE)}`);
+      expect(story.title).toBe(`clientlane vs ${titleOf(site)} · ${verdict}`);
+      expect(story.description).toContain(`Defender [${titleOf(site)}]: ${titleOf(site)}`);
       expect(story.description).toContain(`Defender forces: ${SPECIES[site]} [`);
       expect(story.description).toContain(`Outcome: ${verdict}`);
     }
@@ -127,10 +102,8 @@ it.each(KINDS)("names a %s discovery in Events by its site's name, and its kind 
     } as never,
     store,
   );
-  expect(presentation.title).toBe(`${siteName(SITE)} found: +13 Essence`);
-  expect(presentation.description).toMatch(
-    new RegExp(`^${kind === "Beasts" ? "Cyclops" : kind === "Camp" ? SPECIES[kind] : `${SPECIES[kind]} ${kind}`} · `),
-  );
+  expect(presentation.title).toBe(`${titleOf(kind)} found: +13 Essence`);
+  expect(presentation.description).not.toContain(titleOf(kind));
 });
 
 it("does not print a Frontier realm's off-map founding coordinates", () => {
@@ -149,9 +122,9 @@ it("does not print a Frontier realm's off-map founding coordinates", () => {
   expect(presentation.description).toBe("Created by clientlane");
 });
 
-it("names an encounter outside the synced scope by its site's name, never a Vanguard or a beast guard", () => {
+it("leaves an encounter outside the synced scope generic until its kind is known", () => {
   const store = encounter("Camp");
   expect(buildStoryEventPresentation(battle(694, 572, 999), store, names).title).toBe(
-    `clientlane vs ${siteName(999)} · Guard holds`,
+    `clientlane vs ${sharedWords.site} · Guard holds`,
   );
 });

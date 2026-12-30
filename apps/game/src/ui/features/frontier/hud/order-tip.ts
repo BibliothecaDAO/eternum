@@ -11,6 +11,7 @@ import {
   computeTravelFoodCosts,
   type OrderRefusal,
 } from "@bibliothecadao/eternum";
+import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import type { Troops } from "@bibliothecadao/types";
 
 type TileOrder = {
@@ -19,6 +20,8 @@ type TileOrder = {
   exploreStamina: number;
   /** The food the order burns from the army's realm (orderFood). */
   food: OrderFood;
+  guardGrowth?: number;
+  ambush?: AmbushingFoes;
   /** Whether the tile has been revealed. */
   explored: boolean;
   /** Why the planner gave the selected army no order here (ActionPaths.getRefusals). */
@@ -27,6 +30,7 @@ type TileOrder = {
   site?: { kind: MapSiteKind; gain: number | undefined; stamina: { current: number; max: number } | undefined };
   /** The selection is the player's realm, not an army: its Help raises troops into the army beside it. */
   byRealm: boolean;
+  merges?: boolean;
 };
 
 export type OrderTip = {
@@ -37,6 +41,7 @@ export type OrderTip = {
    * nothing, what it gives ("[III] +1"); none for a refusal or a crate.
    */
   cost: RankedWords | string | null;
+  warning?: string;
 };
 
 /**
@@ -55,21 +60,45 @@ export const orderTip = (order: TileOrder): OrderTip | null => {
 };
 
 const ORDERS: Partial<Record<ActionType, string>> = {
-  [ActionType.Explore]: words.explore,
-  [ActionType.Move]: words.move,
-  [ActionType.Attack]: words.attack,
-  [ActionType.Help]: words.transferTroops.title,
-  [ActionType.EnterDepth]: words.spire.order,
-  [ActionType.UseSite]: words.use,
+  get [ActionType.Explore]() {
+    return words.explore;
+  },
+  get [ActionType.Move]() {
+    return words.move;
+  },
+  get [ActionType.Attack]() {
+    return words.attack;
+  },
+  get [ActionType.CreateArmy]() {
+    return words.deployWord;
+  },
+  get [ActionType.EnterDepth]() {
+    return words.spire.order;
+  },
+  get [ActionType.UseSite]() {
+    return words.use;
+  },
 };
 
-const orderOf = ({ path, exploreStamina, food, site, byRealm }: TileOrder): OrderTip | null => {
+const orderOf = ({
+  path,
+  exploreStamina,
+  food,
+  guardGrowth,
+  ambush,
+  site,
+  byRealm,
+  merges,
+}: TileOrder): OrderTip | null => {
   const actionType = path && path.length >= 2 ? ActionPaths.getActionType(path) : undefined;
-  // The realm's Help is a reinforcement, priced on its sheet.
-  if (path && byRealm && actionType === ActionType.Help) return { line: words.reinforce.verb, cost: null };
+  if (path && actionType === ActionType.Help)
+    return {
+      line: byRealm ? words.reinforce.verb : merges ? words.transferTroops.title : words.troopTransfer.send,
+      cost: null,
+    };
   const line = actionType === undefined ? undefined : ORDERS[actionType];
   if (!path || line === undefined) return null;
-  if (actionType === ActionType.EnterDepth) return { line, cost: null };
+  if (actionType === ActionType.EnterDepth || actionType === ActionType.CreateArmy) return { line, cost: null };
   if (actionType === ActionType.UseSite)
     return site
       ? { line: words.siteUse.verb(mapSite(site.kind).name), cost: siteGainLine(site.kind, site.gain, site.stamina) }
@@ -79,8 +108,13 @@ const orderOf = ({ path, exploreStamina, food, site, byRealm }: TileOrder): Orde
     ...(stamina > 0 ? [`${formatCharge(stamina)} ${words.stamina}`] : []),
     ...(food.wheat > 0 ? [`${formatCharge(food.wheat)} wheat`] : []),
     ...(food.fish > 0 ? [`${formatCharge(food.fish)} fish`] : []),
+    ...(actionType === ActionType.Explore && guardGrowth ? [words.guardsLarger(guardGrowth)] : []),
   ];
-  return { line, cost: pieces.length > 0 ? joinPieces(pieces) : null };
+  return {
+    line,
+    cost: pieces.length > 0 ? joinPieces(pieces) : null,
+    warning: actionType === ActionType.Explore && ambush ? words.ambush[ambush] : undefined,
+  };
 };
 
 /** An order's pieces in one line, " · " between them: plain words, or ranked words where a rank is among them. */
@@ -88,18 +122,6 @@ const joinPieces = (pieces: readonly (RankedWords | string)[]): RankedWords | st
   pieces.every((piece) => typeof piece === "string")
     ? pieces.join(" · ")
     : pieces.flatMap((piece, index) => [...(index > 0 ? [" · "] : []), ...asRanked(piece)]);
-
-export const refusedOrderVerb = ({
-  holds,
-  explored,
-}: {
-  holds: "friend" | "target" | null;
-  explored: boolean;
-}): string => {
-  if (holds === "friend") return ORDERS[ActionType.Help]!;
-  if (holds === "target") return words.attack;
-  return explored ? words.move : words.explore;
-};
 
 /**
  * Why no order leads here, as the planner recorded it; a fogged tile it said nothing of is only unexplored, and a
@@ -113,11 +135,11 @@ const refusalLine = ({ refusal, short, explored, site }: TileOrder): string | nu
 
 export type Short = { held: number | undefined; wait: Wait | undefined };
 
-export const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason => {
+const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason => {
   if (refusal.reason === "stamina" || refusal.reason === "food")
     return {
       kind: "short",
-      of: refusal.reason === "stamina" ? "stamina" : "wheat",
+      of: refusal.reason === "stamina" ? "stamina" : refusal.of,
       held: short?.held,
       need: refusal.need,
       wait: short?.wait,

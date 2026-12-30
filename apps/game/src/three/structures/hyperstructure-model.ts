@@ -3,13 +3,14 @@ import InstancedModel from "../managers/instanced-model";
 import { giveInstanceColours } from "../utils/create-instanced-mesh";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import {
+  courseHeight,
+  coursesBuilt,
   HYPERSTRUCTURE_BASE_HEIGHT,
-  HYPERSTRUCTURE_COURSES,
   HYPERSTRUCTURE_HEIGHT,
   HYPERSTRUCTURE_SHAFT_HEIGHT,
   resolveHyperstructureDesign,
   resolveHyperstructureCourse,
-  HYPERSTRUCTURE_CROWNS,
+  belongsToCrown,
   type HyperstructureConstruction,
   type HyperstructureCrown,
 } from "./hyperstructure-design";
@@ -59,8 +60,7 @@ export class HyperstructureModel extends InstancedModel {
   private readonly power: ReturnType<typeof createHyperstructurePower>;
   private seconds = 0;
 
-  constructor(capacity: number) {
-    const kit = createHyperstructureKit();
+  constructor(capacity: number, kit = createHyperstructureKit()) {
     super(kit, capacity, false, "Hyperstructure");
     this.power = createHyperstructurePower(capacity);
     this.parts = kit.scene.children.map((part, index) => {
@@ -86,7 +86,6 @@ export class HyperstructureModel extends InstancedModel {
       mesh.geometry.computeBoundingBox();
       return mesh.geometry.boundingBox!.max.y;
     });
-    this.setContactShadowsEnabled(false);
   }
 
   override setMatrixAt(index: number, matrix: Matrix4): void {
@@ -182,7 +181,7 @@ export class HyperstructureModel extends InstancedModel {
   }
 
   private writeTower(index: number, placement: TowerPlacement): void {
-    const visibleCourses = Math.min(HYPERSTRUCTURE_COURSES, (placement.visualProgress / 90) * HYPERSTRUCTURE_COURSES);
+    const visibleCourses = coursesBuilt(placement.visualProgress);
     this.parts.forEach((part, meshIndex) => {
       if (part.name === "base") this.writePart(meshIndex, index, placement, 0, 1, 1, 0);
       if (part.course === undefined) return;
@@ -191,17 +190,7 @@ export class HyperstructureModel extends InstancedModel {
         return;
       }
       const { y, radius, yaw } = resolveHyperstructureCourse(placement.design, part.course);
-      const rise = Math.min(1, visibleCourses - part.course);
-      const easedRise = rise * rise * (3 - 2 * rise);
-      this.writePart(
-        meshIndex,
-        index,
-        placement,
-        y,
-        radius,
-        (HYPERSTRUCTURE_SHAFT_HEIGHT / HYPERSTRUCTURE_COURSES) * easedRise,
-        yaw,
-      );
+      this.writePart(meshIndex, index, placement, y, radius, courseHeight(visibleCourses, part.course), yaw);
     });
     this.writeCrown(index, placement);
   }
@@ -399,13 +388,8 @@ function isCrownPartVisible(part: string, placement: TowerPlacement, seconds: nu
   const { crown } = placement.design;
   if (part === "activation") return completed && crownPulseAge(placement, seconds) < 2.5;
   if (part === "channels") return completed;
-  if (part === "core" || part === "orb") {
-    const usesOrb = crown === "astrolabe" || crown === "petals";
-    return (completed || progress >= 98) && (part === "orb" ? usesOrb : !usesOrb);
-  }
-  if (!completed && progress <= 90) return false;
-  const family = part.split(":")[0] as HyperstructureCrown;
-  return !HYPERSTRUCTURE_CROWNS.includes(family) || family === crown;
+  if (!belongsToCrown(part, crown)) return false;
+  return completed || (part === "core" || part === "orb" ? progress >= 98 : progress > 90);
 }
 
 function constructionProgress(construction: HyperstructureConstruction): number {

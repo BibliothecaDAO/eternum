@@ -1,27 +1,48 @@
 import {
+  ACHIEVEMENT_PLACES,
+  type AchievementName,
+  type AchievementPlace,
+  achievementTargets,
   questBonusPercent,
   questBonusPercents,
   SEAL_PRICE_CENTS,
-  SHOP_PACK_PRICE_CENTS,
-  triumphPercentsOf,
+  SHOP_PACKS,
 } from "@bibliothecadao/eternum/game-client";
+import { mapCenter, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
-import { orderAspect, realmName, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
+import {
+  deepSites,
+  FRAGMENT_SPEND_COMMANDS,
+  FRIEND_FRAGMENTS,
+  type GloryTier,
+  realmName,
+  RESOURCE_PRECISION_BIGINT,
+  STORE_PRODUCTS,
+  StructureType,
+  TROOP_SKINS,
+  VICTORY_POINTS_MULTIPLIER,
+  RealmLevels,
+  aspectChatRoom,
+  GLOBAL_CHAT_CHANNEL_ID,
+} from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
+import { achievementLine, STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
-import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
+import type { AccountHistory, Session, ShareTally, ShopPaymentMethods, WalletStanding } from "@realms-world/identity";
 
-import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
-import type { DoorwayRealm } from "@/ui/features/game-entry/doorway/doorway-screen";
+import { replyMetadata } from "@/ui/features/social/realtime-chat/model/reply";
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 
+import type { BlitzQueue } from "../blitz-queue/blitz-queue";
+import { realmHomeOf } from "../season";
 import type { DirectoryGame } from "../herald";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeAchievementConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { ARCHIVED_SEASONS, archivedSeason } from "../season-tab/archive/archive";
+import { LAB_MAP_CENTER_OFFSET, type MomentRows, momentSnapshot } from "./lab-moment-rows";
 
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 
@@ -36,9 +57,33 @@ const LAB_WALLET_CREDIT = starknetWalletCredit(BigInt(LAB_WALLET));
 
 export const LAB_REALMS_WALLET = { address: LAB_WALLET, credentialId: "lab-passkey", publicKeyX: "0x1" };
 
-export const LAB_GUARDIAN = { publicKey: "0x1a2b", accountClassHash: "0x3c4d" };
+const NOTHING_STANDS: WalletStanding = {
+  backup: null,
+  backupPage: "https://backup.realms.test",
+  escape: { status: "none", kind: null, readyAt: null },
+  coSignerReplacement: null,
+  takenOver: false,
+};
+const LAB_BACKUP_WALLET = "0x71c7656ec7ab88b098defb751b7401b5f6d8976f";
+
+export const LAB_WALLET_STANDINGS = {
+  open: NOTHING_STANDS,
+  held: { ...NOTHING_STANDS, backup: LAB_BACKUP_WALLET },
+  taking: {
+    ...NOTHING_STANDS,
+    backup: LAB_BACKUP_WALLET,
+    escape: { status: "waiting", kind: "backup", readyAt: Math.floor(Date.now() / 1000) + 7 * 86_400 },
+  },
+  taken: { ...NOTHING_STANDS, takenOver: true },
+  closed: { ...NOTHING_STANDS, backupPage: null },
+  update: { ...NOTHING_STANDS, coSignerReplacement: { from: "0x1", to: "0x2" } },
+} as const satisfies Record<string, WalletStanding>;
+
+export const LAB_SIGN_IN_PROVIDERS: string[] = ["discord"];
+
+export const LAB_GUARDIAN = { accountClassHash: "0x3c4d", approver: "0x1a2b" };
 const REALMS_ID = "0x7";
-export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
+export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
 
 export const LAB_SESSION: Session = {
   session: { id: "lab", expiresAt: "2099-01-01T00:00:00.000Z", userId: "lab" },
@@ -47,23 +92,39 @@ export const LAB_SESSION: Session = {
     realmsId: REALMS_ID,
     name: "Maelis",
     email: "maelis@realms.test",
+    createdAt: "2026-10-01T00:00:00.000Z",
     image: "04",
     emailVerified: true,
   },
 } as unknown as Session;
+
+const LAB_REALM_ID = 3098;
+const { realm: LAB_REALM, aspect: LAB_ASPECT } = realmHomeOf(LAB_REALM_ID);
 
 const REALM = {
   entity_id: 1,
   name: realmName(1),
   category: StructureType.Realm,
   level: 1,
-  realm_id: 3098,
+  realm_id: LAB_REALM_ID,
   coord_x: null,
   coord_y: null,
   resources_packed: "0",
-  aspect: null,
+  aspect: LAB_ASPECT,
+  order: LAB_REALM.order,
   has_wonder: false,
   realm_skin: 0,
+};
+
+const NEWCOMER: DirectoryGame["player_state"] = {
+  registered: false,
+  settled: false,
+  held_realm_id: null,
+  has_home_source: false,
+  taken_realm_ids: [],
+  fragments: 0,
+  ancient_seal: false,
+  structures: [],
 };
 
 const game = (over: Partial<DirectoryGame>): DirectoryGame => ({
@@ -99,14 +160,24 @@ const game = (over: Partial<DirectoryGame>): DirectoryGame => ({
   ...over,
 });
 
+export const LAB_ETERNAL_GLORY = {
+  legend: String(182_400n * RESOURCE_PRECISION_BIGINT),
+  violet: String(61_300n * RESOURCE_PRECISION_BIGINT),
+  gold: String(24_900n * RESOURCE_PRECISION_BIGINT),
+  silver: String(7_250n * RESOURCE_PRECISION_BIGINT),
+  bronze: String(1_480n * RESOURCE_PRECISION_BIGINT),
+  none: String(620n * RESOURCE_PRECISION_BIGINT),
+} satisfies Record<GloryTier | "none", string>;
+
 const owned = {
   registered: true,
   settled: true,
   held_realm_id: null,
   has_home_source: false,
   taken_realm_ids: [],
-  fragments: null,
+  fragments: 12_500,
   ancient_seal: false,
+  eternal_glory: LAB_ETERNAL_GLORY.gold,
   structures: [REALM],
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
 };
@@ -119,12 +190,11 @@ const frontier = (withRealm: boolean) =>
   game({
     game_id: 1,
     name: "frontier-1",
-    // Day 12 (zero-based 11), ending in 7h 14m; tomorrow lasts a day; the third Frontier season on this world.
     day_index: 11,
     day_ends_at: NOW + LEFT_TODAY,
     next_day_length: DAY,
     expedition: { day_unit_seconds: DAY, seed: "7" },
-    season_number: 3,
+    season_number: 2,
     clock: {
       start_settling_at: NOW - 12 * DAY + LEFT_TODAY,
       start_main_at: NOW - 12 * DAY + LEFT_TODAY,
@@ -134,37 +204,25 @@ const frontier = (withRealm: boolean) =>
     player_count: 1240,
     aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 },
     aspect_race: {
-      finish_height: 10_000,
+      finish_height: 100_000,
       season_days: 50,
-      heights: { 1: 6_400, 2: 7_850, 3: 4_100, 4: 2_900 },
-      triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
-      altar_threshold: 1_000,
-      altars: { 1: 680, 2: 420, 3: 890, 4: 180 },
-      triumph_days: {
-        1: [
-          { stage: 1, day: 8 },
-          { stage: 2, day: 11 },
-          { stage: 3, day: 12 },
-        ],
-        2: [
-          { stage: 1, day: 6 },
-          { stage: 2, day: 9 },
-          { stage: 3, day: 10 },
-        ],
-        3: [
-          { stage: 1, day: 7 },
-          { stage: 2, day: 12 },
-        ],
-        4: [{ stage: 1, day: 9 }],
+      heights: { 1: 64_000, 2: 78_500, 3: 41_000, 4: 29_000 },
+      altar_threshold: 3_000,
+      altars: {
+        1: { Traveller: 400, Hunter: 1_240, Worker: 400, Warrior: 0 },
+        2: { Traveller: 0, Hunter: 300, Worker: 960, Warrior: 0 },
+        3: { Traveller: 1_500, Hunter: 0, Worker: 270, Warrior: 900 },
+        4: { Traveller: 0, Hunter: 0, Worker: 0, Warrior: 540 },
       },
-      active_banes: {
-        1: null,
-        2: { kind: "team", source: 1, lifted: false },
-        3: null,
-        4: null,
+      boons: {
+        1: { boon: "Hunter", banes: [] },
+        2: { boon: null, banes: [{ kind: "Hunter", sender: 1 }] },
+        3: { boon: null, banes: [] },
+        4: { boon: null, banes: [] },
       },
     },
     quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
+    fragment_spends: [...FRAGMENT_SPEND_COMMANDS],
     player_state: withRealm ? owned : null,
   });
 
@@ -175,11 +233,11 @@ const crowdedFrontier = (): DirectoryGame => {
     ...running,
     aspect_race: {
       ...race,
-      active_banes: {
-        1: { kind: "team", source: 3, lifted: false },
-        2: { kind: "team", source: 1, lifted: false },
-        3: { kind: "team", source: 2, lifted: false },
-        4: { kind: "team", source: 1, lifted: false },
+      boons: {
+        1: { boon: "Hunter", banes: [{ kind: "Worker", sender: 3 }] },
+        2: { boon: "Warrior", banes: [{ kind: "Hunter", sender: 1 }] },
+        3: { boon: "Worker", banes: [{ kind: "Warrior", sender: 2 }] },
+        4: { boon: "Traveller", banes: [{ kind: "Worker", sender: 3 }] },
       },
     },
   };
@@ -199,14 +257,25 @@ const endedFrontier = game({
   player_count: 1240,
   aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 },
   aspect_race: {
-    finish_height: 10_000,
+    finish_height: 100_000,
     season_days: 50,
-    heights: { 1: 10_000, 2: 8_420, 3: 6_180, 4: 4_910 },
-    triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
+    heights: { 1: 100_000, 2: 84_200, 3: 61_800, 4: 49_100 },
     winner: 1,
   },
   quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
   player_state: owned,
+});
+
+const endedSeasonTwo: DirectoryGame = {
+  ...endedFrontier,
+  name: "frontier-2",
+  season_number: 2,
+  player_state: { ...owned, fragments: 12_500 },
+};
+
+const seasonOfTheSamples = (): DirectoryGame => ({
+  ...frontier(true),
+  player_state: { ...owned, fragments: 12_500 },
 });
 
 const liveTestnet = game({
@@ -227,6 +296,20 @@ const liveTestnet = game({
   },
   player_count: 142,
   player_state: null,
+});
+
+const rehearsal = (game_id: number, clock_scale: number, startsIn = -3600): DirectoryGame => ({
+  ...liveTestnet,
+  game_id,
+  name: `testnet-${game_id}`,
+  clock_scale,
+  status: startsIn > 0 ? "Registration" : "Live",
+  clock: {
+    start_settling_at: NOW + startsIn,
+    start_main_at: NOW + startsIn,
+    scheduled_end_at: NOW + 7 * DAY,
+    end_at: NOW + 7 * DAY,
+  },
 });
 
 const liveBlitz = (member: boolean) =>
@@ -278,13 +361,54 @@ const openEternum = game({
   },
 });
 
+const accountHolding = (
+  skins: readonly number[],
+  state: { fragments?: number; ancient_seal?: boolean } = {},
+): { signedIn: boolean; games: ReturnType<typeof game>[] } => ({
+  signedIn: true,
+  games: [
+    {
+      ...frontier(true),
+      realm_skin_enabled: true,
+      player_state: { ...owned, ...state, skins },
+    },
+    liveBlitz(false),
+    eternum,
+  ],
+});
+
+const questDone = (tier: GloryTier = "gold"): DirectoryGame => {
+  const running = frontier(true);
+  const quest = owned.today_quest;
+  return {
+    ...running,
+    player_state: {
+      ...owned,
+      eternal_glory: LAB_ETERNAL_GLORY[tier],
+      today_quest: { ...quest, progress: quest.target },
+    },
+  };
+};
+
 /** One state per screen the painted pass draws. */
 export const LAB_SCREENS = {
+  "quest-ready": { signedIn: true, games: [questDone(), liveBlitz(false), eternum] },
+  "rank-violet": { signedIn: true, games: [questDone("violet"), liveBlitz(false), eternum] },
+  "rank-legend": { signedIn: true, games: [questDone("legend"), liveBlitz(false), eternum] },
+  "blitz-open": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "guard-attacked": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "two-games": { signedIn: true, games: [frontier(true), rehearsal(5, 12)] },
+  "five-games": {
+    signedIn: true,
+    games: [frontier(true), liveTestnet, rehearsal(5, 12), rehearsal(6, 4), rehearsal(8, 12, 7_200)],
+  },
   "first-visit": { signedIn: false, games: [frontier(false), liveBlitz(false), eternum] },
   preseason: { signedIn: false, games: [] },
   "preseason-member": { signedIn: true, games: [] },
   "preseason-chosen": { signedIn: true, games: [] },
   "preseason-sealed": { signedIn: true, games: [] },
+  "preseason-returning": { signedIn: true, games: [endedFrontier] },
+  "season-next": { signedIn: true, games: [] },
   "preseason-invited": { signedIn: false, games: [] },
   "preseason-invited-pick": { signedIn: true, games: [] },
   "preseason-testnet": { signedIn: false, games: [liveTestnet] },
@@ -306,35 +430,49 @@ export const LAB_SCREENS = {
   "eternum-lead": { signedIn: true, games: [eternum] },
   "eternum-open": { signedIn: true, games: [openEternum] },
   unnamed: { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
-  "no-realm": { signedIn: true, games: [frontier(false), liveBlitz(false), eternum] },
-  "season-over": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
+  "no-realm": {
+    signedIn: true,
+    games: [{ ...frontier(false), player_state: NEWCOMER }, liveBlitz(false), eternum],
+  },
+  "season-over": { signedIn: true, games: [endedSeasonTwo, liveBlitz(false), eternum] },
   // The same season's Results with a podium of one place (the owner's dev season of 2 November: the player alone and
   // paid) and of two.
   "season-over-one": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   "season-over-two": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   // No Frontier season listed, the last one settled into the history: production after its first season (10-31).
   "no-season": { signedIn: true, games: [liveBlitz(false), eternum] },
+  "no-season-out": { signedIn: false, games: [liveBlitz(false), eternum] },
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "wallet-migration": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "wallet-migrated": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
-  "dome-unlocked": {
-    signedIn: true,
-    games: [
-      {
-        ...frontier(true),
-        realm_skin_enabled: true,
-        player_state: { ...owned, fragments: LAB_WALLET_CREDIT.amount, starknet_skin: true },
-      },
-      liveBlitz(false),
-      eternum,
-    ],
-  },
-  "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
+  "dome-unlocked": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], {
+    fragments: LAB_WALLET_CREDIT.amount,
+  }),
+  "skins-season-1": accountHolding([REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN]),
+  "skins-devcon": accountHolding([REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN]),
+  "skins-devcon-golden": accountHolding([
+    REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
+    REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
+  ]),
+  "skins-seal-alone": accountHolding([], { ancient_seal: true }),
+  "skins-army": accountHolding(
+    TROOP_SKINS.map(({ skin }) => skin),
+    { ancient_seal: true, fragments: 420 },
+  ),
+  "skins-rich": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], { fragments: 1_240 }),
+  "season-running": { signedIn: true, games: [seasonOfTheSamples(), liveBlitz(true), eternum] },
+  "hall-nothing": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "hall-half": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "hall-new": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "hall-everything": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "realm-held": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "realm-vault": { signedIn: true, games: [frontier(false), eternum] },
+  "realm-invited": { signedIn: true, games: [frontier(false), eternum] },
   // Your shared days on You (/profile): what a player's posted Frontier days brought.
   "shared-days": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "reward-waiting": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
@@ -377,6 +515,7 @@ export const LAB_SHARE_TALLIES: Partial<Record<keyof typeof LAB_SCREENS, ShareTa
 /** The Realms the linked wallet holds on each screen that reads them (the relay's held-Realms answer). */
 export const LAB_HELD_REALMS: Partial<Record<keyof typeof LAB_SCREENS, { realmId: number; map: null }[]>> = {
   "realm-held": [{ realmId: 4786, map: null }],
+  "realm-invited": [{ realmId: 2, map: null }],
   "realm-vault": [538, 4490, 5012, 3, 8, 10, 1].map((realmId) => ({ realmId, map: null })),
 };
 
@@ -389,13 +528,24 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 
 /** The payout wallet linked on each screen's session; a screen not named here has none. */
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
+  "quest-ready": LAB_WALLET,
+  "rank-violet": LAB_WALLET,
+  "rank-legend": LAB_WALLET,
+  "guard-attacked": LAB_WALLET,
   "wallet-ready": LAB_WALLET,
+  "wallet-migration": "0x023b00000000000000000000000000000000000000000000000000000000f710",
+  "wallet-migrated": LAB_REALMS_WALLET.address,
   "wallet-realms": LAB_WALLET,
   "dome-unlocked": LAB_WALLET,
   fragments: LAB_WALLET,
   "preseason-member": LAB_WALLET,
   "preseason-chosen": LAB_WALLET,
   "preseason-sealed": LAB_WALLET,
+  "preseason-returning": LAB_WALLET,
+  "season-next": LAB_WALLET,
+  "season-over": LAB_WALLET,
+  "no-season": LAB_WALLET,
+  "no-realm": LAB_WALLET,
   "preseason-invited-pick": LAB_WALLET,
   "preseason-testnet-chosen": LAB_WALLET,
   "season-running": LAB_WALLET,
@@ -415,6 +565,8 @@ const PRESEASON_SCREENS: readonly LabScreen[] = [
   "preseason-member",
   "preseason-chosen",
   "preseason-sealed",
+  "preseason-returning",
+  "season-next",
   "preseason-invited",
   "preseason-invited-pick",
   "preseason-testnet",
@@ -447,7 +599,7 @@ export const LAB_SEAL_CODE = "SEAL2345";
 export const LAB_SHARE_CODE = "MRGHT234";
 export const LAB_INVITE = { kind: "aspect", moment: 1, name: "Dana", order: 13, members: 39 } as const;
 export const labJoinedShare = (screen: LabScreen) =>
-  screen === "preseason-invited-pick"
+  screen === "preseason-invited-pick" || screen === "realm-invited"
     ? ({ kind: "aspect", chainId: null, gameId: null, moment: LAB_INVITE.moment, name: LAB_INVITE.name } as const)
     : null;
 export const labSealCode = (screen: LabScreen) => ({ held: screen === "preseason-sealed" });
@@ -471,24 +623,35 @@ const LAB_DOME_HISTORY: AccountHistory = {
   redeemed: [],
 };
 
+const labFriendGift = (friend: string, daysAgo: number): AccountHistory["gifts"][number] => ({
+  credit: `lab-${friend}`,
+  chainId: LAB_CHAIN,
+  gameId: 1,
+  past: false,
+  reason: { kind: "friend", friend },
+  fragments: { amount: FRIEND_FRAGMENTS, sentAt: NOW - daysAgo * 86_400 },
+});
+
+const LAB_GIFTED_SCREENS: ReadonlySet<LabScreen> = new Set(["season-running", "reward-paid", "reward-waiting"]);
+
 export const labAccountHistory = (screen: LabScreen): AccountHistory =>
   screen === "dome-unlocked"
     ? LAB_DOME_HISTORY
-    : screen === "season-running"
+    : LAB_GIFTED_SCREENS.has(screen)
       ? {
           purchases: [
             {
               id: "lab-quote-2",
-              rail: "starknet",
-              target: { kind: "pack", packId: "Welcome", gift: true },
-              cents: SHOP_PACK_PRICE_CENTS.Welcome,
+              rail: "evm",
+              target: { kind: "pack", packId: "Welcome", gift: false },
+              cents: SHOP_PACKS.Welcome.cents,
               paidAt: NOW - 3_600,
               refunded: false,
             },
             {
-              id: "lab-intent-1",
-              rail: "stripe",
-              target: { kind: "seal", gift: false },
+              id: "lab-quote-3",
+              rail: "starknet",
+              target: { kind: "seal", gift: true },
               cents: SEAL_PRICE_CENTS,
               paidAt: NOW - 86_400,
               refunded: false,
@@ -504,30 +667,41 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
           ],
           credits: [
             {
-              id: "s1-playtest:fragments:lab",
+              id: "giveaway:fragments:lab",
               chainId: LAB_CHAIN,
               gameId: 1,
               kind: "fragments",
               amount: 420,
               packId: null,
               codeKind: null,
-              label: "S1 playtest",
+              label: "Giveaway",
               createdAt: NOW - 7_200,
             },
             {
-              id: "s1-playtest:seal:lab",
+              id: "giveaway:seal:lab",
               chainId: LAB_CHAIN,
               gameId: 1,
               kind: "code",
               amount: null,
               packId: null,
               codeKind: "seal",
-              label: "S1 playtest",
+              label: "Giveaway",
               createdAt: NOW - 7_100,
             },
+            {
+              id: starknetWalletGrantId(REALMS_ID),
+              chainId: LAB_CHAIN,
+              gameId: 1,
+              kind: "fragments",
+              amount: LAB_WALLET_CREDIT.amount,
+              packId: null,
+              codeKind: null,
+              label: STARKNET_WALLET_GRANT.label,
+              createdAt: NOW - 12 * 86_400,
+            },
           ],
-          gifts: [],
-          redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
+          gifts: [labFriendGift("Mira", 1), labFriendGift("Theo", 4), labFriendGift("Ysolde", 5)],
+          redeemed: [{ kind: "seal", redeemedAt: NOW - 3 * 86_400 }],
         }
       : { purchases: [], credits: [], gifts: [], redeemed: [] };
 
@@ -575,15 +749,16 @@ export const LAB_FRAGMENT_QUOTE = {
   expiresAt: NOW + 600,
 };
 
-const SEASON_ONE_PHASE = (at: (minutes: number) => string) => ({
+const SEASON_TWO_PHASE = (at: (minutes: number) => string) => ({
   phase: "frontier" as const,
+  season: 2,
   startsAt: at(14 * 24 * 60 + 3 * 60 + 20),
   endsAt: at(64 * 24 * 60),
 });
 
 export const labCalendar = (screen: LabScreen) => {
   const at = (minutes: number) => new Date((NOW + minutes * 60) * 1000).toISOString();
-  return { phases: PRESEASON_SCREENS.includes(screen) ? [SEASON_ONE_PHASE(at)] : [] };
+  return { phases: PRESEASON_SCREENS.includes(screen) ? [SEASON_TWO_PHASE(at)] : [] };
 };
 
 /** The screens whose player has no finished game to open. */
@@ -617,8 +792,11 @@ const NAMES = [
   "Peredur",
 ];
 const rivalRealmsId = (index: number) => `0x${(0xb000 + index).toString(16)}`;
-const rival = (index: number) =>
-  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
+const RIVAL_ADDRESSES = NAMES.map((_, index) =>
+  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver),
+);
+const rival = (index: number) => RIVAL_ADDRESSES[index]!;
+const unknownPlayer = (index: number) => `0x${(0xf1e1d000 + index).toString(16)}`;
 
 /** Rivals' sites cleared, best first: the painted board's numbers. */
 const RIVAL_SITES = [148, 132, 127, 121, 116, 112, 108, 103, 99, 96, 91];
@@ -628,10 +806,18 @@ const RIVAL_LORDS = [650, 2900, 450, 0, 50, 600, 500, 100, 1000, 0, 25];
 /** The fewest players a measured field holds: the painted rivals and the player. */
 export const LAB_FIELD_MIN = RIVAL_SITES.length + 1;
 
-/**
- * The lab shard's manifest, listed in the lab's directory when it holds a field, so the shard opens with no read of its
- * own and its Frontier board is read at Herald's path (never reached on the network).
- */
+const LAB_MOMENTS: MomentRows = {
+  gameId: 1,
+  player: LAB_PLAYER,
+  home: REALM.entity_id,
+  aspect: LAB_ASPECT!,
+  castle: RealmLevels.City,
+  startsAt: NOW - 12 * DAY + LEFT_TODAY,
+  endsAt: NOW + 20 * DAY,
+  dayUnit: DAY,
+  bossBeaten: true,
+  boonDays: [1, 2, 3],
+};
 export const LAB_SHARD_MANIFEST = {
   version: 1,
   chainId: LAB_CHAIN,
@@ -657,7 +843,7 @@ const ownSeasonPlace = (realms: number) => Math.max(RIVAL_SITES.length + 1, Math
  */
 export const labFrontierBoard = (realms: number, read = 0): HeraldFrontierLeaderboard => {
   const field = Array.from({ length: realms - RIVAL_SITES.length - 1 }, (_, index) => ({
-    address: rival(RIVAL_SITES.length + index),
+    address: unknownPlayer(index),
     sites: Math.max(0, 90 - index),
     chests: Math.max(0, 20 - Math.floor(index / 4)),
     lords: 0,
@@ -680,7 +866,7 @@ export const labFrontierBoard = (realms: number, read = 0): HeraldFrontierLeader
       address,
       structure_id: String(index + 1),
       rank: index + 1,
-      sites_cleared: { total: sites, camps: 0, rifts: 0, ruins: 0, beasts: 0 },
+      sites_cleared: { total: sites, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
       chests_earned: chests,
       rewards: { lords: String(lords), essence: "0", labor: "0" },
       deepest_depth: 2,
@@ -778,16 +964,44 @@ export const LAB_FINISHED_BLITZ = {
   shardUrl: "https://lab",
 };
 
+const FINISHED_BLITZ_POINTS = [
+  [LAB_PLAYER, 2_600],
+  [rival(0), 4_000],
+  [rival(1), 1_000],
+  [rival(2), 0],
+] as const;
+
+const gameplayAccount = (index: number) => `0x${(0xb17200 + index).toString(16)}`;
+
+export const LAB_FINISHED_BLITZ_ROWS = {
+  confirmed_block: 1,
+  game_id: String(LAB_FINISHED_BLITZ.game_id),
+  models: [
+    {
+      model: "PlayerEntry",
+      rows: FINISHED_BLITZ_POINTS.map(([player], index) => ({
+        key: gameplayAccount(index),
+        value: { game_id: LAB_FINISHED_BLITZ.game_id, owner: gameplayAccount(index), player },
+      })),
+    },
+    {
+      model: "BlitzPoints",
+      rows: FINISHED_BLITZ_POINTS.map(([, points], index) => ({
+        key: gameplayAccount(index),
+        value: {
+          game_id: LAB_FINISHED_BLITZ.game_id,
+          player: gameplayAccount(index),
+          points: String(BigInt(points) * BigInt(VICTORY_POINTS_MULTIPLIER)),
+        },
+      })),
+    },
+  ],
+};
+
 const SEAT_NAMES = ["Ysabeau", "Aldric", "Corwin", "Tybalt", "Isolde", "Brannoc", "Caradoc", "Gwenllian", "Osric"];
-export const LAB_SEAT_PROFILES = Object.fromEntries(
-  SEAT_NAMES.map((name, position) => [
-    `0x${(0xa000 + position).toString(16)}`,
-    { name, portrait: `0${(position % 9) + 1}` },
-  ]),
-);
 
 /** A chat player's Realms id: chat names its players by it. */
-const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toString(16)}`;
+export const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toString(16)}`;
 
 /**
  * The chat players' profiles, keyed as identity keys them: by each one's account on our shards, which our guardian
@@ -795,35 +1009,85 @@ const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toS
  */
 export const LAB_CHAT_PROFILES = new Map(
   SEAT_NAMES.map((name, position) => [
-    BigInt(realmsAccountAddress(chatPlayerId(name), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey)),
+    BigInt(realmsAccountAddress(chatPlayerId(name), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver)),
     { name, portrait: `0${((position + 4) % 9) + 1}`, realmsId: chatPlayerId(name) },
   ]),
 );
 
-export const LAB_GLOBAL_CHAT = [
-  ["Isolde", "anyone pushing Deep sites tonight?"],
-  ["Corwin", "frontier day 12, the spire is open"],
-  ["Aldric", "gg everyone, see you on the next day"],
-].map(([name, content], index) => ({
-  id: `lab-global-${index}`,
-  sender: { playerId: chatPlayerId(name), displayName: name },
-  zoneId: "world:global",
-  content,
-  createdAt: new Date((NOW - 900 + index * 120) * 1000).toISOString(),
-}));
+type LabSaid = readonly [name: string, content: string, answers?: number];
+
+const labRoomChat = (zoneId: string, key: string, said: readonly LabSaid[]) =>
+  said.map(([name, content, answers], index) => {
+    const answered = answers === undefined ? undefined : said[answers]!;
+    return {
+      id: `lab-${key}-${index}`,
+      sender: { playerId: chatPlayerId(name), displayName: name },
+      zoneId,
+      content,
+      metadata:
+        answered &&
+        replyMetadata({ id: `lab-${key}-${answers}`, playerId: chatPlayerId(answered[0]), content: answered[1] }),
+      createdAt: new Date((NOW - 900 + index * 120) * 1000).toISOString(),
+    };
+  });
+
+export const LAB_TEAM_ROOM = aspectChatRoom(LAB_CHAIN, 1, LAB_ASPECT!);
+
+export const LAB_ROOM_CHAT: Readonly<Record<string, ReturnType<typeof labRoomChat>>> = {
+  [GLOBAL_CHAT_CHANNEL_ID]: labRoomChat(GLOBAL_CHAT_CHANNEL_ID, "global", [
+    ["Isolde", "anyone pushing Deep sites tonight?"],
+    ["Corwin", "frontier day 12, the spire is open"],
+    ["Aldric", "gg everyone, see you on the next day"],
+  ]),
+  [LAB_TEAM_ROOM]: labRoomChat(LAB_TEAM_ROOM, "team", [
+    ["Isolde", "our Deep site by the river is losing troops, who is near?"],
+    ["Brannoc", "two of my armies are one day away"],
+    ["Corwin", "I can send 1,200 Knights now", 0],
+    ["Tybalt", "take the camp first, its guards are down to 300"],
+    ["Isolde", `@${LAB_SESSION.user.name} can you hold the river until dusk?`],
+  ]),
+};
+
+const labConversation = (name: string, unread: number, said: readonly string[]) => {
+  const other = chatPlayerId(name);
+  const self = LAB_SESSION.user.realmsId;
+  const participants = [self, other].toSorted();
+  const id = participants.join("|");
+  const messages = said.map((content, index) => ({
+    id: `lab-direct-${name}-${index}`,
+    threadId: id,
+    senderId: index % 2 === 0 ? other : self,
+    recipientId: index % 2 === 0 ? self : other,
+    content,
+    createdAt: new Date((NOW - 1800 + index * 400) * 1000).toISOString(),
+  }));
+  return {
+    thread: { id, participants, createdAt: messages[0]!.createdAt, unreadCounts: { [self]: unread } },
+    messages,
+  };
+};
+
+export const LAB_CONVERSATIONS = [
+  labConversation("Ysabeau", 1, [
+    "Are you at the north altar?",
+    "Yes, until the day turns.",
+    "The map is at https://example.org/altars and the rules at https://docs.realms.party/ if you need them.",
+  ]),
+  labConversation("Osric", 0, ["Good game yesterday."]),
+];
 
 /**
  * A new account at its one step (sign-in's name and portrait): the Discord name suggested at sign-up, which passes the
  * rule, or one too short to, so the field is drawn refused; or an email sign-up, suggested nothing.
  */
 export const LAB_NEW_ACCOUNTS = {
-  name: { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: null, suggestedName: "Maelis" } },
-  "name-refused": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: null, suggestedName: "Ma" } },
-  "name-email": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: null, suggestedName: null } },
-} as unknown as Record<"name" | "name-refused" | "name-email", Session>;
+  name: { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: LAB_SESSION.user.id, suggestedName: "Maelis" } },
+  "name-refused": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: LAB_SESSION.user.id, suggestedName: "Ma" } },
+  "name-email": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: LAB_SESSION.user.id, suggestedName: null } },
+} satisfies Record<"name" | "name-refused" | "name-email", Session>;
 
 /** The sign-in mail the code step names. */
-export const LAB_SIGN_IN_EMAIL = LAB_SESSION.user.email;
+export const LAB_SIGN_IN_EMAIL = "maelis.of.the.long.northern.marches@realms.test";
 
 /** When the lab's emailed code stops working: five minutes on, as the identity Worker gives it. */
 export const labCodeExpiry = () => Math.floor(Date.now() / 1000) + 300;
@@ -831,76 +1095,142 @@ export const labCodeExpiry = () => Math.floor(Date.now() / 1000) + 300;
 /** How long the lab's awaited season is from starting: two hours, so the doorway's chip reads its clock time and the wait. */
 export const LAB_SEASON_WAIT = 2 * 3600 + 4 * 60;
 
-/**
- * The doorway into Frontier: the map booting under the player's realm, the entry held for a sign-in before the realm
- * is known, and the realm step with the entry's own chip: the season's start awaited, a Blitz roster filling.
- */
 export const LAB_DOORWAYS = {
-  map: {
-    view: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "player", modelShare: 0.57 }),
-    realm: { name: "Stolsli", emblem: orderEmblem(2), aspect: orderAspect(2) },
-  },
-  spectator: {
-    view: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", modelShare: 0.62 }),
-    realm: { name: "Stolsli", emblem: orderEmblem(2), aspect: orderAspect(2) },
-  },
-  "sign-in": {
-    view: doorwayView({ source: "entry", phase: "account", audience: "player", signedIn: false }),
-    realm: null,
-  },
-  waiting: {
-    view: doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  preparing: {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "map-failed": {
-    view: doorwayView({ source: "boot", phase: "error", audience: "player", failedScene: "map", realmCanOpen: true }),
-    realm: { name: "Stolsli", emblem: orderEmblem(1) },
-  },
-  devices: {
-    view: doorwayView({
-      source: "boot",
-      phase: "reconnect_required",
-      audience: "player",
-      accountError: DEVICE_LIMIT_REACHED,
-    }),
-    realm: null,
-  },
-  ended: {
-    view: doorwayView({ source: "boot", phase: "ready", audience: "player", ended: true }),
-    realm: null,
-  },
-  // The Realm step: choose your home, then Create your realm.
-  home: {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  aspect: {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "aspect-realm": {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "aspect-kept": {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "realm-side": {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-} satisfies Record<string, { view: DoorwayView; realm: DoorwayRealm | null }>;
+  map: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "player", viewShare: 0.57 }),
+  spectator: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", viewShare: 0.62 }),
+  "sign-in": doorwayView({ source: "entry", phase: "account", audience: "player", signedIn: false }),
+  waiting: doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
+  "no-seat": doorwayView({ source: "entry", phase: "no-seat", audience: "player", signedIn: true }),
+  preparing: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
+  "map-failed": doorwayView({
+    source: "boot",
+    phase: "error",
+    audience: "player",
+    failedScene: "map",
+    realmCanOpen: true,
+  }),
+  devices: doorwayView({
+    source: "boot",
+    phase: "reconnect_required",
+    audience: "player",
+    accountError: DEVICE_LIMIT_REACHED,
+  }),
+  ended: doorwayView({ source: "boot", phase: "ready", audience: "player", ended: true }),
+} satisfies Record<string, DoorwayView>;
 
-const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
+export const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
 
 export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   starknet: true,
-  stripe: { publishableKey: "pk_test_lab" },
+  stripe: null,
   layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
+};
+
+const LAB_ATTACKED_SITE = 90;
+const labBattle = {
+  block_number: 1,
+  event_index: 0,
+  game_id: "1",
+  model: "BattleEvent",
+  transaction_hash: "0x1",
+  transaction_index: 0,
+  value: {
+    defender_id: String(LAB_ATTACKED_SITE),
+    defender_owner: String(REALM.entity_id),
+    defender: { player: LAB_PLAYER, before: "800", after: "350" },
+    coord: { x: String(mapCenter(LAB_MAP_CENTER_OFFSET)), y: String(mapCenter(LAB_MAP_CENTER_OFFSET)) },
+    timestamp: String(NOW - 600),
+  },
+};
+
+export const LAB_SEASON_HISTORY: Partial<Record<LabScreen, readonly (typeof labBattle)[]>> = {
+  "guard-attacked": [labBattle],
+};
+const LAB_DEEP_SITES = {
+  model: "DeepSite",
+  rows: [{ key: "90", value: { entity_id: LAB_ATTACKED_SITE, kind: deepSites[3].id } }],
+};
+interface LabHall {
+  shares: Readonly<Record<AchievementPlace, number>>;
+  glory: bigint;
+  fresh: readonly AchievementName[];
+  pastSeasons: { zero: number | null; one: number | null };
+}
+
+const NEVER_PLAYED = { zero: null, one: null };
+const PLAYED_BOTH = { zero: 4, one: 37 };
+const sharedAlike = (share: number): LabHall["shares"] =>
+  Object.fromEntries(Object.keys(ACHIEVEMENT_PLACES).map((place) => [place, share])) as LabHall["shares"];
+const SOME_WON = { realm: 1, surface: 0.6, dark: 0.4, veil: 1, hollow: 0.2, deep: 0, rivals: 0.6 };
+const SOME_GLORY = 2_430n * RESOURCE_PRECISION_BIGINT;
+
+const LAB_HALLS: Partial<Record<LabScreen, LabHall>> = {
+  "hall-nothing": { shares: sharedAlike(0), glory: 0n, fresh: [], pastSeasons: NEVER_PLAYED },
+  "hall-half": { shares: SOME_WON, glory: SOME_GLORY, fresh: [], pastSeasons: PLAYED_BOTH },
+  "hall-new": {
+    shares: SOME_WON,
+    glory: SOME_GLORY,
+    fresh: ["WELL_FINDER", "FIGHTER"],
+    pastSeasons: PLAYED_BOTH,
+  },
+  "hall-everything": { shares: sharedAlike(1), glory: SOME_GLORY, fresh: [], pastSeasons: PLAYED_BOTH },
+};
+const LAB_HALL_BY_DEFAULT: LabHall = {
+  shares: sharedAlike(0),
+  glory: SOME_GLORY,
+  fresh: [],
+  pastSeasons: { zero: null, one: 37 },
+};
+
+const labHallOf = (screen: LabScreen): LabHall => LAB_HALLS[screen] ?? LAB_HALL_BY_DEFAULT;
+
+const LAB_ACHIEVEMENTS: readonly AchievementName[] = Object.values(ACHIEVEMENT_PLACES).flat();
+
+const placeOfAchievement = (name: AchievementName) =>
+  (Object.keys(ACHIEVEMENT_PLACES) as AchievementPlace[]).find((place) =>
+    (ACHIEVEMENT_PLACES[place] as readonly AchievementName[]).includes(name),
+  )!;
+
+const labStepsOf = (name: AchievementName, { shares }: LabHall) =>
+  Math.floor(achievementTargets(name).length * shares[placeOfAchievement(name)]);
+
+const labCountOf = (name: AchievementName, hall: LabHall) =>
+  String(achievementTargets(name)[labStepsOf(name, hall) - 1] ?? 0);
+
+export const labPastSeasons = (screen: LabScreen) => labHallOf(screen).pastSeasons;
+
+export const labSeenAchievements = (screen: LabScreen): string[] => {
+  const hall = labHallOf(screen);
+  return LAB_ACHIEVEMENTS.filter((name) => !hall.fresh.includes(name)).map((name) =>
+    achievementLine(name, labStepsOf(name, hall)),
+  );
+};
+
+const labHallRows = (hall: LabHall): Pick<MomentRows, "race" | "achievements"> => ({
+  race: { glory: String(hall.glory), contribution: labCountOf("ARCHIVIST", hall) },
+  achievements: LAB_ACHIEVEMENTS.filter((name) => name !== "ARCHIVIST").map((name) => ({
+    achievement: nativeAchievementConstants[name],
+    count: labCountOf(name, hall),
+  })),
+});
+
+export const labSeasonSnapshot = (screen: LabScreen, url: URL) => {
+  const hall = LAB_HALLS[screen];
+  const snapshot = momentSnapshot({ ...LAB_MOMENTS, ...(hall && labHallRows(hall)) }, url);
+  return { ...snapshot, models: snapshot.models.map((read) => (read.model === "DeepSite" ? LAB_DEEP_SITES : read)) };
+};
+
+const BLITZ_CLOSES_IN = 12 * 60 + 40;
+let labQueuePlace: BlitzQueue["place"] = null;
+export const labBlitzQueue = (screen: LabScreen, method: string): BlitzQueue => {
+  if (method === "POST") labQueuePlace = { joinedAt: new Date(NOW * 1000).toISOString(), found: 3, noMatch: false };
+  if (method === "DELETE") labQueuePlace = null;
+  const open = screen === "blitz-open";
+  const at = (seconds: number) => new Date((NOW + seconds) * 1000).toISOString();
+  return {
+    window: { open, closesAt: open ? at(BLITZ_CLOSES_IN) : null },
+    place: labQueuePlace,
+    match: null,
+  };
 };

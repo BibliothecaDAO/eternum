@@ -15,9 +15,13 @@ pub fn setup_aspects(seed: felt252) -> (Deployment, u32) {
 }
 
 pub fn setup_aspects_lasting(seed: felt252, duration_seconds: u64) -> (Deployment, u32) {
+    setup_aspects_with(CreateGameParams { seed, duration_seconds, ..fixture_params('aspects') })
+}
+
+pub fn setup_aspects_with(params: CreateGameParams) -> (Deployment, u32) {
     let d = setup();
     world_test_support::tests::entry::set_operator(d, authority());
-    let game_id = create_game(d.games, CreateGameParams { seed, duration_seconds, ..fixture_params('aspects') });
+    let game_id = create_game(d.games, params);
     let mut traits = array![];
     for index in 0_u32..crate::realms::CANONICAL_REALM_COUNT {
         traits.append(FIXTURE_REALM_TRAITS + (index % 16) * 0x400000);
@@ -33,10 +37,8 @@ fn settle(d: Deployment, game_id: u32, order: Option<u8>) -> bool {
 }
 
 fn new_player(d: Deployment, index: u8) -> Deployment {
-    let (actor, account_class) = world_test_support::tests::deploy_player(
-        1000 + Into::<u8, felt252>::into(index), world_test_support::tests::GUARDIAN,
-    );
-    Deployment { actor, account_class, ..d }
+    let actor = world_test_support::tests::deploy_player(d.games, 1000 + Into::<u8, felt252>::into(index));
+    Deployment { actor, ..d }
 }
 
 #[test]

@@ -125,7 +125,7 @@ test("a changed unsent setup sends the newly computed calls with the current non
     getClassHashAt: async () => "0x1",
     callContract: async () => ["1"],
   } as unknown as Account;
-  const assets = { ledger: "0x10", lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" };
+  const assets = { ledger: "0x10", lords: "0x11", chests: "0x13", cosmetics: "0x14" };
   await configureLedger(provider, environments.dev, assets, "0x33", files, () => {});
   const [calls, options] = rpc.execute.mock.calls[0]!;
   expect(options).toEqual({ nonce: "12" });

@@ -1,10 +1,22 @@
 import { deviceChangeHash, type DeviceChange } from "@realms-world/identity/account";
-import { WALLET_RECOVERY } from "@realms-world/identity/wallet";
+import {
+  backupAddCall,
+  backupRemoveCall,
+  callsMatch,
+  coSignerReplacement,
+  WALLET_RECOVERY,
+} from "@realms-world/identity/wallet";
 import { ec, hash, num, OutsideExecutionTypesV2, typedData } from "starknet";
 
 export interface GuardianSignature {
   r: string;
   s: string;
+}
+
+export interface GuardianKeys {
+  wallet: string;
+  walletReplacement?: string;
+  device: string;
 }
 
 /** One call of an outside execution, as the account receives it. */
@@ -23,13 +35,15 @@ export interface WalletExecution {
   calls: WalletCall[];
 }
 
-/**
- * A call the guardian never co-signs: one to the wallet itself changes its owner, guardian or escape. The one exception
- * is a recovery step alone in its execution (WALLET_RECOVERY).
- */
 export class WalletSelfCallError extends Error {
   constructor() {
     super("wallet_self_call");
+  }
+}
+
+export class UnknownCoSignerError extends Error {
+  constructor() {
+    super("unknown_co_signer");
   }
 }
 
@@ -50,27 +64,46 @@ const isRefusedSelfCall = (wallet: string, calls: WalletCall[]) => {
  */
 export interface Guardian {
   publicKey(): Promise<string>;
+  replacementKey(): Promise<string | null>;
+  devicePublicKey(): Promise<string>;
   signDeviceChange(change: DeviceChange): Promise<GuardianSignature>;
-  signWalletExecution(chainId: string, wallet: string, execution: WalletExecution): Promise<GuardianSignature>;
+  signWalletExecution(
+    chainId: string,
+    wallet: string,
+    execution: WalletExecution,
+    coSigner?: string,
+    backup?: string,
+  ): Promise<GuardianSignature>;
 }
 
-/**
- * The guardian computes every message itself, so its key can only ever approve a device change or a default wallet's
- * outside execution, never a hash a caller chose. Of the calls to the wallet itself it takes part only in a lost
- * passkey's recovery: the escape's start and finish (7 days apart, which the account enforces) and its cancel, which
- * also needs the owner. Owner, guardian and upgrade changes it refuses, so the passkey alone decides what the wallet does.
- */
-export const createGuardian = (privateKey: string): Guardian => {
-  const sign = (digest: string): GuardianSignature => {
+const isBackupChange = (wallet: string, calls: WalletCall[], backup: string | undefined) =>
+  backup !== undefined &&
+  [backupAddCall, backupRemoveCall].some((change) => callsMatch(calls, [change(wallet, backup)], null));
+
+export const createGuardian = (keys: GuardianKeys): Guardian => {
+  const sign = (digest: string, privateKey: string): GuardianSignature => {
     const signature = ec.starkCurve.sign(digest, privateKey);
     return { r: num.toHex(signature.r), s: num.toHex(signature.s) };
   };
+  const first = ec.starkCurve.getStarkKey(keys.wallet);
+  const replacement = keys.walletReplacement ? ec.starkCurve.getStarkKey(keys.walletReplacement) : null;
+  const keyOf = (coSigner: string) => {
+    if (BigInt(coSigner) === BigInt(first)) return keys.wallet;
+    if (replacement !== null && BigInt(coSigner) === BigInt(replacement)) return keys.walletReplacement!;
+    throw new UnknownCoSignerError();
+  };
+  const isReplacement = (wallet: string, calls: WalletCall[]) =>
+    replacement !== null && callsMatch(calls, [coSignerReplacement(wallet, first, replacement)], null);
   return {
-    publicKey: async () => ec.starkCurve.getStarkKey(privateKey),
-    signDeviceChange: async (change) => sign(deviceChangeHash(change)),
-    signWalletExecution: async (chainId, wallet, execution) => {
-      if (isRefusedSelfCall(wallet, execution.calls)) throw new WalletSelfCallError();
-      return sign(walletExecutionHash(chainId, wallet, execution));
+    publicKey: async () => first,
+    replacementKey: async () => replacement,
+    devicePublicKey: async () => ec.starkCurve.getStarkKey(keys.device),
+    signDeviceChange: async (change) => sign(deviceChangeHash(change), keys.device),
+    signWalletExecution: async (chainId, wallet, execution, coSigner = first, backup) => {
+      const { calls } = execution;
+      if (isRefusedSelfCall(wallet, calls) && !isReplacement(wallet, calls) && !isBackupChange(wallet, calls, backup))
+        throw new WalletSelfCallError();
+      return sign(walletExecutionHash(chainId, wallet, execution), keyOf(coSigner));
     },
   };
 };

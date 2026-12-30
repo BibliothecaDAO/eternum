@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { orderHeadlineFeed, useHeadlineFeedStore } from "./headline-feed-store";
-it("pins a major event for its tick, then returns it to the chronological feed without duplicates", () => {
+import { standingMilestones, useHeadlineFeedStore } from "./headline-feed-store";
+it("keeps a milestone standing for a minute, once however often it is published", () => {
   const headline = {
     id: "capture:1",
     type: "realm-fall" as const,
@@ -13,6 +13,7 @@ it("pins a major event for its tick, then returns it to the chronological feed w
   useHeadlineFeedStore.getState().publish(headline);
   useHeadlineFeedStore.getState().publish(headline);
   expect(useHeadlineFeedStore.getState().headlines).toHaveLength(1);
-  expect(orderHeadlineFeed([headline], 119000, 60)).toEqual({ pinned: [headline], recent: [] });
-  expect(orderHeadlineFeed([headline], 120000, 60)).toEqual({ pinned: [], recent: [headline] });
+  const later = { ...headline, id: "capture:2", timestamp: 62000 };
+  expect(standingMilestones([headline, later], 120999)).toEqual([later, headline]);
+  expect(standingMilestones([headline, later], 121000)).toEqual([later]);
 });

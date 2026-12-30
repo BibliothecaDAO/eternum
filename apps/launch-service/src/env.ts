@@ -21,10 +21,12 @@ export interface LaunchEnv extends LaunchVars {
   DB: D1Database;
   /** The identity Worker, which owns sessions; reached by service binding only. */
   IDENTITY_HTTP: Fetcher;
-  IDENTITY: import("@realms-world/value-ledger").ShardDirectory;
+  IDENTITY: import("@realms-world/value-ledger").ShardDirectory &
+    Omit<import("@realms-world/value-ledger/player-request").PlayerIdentity, "origin">;
   VALUE_RELAY: import("./paid-blitz").BlitzValuePort;
   /** The one registrar that executes launches, one at a time. */
   REGISTRAR: DurableObjectNamespace<import("./registrar").Registrar>;
+  MATCHER: DurableObjectNamespace<import("./matcher").Matcher>;
   /** The deployed version, so a deploy can tell its own answers from its predecessor's. */
   VERSION: WorkerVersionMetadata;
 }
@@ -41,6 +43,7 @@ export const decodeLaunchEnv = (raw: Record<string, unknown>): LaunchEnv => {
     IDENTITY: raw.IDENTITY as LaunchEnv["IDENTITY"],
     VALUE_RELAY: raw.VALUE_RELAY as LaunchEnv["VALUE_RELAY"],
     REGISTRAR: raw.REGISTRAR as LaunchEnv["REGISTRAR"],
+    MATCHER: raw.MATCHER as LaunchEnv["MATCHER"],
     VERSION: raw.VERSION as WorkerVersionMetadata,
   };
 };

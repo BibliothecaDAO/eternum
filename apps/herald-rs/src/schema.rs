@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::felt::Felt;
 
@@ -145,6 +145,7 @@ pub struct LayoutInfo {
 pub struct Registry {
     pub world: Felt,
     pub schema_identity: String,
+    pub schemas: HashSet<String>,
     pub deployment_block: u64,
     pub shard_chain_id: Option<String>,
     pub entry_roster: u64,
@@ -166,6 +167,7 @@ impl Registry {
         if world.is_zero() {
             return Err("Zero Games emitter".into());
         }
+        let schemas = native.schemas.keys().cloned().collect();
         let schema = native
             .schemas
             .remove(&native.active_schema)
@@ -225,6 +227,7 @@ impl Registry {
                 .and_then(|shard| shard["chainId"].as_str())
                 .map(str::to_string),
             schema_identity: native.active_schema,
+            schemas,
             deployment_block: native.deployment_block,
             by_identity: models
                 .iter()
@@ -262,4 +265,26 @@ impl Registry {
     pub fn model(&self, name: &str) -> Option<usize> {
         self.by_name.get(name).copied()
     }
+}
+
+#[cfg(test)]
+pub fn registry_without(absent: &[&str]) -> Registry {
+    let source = include_str!("../../../contracts/l3/world-native/schema/schema.json");
+    let mut schema: Value = serde_json::from_str(source).expect("the schema is JSON");
+    let models = schema["models"].as_array_mut().expect("the schema lists its models");
+    let named = models.len();
+    models.retain(|model| !absent.iter().any(|name| model["name"] == *name));
+    assert_eq!(models.len(), named - absent.len());
+    let identity = schema["identity"].as_str().expect("the schema has an identity").to_string();
+    let document = serde_json::json!({
+        "world": { "address": "0x100" },
+        "native": {
+            "version": 2,
+            "activeSchema": identity,
+            "deploymentBlock": 0,
+            "schemas": { identity.clone(): schema },
+            "releases": {},
+        },
+    });
+    Registry::load(serde_json::from_value(document).expect("a world document")).expect("a registry")
 }

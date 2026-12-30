@@ -1,6 +1,5 @@
 import { ContractAddress } from "@bibliothecadao/types";
-import { configManager, isViewerOwner } from "@bibliothecadao/eternum";
-import type { GameRef, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import { gameKey, getActiveGame } from "@/runtime/world/store";
 import { seatSide, type SeatSide, type Side } from "@/tokens";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -14,20 +13,6 @@ const toAddress = (value: unknown): bigint | null => {
     return ContractAddress(typeof value === "number" ? BigInt(value) : value);
   } catch {
     return null;
-  }
-};
-
-export const isEntityOwnedByAccount = (
-  store: NativeFactStore | null | undefined,
-  entityId: number,
-  accountAddress: string | undefined,
-): boolean => {
-  if (!store || !Number.isSafeInteger(entityId) || entityId <= 0 || !accountAddress) return false;
-  try {
-    const structure = store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: entityId });
-    return isViewerOwner(toAddress(structure?.owner), toAddress(accountAddress));
-  } catch {
-    return false;
   }
 };
 
@@ -82,12 +67,6 @@ export const seatOrder = (): bigint[] => {
   return game && openGameSeats?.game === gameKey(game) ? openGameSeats.order : [];
 };
 
-/**
- * Whose a thing is to a watching viewer (owner, 2026-10-21: "when you're spectating maybe a diff color for every
- * player"): there is no "yours", so each player is told by their seat's colour, the same on the map's labels, the
- * minimap and the standings; nobody's things are grey. Null while the viewer plays: the three sides tell it
- * (map-plates.css).
- */
 export const watchedSide = (owner: bigint | string | null | undefined): SeatSide | null => {
   if (!isWatching()) return null;
   const address = toAddress(owner);

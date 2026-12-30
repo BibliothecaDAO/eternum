@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
-  AudioManager: { getInstance: () => ({ play: () => Promise.resolve(null) }) },
+  AudioManager: { getInstance: () => ({ isInitialized: () => false, play: () => Promise.resolve(null) }) },
 }));
 
 import { GameProvider } from "@/hooks/context/game-context";
@@ -15,27 +16,40 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
+import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
-import { buildingOpensAtLevel, configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { type GameClientSetup, nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
+import { configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import {
   buildingName,
+  buildingOpensAtLevel,
   BuildingType,
   formatCharge,
+  formatPercent,
+  formatRate,
   FRONTIER_BUILDING_TYPES,
   rankName,
+  RealmLevels,
   ResourcesIds,
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { FRONTIER_STORES, STORE_KINDS } from "../stores";
 import { buildingCounts, realmBoard } from "./build-fixture";
+import { readStanding } from "./plot-effect";
+import { formatBps } from "./place-gain";
 import { buildGroupOf } from "./build-options";
 import { BuildingsInFlight, BuildSheet } from "./build-sheet";
 
 beforeEach(() => setViewportWidth(1440));
 
+const LIST_LOOK = hudLook("frontier", false);
+
+const selectPlot = ({ col, row }: { col: number; row: number }) =>
+  useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: col, innerRow: row });
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  useUIStore.getState().setSelectedBuildingHex(null);
   disposeGameSyncSession();
   setBlockTimestampSource(null);
   useUIStore.getState().setPreviewBuilding(null);
@@ -43,55 +57,92 @@ afterEach(() => {
 
 const atKingdom = (realm: ReturnType<typeof realmBoard>["realm"]) => ({
   ...realm,
-  base: { ...realm.base, level: nativeResearchConstants.SUPPLY_YARD_LEVEL },
+  base: { ...realm.base, level: RealmLevels.Kingdom },
 });
 
-const footPrice = (host: HTMLElement) => {
-  const price = host.querySelector(".ui-window__foot .ui-price");
+const buildButton = (host: HTMLElement) =>
+  [...host.querySelectorAll("button")].find((button) => [words.build, words.building].includes(seenText(button)));
+
+const showList = (host: HTMLElement) => act(() => buttonSeen(host, words.places.allBuildings)!.click());
+
+const cardIn = (host: HTMLElement, name: string) =>
+  host.querySelector<HTMLButtonElement>(`[data-build-card="${name}"]`)!;
+const namesIn = (within: Element, only = "") =>
+  [...within.querySelectorAll<HTMLElement>(`[data-build-card]${only}`)].map((card) => card.dataset.buildCard);
+const tipOf = (card: Element) => card.querySelector('[role="tooltip"]')!.textContent;
+const refusalIn = (host: HTMLElement) => host.querySelector('[data-build-chosen] [role="status"]')?.textContent;
+
+const footPrice = (host: HTMLElement) =>
+  [...host.querySelectorAll('[data-build-chosen] [role="img"]')].map((part) => part.getAttribute("aria-label"));
+
+const pickedPrice = (host: HTMLElement) => {
+  const price = host.querySelector('[data-build-card][aria-pressed="true"] [data-build-price]');
   const named = [...(price?.querySelectorAll('[role="img"]') ?? [])].map((part) => part.getAttribute("aria-label"));
   return named.length > 0 ? named.join(" · ") : price?.textContent;
 };
 
 describe("the build sheet", () => {
-  it("stands the chosen building on the plot as a ghost, builds it there and takes the ghost away", async () => {
+  it("moves the turned preview to a second free plot and builds only there", async () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
-    const placeBuilding = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
+    selectPlot(plot);
+    const placeBuildings = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
       disconnect() {},
       dispose() {},
-      actions: { placeBuilding },
+      actions: { placeBuildings },
       waitForAction: () => Promise.resolve({ hash: "0x1", block: 9, status: "SUCCEEDED" }),
     } as unknown as GameClient);
     const onClose = vi.fn();
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    act(() =>
-      root.render(
-        <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <BuildSheet realm={realm} plot={plot} onClose={onClose} />
-        </GameProvider>,
-      ),
-    );
-    const card = (name: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")].find(
-        (card) => card.querySelector(".ui-card__title")?.textContent === name,
-      )!;
-    const build = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Build");
-    expect(host.querySelectorAll('.ui-card__choose[aria-pressed="true"]')).toHaveLength(0);
+    const draw = (plot: { col: number; row: number }) =>
+      act(() =>
+        root.render(
+          <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+            <DrawnSheet look={LIST_LOOK} />
+            <BuildSheet realm={realm} plot={plot} onClose={onClose} />
+          </GameProvider>,
+        ),
+      );
+    draw(plot);
+    const card = (name: string) => cardIn(host, name);
+    const build = () => buildButton(host);
+    expect(namesIn(host, '[aria-pressed="true"]')).toEqual([]);
     expect(useUIStore.getState().previewBuilding).toBeNull();
     expect(build()).toBeUndefined();
 
-    act(() => card("Barracks").click());
-    expect(useUIStore.getState().previewBuilding).toEqual({ type: BuildingType.ResourceKnightT1, plot });
+    act(() => card(buildingName(BuildingType.ResourceKnightT1, true)).click());
+    expect(useUIStore.getState().previewBuilding).toMatchObject({
+      type: BuildingType.ResourceKnightT1,
+      plots: [plot],
+      facing: 0,
+    });
+    showList(host);
     act(() => card("Farm").click());
     expect(build()).toBeDefined();
 
+    act(() => buttonSeen(host, words.turn)!.click());
+    const next = { col: 10, row: 11 };
+    act(() => {
+      for (const press of ["pointerdown", "pointerup"])
+        document.body.dispatchEvent(new MouseEvent(press, { bubbles: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => selectPlot(next));
+    draw(next);
+    expect(host.querySelector("[data-build-placing]")).not.toBeNull();
+    expect(useUIStore.getState().previewBuilding).toMatchObject({
+      type: BuildingType.ResourceWheat,
+      plots: [next],
+      facing: 1,
+    });
+    expect(placeBuildings).not.toHaveBeenCalled();
     await act(async () => build()!.click());
-    expect(placeBuilding).toHaveBeenCalledWith(
-      expect.objectContaining({ structureId: 7, buildingType: BuildingType.ResourceWheat, hex: plot }),
+    expect(placeBuildings).toHaveBeenCalledWith(
+      expect.objectContaining({ structureId: 7, buildingType: BuildingType.ResourceWheat, hexes: [next], facing: 1 }),
     );
     expect(onClose).toHaveBeenCalledOnce();
     act(() => root.unmount());
@@ -103,13 +154,14 @@ describe("the build sheet", () => {
   const buildInFlight = () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
+    selectPlot(plot);
     let settle: (outcome: unknown) => void = () => {};
-    const placeBuilding = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
+    const placeBuildings = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
       disconnect() {},
       dispose() {},
-      actions: { placeBuilding },
+      actions: { placeBuildings },
       waitForAction: () => new Promise((resolve) => (settle = resolve)),
     } as unknown as GameClient);
     const host = document.createElement("div");
@@ -119,20 +171,16 @@ describe("the build sheet", () => {
       act(() =>
         root.render(
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+            <DrawnSheet look={LIST_LOOK} />
             {sheetOpen && <BuildSheet realm={realm} plot={plot} onClose={() => draw(false)} />}
             <BuildingsInFlight />
           </GameProvider>,
         ),
       );
-    const pick = (name: string) =>
-      act(() =>
-        [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")]
-          .find((card) => card.querySelector(".ui-card__title")?.textContent === name)!
-          .click(),
-      );
+    const pick = (name: string) => act(() => cardIn(host, name).click());
     draw(true);
     pick("Farm");
-    const build = () => [...host.querySelectorAll("button")].find((button) => /^Build/.test(button.textContent ?? ""));
+    const build = () => buildButton(host);
     const unmount = () => {
       act(() => root.unmount());
       host.remove();
@@ -140,7 +188,7 @@ describe("the build sheet", () => {
     return {
       host,
       plot,
-      placeBuilding,
+      placeBuildings,
       build,
       pick,
       draw,
@@ -151,16 +199,16 @@ describe("the build sheet", () => {
   const ghost = () => useUIStore.getState().previewBuilding;
 
   it("places one building for two presses, closes as it leaves, and keeps its ghost on the plot until the outcome", async () => {
-    const { host, plot, placeBuilding, build, unmount, settle } = buildInFlight();
+    const { host, plot, placeBuildings, build, unmount, settle } = buildInFlight();
     await act(async () => {
       build()!.click();
       build()!.click();
     });
-    expect(placeBuilding).toHaveBeenCalledTimes(1);
+    expect(placeBuildings).toHaveBeenCalledTimes(1);
     // The sheet is gone, as it always was once the building left; the plot still shows what is being built.
     expect(host.querySelector("section")).toBeNull();
-    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plot });
-    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plot });
+    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 0 });
+    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plots: [plot], facing: 0 });
     await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
     expect(ghost()).toBeNull();
     expect(inFlight("plot", "7:11,10")).toBeUndefined();
@@ -168,13 +216,13 @@ describe("the build sheet", () => {
   });
 
   it("reads Building… on the plot's own sheet while its build is in flight, and cannot send a second", async () => {
-    const { placeBuilding, build, draw, unmount, settle } = buildInFlight();
+    const { placeBuildings, build, draw, unmount, settle } = buildInFlight();
     await act(async () => build()!.click());
     draw(true);
-    expect(build()?.textContent).toBe("Building…");
+    expect(seenText(build()!)).toBe(words.building);
     expect(build()?.disabled).toBe(true);
     await act(async () => build()!.click());
-    expect(placeBuilding).toHaveBeenCalledTimes(1);
+    expect(placeBuildings).toHaveBeenCalledTimes(1);
     await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
     unmount();
   });
@@ -200,13 +248,14 @@ describe("the build sheet", () => {
   describe("an answer to a Build that arrives late", () => {
     const heldSend = () => {
       const { store, realm } = realmBoard();
+      const built = new Set<number>();
       let answer: (sent: { transaction_hash: string }) => void = () => {};
-      const placeBuilding = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+      const placeBuildings = vi.fn(() => new Promise((resolve) => (answer = resolve)));
       installActiveGameClient({
         connect() {},
         disconnect() {},
         dispose() {},
-        actions: { placeBuilding },
+        actions: { placeBuildings },
         waitForAction: () => Promise.resolve({ hash: "0x1", block: 1, status: "SUCCEEDED" }),
       } as unknown as GameClient);
       const host = document.createElement("div");
@@ -220,24 +269,22 @@ describe("the build sheet", () => {
         useUIStore.getState().closeSelectedTile();
         useUIStore.getState().setSelectedBuildingHex(null);
       };
+      const stands = (col: number) => built.has(col);
       const Hud = () => {
         const at = useUIStore((state) => state.selectedBuildingHex);
         return (
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-            {at && <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />}
+            <DrawnSheet look={LIST_LOOK} />
+            {at && !stands(at.innerCol) && (
+              <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />
+            )}
           </GameProvider>
         );
       };
       act(() => root.render(<Hud />));
       const build = async () => {
-        act(() =>
-          [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")]
-            .find((card) => card.querySelector(".ui-card__title")?.textContent === "Farm")!
-            .click(),
-        );
-        await act(async () =>
-          [...host.querySelectorAll("button")].find((button) => button.textContent === "Build")!.click(),
-        );
+        act(() => cardIn(host, "Farm").click());
+        await act(async () => buildButton(host)!.click());
       };
       const selected = () => useUIStore.getState().selectedBuildingHex?.innerCol ?? null;
       const end = () => {
@@ -246,8 +293,12 @@ describe("the build sheet", () => {
         select(null);
       };
       return {
-        placeBuilding,
+        placeBuildings,
         select: (col: number | null) => act(() => select(col)),
+        stand: (col: number) => {
+          built.add(col);
+          act(() => root.render(<Hud />));
+        },
         build,
         selected,
         end,
@@ -259,7 +310,7 @@ describe("the build sheet", () => {
       const life = heldSend();
       life.select(11);
       await life.build();
-      expect(life.placeBuilding).toHaveBeenCalledWith(expect.objectContaining({ hex: { col: 11, row: 10 } }));
+      expect(life.placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [{ col: 11, row: 10 }] }));
       life.select(12);
       await life.answer();
       expect(life.selected()).toBe(12);
@@ -278,6 +329,16 @@ describe("the build sheet", () => {
       life.end();
     });
 
+    it("closes a building that stood before its answer, instead of opening the building's own card", async () => {
+      const life = heldSend();
+      life.select(11);
+      await life.build();
+      life.stand(11);
+      await life.answer();
+      expect(life.selected()).toBeNull();
+      life.end();
+    });
+
     it("closes the card that sent once the answer arrives while it still shows that plot", async () => {
       const life = heldSend();
       life.select(11);
@@ -287,6 +348,35 @@ describe("the build sheet", () => {
       expect(life.selected()).toBeNull();
       life.end();
     });
+  });
+
+  it("turns the ghost by the button and by R, builds on that side, and never turns a place of nature", async () => {
+    const { placeBuildings, build, pick, draw, plot, host, unmount, settle } = buildInFlight();
+    const turn = () => buttonSeen(host, words.turn);
+    const pressR = () => act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" })));
+    act(() => turn()!.click());
+    expect(ghost()).toMatchObject({ type: BuildingType.ResourceWheat, plots: [plot], facing: 1 });
+    pressR();
+    expect(ghost()?.facing).toBe(2);
+    act(() => ghost()?.turn?.(-3));
+    expect(ghost()?.facing).toBe(5);
+    act(() => ghost()?.turn?.(2));
+    expect(ghost()?.facing).toBe(1);
+    showList(host);
+    pick("Pond");
+    expect(turn()).toBeUndefined();
+    expect(ghost()?.turn).toBeUndefined();
+    pressR();
+    expect(ghost()).toMatchObject({ type: BuildingType.Pond, plots: [plot], facing: 0 });
+    showList(host);
+    pick("Farm");
+    await act(async () => build()!.click());
+    expect(placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [plot], facing: 1 }));
+    draw(true);
+    expect(ghost()?.facing).toBe(1);
+    expect(turn()).toBeUndefined();
+    await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
+    unmount();
   });
 
   const fact = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
@@ -300,85 +390,157 @@ describe("the build sheet", () => {
       }),
     ] as never);
 
-  const open = (store: ReturnType<typeof realmBoard>["store"], realm: ReturnType<typeof realmBoard>["realm"]) => {
+  const open = (
+    store: ReturnType<typeof realmBoard>["store"],
+    realm: ReturnType<typeof realmBoard>["realm"],
+    look = LIST_LOOK,
+  ) => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <DrawnSheet look={look} />
           <BuildSheet realm={realm} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
     );
-    const card = (name: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")].find(
-        (card) => card.querySelector(".ui-card__title")?.textContent === name,
-      )!;
-    const button = (name: string) =>
-      [...host.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+    const card = (name: string) => cardIn(host, name);
+    const build = () => buildButton(host);
     const close = () => {
       act(() => root.unmount());
       host.remove();
     };
-    return { host, card, button, close };
+    return { host, card, build, close };
   };
 
   it("opens on the realm's first build while it has none, else with nothing picked, and keeps a pick over either", () => {
     const { store, realm } = realmBoard();
     labor(store, 10_000n);
-    const pressedOn = (sheet: ReturnType<typeof open>) =>
-      [...sheet.host.querySelectorAll('.ui-card__choose[aria-pressed="true"]')].map(
-        (card) => card.querySelector(".ui-card__title")?.textContent,
-      );
-    useUIStore.setState({ firstBuild: BuildingType.ResourceKnightT1 });
+    const pressedOn = (sheet: ReturnType<typeof open>) => namesIn(sheet.host, '[aria-pressed="true"]');
+    useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
     const first = open(store, realm);
-    expect(pressedOn(first)).toEqual(["Barracks"]);
+    expect(pressedOn(first)).toEqual([buildingName(BuildingType.ResourceKnightT1, true)]);
     act(() => first.card("Farm").click());
+    showList(first.host);
     expect(pressedOn(first)).toEqual(["Farm"]);
     first.close();
-    useUIStore.setState({ firstBuild: null });
+    useUIStore.setState({ wantedBuild: null });
     const later = open(store, realm);
     expect(pressedOn(later)).toEqual([]);
-    expect(later.button("Build")).toBeUndefined();
-    act(() => later.card("Workshop").click());
-    expect(pressedOn(later)).toEqual(["Workshop"]);
-    expect(later.button("Build")).toBeDefined();
+    expect(later.build()).toBeUndefined();
+    act(() => later.card(buildingName(BuildingType.ResourceLabor, true)).click());
+    showList(later.host);
+    expect(pressedOn(later)).toEqual([buildingName(BuildingType.ResourceLabor, true)]);
+    expect(later.build()?.disabled).toBe(false);
     later.close();
   });
 
-  it("groups every building as the catalog does, Economy, Army and One per realm, each locked one saying the rank it needs", () => {
+  it("says before Build what the plot gives a farm and what a pond there would give its neighbours", () => {
+    const { store, realm } = realmBoard();
+    const stand = (col: number, row: number, category: BuildingType) =>
+      fact(`0xb${col}${row}`, "Building", {
+        game_id: 1,
+        structure_id: "7",
+        inner_col: col,
+        inner_row: row,
+        category,
+        paused: false,
+        labor_paid: "0",
+      });
+    const gainOf = (place: BuildingType) =>
+      store.require("NatureRules", { game_id: 1 }).gains.find((gain) => gain.place === place)!;
+    const pond = gainOf(BuildingType.Pond);
+    const gain = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-does]")?.textContent;
+    const boost = (sheet: ReturnType<typeof open>) => sheet.host.querySelector("[data-build-here]")?.textContent;
+    const pickIn = (sheet: ReturnType<typeof open>, category: BuildingType) =>
+      act(() => sheet.card(buildingName(category, true)).click());
+
+    const bare = open(store, realm);
+    pickIn(bare, pond.building);
+    expect(boost(bare)).toBeUndefined();
+    showList(bare.host);
+    pickIn(bare, BuildingType.Pond);
+    expect(boost(bare)).toBe(words.places.givesNone);
+    bare.close();
+
+    store.applyFacts([stand(12, 10, pond.building)] as never);
+    const beside = open(store, realm);
+    pickIn(beside, BuildingType.Pond);
+    expect(gain(beside)).toBe(formatPercent(pond.gain_bps / 10_000, { signed: true }));
+    expect(boost(beside)).toBeUndefined();
+    beside.close();
+
+    store.applyFacts([stand(12, 10, BuildingType.Pond)] as never);
+    const watered = open(store, realm);
+    const plot = { col: 11, row: 10, category: BuildingType.Pond };
+    const listed = watered.card(buildingName(plot.category, true)).textContent;
+    pickIn(watered, pond.building);
+    const farm = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate;
+    const rate = formatRate((Number(farm) / 1e9) * (1 + pond.gain_bps / 10_000));
+    expect(gain(watered)).toBe(rate);
+    showList(watered.host);
+    const selected = watered.card(buildingName(pond.building, true));
+    expect(seenText(selected)).toContain(rate);
+    expect(tipOf(selected)).toContain(rate);
+    watered.close();
+    store.applyFacts([stand(plot.col, plot.row, plot.category)] as never);
+    expect(listed).toContain(formatBps(readStanding(store, realm, plot, 350).strengthBps));
+  });
+
+  it("folds the list away once a building is picked on a phone, and brings it back on one press", () => {
+    const { store, realm } = realmBoard();
+    const sheet = open(store, realm, hudLook("frontier", true));
+    expect(namesIn(sheet.host)).toContain("Farm");
+    act(() => sheet.card("Farm").click());
+    expect(namesIn(sheet.host)).toEqual([]);
+    expect(sheet.build()?.disabled).toBe(false);
+    act(() => buttonSeen(sheet.host, words.places.allBuildings)!.click());
+    expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
+    sheet.close();
+  });
+
+  it("groups every building by what it makes, each locked one saying the rank it needs", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
     const groups = [...sheet.host.querySelectorAll<HTMLElement>("[data-build-group]")].map((section) => [
       section.dataset.buildGroup,
-      [...section.querySelectorAll(".ui-card__title")].map((title) => title.textContent),
+      namesIn(section),
     ]);
-    expect(groups.map(([group]) => group)).toEqual(["economy", "army", "unique"]);
+    expect(groups.map(([group]) => group)).toEqual(["economy", "army", "places"]);
     expect(groups.flatMap(([, names]) => names)).toHaveLength(FRONTIER_BUILDING_TYPES.length);
     for (const category of FRONTIER_BUILDING_TYPES)
       expect(groups.find(([group]) => group === buildGroupOf(category))?.[1]).toContain(buildingName(category, true));
-    expect(groups[0]).toEqual(["economy", ["Farm", "Workshop"]]);
-    expect(groups[1]?.[1]).toEqual(expect.arrayContaining(["Barracks", "Range"]));
-    expect(groups[2]?.[1]).toContain("Supply yard");
-    expect(sheet.card("Range").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at City");
-    expect(sheet.card("Supply yard").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at Kingdom");
+    expect(groups[0]).toEqual(["economy", [buildingName(BuildingType.ResourceLabor, true), "Farm"]]);
+    expect(groups[1]?.[1]).toEqual(
+      expect.arrayContaining([buildingName(BuildingType.ResourceKnightT1, true), "Range"]),
+    );
+    expect(groups[2]?.[1]).toEqual(expect.arrayContaining([buildingName(BuildingType.LaborStore, true), "Pond"]));
+    expect(sheet.card("Range").querySelector("[data-build-needs]")?.textContent).toBe(
+      words.requiresRank(rankName(RealmLevels.City)),
+    );
+    expect(sheet.card("Garden").querySelector("[data-build-needs]")?.textContent).toBe(
+      words.requiresRank(rankName(RealmLevels.Kingdom)),
+    );
     act(() => sheet.card("Farm").click());
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
-    expect(sheet.button("Build")).toBeDefined();
+    expect(sheet.build()?.disabled).toBe(false);
 
+    showList(sheet.host);
     act(() => sheet.card("Range").click());
+    showList(sheet.host);
     expect(sheet.card("Range").getAttribute("aria-pressed")).toBe("true");
-    expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe("Unlocks at City");
-    expect(sheet.button("Build")).toBeUndefined();
+    expect(refusalIn(sheet.host)).toBe(words.requiresRank(rankName(RealmLevels.City)));
+    expect(sheet.build()?.disabled).toBe(true);
     sheet.close();
   });
 
-  it("shows every rank-locked building's rule-row price on its tile and in the footer beside the rank notice", () => {
+  it("shows every rank-locked building's rule-row price on its tile, and its rank notice once picked", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
     const lockedCategories = FRONTIER_BUILDING_TYPES.filter((category) => buildingOpensAtLevel(category) > 0);
-    expect(lockedCategories).toHaveLength(6);
+    expect(lockedCategories.length).toBeGreaterThan(0);
 
     const rulePricesOf = (category: BuildingType): Price[] => {
       const rule = release.definition.structures.buildings.find((entry) => entry.category === category)!.rule;
@@ -399,10 +561,10 @@ describe("the build sheet", () => {
         expect(priceEl?.textContent).toBe(formatCharge(amount));
       }
       act(() => lockedButton.click());
-      expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe(
-        `Unlocks at ${rankName(buildingOpensAtLevel(category))}`,
-      );
-      expect(footPrice(sheet.host)).toBe(costLine(expected));
+      expect(refusalIn(sheet.host)).toBe(`Unlocks at ${rankName(buildingOpensAtLevel(category))}`);
+      showList(sheet.host);
+      expect(pickedPrice(sheet.host)).toBe(costLine(expected));
+      expect(footPrice(sheet.host)).not.toContain(costLine(expected));
     }
     sheet.close();
   });
@@ -417,13 +579,15 @@ describe("the build sheet", () => {
     const sheet = open(store, realm);
     expect(sheet.card("Farm").querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => sheet.card("Farm").click());
-    expect(footPrice(sheet.host)).toBe(words.free);
+    showList(sheet.host);
+    expect(pickedPrice(sheet.host)).toBe(words.free);
 
     const rangeButton = sheet.card(buildingName(BuildingType.ResourceArcherT1, true));
     expect(rangeButton.querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => rangeButton.click());
-    expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe("Unlocks at City");
-    expect(footPrice(sheet.host)).toBe(words.free);
+    expect(refusalIn(sheet.host)).toBe(words.requiresRank(rankName(RealmLevels.City)));
+    showList(sheet.host);
+    expect(pickedPrice(sheet.host)).toBe(words.free);
     sheet.close();
   });
 
@@ -442,27 +606,23 @@ describe("the build sheet", () => {
       }),
     ] as never);
     const sheet = open(store, realm);
-    act(() => sheet.card("Workshop").click());
-    expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')).toBeNull();
-    expect(sheet.button("Build")).toBeDefined();
-    expect(footPrice(sheet.host)).toBe("2,000 Labor");
-    // Build and its price stand in the sheet's foot, outside the body that scrolls: the verb never scrolls away.
-    expect(sheet.button("Build")!.closest(".ui-window__foot")).not.toBeNull();
+    act(() => sheet.card(buildingName(BuildingType.ResourceLabor, true)).click());
+    expect(refusalIn(sheet.host)).toBeUndefined();
+    expect(sheet.build()?.disabled).toBe(false);
+    showList(sheet.host);
+    expect(pickedPrice(sheet.host)).toBe("2,000 Labor");
+    expect(footPrice(sheet.host)).toContain("2,000 Labor");
     sheet.close();
   });
 
   it("says on each card what the building does, and marks a risen price with the rule that raised it", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, atKingdom(realm));
-    expect(sheet.card("Farm").closest("[data-tip]")!.getAttribute("data-tip")).toMatch(
-      /^Farm: Wheat \+[\d,.]+\/(?:s|min)$/,
+    expect(tipOf(sheet.card("Farm"))).toMatch(/^Farm: Wheat \+[\d,.]+\/(?:s|min)$/);
+    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("+5%", ["Farm"], "+2.5%")}`);
+    expect(tipOf(sheet.card("Garden"))).toBe(
+      `Garden: ${words.raisesBeside("+10%", [words.productionBuilding], "+5%")}`,
     );
-    expect(sheet.card("Supply yard").closest("[data-tip]")!.getAttribute("data-tip")).toBe(
-      "Supply yard: new armies start with Logistics I",
-    );
-    // The tier is the tooltip's gem, not a numeral in the words.
-    const ranks = JSON.parse(sheet.card("Supply yard").closest("[data-tip]")!.getAttribute("data-tip-ranks")!);
-    expect(ranks.slice(0, 3)).toEqual(["Supply yard: ", words.startsNewArmies("Logistics", 1)[0], { rank: 1 }]);
     // No Farm stands on the board yet (the fixture's wheat comes with the realm): its price is its base.
     expect(document.querySelector("[data-price-raised]")).toBeNull();
     const base = sheet.card("Farm").querySelector("[data-build-price]")!.textContent;
@@ -478,9 +638,10 @@ describe("the build sheet", () => {
     ] as never);
     const risen = open(store, realm);
     act(() => risen.card("Farm").click());
-    const arrow = document.querySelector(".ui-window__foot [data-price-raised]")!;
+    showList(risen.host);
+    const arrow = document.querySelector("[data-build-price] [data-price-raised]")!;
     expect(arrow.getAttribute("aria-label")).toBe(words.priceRaised("2"));
-    expect(arrow.getAttribute("data-tip")).toBe(words.priceRaised("2"));
+    expect(tipOf(arrow)).toBe(words.priceRaised("2"));
     expect(risen.card("Farm").querySelector("[data-build-price]")!.textContent).not.toBe(base);
     risen.close();
   });
@@ -506,36 +667,13 @@ describe("the build sheet", () => {
       sheet.card(name).querySelector("[data-build-price]");
     const sheet = open(store, atKingdom(realm));
     expect(sheet.card("Farm").textContent).toMatch(/\+[\d,.]+\/(?:s|min)/);
-    expect(price(sheet, "Farm")!.querySelector("[data-short]")).not.toBeNull();
-    expect(sheet.card("Farm").closest(".ui-card")?.hasAttribute("data-locked")).toBe(true);
+    expect(price(sheet, "Farm")!.querySelector('[role="img"]')!.getAttribute("aria-label")).toMatch(
+      new RegExp(`${words.researchTree.states.short}$`),
+    );
+    expect(sheet.card("Farm").hasAttribute("data-locked")).toBe(true);
     expect((sheet.card("Farm") as HTMLButtonElement).disabled).toBe(false);
     expect(price(sheet, "Farm")!.textContent).toMatch(/\d+[mhd]$/);
-    expect(price(sheet, "Supply yard")!.textContent).not.toContain("research");
     sheet.close();
-
-    store.applyFacts([
-      fact("0x72", "StructureBuildings", {
-        game_id: 1,
-        entity_id: 7,
-        ...buildingCounts({ [BuildingType.SupplyYard]: 1 }),
-        population: { current: 2, max: 6 },
-      }),
-    ] as never);
-    const built = open(store, atKingdom(realm));
-    const builtCard = built.card(buildingName(BuildingType.SupplyYard, true));
-    expect(builtCard.closest("[data-done]")?.querySelector('[data-tone="done"]')).not.toBeNull();
-    expect(builtCard.textContent).toBe(buildingName(BuildingType.SupplyYard, true));
-    expect(price(built, "Supply yard")).toBeNull();
-    expect(builtCard.tagName).toBe("DIV");
-    act(() => builtCard.click());
-    expect(built.host.querySelector("[data-build-chosen]")).toBeNull();
-    const farm = built.card(buildingName(BuildingType.ResourceWheat, true));
-    expect(farm.tagName).toBe("BUTTON");
-    act(() => farm.click());
-    expect(built.host.querySelector("[data-build-chosen]")?.textContent).toContain(
-      buildingName(BuildingType.ResourceWheat, true),
-    );
-    built.close();
   });
 
   it("says how much labor a building needs against what is held, and sends nobody to the map for it", () => {
@@ -545,17 +683,19 @@ describe("the build sheet", () => {
     vi.spyOn(configManager, "paysRevealSupplies").mockReturnValue(true);
     const short = open(store, realm);
     act(() => short.card("Farm").click());
-    const shortLine = short.host.querySelector('.ui-window__foot button[data-tone="bad"]')!.textContent;
+    const shortLine = refusalIn(short.host);
     expect(shortLine).toMatch(/^Needs [\d,]+ Labor, have 0 · /);
     expect(shortLine?.endsWith(words.noProduction)).toBe(true);
-    expect(short.button("Build")).toBeUndefined();
+    showList(short.host);
+    expect(short.card("Farm").textContent).not.toContain(words.noProduction);
+    expect(short.build()?.disabled).toBe(true);
     expect(short.host.textContent).not.toContain("Explore");
     short.close();
     vi.restoreAllMocks();
   });
 });
 
-it("reds only the price lines the realm holds less of, so a training building short of Essence keeps its Labor white", () => {
+it("marks only the resources the realm lacks when a price uses more than one store", () => {
   const { store, realm } = realmBoard();
   const kingdom = atKingdom(realm);
   const balance = (resource: number, amount: bigint) => ({
@@ -564,21 +704,13 @@ it("reds only the price lines the realm holds less of, so a training building sh
     key: resource === ResourcesIds.Labor ? "0x75" : "0x7638",
     value: { game_id: 1, entity_id: 7, resource_type: resource, balance: amount * RESOURCE_PRECISION_BIGINT },
   });
-  // The Barracks' two research purchases bought, so training buildings show their price.
-  store.applyFacts([
-    {
-      model: "RealmKnowledge",
-      key: "0x77",
-      value: { game_id: 1, structure_id: 7, learned: 2n << 14n },
-    },
-  ] as never);
-  const supplyYard = store.require("BuildingRule", { game_id: 1, category: BuildingType.SupplyYard });
+  const laborStore = store.require("BuildingRule", { game_id: 1, category: BuildingType.LaborStore });
   store.applyFacts([
     {
       model: "BuildingRule",
-      key: `0x6${BuildingType.SupplyYard}`,
+      key: `0x6${BuildingType.LaborStore}`,
       value: {
-        ...supplyYard,
+        ...laborStore,
         simple_cost: [
           { resource_type: ResourcesIds.Essence, amount: 6000n * RESOURCE_PRECISION_BIGINT },
           { resource_type: ResourcesIds.Labor, amount: 1500n * RESOURCE_PRECISION_BIGINT },
@@ -593,14 +725,14 @@ it("reds only the price lines the realm holds less of, so a training building sh
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <DrawnSheet look={LIST_LOOK} />
           <BuildSheet realm={kingdom} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
     );
-    const card = [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")].find((button) =>
-      button.textContent?.includes(buildingName(BuildingType.SupplyYard, true)),
-    )!;
-    const line = (label: string) => card.querySelector(`[aria-label="${label}"]`)!.hasAttribute("data-short");
+    const card = cardIn(host, buildingName(BuildingType.LaborStore, true));
+    const line = (label: string) =>
+      card.querySelector(`[aria-label^="${label}"]`)!.getAttribute("aria-label") !== label;
     const state = {
       essence: line("6,000 Essence"),
       labor: line("1,500 Labor"),

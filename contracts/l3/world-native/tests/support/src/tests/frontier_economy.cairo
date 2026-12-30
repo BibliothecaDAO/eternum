@@ -26,7 +26,7 @@ pub fn frontier_realm() -> (super::Deployment, ResourceKey) {
 pub fn build(home: ResourceKey, category: u8, direction: u8) -> Command {
     Command::CreateBuilding(
         CreateBuilding {
-            structure_id: home.entity_id, directions: array![direction].span(), category, use_simple: true,
+            structure_id: home.entity_id, directions: array![direction].span(), category, use_simple: true, facing: 0,
         },
     )
 }
@@ -96,9 +96,13 @@ pub fn drain(deployment: super::Deployment, home: ResourceKey, resource_type: u8
         spend(deployment, home, resource_type, held, timestamp);
     }
 }
-pub fn castle_limit(level: u8) -> u128 {
-    let cap = crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, level);
-    2 * Into::<u32, u128>::into(cap) * RESOURCE_PRECISION
+#[cfg(not(feature: "blitz"))]
+pub fn base_store(level: u8) -> u128 {
+    let board = crate::balance::structures::BOARD;
+    let caps = array![
+        board.settlement_resource_cap, board.city_resource_cap, board.kingdom_resource_cap, board.empire_resource_cap,
+    ];
+    Into::<u32, u128>::into(*caps.at(level.into())) * RESOURCE_PRECISION
 }
 pub /// Stores exactly `amount`, under the limit, to leave a store a known room.
  fn store_exactly(deployment: super::Deployment, home: ResourceKey, resource_type: u8, amount: u128) {
@@ -108,20 +112,5 @@ pub /// Stores exactly `amount`, under the limit, to leave a store a known room.
         selector!("balances"),
         array![home.game_id.into(), home.entity_id.into(), resource_type.into()].span(),
         amount,
-    );
-}
-pub fn allow_armies(deployment: super::Deployment, home: ResourceKey) {
-    let original = IStructureOperationsDispatcher { contract_address: deployment.games }.structure(home).unwrap();
-    set_fixture(
-        deployment.games,
-        selector!("structures"),
-        selector!("structures"),
-        array![home.game_id.into(), home.entity_id.into()].span(),
-        crate::structures::StructureRecord {
-            owner: original.owner,
-            base: crate::structures::StructureBase { troop_max_explorer_count: 4, ..original.base },
-            resources_packed: original.resources_packed,
-            metadata: original.metadata,
-        },
     );
 }

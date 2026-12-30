@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { SeasonOver } from "@/shell/season-tab/season-over";
+import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { buttonSaying, press } from "@/testing/launcher-page";
+import { openMatchPage, sizeMatchPage } from "@/testing/match-page";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game, with the real chat in it: only the network and the identity stand in. The
 // chat's socket keeps what it is handed to send.
@@ -19,6 +22,9 @@ vi.mock("@bibliothecadao/types", async (original) => ({
   RealtimeClient: class {
     close() {}
     setSeenRoom() {}
+    setRooms() {}
+    askRoomsAgain() {}
+    reconnectNow() {}
     send(frame: unknown) {
       wire.sent.push(frame);
     }
@@ -37,8 +43,8 @@ const { GLOBAL_CHAT_CHANNEL_ID } = await import("@bibliothecadao/types");
 const { getEntityName, readExpeditionRules } = await import("@bibliothecadao/eternum");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
 const { LabGame } = await import("@/testing/frontier/lab-game");
+const { ChatConnection } = await import("@/shell/chat/app-chat");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
-const { layOutChatLists } = await import("@/hooks/use-stick-to-latest.test-support");
 const { FrontierHud } = await import("./frontier-hud");
 
 /** The frame's width, as the layout reads it: a desktop from 1024 px, told to the layout when it changes. */
@@ -66,12 +72,11 @@ const viewport = (() => {
 const REALM = 7;
 let host: HTMLDivElement;
 let root: Root;
-let undoLayout: () => void;
+let matchPage: ReturnType<typeof openMatchPage>;
 let realmName = "";
 
 beforeEach(() => {
   wire.sent.length = 0;
-  undoLayout = layOutChatLists();
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -79,25 +84,26 @@ beforeEach(() => {
         new Response(JSON.stringify({ blocked: [], version: 0, messages: [], nextCursor: null }), { status: 200 }),
     ),
   );
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
+  matchPage = openMatchPage(390);
+  host = matchPage.page;
+  root = createRoot(matchPage.web);
 });
 
 afterEach(() => {
   act(() => root.unmount());
-  host.remove();
-  undoLayout();
+  matchPage.close();
   act(() => useUIStore.getState().selectOnMap(null));
 });
 
 /** The real Frontier HUD over the lab's game. */
 const renderHud = async (width: number) => {
   viewport.set(width);
+  sizeMatchPage(width);
   await act(async () =>
     root.render(
       <MemoryRouter>
         <QueryClientProvider client={new QueryClient()}>
+          <ChatConnection />
           <LabGame mode="frontier" facts={() => []}>
             {(store) => {
               realmName = getEntityName(REALM, store)!;
@@ -120,16 +126,19 @@ const connect = () =>
     }),
   );
 
-const share = () => host.querySelector<HTMLButtonElement>('button[aria-label="Share selected place"]');
+const pane = () => document.querySelector("[data-chat-pane]")!;
+const share = () => buttonSaying(pane(), wordTable.chat.sharePlace);
 const sendWithPlace = async (words: string) => {
   await act(async () => share()!.click());
-  expect(host.querySelector("form [data-place]")?.textContent).toBe(realmName);
-  const field = host.querySelector<HTMLInputElement>('input[aria-label="Message"]')!;
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, words);
+  expect(buttonSaying(pane(), wordTable.chat.removePlace)?.disabled).toBe(false);
+  const field = document.querySelector<HTMLInputElement>(
+    `input[aria-label="${wordTable.chat.message} ${wordTable.chat.globalRoom}"]`,
+  )!;
+  await act(async () => {
+    field.value = words;
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await act(async () => host.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
+  await press(pane(), wordTable.chat.send);
   expect(wire.sent.at(-1)).toMatchObject({
     type: "world:publish",
     zoneId: GLOBAL_CHAT_CHANNEL_ID,
@@ -148,7 +157,7 @@ const sendWithPlace = async (words: string) => {
 };
 
 const openPhoneChat = async () => {
-  const chat = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Chat"]')!;
+  const chat = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Chat"]')!;
   await act(async () => chat.click());
 };
 
@@ -184,13 +193,13 @@ it("drops what Chat kept once the player picks again: a bare tile is nothing to 
   }
 });
 
-it("shares the realm a desktop player selected, chat opened from its strip at the bottom right", async () => {
+it("shares the realm a desktop player selected, chat opened from its bar beside the realm's card", async () => {
   await renderHud(1440);
   await act(async () => useUIStore.getState().selectOnMap({ kind: "structure", entityId: REALM }));
-  const chat = host.querySelector<HTMLButtonElement>('.frontier-chat-dock button[aria-label="Chat strip"]')!;
+  const chat = host.querySelector<HTMLButtonElement>("[data-chat-strip]")!;
   await act(async () => chat.click());
   await connect();
-  expect(useUIStore.getState().mapSelection).toBeNull();
+  expect(useUIStore.getState().mapSelection).toMatchObject({ kind: "structure", entityId: REALM });
   expect(share()?.disabled).toBe(false);
   await sendWithPlace("meet here");
 });

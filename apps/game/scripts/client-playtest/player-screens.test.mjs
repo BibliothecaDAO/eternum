@@ -10,6 +10,7 @@ import {
   openedAtKey,
   cosmeticsLoadStep,
   invitePopupStep,
+  enterEachGameStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
@@ -81,19 +82,25 @@ describe("the invite popup across a player's game opens", () => {
 describe("the realm card", () => {
   const order = catalogOrder(1).fullOrderName;
 
-  it("passes a card that names its Aspect and keeps its Order in the tip", () => {
-    const hovered = { line: order, crest: "crest" };
-    expect(verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered })).toBe(
-      "completed",
-    );
-    expect(
-      verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered: null }),
-    ).toBe("failed");
+  it("passes a card that names its Aspect and keeps its Order to the hover", () => {
+    const line = "WindsharinProwessSettlement";
+    expect(verdict(realmCardStep, { line, aspect: "Prowess", order })).toBe("completed");
+    expect(verdict(realmCardStep, { line, aspect: "Prowess", order: null })).toBe("failed");
   });
 
   it("fails a card with no Aspect, or one that still writes its Order", () => {
-    expect(verdict(realmCardStep, { line: `WindsharinSettlement${order}`, aspect: null, tip: null })).toBe("failed");
-    expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "1", tip: order })).toBe("failed");
+    expect(verdict(realmCardStep, { line: "WindsharinSettlement", aspect: null })).toBe("failed");
+    expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "Prowess", order })).toBe("failed");
+  });
+});
+
+describe("the Games page's games", () => {
+  const season = { offered: "/g/0x1/1", said: "Enter, Season 2", opened: "/g/0x1/1" };
+  const fast = { offered: "/g/0x1/2", said: "Enter, Rehearsal", opened: "/g/0x1/2" };
+
+  it("passes each Enter opening its own game, and fails one that opens another", () => {
+    expect(verdict(enterEachGameStep, { entered: [season, fast] })).toBe("completed");
+    expect(verdict(enterEachGameStep, { entered: [season, { ...fast, opened: season.opened }] })).toBe("failed");
   });
 });
 
@@ -126,7 +133,7 @@ describe("the invite popup's step on a page", () => {
   const drawPopup = (dom) => {
     const popup = dom.window.document.createElement("div");
     popup.setAttribute("role", "dialog");
-    popup.dataset.standingPopup = "invite-popup";
+    popup.dataset.message = "invite-popup";
     const invite = dom.window.document.createElement("button");
     invite.textContent = wordAt("referrals.invite");
     invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
@@ -141,7 +148,11 @@ describe("the invite popup's step on a page", () => {
     keep(dom, reached);
     if (counted) countThisOpen(dom);
     if (popup) drawPopup(dom);
-    return { dom, read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
+    const read = (expression) => JSON.parse(String(dom.window.eval(expression)) || "null");
+    const run = ([command]) => {
+      if (command === "back") dom.window.history.pushState(null, "", "/");
+    };
+    return { dom, read, press: vi.fn(), run };
   };
   const play = (browser) => invitePopupStep.play({ browser, extraScreenshot: vi.fn() });
 

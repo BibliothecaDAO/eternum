@@ -9,6 +9,7 @@ User=payout-cosigner
 Group=payout-cosigner
 WorkingDirectory=/opt/eternum
 ExecStart=/usr/local/bin/bun deploy/athanor/cosigner/alerts.ts check /etc/payout-cosigner/config.json /etc/payout-cosigner/discord-webhook
+ExecStartPost=/usr/bin/touch /var/lib/payout-cosigner/alerts-checked
 UMask=0077
 StateDirectory=payout-cosigner
 StateDirectoryMode=0700

@@ -9,7 +9,6 @@ interface WorldmapOwnedManagers {
   mapSiteManager?: Destroyable | null;
   deepArenaManager?: Destroyable | null;
   fxManager?: Destroyable | null;
-  resourceFXManager?: Destroyable | null;
 }
 
 export function destroyWorldmapOwnedManagers(managers: WorldmapOwnedManagers): void {
@@ -19,5 +18,4 @@ export function destroyWorldmapOwnedManagers(managers: WorldmapOwnedManagers): v
   managers.mapSiteManager?.destroy();
   managers.deepArenaManager?.destroy();
   managers.fxManager?.destroy();
-  managers.resourceFXManager?.destroy();
 }

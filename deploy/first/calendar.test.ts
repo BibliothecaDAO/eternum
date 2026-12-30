@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RpcProvider } from "starknet";
 import * as processTools from "./process";
+import { FRONTIER_SEASON, frontierSeasonAt } from "../../config/source/frontier/season";
 import { seasonSteps } from "./season-steps";
+import { chainIdOf } from "./season-change/steps";
 import { PrivateStore } from "./private-store";
 import type { Deployment } from "./main";
 import { environments, type Inputs } from "./settings";
@@ -21,8 +23,12 @@ const input = {
   frontierStart: "2027-02-01T00:00:00Z",
   frontierEnd: "2027-02-21T00:00:00Z",
 } as Inputs;
-type Phase = { phase: string; startsAt: string; endsAt: string };
-function setup(phases: Phase[], target: (typeof environments)[keyof typeof environments] = environments.dev) {
+type Phase = { phase: string; season?: number; startsAt: string; endsAt: string };
+function setup(
+  phases: Phase[],
+  target: (typeof environments)[keyof typeof environments] = environments.dev,
+  shard: { chainId: string } | null = { chainId: chainIdOf(target.chainName) },
+) {
   spyOn(Date, "now").mockReturnValue(now);
   const base = mkdtempSync(join(tmpdir(), "calendar-recovery-"));
   temporary.push(base);
@@ -44,9 +50,12 @@ function setup(phases: Phase[], target: (typeof environments)[keyof typeof envir
       const body = JSON.parse(String(init.body));
       const name = String(url).split("/").at(-1)!;
       writes.push({ url: String(url), body });
-      phases = [...phases.filter((phase) => phase.phase !== name), { phase: name, ...body }];
+      phases = [
+        ...phases.filter((phase) => phase.phase !== name),
+        { phase: name, season: frontierSeasonAt(Date.parse(body.startsAt)), ...body },
+      ];
     }
-    return Response.json({ phases });
+    return Response.json(String(url).endsWith("/api/directory") ? { shard } : { phases });
   }) as unknown as typeof fetch;
   const context = {
     target,
@@ -55,7 +64,7 @@ function setup(phases: Phase[], target: (typeof environments)[keyof typeof envir
     revision,
     store,
     inputs: input,
-    assets: { ledger: "0x1", lords: "0x2", mmr: "0x3", chests: "0x4", cosmetics: "0x5" },
+    assets: { ledger: "0x1", lords: "0x2", chests: "0x4", cosmetics: "0x5" },
     output: (line: string) => output.push(line),
     provider: {
       getBlockWithTxHashes: async () => ({ block_number: 100, timestamp: Date.now() / 1000 }),
@@ -97,28 +106,77 @@ test("an ended Frontier phase, including the exact end boundary, is replaced wit
   ]);
   expect((await step.inspect()).done).toBe(true);
 });
-test("a published phase remains authoritative when the private directory has earlier dates", async () => {
-  const { step, writes } = setup([
-    { phase: "frontier", startsAt: "2026-12-01T00:00:00Z", endsAt: "2027-04-01T00:00:00Z" },
-  ]);
-  const observation = await step.inspect();
-  expect(observation.done).toBe(true);
-  expect(observation.detail).toContain("2026-12-01T00:00:00Z");
+const enteredFrom = (startsAt: string): Phase => ({
+  phase: "frontier",
+  season: FRONTIER_SEASON,
+  startsAt,
+  endsAt: "2027-02-10T04:00:00Z",
+});
+
+test("saved dates that differ move the season while it has not opened, and a second run changes nothing", async () => {
+  const { step, writes } = setup([enteredFrom("2027-01-07T20:00:00Z")]);
+  expect(await step.inspect()).toMatchObject({ done: false, detail: expect.stringContaining("2027-01-07T20:00:00Z") });
   await step.apply();
+  await step.apply();
+  expect(writes.map(({ body }) => body)).toEqual([
+    { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
+  ]);
+  expect((await step.inspect()).done).toBe(true);
+});
+
+test.each(["2026-12-31T23:59:00Z", "2027-01-01T00:00:00Z"])(
+  "a season opened at %s keeps its dates: others are refused before writing",
+  async (startsAt) => {
+    const { step, writes } = setup([enteredFrom(startsAt)]);
+    await expect(step.apply()).rejects.toThrow(`Season ${FRONTIER_SEASON} has opened: its dates are fixed`);
+    expect(writes).toEqual([]);
+  },
+);
+
+test("dates the launch service refuses stop the command with the service's own reason", async () => {
+  const { step } = setup([]);
+  const reason = "Race exceeds the season day limit: from this start it ends by 2027-02-10T04:00:00.000Z";
+  const served = globalThis.fetch;
+  globalThis.fetch = (async (input: string, init?: RequestInit) =>
+    init?.method === "PUT" ? Response.json({ error: reason }, { status: 409 }) : served(input, init)) as typeof fetch;
+  await expect(step.apply()).rejects.toThrow(`Service /api/factory/calendar/frontier: HTTP 409; ${reason}.`);
+});
+
+test("another season's row, its planned end still ahead, does not stand for this one", async () => {
+  const { step, writes } = setup([
+    {
+      phase: "frontier",
+      season: FRONTIER_SEASON - 1,
+      startsAt: "2026-12-02T12:00:00Z",
+      endsAt: "2027-01-04T20:00:00Z",
+    },
+  ]);
+  expect((await step.inspect()).done).toBe(false);
+  await step.apply();
+  expect(writes.map(({ body }) => body)).toEqual([
+    { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
+  ]);
+  expect((await step.inspect()).done).toBe(true);
+});
+
+test("saved dates of the season before are refused before writing", async () => {
+  const { step, context, writes } = setup([]);
+  context.inputs = { ...input, frontierStart: "2026-12-02T12:00:00Z", frontierEnd: "2027-01-04T20:00:00Z" };
+  await expect(step.apply()).rejects.toThrow(`not season ${FRONTIER_SEASON}'s`);
   expect(writes).toEqual([]);
 });
 
 test("an unset phase accepts the unchanged entered dates after its start", async () => {
-  const startsAt = "2026-10-12T07:00:00Z";
-  const endsAt = "2026-10-18T23:00:00Z";
+  const startsAt = "2027-01-12T07:00:00Z";
+  const endsAt = "2027-01-18T23:00:00Z";
   const { step, context, writes, output } = setup([]);
   context.inputs = { ...input, frontierStart: startsAt, frontierEnd: endsAt };
-  spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-12T18:00:00Z"));
+  spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-12T18:00:00Z"));
   expect((await step.inspect()).done).toBe(false);
   await step.apply();
-  expect(output).toEqual(["Setting frontier calendar: 2026-10-12T07:00:00.000Z to 2026-10-18T23:00:00.000Z."]);
+  expect(output).toEqual(["Setting frontier calendar: 2027-01-12T07:00:00.000Z to 2027-01-18T23:00:00.000Z."]);
   expect(writes.map(({ body }) => body)).toEqual([
-    { startsAt: "2026-10-12T07:00:00.000Z", endsAt: "2026-10-18T23:00:00.000Z" },
+    { startsAt: "2027-01-12T07:00:00.000Z", endsAt: "2027-01-18T23:00:00.000Z" },
   ]);
   expect((await step.inspect()).done).toBe(true);
 });
@@ -129,6 +187,15 @@ test.each([0, 1000])("an unset phase at or beyond its end refuses before writing
   await expect(step.apply()).rejects.toThrow("A phase must end in the future");
   expect(writes).toEqual([]);
 });
+
+test.each([{ chainId: chainIdOf("PRODUCTION_18ed60ec9fc53ec4") }, null])(
+  "no season date is sent while the site does not list the season's chain (%o)",
+  async (listed) => {
+    const { step, writes } = setup([], environments.production, listed);
+    await expect(step.apply()).rejects.toThrow("does not list REALMS yet");
+    expect(writes).toEqual([]);
+  },
+);
 
 test("publishes the explicit window and no preset", async () => {
   const { context, step, writes } = setup([]);

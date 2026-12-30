@@ -1,14 +1,13 @@
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words, rankedText } from "@/ui/design-system/kit/words";
+import { sharedWords } from "@bibliothecadao/types";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
 import { Icon } from "@/ui/design-system/icon";
-import AtomButton from "@/ui/design-system/atoms/button";
 import { OVERLAY_SURFACE_BASE } from "@/ui/design-system/atoms/overlay-surface";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { TipLine } from "@/ui/design-system/kit/named-tips";
-import { Sheet as KitSheet } from "@/ui/design-system/kit/sheet";
 import { costLine } from "@/ui/design-system/kit/price-faces";
 import { SurfaceFrame } from "@/ui/design-system/molecules/popover";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
@@ -42,7 +41,6 @@ import {
   HudRow,
   HudSelect,
   HudSlider,
-  HudSetting,
   HudSkeleton,
   HudSwitch,
   HudTableHead,
@@ -59,34 +57,17 @@ import { LoadingAnimation } from "@/ui/design-system/molecules/loading-animation
 import { playerReadings } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HUD_DERIVED, HUD_MODES, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 import { FeedRowLine } from "@/ui/features/event-feed/feed-row-line";
-import { NoticeCardView } from "@/ui/features/event-feed/quick-feed";
-import { TriumphBanner } from "@/ui/features/frontier/aspect/triumph-announcements";
-import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
-import {
-  buildDeepAttackHeadline,
-  buildDeepCaptureHeadline,
-  type DeepAttackKind,
-} from "@/ui/features/news-headlines/capture-headline";
-import { HeadlineCard } from "@/ui/features/news-headlines/news-headline-banner";
-import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
-import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";
-import { Token } from "@/three/map-plates/map-plate-token";
-import { Plate } from "@/three/map-plates/map-plates";
-import { plateSideStyle, type ArmyPlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { orderTip } from "@/ui/features/frontier/hud/order-tip";
 import { ActionType } from "@bibliothecadao/eternum";
-import "@/three/map-plates/map-plates.css";
-import { AppSurfacesSection } from "./app-surfaces-section";
 import { LabTip } from "./lab-tip";
 import { DeploySection } from "./deploy-section";
 import { GlyphsSection } from "./glyphs-section";
 import { MapContextSection } from "./map-context-section";
-import { QuestPanelSection } from "./quest-panel-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds, siteName } from "@bibliothecadao/types";
+import { buildingName, BuildingType, ResourcesIds } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
@@ -96,61 +77,6 @@ import { useSearchParams } from "react-router-dom";
 
 import { eventStories, installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
-
-const LAB_DEEP_SITE = deepSites.find(({ key }) => key === "altar")!.name;
-const LAB_DEEP_ARCHIVE = deepSites.find(({ key }) => key === "foundation")!.name;
-const LAB_TAKER = 0x111n;
-const labAttack = (target: DeepAttackKind) =>
-  buildDeepAttackHeadline({
-    structureId: 1,
-    site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, at: null },
-    target,
-    aspect: 2,
-    at: 0,
-  });
-const LAB_HEADLINES = [
-  labAttack("guard-attacked"),
-  labAttack("aspect-site-attacked"),
-  labAttack("guard-fell"),
-  buildDeepCaptureHeadline({
-    structureId: 2,
-    site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, beast: DEEP_BEASTS.altar.name, at: null },
-    newOwner: LAB_TAKER,
-    takerAspect: 2,
-    holderAspect: undefined,
-    viewerAspects: new Set([2]),
-    at: 0,
-  }),
-  buildDeepCaptureHeadline({
-    structureId: 3,
-    site: {
-      name: LAB_DEEP_ARCHIVE,
-      icon: DEEP_SITE_FACES.foundation.icon,
-      beast: DEEP_BEASTS.foundation.name,
-      at: null,
-    },
-    newOwner: LAB_TAKER,
-    takerAspect: 3,
-    holderAspect: 2,
-    viewerAspects: new Set([2]),
-    at: 0,
-  }),
-  gameStartHeadline(0),
-];
-const LAB_TRIUMPH = {
-  aspectId: 2,
-  stage: 2,
-  name: words.aspectPage.triumph[2],
-  rule: words.dayBanner.triumphRule[2](150),
-  dayIndex: 4,
-  timeLeft: "5h",
-} as const;
-const LAB_NOTICES = [
-  { kind: "error", title: staminaShortfall(10, 30, 24), ttlMs: 6_000 },
-  { kind: "success", title: "Transfer sent", description: "Arrives in 4m", ttlMs: 6_000 },
-  { kind: "warning", title: "Wheat storage full", ttlMs: 6_000 },
-  { kind: "info", title: "Day 2 opens in 1h", ttlMs: 6_000 },
-] as const;
 
 const MapContextWorld = lazyComponent(() => import("@/lab/sheet-map/view"), "MapContextWorld");
 
@@ -216,7 +142,7 @@ export const StyleSheetLab = () => {
               <TransferSection />
               <FieldSection />
               <MenuSection />
-              <SettingsSection />
+              <SwitchSection />
               <TooltipSection />
               <PanelSection />
               <TabsSection />
@@ -226,7 +152,6 @@ export const StyleSheetLab = () => {
               <MeterSection />
               <RowsSection />
               <CardSection />
-              <QuestPanelSection />
               <EventsSection store={store} />
               <WindowSection />
               <SheetSection />
@@ -234,7 +159,6 @@ export const StyleSheetLab = () => {
               <ConfirmSection />
               <LoadingSection />
               <TopBarSection />
-              <PlatesSection />
               <MapContextSection
                 world={
                   <Suspense fallback={<p>Loading map comparison…</p>}>
@@ -243,7 +167,6 @@ export const StyleSheetLab = () => {
                 }
               />
               <MinimapSection />
-              <AppSurfacesSection />
             </main>
           </DeviceContext.Provider>
         </div>
@@ -476,23 +399,6 @@ const ButtonsSection = () => (
         />
       </>
     }
-    today={
-      <>
-        {(["default", "primary", "gold", "outline", "secondary", "success", "red", "danger", "opaque"] as const).map(
-          (variant) => (
-            <AtomButton key={variant} variant={variant}>
-              {variant}
-            </AtomButton>
-          ),
-        )}
-        <AtomButton variant="outline" size="xs">
-          outline xs
-        </AtomButton>
-        <AtomButton variant="gold" disabled>
-          gold disabled
-        </AtomButton>
-      </>
-    }
   />
 );
 
@@ -505,7 +411,7 @@ const AmountSection = () => {
       rule="How many troops, for a quick deploy: the count typed, out of how many can (that fit, when the army's room runs out first), +500 per press, and Max."
       sheet={
         <div className="flex max-w-xl flex-col gap-3">
-          <HudTroopAmount name="Paladins" value={value} most={1_800} held={2_000} onChange={setValue} />
+          <HudTroopAmount name="Scouts" value={value} most={1_800} held={2_000} onChange={setValue} />
           <HudTroopAmount name="Knights" value={500} most={500} held={500} onChange={() => undefined} />
           <HudTroopAmount name="Archers" value={0} most={0} held={0} disabled onChange={() => undefined} />
         </div>
@@ -552,12 +458,6 @@ const TransferSection = () => {
             <HudSlider label="Troops" value={troops} min={1} max={500} stop={320} onChange={setTroops} />
           </div>
         </div>
-      }
-      today={
-        <span className="text-sm text-white/70">
-          Today the Transfer window types each amount in a field (economy/transfers/transfer-window.tsx); the owner
-          found the sliders it had before worked better.
-        </span>
       }
     />
   );
@@ -679,28 +579,32 @@ const MenuSection = () => (
   />
 );
 
-const SettingsSection = () => {
+const SwitchSection = () => {
   const [tips, setTips] = useState(true);
   const [music, setMusic] = useState(false);
   const [checked, setChecked] = useState(true);
   return (
     <Element
-      name="Switch, checkbox and settings"
-      rule="On or off at once (a switch), one of several chosen together (a checkbox); a setting row names what it sets."
+      name="Switch and checkbox"
+      rule="On or off at once (a switch), one of several chosen together (a checkbox)."
       sheet={
         <div className="flex max-w-md flex-col">
-          <HudSetting name="Next up tips">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Next up tips</span>
             <HudSwitch on={tips} label="Next up tips" onChange={setTips} />
-          </HudSetting>
-          <HudSetting name="Music">
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Music</span>
             <HudSwitch on={music} label="Music" onChange={setMusic} state="focus" />
-          </HudSetting>
-          <HudSetting name="Show armies">
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Show armies</span>
             <HudCheck checked={checked} label="Show armies" onChange={setChecked} />
-          </HudSetting>
-          <HudSetting name="Sound">
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Sound</span>
             <HudSwitch on={false} label="Sound" disabled onChange={() => undefined} />
-          </HudSetting>
+          </div>
         </div>
       }
     />
@@ -710,7 +614,7 @@ const SettingsSection = () => {
 const MeterSection = () => (
   <Element
     name="Meter"
-    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring, a badge at the bottom right. The sun's ring fills with the day gone, its hours left the badge, toned near the day's end; a Triumph's ring drains with its time left, green; a bane's ring fills with the players who broke it, the badge counting them against those it needs, crimson."
+    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring, a badge at the bottom right. The sun's ring fills with the day gone, its hours left the badge, toned near the day's end; a Boon's or a Bane's ring drains with its day, green or red."
     sheet={
       <div className="flex max-w-xs flex-col gap-3">
         <HudStamina stamina={{ current: 86, max: 140, perExplore: 20 }} />
@@ -738,7 +642,7 @@ const MeterSection = () => (
           />
           <HudMedallion
             icon="stamina"
-            label={words.aspectPage.triumph[2]}
+            label={sharedWords.boons.Traveller.boon}
             share={0.6}
             tone="good"
             badge={words.dayLeftCompact(3 * 3600)}
@@ -931,7 +835,7 @@ const TooltipSection = () => (
     sheet={
       <div className="flex flex-wrap items-start gap-4">
         <LabTip line="Wheat, 1,200 held" />
-        <LabTip line="Deploy an army here" />
+        <LabTip line={words.deployWord} />
         {ORDER_LINES.map((order) => (
           <LabTip key={rankedText(order.line)} line={order.line} cost={order.cost ?? undefined} />
         ))}
@@ -943,7 +847,6 @@ const TooltipSection = () => (
           Hover each: the game's tooltip, filled as its callers fill it.
         </span>
         <TodayTipAnchor label="named tip (TipLine)" content={<TipLine line={staminaShortfall(10, 30, 24)} />} />
-        <TodayTipAnchor label="plain string" content="Deploy an army here. Right-click." />
         <TodayTipAnchor label="caller's gold div" content={<div className="text-gold">Invite to tribe</div>} />
         <TodayTipAnchor
           label="order tip"
@@ -985,7 +888,7 @@ const PanelSection = () => (
             <HudRow title="djizus" detail="Egonal" />
           </HudPanel>
           <HudPanel kind="section" title="Guards" icon="defend" cue="2/4">
-            <HudRow title="1,100 T1 Knights" />
+            <HudRow title="1,100 Knights" />
           </HudPanel>
         </HudPanel>
       </div>
@@ -1174,7 +1077,6 @@ const RingSection = () => (
           timeRemainingSeconds={null}
           amount="6.4K"
         />
-        <Medallion icon="realm" size="lg" corner={2} foot="Lv 2" />
       </>
     }
   />
@@ -1250,12 +1152,6 @@ const CardSection = () => (
           />
           <HudCard
             size="sm"
-            title={buildingName(BuildingType.Storehouse, true)}
-            picture={<Icon name="storehouse" size={26} />}
-            done
-          />
-          <HudCard
-            size="sm"
             title={buildingName(BuildingType.ResourceLabor, true)}
             picture={<Icon name="labor" size={26} />}
             detail={<Icon name="lock" size={16} />}
@@ -1263,12 +1159,6 @@ const CardSection = () => (
           />
         </div>
       </div>
-    }
-    today={
-      <span className="text-sm text-white/70">
-        Today: the Build window&apos;s BuildingCard (settlement/construction/select-preview-building), its own amber,
-        green and red buttons over the picture.
-      </span>
     }
   />
 );
@@ -1299,7 +1189,7 @@ const RowsSection = () => (
           onClick={() => undefined}
           controls={
             <HudButton kind="secondary" size="sm">
-              {words.buildOrder.levelUp}
+              {words.castleUpgrade.levelUp}
             </HudButton>
           }
         />
@@ -1409,15 +1299,6 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
           <HudNotice tone="bad" line={staminaShortfall(10, 30, 24)} />
           <HudNotice tone="bad" line={failureLine("notifications")} retry={() => undefined} />
         </div>
-        <div className="mt-4 flex flex-col gap-2" data-announcement-cards>
-          {LAB_HEADLINES.map((headline) => (
-            <HeadlineCard key={headline.id} headline={headline} />
-          ))}
-          <TriumphBanner phase="active" entry={LAB_TRIUMPH} />
-          {LAB_NOTICES.map((notice) => (
-            <NoticeCardView key={notice.kind} notice={notice} />
-          ))}
-        </div>
       </div>
     }
     today={
@@ -1449,7 +1330,7 @@ const WindowSection = () => (
               Deploy
             </HudButton>
           </HudWindowFoot>
-          <HudTroopAmount name="Paladins" value={1_000} most={1_800} held={2_000} onChange={() => undefined} />
+          <HudTroopAmount name="Scouts" value={1_000} most={1_800} held={2_000} onChange={() => undefined} />
         </HudWindow>
         <div className="ui ui-popover w-72 rounded-xl p-3">
           <span className="text-hud-label text-hud-muted">The combat forecast's foot</span>
@@ -1501,106 +1382,6 @@ const SheetSection = () => (
           <HudButton kind="primary">Refill</HudButton>
         </HudSheet>
       </div>
-    }
-    today={
-      <div className={SHEET_FRAME}>
-        <KitSheet label="Refill" onClose={() => undefined}>
-          <h2 className="frontier-title">Refill</h2>
-          <HudButton kind="primary">Refill</HudButton>
-        </KitSheet>
-      </div>
-    }
-  />
-);
-
-const ARMY: ArmyPlate = {
-  kind: "army",
-  relation: "enemy",
-  owner: "Moonhand",
-  homeName: "Xeswet",
-  troops: { type: "paladin", tier: 3, count: 300 },
-  stamina: { current: 84, max: 150, perExplore: 20 },
-};
-const REALM: StructurePlate = {
-  kind: "structure",
-  relation: "own",
-  owner: "djizus",
-  name: "Sangsang",
-  named: true,
-  guards: [
-    { type: "archer", tier: 1, count: 516 },
-    { type: "knight", tier: 2, count: 577 },
-    { type: "paladin", tier: 3, count: 638 },
-  ],
-  arrivals: [{ troops: { type: "paladin", tier: 2, count: 300 }, secondsLeft: 780 }],
-  icon: "realm",
-};
-const RIFT: StructurePlate = {
-  kind: "structure",
-  relation: "neutral",
-  owner: "The Vanguard",
-  name: "Essence Rift",
-  named: false,
-  place: siteName(7 * 2 ** 32 + 103),
-  reward: "1,200 Essence",
-  guards: [{ type: "knight", tier: 2, count: 300 }],
-  arrivals: [],
-  icon: "rift",
-};
-const CAMP: StructurePlate = {
-  ...RIFT,
-  name: "Camp",
-  place: siteName(7 * 2 ** 32 + 41),
-  reward: "640 Labor",
-  guards: [{ type: "archer", tier: 1, count: 250 }],
-  icon: "camp",
-};
-
-/** A thing as the layer draws it, standing in the page instead of over the map: its token, or its plate opened. */
-const PlateAt = ({
-  plate,
-  open = false,
-  selected = false,
-}: {
-  plate: ArmyPlate | StructurePlate;
-  open?: boolean;
-  selected?: boolean;
-}) => (
-  <div className="mp !static !overflow-visible">
-    <div
-      className="mp-at !static"
-      data-relation={plate.relation}
-      data-selected={selected}
-      style={plateSideStyle(plate)}
-    >
-      {open ? <Plate plate={plate} /> : <Token plate={plate} />}
-    </div>
-  </div>
-);
-
-const PlatesSection = () => (
-  <Element
-    name="Map plate"
-    rule="At rest every thing is its token: a disk in its side's colour, then its tier and count, a site's holding, an army's stamina bar; undefended, a dashed ring. Selected, its token is ringed in gold and stays at rest: its detail is the HUD's panel. Hovered, its plate opens in the token's place, at most three rows, never an id. An army: player | home, then troops, then its stamina bar and exact x/y. A realm: player | name, its guard slots with each one's stamina, its arrivals (time first). A Frontier realm: player | name alone, since nobody can attack it. A camp or rift: its owner, its lore name and kind, its guard and what it holds."
-    sheet={
-      <div className="flex flex-wrap items-end gap-4">
-        <PlateAt plate={ARMY} />
-        <PlateAt plate={ARMY} open />
-        <PlateAt plate={REALM} selected />
-        <PlateAt plate={REALM} open selected />
-        <PlateAt plate={RIFT} />
-        <PlateAt plate={RIFT} open />
-        <PlateAt plate={CAMP} />
-        <PlateAt plate={CAMP} open />
-        <PlateAt plate={{ ...REALM, relation: "ally", owner: "Kestrel", name: "Šommun", guards: [] }} />
-        <PlateAt plate={{ ...REALM, relation: "own", owner: "djizus", name: "Niziz", guards: null }} />
-      </div>
-    }
-    today={
-      <span className="text-sm text-white/70">
-        The plates already draw on the panel's surface (map-labels round 5); the sheet gives their colours and surface
-        from its tokens instead of the plates' own variables, so they follow the sheet.
-      </span>
     }
   />
 );

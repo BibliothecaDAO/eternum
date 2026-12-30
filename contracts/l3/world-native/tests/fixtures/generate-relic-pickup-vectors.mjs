@@ -72,5 +72,4 @@ const fields = cases.flatMap((row) => [
   row.step === "lost" && row.effect_expires_at > row.now ? 6 : outcomeTags[row.step],
 ]);
 if (fields.some((value) => !Number.isSafeInteger(value))) throw new Error("Invalid relic pickup vector");
-writeFileSync(new URL("relic-pickup.json", import.meta.url), JSON.stringify({ top_rank: topRank, cases }, null, 1));
 writeFileSync(new URL("relic-pickup.txt", import.meta.url), fields.join("\n") + "\n");

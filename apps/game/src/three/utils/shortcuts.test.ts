@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CentralizedShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
+import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 import { advanceGameEnd, resetGameEnd } from "../effects/endgame/state";
 import type { SceneManager } from "../scene-manager";
 import { SceneName } from "../types/common";
@@ -9,7 +9,7 @@ import { SceneShortcutManager } from "./shortcuts";
 const scenes: SceneShortcutManager[] = [];
 afterEach(() => {
   scenes.splice(0).forEach((scene) => scene.cleanup());
-  CentralizedShortcutManager.getInstance().destroy();
+  getShortcutManager().destroy();
   resetGameEnd();
 });
 

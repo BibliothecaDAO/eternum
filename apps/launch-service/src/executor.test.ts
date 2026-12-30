@@ -10,7 +10,7 @@ vi.mock("./shard-client", () => ({
     create = native.create;
   },
 }));
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   vi.clearAllMocks();
   vi.stubGlobal(
@@ -28,8 +28,7 @@ beforeEach(async () => {
   );
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
-  await database.close();
+afterEach(() => {
   vi.unstubAllGlobals();
 });
 const target = {
@@ -41,7 +40,7 @@ const target = {
 };
 
 it("refuses a game queued for a dev chain when the bound shard now answers as another chain", async () => {
-  const store = new D1LaunchStore(database.db, testChain(DEV_CHAIN));
+  const store = new D1LaunchStore(database, testChain(DEV_CHAIN));
   const run = await store.schedule({ environment: "madara.blitz", gameName: "blitz-1100-1" });
   const execution = Effect.gen(function* () {
     const executor = yield* LaunchExecutor;

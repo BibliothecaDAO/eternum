@@ -1,11 +1,8 @@
-use crate::army_relics::{ArmyRelic, ArmyRelicEffect, RelicCollectOutcome, RelicKind};
-use crate::ownership::Story;
+use crate::army_relics::RelicKind;
 use super::registrar::*;
 const START: u64 = super::play_fixture::FIXTURE_START;
 
-fn relic_game() -> (
-    super::Deployment, u32, u64, u64, ExplorerKey, crate::expeditions::FrontierDiscoveryRules, ChestTiers,
-) {
+fn relic_game() -> (super::Deployment, u32, u64, u64, ExplorerKey) {
     let (d, game_id) = setup_open_frontier();
     assert!(
         execute_in_game(
@@ -22,55 +19,14 @@ fn relic_game() -> (
     let mut army = strong_frontier_army(d, game_id, key);
     army.troops.count = 5000 * RESOURCE_PRECISION;
     super::resource_commands::set_explorer_fixture(d.games, key, army);
-    let discovery = snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
-    );
-    (d, game_id, home_id, explorer_id, key, discovery, crate::logic::expeditions::depth_rules(0).chest)
+    (d, game_id, home_id, explorer_id, key)
 }
 
 #[test]
-fn ruins_fill_merge_and_activate_per_kind_relics_through_commands() {
-    let (d, game_id, home_id, explorer_id, key, discovery, chest) = relic_game();
+fn a_relic_is_switched_on_free_and_once() {
+    let (d, game_id, home_id, explorer_id, key) = relic_game();
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
-    let lords = ResourceSlot { game_id, entity_id: home_id, resource_type: crate::resources::LORDS };
-    for index in 0_u8..5 {
-        let timestamp = START + 280 + Into::<u8, u64>::into(index) * 30;
-        let kind = match index {
-            0 => RelicKind::Blade,
-            1 => RelicKind::Blade,
-            2 => RelicKind::Ward,
-            3 => RelicKind::Plunder,
-            _ => RelicKind::Antidote,
-        };
-        let reward = ArmyRelic { kind, rank: 1 };
-        let site = discover_relic(d, key, discovery, chest, reward, false, timestamp);
-        assert_eq!(read_ruin(d, site), Some(reward));
-        let count = snforge_std::interact_with_state(
-            d.games,
-            || crate::logic::guards::guard(crate::guards::GuardKey { game_id, structure_id: site.entity_id, slot: 0 })
-                .troops
-                .count,
-        );
-        assert!(count >= 900 * RESOURCE_PRECISION && count <= 1100 * RESOURCE_PRECISION);
-        let clear = Command::BattleGuard(
-            crate::commands::Battle { attacker_id: explorer_id, defender_id: site.entity_id },
-        );
-        assert!(execute_in_game(d, game_id, clear, timestamp + 1));
-        assert_eq!(read_ruin(d, site), None);
-        assert_eq!(resources.resource_balance(lords), 0);
-        assert!(
-            execute_in_game(
-                d,
-                game_id,
-                Command::Move(crate::commands::Move { explorer_id, directions: array![0].span() }),
-                timestamp + 2,
-            ),
-        );
-    }
-    let inventory = read_loadout(d, key);
-    assert_eq!(
-        inventory, crate::army_relics::ArmyRelics { blade: 2, ward: 1, plunder: 1, stamina_regen: 0, antidote: 1 },
-    );
+    carry_relic(d, key, RelicKind::Blade, 2);
     let essence = ResourceSlot { game_id, entity_id: home_id, resource_type: crate::resources::ESSENCE };
     let essence_before = resources.resource_balance(essence);
     let activate = Command::ApplyRelic(
@@ -96,54 +52,32 @@ fn ruins_fill_merge_and_activate_per_kind_relics_through_commands() {
     );
 }
 
+
 #[test]
-fn a_ruin_cache_pays_its_fragments_to_the_army_owner_and_leaves_the_relics() {
-    let (d, game_id, _, explorer_id, key, discovery, chest) = relic_game();
-    let cache = ArmyRelic { kind: RelicKind::Blade, rank: 1 };
-    let effect_key = crate::army_relics::ArmyRelicEffectKey { game_id, explorer_id, kind: cache.kind };
-    let active = snforge_std::interact_with_state(
+fn switching_on_plunder_is_refused_even_with_a_rank_stored() {
+    let (d, game_id, _, explorer_id, key) = relic_game();
+    let activate = Command::ApplyRelic(
+        crate::relics::ApplyRelic { entity_id: explorer_id, kind: RelicKind::Plunder, expected_rank: 1 },
+    );
+    assert!(!execute_in_game(d, game_id, activate, START + 450));
+    snforge_std::interact_with_state(
         d.games,
-        || {
-            let mut loadout = crate::logic::army_relics::read(key);
-            crate::army_relics::set_rank(ref loadout, cache.kind, cache.rank);
-            crate::logic::army_relics::write(key, loadout);
-            crate::logic::army_relics::activate(
-                key, cache.kind, cache.rank, START + 439, crate::balance::rules::RELIC_SECONDS_PER_RANK,
-            );
-            crate::logic::army_relics::effect(effect_key).unwrap()
-        },
+        || crate::logic::army_relics::write(key, crate::army_relics::ArmyRelics { plunder: 1, ..Default::default() }),
     );
-    let site = discover_relic(d, key, discovery, chest, cache, true, START + 440);
-    assert_eq!(read_cache(d, site), 10);
-    let loadout = read_loadout(d, key);
-    assert!(
-        execute_in_game(
-            d,
-            game_id,
-            Command::BattleGuard(crate::commands::Battle { attacker_id: explorer_id, defender_id: site.entity_id }),
-            START + 441,
-        ),
-    );
-    assert_eq!(read_loadout(d, key), loadout);
-    assert_eq!(
-        snforge_std::interact_with_state(d.games, || crate::logic::army_relics::effect(effect_key)), Some(active),
-    );
-    assert_eq!(read_ruin(d, site), None);
-    assert_eq!(read_cache(d, site), 0);
-    assert_eq!(snforge_std::interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor)), 10);
+    assert!(!execute_in_game(d, game_id, activate, START + 450));
+    assert_eq!(read_loadout(d, key).plunder, 1);
 }
 
 #[test]
-fn a_archer_two_tiles_from_a_ruin_cannot_attack_it() {
-    let (d, game_id, _, explorer_id, key, discovery, chest) = relic_game();
-    let reward = ArmyRelic { kind: RelicKind::Blade, rank: 1 };
-    let site = discover_relic(d, key, discovery, chest, reward, false, START + 280);
+fn a_archer_two_tiles_from_a_camp_cannot_attack_it() {
+    let (d, game_id, _, explorer_id, key) = relic_game();
+    let site = discover_camp(d, key, START + 280);
     let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
-    let ruin = crate::geometry::neighbor(army.coord, 0);
+    let camp = crate::geometry::neighbor(army.coord, 0);
     army.troops.category = crate::troops::TroopType::Archer;
     army.coord = crate::geometry::neighbor(army.coord, 3);
     super::resource_commands::set_explorer_fixture(d.games, key, army);
-    assert_eq!(crate::geometry::distance(army.coord, ruin), 2);
+    assert_eq!(crate::geometry::distance(army.coord, camp), 2);
     let before = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     let guard = IGuardsDispatcher { contract_address: d.games }
         .guard(GuardKey { game_id, structure_id: site.entity_id, slot: 0 });
@@ -154,16 +88,14 @@ fn a_archer_two_tiles_from_a_ruin_cannot_attack_it() {
             .guard(GuardKey { game_id, structure_id: site.entity_id, slot: 0 }),
         guard,
     );
-    assert_eq!(read_ruin(d, site), Some(reward));
 }
 
 #[test]
-fn the_army_that_lands_the_last_hit_takes_the_ruin_and_an_army_stepping_in_after_gets_nothing() {
-    let (d, game_id, home_id, explorer_id, key, discovery, chest) = relic_game();
-    let reward = ArmyRelic { kind: RelicKind::Blade, rank: 1 };
-    let site = discover_relic(d, key, discovery, chest, reward, false, START + 280);
+fn the_army_that_lands_the_last_hit_clears_the_camp_and_an_army_stepping_in_after_is_refused() {
+    let (d, game_id, home_id, explorer_id, key) = relic_game();
+    let site = discover_camp(d, key, START + 280);
     let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
-    let ruin = crate::geometry::neighbor(army.coord, 0);
+    let camp = crate::geometry::neighbor(army.coord, 0);
     army.troops.category = crate::troops::TroopType::Archer;
     super::resource_commands::set_explorer_fixture(d.games, key, army);
     let home = ResourceKey { game_id, entity_id: home_id };
@@ -172,15 +104,13 @@ fn the_army_that_lands_the_last_hit_takes_the_ruin_and_an_army_stepping_in_after
     };
     let follower = GameState { contract_address: d.games }.resolved_explorer(second).unwrap();
     super::resource_commands::set_explorer_fixture(
-        d.games, second, crate::troops::ExplorerTroops { coord: crate::geometry::neighbor(ruin, 1), ..follower },
+        d.games, second, crate::troops::ExplorerTroops { coord: crate::geometry::neighbor(camp, 1), ..follower },
     );
-    let loadout = read_loadout(d, second);
     assert!(execute_in_game(d, game_id, attack(explorer_id, site), START + 281));
-    assert_eq!(read_loadout(d, key).blade, reward.rank);
-    assert_eq!(read_ruin(d, site), None);
+    assert_eq!(cleared_by(d, site), explorer_id);
     let before = GameState { contract_address: d.games }.resolved_explorer(second).unwrap();
     assert!(!execute_in_game(d, game_id, attack(second.explorer_id, site), START + 282));
-    assert_eq!(read_loadout(d, second), loadout);
+    assert_eq!(cleared_by(d, site), explorer_id);
     assert_eq!(GameState { contract_address: d.games }.resolved_explorer(second).unwrap(), before);
 }
 
@@ -188,60 +118,34 @@ fn attack(explorer_id: u64, site: ResourceKey) -> Command {
     Command::BattleGuard(crate::commands::Battle { attacker_id: explorer_id, defender_id: site.entity_id })
 }
 
-fn discover_relic(
-    d: super::Deployment,
-    key: ExplorerKey,
-    rules: crate::expeditions::FrontierDiscoveryRules,
-    odds: ChestTiers,
-    expected: ArmyRelic,
-    cache: bool,
-    timestamp: u64,
-) -> ResourceKey {
+fn cleared_by(d: super::Deployment, site: ResourceKey) -> u64 {
+    snforge_std::interact_with_state(
+        d.games, || crate::logic::expeditions::expedition_site(site).unwrap().clear.unwrap().explorer_id,
+    )
+}
+
+fn discover_camp(d: super::Deployment, key: ExplorerKey, timestamp: u64) -> ResourceKey {
     super::progression::set_bar(
         d, key, crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into(), timestamp,
     );
     let army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     let destination = crate::geometry::neighbor(army.coord, 0);
-    let root = relic_root(key.game_id, rules, odds, expected, cache);
-    assert!(explore_with_root(d, key.game_id, key.explorer_id, root, timestamp));
-    let site = IMapLogicDispatcher { contract_address: d.games }
-        .occupancy(crate::geometry::tile_key(key.game_id, destination))
-        .unwrap();
-    assert_eq!(site.category, crate::taxonomy::RUIN_OCCUPIER);
-    ResourceKey { game_id: key.game_id, entity_id: site.entity_id }
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let tile = crate::geometry::tile_key(key.game_id, destination);
+            if crate::logic::map::tile(tile).is_none() {
+                crate::logic::map::MapState::reveal(tile, 5);
+            }
+        },
+    );
+    let home = ResourceKey { game_id: key.game_id, entity_id: army.owner };
+    place_camp(d, home, destination, 1, timestamp)
 }
 
-fn relic_root(
-    game_id: u32, rules: crate::expeditions::FrontierDiscoveryRules, odds: ChestTiers, expected: ArmyRelic, cache: bool,
-) -> u256 {
-    for candidate in 0_u32..10_000 {
-        let mut root: u256 = candidate.into();
-        let seed = crate::random::game_root(ref root, game_id);
-        let reward = crate::army_relics::draw(odds, seed);
-        if reward == expected
-            && crate::fragments::holds_cache(seed, 0) == cache
-            && crate::logic::discovery::frontier(
-                rules, 100, 0, Some(reward), seed,
-            ) == crate::discovery::Discovery::Ruin(reward) {
-            return candidate.into();
-        }
-    }
-    panic!("no matching relic root")
-}
 
 fn read_loadout(d: super::Deployment, key: ExplorerKey) -> crate::army_relics::ArmyRelics {
     snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key))
-}
-fn read_ruin(d: super::Deployment, key: ResourceKey) -> Option<ArmyRelic> {
-    snforge_std::interact_with_state(d.games, || crate::logic::army_relics::ruin(key))
-}
-fn read_cache(d: super::Deployment, key: ResourceKey) -> u128 {
-    snforge_std::interact_with_state(
-        d.games,
-        || starknet::storage::StorageMapReadAccess::read(
-            crate::state::read().relics.ruin_caches, (key.game_id, key.entity_id),
-        ),
-    )
 }
 
 fn regen_tick() -> u64 {
@@ -253,8 +157,8 @@ fn regen_start() -> u64 {
 }
 
 fn stamina_regen_army(oaths: u16) -> (super::Deployment, ExplorerKey) {
-    let (d, game_id, _, explorer_id, key, _, _) = relic_game();
-    let relic = ArmyRelic { kind: RelicKind::StaminaRegen, rank: 3 };
+    let (d, game_id, _, explorer_id, key) = relic_game();
+    carry_relic(d, key, RelicKind::StaminaRegen, 3);
     snforge_std::interact_with_state(
         d.games,
         || {
@@ -266,9 +170,6 @@ fn stamina_regen_army(oaths: u16) -> (super::Deployment, ExplorerKey) {
                     (game_id, explorer_id),
                     Some(crate::progression::ArmyProgress { oaths: progress.oaths | oaths, ..progress }),
                 );
-            let ruin = ResourceKey { game_id, entity_id: 990001 };
-            crate::logic::army_relics::store_ruin(ruin, relic);
-            crate::logic::army_relics::award(key, ruin, regen_start(), crate::balance::rules::RELIC_SECONDS_PER_RANK);
         },
     );
     let activate = Command::ApplyRelic(
@@ -346,24 +247,6 @@ fn stamina_effect_key(key: ExplorerKey) -> crate::army_relics::ArmyRelicEffectKe
     }
 }
 
-fn stamina_ruin(d: super::Deployment, key: ExplorerKey, timestamp: u64) -> ResourceKey {
-    let army = strong_frontier_army(d, key.game_id, key);
-    let coord = crate::geometry::neighbor(army.coord, 0);
-    let context = crate::commands::ExecutionContext { timestamp, ..crate::tests::context(d.games, key.game_id) };
-    start_cheat_caller_address(d.games, d.games);
-    let id = IStructureOperationsDispatcher { contract_address: d.games }
-        .create_discovery(
-            key.game_id,
-            army.owner,
-            coord,
-            crate::discovery::Discovery::Ruin(ArmyRelic { kind: RelicKind::StaminaRegen, rank: 3 }),
-            0,
-            timestamp,
-            crate::commands::action_context(context),
-        );
-    stop_cheat_caller_address(d.games);
-    ResourceKey { game_id: key.game_id, entity_id: id }
-}
 
 fn ready_stamina(d: super::Deployment, key: ExplorerKey, rank: u8, expires_at: u64) {
     snforge_std::interact_with_state(
@@ -382,68 +265,6 @@ fn ready_stamina(d: super::Deployment, key: ExplorerKey, rank: u8, expires_at: u
     super::resource_commands::set_explorer_fixture(d.games, key, army);
 }
 
-#[test_case(3_u8, false)]
-#[test_case(2_u8, false)]
-#[test_case(3_u8, true)]
-fn a_real_ruin_settles_stamina_and_emits_the_pickup_outcome(rank: u8, exact_expiry: bool) {
-    let (d, key) = stamina_regen_army(0);
-    let now = regen_start() + regen_tick() * 10;
-    let end = if exact_expiry {
-        now
-    } else {
-        now + 60
-    };
-    ready_stamina(d, key, rank, end);
-    let site = stamina_ruin(d, key, now);
-    // This fixture isolates relics from the independent cache payout.
-    snforge_std::interact_with_state(
-        d.games, || crate::state::write().relics.ruin_caches.write((site.game_id, site.entity_id), 0),
-    );
-    let mut spy = snforge_std::spy_events();
-    assert!(execute_in_game(d, key.game_id, attack(key.explorer_id, site), now));
-    let effect = snforge_std::interact_with_state(
-        d.games, || crate::logic::army_relics::effect(stamina_effect_key(key)),
-    );
-    let (expected, gain) = if exact_expiry {
-        assert_eq!(effect, Some(ArmyRelicEffect { rank, expires_at: end }));
-        assert_eq!(read_loadout(d, key).stamina_regen, 3);
-        (RelicCollectOutcome::Collected, 10)
-    } else if rank == 2 {
-        assert_eq!(effect, None);
-        assert_eq!(read_loadout(d, key).stamina_regen, 3);
-        (RelicCollectOutcome::ReplacedActive, 10)
-    } else {
-        assert_eq!(
-            effect,
-            Some(
-                ArmyRelicEffect {
-                    rank, expires_at: end + Into::<u32, u64>::into(crate::balance::rules::RELIC_SECONDS_PER_RANK) * 3,
-                },
-            ),
-        );
-        assert_eq!(read_loadout(d, key).stamina_regen, 0);
-        (RelicCollectOutcome::ExtendedActive, 16)
-    };
-    let regen_percent: u64 = 100 + Into::<u8, u64>::into(rank) * crate::rules::STAMINA_REGEN_RELIC_STEP_PERCENT.into();
-    let attack_cost: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_attack_req.into();
-    let at_pickup = stamina_at(d, key, now);
-    assert_eq!(at_pickup, 80 + 10 * regen_percent / 100 - attack_cost);
-    assert_eq!(stamina_at(d, key, now + 10 * regen_tick()) - at_pickup, gain);
-
-    let mut found = None;
-    for (_, event) in spy.get_events().emitted_by(d.games).events {
-        if *event.keys.span().at(0) != selector!("StoryEvent") {
-            continue;
-        }
-        let mut data = event.data.span();
-        let story: Option<Story> = Serde::deserialize(ref data);
-        if let Some(Story::RelicCollected(receipt)) = story {
-            assert_eq!(receipt.site_id, site.entity_id);
-            found = Some(receipt.outcome);
-        }
-    }
-    assert_eq!(found, Some(expected));
-}
 
 #[test_case(65535_u64)]
 #[test_case(65536_u64)]

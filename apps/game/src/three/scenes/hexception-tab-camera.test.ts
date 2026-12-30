@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { BUILDINGS_CENTER, StructureType } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, RealmLevels, StructureType } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { PerspectiveCamera, Vector3 } from "three";
+import { Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { configManager, TileManager } = await import("@bibliothecadao/eternum");
+const { useUIStore } = await import("@/hooks/store/use-ui-store");
+const { useAccountStore } = await import("@/hooks/store/use-account-store");
+const faces = await import("../utils/labels/hex-hover-label");
+const { configManager, TileManager, setBlockTimestampSource } = await import("@bibliothecadao/eternum");
 
 const { createCameraTransitionState } = await import("./hexagon-scene-camera-transition");
 const { createRendererRouteRuntime } = await import("../renderer-route-runtime");
@@ -16,6 +19,8 @@ const { HexagonScene } = await import("./hexagon-scene");
 const { SceneName } = await import("../types");
 const { default: HexceptionScene } = await import("./hexception");
 
+const { GroundLights } = await import("../terrain/ground-lights");
+const { LOCAL_HEX_SPACE } = await import("../utils/utils");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
 
 const REALM = { entityId: 7, category: StructureType.Realm, position: { x: 5, y: 5 } };
@@ -26,7 +31,8 @@ const MAP_PITCH = (42 * Math.PI) / 180;
  * world map and standing where the map left it, and an address change answered by the renderer setting the view up
  * again (the route runtime's switch to the realm view). Its presentation and drawing are already prepared.
  */
-const realmView = () => {
+const realmView = (onMap?: () => void) => {
+  const structure = { entity_id: REALM.entityId, base: { category: REALM.category } };
   const camera = new PerspectiveCamera();
   const target = new Vector3(3, 0, 4);
   camera.position.set(target.x, Math.sin(MAP_PITCH) * 10, target.z + Math.cos(MAP_PITCH) * 10);
@@ -38,7 +44,9 @@ const realmView = () => {
     shownRealmId: REALM.entityId,
     playerStructures: [REALM],
     structureIndex: 0,
-    labels: [],
+    mode: { id: "frontier", ui: { showBuildMenus: true } },
+    highlights: [],
+    words: { drop: () => {}, hide: () => {} },
     isInitialized: true,
     lastRealmKey: "5,5",
     destroyed: false,
@@ -51,10 +59,13 @@ const realmView = () => {
     localPresentation: Promise.resolve(),
     presentation: Promise.resolve(),
     startLocalAssets: () => {},
-    selectRouteStructure: () => ({ structure: { entity_id: REALM.entityId }, position: { col: 5, row: 5 } }),
+    proceduralTerrain: { groundLights: new GroundLights(), tintWhatStandsOnIt: () => {} },
+    selectRouteStructure: () => ({
+      structure,
+      position: { col: 5, row: 5 },
+    }),
     bootstrapSceneOwnership: () => {},
-    getThunderBoltManager: () => ({ setConfig: () => {} }),
-    tileManager: TileManager.forStructure(frontierDay().store, {} as never, REALM.entityId),
+    tileManager: TileManager.forStructure(frontierDay(RealmLevels.Empire).store, {} as never, REALM.entityId),
     reconcileAllBuildingInstances: () => {},
     notifyControlsChanged: () => {},
   });
@@ -63,16 +74,16 @@ const realmView = () => {
   const route = createRendererRouteRuntime({
     fadeIn: () => {},
     getCurrentScene: () => SceneName.Hexception,
-    markLabelsDirty: () => {},
     moveCameraForScene: () => {},
     ownPage: () => {},
-    switchScene: () => {
+    switchScene: (name) => {
+      if (name === SceneName.WorldMap && onMap) return onMap();
       settingUp = scene.setup();
     },
   });
   route.syncFromLocation();
   route.start();
-  return { scene, route, setUp: () => settingUp };
+  return { scene, route, structure, setUp: () => settingUp };
 };
 
 /** Time enough for every camera move under way to finish. */
@@ -105,9 +116,117 @@ beforeEach(() => {
 });
 afterEach(() => {
   view?.route.dispose();
+  view?.scene.getGroundLights().dispose();
   gsap.globalTimeline.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("restores Build on returning to the same Realm and opens its plot", async () => {
+  view = realmView();
+  await view.setUp();
+  const scene = view.scene;
+  const plot = { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] };
+  const face = vi.spyOn(faces, "buildFace");
+
+  vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
+  vi.spyOn(configManager, "getDevModeConfig").mockReturnValue({ dev_mode_on: true } as never);
+  const oldAccount = useAccountStore.getState().account;
+  const previous = useUIStore.getState();
+  setBlockTimestampSource(() => 0);
+  try {
+    useAccountStore.setState({ account: { address: "0x1" } as never });
+    Object.assign(scene, {
+      state: previous,
+      highlights: [plot],
+      interactiveHexManager: { surfacePosition: () => new Vector3() },
+    });
+    scene.words.say = vi.fn();
+    previous.setSelectedBuildingHex({ structureId: REALM.entityId, innerCol: plot.col, innerRow: plot.row });
+    scene.onSwitchOff();
+    await scene.setup();
+    const press = face.mock.calls.at(-1)![1];
+    press();
+
+    expect(useUIStore.getState().selectedBuildingHex).toEqual({
+      structureId: REALM.entityId,
+      innerCol: plot.col,
+      innerRow: plot.row,
+    });
+  } finally {
+    useUIStore.setState(previous);
+    useAccountStore.setState({ account: oldAccount });
+    setBlockTimestampSource(null);
+  }
+});
+
+it("keeps the Build target on the front plot when an equally close side plot is off the phone", async () => {
+  const { openMatchPage } = await import("@/testing/match-page");
+  const { drawInterfaceFrame } = await import("@/testing/drawn-frame");
+  const { WorldWords } = await import("../world-words");
+  const { words } = await import("@/ui/design-system/kit/words");
+  const modes = await import("@/config/game-modes");
+  vi.spyOn(modes, "getGameModeId").mockReturnValue("frontier");
+  vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
+  vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media }));
+  vi.stubGlobal("innerHeight", 844);
+  vi.stubGlobal("innerWidth", 390);
+  view = realmView();
+  await view.setUp();
+  const page = openMatchPage(390);
+  const signs = new WorldWords();
+  const scene = view.scene;
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  const farm = { ...castle, col: castle.col - 1 };
+  const workshop = { ...castle, col: castle.col + 1 };
+  const plot = { ...castle, row: castle.row + 2 };
+  const surfacePosition = LOCAL_HEX_SPACE.positionForHex;
+  const { CAMERA_CONFIG, LOCAL_CAMERA_ZOOM } = await import("@/three/constants");
+  const { defaultDistance, pitchRadians } = LOCAL_CAMERA_ZOOM;
+  const camera = new PerspectiveCamera(CAMERA_CONFIG.fov, 390 / 844, 0.1, 100);
+  const centre = surfacePosition(castle);
+  camera.position
+    .copy(centre)
+    .add(new Vector3(0, Math.sin(pitchRadians), Math.cos(pitchRadians)).multiplyScalar(defaultDistance));
+  camera.lookAt(centre);
+  try {
+    Object.assign(scene, {
+      isEntered: true,
+      words: signs,
+      highlights: [{ ...castle, col: castle.col - 2 }, plot],
+      interactiveHexManager: { surfacePosition },
+      tileManager: { existingBuildings: () => [farm, castle, workshop] },
+    });
+    scene.showBuildSign();
+    signs.follow(camera);
+    drawInterfaceFrame();
+    const button = page.page.querySelector<HTMLElement>(`button[aria-label="${words.build}"]`)!;
+    const top = Number(/translate\([\d.]+px, ?([\d.]+)px\)/.exec(button.parentElement!.style.transform)![1]);
+    expect(top).toBeGreaterThan(844 / 2 + 44);
+  } finally {
+    signs.dispose();
+    page.close();
+  }
+});
+
+it("changes the Castle hearth on visiting a Village and clears it at an unlit structure", async () => {
+  view = realmView();
+  await view.setUp();
+  const lights = view.scene.getGroundLights();
+  const { x, z } = LOCAL_HEX_SPACE.positionForHex({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
+  const brightness = () => {
+    lights.follow(x, z);
+    return lights.read(x, z).r;
+  };
+  const realm = brightness();
+  view.structure.base.category = StructureType.Village;
+  await view.scene.setup();
+  const village = brightness();
+  expect(village).toBeGreaterThan(0);
+  expect(village).toBeLessThan(realm);
+  view.structure.base.category = StructureType.Mine;
+  await view.scene.setup();
+  expect(brightness()).toBe(0);
 });
 
 it("leaves the realm view's camera where it stands when the player presses Tab", async () => {
@@ -192,4 +311,109 @@ it("leaves the camera on the castle when the player taps a plot at the board's e
   finishCameraMoves();
 
   expect(poseOf(view.scene)).toEqual(entered);
+});
+
+it("returns a panned Realm to the Castle on re-entry and leaves turning off", async () => {
+  view = realmView();
+  await enterFromMap(view);
+  const scene = view.scene;
+  expect(scene.controls.enablePan).toBe(true);
+  expect(scene.controls.enableRotate).toBe(false);
+  const start = poseOf(scene);
+  scene.controls.target.x += 1;
+  scene.camera.position.x += 1;
+  await scene.setup();
+  await enterFromMap(view);
+  expect(poseOf(scene)).toEqual(start);
+});
+
+it("reserves a drag from the ghost for placing, leaving the rest of the board free to pan", async () => {
+  view = realmView();
+  await enterFromMap(view);
+  const scene = view.scene;
+  const ghost = { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] };
+  scene.pinnedPlots = [ghost];
+  scene.isFreePlot = () => true;
+  scene.onHexagonPress({ ...ghost, col: ghost.col + 2 });
+  expect(scene.controls.enablePan).toBe(true);
+  scene.onHexagonPress(ghost);
+  expect(scene.controls.enablePan).toBe(false);
+  scene.endTouchNavigation();
+  expect(scene.controls.enablePan).toBe(true);
+});
+
+it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s on a visit", async (exit) => {
+  const realm = window.location.href;
+  window.history.replaceState(null, "", realm.replace("/hex", "/map"));
+  window.history.pushState(null, "", realm);
+  const transitions = new TransitionManager();
+  const manager = new SceneManager(transitions);
+  view = realmView(() => manager.switchScene(SceneName.WorldMap));
+  await view.setUp();
+  const { scene } = view;
+  const motion = useWorldAppearanceStore.getState().reducedMotion;
+  useWorldAppearanceStore.setState({ reducedMotion: false });
+  const input = { activate: vi.fn(), deactivate: vi.fn() };
+  const cast = {
+    view: () => ({ position: new Vector3(1, 1, 1), target: new Vector3() }),
+    dispose: vi.fn(),
+  };
+  Object.assign(scene, {
+    inputManager: input,
+    cameraHolds: 0,
+    openPlotMark: { resetPosition: vi.fn() },
+    interactiveHexManager: { clearHover: vi.fn() },
+    getLocationCoordinates: () => null,
+    state: { ...scene.state, setSelectedBuildingHex: vi.fn() },
+    sceneManager: manager,
+  });
+  manager.addScene(SceneName.Hexception, scene);
+  manager.addScene(SceneName.WorldMap, { prepareWhileFlying: vi.fn(), setup: vi.fn() } as never);
+  manager._updateCurrentScene(SceneName.Hexception);
+  try {
+    scene.enterVisit(cast, false);
+    expect(scene.interactiveHexManager.clearHover).toHaveBeenCalledOnce();
+    finishCameraMoves();
+    expect(input.deactivate).toHaveBeenCalledOnce();
+    if (exit === "Leave") scene.leaveVisit();
+    else if (exit === "Back") window.history.back();
+    else window.dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(cast.dispose).toHaveBeenCalledOnce());
+    expect(input.activate).toHaveBeenCalledTimes(exit === "Leave" ? 1 : 0);
+    expect(window.location.pathname).toBe(exit === "Leave" ? "/g/0x1/1/hex" : "/g/0x1/1/map");
+  } finally {
+    transitions.destroy();
+    useWorldAppearanceStore.setState({ reducedMotion: motion });
+  }
+});
+
+it("restores the Realm ground beneath structures after the map has taken its place", async () => {
+  const { TerrainBiomeMap } = await import("../terrain/terrain-biome-map");
+  const { setActiveTerrainBiomeMap, clearActiveTerrainBiomeMap, tintAtStructureFoot } =
+    await import("../structures/structure-ground");
+  const { compileWebGLShaders } = await import("../test-utils/compile-webgl-shader");
+  const { MeshBasicNodeMaterial } = await import("three/webgpu");
+  const { vec3 } = await import("three/tsl");
+  view = realmView();
+  await view.setUp();
+  const map = new TerrainBiomeMap();
+  const realm = new TerrainBiomeMap();
+  const plane = new PlaneGeometry();
+  const material = new MeshBasicNodeMaterial();
+  try {
+    view.scene.proceduralTerrain.tintWhatStandsOnIt = () => setActiveTerrainBiomeMap(realm.texture);
+    setActiveTerrainBiomeMap(map.texture);
+    material.colorNode = tintAtStructureFoot(vec3(1));
+    const mesh = new Mesh(plane, material);
+    expect(compileWebGLShaders(mesh).textures).toContain(map.texture);
+    await view.scene.setup();
+    expect(compileWebGLShaders(mesh).textures).toContain(realm.texture);
+  } finally {
+    clearActiveTerrainBiomeMap(map.texture);
+    clearActiveTerrainBiomeMap(realm.texture);
+    map.dispose();
+    realm.dispose();
+    plane.dispose();
+    material.dispose();
+  }
 });

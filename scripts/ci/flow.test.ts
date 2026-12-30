@@ -9,9 +9,31 @@ const jobs = validationJobs();
 const paths = validationPaths();
 
 test("every concrete validation job runs through its workflow with the same selection", () => {
-  expect(jobs.map((job) => job.id)).toContain("runtime/offline-tests");
+  expect(jobs.map((job) => job.id)).toContain("herald/readers");
   expect(jobs.filter((job) => job.id.startsWith("native/service-class-sizes/"))).toHaveLength(1);
   expect(parityProblems(source, jobs, paths)).toEqual([]);
+});
+
+test("the client runs each Vitest shard once", () => {
+  const commands = jobs
+    .filter(({ area, matrix }) => area === "client" && matrix.part === "tests")
+    .flatMap(({ job, matrix }) =>
+      job.steps
+        .filter((step) => step["working-directory"] === "apps/game" && selectedStep(step, matrix))
+        .map((step) => interpolate(step.run!, { matrix })),
+    );
+  expect(commands.length).toBeGreaterThan(0);
+  const expected = commands.map((_, index) => `pnpm test --shard=${index + 1}/${commands.length}`);
+  expect(commands.sort()).toEqual(expected.sort());
+});
+
+test("each service test and typecheck step runs in one job", () => {
+  const workers = jobs.filter(({ area }) => area === "services");
+  const steps = workers[0]!.job.steps.filter((step) => step.run?.includes("pnpm --dir"));
+  expect(steps.length).toBeGreaterThan(0);
+  for (const step of steps) {
+    expect(workers.filter(({ matrix }) => selectedStep(step, matrix))).toHaveLength(1);
+  }
 });
 
 test.each(jobs)("refuses an omitted job: $id", (job) => {
@@ -20,10 +42,10 @@ test.each(jobs)("refuses an omitted job: $id", (job) => {
   expect(parityProblems(missing, jobs, paths)).toEqual([FLOW_DRIFT]);
 });
 
-test("refuses the old partial harness command and a narrower dependency scope", () => {
+test("refuses a partial command and a narrower dependency scope", () => {
   const partial = source.replace(
-    "bun scripts/ci/run.ts runtime/offline-tests",
-    "bun test deploy/athanor/harness/confirmation.test.ts",
+    "bun scripts/ci/run.ts herald/readers",
+    "bun test apps/herald-rs/check/readers.test.ts",
   );
   expect(parityProblems(partial, jobs, paths)).toEqual([FLOW_DRIFT]);
   const missingRelease = source.replaceAll("deploy/release/ ", "");
@@ -47,7 +69,7 @@ test.each([
 test("accepts a hand-written kind that runs Scarb through the native gate or the CI runner", () => {
   const routed = source.replace(
     "[land]",
-    `[kind.through-gate]\ncmd = "bash contracts/l3/check-native.sh ledger-abi"\npaths = "contracts/l3/world-native/toolchain/snforge.py"\n\n[land]`,
+    `[kind.through-gate]\ncmd = "bash contracts/l3/check-native.sh ledger-abi"\npaths = "contracts/l3/test-native.sh"\n\n[land]`,
   );
   expect(parityProblems(routed, jobs, paths)).toEqual([]);
 });
@@ -68,7 +90,7 @@ test("matrix conditions and expressions preserve the workflow's actual command",
 });
 
 test("runtime setup follows the workflow rather than the host runtime", () => {
-  expect(runtimePin({ uses: "actions/setup-node@v4", with: { "node-version": "22" } })).toEqual({
+  expect(runtimePin({ uses: "actions/setup-node@v7", with: { "node-version": "22" } })).toEqual({
     name: "node",
     version: "22",
   });
@@ -77,7 +99,7 @@ test("runtime setup follows the workflow rather than the host runtime", () => {
     version: "1.4.0",
   });
   expect(runtimePin({ uses: "oven-sh/setup-bun@v2" })).toEqual({ name: "bun", version: "latest" });
-  expect(() => runtimePin({ uses: "actions/setup-node@v4" })).toThrow("requires node-version");
+  expect(() => runtimePin({ uses: "actions/setup-node@v7" })).toThrow("requires node-version");
   const pins = jobs.flatMap((job) => job.job.steps.flatMap((step) => runtimePin(step) ?? []));
   expect(pins).toContainEqual({ name: "node", version: "22" });
   expect(pins).toContainEqual({ name: "bun", version: "1.4.0" });

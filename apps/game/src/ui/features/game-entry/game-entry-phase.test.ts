@@ -42,11 +42,34 @@ describe("game entry phase resolution", () => {
     expect(error?.message).toContain("settings");
   });
 
-  it("keeps the modal loading while bootstrap is incomplete, then waits for Eternum settlement without offering a position", () => {
-    for (const [bootstrapStatus, phase] of [
-      ["loading", "loading"],
-      ["ready", "settlement-waiting"],
-    ] as const) {
+  it.each([
+    { time: "before", hasAccount: true, canPlay: false, phase: "waiting" },
+    { time: "before", hasAccount: false, canPlay: false, phase: "waiting" },
+    { time: "over", hasAccount: true, canPlay: false, phase: "ended" },
+    { time: "over", hasAccount: true, canPlay: true, phase: "ended" },
+    { time: "over", hasAccount: false, canPlay: false, phase: "ended" },
+    { time: "open", hasAccount: true, canPlay: false, phase: "error" },
+  ] as const)("a failed read never hides a known time: $time is $phase", ({ phase, ...viewer }) => {
+    for (const failure of [
+      { bootstrapStatus: "error", hasPhaseError: false },
+      { bootstrapStatus: "ready", hasPhaseError: true },
+    ] as const)
+      expect(
+        resolveGameEntryModalPhase({
+          ...failure,
+          ...viewer,
+          isSpectateMode: false,
+          worldMode: "frontier",
+          isCheckingWorldAvailability: false,
+          hasWorldMeta: true,
+          isSeasonMode: true,
+          checksComplete: true,
+        }),
+      ).toBe(phase);
+  });
+
+  it("says when Eternum settlement opens without offering a position, whatever else is still loading", () => {
+    for (const bootstrapStatus of ["loading", "ready"] as const) {
       expect(
         resolveGameEntryModalPhase({
           bootstrapStatus,
@@ -57,13 +80,12 @@ describe("game entry phase resolution", () => {
           hasWorldMeta: true,
           isSeasonMode: true,
           checksComplete: true,
-          needsSettlement: false,
           canPlay: false,
-          isSettlementUnlocked: false,
+          time: "before",
           hasAccount: true,
         }),
         bootstrapStatus,
-      ).toBe(phase);
+      ).toBe("waiting");
     }
   });
 });
@@ -78,9 +100,8 @@ describe("Eternum dev settlement", () => {
     hasWorldMeta: true,
     isSeasonMode: true,
     checksComplete: true,
-    needsSettlement: false,
     canPlay: true,
-    isSettlementUnlocked: true,
+    time: "open" as const,
     hasAccount: true,
   };
   it("allows another realm only for dev games", () => {
@@ -104,9 +125,8 @@ describe("the player's account at game entry", () => {
     hasAccount: false,
     isSeasonMode: true,
     checksComplete: false,
-    needsSettlement: false,
     canPlay: false,
-    isSettlementUnlocked: true,
+    time: "open" as const,
   };
 
   it("offers no way to play before the account exists", () => {

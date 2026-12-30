@@ -51,7 +51,6 @@ pub mod MovementLogic {
             let key = ExplorerKey { game_id, explorer_id: command.explorer_id };
             let mut explorer = crate::logic::troops::command_explorer(key, Some(actor), context.timestamp, context);
             assert!(explorer.troops.count != 0, "explorer is dead");
-            crate::logic::map::MapState::vacate(tile_key(game_id, explorer.coord), command.explorer_id);
             let destination = neighbor(explorer.coord, command.direction);
             crate::logic::deep::assert_step(game_id, explorer.coord, destination);
             crate::logic::deep::clear_expired_occupant(game_id, destination, context);
@@ -88,14 +87,12 @@ pub mod MovementLogic {
                     )
             }
             if discovery == crate::discovery::Discovery::None {
+                crate::logic::map::MapState::vacate(tile_key(game_id, explorer.coord), command.explorer_id);
                 explorer.coord = destination;
+                crate::logic::map::MapState::occupy(
+                    tile, command.explorer_id, crate::troops::explorer_occupier(explorer), false,
+                );
             }
-            crate::logic::map::MapState::occupy(
-                tile_key(game_id, explorer.coord),
-                command.explorer_id,
-                crate::troops::explorer_occupier(explorer),
-                false,
-            );
             crate::logic::troops::TroopState::save(key, crate::troops::ExplorerRecordTrait::into_record(explorer));
 
             let extraction = crate::exploration_rewards::IExtractionLibraryDispatcher {
@@ -110,6 +107,9 @@ pub mod MovementLogic {
                     destination,
                     crate::commands::action_context(ExecutionContext { raw_root, ..context }),
                 );
+            }
+            if discovery != crate::discovery::Discovery::None {
+                crate::logic::family_combat::uncover(actor, key, tile, ExecutionContext { raw_root, ..context });
             }
             ()
         }
@@ -164,12 +164,10 @@ pub mod MovementLogic {
             let home_key = crate::resources::ResourceKey { game_id, entity_id: explorer.owner };
             assert!(command.depth > 0 && command.depth < 4, "invalid expedition depth");
             assert!(
-                crate::research::tier(
-                    crate::logic::research::require(home_key).learned, crate::research::ROW_LORE,
-                ) >= crate::research::LORE_SPIRES,
+                crate::logic::research::level(home_key, crate::research::LORE_RESEARCH) >= crate::research::LORE_SPIRES
+                    .into(),
                 "Spire lore is not learned",
             );
-            let spacing = self.expedition_spacing(game_id);
             let today = crate::days::day_of(
                 context.game.unbox(), crate::clock::day_unit_seconds(context.game.unbox()), context.timestamp,
             )
@@ -183,9 +181,18 @@ pub mod MovementLogic {
                 command.depth,
             );
             let destination = if command.depth == 3 {
+                crate::logic::deep_shadow::assert_beaten(home_key, today);
                 crate::logic::deep::arrival(game_id, crate::logic::aspects::home_aspect(home_key), context)
             } else {
-                crate::logic::spires::nearest_free_arrival(game_id, Coord { y: origin.y + spacing, ..origin }, spacing)
+                crate::logic::spires::land(
+                    game_id,
+                    explorer.owner,
+                    crate::logic::aspects::home_aspect(home_key),
+                    origin,
+                    command.depth,
+                    today,
+                    context,
+                )
             };
             let location = tile_key(game_id, destination);
             if !crate::logic::deep::contains(game_id, destination) {
@@ -199,7 +206,7 @@ pub mod MovementLogic {
             explorer.coord = destination;
             crate::logic::troops::TroopState::save(key, crate::troops::ExplorerRecordTrait::into_record(explorer));
             if command.depth == 3 {
-                crate::logic::deep_armies::enter(key, explorer.owner, context);
+                crate::logic::deep_armies::enter(key, explorer, context);
             }
         }
         fn move_explorer(
@@ -218,8 +225,6 @@ pub mod MovementLogic {
             assert!(explorer.troops.count != 0, "explorer is dead");
             let oaths = crate::logic::progression::held_oaths(key, context);
             crate::logic::map::MapState::vacate(tile_key(game_id, explorer.coord), command.explorer_id);
-            let last = command.directions.len() - 1;
-            let mut step = 0;
             for direction in command.directions {
                 let destination = neighbor(explorer.coord, *direction);
                 crate::logic::deep::assert_step(game_id, explorer.coord, destination);
@@ -230,17 +235,12 @@ pub mod MovementLogic {
                     .reveal_destination_tile(tile, crate::commands::biome_context(context))
                     .expect('undiscovered movement tile')
                     .data;
-                assert!(
-                    crate::logic::map::occupancy(tile).is_none()
-                        || (step != last && crate::logic::deep::passable(game_id, destination)),
-                    "movement tile occupied",
-                );
+                assert!(crate::logic::map::occupancy(tile).is_none(), "movement tile occupied");
                 let stored_biome: u8 = (data / BIOME_SCALE % BYTE_RANGE).try_into().unwrap();
                 assert!(stored_biome != 0, "undiscovered movement tile");
                 let biome = stored_biome.into();
                 self.pay_movement(game_id, ref explorer, rules, biome, false, oaths, context.timestamp, context);
                 explorer.coord = destination;
-                step += 1;
             }
             crate::logic::map::MapState::occupy(
                 tile_key(game_id, explorer.coord),

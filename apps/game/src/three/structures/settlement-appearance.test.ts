@@ -4,8 +4,7 @@ import { aspects, orders } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MaterialPool } from "../utils/material-pool";
 import {
-  createRealmBannerAtlas,
-  prepareRealmBannerAtlas,
+  shareBannerAtlas,
   REALM_ATLAS_COLUMNS,
   REALM_BANNER_TILE,
   resolveRealmBannerColor,
@@ -44,8 +43,10 @@ describe("settlement relationship colors", () => {
     source.add(authored);
     const instance = new Mesh(geometry, material.clone());
     const appearance = new SettlementAppearance(source, [instance]);
-    appearance.setRelationship("owned");
     const texture = instance.material.map!;
+    const compiledVersion = instance.material.version;
+    appearance.setRelationship("owned");
+    expect(instance.material.map).toBe(texture);
     expect(texture.name).toBe("Camp horned helmet imprint");
     expect(texture.flipY).toBe(false);
     expect(instance.material.color.getHexString()).toBe("ffffff");
@@ -55,6 +56,7 @@ describe("settlement relationship colors", () => {
     appearance.setRelationship("enemy");
     expect(instance.material.map).toBe(texture);
     expect(fills[0]).toBe(SETTLEMENT_RELATIONSHIPS.enemy.color);
+    expect(instance.material.version).toBe(compiledVersion);
     const release = vi.spyOn(texture, "dispose");
     appearance.dispose();
     expect(release).toHaveBeenCalledOnce();
@@ -132,8 +134,8 @@ it("clears stale local realm heraldry when metadata disappears during artwork lo
   expect(context.drawImage).toHaveBeenCalledTimes(2);
   expect(resolveRealmBannerRow(0, 3)).not.toBe(resolveRealmBannerRow(undefined, 3));
   context.drawImage.mockClear();
-  const atlas = createRealmBannerAtlas();
-  await prepareRealmBannerAtlas(atlas);
+  const banners = shareBannerAtlas("realm");
+  await banners.asset.prepare();
   const artworkDraws = context.drawImage.mock.calls.filter(([img]) => img && "width" in img && img.width === 128);
   expect(artworkDraws).toHaveLength(orders.length + aspects.length);
   const godsHavocRow = resolveRealmBannerRow(0, 3);
@@ -145,7 +147,7 @@ it("clears stale local realm heraldry when metadata disappears during artwork lo
         dx === expectedX && dy === expectedY && dw === REALM_BANNER_TILE.width && dh === REALM_BANNER_TILE.height,
     ),
   ).toBe(true);
-  atlas.dispose();
+  banners.release();
   appearance.dispose();
   for (const mesh of [banner, trim]) {
     mesh.geometry.dispose();

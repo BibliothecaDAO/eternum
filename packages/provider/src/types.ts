@@ -79,9 +79,11 @@ export enum TransactionType {
 
   // Buildings
   CREATE_BUILDING = "create_building",
+  PLACE_BUILDINGS = "place_buildings",
+  RAISE_BUILDING = "raise_building",
+  SETTLE_CAMP = "settle_camp",
+  COUNT_POINTS = "count_points",
   DESTROY_BUILDING = "destroy_building",
-  PAUSE_BUILDING_PRODUCTION = "pause_building_production",
-  RESUME_BUILDING_PRODUCTION = "resume_building_production",
   LEVEL_UP = "level_up",
 
   // Resources & Production
@@ -91,12 +93,14 @@ export enum TransactionType {
 
   // Structures & Ownership
   SET_REALM_SKIN = "set_realm_skin",
+  HOUSE_PET = "house_pet",
 
   // Realms & Settlement
   SETTLE = "settle",
   CLAIM_DAILY_QUEST = "claim_daily_quest",
 
   // Blitz
+  ENTER_MATCH = "enter_match",
 
   // Chests & Relics
   INTERACT_SITE = "interact_site",

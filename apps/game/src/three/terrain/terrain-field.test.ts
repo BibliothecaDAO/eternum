@@ -2,12 +2,10 @@ import { Biome, NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 
-import { findNearestTerrainHex, terrainHexToWorld } from "./terrain-coordinates";
+import { findNearestTerrainHex, TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "./terrain-coordinates";
 import { TerrainField } from "./terrain-field";
-import { applySettlementIslands } from "./terrain-settlement-ground";
-import { groundHeightOfCell } from "./terrain-surface";
+import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
-import { isTerrainWaterBiome, isTerrainWaterCovered, TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("TerrainField", () => {
@@ -21,36 +19,53 @@ describe("TerrainField", () => {
     expect(field.getBiomeMismatchCount()).toBeGreaterThan(0);
   });
 
-  it("returns the visible water surface for placement and preserves the seabed for terrain generation", () => {
-    const field = new TerrainField(createRequest([cell(0, 0, BiomeType.DeepOcean)]));
-    expect(field.sampleVertex(0, 0).height).toBeLessThan(-0.055);
-    expect(field.sampleSurface(0, 0)).toMatchObject({ height: -0.055, normal: [0, 1, 0] });
-    expect(field.sampleHeight(0, 0)).toBe(-0.055);
+  it("paints the day's field continuously across an odd-row page seam", () => {
+    const mapCenter = 100_000;
+    const climate = {
+      ...NEUTRAL_BIOME_CLIMATE,
+      elevation_seed: 1,
+      moisture_seed: 1,
+      day: { number: 1, centre: { col: mapCenter, row: mapCenter } },
+    };
+    const cells = [0, 1].map((row) => cell(0, row, Biome.sampleEnvironment(mapCenter, mapCenter + row, climate).biome));
+    const ends = cells.map(({ col, row }) => terrainHexToWorld(col, row));
+    const middle = Biome.sampleField(mapCenter, mapCenter + 0.5, climate);
+    const x = (ends[0].x + ends[1].x) / 2;
+    const z = (ends[0].z + ends[1].z) / 2;
+    for (const owner of cells) {
+      const field = new TerrainField(
+        structuredClone({
+          ...createRequest(
+            [owner],
+            cells.filter((c) => c !== owner),
+          ),
+          mapCenter,
+          climate,
+          strictBiomeParity: true,
+        }),
+      );
+      const centre = terrainHexToWorld(owner.col, owner.row);
+      const air = Biome.sampleEnvironment(mapCenter, mapCenter + owner.row, climate);
+      const single = new TerrainField({ ...createRequest([owner]), climate, mapCenter });
+      const density = single.samplePropDensityContext(centre.x, centre.z, owner);
+      expect(air.warmth).toBeDefined();
+      expect(density.warmth).toBeCloseTo(air.warmth!, 8);
+      expect(density.moisture).toBeCloseTo(air.moisture, 8);
+      const sample = field.sampleVisual(x, z, owner);
+      expect(sample.climate[0]).toBeCloseTo(middle.elevation, 6);
+      expect(sample.climate[1]).toBeCloseTo(middle.moisture, 6);
+      expect(sample.climate[2]).toBe(sample.climate[0]);
+    }
   });
 
-  it("agrees with the one ground rule at every tile's centre, a reclaimed, ethereal or unknown tile among them", () => {
-    const request = applySettlementIslands(
-      createRequest([
-        cell(0, 0, BiomeType.Grassland),
-        cell(1, 0, BiomeType.Snow),
-        cell(2, 0, BiomeType.Ocean),
-        cell(3, 0, BiomeType.Ocean),
-        cell(4, 0, BiomeType.Ocean, true),
-        { ...cell(0, 1, BiomeType.Bare), surfacePresentation: "ethereal" },
-        unknownCell(1, 1, BiomeType.Ocean),
-      ]),
-    );
-    const field = new TerrainField(request);
-
-    for (const drawn of request.cells) {
-      const center = terrainHexToWorld(drawn.col, drawn.row);
-      const rule = groundHeightOfCell({
-        explored: isExploredCell(drawn),
-        biome: drawn.biome,
-        ethereal: drawn.surfacePresentation !== undefined,
-      });
-      expect(field.sampleHeight(center.x, center.z)).toBeCloseTo(rule, 6);
-    }
+  it("stands everything at one height, on water as on every other biome", () => {
+    const biomes = Object.values(BiomeType).filter((biome) => biome !== BiomeType.None);
+    const field = new TerrainField(createRequest(biomes.map((biome, col) => cell(col, 0, biome))));
+    const heights = biomes.map((_, col) => {
+      const { x, z } = terrainHexToWorld(col, 0);
+      return field.sampleHeight(x, z);
+    });
+    expect(new Set(heights)).toEqual(new Set([TERRAIN_GROUND_HEIGHT]));
   });
 
   it("matches generated terrain geometry for placement across biomes and boundaries", () => {
@@ -73,11 +88,10 @@ describe("TerrainField", () => {
         const x = center.x + offsetX;
         const z = center.z + offsetZ;
         const vertex = field.sampleVertex(x, z);
-        const water = isTerrainWaterCovered(vertex.height) && (isTerrainWaterBiome(vertex.biome) || vertex.shore > 0);
         expect(field.sampleSurface(x, z)).toEqual({
           biome: vertex.biome,
-          height: water ? TERRAIN_WATER_LEVEL : vertex.height,
-          normal: water ? [0, 1, 0] : vertex.normal,
+          height: vertex.height,
+          normal: vertex.normal,
         });
         expect(field.sampleHeight(x, z)).toBe(field.sampleSurface(x, z).height);
       }
@@ -88,7 +102,7 @@ describe("TerrainField", () => {
     const field = new TerrainField(
       createRequest([cell(0, 0, BiomeType.Beach), cell(1, 0, BiomeType.Beach), cell(0, 1, BiomeType.Beach)]),
     );
-    const samples = [0, 0.25, 0.5, 0.75].map((x) => field.sampleVertex(x, 0).color[0]);
+    const samples = [0, 0.25, 0.5, 0.75].map((x) => field.sampleVertex(x, 0).tint[0]);
     expect(Math.min(...samples)).toBeGreaterThan(Math.max(...samples) * 0.7);
   });
 
@@ -225,20 +239,20 @@ describe("TerrainField", () => {
     const occupiedField = new TerrainField(createRequest(occupiedCells));
     const openField = new TerrainField(createRequest(openCells));
     const settlement = terrainHexToWorld(0, 0);
-    const ringPoint = { x: settlement.x + 1.45, z: settlement.z };
-    const regrowth = occupiedField.samplePropDensityContext(ringPoint.x, ringPoint.z, occupiedCells[1]);
-    const undisturbed = openField.samplePropDensityContext(ringPoint.x, ringPoint.z, openCells[1]);
+    const ringPoint = { x: settlement.x + TERRAIN_HEX_HORIZONTAL_SPACING + 1.45, z: settlement.z };
+    const regrowth = occupiedField.samplePropDensityContext(ringPoint.x, ringPoint.z, occupiedCells[2]);
+    const undisturbed = openField.samplePropDensityContext(ringPoint.x, ringPoint.z, openCells[2]);
     const regrowthGround = occupiedField.sampleVertex(ringPoint.x, ringPoint.z).groundWeights;
     const openGround = openField.sampleVertex(ringPoint.x, ringPoint.z).groundWeights;
-    const regrowthColor = occupiedField.sampleVertex(ringPoint.x, ringPoint.z).color;
-    const openColor = openField.sampleVertex(ringPoint.x, ringPoint.z).color;
+    const regrowthTint = occupiedField.sampleVertex(ringPoint.x, ringPoint.z).tint;
+    const openTint = openField.sampleVertex(ringPoint.x, ringPoint.z).tint;
 
     expect(regrowth.settlementEdgeStrength).toBeGreaterThan(0.35);
     expect(regrowth.disturbanceStrength).toBeGreaterThan(0.2);
     expect(regrowth.successionStrength).toBeGreaterThan(undisturbed.successionStrength + 0.2);
     expect(regrowth.maturity).toBeLessThan(undisturbed.maturity);
     expect(regrowthGround).toEqual(openGround);
-    expect(regrowthColor).toEqual(openColor);
+    expect(regrowthTint).toEqual(openTint);
   });
 
   it("draws the ground around a settlement it cannot place, without that settlement's footprint", () => {
@@ -250,9 +264,9 @@ describe("TerrainField", () => {
       settlementAnchors: placed.settlementAnchors.map((anchor) => ({ ...anchor, structureType: 98 as StructureType })),
     };
     const open = { ...placed, settlementAnchors: [] };
-    const beside = terrainHexToWorld(1, 0);
+    const beside = terrainHexToWorld(2, 0);
     const sample = (request: TerrainPageRequest) =>
-      new TerrainField(request).samplePropDensityContext(beside.x, beside.z, cells[1]);
+      new TerrainField(request).samplePropDensityContext(beside.x, beside.z, cells[2]);
 
     expect(sample(unplaceable).settlementEdgeStrength).toBe(sample(open).settlementEdgeStrength);
     expect(sample(placed).settlementEdgeStrength).toBeGreaterThan(sample(open).settlementEdgeStrength);
@@ -268,13 +282,13 @@ describe("TerrainField", () => {
       settlementAnchors: settlementRequest.settlementAnchors.map((anchor) => ({ ...anchor, level: 4 })),
     };
     const center = terrainHexToWorld(0, 0);
-    const samplePoint = { x: center.x + 2.05, z: center.z };
+    const samplePoint = { x: center.x + TERRAIN_HEX_HORIZONTAL_SPACING + 2.05, z: center.z };
     const settlement = new TerrainField(settlementRequest).samplePropDensityContext(
       samplePoint.x,
       samplePoint.z,
-      cells[1],
+      cells[2],
     );
-    const empire = new TerrainField(empireRequest).samplePropDensityContext(samplePoint.x, samplePoint.z, cells[1]);
+    const empire = new TerrainField(empireRequest).samplePropDensityContext(samplePoint.x, samplePoint.z, cells[2]);
 
     expect(empire.settlementEdgeStrength).toBeGreaterThan(settlement.settlementEdgeStrength);
     expect(empire.disturbanceStrength).toBeGreaterThan(settlement.disturbanceStrength);
@@ -314,8 +328,8 @@ describe("TerrainField", () => {
     const coast = { x: (ocean.x + beach.x) / 2, z: (ocean.z + beach.z) / 2 };
     const inland = terrainHexToWorld(4, 0);
 
-    expect(field.sampleVertex(coast.x, coast.z).shore).toBeGreaterThan(0.4);
-    expect(field.sampleVertex(inland.x, inland.z).shore).toBe(0);
+    expect(field.samplePropDensityContext(coast.x, coast.z, cells[1]).waterEdgeStrength).toBeGreaterThan(0.4);
+    expect(field.samplePropDensityContext(inland.x, inland.z, cells[4]).waterEdgeStrength).toBe(0);
   });
 
   it("flattens an occupied center and keeps unknown space neutral", () => {

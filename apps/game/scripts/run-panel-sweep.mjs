@@ -2,6 +2,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { sharedWords } from "@bibliothecadao/types";
+
 import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
 import {
   createBrowserSession,
@@ -13,32 +15,33 @@ import {
 import { startClient } from "./client-playtest/client-server.mjs";
 import {
   buildPanelAuditExpression,
+  isDimmed,
   judgePanelGeometry,
+  KEEP_PAGE_ERRORS,
   normalizeViewportKey,
   renderSweepGalleryHtml,
   SWEEP_VIEWPORTS,
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
+import { labelFace, labelFaces, tileOfFace } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
+import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
-import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
+import { brightnessLeftBehind } from "./client-playtest/window-dimming.mjs";
+import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
+import { shopButton } from "./shop-button.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
-export const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
-
-export function panelSweepParts(count) {
-  const groups = groupLocalEntries(Object.entries(panelRegistry).map(([id, entry]) => ({ id, ...entry })));
-  return Array.from({ length: count }, (_, part) =>
-    groups.filter((_, index) => index % count === part).flatMap((group) => group.map(({ id }) => id)),
-  );
-}
+const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
 
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
 const SHEET_WAIT_MS = 6_000;
 const TAP_ANSWER_MS = 900;
+const PAGE_ANSWER_MS = 5_000;
+const WINDOW_FADE_MS = 2_000;
 const SITE_MODEL_BELOW_PLATE = 65;
 const NEIGHBOUR_RING = [
   [0, -75],
@@ -55,9 +58,10 @@ const NEIGHBOUR_RING = [
   [-65, -70],
 ];
 
-const HUD_DRAWN = `document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]') !== null`;
+const HUD_DRAWN = `document.querySelector('[aria-label="Armies"], [data-frame-bar], [data-frontier-rail]') !== null`;
 const SHEET_LABEL = `document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null`;
-const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector("[data-picked-army], [data-kit-sheet]") !== null`;
+const PICKED_IN_THE_ROW = `[aria-label="Armies"] button[aria-pressed="true"]`;
+const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector('${PICKED_IN_THE_ROW}') !== null`;
 export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   let target = "local";
   let baseUrl = null;
@@ -124,7 +128,7 @@ function dismissTutorial(browser) {
   browser.read(`JSON.stringify((() => {
     const skip = [...document.querySelectorAll("button")].find((button) =>
       /skip|dismiss|close/i.test((button.getAttribute("aria-label") || button.textContent || "").trim()) &&
-      button.closest("[data-opening-notice]")
+      button.closest("[data-tutorial-dock], [data-site-alert-offer]")
     );
     if (skip) { skip.click(); return true; }
     return false;
@@ -135,7 +139,7 @@ async function waitForPlayableMap(browser) {
   const ready = await readUntil(
     () =>
       browser.read(`JSON.stringify({
-        playable: (window.__eternumGameEntryTimeline ?? []).some((m) => m.name === "world-interactive"),
+        playable: ${GAME_PLAYABLE},
         hasHud: ${HUD_DRAWN},
       })`),
     (state) => Boolean(state?.playable && state?.hasHud),
@@ -180,7 +184,7 @@ async function openArmySheet(browser, viewportKey) {
   await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) => {
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) => {
       const r = b.getBoundingClientRect();
       return !b.disabled && r.width > 0 && b.getAttribute("aria-label") !== "Deploy";
     })`,
@@ -190,31 +194,21 @@ async function openArmySheet(browser, viewportKey) {
     await waitForArmyPicked(browser);
     const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
     if (!alreadyOpen) {
-      clickElementByExpression(
-        browser,
-        `() => document.querySelector('[data-picked-army] button[aria-label$=": details"], [data-picked-army] button')`,
-      );
+      clickElementByExpression(browser, `() => document.querySelector('${PICKED_IN_THE_ROW}')`);
     }
   }
   return waitForSelector(browser, "[data-kit-sheet]", SHEET_WAIT_MS);
 }
 
-async function openRealmSurface(browser, viewportKey) {
+async function openRealmSurface(browser) {
   await closeOpenSurfaces(browser);
-  if (viewportForm(viewportKey) === "desktop") {
-    return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
-  }
-  clickElementByExpression(browser, `() => document.querySelector('.frontier-bar__stocks, .frontier-bar button')`);
+  browser.openRealmCard();
   return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
 }
 
 async function openPlaceSurface(browser, target, viewportKey, selector) {
   await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
-    if (target === "Chat") {
-      clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Chat strip"]')`);
-      return waitForSelector(browser, selector, SHEET_WAIT_MS);
-    }
     const clicked = clickElementByExpression(
       browser,
       `() => [...document.querySelectorAll('[role="tab"], button')].find((b) => {
@@ -249,13 +243,15 @@ function openUrl(browser, url) {
   }
 }
 
+const SEAL_BUTTON = shopButton(sharedWords.ancientSeal.one);
+
 async function openShopConfirm(browser, viewportKey, selector) {
-  if (!(await openShopSheet(browser, viewportKey, "[data-shop-vault]"))) return false;
-  await waitForSelector(browser, '[data-shop-vault] [data-offer-buy="seal"]');
+  if (!(await openShopSheet(browser, viewportKey, "[data-shop-page]"))) return false;
+  await waitForSelector(browser, SEAL_BUTTON);
   const asked = clickElementByExpression(
     browser,
     `() => {
-      const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+      const card = document.querySelector(${JSON.stringify(SEAL_BUTTON)});
       card?.scrollIntoView({ block: "center" });
       return card;
     }`,
@@ -278,7 +274,7 @@ async function openShopSheet(browser, viewportKey, selector) {
   if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
-      `() => document.querySelector('[data-store="fragments"] button') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
+      `() => [...document.querySelectorAll("button")].find((b) => {
         const text = (b.textContent || "").trim();
         const aria = (b.getAttribute("aria-label") || "").trim();
         return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));
@@ -303,7 +299,7 @@ async function openDeploySheet(browser, selector) {
   await closeOpenSurfaces(browser);
   const clicked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button, button')].find((b) => {
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button, button')].find((b) => {
       const label = (b.getAttribute("aria-label") || b.textContent || "").trim();
       return !b.disabled && b.getBoundingClientRect().width > 0 && label === "Deploy";
     })`,
@@ -314,11 +310,14 @@ async function openDeploySheet(browser, selector) {
 
 async function openTodaySheet(browser, selector) {
   await closeOpenSurfaces(browser);
-  const clicked = clickElementByExpression(
-    browser,
-    `() => document.querySelector('button[aria-label="Today"], .frontier-bar__day button, button[aria-label^="Day "]')`,
-  );
+  const clicked = clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Today"]')`);
   if (!clicked) return false;
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function openCartSheet(browser, selector) {
+  await closeOpenSurfaces(browser);
+  if (!clickElementByExpression(browser, `() => document.querySelector("button[data-cart]")`)) return false;
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
@@ -342,7 +341,7 @@ async function pickFirstArmy(browser, selector) {
   await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
       !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
     )`,
   );
@@ -351,17 +350,9 @@ async function pickFirstArmy(browser, selector) {
 }
 
 function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
-  return browser.read(`JSON.stringify((() => {
-    const slot = document.querySelector(${JSON.stringify(selector)});
-    if (!slot || getComputedStyle(slot).display === "none") return null;
-    const target = slot.firstElementChild ?? slot;
-    const rect = target.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return null;
-    return [
-      Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
-      Math.round(rect.bottom + ${belowPlate} - window.innerHeight / 2),
-    ];
-  })())`);
+  return browser.read(
+    `JSON.stringify(${tileOfFace(`document.querySelector(${JSON.stringify(selector)})`, belowPlate)})`,
+  );
 }
 
 async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbackOffsets = []) {
@@ -380,7 +371,7 @@ async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbac
 
 async function openStructureByPlate(browser, entityId, selector) {
   await closeOpenSurfaces(browser);
-  const plateSelector = `.mp-at[data-key="structure:${entityId}"], .mp-at[data-key$=":${entityId}"]`;
+  const plateSelector = `${labelFace(`structure:${entityId}`)}, ${labelFace(`:${entityId}`, "$=")}`;
   return tapPlateUntilSheet(browser, plateSelector, selector, [
     [0, -40],
     [-35, -35],
@@ -388,9 +379,14 @@ async function openStructureByPlate(browser, entityId, selector) {
   ]);
 }
 
+async function openEnemyArmy(browser, entityId, selector) {
+  await pickFirstArmy(browser, PICKED_IN_THE_ROW);
+  return tapPlateUntilSheet(browser, labelFace(`army:${entityId}`), selector);
+}
+
 async function openDeepSite(browser, selector) {
   await closeOpenSurfaces(browser);
-  return tapPlateUntilSheet(browser, `.mp-at[data-key^="deep-site:"]`, selector, [
+  return tapPlateUntilSheet(browser, labelFaces("deep-site"), selector, [
     [0, 0],
     [0, 30],
     [0, -30],
@@ -402,14 +398,14 @@ async function openNeighborSheet(browser, { label, anySheet }) {
   const selectArmy = () =>
     clickElementByExpression(
       browser,
-      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
         !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
       )`,
     );
   selectArmy();
   await waitForArmyPicked(browser);
   const armyLabel = browser.read(`JSON.stringify(${SHEET_LABEL})`);
-  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+  const armyOffset = await readUntil(() => plateOffset(browser, labelFaces("army")), Boolean, SHEET_WAIT_MS, {
     everyMs: 200,
   });
   if (!armyOffset) return false;
@@ -438,13 +434,10 @@ async function openNeighborSheet(browser, { label, anySheet }) {
 
 async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   await closeOpenSurfaces(browser);
-  const realmOffset = await readUntil(
-    () => plateOffset(browser, `.mp-at[data-key="structure:7"]`),
-    Boolean,
-    SHEET_WAIT_MS,
-    { everyMs: 200 },
-  );
-  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+  const realmOffset = await readUntil(() => plateOffset(browser, labelFace("structure:7")), Boolean, SHEET_WAIT_MS, {
+    everyMs: 200,
+  });
+  const armyOffset = await readUntil(() => plateOffset(browser, labelFaces("army")), Boolean, SHEET_WAIT_MS, {
     everyMs: 200,
   });
   if (!realmOffset || !armyOffset) return false;
@@ -458,58 +451,23 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
-async function triggerArmyLostSheet(browser, selector) {
-  await closeOpenSurfaces(browser);
-  const selectArmy = () =>
-    clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
-        !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
-      )`,
-    );
-  selectArmy();
-  await waitForArmyPicked(browser);
-  const openedSite =
-    (await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]])) ||
-    (await openNeighborSheet(browser, { anySheet: true }));
-  if (!openedSite) return false;
-  let attacked = clickElementByExpression(
-    browser,
-    `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
-      /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-    )`,
-  );
-  if (!attacked) {
-    selectArmy();
-    await waitForArmyPicked(browser);
-    await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]]);
-    attacked = clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
-        /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-      )`,
-    );
-  }
-  if (!attacked) return false;
-  return waitForSelector(browser, selector, SHEET_WAIT_MS);
-}
-
 async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
-  if (action === "open-realm") return openRealmSurface(browser, viewportKey);
+  if (action === "open-realm") return openRealmSurface(browser);
   if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
   if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
   if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);
   if (action === "open-deploy") return openDeploySheet(browser, selector);
   if (action === "open-today") return openTodaySheet(browser, selector);
+  if (action === "open-cart") return openCartSheet(browser, selector);
   if (action === "open-spire") return openSpireSheet(browser, viewportKey, selector);
   if (action === "pick-army") return pickFirstArmy(browser, selector);
   if (action === "open-structure") return openStructureByPlate(browser, actionSpec.entityId, selector);
+  if (action === "open-enemy-army") return openEnemyArmy(browser, actionSpec.entityId, selector);
   if (action === "open-deep-site") return openDeepSite(browser, selector);
   if (action === "open-neighbor-sheet") return openNeighborSheet(browser, actionSpec);
   if (action === "open-reinforce") return openReinforceSheet(browser, devTools, viewportKey, selector);
-  if (action === "trigger-army-lost") return triggerArmyLostSheet(browser, selector);
   return false;
 }
 
@@ -525,12 +483,32 @@ async function applyViewport(browser, devTools, viewportKey) {
   await touchAtPhoneWidth(devTools, vp.width);
 }
 
+async function readBrightnessLeft(browser, selector, { covering, panel, viewport }, openShot) {
+  const { rect } = covering.close;
+  const at = `${Math.round(rect.left + rect.width / 2)} ${Math.round(rect.top + rect.height / 2)}`;
+  browser.run(["batch", `mouse move ${at}`, "mouse down", "mouse up"]);
+  if (!(await waitForPage(browser, `document.querySelector(${JSON.stringify(selector)}) === null`, SHEET_WAIT_MS)))
+    return null;
+  const closedShot = openShot.replace(/\.jpg$/, "-closed.jpg");
+  return readUntil(
+    () => {
+      browser.screenshot(closedShot);
+      return brightnessLeftBehind(openShot, closedShot, panel.rect, viewport);
+    },
+    isDimmed,
+    WINDOW_FADE_MS,
+    { everyMs: 100 },
+  );
+}
+
 async function captureAndAudit(browser, entry, viewportKey, source, outDir) {
   const snapshot = browser.read(buildPanelAuditExpression(entry.selector));
-  const judged = judgePanelGeometry(snapshot, { category: entry.category });
-  const fileName = `${entry.id}-${viewportKey}.png`;
+  const fileName = `${entry.id}-${viewportKey}.jpg`;
   const filePath = join(outDir, fileName);
   browser.screenshot(filePath);
+  if (snapshot?.covering?.close)
+    snapshot.covering.brightnessLeft = await readBrightnessLeft(browser, entry.selector, snapshot, filePath);
+  const judged = judgePanelGeometry(snapshot, { category: entry.category });
   return {
     id: entry.id,
     label: entry.label,
@@ -556,7 +534,7 @@ function groupLocalEntries(entries) {
 }
 
 function recordMissingPanel(browser, entry, viewportKey, source, outDir, reason) {
-  const fileName = `${entry.id}-${viewportKey}.png`;
+  const fileName = `${entry.id}-${viewportKey}.jpg`;
   const filePath = join(outDir, fileName);
   browser.screenshot(filePath);
   return {
@@ -589,74 +567,100 @@ function recordSkippedPanel(entry, viewportKey, note) {
   };
 }
 
-async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewportKey, outDir }) {
-  const results = [];
+class PageStopped extends Error {}
+
+function pageAnswers(devTools) {
+  let answered = false;
+  const hear = () => (answered = true);
+  void devTools
+    .send("Runtime.evaluate", {
+      expression: "new Promise((drawn) => requestAnimationFrame(drawn))",
+      awaitPromise: true,
+    })
+    .then(hear, hear);
+  return readUntil(() => answered, Boolean, PAGE_ANSWER_MS, { everyMs: 10 });
+}
+
+const recordStoppedPage = (entry, viewportKey, source) => ({
+  id: entry.id,
+  label: entry.label,
+  category: entry.category,
+  viewport: viewportKey,
+  source,
+  status: "fail",
+  screenshot: null,
+  failures: [
+    {
+      kind: "page-stopped",
+      message: `The page stopped answering at ${entry.label}: no surface after it was looked at`,
+    },
+  ],
+  panelRect: null,
+  controlCount: 0,
+});
+
+async function visitSurface({ devTools, viewportKey, results }, entry, source, visit) {
+  const visited = await visit().then(
+    (result) => ({ result }),
+    (error) => ({ error }),
+  );
+  if (!(await pageAnswers(devTools))) {
+    results.push(recordStoppedPage(entry, viewportKey, source));
+    throw new PageStopped();
+  }
+  if (visited.error) throw visited.error;
+  if (visited.result) results.push(visited.result);
+}
+
+async function auditOpened({ browser, viewportKey, outDir }, entry, source) {
+  await waitForPanelSettled(browser, entry.selector);
+  return captureAndAudit(browser, entry, viewportKey, source, outDir);
+}
+
+const recordMissing = ({ browser, viewportKey, outDir }, entry, source, reason) =>
+  recordMissingPanel(browser, entry, viewportKey, source, outDir, reason);
+
+async function openRoute({ browser, viewportKey }, entry, baseUrl, targetSpec) {
+  const url = buildRouteUrl(baseUrl, targetSpec, viewportKey);
+  const waitTarget = entry.selector;
+  openUrl(browser, url);
+  const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
+  return { opened, reason: `Expected route selector "${waitTarget}" did not render at ${url}` };
+}
+
+async function sweepLocalViewport(sweep, { baseUrl, entries }) {
+  const { browser, devTools, viewportKey } = sweep;
   await applyViewport(browser, devTools, viewportKey);
   for (const group of groupLocalEntries(entries)) {
     const lead = group[0];
     if (lead.local.kind === "route") {
-      const url = buildRouteUrl(baseUrl, lead.local, viewportKey);
-      const waitTarget = lead.waitFor ?? lead.selector;
-      openUrl(browser, url);
-      const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
-      if (opened) await waitForPanelSettled(browser, lead.selector);
-      results.push(
-        opened
-          ? await captureAndAudit(browser, lead, viewportKey, "lab", outDir)
-          : recordMissingPanel(
-              browser,
-              lead,
-              viewportKey,
-              "lab",
-              outDir,
-              `Expected route selector "${waitTarget}" did not render at ${url}`,
-            ),
-      );
+      await visitSurface(sweep, lead, "lab", async () => {
+        const { opened, reason } = await openRoute(sweep, lead, baseUrl, lead.local);
+        return opened ? auditOpened(sweep, lead, "lab") : recordMissing(sweep, lead, "lab", reason);
+      });
       continue;
     }
-    const url = `${baseUrl}/lab/game?scenario=${encodeURIComponent(lead.local.scenario)}&rendererMode=${RENDERER_MODE}`;
-    openUrl(browser, url);
+    const { scenario } = lead.local;
+    openUrl(browser, `${baseUrl}/lab/game?scenario=${encodeURIComponent(scenario)}&rendererMode=${RENDERER_MODE}`);
     const playable = await waitForPlayableMap(browser);
     for (const entry of group) {
-      if (!playable) {
-        results.push(
-          recordMissingPanel(
-            browser,
-            entry,
-            viewportKey,
-            "lab",
-            outDir,
-            `Lab scenario "${lead.local.scenario}" did not reach playable map`,
-          ),
-        );
-        continue;
-      }
-      const opened = await performAction(browser, devTools, entry.local, viewportKey, entry.selector);
-      if (!opened) {
-        results.push(
-          recordMissingPanel(
-            browser,
-            entry,
-            viewportKey,
-            "lab",
-            outDir,
-            `Action "${entry.local.action}" did not open ${entry.label}`,
-          ),
-        );
-        continue;
-      }
-      if (entry.id !== "army-lost") await waitForPanelSettled(browser, entry.selector);
-      results.push(await captureAndAudit(browser, entry, viewportKey, "lab", outDir));
+      await visitSurface(sweep, entry, "lab", async () => {
+        if (!playable)
+          return recordMissing(sweep, entry, "lab", `Lab scenario "${scenario}" did not reach playable map`);
+        const opened = await performAction(browser, devTools, entry.local, viewportKey, entry.selector);
+        return opened
+          ? auditOpened(sweep, entry, "lab")
+          : recordMissing(sweep, entry, "lab", `Action "${entry.local.action}" did not open ${entry.label}`);
+      });
     }
   }
-  return results;
 }
 
 async function enterDevGameIfNeeded(browser, devUrl) {
   openUrl(browser, devUrl);
   await waitForPage(
     browser,
-    `document.querySelector("[data-surface='shell']") !== null || ${HUD_DRAWN}`,
+    `document.querySelector(${JSON.stringify(OPEN_PLACE)}) !== null || ${HUD_DRAWN}`,
     ROUTE_WAIT_MS,
   );
   const onMap = await readUntil(
@@ -683,87 +687,46 @@ async function enterDevGameIfNeeded(browser, devUrl) {
   return waitForPlayableMap(browser);
 }
 
-async function sweepDevViewport({ browser, devTools, devUrl, fallbackBaseUrl, entries, viewportKey, outDir }) {
-  const results = [];
+async function sweepDevViewport(sweep, { devUrl, fallbackBaseUrl, entries }) {
+  const { browser, devTools, viewportKey, results } = sweep;
   await applyViewport(browser, devTools, viewportKey);
   const routeEntries = entries.filter((e) => e.dev.kind === "route");
   const hudEntries = entries.filter((e) => e.dev.kind !== "route" && e.dev.action !== "lab-only");
-  const labOnlyEntries = entries.filter((e) => e.dev.action === "lab-only");
-  const fallbackEntries = [...labOnlyEntries];
+  const fallbackEntries = entries.filter((e) => e.dev.action === "lab-only");
+  const fallBackOrMissing = (entry, reason) => {
+    if (!fallbackBaseUrl) return recordMissing(sweep, entry, "dev", reason);
+    fallbackEntries.push(entry);
+    return null;
+  };
 
   for (const entry of routeEntries) {
-    const url = buildRouteUrl(devUrl, entry.dev, viewportKey);
-    const waitTarget = entry.waitFor ?? entry.selector;
-    openUrl(browser, url);
-    const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
-    if (opened) {
-      await waitForPanelSettled(browser, entry.selector);
-      results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
-    } else if (fallbackBaseUrl) {
-      fallbackEntries.push(entry);
-    } else {
-      results.push(
-        recordMissingPanel(
-          browser,
-          entry,
-          viewportKey,
-          "dev",
-          outDir,
-          `Expected route selector "${waitTarget}" did not render at ${url}`,
-        ),
-      );
-    }
+    await visitSurface(sweep, entry, "dev", async () => {
+      const { opened, reason } = await openRoute(sweep, entry, devUrl, entry.dev);
+      return opened ? auditOpened(sweep, entry, "dev") : fallBackOrMissing(entry, reason);
+    });
   }
 
-  if (hudEntries.length > 0) {
-    const entered = await enterDevGameIfNeeded(browser, devUrl);
-    for (const entry of hudEntries) {
-      let opened = false;
-      if (entered) {
-        opened = await performAction(browser, devTools, entry.dev, viewportKey, entry.selector);
-      }
-      if (opened) {
-        await waitForPanelSettled(browser, entry.selector);
-        results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
-      } else if (fallbackBaseUrl) {
-        fallbackEntries.push(entry);
-      } else {
-        results.push(
-          recordMissingPanel(
-            browser,
-            entry,
-            viewportKey,
-            "dev",
-            outDir,
-            entered
-              ? `Action "${entry.dev.action}" did not open ${entry.label} on live dev`
-              : `Could not enter live game at ${devUrl}`,
-          ),
-        );
-      }
-    }
+  const entered = hudEntries.length > 0 && (await enterDevGameIfNeeded(browser, devUrl));
+  for (const entry of hudEntries) {
+    await visitSurface(sweep, entry, "dev", async () => {
+      if (!entered) return fallBackOrMissing(entry, `Could not enter live game at ${devUrl}`);
+      const opened = await performAction(browser, devTools, entry.dev, viewportKey, entry.selector);
+      return opened
+        ? auditOpened(sweep, entry, "dev")
+        : fallBackOrMissing(entry, `Action "${entry.dev.action}" did not open ${entry.label} on live dev`);
+    });
   }
 
-  if (fallbackEntries.length > 0) {
-    if (fallbackBaseUrl) {
-      const fallbackResults = await sweepLocalViewport({
-        browser,
-        devTools,
-        baseUrl: fallbackBaseUrl,
-        entries: fallbackEntries,
-        viewportKey,
-        outDir,
-      });
-      results.push(...fallbackResults);
-    } else {
-      for (const entry of fallbackEntries) {
-        results.push(
-          recordSkippedPanel(entry, viewportKey, "Requires local lab fallback (--fallback-base-url) for this state"),
-        );
-      }
-    }
+  if (fallbackEntries.length === 0) return;
+  if (fallbackBaseUrl) {
+    await sweepLocalViewport(sweep, { baseUrl: fallbackBaseUrl, entries: fallbackEntries });
+    return;
   }
-  return results;
+  for (const entry of fallbackEntries) {
+    results.push(
+      recordSkippedPanel(entry, viewportKey, "Requires local lab fallback (--fallback-base-url) for this state"),
+    );
+  }
 }
 
 export async function runPanelSweep(options) {
@@ -791,33 +754,24 @@ export async function runPanelSweep(options) {
     browser = createBrowserSession(sessionName, { profile: profileDir, headed: false });
     browser.run(["open", "about:blank"]);
     devTools = await openPageDevTools(browser);
+    await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: KEEP_PAGE_ERRORS });
 
     for (const viewportKey of options.viewports) {
       const form = viewportForm(viewportKey);
       const vpEntries = selectedEntries.filter((entry) => entry.viewports.includes(form));
+      const sweep = { browser, devTools, viewportKey, outDir: options.outDir, results: allResults };
       if (options.target === "local") {
-        const vpResults = await sweepLocalViewport({
-          browser,
-          devTools,
-          baseUrl,
-          entries: vpEntries,
-          viewportKey,
-          outDir: options.outDir,
-        });
-        allResults.push(...vpResults);
+        await sweepLocalViewport(sweep, { baseUrl, entries: vpEntries });
       } else {
-        const vpResults = await sweepDevViewport({
-          browser,
-          devTools,
+        await sweepDevViewport(sweep, {
           devUrl: baseUrl,
           fallbackBaseUrl: options.fallbackBaseUrl,
           entries: vpEntries,
-          viewportKey,
-          outDir: options.outDir,
         });
-        allResults.push(...vpResults);
       }
     }
+  } catch (error) {
+    if (!(error instanceof PageStopped)) throw error;
   } finally {
     try {
       devTools?.close();

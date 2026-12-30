@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { RpcProvider, logger } from "starknet";
 import { main, preparationSteps, type Deployment } from "./main";
 import { confirm } from "./chain";
+import { existingAssets } from "./ledger";
 import { environments, type Inputs } from "./settings";
 import { runSteps } from "./run";
 
@@ -41,13 +42,36 @@ test.each([false, true])("inspection announces itself before waiting, apply=%s",
   expect(observed.slice(0, 2)).toEqual(["Checking Mainnet step.", "inspect"]);
 });
 
-test("the ledger step announces metadata reads through its output before any event scan", async () => {
+test.each(["dev", "production"] as const)(
+  "%s setup finds every contract of its own address book, and does not ask to deploy them again",
+  async (environment) => {
+    const read: string[] = [];
+    const context = {
+      target: environments[environment],
+      output: () => {},
+      provider: {
+        getClassHashAt: async (address: string) => {
+          read.push(address);
+          return "0xabc";
+        },
+      },
+    } as unknown as Deployment;
+    const observation = await preparationSteps(context)
+      .find(({ name }) => name === "Ledger and assets")!
+      .inspect();
+    expect(observation.detail).toBe("Saved account identities unavailable");
+    expect(read).toEqual(Object.values(existingAssets(environments[environment])));
+    expect(read).toHaveLength(4);
+  },
+);
+
+test("the ledger step announces its metadata reads, then scans each collection once for all its items", async () => {
   const lines: string[] = [];
   let scans = 0;
   const context = {
     target: environments.dev,
     keys: { monitor: "0x125" },
-    assets: { ledger: "0x10", lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" },
+    assets: { ledger: "0x10", lords: "0x11", chests: "0x13", cosmetics: "0x14" },
     inputs: {} as Inputs,
     output: (line: string) => lines.push(line),
     provider: {
@@ -67,7 +91,7 @@ test("the ledger step announces metadata reads through its output before any eve
   await preparationSteps(context)
     .find(({ name }) => name === "Ledger setup")!
     .inspect();
-  expect(scans).toBe(10);
+  expect(scans).toBe(2);
 });
 
 test("the installed SDK waits past pre-confirmation before confirm returns and latest is inspected", async () => {

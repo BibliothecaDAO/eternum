@@ -6,20 +6,31 @@ import {
   type NativeRelease,
   type NativeSchema,
 } from "../../../../../contracts/l3/world-native/codec/schema";
+import { readsSchema } from "../../../../../contracts/l3/world-native/codec/readable-schemas";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
-import { nativeIdentifiers } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { blitzPendingCommands } from "../../../../source/common/native-commands";
-import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
-import type { NativeAuthentication, NativeReleaseFacts, NativeWorld, NativeWorldManifest } from "./types";
+import {
+  NATIVE_RELEASES,
+  PLAYER_ACCOUNT_ARTIFACT,
+  releaseNameOf,
+  VERIFIER_ARTIFACT,
+} from "../../../../../deploy/release/native-release";
+import type {
+  NativeAuthentication,
+  NativeReleaseFacts,
+  NativeWorld,
+  NativeWorldManifest,
+  ServiceAccount,
+} from "./types";
+
+const ROOT = resolve(import.meta.dirname, "../../../../..");
 
 export function loadNativeWorld(input: {
   artifacts: string;
   schemaPath: string;
   seed: string;
   authority: string;
-  launcher: string;
-  ledgerOperator: string;
+  services: ServiceAccount[];
   vrfPublicKey: { x: string; y: string };
   l2GasBound: string;
   authentication: NativeAuthentication;
@@ -35,6 +46,10 @@ export function loadNativeWorld(input: {
     throw new Error(`The shard's Games was deployed with seed ${input.previous.world.seed}; ${input.seed} is refused`);
   const previous = input.previous;
   assertReleaseLine(input.release, previous);
+  if (!previous && BigInt(input.release.classes.account) !== BigInt(input.authentication.account_class))
+    throw new Error(
+      `A new chain starts on the account class the identity service names, ${input.authentication.account_class}; this build has ${input.release.classes.account}`,
+    );
   const schema = JSON.parse(readFileSync(input.schemaPath, "utf8")) as NativeSchema;
   if (schemaIdentity(schema) !== schema.identity) throw new Error("Native schema identity mismatch");
   const readClass = (name: string) =>
@@ -50,25 +65,23 @@ export function loadNativeWorld(input: {
       : { name: "migration", ...readClass("ReleaseMigration") };
   if (migration && BigInt(migration.classHash) !== BigInt(input.release.migrationClassHash))
     throw new Error("Release migration facts do not match the compiled ReleaseMigration artifact");
-  validateReleaseArtifacts(input.release, schema, artifact.classHash, logic, input.authentication.account_class);
-  const verifier = {
-    name: "verifier",
+  const readPackage = (name: string, path: string) => ({
+    name,
     ...readClassArtifact(
-      resolve(input.artifacts, "../../../vrf-verifier/target/dev/realms_vrf_verifier_Verifier.contract_class.json"),
-      resolve(
-        input.artifacts,
-        "../../../vrf-verifier/target/dev/realms_vrf_verifier_Verifier.compiled_contract_class.json",
-      ),
+      resolve(ROOT, `${path}.contract_class.json`),
+      resolve(ROOT, `${path}.compiled_contract_class.json`),
     ),
-  };
+  });
+  const verifier = readPackage("verifier", VERIFIER_ARTIFACT);
+  const playerAccount = readPackage("player-account", PLAYER_ACCOUNT_ARTIFACT);
+  validateReleaseArtifacts(input.release, schema, artifact.classHash, logic, playerAccount.classHash);
   if (BigInt(verifier.classHash) !== BigInt(input.release.classes.verifier))
     throw new Error("Verifier artifact differs from release pin");
   const constructorCalldata = new CallData(artifact.sierra.abi).compile("constructor", {
     owner: input.authority,
-    launcher: input.launcher,
     vrf_public_key: input.vrfPublicKey,
     l2_gas_bound: input.l2GasBound,
-    authentication: input.authentication,
+    ...input.authentication,
     ...releaseRegistration(input.release, schema, 0),
   });
   const publishedSchema = previous?.native.releases[String(input.release.releaseId)]?.schema;
@@ -80,12 +93,12 @@ export function loadNativeWorld(input: {
   return {
     seed: input.seed,
     authority: input.authority,
-    launcher: input.launcher,
-    ledgerOperator: input.ledgerOperator,
+    services: input.services,
     vrfPublicKey: input.vrfPublicKey,
     l2GasBound: input.l2GasBound,
     verifier,
     authentication: input.authentication,
+    playerAccount,
     schema,
     games: { ...artifact, address, salt, constructorCalldata },
     logic,
@@ -96,23 +109,16 @@ export function loadNativeWorld(input: {
 }
 
 export function releaseRegistration(release: NativeReleaseFacts, schema: NativeSchema, previous: number) {
-  const family = NATIVE_RELEASES.frontier.family;
-  assertFamilyLogicReturned(family);
   return {
     release_id: release.releaseId,
     release: {
-      family,
+      family: release.family,
       previous,
       slot_count: schema.logicClasses.length,
       migration: release.migrationClassHash,
     },
     classes: schema.logicClasses.map(({ name }) => release.classes.logic[name]),
   };
-}
-
-export function assertFamilyLogicReturned(family: number): void {
-  if (family === nativeIdentifiers.family.BLITZ && blitzPendingCommands.length > 0)
-    throw new Error(`NATIVE_BLITZ_PENDING: the Blitz logic has not returned for ${blitzPendingCommands.join(", ")}`);
 }
 
 function validateReleaseArtifacts(
@@ -136,29 +142,31 @@ function validateReleaseArtifacts(
 }
 
 export function assertReleaseLine(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
-  assertHotfixSchema(release, previous);
+  assertSchemaGrowth(release, previous);
   assertBalanceSince(release, previous);
 }
 
-function assertHotfixSchema(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
-  if (previous && release.schema !== previous.native.activeSchema)
+function assertSchemaGrowth(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
+  if (previous && !readsSchema(release.schema, previous.native.activeSchema))
     throw new Error(
-      "NATIVE_HOTFIX_SCHEMA_CHANGE: a hotfix must keep the shard fact schema; create a new shard or season",
+      `NATIVE_SCHEMA_GROWTH: the chain runs schema ${previous.native.activeSchema}, which no chain record in contracts/l3/stored-layouts lists among the schemas it runs`,
     );
 }
 
 export function assertBalanceSince(
-  release: Pick<NativeReleaseFacts, "releaseId">,
-  previous?: { native: Pick<NativeRelease, "releaseBalances"> },
+  release: Pick<NativeReleaseFacts, "releaseId" | "family">,
+  previous?: { native: Pick<NativeRelease, "releaseBalances" | "releases"> },
 ): void {
+  const name = releaseNameOf(release.family);
   const changed = Object.entries(previous?.native.releaseBalances ?? {}).find(
     ([id, numbers]) =>
-      Number(id) >= NATIVE_RELEASES.frontier.since &&
+      previous?.native.releases[id]?.family === release.family &&
+      Number(id) >= NATIVE_RELEASES[name].since &&
       Number(id) < release.releaseId &&
       numbers !== nativeBalanceIdentity,
   );
   if (changed)
     throw new Error(
-      `NATIVE_BALANCE_SINCE: release ${changed[0]} runs other balance numbers; set NATIVE_RELEASES.frontier.since to ${release.releaseId}`,
+      `NATIVE_BALANCE_SINCE: release ${changed[0]} runs other balance numbers; set NATIVE_RELEASES.${name}.since to ${release.releaseId}`,
     );
 }

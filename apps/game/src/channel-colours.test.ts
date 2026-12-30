@@ -11,14 +11,9 @@ const MODES = Object.keys(tokens.HUD_MODES) as tokens.HudMode[];
 const ASPECTS = Object.keys(tokens.ASPECT_HEX).map(Number) as AspectId[];
 
 const EVERY_SHEET = {
-  surfaceVariables: () => [
-    tokens.surfaceVariables(tokens.HUD_COLORS, tokens.HUD_FINISH),
-    tokens.surfaceVariables(tokens.SHELL_COLORS, tokens.SHELL_FINISH),
-  ],
+  surfaceVariables: () => [tokens.surfaceVariables(tokens.HUD_COLORS, tokens.HUD_FINISH)],
   hudVariables: () => [tokens.hudVariables()],
-  hudModeVariables: () => [...MODES, "app" as const].map(tokens.hudModeVariables),
-  appVariables: () => [tokens.appVariables()],
-  appAgeVariables: () => MODES.map(tokens.appAgeVariables),
+  hudModeVariables: () => MODES.map(tokens.hudModeVariables),
   aspectVariables: () => ASPECTS.map(tokens.aspectVariables),
 } satisfies Record<VariablesOf, () => Record<string, string>[]>;
 
@@ -55,17 +50,17 @@ describe("a colour held as channels is read through rgb()", () => {
   const channels = channelVariables();
 
   it("finds the channel variables every sheet sets", () => {
-    expect([...channels]).toEqual(expect.arrayContaining(["--app-gold", "--app-accent", "--app-aspect", "--hud-gold"]));
+    expect([...channels]).toEqual(expect.arrayContaining(["--kit-gold", "--kit-peach", "--hud-aspect", "--hud-gold"]));
   });
 
   it("refuses a channel variable read bare, which a browser drops", () => {
-    expect(bareReadsIn("  background: var(--app-aspect);\n", channels)).toEqual(["1 --app-aspect"]);
+    expect(bareReadsIn("  background: var(--hud-aspect);\n", channels)).toEqual(["1 --hud-aspect"]);
     expect(
-      bareReadsIn("  border: 1px solid color-mix(in srgb, var(--app-gold) 40%, transparent);\n", channels),
-    ).toEqual(["1 --app-gold"]);
+      bareReadsIn("  border: 1px solid color-mix(in srgb, var(--kit-gold) 40%, transparent);\n", channels),
+    ).toEqual(["1 --kit-gold"]);
     expect(
       bareReadsIn(
-        "  color: rgb(var(--app-aspect, var(--app-gold)) / 0.5);\n  --tint: var(--app-gold);\n  color: var(--app-dark);\n",
+        "  color: rgb(var(--hud-aspect, var(--kit-gold)) / 0.5);\n  --tint: var(--kit-gold);\n  color: var(--dark);\n",
         channels,
       ),
     ).toEqual([]);

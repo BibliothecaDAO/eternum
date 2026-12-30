@@ -2,18 +2,21 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare } from "@realms-world/identity";
 import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION, LAB_SIGN_IN_PROVIDERS } from "@/shell/lab/app-lab-fixtures";
+import { answerTokenBalances } from "@/shell/lab/lab-pay-tokens";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import type { StandingPrompt } from "@/shell/standing-prompts";
 import { answerLabChat } from "@/shell/lab/lab-chat";
-import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
+import { gameChatZoneId } from "@/ui/features/social/realtime-chat/game-chat";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import {
   dayOf,
+  accountSkins,
   equippedRealmSkin,
   fragmentsSold,
   frontierCalendarOf,
+  getOrCreateDeviceKey,
   getRealmName,
   holdsWonder,
   isRealmCategory,
@@ -28,8 +31,6 @@ import {
   NativeFactStore,
   ordinaryHash,
   questBonusPercent,
-  raceFinishHeight,
-  triumphPercentsOf,
   type PlayFrame,
 } from "@bibliothecadao/eternum/game-client";
 import {
@@ -46,13 +47,14 @@ import {
   scopeInputKeys,
 } from "@bibliothecadao/eternum/game-sync";
 import {
+  aspectChatRoom,
   aspects,
   catalogAspectId,
   seasonGameName,
   type AspectId,
   type NativeWorldBindings,
 } from "@bibliothecadao/types";
-import type { AccountInterface, Call } from "starknet";
+import { type AccountInterface, type Call, hash } from "starknet";
 
 import {
   LAB_GAME,
@@ -75,10 +77,13 @@ import {
   nativeFactSchemaIdentity,
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { lateLoads } from "@/utils/late-loads";
+import { isExplicitSpectateSession } from "@/utils/spectator-session";
 
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
 const LAB_ACCOUNT_CLASS = "0x2";
+const DEVICE_ADDED = hash.getSelectorFromName("DeviceAdded");
 /** The lab shard's one gas bound, as its manifest names it. */
 const LAB_L2_GAS_BOUND = "0x47868c00";
 
@@ -97,6 +102,7 @@ interface LabChainRecord {
   silence: () => void;
   /** The chain writes these rows in its next block, as its own tick would (the lab's stand-in for time passing in the game). */
   writeBlock: (facts: LabFact[]) => void;
+  passHours: (hours: number) => void;
   /** Each scope the lab's Herald served, in order: its selection and the structures and armies it carried. */
   scopes: { actor: string | null; visit: string | null; structures: number[]; armies: number[] }[];
 }
@@ -161,10 +167,14 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     streams: 0,
     silence: () => herald.silence(),
     writeBlock: (facts) => herald.apply(`0xlab${(blocksWritten += 1)}`, facts.map(keyedAsHeldOnChain)),
+    passHours: (hours) => {
+      if (!scenario.later) throw new Error("This lab game settles no hours ahead");
+      record.writeBlock(scenario.later(chain, now(), hours));
+    },
     scopes: [],
   };
   window.__labChain = record;
-  const { nativeBindings } = await import("@/runtime/world/native-bindings");
+  const { nativeBindings } = await lateLoads.load(() => import("@/runtime/world/native-bindings"));
   const chain = chainOf(scenario);
   const now = () => scenario.startsAt + Math.floor((Date.now() - startedAt) / 1000);
   const events = new Set(nativeBindings.events.map((event) => event.name));
@@ -190,10 +200,17 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
   answerLedgerReads(now);
-  answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
-  signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
+  answerTokenBalances();
+  answerLabChat({
+    gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId), ...teamRoomsTalkedIn(scenario, chain)],
+    history: scenario.chat,
+  });
+  const signIn = answerLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
+  if (scenario.entersFromHome) setTimeout(signIn, ACCOUNT_KNOWN_AFTER_MS);
+  else signIn();
   void labOpeningProgress({ reached: [], seen: labLinesSeen(scenario) }, null);
-  seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
+  if (!isExplicitSpectateSession())
+    seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
 };
 
@@ -204,6 +221,14 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
 const homeAspect = (chain: NativeFactStore, home: bigint) => {
   const row = chain.get("HomeAspect", { game_id: LAB_GAME.gameId, home });
   return row ? catalogAspectId(row.aspect) : null;
+};
+
+const teamRoomsTalkedIn = ({ player, chat }: LabScenario, chain: NativeFactStore): string[] => {
+  const own = [...chain.rows("Structure")].filter(({ owner }) => BigInt(owner) === BigInt(player));
+  const teams = new Set(own.flatMap(({ entity_id }) => homeAspect(chain, entity_id) ?? []));
+  return [...teams]
+    .map((team) => aspectChatRoom(LAB_GAME.chainId, LAB_GAME.gameId, team))
+    .filter((room) => (chat?.(room).length ?? 0) > 0);
 };
 
 const playerState = (chain: NativeFactStore, player: string) => {
@@ -220,6 +245,7 @@ const playerState = (chain: NativeFactStore, player: string) => {
       resources_packed: String(structure.resources_packed),
       aspect: homeAspect(chain, structure.entity_id),
       has_wonder: holdsWonder(structure),
+      order: structure.metadata.order,
       realm_skin: equippedRealmSkin(chain, structure),
     }));
   const entitlements = [...chain.rows("EntryEntitlement")];
@@ -232,7 +258,9 @@ const playerState = (chain: NativeFactStore, player: string) => {
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
     fragments: visibleFragmentsBalance(Number(fragmentsHeldBy(chain, player)), fragmentsSold(chain, LAB_GAME.gameId)),
+    skins: accountSkins(chain, BigInt(player)),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
+    eternal_glory: String(chain.get("AccountGlory", { account: BigInt(player) })?.won ?? 0n),
   };
 };
 
@@ -300,7 +328,7 @@ const answerDirectory = (
       );
     },
     get aspect_race(): HeraldAspectRace | null {
-      const race = chain.get("RaceRules", { game_id: LAB_GAME.gameId });
+      const race = chain.get("RaceGoal", { game_id: LAB_GAME.gameId });
       if (!race) return null;
       const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
       const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), rules.day_unit_seconds, () => ({
@@ -310,7 +338,7 @@ const answerDirectory = (
         scheduledEndAt: Number(current.scheduled_end_at),
       }));
       return {
-        finish_height: raceFinishHeight(race.stage_height),
+        finish_height: race.height,
         season_days: raceSeasonDaysOf(calendar, Number(race.season_days)),
         heights: Object.fromEntries(
           aspects.map(({ id }) => [
@@ -318,7 +346,6 @@ const answerDirectory = (
             chain.get("AspectHyperstructure", { game_id: LAB_GAME.gameId, aspect: id })?.height ?? 0,
           ]),
         ) as Record<AspectId, number>,
-        triumph_percents: triumphPercentsOf(race),
         winner: (chain.get("RaceResult", { game_id: LAB_GAME.gameId })?.winner ?? null) as AspectId | null,
       };
     },
@@ -372,31 +399,40 @@ const answerDirectory = (
   };
 };
 
+const ACCOUNT_KNOWN_AFTER_MS = 600;
+
 /**
  * The lab's player is signed in as the app lab's (its session and guardian), so the game's HUD reads as a signed-in
  * player's. The identity client holds its own fetch, so its session read is answered on the client itself, and so are
  * its default wallet's (the lab's player has none; a payout wallet it links is another wallet) and the link the account
  * came by.
  */
-const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted: readonly GiftedSealCode[]) => {
+const answerLabPlayer = (
+  wallet: string | undefined,
+  joined: JoinedShare,
+  gifted: readonly GiftedSealCode[],
+): (() => void) => {
   const session = wallet ? { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: wallet } } : LAB_SESSION;
   answerIdentityInTab({
     getSession: async () => session,
+    listSignInProviders: async () => LAB_SIGN_IN_PROVIDERS,
     readDefaultWallet: async () => null,
     joinedShare: async () => joined,
     giftedSealCodes: async () => ({ gifts: gifted }),
+    accountHistory: async () => ({ purchases: [], credits: [], gifts: [], redeemed: [] }),
     shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     createShare: async ({ kind, gameId, moment }) => `lab-${kind}-${gameId}-${moment}`,
     createInvite: async () => ({ code: `lab-aspect-${LAB_GAME.gameId}`, aspect: 1 }),
     sharePosted: async () => undefined,
     inviteClaimOpen: async () => false,
+    invitedFriends: async () => ({ friends: [], leader: null }),
     getOrderIntent: async () => ({ order: null, members: {} }),
     addOpeningProgress: labOpeningProgress,
     getNotificationPreferences: async () => labNotificationPreferences(),
     saveNotificationPreferences: async ({ choices }) => keepLabNotificationPreferences(choices),
     getPushConfiguration: async () => ({ enabled: false }),
   });
-  useIdentitySessionStore.getState().applySession(session);
+  return () => useIdentitySessionStore.getState().applySession(session);
 };
 
 const answeredLine = (prompt: StandingPrompt): string => (prompt === "whats-new" ? NEWEST_NOTE_LINE : prompt);
@@ -446,6 +482,9 @@ const answerAccountJoin = (rpcUrl: string, accountClassHash: string) =>
   Object.assign(getShardRpcProvider(rpcUrl), {
     getClassHashAt: async () => accountClassHash,
     callContract: async () => ["0x1"],
+    getEvents: async ({ address }: { address: string }) => ({
+      events: [{ from_address: address, keys: [DEVICE_ADDED, getOrCreateDeviceKey(localStorage).publicKey], data: [] }],
+    }),
   });
 
 /** Herald's 404: a day that has not closed (day_ranks_not_closed), a site it does not hold. */
@@ -533,8 +572,6 @@ const answerHeraldRead = (
   if (url.pathname === `${game}/stats`) return gameStatsOf(chain);
   const roster = url.pathname.match(new RegExp(`^${game}/aspects/(\\d+)/members$`));
   if (roster) return aspectRosterOf(chain, Number(roster[1]), url.searchParams);
-  if (url.pathname === `${game}/leaderboard` && scenario.board)
-    return { game_id: String(LAB_GAME.gameId), mode: "frontier", entries: scenario.board };
   const ranks = url.pathname.match(new RegExp(`^${game}/days/(\\d+)/ranks$`));
   if (ranks) {
     const rules = readExpeditionRules(chain, LAB_GAME.gameId);
@@ -555,6 +592,7 @@ const playerSnapshotOf = (
   url: URL,
   confirmedBlock: number,
 ): HeraldGameSnapshot => {
+  const ofOnePlayer = url.searchParams.has("owner");
   const owned = new Set(
     [...chain.rows("Structure")].filter((row) => BigInt(row.owner) === BigInt(player)).map((row) => row.entity_id),
   );
@@ -565,7 +603,7 @@ const playerSnapshotOf = (
     models: models.map((model) => ({
       model,
       rows: [...chain.entries(model)]
-        .filter(([, row]) => owned.has("home" in row ? row.home : row.entity_id))
+        .filter(([, row]) => !ofOnePlayer || owned.has("home" in row ? row.home : row.entity_id))
         .map(([key, row]) => ({ key: wireKey(model, key), value: wire(row) as Record<string, unknown> })),
     })),
   };

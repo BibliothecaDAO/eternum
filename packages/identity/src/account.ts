@@ -25,13 +25,39 @@ const ADDRESS_BOUND = 2n ** 251n - 256n;
 const DEVICE_CHANGE = shortString("REALMS_DEVICE_CHANGE");
 const REALMS_BOT = shortString("REALMS_BOT");
 
-/**
- * A Realms account's gameplay account on a shard: deployed with salt = Realms id and constructor
- * (realms_id, guardian_public_key) from no deployer, so it has the same address on every shard that runs the same
- * account class and guardian.
- */
-export const realmsAccountAddress = (realmsId: string, accountClassHash: string, guardianPublicKey: string): string =>
-  counterfactualAddress(realmsId, accountClassHash, [realmsId, guardianPublicKey]);
+export const SEASON_ONE_ACCOUNT_CLASS_HASH = "0x1ffd39db9ba75ad861fbf5bdaaabdf5b2198a20f2f69c901d4c9a75de7eca52";
+const FIRST_CLASS_OF_PERMANENT_CHAINS = {
+  REALMS: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
+  REALMS_DEV: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
+  REALMS_DEV_2: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
+};
+const PERMANENT_CHAINS = new Map(
+  Object.entries(FIRST_CLASS_OF_PERMANENT_CHAINS).map(([name, accountClass]) => [shortString(name), accountClass]),
+);
+
+export const isPermanentChain = (chainId: string) => PERMANENT_CHAINS.has(BigInt(chainId));
+
+export const firstAccountClassOn = (chainId: string) =>
+  PERMANENT_CHAINS.get(BigInt(chainId)) ?? SEASON_ONE_ACCOUNT_CLASS_HASH;
+
+export interface AccountChain {
+  chainId: string;
+  accountClassHash: string;
+  guardianPublicKey: string;
+  contracts: Record<string, string>;
+}
+
+export const accountApproverOn = (chain: AccountChain): string => {
+  if (!isPermanentChain(chain.chainId)) return chain.guardianPublicKey;
+  if (!chain.contracts.games) throw new Error("permanent_chain_without_games");
+  return chain.contracts.games;
+};
+
+export const playerAccountOn = (chain: AccountChain, realmsId: string): string =>
+  realmsAccountAddress(realmsId, chain.accountClassHash, accountApproverOn(chain));
+
+export const realmsAccountAddress = (realmsId: string, classHash: string, approver: string): string =>
+  counterfactualAddress(realmsId, classHash, [realmsId, approver]);
 
 /** Where a contract deployed from no deployer lands: Starknet's address of salt, class and constructor calldata. */
 export const counterfactualAddress = (salt: string, classHash: string, calldata: readonly string[]): string => {
@@ -41,11 +67,6 @@ export const counterfactualAddress = (salt: string, classHash: string, calldata:
   return toHex(BigInt(address as string) % ADDRESS_BOUND);
 };
 
-/**
- * The Realms id of an operator or harness bot: Poseidon over exactly two felts, `'REALMS_BOT'` and the bot's label. A
- * player's Realms id is Poseidon over a serialized ByteArray, which is never fewer than three felts, so no bot id is
- * computed from the same input as any player's, and the operator's approvals can never reach a player's account.
- */
 export const KEY_ACCOUNT_CLASS_HASH = "0x540d7f5ec7ecf317e68d48564934cb99259781b1ee3cedbbc37ec5337f8e688";
 
 export const keyAccountDeployment = (publicKey: string) => {

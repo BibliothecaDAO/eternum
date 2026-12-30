@@ -2,39 +2,31 @@ import { readdirSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { it, expect } from "vitest";
-import { BEASTS, DEEP_BEASTS, DEEPLESS_FOURTH_LAYER_BEASTS, beastModel } from "@bibliothecadao/types";
+import { LARGEST_BEAST_SCALE } from "@bibliothecadao/eternum";
 import { FRONTIER_BEASTS, FRONTIER_BEAST_SPECIES } from "../../src/three/structures/frontier-beast";
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { readSkinnedIdleGeometry } from "../frontier/verify-beast-placement.mjs";
 import { createModelIO } from "../lib/model-io.mjs";
 import { nonEmpty } from "../../src/testing/non-empty";
 
-const largestBeastScale = (species) => {
-  const rows = [
-    ...Object.values(BEASTS),
-    ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
-    ...Object.values(DEEP_BEASTS),
-  ];
-  const scales = rows.filter((row) => beastModel(row) === species).map((row) => row.scale);
-  if (scales.length === 0) throw new Error(`No beast row stands on the ${species} model`);
-  return Math.max(...scales);
-};
+const NEXT_TILE_CENTRE = Math.sqrt(3);
+const ARMY_HALF_WIDTH = 0.4;
 
 const riggedDeliveries = FRONTIER_BEAST_SPECIES.map((species) => ({
   species,
   spec: RIGGED_BEAST_SPECS[species],
-  maxScale: largestBeastScale(species),
 }));
 
 it("keeps one rigged delivery per catalogued beast, no static beast and no .blend sculpt", () => {
   const staticModels = readdirSync(new URL("../../public/models/frontier/", import.meta.url));
-  const riggedModels = readdirSync(new URL("../../public/models/frontier/rigged/", import.meta.url), {
-    recursive: true,
-  });
+  const riggedModels = readdirSync(new URL("../../public/models/frontier/rigged/", import.meta.url));
   const sources = readdirSync(new URL("../../asset-sources/frontier-beasts/refined/", import.meta.url));
   expect(staticModels.filter((name) => /^beast-.*\.glb$/.test(name))).toEqual([]);
   expect(riggedModels.filter((name) => name.endsWith(".glb")).sort()).toEqual(
-    FRONTIER_BEAST_SPECIES.map((species) => basename(FRONTIER_BEASTS[species].path)).sort(),
+    Object.values(FRONTIER_BEASTS)
+      .filter(({ path }) => path.includes("/rigged/"))
+      .map(({ path }) => basename(path))
+      .sort(),
   );
   expect(sources.filter((name) => name.endsWith(".blend"))).toEqual([]);
 });
@@ -49,8 +41,8 @@ it("keeps one to three attack takes on each caster", async () => {
   }
 });
 
-for (const { species, spec, maxScale } of riggedDeliveries) {
-  it(`${spec.path} (${species}): rigged beast carries skeleton, clips, VFX bones, textures and fits the hex`, async () => {
+for (const { species, spec } of riggedDeliveries) {
+  it(`${spec.path} (${species}): rigged beast carries skeleton, clips, VFX bones, textures and never reaches an army next door`, async () => {
     const modelPath = fileURLToPath(new URL(`../../public${spec.path}`, import.meta.url));
     const io = await createModelIO();
     const root = (await io.read(modelPath)).getRoot();
@@ -61,20 +53,16 @@ for (const { species, spec, maxScale } of riggedDeliveries) {
     expect(primitives.some((primitive) => primitive.getMaterial()?.getBaseColorTexture() !== null)).toBe(true);
     expect(primitives.some((primitive) => primitive.getAttribute("TEXCOORD_0") !== null)).toBe(true);
     const nodeNames = new Set(root.listNodes().map((node) => node.getName().replaceAll(":", "")));
-    if (spec.attack.kind !== "blow") expect(nodeNames.has(spec.attack.bone)).toBe(true);
+    if ("bone" in spec.attack) expect(nodeNames.has(spec.attack.bone)).toBe(true);
     if (spec.aura) expect(nodeNames.has(spec.aura.bone)).toBe(true);
 
     const { vertices } = await readSkinnedIdleGeometry(modelPath);
     expect(vertices.length).toBeGreaterThan(0);
     const maxY = Math.max(...vertices.map(([, y]) => y));
     expect(spec.idleHeight).toBeCloseTo(maxY, 2);
-    const effectiveScale = maxScale * spec.fitScale;
-    for (const [x, , z] of vertices) {
-      for (const angle of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
-        expect(Math.abs(x * Math.cos(angle) + z * Math.sin(angle)) * effectiveScale).toBeLessThanOrEqual(
-          Math.sqrt(3) / 2 + 0.001,
-        );
-      }
-    }
+    const effectiveScale = LARGEST_BEAST_SCALE * spec.fitScale;
+    const ahead = spec.aloft?.ahead ?? 0;
+    const reach = Math.max(...vertices.map(([x, , z]) => Math.hypot(x * effectiveScale, z * effectiveScale + ahead)));
+    expect(reach).toBeLessThanOrEqual(NEXT_TILE_CENTRE - ARMY_HALF_WIDTH);
   });
 }

@@ -24,6 +24,16 @@ pub trait IGuardCombat<T> {
     );
 }
 #[starknet::interface]
+pub trait IAmbush<T> {
+    fn ambush(
+        ref self: T,
+        actor: starknet::ContractAddress,
+        army: crate::troops::ExplorerKey,
+        site: u64,
+        context: crate::commands::ActionContext,
+    );
+}
+#[starknet::interface]
 pub trait IGuards<T> {
     fn guard(self: @T, key: GuardKey) -> Guard;
     fn add_starting_guard(
@@ -48,6 +58,7 @@ pub trait IFrontierGuardInitialization<T> {
     fn initialize_structure_guards(
         ref self: T,
         key: crate::resources::ResourceKey,
+        home: u64,
         seed: u256,
         timestamp: u64,
         rules: crate::rules::SliceRules,

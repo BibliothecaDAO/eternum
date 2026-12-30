@@ -13,7 +13,7 @@ vi.mock("./rooms", async (original) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   access.readRoomAccess.mockResolvedValue({ canWrite: true });
-  access.gameRoomsOf.mockResolvedValue([]);
+  access.gameRoomsOf.mockResolvedValue({ rooms: [], isUnread: false });
 });
 
 const fixture = () => {

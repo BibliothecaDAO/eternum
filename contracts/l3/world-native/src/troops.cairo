@@ -1,4 +1,3 @@
-use crate::combat::TroopsTrait;
 use crate::stamina::StaminaSourceTrait;
 
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq, starknet::Store)]
@@ -68,9 +67,29 @@ impl StaminaIntoSource of Into<Stamina, StaminaSource> {
 pub struct ArmySlotKey {
     pub game_id: u32,
     pub structure_id: u64,
-    // The season day index (crate::days), under the field's historical name.
     pub epoch: u64,
     pub slot: u8,
+}
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct TroopSlotKey {
+    pub game_id: u32,
+    pub structure_id: u64,
+    pub category: u8,
+    pub slot: u8,
+}
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmSlotKey {
+    pub game_id: u32,
+    pub structure_id: u64,
+    pub slot: u8,
+}
+#[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
+pub struct RealmSlot {
+    pub explorer_id: u64,
+    pub stamina: Stamina,
+    pub day: u64,
+    pub refills: u8,
+    pub oaths: u16,
 }
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq, starknet::Store)]
 pub struct ArmySlot {
@@ -293,6 +312,20 @@ pub fn deployment_cap(config: crate::rules::TroopLimitConfig, level: u8) -> u32 
     }
 }
 
+pub fn armies_at_level(config: crate::rules::TroopLimitConfig, level: u8) -> u16 {
+    match level {
+        0 => config.settlement_armies,
+        1 => config.city_armies,
+        2 => config.kingdom_armies,
+        3 => config.empire_armies,
+        _ => panic!("invalid structure level"),
+    }
+}
+
+pub fn most_armies(config: crate::rules::TroopLimitConfig) -> u8 {
+    config.empire_armies.try_into().unwrap()
+}
+
 pub fn max_army_size(config: crate::rules::TroopLimitConfig, level: u8, tier: TroopTier) -> u32 {
     let cap = deployment_cap(config, level);
     let (strength, modifier) = match tier {
@@ -303,12 +336,6 @@ pub fn max_army_size(config: crate::rules::TroopLimitConfig, level: u8, tier: Tr
     cap * modifier.into() / (strength.into() * 100)
 }
 
-#[cfg(feature: "blitz")]
-pub fn explore_stamina_cost(_category: TroopType, rules: crate::rules::SliceRules, _oaths: u16) -> u16 {
-    rules.troop_stamina_config.stamina_explore_stamina_cost
-}
-
-#[cfg(not(feature: "blitz"))]
 pub fn explore_stamina_cost(category: TroopType, rules: crate::rules::SliceRules, oaths: u16) -> u16 {
     let base = rules.troop_stamina_config.stamina_explore_stamina_cost;
     let cost = if category == TroopType::Paladin {
@@ -317,6 +344,18 @@ pub fn explore_stamina_cost(category: TroopType, rules: crate::rules::SliceRules
         base
     };
     crate::oaths::explore_stamina(oaths, cost)
+}
+
+fn travel_stamina_cost(
+    category: TroopType, biome: crate::biome::Biome, stamina: crate::rules::TroopStaminaConfig,
+) -> u64 {
+    let base: u64 = stamina.stamina_travel_stamina_cost.into();
+    let bonus: u64 = stamina.stamina_bonus_value.into();
+    match crate::logic::land::land_edge(category, biome) {
+        Option::Some(true) => base - bonus,
+        Option::Some(false) => base + bonus,
+        Option::None => base,
+    }
 }
 
 pub fn spend_stamina(
@@ -331,13 +370,7 @@ pub fn spend_stamina(
     let cost: u64 = if exploring {
         explore_stamina_cost(explorer.troops.category, rules, oaths).into()
     } else {
-        let (increase, bonus) = explorer.troops.stamina_travel_bonus(biome, stamina);
-        let base: u64 = stamina.stamina_travel_stamina_cost.into();
-        if increase {
-            base + bonus.into()
-        } else {
-            base - bonus.into()
-        }
+        travel_stamina_cost(explorer.troops.category, biome, stamina)
     };
     explorer
         .troops
@@ -354,49 +387,6 @@ pub fn spend_stamina(
         );
 }
 
-pub fn frontier_guard(
-    category: u8,
-    depth: crate::expeditions::DepthRules,
-    seed: u256,
-    rules: crate::rules::SliceRules,
-    timestamp: u64,
-    band: bool,
-) -> Troops {
-    let (lower, upper): (u128, u128) = if category == crate::taxonomy::RIFT_CATEGORY {
-        (depth.rift_guard_lower.into(), depth.rift_guard_upper.into())
-    } else {
-        (depth.site_guard_lower.into(), depth.site_guard_upper.into())
-    };
-    let count = if category == crate::taxonomy::BEASTS_CATEGORY {
-        let (lower, upper) = if !band {
-            (depth.beast_weak_lower, depth.beast_weak_upper)
-        } else {
-            (depth.beast_strong_lower, depth.beast_strong_upper)
-        };
-        Into::<u16, u128>::into(lower) + crate::random::range(seed, 1, (upper - lower).into() + 1)
-    } else {
-        // Preset validation makes both inclusive endpoints reachable on the grid.
-        let step: u128 = depth.guard_step.into();
-        lower + step * crate::random::range(seed, 1, (upper - lower) / step + 1)
-    };
-    let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
-        TroopType::Archer
-    } else {
-        TroopType::Knight
-    };
-    discovered_guard(troop, TroopTier::T1, count, rules, timestamp)
-}
-
-pub fn ruin_guard(
-    relic: crate::army_relics::ArmyRelic, depth: u8, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
-) -> Troops {
-    let base = crate::army_relics::ruin_strength(relic.rank, depth);
-    let spread = base * crate::army_relics::RUIN_GUARD_SPREAD_PERCENT / 100;
-    let step = crate::army_relics::RUIN_GUARD_STEP;
-    let count = base - spread + step * crate::random::range(seed, 1, 2 * spread / step + 1);
-    discovered_guard(TroopType::Knight, TroopTier::T1, count, rules, timestamp)
-}
-
 pub(crate) fn discovered_guard(
     category: TroopType, tier: TroopTier, count: u128, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> Troops {
@@ -411,6 +401,14 @@ pub(crate) fn discovered_guard(
 }
 
 #[starknet::interface]
+pub trait IArmyDays<T> {
+    fn expire_explorer(
+        ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
+    );
+    fn expire_home_armies(ref self: T, home: crate::resources::ResourceKey, context: crate::commands::ActionContext);
+}
+
+#[starknet::interface]
 pub trait IBattleResolution<T> {
     fn spend_claim(
         ref self: T,
@@ -419,9 +417,6 @@ pub trait IBattleResolution<T> {
         destination: Coord,
         context: crate::commands::ActionContext,
     ) -> ExplorerTroops;
-    fn expire_explorer(
-        ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
-    );
     // The explorer a command acts with: active this day, and owned by the actor when one is given.
     fn command_explorer(
         self: @T,
@@ -445,10 +440,11 @@ pub trait IBattleResolution<T> {
 pub struct ArmySlotAllocation {
     pub slot: u8,
     pub home: u64,
-    pub epoch: u64,
+    pub day: u64,
     pub allowance: u8,
     pub initial: Stamina,
     pub category: TroopType,
+    pub tier: TroopTier,
     pub stamina_config: crate::rules::TroopStaminaConfig,
 }
 // A slot's bar refills to the command's time by the rules the command carries.
@@ -463,7 +459,7 @@ pub enum ArmySlotAction {
     Resolve: Option<StaminaRefill>,
     Allocate: ArmySlotAllocation,
     Persist: StaminaSource,
-    Release: StaminaSource,
+    Release: (StaminaSource, bool),
 }
 #[derive(Copy, Drop, Serde)]
 pub struct ResolvedArmySlot {

@@ -5,8 +5,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { unstable_readConfig } from "wrangler";
+import type { Registrar } from "./registrar";
 import { hash } from "starknet";
 import { launcherAccountAddress } from "@realms-world/value-ledger";
 import { gamesAbi, response } from "../../../packages/value-ledger/test-support/abi";
@@ -71,7 +72,7 @@ beforeAll(async () => {
             type: "ESModule",
             path: join(bundle, "clock.js"),
             contents: `import worker from "./worker.js";
-              export { Registrar } from "./worker.js";
+              export { Registrar, Matcher } from "./worker.js";
               const realNow = Date.now;
               export default {
                 ...worker,
@@ -90,7 +91,10 @@ beforeAll(async () => {
         compatibilityDate: "2026-07-30",
         compatibilityFlags: ["nodejs_compat"],
         d1Databases: { DB: "launch" },
-        durableObjects: { REGISTRAR: { className: "Registrar", useSQLite: true } },
+        durableObjects: {
+          REGISTRAR: { className: "Registrar", useSQLite: true },
+          MATCHER: { className: "Matcher", useSQLite: true },
+        },
         serviceBindings: {
           IDENTITY: { name: "directory", entrypoint: "ValueIdentity" },
           VALUE_RELAY: { name: "directory", entrypoint: "ValueRelay" },
@@ -148,12 +152,15 @@ beforeAll(async () => {
                     : method === "starknet_call" &&
                         params.request?.entry_point_selector === hash.getSelectorFromName("is_device")
                       ? ["0x1"]
-                      : method === "starknet_getClass"
-                        ? { abi: gamesAbi }
-                        : method === "starknet_call" &&
-                            params.request?.entry_point_selector === hash.getSelectorFromName("launcher")
-                          ? response(gamesAbi, "launcher", LAUNCHER)
-                          : undefined;
+                      : method === "starknet_call" &&
+                          params.request?.entry_point_selector === hash.getSelectorFromName("family_view")
+                        ? ["0x1", "0x5dc"]
+                        : method === "starknet_getClass"
+                          ? { abi: gamesAbi }
+                          : method === "starknet_call" &&
+                              params.request?.entry_point_selector === hash.getSelectorFromName("launcher")
+                            ? response(gamesAbi, "launcher", LAUNCHER)
+                            : undefined;
             if (result !== undefined) return Response.json({ jsonrpc: "2.0", id, result });
           }
           return new Response(`${request.url} unavailable`, { status: 599 });
@@ -168,6 +175,8 @@ beforeAll(async () => {
           }
           export class ValueIdentity extends WorkerEntrypoint {
             shard(){return {chainId:${JSON.stringify(SHARD_CHAIN)},url:${JSON.stringify(SHARD_URL)}};}
+            authenticate(cookie){return cookie === "session=player" ? {realmsId:"0x7"} : null;}
+            accountForRealmsId(realmsId){return realmsId === "0x7" ? "0xa11ce" : null;}
           }
           export default {};`,
       },
@@ -183,12 +192,14 @@ beforeAll(async () => {
     .map((statement) => statement.trim())
     .filter(Boolean);
   await db.batch(statements.map((statement) => db.prepare(statement)));
-}, 180_000);
+});
 
 afterEach(async () => {
   await db.prepare("DELETE FROM launch_runs").run();
   await db.prepare("DELETE FROM season_phases").run();
   await db.prepare("DELETE FROM playtest_slots").run();
+  await db.prepare("DELETE FROM blitz_queue").run();
+  await db.prepare("DELETE FROM blitz_window").run();
   await setWorkerClock(null);
 });
 
@@ -199,6 +210,17 @@ afterAll(async () => {
     if (bundleRoot) rmSync(bundleRoot, { recursive: true, force: true });
   }
 });
+
+const eventually = (assertion: () => Promise<void>) => vi.waitFor(assertion, { timeout: 60_000, interval: 100 });
+
+const registrarSleepsUntil = async (due: number) => {
+  const registrars = await mf.getDurableObjectNamespace("REGISTRAR");
+  const registrar = registrars.get(registrars.idFromName("registrar")) as unknown as Pick<Registrar, "wakeAt">;
+  await eventually(async () => expect(await registrar.wakeAt()).toBe(due));
+};
+
+const joinFailure = async () =>
+  ((await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as { joinFailure?: unknown }).joinFailure;
 
 const setWorkerClock = (now: string | null) => {
   workerNow = now === null ? null : Date.parse(now);
@@ -234,7 +256,35 @@ it("refuses a Blitz window and opens no slot on the cron tick through workerd", 
     version: "workerd-test",
     revision: "abc1234",
   });
-}, 60_000);
+});
+
+it("no cron tick opens the Blitz window, the operator does, then a signed-in player joins and stops looking, and the operator queues five test accounts", async () => {
+  await setWorkerClock("2099-01-01T18:30:00Z");
+  const queue = (method = "GET", cookie = "session=player") =>
+    mf.dispatchFetch(`${ORIGIN}/api/blitz/queue`, { method, headers: { origin: ORIGIN, cookie } });
+  await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
+  expect(await (await queue("POST")).json()).toEqual({ error: "window_closed" });
+  const opened = await mf.dispatchFetch(`${ORIGIN}/api/blitz/window`, {
+    method: "POST",
+    headers: { authorization: "Bearer operator-test-token", "content-type": "application/json" },
+    body: JSON.stringify({ closesAt: "2099-01-01T22:00:00.000Z" }),
+  });
+  expect(opened.status).toBe(200);
+  expect(await (await queue("POST")).json()).toEqual({
+    window: { open: true, opensAt: null, closesAt: "2099-01-01T22:00:00.000Z" },
+    place: { joinedAt: "2099-01-01T18:30:00.000Z", found: 1, noMatch: false },
+    match: null,
+  });
+  expect(await db.prepare("SELECT rating FROM blitz_queue").first("rating")).toBe(1500);
+  expect((await queue("GET", "session=none")).status).toBe(401);
+  expect(await (await queue("DELETE")).json()).toMatchObject({ place: null });
+  const testAccounts = (headers: Record<string, string>) =>
+    mf.dispatchFetch(`${ORIGIN}/api/blitz/test-accounts`, { method: "POST", headers });
+  expect((await testAccounts({})).status).toBe(403);
+  expect(await (await testAccounts({ authorization: "Bearer operator-test-token" })).json()).toEqual({ queued: true });
+  const testRatings = await db.prepare("SELECT rating FROM blitz_queue").all();
+  expect(testRatings.results).toEqual(Array.from({ length: 5 }, () => ({ rating: 1500 })));
+});
 
 it("launches a game that is ready now while another waits an hour for its start", async () => {
   const tick = async () => (await mf.getWorker()).scheduled({ cron: "* * * * *" });
@@ -260,7 +310,7 @@ it("launches a game that is ready now while another waits an hour for its start"
     )
     .run();
   await tick();
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await registrarSleepsUntil(now + 3_600_000);
 
   await db
     .prepare(
@@ -271,13 +321,11 @@ it("launches a game that is ready now while another waits an hour for its start"
     .run();
   await tick();
 
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline && !(await runOf("bltz-ready"))?.error_message) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  expect(await runOf("bltz-ready")).toMatchObject({ attempts: 1 });
+  await eventually(async () =>
+    expect(await runOf("bltz-ready")).toMatchObject({ attempts: 1, error_message: expect.anything() }),
+  );
   expect(await runOf("bltz-later")).toMatchObject({ attempts: 0 });
-}, 60_000);
+});
 
 it("runs a continued launch at once, even while the registrar sleeps until a later run's hour", async () => {
   await db.prepare("DELETE FROM launch_runs").run();
@@ -301,7 +349,7 @@ it("runs a continued launch at once, even while the registrar sleeps until a lat
     gameStartTime: new Date(now + 600_000).toISOString(),
   });
   await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await registrarSleepsUntil(now + 3_600_000);
 
   const continued = await mf.dispatchFetch(`${ORIGIN}/api/factory/runs/madara.blitz/bltz-failed/actions/continue`, {
     method: "POST",
@@ -310,60 +358,44 @@ it("runs a continued launch at once, even while the registrar sleeps until a lat
   expect(continued.status).toBe(202);
 
   // No cron tick: the continue itself armed the registrar.
-  const deadline = Date.now() + 10_000;
-  let run: { attempts: number; error_message: string | null } | null = null;
-  while (Date.now() < deadline && !run?.error_message) {
-    run = await db.prepare("SELECT attempts, error_message FROM launch_runs WHERE name = 'bltz-failed'").first();
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  expect(run).toMatchObject({ attempts: 1 });
-}, 60_000);
+  await eventually(async () =>
+    expect(
+      await db.prepare("SELECT attempts, error_message FROM launch_runs WHERE name = 'bltz-failed'").first(),
+    ).toMatchObject({ attempts: 1, error_message: expect.anything() }),
+  );
+});
 
 it.each([
   [401, "launcher_approval_refused"],
   [302, "operator_redirect_refused"],
-] as const)(
-  "reports approval HTTP %s through real workerd without following redirects",
-  async (status, code) => {
-    freshAccount = true;
-    approvalStatus = status;
-    approvalRequests = 0;
-    redirectRequests = 0;
-    try {
-      await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-      const deadline = Date.now() + 10000;
-      let health: { joinFailure?: { chainId: string; code: string } | null } = {};
-      while (Date.now() < deadline) {
-        health = (await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as typeof health;
-        if (approvalRequests > 0 && health.joinFailure?.code === code) break;
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      expect(health.joinFailure).toMatchObject({ chainId: SHARD_CHAIN, code });
+] as const)("reports approval HTTP %s through real workerd without following redirects", async (status, code) => {
+  freshAccount = true;
+  approvalStatus = status;
+  approvalRequests = 0;
+  redirectRequests = 0;
+  try {
+    await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
+    await eventually(async () => {
+      expect(await joinFailure()).toMatchObject({ chainId: SHARD_CHAIN, code });
       expect(approvalRequests).toBeGreaterThan(0);
-      expect(redirectRequests).toBe(0);
-      expect(joinRpc.deployed).toBe(false);
-    } finally {
-      freshAccount = false;
-    }
-  },
-  60000,
-);
+    });
+    expect(redirectRequests).toBe(0);
+    expect(joinRpc.deployed).toBe(false);
+  } finally {
+    freshAccount = false;
+  }
+});
 
 it("joins a fresh account through identity approval and account deployment in workerd", async () => {
   freshAccount = true;
   approvalStatus = 200;
   try {
     await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-    const deadline = Date.now() + 10000;
-    let health: { joinFailure?: unknown } = {};
-    while (Date.now() < deadline) {
-      health = (await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as typeof health;
-      if (joinRpc.deployed && health.joinFailure === null) break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    expect(joinRpc.deployed).toBe(true);
-    expect(health.joinFailure).toBeNull();
+    await eventually(async () => {
+      expect(joinRpc.deployed).toBe(true);
+      expect(await joinFailure()).toBeNull();
+    });
   } finally {
     freshAccount = false;
   }
-}, 60000);
+});

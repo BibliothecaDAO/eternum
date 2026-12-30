@@ -1,9 +1,7 @@
-import { aspectName, type AspectId, type RankedWords } from "@bibliothecadao/types";
-import { words } from "@/ui/design-system/kit/words";
+import { type AspectId, type RankedWords } from "@bibliothecadao/types";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
-import type { CSSProperties } from "react";
 import { realmOrderAspect } from "@bibliothecadao/eternum";
 import type { FrontierSpecies } from "../structures/frontier-beast";
 import { beastMeaning, mineMeaning, structureMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -19,7 +17,9 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import { SIDE_COLOURS, type SeatSide, type Side } from "@/tokens";
+import { ownerTint } from "@/three/ui/map-tints";
+import type { UiColor } from "@/three/ui/ui-node";
+import type { SeatSide, Side } from "@/tokens";
 import { sideOf } from "@/utils/entity-ownership";
 
 import type { ArmyData, StructureInfo } from "../types";
@@ -35,12 +35,16 @@ export interface PlateWatched {
   mark: { letter: string; ink: "dark" | "light" } | null;
 }
 
-/**
- * The colour a label is drawn in, set on its element as `--mp-side` (map-plates.css): its player's seat colour to a
- * watching viewer, else its side's (SIDE_COLOURS, as on the minimap).
- */
-export const plateSideStyle = (plate: { relation: Side; watched?: PlateWatched }) =>
-  ({ "--mp-side": plate.watched?.colour ?? SIDE_COLOURS[plate.relation] }) as CSSProperties;
+export const isLastToFall = (plate: MapPlate): boolean =>
+  plate.kind === "army" || (plate.guards ?? []).filter(({ count }) => count > 0).length <= 1;
+
+export const plateAtZero = (plate: MapPlate): MapPlate =>
+  plate.kind === "army"
+    ? { ...plate, troops: { ...plate.troops, count: 0 } }
+    : { ...plate, guards: plate.guards?.map((guard) => ({ ...guard, count: 0 })) ?? null };
+
+export const plateTint = ({ relation, watched }: { relation: Side; watched?: PlateWatched }): UiColor =>
+  ownerTint(watched ?? relation);
 
 /** A troop stack: a guard slot, or an army's troops. Its painting is its type and tier (`knight-t2`). */
 export interface PlateTroops {
@@ -55,9 +59,9 @@ export interface PlateTroops {
 /** An army's plate: its owner over its troops and stamina; opened, the realm it comes from. */
 export interface ArmyPlate {
   kind: "army";
-  /** How the viewer stands to its owner: its colour (`plateSideStyle`), and which label yields when they crowd. */
   relation: Side;
   owner: string;
+  ownerAspect?: AspectId;
   homeName: string;
   troops: PlateTroops;
   /** Its stamina; absent when it is not known. */
@@ -75,17 +79,16 @@ export interface ArmyPlate {
  */
 export interface StructurePlate {
   kind: "structure";
-  /** How the viewer stands to its owner: its colour (`plateSideStyle`), and which label yields when they crowd. */
   relation: Side;
   /** Whose it is; empty while its owner's name is unknown. */
   owner: string;
+  ownerAspect?: AspectId;
   /** The standing guard species, shown as the title above its strength. */
   beast?: string;
   /** A realm's or a hyperstructure's own name; else its kind's ("Camp", "Rift"). */
   name: string;
   /** Whether `name` is the place's own, set as a title, rather than its kind's. */
   named: boolean;
-  /** A site's name, as its holder and every list read it (siteDisplayName); absent for a realm or a Hyperstructure. */
   place?: string;
   /** What taking it gives, said in words: "1,200 Essence", "50 Labor"; a Shrine's point, "[III] +1". */
   reward?: RankedWords | string;
@@ -129,6 +132,12 @@ const rewardHolding = (reward: PlateReward | undefined): { amount: number; unit:
 
 export type MapPlate = ArmyPlate | StructurePlate;
 
+export const standsAtFeet = (plate: MapPlate): boolean => {
+  if (plate.watched) return false;
+  if (plate.kind === "army") return plate.troops.tier === null;
+  return plate.beast !== undefined && plate.crest === undefined && plate.distance === undefined;
+};
+
 /**
  * An owner as the manager names it, through the one name rule (readPlayerName); nobody's thing is the neutral side's.
  * The plate never makes a player's name.
@@ -139,7 +148,7 @@ const ownerOf = (owner: { address: bigint; ownerName: string }) =>
 /** A watched side as the plate draws it: the seat's colour, and its player's initial where the seat and a name are known. */
 export const plateWatched = (side: SeatSide | null | undefined, owner: string): { watched?: PlateWatched } => {
   if (!side) return {};
-  const letter = owner.trim().charAt(0).toUpperCase();
+  const letter = owner.trim().charAt(0);
   return {
     watched: {
       seat: side.seat,
@@ -230,11 +239,10 @@ export const buildStructurePlate = (
     beast: structure.frontierBeast?.name,
     name: named
       ? structure.structureName.trim()
-      : structure.frontierBeast
+      : structure.frontier && structure.mineKind == null
         ? frontierSiteName(structure.structureType, structure.frontierBeast)
         : structureName(structure.structureType, structure.mineKind ?? undefined),
     named,
-    // A site's name as its holder and every list read it (siteDisplayName, through the manager): the plate never makes one.
     place: named ? undefined : structure.structureName.trim() || undefined,
     reward: rewardText(reward),
     holding: rewardHolding(reward),
@@ -279,14 +287,19 @@ export const buildArmyPlate = (
     | "currentStamina"
     | "maxStamina"
     | "battleTimerLeft"
-  > & { isAlly?: boolean; watched?: SeatSide | null; frontier: boolean; aspect: AspectId | null },
+  > & {
+    isAlly?: boolean;
+    watched?: SeatSide | null;
+    frontier: boolean;
+    aspect: AspectId | null;
+  },
   homeName: string,
   /** The stamina one explore costs: a segment of its bar. */
   perExplore: number,
 ): ArmyPlate => ({
   kind: "army",
   relation: sideOf(army),
-  owner: ownerOfTeam(ownerOf(army.owner), army.aspect),
+  owner: ownerOf(army.owner),
   homeName,
   troops: { type: plateTroopType(army.category), tier: tierOf(army.tier, army.frontier), count: army.troopCount },
   stamina:
@@ -299,11 +312,8 @@ export const buildArmyPlate = (
         },
   ...(inBattle(army.battleTimerLeft) ? { inBattle: true } : {}),
   ...plateWatched(army.watched, ownerOf(army.owner)),
-  ...(army.aspect !== null ? { crest: army.aspect } : {}),
+  ...(army.aspect !== null ? { crest: army.aspect, ownerAspect: army.aspect } : {}),
 });
-
-const ownerOfTeam = (owner: string, aspect: AspectId | null): string =>
-  owner && aspect !== null ? words.ownerAndAspect(owner, aspectName(aspect)) : owner;
 
 /**
  * Its troops fought and are still on their battle cooldown (the time its manager keeps left on it): it is under attack,

@@ -23,6 +23,7 @@ const START_COOKIE = "realms-identity.social_start";
 const START_SECONDS = 10 * 60;
 const HANDOFF_SECONDS = 10 * 60;
 const HANDOFF_ATTEMPTS = 3;
+const STARTS_KEPT = 4;
 
 /** Starts a social sign-in and marks this browser as the one it belongs to. */
 export const startSocialSignIn = async (request: Request, auth: IdentityAuth, env: IdentityEnv) => {
@@ -31,7 +32,7 @@ export const startSocialSignIn = async (request: Request, auth: IdentityAuth, en
   const { url } = (await started.clone().json()) as { url?: string };
   const state = url ? new URL(url).searchParams.get("state") : null;
   if (!state) return started;
-  return withCookies(started, [startCookie(env, state, START_SECONDS)]);
+  return withCookies(started, [startCookie(env, [state, ...startedStatesOf(request, env)].slice(0, STARTS_KEPT))]);
 };
 
 /** A provider's answer: the session for the browser that started, a code for the player in any other. */
@@ -40,7 +41,8 @@ export const returnFromProvider = async (request: Request, auth: IdentityAuth, e
   const state = query.get("state");
   const returned = await auth.handler(request);
   if (!state) return returned;
-  if (startStateOf(request, env) === state) return withCookies(returned, [startCookie(env, "", 0)]);
+  const started = startedStatesOf(request, env);
+  if (started.includes(state)) return withCookies(returned, [startCookie(env, without(started, state))]);
   const cookies = returned.headers.getSetCookie();
   if (!cookies.some(isSessionCookie)) return returned;
   const code = sixDigits();
@@ -54,16 +56,19 @@ export const returnFromProvider = async (request: Request, auth: IdentityAuth, e
  * tries left, a wrong one spends a try on the row as it stands, and nothing ever writes a taken row back.
  */
 export const claimSocialHandoff = async (request: Request, env: IdentityEnv) => {
-  const state = startStateOf(request, env);
-  if (!state) return json({ code: "HANDOFF_NOT_STARTED" }, 400);
+  const started = startedStatesOf(request, env);
+  if (started.length === 0) return json({ code: "HANDOFF_NOT_STARTED" }, 400);
   const { code } = (await request.json().catch(() => ({}))) as { code?: unknown };
   const codeHash = await sha256(typeof code === "string" ? code.trim() : "");
-  const taken = await takeHandoff(env.DB, state, codeHash);
-  if (taken) return withCookies(json({ success: true }), [...taken, startCookie(env, "", 0)]);
-  const attempts = await spendHandoffTry(env.DB, state);
+  const taken = await takeHandoff(env.DB, started, codeHash);
+  if (taken)
+    return withCookies(json({ success: true }), [...taken.cookies, startCookie(env, without(started, taken.state))]);
+  const attempts = await spendHandoffTry(env.DB, started);
   if (attempts === null) return json({ code: "OTP_EXPIRED" }, 400);
   if (attempts < HANDOFF_ATTEMPTS) return json({ code: "INVALID_OTP" }, 400);
-  await env.DB.prepare("DELETE FROM social_handoffs WHERE state = ?1").bind(state).run();
+  await env.DB.prepare(`DELETE FROM social_handoffs WHERE ${OF_THESE_STATES} AND attempts >= ?2`)
+    .bind(JSON.stringify(started), HANDOFF_ATTEMPTS)
+    .run();
   return json({ code: "TOO_MANY_ATTEMPTS" }, 400);
 };
 
@@ -80,26 +85,28 @@ const holdHandoff = async (db: D1Database, state: string, codeHash: string, cook
   ]);
 };
 
+const OF_THESE_STATES = "state IN (SELECT value FROM json_each(?1))";
+
 /** The held session's cookies, taken by the right code while the hold has tries and time left; null otherwise. */
-const takeHandoff = async (db: D1Database, state: string, codeHash: string): Promise<string[] | null> => {
+const takeHandoff = async (db: D1Database, states: readonly string[], codeHash: string) => {
   const row = await db
     .prepare(
-      "DELETE FROM social_handoffs WHERE state = ?1 AND code_hash = ?2 AND attempts < ?3 AND expires_at > ?4 RETURNING cookies",
+      `DELETE FROM social_handoffs WHERE ${OF_THESE_STATES} AND code_hash = ?2 AND attempts < ?3 AND expires_at > ?4 RETURNING state, cookies`,
     )
-    .bind(state, codeHash, HANDOFF_ATTEMPTS, Date.now())
-    .first<{ cookies: string }>();
-  return row ? (JSON.parse(row.cookies) as string[]) : null;
+    .bind(JSON.stringify(states), codeHash, HANDOFF_ATTEMPTS, Date.now())
+    .first<{ state: string; cookies: string }>();
+  return row ? { state: row.state, cookies: JSON.parse(row.cookies) as string[] } : null;
 };
 
 /** Spends one try on a live hold and returns the tries spent; null when there is no live hold to spend it on. */
-const spendHandoffTry = async (db: D1Database, state: string): Promise<number | null> => {
-  const row = await db
+const spendHandoffTry = async (db: D1Database, states: readonly string[]): Promise<number | null> => {
+  const { results } = await db
     .prepare(
-      "UPDATE social_handoffs SET attempts = attempts + 1 WHERE state = ?1 AND attempts < ?2 AND expires_at > ?3 RETURNING attempts",
+      `UPDATE social_handoffs SET attempts = attempts + 1 WHERE ${OF_THESE_STATES} AND attempts < ?2 AND expires_at > ?3 RETURNING attempts`,
     )
-    .bind(state, HANDOFF_ATTEMPTS, Date.now())
-    .first<{ attempts: number }>();
-  return row?.attempts ?? null;
+    .bind(JSON.stringify(states), HANDOFF_ATTEMPTS, Date.now())
+    .all<{ attempts: number }>();
+  return results.length > 0 ? Math.min(...results.map(({ attempts }) => attempts)) : null;
 };
 
 /** better-auth's session cookie, under our prefix and its `__Secure-` form. */
@@ -108,24 +115,26 @@ const isSessionCookie = (cookie: string) => /^(?:__Secure-)?realms-identity\.ses
 const isSecure = (env: IdentityEnv) => new URL(env.BASE_URL).protocol === "https:";
 const startCookieName = (env: IdentityEnv) => (isSecure(env) ? `__Secure-${START_COOKIE}` : START_COOKIE);
 
-const startCookie = (env: IdentityEnv, state: string, maxAge: number) =>
+const startCookie = (env: IdentityEnv, states: readonly string[]) =>
   [
-    `${startCookieName(env)}=${state}`,
-    `Max-Age=${maxAge}`,
+    `${startCookieName(env)}=${states.join(".")}`,
+    `Max-Age=${states.length > 0 ? START_SECONDS : 0}`,
     "Path=/api/auth",
     "HttpOnly",
     "SameSite=Lax",
     ...(isSecure(env) ? ["Secure"] : []),
   ].join("; ");
 
-const startStateOf = (request: Request, env: IdentityEnv): string | null => {
+const startedStatesOf = (request: Request, env: IdentityEnv): string[] => {
   const name = `${startCookieName(env)}=`;
   const cookie = (request.headers.get("cookie") ?? "")
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(name));
-  return cookie ? cookie.slice(name.length) || null : null;
+  return cookie ? cookie.slice(name.length).split(".").filter(Boolean) : [];
 };
+
+const without = (states: readonly string[], done: string) => states.filter((state) => state !== done);
 
 const withCookies = (response: Response, cookies: readonly string[]) => {
   const headers = new Headers(response.headers);

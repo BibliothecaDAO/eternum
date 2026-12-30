@@ -8,9 +8,9 @@ import {
   getEntityName,
   getStructureName,
   setEntityNameLocalStorage,
-  siteDisplayName,
+  givenEntityName,
 } from "@bibliothecadao/eternum";
-import { BuildingType, buildingName, siteName, StructureType } from "@bibliothecadao/types";
+import { BEASTS, BuildingType, buildingName, StructureType } from "@bibliothecadao/types";
 import { buildStructurePlate } from "./three/map-plates/map-plate-model";
 import { campBeside, SITE } from "./ui/features/frontier/sites/site-fixture";
 
@@ -136,7 +136,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
   };
 
   it.each([
-    ["its generated name", null],
+    ["its guard", null],
     ["the name its holder gave it", "North Watch"],
   ])("names a site by %s, alike on its map plate, in the lists, the stories and its receipt", (_, given) => {
     const store = frontierCamp();
@@ -144,21 +144,21 @@ describe("one name for each thing, read by every list, picker, event and panel",
     store.applyFacts([{ model: "Structure", key: "0x71", value: site }] as never);
     if (given) setEntityNameLocalStorage(SITE, given);
     try {
-      const name = given ?? siteName(SITE);
+      const name = given ?? BEASTS.golem.name;
       expect(getStructureName(site, store).name).toBe(name);
       expect(getEntityName(SITE, store)).toBe(name);
-      // A cleared site's receipt keeps only the site's id: the same rule names it.
-      expect(siteDisplayName(SITE)).toBe(name);
       const plate = buildStructurePlate({
         entityId: SITE,
         structureType: StructureType.Camp,
-        structureName: getStructureName(site, store).name,
+        structureName: givenEntityName(SITE) ?? "",
+        frontier: true,
+        frontierBeast: BEASTS.golem,
         owner: { address: 0x111n, ownerName: "", guildName: "" },
         isMine: true,
         guardArmies: [],
       } as never);
-      expect(plate.place).toBe(name);
-      expect(plate.name).toBe("Camp");
+      expect(plate.place).toBe(given ?? undefined);
+      expect(plate.name).toBe(BEASTS.golem.name);
       const captured = buildStoryEventPresentation(
         {
           storyType: "StructureCapturedStory",
@@ -175,7 +175,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
     }
   });
 
-  it("names a building as its game does: Frontier's Barracks, Blitz's Knight T1", () => {
+  it("names the Barracks alike in Frontier and Blitz", () => {
     const built = (store?: ReturnType<typeof frontierCamp>) =>
       buildStoryEventPresentation(
         {
@@ -191,7 +191,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
     vi.restoreAllMocks();
     // With no store to name the realm, its player tells the line.
-    expect(built()).toBe("Lord 0123 built a Knight T1");
+    expect(built()).toBe("Lord 0123 built Barracks");
   });
 
   it("names a fight's site by its one name and its beast guard's forces by species, never as a troop", () => {
@@ -225,8 +225,8 @@ describe("one name for each thing, read by every list, picker, event and panel",
       } as never,
       store,
     );
-    expect(fight.title.split(" vs ")[1].split(" · ")[0]).toBe(siteName(SITE));
-    expect(fight.description).toContain("Defender forces: Golem [ 1,300 ]");
+    expect(fight.title.split(" vs ")[1].split(" · ")[0]).toBe(BEASTS.golem.name);
+    expect(fight.description).toContain(`Defender forces: ${BEASTS.golem.name} [ 1,300 ]`);
     expect(fight.description).toContain("Attacker forces: Knights [ 755 ]");
   });
 });

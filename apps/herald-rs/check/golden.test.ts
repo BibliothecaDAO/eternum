@@ -1,3 +1,4 @@
+import { heapStats } from "bun:jsc";
 import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -61,4 +62,19 @@ test("one path answered two ways in a run is reported", () => {
   answers.record("live /games", "1 /games", "two games");
   answers.record("live /games", "1 /games", "one game");
   expect(answers.repeated).toEqual(["live /games answered 1 /games two ways"]);
+});
+
+test("an answer is let go once its first thousand characters are kept", () => {
+  const ANSWERS = 100;
+  const CHARACTERS = 2_000_000;
+  const answers = recordAnswers();
+  const held = () => {
+    Bun.gc(true);
+    return heapStats().heapSize + heapStats().extraMemorySize;
+  };
+  const before = held();
+  for (let index = 0; index < ANSWERS; index++)
+    answers.record("live /games", `${index} /games`, Buffer.alloc(CHARACTERS, `answer ${index} `).toString());
+  expect(held() - before).toBeLessThan((ANSWERS * CHARACTERS) / 10);
+  expect(answers.repeated).toEqual([]);
 });

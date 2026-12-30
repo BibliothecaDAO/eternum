@@ -19,7 +19,6 @@ interface ConfigOverrides {
   startMainAt: number;
   factoryAddress: string;
   devModeOn?: boolean;
-  singleRealmMode?: boolean;
   durationSeconds?: number;
 
   mapConfigOverrides?: FactoryMapConfigOverrides;
@@ -29,7 +28,6 @@ interface ConfigOverrides {
 
 interface ResolvedConfigOverrides {
   devModeOn: boolean;
-  singleRealmMode: boolean;
   durationSeconds?: number;
 }
 
@@ -112,11 +110,8 @@ function resolveDurationSeconds(baseConfig: EternumConfig, overrides: ConfigOver
 }
 
 function resolveBooleanOverrides(baseConfig: EternumConfig, overrides: ConfigOverrides): ResolvedConfigOverrides {
-  const singleRealmMode = overrides.singleRealmMode ?? baseConfig.settlement?.single_realm_mode ?? false;
-
   return {
     devModeOn: overrides.devModeOn ?? baseConfig.dev?.mode?.on ?? false,
-    singleRealmMode,
     durationSeconds: resolveDurationSeconds(baseConfig, overrides),
   };
 }
@@ -141,10 +136,6 @@ function applyModeOverrides(
     ...(config.season ?? {}),
     startMainAt: overrides.startMainAt,
     ...(resolvedOverrides.durationSeconds !== undefined ? { durationSeconds: resolvedOverrides.durationSeconds } : {}),
-  };
-  config.settlement = {
-    ...(config.settlement ?? {}),
-    single_realm_mode: resolvedOverrides.singleRealmMode,
   };
 }
 

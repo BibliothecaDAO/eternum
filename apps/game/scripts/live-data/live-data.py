@@ -929,7 +929,7 @@ def section_ledger(folder, who):
     minted = [e for e in events if e["name"] == "ChestMinted"]
     opened_chests = [e for e in events if e["name"] == "ChestOpened"]
     print(f"Chests minted to Blitz players: {len(minted)}; requested {sum(1 for e in events if e['name'] == 'ChestRequested')};"
-          f" opened {len(opened_chests)}, paying {lords(sum(u256(e['data'][2], e['data'][3]) for e in opened_chests))} LORDS.\n")
+          f" opened {len(opened_chests)}, paying {lords(sum(u256(e['data'][2], e['data'][3]) for e in opened_chests if len(e['data']) == 4))} LORDS.\n")
     holders = collections.defaultdict(lambda: [0, 0, collections.Counter()])
     for e in minted:  # keys: shard, game, wallet
         holders[hex(int(e["keys"][3], 16))][0] += 1

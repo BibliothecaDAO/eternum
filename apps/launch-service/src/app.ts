@@ -8,14 +8,18 @@ import { createSlotRoutes } from "./slot-routes";
 import type { CalendarStore } from "./calendar";
 import { createCalendarRoutes } from "./calendar-routes";
 import type { SlotStore } from "./slots";
+import { readDueSeason, type DueSeason, type ReadSeasonWait } from "./season-release";
 import { toFactoryRunRecord, type LaunchRun } from "./model";
 import { testnetRequest, TestnetRefused, type CreateGameRequest, type TestnetInput } from "./schemas";
 import type { LaunchServiceStore } from "./store";
+import type { BlitzQueue } from "./blitz-queue";
+import { createBlitzRoutes } from "./blitz-routes";
+import type { PlayerIdentity } from "@realms-world/value-ledger/player-request";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 import { readThroughDependency } from "@realms-world/chain";
 import {
   isRegisteredShard,
-  isReleaseIdentity,
+  areReleaseIdentities,
   RELEASE_REFUSALS,
   type ReleaseIdentity,
   type ReleaseReport,
@@ -28,13 +32,16 @@ interface LaunchAppDependencies {
   deployment: { environment: string; version: string; revision: string };
   store: LaunchServiceStore;
   slots: SlotStore;
+  blitz: BlitzQueue;
+  identity: PlayerIdentity;
   calendar: CalendarStore;
+  seasonWait: ReadSeasonWait;
   /** The registrar that executes runs: every run queued here arms it for the run's due time. */
   registrar: {
     armFor(dueAt: number): Promise<void>;
     joinFailure(): Promise<JoinFailure | null>;
     wakeAt(): Promise<number | null>;
-    applyRelease(release: ReleaseIdentity | null, shard: RegisteredShard | null): Promise<ReleaseReport>;
+    applyRelease(releases: ReleaseIdentity[] | null, shard: RegisteredShard | null): Promise<ReleaseReport>;
   };
 }
 
@@ -131,10 +138,18 @@ const strandedRunReport = ({ chainId, environment, name, status }: LaunchRun) =>
   status,
 });
 
+const waitingSeasonReport = (due: DueSeason | null) =>
+  due?.wait ? { season: due.phase.season, startsAt: due.phase.startsAt, wait: due.wait } : null;
+
 export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
   const app = new Hono();
   app.use("*", logger());
-  app.use("/api/*", requireOperator(dependencies.config.operatorToken));
+  for (const operated of ["/api/factory/*", "/api/slots", "/api/slots/*"])
+    app.use(operated, requireOperator(dependencies.config.operatorToken));
+  app.route(
+    "/api/blitz",
+    createBlitzRoutes(dependencies.blitz, dependencies.identity, dependencies.config.operatorToken),
+  );
   app.route("/api/factory/calendar", createCalendarRoutes(dependencies.calendar));
   app.route("/api/slots", createSlotRoutes(dependencies.slots));
 
@@ -145,29 +160,33 @@ export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
   // The schedule never requeues a failed season; its operator must continue it. Health names every failed run.
   app.get("/api/factory/health", async (context) => {
     const now = Date.now();
-    const [runs, registrar] = await Promise.all([
+    const [runs, registrar, dueSeason] = await Promise.all([
       readHealthDependency("store", () => Promise.all([dependencies.store.failed(), dependencies.store.pending()])),
       readHealthDependency("registrar", () =>
         Promise.all([dependencies.registrar.joinFailure(), dependencies.registrar.wakeAt()]),
       ),
+      readHealthDependency("calendar", () => readDueSeason(dependencies.calendar, dependencies.seasonWait, now)),
     ]);
     const identity = { service: "launch", ...dependencies.deployment };
-    const named = { dependencies: [runs.dependency, registrar.dependency] };
-    if (!runs.value || !registrar.value) return context.json({ ...identity, ...named }, 503);
+    const named = { dependencies: [runs.dependency, registrar.dependency, dueSeason.dependency] };
+    if (!runs.value || !registrar.value || !dueSeason.dependency.ok)
+      return context.json({ ...identity, ...named }, 503);
     const [failed, pending] = runs.value;
     const [joinFailure, wakeAt] = registrar.value;
     const stranded = pending.filter(
       (run) => (run.status === "running" || Date.parse(run.dueAt) <= now) && (wakeAt === null || wakeAt > now),
     );
+    const waitingSeason = waitingSeasonReport(dueSeason.value);
     return context.json(
       {
         ...identity,
         ...named,
+        waitingSeason,
         failedRuns: failed.map(failedRunReport),
         joinFailure,
         strandedRuns: stranded.map(strandedRunReport),
       },
-      failed.length || stranded.length || joinFailure ? 503 : 200,
+      failed.length || stranded.length || joinFailure || waitingSeason ? 503 : 200,
     );
   });
 
@@ -201,17 +220,14 @@ export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
   );
   app.post("/api/factory/testnet-games", (context) => respondWithTestnet(context, dependencies));
 
-  // The Cloudflare deploy's release step: the running Frontier games take the release its commit ships, as its box
-  // build baked it, before its client goes live. A refusal names its reason; a rerun on games already there sends
-  // nothing.
   app.post("/api/factory/release", async (context) => {
-    const body = (await context.req.json().catch(() => null)) as { release?: unknown; shard?: unknown } | null;
-    const release = body?.release;
+    const body = (await context.req.json().catch(() => null)) as { releases?: unknown; shard?: unknown } | null;
+    const releases = body?.releases;
     const shard = body?.shard;
-    if ((release !== null && !isReleaseIdentity(release)) || (shard !== null && !isRegisteredShard(shard)))
+    if ((releases !== null && !areReleaseIdentities(releases)) || (shard !== null && !isRegisteredShard(shard)))
       return context.json({ error: "invalid_release" }, 400);
     try {
-      return context.json(await dependencies.registrar.applyRelease(release, shard));
+      return context.json(await dependencies.registrar.applyRelease(releases, shard));
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if ((RELEASE_REFUSALS as readonly string[]).includes(message)) return context.json({ error: message }, 409);

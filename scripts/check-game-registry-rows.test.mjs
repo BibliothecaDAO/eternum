@@ -60,7 +60,7 @@ test("a GameRegistry row event is encoded only by the codec's fixture encoder", 
 test("the guard reads the app, package, deploy and config sources, not dependencies or contracts", () => {
   assert.equal(isScannedSource("apps/value-relay/src/relay.test.ts"), true);
   assert.equal(isScannedSource("packages/core/src/client/views/views.test.ts"), true);
-  assert.equal(isScannedSource("deploy/athanor/harness/burst.ts"), true);
+  assert.equal(isScannedSource("deploy/athanor/scripts/push-receiver.ts"), true);
   assert.equal(isScannedSource("contracts/l3/world-native/codec/decoder.test.ts"), true);
   assert.equal(isScannedSource(ROW_ENCODER), true);
   assert.equal(isScannedSource("apps/game/node_modules/x/index.js"), false);

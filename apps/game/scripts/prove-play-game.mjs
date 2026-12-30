@@ -4,8 +4,6 @@
  * the evidence). Each step leaves screenshots and a record of what the page showed, the address it reached, and the
  * page's errors:
  *
- * - `--until-end`: the map stays open until the game ends; **Game finished** → **See the results** must reach the
- *   game's own Results page.
  * - `--ended` (and after `--until-end`), at desktop and phone: an ended game's doorway **Results** and its map
  *   address's **Results** must each reach the game's own Results page.
  * - `--at-rest`, at desktop and phone: the map and the realm view as they open, nothing pressed, each with a screenshot
@@ -24,16 +22,18 @@ import { fileURLToPath } from "node:url";
 import { GAME_TASKS } from "./game-tasks.mjs";
 import { LIVE_SAMPLE, sampleTotals } from "./live-sample.mjs";
 import { pathOf, runProof } from "./prove-run.mjs";
-import { waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { proveTask } from "./game-task-proof.mjs";
+import { wordAt } from "./words-table.mjs";
 export { spiralPoints } from "./game-task-proof.mjs";
 
 const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
 const MAP_READY = `document.documentElement.dataset.bootState === "app-ready" && document.querySelector("canvas") !== null`;
 const ENDED_LINE = "This game has ended.";
+const SEE_RESULTS = wordAt("topBar.seeResults");
 const READY_TIMEOUT_MS = 60_000;
 const STEP_TIMEOUT_MS = 20_000;
-const RESULTS_SHOWN = `location.pathname.startsWith("/results/") && document.querySelector('main[data-band="body"]') !== null && document.querySelector('main[data-band="body"] [role="status"]') === null`;
+const RESULTS_SHOWN = `location.pathname.startsWith("/results/") && document.querySelector("html[data-place='season'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))") !== null`;
 
 /** The game's own addresses: its doorway, its map, and its Results page. */
 export const gameAddresses = (spec, { watch = false } = {}) => {
@@ -119,14 +119,13 @@ const proveAtRest = async (b, base, addresses, view, layout, out) => {
   b.run("set", "viewport", ...VIEWPORTS[layout].map(String));
   open(b, `${base}${addresses[view]}`);
   const ready = await waitFor(b, MAP_READY, READY_TIMEOUT_MS);
-  if (ready) await waitFor(b, WORLD_INTERACTIVE, READY_TIMEOUT_MS);
+  if (ready) await waitFor(b, GAME_PLAYABLE, READY_TIMEOUT_MS);
   record.screenshots.push(shot(b, out, `at-rest-${view}-${layout}.png`));
   if (!ready) return { ...record, problem: "map not ready" };
   const sample = b.evaluate(LIVE_SAMPLE);
   return { ...record, url: sample.url, totals: sampleTotals(sample.items), items: sample.items };
 };
 
-/** Stays on the map until the game ends, then leaves through Game finished → See the results. */
 const proveGameFinished = async (b, base, addresses, layout, untilMs, out) => {
   const record = { step: "game-finished", layout, screenshots: [] };
   b.run("set", "viewport", ...VIEWPORTS[layout].map(String));
@@ -135,17 +134,16 @@ const proveGameFinished = async (b, base, addresses, layout, untilMs, out) => {
   record.screenshots.push(shot(b, out, `finished-1-${layout}-before.png`));
   if (!ready) return { ...record, problem: "map not ready" };
   if (!(await waitForText(b, "Game finished", untilMs))) return { ...record, problem: "the game did not end in time" };
-  await waitFor(b, `${buttonNamed("Game finished")} !== undefined`, STEP_TIMEOUT_MS);
   record.endedAt = new Date().toISOString();
   record.screenshots.push(shot(b, out, `finished-2-${layout}-ended.png`));
-  pressButton(b, "Game finished");
-  if (!(await waitForText(b, "See the results"))) return { ...record, problem: "Game finished opened nothing" };
+  if (b.evaluate(`${buttonNamed("Game finished")} !== undefined`)) pressButton(b, "Game finished");
+  if (!(await waitForText(b, SEE_RESULTS))) return { ...record, problem: "no way to the results" };
   record.screenshots.push(shot(b, out, `finished-3-${layout}-sheet.png`));
-  pressButton(b, "See the results");
+  pressButton(b, SEE_RESULTS);
   await waitFor(b, RESULTS_SHOWN, STEP_TIMEOUT_MS);
   record.led = pathOf(b.run("get", "url").split("\n").pop().trim());
   record.screenshots.push(shot(b, out, `finished-4-${layout}-results.png`));
-  if (record.led !== addresses.results) return { ...record, problem: "See the results led elsewhere" };
+  if (record.led !== addresses.results) return { ...record, problem: `${SEE_RESULTS} led elsewhere` };
   return record;
 };
 

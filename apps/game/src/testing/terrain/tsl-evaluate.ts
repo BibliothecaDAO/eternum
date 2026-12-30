@@ -1,4 +1,4 @@
-import type { DataTexture } from "three";
+import { type DataTexture, RepeatWrapping } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 
 type Parts = Record<string, unknown> & {
@@ -24,13 +24,28 @@ const OPERATORS: Record<string, (a: number, b: number) => number> = {
   "<": (a, b) => Number(a < b),
   "<=": (a, b) => Number(a <= b),
   "&&": (a, b) => Number(a !== 0 && b !== 0),
+  "==": (a, b) => Number(a === b),
+  "&": (a, b) => (a & b) >>> 0,
+  "|": (a, b) => (a | b) >>> 0,
+  "^": (a, b) => (a ^ b) >>> 0,
+  "<<": (a, b) => (a << b) >>> 0,
+  ">>": (a, b) => a >>> b,
+};
+
+const CONVERSIONS: Record<string, (value: number) => number> = {
+  int: Math.trunc,
+  uint: (value) => Math.trunc(value) >>> 0,
 };
 
 const METHODS: Record<string, (...values: number[]) => number> = {
   floor: Math.floor,
   round: Math.round,
   abs: Math.abs,
+  sign: Math.sign,
   oneMinus: (a) => 1 - a,
+  negate: (a) => -a,
+  sqrt: Math.sqrt,
+  sin: Math.sin,
   max: Math.max,
   min: Math.min,
   step: (edge, x) => Number(x >= edge),
@@ -53,13 +68,22 @@ const numbersOf = (value: unknown): number[] => {
   return (value as { toArray(): number[] }).toArray();
 };
 
+function loadTexel(texture: DataTexture, [column, row]: number[]): number[] {
+  const { data, width } = texture.image as { data: Uint8Array; width: number };
+  const at = (row! * width + column!) * 4;
+  return Array.from(data.subarray(at, at + 4), (value) => value / 255);
+}
+
+const texelAt = (index: number, across: number, wrapping: number): number =>
+  wrapping === RepeatWrapping ? ((index % across) + across) % across : Math.min(across - 1, Math.max(0, index));
+
 function sampleTexture(texture: DataTexture, [u, v]: number[]): number[] {
   const { data, width, height } = texture.image as { data: ArrayLike<number>; width: number; height: number };
   const channels = data.length / (width * height);
   const scale = data instanceof Float32Array ? 1 : 1 / 255;
   const texel = (column: number, row: number, channel: number) => {
-    const col = Math.min(width - 1, Math.max(0, column));
-    const line = Math.min(height - 1, Math.max(0, row));
+    const col = texelAt(column, width, texture.wrapS);
+    const line = texelAt(row, height, texture.wrapT);
     return data[(line * width + col) * channels + channel]! * scale;
   };
   const x = u! * width - 0.5;
@@ -74,11 +98,15 @@ function sampleTexture(texture: DataTexture, [u, v]: number[]): number[] {
   });
 }
 
-function evaluate(node: Parts): number[] {
+function work(node: Parts, evaluate: (part: Parts) => number[]): number[] {
   const type = (node as { type?: string }).type;
-  if (type === "VarNode" || type === "ConvertNode" || type === "SubBuild") return evaluate(node.node!);
+  if (type === "VarNode" || type === "SubBuild") return evaluate(node.node!);
+  if (type === "ConvertNode") {
+    const convert = CONVERSIONS[node.convertTo as string];
+    return convert ? evaluate(node.node!).map(convert) : evaluate(node.node!);
+  }
   if (type === "ConstNode" || type === "UniformNode") return numbersOf(node.value);
-  if (type === "JoinNode") return node.nodes!.flatMap(evaluate);
+  if (type === "JoinNode") return node.nodes!.flatMap((part) => evaluate(part));
   if (type === "SplitNode") {
     const whole = evaluate(node.node!);
     return [...(node.components as string)].map(
@@ -89,15 +117,30 @@ function evaluate(node: Parts): number[] {
     return zip([evaluate(node.aNode!), evaluate(node.bNode!)], OPERATORS[node.op as string]!);
   if (type === "ConditionalNode")
     return evaluate(evaluate(node.condNode as Parts)[0] ? (node.ifNode as Parts) : (node.elseNode as Parts));
-  if (type === "TextureNode") return sampleTexture(node.value as DataTexture, evaluate(node.uvNode as Parts));
+  if (type === "TextureNode") {
+    const read = node.sampler === false ? loadTexel : sampleTexture;
+    return read(node.value as DataTexture, evaluate(node.uvNode as Parts));
+  }
   if (type === "MathNode") {
     const method = node.method as string;
-    const inputs = [node.aNode, node.bNode, node.cNode].filter((input): input is Parts => Boolean(input)).map(evaluate);
+    const inputs = [node.aNode, node.bNode, node.cNode]
+      .filter((input): input is Parts => Boolean(input))
+      .map((input) => evaluate(input));
     if (method === "dot") return [inputs[0]!.reduce((sum, value, index) => sum + value * inputs[1]![index]!, 0)];
     if (method === "all") return [Number(inputs[0]!.every((value) => value !== 0))];
     return zip(inputs, METHODS[method]!);
   }
+  const called = node.shaderNode as { jsFunc(inputs: unknown): Parts } | undefined;
+  if (called) return evaluate(called.jsFunc(node.rawInputs));
   throw new Error(`No evaluation of ${String(type)} ${String(node.method ?? node.op ?? "")}`);
 }
 
-export const evaluateTsl = (node: Node): number[] => evaluate(node as unknown as Parts);
+export function evaluateTsl(root: Node): number[] {
+  const known = new Map<Parts, number[]>();
+  const evaluate = (node: Parts): number[] => {
+    const value = known.get(node) ?? work(node, evaluate);
+    known.set(node, value);
+    return value;
+  };
+  return evaluate(root as unknown as Parts);
+}

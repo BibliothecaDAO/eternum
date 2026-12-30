@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const waitForAction = vi.hoisted(() => vi.fn());
+vi.mock("@/sync/active-game-client", async (original) => ({
+  ...(await original<typeof import("@/sync/active-game-client")>()),
+  requireActiveGameClient: () => ({ waitForAction }),
+}));
 vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
   playUnitCommandSound: () => {},
@@ -14,21 +19,23 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { bindChainTime } from "@/sync/chain-time-binding";
 import { createGameSyncObserver } from "@/sync/game-sync-observer";
 import { words } from "@/ui/design-system/kit/words";
-import { setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { landOf, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
+import { inFlight } from "@/hooks/store/use-actions-in-flight";
+import { COMBAT_DETAILS_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
-import { ActorType, BiomeType, BiomeTypeToId } from "@bibliothecadao/types";
+import { nativeFamilyConstants } from "../../../../../../../contracts/l3/world-native/schema/balance.gen";
+import { ActorType, BiomeType, BiomeTypeToId, TroopType } from "@bibliothecadao/types";
 import { QuickAttackPreview } from "./quick-attack-preview";
 
 const ARMY = 201;
 const ENEMY = 301;
 /** The player's army and another player's army beside it, as the attack's preview names them. */
-const attacker = { type: ActorType.Explorer, id: ARMY, hex: { x: 41, y: 12 }, alt: false };
-const target = { type: ActorType.Explorer, id: ENEMY, hex: { x: 42, y: 12 }, alt: false };
+const attacker = { type: ActorType.Explorer, id: ARMY, hex: { x: 41, y: 2 }, alt: false };
+const target = { type: ActorType.Explorer, id: ENEMY, hex: { x: 42, y: 2 }, alt: false };
 /** The camp beside the army, its guard the structure's: the preview's structure path. */
 const camp = { type: ActorType.Structure, id: SITE, hex: { x: SITE_TILE.col, y: SITE_TILE.row }, alt: false };
 const CONFIRMED_SECOND = 360;
@@ -54,12 +61,19 @@ afterEach(() => {
  * The attack's preview over the map, the player's army selected with another tile's card open (a click elsewhere keeps
  * the army): the preview reads where the attacker stands from the attacker, never from the map's selected tile.
  */
-const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCooldownEnd?: number) => {
+const preview = (
+  armyStamina: bigint,
+  aimAt: typeof target = target,
+  battleCooldownEnd?: number,
+  inTheForest = false,
+) => {
   const { store } = campBeside("Camp", true, armyStamina);
   placeSite(store);
   otherArmyAt(store, target.hex.x, target.hex.y);
   const rules = store.require("SliceRules", { game_id: 1 });
-  const grassland = BigInt(BiomeTypeToId[BiomeType.Grassland]) * BigInt(nativeTilePackingConstants.BIOME_SCALE);
+  const land =
+    BigInt(BiomeTypeToId[inTheForest ? BiomeType.Taiga : BiomeType.Grassland]) *
+    BigInt(nativeTilePackingConstants.BIOME_SCALE);
   store.applyFacts([
     {
       model: "SliceRules",
@@ -70,15 +84,32 @@ const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCoold
         mode_rules: 0,
         command_mask: BigInt(rules.command_mask) | BigInt(nativeCommandBits.Battle),
         battle_config: { ...rules.battle_config, regular_immunity_ticks: 0 },
+        troop_damage_config: { ...rules.troop_damage_config, damage_biome_bonus_num: inTheForest ? 3_000 : 0 },
       },
     },
     { model: "ExpeditionSite", key: "0x72", value: null },
     {
       model: "TileOpt",
       key: "0x72011",
-      value: { game_id: 1, col: target.hex.x, row: target.hex.y, alt: false, data: grassland },
+      value: { game_id: 1, col: target.hex.x, row: target.hex.y, alt: false, data: land },
     },
   ] as never);
+  if (inTheForest) {
+    const enemy = store.require("ExplorerTroops", { game_id: 1, explorer_id: ENEMY });
+    const registry = store.require("GameRegistry", { game_id: 1 });
+    store.applyFacts([
+      {
+        model: "GameRegistry",
+        key: store.wireKeyOf("GameRegistry", registry),
+        value: { ...registry, family: nativeFamilyConstants.BLITZ },
+      },
+      {
+        model: "ExplorerTroops",
+        key: "0x90",
+        value: { ...enemy, troops: { ...enemy.troops, category: TroopType.Paladin } },
+      },
+    ] as never);
+  }
   if (battleCooldownEnd !== undefined) {
     const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
     store.applyFacts([
@@ -162,6 +193,25 @@ describe("Blitz's attack preview for the selected army", () => {
     for (const side of sides()) expect(side).not.toMatch(/→ —$/);
   });
 
+  it.each([
+    ["ready to attack", 100n, undefined],
+    ["short of stamina", 5n, undefined],
+    ["on cooldown", 100n, CONFIRMED_SECOND + 30],
+  ])("names the land under the fight and what it gives each side, %s", (_, stamina, cooldownEnd) => {
+    const { host } = preview(stamina, target, cooldownEnd, true);
+    const percentOf = (side: string) =>
+      host.querySelector(`[data-fight-side="${side}"] [data-army-on-land] b`)?.textContent;
+
+    expect(host.querySelector(`[data-fight-land="${BiomeType.Taiga}"]`)?.textContent).toBe(
+      words.land[landOf(BiomeType.Taiga, nativeFamilyConstants.BLITZ)!].fight,
+    );
+    expect([percentOf("ours"), percentOf("theirs")]).toEqual(["+30%", "-30%"]);
+  });
+
+  it("says nothing of the land where land changes no fight", () => {
+    expect(preview(100n).host.querySelector("[data-fight-land], [data-army-on-land]")).toBeNull();
+  });
+
   // Owner, 27 October 2026: "yes" to the army staying selected after an attack on a phone, as on a desktop.
   it.each([
     ["a phone", false],
@@ -175,14 +225,22 @@ describe("Blitz's attack preview for the selected army", () => {
         addEventListener: () => {},
         removeEventListener: () => {},
       }));
+      let applied = (_: object) => {};
+      waitForAction.mockReturnValue(new Promise((resolve) => (applied = resolve)));
       const { attack, attackButton } = preview(100n);
 
       expect(attackButton().disabled).toBe(false);
       await act(async () => attackButton().click());
+      expect(inFlight("army", ARMY)).toEqual({ order: "attack", target: ENEMY });
+      expect(usePopoverStore.getState().surface).toBeNull();
+      const nextSurface = { id: COMBAT_DETAILS_SURFACE, content: null };
+      act(() => usePopoverStore.getState().openSurface(nextSurface));
+      await act(async () => applied({ hash: "0x1", block: 9, status: "SUCCEEDED" }));
 
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ aggressor_id: ARMY, defender_id: ENEMY }));
       expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
-      expect(usePopoverStore.getState().surface).toBeNull();
+      expect(usePopoverStore.getState().surface?.id).toBe(COMBAT_DETAILS_SURFACE);
+      expect(inFlight("army", ARMY)).toBeUndefined();
     },
   );
 });

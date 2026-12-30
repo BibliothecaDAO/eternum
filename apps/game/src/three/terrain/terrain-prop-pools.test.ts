@@ -1,4 +1,4 @@
-import { BufferAttribute, InstancedMesh, Matrix4, Mesh } from "three";
+import { BufferAttribute, InstancedMesh, Layers, Matrix4, Mesh, Texture, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TERRAIN_PROP_ARCHETYPE_IDS, type TerrainPropArchetypeId } from "./terrain-prop-catalog";
@@ -6,17 +6,22 @@ import { TERRAIN_PROP_PAGE_SLOT_CAPACITY } from "./terrain-prop-catalog";
 import { loadTerrainPropCatalog } from "./terrain-prop-asset-cache";
 import { TERRAIN_PROP_POOL_PAGE_SLOTS, TerrainPropPools } from "./terrain-prop-pools";
 import type { TerrainPropInstance } from "./terrain-types";
+import { createLowFloraFixture, createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 
-vi.mock("./terrain-prop-asset-cache", async () => {
-  const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
+vi.mock("./terrain-prop-asset-cache", () => ({
+  loadTerrainPropCatalog: () => Promise.resolve({ scene: windBentCatalog }),
+  loadLowFlora: () => Promise.resolve({ picture: new Texture(), scene: createLowFloraFixture() }),
+}));
+
+const windBentCatalog = (() => {
   const scene = createTerrainPropCatalogFixture();
   const { geometry } = scene.getObjectByName("grass-tuft") as Mesh;
   geometry.scale(0.12, 0.12, 0.12);
   const heights = geometry.getAttribute("position");
   const baked = Float32Array.from({ length: heights.count }, (_, index) => (heights.getY(index) + 0.06) / 0.12);
   geometry.setAttribute("_wind_bend", new BufferAttribute(baked, 1));
-  return { loadTerrainPropCatalog: () => Promise.resolve({ scene }) };
-});
+  return scene;
+})();
 
 const MATRIX_FLOATS = 16;
 
@@ -90,6 +95,20 @@ describe("TerrainPropPools", () => {
     }
   });
 
+  it("holds room for a land's one page alone when told so, and refuses a second", async () => {
+    const land = await TerrainPropPools.load(null, 1);
+    try {
+      expect(poolMesh(land, "fern").instanceMatrix.count).toBe(TERRAIN_PROP_PAGE_SLOT_CAPACITY.fern);
+      land.writePage("land", instances("fern", 2));
+      expect(poolMesh(land, "fern").count).toBe(2);
+      expect(() => land.writePage("another", instances("fern", 1))).toThrow(
+        "Terrain prop pool fern holds 1 pages and has no slot left for page another",
+      );
+    } finally {
+      land.dispose();
+    }
+  });
+
   it("casts canopy shadows only at close zoom and leaves ground cover out of the shadow pass", () => {
     pools.setLod("near");
     expect(poolMesh(pools, "broadleaf").castShadow).toBe(true);
@@ -110,6 +129,33 @@ describe("TerrainPropPools", () => {
     expect(TERRAIN_PROP_ARCHETYPE_IDS.map((archetype) => poolMesh(fresh, archetype).instanceColor)).toEqual(colours);
     expect(poolMesh(fresh, "conifer").instanceColor).toBe(colours[TERRAIN_PROP_ARCHETYPE_IDS.indexOf("conifer")]);
     fresh.dispose();
+  });
+
+  it("draws a plant whole near the resting camera, lighter further on and flat far away, its shadow cast by one solid shape", async () => {
+    const light = await TerrainPropPools.load(new Vector3());
+    light.writePage("east", instances("conifer", 12));
+    const drawn = ["conifer", "conifer-light", "conifer-far", "conifer-shadow"].map((name) => {
+      const { count, castShadow, layers } = meshNamed(light, name);
+      return { name, count, castShadow, inPicture: layers.test(new Layers()) };
+    });
+
+    expect(drawn).toEqual([
+      { name: "conifer", count: 6, castShadow: true, inPicture: true },
+      { name: "conifer-light", count: 3, castShadow: true, inPicture: true },
+      { name: "conifer-far", count: 3, castShadow: false, inPicture: true },
+      { name: "conifer-shadow", count: 3, castShadow: true, inPicture: false },
+    ]);
+    expect(light.object3d.getObjectByName("terrain-prop-pool:shrub-far")).toBeDefined();
+    expect(light.object3d.getObjectByName("terrain-prop-pool:shrub-shadow")).toBeUndefined();
+    light.dispose();
+  });
+
+  it("binds no more vertex buffers to a light plant than WebGPU allows", async () => {
+    const light = await TerrainPropPools.load(new Vector3());
+    for (const name of ["conifer-light", "conifer-far"]) {
+      expect(Object.keys(meshNamed(light, name).geometry.attributes).length + 2, name).toBeLessThanOrEqual(8);
+    }
+    light.dispose();
   });
 
   it("packs pages into the live prefix and uploads only changed instances", () => {
@@ -231,9 +277,12 @@ function instances(archetype: TerrainPropArchetypeId, count: number): TerrainPro
   }));
 }
 
-function poolMesh(pools: TerrainPropPools, archetype: TerrainPropArchetypeId): InstancedMesh {
-  const mesh = pools.object3d.getObjectByName(`terrain-prop-pool:${archetype}`);
-  if (!(mesh instanceof InstancedMesh)) throw new Error(`missing pool mesh for ${archetype}`);
+const poolMesh = (pools: TerrainPropPools, archetype: TerrainPropArchetypeId): InstancedMesh =>
+  meshNamed(pools, archetype);
+
+function meshNamed(pools: TerrainPropPools, name: string): InstancedMesh {
+  const mesh = pools.object3d.getObjectByName(`terrain-prop-pool:${name}`);
+  if (!(mesh instanceof InstancedMesh)) throw new Error(`missing pool mesh for ${name}`);
   return mesh;
 }
 

@@ -11,7 +11,7 @@ use crate::layout::{self, Addition, Removal};
 use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::{Registry, STORY_EVENT};
-use crate::scope::{ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
+use crate::scope::{self, ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, review_keys, scope_input_keys, stored_keys};
 use crate::values::{Fact, field, number};
 use crate::felt::Felt;
 use crate::tables::{StoryParticipants, TABLES};
@@ -117,6 +117,9 @@ const TABLES_AND_INDEXES: &[Addition] = &[
     Addition::Index { name: "herald_game_review_inputs", table: "herald_game_review_rows", on: "USING GIN (input_keys) WITH (fastupdate = off)" },
 ];
 
+const SHOW_REALMS_OF_STORED_REVIEWS: &str = "
+  UPDATE herald_game_review_rows SET scope_keys = array_append(scope_keys, $1::text)
+  WHERE model = 'Structure' AND fact->'value'->'base'->>'category' = $2 AND NOT $1::text = ANY(scope_keys)";
 const EVENTS_HOLD_SUBJECTS: &str =
     "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('herald_history_events') AND attname = 'participants' AND NOT attisdropped)";
 const EVENTS_PER_MOVE: i64 = 10_000;
@@ -282,7 +285,7 @@ pub fn review_batch(model_index: usize, model: &str, start: usize, facts: &[Valu
     let mut batch = Vec::with_capacity(facts.len());
     for (offset, fact) in facts.iter().enumerate() {
         let value = fact["value"].as_object().ok_or("Review row has no value")?;
-        let keys = match row_keys(model, value, spacing)? {
+        let keys = match review_keys(model, value, spacing)? {
             RowKeys::Shared => vec![SHARED_REVIEW_KEY.to_string()],
             RowKeys::Keys(keys) => keys,
         };
@@ -383,6 +386,10 @@ impl History {
             .iter()
             .map(|row| row.get::<_, String>(0).parse::<u32>().map_err(|error| error.to_string()))
             .collect::<Result<_, _>>()?;
+        client
+            .execute(SHOW_REALMS_OF_STORED_REVIEWS, &[&scope::HOMES, &format!("0x{:x}", scope::SCOPE.realm_category)])
+            .await
+            .map_err(failed)?;
         drop(client);
         let history = History {
             chain: chain.to_string(),
@@ -399,6 +406,21 @@ impl History {
             history.move_whole_reviews(alone).await?;
         }
         Ok(history)
+    }
+
+    #[cfg(test)]
+    pub async fn unwritten(database_url: &str, chain: &str) -> Result<History, String> {
+        Ok(History {
+            chain: chain.to_string(),
+            world: String::new(),
+            database_url: database_url.to_string(),
+            story_models: Vec::new(),
+            writer: Writer::connect(database_url).await?,
+            reader: Database::connect(database_url).await?,
+            activity: Default::default(),
+            frozen: Default::default(),
+            freezing: Default::default(),
+        })
     }
 
     pub async fn reachable(&self) -> bool {
@@ -764,6 +786,9 @@ impl History {
     }
 
     pub async fn review_snapshot(&self, game: &str, actor: Option<&str>, visit: Option<&str>) -> Result<Option<String>, ReviewError> {
+        if !game.parse().is_ok_and(|game| self.is_frozen(game)) {
+            return Ok(None);
+        }
         let Some(review) = self
             .reader
             .query_opt(
@@ -813,7 +838,7 @@ impl History {
         let mut found = FoundInputs::new();
         loop {
             let reader = ReviewReader { found: &found, missing: RefCell::default() };
-            let derived = derive_scope(actor, end_at, expedition, &reader, visit).and_then(|scope| scope.keys());
+            let derived = derive_scope(actor, end_at, expedition, &reader, visit).and_then(|scope| stored_keys(&scope.keys()?, &reader));
             let missing = reader.missing.into_inner();
             if missing.is_empty() {
                 return derived.map_err(ReviewError::Scope);

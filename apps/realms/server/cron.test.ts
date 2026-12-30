@@ -26,12 +26,8 @@ vi.mock("./seal-codes", () => ({
   sealCodeWorldOf: () => ({}),
 }));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
-vi.mock("./referral-leaders", () => ({
-  settleLeaderFriends: step("leader friends"),
-  deliverLeaderGifts: step("leader gifts"),
-}));
 import { identityCronSteps, runCronSteps } from "./cron";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const DB = createTestD1();
@@ -44,18 +40,7 @@ const cron = () =>
       DB,
     } as unknown as IdentityEnv),
   );
-const everyStep = [
-  "settle",
-  "notifiers",
-  "notices",
-  "deletions",
-  "gifts",
-  "seals",
-  "packs",
-  "shares",
-  "leader friends",
-  "leader gifts",
-];
+const everyStep = ["settle", "notifiers", "notices", "deletions", "gifts", "seals", "packs", "shares"];
 
 beforeEach(() => {
   ran.steps.length = 0;
@@ -80,6 +65,17 @@ it("checks wallet recoveries and clears the recovery pushes no device can take a
     results: [{ failing_since: null }],
   });
   expect((await DB.prepare("SELECT * FROM wallet_recovery_pushes").all()).results).toEqual([]);
+});
+
+it("deletes the addresses that asked for sign-in codes once their day has ended, and keeps today's", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  await DB.batch(
+    ["2026-01-01", today].map((day) =>
+      DB.prepare(`INSERT INTO "sign_in_mails" ("day", "network", "asked") VALUES (?, '192.0.2.1', 1)`).bind(day),
+    ),
+  );
+  await cron();
+  expect((await DB.prepare(`SELECT "day" FROM "sign_in_mails"`).all()).results).toEqual([{ day: today }]);
 });
 
 it("runs shop settlement and every later step when an earlier step throws, then fails the cron naming it", async () => {

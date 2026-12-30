@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { useEffect } from "react";
 import {
   classifyTransactionError,
@@ -32,7 +33,7 @@ interface TransactionCompletePayload extends TransactionLifecycleMeta {
   type: TransactionType;
 }
 
-const NOT_SENT = "The action was not sent.";
+const notSent = () => message("notice.actionFailed");
 
 /**
  * A refusal, by the game or before the send, is said on screen here, the one place every action's failure passes, so no
@@ -114,7 +115,7 @@ export const useTransactionListener = () => {
         classified.reason ?? extractReadableErrorMessage(payload.revertReason ?? payload.message, "Transaction failed");
 
       const status = statusAfterFailure(payload);
-      if (isRefusal(status)) toast.error(extractReadableErrorMessage(payload.error ?? payload.message, NOT_SENT));
+      if (isRefusal(status)) toast.error(extractReadableErrorMessage(payload.error ?? payload.message, notSent()));
       if (payload.transactionHash) {
         // Try to update existing transaction
         const existingTx = useTransactionStore.getState().transactions.find((t) => t.hash === payload.transactionHash);

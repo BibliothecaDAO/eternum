@@ -1,8 +1,4 @@
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-#[cfg(not(feature: "blitz"))]
-use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
-#[cfg(not(feature: "blitz"))]
-use crate::resources::has_castle_limit;
+use starknet::storage::StorageMapReadAccess;
 use crate::resources::{Production, ResourceKey, Weight, assert_resource, has_production};
 
 #[inline(never)]
@@ -36,82 +32,6 @@ pub fn weight(key: ResourceKey) -> Weight {
     state.resources.weights.read((key.game_id, key.entity_id))
 }
 
-/// Board realms have separate wheat/labor and troop bases. Every other store, and every store off a board, has no
-/// limit.
-#[inline(never)]
-#[cfg(feature: "blitz")]
-pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
-    None
-}
-
-#[inline(never)]
-#[cfg(not(feature: "blitz"))]
-pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
-    if !has_castle_limit(resource_type) {
-        return None;
-    }
-    let board = crate::balance::structures::BOARD;
-    let base = crate::state::read().structures.structures.entry((key.game_id, key.entity_id)).base.read();
-    if base.category != crate::taxonomy::REALM_CATEGORY {
-        return None;
-    }
-    let level = catch_up_level(base.level);
-    let cap: u128 = if resource_type == crate::resources::LABOR {
-        (*crate::balance::structures::LABOR_STORES.span().at(level.into())).into()
-    } else if resource_type == crate::resources::WHEAT {
-        let cap = match level {
-            0 => board.settlement_resource_cap,
-            1 => board.city_resource_cap,
-            2 => board.kingdom_resource_cap,
-            3 => board.empire_resource_cap,
-            _ => panic!("invalid structure level"),
-        };
-        cap.into()
-    } else {
-        Into::<u32, u128>::into(crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, level))
-            * Into::<u8, u128>::into(board.troop_store_deploys)
-    };
-    let castle_base = cap * crate::rules::RESOURCE_PRECISION;
-    let stores = if resource_type == crate::resources::WHEAT || resource_type == crate::resources::LABOR {
-        crate::buildings::category_count(
-            crate::state::read().buildings.structure_buildings.read((key.game_id, key.entity_id)),
-            crate::research::STOREROOM,
-        )
-    } else {
-        0
-    };
-    let stores: u128 = stores.into();
-    Some(castle_base * (10000 + stores * board.storage_step_bps.into()) / 10000)
-}
-
-pub fn castle_labor_rate(level: u8) -> u64 {
-    level_labor_rate(catch_up_level(level))
-}
-
-pub fn catch_up_level(level: u8) -> u8 {
-    if crate::rules::DAYS_IN_PLAY {
-        core::cmp::max(level, crate::rules::CATCH_UP_LIMIT)
-    } else {
-        level
-    }
-}
-
-pub fn running_castle_labor_rate(key: ResourceKey, level: u8) -> u64 {
-    if catches_up(key) {
-        castle_labor_rate(level)
-    } else {
-        level_labor_rate(level)
-    }
-}
-
-pub fn catches_up(key: ResourceKey) -> bool {
-    crate::state::read().structure_rules.catch_up_castles.read((key.game_id, key.entity_id))
-}
-
-pub fn mark_catch_up(key: ResourceKey) {
-    crate::state::write().structure_rules.catch_up_castles.write((key.game_id, key.entity_id), true);
-}
-
 pub fn level_labor_rate(level: u8) -> u64 {
     let mut rate = rule(crate::resources::LABOR).realm_rate;
     for _ in 0..level {
@@ -123,6 +43,18 @@ pub fn level_labor_rate(level: u8) -> u64 {
 pub fn rule(resource_type: u8) -> crate::resources::ResourceRule {
     assert_resource(resource_type);
     *crate::balance::resources::RESOURCE_RULES.span().at(resource_type.into() - 1)
+}
+
+fn troop_rate_windows(
+    key: ResourceKey, kinds: Span<u8>, troops: Span<crate::resources::SettledResource>, now: u32,
+) -> Span<Span<crate::boons::RateWindow>> {
+    let mut since = now;
+    for kind in troops {
+        if *kind.production.building_count != 0 {
+            since = core::cmp::min(since, *kind.production.last_settled_at);
+        }
+    }
+    crate::logic::boon_effects::worker_rates(key, kinds, since.into(), now.into())
 }
 
 #[starknet::component]
@@ -154,6 +86,7 @@ pub mod ResourceState {
             amount: u128,
             unit_weight: u128,
         ) {
+            let key = crate::logic::stores::store_key(key);
             // Explicit burns spend the stored balance; they never harvest pending production.
             let mut balance = crate::logic::resources::balance(key, resource_type);
             let mut weight = crate::logic::resources::weight(key);
@@ -214,6 +147,7 @@ pub mod ResourceState {
         }
         // A rate or a storage limit applies from the moment it changes: what accrued before settles under the old one.
         fn settle_production(ref self: ComponentState<TContractState>, key: ResourceKey, now: u32) {
+            let key = crate::logic::stores::store_key(key);
             for resource_type in 1_u8..59 {
                 if has_production(resource_type)
                     && crate::logic::resources::production(key, resource_type).building_count != 0 {
@@ -243,9 +177,32 @@ pub mod ResourceState {
             unit_weight: u128,
             now: u32,
         ) {
-            let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
+            let key = crate::logic::stores::store_key(key);
+            let (previous, resource) = self.load_settled(key, resource_type, unit_weight, now);
+            self.pay(key, resource_type, previous, resource, amount, unit_weight, now);
+        }
+        #[inline(always)]
+        fn pay(
+            ref self: ComponentState<TContractState>,
+            key: ResourceKey,
+            resource_type: u8,
+            previous: SettledResource,
+            mut resource: SettledResource,
+            amount: u128,
+            unit_weight: u128,
+            now: u32,
+        ) {
             spend(resource_type, ref resource.balance, ref resource.weight, amount, unit_weight);
+            crate::logic::stores::unload_cart(key, resource_type, ref resource, unit_weight, now.into());
             self.commit_resource(key, resource_type, previous, resource);
+        }
+        fn unload_cart(ref self: ComponentState<TContractState>, key: ResourceKey, now: u32) {
+            for resource_type in crate::resources::CART_RESOURCES.span() {
+                let unit_weight = super::rule(*resource_type).unit_weight;
+                let (previous, mut resource) = self.load_settled(key, *resource_type, unit_weight, now);
+                crate::logic::stores::unload_cart(key, *resource_type, ref resource, unit_weight, now.into());
+                self.commit_resource(key, *resource_type, previous, resource);
+            }
         }
         fn grant_resource(
             ref self: ComponentState<TContractState>,
@@ -255,6 +212,7 @@ pub mod ResourceState {
             unit_weight: u128,
             now: u32,
         ) -> u128 {
+            let key = crate::logic::stores::store_key(key);
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
             let granted = add(
                 resource_type, ref resource.balance, ref resource.weight, amount, unit_weight, resource.limit,
@@ -270,8 +228,10 @@ pub mod ResourceState {
             unit_weight: u128,
             now: u32,
         ) {
+            let key = crate::logic::stores::store_key(key);
             assert_production(resource_type);
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
+            crate::logic::stores::assert_makes(resource.production);
             if !crate::resources::is_unlimited(resource.production.output_amount_left) {
                 resource.production.output_amount_left += output;
             }
@@ -286,6 +246,7 @@ pub mod ResourceState {
             unit_weight: u128,
             now: u32,
         ) {
+            let key = crate::logic::stores::store_key(key);
             assert_production(resource_type);
             let rate = crate::clock::per_second(key.game_id, rate);
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
@@ -298,20 +259,67 @@ pub mod ResourceState {
             }
             self.commit_resource(key, resource_type, previous, resource);
         }
-        fn stop_production(
+        fn set_production(
             ref self: ComponentState<TContractState>,
             key: ResourceKey,
             resource_type: u8,
             rate: u64,
+            buildings: u8,
             unit_weight: u128,
             now: u32,
         ) {
+            let key = crate::logic::stores::store_key(key);
             assert_production(resource_type);
             let rate = crate::clock::per_second(key.game_id, rate);
+            let standing = crate::logic::resources::production(key, resource_type);
+            if standing.production_rate == rate && standing.building_count == buildings {
+                return;
+            }
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
-            resource.production.building_count -= 1;
-            resource.production.production_rate -= rate;
+            resource.production.building_count = buildings;
+            resource.production.production_rate = rate;
+            resource
+                .production
+                .output_amount_left = if buildings == 0 {
+                    0
+                } else {
+                    crate::resources::UNLIMITED_OUTPUT
+                };
             self.commit_resource(key, resource_type, previous, resource);
+        }
+        fn start_buildings(
+            ref self: ComponentState<TContractState>,
+            stock: ResourceKey,
+            resource_type: u8,
+            rate: u64,
+            count: u8,
+            endless: bool,
+            unit_weight: u128,
+            now: u32,
+        ) {
+            let rate = crate::clock::per_second(stock.game_id, rate) * count.into();
+            let (previous, mut resource) = self.load_settled(stock, resource_type, unit_weight, now);
+            resource.production.building_count += count;
+            resource.production.production_rate += rate;
+            if endless {
+                resource.production.output_amount_left = crate::resources::UNLIMITED_OUTPUT;
+            }
+            self.commit_resource(stock, resource_type, previous, resource);
+        }
+        fn stop_buildings(
+            ref self: ComponentState<TContractState>,
+            stock: ResourceKey,
+            resource_type: u8,
+            rate: u64,
+            count: u8,
+            unit_weight: u128,
+            now: u32,
+        ) {
+            let rate = crate::clock::per_second(stock.game_id, rate) * count.into();
+            let (previous, mut resource) = self.load_settled(stock, resource_type, unit_weight, now);
+            resource.production.building_count -= count;
+            resource.production.production_rate -= rate;
+            self.commit_resource(stock, resource_type, previous, resource);
         }
         fn change_structure_capacity(
             ref self: ComponentState<TContractState>, key: ResourceKey, amount: u128, adding: bool, now: u32,
@@ -339,18 +347,14 @@ pub mod ResourceState {
         ) -> (SettledResource, SettledResource) {
             super::assert_exists(key);
             crate::resources::assert_resource(resource_type);
-            let storage_key = (key.game_id, key.entity_id, resource_type);
-            let mut resource = SettledResource {
-                balance: self.data.resources.balances.read(storage_key),
-                production: if has_production(resource_type) {
-                    self.data.resources.productions.read(storage_key)
-                } else {
-                    Default::default()
-                },
-                weight: self.data.resources.weights.read((key.game_id, key.entity_id)),
-                limit: crate::logic::resources::store_limit(key, resource_type),
-            };
-            let previous = resource;
+            let limit = crate::logic::stores::store_limit(key, resource_type);
+            if let Some(store) = limit {
+                if crate::resources::shares_troop_store(resource_type) {
+                    return self.load_settled_troops(key, resource_type, store, now);
+                }
+            }
+            let previous = self.load_stored(key, resource_type, limit);
+            let mut resource = previous;
             let mut since = resource.production.last_settled_at;
             if crate::rules::PRODUCTION_FROM_MAIN {
                 let main: u32 = crate::logic::game::game(key.game_id).start_main_at.try_into().unwrap();
@@ -358,14 +362,58 @@ pub mod ResourceState {
                 resource.production.last_settled_at = since;
             }
             if since < now && resource.production.building_count != 0 {
-                let effects = crate::logic::banes::effects(key, since.into(), now.into());
-                crate::resources::settle_windows(
-                    resource_type, ref resource, unit_weight, now, effects.windows, effects.production_percent,
+                let rates = crate::logic::boon_effects::worker_rates(
+                    key, array![resource_type].span(), since.into(), now.into(),
                 );
+                crate::resources::settle_windows(resource_type, ref resource, unit_weight, now, *rates.at(0));
             } else {
                 resource.production.last_settled_at = core::cmp::max(since, now);
             }
             (previous, resource)
+        }
+
+        #[inline(never)]
+        fn load_settled_troops(
+            ref self: ComponentState<TContractState>, key: ResourceKey, resource_type: u8, store: u128, now: u32,
+        ) -> (SettledResource, SettledResource) {
+            let kinds = crate::resources::TROOP_STORE_KINDS.span();
+            let mut stored = array![];
+            for kind in kinds {
+                stored.append(self.load_stored(key, *kind, None));
+            }
+            let stored = stored.span();
+            let settled = crate::resources::settle_together(
+                kinds, stored, store, now, super::troop_rate_windows(key, kinds, stored, now),
+            );
+            let mut asked = (*stored.at(0), *settled.at(0));
+            let mut others = 0;
+            for index in 0..kinds.len() {
+                let (kind, before, after) = (*kinds.at(index), *stored.at(index), *settled.at(index));
+                if kind == resource_type {
+                    asked = (before, after);
+                } else {
+                    others += after.balance;
+                    self.commit_resource(key, kind, before, after);
+                }
+            }
+            let (previous, resource) = asked;
+            (previous, SettledResource { limit: Some(store - core::cmp::min(store, others)), ..resource })
+        }
+
+        fn load_stored(
+            self: @ComponentState<TContractState>, key: ResourceKey, resource_type: u8, limit: Option<u128>,
+        ) -> SettledResource {
+            let storage_key = (key.game_id, key.entity_id, resource_type);
+            SettledResource {
+                balance: self.data.resources.balances.read(storage_key),
+                production: if has_production(resource_type) {
+                    self.data.resources.productions.read(storage_key)
+                } else {
+                    Default::default()
+                },
+                weight: self.data.resources.weights.read((key.game_id, key.entity_id)),
+                limit,
+            }
         }
 
         fn commit_resource(
@@ -397,6 +445,12 @@ pub mod ResourceState {
                 self.emit(RowDeleted { version: 1, model: 'ResourceBalance', keys });
             } else {
                 self.emit(RowSet { version: 1, model: 'ResourceBalance', keys, values: array![balance.into()].span() });
+            }
+        }
+        fn restart_clock(ref self: ComponentState<TContractState>, key: ResourceKey, resource_type: u8, at: u32) {
+            let previous = self.data.resources.productions.read((key.game_id, key.entity_id, resource_type));
+            if previous.last_settled_at > at {
+                self.write_production(key, resource_type, previous, Production { last_settled_at: at, ..previous });
             }
         }
         #[inline(never)]

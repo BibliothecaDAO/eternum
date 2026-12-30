@@ -7,18 +7,16 @@ import { nearestHexLocalPosition } from "./terrain-hex-node";
 
 const CLEAR_SAMPLES = 6;
 const NO_FOG = new DataTexture(new Uint8Array(4), 1, 1);
+const NO_REVEALS = new DataTexture(new Float32Array(4), 1, 1, RGBAFormat, FloatType);
+NO_REVEALS.minFilter = NO_REVEALS.magFilter = NearestFilter;
 
 class WorldFog {
   private readonly mask = texture(NO_FOG);
   private readonly bounds = uniform(new Vector4(0, 0, 1, 1));
-  private readonly revealMap = texture(new DataTexture(new Float32Array(4), 1, 1, RGBAFormat, FloatType));
+  private readonly revealMap = texture(NO_REVEALS);
   private readonly revealBounds = uniform(new Vector4(0, 0, 1, 1));
   private readonly revealCount = uniform(0);
   private readonly clock = uniform(0);
-
-  constructor() {
-    this.revealMap.value.minFilter = this.revealMap.value.magFilter = NearestFilter;
-  }
 
   show(mask: Texture, bounds: Vector4): void {
     this.mask.value = mask;
@@ -28,6 +26,7 @@ class WorldFog {
   release(mask: Texture): void {
     if (this.mask.value !== mask) return;
     this.mask.value = NO_FOG;
+    this.revealMap.value = NO_REVEALS;
     this.revealCount.value = 0;
   }
 

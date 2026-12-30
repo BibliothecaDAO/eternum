@@ -1,4 +1,5 @@
 import { ActionType, configManager, type OrderRefusal } from "@bibliothecadao/eternum";
+import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons";
@@ -16,6 +17,9 @@ const tip = (
     short: Short;
     food: { wheat: number; fish: number };
     byRealm: boolean;
+    merges: boolean;
+    guardGrowth: number;
+    ambush: AmbushingFoes;
     site: Parameters<typeof orderTip>[0]["site"];
   }> = {},
 ) =>
@@ -38,14 +42,19 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line([step(ActionType.Move), step(ActionType.Explore)])).toBe("Explore");
     expect(line([step(ActionType.Move), step(ActionType.Move, 1), step(ActionType.Move, 1)])).toBe("Move");
     expect(line([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("Attack");
-    expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(words.transferTroops.title);
+    expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(words.troopTransfer.send);
+    expect(line([step(ActionType.Move), step(ActionType.Help)], { merges: true })).toBe(words.transferTroops.title);
     expect(line([step(ActionType.Move), step(ActionType.EnterDepth)])).toBe(words.spire.order);
   });
 
   it("names the realm's Help on its army beside it a reinforcement, priced on its sheet", () => {
     const help = [step(ActionType.Move), step(ActionType.Help)];
     expect(tip(help, { byRealm: true })).toEqual({ line: "Reinforce", cost: null });
-    expect(line([step(ActionType.Move), step(ActionType.CreateArmy)], { byRealm: true })).toBeNull();
+  });
+
+  it("names the realm's deploy on a tile beside it, priced on its sheet", () => {
+    const deploy = [step(ActionType.Move), step(ActionType.CreateArmy)];
+    expect(tip(deploy, { byRealm: true })).toEqual({ line: words.deployWord, cost: null });
   });
 
   it("puts what the order costs on one compact line under it, rounded as every charge reads, and none when it costs nothing", () => {
@@ -64,6 +73,22 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(cost([step(ActionType.Move), step(ActionType.Help)])).toBeNull();
   });
 
+  it("adds how much larger the next guards are to an explore in the Dark alone, once they have grown", () => {
+    const explore = [step(ActionType.Move), step(ActionType.Explore)];
+    expect(cost(explore, { guardGrowth: 15 })).toBe(`21 stamina · ${words.guardsLarger(15)}`);
+    expect(cost(explore, { guardGrowth: 0 })).toBe("21 stamina");
+    expect(cost([step(ActionType.Move), step(ActionType.Move, 1)], { guardGrowth: 15 })).toBe("1 stamina");
+  });
+
+  it.each(["every", "ranged"] as const)(
+    "warns before an explore alone that %s hidden foe may attack first",
+    (ambush) => {
+      expect(tip([step(ActionType.Move), step(ActionType.Explore)], { ambush })?.warning).toBe(words.ambush[ambush]);
+      expect(tip([step(ActionType.Move), step(ActionType.Explore)])?.warning).toBeUndefined();
+      expect(tip([step(ActionType.Move), step(ActionType.Move, 1)], { ambush })?.warning).toBeUndefined();
+    },
+  );
+
   it("says why the planner gave no order, in its own reason", () => {
     const stamina = { reason: "stamina", need: 21 } as const;
     expect(line(undefined, { refusal: stamina, short: { held: 9, wait: 130 } })).toBe(staminaShortfall(9, 21, 130));
@@ -75,7 +100,7 @@ describe("what a right-click on a tile does, said before the click", () => {
   });
 
   it("says the wheat an order needs against what the realm holds, and when its farms bring it or that none come", () => {
-    const food = { reason: "food", need: 300 } as const;
+    const food = { reason: "food", of: "wheat", need: 300 } as const;
     const wheatShort = (wait?: number | "never") =>
       shortfallLine({ kind: "short", of: "wheat", held: 40, need: 300, wait });
     expect(line(undefined, { refusal: food, short: { held: 40, wait: 4 * 3_600 } })).toBe(wheatShort(4 * 3_600));
@@ -91,7 +116,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line(undefined, { explored: false })).toBe("Unexplored");
     expect(tip(undefined)).toBeNull();
     expect(tip([step(ActionType.Move)])).toBeNull();
-    expect(cost(undefined, { refusal: { reason: "food", need: 300 } })).toBeNull();
+    expect(cost(undefined, { refusal: { reason: "food", of: "wheat", need: 300 } })).toBeNull();
   });
 });
 

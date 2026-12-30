@@ -1,7 +1,7 @@
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useOwnedMilitaryStructureInfos } from "@/hooks/helpers/use-owned-structure-info";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 import { Direction } from "@bibliothecadao/types";
 import { useMemo, useState } from "react";
 import { ArmyTypeToggle } from "./army-type-toggle";

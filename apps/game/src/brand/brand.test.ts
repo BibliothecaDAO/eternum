@@ -1,14 +1,27 @@
 // @vitest-environment node
+import { nonEmpty } from "@/testing/non-empty";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { aspects } from "@bibliothecadao/types";
-import { ASPECT_HEX, FONT_FACES, HUD_COLORS, SHELL_COLORS } from "@/tokens";
-import { AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { servedFaces } from "@/testing/served-letters";
+import { aspects, languages } from "@bibliothecadao/types";
+import {
+  ASPECT_HEX,
+  BIG_BUTTON_FACE,
+  TITLE_FACE,
+  FONT_FACES,
+  FONTS,
+  languageFace,
+  HUD_COLORS,
+  SHELL_COLORS,
+} from "@/tokens";
+import { AGE_LOCKUP, LANGUAGE_FLAGS, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
-import { inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
+import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
+import DISPLAY_FONT from "./display-font.gen.json";
 import KIT from "./palette.json";
+import PLAIN_R from "./plain-r.gen.json";
 import { BRAND_SURFACES, writeSurface } from "./surfaces";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -25,6 +38,9 @@ const RETIRED = [
   "Eternum-Mark-Black.png",
   // v2's link preview, "Realms · Conquer everything".
   "og-image.png",
+  '"IM Fell English SC"',
+  "IM+Fell+English+SC",
+  "im-fell-english-sc-regular.ttf",
   // v2's muted text, now the kit's #B7A78A.
   "#a2926f",
 ];
@@ -144,9 +160,15 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
     expect(ASPECT_HEX).toEqual(byId);
   });
 
+  it("serves a distinct flag per language and the Union Jack for English", () => {
+    const flags = Object.values(LANGUAGE_FLAGS).map((url) => readFileSync(publicFile(url), "utf8"));
+    expect(new Set(flags).size).toBe(flags.length);
+    expect(readFileSync(publicFile(LANGUAGE_FLAGS.en), "utf8")).toContain('id="flag-icons-gb"');
+  });
+
   it("serves every face and mark it names", () => {
     const files = [...fontFiles(), ...Object.values(REALMS_MARK), ...Object.values(AGE_LOCKUP)];
-    expect(files.filter((file) => !existsSync(publicFile(file)))).toEqual([]);
+    expect(nonEmpty(files).filter((file) => !existsSync(publicFile(file)))).toEqual([]);
   });
 
   it("writes no kit colour out in the app's code: it reads the token file", () => {
@@ -176,6 +198,32 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
       return writeSurface(surface, text) !== text;
     }).map((surface) => surface.path);
     expect(stale).toEqual([]);
+  });
+
+  it("serves the big buttons' R cut from the Cinzel the app serves (brand:plain-r)", () => {
+    const digest = (file: string) =>
+      createHash("sha256")
+        .update(readFileSync(`${PUBLIC}fonts/${file}`))
+        .digest("hex");
+    expect(PLAIN_R).toEqual({ source: digest("cinzel-semibold.woff2"), served: digest("realms-plain-r.woff2") });
+  });
+
+  it("serves the display face built from the one source the emails are lettered from (brand:display-font)", () => {
+    const digest = (file: string | URL) => createHash("sha256").update(readFileSync(file)).digest("hex");
+    expect(DISPLAY_FONT).toEqual({
+      source: digest(headingFontFile()),
+      served: digest(`${PUBLIC}fonts/realms-letterpress-sc-regular.woff2`),
+    });
+  });
+
+  it("serves the site and the admin page the app's own display face, with its licence", () => {
+    const served = ["realms-letterpress-sc-regular.woff2", "realms-letterpress-sc-regular.OFL.txt"];
+    const differing = ["apps/web/public/fonts/", "apps/admin/public/fonts/"].flatMap((folder) =>
+      served
+        .filter((file) => !readFileSync(`${REPO}${folder}${file}`).equals(readFileSync(`${PUBLIC}fonts/${file}`)))
+        .map((file) => `${folder}${file}`),
+    );
+    expect(differing).toEqual([]);
   });
 
   it("writes no colour, face or mark of a standalone surface's own", () => {
@@ -244,7 +292,8 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
   });
 
   it("leaves no surface on a retired brand value", () => {
-    const hits = SURFACES.flatMap((file) => {
+    const ownColours = BRAND_SURFACES.flatMap((surface) => ("colors" in surface ? [`${REPO}${surface.path}`] : []));
+    const hits = [...SURFACES, ...ownColours, `${REPO}apps/web/src/stats/styles.css`].flatMap((file) => {
       const text = readFileSync(file, "utf8").toLowerCase();
       return RETIRED.filter((value) => text.includes(value.toLowerCase())).map(
         (value) => `${shortPath(file)}: ${value}`,
@@ -252,4 +301,51 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
     });
     expect(hits).toEqual([]);
   });
+});
+
+it("uses the regional Han font first", () => {
+  for (const family of nonEmpty(Object.values(FONTS))) {
+    expect(languageFace("zh-Hans", family).split(",")[0]).toBe('"Noto Sans CJK SC"');
+    expect(languageFace("ja", family).split(",")[0]).toBe('"Noto Sans CJK JP"');
+    expect(languageFace("ko", family).split(",")[0]).toBe('"Noto Sans CJK KR"');
+  }
+});
+
+it("draws every catalog character and keeps each alphabet in its primary face at every weight", () => {
+  const faces = servedFaces();
+  const missing: string[] = [];
+  for (const language of languages) {
+    const catalog = JSON.parse(readFileSync(`${REPO}packages/types/src/words/locales/${language}.json`, "utf8"));
+    const letters = new Set(
+      Object.values(catalog)
+        .join("")
+        .replace(/\{\w+\}/g, ""),
+    );
+    const families = [...Object.values(FONTS), TITLE_FACE, BIG_BUTTON_FACE];
+    for (const stack of new Set(families.map((family) => languageFace(language, family)))) {
+      const drawn = stack.split(", ").flatMap((name) => faces.filter((face) => face.name === name));
+      const primary = drawn.find((face) => !face.restricted)!;
+      const fallback = drawn.filter((item) => item.name !== primary.name);
+      for (const face of drawn.filter((item) => item.name === primary.name)) {
+        const absent = [...letters].filter((letter) => {
+          const code = letter.codePointAt(0)!;
+          if (face.holds(code)) return false;
+          return /[\p{L}\p{M}]/u.test(letter) || !fallback.some((item) => item.holds(code));
+        });
+        if (absent.length) missing.push(`${language} ${face.file} ${absent.join("")}`);
+      }
+    }
+  }
+  expect(missing).toEqual([]);
+});
+
+it("preserves the case of translated text", () => {
+  const playerFiles = sourcesUnder(path("../")).filter(
+    (file) => !/(\.test\.tsx?$|\/(lab|debug|battle-lab|runtime)\/)/.test(file),
+  );
+  const forced = nonEmpty(playerFiles).filter((file) => {
+    const source = readFileSync(file, "utf8");
+    return /\.toUpperCase\(|\buppercase\b/.test(source);
+  });
+  expect(forced).toEqual([]);
 });

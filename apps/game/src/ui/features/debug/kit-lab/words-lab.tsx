@@ -30,6 +30,7 @@ import {
   siteName,
   StructureType,
   structureName,
+  TROOP_TIERS,
   TROOP_TYPES,
   VOICE_RULES,
 } from "@bibliothecadao/types";
@@ -315,7 +316,7 @@ const Nouns = () => (
     <div>
       <p className="text-[#b9ab8e]">Troops</p>
       <p className="mt-1 font-semibold">
-        {TROOP_TYPES.map((troop) => sharedWords.troop[troop].one).join(" · ")}, each T1 to T3: Knight T1
+        {TROOP_TYPES.flatMap((troop) => TROOP_TIERS.map((tier) => sharedWords.troop[troop][tier].other)).join(" · ")}
       </p>
       <p className="mt-4 text-[#b9ab8e]">The three ages</p>
       {(Object.keys(sharedWords.ages) as (keyof typeof sharedWords.ages)[]).map((game) => (

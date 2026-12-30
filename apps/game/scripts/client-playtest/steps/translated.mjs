@@ -14,17 +14,18 @@ import {
   openTheArmyPanel,
   openTheBuildSheet,
   opensAPartBeyond,
+  wheelIntoView,
 } from "./shared.mjs";
 
-const BUILD_TIPS = `JSON.stringify([...document.querySelectorAll("[data-build-sheet] [data-tip]")].map((thing) => {
-  const { left, top, width, height } = thing.getBoundingClientRect();
-  return {
-    line: thing.dataset.tip,
-    offset: [left + width / 2 - innerWidth / 2, top + height / 2 - innerHeight / 2],
-  };
-}))`;
+const BUILD_CARDS = `JSON.stringify([...document.querySelectorAll("[data-build-card]")].map((card) => card.dataset.buildCard))`;
 
-const SHOWN_TIP = `JSON.stringify(document.getElementById("tooltip-root")?.textContent ?? null)`;
+const SHOWN_TIP = `JSON.stringify((() => {
+  const owner = document.querySelector("[data-tip-shown]");
+  return {
+    card: owner?.dataset.buildCard ?? null,
+    line: owner?.querySelector(':scope > :last-child > [role="tooltip"]')?.textContent ?? null,
+  };
+})())`;
 
 const PANELS = [
   ["feed", (browser) => openPlace(browser, HUD_WORDS.feed)],
@@ -80,23 +81,23 @@ const openPanel = ([name, open]) =>
 
 async function hoverEveryBuildCard({ browser, extraScreenshot }) {
   const { tapped, plot } = await openTheBuildSheet(browser);
-  const cards = browser.read(BUILD_TIPS);
-  if (cards.length > 0) browser.hover(cards.at(-1).offset);
   const tips = [];
-  for (const { line, offset } of cards) {
+  for (const name of browser.read(BUILD_CARDS)) {
+    const { offset } = await wheelIntoView(browser, `[data-build-card="${name}"]`);
     browser.hover(offset);
     const shown = await readUntil(
-      () => asDrawn(browser.read(SHOWN_TIP)),
-      (tip) => tip === line,
+      () => browser.read(SHOWN_TIP),
+      ({ card }) => card === name,
       SHEET_WAIT_MS,
     );
-    tips.push({ line, shown });
+    tips.push({ name, card: shown.card, line: asDrawn(shown.line) });
   }
   extraScreenshot("last-tip");
   return { tapped, plot, tips };
 }
 
-const everyTipIsItsCards = ({ tips }) => tips.length > 0 && tips.every(({ line, shown }) => shown === line);
+const everyTipIsItsCards = ({ tips }) =>
+  tips.length > 0 && tips.every(({ name, card, line }) => card === name && line?.startsWith(`${name}: `));
 
 export const TRANSLATED_PAGE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },

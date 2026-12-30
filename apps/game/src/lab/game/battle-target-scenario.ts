@@ -1,11 +1,13 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
-import { deepSites, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { deepScenario, HELD_SITE } from "./deep-scenario";
+import { deepScenario, HELD_SITE, siteId } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
+import { boonDayFacts } from "./boon-scenario";
 import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import marks from "../../../../../contracts/l3/world-native/tests/fixtures/frontier-marks.txt?raw";
 const EXCHANGES = marks.trim().split(/\s+/).map(BigInt);
@@ -22,7 +24,7 @@ export function battleTargetScenario(withOaths = false): LabScenario {
   if (withOaths) holdDamageOaths(game.store, BigInt(SPIRE_ARMY));
   const tile = besideOnOpenLand(game.store, game.store.entityOccupancy(1, SPIRE_ARMY)!);
   game.store.applyFacts(
-    siteAt(game.store, tile, { ...troops, category: "Knight" }, StructureType.Camp).map((fact) => ({
+    siteAt(game.store, tile, { ...troops, category: "Knight" }).map((fact) => ({
       ...fact,
       value: wire(fact.value),
     })),
@@ -36,14 +38,15 @@ export function battleTargetScenario(withOaths = false): LabScenario {
   };
 }
 
+const RIVAL_ASPECT = 2;
+
 export function deepBattleTargetScenario(): LabScenario {
   const game = deepScenario();
   const troops = prepareBattleArmy(game);
   const { store } = game;
-  const heldKind = deepSites.find(({ key }) => key === HELD_SITE)!.id;
   const map = readDeepMap(store, game.startsAt, 1);
   if (map.status !== "ready") throw new Error("The battle target needs a ready Deep");
-  const site = map.sites.find(({ kind }) => kind === heldKind)!;
+  const site = map.sites.find(({ id }) => id === siteId(HELD_SITE))!;
   const garrison = site.garrisons[0]!;
   const guard = store.require("Guard", { game_id: 1, structure_id: site.id, slot: garrison.slot });
   const aspect = store.require("HomeAspect", { game_id: 1, home: garrison.home });
@@ -60,8 +63,12 @@ export function deepBattleTargetScenario(): LabScenario {
       key: store.wireKeyOf("Guard", guard)!,
       value: wire({ ...guard, troops: { ...troops, category: "Knight" } }),
     },
-    { model: "HomeAspect", key: store.wireKeyOf("HomeAspect", aspect)!, value: wire({ ...aspect, aspect: 2 }) },
-    { model: "DeepSite", key: store.wireKeyOf("DeepSite", held)!, value: wire({ ...held, aspect: 2 }) },
+    {
+      model: "HomeAspect",
+      key: store.wireKeyOf("HomeAspect", aspect)!,
+      value: wire({ ...aspect, aspect: RIVAL_ASPECT }),
+    },
+    { model: "DeepSite", key: store.wireKeyOf("DeepSite", held)!, value: wire({ ...held, aspect: RIVAL_ASPECT }) },
     {
       model: "Structure",
       key: store.wireKeyOf("Structure", structure)!,
@@ -77,6 +84,12 @@ export function deepBattleTargetScenario(): LabScenario {
       model: "DeepTick",
       key: store.wireKeyOf("DeepTick", { game_id: 1 })!,
       value: wire({ game_id: 1, paid_tick: tick }),
+    },
+    ...boonDayFacts(store, RIVAL_ASPECT, 0, {}),
+    {
+      model: "AltarMinutes",
+      key: "0xdee20",
+      value: { game_id: 1, aspect: RIVAL_ASPECT, traveller: 48, hunter: 0, worker: 0, warrior: 0 },
     },
   ]);
   return {
@@ -172,7 +185,7 @@ function holdDamageOaths(store: NativeFactStore, explorer_id: bigint) {
       key: store.wireKeyOf("ArmyProgress", key)!,
       value: wire({
         ...progress,
-        oath_slots: 4,
+        oath_slots: 3,
         oaths: (1 << (oaths.POWER - 1)) | (1 << (oaths.GIANTS - 1)),
       }),
     },
@@ -207,7 +220,7 @@ function prepareBattleArmy(game: LabScenario) {
         troop_damage_config: {
           ...rules.troop_damage_config,
           damage_biome_bonus_num: 0,
-          damage_scaling_factor: 36893488147419103232n,
+          damage_scaling_factor: BigInt(release.definition.rules.troop_damage_config.damage_scaling_factor),
         },
         troop_stamina_config: {
           ...rules.troop_stamina_config,

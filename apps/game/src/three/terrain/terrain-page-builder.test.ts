@@ -1,12 +1,13 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { Biome } from "@bibliothecadao/eternum/biome";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
-import { terrainHexCorners, terrainHexToWorld } from "./terrain-coordinates";
+import { areaOf } from "@/testing/terrain/ground-area";
+import { terrainHexToWorld } from "./terrain-coordinates";
 import { plainTerrainPageRequest, prepareTerrainPage } from "./terrain-page-builder";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
-import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
+import type { TerrainCellInput, TerrainGeometryBuffers, TerrainPageRequest } from "./terrain-types";
+import { isTerrainWaterBiome } from "./terrain-water";
 
 import { createAllBiomesTerrainRequest } from "./verification/terrain-verification-fixtures";
 import { RIFT_DEPTH } from "./terrain-rift";
@@ -19,36 +20,29 @@ describe("prepareTerrainPage", () => {
 
     expect(first.fingerprint).toBe(second.fingerprint);
     expect(first.buffers.positions).toEqual(second.buffers.positions);
-    expect(first.waterBuffers?.indices).toEqual(second.waterBuffers?.indices);
+    expect(first.buffers.indices).toEqual(second.buffers.indices);
   });
 
-  it("lays every dry tile's ground at one height, whatever its biome", () => {
-    const page = prepareTerrainPage(
-      createRequest([cell(0, 0, BiomeType.Grassland), cell(1, 0, BiomeType.Snow), cell(2, 0, BiomeType.Bare)]),
-    );
+  it("lays every tile's ground at one height, water like every other biome", () => {
+    const page = prepareTerrainPage(createAllBiomesTerrainRequest());
     const heights = new Set(
       Array.from({ length: page.buffers.positions.length / 3 }, (_, at) => page.buffers.positions[at * 3 + 1]),
     );
 
     expect([...heights]).toEqual([TERRAIN_GROUND_HEIGHT]);
-    expect(page.waterBuffers).toBeNull();
-    expect(Array.from(page.buffers.waterDepth).every((depth) => depth === 0)).toBe(true);
   });
 
-  it("draws the shore between an ocean and its beach, wandering off their shared edge", () => {
-    const [ocean, beach] = [seeded(650, 48), seeded(651, 48)];
-    expect([ocean.biome, beach.biome]).toEqual([BiomeType.Ocean, BiomeType.Beach]);
-    const water = prepareTerrainPage(createRequest([ocean, beach])).waterBuffers!;
-    const shoreline = Array.from(water.waterDepth.keys())
-      .filter((index) => water.waterDepth[index] <= 0.002_001)
-      .map((index) => water.positions[index * 3]);
+  it("covers a sea and its shore whole, with fewer triangles for the open water", () => {
+    const biomeAt = (col: number) => (col < 1 ? BiomeType.Beach : BiomeType.Ocean);
+    const cells = Array.from({ length: 7 }, (_, col) => Array.from({ length: 7 }, (_, row) => ({ col, row }))).flat();
+    const pageOf = (biome: (col: number) => BiomeType) =>
+      prepareTerrainPage(createRequest(cells.map(({ col, row }) => cell(col, row, biome(col))))).buffers;
+    const coast = pageOf(biomeAt);
+    const land = pageOf(() => BiomeType.Beach);
 
-    expect(Math.min(...water.waterDepth)).toBeCloseTo(0.002);
-    expect(Math.max(...water.waterDepth)).toBeGreaterThan(0.05);
-    expect(shoreline.length).toBeGreaterThan(2);
-    const sharedEdge = Math.max(...terrainHexCorners(ocean.col, ocean.row).map(({ x }) => x));
-    const offEdge = shoreline.map((x) => x - sharedEdge);
-    expect(Math.max(...offEdge) - Math.min(...offEdge)).toBeGreaterThan(0.02);
+    expect(areaOf(coast)).toBeCloseTo(areaOf(land), 3);
+    expect(openEdgeLength(coast)).toBeCloseTo(openEdgeLength(land), 3);
+    expect(coast.indices.length).toBeLessThan(land.indices.length / 2);
   });
 
   it("is independent of input traversal order and changes identity with occupancy", () => {
@@ -105,7 +99,6 @@ describe("prepareTerrainPage", () => {
 
     expect(page.diagnostics.fogTerrainCells).toBe(3);
     expect(page.buffers.positions.length).toBeGreaterThan(0);
-    expect(page.waterBuffers).toBeNull();
   });
 
   it("builds a page's plain ground: the same land, with no settlement, road or prop laid over it", () => {
@@ -204,8 +197,12 @@ describe("prepareTerrainPage", () => {
     );
   });
 
-  it("keeps shared surface attributes continuous", () => {
-    const page = prepareTerrainPage(createAllBiomesTerrainRequest());
+  it("keeps shared land attributes continuous", () => {
+    const request = createAllBiomesTerrainRequest();
+    const page = prepareTerrainPage({
+      ...request,
+      cells: request.cells.filter(({ biome }) => !isTerrainWaterBiome(biome)),
+    });
     const attributesByPosition = new Map<string, number[]>();
     const surfaceNormalsByPosition = new Map<string, number[]>();
 
@@ -218,12 +215,7 @@ describe("prepareTerrainPage", () => {
         if (existingNormal) normal.forEach((value, index) => expect(value).toBeCloseTo(existingNormal[index], 5));
         else surfaceNormalsByPosition.set(key, normal);
       }
-      const attributes = [
-        position[1],
-        ...readAttribute(page.buffers.colors, vertex, 3),
-        ...readAttribute(page.buffers.uvs, vertex, 2),
-        ...readAttribute(page.buffers.shore, vertex, 1),
-      ];
+      const attributes = [position[1], ...readAttribute(page.buffers.tints, vertex, 3)];
       const existing = attributesByPosition.get(key);
       if (existing) {
         attributes.forEach((value, index) => expect(value).toBeCloseTo(existing[index], 5));
@@ -233,26 +225,13 @@ describe("prepareTerrainPage", () => {
     }
   });
 
-  it("reuses authoritative explored samples across duplicated terrain vertices", () => {
+  it("keeps one vertex for each point of the ground that neighbouring tiles share", () => {
     const page = prepareTerrainPage(
       createRequest([cell(0, 0, BiomeType.TemperateRainForest), cell(1, 0, BiomeType.TemperateRainForest)]),
     );
 
     expect(page.diagnostics.exploredSurfaceSamples).toBeGreaterThan(0);
-    expect(page.diagnostics.exploredSurfaceSamples).toBeLessThan(page.diagnostics.vertices);
-  });
-
-  it("warps absolute ground coordinates continuously to break visible material repetition", () => {
-    const { positions, uvs } = prepareTerrainPage(createAllBiomesTerrainRequest()).buffers;
-    let maximumOffset = 0;
-
-    for (let vertex = 0; vertex < positions.length / 3; vertex += 1) {
-      const [x, , z] = readAttribute(positions, vertex, 3);
-      const [u, v] = readAttribute(uvs, vertex, 2);
-      maximumOffset = Math.max(maximumOffset, Math.hypot(u - x, v - z));
-    }
-
-    expect(maximumOffset).toBeGreaterThan(0.01);
+    expect(page.diagnostics.vertices).toBe(page.diagnostics.exploredSurfaceSamples);
   });
 
   it("precomputes exact geometry bounds before the page reaches the main thread", () => {
@@ -282,8 +261,18 @@ function readAttribute(buffer: Float32Array | Uint8Array, vertex: number, itemSi
   return Array.from(buffer.subarray(vertex * itemSize, vertex * itemSize + itemSize));
 }
 
-function seeded(col: number, row: number): TerrainCellInput {
-  return cell(col, row, Biome.getBiome(col, row, NEUTRAL_BIOME_CLIMATE));
+const cornersOf = ({ positions, indices }: TerrainGeometryBuffers): [number, number][] =>
+  Array.from(indices, (at) => [positions[at * 3], positions[at * 3 + 2]]);
+
+function openEdgeLength(buffers: TerrainGeometryBuffers): number {
+  const corners = cornersOf(buffers).map(([x, z]) => ({ x, z, key: `${x.toFixed(4)}:${z.toFixed(4)}` }));
+  const edges = new Map<string, number>();
+  corners.forEach((from, at) => {
+    const to = corners[at % 3 === 2 ? at - 2 : at + 1];
+    if (!edges.delete(`${to.key}>${from.key}`))
+      edges.set(`${from.key}>${to.key}`, Math.hypot(to.x - from.x, to.z - from.z));
+  });
+  return [...edges.values()].reduce((sum, length) => sum + length, 0);
 }
 
 function cell(col: number, row: number, biome: BiomeType): TerrainCellInput {
@@ -297,7 +286,7 @@ function unknownCell(col: number, row: number, previewBiome = BiomeType.Grasslan
 function createRequest(cells: TerrainCellInput[]): TerrainPageRequest {
   return {
     cells,
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo: [],
     mapCenter: 0,
     pageKey: "builder-fixture",

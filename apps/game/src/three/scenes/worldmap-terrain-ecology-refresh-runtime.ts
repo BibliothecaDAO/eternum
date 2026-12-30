@@ -76,7 +76,6 @@ export function collectWorldmapTerrainEcologyAnchors(input: CollectWorldmapTerra
   const roadAnchors: TerrainRoadAnchor[] = [];
   const settlementAnchors: TerrainSettlementAnchor[] = [];
   for (const structure of input.projection.getStructuresInBounds(input.toProjectionBounds(localBounds))) {
-    if (structure.reserved || structure.entityId === null) continue;
     const normalized = input.normalizeStructureHex(structure.hexCoords);
     if (!visibleCells.has(hexCellKey(normalized.col, normalized.row))) continue;
     const facts = input.getStructureFacts(structure.entityId);

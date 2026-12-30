@@ -32,6 +32,7 @@ pub enum Story {
     SiteUsed: crate::relics::SiteUsed,
     RelicCollected: crate::army_relics::RelicCollected,
     GiftSealBought: crate::fragments::GiftSealBought,
+    PetFreed: crate::pets::PetFreed,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]

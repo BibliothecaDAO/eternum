@@ -3,7 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { words } from "@/ui/design-system/kit/words";
 
 // The lab draws the game's own HUD on the lab's game; only the network and the identity stand in.
 vi.mock("@/hooks/context/identity-session", async (original) => ({
@@ -16,6 +18,7 @@ const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
 
 let host: HTMLDivElement;
 let root: Root;
+beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("min-width"),
@@ -50,24 +53,6 @@ const labAt = (view: string) => (
 );
 const forecast = () => document.querySelector('[data-popover-panel="quick-attack"]');
 
-it("draws the game's own Build plan panel in a Blitz player's rail without a redundant order choice when signed out", async () => {
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/unified/blitz"]}>
-        <QueryClientProvider client={new QueryClient()}>
-          <Routes>
-            <Route path="unified/:view?" element={<UnifiedHudLab />} />
-          </Routes>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    ),
-  );
-  const panel = host.querySelector('section[aria-label="Build plan"]');
-  expect(panel).not.toBeNull();
-  expect(panel!.querySelector('button[aria-label="Order to follow"]')).toBeNull();
-  expect(panel!.textContent).not.toContain("djizus");
-});
-
 describe("the Blitz attack lab's forecast", () => {
   it("opens over the HUD and goes from the shared surfaces when the lab leaves for another view", async () => {
     await act(async () => root.render(labAt("blitz-attack")));
@@ -88,4 +73,15 @@ describe("the Blitz attack lab's forecast", () => {
     expect(usePopoverStore.getState().surface).toMatchObject(later);
     root = createRoot(host);
   });
+});
+
+it("keeps Blitz's minimap in the left column on a desktop's map", async () => {
+  window.history.replaceState({}, "", "/g/0x1ab/1/map");
+  try {
+    await act(async () => root.render(labAt("blitz")));
+    const column = host.querySelector(`aside[aria-label="${words.realm}"]`)!;
+    expect(column.querySelectorAll(`section[aria-label="${words.hud.minimap}"]`)).toHaveLength(1);
+  } finally {
+    window.history.replaceState({}, "", "/");
+  }
 });

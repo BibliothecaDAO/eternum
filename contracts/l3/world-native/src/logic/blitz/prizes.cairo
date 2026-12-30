@@ -1,3 +1,35 @@
+use crate::exploration_rewards::ExplorationReward;
+
+fn pool_reward(
+    rewards: Span<ExplorationReward>, boosts: crate::troops::TroopBoosts, timestamp: u64, seed: u256,
+) -> crate::resources::ResourceAmount {
+    let drawn = draw(rewards, seed);
+    let amount = drawn.amount * crate::rules::RESOURCE_PRECISION;
+    crate::resources::ResourceAmount {
+        resource_type: drawn.resource_type,
+        amount: if crate::relics::bonus_active(boosts.incr_explore_reward_end_at, timestamp) {
+            amount + amount * boosts.incr_explore_reward_percent_num.into() / 10000
+        } else {
+            amount
+        },
+    }
+}
+
+fn draw(rewards: Span<ExplorationReward>, seed: u256) -> ExplorationReward {
+    let mut total: u128 = 0;
+    for reward in rewards {
+        total += *reward.weight;
+    }
+    let mut roll = crate::random::range(seed, 18, total);
+    for reward in rewards {
+        if roll < *reward.weight {
+            return *reward;
+        }
+        roll -= *reward.weight;
+    }
+    panic!("invalid exploration draw")
+}
+
 #[starknet::contract]
 pub mod PrizesLogic {
     use starknet::ContractAddress;
@@ -18,6 +50,16 @@ pub mod PrizesLogic {
     component!(path: RaceState, storage: race, event: RaceEvent);
     #[abi(embed_v0)]
     impl DeepTicks = RaceState::DeepTicksImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl RatingView of crate::logic::release::ISlotFamilyView<ContractState> {
+        fn slot_family_view(self: @ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
+            let mut fields = calldata;
+            let account: ContractAddress = Serde::deserialize(ref fields).expect('INVALID_ACCOUNT');
+            assert!(fields.is_empty(), "invalid account");
+            let rating = crate::logic::blitz::rating::rating_of(account, crate::logic::blitz::season::current());
+            array![rating.into()].span()
+        }
+    }
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
     struct Storage {
@@ -61,11 +103,9 @@ pub mod PrizesLogic {
             if tile.data / crate::map::REWARD_EXTRACTED_FLAG % 2 == 1 {
                 return ();
             }
-            let reward = crate::exploration_rewards::pool_reward(
+            let reward = super::pool_reward(
                 crate::balance::exploration::EXPLORATION_REWARDS.span(),
-                explorer.troops,
-                context.rules.unbox().troop_limit_config,
-                crate::balance::exploration::EXPLORATION_STRENGTH_CAP,
+                explorer.troops.boosts,
                 context.timestamp,
                 seed,
             );

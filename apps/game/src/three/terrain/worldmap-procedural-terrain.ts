@@ -1,28 +1,30 @@
+import { settledGraphics } from "../render-profile";
+import { gust } from "../effects/weather-nodes";
+import { WindPlanes, windMaterial } from "../effects/wind-planes";
+import { MAP_RINGS, windyCell } from "./map-rings";
+import { TerrainPreparationCancelled } from "./terrain-page-worker-client";
+import type { LayerClimate } from "./layer-biomes";
+import type { GroundContacts } from "./ground-contacts";
 import type { GroundLights } from "./ground-lights";
 import { MAP_MARKS } from "../map-marks";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
-import { NEUTRAL_BIOME_CLIMATE, type BiomeClimateConfig } from "@bibliothecadao/eternum";
-import { BiomeType, getNeighborHexes, type LayerPlace } from "@bibliothecadao/types";
-import type { Group, Scene } from "three";
+import { type LayerPlace } from "@bibliothecadao/types";
+import type { DirectionalLight, Group, PerspectiveCamera, Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 
 import { scheduleFrameBudgetWork, type FrameBudgetWorkScheduler } from "../frame-budget-work-queue";
 import { ProceduralTerrain, type TerrainPresentationDiagnostics, type TerrainQuality } from "./procedural-terrain";
-import { REGION_EDGE } from "./region-edge";
+import { BLITZ_EDGE } from "./blitz-edge";
 import { worldOrigin } from "../world-origin";
-import { hexCellKey } from "./hex-cell-key";
+import { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainFogMask } from "./terrain-fog-mask";
 import { plainTerrainPageRequest } from "./terrain-page-builder";
-import { terrainHexToWorld, type TerrainWorldCoordinate } from "./terrain-coordinates";
-import { buildTerrainRoadSegments } from "./terrain-roads";
-import { MAX_TERRAIN_SETTLEMENT_INFLUENCE_RADIUS } from "./terrain-settlements";
+import { type TerrainWorldCoordinate } from "./terrain-coordinates";
 import type {
   PreparedTerrainPage,
-  TerrainCellInput,
   TerrainPageRequest,
   TerrainRoadAnchor,
-  TerrainRoadSegment,
   TerrainSettlementAnchor,
   TerrainSurfaceSample,
 } from "./terrain-types";
@@ -31,7 +33,11 @@ import { TERRAIN_PROP_POOL_PAGE_SLOTS } from "./terrain-prop-pools";
 import type { TerrainFogFieldStats } from "./terrain-fog-field";
 import type { LandSweep } from "./terrain-fog-reveal";
 import type { TerrainMovementInteraction } from "./terrain-movement-effects";
-import { chunkKeyOf } from "../utils/chunk-geometry";
+import {
+  buildWorldmapTerrainPageRequest,
+  buildWorldmapTerrainRoadSegments,
+  partitionWorldmapTerrainPages,
+} from "./worldmap-page-requests";
 
 interface WorldmapProceduralCell {
   surfacePresentation?: EtherealSurface;
@@ -46,7 +52,7 @@ interface WorldmapProceduralCell {
 export interface WorldmapProceduralPresentationInput {
   surfacePresentation?: "world" | "ethereal";
   cells: readonly WorldmapProceduralCell[];
-  climate?: BiomeClimateConfig;
+  climate?: LayerClimate;
   /** Authoritative content changes commit together; camera coverage can stream as ambient pages become ready. */
   commitMode?: "atomic" | "ambient";
   mapCenter: number;
@@ -182,28 +188,6 @@ interface TerrainPageReuse {
   reusedPages: number;
 }
 
-interface WorldmapTerrainPageCells {
-  cells: TerrainCellInput[];
-  pageKey: string;
-  startCol: number;
-  startRow: number;
-}
-
-/** The whole-window part of a request build, shared by every page request. */
-interface WorldmapTerrainPagePartition {
-  cells: TerrainCellInput[];
-  cellsByKey: ReadonlyMap<number, TerrainCellInput>;
-  pages: WorldmapTerrainPageCells[];
-}
-
-interface WorldBounds {
-  maxX: number;
-  maxZ: number;
-  minX: number;
-  minZ: number;
-}
-
-const BIOME_VALUES = new Set<string>(Object.values(BiomeType));
 // Out-and-back pans reuse the expensive worker result. The cache holds one prepared version per page, the latest:
 // reveals, armies arriving and leaving and neighbours keep changing a page's request, and keeping every version grew
 // one page to 164 copies in a 50-minute session. A version that comes back is built again. The cache then
@@ -211,7 +195,8 @@ const BIOME_VALUES = new Set<string>(Object.values(BiomeType));
 // ocean and 0.66 MiB of ethereal basalt, so the budget keeps four 4x4 camera windows of land and still holds a full
 // window of open sea.
 const PREPARED_PAGE_CACHE_BYTES_LIMIT = 128 * 1024 * 1024;
-const ROAD_PAGE_PADDING = 1.5;
+const preparedPageBytes = (page: PreparedTerrainPage, signature: string) =>
+  page.diagnostics.geometryBytes + signature.length * Uint16Array.BYTES_PER_ELEMENT;
 const PRESENT_STEP_METRIC: Record<TerrainPresentStep, TerrainPresentStepMetric> = {
   "terrain:present:page": "presentPageTaskMaxMs",
   "terrain:present:release": "presentPageTaskMaxMs",
@@ -220,16 +205,16 @@ const PRESENT_STEP_METRIC: Record<TerrainPresentStep, TerrainPresentStepMetric> 
   "terrain:present:roads": "presentRequestsMaxMs",
 };
 
-class SupersededPresentationError extends Error {
-  constructor() {
-    super("Terrain presentation was superseded");
-    this.name = "SupersededPresentationError";
-  }
-}
-
+const gustCell = (x: number, z: number, radius: number) => windyCell(x, z, radius, true);
 export class WorldmapProceduralTerrain {
   readonly object3d: Group;
+  private readonly animalView = new TerrainPropView();
   private readonly terrain: ProceduralTerrain;
+  private readonly wind?: WindPlanes;
+
+  get biomeTexture() {
+    return this.terrain.biomeTexture;
+  }
 
   get groundLights(): GroundLights {
     return this.terrain.groundLights;
@@ -258,10 +243,16 @@ export class WorldmapProceduralTerrain {
   constructor(options?: { compilePipelines?: PipelineCompiler; scene?: Scene }) {
     this.terrain = new ProceduralTerrain({
       streaming: true,
-      regionEdge: REGION_EDGE,
+      blitzEdge: BLITZ_EDGE,
       compilePipelines: options?.compilePipelines,
       scene: options?.scene,
     });
+    if (options?.scene && settledGraphics()?.preferences.quality !== "low")
+      this.wind = new WindPlanes(
+        options.scene,
+        (x, z) => this.sampleHeight(x, z),
+        (high) => windMaterial(this.biomeTexture, high),
+      );
     this.terrain.setGridAtRest(MAP_MARKS.grid.surfaceAtRest);
     this.object3d = this.terrain.object3d;
     this.object3d.name = "worldmap-procedural-terrain";
@@ -283,7 +274,7 @@ export class WorldmapProceduralTerrain {
     try {
       return await this.runPresentation(run, input);
     } catch (error) {
-      if (error instanceof SupersededPresentationError) return null;
+      if (error instanceof TerrainPreparationCancelled) return null;
       throw error;
     }
   }
@@ -303,7 +294,7 @@ export class WorldmapProceduralTerrain {
   }
 
   setGridFocus(cursor: TerrainWorldCoordinate | null, army: TerrainWorldCoordinate | null): void {
-    this.terrain.setGridFocus(cursor, army);
+    this.terrain.setGridFocus(army || this.surfacePresentation === "ethereal" ? cursor : null, army);
   }
 
   setGroundLightStrength(strength: number): void {
@@ -330,8 +321,17 @@ export class WorldmapProceduralTerrain {
     this.terrain.whenShroudRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number): void {
-    this.terrain.update(deltaSeconds);
+  update(
+    deltaSeconds: number,
+    camera: PerspectiveCamera,
+    sun: DirectionalLight,
+    sites?: (contacts: GroundContacts) => void,
+  ): void {
+    if (this.presentedCellCount && MAP_RINGS.on.value && this.terrain.windStrength > 0)
+      this.wind?.update(gust.value > 0 ? gustCell : windyCell);
+    else this.wind?.hide();
+    this.animalView.lookFrom(camera, sun);
+    this.terrain.update(deltaSeconds, this.animalView, sun, sites);
   }
 
   getShroudStats(): TerrainFogFieldStats {
@@ -394,7 +394,7 @@ export class WorldmapProceduralTerrain {
     this.presentationRevision += 1;
     this.terrain.present([]);
     this.presentedPages.clear();
-    this.clearPreparedWork();
+    this.cancelPendingPages();
     this.presentedCellCount = 0;
   }
 
@@ -403,9 +403,12 @@ export class WorldmapProceduralTerrain {
     this.cancelActiveRun?.();
     this.cancelActiveRun = null;
     this.presentationRevision += 1;
-    this.clearPreparedWork();
+    this.cancelPendingPages();
     this.presentedPages.clear();
     this.presentedCellCount = 0;
+    this.wind?.dispose();
+    this.preparedByPageKey.clear();
+    this.preparedCacheBytes = 0;
     this.terrain.dispose();
   }
 
@@ -530,7 +533,7 @@ export class WorldmapProceduralTerrain {
     let cancelRun = () => undefined;
     const cancelled = new Promise<never>((_resolve, reject) => {
       cancelRun = () => {
-        reject(new SupersededPresentationError());
+        reject(new TerrainPreparationCancelled());
       };
     });
     this.cancelActiveRun = cancelRun;
@@ -562,7 +565,7 @@ export class WorldmapProceduralTerrain {
     return this.runTimedStep(run, step, work).then(({ value }) => value);
   }
 
-  private runTimedStep<T>(
+  private async runTimedStep<T>(
     run: PresentationRun,
     step: TerrainPresentStep,
     work: () => T,
@@ -582,7 +585,9 @@ export class WorldmapProceduralTerrain {
       },
       step,
     );
-    return Promise.race([scheduled, run.cancelled]);
+    const result = await Promise.race([scheduled, run.cancelled]);
+    if (!result) throw new TerrainPreparationCancelled();
+    return result;
   }
 
   private runCurrentStep<T>(run: PresentationRun, step: TerrainPresentStep, work: () => T): T {
@@ -598,7 +603,7 @@ export class WorldmapProceduralTerrain {
   }
 
   private requireCurrent(run: PresentationRun): void {
-    if (run.revision !== this.presentationRevision) throw new SupersededPresentationError();
+    if (run.revision !== this.presentationRevision) throw new TerrainPreparationCancelled();
   }
 
   private recordPresentStep(step: TerrainPresentStep, durationMs: number): void {
@@ -723,6 +728,7 @@ export class WorldmapProceduralTerrain {
   }
 
   private refreshPresentedCellCount(): void {
+    this.wind?.hide();
     this.presentedCellCount = Array.from(this.presentedPages.values()).reduce(
       (count, { page }) => count + page.request.cells.length,
       0,
@@ -882,7 +888,7 @@ export class WorldmapProceduralTerrain {
     const pageKey = prepared.request.pageKey;
     this.removePreparedPage(pageKey);
     this.preparedByPageKey.set(pageKey, { signature, page: prepared });
-    this.preparedCacheBytes += prepared.diagnostics.geometryBytes;
+    this.preparedCacheBytes += preparedPageBytes(prepared, signature);
     this.prunePreparedCache();
   }
 
@@ -897,14 +903,12 @@ export class WorldmapProceduralTerrain {
   private removePreparedPage(pageKey: string): void {
     const cached = this.preparedByPageKey.get(pageKey);
     if (!cached) return;
-    this.preparedCacheBytes -= cached.page.diagnostics.geometryBytes;
+    this.preparedCacheBytes -= preparedPageBytes(cached.page, cached.signature);
     this.preparedByPageKey.delete(pageKey);
   }
 
-  private clearPreparedWork(): void {
+  private cancelPendingPages(): void {
     this.preparedCacheRevision += 1;
-    this.preparedByPageKey.clear();
-    this.preparedCacheBytes = 0;
     this.pendingBySignature.clear();
   }
 }
@@ -928,64 +932,6 @@ function prioritizePagePreparations(
     .map(({ preparation }) => preparation);
 }
 
-/** The presentation's request build in one call: what `presentAsync` runs as partition, roads, and page steps. */
-export function buildWorldmapTerrainPageRequests(input: WorldmapProceduralPresentationInput): TerrainPageRequest[] {
-  const partition = partitionWorldmapTerrainPages(input);
-  const roadSegments = buildWorldmapTerrainRoadSegments(input, partition);
-  return partition.pages.map((page) => buildWorldmapTerrainPageRequest(input, partition, page, roadSegments));
-}
-
-function partitionWorldmapTerrainPages(input: WorldmapProceduralPresentationInput): WorldmapTerrainPagePartition {
-  requirePageSize(input.pageWidth, "width");
-  requirePageSize(input.pageHeight, "height");
-  requirePageOrigin(input.pageOrigin);
-  const cells = input.cells.map(toTerrainCell);
-  const pagesByKey = new Map<number, WorldmapTerrainPageCells>();
-  const cellsByKey = new Map<number, TerrainCellInput>();
-  // Bucketing is linear; each page sorts its own cells inside its request task.
-  for (const cell of cells) {
-    resolvePageCells(pagesByKey, cell, input).cells.push(cell);
-    cellsByKey.set(hexCellKey(cell.col, cell.row), cell);
-  }
-  return {
-    cells,
-    cellsByKey,
-    pages: Array.from(pagesByKey.values())
-      .filter((page) => !input.visiblePageKeys || input.visiblePageKeys.includes(page.pageKey))
-      .toSorted((left, right) => left.startRow - right.startRow || left.startCol - right.startCol),
-  };
-}
-
-function buildWorldmapTerrainRoadSegments(
-  input: WorldmapProceduralPresentationInput,
-  partition: WorldmapTerrainPagePartition,
-): TerrainRoadSegment[] {
-  return buildTerrainRoadSegments({ anchors: input.roadAnchors ?? [], cellsByKey: partition.cellsByKey });
-}
-
-function buildWorldmapTerrainPageRequest(
-  input: WorldmapProceduralPresentationInput,
-  partition: WorldmapTerrainPagePartition,
-  page: WorldmapTerrainPageCells,
-  roadSegments: readonly TerrainRoadSegment[],
-): TerrainPageRequest {
-  const cells = canonicalTerrainCells(page.cells);
-  const bounds = resolvePageWorldBounds(cells);
-  return {
-    cells,
-    climate: input.climate ?? NEUTRAL_BIOME_CLIMATE,
-    surfacePresentation: input.surfacePresentation,
-    halo: resolvePageHalo(cells, partition.cellsByKey),
-    mapCenter: input.mapCenter,
-    pageKey: page.pageKey,
-    propDensityMultiplier: input.propDensityMultiplier,
-    roadSegments: resolvePageRoadSegments(bounds, roadSegments),
-    settlementAnchors: resolvePageSettlementAnchors(bounds, input.settlementAnchors ?? []),
-    strictBiomeParity: false,
-    subdivisions: input.subdivisions ?? 3,
-  };
-}
-
 /**
  * The cache key is the whole request and the floating origin the page is drawn around, so a newly landed neighbour
  * legitimately rebuilds the pages whose halo it changed, and a page built around another origin is never placed again.
@@ -1001,127 +947,6 @@ function summarizePreparedPages(pages: readonly PreparedTerrainPage[]): {
   return {
     biomeMismatchCount: pages.reduce((count, page) => count + page.diagnostics.biomeMismatchCount, 0),
   };
-}
-
-function resolvePageCells(
-  pagesByKey: Map<number, WorldmapTerrainPageCells>,
-  cell: TerrainCellInput,
-  input: WorldmapProceduralPresentationInput,
-): WorldmapTerrainPageCells {
-  const startCol = resolvePageStart(cell.col, input.pageOrigin.col, input.pageWidth);
-  const startRow = resolvePageStart(cell.row, input.pageOrigin.row, input.pageHeight);
-  const key = hexCellKey(startCol, startRow);
-  let page = pagesByKey.get(key);
-  if (!page) {
-    page = { cells: [], pageKey: chunkKeyOf(startRow, startCol), startCol, startRow };
-    pagesByKey.set(key, page);
-  }
-  return page;
-}
-
-function resolvePageStart(coordinate: number, origin: number, size: number): number {
-  return Math.floor((coordinate - origin) / size) * size + origin;
-}
-
-function resolvePageHalo(
-  pageCells: readonly TerrainCellInput[],
-  cellsByKey: ReadonlyMap<number, TerrainCellInput>,
-): TerrainCellInput[] {
-  const ownedKeys = new Set(pageCells.map((cell) => hexCellKey(cell.col, cell.row)));
-  const haloByKey = new Map<number, TerrainCellInput>();
-  for (const cell of pageCells) {
-    for (const neighbor of getNeighborHexes(cell.col, cell.row)) {
-      const key = hexCellKey(neighbor.col, neighbor.row);
-      const candidate = cellsByKey.get(key);
-      if (candidate && !ownedKeys.has(key)) haloByKey.set(key, candidate);
-    }
-  }
-  return canonicalTerrainCells(Array.from(haloByKey.values()));
-}
-
-function resolvePageRoadSegments(
-  bounds: WorldBounds,
-  roadSegments: readonly TerrainRoadSegment[],
-): TerrainRoadSegment[] {
-  const reach = expandWorldBounds(bounds, ROAD_PAGE_PADDING);
-  return roadSegments.filter(
-    ({ start, end }) =>
-      Math.max(start[0], end[0]) >= reach.minX &&
-      Math.min(start[0], end[0]) <= reach.maxX &&
-      Math.max(start[1], end[1]) >= reach.minZ &&
-      Math.min(start[1], end[1]) <= reach.maxZ,
-  );
-}
-
-function resolvePageSettlementAnchors(
-  bounds: WorldBounds,
-  anchors: readonly TerrainSettlementAnchor[],
-): TerrainSettlementAnchor[] {
-  const reach = expandWorldBounds(bounds, MAX_TERRAIN_SETTLEMENT_INFLUENCE_RADIUS);
-  return anchors
-    .filter(({ col, row }) => containsWorldPoint(reach, terrainHexToWorld(col, row)))
-    .toSorted((left, right) => left.structureId.localeCompare(right.structureId));
-}
-
-function resolvePageWorldBounds(cells: readonly TerrainCellInput[]): WorldBounds {
-  const bounds = { maxX: -Infinity, maxZ: -Infinity, minX: Infinity, minZ: Infinity };
-  for (const { col, row } of cells) {
-    const { x, z } = terrainHexToWorld(col, row);
-    bounds.minX = Math.min(bounds.minX, x);
-    bounds.maxX = Math.max(bounds.maxX, x);
-    bounds.minZ = Math.min(bounds.minZ, z);
-    bounds.maxZ = Math.max(bounds.maxZ, z);
-  }
-  return bounds;
-}
-
-function expandWorldBounds(bounds: WorldBounds, padding: number): WorldBounds {
-  return {
-    maxX: bounds.maxX + padding,
-    maxZ: bounds.maxZ + padding,
-    minX: bounds.minX - padding,
-    minZ: bounds.minZ - padding,
-  };
-}
-
-function containsWorldPoint(bounds: WorldBounds, point: TerrainWorldCoordinate): boolean {
-  return point.x >= bounds.minX && point.x <= bounds.maxX && point.z >= bounds.minZ && point.z <= bounds.maxZ;
-}
-
-function toTerrainCell(cell: WorldmapProceduralCell): TerrainCellInput {
-  const biome = resolveBiomeKey(cell.biomeKey);
-  return {
-    ...(cell.surfacePresentation ? { surfacePresentation: cell.surfacePresentation } : {}),
-    ...(cell.deepZone ? { deepZone: cell.deepZone } : {}),
-    biome,
-    col: cell.col,
-    occupied: cell.occupied,
-    previewBiome: biome,
-    row: cell.row,
-    ...(cell.underMist ? { underMist: cell.underMist } : {}),
-  };
-}
-
-function resolveBiomeKey(biomeKey: string): BiomeType | null {
-  if (biomeKey === "Outline" || biomeKey === "Empty") return null;
-  const normalized = biomeKey.endsWith("Alt") ? biomeKey.slice(0, -3) : biomeKey;
-  return BIOME_VALUES.has(normalized) && normalized !== BiomeType.None ? (normalized as BiomeType) : null;
-}
-
-function canonicalTerrainCells(cells: readonly TerrainCellInput[]): TerrainCellInput[] {
-  return cells.toSorted((left, right) => left.row - right.row || left.col - right.col);
-}
-
-function requirePageOrigin(origin: WorldmapProceduralPresentationInput["pageOrigin"]): void {
-  if (!Number.isInteger(origin.col) || !Number.isInteger(origin.row)) {
-    throw new Error("Worldmap procedural terrain page origin must use integer coordinates");
-  }
-}
-
-function requirePageSize(value: number, axis: string): void {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`Worldmap procedural terrain page ${axis} must be a positive integer`);
-  }
 }
 
 function finiteMetric(value: number | null): number | null {

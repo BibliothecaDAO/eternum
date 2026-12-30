@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const SOURCE_SCAN_RULE = "source-rule/no-source-scan-test";
 export const UNSWEPT_NOISE_RULE = "source-rule/noise-in-the-heavy-call-sweep";
-export const POINT_LIGHT_RULE = "source-rule/no-point-light";
+const POINT_LIGHT_RULE = "source-rule/no-point-light";
 
 const THREE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/three");
 const SWEEP = resolve(THREE_DIR, "heavy-shader-calls.test.ts");
@@ -123,7 +123,15 @@ const RULES = {
   },
   "no-point-light": selectorRule(
     "NewExpression:matches([callee.name=/^(PointLight|SpotLight)$/], [callee.property.name=/^(PointLight|SpotLight)$/])",
-    "Every lit pixel pays for a point or spot light, idle or not, about 5 ms a frame each on the A20e: light the ground through GroundLights (src/three/terrain/ground-lights.ts) or draw an unlit glow.",
+    "Every lit pixel pays for a point or spot light, idle or not, about 5 ms a frame each on the A20e: a scene has one at most, claimed through sceneLightOf (src/three/scene-light.ts) where the backend affords it; else light the ground through GroundLights (src/three/terrain/ground-lights.ts) or draw an unlit glow.",
+  ),
+  "one-renderer-start": selectorRule(
+    ":matches(ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name='WebGPURenderer'], ObjectPattern > Property[key.name='WebGPURenderer'], MemberExpression[property.name='WebGPURenderer'])",
+    "A renderer starts through createWebGPURendererBackend (three/webgpu-renderer-backend.ts), which falls back to WebGL2 on a weak device and reports a lost one.",
+  ),
+  "starts-the-client-renderer": selectorRule(
+    ":matches(ImportDeclaration[source.value='three/webgpu'] > ImportSpecifier[importKind='value'][imported.name='WebGPURenderer'], ImportExpression[source.value='three/webgpu'])",
+    "Start the client's WebGPURenderer (three/webgpu-renderer.ts), not three's own: three's lights the sky with a shine that pales every surface.",
   ),
   "one-season-reader": selectorRule(
     ":matches(Identifier[name='season_number'], Literal[value='season_number'])",
@@ -133,11 +141,26 @@ const RULES = {
     "CallExpression:matches([callee.name='displayPlayerName'], [callee.property.name='displayPlayerName'])",
     "The client turns a profile into a shown name in one place, services/identity/player-profiles.ts: read the name through it.",
   ),
+  "launcher-wears-the-worn-look": selectorRule(
+    "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name=/^(APP_LOOK|SKIN_LOOK|KIT_FACES|UI_SKIN|matchLook|useMatchLook|lookNow)$/]",
+    "A launcher screen names no look: it takes the kit's parts, TONE or appLook() from three/ui/ui-kit.ts for the shared look.",
+  ),
+  "match-look-keeps-its-least-letter": selectorRule(
+    "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name='hudLook']",
+    "A match's screen takes its look from matchLook (three/game-ui/match-look.ts) or useMatchLook, which keep its letters readable at the screen's scale.",
+  ),
   "core-names-by-resolver": selectorRule(
     "CallExpression[callee.name='displayPlayerName']:not([arguments.1.callee.name='playerName']):not([arguments.1.expression.callee.name='resolvePlayerName'])",
     "Core names a player only from the resolver the client hands it (playerName or resolvePlayerName?.()): a name it read itself shows the stand-in for an unavailable one.",
   ),
 };
+
+const RENDERER_STARTERS = [
+  "apps/game/src/three/webgpu-renderer-backend.ts",
+  "apps/game/src/three/debug/procedural-terrain-debug-renderer.ts",
+  "apps/game/src/ui/features/debug/kit-lab/picture-renderer.ts",
+  "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
+];
 
 const plugins = { "source-rule": { rules: RULES } };
 
@@ -160,6 +183,41 @@ export const sourceRuleGuardConfigs = [
     rules: { "source-rule/one-name-formatter": "error" },
   },
   {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "apps/game/src/three/test-utils/**",
+      "apps/game/src/three/webgpu-renderer.ts",
+      ...RENDERER_STARTERS,
+    ],
+    plugins,
+    rules: { "source-rule/one-renderer-start": "error" },
+  },
+  {
+    files: ["apps/game/src/launcher/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/launcher/match-chat/**"],
+    plugins,
+    rules: { "source-rule/launcher-wears-the-worn-look": "error" },
+  },
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "apps/game/src/lab/**",
+      "apps/game/src/testing/**",
+      "apps/game/src/shell/share/day-card.ts",
+      "apps/game/src/three/game-ui/match-look.ts",
+      "apps/game/src/three/ui/poster.ts",
+    ],
+    plugins,
+    rules: { "source-rule/match-look-keeps-its-least-letter": "error" },
+  },
+  {
+    files: RENDERER_STARTERS,
+    plugins,
+    rules: { "source-rule/starts-the-client-renderer": "error" },
+  },
+  {
     files: ["packages/core/src/**/*.ts"],
     ignores: ["**/*.test.ts"],
     plugins,
@@ -178,7 +236,7 @@ export const sourceRuleGuardConfigs = [
   },
   {
     files: ["apps/game/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/three/scene-light.ts"],
     plugins,
     rules: { [POINT_LIGHT_RULE]: "error" },
   },

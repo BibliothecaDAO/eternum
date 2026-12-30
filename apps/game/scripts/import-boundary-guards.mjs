@@ -28,6 +28,13 @@ const LAZY_COMPONENT = {
 
 const REACT_LAZY_PROPERTY = { object: "React", property: "lazy", message: LAZY_COMPONENT.message };
 
+const RAW_CLOCK = {
+  group: ["**/hooks/helpers/use-block-timestamp"],
+  message:
+    "The match's frame is drawn whole each time one of its readings changes, so a reading follows what it shows (useTickSelection, useShownDayClock), never the clock's seconds.",
+};
+
+const FRAME_SOURCES = "apps/game/src/ui/features/frontier/frame/**/*.{ts,tsx}";
 const CLIENT_SOURCES = "apps/game/src/**/*.{ts,tsx}";
 const LAZY_COMPONENT_SOURCE = "apps/game/src/utils/lazy-component.ts";
 const CONFIG_SOURCES = "apps/game/src/config/**/*.{ts,tsx}";
@@ -40,6 +47,13 @@ export const importBoundaryGuardConfigs = [
     rules: {
       [IMPORT_BOUNDARY_RULE]: ["error", { paths: [LAZY_COMPONENT], patterns: [BENCH_SCRIPTS] }],
       [LAZY_PROPERTY_RULE]: ["error", REACT_LAZY_PROPERTY],
+    },
+  },
+  {
+    files: [FRAME_SOURCES],
+    ignores: [TESTS],
+    rules: {
+      [IMPORT_BOUNDARY_RULE]: ["error", { paths: [LAZY_COMPONENT], patterns: [BENCH_SCRIPTS, RAW_CLOCK] }],
     },
   },
   {

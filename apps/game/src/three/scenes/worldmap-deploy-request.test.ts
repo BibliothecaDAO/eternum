@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { configManager } from "@bibliothecadao/eternum";
+import { ActionType, configManager } from "@bibliothecadao/eternum";
 import { Direction, getNeighborHexes } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 
@@ -44,8 +44,8 @@ describe("the tiles a shown deploy lights", () => {
 
   it("lights a deploy order on each tile the sheet can send to, and nothing on the others", () => {
     const lit = deployOrderPaths(home, ring).getHighlightDescriptors();
-    expect(lit.map(({ hex, kind }) => [hex.col + center, hex.row + center, kind])).toEqual(
-      ring.slice(0, 4).map(({ col, row }) => [col, row, "create-army"]),
+    expect(lit.map(({ hex, actionType }) => [hex.col + center, hex.row + center, actionType])).toEqual(
+      ring.slice(0, 4).map(({ col, row }) => [col, row, ActionType.CreateArmy]),
     );
   });
 

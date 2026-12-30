@@ -1,12 +1,10 @@
 use snforge_std::EventSpyTrait;
-use snforge_std::fs::{FileTrait, read_txt};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::army_relics::RelicKind;
 use crate::fragments::{
-    BuyItem, EXPEDITION_PACK_FILL_RELICS, EXPEDITION_PACK_REFILLS, EXPEDITION_PACK_REROLLS, FILL_RELICS_PACK_QTY,
-    FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PACK_PRICE_EXPEDITION,
-    PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, STARKNET_WALLET_FRAGMENTS, SealCredit, ShopItemKind,
-    ShopPackId, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
+    BuyItem, FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PackCredit,
+    SEAL_FRAGMENTS, SealCredit, ShopItemKind, ShopPackId, UseItem, item_kind_id, offer, pack_id_index,
+    quest_boost_seconds,
 };
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{ExplorerRecordTrait, StaminaSource};
@@ -76,10 +74,16 @@ fn credits_land_while_the_deep_is_behind_the_clock_and_leave_its_cursor_where_it
     snforge_std::start_cheat_block_timestamp(d.games, now);
     deep_paid_to(d, game_id, behind);
     assert!(credit(d, game_id, friend(d, 'behind', 100)));
-    assert!(credit_pack(d, game_id, PackCredit { id: 'behind', account: d.actor, pack_id: ShopPackId::Refills10 }));
+    assert!(
+        credit_pack(
+            d, game_id, PackCredit { id: 'behind', account: d.actor, pack_id: pack_id_index(ShopPackId::Refills10) },
+        ),
+    );
     assert!(credit_seal(d, game_id, SealCredit { id: 'behind', account: d.actor }));
     assert_eq!(balance(d, game_id), 100);
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), REFILL_PACK_QTY.into());
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
+    );
     snforge_std::interact_with_state(
         d.games,
         || {
@@ -105,6 +109,49 @@ fn held_items(d: super::Deployment, game_id: u32, kind: ShopItemKind) -> u16 {
     snforge_std::interact_with_state(d.games, || crate::logic::fragments::item_count(game_id, d.actor, kind))
 }
 
+fn packed(pack: ShopPackId, kind: ShopItemKind) -> u16 {
+    (*offer(pack).item_counts.span().at(item_kind_id(kind).into())).into()
+}
+
+fn pack_credit(d: super::Deployment, id: felt252, pack: ShopPackId) -> PackCredit {
+    PackCredit { id, account: d.actor, pack_id: pack_id_index(pack) }
+}
+
+#[feature("safe_dispatcher")]
+fn credit_boon_pack(d: super::Deployment, game_id: u32, credit: PackCredit, day: u64) -> bool {
+    snforge_std::start_cheat_caller_address(d.games, super::authority());
+    let credited = super::entry::IHomeGrantsSafeDispatcher { contract_address: d.games }
+        .credit_boon_pack(game_id, credit, day)
+        .is_ok();
+    snforge_std::stop_cheat_caller_address(d.games);
+    credited
+}
+
+fn shop_game() -> (super::Deployment, u32) {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 10);
+    (d, game_id)
+}
+
+fn later_game(d: super::Deployment) -> u32 {
+    super::play_fixture::create_game(d.games, super::play_fixture::fixture_params('later'))
+}
+
+fn wears_the_gift(d: super::Deployment) -> bool {
+    snforge_std::interact_with_state(d.games, || crate::logic::skins::holds(d.actor, crate::names::GIFT_ARCHER_SKIN))
+}
+
+fn assert_holds(d: super::Deployment, game_id: u32, pack: ShopPackId, times: u16) {
+    assert_eq!(balance(d, game_id), offer(pack).fragments.into() * times.into());
+    for kind in array![
+        ShopItemKind::StaminaRefill, ShopItemKind::OathReroll, ShopItemKind::FillRelics, ShopItemKind::Sword,
+        ShopItemKind::Shield,
+    ] {
+        assert_eq!(held_items(d, game_id, kind), packed(pack, kind) * times);
+    }
+}
+
 fn set_stamina(d: super::Deployment, key: crate::troops::ExplorerKey, deficit: u64) -> u64 {
     set_stamina_at(d, key, deficit, FIXTURE_START + 10)
 }
@@ -116,8 +163,8 @@ fn set_stamina_at(d: super::Deployment, key: crate::troops::ExplorerKey, deficit
             let original = crate::logic::troops::explorer(key).unwrap();
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
             let rules = crate::commands::load_context(key.game_id, 0, at).rules.unbox();
-            let maximum = crate::progression::stamina_max(
-                crate::logic::progression::require(key), army.troops.category, rules.troop_stamina_config,
+            let maximum = crate::logic::progression::stamina_max(
+                key, army.troops.category, army.troops.tier, rules.troop_stamina_config,
             );
             let mut bar = army.troops.stamina.inline();
             bar.amount = maximum - deficit;
@@ -226,31 +273,6 @@ fn only_the_ledger_operator_credits_a_friend_s_fragments_once_for_each_credit_id
     assert_eq!(balance(d, game_id), 1100);
 }
 
-#[test]
-fn a_starknet_wallet_credit_pays_its_fragments_once_per_account_and_grants_that_account_alone() {
-    let (d, game_id, _) = super::registrar::setup_frontier_relics();
-    super::entry::set_operator(d, super::authority());
-    let grant = FragmentCredit {
-        id: crate::logic::fragments::starknet_wallet_credit_id(d.actor),
-        account: d.actor,
-        amount: STARKNET_WALLET_FRAGMENTS.into(),
-    };
-    assert!(!holds_starknet_wallet_grant(d, game_id, d.actor));
-    assert!(credit(d, game_id, grant));
-    assert!(credit(d, game_id, grant));
-    assert!(!credit(d, game_id, FragmentCredit { account: super::authority(), ..grant }));
-    assert_eq!(balance(d, game_id), 100);
-    assert!(holds_starknet_wallet_grant(d, game_id, d.actor));
-    assert!(!holds_starknet_wallet_grant(d, game_id, super::authority()));
-    let misdirected = crate::logic::fragments::starknet_wallet_credit_id(super::authority());
-    assert!(credit(d, game_id, friend(d, misdirected, 100)));
-    assert!(!holds_starknet_wallet_grant(d, game_id, super::authority()));
-}
-
-fn holds_starknet_wallet_grant(d: super::Deployment, game_id: u32, account: starknet::ContractAddress) -> bool {
-    snforge_std::interact_with_state(d.games, || crate::logic::fragments::holds_starknet_wallet_grant(game_id, account))
-}
-
 fn refusal(d: super::Deployment, game_id: u32, command: crate::commands::Command, at: u64) -> ByteArray {
     let mut events = snforge_std::spy_events();
     assert!(!super::resource_commands::execute_in_game(d, game_id, command, at));
@@ -328,6 +350,37 @@ fn buying_items_charges_single_config_prices_and_accumulates_inventory() {
 }
 
 #[test]
+fn only_swords_and_shields_are_season_items() {
+    assert!(!crate::fragments::is_season_item(ShopItemKind::StaminaRefill));
+    assert!(!crate::fragments::is_season_item(ShopItemKind::OathReroll));
+    assert!(!crate::fragments::is_season_item(ShopItemKind::FillRelics));
+    assert!(crate::fragments::is_season_item(ShopItemKind::Sword));
+    assert!(crate::fragments::is_season_item(ShopItemKind::Shield));
+}
+
+#[test]
+fn swords_and_shields_sell_in_the_season_game_only() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    earn(d, game_id, 1000);
+    snforge_std::interact_with_state(
+        d.games,
+        || starknet::storage::StoragePointerWriteAccess::write(crate::state::write().entry.current_season, game_id),
+    );
+    buy_item(d, game_id, ShopItemKind::Sword, 1);
+    buy_item(d, game_id, ShopItemKind::Shield, 2);
+    assert_eq!(held_items(d, game_id, ShopItemKind::Sword), 1);
+    assert_eq!(held_items(d, game_id, ShopItemKind::Shield), 2);
+}
+
+#[test]
+#[should_panic(expected: "swords and shields are sold in the season's shop")]
+fn a_sword_is_refused_outside_the_season_game() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    earn(d, game_id, 1000);
+    buy_item(d, game_id, ShopItemKind::Sword, 1);
+}
+
+#[test]
 #[should_panic(expected: "invalid item quantity")]
 fn buying_zero_items_is_refused() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
@@ -347,11 +400,13 @@ fn buying_items_without_enough_fragments_is_refused() {
 fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_once() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
     super::entry::set_operator(d, super::authority());
-    assert_eq!(PACK_PRICE_EXPEDITION, 299);
-    assert_eq!(WELCOME_PACK_FRAGMENTS, 500);
     snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 10);
     let mut spy = snforge_std::spy_events();
-    assert!(credit_pack(d, game_id, PackCredit { id: 'p-welcome', account: d.actor, pack_id: ShopPackId::Welcome }));
+    assert!(
+        credit_pack(
+            d, game_id, PackCredit { id: 'p-welcome', account: d.actor, pack_id: pack_id_index(ShopPackId::Welcome) },
+        ),
+    );
     let mut fragment_rows = array![];
     for (_, event) in spy.get_events().events {
         if *event.keys.at(event.keys.len() - 1) == 'Fragments' {
@@ -360,7 +415,7 @@ fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_
     }
     assert_eq!(
         fragment_rows.span(),
-        array![array![2, game_id.into(), d.actor.into(), 1, WELCOME_PACK_FRAGMENTS.into()].span()].span(),
+        array![array![2, game_id.into(), d.actor.into(), 1, offer(ShopPackId::Welcome).fragments.into()].span()].span(),
     );
     assert!(
         snforge_std::interact_with_state(
@@ -369,32 +424,179 @@ fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_
     );
     assert_eq!(
         snforge_std::interact_with_state(d.games, || crate::logic::fragments::quest_boost_expires_at(game_id, d.actor)),
-        FIXTURE_START + 10 + WELCOME_PACK_BOOST_SECONDS.into(),
+        FIXTURE_START + 10 + quest_boost_seconds(ShopPackId::Welcome),
     );
     assert!(
-        credit_pack(d, game_id, PackCredit { id: 'p-expedition', account: d.actor, pack_id: ShopPackId::Expedition }),
+        credit_pack(
+            d,
+            game_id,
+            PackCredit { id: 'p-expedition', account: d.actor, pack_id: pack_id_index(ShopPackId::Expedition) },
+        ),
     );
     assert!(
-        credit_pack(d, game_id, PackCredit { id: 'p-refills10', account: d.actor, pack_id: ShopPackId::Refills10 }),
+        credit_pack(
+            d,
+            game_id,
+            PackCredit { id: 'p-refills10', account: d.actor, pack_id: pack_id_index(ShopPackId::Refills10) },
+        ),
     );
     assert!(
-        credit_pack(d, game_id, PackCredit { id: 'p-rerolls10', account: d.actor, pack_id: ShopPackId::Rerolls10 }),
+        credit_pack(
+            d,
+            game_id,
+            PackCredit { id: 'p-rerolls10', account: d.actor, pack_id: pack_id_index(ShopPackId::Rerolls10) },
+        ),
     );
     assert!(
-        credit_pack(d, game_id, PackCredit { id: 'p-fill10', account: d.actor, pack_id: ShopPackId::FillRelics10 }),
+        credit_pack(
+            d,
+            game_id,
+            PackCredit { id: 'p-fill10', account: d.actor, pack_id: pack_id_index(ShopPackId::FillRelics10) },
+        ),
     );
-    assert_eq!(balance(d, game_id), WELCOME_PACK_FRAGMENTS.into());
+    assert_eq!(balance(d, game_id), offer(ShopPackId::Welcome).fragments.into());
     assert_eq!(
         held_items(d, game_id, ShopItemKind::StaminaRefill),
-        WELCOME_PACK_REFILLS.into() + EXPEDITION_PACK_REFILLS.into() + REFILL_PACK_QTY.into(),
+        packed(ShopPackId::Welcome, ShopItemKind::StaminaRefill)
+            + packed(ShopPackId::Expedition, ShopItemKind::StaminaRefill)
+            + packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
     );
     assert_eq!(
         held_items(d, game_id, ShopItemKind::OathReroll),
-        WELCOME_PACK_REROLLS.into() + EXPEDITION_PACK_REROLLS.into() + REROLL_PACK_QTY.into(),
+        packed(ShopPackId::Welcome, ShopItemKind::OathReroll)
+            + packed(ShopPackId::Expedition, ShopItemKind::OathReroll)
+            + packed(ShopPackId::Rerolls10, ShopItemKind::OathReroll),
     );
     assert_eq!(
         held_items(d, game_id, ShopItemKind::FillRelics),
-        EXPEDITION_PACK_FILL_RELICS.into() + FILL_RELICS_PACK_QTY.into(),
+        packed(ShopPackId::Expedition, ShopItemKind::FillRelics)
+            + packed(ShopPackId::FillRelics10, ShopItemKind::FillRelics),
+    );
+}
+
+#[test]
+fn the_welcome_pack_bought_first_brings_the_gift_beside_it() {
+    let (d, game_id) = shop_game();
+    assert!(credit_pack(d, game_id, pack_credit(d, 'paid', ShopPackId::Welcome)));
+    assert!(!wears_the_gift(d));
+    assert!(credit_pack(d, game_id, pack_credit(d, 'gift', ShopPackId::FirstPurchaseGift)));
+    assert_eq!(balance(d, game_id), 700);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
+    assert_eq!(held_items(d, game_id, ShopItemKind::OathReroll), 1);
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::logic::fragments::quest_boost_expires_at(game_id, d.actor)),
+        FIXTURE_START + 10 + 5 * 86400,
+    );
+    assert!(wears_the_gift(d));
+}
+
+#[test]
+fn a_first_payment_of_one_dollar_brings_the_gift_once_however_often_it_is_sent() {
+    let (d, game_id) = shop_game();
+    let gift = pack_credit(d, 'one-dollar-gift', ShopPackId::FirstPurchaseGift);
+    let dollar: u128 = 100;
+    let paid: u128 = dollar + offer(ShopPackId::FirstPurchaseGift).fragments.into();
+    for _ in 0..2_u8 {
+        assert!(credit(d, game_id, friend(d, 'one-dollar', dollar)));
+        assert!(credit_pack(d, game_id, gift));
+        assert_eq!(balance(d, game_id), paid);
+    }
+    assert!(wears_the_gift(d));
+    assert!(credit(d, game_id, friend(d, 'second-dollar', dollar)));
+    assert!(!credit_pack(d, game_id, pack_credit(d, 'second-gift', ShopPackId::FirstPurchaseGift)));
+    assert_eq!(balance(d, game_id), paid + dollar);
+}
+
+#[test]
+fn a_later_game_refuses_the_gift_an_account_already_had_and_sells_it_the_welcome_pack_again() {
+    let (d, game_id) = shop_game();
+    assert!(credit_pack(d, game_id, pack_credit(d, 'gift', ShopPackId::FirstPurchaseGift)));
+    assert!(credit_pack(d, game_id, pack_credit(d, 'welcome', ShopPackId::Welcome)));
+    let later = later_game(d);
+    assert!(!credit_pack(d, later, pack_credit(d, 'gift', ShopPackId::FirstPurchaseGift)));
+    assert!(!credit_pack(d, later, pack_credit(d, 'gift-2', ShopPackId::FirstPurchaseGift)));
+    assert_eq!(balance(d, later), 0);
+    assert!(credit_pack(d, later, pack_credit(d, 'welcome-2', ShopPackId::Welcome)));
+    assert_holds(d, later, ShopPackId::Welcome, 1);
+}
+
+#[test]
+fn a_season_offer_sells_once_a_game_and_gives_its_row() {
+    for pack in array![ShopPackId::City, ShopPackId::Kingdom, ShopPackId::Empire, ShopPackId::Boss] {
+        let (d, game_id) = shop_game();
+        assert!(credit_pack(d, game_id, pack_credit(d, 'first', pack)));
+        assert!(credit_pack(d, game_id, pack_credit(d, 'first', pack)));
+        assert!(!credit_pack(d, game_id, pack_credit(d, 'second', pack)));
+        assert_holds(d, game_id, pack, 1);
+        let later = later_game(d);
+        assert!(credit_pack(d, later, pack_credit(d, 'later', pack)));
+        assert_holds(d, later, pack, 1);
+    }
+}
+
+#[test]
+#[feature("safe_dispatcher")]
+fn each_boon_day_sells_one_boon_pack() {
+    let (d, game_id) = shop_game();
+    let first = pack_credit(d, 'boon-1', ShopPackId::Boon);
+    let second = pack_credit(d, 'boon-2', ShopPackId::Boon);
+    snforge_std::start_cheat_caller_address(d.games, d.actor);
+    assert!(
+        super::entry::IHomeGrantsSafeDispatcher { contract_address: d.games }
+            .credit_boon_pack(game_id, first, 4)
+            .is_err(),
+    );
+    snforge_std::stop_cheat_caller_address(d.games);
+    assert!(credit_boon_pack(d, game_id, first, 4));
+    assert!(credit_boon_pack(d, game_id, first, 4));
+    assert!(!credit_boon_pack(d, game_id, second, 4));
+    assert_holds(d, game_id, ShopPackId::Boon, 1);
+    assert!(!credit_boon_pack(d, game_id, first, 5));
+    assert!(credit_boon_pack(d, game_id, second, 5));
+    assert!(!credit_boon_pack(d, game_id, first, 5));
+    assert_holds(d, game_id, ShopPackId::Boon, 2);
+}
+
+#[test]
+fn only_a_boon_pack_names_a_day() {
+    let (d, game_id) = shop_game();
+    assert!(!credit_pack(d, game_id, pack_credit(d, 'dayless', ShopPackId::Boon)));
+    assert!(!credit_boon_pack(d, game_id, pack_credit(d, 'dated', ShopPackId::Welcome), 4));
+    assert_eq!(balance(d, game_id), 0);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
+}
+
+#[test]
+fn a_swords_and_shields_pack_bought_in_any_game_fills_the_season_game_s_shop() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 10);
+    let pack = PackCredit { id: 'gear', account: d.actor, pack_id: pack_id_index(ShopPackId::SwordsShields5) };
+    assert!(!credit_pack(d, game_id, pack));
+    let season = game_id + 1;
+    snforge_std::interact_with_state(
+        d.games,
+        || starknet::storage::StoragePointerWriteAccess::write(crate::state::write().entry.current_season, season),
+    );
+    assert!(credit_pack(d, game_id, pack));
+    assert_eq!(held_items(d, season, ShopItemKind::Sword), packed(ShopPackId::SwordsShields5, ShopItemKind::Sword));
+    assert_eq!(held_items(d, season, ShopItemKind::Shield), packed(ShopPackId::SwordsShields5, ShopItemKind::Shield));
+    assert_eq!(held_items(d, game_id, ShopItemKind::Sword), 0);
+}
+
+#[test]
+fn a_pack_number_the_release_does_not_know_is_refused_and_credits_nothing() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 10);
+    assert!(!credit_pack(d, game_id, PackCredit { id: 'unknown', account: d.actor, pack_id: 255 }));
+    assert!(
+        credit_pack(
+            d, game_id, PackCredit { id: 'unknown', account: d.actor, pack_id: pack_id_index(ShopPackId::Refills10) },
+        ),
+    );
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
     );
 }
 
@@ -404,10 +606,14 @@ fn a_welcome_pack_bought_before_the_main_phase_boosts_five_days_from_its_start()
     super::entry::set_operator(d, super::authority());
     let start = snforge_std::interact_with_state(d.games, || crate::logic::game::game(game_id).start_main_at);
     snforge_std::start_cheat_block_timestamp(d.games, start - 100);
-    assert!(credit_pack(d, game_id, PackCredit { id: 'early', account: d.actor, pack_id: ShopPackId::Welcome }));
+    assert!(
+        credit_pack(
+            d, game_id, PackCredit { id: 'early', account: d.actor, pack_id: pack_id_index(ShopPackId::Welcome) },
+        ),
+    );
     assert_eq!(
         snforge_std::interact_with_state(d.games, || crate::logic::fragments::quest_boost_expires_at(game_id, d.actor)),
-        start + WELCOME_PACK_BOOST_SECONDS.into(),
+        start + quest_boost_seconds(ShopPackId::Welcome),
     );
 }
 
@@ -416,7 +622,7 @@ fn a_welcome_pack_bought_before_the_main_phase_boosts_five_days_from_its_start()
 fn only_the_ledger_operator_credits_packs_idempotently_and_enforces_welcome_once_only() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
     super::entry::set_operator(d, super::authority());
-    let welcome = PackCredit { id: 'pack-1', account: d.actor, pack_id: ShopPackId::Welcome };
+    let welcome = PackCredit { id: 'pack-1', account: d.actor, pack_id: pack_id_index(ShopPackId::Welcome) };
     snforge_std::start_cheat_caller_address(d.games, d.actor);
     assert!(
         super::entry::IHomeGrantsSafeDispatcher { contract_address: d.games }.credit_pack(game_id, welcome).is_err(),
@@ -425,16 +631,32 @@ fn only_the_ledger_operator_credits_packs_idempotently_and_enforces_welcome_once
     snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 50);
     assert!(credit_pack(d, game_id, welcome));
     assert!(credit_pack(d, game_id, welcome));
-    assert!(!credit_pack(d, game_id, PackCredit { id: 'pack-1', account: d.actor, pack_id: ShopPackId::Expedition }));
-    assert!(!credit_pack(d, game_id, PackCredit { id: 'pack-2', account: d.actor, pack_id: ShopPackId::Welcome }));
-    assert!(credit_pack(d, game_id, PackCredit { id: 'pack-3', account: d.actor, pack_id: ShopPackId::FillRelics10 }));
-    assert_eq!(balance(d, game_id), WELCOME_PACK_FRAGMENTS.into());
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), WELCOME_PACK_REFILLS.into());
-    assert_eq!(held_items(d, game_id, ShopItemKind::OathReroll), WELCOME_PACK_REROLLS.into());
-    assert_eq!(held_items(d, game_id, ShopItemKind::FillRelics), FILL_RELICS_PACK_QTY.into());
+    assert!(
+        !credit_pack(
+            d, game_id, PackCredit { id: 'pack-1', account: d.actor, pack_id: pack_id_index(ShopPackId::Expedition) },
+        ),
+    );
+    assert!(
+        !credit_pack(
+            d, game_id, PackCredit { id: 'pack-2', account: d.actor, pack_id: pack_id_index(ShopPackId::Welcome) },
+        ),
+    );
+    assert!(
+        credit_pack(
+            d, game_id, PackCredit { id: 'pack-3', account: d.actor, pack_id: pack_id_index(ShopPackId::FillRelics10) },
+        ),
+    );
+    assert_eq!(balance(d, game_id), offer(ShopPackId::Welcome).fragments.into());
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Welcome, ShopItemKind::StaminaRefill),
+    );
+    assert_eq!(held_items(d, game_id, ShopItemKind::OathReroll), packed(ShopPackId::Welcome, ShopItemKind::OathReroll));
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::FillRelics), packed(ShopPackId::FillRelics10, ShopItemKind::FillRelics),
+    );
     assert_eq!(
         snforge_std::interact_with_state(d.games, || crate::logic::fragments::quest_boost_expires_at(game_id, d.actor)),
-        FIXTURE_START + 50 + WELCOME_PACK_BOOST_SECONDS.into(),
+        FIXTURE_START + 50 + quest_boost_seconds(ShopPackId::Welcome),
     );
 }
 
@@ -474,7 +696,7 @@ fn stamina_refill_item_is_refused_in_the_deep() {
     earn(d, game_id, ITEM_PRICE_STAMINA_REFILL.into());
     buy_item(d, game_id, ShopItemKind::StaminaRefill, 1);
     set_stamina(d, key, 20);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     use_item(d, key, ShopItemKind::StaminaRefill);
 }
 
@@ -489,10 +711,15 @@ fn drained(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> u6
     set_stamina_at(d, key, maximum, at)
 }
 
+fn refilled_from_empty(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> u64 {
+    drained(d, key, at);
+    super::resource_commands::assert_executes(d, key.game_id, refill(key), at);
+    stamina(d, key)
+}
+
 fn assert_refill_fills(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) {
     let maximum = drained(d, key, at);
-    super::resource_commands::assert_executes(d, key.game_id, refill(key), at);
-    assert_eq!(stamina(d, key), maximum);
+    assert_eq!(refilled_from_empty(d, key, at), maximum);
 }
 
 fn refused_refill(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> ByteArray {
@@ -520,18 +747,80 @@ fn muster_in_slot(
     super::resource_commands::assert_executes(
         d, home.game_id, super::registrar::muster_command(home, category.into(), 0, 0), at,
     );
-    let slot = crate::troops::ArmySlotKey { game_id: home.game_id, structure_id: home.entity_id, epoch: day, slot: 0 };
+    let slot = crate::troops::RealmSlotKey { game_id: home.game_id, structure_id: home.entity_id, slot: 0 };
     let explorer_id = snforge_std::interact_with_state(
-        d.games, || crate::logic::army_slot_storage::read(slot).unwrap().explorer_id,
+        d.games, || crate::logic::slot_rows::read(slot).unwrap().explorer_id,
     );
     crate::troops::ExplorerKey { game_id: home.game_id, explorer_id }
 }
 
+fn assert_five_refills_fade(d: super::Deployment, key: crate::troops::ExplorerKey) {
+    hold_refills(d, key.game_id, 5);
+    let maximum = drained(d, key, REFILL_AT);
+    let decay: u64 = crate::fragments::STAMINA_REFILL_DECAY_PERCENT.into();
+    let mut kept: u64 = 1;
+    let mut whole: u64 = 1;
+    for _ in 0_u8..5 {
+        assert_eq!(refilled_from_empty(d, key, REFILL_AT), maximum * kept / whole);
+        kept *= 100 - decay;
+        whole *= 100;
+    }
+    assert_eq!(held_items(d, key.game_id, ShopItemKind::StaminaRefill), 0);
+}
+
 #[test]
-fn an_army_s_refill_fills_its_bar_once_a_game_day_and_the_second_is_refused_keeping_the_item() {
+fn five_refills_of_one_army_in_a_day_each_give_a_fifth_less_than_the_one_before() {
+    let (d, _, key) = super::registrar::setup_frontier_relics();
+    assert_five_refills_fade(d, key);
+}
+
+#[test]
+fn five_refills_fade_by_the_same_share_on_a_longer_bar() {
+    let (d, _, key) = super::registrar::setup_frontier_relics();
+    let base = drained(d, key, REFILL_AT);
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let progress = crate::logic::progression::require(key);
+            crate::logic::progression::write(
+                key, crate::progression::ArmyProgress { oaths: crate::oaths::bit(crate::oaths::TITANS), ..progress },
+            );
+        },
+    );
+    assert_eq!(drained(d, key, REFILL_AT), base + crate::oaths::TITANS_STAMINA.into());
+    assert_five_refills_fade(d, key);
+}
+
+#[test]
+fn a_refill_larger_than_the_room_left_stops_at_the_full_bar() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     hold_refills(d, game_id, 2);
     assert_refill_fills(d, key, REFILL_AT);
+    let maximum = set_stamina_at(d, key, 1, REFILL_AT);
+    super::resource_commands::assert_executes(d, game_id, refill(key), REFILL_AT);
+    assert_eq!(stamina(d, key), maximum);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
+}
+
+#[test]
+fn a_refill_that_would_add_nothing_is_refused_and_keeps_the_item() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    hold_refills(d, game_id, 1);
+    let maximum = drained(d, key, REFILL_AT);
+    let mut used = 0_u8;
+    while crate::fragments::stamina_refill_gain(maximum, used) != 0 {
+        used += 1;
+    }
+    let refills = used;
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let record = crate::logic::troops::explorer(key).unwrap().into_record();
+            for _ in 0..refills {
+                crate::logic::slot_rows::take_refill(key, record);
+            }
+        },
+    );
     assert_eq!(refused_refill(d, key, REFILL_AT), "no refill left today");
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
 }
@@ -548,7 +837,7 @@ fn the_next_game_day_restores_a_full_bar_again() {
 }
 
 #[test]
-fn a_disbanded_and_redeployed_army_keeps_its_day_s_refill_used_while_another_army_starts_full() {
+fn a_disbanded_and_redeployed_army_keeps_its_refill_count_while_another_army_starts_at_a_full_bar() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     let (_, other) = super::registrar::expedition_armies(d, home_of(d, key));
     hold_refills(d, game_id, 3);
@@ -561,9 +850,10 @@ fn a_disbanded_and_redeployed_army_keeps_its_day_s_refill_used_while_another_arm
     );
     let redeployed = muster_in_slot(d, home_of(d, other), 0, REFILL_AT);
     assert!(redeployed.explorer_id != key.explorer_id);
-    assert_eq!(refused_refill(d, redeployed, REFILL_AT), "no refill left today");
+    let maximum = drained(d, redeployed, REFILL_AT);
+    assert_eq!(refilled_from_empty(d, redeployed, REFILL_AT), crate::fragments::stamina_refill_gain(maximum, 1));
     assert_refill_fills(d, other, REFILL_AT);
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
 }
 
 #[test]
@@ -587,7 +877,7 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
             relics
                 .army_relic_effects
                 .write(
-                    (game_id, key.explorer_id, crate::army_relics::kind_id(RelicKind::Plunder)),
+                    (game_id, key.explorer_id, crate::army_relics::kind_id(RelicKind::StaminaRegen)),
                     Some((2, FIXTURE_START + 10)),
                 );
         },
@@ -596,7 +886,6 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
     let loadout = snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key));
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Blade), 3);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Ward), 0);
-    assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Plunder), 1);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::StaminaRegen), 1);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Antidote), 1);
     assert_eq!(held_items(d, game_id, ShopItemKind::FillRelics), 0);
@@ -604,11 +893,15 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
 
 #[test]
 #[should_panic(expected: "no empty relic slots")]
-fn fill_relics_item_refuses_when_no_slot_is_fillable() {
+fn fill_relics_gives_an_empty_army_the_four_kinds_at_rank_one_and_refuses_a_second_fill() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     earn(d, game_id, ITEM_PRICE_FILL_RELICS.into() * 2);
     buy_item(d, game_id, ShopItemKind::FillRelics, 2);
     use_item(d, key, ShopItemKind::FillRelics);
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key)),
+        crate::army_relics::ArmyRelics { blade: 1, ward: 1, plunder: 0, stamina_regen: 1, antidote: 1 },
+    );
     use_item(d, key, ShopItemKind::FillRelics);
 }
 
@@ -618,7 +911,7 @@ fn fill_relics_item_is_refused_in_the_deep() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     earn(d, game_id, ITEM_PRICE_FILL_RELICS.into());
     buy_item(d, game_id, ShopItemKind::FillRelics, 1);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     use_item(d, key, ShopItemKind::FillRelics);
 }
 
@@ -741,18 +1034,4 @@ fn buy_gift_seal_records_monotonic_persistent_rows_and_emits_story_even_when_hol
             .span(),
     );
     assert_eq!(stories, 2);
-}
-
-#[test]
-fn starknet_wallet_credit_ids_match_the_client_vectors() {
-    let values = read_txt(@FileTrait::new("../fixtures/starknet-wallet-credits.txt"));
-    assert_eq!(values.len(), 9);
-    let mut values = values.span();
-    let skin: u8 = (*values.pop_front().unwrap()).try_into().unwrap();
-    assert_eq!(skin, crate::logic::fragments::STARKNET_WALLET_REALM_SKIN);
-    while !values.is_empty() {
-        let account: starknet::ContractAddress = (*values.pop_front().unwrap()).try_into().unwrap();
-        let id = *values.pop_front().unwrap();
-        assert_eq!(crate::logic::fragments::starknet_wallet_credit_id(account), id);
-    }
 }

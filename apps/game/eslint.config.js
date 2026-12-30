@@ -64,7 +64,7 @@ const OWNED_FORMATS = [
   },
   {
     selector: "Literal[value=/did not answer|unavailable right now|unavailable\\.$/]",
-    message: "A failed read is worded by ServiceFailure, one line per service.",
+    message: "A failed read is worded by failureLine (design-system/kit/failure-lines.ts), one line per service.",
   },
 ];
 
@@ -108,21 +108,6 @@ export default tseslint.config(
     files: ["src/ui/features/frontier/**/*.{ts,tsx}", "src/ui/design-system/kit/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": ["error", NO_MUTATING_SORT, NO_RETIRED_TOKENS, ...READABLE_RULES],
-    },
-  },
-  {
-    // The failure owner is the one file that words a failure; it comes after the kit's rules, which it narrows.
-    files: ["src/ui/design-system/kit/service-failure.tsx"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        NO_MUTATING_SORT,
-        NO_RETIRED_TOKENS,
-        ...READABLE_RULES,
-        { selector: `Literal[value=${COLOUR_LITERAL}]`, message: COLOUR_MESSAGE },
-        { selector: `TemplateElement[value.raw=${COLOUR_LITERAL}]`, message: COLOUR_MESSAGE },
-        ...OWNED_FORMATS.slice(0, 2),
-      ],
     },
   },
   {

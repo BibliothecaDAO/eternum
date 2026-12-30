@@ -12,6 +12,10 @@ export interface ShieldLogo {
   dispose(): void;
 }
 
+export function removeShieldLogo(troop: Object3D): void {
+  troop.getObjectByName(SHIELD_LOGO_NODE)?.removeFromParent();
+}
+
 export function findShieldLogo(troop: Object3D): ShieldLogo | null {
   const plate = troop.getObjectByName(SHIELD_LOGO_NODE);
   if (!(plate instanceof Mesh)) return null;

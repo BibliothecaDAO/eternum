@@ -1,3 +1,5 @@
+import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
+import { message } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -13,8 +15,8 @@ describe("the doorway", () => {
       doorwayView({ source: "entry", phase: phase as never, audience: "player", signedIn: true });
     expect(track(entry("loading"))).toBe("account:running realm:waiting map:waiting play:waiting");
     expect(track(entry("settlement"))).toBe("account:done realm:running map:waiting play:waiting");
-    expect(track(entry("settlement-waiting"))).toBe("account:done realm:running map:waiting play:waiting");
-    expect(entry("settlement-waiting").blocker).toEqual({ kind: "waiting", for: "settlement" });
+    expect(entry("waiting").blocker).toEqual({ kind: "waiting" });
+    expect(entry("no-seat").blocker).toEqual({ kind: "no-seat" });
     expect(track(entry("ready"))).toBe("account:done realm:done map:running play:waiting");
   });
 
@@ -53,9 +55,8 @@ describe("the doorway", () => {
       doorwayView({ source: "entry", phase: "loading", audience: "player", signedIn: true, stalled: true }).blocker,
     ).toEqual({ kind: "retry", line: words.doorway.tooLong(words.doorway.account) });
     expect(
-      doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true, stalled: true })
-        .blocker,
-    ).toEqual({ kind: "waiting", for: "settlement" });
+      doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true, stalled: true }).blocker,
+    ).toEqual({ kind: "waiting" });
   });
 
   it("walks a spectator only through the map and play", () => {
@@ -78,7 +79,7 @@ describe("the doorway", () => {
     expect(doorwayView({ source: "boot", phase: "reconnect_required", audience: "player" }).blocker?.kind).toBe(
       "sign-in",
     );
-    const unset = "Your account could not be set up.";
+    const unset = message("notice.accountSetup");
     expect(
       doorwayView({ source: "boot", phase: "reconnect_required", audience: "player", accountError: unset }).blocker,
     ).toEqual({ kind: "retry", line: unset });
@@ -112,7 +113,7 @@ describe("the doorway", () => {
       source: "boot",
       phase: "reconnect_required",
       audience: "player",
-      accountError: "Signed in on 8 devices (max).",
+      accountError: DEVICE_LIMIT_REACHED,
     });
     expect(view.blocker).toEqual({ kind: "devices" });
   });
@@ -130,8 +131,8 @@ describe("the doorway", () => {
   });
 
   it("fills one bar across the track, the map's span following its model loads", () => {
-    const boot = (phase: Parameters<typeof doorwayView>[0]["phase"], modelShare?: number) =>
-      doorwayView({ source: "boot", phase: phase as never, audience: "player", modelShare }).percent;
+    const boot = (phase: Parameters<typeof doorwayView>[0]["phase"], viewShare?: number) =>
+      doorwayView({ source: "boot", phase: phase as never, audience: "player", viewShare }).percent;
     expect(doorwayView({ source: "entry", phase: "loading", audience: "player", signedIn: true }).percent).toBe(0);
     expect(doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }).percent).toBe(10);
     expect(boot("select_world")).toBe(25);
@@ -142,14 +143,13 @@ describe("the doorway", () => {
     expect(boot("ready")).toBe(100);
     // A spectator's bar is the map and play alone.
     expect(
-      doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", modelShare: 1 }).percent,
+      doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", viewShare: 1 }).percent,
     ).toBe(93);
   });
 
   it("holds the boot doorway with a waiting blocker when the game has not started yet, yielding to ended or refused", () => {
     expect(doorwayView({ source: "boot", phase: "select_world", audience: "player", waiting: true }).blocker).toEqual({
       kind: "waiting",
-      for: "main",
     });
     expect(
       doorwayView({ source: "boot", phase: "select_world", audience: "player", ended: true, waiting: true }).blocker,
@@ -163,10 +163,9 @@ describe("the doorway", () => {
     ).toBe("refused");
     const endedEntry = doorwayView({
       source: "entry",
-      phase: "settlement-waiting",
+      phase: "ended",
       audience: "player",
       signedIn: true,
-      ended: true,
     });
     expect(endedEntry.blocker).toBeNull();
     expect(endedEntry.spectating).toBe("results");

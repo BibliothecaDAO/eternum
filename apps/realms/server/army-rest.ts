@@ -1,19 +1,18 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { safeInteger } from "../../../packages/core/src/utils/safe-integer";
-import { readBaneEffects } from "@bibliothecadao/eternum";
-import { readHerald, NativeFactStore, nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
+import { readHerald } from "@bibliothecadao/eternum/game-client";
 import { readGameFacts, type ReleaseCatalogue } from "./game-facts";
 import { isSharedGameSyncModel, type HeraldStoryHistoryPage } from "@bibliothecadao/eternum/game-sync";
-import { expeditionDepth, isCurrentExpeditionArmy, readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
+import { isCurrentExpeditionArmy, readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import {
   STAMINA_MODELS,
   affordableAt,
   staminaAt,
   troopStaminaLimits,
+  readTroopStaminaRules,
   resolveExplorerTroops,
-  type TroopStaminaRules,
 } from "@bibliothecadao/eternum/troop-stamina";
-import type { TroopTier, TroopType, Troops } from "@bibliothecadao/types";
+import type { TroopTier, TroopType } from "@bibliothecadao/types";
 
 /**
  * The earliest one army can be rested; confirmed again at that second, replaced by the player's next action.
@@ -104,8 +103,8 @@ export const readActorArmies = async (
   catalogue: ReleaseCatalogue,
 ): Promise<ActorArmy[]> => {
   const store = await readGameFacts(shardUrl, gameId, ARMY_MODELS, now, { actor, owned: OWN_MODELS }, catalogue);
-  const rules = store.require("SliceRules", { game_id: gameId });
-  const tickSeconds = Number(rules.tick_config.armies_tick_in_seconds);
+  const tickSeconds = Number(store.require("SliceRules", { game_id: gameId }).tick_config.armies_tick_in_seconds);
+  const staminaRules = readTroopStaminaRules(store, gameId);
   const timestamp = Math.floor(now / 1000);
   const expedition = readExpeditionRules(store, gameId);
   return [...store.inGame("ExplorerTroops", gameId)]
@@ -122,29 +121,16 @@ export const readActorArmies = async (
       const troops = resolveExplorerTroops(store, army, timestamp);
       if (!troops) throw new Error(`Incomplete stamina facts for army ${army.explorer_id}`);
       if (troops.count === 0n) return [];
-      const stamina = staminaAt(troops, timestamp, rules.troop_stamina_config, tickSeconds);
+      const stamina = staminaAt(troops, timestamp, staminaRules, tickSeconds);
       const { staminaMax } = troopStaminaLimits(
-        rules.troop_stamina_config,
+        staminaRules,
         army.troops.category as TroopType,
         army.troops.tier as TroopTier,
       );
       const maximum = troops.staminaMax ?? staminaMax;
       const full = Number(stamina.amount) >= maximum;
-      const position = store.entityOccupancy(gameId, army.explorer_id);
-      const aboveDeep = expedition && position && expeditionDepth(expedition, { y: position.row }) !== 3;
-      const fullSecond = full
-        ? affordableAt(troops, troops.stamina.settled_at || timestamp, rules.troop_stamina_config, tickSeconds, maximum)
-        : earliestRestCheck(
-            store,
-            gameId,
-            army.owner,
-            troops,
-            timestamp,
-            rules.troop_stamina_config,
-            tickSeconds,
-            maximum,
-            Boolean(aboveDeep),
-          );
+      const readFrom = (full && troops.stamina.settled_at) || timestamp;
+      const fullSecond = affordableAt(troops, readFrom, staminaRules, tickSeconds, maximum);
       return [
         {
           armyId: safeInteger(army.explorer_id),
@@ -154,47 +140,6 @@ export const readActorArmies = async (
       ];
     });
 };
-
-/** A teammate can end Mist Tide now. Wake at that earliest possibility, then confirm the recorded facts again. */
-function earliestRestCheck(
-  store: NativeFactStore,
-  gameId: number,
-  home: bigint,
-  troops: Troops,
-  now: number,
-  rules: TroopStaminaRules,
-  tickSeconds: number,
-  maximum: number,
-  aboveDeep: boolean,
-): number | null {
-  const effects = troops.staminaEffects;
-  if (!aboveDeep || !effects) return affordableAt(troops, now, rules, tickSeconds, maximum);
-  const reading = readBaneEffects(store, gameId, home, now, effects.until);
-  if (!reading.known) throw new Error(reading.unknown);
-  const { staminaPercent } = reading.known;
-  const mist = reading.known.windows.find(
-    (window) => window.kinds.includes(nativeBaneConstants.MIST_TIDE) && window.start <= now,
-  );
-  if (!mist) return affordableAt(troops, now, rules, tickSeconds, maximum);
-  const boundaries = [
-    ...new Set([
-      troops.stamina.settled_at,
-      now,
-      mist.end,
-      effects.until,
-      ...effects.windows.flatMap((window) => [window.start, window.end]),
-    ]),
-  ].sort((a, b) => a - b);
-  const windows = boundaries.slice(0, -1).map((start, index) => {
-    const rate = effects.windows.find((window) => window.start <= start && start < window.end)?.rateBps ?? 10_000;
-    return {
-      start,
-      end: boundaries[index + 1]!,
-      rateBps: start >= now && start < mist.end ? (rate * 100) / staminaPercent : rate,
-    };
-  });
-  return affordableAt({ ...troops, staminaEffects: { ...effects, windows } }, now, rules, tickSeconds, maximum);
-}
 
 /** A player's armies that are still recovering become watches; a rested or gone army has none. */
 export const restWatchesOf = (actor: RestingActor, armies: ActorArmy[]): RestWatch[] =>

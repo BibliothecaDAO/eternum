@@ -41,7 +41,7 @@ const FRONTIER: readonly GameModeName[] = ["frontier"];
 const HUD_INSIDE = {
   state: view(
     "Frontier states",
-    "/lab/kit/hud/idle",
+    "/lab/kit/hud/selected",
     "kit/hud/:state",
     lazyComponent(() => import("../ui/features/debug/kit-lab/hud-lab"), "HudLab"),
   ),
@@ -63,27 +63,15 @@ const HUD_INSIDE = {
     "kit/guidance",
     lazyComponent(() => import("../ui/features/debug/kit-lab/guidance-lab"), "GuidanceLab"),
   ),
-  buildOrder: view(
-    "Build order",
-    "/lab/kit/build-order",
-    "kit/build-order",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/build-order-lab"), "BuildOrderLab"),
-  ),
   blitzBuild: view(
     "Build on a plot",
     "/lab/kit/blitz-build",
     "kit/blitz-build",
     lazyComponent(() => import("../ui/features/debug/kit-lab/blitz-build-lab"), "BlitzBuildLab"),
   ),
-  progression: view(
-    "Research & army",
-    "/lab/kit/progression",
-    "kit/progression",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/progression/progression-lab"), "ProgressionLab"),
-  ),
   windows: view(
     "Windows",
-    "/lab/kit/windows/build",
+    "/lab/kit/windows/army-transfer",
     "kit/windows/:surface?",
     lazyComponent(() => import("../ui/features/debug/kit-lab/windows-lab"), "WindowsLab"),
   ),
@@ -104,18 +92,6 @@ const HUD_INSIDE = {
     "/lab/kit/deploy",
     "kit/deploy",
     lazyComponent(() => import("../ui/features/debug/kit-lab/deploy-lab"), "DeployLab"),
-  ),
-  chat: view(
-    "Chat",
-    "/lab/kit/chat",
-    "kit/chat",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/chat-lab"), "ChatLab"),
-  ),
-  construction: view(
-    "Construction",
-    "/lab/kit/construction",
-    "kit/construction",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/construction-lab"), "ConstructionLab"),
   ),
 };
 
@@ -147,25 +123,21 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
-        title: "App sheet",
+        title: "Three.js kit",
+        modes: GAME_MODES,
+        devices: ["desktop", "phone"],
         views: [
           view(
-            "Sheet",
-            "/lab/kit/app",
-            "kit/app",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/app-lab/app-sheet-lab"), "AppSheetLab"),
+            "App",
+            "/lab/three-kit/app",
+            "three-kit/app",
+            lazyComponent(() => import("./three-kit/view"), "AppKitView"),
           ),
           view(
-            "Shell kit",
-            "/lab/kit/shell",
-            "kit/shell",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/shell-kit-lab"), "ShellKitLab"),
-          ),
-          view(
-            "Paintings",
-            "/lab/kit/app-art",
-            "kit/app-art",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/app-art-lab"), "AppArtLab"),
+            "Match",
+            "/lab/three-kit/match",
+            "three-kit/match",
+            lazyComponent(() => import("./three-kit/view"), "MatchKitView"),
           ),
         ],
       },
@@ -179,7 +151,7 @@ export const ROOMS: LabRoom[] = [
             lazyComponent(() => import("../ui/features/debug/kit-lab/icon-lab"), "IconLab"),
           ),
           view(
-            "Resources",
+            "Resource icons",
             "/lab/kit/resource-icons",
             "kit/resource-icons",
             lazyComponent(() => import("../ui/features/debug/kit-lab/resource-icons-lab"), "ResourceIconsLab"),
@@ -278,6 +250,17 @@ export const ROOMS: LabRoom[] = [
           view(
             "Painted buildings",
             "/lab/game?scenario=painted-buildings",
+            "game",
+            lazyComponent(() => import("./game/game-lab-view"), "GameLabView"),
+          ),
+        ],
+      },
+      {
+        title: "Nature places",
+        views: [
+          view(
+            "Nature places",
+            "/lab/game?scenario=nature-places",
             "game",
             lazyComponent(() => import("./game/game-lab-view"), "GameLabView"),
           ),

@@ -2,67 +2,52 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
+import { SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
+import { formatDollars, sharedWords, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
+
+import { hudLayoutExpression, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { startClient } from "./client-playtest/client-server.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
-import { PAGE_AT_REST, settle, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { PAGE_AT_REST, settle, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
-import { wordAt } from "./words-table.mjs";
+import { shopButton } from "./shop-button.mjs";
+import { CHOOSE_WALLET, enabledNamed, PICKER, walletRow } from "./client-playtest/wallet-sheet.mjs";
+import { wordAt, wordTemplateAt } from "./words-table.mjs";
 
 const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
 const KEYBOARD_SCENARIO = "hud-deploy";
 const SIZES = [PROOF_SIZES.s22, PROOF_SIZES.s22Chrome, PROOF_SIZES.narrow, PROOF_SIZES.desktop];
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
 const SHOP = wordAt("shop.title");
-const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
 const ENTRY_MS = 90_000;
-const NOTICE_MS = 15_000;
-const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
+const PRESS_WAIT_MS = 10_000;
 const SKIP_PRESSES = 2;
-const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
+const tutorial = "[data-tutorial-dock] button";
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
-const AMOUNT_FIELD = "[data-kit-sheet] .size-row input:not([type=range])";
+const AMOUNT_FIELD = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 const KEYBOARD_PX = 336;
+const DAY_CLOCK = `[aria-label=${JSON.stringify(wordAt("todayWord"))}]`;
 const KEYBOARD_MIN_MAP = Number(
   readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8").match(/"keyboard-min-map": "(\d+)px"/)[1],
 );
 
-const pressSkipTutorial = `(() => {
-  const skip = [...document.querySelectorAll("[data-tutorial-dock] button")]
-    .find((button) => button.textContent.trim() === ${JSON.stringify(SKIP_TUTORIAL)});
-  skip?.click();
-  return Boolean(skip);
-})()`;
-
 const TOP_BAR = `(() => {
-  const box = (node) => node?.getBoundingClientRect();
-  const day = box(document.querySelector(".frontier-bar__day"));
-  return [...document.querySelectorAll(".frontier-stock-chip")].map((chip) => {
-    const value = chip.querySelector(".frontier-stock-chip__value");
-    return {
-      store: chip.dataset.store,
-      text: chip.textContent.trim(),
-      right: Math.round(box(chip).right),
-      dayLeft: day ? Math.round(day.left) : null,
-      clipped: value ? value.scrollWidth > value.clientWidth : false,
-    };
-  });
+  const day = document.querySelector(${JSON.stringify(DAY_CLOCK)});
+  return { day: day?.textContent, clipped: !!day?.querySelector("[data-cut-words]"), stores: document.querySelectorAll("[data-frame-realm]").length };
 })()`;
 
 const BROKEN_IMAGES = `[...document.images].filter((image) => image.currentSrc && image.complete && image.naturalWidth === 0).map((image) => image.currentSrc)`;
 
 const imagesCheck = (broken) => ({ check: "every image on the page loads", ok: broken.length === 0, broken });
 
-const topBarChecks = (chips) => [
-  { check: "the top bar draws its stores", ok: chips.length > 0, chips },
-  {
-    check: "every store stands whole before the day clock",
-    ok: chips.every((chip) => chip.dayLeft !== null && chip.right <= chip.dayLeft && !chip.clipped),
-    chips,
-  },
+const topBarChecks = ({ day, clipped, stores }) => [
+  { check: "the day stands whole at rest", ok: Boolean(day) && !clipped, day },
+  { check: "the Realm plate stands once at rest", ok: stores === 1, stores },
 ];
+
+const SETTINGS = wordAt("settingsWord");
 
 const press = (selector) => `(() => {
   const target = document.querySelector(${JSON.stringify(selector)});
@@ -77,245 +62,294 @@ const pressNamed = (selector, name) => `(() => {
   return Boolean(target);
 })()`;
 
-const tab = (key) => pressNamed('[role="tab"]', wordAt(`shop.tabs.${key}`));
+const pressable = (selector, name) => `[...document.querySelectorAll(${JSON.stringify(selector)})]
+  .some((node) => !node.disabled && (node.textContent.trim() === ${JSON.stringify(name)} || node.getAttribute("aria-label") === ${JSON.stringify(name)}))`;
+
+const fieldHolds = (selector, words) =>
+  `document.querySelector(${JSON.stringify(selector)})?.value === ${JSON.stringify(words)}`;
+
+const tab = (name) => pressNamed('[role="tab"]', name);
+
+const OPEN_MENU = press('[data-place-key="menu"]');
+const MENU = `section[aria-label=${JSON.stringify(wordAt("menu"))}]`;
+const inMenu = (word) => pressNamed(`${MENU} button`, word);
 
 const OPEN_SHOP = [
   {
     name: "store",
-    act: press('[data-store="fragments"] button'),
-    or: [press("[data-hud-menu]"), pressNamed(".menu-tile", SHOP)],
+    act: pressNamed("[data-place-key]", SHOP),
+    or: [OPEN_MENU, inMenu(SHOP)],
   },
 ];
 
-const SETTINGS = wordAt("settingsWord");
-const THIS_DEVICE = wordAt("profile.thisDevice");
-const LAST_ALERT = wordAt(
-  "ALERT_SETTINGS.mention",
-  readFileSync(new URL("../../../packages/types/src/words/alerts.ts", import.meta.url), "utf8"),
-);
+const OPEN_TODAY = press(`button${DAY_CLOCK}`);
+const CHAT_PANE = "[data-chat-pane]";
+const CHAT_FIELD = `${CHAT_PANE} input:not([type=range])`;
+const LONG_MESSAGE = `${CHAT_PANE} [data-message-id="match-chat-long"]`;
+const inWindow = (name) => pressNamed('[role="dialog"] button', name);
+const windowNamed = (name) =>
+  `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.getAttribute("aria-label") === ${JSON.stringify(name)}`;
+const present = (selector) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 
-const NOT_NOW = wordAt("notNow");
-const reachSwitch = (label) => `(() => {
-  const control = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute("aria-label") === ${JSON.stringify(label)});
-  if (!control) return { found: false };
-  let list = control.parentElement;
-  while (list && !(/(auto|scroll)/.test(getComputedStyle(list).overflowY) && list.scrollHeight > list.clientHeight)) list = list.parentElement;
-  if (list) list.scrollTop += control.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
-  const box = control.getBoundingClientRect();
-  const x = box.left + box.width / 2;
-  const y = box.top + box.height / 2;
-  const hit = document.elementFromPoint(x, y);
-  return {
-    found: true,
-    scrolls: list !== null,
-    last: control === [...document.querySelectorAll('[role="switch"]')].at(-1),
-    inView: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth,
-    reached: hit !== null && control.contains(hit),
-  };
-})()`;
-const OPEN_TODAY = press(".frontier-day-wrap button");
+const ABOUT_REALMS = wordAt("settings.aboutRealms");
+const aboutFold = (expanded) => enabledNamed(`[role="dialog"] button[aria-expanded="${expanded}"]`, ABOUT_REALMS);
+const toggleAbout = (expanded) => ({
+  act: `(() => {
+    const fold = ${aboutFold(!expanded)};
+    fold?.click();
+    return Boolean(fold);
+  })()`,
+  shows: `Boolean(${aboutFold(expanded)})`,
+});
+const PAY_WELCOME = wordTemplateAt("fragmentsPage.pay", [formatDollars(SHOP_PACKS.Welcome.cents)]);
+const ETHEREUM = walletRow("ethereum");
+const QUEST_CHIP = "[data-daily-quest-chip]";
+const QUEST_CARD = {
+  name: "quest-card",
+  act: press(QUEST_CHIP),
+  or: [OPEN_TODAY],
+  shows: present("[data-daily-quest]"),
+};
+
+const MENU_STEP = {
+  name: "menu",
+  phoneOnly: true,
+  act: OPEN_MENU,
+  shows: [pressable(`${MENU} button`, SETTINGS), `!(${present(`${MENU} button${DAY_CLOCK}`)})`].join(" && "),
+  whole: true,
+};
+
 const PANELS = [
-  { name: "today", act: OPEN_TODAY },
-  { name: "today-closed", act: OPEN_TODAY },
+  { name: "today", act: OPEN_TODAY, shows: present("[data-today]"), whole: true },
+  { name: "today-closed", act: OPEN_TODAY, shows: `!(${present("[data-today]")})`, whole: true },
   {
     name: "shop",
-    act: press('.frontier-bar button[data-store="fragments"]'),
-    or: [pressNamed(".frontier-place", SHOP)],
+    act: pressNamed("[data-place-key]", SHOP),
+    or: [OPEN_MENU, inMenu(SHOP)],
   },
-  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
-  { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
-  { name: "quest-card", act: press("[data-daily-quest-chip]") },
+  MENU_STEP,
+  { name: "menu-closed", phoneOnly: true, act: OPEN_MENU },
+  QUEST_CARD,
   {
     name: "army",
-    act: press('nav[aria-label="Armies"] button'),
-    or: [press('.frontier-slot[data-slot-state="army"]')],
+    act: press('[aria-label="Armies"] button'),
   },
 ].map((step) => ({ ...step, laidOut: true }));
 
 const SHOP_ENTRY = `(() => {
-  const fragments = document.querySelector('.frontier-bar button[data-store="fragments"]') !== null;
-  const place = [...document.querySelectorAll(".frontier-place")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
-  const tab = [...document.querySelectorAll(".frontier-tab")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
-  return { fragments, place, tab };
+  const menu = document.querySelector('[data-place-key="menu"]') !== null;
+  const place = [...document.querySelectorAll("[data-place-key]")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  return { menu, place };
 })()`;
 
-const SIGNS = `({
-  tones: [...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone),
-  baneOrb: document.querySelector("[data-daily-quest-chip]")?.dataset.standing?.startsWith("bane") ?? false,
-})`;
-
 const shopEntryCheck = (entry, phone) => ({
-  check: phone ? "the top bar opens the shop from Fragments, and no tab is the shop" : "the shop is a place",
-  ok: phone ? entry.fragments && !entry.tab : entry.place && !entry.fragments,
+  check: phone ? "the Menu leads to the shop, and no place is the shop" : "the shop is a place",
+  ok: phone ? entry.menu && !entry.place : entry.place && !entry.menu,
   entry,
 });
 
-const signsCheck = (signs) => ({
-  check: "the quest orb wears the bane, and the Triumph stands as a medallion",
-  ok: signs.baneOrb && signs.tones.includes("good") && !signs.tones.includes("bane"),
-  signs,
-});
-
-const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
-const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
+const STANDING = `document.querySelector("[data-quest-standing]")?.dataset.questStanding ?? null`;
 const collect = (word, standing) => ({
   name: "collected",
   act: pressNamed("[data-quest-layout] button", wordAt(`dayBanner.${word}`)),
   standing,
 });
 
-const OPEN_OATH = { name: "oath-pick", act: press("[data-oath-waiting]") };
+const OPEN_OATH = {
+  name: "oath-pick",
+  act: press("[data-oath-waiting]"),
+  shows: present("[data-oath-card]"),
+  side: "[data-oath-pick]",
+  whole: true,
+};
 const CONFIRM_OATH = {
   name: "confirmed",
-  act: press('[data-oath-pick] [role="alertdialog"] footer button:last-child'),
+  act: press('[data-oath-pick] [role="alertdialog"] button:last-child'),
 };
 
 const pressPlace = (word) => `(() => {
-  const slot = [...document.querySelectorAll('nav[aria-label="Places"] button')].find(
+  const slot = [...document.querySelectorAll('[aria-label="Places"] button')].find(
     (button) => button.getAttribute("aria-label") === ${JSON.stringify(word)} || button.lastElementChild?.textContent.trim() === ${JSON.stringify(word)},
   );
   slot?.click();
   return Boolean(slot);
 })()`;
 
+const OPEN_CHAT = `(() => {
+  const bar = document.querySelector("[data-chat-strip]");
+  bar?.click();
+  return Boolean(bar) || ${pressPlace(wordAt("chatWord"))};
+})()`;
+
 const SEASON_BOARD_WORDS = `(() => {
-  const board = document.querySelector("[data-season-board]")?.closest(".ui-panel");
-  return board ? board.innerText.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length : null;
+  const board = document.querySelector("[data-season-board]");
+  return board ? board.textContent.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length : null;
 })()`;
 const DAY_END_PASSED = `(() => {
   document.querySelector("[data-day-continue]")?.click();
   return document.querySelector("[data-day-end]") === null;
 })()`;
-const OPEN_SEASON = { name: "season", act: pressPlace(wordAt("seasonWord")), read: SEASON_BOARD_WORDS };
-
-const NEWS = {
-  name: "news",
-  act: press(".whats-new-button button"),
-  or: [`Boolean(document.querySelector(".season-news [data-note-title]"))`],
+const OPEN_SEASON = {
+  name: "season",
+  act: pressPlace(wordAt("seasonWord")),
+  or: [OPEN_MENU, inMenu(wordAt("seasonWord"))],
+  read: SEASON_BOARD_WORDS,
+  shows: present('[data-season-board="race"] [data-aspect-id]'),
+  whole: true,
 };
-const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
 
-const ALERT_LIST = wordAt("alertSettings.fold");
-
-const alertSection = (expect) => `(() => {
-  const fold = [...document.querySelectorAll("button[aria-expanded]")].find(
-    (button) => button.textContent === ${JSON.stringify(ALERT_LIST)},
-  );
-  const section = fold?.closest(".ui-section")?.parentElement;
-  const shown = {
-    open: fold?.getAttribute("aria-expanded") === "true",
-    notices: section ? [...section.querySelectorAll('[role="alert"], [role="status"]')].map((notice) => notice.textContent) : null,
-  };
-  return { ...shown, ok: fold !== undefined && shown.open === ${expect.open} && shown.notices.length === ${expect.notices} };
-})()`;
-
-const ALERT_SETTINGS = [
-  { name: "popup-answered", act: pressNamed('[role="dialog"] button', NOT_NOW), or: ["true"], permission: "prompt" },
-  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+const MATCH_WINDOWS = [
   {
     name: "settings",
-    act: pressNamed(".menu-tile", SETTINGS),
-    or: [`document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]') !== null`],
-    reach: { label: THIS_DEVICE },
+    act: pressNamed("[data-place-key]", SETTINGS),
+    or: [OPEN_MENU, inMenu(SETTINGS)],
+    shows: [
+      windowNamed(SETTINGS),
+      present('[role="dialog"] a[href][target="_blank"][rel~="noopener"][rel~="noreferrer"]'),
+      pressable('[role="dialog"] button', wordAt("settings.leaveGame")),
+    ].join(" && "),
+    side: `[role="dialog"][aria-label=${JSON.stringify(SETTINGS)}]`,
+    above: "[data-chat-strip]",
   },
+  { name: "about", ...toggleAbout(true) },
+  { name: "about-folded", ...toggleAbout(false) },
   {
-    name: "device-off",
-    act: `(() => {
-      const device = document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]');
-      if (device?.getAttribute("aria-checked") === "true") device.click();
-      return device !== null;
-    })()`,
-    holds: {
-      check: "the alert list stands folded while this device is off",
-      expression: alertSection({ open: false, notices: 1 }),
-    },
+    name: "graphics-changed",
+    act: press('[role="dialog"] [role="tab"][aria-selected="false"]'),
+    shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
   },
+  { name: "settings-closed", dismiss: true, shows: `!(${present('[role="dialog"]')})` },
+  { name: "chat", act: OPEN_CHAT, shows: present(LONG_MESSAGE) },
   {
-    name: "turned-on",
-    permission: "granted",
-    act: press(`[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]`),
-    holds: {
-      check: "turning this device on opens the alert list",
-      expression: alertSection({ open: true, notices: 0 }),
-    },
+    name: "message-pressed",
+    act: press(`${LONG_MESSAGE} button`),
+    shows: pressable(`${LONG_MESSAGE} button`, wordAt("chat.reply")),
   },
-  { name: "last-alert", act: "true", reach: { label: LAST_ALERT, last: true } },
-  {
-    name: "blocked",
-    permission: "denied",
-    act: `(() => {
-      const fold = [...document.querySelectorAll("button[aria-expanded]")].find(
-        (button) => button.textContent === ${JSON.stringify(ALERT_LIST)},
-      );
-      fold?.closest(".ui-section")?.parentElement?.firstElementChild?.scrollIntoView({ block: "center" });
-      window.dispatchEvent(new Event("focus"));
-      return fold !== undefined;
-    })()`,
-    holds: { check: "a blocked device says so in one notice", expression: alertSection({ open: false, notices: 1 }) },
-  },
-];
-
-const reachCheck = (step, reach) => ({
-  check: `${step.reach.label} stands in view and takes a press${step.reach.last ? ", as the list's last switch" : ""}`,
-  ok: reach.found && reach.inView && reach.reached && (!step.reach.last || reach.last),
-  reach,
-});
+  { name: "mention", types: "@", field: CHAT_FIELD, shows: present(`${CHAT_PANE} [role="option"]`) },
+  { name: "typing", types: "Dagny on my way", field: CHAT_FIELD, shows: fieldHolds(CHAT_FIELD, "@Dagny on my way") },
+  { name: "messages", act: tab(wordAt("chat.messages")), shows: present(CHAT_PANE) },
+].map((step) => ({ ...step, whole: true }));
 
 const FLOWS = {
-  "alert-settings": ALERT_SETTINGS,
-  "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"]') }, CONFIRM_OATH],
+  "match-chat": MATCH_WINDOWS,
+  "point-spent": [
+    MENU_STEP,
+    {
+      name: "feed",
+      act: pressNamed("[data-place-key]", wordAt("events.feed")),
+      or: [inMenu(wordAt("events.feed"))],
+      shows: present('[data-feed-line][data-story="SkillPointSpent"]'),
+      whole: true,
+    },
+  ],
+  "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"] button') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,
-    { name: "reroll", act: press('[data-reroll-oath="1"]') },
+    { name: "reroll", act: press('[data-reroll-oath="1"] button') },
     CONFIRM_OATH,
-    { name: "swear", act: press("[data-oath-swear]") },
+    { name: "swear", act: press("[data-oath-swear] button") },
     { name: "replace", act: press("[data-replace-oath]") },
     CONFIRM_OATH,
   ],
-  race: [OPEN_SEASON, NEWS, OLDER_UPDATE, OLDER_UPDATE],
+  race: [OPEN_SEASON],
   "race-crowded": [{ name: "day-end-passed", until: DAY_END_PASSED }, OPEN_SEASON],
   "hud-crowded": PANELS,
-  "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
+  "bane-warrior": [{ ...QUEST_CARD, standing: "running" }],
+  "bane-worker": [{ ...QUEST_CARD, standing: "completed" }],
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
-  "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
-  "bane-again": [{ ...QUEST_CARD, standing: "bane-broken" }, collect("claimTwice", "bane-collected")],
-  "bane-team": [{ ...QUEST_CARD, standing: "bane-held" }],
   shop: [
     ...OPEN_SHOP,
-    { name: "packs", act: tab("packs") },
-    { name: "featured", act: tab("featured") },
-    { name: "checkout", act: press('[data-offer-buy="pack:Welcome"]') },
-    { name: "starknet-wallet", act: press('[data-rail="starknet"]') },
-    { name: "another-wallet", act: press('[data-rail="wallet"]') },
-    { name: "connect-a-wallet", act: press(PAY) },
-    { name: "back", act: pressNamed("[data-other-wallet-connect] button", wordAt("fragmentsPage.goBack")) },
-    { name: "card", act: press('[data-rail="stripe"]') },
-    { name: "card-form", act: press(PAY) },
+    { name: "fragments", act: tab(sharedWords.fragments.other) },
+    { name: "items", act: tab(wordAt("shop.tabs.items")) },
+    { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
+    {
+      name: "checkout",
+      act: press(shopButton(wordAt("shop.packs.Welcome"))),
+      shows: pressable('[role="dialog"] button', PAY_WELCOME),
+      whole: true,
+    },
+    { name: "wallets", act: inWindow(PAY_WELCOME), shows: present(ETHEREUM), whole: true },
+    {
+      name: "another-wallet",
+      act: press(ETHEREUM),
+      shows: `${present(PICKER)} || ${pressable('[role="dialog"] button', CHOOSE_WALLET)}`,
+      whole: true,
+    },
   ],
   bag: [
     ...OPEN_SHOP,
-    { name: "gifts", act: tab("gifts") },
-    { name: "gift-checkout", act: press('[data-offer-buy^="gift:"]') },
+    { name: "items", act: tab(wordAt("shop.tabs.items")) },
+    { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
+    { name: "gift-seal", act: press(shopButton(sharedWords.ancientSeal.one)) },
   ],
 };
 
 const DAY_END_MS = 30_000;
 const layoutCheck = (b, check) => {
-  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
+  const { status, reason } = judgeHudLayout(
+    JSON.parse(b.evaluate(hudLayoutExpression(catalogOf(b.evaluate("document.documentElement.lang"))))),
+  );
   return { check, ok: status === "completed", reason };
 };
 
-const allowNotifications = (devTools, baseUrl, setting) =>
-  devTools.sendToBrowser("Browser.setPermission", { permission: { name: "notifications" }, setting, origin: baseUrl });
+const MATCH_HOLDS_THE_SCREEN = `document.documentElement.dataset.screenHolder === "match"`;
+const CUT_WORDS = `[...document.querySelectorAll("[data-cut-words]")].map((node) => node.textContent.trim())`;
 
-const playFlow = async (b, devTools, out, record, baseUrl) => {
+const typeInto = async (b, devTools, { field, types }, size) => {
+  b.evaluate(size.phone ? keyboardUp(size.height - KEYBOARD_PX, field) : focusOn(field));
+  await devTools.send("Input.insertText", { text: types });
+  return b.evaluate(`document.activeElement === document.querySelector(${JSON.stringify(field)})`);
+};
+
+const typingChecks = (b, { field }, size) => {
+  if (!size.phone) return [];
+  const foot = b.evaluate(`document.querySelector(${JSON.stringify(field)}).getBoundingClientRect().bottom`);
+  return [{ check: "the field stands above the keyboard", ok: foot <= size.height - KEYBOARD_PX, foot }];
+};
+
+const sideCheck = (b, step) => {
+  const bounds = (selector) =>
+    b.evaluate(`document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect().toJSON() ?? null`);
+  const box = bounds(step.side);
+  const below = step.above && bounds(step.above);
+  const width = b.evaluate("innerWidth");
+  return {
+    check: `${step.name} leaves the map centre${step.above ? " and chat strip" : ""} clear`,
+    ok: !!box && box.left > width / 2 && box.right <= width && (!step.above || (!!below && box.bottom <= below.top)),
+    box,
+    below,
+  };
+};
+
+const wholeChecks = (b, step, shown) => {
+  const cut = b.evaluate(CUT_WORDS);
+  return [
+    { check: `${step.name} shows what it opens`, ok: shown },
+    { check: `no word is cut short at ${step.name}`, ok: cut.length === 0, cut },
+    { check: `the match holds the screen at ${step.name}`, ok: b.evaluate(MATCH_HOLDS_THE_SCREEN) },
+  ];
+};
+
+const actOn = async (b, devTools, step, size) => {
+  if (step.dismiss) {
+    if (size.phone) return b.evaluate(inWindow(wordAt("close")));
+    b.run("press", "Escape");
+    return true;
+  }
+  if (step.until) return waitFor(b, step.until, DAY_END_MS);
+  if (step.types) return typeInto(b, devTools, step, size);
+  return b.evaluate(step.act);
+};
+
+const playFlow = async (b, devTools, out, record, size) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
-    if (step.permission) await allowNotifications(devTools, baseUrl, step.permission);
-    let pressed = step.until ? await waitFor(b, step.until, DAY_END_MS) : b.evaluate(step.act);
+    if (step.phoneOnly && !size.phone) continue;
+    let pressed = await actOn(b, devTools, step, size);
     for (const fallback of pressed ? [] : (step.or ?? [])) {
       pressed = b.evaluate(fallback);
       await settle(b, PAGE_AT_REST, 10_000);
     }
+    const shown = !step.shows || (await waitFor(b, step.shows, PRESS_WAIT_MS));
     await settle(b, PAGE_AT_REST, 10_000);
     const name = `${record.scenario}-${record.size}-${String(index + 1).padStart(2, "0")}-${step.name}`;
     record.checks.push({
@@ -332,13 +366,10 @@ const playFlow = async (b, devTools, out, record, baseUrl) => {
         words,
       });
     }
+    if (step.side && !size.phone) record.checks.push(sideCheck(b, step));
+    if (step.whole) record.checks.push(...wholeChecks(b, step, shown));
+    if (step.types) record.checks.push(...typingChecks(b, step, size));
     if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
-    if (step.holds) record.checks.push({ check: step.holds.check, ...b.evaluate(step.holds.expression) });
-    if (step.reach) {
-      const reach = b.evaluate(reachSwitch(step.reach.label));
-      await settle(b, PAGE_AT_REST, 10_000);
-      record.checks.push({ ...reachCheck(step, reach), still: await shootPage(devTools, out, `${name}-reached`) });
-    }
     if (step.standing) {
       const standing = b.evaluate(STANDING);
       record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
@@ -346,8 +377,10 @@ const playFlow = async (b, devTools, out, record, baseUrl) => {
   }
 };
 
-const keyboardUp = (height) => `(() => {
-  document.querySelector(${JSON.stringify(AMOUNT_FIELD)})?.focus();
+const focusOn = (field) => `document.querySelector(${JSON.stringify(field)})?.focus() ?? null`;
+
+const keyboardUp = (height, field) => `(() => {
+  ${focusOn(field)};
   Object.defineProperty(visualViewport, "height", { configurable: true, get: () => ${height} });
   visualViewport.dispatchEvent(new Event("resize"));
   return document.documentElement.dataset.keyboard ?? null;
@@ -363,7 +396,7 @@ const KEYBOARD_DOWN = `(() => {
 const DEPLOY_SHEET = `(() => {
   const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
   const field = document.querySelector(${JSON.stringify(AMOUNT_FIELD)});
-  const row = field?.closest(".size-row");
+  const row = field?.closest("[data-size-row]");
   return {
     top: sheet ? Math.round(sheet.top) : null,
     bottom: sheet ? Math.round(sheet.bottom) : null,
@@ -383,7 +416,7 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
   const name = `${record.scenario}-${record.size}`;
   b.evaluate(press(DEPLOY_BUTTON));
   await settle(b, PAGE_AT_REST, 10_000);
-  const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX)) === "open";
+  const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX, AMOUNT_FIELD)) === "open";
   await settle(b, PAGE_AT_REST, 10_000);
   const still = await shootPage(devTools, out, `${name}-keyboard`);
   record.checks.push({ check: "the keyboard opens on the amount", ok: opened, still });
@@ -393,29 +426,152 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
 
 const enterScenario = async (b, baseUrl, scenario) => {
   b.run("open", `${baseUrl}/lab/game?scenario=${scenario}`, "--ignore-https-errors");
-  const entered = await waitFor(b, WORLD_INTERACTIVE, ENTRY_MS);
-  for (let press = 0; entered && press < SKIP_PRESSES && b.evaluate(pressSkipTutorial); press += 1)
+  const entered = await waitFor(b, GAME_PLAYABLE, ENTRY_MS);
+  if (!entered) return false;
+  const phrases = catalogOf(b.evaluate("document.documentElement.lang"));
+  b.evaluate(pressNamed(tutorial, phrases["kit.OPENING.showLesson"]));
+  const pressSkipTutorial = pressNamed(tutorial, phrases["kit.OPENING.skipTutorial"]);
+  for (let presses = 0; presses < SKIP_PRESSES && b.evaluate(pressSkipTutorial); presses += 1)
     await settle(b, PAGE_AT_REST, 10_000);
   return entered;
 };
 
+const checkDayHovers = async (b, devTools, out, record) => {
+  const selector = `[data-store], button${DAY_CLOCK}, [data-day-effect], ${QUEST_CHIP}`;
+  const targets = b.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map(node => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2, label: node.getAttribute("aria-label") };
+  })`);
+  record.checks.push({
+    check: "the stock strip, clock, effects and quest are present",
+    ok:
+      targets.length > 0 &&
+      ["[data-store]", DAY_CLOCK, "[data-day-effect]", QUEST_CHIP].every((part) => b.evaluate(present(part))),
+  });
+  for (const [index, { x, y, label }] of targets.entries()) {
+    await devTools.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const ok = await waitFor(
+      b,
+      `document.querySelectorAll(${JSON.stringify(selector)})[${index}]?.hasAttribute("data-tip-shown")`,
+      1000,
+    );
+    const still = await shootPage(devTools, out, `day-hover-${index}`);
+    record.checks.push({ check: `hover shows ${label}`, ok, still });
+  }
+  await devTools.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+};
+
 const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
+  b.run("open", "about:blank");
   await holdSize(devTools, size);
   const record = { scenario, size: size.name, ready: false, presses: [], checks: [] };
   record.ready = await enterScenario(b, baseUrl, scenario);
   if (!record.ready) return record;
-  await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
   await settle(b, PAGE_AT_REST, 15_000);
   record.still = await shootPage(devTools, out, `${scenario}-${size.name}`);
   record.checks.push(layoutCheck(b, "the HUD's layout holds"));
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
-  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(SIGNS)));
-  if (FLOWS[scenario]) await playFlow(b, devTools, out, record, new URL(baseUrl).origin);
+  if (!size.phone && scenario === "hud-crowded") await checkDayHovers(b, devTools, out, record);
+  if (FLOWS[scenario]) await playFlow(b, devTools, out, record, size);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;
 };
+
+const languageSizes = [
+  { name: "phone", width: 390, height: 844, scale: 1, phone: true },
+  { name: "tablet", width: 820, height: 1180, scale: 1, phone: true },
+  PROOF_SIZES.desktop,
+];
+
+const catalogOf = (language) =>
+  JSON.parse(
+    readFileSync(new URL(`../../../packages/types/src/words/locales/${language}.json`, import.meta.url), "utf8"),
+  );
+const languageFold = (label) =>
+  `[...document.querySelectorAll('[role="dialog"] button[aria-expanded]')].find(button=>button.textContent.includes(${JSON.stringify(label)}))`;
+
+async function pressLanguage(b, language) {
+  if (!(await waitFor(b, present('[role="dialog"] button[aria-expanded]'), PRESS_WAIT_MS))) return false;
+  const before = b.evaluate("document.documentElement.lang");
+  const fold = languageFold(catalogOf(before)["kit.SETTINGS.language"]);
+  if (!(await waitFor(b, fold, PRESS_WAIT_MS))) return false;
+  b.evaluate(
+    `(() => {const button=${fold}; if(button.getAttribute('aria-expanded')==='false')button.click(); return true;})()`,
+  );
+  const name = LANGUAGE_NAMES[language];
+  if (!(await waitFor(b, pressable('[role="dialog"] button', name), PRESS_WAIT_MS))) return false;
+  const start = b.evaluate("performance.timeOrigin");
+  if (!b.evaluate(inWindow(name))) return false;
+  const changed = `document.documentElement.lang === ${JSON.stringify(language)} && performance.timeOrigin === ${start} && (${languageFold(catalogOf(language)["kit.SETTINGS.language"])})`;
+  return settle(b, changed, PRESS_WAIT_MS);
+}
+
+async function recordLanguage(b, devTools, out, record, view) {
+  const cut = b.evaluate(CUT_WORDS);
+  const overflow = b.evaluate(
+    `document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('[role="dialog"] button')].some(button=>{const box=button.getBoundingClientRect();return box.left < -1 || box.right>innerWidth+1;})`,
+  );
+  record.checks.push({
+    check: view,
+    ok: !overflow && !cut.length,
+    cut,
+    overflow,
+    still: await shootPage(devTools, out, `${record.scenario}-${record.size}-${view}`),
+  });
+}
+
+async function proveLanguages(b, devTools, baseUrl, out, records, size) {
+  b.run("open", "about:blank");
+  await holdSize(devTools, size);
+  const targets = size.name === "tablet" ? ["en", "de", "ja", "ru"] : languages;
+  for (const language of targets) {
+    const record = { scenario: language, size: size.name, checks: [], presses: [], ready: false };
+    records.push(record);
+    b.run("open", `${baseUrl}/lab/app/first-visit/window/settings`, "--ignore-https-errors");
+    const visible = await waitFor(
+      b,
+      `!document.documentElement.dataset.bootCover && getComputedStyle(document.getElementById("boot-shell")).visibility === "hidden" && document.documentElement.dataset.bootState === "app-ready"`,
+      ENTRY_MS,
+    );
+    record.ready = visible && (await pressLanguage(b, language));
+    await recordLanguage(b, devTools, out, record, "picker");
+    if (!record.ready) continue;
+    const phrases = catalogOf(language);
+    if (size.phone) b.evaluate(inWindow(phrases["kit.CLOSE"]));
+    else b.run("press", "Escape");
+    const closed = await settle(
+      b,
+      `!(${present('[role="dialog"]')}) && document.querySelector("canvas")`,
+      PRESS_WAIT_MS,
+    );
+    record.checks.push({ check: "launcher", ok: closed });
+    await recordLanguage(b, devTools, out, record, "home");
+    const entered = await enterScenario(b, baseUrl, "match-chat");
+    record.checks.push({
+      check: "match keeps the selected language",
+      ok: entered && b.evaluate("document.documentElement.lang") === language,
+    });
+    if (!entered) continue;
+    await settle(b, PAGE_AT_REST, 15000);
+    record.checks.push(layoutCheck(b, "match layout"));
+    await recordLanguage(b, devTools, out, record, "match");
+    const lesson = `document.querySelector("[data-tutorial-dock]")?.textContent ?? ""`;
+    const initialLesson = b.evaluate(lesson);
+    if (!b.evaluate(pressNamed("[data-place-key]", phrases["kit.SETTINGS"]))) {
+      b.evaluate(OPEN_MENU);
+      await settle(b, PAGE_AT_REST);
+      b.evaluate(pressNamed("button", phrases["kit.SETTINGS"]));
+    }
+    const opened = (await pressLanguage(b, language === "en" ? "ja" : "en")) && (await pressLanguage(b, language));
+    record.checks.push({ check: "in-match Settings", ok: opened });
+    if (!size.phone && initialLesson)
+      record.checks.push({ check: "tutorial returns to selected language", ok: b.evaluate(lesson) === initialLesson });
+    await recordLanguage(b, devTools, out, record, "settings");
+    b.run("open", "about:blank");
+  }
+}
 
 const [givenUrl, outDir, only] = process.argv.slice(2);
 if (!givenUrl || !outDir) {
@@ -431,6 +587,10 @@ const proveHud = (baseUrl) =>
       b.run("open", `${baseUrl}/lab`, "--ignore-https-errors");
       const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
       try {
+        if (only === "languages") {
+          for (const size of languageSizes) await proveLanguages(b, devTools, baseUrl, out, records, size);
+          return;
+        }
         for (const scenario of scenarios)
           for (const size of SCENARIOS.includes(scenario) ? SIZES : FLOW_SIZES)
             records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));

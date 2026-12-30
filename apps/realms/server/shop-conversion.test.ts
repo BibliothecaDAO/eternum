@@ -13,7 +13,7 @@ import { ec, typedData } from "starknet";
 
 import { sponsoredKeyAccountSender, type BuiltExecution, type GasPayer, type WalletDeployment } from "./paymaster";
 import { convertShopPayments, type ShopConversionWorld } from "./shop-conversion";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const USDC = MAINNET_TOKENS.usdc.address;

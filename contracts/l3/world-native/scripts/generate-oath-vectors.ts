@@ -24,16 +24,15 @@ function oathPrizeVectors(): string[] {
   ];
   return sets.flatMap((held) => {
     const percent = (oath: number, value: number) => ((held & bit(oath)) !== 0 ? value : 100);
-    return [frontierSeasonOnePreset.discovery.emptyRevealLimit, oaths.DETECTION_EMPTY_REVEAL_LIMIT - 1].flatMap(
-      (base) =>
-        [
-          held,
-          base,
-          (held & bit(oaths.DETECTION)) !== 0 ? Math.min(base, oaths.DETECTION_EMPTY_REVEAL_LIMIT) : base,
-          amount,
-          (amount * BigInt(percent(oaths.BRILLIANCE, oaths.BRILLIANCE_PAY_PERCENT))) / 100n,
-          (amount * BigInt(percent(oaths.RAGE, oaths.RAGE_PAY_PERCENT))) / 100n,
-        ].map(String),
+    return [frontierSeasonOnePreset.rings.emptyRevealLimit, oaths.DETECTION_EMPTY_REVEAL_LIMIT - 1].flatMap((base) =>
+      [
+        held,
+        base,
+        (held & bit(oaths.DETECTION)) !== 0 ? Math.min(base, oaths.DETECTION_EMPTY_REVEAL_LIMIT) : base,
+        amount,
+        (amount * BigInt(percent(oaths.BRILLIANCE, oaths.BRILLIANCE_PAY_PERCENT))) / 100n,
+        (amount * BigInt(percent(oaths.RAGE, oaths.RAGE_PAY_PERCENT))) / 100n,
+      ].map(String),
     );
   });
 }
@@ -110,7 +109,7 @@ function oathFightVectors(): string[] {
 
 function oathDeepLossVectors(): string[] {
   const precision = BigInt(RESOURCE_PRECISION);
-  const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
+  const base = BigInt(frontierSeasonOnePreset.deep.sizes[0]!.at(-1)!.poison) * precision;
   const vitriol = base - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * precision;
   const mask = 1 << (oaths.VITRIOL - 1);
   const power = 1 << (oaths.POWER - 1);
@@ -133,7 +132,7 @@ function oathDeepLossVectors(): string[] {
 
 function antidoteDeepLossVectors(): string[] {
   const precision = BigInt(RESOURCE_PRECISION);
-  const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
+  const base = BigInt(frontierSeasonOnePreset.deep.sizes[0]!.at(-1)!.poison) * precision;
   const vitriolMask = 1 << (oaths.VITRIOL - 1);
   const lossFor = (held: number, rank: number): bigint => {
     const vitriolTroops = (held & vitriolMask) !== 0 ? oaths.VITRIOL_TROOPS_PER_TICK : 0;

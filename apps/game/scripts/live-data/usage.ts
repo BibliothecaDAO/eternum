@@ -20,7 +20,7 @@ function decoderFor(schema: any, gamesContract: string, releases: NativeReleases
       deploymentBlock: 0,
       activeSchema: schema.identity,
       schemas: { [schema.identity]: schema },
-      logic: Object.fromEntries(schema.logicClasses.map(({ name, contract }) => [name, contract])),
+      current: {},
       releases,
     },
   } as never);

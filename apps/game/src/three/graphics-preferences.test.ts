@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { readGraphicsPreferences, writeGraphicsPreferences } from "./graphics-preferences";
 
 const storageWith = (entries: Record<string, string>) => {
@@ -10,10 +11,14 @@ const storageWith = (entries: Record<string, string>) => {
   };
 };
 
-const WEBGPU_PHONE = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true };
-const WEBGL_PHONE = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true };
-const WEBGL_DESKTOP = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: false };
-const WEBGL_PARALLEL_DESKTOP = { drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: false };
+const WEBGPU_PHONE = { look: BACKEND_LOOKS.webgpu, compilesShadersSynchronously: false, isPhone: true };
+const WEBGL_PHONE = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true };
+const WEBGL_DESKTOP = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: false };
+const WEBGL_PARALLEL_DESKTOP = {
+  look: BACKEND_LOOKS["webgl2-fallback"],
+  compilesShadersSynchronously: false,
+  isPhone: false,
+};
 
 it("draws a first visit at High with shadows where the renderer is WebGPU, and keeps a chosen quality and shadows across reloads", () => {
   const storage = storageWith({});
@@ -28,6 +33,21 @@ it.each([
   ["a phone on WebGL2", WEBGL_PHONE],
 ])("draws a first visit at Balanced on %s", (_, device) => {
   expect(readGraphicsPreferences(storageWith({}), device)).toEqual({ quality: "balanced", shadows: true });
+});
+
+it.each([
+  ["Low on a phone that reports 2 GB", WEBGL_PHONE, 2, "low"],
+  ["Low on a phone that reports 4 GB, on WebGPU too", WEBGPU_PHONE, 4, "low"],
+  ["High on a WebGPU phone that reports 8 GB", WEBGPU_PHONE, 8, "high"],
+  ["Balanced on a WebGL2 phone whose browser does not say", WEBGL_PHONE, undefined, "balanced"],
+  ["Balanced on a computer that reports 4 GB", WEBGL_DESKTOP, 4, "balanced"],
+] as const)("starts a first visit at %s", (_, device, memoryGb, quality) => {
+  expect(readGraphicsPreferences(storageWith({}), { ...device, memoryGb }).quality).toBe(quality);
+});
+
+it("keeps the quality a player chose on a phone that holds little", () => {
+  const stored = storageWith({ "eternum-graphics": '{"quality":"high","shadows":true}' });
+  expect(readGraphicsPreferences(stored, { ...WEBGL_PHONE, memoryGb: 2 }).quality).toBe("high");
 });
 
 it("keeps a quality chosen on WebGL2 over its Balanced default", () => {

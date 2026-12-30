@@ -1,4 +1,4 @@
-import { regionSpire, viewInLayer, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { expeditionRealmSite, type ExpeditionRules } from "@bibliothecadao/eternum";
 import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -160,6 +160,8 @@ describe("a view through a spire between any two layers", () => {
     endAt: 1e9,
     seed: 1n,
   };
+  const NOW = 60;
+  const besideTile = ({ col, row }: Hex) => ({ col: col + 1, row });
   const region = (hex: Hex) => `${Math.floor(hex.col / rules.spacing)}:${Math.floor(hex.row / rules.spacing)}`;
   const layers = [0, 1, 2, 3] as const;
   const pairs = layers.flatMap((from) => layers.filter((to) => to !== from).map((to) => [from, to] as const));
@@ -167,15 +169,15 @@ describe("a view through a spire between any two layers", () => {
   it.each(pairs)(
     "from layer %i to layer %i, every leg it shows stays inside one region",
     async (fromLayer, toLayer) => {
-      for (const start of [
-        { col: 137, row: 63 },
-        { col: 412, row: 441 },
+      for (const { region: home, aspect } of [
+        { region: 2, aspect: 4 },
+        { region: 5, aspect: 1 },
       ]) {
-        const from = viewInLayer(rules, start, fromLayer);
-        const to = viewInLayer(rules, start, toLayer);
+        const from = expeditionRealmSite(rules, home, NOW, { layer: fromLayer, aspect })!;
+        const to = expeditionRealmSite(rules, home, NOW, { layer: toLayer, aspect })!;
         const upper = fromLayer < toLayer ? from : to;
         const upperDepth = Math.min(fromLayer, toLayer);
-        const spire = { ...regionSpire(rules, upper), targetDepth: upperDepth + 1 };
+        const spire = { ...besideTile(upper), targetDepth: upperDepth + 1 };
         for (const spires of [[spire], []]) {
           const scene = sceneAround(from);
           expect(await landed(scene.dive(resolveSpireCrossingPortal(rules, from, to, spires)).done)).toBe(true);
@@ -200,8 +202,8 @@ describe("a view through a spire between any two layers", () => {
 
   it("dives into the surface spire from the surface, and comes out of it onto the surface", () => {
     const surface = { col: 137, row: 63 };
-    const ethereal = viewInLayer(rules, surface, 2);
-    const spire = { ...regionSpire(rules, surface), targetDepth: 1 };
+    const ethereal = { col: 350, row: 250 };
+    const spire = { ...besideTile(surface), targetDepth: 1 };
     expect(resolveSpireCrossingPortal(rules, surface, ethereal, [spire])).toEqual({
       spire,
       arrival: ethereal,
@@ -233,8 +235,8 @@ describe("a view through a spire between any two layers", () => {
     const surface = { col: 137, row: 63 };
     const sameRegion = { col: 145, row: 70 };
     const otherBandSameLayer = { col: 237, row: 63 };
-    const veil = viewInLayer(rules, surface, 1);
-    const hollow = viewInLayer(rules, surface, 2);
+    const veil = { col: 150, row: 150 };
+    const hollow = { col: 350, row: 250 };
     const deep = { col: 50, row: 350 };
 
     expect(isCrossLayerExpeditionMove(rules, surface, sameRegion)).toBe(false);

@@ -1,32 +1,50 @@
+import { FLAT_EFFECT } from "../materials/effect-sides";
+import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
 import { HexGeometryPool } from "@/three/utils/hex-geometry-pool";
-import { ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
+import { CameraView } from "../scenes/camera-view";
+import { type ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
+import type { GhostEffect } from "@/three/managers/building-ghost";
+import type { HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
-import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  DoubleSide,
-  Mesh,
-  MeshBasicMaterial,
-  Scene,
-  Vector3,
-} from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
+import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
-import {
-  HIGHLIGHT_LAYER_PALETTES,
-  plotLookOn,
-  resolveHighlightLayerPalette,
-  type HighlightLayerPalette,
-} from "./worldmap-interaction-palette";
-import { BiomeType } from "@bibliothecadao/types";
-import { resolveHighlightViewTuning } from "./worldmap-highlight-view-policy";
+import { HIGHLIGHT_LAYER_PALETTES, resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
+import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
+import { PlotEdgeLayer } from "./plot-edge-layer";
+import { ReachEdgeLayer, type ReachMark } from "./reach-edge-layer";
 
-const FRONTIER_ACCENT_COLOR = new Color(0x84f1ff);
-const ENDPOINT_ACCENT_LIFT = new Color(0xffffff);
+const ORDER_LIGHT = {
+  [CameraView.Close]: {
+    reach: 0.88,
+    endpoint: 0.52,
+    frontier: 0.7,
+    routeOpacity: 0.18,
+    endpointOpacity: 0.21,
+    frontierOpacity: 0.28,
+  },
+  [CameraView.Medium]: {
+    reach: 0.92,
+    endpoint: 0.56,
+    frontier: 0.74,
+    routeOpacity: 0.2,
+    endpointOpacity: 0.24,
+    frontierOpacity: 0.32,
+  },
+  [CameraView.Far]: {
+    reach: 0.98,
+    endpoint: 0.62,
+    frontier: 0.84,
+    routeOpacity: 0.26,
+    endpointOpacity: 0.3,
+    frontierOpacity: 0.4,
+  },
+} satisfies Record<CameraView, object>;
+const WHITE = new Color(0xffffff);
+const LESSON_LIGHT = { opacity: 0.6, scale: 0.88 };
 const ROLLED_IN_TILES = 120;
 const ROLL_IN_SECONDS = 0.35;
 const FACE_STEPS = 4;
@@ -41,21 +59,12 @@ interface PlateCopy {
 interface HighlightRenderLayer {
   mesh: Mesh;
   material: MeshBasicMaterial;
-  baseOpacity: number;
-  opacityPulseScale: number;
-  targetScale: number;
   /** How far above its hex's ground the layer lies. */
   lift: number;
   copies: PlateCopy[];
 }
 
-/** Which hexes roll in on a draw, and whether the first one flashes as a new selection does. */
-interface HighlightEntry {
-  isEntering: (descriptor: ActionHighlightDescriptor) => boolean;
-  launchGlow: boolean;
-}
-
-const hexKey = (descriptor: ActionHighlightDescriptor): string => `${descriptor.hex.col},${descriptor.hex.row}`;
+type IsEntering = (descriptor: ActionHighlightDescriptor) => boolean;
 
 const sameOptionalHex = (
   left: { col: number; row: number } | null,
@@ -64,22 +73,20 @@ const sameOptionalHex = (
 
 /** Whether a drawn hex would be drawn the same way: same layers, colour and scale. */
 const looksTheSame = (drawn: ActionHighlightDescriptor | undefined, next: ActionHighlightDescriptor): boolean =>
-  drawn !== undefined &&
-  drawn.actionType === next.actionType &&
-  drawn.kind === next.kind &&
-  drawn.isEndpoint === next.isEndpoint &&
-  drawn.isSharedRoute === next.isSharedRoute;
+  drawn !== undefined && drawn.actionType === next.actionType && drawn.via === next.via;
+
+const fillsTile = ({ actionType }: ActionHighlightDescriptor): boolean => actionType !== ActionType.Help;
 
 const isAlreadyDrawn = (
   descriptors: ActionHighlightDescriptor[],
   drawn: ReadonlyMap<string, ActionHighlightDescriptor>,
 ): boolean =>
   descriptors.length === drawn.size &&
-  descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor)), descriptor));
+  descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor.hex)), descriptor));
 
 const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, renderOrder: number): Mesh => {
   const mesh = new Mesh(geometry, material);
-  mesh.visible = false;
+  hideUntilPlay(mesh);
   mesh.frustumCulled = false;
   mesh.renderOrder = renderOrder;
   mesh.raycast = () => {};
@@ -97,17 +104,20 @@ const paintCopies = (geometry: BufferGeometry, copies: readonly PlateCopy[], ver
 
 export class HighlightHexManager {
   private readonly plate: BufferGeometry;
-  private routeLayer: HighlightRenderLayer;
-  private endpointLayer: HighlightRenderLayer;
-  private frontierLayer: HighlightRenderLayer;
+  private light = ORDER_LIGHT[CameraView.Medium];
+  private readonly reachLayer: HighlightRenderLayer;
+  private readonly endpointLayer: HighlightRenderLayer;
+  private readonly frontierLayer: HighlightRenderLayer;
   private teachLayer: HighlightRenderLayer;
-  private cameraView = 2;
+  private readonly reachEdges: ReachEdgeLayer;
+  private readonly landEdges: LandEdgeLayer;
+  private readonly plotEdges: PlotEdgeLayer;
   private hexGeometryPool: HexGeometryPool;
   private highlightTimeline: gsap.core.Timeline | null = null;
-  private activeLaunchGlows: Array<{ mesh: Mesh; material: MeshBasicMaterial }> = [];
   private drawnDescriptors: ActionHighlightDescriptor[] = [];
-  private teachHex: { col: number; row: number } | null = null;
-  private litPlotPalette: HighlightLayerPalette = plotLookOn(BiomeType.Grassland).lit;
+  private helpedPlots: readonly HexPosition[] = [];
+  private teachHex: HexPosition | null = null;
+  private markedPlots: readonly HexPosition[] = [];
   private readonly rolloutConfig = {
     stepDelay: 0.018,
     entryDuration: 0.18,
@@ -127,67 +137,26 @@ export class HighlightHexManager {
     this.plate = this.hexGeometryPool.getGeometry("highlight");
     hexGeometryDebugger.trackSharedGeometryUsage();
 
-    this.routeLayer = this.createLayer({
-      color: 0xffffff,
-      opacity: 0.16,
-      renderOrder: 5,
-      baseOpacity: 0.16,
-      opacityPulseScale: 1.25,
-      targetScale: 0.92,
-      lift: 0.03,
-    });
-    this.endpointLayer = this.createLayer({
-      color: 0xffffff,
-      opacity: 0.22,
-      renderOrder: 6,
-      baseOpacity: 0.22,
-      opacityPulseScale: 1.5,
-      targetScale: 0.56,
-      lift: 0.04,
-    });
-    this.frontierLayer = this.createLayer({
-      color: 0xffffff,
-      opacity: 0.3,
-      renderOrder: 7,
-      baseOpacity: 0.3,
-      opacityPulseScale: 1.8,
-      targetScale: 0.74,
-      lift: 0.05,
-      toneMapped: false,
-    });
+    this.reachLayer = this.createLayer({ opacity: this.light.routeOpacity, renderOrder: 5, lift: 0.03 });
+    this.endpointLayer = this.createLayer({ opacity: this.light.endpointOpacity, renderOrder: 6, lift: 0.04 });
+    this.frontierLayer = this.createLayer({ opacity: this.light.frontierOpacity, renderOrder: 7, lift: 0.05 });
     this.teachLayer = this.createLayer({
-      color: 0xffffff,
-      opacity: 0.28,
+      opacity: LESSON_LIGHT.opacity,
       renderOrder: 8,
-      baseOpacity: 0.28,
-      opacityPulseScale: 0,
-      targetScale: 0.96,
       lift: 0.035,
-      toneMapped: false,
     });
 
-    this.applyViewTuning();
-    this.applyPulseToLayers(0);
+    this.reachEdges = new ReachEdgeLayer(scene, terrain);
+    this.landEdges = new LandEdgeLayer(scene, terrain, space);
+    this.plotEdges = new PlotEdgeLayer(scene, terrain);
   }
 
-  private createLayer(config: {
-    color: number;
-    opacity: number;
-    renderOrder: number;
-    baseOpacity: number;
-    opacityPulseScale: number;
-    targetScale: number;
-    lift: number;
-    toneMapped?: boolean;
-  }): HighlightRenderLayer {
+  private createLayer(config: { opacity: number; renderOrder: number; lift: number }): HighlightRenderLayer {
     const material = new MeshBasicMaterial({
-      color: config.color,
+      ...FLAT_EFFECT,
       opacity: config.opacity,
-      transparent: true,
-      depthWrite: false,
-      toneMapped: config.toneMapped ?? false,
+      toneMapped: false,
       vertexColors: true,
-      side: DoubleSide,
     });
     hexGeometryDebugger.trackMaterialClone();
 
@@ -197,9 +166,6 @@ export class HighlightHexManager {
     return {
       mesh,
       material,
-      baseOpacity: config.baseOpacity,
-      opacityPulseScale: config.opacityPulseScale,
-      targetScale: config.targetScale,
       lift: config.lift,
       copies: [],
     };
@@ -209,81 +175,111 @@ export class HighlightHexManager {
    * Draws the given hexes. Hexes already drawn stay where they are and only new ones roll in, so republishing an
    * unchanged set (a new block, a zoom band) changes nothing on screen.
    */
-  highlightHexes(descriptors: ActionHighlightDescriptor[]) {
+  highlightHexes(descriptors: ActionHighlightDescriptor[], landEdges: readonly LandEdgeHex[] = []) {
+    this.landEdges.draw(landEdges);
     const next = descriptors;
-    const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor), descriptor]));
+    const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor.hex), descriptor]));
     if (isAlreadyDrawn(next, drawn)) {
       return;
     }
 
-    this.drawLayers(next, {
-      isEntering: (descriptor) => !drawn.has(hexKey(descriptor)),
-      launchGlow: drawn.size === 0,
-    });
+    this.drawLayers(next, (descriptor) => !drawn.has(hexKey(descriptor.hex)));
   }
 
   setTeachHex(hex: { col: number; row: number } | null): void {
     const next = hex ? { col: hex.col, row: hex.row } : null;
-    if (sameOptionalHex(this.teachHex, next)) {
-      return;
-    }
+    if (sameOptionalHex(this.teachHex, next)) return;
     this.teachHex = next;
     this.renderTeachHex();
   }
 
+  markPlots(hexes: readonly HexPosition[]): void {
+    this.markedPlots = hexes;
+    this.drawEdges();
+  }
+
+  showNeighbours(plot: HexPosition | undefined, effect: GhostEffect | undefined): void {
+    this.helpedPlots = effect?.helped ?? [];
+    this.drawEdges();
+    const at = plot && this.space.positionForHex(plot);
+    const edges = at ? (effect?.edges ?? []) : [];
+    this.plotEdges.draw(
+      edges.map(({ beside, liked }) => ({ plot: at!, beside: this.space.positionForHex(beside), liked })),
+    );
+  }
+
   private renderTeachHex(): void {
-    if (!this.teachHex) {
+    this.drawEdges();
+    const lit = this.litTeachHex();
+    if (!lit) {
       this.resetLayer(this.teachLayer);
       return;
     }
-    const palette = HIGHLIGHT_LAYER_PALETTES.teach;
-    const { x, z } = this.space.positionForHex(this.teachHex);
-    this.drapeLayer(this.teachLayer, [
-      { x, z, scale: this.teachLayer.targetScale, color: new Color(palette.routeColor) },
-      { x, z, scale: this.endpointLayer.targetScale, color: new Color(palette.endpointColor) },
+    const { x, z } = this.space.positionForHex(lit);
+    const color = new Color(HIGHLIGHT_LAYER_PALETTES.lesson_plot.routeColor);
+    this.drapeLayer(this.teachLayer, [{ x, z, scale: LESSON_LIGHT.scale, color }]);
+  }
+
+  private litTeachHex(): HexPosition | null {
+    const hasOrder = this.drawnDescriptors.some(({ hex }) => sameOptionalHex(hex, this.teachHex));
+    return hasOrder ? null : this.teachHex;
+  }
+
+  private drawEdges(): void {
+    const lit = this.litTeachHex();
+    const marked = (hexes: readonly HexPosition[], mark: ReachMark) =>
+      hexes.map((hex) => ({ ...this.space.positionForHex(hex), mark }));
+    this.reachEdges.draw([
+      ...this.drawnDescriptors.flatMap(({ hex, actionType }) =>
+        actionType === ActionType.Move || actionType === ActionType.Explore ? [] : marked([hex], actionType),
+      ),
+      ...marked(this.helpedPlots, "helped_plot"),
+      ...marked(this.markedPlots, "picked_plot"),
+      ...marked(lit ? [lit] : [], "lesson_plot"),
     ]);
   }
 
-  private drawLayers(descriptors: ActionHighlightDescriptor[], entry: HighlightEntry): void {
+  setCameraView(view: CameraView): void {
+    const light = ORDER_LIGHT[view];
+    if (this.light === light) return;
+    this.light = light;
+    if (this.drawnDescriptors.length) this.drawLayers(this.drawnDescriptors, () => false);
+  }
+
+  updatePulse(): void {
+    if (!this.reachLayer.copies.length) return;
+    const pulse = Math.abs(Math.sin(performance.now() / 500)) / 16;
+    this.reachLayer.material.opacity = this.light.routeOpacity + pulse * 1.25;
+    this.endpointLayer.material.opacity = this.light.endpointOpacity + pulse * 1.5;
+    this.frontierLayer.material.opacity = this.light.frontierOpacity + pulse * 1.8;
+  }
+
+  private drawLayers(descriptors: ActionHighlightDescriptor[], isEntering: IsEntering): void {
     this.drawnDescriptors = descriptors;
     this.highlightTimeline?.kill();
     this.highlightTimeline = null;
-    this.cleanupLaunchGlows();
+    this.renderTeachHex();
 
-    this.resetLayer(this.routeLayer);
-    this.resetLayer(this.endpointLayer);
-    this.resetLayer(this.frontierLayer);
-
-    if (descriptors.length === 0) {
-      return;
-    }
-
+    const filled = descriptors.filter(fillsTile);
+    const moves = filled.filter(({ actionType, via }) => actionType === ActionType.Move && !via);
+    const explores = filled.filter(({ actionType, via }) => actionType === ActionType.Explore && !via);
     const timeline = gsap.timeline();
-    const endpointDescriptors = descriptors.filter(
-      (descriptor) => descriptor.isEndpoint && descriptor.kind !== "frontier",
-    );
-    const frontierDescriptors = descriptors.filter((descriptor) => descriptor.kind === "frontier");
-
-    const quietEntry = { ...entry, launchGlow: false };
-
-    this.populateLayer(this.routeLayer, descriptors, timeline, entry, {
-      getColor: (descriptor) => this.resolveRouteColor(descriptor),
-      getScale: (descriptor) =>
-        descriptor.isEndpoint
-          ? this.routeLayer.targetScale + 0.06
-          : descriptor.isSharedRoute
-            ? this.routeLayer.targetScale - 0.04
-            : this.routeLayer.targetScale,
+    this.populateLayer(this.reachLayer, filled, timeline, isEntering, {
+      getColor: ({ actionType, via }) =>
+        new Color(resolveHighlightLayerPalette(actionType).routeColor).multiplyScalar(
+          via === "shared" ? 0.55 : via ? 0.62 : 0.78,
+        ),
+      getScale: ({ via }) => this.light.reach + (via === "shared" ? -0.04 : via ? 0 : 0.06),
     });
-    this.populateLayer(this.endpointLayer, endpointDescriptors, timeline, quietEntry, {
-      getColor: (descriptor) => this.resolveEndpointColor(descriptor),
-      getScale: () => this.endpointLayer.targetScale,
+    this.populateLayer(this.endpointLayer, moves, timeline, isEntering, {
+      getColor: () => new Color(HIGHLIGHT_LAYER_PALETTES.move.endpointColor).lerp(WHITE, 0.12),
+      getScale: () => this.light.endpoint,
     });
-    this.populateLayer(this.frontierLayer, frontierDescriptors, timeline, quietEntry, {
-      getColor: () => FRONTIER_ACCENT_COLOR,
-      getScale: () => this.frontierLayer.targetScale,
+    this.populateLayer(this.frontierLayer, explores, timeline, isEntering, {
+      getColor: () => new Color(HIGHLIGHT_LAYER_PALETTES.explore.endpointColor),
+      getScale: () => this.light.frontier,
     });
-
+    this.updatePulse();
     this.highlightTimeline = timeline;
   }
 
@@ -292,15 +288,19 @@ export class HighlightHexManager {
     layer: HighlightRenderLayer,
     descriptors: ActionHighlightDescriptor[],
     timeline: gsap.core.Timeline,
-    entry: HighlightEntry,
+    isEntering: IsEntering,
     style: {
       getColor: (descriptor: ActionHighlightDescriptor) => Color;
       getScale: (descriptor: ActionHighlightDescriptor) => number;
     },
   ): void {
+    if (!descriptors.length) {
+      this.resetLayer(layer);
+      return;
+    }
     let rolling = 0;
     const rollsIn = descriptors.map((descriptor) => {
-      const rolls = entry.isEntering(descriptor) && rolling < ROLLED_IN_TILES;
+      const rolls = isEntering(descriptor) && rolling < ROLLED_IN_TILES;
       if (rolls) rolling += 1;
       return rolls;
     });
@@ -308,7 +308,7 @@ export class HighlightHexManager {
     const copies = descriptors.map((descriptor, index) => {
       const { x, z } = this.space.positionForHex(descriptor.hex);
       const scale = rollsIn[index] ? this.rolloutConfig.initialScale : style.getScale(descriptor);
-      return { x, z, scale, color: style.getColor(descriptor).clone() };
+      return { x, z, scale, color: style.getColor(descriptor) };
     });
     this.drapeLayer(layer, copies);
 
@@ -328,7 +328,6 @@ export class HighlightHexManager {
         },
         startTime,
       );
-      if (entry.launchGlow && index === 0) this.triggerLaunchGlow(copy, layer.lift, timeline, startTime);
     });
   }
 
@@ -340,81 +339,29 @@ export class HighlightHexManager {
 
   private drapeLayer(layer: HighlightRenderLayer, copies: PlateCopy[]): void {
     layer.copies = copies;
-    layer.mesh.visible = copies.length > 0;
+    setLayerVisible(layer.mesh, copies.length > 0);
     layer.mesh.geometry.dispose();
     layer.mesh.geometry = this.buildLayerGeometry(copies, layer.lift);
-  }
-
-  setLitPlotPalette(palette: HighlightLayerPalette): void {
-    this.litPlotPalette = palette;
-    this.redrawInPlace();
-  }
-
-  private paletteOf(descriptor: ActionHighlightDescriptor): HighlightLayerPalette {
-    return descriptor.actionType === ActionType.Build
-      ? this.litPlotPalette
-      : resolveHighlightLayerPalette(descriptor.actionType);
-  }
-
-  private resolveRouteColor(descriptor: ActionHighlightDescriptor): Color {
-    const palette = this.paletteOf(descriptor);
-    const color = new Color(palette.routeColor);
-    const quietAmount = descriptor.isEndpoint ? 0.78 : descriptor.isSharedRoute ? 0.55 : 0.62;
-    return color.multiplyScalar(quietAmount);
-  }
-
-  private resolveEndpointColor(descriptor: ActionHighlightDescriptor): Color {
-    const palette = this.paletteOf(descriptor);
-    const color = new Color(palette.endpointColor);
-    return color.lerp(ENDPOINT_ACCENT_LIFT, 0.12);
   }
 
   private resetLayer(layer: HighlightRenderLayer): void {
     this.drapeLayer(layer, []);
   }
 
-  updateHighlightPulse(pulseFactor: number) {
-    this.applyPulseToLayers(Math.max(0, pulseFactor));
-  }
-
-  private applyPulseToLayers(pulseFactor: number): void {
-    [this.routeLayer, this.endpointLayer, this.frontierLayer, this.teachLayer].forEach((layer) => {
-      layer.material.opacity = layer.baseOpacity + pulseFactor * layer.opacityPulseScale;
-    });
-  }
-
-  setCameraView(cameraView: number) {
-    if (this.cameraView === cameraView) {
-      return;
-    }
-
-    this.cameraView = cameraView;
-    this.applyViewTuning();
-    this.redrawInPlace();
-  }
-
-  /** Draws the lit hexes again at their full size, none rolling in. */
-  private redrawInPlace(): void {
-    if (this.drawnDescriptors.length > 0) {
-      this.drawLayers(this.drawnDescriptors, { isEntering: () => false, launchGlow: false });
-    }
-    this.renderTeachHex();
-  }
-
   /** What is drawn, for the page's dev report: each layer's count and the centre of every plate on every layer. */
   getDebugState() {
     const layers = {
-      route: this.routeLayer,
+      reach: this.reachLayer,
       endpoint: this.endpointLayer,
       frontier: this.frontierLayer,
       teach: this.teachLayer,
     };
     return {
-      cameraView: this.cameraView,
-      routeCount: this.routeLayer.copies.length,
-      endpointCount: this.endpointLayer.copies.length,
-      frontierCount: this.frontierLayer.copies.length,
+      reachCount: this.reachLayer.copies.length,
+      reachEdgeSides: this.reachEdges.sideCount(),
       teachCount: this.teachLayer.copies.length,
+      landEdges: this.landEdges.counts(),
+      plotEdges: this.plotEdges.edgeCount(),
       exploreCount: this.drawnDescriptors.filter((descriptor) => descriptor.actionType === ActionType.Explore).length,
       plates: Object.entries(layers).flatMap(([name, layer]) =>
         layer.copies.map((copy, index) => ({
@@ -454,107 +401,18 @@ export class HighlightHexManager {
     return { lowest, highest };
   }
 
-  private applyViewTuning(): void {
-    const tuning = resolveHighlightViewTuning(this.cameraView);
-    this.routeLayer.baseOpacity = tuning.routeOpacity;
-    this.endpointLayer.baseOpacity = tuning.endpointOpacity;
-    this.frontierLayer.baseOpacity = tuning.frontierOpacity;
-    this.routeLayer.targetScale = tuning.routeScale;
-    this.endpointLayer.targetScale = tuning.endpointScale;
-    this.frontierLayer.targetScale = tuning.frontierScale;
-    this.applyPulseToLayers(0);
-  }
-
-  private triggerLaunchGlow(from: PlateCopy, lift: number, timeline: gsap.core.Timeline, startTime: number) {
-    const glowMaterial = new MeshBasicMaterial({
-      color: from.color.clone(),
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: AdditiveBlending,
-      toneMapped: false,
-      side: DoubleSide,
-    });
-
-    const glow = { x: from.x, z: from.z, scale: 0.42 };
-    const glowMesh = new Mesh(layOnGround(this.plate, [glow], this.terrain, lift), glowMaterial);
-    glowMesh.frustumCulled = false;
-    glowMesh.renderOrder = 8;
-    glowMesh.raycast = () => {};
-
-    const glowEntry = { mesh: glowMesh, material: glowMaterial };
-    this.activeLaunchGlows.push(glowEntry);
-    this.scene.add(glowMesh);
-
-    timeline.to(
-      glowMaterial,
-      {
-        opacity: 0.8,
-        duration: 0.12,
-        ease: "power2.out",
-      },
-      startTime,
-    );
-    timeline.to(
-      glowMaterial,
-      {
-        opacity: 0,
-        duration: 0.24,
-        ease: "power1.out",
-      },
-      startTime + 0.12,
-    );
-    timeline.to(
-      glow,
-      {
-        scale: 1.5,
-        duration: 0.3,
-        ease: "power2.out",
-        onUpdate: () => layCopyOnGround(glowMesh.geometry, 0, this.plate, glow, this.terrain, lift),
-      },
-      startTime,
-    );
-    timeline.add(() => this.removeLaunchGlow(glowEntry), startTime + 0.36);
-  }
-
-  private removeLaunchGlow(entry: { mesh: Mesh; material: MeshBasicMaterial }) {
-    const index = this.activeLaunchGlows.indexOf(entry);
-    if (index >= 0) {
-      this.activeLaunchGlows.splice(index, 1);
-    }
-
-    if (entry.mesh.parent) {
-      entry.mesh.parent.remove(entry.mesh);
-    }
-
-    entry.mesh.geometry.dispose();
-    entry.material.dispose();
-  }
-
-  private cleanupLaunchGlows() {
-    this.activeLaunchGlows.forEach((entry) => {
-      if (entry.mesh.parent) {
-        entry.mesh.parent.remove(entry.mesh);
-      }
-
-      entry.mesh.geometry.dispose();
-      entry.material.dispose();
-    });
-
-    this.activeLaunchGlows = [];
-  }
-
   public dispose(): void {
     this.highlightTimeline?.kill();
     this.highlightTimeline = null;
-    this.cleanupLaunchGlows();
-
-    [this.routeLayer, this.endpointLayer, this.frontierLayer, this.teachLayer].forEach((layer) => {
+    this.reachEdges.dispose();
+    [this.reachLayer, this.endpointLayer, this.frontierLayer, this.teachLayer].forEach((layer) => {
       if (layer.mesh.parent) {
         layer.mesh.parent.remove(layer.mesh);
       }
       layer.material.dispose();
       layer.mesh.geometry.dispose();
     });
+    this.landEdges.dispose();
+    this.plotEdges.dispose();
   }
 }

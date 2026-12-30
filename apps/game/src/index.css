@@ -210,6 +210,13 @@ html.scene-viewport body {
   overflow: hidden;
   touch-action: none;
 }
+html[data-screen-holder="place"] #world {
+  visibility: hidden;
+}
+html[data-screen-holder="place"] #main-canvas {
+  position: fixed;
+  inset: 0;
+}
 /* A long press on the map is an order, not a request for the browser's callout or a text selection. */
 #main-canvas {
   -webkit-touch-callout: none;
@@ -238,6 +245,7 @@ html.scene-viewport body {
    owner approved on 16 October 2026. Exo 2 for everything read, labels and panel titles included, and otherwise the
    readable rules: sentence case, upright and untracked, on its age's own surface (HUD_MODES). */
 html.classic-hud {
+  --hud-phone-header: 140px;
   --overlay-surface-from: var(--hud-surface-from);
   --overlay-surface-to: var(--hud-surface-to);
 }
@@ -247,24 +255,16 @@ html.classic-hud {
 /* The HUD typography's display choices are one class each (hud-typography.ts); outside the two match HUDs they set
    their caps, tracking and italics. */
 .hud-caps {
-  text-transform: uppercase;
   letter-spacing: 0.2em;
 }
 .hud-caps-tight {
-  text-transform: uppercase;
   letter-spacing: 0.16em;
 }
 .hud-muted {
   font-style: italic;
 }
-.hud-caps-button {
-  text-transform: uppercase;
-}
 /* Both match HUDs read in sentence case, upright and untracked, whatever a shared part asks for (frontier-hud and
    classic-hud on <html>, each set while its HUD is mounted). */
-html:is(.frontier-hud, .classic-hud) .uppercase {
-  text-transform: none;
-}
 html:is(.frontier-hud, .classic-hud) .italic {
   font-style: normal;
 }
@@ -275,9 +275,6 @@ html:is(.frontier-hud, .classic-hud) :is(.hud-caps, .hud-caps-tight) {
   text-transform: none;
   letter-spacing: normal;
   font-size: 0.8125rem;
-}
-html:is(.frontier-hud, .classic-hud) .hud-caps-button {
-  text-transform: none;
 }
 html:is(.frontier-hud, .classic-hud) .hud-muted {
   font-style: normal;
@@ -299,38 +296,6 @@ html.classic-hud .hud-value {
 /* The Blitz and Eternum HUD's labels (the top bar's among them) read at 14 px, as its chat strip does. */
 html.classic-hud :is(.hud-caps, .hud-caps-tight) {
   font-size: 0.875rem;
-}
-/* The kit's shared classes below draw only the token file's values (src/tokens.ts, the finish's `--<group>-<name>`
-   variables), so each takes the HUD's look on :root and the shell's under data-surface="shell"; `pnpm shell:check`
-   refuses a literal colour or image in them. The overlay surface's gradient is the one warm ink every mode's panels and
-   sheets share. */
-.frontier-sheet {
-  /* An opaque base under the translucent gradient: nothing beneath a sheet shows through it. */
-  background: linear-gradient(180deg, var(--overlay-surface-from), var(--overlay-surface-to)), var(--ground);
-  border: 0;
-  border-top: 1px solid var(--line2);
-  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
-  box-shadow: var(--sheet-shadow);
-}
-@media (orientation: landscape) {
-  .frontier-sheet {
-    border: 1px solid var(--line2);
-    border-radius: var(--sheet-radius);
-  }
-}
-/* From the desktop width up the sheet is a docked panel in the leaderboard's place: the peek's card edge and corners. */
-@media (min-width: 1024px) {
-  .frontier-sheet {
-    border: 1px solid var(--line);
-    border-radius: var(--sheet-radius-docked);
-    box-shadow: var(--sheet-shadow-docked);
-  }
-}
-.frontier-handle {
-  width: 44px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--sheet-handle);
 }
 .frontier-card {
   background: var(--card-face);
@@ -625,7 +590,7 @@ h6 {
   position: relative;
   z-index: 3;
 }
-canvas {
+#main-canvas {
   position: relative;
   z-index: 1;
 }

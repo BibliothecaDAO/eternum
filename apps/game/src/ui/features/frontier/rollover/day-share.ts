@@ -1,5 +1,5 @@
-import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
-import { fightVerdict, formatAmount, formatShort, scaledToUnits } from "@bibliothecadao/types";
+import { fightSidesOf, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
+import { fightVerdict, formatAmount, formatGain, scaledToUnits } from "@bibliothecadao/types";
 
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
@@ -20,6 +20,8 @@ export const DAY_MARKS = {
   Rift: "🌀",
   Ruin: "🏛️",
   Beasts: "🐺",
+  VeilBoss: "🐉",
+  DeepShadow: "👑",
   "army-lost": "💀",
   "guard-holds": "🛡️",
 } as const satisfies Record<DayMark, string>;
@@ -86,7 +88,7 @@ export const dayPostText = ({
   trail: readonly DayMark[];
 }) => {
   const standing = rank ? ` · #${rank.to}${rankMove(rank) ? ` ${rankMove(rank)}` : ""}` : "";
-  const counts = POST_TOTALS.map(({ total, emoji }) => `${emoji} ${formatShort(totals[total])}`).join(" · ");
+  const counts = POST_TOTALS.map(({ total, emoji }) => `${emoji} ${formatAmount(totals[total])}`).join(" · ");
   const { marks, more } = shownTrail(trail);
   const line = marks.map((mark) => DAY_MARKS[mark]).join("") + (more > 0 ? ` +${more}` : "");
   return [`${game} · ${words.day} ${day}${standing}`, counts, line].filter(Boolean).join("\n");
@@ -109,8 +111,18 @@ type DayBestMoment = {
 };
 
 const PAID_LABELS: Record<"essence" | "labor", { icon: IconMeaning; name: string }> = {
-  essence: { icon: "essence", name: words.essence },
-  labor: { icon: "labor", name: words.labor },
+  essence: {
+    icon: "essence",
+    get name() {
+      return words.essence;
+    },
+  },
+  labor: {
+    icon: "labor",
+    get name() {
+      return words.labor;
+    },
+  },
 };
 
 export const dayBestMoment = (best: DayBest): DayBestMoment => {
@@ -119,13 +131,13 @@ export const dayBestMoment = (best: DayBest): DayBestMoment => {
       icon: TARGET_MARKS[best.site].icon,
       title: words.dayShare.best.clear(TARGET_MARKS[best.site].word),
       detail: best.guard ? words.dayShare.guardBeaten(formatAmount(best.guard)) : null,
-      paid: best.paid && { ...PAID_LABELS[best.paid.resource], value: `+${formatShort(best.paid.amount)}` },
+      paid: best.paid && { ...PAID_LABELS[best.paid.resource], value: formatGain(best.paid.amount) },
     };
   return { icon: "explore", title: words.dayShare.best.reveals(formatAmount(best.count)), detail: null, paid: null };
 };
 
 /** Which clear leads when two beat the same guard: the rarer site. */
-const SITE_RANK: Record<SiteKind, number> = { Ruin: 3, Rift: 2, Camp: 1, Beasts: 0 };
+const SITE_RANK: Record<SiteKind, number> = { DeepShadow: 5, VeilBoss: 4, Ruin: 3, Rift: 2, Camp: 1, Beasts: 0 };
 
 /** The day's best moment from the player's own stories of the day (usePlayerDay), and its reveals as the fallback. */
 export const dayBest = (stories: readonly DayStory[], reveals: number): DayBest => {
@@ -138,21 +150,23 @@ export const dayBest = (stories: readonly DayStory[], reveals: number): DayBest 
 
 /** A clear: its site, the guard the fight that won it beat, and what it paid. */
 const clearOf = (payout: Record<string, unknown>, stories: readonly DayStory[]) => {
-  const won = stories
-    .filter(
-      ({ story, storyPayload }) =>
-        story === "BattleEvent" && String(storyPayload.defender_id) === String(payout.site_id),
-    )
-    .map(({ storyPayload }) => battleRecordOf(storyPayload))
-    .find((record) => record.guard.after === 0);
   const reward = someReward(payout.reward);
   return {
     kind: "clear" as const,
     site: siteKindOf(Number(payout.category)),
-    guard: won?.guard.before,
+    guard: guardBeatenAt(payout.site_id, stories),
     paid: reward ? paidOf(reward.resource_type, reward.amount) : null,
   };
 };
+
+export const guardBeatenAt = (structureId: unknown, stories: readonly DayStory[]): number | undefined =>
+  stories
+    .filter(
+      ({ story, storyPayload }) =>
+        story === "BattleEvent" && String(fightSidesOf(storyPayload).guardId) === String(structureId),
+    )
+    .map(({ storyPayload }) => battleRecordOf(storyPayload))
+    .find((record) => record.guard.after === 0)?.guard.before;
 
 const paidOf = (resourceType: unknown, amount: unknown) => {
   const resource = paidResource(resourceType);

@@ -1,10 +1,10 @@
 import type { HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
-import { devconHoldingOf, devCosmeticsUnlocked, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import { devCosmeticsUnlocked, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { gameKey, getActiveGame } from "@/runtime/world/store";
 
 import type { RealmSkinFacts } from "@/three/cosmetics/realm-skins";
 
-import { type DirectoryGame, gameRefOf, useDirectory, useRealmsPlayer } from "../herald";
+import { type DirectoryGame, gameRefOf, useDirectory } from "../herald";
 import { hasSeasonRealm, seasonRealm } from "../season-pick";
 import { playedSeasonGame } from "../value/holdings-pill";
 
@@ -15,20 +15,14 @@ export interface CosmeticStanding {
   readonly realm: HeraldPlayerStructure | null;
 }
 
-const cosmeticStandingOf = (
-  game: DirectoryGame | undefined,
-  playerAddress: string | null | undefined,
-): CosmeticStanding => {
+const cosmeticStandingOf = (game: DirectoryGame | undefined): CosmeticStanding => {
   const realm = game ? seasonRealm(game) : null;
-  const devcon = devconHoldingOf(playerAddress);
   return {
     facts: {
-      sealHeld: game?.player_state?.ancient_seal === true,
+      skins: game?.player_state?.skins ?? [],
       aspect: realm?.aspect ?? null,
       hasWonder: realm?.has_wonder ?? false,
       equipped: realm?.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
-      ...devcon,
-      starknetHeld: game?.player_state?.starknet_skin === true,
       devUnlocked: devCosmeticsUnlocked(game),
     },
     rank: realm?.level ?? null,
@@ -39,7 +33,6 @@ const cosmeticStandingOf = (
 
 export const useCosmeticStanding = (): CosmeticStanding | null => {
   const directory = useDirectory().data;
-  const playerAddress = useRealmsPlayer().data;
   if (directory === undefined) return null;
   const games = directory.games;
   const held = games.filter(hasSeasonRealm);
@@ -49,6 +42,5 @@ export const useCosmeticStanding = (): CosmeticStanding | null => {
     active && playable.find((game) => game.mode === "frontier" && gameKey(gameRefOf(game)) === gameKey(active));
   return cosmeticStandingOf(
     lastPlayed || playedSeasonGame(playable) || playedSeasonGame(held) || playedSeasonGame(games),
-    playerAddress,
   );
 };

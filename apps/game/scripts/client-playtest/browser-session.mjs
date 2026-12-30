@@ -1,15 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import LAUNCH_ARGS from "../lib/browser-launch-args.json" with { type: "json" };
-import { spawnAgentBrowser } from "../lib/agent-browser.mjs";
+import { SESSION_ARGS, spawnAgentBrowser } from "../lib/agent-browser.mjs";
 import { holdPageTouch } from "../lib/page-touch.mjs";
-import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
+import { wordAt } from "../words-table.mjs";
+import { GAME_PLAYABLE } from "../proof-wait.mjs";
+import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
 
 const AGENT_BROWSER_RETRIES = 2;
 const AGENT_BROWSER_RETRY_DELAY_MS = 2_000;
 const RETRYABLE_COMMANDS = new Set(["console", "errors", "eval", "screenshot"]);
+const STILL_FORMAT = ["--screenshot-format", "jpeg", "--screenshot-quality", "90"];
 const TRANSIENT_FAILURE_PATTERNS = [
   "CDP command timed out",
   "Failed to read: Resource temporarily unavailable",
@@ -20,12 +22,6 @@ export const VIEWPORT = { width: 1920, height: 1080 };
 
 /** Plays the run at another page size. */
 export const setViewport = ({ width, height }) => Object.assign(VIEWPORT, { width, height });
-
-/**
- * The machine's GPU through Vulkan, with WebGPU on: headless Chrome otherwise renders on SwiftShader and hides WebGPU.
- * Every session's browser starts with them.
- */
-const SESSION_ARGS = [...LAUNCH_ARGS.gpu, ...LAUNCH_ARGS.every];
 
 /** agent-browser's options that launch the browser; createBrowserSession gives them, never one command. */
 const LAUNCH_OPTIONS = new Set([
@@ -92,7 +88,6 @@ export function createBrowserSession(
   // agent-browser prints an evaluated string as JSON; this returns the page's value as the string it was.
   const evaluate = (expression) => evaluatedOf(run(["eval", expression]));
   const read = (expression) => readOf(run(["eval", expression]));
-
   return {
     run,
     eval: evaluate,
@@ -101,6 +96,10 @@ export function createBrowserSession(
     clickTab: (name) => run(["find", "role", "tab", "click", "--name", name, "--exact"]),
     press: (key) => run(["press", key]),
     tap: (offset) => (finger ? finger.tap(screenPoint(offset)) : run(["batch", ...tapCommands(offset)])),
+    openRealmCard: () => {
+      if (read(`Boolean(document.querySelector('section[data-hud-part][aria-label="${wordAt("realm")}"]'))`)) return;
+      run(["click", '[data-frame-realm]:has([data-store="labor"])']);
+    },
     tapPlace: (word) => {
       const at = read(placeSlotExpression(word));
       if (at) {
@@ -109,10 +108,14 @@ export function createBrowserSession(
       }
       const menu = read(placeSlotExpression("Menu"));
       if (!menu) throw new Error(`The place bar shows no ${word}`);
-      run(["batch", `mouse move ${menu.x} ${menu.y}`, "mouse down", "mouse up"]);
+      const listed = `section[aria-label="Menu"] button[aria-label="${word}"]`;
+      if (!read(`Boolean(document.querySelector('${listed}'))`))
+        run(["batch", `mouse move ${menu.x} ${menu.y}`, "mouse down", "mouse up"]);
       run(["find", "role", "button", "click", "--name", word, "--exact"]);
     },
     viewChoices: () => read(VIEW_CHOICES_EXPRESSION),
+    wheel: (offset, distance) =>
+      run(["batch", `mouse move ${screenPoint(offset).join(" ")}`, `mouse wheel ${distance}`]),
     hover: (offset) => run(["mouse", "move", ...screenPoint(offset).map(String)]),
     rightClick: (offset) => run(["batch", ...rightClickCommands(offset)]),
     doubleClick: (offset) => {
@@ -120,12 +123,11 @@ export function createBrowserSession(
       // agent-browser's mouse sends each click on its own, so the dblclick a browser fires on the second is sent here.
       evaluate(doubleClickExpression(screenPoint(offset)));
     },
-    screenshot: (path) => run(["screenshot", path]),
+    screenshot: (path) => run(["screenshot", ...STILL_FORMAT, stillPath(path)]),
     observe: () => read(OBSERVE_EXPRESSION),
     orderBar: () => read(ORDER_BAR_EXPRESSION),
     armies: () => read(ARMIES_EXPRESSION),
     hudLayout: () => read(HUD_LAYOUT_EXPRESSION),
-    mapShare: () => read(MAP_SHARE_EXPRESSION),
     openOwnTab: () => (cdpUrl ? run(["tab", "new"]) : ""),
     tapWithTouch: () => {
       finger ??= holdPageTouch(session);
@@ -146,7 +148,7 @@ export const screenPoint = ([dx, dy]) => [Math.round(VIEWPORT.width / 2 + dx), M
  * button's name, so the name alone does not find it.
  */
 const placeSlotExpression = (word) => `JSON.stringify((() => {
-  const slot = [...document.querySelectorAll('nav[aria-label="Places"] button, [data-hud-menu]')].find(
+  const slot = [...document.querySelectorAll('[aria-label="Places"] button')].find(
     (button) =>
       button.getAttribute("aria-label") === ${JSON.stringify(word)} ||
       button.lastElementChild?.textContent.trim() === ${JSON.stringify(word)},
@@ -173,6 +175,9 @@ function rightClickCommands(offset) {
   return [`mouse move ${x} ${y}`, "mouse down right", "mouse up right"];
 }
 
+export const LIT_BUTTONS =
+  'button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"], [aria-label="Places"] [aria-current="page"]';
+
 /**
  * What a player can see that says where they are: the route's scene, the scene the renderer last drew, the lit place,
  * open sheets, the HUD's panels drawn (each by its name), selection, zoom.
@@ -185,18 +190,17 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
   selection: window.__eternumMapSelection ?? null,
   place:
     document.querySelector('[data-place-switch]')?.dataset.place ??
-    document.querySelector('nav[aria-label="Places"] [aria-current="page"]')?.textContent.trim() ??
+    document.querySelector('[aria-label="Places"] [aria-current="page"]')?.textContent.trim() ??
     document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ??
-    document.querySelector('[aria-label="Map view"] [role="tab"][aria-selected="true"]')?.textContent.trim() ??
-    ({ world: "Realm", realm: "Map" })[document.querySelector('nav[aria-label="Places"] [data-switch]')?.dataset.switch] ??
+    document.querySelector('[aria-label="${wordAt("mapView")}"] [role="tab"][aria-selected="true"]')?.textContent.trim() ??
     null,
   dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.getAttribute("aria-label")),
-  panels: [...document.querySelectorAll("section.ui-panel[aria-label]")]
+  panels: [...document.querySelectorAll("section.ui-panel[aria-label], [data-kit-sheet][aria-label]")]
     .filter((panel) => panel.checkVisibility({ visibilityProperty: true }))
     .map((panel) => panel.getAttribute("aria-label")),
-  pressed: [...document.querySelectorAll('button[aria-pressed="true"], nav[aria-label="Places"] [role="tab"][aria-selected="true"]')].map((button) => button.getAttribute("aria-label")),
+  pressed: [...document.querySelectorAll('${LIT_BUTTONS}')].map((button) => button.getAttribute("aria-label")),
   worldmapDistance: JSON.parse(localStorage.getItem("eternum-camera-zoom") ?? "null")?.state?.worldmapDistance ?? null,
-  playable: (window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive"),
+  playable: ${GAME_PLAYABLE},
   timeOrigin: performance.timeOrigin,
   now: performance.now(),
 })`;
@@ -205,11 +209,9 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
 // an earlier slot) is drawn as a row like an army's, its meter the stamina its army would start on: it is no army.
 const ARMIES_EXPRESSION = `JSON.stringify((() => {
   const stamina = (element) => Number(element.querySelector('[role="meter"]')?.getAttribute("aria-valuenow") ?? NaN);
-  const docked = [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')]
+  return [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')]
     .filter((button) => button.checkVisibility() && !button.disabled && button.getAttribute("aria-label") !== "Deploy")
     .map((button) => ({ label: button.getAttribute("aria-label"), stamina: stamina(button) }));
-  const tray = document.querySelector("[data-picked-army]");
-  return tray && tray.checkVisibility() ? [...docked, { label: tray.dataset.pickedArmy, stamina: stamina(tray) }] : docked;
 })())`;
 
 // A button's text ends with its key hint; the leading words are its name.
@@ -222,6 +224,11 @@ const ORDER_BAR_EXPRESSION = `JSON.stringify((() => {
 })())`;
 
 /** A busy machine times out CDP calls now and then; a read can be asked again, an action cannot. */
+function stillPath(path) {
+  if (!path.endsWith(".jpg")) throw new Error(`a still is written as JPEG: name it .jpg, not ${path}`);
+  return path;
+}
+
 function isTransientFailure(commandArgs, result) {
   const output = `${result.stderr}\n${result.stdout}`;
   return (
@@ -300,6 +307,25 @@ export const touchAt = (devTools, offset, ms) => touchPoint(devTools, screenPoin
 export async function touchPoint(devTools, [x, y], ms) {
   await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
   await watchFor(ms);
+  await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+export function mouseDrag(browser, offset, [across, down], moves = 10) {
+  const [x, y] = screenPoint(offset);
+  browser.run(["batch", `mouse move ${x} ${y}`, "mouse down"]);
+  for (let move = 1; move <= moves; move += 1)
+    browser.run(["mouse", "move", String(x + (across * move) / moves), String(y + (down * move) / moves)]);
+  browser.run(["mouse", "up"]);
+}
+
+export async function touchDrag(devTools, offset, [across, down], moves = 10) {
+  const [x, y] = screenPoint(offset);
+  await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let move = 1; move <= moves; move += 1) {
+    const share = move / moves;
+    const touchPoints = [{ x: x + across * share, y: y + down * share }];
+    await devTools.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints });
+  }
   await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ResourcesIds } from "@bibliothecadao/types";
+import { formatDuration, ResourcesIds } from "@bibliothecadao/types";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
@@ -44,8 +44,8 @@ describe("the resource ring", () => {
   it("says the full production in its name, while the hover names the resource only", () => {
     const named = (timeRemainingSeconds: number | null, isProducing = true) =>
       ring({ isProducing, timeRemainingSeconds }).querySelector("[role=img]")?.getAttribute("aria-label");
-    expect(named(7 * 3600 + 14 * 60)).toBe(words.production.timeLeft("Wood", "7h 14m"));
-    expect(named(1000 * 86_400)).toBe(words.production.timeLeft("Wood", "1000d"));
+    expect(named(7 * 3600 + 14 * 60)).toBe(words.production.timeLeft("Wood", formatDuration(7 * 3600 + 14 * 60)));
+    expect(named(1000 * 86_400)).toBe(words.production.timeLeft("Wood", formatDuration(1_000 * 86_400)));
     expect(named(Number.POSITIVE_INFINITY)).toBe(words.production.neverRunsOut("Wood"));
     expect(named(null)).toBe(words.production.producingNow("Wood"));
     expect(named(null, false)).toBe(words.production.notProducing("Wood"));

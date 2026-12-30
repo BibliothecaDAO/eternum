@@ -1,6 +1,7 @@
 import {
   HalfFloatType,
   Mesh,
+  MeshBasicMaterial,
   NoToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
@@ -43,6 +44,13 @@ export interface CompiledWebGLShader {
   readonly textures: Texture[];
 }
 
+function nodeMaterialOf(material: Material): Material {
+  if (!(material instanceof MeshBasicMaterial)) return material;
+  const nodeMaterial = new ThreeWebGPU.MeshBasicNodeMaterial();
+  for (const key in material) Reflect.set(nodeMaterial, key, Reflect.get(material, key));
+  return nodeMaterial;
+}
+
 export function compileWebGLShaders(mesh: Mesh): CompiledWebGLShader {
   const WebGLBackend = (ThreeWebGPU as unknown as { WebGLBackend: WebGLBackendConstructor }).WebGLBackend;
   const backend = new WebGLBackend();
@@ -64,6 +72,7 @@ export function compileWebGLShaders(mesh: Mesh): CompiledWebGLShader {
     nodes: { getForRenderCacheKey: () => "" },
     isWebGPURenderer: true,
     hasFeature: () => false,
+    hasCompatibility: () => true,
     getMaxAnisotropy: () => 1,
     getRenderTarget: () => null,
     getCurrentRenderTarget: () => null,
@@ -74,7 +83,7 @@ export function compileWebGLShaders(mesh: Mesh): CompiledWebGLShader {
     getClearAlpha: () => 1,
     getOutputBufferType: () => HalfFloatType,
     library: {
-      fromMaterial: (candidate: unknown) => candidate,
+      fromMaterial: nodeMaterialOf,
       getLightNode: () => null,
       getLightsNode: () => null,
       getFogNode: () => null,

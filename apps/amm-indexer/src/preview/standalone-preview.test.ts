@@ -83,7 +83,7 @@ describe("seedStandalonePreviewDatabase", () => {
     );
     const positionsJson = await positionsResponse.json();
     expect(positionsJson.data.length).toBeGreaterThan(10);
-  }, 20_000);
+  });
 
   it("replaces existing preview rows on repeat runs instead of duplicating them", async () => {
     const { db, close } = await createTestAmmV2Database();
@@ -106,5 +106,5 @@ describe("seedStandalonePreviewDatabase", () => {
     };
 
     expect(secondRunCounts).toEqual(firstRunCounts);
-  }, 20_000);
+  });
 });

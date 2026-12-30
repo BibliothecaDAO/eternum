@@ -3,9 +3,9 @@ use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::play_fixture::{FIXTURE_START, create_game, fixture_params};
 use world_test_support::tests::registrar::CreateGameParams;
 use world_test_support::tests::resource_commands::{execute_in_game, set_explorer_fixture};
-use world_test_support::tests::{Deployment, GUARDIAN, deploy_player};
+use world_test_support::tests::{Deployment, deploy_player};
 use crate::commands::{Command, CreateExplorer};
-use crate::troops::{ArmySlotKey, ExplorerKey, ExplorerTroops};
+use crate::troops::{ExplorerKey, ExplorerTroops, RealmSlotKey};
 
 pub fn found(d: Deployment, game_id: u32, aspect: u8) -> u64 {
     assert!(
@@ -24,8 +24,8 @@ pub fn found(d: Deployment, game_id: u32, aspect: u8) -> u64 {
 }
 
 pub fn player(d: Deployment, salt: felt252) -> Deployment {
-    let (actor, account_class) = deploy_player(salt, GUARDIAN);
-    Deployment { actor, account_class, ..d }
+    let actor = deploy_player(d.games, salt);
+    Deployment { actor, ..d }
 }
 
 pub fn muster(home: u64, slot: u8, direction: u8, count: u128) -> Command {
@@ -40,8 +40,8 @@ fn active(d: Deployment, game_id: u32, aspect: u8, day: u64) -> u32 {
     interact_with_state(d.games, || crate::state::read().troops.aspect_activity.read((game_id, aspect, day)))
 }
 
-pub fn slot_army(d: Deployment, key: ArmySlotKey) -> u64 {
-    interact_with_state(d.games, || crate::logic::army_slot_storage::read(key).unwrap().explorer_id)
+pub fn slot_army(d: Deployment, key: RealmSlotKey) -> u64 {
+    interact_with_state(d.games, || crate::logic::slot_rows::read(key).unwrap().explorer_id)
 }
 
 #[test]
@@ -59,8 +59,11 @@ fn activity_counts_a_home_once_across_slot_choice_refusal_removal_and_reuse() {
             FIXTURE_START,
         ),
     );
+    world_test_support::tests::play_fixture::raise_army_cap(
+        d, crate::resources::ResourceKey { game_id, entity_id: home }, 3,
+    );
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
-    let key = ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 2 };
+    let key = RealmSlotKey { game_id, structure_id: home, slot: 2 };
     let first = slot_army(d, key);
     assert_eq!(active(d, game_id, 1, 0), 1);
     assert!(!execute_in_game(d, game_id, muster(home, 2, 3, 1), FIXTURE_START + 121));
@@ -77,7 +80,7 @@ fn activity_counts_a_home_once_across_slot_choice_refusal_removal_and_reuse() {
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 123));
     let replacement = slot_army(d, key);
     assert_ne!(replacement, first);
-    let starting = slot_army(d, ArmySlotKey { slot: 0, ..key });
+    let starting = slot_army(d, RealmSlotKey { slot: 0, ..key });
     assert!(
         execute_in_game(
             d,
@@ -175,9 +178,14 @@ fn a_dying_army_leaves_its_home_producing_and_its_other_armies_in_order() {
     let barracks = world_test_support::tests::building_commands::create(structure, crate::research::BARRACKS);
     assert!(execute_in_game(d, game_id, barracks, FIXTURE_START));
     let farm = crate::buildings::CreateBuilding {
-        structure_id: home, directions: array![1_u8].span(), category: crate::research::FARM, use_simple: true,
+        structure_id: home,
+        directions: array![1_u8].span(),
+        category: crate::research::FARM,
+        use_simple: true,
+        facing: 0,
     };
     assert!(execute_in_game(d, game_id, Command::CreateBuilding(farm), FIXTURE_START));
+    world_test_support::tests::play_fixture::raise_army_cap(d, structure, 3);
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
     let armies = interact_with_state(d.games, || crate::logic::troops::home_armies(structure));
     assert_eq!(armies.len(), 3);
@@ -208,7 +216,7 @@ fn a_dying_army_leaves_its_home_producing_and_its_other_armies_in_order() {
     }
 }
 
-fn kill(d: Deployment, game_id: u32, key: ExplorerKey) {
+pub fn kill(d: Deployment, game_id: u32, key: ExplorerKey) {
     let context = world_test_support::tests::context(d.games, game_id);
     interact_with_state(
         d.games,

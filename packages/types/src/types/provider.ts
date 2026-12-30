@@ -12,6 +12,12 @@ export interface SetRealmSkinProps extends SystemSigner {
   family: number;
 }
 
+export interface HousePetProps extends SystemSigner {
+  entity_id: BigNumberish;
+  pet_id: BigNumberish;
+  pasture: { col: number; row: number } | null;
+}
+
 export interface SendResourcesMultipleProps extends SystemSigner {
   calls: {
     sender_entity_id: BigNumberish;
@@ -27,17 +33,6 @@ export interface ArrivalsOffloadProps extends SystemSigner {
   resource_count: BigNumberish;
 }
 
-export interface ProductionPlanInstruction {
-  resource_id: BigNumberish;
-  cycles: BigNumberish;
-}
-
-export interface ExecuteRealmProductionPlanProps extends SystemSigner {
-  realm_entity_id: BigNumberish;
-  resource_to_resource?: ProductionPlanInstruction[];
-  skipQueue?: boolean;
-}
-
 export interface UpgradeRealmProps extends SystemSigner {
   realm_entity_id: BigNumberish;
 }
@@ -46,28 +41,25 @@ export interface CreateBuildingProps extends SystemSigner {
   entity_id: BigNumberish;
   directions: BigNumberish[];
   building_category: BuildingType;
-  use_simple: boolean;
+  facing: number;
+}
+
+export interface PlaceBuildingsProps extends SystemSigner {
+  entity_id: BigNumberish;
+  building_category: BuildingType;
+  places: { alt: boolean; x: number; y: number }[];
+}
+
+export interface RaiseBuildingProps extends SystemSigner {
+  entity_id: BigNumberish;
+  building_coord: { alt: boolean; x: number; y: number };
+}
+
+export interface SettleCampProps extends SystemSigner {
+  structure_id: BigNumberish;
 }
 
 export interface DestroyBuildingProps extends SystemSigner {
-  entity_id: BigNumberish;
-  building_coord: {
-    alt: boolean;
-    x: BigNumberish;
-    y: BigNumberish;
-  };
-}
-
-export interface PauseProductionProps extends SystemSigner {
-  entity_id: BigNumberish;
-  building_coord: {
-    alt: boolean;
-    x: BigNumberish;
-    y: BigNumberish;
-  };
-}
-
-export interface ResumeProductionProps extends SystemSigner {
   entity_id: BigNumberish;
   building_coord: {
     alt: boolean;
@@ -191,22 +183,6 @@ export interface AttackExplorerVsGuardProps extends SystemSigner {
   explorer_id: number;
   /** ID of the structure with defending guard */
   structure_id: number;
-}
-
-/**
- * Properties for an explorer vs guard attack that garrisons surviving troops into the captured structure
- */
-export interface AttackExplorerVsGuardAndGarrisonProps extends SystemSigner {
-  /** ID of the attacking explorer */
-  explorer_id: number;
-  /** ID of the structure with defending guard */
-  structure_id: number;
-  /** Direction to the structure */
-  structure_direction: number;
-  /** Guard slot to place surviving troops in once the structure is captured */
-  to_guard_slot: number;
-  /** Number of surviving troops to garrison (raw count, divisible by resource precision) */
-  count: number;
 }
 
 /**

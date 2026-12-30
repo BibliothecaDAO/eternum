@@ -29,14 +29,18 @@ import {
   type WallSegment,
 } from "./realm-kit-primitives";
 
-export const DEVCON_REALM_VARIANTS = ["devcon", "golden"] as const;
+const DEVCON_REALM_VARIANTS = ["devcon", "golden"] as const;
 export type DevconRealmVariant = (typeof DEVCON_REALM_VARIANTS)[number];
 
 const DEVCON_REALM_KIT_PREFIX = "procedural:devcon-realm:";
 
 const DEVCON_SKIN_NAMES = {
-  devcon: words.cosmetics.devcon,
-  golden: words.cosmetics.goldenDevcon,
+  get devcon() {
+    return words.cosmetics.devcon;
+  },
+  get golden() {
+    return words.cosmetics.goldenDevcon;
+  },
 } as const satisfies Record<DevconRealmVariant, string>;
 
 interface DevconPalette {

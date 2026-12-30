@@ -1,6 +1,13 @@
 import { backoff, openWebSocket } from "@bibliothecadao/types";
 import type { GameSyncModelDefinition } from "./model-manifest";
-import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
+import {
+  HERALD_GAME_FINALIZED_CLOSE,
+  HeraldHttpError,
+  type HeraldDelete,
+  type HeraldGameSnapshot,
+  type HeraldMessage,
+  type HeraldSet,
+} from "./herald-http-types";
 import type {
   GameSyncFact,
   GameSyncHead,
@@ -9,52 +16,6 @@ import type {
   GameSyncTransport,
   GameSyncWriter,
 } from "./game-sync-types";
-
-interface HeraldRow {
-  key: string;
-  value: Record<string, unknown>;
-}
-
-interface HeraldSet extends HeraldRow {
-  model: string;
-}
-
-interface HeraldDelete {
-  key: string;
-  model: string;
-}
-
-interface HeraldMessageBase {
-  epoch: string;
-  seq: number;
-}
-
-type HeraldMessage =
-  | (HeraldMessageBase & {
-      type: "hello";
-      confirmed_block: number;
-      confirmed_timestamp?: number | null;
-      preconfirmed_block: number | null;
-    })
-  | (HeraldMessageBase & { type: "snapshot"; model: string; rows: HeraldRow[] })
-  | (HeraldMessageBase & { type: "snapshot_end" })
-  | (HeraldMessageBase & { type: "scope"; actor?: string; visit?: string; expedition: boolean; set: HeraldSet[] })
-  | (HeraldMessageBase & {
-      type: "diff";
-      block: number | null;
-      preconfirmed: boolean;
-      transaction_hash?: string;
-      set: HeraldSet[];
-      del: HeraldDelete[];
-    })
-  | (HeraldMessageBase & {
-      type: "tx";
-      hash: string;
-      status: string;
-      block: number | null;
-      revert_reason?: string;
-    })
-  | (HeraldMessageBase & { type: "head"; block: number; timestamp: number; preconfirmed?: boolean });
 
 export interface HeraldSocket {
   close(): void;
@@ -349,7 +310,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     socket.onmessage = ({ data }) => {
       if (this.socket !== socket) return;
       this.lastHeardAt = Date.now();
-      this.acceptMessage(data);
+      this.acceptMessage(String(data));
       this.settleCurrent();
     };
     socket.onerror = () => this.reconnectSocket(socket);
@@ -534,13 +495,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     socket.close();
   }
 
-  private acceptMessage(data: unknown): void {
+  private acceptMessage(text: string): void {
     try {
-      const serialized = String(data);
-      const message = this.parseMessage(serialized);
+      const message = this.checkedMessage(JSON.parse(text));
       if (message.type === "hello") this.acceptHello(message);
       else if (message.type === "scope") this.acceptScope(message);
-      else if (message.type === "snapshot") this.acceptSnapshotModel(message, serialized.length);
+      else if (message.type === "snapshot") this.acceptSnapshotModel(message, text.length);
       else if (message.type === "snapshot_end") this.acceptSnapshotEnd(message);
       else this.acceptSequencedMessage(message);
     } catch (error) {
@@ -563,8 +523,13 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         timestamp: message.confirmed_timestamp,
       });
     }
+    this.ready.resolve();
     this.failedReconnects = 0;
     this.options.onConnection?.(true);
+    this.resume();
+  }
+
+  private resume(): void {
     this.socket?.send(
       JSON.stringify({
         type: "resume",
@@ -574,7 +539,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     );
     this.resumed = true;
     this.sendActorSelection();
-    this.ready.resolve();
   }
 
   private acceptScope(message: Extract<HeraldMessage, { type: "scope" }>): void {
@@ -718,8 +682,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.handlers?.onHead(head);
   }
 
-  private parseMessage(data: string): HeraldMessage {
-    const parsed = JSON.parse(data) as Partial<HeraldMessage>;
+  private checkedMessage(given: unknown): HeraldMessage {
+    const parsed = given as Partial<HeraldMessage>;
     if (!parsed || typeof parsed !== "object" || typeof parsed.type !== "string") {
       throw new Error("Herald sent an invalid stream message");
     }

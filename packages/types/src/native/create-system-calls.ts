@@ -61,6 +61,7 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
   const choose_oath = (props: Parameters<typeof provider.choose_oath>[0]) => provider.choose_oath(props);
   const buy_item = (props: Parameters<typeof provider.buy_item>[0]) => provider.buy_item(props);
   const use_item = (props: Parameters<typeof provider.use_item>[0]) => provider.use_item(props);
+  const enter_match = (props: Parameters<typeof provider.enter_match>[0]) => provider.enter_match(props);
   const buy_seal = (props: Parameters<typeof provider.buy_seal>[0]) => provider.buy_seal(props);
   const buy_gift_seal = (props: Parameters<typeof provider.buy_gift_seal>[0]) => provider.buy_gift_seal(props);
   const reroll_oath = (props: Parameters<typeof provider.reroll_oath>[0]) => provider.reroll_oath(props);
@@ -88,28 +89,28 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.set_realm_skin(props);
   };
 
+  const house_pet = async (props: SystemProps.HousePetProps): Promise<GetTransactionReceiptResponse> => {
+    return await provider.house_pet(props);
+  };
+
   const create_building = async (props: SystemProps.CreateBuildingProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.create_building(props);
   };
 
+  const place_buildings = async (props: SystemProps.PlaceBuildingsProps): Promise<GetTransactionReceiptResponse> =>
+    provider.place_buildings(props);
+
+  const raise_building = async (props: SystemProps.RaiseBuildingProps): Promise<GetTransactionReceiptResponse> =>
+    provider.raise_building(props);
+
+  const settle_camp = async (props: SystemProps.SettleCampProps): Promise<GetTransactionReceiptResponse> =>
+    provider.settle_camp(props);
+
+  const count_points = async (props: SystemProps.SystemSigner): Promise<GetTransactionReceiptResponse> =>
+    provider.count_points(props);
+
   const destroy_building = async (props: SystemProps.DestroyBuildingProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.destroy_building(props);
-  };
-
-  const pause_production = async (props: SystemProps.PauseProductionProps): Promise<GetTransactionReceiptResponse> => {
-    return await provider.pause_production(props);
-  };
-
-  const resume_production = async (
-    props: SystemProps.ResumeProductionProps,
-  ): Promise<GetTransactionReceiptResponse> => {
-    return await provider.resume_production(props);
-  };
-
-  const execute_realm_production_plan = async (
-    props: SystemProps.ExecuteRealmProductionPlanProps,
-  ): Promise<GetTransactionReceiptResponse> => {
-    return await provider.execute_realm_production_plan(props);
   };
 
   const burn_resource_for_resource_production = async (
@@ -176,12 +177,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.attack_explorer_vs_guard(props);
   };
 
-  const attack_explorer_vs_guard_and_garrison = async (
-    props: SystemProps.AttackExplorerVsGuardAndGarrisonProps,
-  ): Promise<GetTransactionReceiptResponse> => {
-    return await provider.attack_explorer_vs_guard_and_garrison(props);
-  };
-
   const attack_guard_vs_explorer = async (
     props: SystemProps.AttackGuardVsExplorerProps,
   ): Promise<GetTransactionReceiptResponse> => {
@@ -210,16 +205,19 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     send_resources_multiple: withAuth(send_resources_multiple),
     arrivals_offload: withAuth(arrivals_offload),
     set_realm_skin: withAuth(set_realm_skin),
+    house_pet: withAuth(house_pet),
     upgrade_realm: withAuth(upgrade_realm),
     provision_realm: withAuth(provision_realm),
     destroy_building: withAuth(destroy_building),
-    pause_production: withAuth(pause_production),
-    resume_production: withAuth(resume_production),
-    execute_realm_production_plan: withAuth(execute_realm_production_plan),
     create_building: withAuth(create_building),
+    place_buildings: withAuth(place_buildings),
+    raise_building: withAuth(raise_building),
+    settle_camp: withAuth(settle_camp),
+    count_points: withAuth(count_points),
 
     settle_season: withAuth(settle_season),
     claim_daily_quest: withAuth(claim_daily_quest),
+    enter_match: withAuth(enter_match, true),
     enter_depth: withAuth(enter_depth),
     research: withAuth(research),
     choose_oath: withAuth(choose_oath),
@@ -243,7 +241,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     explorer_explore: withAuth(explorer_explore),
     attack_explorer_vs_explorer: withAuth(attack_explorer_vs_explorer),
     attack_explorer_vs_guard: withAuth(attack_explorer_vs_guard),
-    attack_explorer_vs_guard_and_garrison: withAuth(attack_explorer_vs_guard_and_garrison),
     attack_guard_vs_explorer: withAuth(attack_guard_vs_explorer),
 
     troop_troop_adjacent_transfer: withAuth(troop_troop_adjacent_transfer),

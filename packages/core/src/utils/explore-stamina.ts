@@ -5,14 +5,13 @@ import { oathExploreStamina } from "./oaths";
 
 export const revealsAtScoutCost = (category: TroopType): boolean => category === TroopType.Paladin;
 
-/** Scouts reveal twice as far on an expedition bar; other modes keep their configured troop cost. */
 export function exploreStaminaCost(
-  rules: Pick<NativeRows["SliceRules"], "day_unit_seconds" | "troop_stamina_config">,
+  rules: Pick<NativeRows["SliceRules"], "troop_stamina_config">,
   category: TroopType,
   oaths: number,
 ): number {
-  const base = rules.troop_stamina_config.stamina_explore_stamina_cost;
-  const cost =
-    rules.day_unit_seconds !== 0 && revealsAtScoutCost(category) ? nativeRuleConstants.SCOUT_EXPLORE_STAMINA : base;
+  const cost = revealsAtScoutCost(category)
+    ? nativeRuleConstants.SCOUT_EXPLORE_STAMINA
+    : rules.troop_stamina_config.stamina_explore_stamina_cost;
   return oathExploreStamina(oaths, cost);
 }

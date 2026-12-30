@@ -13,15 +13,20 @@ import {
 } from "@realms-world/identity";
 
 import { socialProvidersOf, type IdentityEnv, type SocialCredentials } from "./env";
+import { messageOf } from "./error-message";
+import { clientNetworkOf } from "./client-network";
 import { isNameTaken } from "./names";
 import { realmsIdOf } from "./realms-id";
 import { resendSignInCodes, type SendSignInCode } from "./sign-in-codes";
+import { uncountSignInMail } from "./sign-in-mails";
 import { resendWalletNotices } from "./wallet-notices";
 import type { SendWalletNotice } from "./wallet-changes";
 import { siws } from "./siws-plugin";
 import { defaultWallet } from "./default-wallet-plugin";
 import { identityL2Configuration, identityProvider, latestL2GasPrice } from "./l2";
 import { avnuPaymaster } from "./paymaster";
+import { readIsCoSigner } from "./wallet-co-signer";
+import { readWalletBackup, type BackupServices } from "./wallet-backup";
 import { readAttemptState, readWalletEscape, type RecoveryServices } from "./wallet-recovery";
 import { isUndeployedWallet, verifyWalletOnL2, type VerifyWalletSignature } from "./wallet-signature";
 
@@ -29,7 +34,10 @@ import { isUndeployedWallet, verifyWalletOnL2, type VerifyWalletSignature } from
  * What the identity service reaches outside its database: the environment L2 for wallet signatures and deployments,
  * the email provider, and the paymaster of default wallets.
  */
-interface IdentityServices extends Pick<WalletChainServices, "paymaster" | "isDeployed" | "readEscape"> {
+interface IdentityServices extends Pick<
+  WalletChainServices,
+  "paymaster" | "isDeployed" | "readEscape" | "readBackup" | "isCoSigner"
+> {
   verifyWalletSignature: VerifyWalletSignature;
   sendSignInCode: SendSignInCode;
   sendWalletNotice?: SendWalletNotice;
@@ -42,10 +50,8 @@ export type WalletChainEnv = Pick<
 type IdentityServiceEnv = WalletChainEnv & Pick<IdentityEnv, "RESEND_API_KEY" | "BASE_URL">;
 
 /** What default wallets need of the chain: its paymaster (sponsoring only with our key), and reads of a wallet. */
-type WalletChainServices = Pick<
-  RecoveryServices,
-  "paymaster" | "isDeployed" | "readEscape" | "readAttemptState" | "succeeded"
->;
+type WalletChainServices = Pick<BackupServices, "readBackup"> &
+  Pick<RecoveryServices, "paymaster" | "isDeployed" | "readEscape" | "isCoSigner" | "readAttemptState" | "succeeded">;
 
 export const walletChainServicesOf = (env: WalletChainEnv): WalletChainServices => {
   const provider = () => identityProvider(env);
@@ -53,6 +59,8 @@ export const walletChainServicesOf = (env: WalletChainEnv): WalletChainServices 
     paymaster: avnuPaymaster(env.AVNU_PAYMASTER_API_KEY, () => latestL2GasPrice(provider())),
     isDeployed: async (address) => !(await isUndeployedWallet(provider(), address)),
     readEscape: (address) => readWalletEscape(provider(), address),
+    readBackup: (address) => readWalletBackup(provider(), address),
+    isCoSigner: (address, publicKey) => readIsCoSigner(provider(), address, publicKey),
     readAttemptState: (address, newOwner, nonce) => readAttemptState(provider(), address, newOwner, nonce),
     succeeded: async (transactionHash) =>
       (await provider().waitForTransaction(transactionHash, { retryInterval: 2_000 })).isSuccess(),
@@ -91,6 +99,8 @@ const assignRealmsIdentity = async (user: Record<string, unknown>) => {
 export const hasVerifiedSignIn = async (db: D1Database, userId: string): Promise<boolean> =>
   (await db.prepare(`SELECT 1 FROM "user" WHERE "id" = ?1 AND "emailVerified" = 1`).bind(userId).first()) !== null;
 
+export const signInCodeKey = (email: string) => `sign-in-otp-${email.toLowerCase()}`;
+
 /** Where Apple's sign-in posts its answer from. */
 const APPLE_ORIGIN = "https://appleid.apple.com";
 
@@ -110,13 +120,14 @@ export const createIdentityAuth = (
     | "L2_RPC_URL"
     | "MARKETPLACE_API_URL"
     | "RESEND_API_KEY"
+    | "WALLET_BACKUP_PAGE"
     | "AVNU_PAYMASTER_API_KEY"
     | "GUARDIAN"
   > &
     SocialCredentials,
   services: IdentityServices = identityServicesOf(env),
 ) => {
-  const sendWalletNotice = services.sendWalletNotice ?? resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL);
+  const sendWalletNotice = services.sendWalletNotice ?? resendWalletNotices(env);
   const checkCode = (context: AuthContext, email: string, otp: string) =>
     emailCodes.endpoints.checkVerificationOTP({ context, body: { email, otp, type: "sign-in" } });
   const emailCodes = emailOTP({
@@ -124,9 +135,15 @@ export const createIdentityAuth = (
     expiresIn: SIGN_IN_CODE_SECONDS,
     allowedAttempts: 3,
     storeOTP: "hashed",
-    sendVerificationOTP: async ({ email, otp, type }) => {
+    sendVerificationOTP: async ({ email, otp, type }, context) => {
       if (type !== "sign-in") throw new APIError("BAD_REQUEST", { message: "SIGN_IN_CODES_ONLY" });
-      await services.sendSignInCode(email, otp);
+      try {
+        await services.sendSignInCode(email, otp);
+      } catch (error) {
+        console.error(JSON.stringify({ event: "sign_in_mail_refused", error: messageOf(error) }));
+        await context?.context.internalAdapter.deleteVerificationByIdentifier(signInCodeKey(email));
+        if (context?.request) await uncountSignInMail(env.DB, clientNetworkOf(context.request));
+      }
     },
   });
   const socialProviders = socialProvidersOf(env);
@@ -136,6 +153,7 @@ export const createIdentityAuth = (
     basePath: "/api/auth",
     disabledPaths: ["/list-sessions", "/revoke-session", "/revoke-sessions", "/revoke-other-sessions"],
     database: env.DB,
+    rateLimit: { enabled: false },
     // A month, renewed by a day's use (account-rules.ts). Every session read comes from the database: a cached
     // copy of the account went stale for an hour after a wallet link or a name change made on another device.
     session: { expiresIn: SESSION_SECONDS, updateAge: SESSION_RENEWAL_SECONDS },
@@ -201,6 +219,9 @@ export const createIdentityAuth = (
         ],
         isDeployed: services.isDeployed,
         readEscape: services.readEscape,
+        readBackup: services.readBackup,
+        backupPage: env.WALLET_BACKUP_PAGE ?? null,
+        isCoSigner: services.isCoSigner,
         checkCode,
         sendNotice: sendWalletNotice,
       }),

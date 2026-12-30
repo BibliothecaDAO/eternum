@@ -1,5 +1,5 @@
 import { BiomeType, StructureType } from "@bibliothecadao/types";
-import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
+import { createAllBiomesTerrainRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
 export function createEndgameFixture() {
@@ -28,7 +28,7 @@ export function createEndgameFixture() {
     BiomeType.Scorched,
     BiomeType.TropicalSeasonalForest,
   ];
-  const source = createTerrainVerificationRequest("all-biomes");
+  const source = createAllBiomesTerrainRequest();
   const request: TerrainPageRequest = {
     ...source,
     pageKey: "endgame-lab",

@@ -8,23 +8,20 @@ import {
   continuePastTheDaySummary,
   continueWithoutWallet,
   ENTRY_DAY_SUMMARY_WAIT_MS,
-  findHomeCardEntry,
-  CONNECT_PLACE,
-  markHomeCardEntryExpression,
+  findGameEntry,
+  markGameEntryExpression,
+  PLAY_LINK,
   SIGN_IN_STATE,
   signInIfSignedOut,
 } from "./player-entry.mjs";
+import { wordAt } from "../words-table.mjs";
 import { readOf } from "./browser-session.mjs";
-import { STEP_SETS } from "./steps.mjs";
 
-/**
- * The runner's sign-in and entry find the app's controls by what they do, as the app marks them: Connect by
- * `data-action="connect"` (src/shell/frame/tabs.tsx), a game's step by its card (`data-play-item`) and its verb's name
- * (`data-play-verb`, src/shell/play/play-item.tsx), whatever their words or positions (playtest 29 October 2026, B1 and
- * B2: the first header tab became Chat, and the card's heading became its lockup's image).
- */
 const page = (html) => {
-  const dom = new JSDOM(`<!doctype html><body>${html}</body>`, { runScripts: "outside-only" });
+  const dom = new JSDOM(`<!doctype html><html data-screen-holder="place"><body>${html}</body></html>`, {
+    runScripts: "outside-only",
+    url: "https://dev.test/",
+  });
   dom.window.__playtest = { step: (name) => JSON.stringify({ step: name, t: 7 }) };
   return dom;
 };
@@ -32,49 +29,103 @@ const page = (html) => {
 const readsLikeTheBrowser = (dom) => (expression) => readOf(JSON.stringify(dom.window.eval(expression)));
 
 const FRONTIER_GAME = { chainId: "0x1ab9", gameId: 1 };
-const frontierCard = STEP_SETS.actions.game.card;
-const blitzCard = STEP_SETS["blitz-orders"].game.card;
+const ENTER_WORD = wordAt("app.enter");
+const link = (href, phrase) => `<a href="${href}" aria-label="${phrase}">${phrase}</a>`;
+const PLAY = link("/play", wordAt("app.play"));
+const SAID = `${ENTER_WORD}, Frontier`;
+const ENTER = link("/g/0x1ab9/1", SAID);
+const INBOX = link("/g/0x1ab9/1#inbox", wordAt("inbox.title"));
 
-describe("the runner's Connect", () => {
-  it("is the bar's Connect, not the first place in it", () => {
-    const dom = page(`<header>
-      <button data-role="tab">Chat</button>
-      <button data-role="tab" data-action="connect">Connect</button>
-    </header>`);
-    expect(dom.window.document.querySelector(CONNECT_PLACE).textContent).toBe("Connect");
+const playsOn = (dom, answers = {}) =>
+  vi.fn(([action, selector]) => {
+    expect(action).toBe("click");
+    const pressed = dom.window.document.querySelector(selector);
+    const next = answers[pressed.getAttribute("href")];
+    if (next) dom.window.document.body.innerHTML = next;
+    else pressed.closest("section")?.remove();
   });
-});
 
 describe("the runner's entry", () => {
-  const home = (verb, { disabled = false } = {}) =>
-    page(`<div data-play-item="0x1ab9:2"><button data-play-verb="resume">Resume</button></div>
-      <div data-play-item="0x1ab9:1"><h3><img alt="Frontier"></h3>
-        <button data-play-verb="${verb}"${disabled ? " disabled" : ""}>${verb === "resume" ? "Resume" : "Watch"}</button>
-      </div>`);
-
-  it("presses the game's own card's verb by its name, and marks it for the browser's click", () => {
-    const dom = home("resume");
-    const entry = JSON.parse(dom.window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)));
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Resume" });
-    const marked = [...dom.window.document.querySelectorAll("[data-playtest-entry]")];
-    expect(marked.map((button) => button.closest("[data-play-item]").dataset.playItem)).toEqual(["0x1ab9:1"]);
-  });
-
-  it("waits while the verb is disabled, or is not one the steps take", () => {
-    expect(
-      JSON.parse(
-        home("resume", { disabled: true }).window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)),
-      ),
-    ).toBeNull();
-    expect(JSON.parse(home("watch").window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)))).toBeNull();
-  });
-
-  it("enters a seated Blitz by its Enter, which Frontier's steps never press", () => {
-    const seated = () => page(`<div data-play-item="0x1ab9:1"><button data-play-verb="enter">Enter</button></div>`);
-    expect(JSON.parse(seated().window.eval(markHomeCardEntryExpression(blitzCard, FRONTIER_GAME)))).toMatchObject({
-      entry: "Enter",
+  it("marks the link whose address is the game's, and no other game's", () => {
+    const dom = page(`${link("/g/0x1ab9/2", ENTER_WORD)}${ENTER}`);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toEqual({
+      step: "enter",
+      t: 7,
+      entry: SAID,
     });
-    expect(JSON.parse(seated().window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)))).toBeNull();
+    const marked = [...dom.window.document.querySelectorAll("[data-playtest-entry]")];
+    expect(marked.map((link) => link.getAttribute("href"))).toEqual(["/g/0x1ab9/1"]);
+  });
+
+  it.each([ENTER_WORD, wordAt("homeStep.found")])("presses %s, not another link to the game's address", (phrase) => {
+    const dom = page(`${INBOX}${link("/g/0x1ab9/1", phrase)}`);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toMatchObject({ entry: phrase });
+  });
+
+  it("waits while the only link to the game's address is another place's", () => {
+    const dom = page(INBOX);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toBeNull();
+  });
+
+  it("waits while no link leads into the game", () => {
+    const dom = page(`${PLAY}${link("/g/0x1ab9/2", ENTER_WORD)}`);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toBeNull();
+  });
+
+  it("walks from home to Games, and leaves the last press to the caller", async () => {
+    const dom = page(PLAY);
+    const run = playsOn(dom, { "/play": ENTER });
+    const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
+    expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
+  });
+
+  it("presses Play only once the first screen has lifted off it", async () => {
+    const dom = page(PLAY);
+    const { dataset } = dom.window.document.documentElement;
+    dataset.bootCover = "opening";
+    const covered = [];
+    const press = playsOn(dom, { "/play": ENTER });
+    const run = (command) => {
+      covered.push(dataset.bootCover);
+      press(command);
+    };
+    const sleep = vi.fn(() => sleep.mock.calls.length === 3 && delete dataset.bootCover);
+    await findGameEntry({ read: readsLikeTheBrowser(dom), run, press: vi.fn() }, { sleep }, 1_000, FRONTIER_GAME);
+    expect(covered).toEqual([undefined]);
+  });
+
+  it("takes no way into the game that the first screen still covers", async () => {
+    const dom = page(ENTER);
+    const { dataset } = dom.window.document.documentElement;
+    dataset.bootCover = "opening";
+    const sleep = vi.fn(() => sleep.mock.calls.length === 3 && delete dataset.bootCover);
+    const browser = { read: readsLikeTheBrowser(dom), run: vi.fn(), press: vi.fn() };
+    await findGameEntry(browser, { sleep }, 1_000, FRONTIER_GAME);
+    expect(sleep).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves a place that is still loading alone until its way in stands, for Escape is Back there", async () => {
+    const dom = page(PLAY);
+    const run = playsOn(dom, { "/play": `<div role="status">Games</div><button>Back</button>` });
+    const press = vi.fn(() => (dom.window.document.body.innerHTML = PLAY));
+    const looks = vi.fn(() => looks.mock.calls.length === 3 && (dom.window.document.body.innerHTML = ENTER));
+    const browser = { read: readsLikeTheBrowser(dom), run, press };
+    const entry = await findGameEntry(browser, { sleep: looks }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
+    expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
+    expect(press).not.toHaveBeenCalled();
+  });
+
+  it("closes a popup that stands over the page with one Escape before it goes on", async () => {
+    const dom = page(`${PLAY}<section role="dialog" data-message="alerts"></section>`);
+    const run = playsOn(dom, { "/play": ENTER });
+    const press = vi.fn(() => dom.window.document.querySelector(STANDING_POPUP).remove());
+    const browser = { read: readsLikeTheBrowser(dom), run, press };
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
+    expect(press.mock.calls).toEqual([["Escape"]]);
   });
 });
 
@@ -85,22 +136,23 @@ describe("the home page's answer to who is signed in", () => {
     dom.window.performance.now = () => 5_000;
     return JSON.parse(dom.window.eval(SIGN_IN_STATE));
   };
-  const CONNECT = `<button data-role="tab" data-action="connect">Connect</button>`;
+  const SIGN_IN = `<button>${wordAt("app.signIn")}</button>`;
   const sessionRead = (responseEnd) => ({ name: "https://dev.test/api/auth/get-session", responseEnd });
 
-  it("does not read the bar's Connect as signed out before the page has its session", () => {
-    expect(answer(CONNECT, [])).toBeNull();
-    expect(answer(CONNECT, [sessionRead(4_800)])).toBeNull();
-    expect(answer(CONNECT, [{ name: "https://dev.test/api/chat", responseEnd: 100 }])).toBeNull();
+  it("does not read Sign in as signed out before the page has its session", () => {
+    expect(answer(SIGN_IN, [])).toBeNull();
+    expect(answer(SIGN_IN, [sessionRead(4_800)])).toBeNull();
+    expect(answer(SIGN_IN, [{ name: "https://dev.test/api/chat", responseEnd: 100 }])).toBeNull();
   });
 
-  it("reads signed out once the session answered and Connect stayed, and signed in from the player's place", () => {
-    expect(answer(CONNECT, [sessionRead(1_000)])).toBe("signed-out");
-    expect(answer(`<a data-role="tab" data-player="true">You</a>`, [])).toBe("signed-in");
+  it("reads signed out once the session answered and Sign in stayed, and signed in from the player's nameplate", () => {
+    expect(answer(SIGN_IN, [sessionRead(1_000)])).toBe("signed-out");
+    expect(answer(link("/profile", `Maelis, ${wordAt("hall.title")}`), [])).toBe("signed-in");
+    expect(answer(link("/profile", wordAt("inbox.title")), [])).toBeNull();
   });
 });
 
-it("refuses an expired saved state without sending another email code", async () => {
+it("ends at once on a signed-out page that may ask for no code, naming who is signed out", async () => {
   const browser = { run: vi.fn(), read: () => "signed-out", click: vi.fn() };
   await expect(
     signInIfSignedOut({
@@ -110,44 +162,58 @@ it("refuses an expired saved state without sending another email code", async ()
       baseUrl: "https://dev.test",
       requireExisting: true,
     }),
-  ).rejects.toThrow("no sign-in code was sent");
+  ).rejects.toThrow("signed out as saved@test");
   expect(browser.run.mock.calls).toEqual([[["open", "https://dev.test/"]]]);
   expect(browser.click).not.toHaveBeenCalled();
 });
 
+it("presses Sign in only once the first screen has lifted off it", async () => {
+  const dom = page(`<button>${wordAt("app.signIn")}</button>`);
+  const { dataset } = dom.window.document.documentElement;
+  dataset.bootCover = "opening";
+  dom.window.performance.getEntriesByType = () => [
+    { name: "https://dev.test/api/auth/get-session", responseEnd: 1_000 },
+  ];
+  dom.window.performance.now = () => 5_000;
+  const covered = [];
+  const pressed = new Error("Sign in was pressed");
+  const click = vi.fn(() => {
+    covered.push(dataset.bootCover);
+    throw pressed;
+  });
+  const sleep = vi.fn(() => sleep.mock.calls.length === 3 && delete dataset.bootCover);
+  const signIn = signInIfSignedOut({
+    browser: { run: vi.fn(), read: readsLikeTheBrowser(dom), click },
+    owner: { sleep },
+    email: "new@test",
+    baseUrl: "https://dev.test",
+  });
+  await expect(signIn).rejects.toBe(pressed);
+  expect(click).toHaveBeenCalledWith(wordAt("app.signIn"));
+  expect(covered).toEqual([undefined]);
+});
+
 describe("the optional wallet invitation", () => {
-  it("closes the invitation before returning an already enabled home-card entry", async () => {
-    const dom = page(`<div data-play-item="0x1ab9:1"><button data-play-verb="resume">Resume</button></div>
-      <section role="dialog" aria-label="Your wallet"><button aria-label="Close">Close</button></section>`);
-    const run = vi.fn(([action, selector]) => {
-      expect(action).toBe("click");
-      dom.window.document.querySelector(selector).closest("section").remove();
+  const atWallet = (behind = "") => {
+    const dom = page(`${behind}<section role="dialog" aria-label="Your wallet"></section>`);
+    const press = vi.fn((key) => {
+      if (key === "Escape") dom.window.document.querySelector('[role="dialog"]').remove();
     });
-    const browser = {
-      read: readsLikeTheBrowser(dom),
-      run,
-    };
-    const entry = await findHomeCardEntry(browser, { sleep: vi.fn() }, 1_000, {
-      card: frontierCard,
-      game: FRONTIER_GAME,
-    });
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Resume" });
-    expect(run).toHaveBeenCalledOnce();
-    expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
+    return { read: readsLikeTheBrowser(dom), press, run: playsOn(dom) };
+  };
+
+  it("closes the invitation before returning the way in", async () => {
+    const browser = atWallet(ENTER);
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: SAID });
+    expect(browser.press.mock.calls).toEqual([["Escape"]]);
   });
 
-  it("closes the wallet prompt through its close control and records that it was shown", async () => {
-    const dom = page(
-      '<section role="dialog" aria-label="Your wallet"><button aria-label="Close">Close</button></section>',
-    );
-    const run = vi.fn(([action, selector]) => {
-      expect(action).toBe("click");
-      dom.window.document.querySelector(selector).closest("section").remove();
-    });
-    const browser = { read: readsLikeTheBrowser(dom), run };
+  it("dismisses a wallet invitation without a close button and reports it", async () => {
+    const browser = atWallet();
     expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(true);
-    expect(run).toHaveBeenCalledOnce();
-    expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
+    expect(browser.press.mock.calls).toEqual([["Escape"]]);
+    expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(false);
   });
 
   it("leaves other dialogs open", async () => {
@@ -164,7 +230,7 @@ describe("the optional wallet invitation", () => {
 describe("a turned day's summary over the map", () => {
   it("is continued and reported as shown", async () => {
     const dom = page(
-      '<div data-day-end="summary"><button data-kind="secondary">Share your day</button><button data-kind="primary">Go on</button></div>',
+      '<div data-day-end="summary"><button>Share your day</button><button data-day-continue>Go on</button></div>',
     );
     const run = vi.fn(([action, selector]) => {
       expect([action, dom.window.document.querySelector(selector).textContent]).toEqual(["click", "Go on"]);
@@ -182,14 +248,13 @@ describe("a turned day's summary over the map", () => {
   it("is waited for at entry, where it rises once the player's history answers", async () => {
     const dom = page("<main></main>");
     const historyAnswers = vi.fn(() => {
-      dom.window.document.body.innerHTML =
-        '<div data-day-end="summary"><button data-kind="primary">Go on</button></div>';
+      dom.window.document.body.innerHTML = '<div data-day-end="summary"><button data-day-continue>Go on</button></div>';
     });
     const run = vi.fn(() => dom.window.document.querySelector("[data-day-end]").remove());
     const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn(), click: vi.fn() };
     expect(await continuePastTheDaySummary(browser, { sleep: historyAnswers }, ENTRY_DAY_SUMMARY_WAIT_MS)).toBe(true);
     expect(historyAnswers).toHaveBeenCalledOnce();
-    expect(run).toHaveBeenCalledWith(["click", '[data-day-end] button[data-kind="primary"]']);
+    expect(run).toHaveBeenCalledWith(["click", "[data-day-continue]"]);
   });
 
   it("is not waited for before a step, where the page shows none", async () => {
@@ -204,7 +269,7 @@ describe("a turned day's summary over the map", () => {
 
 describe("a standing popup over a clear map", () => {
   const popup = (prompt) =>
-    `<section role="dialog" aria-label="A popup" data-standing-popup="${prompt}"><button>Not now</button></section>`;
+    `<section role="dialog" aria-label="A popup" data-message="${prompt}"><button>Not now</button></section>`;
   const pageWith = (html) => {
     const dom = page(html);
     const press = vi.fn((key) => {

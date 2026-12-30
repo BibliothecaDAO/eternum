@@ -179,6 +179,7 @@
       },
       {
         "address": "0x3a826f83b19e74ab1cb280895f50a4ad86393a513d1c70816128889a4eede76",
+        "skins": [4, 5],
         "structure_id": "4179720438546433",
         "rank": 7,
         "sites_cleared": {
@@ -267,6 +268,7 @@
       },
       {
         "address": "0xd9de55faa43f2bfd84b6cbc9efc18fcf76240b0cfa2b0caa537e2fc2a4f4fd",
+        "skins": [4],
         "structure_id": "7024788379795457",
         "rank": 11,
         "sites_cleared": {
@@ -289,6 +291,7 @@
       },
       {
         "address": "0x381006b6bea49c7229744363fdbdd7d393eaa08f808cdbd42f2106148f1432e",
+        "skins": [4],
         "structure_id": "186801012604929",
         "rank": 12,
         "sites_cleared": {
@@ -905,6 +908,7 @@
       },
       {
         "address": "0x66b6ab1d615daa314292a93652d2879cbfdcab57f0d0dfd04e5158dbca017aa",
+        "skins": [4],
         "structure_id": "2157911828594689",
         "rank": 22,
         "sites_cleared": {

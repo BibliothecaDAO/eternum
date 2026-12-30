@@ -3,9 +3,9 @@ import { buildingIds, frontierPreset } from "../../../source/frontier/native";
 import { nativePresets } from "../../../source/native";
 import { describe, expect, test } from "bun:test";
 import schema from "../../../../contracts/l3/world-native/schema/schema.json";
+import releaseArchive from "../../../../contracts/l3/world-native/schema/release-definitions.json";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { blitzPendingCommandMask } from "../../../source/common/native-commands";
+import { nativeBlitzCommandBits, nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import { applyDeploymentConfigOverrides } from "../config/config-loader";
 import {
   blitzPointRules,
@@ -13,7 +13,8 @@ import {
   buildNativePreset,
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
-import { blitzExplorationRewards } from "../../../source/blitz/balance";
+import { blitzExplorationRewards, blitzLineOf } from "../../../source/blitz/balance";
+import { blitzMap, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
   FRONTIER_ACCELERATED_PRESET_ID,
@@ -34,6 +35,12 @@ import {
   seasonDayUnitSeconds,
 } from "../../../source/common/season-clock";
 import {
+  BLITZ_BUILDING_TYPES,
+  BLITZ_MINE_TROOPS,
+  getBuildingFromResource,
+  getProducedResource,
+  getResourceTiers,
+  BuildingType,
   FRAGMENT_SPEND_COMMANDS,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -99,7 +106,6 @@ describe("native presets", () => {
         ...preset.settlement.realms.resources,
         ...preset.settlement.villages.resources,
         ...preset.settlement.villages.resource_pool,
-        ...preset.structures.camps.resources,
         ...preset.resources.mine_kinds.map(({ config }) => config),
       ];
       expect(grants.some(({ resource_type }) => resource_type >= 39 && resource_type <= 56)).toBe(false);
@@ -145,34 +151,14 @@ describe("native presets", () => {
     }
   });
   test.each([2])(
-    "a fixed-roster realm (preset %i) starts with 1,000 T1 troops garrisoned and 1,000 in reserve, its type dealt",
+    "a fixed-roster realm (preset %i) starts with 1,000 Scouts garrisoned and a first army of 100",
     (id) => {
       const preset = buildNativePreset(configuration(id), id);
-      expect(preset.settlement.realms.starting_troops).toEqual([]);
+      expect(preset.settlement.realms.starting_troops.map((troop) => troop.activeVariant())).toEqual(["Paladin"]);
       expect(preset.rules.troop_limit_config.starting_guard).toBe(1_000);
       expect(
         preset.settlement.realms.resources.filter(({ resource_type }) => [26, 29, 32].includes(resource_type)),
-      ).toEqual([26, 29, 32].map((resource_type) => ({ resource_type, amount: 1_000_000_000_000n })));
-    },
-  );
-
-  test.each([FRONTIER_PRESET_ID, FRONTIER_ACCELERATED_PRESET_ID])(
-    "Frontier preset %i removes one chest rarity at each depth and preserves the remaining proportions",
-    (id) => {
-      const preset = buildNativePreset(loadNativePresetConfiguration("madara.frontier", id), id);
-      const tables = preset.settlement.depths.map(({ chest }) => chest);
-      expect(tables).toEqual([
-        { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
-        { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
-        { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
-        { common: 0, uncommon: 0, rare: 0, epic: 6400, legendary: 3600 },
-      ]);
-      for (const [depth, table] of tables.entries()) {
-        const weights = [table.common, table.uncommon, table.rare, table.epic, table.legendary];
-        expect(weights.every(Number.isInteger)).toBe(true);
-        expect(weights.reduce((sum, weight) => sum + weight, 0)).toBe(10000);
-        expect(weights.slice(0, depth)).toEqual(Array(depth).fill(0));
-      }
+      ).toEqual([{ resource_type: ResourcesIds.Paladin, amount: 100_000_000_000n }]);
     },
   );
 
@@ -202,7 +188,7 @@ describe("native presets", () => {
     for (const command of ["SendResources", "TransferExplorerResourcesToStructure"] as const)
       expect(mask & BigInt(nativeCommandBits[command])).toBe(0n);
   });
-  test("the accelerated Frontier preset's games run Frontier's release with every clock 120 times faster", () => {
+  test("the accelerated Frontier preset's games run Frontier's release with every clock 60 times faster", () => {
     const canonical = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
@@ -210,66 +196,50 @@ describe("native presets", () => {
     const accelerated = scaleGameClocks(canonical, gameClockScale(nativePresets[FRONTIER_ACCELERATED_PRESET_ID]!));
 
     expect(canonical.rules.day_unit_seconds).toBe(14_400);
-    expect(accelerated.rules.day_unit_seconds).toBe(120);
-    expect(accelerated.rules.tick_config.armies_tick_in_seconds).toBe(
-      canonical.rules.tick_config.armies_tick_in_seconds / 120,
-    );
+    expect(accelerated.rules.day_unit_seconds).toBe(240);
+    expect(accelerated.rules.tick_config.armies_tick_in_seconds).toBe(1);
+    expect(accelerated.rules.relic_seconds_per_rank).toBe(15);
     expect(accelerated.resources.resources.map(({ realm_rate }) => realm_rate)).toEqual(
-      canonical.resources.resources.map(({ realm_rate }) => realm_rate * 120n),
+      canonical.resources.resources.map(({ realm_rate }) => realm_rate * 60n),
     );
   });
 
-  test("Frontier sites carry no flat camp reward or rift-production table", () => {
+  test("Frontier sites carry no rift-production table", () => {
     const design = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
 
-    expect(design.structures.camps.resources).toEqual([]);
     for (const depth of design.settlement.depths) {
       for (const retired of ["mine_cap_min", "mine_cap_max", "mine_rate", "mine_chest"])
         expect(depth).not.toHaveProperty(retired);
     }
   });
 
-  test("Frontier prices every research row's tiers once, in resource precision, from the rules' ladders", () => {
+  test("Frontier sends its research rows and their first prices by castle, in resource precision", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
     const precision = 1_000_000_000n;
-    const prices = Object.fromEntries(
-      preset.structures.research.map(({ row, tier, price }) => [
-        `${row}:${tier}`,
-        [BigInt(price.essence) / precision, BigInt(price.labor) / precision],
-      ]),
-    );
-    const rowPrices = (row: number) =>
-      frontierPreset.research
-        .filter((step) => step.row === row)
-        .sort((a, b) => a.tier - b.tier)
-        .map(({ essenceCost, laborCost }) => [BigInt(essenceCost), BigInt(laborCost)]);
     const config = loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID);
     const simpleCost = (category: number) =>
       config.buildings.simpleBuildingCost[category]!.map(({ resource, amount }) => ({
         resource_type: resource,
         amount: BigInt(amount) * precision,
       }));
-    expect(preset.structures.research).toHaveLength(37);
-    for (const row of [
-      research.ROW_FARM,
-      research.ROW_WORKSHOP,
-      research.ROW_CONSCRIPTION,
-      research.ROW_RATIONS,
-      research.ROW_SUPPLY_YARD,
-    ]) {
-      expect([1, 2, 3, 4, 5].map((tier) => prices[`${row}:${tier}`])).toEqual(rowPrices(row));
-    }
-    for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS]) {
-      expect([1, 2, 3].map((tier) => prices[`${row}:${tier}`])).toEqual(rowPrices(row));
-      expect(prices[`${row}:4`]).toBeUndefined();
-    }
-    expect([1, 2, 3].map((tier) => prices[`${research.ROW_LORE}:${tier}`])).toEqual(rowPrices(research.ROW_LORE));
+    const rules = preset.structures.research_rules.unwrap()!;
+    expect(rules.first_essence).toEqual(
+      frontierPreset.researchRules.firstEssence.map((essence) => BigInt(essence) * precision),
+    );
+    expect(rules.rows).toEqual(
+      frontierPreset.researchRules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
+        row,
+        opens_at: opensAt,
+        last_level: lastLevel,
+        ladder,
+      })),
+    );
     for (const category of [research.CONSCRIPTION_CAMP, research.RATIONS_DEPOT, research.SUPPLY_YARD, research.RANGE]) {
       expect(preset.structures.buildings.find((row) => row.category === category)!.rule.simple_cost).toEqual(
         simpleCost(category),
@@ -279,7 +249,7 @@ describe("native presets", () => {
       output_step_bps: 2000,
       storage_step_bps: 4000,
       ration_step: precision / 5n,
-      troop_store_deploys: 2,
+      troop_store_deploys: 0,
       settlement_resource_cap: 6000,
       city_resource_cap: 18000,
       kingdom_resource_cap: 40000,
@@ -296,35 +266,69 @@ describe("native presets", () => {
     for (const depth of preset.settlement.depths) expect(depth).not.toHaveProperty("attunement_cost");
   });
 
-  test("A camp's labor rate is its own rule, at the rate it read from the village before", () => {
-    for (const id of [2]) {
-      const preset = buildNativePreset(configuration(id), id);
-      const labor = preset.resources.resources.find(({ resource_type }) => resource_type === 23)!;
-      expect(preset.structures.camps.labor_rate).toBe(labor.realm_rate / 2n);
-    }
+  test("A Blitz stock shows every resource a realm starts with or makes", () => {
+    const { resources, realm_resources } = buildNativePreset(configuration(2), 2).settlement.realms;
+    const shown = new Set<ResourcesIds>(Object.values(getResourceTiers()).flat());
+    const held = [
+      ...resources.map(({ resource_type }) => resource_type),
+      ...realm_resources,
+      ...BLITZ_BUILDING_TYPES.flatMap((building) => getProducedResource(building) ?? []),
+    ];
+
+    expect(held.filter((resource) => !shown.has(resource)).map((resource) => ResourcesIds[resource])).toEqual([]);
   });
 
-  test("Frontier owns discovery odds in its categorical row and ruin beasts in each depth", () => {
+  test("A Blitz camp makes one labor each second, whatever a workshop makes", () => {
+    expect(buildNativePreset(configuration(2), 2).structures.camps.labor_rate).toBe(1_000_000_000n);
+  });
+
+  test("Frontier owns discovery odds in each ring, finds no ruin and serves no chest odds", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
-    expect(preset.economy.discovery.unwrap()).toEqual({
-      layers: [
-        { herd_bps: 300, band_bps: 300, camp_bps: 300, rift_bps: 300, ruin_bps: 200, shrine_bps: 200, well_bps: 200 },
-        { herd_bps: 300, band_bps: 500, camp_bps: 300, rift_bps: 300, ruin_bps: 300, shrine_bps: 200, well_bps: 200 },
-        { herd_bps: 300, band_bps: 700, camp_bps: 300, rift_bps: 300, ruin_bps: 400, shrine_bps: 200, well_bps: 200 },
+    expect(preset.economy.discovery.isNone()).toBe(true);
+    const odds = preset.settlement.rings!.rules.map((layer) =>
+      layer.map(({ discovery }) => [
+        discovery.herd_bps,
+        discovery.camp_bps,
+        discovery.rift_bps,
+        discovery.band_bps,
+        discovery.shrine_bps,
+        discovery.well_bps,
+        discovery.ruin_bps,
+      ]),
+    );
+    expect(odds).toEqual([
+      [
+        [400, 400, 0, 0, 0, 200, 0],
+        [0, 400, 300, 100, 200, 200, 0],
+        [0, 300, 500, 300, 200, 200, 0],
+        [600, 700, 700, 0, 0, 0, 0],
       ],
-      empty_reveal_limit: 7,
-    });
+      [
+        [400, 0, 0, 0, 0, 200, 0],
+        [500, 0, 0, 0, 200, 200, 0],
+        [400, 0, 0, 0, 200, 300, 0],
+        [1200, 0, 0, 0, 0, 0, 0],
+      ],
+      [
+        [1500, 0, 0, 0, 0, 0, 0],
+        [2000, 0, 0, 0, 0, 0, 0],
+        [2500, 0, 0, 0, 0, 0, 0],
+        [3000, 0, 0, 0, 0, 0, 0],
+      ],
+    ]);
+    expect(preset.settlement.depths.flatMap(({ chest }) => Object.values(chest))).toEqual(Array(20).fill(0));
+    for (const { discovery } of preset.settlement.rings!.rules.flat()) expect(discovery.empty_reveal_limit).toBe(7);
     expect(preset.rules.map_config.camp_win_probability).toBe(0);
     expect(preset.rules.map_config.shards_mines_win_probability).toBe(0);
     expect(
       preset.settlement.depths.map((depth) => [depth.site_guard_lower, depth.site_guard_upper, depth.guard_step]),
     ).toEqual([
-      [1200, 1400, 100],
-      [2400, 2800, 100],
-      [4700, 5700, 100],
+      [900, 1100, 1],
+      [1800, 2200, 1],
+      [1800, 2200, 1],
       [9300, 11500, 100],
     ]);
     for (const depth of preset.settlement.depths) {
@@ -333,35 +337,147 @@ describe("native presets", () => {
     }
   });
 
-  test("Blitz carries no labor-paid production, while Frontier trains troops", () => {
-    const laborPaid = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
+  test("Blitz pays its first troops in fish alone, Frontier in wheat", () => {
+    const trained = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
       buildNativePreset(loadNativePresetConfiguration(environment, presetId), presetId)
         .resources.production.filter(({ recipe }) => recipe.simple_inputs.length > 0)
-        .map(({ resource_type }) => resource_type);
+        .map(({ resource_type, recipe }) => [resource_type, recipe.simple_inputs.map((input) => input.resource_type)]);
 
-    expect(laborPaid("madara.blitz", 2)).toEqual([]);
-    expect(laborPaid("madara.frontier", FRONTIER_PRESET_ID)).toEqual([26, 29]);
+    expect(trained("madara.blitz", 2)).toEqual([
+      [ResourcesIds.Knight, [ResourcesIds.Fish]],
+      [ResourcesIds.Archer, [ResourcesIds.Fish]],
+      [ResourcesIds.Paladin, [ResourcesIds.Fish]],
+    ]);
+    expect(trained("madara.frontier", FRONTIER_PRESET_ID)).toEqual([
+      [ResourcesIds.Knight, [ResourcesIds.Wheat]],
+      [ResourcesIds.Archer, [ResourcesIds.Wheat]],
+    ]);
   });
 
-  test("Frontier carries separate weak and stronger beast ranges at each depth", () => {
+  test("a Blitz realm pays wheat, wood and labor for its buildings, labor alone for a farm or a lumber mill, and places no other", () => {
+    const { structures, rules } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const priced = structures.buildings.filter(({ rule }) => rule.simple_cost.length > 0);
+    expect(priced.map(({ category }) => category).toSorted()).toEqual([...BLITZ_BUILDING_TYPES].toSorted());
+    expect(
+      Object.fromEntries(priced.map(({ category, rule }) => [BuildingType[category], rule.simple_cost])),
+    ).toMatchObject({
+      ResourceWheat: [{ resource_type: ResourcesIds.Labor, amount: 500_000_000_000n }],
+      ResourceWood: [{ resource_type: ResourcesIds.Labor, amount: 150_000_000_000n }],
+      ResourceKnightT1: [
+        { resource_type: ResourcesIds.Wheat, amount: 500_000_000_000n },
+        { resource_type: ResourcesIds.Wood, amount: 200_000_000_000n },
+        { resource_type: ResourcesIds.Labor, amount: 1_000_000_000_000n },
+      ],
+    });
+    for (const { rule } of structures.buildings) {
+      expect([rule.population_cost, rule.capacity_grant]).toEqual([0, 0]);
+    }
+    expect(rules.building_config.base_population).toBe(0);
+    const mask = rules.command_mask;
+    expect(mask & BigInt(nativeBlitzCommandBits.PlaceBuildings)).not.toBe(0n);
+    expect(mask & BigInt(nativeCommandBits.BurnResourceForResourceProduction)).not.toBe(0n);
+    for (const closed of ["CreateBuilding", "SendResources"] as const)
+      expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
+  });
+
+  test("a Blitz material mine rises once and an army building twice for essence, and the castle rises to Kingdom for Frontier's labor", () => {
+    const { structures, resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const raised = structures.buildings.filter(({ rule }) => rule.complex_cost.length > 0);
+    expect(Object.fromEntries(raised.map(({ category, rule }) => [BuildingType[category], rule.complex_cost]))).toEqual(
+      Object.fromEntries(
+        [
+          ["ResourceHartwood", 600n],
+          ["ResourceDragonhide", 600n],
+          ["ResourceAdamantine", 600n],
+          ["ResourceKnightT2", 300n],
+          ["ResourceKnightT3", 600n],
+          ["ResourceArcherT2", 300n],
+          ["ResourceArcherT3", 600n],
+          ["ResourcePaladinT2", 300n],
+          ["ResourcePaladinT3", 600n],
+        ].map(([building, essence]) => [
+          building,
+          [{ resource_type: ResourcesIds.Essence, amount: BigInt(essence!) * 1_000_000_000n }],
+        ]),
+      ),
+    );
+    const rateOf = (resource: ResourcesIds) =>
+      resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate;
+    for (const { category } of raised) {
+      const made = getProducedResource(category as BuildingType)!;
+      const ordered = resources.production.some(
+        ({ resource_type, recipe }) => resource_type === made && recipe.complex_inputs.length > 0,
+      );
+      expect(rateOf(made)).toBe(ordered ? 10_000_000_000n : rateOf(ResourcesIds.ColdIron));
+    }
+    expect(structures.upgrades.map(({ costs }) => costs)).toEqual(
+      [4_000n, 12_000n].map((amount) => [{ resource_type: ResourcesIds.Labor, amount: amount * 1_000_000_000n }]),
+    );
+  });
+
+  test("a Blitz order makes ten troops from twenty of the level below and its own material", () => {
+    const { resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const orders = resources.production
+      .filter(({ recipe }) => recipe.complex_inputs.length > 0)
+      .sort((one, other) => one.resource_type - other.resource_type);
+    const of = (amount: number) => BigInt(amount * 10) * 100_000_000n;
+    const made = (building: BuildingType) => getProducedResource(building)!;
+    const ordered = Object.entries(BLITZ_MINE_TROOPS)
+      .flatMap(([mine, troop]) => {
+        const [secondMine, thirdMine] = blitzLineOf(Number(mine));
+        const [first, second, third] = blitzLineOf(getBuildingFromResource(troop));
+        return [
+          [made(second), made(first), made(secondMine), 1.2],
+          [made(third), made(second), made(thirdMine), 1.6],
+        ] as const;
+      })
+      .sort(([one], [other]) => one - other);
+    expect(
+      orders.map(({ resource_type, recipe }) => [
+        resource_type,
+        recipe.complex_output,
+        recipe.complex_inputs.map(({ resource_type, amount }) => [resource_type, amount]),
+      ]),
+    ).toEqual(
+      ordered.map(([troop, under, material, amount]) => [
+        troop,
+        of(10),
+        [
+          [under, of(20)],
+          [material, of(amount)],
+        ],
+      ]),
+    );
+  });
+
+  test("Frontier guards each ring of the Surface, two times that below, and only the Dark's guard grows", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
-    expect(
-      preset.settlement.depths.map((depth) => [
-        depth.beast_weak_lower,
-        depth.beast_weak_upper,
-        depth.beast_strong_lower,
-        depth.beast_strong_upper,
-      ]),
-    ).toEqual([
-      [380, 420, 430, 470],
-      [760, 840, 860, 940],
-      [1520, 1680, 1720, 1880],
-      [3040, 3360, 3440, 3760],
+    const rings = preset.settlement.rings!;
+    expect(rings.width).toBe(5);
+    expect(rings.rules.map((layer) => layer.map(({ troops }) => troops))).toEqual([
+      [1000, 2000, 4000, 8000],
+      [2000, 4000, 8000, 16000],
+      [2000, 4000, 8000, 16000],
     ]);
-    expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.band_bps)).toEqual([300, 500, 700]);
+    expect(rings.rules.flat().map(({ spread_percent }) => spread_percent)).toEqual(Array(12).fill(10));
+    expect(rings.rules.map((layer) => layer.map(({ growth_percent }) => growth_percent))).toEqual([
+      [0, 0, 0, 5],
+      [0, 0, 0, 10],
+      [0, 0, 0, 10],
+    ]);
+    expect(rings.rules.map((layer) => layer.map(({ pay_percent }) => pay_percent))).toEqual([
+      [50, 75, 100, 125],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
+    expect(rings.rules.map((layer) => layer.map(({ reveal_percent }) => reveal_percent))).toEqual([
+      [1, 1, 1, 1],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
   });
 
   test("Frontier armies merge but never recruit guards: troop management on, every guard slot closed", () => {
@@ -398,7 +514,7 @@ describe("native presets", () => {
       (Number(design.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate) * 3600) /
       1_000_000_000;
 
-    expect(design.rules.tick_config.armies_tick_in_seconds).toBe(120);
+    expect(design.rules.tick_config.armies_tick_in_seconds).toBe(60);
     expect(design.rules.troop_stamina_config).toMatchObject({
       stamina_gain_per_tick: 1,
       stamina_explore_stamina_cost: 20,
@@ -565,7 +681,7 @@ describe("scaled Frontier presets", () => {
   test("a preset's games run its release's day divided by the preset's clock scale", () => {
     for (const [presetId, dayUnit] of [
       [FRONTIER_PRESET_ID, 14_400],
-      [FRONTIER_ACCELERATED_PRESET_ID, 120],
+      [FRONTIER_ACCELERATED_PRESET_ID, 240],
       [FRONTIER_FIXTURE_PRESET_ID, 14_400],
       [FRONTIER_PLAYGROUND_PRESET_ID, 14_400],
       [FRONTIER_REHEARSAL_PRESET_ID, 3_600],
@@ -592,7 +708,6 @@ describe("the scaled rehearsals beside Season 1", () => {
     chainTimestamp: 1_999_999_990,
     durationSeconds: 200 * 3600,
     devModeOn,
-    singleRealmMode: false,
     useMapOverride: false,
   });
   const params = (presetId: number, devModeOn: boolean) =>
@@ -623,7 +738,7 @@ describe("the scaled rehearsals beside Season 1", () => {
           expectedScale,
           "armies tick",
         ),
-      ).toBe(120 / expectedScale);
+      ).toBe(60 / expectedScale);
     }
   });
 
@@ -645,12 +760,12 @@ describe("the scaled rehearsals beside Season 1", () => {
     for (const { clockScale } of FRONTIER_REHEARSAL_SCALES) {
       const fast = scaleGameClocks(release, clockScale);
       expect(fast.rules.tick_config).toEqual({
-        armies_tick_in_seconds: 120 / clockScale,
+        armies_tick_in_seconds: 60 / clockScale,
         delivery_tick_in_seconds: release.rules.tick_config.delivery_tick_in_seconds,
       });
       expect([fast.rules.day_unit_seconds, fast.rules.relic_seconds_per_rank]).toEqual([
         14_400 / clockScale,
-        1_800 / clockScale,
+        900 / clockScale,
       ]);
       expect([wheat(fast), workshop(fast)]).toEqual([
         wheat(release) * BigInt(clockScale),
@@ -659,7 +774,7 @@ describe("the scaled rehearsals beside Season 1", () => {
       expect(fast.rules.troop_stamina_config).toEqual(release.rules.troop_stamina_config);
       expect(fast.economy).toEqual(release.economy);
     }
-    expect([release.rules.tick_config.armies_tick_in_seconds, release.rules.day_unit_seconds]).toEqual([120, 14_400]);
+    expect([release.rules.tick_config.armies_tick_in_seconds, release.rules.day_unit_seconds]).toEqual([60, 14_400]);
     expect(scaleGameClocks(release, 1)).toBe(release);
   });
 });
@@ -681,10 +796,7 @@ describe("the Frontier playground preset", () => {
     expect(playground.rules).toEqual(season.rules);
     expect(playground.settlement.depths).toEqual(season.settlement.depths);
     expect(playground.economy.deep.unwrap()).toEqual(season.economy.deep.unwrap());
-    expect(playground.structures.research.map(({ price }) => price.essence)).toEqual(
-      season.structures.research.map(({ price }) => price.essence),
-    );
-    expect(playground.structures.research.every(({ price }) => price.labor === 0n)).toBe(true);
+    expect(playground.structures.research_rules.unwrap()).toEqual(season.structures.research_rules.unwrap());
     expect(playground.structures.upgrades.map(({ costs }) => costs.map(({ amount }) => whole(amount)))).toEqual([
       [100],
       [100],
@@ -695,21 +807,24 @@ describe("the Frontier playground preset", () => {
     expect(frontier.settlement.realms.resources.map(({ amount }) => whole(amount))).toEqual([1_500, 4_500, 2_000]);
   });
 
-  test("starts a realm with Essence for every research tier, Spire lore included, and its castle's stores full", () => {
+  test("starts a realm with Essence for five levels of every research row, Spire lore included, and its castle's stores full", () => {
     const playground = definition(FRONTIER_PLAYGROUND_PRESET_ID);
     const start = new Map(
       playground.settlement.realms.resources.map(({ resource_type, amount }) => [resource_type, whole(amount)]),
     );
-    const essenceForEveryTier = playground.structures.research.reduce(
-      (sum, { price }) => sum + whole(price.essence),
-      0,
-    );
-    expect(start.get(ResourcesIds.Essence)).toBeGreaterThan(essenceForEveryTier);
-    // A castle stores two full deploys of its level; a Settlement's stores hold what the realm starts with, no more.
-    const config = load(FRONTIER_PLAYGROUND_PRESET_ID);
-    const settlementStore =
-      config.troop.limit.settlementDeploymentCap *
-      nativePresets[FRONTIER_PLAYGROUND_PRESET_ID]!.board!.troopStoreDeploys;
+    const rules = playground.structures.research_rules.unwrap()!;
+    const first = (castle: number) => whole(rules.first_essence[castle]!);
+    const levelPrice = (row: (typeof rules.rows)[number], level: number) =>
+      row.ladder ? first(row.opens_at) * (1 + (level - 1) ** 2) : first(row.opens_at + level - 1);
+    const essenceForFiveLevels = rules.rows
+      .flatMap((row) =>
+        Array.from({ length: row.last_level === 0 ? 5 : Math.min(row.last_level, 5) }, (_, index) =>
+          levelPrice(row, index + 1),
+        ),
+      )
+      .reduce((sum, price) => sum + price, 0);
+    expect(start.get(ResourcesIds.Essence)).toBeGreaterThan(essenceForFiveLevels);
+    const settlementStore = nativePresets[FRONTIER_PLAYGROUND_PRESET_ID]!.board!.resourceStoreCaps[0];
     for (const resource of [ResourcesIds.Labor, ResourcesIds.Wheat, ResourcesIds.Knight])
       expect(start.get(resource)).toBe(settlementStore);
   });
@@ -720,11 +835,10 @@ test("Frontier discoveries use the approved narrow guard ranges at every depth",
     loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
     FRONTIER_PRESET_ID,
   );
-  expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.ruin_bps)).toEqual([200, 300, 400]);
   expect(preset.settlement.depths.map((row) => [row.site_guard_lower, row.site_guard_upper])).toEqual([
-    [1200, 1400],
-    [2400, 2800],
-    [4700, 5700],
+    [900, 1100],
+    [1800, 2200],
+    [1800, 2200],
     [9300, 11500],
   ]);
   for (const row of preset.settlement.depths) {
@@ -758,7 +872,7 @@ test("Season 1 and its check preset share the canonical Aspect mapping", () => {
 
 const deepFixture = () => structuredClone(frontierSeasonOnePreset.deep);
 
-test("an optional Deep preset serializes its growth and edge, its beasts in kind order and resource precision", () => {
+test("an optional Deep preset serializes its growth, its kinds in order and each ring of each size at resource precision", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = source.deep;
   try {
@@ -769,14 +883,38 @@ test("an optional Deep preset serializes its growth and edge, its beasts in kind
     expect(built.economy.deep.unwrap()).toEqual({
       ring_spacing: deep.ringSpacing,
       growth: deep.growth,
-      edge_rings: deep.edgeRings,
-      beasts: deepSites.map(({ key }) => ({ count: scaled(deep.beasts[key].count), bow: deep.beasts[key].bow })),
-      loss_per_tick: scaled(deep.lossPerTick),
-      core_per_tick: scaled(deep.corePerTick),
-      mine_per_tick: scaled(deep.minePerTick),
+      edge_rings: deep.drawnDarkRings,
+      beasts: deepSites.map(({ family }) => ({ count: 0n, bow: deep.bows[family] })),
+      loss_per_tick: 0n,
+      core_per_tick: 0n,
+      mine_per_tick: 0n,
       building_pay: deep.buildingPay,
       altar_threshold: deep.altarThreshold,
     });
+    const table = built.economy.deep_rings!.map((rings) =>
+      rings.map(({ guard, poison, pay, sites }) => [guard, poison, pay].map(Number).concat(sites.length)),
+    );
+    const row = (guard: number, poison: number, pay: number, sites: number) => [
+      ...[guard, poison, pay].map((amount) => amount * RESOURCE_PRECISION),
+      sites,
+    ];
+    expect(table).toEqual([
+      [row(20000, 400, 0, 1), row(15000, 300, 0, 6), row(10000, 200, 400, 6), row(0, 100, 0, 0), row(0, 2000, 0, 0)],
+      [
+        row(25000, 500, 0, 1),
+        row(20000, 400, 0, 6),
+        row(15000, 300, 800, 12),
+        row(10000, 200, 400, 6),
+        row(0, 100, 0, 0),
+        row(0, 2000, 0, 0),
+      ],
+    ]);
+    const names = new Map<number, string>(deepSites.map(({ id, key }) => [id, key]));
+    expect(built.economy.deep_rings![1]![2]!.sites.map((kind) => names.get(kind))).toEqual([
+      ...Array(3).fill("richCore"),
+      ...Array(3).fill("richMine"),
+      ...["travellerAltar", "hunterAltar", "workerAltar"].flatMap((key) => [key, key]),
+    ]);
   } finally {
     source.deep = previous;
   }
@@ -787,15 +925,19 @@ test("the Deep codec refuses fractional or empty amounts", () => {
   const previous = source.deep;
   const fixture = deepFixture();
   const malformed = [
-    { ...fixture, beasts: { ...fixture.beasts, core: { count: 0, bow: true } } },
-    { ...fixture, growth: [0, 200] },
-    { ...fixture, growth: [100, 100] },
+    { ...fixture, sizes: fixture.sizes.slice(1) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.slice(1)) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.map((ring) => ({ ...ring, guard: 0 }))) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.map((ring) => ({ ...ring, pay: 0.5 }))) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.map((ring) => ({ ...ring, poison: 0 }))) },
+    { ...fixture, growth: [0] },
+    { ...fixture, growth: [100, 200] },
     { ...fixture, ringSpacing: 0 },
-    { ...fixture, edgeRings: 0 },
-    { ...fixture, edgeRings: 1.5 },
-    { ...fixture, ringSpacing: 9 },
-    { ...fixture, lossPerTick: 0.5 },
-    { ...fixture, corePerTick: 0 },
+    { ...fixture, drawnDarkRings: 0 },
+    { ...fixture, drawnDarkRings: 1.5 },
+    { ...fixture, ringSpacing: source.spacing },
+    { ...fixture, gatePoison: 0.5 },
+    { ...fixture, darkPoison: 0 },
     { ...fixture, buildingPay: { center: 2, ring: 0 } },
     { ...fixture, buildingPay: { center: 2, ring: 3 } },
     { ...fixture, buildingPay: { center: 2.5, ring: 1 } },
@@ -813,7 +955,12 @@ test("the Deep codec refuses fractional or empty amounts", () => {
   }
 });
 
-const questFixture = () => ({ baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 });
+const questFixture = () => ({
+  baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 1],
+  labor: 1000,
+  essence: 1000,
+  bonusPercent: 150,
+});
 
 test("the daily quest codec replaces legacy labor and preserves whole reward units", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
@@ -827,15 +974,15 @@ test("the daily quest codec replaces legacy labor and preserves whole reward uni
     const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
     expect(built.economy.labor.isNone()).toBe(true);
     expect(built.economy.quests.unwrap()).toEqual({
-      base_counts: [1, 1, 1, 1, 1, 2, 15],
+      base_counts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 1],
       labor: 1000n,
       essence: 1000n,
       bonus_percent: 150,
     });
     for (const invalid of [
       { ...questFixture(), baseCounts: [1] },
-      { ...questFixture(), baseCounts: [1, 1, 1, 0, 1, 2, 15] },
-      { ...questFixture(), baseCounts: [1, 1, 1, 1, 1, 2, 0x1_0000_0000] },
+      { ...questFixture(), baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 0, 1, 1, 1, 1] },
+      { ...questFixture(), baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 0x1_0000_0000] },
       { ...questFixture(), labor: 0 },
       { ...questFixture(), essence: 0.5 },
       { ...questFixture(), bonusPercent: 99 },
@@ -851,129 +998,88 @@ test("the daily quest codec replaces legacy labor and preserves whole reward uni
   }
 });
 
-const baneFixture = () => ({
-  quietDays: 3,
-  chanceStep: 10,
-  quorumPercent: 25,
-  beastPercent: 150,
-  staminaPercent: 50,
-  productionPercent: 50,
-  questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
-});
+const boonFixture = () => ({ travellerPercent: 25, hunterPercent: 25, workerPercent: 25, warriorPercent: 15 });
 
-test("the bane codec preserves whole quest units and refuses invalid effects", () => {
+test("the Boon codec preserves each percent and refuses one that stops or doubles a rate", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
-  const previous = { banes: source.banes, dailyQuest: source.dailyQuest, labor: source.labor };
+  const previous = source.boons;
+  const build = () => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
   try {
-    source.banes = baneFixture();
-    expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow(
-      "Banes require daily quests",
-    );
-    source.dailyQuest = questFixture();
-    source.labor = null;
-    const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
-    expect(built.economy.banes.unwrap()).toEqual({
-      chance_step: 10,
-      quorum_percent: 25,
-      beast_percent: 150,
-      stamina_percent: 50,
-      production_percent: 50,
-      quest_counts: [3n, 6n, 9n, 12n, 20n, 40n, 60n, 80n, 2500n, 6000n, 10000n, 15000n],
+    source.boons = boonFixture();
+    expect(build().economy.boons).toEqual({
+      traveller_percent: 25,
+      hunter_percent: 25,
+      worker_percent: 25,
+      warrior_percent: 15,
     });
     for (const invalid of [
-      { ...baneFixture(), chanceStep: 0 },
-      { ...baneFixture(), chanceStep: 101 },
-      { ...baneFixture(), quorumPercent: 0 },
-      { ...baneFixture(), quorumPercent: 101 },
-      { ...baneFixture(), beastPercent: 99 },
-      { ...baneFixture(), beastPercent: 0x1_0000 },
-      { ...baneFixture(), staminaPercent: 0 },
-      { ...baneFixture(), staminaPercent: 101 },
-      { ...baneFixture(), productionPercent: 0 },
-      { ...baneFixture(), productionPercent: 101 },
-      { ...baneFixture(), chanceStep: 0.5 },
-      { ...baneFixture(), questCounts: [3] },
-      { ...baneFixture(), questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 0] },
-      { ...baneFixture(), questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 0.5] },
+      { ...boonFixture(), travellerPercent: 0 },
+      { ...boonFixture(), hunterPercent: 100 },
+      { ...boonFixture(), workerPercent: -25 },
+      { ...boonFixture(), warriorPercent: 0.5 },
     ]) {
-      source.banes = invalid;
-      expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow(
-        "Invalid bane",
-      );
+      source.boons = invalid;
+      expect(build).toThrow("Invalid Boon percentages");
     }
   } finally {
-    Object.assign(source, previous);
+    source.boons = previous;
   }
 });
 
-const raceFixture = (): NonNullable<(typeof nativePresets)[number]["race"]> => ({
-  seasonDays: 50,
-  stageHeight: 2_000,
-  clearMistPercent: 200,
-  secondWindPercent: 200,
-  paleMoonPercent: 50,
-  spoilsPercent: 200,
-});
+const raceFixture = (): NonNullable<(typeof nativePresets)[number]["race"]> => ({ seasonDays: 50, height: 100_000 });
 
-test("the race codec preserves its season length, stages and Triumph rates", () => {
+test("the race codec preserves its season length and its goal", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = { race: source.race, deep: source.deep };
   try {
     source.race = raceFixture();
     source.deep = deepFixture();
     const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
-    expect(built.economy.race.unwrap()).toEqual({
-      season_days: 50n,
-      stage_height: 2_000,
-      clear_mist_percent: 200,
-      second_wind_percent: 200,
-      pale_moon_percent: 50,
-      spoils_percent: 200,
-    });
+    expect(built.economy.race_goal).toEqual({ season_days: 50n, height: 100_000 });
   } finally {
     Object.assign(source, previous);
   }
 });
 
-test("the race codec refuses missing Deep rules, malformed amounts and effects", () => {
+test("the race codec refuses missing Deep rules and malformed amounts", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = { race: source.race, deep: source.deep };
-  const malformed = [
-    { ...raceFixture(), seasonDays: 0 },
-    { ...raceFixture(), seasonDays: 49 },
-    { ...raceFixture(), stageHeight: deepFixture().buildingPay.center - 1 },
-    { ...raceFixture(), stageHeight: 0xffff_ffff },
-    { ...raceFixture(), clearMistPercent: 99 },
-    { ...raceFixture(), secondWindPercent: 201 },
-    { ...raceFixture(), paleMoonPercent: 0 },
-    { ...raceFixture(), spoilsPercent: 99 },
-  ] satisfies NonNullable<(typeof nativePresets)[number]["race"]>[];
+  const build = () => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
   try {
     source.race = raceFixture();
     source.deep = null;
-    expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow(
-      "Race requires the Deep",
-    );
+    expect(build).toThrow("Race requires the Deep");
     source.deep = deepFixture();
-    for (const race of malformed) {
+    for (const race of [
+      { ...raceFixture(), seasonDays: 0 },
+      { ...raceFixture(), seasonDays: 49 },
+      { ...raceFixture(), height: 0 },
+      { ...raceFixture(), height: 0x1_0000_0000 },
+    ]) {
       source.race = race;
-      expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow();
+      expect(build).toThrow("Invalid race amounts");
     }
   } finally {
     Object.assign(source, previous);
   }
 });
 
-test("the release's discovery must fit one draw under Clear Mist", () => {
+test("the release's discovery must fit one draw", () => {
   const source = nativePresets[FRONTIER_S1_PRESET_ID]!;
-  const previous = source.discovery;
+  const previous = source.rings!;
   const modules = () => balanceModules(seasonOneReleaseDefinition());
   try {
     expect(modules).not.toThrow();
-    source.discovery = { ...previous!, layers: previous!.layers.map((layer) => ({ ...layer, bandBps: 4000 })) };
-    expect(modules).toThrow("Season 1 discovery under Clear Mist exceeds one hundred percent");
+    source.rings = {
+      ...previous,
+      layers: previous.layers.map((layer) => ({
+        ...layer,
+        findPercents: layer.findPercents.map((finds) => ({ ...finds, band: 95 })),
+      })),
+    };
+    expect(modules).toThrow("exceeds one hundred percent");
   } finally {
-    source.discovery = previous;
+    source.rings = previous;
   }
 });
 
@@ -987,11 +1093,13 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
       source.id === FRONTIER_PLAYGROUND_PRESET_ID ||
       frontierRehearsalPresets.some(({ id }) => id === source.id);
     const seasonShaped = followsSeason || source.id === FRONTIER_FIXTURE_PRESET_ID;
-    for (const name of ["deep", "race"] as const) expect(built.economy[name].isSome()).toBe(seasonShaped);
-    for (const name of ["quests", "banes"] as const) expect(built.economy[name].isSome()).toBe(followsSeason);
+    expect(built.economy.deep.isSome()).toBe(seasonShaped);
+    expect("race_goal" in built.economy).toBe(seasonShaped);
+    expect(built.economy.quests.isSome()).toBe(followsSeason);
+    expect("boons" in built.economy).toBe(followsSeason);
     if (!active) continue;
     expect(source.dailyQuest).toEqual(questFixture());
-    expect(source.banes).toEqual(baneFixture());
+    expect(source.boons).toEqual(boonFixture());
     expect(source.deep).toEqual(deepFixture());
     expect(source.race).toEqual(raceFixture());
     expect(built.economy.labor.isNone()).toBe(true);
@@ -1005,24 +1113,12 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
     ] as const)
       expect(built.rules.command_mask & BigInt(nativeCommandBits[command])).not.toBe(0n);
     expect(built.rules.troop_stamina_config).toMatchObject({
-      stamina_initial: 180,
-      stamina_knight_max: 180,
-      stamina_archer_max: 180,
-      stamina_paladin_max: 180,
+      stamina_initial: 240,
+      stamina_knight_max: 240,
+      stamina_archer_max: 240,
+      stamina_paladin_max: 240,
       stamina_defense_req: 0,
     });
-    expect(
-      built.settlement.depths.map((row) => [
-        row.reveal_percent,
-        row.reveal_cap,
-        row.camp_labor_bps,
-        row.rift_essence_bps,
-      ]),
-    ).toEqual([
-      [5, 500, 7000, 15000],
-      [5, 750, 7000, 15000],
-      [5, 1000, 7000, 15000],
-    ]);
     const scouts = built.resources.production.find(({ resource_type }) => resource_type === 32)!.recipe;
     expect(scouts.simple_inputs).toEqual([{ resource_type: 35, amount: 2_000_000_000n }]);
     expect(scouts.simple_output).toBe(1_000_000_000n);
@@ -1046,56 +1142,112 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
         row.beast_strong_upper,
       ]),
     ).toEqual([
-      [315, 385, 405, 495],
-      [630, 770, 810, 990],
-      [1260, 1540, 1620, 1980],
+      [900, 1100, 900, 1100],
+      [1800, 2200, 1800, 2200],
+      [1800, 2200, 1800, 2200],
     ]);
     expect(built.settlement.depths.map((row) => [row.site_guard_lower, row.site_guard_upper, row.guard_step])).toEqual([
-      [1170, 1430, 10],
-      [2340, 2860, 10],
-      [4680, 5720, 10],
+      [900, 1100, 1],
+      [1800, 2200, 1],
+      [1800, 2200, 1],
     ]);
     expect(built.settlement.depths.map((row) => [row.rift_guard_lower, row.rift_guard_upper])).toEqual([
-      [1350, 1650],
-      [2700, 3300],
-      [5400, 6600],
-    ]);
-    expect(
-      built.settlement.depths.map(({ chest }) => [
-        chest.common,
-        chest.uncommon,
-        chest.rare,
-        chest.epic,
-        chest.legendary,
-      ]),
-    ).toEqual([
-      [6000, 3000, 1000, 0, 0],
-      [0, 6000, 3000, 1000, 0],
-      [0, 0, 6000, 3000, 1000],
+      [900, 1100],
+      [1800, 2200],
+      [1800, 2200],
     ]);
   }
 });
 
 test("the Blitz balance holds its own switches and spacing, and none of the tables only the Frontier reads", () => {
   const modules = blitzBalanceModules(blitzReleaseDefinition());
-  expect(Object.keys(modules)).toEqual(["resources", "structures", "rules", "settlement", "points", "exploration"]);
-  expect(modules.points).toContain(`pub const EXPLORE_POINTS: u128 = ${blitzPointRules().explore_points};`);
+  expect(Object.keys(modules)).toEqual([
+    "resources",
+    "structures",
+    "rules",
+    "troops",
+    "settlement",
+    "points",
+    "exploration",
+    "land",
+    "rating",
+    "map",
+    "offers",
+  ]);
+  const { t2_max_bonus, t3_max_bonus } = blitzReleaseDefinition().troops.stamina_tiers;
+  expect(modules.troops).toContain(`t2_max_bonus: ${t2_max_bonus}, t3_max_bonus: ${t3_max_bonus}`);
   expect(modules.points).toContain(`pub const CAPTURE_POINTS: u128 = ${blitzPointRules().capture_points};`);
   expect(modules.points).toContain(
     `pub const HYPERSTRUCTURE_CAPTURE_POINTS: u128 = ${blitzPointRules().hyperstructure_capture_points};`,
   );
-  expect(modules.points).toContain(
-    `pub const HOLD_POINTS_PER_SECOND: u128 = ${blitzPointRules().hold_points_per_second};`,
-  );
   expect(modules.exploration).toContain(`EXPLORATION_REWARDS: [ExplorationReward; ${blitzExplorationRewards.length}]`);
   expect(modules.rules).toContain("day_unit_seconds: 0");
   expect(modules.rules).toContain("entry_rule: 2");
-  expect(modules.rules).toContain(`pub const PENDING_COMMANDS: u128 = ${blitzPendingCommandMask};`);
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
-  for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
+  for (const absent of ["BOARD", "RESEARCH_ROWS", "RESEARCH_FIRST_ESSENCE", "NATURE_GAINS"])
+    expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);
 });
 
+const steps = ([east, northEast]: BlitzPlace, [otherEast, otherNorthEast]: BlitzPlace) =>
+  Math.max(
+    Math.abs(east - otherEast),
+    Math.abs(northEast - otherNorthEast),
+    Math.abs(east - otherEast + northEast - otherNorthEast),
+  );
+
+test("every Blitz castle is as far from the middle, from two fixed camps and from two hyperstructures", () => {
+  const nearestTwo = (from: BlitzPlace, places: readonly BlitzPlace[]) =>
+    places
+      .map((place) => steps(from, place))
+      .sort((left, right) => left - right)
+      .slice(0, 2);
+  const towers = blitzMap.hyperstructures.slice(1);
+  const distances = blitzMap.realms.map(({ place }) => ({
+    middle: steps(place, [0, 0]),
+    camps: nearestTwo(place, blitzMap.camps),
+    towers: nearestTwo(place, towers),
+  }));
+  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 30, camps: [15, 15], towers: [21, 21] })));
+});
+
+test("every Blitz hyperstructure but the great one stands on the line between two castles", () => {
+  const castles = blitzMap.realms.map(({ place }) => place);
+  for (const place of blitzMap.hyperstructures.slice(1)) {
+    const [first, second] = castles.map((castle) => steps(place, castle)).sort((left, right) => left - right);
+    expect(first).toBe(second);
+  }
+});
+
+test("a Blitz hyperstructure pays the preset's rate, the great one in the middle its own", () => {
+  const { map } = blitzBalanceModules(blitzReleaseDefinition());
+  expect(blitzMap.hyperstructures[0]).toEqual([0, 0]);
+  expect(map).toContain(`pub const CENTER_POINTS_PER_SECOND: u32 = ${blitzMap.pointsPerSecond.center};`);
+  expect(map).toContain(`pub const BORDER_POINTS_PER_SECOND: u32 = ${blitzMap.pointsPerSecond.border};`);
+});
+
+test("a Blitz tile rolls a rift and a camp from the preset's chances", () => {
+  const { map } = blitzBalanceModules(blitzReleaseDefinition());
+  expect(map).toContain(`pub const RIFTS_IN_10K_TILES: u128 = ${blitzMap.riftsInHundredTiles * 100};`);
+  expect(map).toContain(`pub const CAMPS_IN_10K_TILES: u128 = ${blitzMap.campsInHundredTiles * 100};`);
+});
+
 test("the Blitz balance refuses the Frontier's definition", () => {
-  expect(() => blitzBalanceModules(seasonOneReleaseDefinition())).toThrow("Blitz has no realm board and no research");
+  expect(() => blitzBalanceModules(seasonOneReleaseDefinition())).toThrow(
+    "Blitz has no realm board, no research and no nature places",
+  );
+});
+
+test("Blitz keeps the clock, stamina, armies, army slots and relic time of its release 51 beside Frontier 52", () => {
+  const asJson = (value: unknown) =>
+    JSON.parse(JSON.stringify(value, (_key, field) => (typeof field === "bigint" ? field.toString() : field)));
+  const terms = ({ rules, troops }: { rules: Record<string, unknown>; troops: Record<string, unknown> }) => ({
+    tick: rules.tick_config,
+    stamina: rules.troop_stamina_config,
+    armies: rules.troop_limit_config,
+    relic: rules.relic_seconds_per_rank,
+    slots: troops.army_slots,
+  });
+  const released = releaseArchive.find(({ releases }) => releases.includes(51))!.definition;
+  expect(asJson(terms(blitzReleaseDefinition()))).toEqual(terms(released as Parameters<typeof terms>[0]));
 });

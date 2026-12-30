@@ -1,6 +1,5 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { PRICE_FACES, type PriceKind } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { sharedWords, TroopType, BuildingType, ResourcesIds } from "@bibliothecadao/types";
@@ -27,38 +26,50 @@ export const FRONTIER_STORES = {
   essence: {
     resource: ResourcesIds.Essence,
     icon: resourceMeaning(ResourcesIds.Essence),
-    word: words.essence,
+    get word() {
+      return words.essence;
+    },
   },
   labor: {
     resource: ResourcesIds.Labor,
     icon: resourceMeaning(ResourcesIds.Labor),
-    word: words.labor,
+    get word() {
+      return words.labor;
+    },
     made: { category: research.WORKSHOP, spentAt: "realm" },
   },
   wheat: {
     resource: ResourcesIds.Wheat,
     icon: resourceMeaning(ResourcesIds.Wheat),
-    word: words.wheat,
+    get word() {
+      return words.wheat;
+    },
     made: { category: research.FARM, spentAt: "deploy" },
   },
   troops: {
     resource: ResourcesIds.Knight,
     icon: troopTypeMeaning(TroopType.Knight),
-    word: sharedWords.frontierTroopNames[TroopType.Knight].other,
+    get word() {
+      return sharedWords.frontierTroopNames[TroopType.Knight].other;
+    },
     made: { category: research.BARRACKS, spentAt: "deploy" },
     troop: TroopType.Knight,
   },
   archers: {
     resource: ResourcesIds.Archer,
     icon: troopTypeMeaning(TroopType.Archer),
-    word: sharedWords.frontierTroopNames[TroopType.Archer].other,
+    get word() {
+      return sharedWords.frontierTroopNames[TroopType.Archer].other;
+    },
     made: { category: research.RANGE, spentAt: "deploy" },
     troop: TroopType.Archer,
   },
   scouts: {
     resource: ResourcesIds.Paladin,
     icon: troopTypeMeaning(TroopType.Paladin),
-    word: sharedWords.frontierTroopNames[TroopType.Paladin].other,
+    get word() {
+      return sharedWords.frontierTroopNames[TroopType.Paladin].other;
+    },
     made: { category: research.SCOUTS_LODGE, spentAt: "deploy" },
     troop: TroopType.Paladin,
   },
@@ -66,14 +77,6 @@ export const FRONTIER_STORES = {
 
 export type StoreKind = keyof typeof FRONTIER_STORES;
 export const STORE_KINDS = Object.keys(FRONTIER_STORES) as StoreKind[];
-
-const isPriceKind = (kind: string): kind is PriceKind => kind in PRICE_FACES;
-
-export const storePriceKind = (resource: number): PriceKind => {
-  const kind = STORE_KINDS.find((store) => FRONTIER_STORES[store].resource === resource);
-  if (!kind || !isPriceKind(kind)) throw new Error(`A realm price in resource ${resource} has no store`);
-  return kind;
-};
 
 /** A store a building makes. */
 export type MadeStore = {

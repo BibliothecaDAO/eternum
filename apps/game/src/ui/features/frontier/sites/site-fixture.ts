@@ -17,11 +17,12 @@ import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fi
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import frontierConfig from "../../../../../../../config/generated/frontier.madara.json";
+import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import type { SiteAttack } from "./site-card-plan";
 
 export const SITE = 710;
-export const SITE_TILE = { col: 40, row: 12, alt: false };
+export const SITE_TILE = { col: 40, row: 2, alt: false };
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 const troops = (count: bigint, stamina: bigint) => ({
   ...rowFixture.expected.value.troops,
@@ -41,15 +42,22 @@ export const reloadSiteFacts = (store: NativeFactStore): NativeFactStore => {
   return restored;
 };
 
-/**
- * The deploy fixture's Frontier day with a camp guarded by 1,100 T1 knights on row 12 and the realm's 1,498-knight army beside
- * it.
- */
 const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   Camp: StructureType.Camp,
   Rift: StructureType.Rift,
   Ruin: StructureType.Ruin,
   Beasts: StructureType.Beasts,
+  VeilBoss: StructureType.VeilBoss,
+  DeepShadow: StructureType.DeepShadow,
+};
+
+export const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
+  Camp: TileOccupier.Camp,
+  Rift: TileOccupier.Rift,
+  Ruin: TileOccupier.Ruin,
+  Beasts: TileOccupier.Beasts,
+  VeilBoss: TileOccupier.VeilBoss,
+  DeepShadow: TileOccupier.DeepShadow,
 };
 
 export const campBeside = (
@@ -61,25 +69,7 @@ export const campBeside = (
   const { store } = frontierDay();
   const guardCount = kind === "Beasts" ? 1000n : 1100n;
   store.applyFacts([
-    set("0x901", "DepthRules", {
-      game_id: 1,
-      depth: 1,
-      reveal_percent: 5,
-      reveal_cap: 750,
-      camp_labor_bps: 6250,
-      rift_essence_bps: 15000,
-      site_guard_lower: 3000,
-      site_guard_upper: 5000,
-      rift_guard_lower: 3000,
-      rift_guard_upper: 5000,
-      reveal_site_neighbors: false,
-      chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
-      guard_step: 100,
-      beast_weak_lower: 900,
-      beast_weak_upper: 1050,
-      beast_strong_lower: 1350,
-      beast_strong_upper: 1650,
-    }),
+    ...ringRulesFacts(),
     set("0x100", "SliceRules", {
       ...release.definition.rules,
       game_id: 1,
@@ -125,7 +115,7 @@ export const campBeside = (
       game_id: 1,
       explorer_id: 201,
       logistics: 0,
-      oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+      oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
       oaths: 0,
       oath_pick: 0,
     }),
@@ -135,7 +125,7 @@ export const campBeside = (
       game_id: 1,
       alt: false,
       col: 41,
-      row: 12,
+      row: 2,
       entity_id: 201,
       category: TileOccupier.ExplorerKnightT1,
       is_structure: false,
@@ -159,8 +149,8 @@ export const campBeside = (
  * attack, 40 to defend, a bar of 120 gaining one a tick, no refund) and its two-minute army tick, over the fixture's
  * rules. Wheat and fish costs in the config are whole units; the rules hold them in the resource precision.
  */
-export const frontierCombatRules = () => {
-  const { damage, stamina } = frontierConfig.configuration.troop;
+export const frontierCombatRules = (stamina = frontierConfig.configuration.troop.stamina) => {
+  const { damage } = frontierConfig.configuration.troop;
   const units = (amount: number) => String(Math.round(amount * Number(RESOURCE_PRECISION_BIGINT)));
   return {
     troop_damage_config: {
@@ -228,10 +218,12 @@ export const blightglowRift = ({
       ...wire(army),
       troops: { ...wire(army.troops), count: String(armyTroops * RESOURCE_PRECISION_BIGINT), stamina: { Slot: 0 } },
     }),
-    set("0x9", "ArmySlot", {
+    set("0x9", "RealmSlot", {
       game_id: 1,
       structure_id: 7,
-      epoch: "0",
+      day: 0,
+      refills: 0,
+      oaths: 0,
       slot: 0,
       explorer_id: 201,
       stamina: { amount: String(armyStamina), settled_at: "350", remainder: 0 },
@@ -256,13 +248,13 @@ const standArmyAt = (store: NativeFactStore, tile: ArmyTile) => {
   ] as never);
 };
 
-export const placeSite = (store: NativeFactStore, entityId: number | bigint = SITE) =>
+export const placeSite = (store: NativeFactStore, entityId: number | bigint = SITE, kind: SiteKind = "Camp") =>
   store.applyFacts([
     set("0x7101", "TileOccupancy", {
       game_id: 1,
       ...SITE_TILE,
       entity_id: entityId,
-      category: TileOccupier.Camp,
+      category: SITE_OCCUPIER[kind],
       is_structure: true,
     }),
     set("0x7201", "TileOpt", {

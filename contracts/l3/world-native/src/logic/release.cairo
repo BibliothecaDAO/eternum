@@ -1,6 +1,6 @@
-pub const RUIN_DEPTH_LIMIT_RELEASE: u32 = 9;
 pub const SEAL_RELEASE: u32 = 10;
 pub const ALLIED_GARRISONS_RELEASE: u32 = 40;
+pub const SURFACE_LAND_RELEASE: u32 = 62;
 
 pub use games_storage::release::Release;
 use starknet::ClassHash;
@@ -22,6 +22,11 @@ pub trait IReleases<T> {
 #[starknet::interface]
 pub trait ISlotViews<T> {
     fn slot_view(self: @T, game_id: u32, calldata: Span<felt252>) -> Span<felt252>;
+}
+
+#[starknet::interface]
+pub trait ISlotFamilyView<T> {
+    fn slot_family_view(self: @T, family: u8, calldata: Span<felt252>) -> Span<felt252>;
 }
 
 #[starknet::interface]

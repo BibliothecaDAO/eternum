@@ -2,7 +2,7 @@ import { type FC } from "react";
 
 import { iconDefinition, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudRing } from "@/ui/design-system/kit/hud-elements";
-import { productionTimeLeft } from "@/ui/features/economy/resources/entity-resource-table/utils";
+import { productionTimeLeft } from "@/ui/shared/lib/production-time-left";
 import { ResourcesIds } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 

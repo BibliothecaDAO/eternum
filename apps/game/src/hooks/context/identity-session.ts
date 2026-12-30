@@ -1,6 +1,7 @@
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { fetchApi } from "@/runtime/app-api";
 import { firstTouch } from "@/runtime/distribution-channel";
+import { appQueryClient } from "@/runtime/query-client";
 import { backoff } from "@bibliothecadao/types";
 import { createIdentityClient, profileOfIdentityUser, type Session } from "@realms-world/identity";
 import { useEffect } from "react";
@@ -23,6 +24,7 @@ interface IdentitySessionStore {
   status: IdentitySessionStatus;
   session: Session | null;
   error: unknown;
+  accountsLeft: number;
   applySession: (session: Session | null) => void;
   refresh: () => Promise<void>;
 }
@@ -78,12 +80,21 @@ export const useIdentitySessionStore = create<IdentitySessionStore>()((set, get)
   status: "loading",
   session: null,
   error: null,
+  accountsLeft: 0,
   applySession: (session) => {
+    const { session: before, accountsLeft } = get();
+    const hasLeft = before !== null && before.user.realmsId !== session?.user.realmsId;
+    if (hasLeft) appQueryClient.clear();
     sessionRevision += 1;
     clearRetryTimer();
     retryAttempt = 0;
     if (!session) useAccountStore.getState().setGameplayAccount(null, null);
-    set({ session, status: resolveStatus(session), error: null });
+    set({
+      session,
+      status: resolveStatus(session),
+      error: null,
+      accountsLeft: hasLeft ? accountsLeft + 1 : accountsLeft,
+    });
   },
   refresh: () => runRefresh(get, set, true),
 }));
@@ -110,6 +121,8 @@ async function readSessionRevision(
     }
   }
 }
+
+export const useAccountsLeft = (): number => useIdentitySessionStore(({ accountsLeft }) => accountsLeft);
 
 /** Ends the identity session; no wallet stays connected to detach, since a wallet only links from the account page. */
 export async function signOutIdentitySession(): Promise<void> {

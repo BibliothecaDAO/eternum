@@ -50,16 +50,16 @@ describe("game actions", () => {
     });
   });
 
-  it("placeBuilding submits for the structure's own hex", async () => {
+  it("placeBuildings submits for the structure's own hex", async () => {
     const { store, systemCalls, client } = createHarness(SIGNER);
     seedStructure(store, { x: 40, y: 50 });
     const hex = { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] };
 
-    await client.actions.placeBuilding({
+    await client.actions.placeBuildings({
       structureId: STRUCTURE_ID,
       buildingType: BuildingType.ResourceWheat,
-      hex,
-      useSimpleCost: true,
+      hexes: [hex],
+      facing: 3,
     });
 
     expect(systemCalls.create_building).toHaveBeenCalledWith({
@@ -67,7 +67,7 @@ describe("game actions", () => {
       entity_id: STRUCTURE_ID,
       directions: [expect.any(Number)],
       building_category: BuildingType.ResourceWheat,
-      use_simple: true,
+      facing: 3,
     });
     expect(client.views.buildingTiles(STRUCTURE_ID).getHexCoords()).toEqual({ col: 40, row: 50 });
   });
@@ -76,17 +76,6 @@ describe("game actions", () => {
     const { client } = createHarness(SIGNER);
 
     expect(() => client.views.buildingTiles(STRUCTURE_ID)).toThrow("Native Structure is not synchronized");
-  });
-
-  it("acts for a named signer over a client that never connected", async () => {
-    const { store, systemCalls, client } = createHarness(null);
-    const path = seedExplorerWithTravelPath(store);
-    const bot = { address: "0xb07" } as AccountInterface;
-
-    await createGameActions(client, { signer: bot }).moveArmy({ explorerId: EXPLORER_ID, path });
-
-    expect(systemCalls.explorer_travel).toHaveBeenCalledWith(expect.objectContaining({ signer: bot }));
-    expect(client.signer).toBeNull();
   });
 
   it("refuses to submit before connect(signer)", async () => {

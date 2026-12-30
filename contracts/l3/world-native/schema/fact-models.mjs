@@ -57,6 +57,25 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::resources::RealmCart",
+    members: [
+      { name: "day", type: "core::integer::u64" },
+      { name: "wheat", type: "core::integer::u128" },
+      { name: "labor", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::resources::RealmHomecoming",
+    members: [
+      { name: "day", type: "core::integer::u64" },
+      { name: "knights", type: "core::integer::u128" },
+      { name: "archers", type: "core::integer::u128" },
+      { name: "scouts", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::production::ProductionRecipe",
     members: [
       { name: "simple_output", type: "core::integer::u64" },
@@ -195,10 +214,139 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::research::RealmKnowledge",
+    members: [{ name: "learned", type: "core::integer::u64" }],
+  },
+  {
+    type: "struct",
     name: "world_native::research::ResearchPrice",
     members: [
       { name: "essence", type: "core::integer::u128" },
       { name: "labor", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::research::ResearchRow",
+    members: [
+      { name: "row", type: "core::integer::u8" },
+      { name: "opens_at", type: "core::integer::u8" },
+      { name: "last_level", type: "core::integer::u16" },
+      { name: "ladder", type: "core::bool" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::research::ResearchRules",
+    members: [
+      { name: "first_essence", type: "core::array::Span::<core::integer::u128>" },
+      { name: "doctrine_step_bps", type: "core::integer::u16" },
+      { name: "homecoming_step_bps", type: "core::integer::u16" },
+      { name: "rows", type: "core::array::Span::<world_native::research::ResearchRow>" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureGain",
+    members: [
+      { name: "place", type: "core::integer::u8" },
+      { name: "building", type: "core::integer::u8" },
+      { name: "gain_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureRules",
+    members: [{ name: "gains", type: "core::array::Span::<world_native::buildings::NatureGain>" }],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::PlaceLiking",
+    members: [
+      { name: "place", type: "core::integer::u8" },
+      { name: "neighbour", type: "core::integer::u8" },
+      { name: "liked", type: "core::bool" },
+      { name: "step_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::PlaceRules",
+    members: [
+      { name: "far_bps", type: "core::integer::u16" },
+      { name: "copy_bps", type: "core::integer::u16" },
+      { name: "joined_bps", type: "core::integer::u16" },
+      { name: "rooms", type: "core::integer::u8" },
+      { name: "growing", type: "core::array::Span::<core::integer::u8>" },
+      { name: "likings", type: "core::array::Span::<world_native::buildings::PlaceLiking>" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::PetKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "pet_id", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::Pet",
+    members: [
+      { name: "home_id", type: "core::integer::u64" },
+      { name: "kind", type: "core::integer::u8" },
+      { name: "looks", type: "core::integer::u64" },
+      { name: "born_at", type: "core::integer::u64" },
+      { name: "first_parent", type: "core::integer::u64" },
+      { name: "second_parent", type: "core::integer::u64" },
+      { name: "inner_col", type: "core::integer::u32" },
+      { name: "inner_row", type: "core::integer::u32" },
+      { name: "strength_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::PetsFreed",
+    members: [
+      { name: "kinds", type: "core::integer::u64" },
+      { name: "misses", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::pets::PetRules",
+    members: [
+      { name: "chance_bps", type: "core::integer::u16" },
+      { name: "new_chance_bps", type: "core::integer::u16" },
+      { name: "new_by_win", type: "core::integer::u8" },
+      { name: "kind_bps", type: "core::integer::u16" },
+      { name: "family_bps", type: "core::integer::u16" },
+      { name: "kind_strengths_bps", type: "core::array::Span::<core::integer::u16>" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::fishing::PondFish",
+    members: [{ name: "fish", type: "core::integer::u64" }],
+  },
+  {
+    type: "struct",
+    name: "world_native::fishing::FishLine",
+    members: [
+      { name: "caught_at", type: "core::integer::u64" },
+      { name: "fish", type: "core::integer::u16" },
+      { name: "waiting", type: "core::bool" },
+      { name: "kinds", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::fishing::FishRules",
+    members: [
+      { name: "wait_seconds", type: "core::integer::u8" },
+      { name: "shimmer_bps", type: "core::integer::u16" },
+      { name: "strengths_bps", type: "core::array::Span::<core::integer::u16>" },
+      { name: "chances_bps", type: "core::array::Span::<core::integer::u16>" },
     ],
   },
   {
@@ -209,6 +357,14 @@ export const factWireTypes = [
       { name: "unit_weight", type: "core::integer::u128" },
       { name: "realm_rate", type: "core::integer::u64" },
       { name: "village_rate", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::rules::StaminaTierRules",
+    members: [
+      { name: "t2_max_bonus", type: "core::integer::u16" },
+      { name: "t3_max_bonus", type: "core::integer::u16" },
     ],
   },
   {
@@ -253,6 +409,16 @@ export const factWireTypes = [
       { name: "mine_per_tick", type: "core::integer::u128" },
       { name: "building_pay", type: "world_native::deep::DeepPay" },
       { name: "altar_threshold", type: "core::integer::u32" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepRing",
+    members: [
+      { name: "guard", type: "core::integer::u128" },
+      { name: "poison", type: "core::integer::u128" },
+      { name: "pay", type: "core::integer::u128" },
+      { name: "sites", type: "core::array::Span::<core::integer::u8>" },
     ],
   },
   {
@@ -317,6 +483,65 @@ export const factWireTypes = [
         type: "core::option::Option::<world_native::troops::Coord>",
       },
     ],
+  },
+  {
+    type: "struct",
+    name: "world_native::race::RaceGoal",
+    members: [
+      { name: "season_days", type: "core::integer::u64" },
+      { name: "height", type: "core::integer::u32" },
+    ],
+  },
+  {
+    type: "enum",
+    name: "world_native::boons::BoonKind",
+    variants: ["Traveller", "Hunter", "Worker", "Warrior"].map((name) => ({ name, type: "()" })),
+  },
+  {
+    type: "enum",
+    name: "core::option::Option::<world_native::boons::BoonKind>",
+    variants: [
+      { name: "Some", type: "world_native::boons::BoonKind" },
+      { name: "None", type: "()" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::AltarMinutes",
+    members: ["traveller", "hunter", "worker", "warrior"].map((name) => ({ name, type: "core::integer::u32" })),
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::BoonDayKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "aspect", type: "core::integer::u8" },
+      { name: "day", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::SentBane",
+    members: [
+      { name: "kind", type: "world_native::boons::BoonKind" },
+      { name: "sender", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::BoonDay",
+    members: [
+      { name: "boon", type: "core::option::Option::<world_native::boons::BoonKind>" },
+      { name: "banes", type: "core::array::Span::<world_native::boons::SentBane>" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::BoonRules",
+    members: ["traveller_percent", "hunter_percent", "worker_percent", "warrior_percent"].map((name) => ({
+      name,
+      type: "core::integer::u8",
+    })),
   },
   {
     type: "struct",
@@ -390,6 +615,24 @@ export const factWireTypes = [
   },
   {
     type: "enum",
+    name: "world_native::fragments::ShopPackId",
+    variants: [
+      { name: "Welcome", type: "()" },
+      { name: "Expedition", type: "()" },
+      { name: "Refills10", type: "()" },
+      { name: "Rerolls10", type: "()" },
+      { name: "FillRelics10", type: "()" },
+      { name: "SwordsShields5", type: "()" },
+      { name: "FirstPurchaseGift", type: "()" },
+      { name: "City", type: "()" },
+      { name: "Kingdom", type: "()" },
+      { name: "Empire", type: "()" },
+      { name: "Boss", type: "()" },
+      { name: "Boon", type: "()" },
+    ],
+  },
+  {
+    type: "enum",
     name: "world_native::army_relics::RelicKind",
     variants: [
       {
@@ -410,34 +653,6 @@ export const factWireTypes = [
       },
       {
         name: "Antidote",
-        type: "()",
-      },
-    ],
-  },
-  {
-    type: "struct",
-    name: "world_native::army_relics::ArmyRelic",
-    members: [
-      {
-        name: "kind",
-        type: "world_native::army_relics::RelicKind",
-      },
-      {
-        name: "rank",
-        type: "core::integer::u8",
-      },
-    ],
-  },
-  {
-    type: "enum",
-    name: "core::option::Option::<world_native::army_relics::ArmyRelic>",
-    variants: [
-      {
-        name: "Some",
-        type: "world_native::army_relics::ArmyRelic",
-      },
-      {
-        name: "None",
         type: "()",
       },
     ],
@@ -525,6 +740,45 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::boss_powers::PowerEffectsKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "entity_id", type: "core::integer::u64" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boss_powers::PowerEffects",
+    members: [
+      { name: "venom", type: "core::integer::u8" },
+      { name: "venom_tick", type: "core::integer::u64" },
+      { name: "charm", type: "core::integer::u8" },
+      { name: "shield", type: "core::integer::u128" },
+      { name: "inferno_foe", type: "core::integer::u64" },
+      { name: "inferno_hits", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepShadowKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "aspect", type: "core::integer::u8" },
+      { name: "day", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepShadow",
+    members: [
+      { name: "site_id", type: "core::integer::u64" },
+      { name: "beaten", type: "core::bool" },
+      { name: "joining", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::deep::DeepArmy",
     members: [{ name: "last_tick", type: "core::integer::u64" }],
   },
@@ -551,6 +805,44 @@ export const factWireTypes = [
       { name: "structure_id", type: "core::integer::u64" },
       { name: "epoch", type: "core::integer::u64" },
       { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::troops::TroopSlotKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "structure_id", type: "core::integer::u64" },
+      { name: "category", type: "core::integer::u8" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::troops::RealmSlotKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "structure_id", type: "core::integer::u64" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::troops::RealmSlot",
+    members: [
+      { name: "explorer_id", type: "core::integer::u64" },
+      { name: "stamina", type: "world_native::troops::Stamina" },
+      { name: "day", type: "core::integer::u64" },
+      { name: "refills", type: "core::integer::u8" },
+      { name: "oaths", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::rules::ArmySlotRules",
+    members: [
+      { name: "first", type: "core::integer::u8" },
+      { name: "most", type: "core::integer::u8" },
     ],
   },
   {
@@ -656,6 +948,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::BuildingFacing",
+    members: [
+      {
+        name: "facing",
+        type: "core::integer::u8",
+      },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::buildings::BuildingKey",
     members: [
       {
@@ -728,6 +1030,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::StructureBuildingsMore",
+    members: [
+      {
+        name: "packed_counts_4",
+        type: "core::integer::u128",
+      },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::game::GameRegistry",
     members: [
       {
@@ -788,6 +1100,39 @@ export const factWireTypes = [
       { name: "owner", type: "core::integer::u64" },
       { name: "troops", type: "world_native::troops::Troops" },
     ],
+  },
+  {
+    type: "struct",
+    name: "world_native::expeditions::RingRules",
+    members: [
+      { name: "troops", type: "core::integer::u32" },
+      { name: "spread_percent", type: "core::integer::u8" },
+      { name: "growth_percent", type: "core::integer::u8" },
+      { name: "pay_percent", type: "core::integer::u16" },
+      { name: "reveal_percent", type: "core::integer::u16" },
+      { name: "discovery", type: "world_native::expeditions::FrontierDiscoveryRules" },
+    ],
+  },
+  {
+    type: "enum",
+    name: "world_native::veil_boss::VeilBossKind",
+    variants: ["Hydra", "Wyvern", "Ammit", "Kappa", "Kitsune", "Basilisk"].map((name) => ({ name, type: "()" })),
+  },
+  {
+    type: "struct",
+    name: "world_native::veil_boss::VeilBoss",
+    members: [
+      { name: "kind", type: "world_native::veil_boss::VeilBossKind" },
+      { name: "points", type: "core::integer::u8" },
+      { name: "troops_counted", type: "core::integer::u128" },
+      { name: "site_id", type: "core::integer::u64" },
+      { name: "beaten", type: "core::bool" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::expeditions::ExpeditionDark",
+    members: [{ name: "opened", type: "core::integer::u32" }],
   },
   {
     type: "struct",
@@ -1095,21 +1440,33 @@ const presetDerivedModels = new Set([
   "AspectRules",
   "QuestRules",
   "BaneRules",
+  "BoonRules",
   "RaceRules",
+  "RaceGoal",
+  "BlitzRules",
   "ResourceRule",
   "ProductionRecipe",
   "MineKindConfig",
   "MinePool",
   "BuildingRule",
   "BoardRules",
+  "NatureRules",
+  "PlaceRules",
+  "PetRules",
+  "FishRules",
   "ResearchPrice",
+  "ResearchRules",
   "UpgradeLimits",
   "UpgradeRecipe",
+  "StaminaTierRules",
+  "ArmySlotRules",
   "RealmGrants",
   "VillageRules",
   "DepthRules",
+  "RingRules",
   "ChestRules",
   "DeepRules",
+  "DeepRing",
 ]);
 
 export function defineFactModels({ struct, model: declare }) {
@@ -1122,12 +1479,42 @@ export function defineFactModels({ struct, model: declare }) {
         meaning:
           "Zero balance or inactive production while the resource owner exists; no resource owner after its weight row is deleted.",
       };
+    if (row.name === "BlitzPoints")
+      row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
+    if (row.name === "StructureBuildings" || row.name === "StructureBuildingsMore")
+      row.absence = { parent: "Structure", value: "zero", meaning: "Nothing has been built on this structure yet." };
+    if (row.name === "BuildingFacing")
+      row.absence = { parent: "Building", value: "zero", meaning: "This building faces south, as it was authored." };
+    if (row.name === "PetsFreed")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This realm has freed no beast yet." };
+    if (row.name === "PondFish")
+      row.absence = { parent: "Building", value: "zero", meaning: "No fish lives in this pond yet." };
+    if (row.name === "FishLine")
+      row.absence = { parent: "Structure", value: "zero", meaning: "Nobody has fished at this realm yet." };
+    if (row.name === "HyperstructurePaid")
+      row.absence = {
+        parent: "Structure",
+        value: "zero",
+        meaning: "No holder has been paid for this hyperstructure yet.",
+      };
     if (row.name === "RaceMember")
       row.absence = {
         parent: "Structure",
         value: "zero",
         meaning: "This home has earned no Glory or height contribution yet.",
       };
+    if (row.name === "Achievement")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has counted nothing for this yet." };
+    if (row.name === "Renown")
+      row.absence = {
+        parent: "Structure",
+        value: "zero",
+        meaning: "This home has earned no achievement Glory and done no daily quest yet.",
+      };
+    if (row.name === "GlorySpent")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has spent no Glory yet." };
+    if (row.name === "GloryDay")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has won no Glory yet." };
     if (row.name === "ExpeditionDiscovery" || row.name === "ExpeditionSpire")
       row.absence = {
         parent: "Structure",
@@ -1137,6 +1524,19 @@ export function defineFactModels({ struct, model: declare }) {
           row.name === "ExpeditionSpire"
             ? "No eligible Spire reveals on this home, day and layer yet."
             : "No cleared ruin is recorded for this home and day.",
+      };
+    if (row.name === "VeilBoss")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "unused",
+        meaning: "No army of this home has landed in the Veil on this day.",
+      };
+    if (row.name === "PowerEffects")
+      row.absence = {
+        parent: "GameRegistry",
+        value: "zero",
+        meaning: "This army or guard carries no effect of a Veil boss's power.",
       };
     if (row.name === "ArmyDiscovery")
       row.absence = {
@@ -1150,6 +1550,33 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "No carried relics or running relic of this kind while the army exists.",
       };
+    if (row.name === "RealmResearch")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "This realm has not bought this research.",
+      };
+    if (row.name === "RealmCart")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "No haul waits at this realm's gate.",
+      };
+    if (row.name === "RealmHomecoming")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "No troops ever came home to this realm at nightfall.",
+      };
+    if (row.name === "ArmyStamina")
+      row.absence = {
+        parent: "ExplorerTroops",
+        value: "zero",
+        meaning: "This army deployed with no Stamina research.",
+      };
     if (row.name === "AspectActivity")
       row.absence = {
         parent: "GameRegistry",
@@ -1162,6 +1589,13 @@ export function defineFactModels({ struct, model: declare }) {
         parentKeys: { entity_id: "structure_id" },
         value: "unused",
         meaning: "This army slot has not been used on this season day.",
+      };
+    if (row.name === "TroopSlot" || row.name === "RealmSlot")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "unused",
+        meaning: "This army slot has never held an army.",
       };
     if (row.name === "Guard")
       row.absence = {
@@ -1181,6 +1615,12 @@ export function defineFactModels({ struct, model: declare }) {
         parent: "DeepRules",
         value: "zero",
         meaning: "This Aspect has not received an Altar charge in this game.",
+      };
+    if (row.name === "AltarMinutes")
+      row.absence = {
+        parent: "DeepRules",
+        value: "zero",
+        meaning: "This Aspect has held no Altar in this game.",
       };
     if (row.name === "QuestProgress")
       row.absence = {
@@ -1227,6 +1667,10 @@ export function defineFactModels({ struct, model: declare }) {
       struct("deposits::DepositSource"),
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
+    model("VeilBoss", "game", struct("expeditions::ExpeditionDiscoveryKey"), struct("veil_boss::VeilBoss")),
+    model("PowerEffects", "game", struct("boss_powers::PowerEffectsKey"), struct("boss_powers::PowerEffects")),
+    model("DeepShadow", "game", struct("deep::DeepShadowKey"), struct("deep::DeepShadow")),
+    model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
       "ExpeditionDiscovery",
       "game",
@@ -1249,7 +1693,10 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "game_id", type: "core::integer::u32" },
         { name: "id", type: "core::felt252" },
       ],
-      struct("fragments::PackCredit").filter(({ name }) => name !== "id"),
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
     ),
     model(
       "Fragments",
@@ -1280,12 +1727,62 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "count", type: "core::integer::u16" }],
     ),
     model(
+      "AccountRating",
+      "deployment",
+      [{ name: "account", type: "core::starknet::contract_address::ContractAddress" }],
+      [
+        { name: "rating", type: "core::integer::u32" },
+        { name: "season_game_id", type: "core::integer::u32" },
+      ],
+    ),
+    model(
+      "AccountGlory",
+      "deployment",
+      [{ name: "account", type: "core::starknet::contract_address::ContractAddress" }],
+      [{ name: "won", type: "core::integer::u128" }],
+    ),
+    model(
+      "AccountSkin",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "skin", type: "core::integer::u16" },
+      ],
+      [{ name: "held", type: "core::bool" }],
+    ),
+    model(
+      "CurrentSeason",
+      "deployment",
+      [{ name: "family", type: "core::integer::u8" }],
+      [{ name: "season_game_id", type: "core::integer::u32" }],
+    ),
+    model(
       "PackClaimed",
       "game",
       [
         { name: "game_id", type: "core::integer::u32" },
         { name: "account", type: "core::starknet::contract_address::ContractAddress" },
         { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
+      [{ name: "claimed", type: "core::bool" }],
+    ),
+    model(
+      "AccountPackClaimed",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
+      [{ name: "claimed", type: "core::bool" }],
+    ),
+    model(
+      "BoonPackClaimed",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+        { name: "day", type: "core::integer::u64" },
       ],
       [{ name: "claimed", type: "core::bool" }],
     ),
@@ -1335,11 +1832,66 @@ export function defineFactModels({ struct, model: declare }) {
       struct("deposits::DepositReceipt"),
     ),
     model("RaceRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceRules")),
+    model("RaceGoal", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceGoal")),
+    model(
+      "BlitzRules",
+      "game",
+      [{ name: "game_id", type: "core::integer::u32" }],
+      [{ name: "points_to_win", type: "core::integer::u128" }],
+    ),
     model("RaceMember", "game", struct("resources::ResourceKey"), struct("race::RaceMember")),
+    model(
+      "Achievement",
+      "game",
+      [...struct("resources::ResourceKey"), { name: "achievement", type: "core::integer::u8" }],
+      [{ name: "count", type: "core::integer::u128" }],
+    ),
+    model("Renown", "game", struct("resources::ResourceKey"), [
+      { name: "earned", type: "core::integer::u128" },
+      { name: "quests", type: "core::integer::u16" },
+    ]),
+    model("GlorySpent", "game", struct("resources::ResourceKey"), [{ name: "spent", type: "core::integer::u128" }]),
+    model("GloryDay", "game", struct("resources::ResourceKey"), [
+      { name: "day", type: "core::integer::u64" },
+      { name: "won", type: "core::integer::u128" },
+    ]),
     model("AspectHyperstructure", "game", struct("race::AspectKey"), struct("race::AspectHyperstructure")),
-    model("TriumphDay", "game", struct("race::TriumphKey"), [{ name: "day", type: "core::integer::u64" }]),
+    model(
+      "TriumphDay",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "aspect", type: "core::integer::u8" },
+        { name: "stage", type: "core::integer::u8" },
+      ],
+      [{ name: "day", type: "core::integer::u64" }],
+    ),
+    model(
+      "BlitzPoints",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "player", type: "core::starknet::contract_address::ContractAddress" },
+      ],
+      [{ name: "points", type: "core::integer::u128" }],
+    ),
+    model("HyperstructurePaid", "game", struct("resources::ResourceKey"), [
+      { name: "until", type: "core::integer::u64" },
+    ]),
+    model(
+      "PlayerStock",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "player", type: "core::starknet::contract_address::ContractAddress" },
+      ],
+      [{ name: "entity_id", type: "core::integer::u64" }],
+    ),
     model("RaceResult", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceResult")),
     model("BaneRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("banes::BaneRules")),
+    model("BoonRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("boons::BoonRules")),
+    model("AltarMinutes", "game", struct("race::AspectKey"), struct("boons::AltarMinutes")),
+    model("BoonDay", "game", struct("boons::BoonDayKey"), struct("boons::BoonDay")),
     model("QuestRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("quests::QuestRules")),
     model(
       "QuestProgress",
@@ -1350,6 +1902,15 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "day", type: "core::integer::u64" },
       ],
       struct("quests::QuestProgress"),
+    ),
+    model(
+      "QuestUpgrade",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "home", type: "core::integer::u64" },
+      ],
+      [{ name: "day", type: "core::integer::u64" }],
     ),
     model(
       "WorldBane",
@@ -1401,6 +1962,16 @@ export function defineFactModels({ struct, model: declare }) {
       struct("entry::LaborGrant").filter(({ name }) => name !== "game_id" && name !== "home"),
     ),
     model("DeepRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("deep::DeepRules")),
+    model(
+      "DeepRing",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "size", type: "core::integer::u8" },
+        { name: "ring", type: "core::integer::u8" },
+      ],
+      struct("deep::DeepRing"),
+    ),
     model(
       "LaborGrant",
       "game",
@@ -1500,10 +2071,14 @@ export function defineFactModels({ struct, model: declare }) {
     model("TileOccupancy", "game", struct("map::TileKey"), struct("map::TileOccupancy")),
     model("ArmyRelics", "game", struct("troops::ExplorerKey"), struct("army_relics::ArmyRelics")),
     model("ArmyRelicEffect", "game", struct("army_relics::ArmyRelicEffectKey"), struct("army_relics::ArmyRelicEffect")),
-    model("RuinRelic", "game", struct("resources::ResourceKey"), struct("army_relics::ArmyRelic")),
+    model("RuinRelic", "game", struct("resources::ResourceKey"), [
+      { name: "kind", type: "world_native::army_relics::RelicKind" },
+      { name: "rank", type: "core::integer::u8" },
+    ]),
     model("RuinCache", "game", struct("resources::ResourceKey"), [{ name: "fragments", type: "core::integer::u128" }]),
     model("ArmyCombat", "game", struct("troops::ExplorerKey"), struct("combat::ArmyCombat")),
     model("ArmyProgress", "game", struct("troops::ExplorerKey"), struct("progression::ArmyProgress")),
+    model("ArmyStamina", "game", struct("troops::ExplorerKey"), [{ name: "level", type: "core::integer::u16" }]),
     model("ArmyDiscovery", "game", struct("troops::ExplorerKey"), [
       { name: "empty_reveals", type: "core::integer::u8" },
     ]),
@@ -1537,6 +2112,8 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "active", type: "core::integer::u32" }],
     ),
     model("ArmySlot", "game", struct("troops::ArmySlotKey"), struct("troops::ArmySlot")),
+    model("TroopSlot", "game", struct("troops::TroopSlotKey"), struct("troops::ArmySlot")),
+    model("RealmSlot", "game", struct("troops::RealmSlotKey"), struct("troops::RealmSlot")),
     model("ExplorerTroops", "game", struct("troops::ExplorerKey"), struct("troops::ExplorerRecord")),
     model("ExpeditionSite", "game", struct("resources::ResourceKey"), struct("expeditions::ExpeditionSite")),
     model("Structure", "game", struct("resources::ResourceKey"), struct("structures::Structure")),
@@ -1554,6 +2131,28 @@ export function defineFactModels({ struct, model: declare }) {
       struct("research::RealmKnowledge"),
     ),
     model(
+      "RealmResearch",
+      "game",
+      [
+        struct("resources::ResourceKey")[0],
+        { name: "structure_id", type: "core::integer::u64" },
+        { name: "row", type: "core::integer::u8" },
+      ],
+      [{ name: "level", type: "core::integer::u16" }],
+    ),
+    model(
+      "RealmCart",
+      "game",
+      [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
+      struct("resources::RealmCart"),
+    ),
+    model(
+      "RealmHomecoming",
+      "game",
+      [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
+      struct("resources::RealmHomecoming"),
+    ),
+    model(
       "ResearchPrice",
       "game",
       [
@@ -1563,10 +2162,26 @@ export function defineFactModels({ struct, model: declare }) {
       ],
       struct("research::ResearchPrice"),
     ),
+    model("ResearchRules", "game", [struct("resources::ResourceKey")[0]], struct("research::ResearchRules")),
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
+    model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
+    model("PlaceRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::PlaceRules")),
+    model("PetRules", "game", [struct("resources::ResourceKey")[0]], struct("pets::PetRules")),
+    model("Pet", "game", struct("pets::PetKey"), struct("pets::Pet")),
+    model("PetsFreed", "game", struct("resources::ResourceKey"), struct("pets::PetsFreed")),
+    model("FishRules", "game", [struct("resources::ResourceKey")[0]], struct("fishing::FishRules")),
+    model("PondFish", "game", struct("buildings::BuildingKey"), struct("fishing::PondFish")),
+    model("FishLine", "game", struct("resources::ResourceKey"), struct("fishing::FishLine")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
+    model("BuildingFacing", "game", struct("buildings::BuildingKey"), struct("buildings::BuildingFacing")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
+    model(
+      "StructureBuildingsMore",
+      "game",
+      struct("resources::ResourceKey"),
+      struct("buildings::StructureBuildingsMore"),
+    ),
     model("EntityName", "game", struct("resources::ResourceKey"), struct("names::EntityName")),
     model("RealmSkin", "game", struct("resources::ResourceKey"), struct("names::RealmSkin")),
 
@@ -1582,6 +2197,13 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "game_id", type: "core::integer::u32" }],
       struct("upgrades::UpgradeLimits"),
     ),
+    model(
+      "StaminaTierRules",
+      "game",
+      [{ name: "game_id", type: "core::integer::u32" }],
+      struct("rules::StaminaTierRules"),
+    ),
+    model("ArmySlotRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("rules::ArmySlotRules")),
     model(
       "UpgradeRecipe",
       "game",
@@ -1599,6 +2221,16 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "depth", type: "core::integer::u8" },
       ],
       struct("expeditions::DepthRules"),
+    ),
+    model(
+      "RingRules",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "layer", type: "core::integer::u8" },
+        { name: "ring", type: "core::integer::u8" },
+      ],
+      struct("expeditions::RingRules"),
     ),
     model(
       "GameRelease",
@@ -1710,6 +2342,14 @@ const behaviouralFacts = {
     domain: "production",
     fields: { category: "category", structure: "structure_id", paused: "paused" },
   },
+  BuildingFacing: { domain: "production", fields: { facing: "facing" } },
+  Pet: {
+    domain: "production",
+    fields: { kind: "kind", home: "home_id", col: "inner_col", row: "inner_row", strength: "strength_bps" },
+  },
+  PetsFreed: { domain: "production", fields: { kinds: "kinds", misses: "misses" } },
+  PondFish: { domain: "production", fields: { fish: "fish" } },
+  FishLine: { domain: "production", fields: { at: "caught_at", fish: "fish", waiting: "waiting", kinds: "kinds" } },
   StructureBuildings: {
     domain: "production",
     fields: {
@@ -1719,6 +2359,7 @@ const behaviouralFacts = {
       counts3: "packed_counts_3",
     },
   },
+  StructureBuildingsMore: { domain: "production", fields: { counts4: "packed_counts_4" } },
   MineKindConfig: {
     domain: "mines",
     fields: {
@@ -1767,6 +2408,7 @@ export const syncScopes = {
     [
       "ChestRules",
       "DeepRules",
+      "DeepRing",
       "LordsBudget",
       "FrontierPrize",
       "DepositSource",
@@ -1780,12 +2422,20 @@ export const syncScopes = {
       "VillagePool",
       "ProductionRecipe",
       "BoardRules",
+      "NatureRules",
+      "PlaceRules",
+      "PetRules",
+      "FishRules",
       "ResearchPrice",
+      "ResearchRules",
       "BuildingRule",
       "ResourceRule",
       "UpgradeLimits",
       "UpgradeRecipe",
+      "StaminaTierRules",
+      "ArmySlotRules",
       "DepthRules",
+      "RingRules",
       "GameRegistry",
       "GameRelease",
       "SliceRules",
@@ -1798,18 +2448,31 @@ export const syncScopes = {
   AspectRules: "shared",
   QuestRules: "shared",
   BaneRules: "shared",
+  BoonRules: "shared",
   RaceRules: "shared",
+  RaceGoal: "shared",
+  BlitzRules: "shared",
   RaceMember: "shared",
+  Achievement: byEntity,
+  Renown: byEntity,
+  GlorySpent: "shared",
+  GloryDay: byEntity,
   AspectHyperstructure: "shared",
   TriumphDay: "shared",
   RaceResult: "shared",
+  BlitzPoints: "shared",
+  HyperstructurePaid: "shared",
+  PlayerStock: "shared",
   WorldBane: "shared",
   FirstTeamBane: "shared",
   BaneProgress: "shared",
   TeamBane: "shared",
   AltarBar: "shared",
+  AltarMinutes: "shared",
+  BoonDay: "shared",
   BaneGrant: { owners: ["account"] },
   QuestProgress: { entities: ["home"] },
+  QuestUpgrade: { entities: ["home"] },
   HomeAspect: "shared",
   AspectMembers: "shared",
   VillagePass: byOwner,
@@ -1824,7 +2487,13 @@ export const syncScopes = {
   Fragments: { owners: ["account"] },
   Seal: "shared",
   AccountItem: { owners: ["account"] },
+  CurrentSeason: "shared",
+  AccountRating: { owners: ["account"] },
+  AccountGlory: "shared",
+  AccountSkin: "shared",
   PackClaimed: { owners: ["account"] },
+  AccountPackClaimed: { owners: ["account"] },
+  BoonPackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },
   SpendLords: { owners: ["account"] },
@@ -1833,25 +2502,40 @@ export const syncScopes = {
   TileOpt: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   TileOccupancy: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   Building: { realms: ["structure_id"] },
+  BuildingFacing: { realms: ["structure_id"] },
+  Pet: { realms: ["home_id"] },
+  PetsFreed: { realms: ["entity_id"] },
+  PondFish: { realms: ["structure_id"] },
+  FishLine: { realms: ["entity_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
+  RealmResearch: { realms: ["structure_id"] },
+  RealmCart: { realms: ["structure_id"] },
+  RealmHomecoming: { realms: ["structure_id"] },
   ExpeditionSite: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   ArmyCombat: { entities: ["explorer_id"] },
   ArmyProgress: { entities: ["explorer_id"] },
+  ArmyStamina: { entities: ["explorer_id"] },
   ArmyRelics: { entities: ["explorer_id"] },
   ArmyRelicEffect: { entities: ["explorer_id"] },
   RuinRelic: { entities: ["entity_id"] },
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
+  VeilBoss: { entities: ["structure_id"], epoch: "epoch" },
+  ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
-  AspectActivity: shared,
+  PowerEffects: { entities: ["entity_id"] },
+  AspectActivity: "asked",
   DeepTick: shared,
   DeepSite: shared,
   DeepDay: shared,
   GarrisonSlot: shared,
   DeepArmy: shared,
+  DeepShadow: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
+  TroopSlot: { entities: ["structure_id"] },
+  RealmSlot: { entities: ["structure_id"] },
   ExplorerTroops: { entities: ["explorer_id"] },
   Guard: { entities: ["structure_id"] },
   BattleEvent: { entities: ["attacker_id", "defender_id"] },
@@ -1861,6 +2545,7 @@ export const syncScopes = {
   ResourceWeight: byEntity,
   ResourceArrival: byEntity,
   StructureBuildings: byEntity,
+  StructureBuildingsMore: byEntity,
   EntityName: byEntity,
   RealmSkin: byEntity,
 };

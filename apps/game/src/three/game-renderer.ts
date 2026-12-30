@@ -6,39 +6,31 @@ import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import { GRAPHICS_DEV_GUI_ENABLED, createGraphicsGuiLifetime, createGuiFolder } from "@/three/utils/gui-manager";
 import { IS_MOBILE } from "@/ui/config";
 import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
-import { env } from "../../env";
+import { countFrame, pauseFrameCount, reportVisitOnLeave } from "@/observability/visit-report";
 import { recordGameEntryDuration } from "@/ui/layouts/game-entry-timeline";
-import { configureGltfTextureSupport } from "./utils/";
 import { trackGuiFolder, type TrackableGuiFolder } from "./utils/gui-folder-lifecycle";
 import {
   createRendererFrameFailureCircuit,
   runRendererAnimationTick,
   type RendererFrameFailureCircuit,
 } from "./renderer-animation-runtime";
-import { resolveRendererTargetPixelRatio, resizeRendererDisplay } from "./renderer-display-runtime";
+import { resizeRendererDisplay } from "./renderer-display-runtime";
 import { type RendererSurfaceLike } from "./renderer-backend";
-import { initializeRendererBackendRuntime } from "./renderer-backend-runtime";
-import { rebootAfterDeviceLoss } from "./renderer-device-loss-recovery";
+import { type AppScreen, openAppScreen } from "./app-screen";
 import { createRendererFoundationRuntime } from "./renderer-foundation-runtime";
 import { runRendererFrame } from "./renderer-frame-runtime";
 import { discardGpuBackendFrame, startGpuBackendFrame } from "./gpu-backend-hot-path-instrumentation";
 import type { RendererInteractionRuntime } from "./renderer-interaction-runtime";
-import type { RendererLabelRuntime } from "./renderer-label-runtime";
-import { settleGraphics, settledRenderProfile } from "./render-profile";
+import { settledRenderProfile } from "./render-profile";
 import { prepareGameRendererScenes } from "./renderer-scene-orchestration";
 import { destroyRendererRuntime } from "./renderer-destroy-runtime";
 import { bootstrapRendererStartupRuntime } from "./renderer-startup-runtime";
 import { resolveRendererRouteSceneFromHref } from "./renderer-route-runtime";
 import type { RendererSessionRuntime } from "./renderer-session-runtime";
 import type { RendererSupportRuntimeRegistry } from "./renderer-support-runtime-registry";
-import type { RendererBackend, RendererDeviceLostEvent } from "./renderer-backend";
 import { createGameRendererRuntimeAssembly, type GameRendererRuntimeState } from "./game-renderer-runtime-assembly";
 import { getRendererDiagnosticActiveMode } from "./renderer-diagnostics";
-import {
-  reportRendererDeviceLoss,
-  reportRendererFrameFailure,
-  reportRendererRecoveryFailure,
-} from "./renderer-failure-reporting";
+import { reportRendererFrameFailure } from "./renderer-failure-reporting";
 import type { SceneManager } from "@/three/scene-manager";
 import type HUDScene from "@/three/scenes/hud-scene";
 import type HexceptionScene from "@/three/scenes/hexception";
@@ -48,23 +40,16 @@ import { createPipelineCompiler } from "@/three/pipeline-compiler";
 
 const GRAPHICS_DEV_ENABLED = DEV_MODE_ENABLED;
 
-type RendererBackendRuntime = RendererBackend & { renderer: RendererSurfaceLike };
 export default class GameRenderer {
-  private labelRuntime!: RendererLabelRuntime;
   private readonly sessionRuntime: RendererSessionRuntime<HUDScene>;
   private readonly supportRuntimeRegistry: RendererSupportRuntimeRegistry;
-  private backend!: RendererBackendRuntime;
+  private screen?: AppScreen;
   private renderer!: RendererSurfaceLike;
   private interactionRuntime!: RendererInteractionRuntime;
   private camera!: RendererInteractionRuntime["camera"];
-  // Reads the live backend at call time: the backend can be replaced after a device loss.
   private readonly pipelineCompiler = createPipelineCompiler({
-    getRenderer: () => this.backend?.renderer,
+    getRenderer: () => this.screen?.compiler,
     getCamera: () => this.camera,
-    compileObjectAsync: (object, camera, targetScene) =>
-      this.backend?.compileObjectAsync?.(object, camera, targetScene) ??
-      this.backend?.renderer?.compileAsync?.(object, camera, targetScene).then(() => undefined) ??
-      Promise.resolve(),
   });
   private raycaster!: RendererInteractionRuntime["raycaster"];
   private mouse!: RendererInteractionRuntime["pointer"];
@@ -87,13 +72,14 @@ export default class GameRenderer {
   private guiFolders: TrackableGuiFolder[] = [];
   private readonly graphicsGui = createGraphicsGuiLifetime();
   private readonly isMobileDevice = IS_MOBILE;
-  private backendInitializationPromise?: Promise<void>;
-  private isRecoveringFromDeviceLoss = false;
-  private isRendererRecoveryPaused = false;
+  private readonly screenTaken: Promise<void>;
   private rendererFrameFailureCircuit?: RendererFrameFailureCircuit;
   private readonly handleWindowResize = () => this.onWindowResize();
 
-  constructor(gameContext: SetupResult) {
+  constructor(
+    gameContext: SetupResult,
+    private readonly wantsLessMotion: () => boolean,
+  ) {
     this.game = gameContext;
 
     const runtimeAssembly = createGameRendererRuntimeAssembly({
@@ -109,19 +95,19 @@ export default class GameRenderer {
     });
     this.supportRuntimeRegistry = runtimeAssembly.supportRuntimeRegistry;
     this.sessionRuntime = runtimeAssembly.sessionRuntime;
-    this.backendInitializationPromise = this.initializeRendererBackend();
+    reportVisitOnLeave(this.isMobileDevice);
+    this.screenTaken = this.takeScreen();
     // The handshake overlaps world sync; initScene still receives any initialization failure.
-    void this.backendInitializationPromise.catch(() => undefined);
+    void this.screenTaken.catch(() => undefined);
     this.initializeFoundationRuntime();
   }
 
   private resolveRuntimeState(): GameRendererRuntimeState {
     return {
-      backend: this.backend,
+      display: this.screen?.matchDisplay,
       controls: this.controls,
       hexceptionScene: this.hexceptionScene,
       hudScene: this.hudScene,
-      labelRuntime: this.labelRuntime,
       renderer: this.renderer,
       sceneManager: this.sceneManager,
       transitionManager: this.transitionManager,
@@ -130,60 +116,19 @@ export default class GameRenderer {
   }
 
   private initializeFoundationRuntime() {
-    const foundationRuntime = createRendererFoundationRuntime({
-      isMobileDevice: this.isMobileDevice,
-      onControlsChange: () => {
-        this.supportRuntimeRegistry.getControlBridge().handleInteractionChange();
-      },
-    });
+    const foundationRuntime = createRendererFoundationRuntime();
 
     this.interactionRuntime = foundationRuntime.interactionRuntime;
-    this.labelRuntime = foundationRuntime.labelRuntime;
     this.camera = foundationRuntime.camera;
     this.raycaster = foundationRuntime.raycaster;
     this.mouse = foundationRuntime.pointer;
   }
 
-  private async initializeRendererBackend(): Promise<void> {
-    const { backend, renderer } = await initializeRendererBackendRuntime({
-      envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
-      isMobileDevice: this.isMobileDevice,
-      onDeviceLost: (event) => this.handleRendererDeviceLost(event),
-      pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: 1 }),
-      settleGraphics,
-      search: window.location.search,
-    });
-    if (this.isDestroyed) {
-      backend.dispose();
-      return;
-    }
-    this.backend = backend;
-    this.renderer = renderer;
-    configureGltfTextureSupport(renderer);
-  }
-
-  private handleRendererDeviceLost(event: RendererDeviceLostEvent): void {
-    reportRendererDeviceLoss(event, {
-      recoveryAttempted: this.canRebootAfterDeviceLoss(),
-    });
-    this.recoverFromRendererDeviceLoss(event);
-  }
-
-  private canRebootAfterDeviceLoss(): boolean {
-    return !this.isDestroyed && !this.isRecoveringFromDeviceLoss;
-  }
-
-  private recoverFromRendererDeviceLoss(event: RendererDeviceLostEvent): void {
-    if (!this.canRebootAfterDeviceLoss()) return;
-    this.isRecoveringFromDeviceLoss = true;
-    this.isRendererRecoveryPaused = true;
-    discardGpuBackendFrame();
-    try {
-      rebootAfterDeviceLoss(event.activeMode, window);
-    } catch (error) {
-      // Never resume drawing with the lost device or retry navigation in a loop.
-      reportRendererRecoveryFailure(error, event.activeMode);
-    }
+  private async takeScreen(): Promise<void> {
+    const screen = await openAppScreen(this.isMobileDevice, this.wantsLessMotion);
+    if (this.isDestroyed) return;
+    this.screen = screen;
+    this.renderer = screen.renderer;
   }
 
   private hasPreparedRendererScenes(): boolean {
@@ -214,7 +159,7 @@ export default class GameRenderer {
     // animate kickoff) instead of being hidden inside the `renderer-init`
     // aggregate.
     const backendStart = performance.now();
-    await Promise.all([this.backendInitializationPromise, this.graphicsGui.ready]);
+    await Promise.all([this.screenTaken, this.graphicsGui.ready]);
     recordGameEntryDuration("renderer-init-backend-await", performance.now() - backendStart);
 
     if (this.isDestroyed) {
@@ -238,7 +183,6 @@ export default class GameRenderer {
     bootstrapRendererStartupRuntime({
       animate: () => measure("animate-start", () => this.animate()),
       attachInteractionRuntime: () => measure("attach-interaction", () => this.attachInteractionRuntime()),
-      document,
       initializeHudScene: () =>
         measure("hud-scene", () => {
           this.hudScene = this.sessionRuntime.createHudScene();
@@ -246,9 +190,7 @@ export default class GameRenderer {
       initialSceneName,
       isDestroyed: this.isDestroyed,
       prepareScenes: () => measure("prepare-scenes", () => this.prepareScenes()),
-      rendererDomElement: this.renderer.domElement,
       syncRouteFromLocation: () => measure("sync-route", () => this.sessionRuntime.syncRouteFromLocation()),
-      warn: (message) => console.warn(message),
     });
   }
 
@@ -273,7 +215,6 @@ export default class GameRenderer {
       effectsBridgeRuntime: this.supportRuntimeRegistry.ensureEffectsBridge(),
       inputSurface: this.renderer.domElement,
       compilePipelines: this.pipelineCompiler,
-      markLabelsDirty: () => this.labelRuntime?.markDirty(),
       mouse: this.mouse,
       renderVisuals: settledRenderProfile().visuals,
       raycaster: this.raycaster,
@@ -294,12 +235,10 @@ export default class GameRenderer {
 
   onWindowResize() {
     resizeRendererDisplay({
-      backend: this.backend,
+      display: this.screen!.matchDisplay,
       camera: this.camera,
       getContainer: () => document.getElementById("three-container"),
       hudScene: this.hudScene,
-      labelRuntime: this.labelRuntime,
-      markLabelsDirty: () => this.supportRuntimeRegistry.getControlBridge().markLabelsDirty(),
       windowHeight: window.innerHeight,
       windowWidth: window.innerWidth,
     });
@@ -313,20 +252,19 @@ export default class GameRenderer {
     }
 
     this.isAnimationLoopRunning = true;
-    this.runAnimationFrame();
+    this.runAnimationFrame(performance.now());
   }
 
-  private runAnimationFrame(): void {
+  private runAnimationFrame(frameTime: number): void {
     const shouldStopAnimationLoop = this.shouldStopAnimationLoop();
     if (!shouldStopAnimationLoop) {
       startGpuBackendFrame();
     }
 
     const timing = runRendererAnimationTick({
-      getCurrentTime: () => performance.now(),
+      getCurrentTime: () => frameTime,
       getCycleProgress: () => useUIStore.getState().cycleProgress || 0,
       isDestroyed: shouldStopAnimationLoop,
-      isLabelRuntimeReady: this.labelRuntime?.isReady() ?? false,
       lastTime: this.lastTime,
       lastFrameTime: this.lastFrameTime,
       logDestroyed: (message) => {
@@ -339,10 +277,11 @@ export default class GameRenderer {
       renderFrame: ({ currentTime, cycleProgress, deltaTime }) => {
         const sceneName = this.sceneManager?.getRenderingScene();
         const rendered = runRendererFrame({
-          backend: this.backend,
+          display: this.screen!.matchDisplay,
           camera: this.camera,
           captureStatsSample: () => this.sessionRuntime.captureStatsSample(),
           currentScene: sceneName,
+          reducedMotion: this.wantsLessMotion(),
           gameEnd: {
             gameId: configManager.getActiveGameId(),
             // The game end's veil also rolls at a Frontier day's end, from the turn until the screen is black.
@@ -355,15 +294,14 @@ export default class GameRenderer {
           deltaTime,
           hexceptionScene: this.hexceptionScene,
           hudScene: this.hudScene,
-          labelRuntime: this.labelRuntime,
           worldmapScene: this.worldmapScene,
         });
 
+        if (rendered) countFrame(currentTime);
         if (rendered && sceneName) this.transitionManager.onFrameRendered(this.renderer.domElement, sceneName);
         return rendered;
       },
       requestNextFrame: () => this.scheduleNextAnimationFrame(),
-      targetFPS: settledRenderProfile().maxFps,
       updateControls: () => {
         this.controls?.update();
       },
@@ -382,10 +320,10 @@ export default class GameRenderer {
       return;
     }
 
-    this.animationFrameHandle = requestAnimationFrame(() => {
+    this.animationFrameHandle = requestAnimationFrame((frameTime) => {
       this.animationFrameHandle = null;
       if (this.isAnimationLoopRunning) {
-        this.runAnimationFrame();
+        this.runAnimationFrame(frameTime);
       }
     });
   }
@@ -396,6 +334,7 @@ export default class GameRenderer {
       this.animationFrameHandle = null;
     }
     this.isAnimationLoopRunning = false;
+    pauseFrameCount();
   }
 
   private handleRendererFrameError(error: unknown): void {
@@ -420,7 +359,7 @@ export default class GameRenderer {
   private isDestroyed = false;
 
   private shouldStopAnimationLoop(): boolean {
-    return this.isDestroyed || this.isRendererRecoveryPaused || this.isOffPage;
+    return this.isDestroyed || this.screen?.isLost || this.isOffPage;
   }
 
   private isOffPage = false;
@@ -431,7 +370,7 @@ export default class GameRenderer {
    */
   private ownPage(owns: boolean): void {
     this.isOffPage = !owns;
-    if (this.renderer) this.renderer.domElement.style.display = owns ? "" : "none";
+    this.screen?.standMatch(owns);
     if (owns && !this.isDestroyed) this.animate();
   }
 
@@ -447,17 +386,15 @@ export default class GameRenderer {
     this.stopAnimationLoop();
     discardGpuBackendFrame();
 
+    this.screen?.standMatch(false);
     destroyRendererRuntime({
-      backend: this.backend,
       controls: this.controls,
       effectsBridgeRuntime: this.supportRuntimeRegistry.getEffectsBridge(),
       guiFolders: this.guiFolders ?? [],
       handleWindowResize: this.handleWindowResize,
       interactionRuntime: this.interactionRuntime,
-      labelRuntime: this.labelRuntime,
       monitoringRuntime: this.supportRuntimeRegistry.getMonitoring(),
       removeWindowListener: (type, listener) => window.removeEventListener(type, listener),
-      renderer: this.renderer,
       routeRuntime: this.supportRuntimeRegistry.getRoute(),
       scenes: {
         hexceptionScene: this.hexceptionScene,

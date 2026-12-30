@@ -1,4 +1,3 @@
-import { beastOfModel } from "@bibliothecadao/types";
 import { Box3, type Object3D, type PerspectiveCamera, type Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { biomesLabLight, biomesLabTerrainRequest } from "@/lab/biomes/biomes-lab-catalog";
@@ -12,7 +11,7 @@ import {
 } from "@/lab/motion/motion-catalog";
 import { SIDE_HEX, type Side } from "@/tokens";
 import { ClipTroopActor, LOOPING_TROOP_CLIPS, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
-import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { FightPlayer, fightOutcome, type Fighter, type FightPlan } from "../combat/fight-choreography";
 import { clipTroopFighter, riggedBeastFighter } from "../combat/fighters";
 import type { PipelineCompiler } from "../pipeline-compiler";
@@ -80,7 +79,7 @@ async function standTroop(
   scene: Scene,
   side: Side,
 ): Promise<MotionFigure> {
-  const template = await loadClipTroopTemplate(T1_CLIP_TROOP_MODELS[subject.troop]);
+  const template = await loadClipTroopTemplate(CLIP_TROOP_MODELS[subject.troop]);
   const actor = new ClipTroopActor(template);
   actor.dye(SIDE_HEX[side]);
   actor.setCastShadow(true);
@@ -90,7 +89,8 @@ async function standTroop(
       actor.object.position.copy(position);
       actor.object.rotation.set(0, foe ? worldYawBetween(position, foe, 0) : 0, 0);
     },
-    fighter: (foe) => clipTroopFighter(actor, subject.troop, foe),
+    fighter: (foe) =>
+      clipTroopFighter(actor, { category: subject.troop, walksUp: template.model.walksUp, faces: () => {} }, foe),
     clips: template.clips.map((clip) => ({
       name: clip.name,
       seconds: clip.duration,
@@ -113,11 +113,10 @@ async function standBeast(
 ): Promise<MotionFigure> {
   const template: GLTF = await gltfLoader.loadAsync(FRONTIER_BEASTS[subject.species].path);
   const actor = new RiggedBeastActor(template, subject.species, { castShadow: true });
-  const scale = beastOfModel(subject.species).scale;
-  actor.setPlacement(new Vector3(), 0, scale);
+  actor.setPlacement(new Vector3(), 0, 1);
   return {
     root: actor.root,
-    place: (position, foe) => actor.setPlacement(position, foe ? worldYawBetween(position, foe, 0) : 0, scale),
+    place: (position, foe) => actor.setPlacement(position, foe ? worldYawBetween(position, foe, 0) : 0, 1),
     fighter: (foe) => riggedBeastFighter(actor, actor.reachByLook, foe),
     clips: template.animations.map((clip) => ({
       name: clip.name,

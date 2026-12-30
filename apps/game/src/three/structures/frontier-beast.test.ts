@@ -3,47 +3,62 @@ import { readFileSync, readdirSync } from "node:fs";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
-import { basename } from "node:path";
 import {
   BEASTS,
-  DEEP_BEASTS,
+  BEAST_ROWS,
+  DEEP_SHADOW,
+  STRAGGLERS,
+  sharedWords,
   StructureType,
+  TroopType,
+  VEIL_BOSSES,
   beastModel,
+  beastOfPetKind,
   beastsOfFamily,
+  petKindOf,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { Mesh, Vector3 } from "three";
 import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
-import { FRONTIER_BEASTS, beastBand, frontierBeast, frontierSiteComposition } from "./frontier-beast";
-import { readStandingFrontierBeast } from "@bibliothecadao/eternum";
+import { FRONTIER_BEASTS, frontierBeast, frontierSiteComposition } from "./frontier-beast";
+import { RING_GUARDS } from "@/testing/frontier/site-guards";
+import {
+  beastScale,
+  HOLLOW_DEPTH,
+  LARGEST_BEAST_SCALE,
+  readFrontierBeast,
+  readStandingFrontierBeast,
+  siteReward,
+  VEIL_DEPTH,
+} from "@bibliothecadao/eternum";
 
-const DEPTH_BOUNDS = [
-  { beast_weak_lower: 300, beast_weak_upper: 350, beast_strong_lower: 450, beast_strong_upper: 550 },
-  { beast_weak_lower: 900, beast_weak_upper: 1050, beast_strong_lower: 1350, beast_strong_upper: 1650 },
-  { beast_weak_lower: 2400, beast_weak_upper: 2800, beast_strong_lower: 3600, beast_strong_upper: 4400 },
-  { beast_weak_lower: 6000, beast_weak_upper: 7000, beast_strong_lower: 9000, beast_strong_upper: 11000 },
-];
 const scaled = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;
-const facts = (category: StructureType, depth = 0, initialCount = 325, remaining = 1, cleared = false) => {
+const facts = (
+  category: StructureType,
+  depth = 0,
+  guard: TroopType = TroopType.Knight,
+  { troops = 1_000, remaining = 1, cleared = false, spacing = 10, stepsOut = 0 } = {},
+) => {
   const rows = {
     SliceRules: { day_unit_seconds: 86400 },
     GameRegistry: { start_main_at: 0, seed: 1 },
-    SettlementRules: { spacing: 10 },
-    DepthRules: DEPTH_BOUNDS[depth],
+    SettlementRules: { spacing },
     Structure: { game_id: 1, entity_id: 9, base: { category } },
     ExpeditionSite: {
       game_id: 1,
       entity_id: 9,
       category,
-      initial_guard_count: scaled(initialCount),
-      row: depth * 10 + 5,
+      initial_guard_count: scaled(troops),
+      col: spacing / 2 + stepsOut,
+      row: depth * spacing + spacing / 2,
       clear: cleared ? { explorer_id: 1n, home_id: 7n, reward: null } : null,
     },
-    Guard: { troops: { category: "Knight", tier: "T1", count: scaled(remaining) } },
+    Guard: { troops: { category: guard, tier: "T1", count: scaled(remaining) } },
   };
-  return { get: (model: keyof typeof rows) => rows[model] } as never;
+  const read = (model: keyof typeof rows) => rows[model];
+  return { get: read, require: read } as never;
 };
 const without = (store: ReturnType<typeof facts>, missing: string) => {
   const original = store as { get: (model: string) => unknown };
@@ -78,15 +93,15 @@ describe("Frontier guard identity", () => {
     }
   });
 
-  it("ships exactly the models the beast tables stand on, the Deep's beasts included", () => {
-    const species = [...new Set([...Object.values(BEASTS), ...Object.values(DEEP_BEASTS)].map(beastModel))].sort();
+  it("ships exactly the models the beast tables stand on, the Deep's beasts and the Basilisk included", () => {
+    const species = [...new Set(BEAST_ROWS.map(beastModel))].sort();
     expect(Object.keys(FRONTIER_BEASTS).sort()).toEqual(species);
     const deliveries = readdirSync(new URL("../../../public/models/frontier", import.meta.url), {
       recursive: true,
       encoding: "utf8",
     })
       .map((file) => file.replace(/\\/g, "/"))
-      .filter((file) => file.endsWith(".glb") && basename(file).startsWith("beast-"))
+      .filter((file) => /(^|\/)(?<!\/low\/)(beast-|stragglers\/)[^/]*\.glb$/.test(file))
       .sort();
     expect(deliveries).toEqual(
       species.map((beast) => FRONTIER_BEASTS[beast].path.replace(/^\/models\/frontier\//, "")).sort(),
@@ -96,52 +111,92 @@ describe("Frontier guard identity", () => {
   it("keeps one ruin beast a layer and refuses a layer the table has no beast for", () => {
     expect([0, 1, 2].map((depth) => frontierBeast(depth).name)).toEqual(["Wyvern", "Ammit", "Minotaur"]);
     expect(() => frontierBeast(3)).toThrow("No ruin beast on layer 3");
-    expect(() => frontierBeast(3, StructureType.Camp)).toThrow("No camp beast on layer 3");
-    expect(() => frontierBeast(0, StructureType.Realm)).toThrow("No Frontier beast guards structure category");
-    expect(() => frontierBeast(0, StructureType.Beasts)).toThrow("initial strength band");
+    expect(() => frontierBeast(3, "camp")).toThrow("No camp beast on layer 3");
   });
   it("reads the fourth personal layer's row, what Season 0 drew there, in a game without a Deep only", () => {
     const withDeep = (store: ReturnType<typeof facts>) => {
       const original = store as { get: (model: string) => unknown };
       return { get: (model: string) => (model === "DeepRules" ? { game_id: 1 } : original.get(model)) } as never;
     };
-    const fourth = (category: StructureType, initialCount = 325) => facts(category, 3, initialCount);
+    const fourth = (category: StructureType, guard?: TroopType) => facts(category, 3, guard);
     expect(readStandingFrontierBeast(fourth(StructureType.Camp), 1, 9)).toEqual({
       beast: "troll",
-      name: "Orc",
-      scale: 0.85,
+      name: BEASTS.troll.name,
+      scale: beastScale(scaled(1_000)),
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Rift), 1, 9)).toEqual({
       beast: "dark-fey",
-      name: "Dark fey",
-      scale: 0.75,
+      name: sharedWords.beastNames.darkFey,
+      scale: beastScale(scaled(1_000)),
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Ruin), 1, 9)).toEqual({
       beast: "hydra",
       name: "Hydra",
-      scale: 1.2,
+      scale: beastScale(scaled(1_000)),
     });
-    expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 6_500), 1, 9)).toEqual({
+    expect(readStandingFrontierBeast(fourth(StructureType.Beasts, TroopType.Knight), 1, 9)).toEqual({
       beast: "cyclops",
-      name: "Cyclops",
-      scale: 1,
+      name: BEASTS.cyclops.name,
+      scale: beastScale(scaled(1_000)),
     });
-    expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 10_000), 1, 9)).toEqual({
+    expect(readStandingFrontierBeast(fourth(StructureType.Beasts, TroopType.Archer), 1, 9)).toEqual({
       beast: "wraith",
-      name: "Wraith",
-      scale: 1,
+      name: BEASTS.wraith.name,
+      scale: beastScale(scaled(1_000)),
     });
     expect(() => readStandingFrontierBeast(withDeep(fourth(StructureType.Ruin)), 1, 9)).toThrow(
       "No ruin beast on layer 3",
     );
     expect(readStandingFrontierBeast(withDeep(facts(StructureType.Ruin, 2)), 1, 9)?.name).toBe("Minotaur");
   });
+  it("stands stronger beasts on the Surface the farther out, and each layer's own everywhere else", () => {
+    const standing = (depth: number, stepsOut: number) =>
+      (
+        [
+          [StructureType.Beasts, TroopType.Knight],
+          [StructureType.Camp, TroopType.Knight],
+          [StructureType.Rift, TroopType.Archer],
+          [StructureType.Beasts, TroopType.Archer],
+          [StructureType.Ruin, TroopType.Knight],
+        ] as const
+      ).map(
+        ([category, guard]) =>
+          readStandingFrontierBeast(facts(category, depth, guard, { spacing: 100, stepsOut }), 1, 9)?.name,
+      );
+    const { cyclops, troll, fairy, wraith, wyvern, golem, minotaur, lich, tarrasque, ettin, banshee } = BEASTS;
+    const named = (...beasts: { name: string }[]) => beasts.map(({ name }) => name);
+    expect(standing(0, 5)).toEqual(named(cyclops, troll, fairy, wraith, wyvern));
+    expect(standing(0, 6)).toEqual(named(cyclops, golem, fairy, wraith, wyvern));
+    expect(standing(0, 11)).toEqual(named(cyclops, minotaur, fairy, lich, wyvern));
+    expect(standing(0, 15)).toEqual(standing(0, 11));
+    expect(standing(0, 16)).toEqual(named(tarrasque, ettin, banshee, lich, wyvern));
+    expect(standing(1, 16)).toEqual(standing(1, 0));
+    expect(standing(2, 16)).toEqual(standing(2, 0));
+  });
+  it("gives every beast of the Veil the kind of that day's Veil Boss", () => {
+    const inTheVeil = (category: StructureType) => {
+      const store = facts(category, VEIL_DEPTH, TroopType.Knight) as { get: (model: string) => unknown };
+      const withDeep = { get: (model: string) => (model === "DeepRules" ? { game_id: 1 } : store.get(model)) };
+      return readStandingFrontierBeast(withDeep as never, 1, 9);
+    };
+    expect(inTheVeil(StructureType.VeilBoss)).toBeDefined();
+    expect(inTheVeil(StructureType.Beasts)).toEqual(inTheVeil(StructureType.VeilBoss));
+  });
+  it("frees one pet for each of the sixteen beasts, and reads the beast back from the pet's kind", () => {
+    const freeable = [...Object.values(BEASTS), VEIL_BOSSES.Basilisk];
+    expect(freeable.map(petKindOf)).toEqual(freeable.map((_, index) => index + 1));
+    for (const beast of freeable) expect(beastOfPetKind(petKindOf(beast)).model).toBe(beast.model);
+    expect(freeable.map((beast) => beastOfPetKind(petKindOf(beast)).name).sort()).toEqual(
+      Object.values(sharedWords.petNames).sort(),
+    );
+    expect(() => beastOfPetKind(freeable.length + 1)).toThrow("No pet of kind 17");
+  });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
-    expect(named("herd")).toEqual(["Cyclops", "Hydra", "Tarrasque"]);
-    expect(named("band")).toEqual(["Wraith", "Banshee", "Lich"]);
-    expect(named("camp")).toEqual(["Orc", "Golem", "Ettin"]);
-    expect(named("rift")).toEqual(["Fairy", "Kappa", "Kitsune"]);
+    expect(named("herd")).toEqual([BEASTS.cyclops.name, "Hydra", "Tarrasque"]);
+    expect(named("band")).toEqual([BEASTS.wraith.name, "Banshee", "Lich"]);
+    expect(named("camp")).toEqual([BEASTS.troll.name, "Golem", "Ettin"]);
+    expect(named("rift")).toEqual([BEASTS.fairy.name, "Kappa", "Kitsune"]);
     expect(named("ruin")).toEqual(["Wyvern", "Ammit", "Minotaur"]);
   });
   it.each([StructureType.Camp, StructureType.Rift, StructureType.Ruin])(
@@ -151,81 +206,76 @@ describe("Frontier guard identity", () => {
       expect(identity.name).toBe(
         category === StructureType.Camp ? "Golem" : category === StructureType.Rift ? "Kappa" : "Ammit",
       );
-      expect(readStandingFrontierBeast(facts(category, 1, 325, 0, true), 1, 9)).toBeUndefined();
+      expect(
+        readStandingFrontierBeast(facts(category, 1, TroopType.Knight, { remaining: 0, cleared: true }), 1, 9),
+      ).toBeUndefined();
     },
   );
   it.each([
     [0, BEASTS.troll, BEASTS.fairy],
     [1, BEASTS.golem, BEASTS.kappa],
     [2, BEASTS.ettin, BEASTS.kitsune],
-  ])(
-    "composes camps with their guard and supply post, and keeps rifts fey-guarded at layer %s",
-    (depth, camp, rift) => {
-      expect(readStandingFrontierBeast(facts(StructureType.Camp, depth), 1, 9)).toEqual({
-        beast: beastModel(camp),
-        name: camp.name,
-        scale: 0.85,
-      });
-      expect(frontierSiteComposition(StructureType.Camp)).toEqual({
-        baseScale: 1,
-        baseZ: 0,
-        beastZ: 0.22,
-        beastY: 0,
-      });
-      expect(readStandingFrontierBeast(facts(StructureType.Rift, depth), 1, 9)).toEqual({
-        beast: beastModel(rift),
-        name: rift.name,
-        scale: 0.75,
-      });
-      expect(frontierSiteComposition(StructureType.Rift)).toEqual({
-        baseScale: 1,
-        baseZ: 0,
-        beastZ: 0,
-        beastY: 0.2,
-      });
-    },
-  );
-  it.each(DEPTH_BOUNDS.slice(0, 3).map((bounds, depth) => ({ depth, bounds })))(
-    "keeps both roaming encounters' identities at layer $depth through casualties",
-    ({ depth, bounds }) => {
-      const herd = beastsOfFamily("herd")[depth];
-      const band = beastsOfFamily("band")[depth];
-      for (const [low, high, { name, scale }, species] of [
-        [bounds.beast_weak_lower, bounds.beast_weak_upper, herd, beastModel(herd)],
-        [bounds.beast_strong_lower, bounds.beast_strong_upper, band, beastModel(band)],
+  ])("stands the camp family's beast alone, and keeps rifts fey-guarded at layer %s", (depth, camp, rift) => {
+    expect(readStandingFrontierBeast(facts(StructureType.Camp, depth), 1, 9)).toEqual({
+      beast: beastModel(camp),
+      name: camp.name,
+      scale: beastScale(scaled(1_000)),
+    });
+    expect(frontierSiteComposition(StructureType.Camp)).toEqual({
+      baseScale: 0,
+      baseZ: 0,
+      beastZ: 0,
+      beastY: 0,
+      largestBeastScale: LARGEST_BEAST_SCALE,
+    });
+    expect(readStandingFrontierBeast(facts(StructureType.Rift, depth), 1, 9)).toEqual({
+      beast: beastModel(rift),
+      name: rift.name,
+      scale: beastScale(scaled(1_000)),
+    });
+    expect(frontierSiteComposition(StructureType.Rift)).toEqual({
+      baseScale: 1,
+      baseZ: 0,
+      beastZ: 0,
+      beastY: 0.2,
+      largestBeastScale: LARGEST_BEAST_SCALE,
+    });
+  });
+  it.each(RING_GUARDS.filter(({ depth }) => depth !== HOLLOW_DEPTH))(
+    "tells a herd from a band, which the Veil has none of, by the same $troops troops at layer $depth, ring $ring, through casualties",
+    ({ depth, troops }) => {
+      for (const [guard, family] of [
+        [TroopType.Knight, "herd"],
+        [TroopType.Archer, depth === VEIL_DEPTH ? "herd" : "band"],
       ] as const) {
-        for (const initial of [low, Math.floor((low + high) / 2), high]) {
-          const read = (remaining: number, cleared = false) =>
-            readStandingFrontierBeast(facts(StructureType.Beasts, depth, initial, remaining, cleared), 1, 9);
-          const identity = read(initial)!;
-          expect(identity).toEqual({ beast: species, name, scale });
-          expect(iconDefinition(beastMeaning(identity.beast)).art).toBe(`beast-${identity.beast}`);
-          expect(read(1)).toEqual(identity);
-          expect(read(0)).toEqual(identity);
-          expect(read(0, true)).toBeUndefined();
-        }
+        const { name, ...row } = beastsOfFamily(family)[depth];
+        const beast = beastModel(row);
+        const scale = beastScale(scaled(troops));
+        const read = (remaining: number, cleared = false) =>
+          facts(StructureType.Beasts, depth, guard, { troops, remaining, cleared });
+        expect(readStandingFrontierBeast(read(troops), 1, 9)).toEqual({ beast, name, scale });
+        expect(readStandingFrontierBeast(read(1), 1, 9)).toEqual({ beast, name, scale });
+        expect(readStandingFrontierBeast(read(0, true), 1, 9)).toBeUndefined();
+        expect(readFrontierBeast(read(0, true), 1, 9)).toEqual({ beast, name });
+        expect(iconDefinition(beastMeaning(beast)).art).toBe(`beast-${beast}`);
       }
     },
   );
-  it.each([299, 351, 449, 551])("rejects initial count %s outside both preset bands", (count) => {
-    expect(() => readStandingFrontierBeast(facts(StructureType.Beasts, 0, count), 1, 9)).toThrow(
-      "outside its depth ranges",
-    );
+  it.each(Object.values(TroopType))("stands a corrupted %s in the Hollow, by its guard, that pays nothing", (guard) => {
+    const { model, name } = STRAGGLERS[guard];
+    const standing = facts(StructureType.Beasts, HOLLOW_DEPTH, guard, { troops: 30_000 });
+    expect(readStandingFrontierBeast(standing, 1, 9)).toEqual({ beast: model, name, scale: 1.6 });
+    expect(siteReward(standing, (standing as { get: (model: string) => never }).get("ExpeditionSite"))).toBeNull();
+    expect(readStandingFrontierBeast(facts(StructureType.Beasts, VEIL_DEPTH, guard), 1, 9)?.beast).not.toBe(model);
   });
-  it.each([
-    { beast_weak_lower: 0 },
-    { beast_weak_upper: 299 },
-    { beast_strong_lower: 350 },
-    { beast_strong_upper: 449 },
-  ])("rejects invalid preset bands %j", (invalid) => {
-    expect(() => beastBand(scaled(325), { ...DEPTH_BOUNDS[0], ...invalid })).toThrow(
-      "positive, separate strength ranges",
-    );
+  it("stands the Deep Shadow as its own row, whatever its guard", () => {
+    const { model, name } = DEEP_SHADOW;
+    const standing = without(facts(StructureType.DeepShadow, HOLLOW_DEPTH, undefined, { troops: 90_000 }), "Guard");
+    expect(readStandingFrontierBeast(standing, 1, 9)).toEqual({ beast: model, name, scale: 1.6 });
   });
-  it("requires the depth preset to resolve a beast", () => {
-    expect(() => readStandingFrontierBeast(without(facts(StructureType.Beasts), "DepthRules"), 1, 9)).toThrow(
-      "without depth rules",
-    );
+  it("names no roaming beast while its guard is unknown", () => {
+    expect(readFrontierBeast(without(facts(StructureType.Beasts), "Guard"), 1, 9)).toBeUndefined();
+    expect(readFrontierBeast(without(facts(StructureType.Camp), "Guard"), 1, 9)?.name).toBe(BEASTS.troll.name);
   });
   it("gives every species its own model and portrait delivery", () => {
     const species = Object.keys(FRONTIER_BEASTS) as (keyof typeof FRONTIER_BEASTS)[];
@@ -235,6 +285,30 @@ describe("Frontier guard identity", () => {
   it("does not turn ordinary neutral holdings into Frontier beasts", () => {
     expect(readStandingFrontierBeast(without(facts(StructureType.Camp), "ExpeditionSite"), 1, 9)).toBeUndefined();
     expect(readStandingFrontierBeast(facts(StructureType.Realm), 1, 9)).toBeUndefined();
+  });
+});
+
+describe("a beast's size", () => {
+  it("runs from 70% at 1,000 troops to 160% at 30,000, and stays there past either end", () => {
+    expect([1_000, 30_000].map((troops) => beastScale(scaled(troops)))).toEqual([
+      expect.closeTo(0.7, 5),
+      expect.closeTo(1.6, 5),
+    ]);
+    expect(beastScale(scaled(1))).toBe(beastScale(scaled(1_000)));
+    expect(beastScale(scaled(200_000))).toBe(beastScale(scaled(30_000)));
+  });
+  it("grows by the same share, about 18%, at every doubling", () => {
+    for (const troops of [1_000, 1_700, 6_000, 14_000])
+      expect(beastScale(scaled(troops * 2)) / beastScale(scaled(troops))).toBeCloseTo(1.18, 2);
+  });
+  it("is one size for every kind of foe of the same starting troops, whatever is left of them", () => {
+    const standing = (category: StructureType, remaining: number) =>
+      readStandingFrontierBeast(facts(category, VEIL_DEPTH, TroopType.Knight, { troops: 8_000, remaining }), 1, 9)
+        ?.scale;
+    const foes = [StructureType.Camp, StructureType.Ruin, StructureType.Beasts, StructureType.VeilBoss];
+    expect(foes.flatMap((foe) => [standing(foe, 8_000), standing(foe, 5)])).toEqual(
+      foes.flatMap(() => [beastScale(scaled(8_000)), beastScale(scaled(8_000))]),
+    );
   });
 });
 
@@ -248,9 +322,8 @@ describe("the feature map's beast guards", () => {
     const named = Object.values(BEASTS).filter(({ name }) => section.includes(name));
     expect(named.filter(({ layer }) => layer !== 0)).toEqual([]);
     expect(named.map(({ family }) => family).sort()).toEqual(["band", "camp", "herd", "rift", "ruin"]);
-    for (const band of ["lowly", "stronger"] as const) {
-      const { name } = frontierBeast(0, StructureType.Beasts, band);
-      expect(section).toContain(`${name} for the ${band} encounter`);
+    for (const family of ["herd", "band"] as const) {
+      expect(section).toContain(`${frontierBeast(0, family).name} for a ${family}`);
     }
   });
 });

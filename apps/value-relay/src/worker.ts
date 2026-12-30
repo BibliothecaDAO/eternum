@@ -7,17 +7,21 @@ import {
   type RealmEntryClaim,
 } from "./realm-entry";
 import {
+  carryGlory,
   creditFriendFragments,
   creditFriendPack,
   DirectSealGrant,
   FriendCredit,
+  GloryCarry,
   grantDirectSeal,
+  grantSkin,
   grantStarknetWallet,
   PackCredit,
+  SkinGrant,
   StarknetWalletGrant,
 } from "./fragment-credit";
-import { DeviceRemoval, removeDevice } from "./device-removal";
-import { PlayerRequestError } from "./player-request";
+import { DeviceJoin, DeviceRemoval, joinDevice, removeDevice } from "./device-change";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 import { joinShardOperator } from "./shard-account";
 import { decodeRelaySettings, ledgerAddress, ledgerContractOf, type RelaySettings } from "./environment";
 import { bindLedgerState, ledgerOrNull, ledgerStateName } from "./ledger-state";
@@ -30,16 +34,16 @@ import {
   type ShardDirectory,
   type LedgerSlotKey,
 } from "@realms-world/value-ledger";
-import { processSeasonTops } from "./season-tops";
-import { seasonLedgerReads, postSeasonTop } from "./season-ledger";
+import { ShardOperator } from "@realms-world/value-ledger/shard";
 import { ledgerBatches } from "./ledger-batches";
 import { isLedgerReadTick, valuePlaneAddress } from "@realms-world/chain";
 import { beginCause, causeDue, completeCause, raiseCause, retryCause } from "./ledger-cause";
 import { onIdentityChain } from "./ledger-chain";
 import { refundSlotOnLedger } from "./blitz-launch";
 import { ShardReader, shardConnection } from "./shard-rpc";
-import { settleEndedFrontierGames } from "./frontier-end";
-import { runShardJobs, type JobFailure } from "./shard-jobs";
+import { keepDeepPaid } from "./deep-upkeep";
+import { settleEndedGames } from "./game-end";
+import { runShardJobs, type JobFailure, type ShardJob, type ShardJobName } from "./shard-jobs";
 import { raceReceiptKey, settleFinishedRaces, settleRace, type RaceReceipt, type RaceSettlement } from "./race-rewards";
 import { frontierReceiptBindings } from "./frontier-binding";
 import { durableFinalFacts } from "./final-facts";
@@ -52,6 +56,7 @@ import { ledgerPaymentRead, ledgerPaymentProof, ledgerWithdrawalVoided, ledgerRe
 import { presentsOperatorToken } from "@realms-world/identity";
 import { identityAdapter } from "./adapters";
 import { runRelay } from "./relay";
+import { EVERY_WITHDRAWAL, RELAY_FRESH_SECONDS, heldPayout } from "./payout-answers";
 import { DurableRelayStore } from "./state";
 import { RelayFailure, relayOperation, relayServiceErrors, type RelayPorts } from "./ports";
 
@@ -80,16 +85,15 @@ const RECONCILE_DUE = "reconcile:due";
 const RECONCILE_RETRY_SECONDS = 60;
 
 const ledgerTickFinished = (observation: {
-  seasons: string | null | { error: string };
   chests: { failed: number; pending: number } | null;
   chest_error?: string | null;
 }) =>
-  (observation.seasons === null ||
-    (typeof observation.seasons === "string" && observation.seasons.startsWith("season_review_pending"))) &&
   observation.chests !== null &&
   !observation.chest_error &&
   observation.chests.failed === 0 &&
   observation.chests.pending === 0;
+
+const PAYOUT_JOBS = ["settle ended games", "pay race rewards"] as const satisfies readonly ShardJobName[];
 
 /** A single transaction stream per official chain, isolated from the shard host. */
 export class ValueRelay extends DurableObject<RelayEnv> {
@@ -97,6 +101,8 @@ export class ValueRelay extends DurableObject<RelayEnv> {
   private readonly ingesting = Semaphore.makeUnsafe(1);
   private readonly store = new DurableRelayStore(this.ctx.storage);
   private readonly chests = new DurableChestStore(this.ctx.storage);
+  private deviceOperator: { url: string; operator: ShardOperator } | undefined;
+  private readonly joins = new Map<string, Promise<OperatorAnswer>>();
 
   private ledgerPermit<A, E>(operation: Effect.Effect<A, E>, chains: readonly string[] = []) {
     return this.ledgerSigning.withPermit(
@@ -114,10 +120,6 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       /* The hourly audit still reads what a lost notice announced. */
     }
   }
-  /**
-   * The minute's ledger tick: it runs on the hour, or when the relay wrote since the last one. The cause is kept until
-   * the tick finished its work: a failure, season events still to read or chests still pending ask again in five minutes.
-   */
   async ledgerTickIfDue(hourly: boolean) {
     const began = await beginCause(this.ctx.storage, LEDGER_TICK_DUE, hourly);
     if (!began) return null;
@@ -146,39 +148,10 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           );
           if (Result.isFailure(bound)) {
             const reason = bound.failure.operation;
-            const refused = { seasons: { error: reason }, checked_at: Math.floor(Date.now() / 1000), chests: null };
-            const observation = { ...refused, chest_error: reason };
+            const observation = { checked_at: Math.floor(Date.now() / 1000), chests: null, chest_error: reason };
             yield* relayOperation("publish relay health", () => relay.ctx.storage.put("lastTick", observation));
             return observation;
           }
-          const seasons = yield* Effect.result(
-            onIdentityChain(
-              relay.env.L2_RPC_URL,
-              relay.env.IDENTITY,
-              relayEffect("post season leaderboard", () =>
-                processSeasonTops(
-                  "post",
-                  {
-                    ...seasonLedgerReads(ledgerCredentialsOf(relay.env)),
-                    challenge: async () => {
-                      throw new Error("relay_cannot_challenge");
-                    },
-                    post: async (id, wallets) => {
-                      await Effect.runPromise(
-                        relay.ledgerPermit(
-                          relayOperation("post season top", () =>
-                            postSeasonTop(ledgerCredentialsOf(relay.env), id, wallets),
-                          ),
-                        ),
-                      );
-                      await relay.ledgerWritten();
-                    },
-                  },
-                  relay.ctx.storage,
-                ),
-              ),
-            ),
-          );
           const chests = yield* Effect.result(
             relayEffect("ledger chests unavailable", () =>
               finishRequestedChests(
@@ -188,7 +161,6 @@ export class ValueRelay extends DurableObject<RelayEnv> {
             ),
           );
           const observation = {
-            seasons: Result.isSuccess(seasons) ? seasons.success : { error: seasons.failure.operation },
             checked_at: Math.floor(Date.now() / 1000),
             chests: Result.isSuccess(chests) ? chests.success : null,
             chest_error: Result.isFailure(chests) ? chests.failure.operation : null,
@@ -226,6 +198,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
             await Effect.runPromise(
               relayOperation("relay_account_join_failed", () => joinShardOperator(relay.env, chain)),
             );
+            await relay.ctx.storage.put(DEVICE_SEEN_AT, Date.now());
             const previous = await relay.ctx.storage.get<string>("chain");
             if (previous && BigInt(previous) !== BigInt(chain)) throw new Error("actor_chain_differs");
             await relay.ctx.storage.put("chain", chain);
@@ -247,6 +220,13 @@ export class ValueRelay extends DurableObject<RelayEnv> {
                 : { status: "unavailable", reason: value.failure.operation },
             };
             await relay.ctx.storage.put("shardTick", observation);
+            await relay.store.noteAnswers([
+              { payout: EVERY_WITHDRAWAL, reason: "reason" in observation.value ? observation.value.reason : null },
+              ...PAYOUT_JOBS.map((job) => ({
+                payout: job,
+                reason: failures.find((failure) => failure.job === job)?.cause ?? null,
+              })),
+            ]);
             if (reconciling) {
               const done =
                 Result.isSuccess(value) &&
@@ -269,6 +249,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       value: { status: "unavailable", reason: outcome.failure.operation },
     };
     await this.ctx.storage.put("shardTick", observation);
+    await this.store.noteAnswers([{ payout: EVERY_WITHDRAWAL, reason: outcome.failure.operation }]);
     if (reconciling) await retryCause(this.ctx.storage, reconciling, RECONCILE_RETRY_SECONDS);
     return observation;
   }
@@ -285,10 +266,11 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     const finals = durableFinalFacts(this.ctx.storage);
     return runShardJobs(
       {
-        "settle ended games": () => settleEndedFrontierGames(target, shard.url),
+        "settle ended games": () => settleEndedGames(target, shard.url),
         "pay race rewards": () =>
           settleFinishedRaces(target, shard.url, finals, (settlement) => ledgerOf(this.env).settleRace(settlement)),
-      },
+        "keep the Deep paid": () => keepDeepPaid(target, shard.url),
+      } satisfies Record<ShardJobName, ShardJob>,
       secretsOf(this.env),
     );
   }
@@ -299,6 +281,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           settleRace(raceLedgerOf(this.env), settlement, {
             cosigner: cosignerClient(this.env.COSIGNER_URL, this.env.COSIGNER_TOKEN),
             payoutWallets: (owners) => this.env.IDENTITY.payoutWallets([...owners]),
+            noteAnswers: (answers) => this.store.noteAnswers(answers),
             keepReceipt: (receipt) => this.ctx.storage.put(raceReceiptKey(receipt.chainId, receipt.gameId), receipt),
           }),
         ),
@@ -366,11 +349,12 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     return {
       ...progress,
       ...observation,
+      waiting: await this.store.waiting(),
       success:
         observation?.value.status === "ready" &&
         observation.job_failures?.length === 0 &&
         !progress.halted &&
-        Date.now() / 1000 - (observation?.checked_at ?? 0) <= 300,
+        isFresh((observation?.checked_at ?? 0) * 1000),
     };
   }
   async reset(chainId: string, row: string, reason: string) {
@@ -396,18 +380,14 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     const observation = await this.ctx.storage.get<{
       checked_at: number;
       chests: { failed: number } | null;
-      seasons?: string | null | { error: string };
     }>("lastTick");
-    const success =
-      observation !== undefined &&
-      observation.chests !== null &&
-      observation.chests.failed === 0 &&
-      observation.seasons === null;
+    const success = observation !== undefined && observation.chests !== null && observation.chests.failed === 0;
     return {
       service: "value-relay",
       success,
       checked_at: observation?.checked_at ?? null,
       jobs: observation ?? null,
+      waiting: await this.store.waiting(),
     };
   }
   realmEntry(claim: RealmEntryClaim) {
@@ -434,6 +414,32 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           identity: this.env.IDENTITY,
         },
         credit,
+      ),
+    );
+  }
+  carryGlory(carry: GloryCarry) {
+    return this.operateShard(carry.chainId, (shard) =>
+      carryGlory(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        carry,
+      ),
+    );
+  }
+  grantSkin(grant: SkinGrant) {
+    return this.operateShard(grant.chainId, (shard) =>
+      grantSkin(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        grant,
       ),
     );
   }
@@ -476,35 +482,52 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  joinDevice(join: DeviceJoin): Promise<OperatorAnswer> {
+    const key = `${BigInt(join.realmsId)}:${BigInt(join.deviceKey)}`;
+    const asked = this.joins.get(key);
+    if (asked) return asked;
+    const joining = this.changeDevice(join.chainId, "device_join_failed", (operator) => joinDevice(operator, join));
+    this.joins.set(key, joining);
+    void joining.finally(() => this.joins.delete(key));
+    return joining;
+  }
   removeDevice(removal: DeviceRemoval) {
-    return this.answerShard(removal.chainId, (shard) =>
-      removeDevice(this.shardTarget(shard), removal).catch((error: unknown) => {
-        console.error(
-          "device_removal_failed",
-          serviceFailure(error, relayServiceErrors, "device_removal_failed", secretsOf(this.env)),
-        );
+    return this.changeDevice(removal.chainId, "device_removal_failed", (operator) => removeDevice(operator, removal));
+  }
+  private changeDevice<T>(chainId: string, failed: string, change: (operator: ShardOperator) => Promise<T>) {
+    return answered(async () => {
+      try {
+        const changed = await change(await this.deviceOperatorOn(chainId));
+        if (await this.ctx.storage.get(DEVICE_CHANGE_FAILED_AT)) await this.ctx.storage.delete(DEVICE_CHANGE_FAILED_AT);
+        return changed;
+      } catch (error) {
+        if (error instanceof PlayerRequestError) throw error;
+        this.deviceOperator = undefined;
+        await this.ctx.storage.put(DEVICE_CHANGE_FAILED_AT, Date.now());
+        console.error(failed, serviceFailure(error, relayServiceErrors, failed, secretsOf(this.env)));
         throw error;
-      }),
-    );
+      }
+    });
+  }
+  async takesDevices() {
+    const isRecent = async (key: string) => isFresh((await this.ctx.storage.get<number>(key)) ?? 0);
+    return (await isRecent(DEVICE_SEEN_AT)) && !(await isRecent(DEVICE_CHANGE_FAILED_AT));
+  }
+  private async deviceOperatorOn(chainId: string) {
+    const { url } = await requireActiveChain(this.env.IDENTITY, chainId);
+    if (this.deviceOperator?.url !== url) {
+      const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
+      this.deviceOperator = { url, operator: new ShardOperator(this.shardTarget(shard)) };
+    }
+    return this.deviceOperator.operator;
   }
   private operateShard<T>(chainId: string, operate: (shard: RegisteredShard) => Promise<T>) {
-    return this.answerShard(chainId, async (shard) => {
+    return answered(async () => {
+      await this.portsFor(chainId);
+      const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
       if ((await this.store.progress()).halted) throw new Error("relay_halted_or_wrong_chain");
       return operate(shard);
     });
-  }
-  private async answerShard<T>(chainId: string, operate: (shard: RegisteredShard) => Promise<T>) {
-    try {
-      await this.portsFor(chainId);
-      return { entry: await operate(await readRegisteredShard(this.env.IDENTITY, chainId)) };
-    } catch (error) {
-      return {
-        error:
-          error instanceof PlayerRequestError
-            ? { status: error.status, code: error.code }
-            : { status: 503, code: "value_service_unavailable" },
-      };
-    }
   }
   async refundSlot(key: LedgerSlotKey) {
     await this.requireLaunchSlot(key);
@@ -524,14 +547,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     return (await this.store.held()).map((row) => ({
       kind: row.kind,
       reason: row.reason,
-      transactionHash:
-        row.kind === "receipt"
-          ? row.receipt.transactionHash
-          : row.kind === "payment"
-            ? row.withdrawal.transactionHash
-            : row.kind === "row"
-              ? row.row.transactionHash
-              : null,
+      transactionHash: heldPayout(row).payout,
     }));
   }
   async status() {
@@ -580,6 +596,10 @@ const ledgerCredentialsOf = (env: RelayEnv) => ({
   privateKey: env.LEDGER_OPERATOR_PRIVATE_KEY,
 });
 
+const isFresh = (at: number) => Date.now() - at <= RELAY_FRESH_SECONDS * 1000;
+const DEVICE_SEEN_AT = "deviceSeenAt";
+const DEVICE_CHANGE_FAILED_AT = "deviceChangeFailedAt";
+
 const secretsOf = (env: RelayEnv) => [
   env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
   env.LEDGER_OPERATOR_PRIVATE_KEY,
@@ -621,7 +641,13 @@ const healthOf = async (env: RelayEnv) => {
   const shard = official
     ? { chainId: official.chainId, ...(await relayOf(env, official.chainId).shardHealth()) }
     : null;
-  return { ...ledger, success: ledger.success && (shard?.success ?? true), shard, held: await heldOf(env) };
+  return {
+    ...ledger,
+    success: ledger.success && (shard?.success ?? true),
+    waiting: [...ledger.waiting, ...(shard?.waiting ?? [])],
+    shard,
+    held: await heldOf(env),
+  };
 };
 /** Diagnostics expose reasons only; the monitor independently verifies contract evidence. */
 export class RelayDiagnostics extends WorkerEntrypoint<RelayEnv> {
@@ -646,6 +672,12 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
       relay.creditFragments(valid),
     );
   }
+  carryGlory(carry: unknown) {
+    return operateRelay(this.env, GloryCarry, "invalid_glory_carry", carry, (relay, valid) => relay.carryGlory(valid));
+  }
+  grantSkin(grant: unknown) {
+    return operateRelay(this.env, SkinGrant, "invalid_skin_grant", grant, (relay, valid) => relay.grantSkin(valid));
+  }
   creditPack(credit: unknown) {
     return operateRelay(this.env, PackCredit, "invalid_pack_credit", credit, (relay, valid) => relay.creditPack(valid));
   }
@@ -653,6 +685,12 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
     return operateRelay(this.env, DirectSealGrant, "invalid_direct_seal", grant, (relay, valid) =>
       relay.grantDirectSeal(valid),
     );
+  }
+  joinDevice(join: unknown) {
+    return operateRelay(this.env, DeviceJoin, "invalid_device_join", join, (relay, valid) => relay.joinDevice(valid));
+  }
+  takesDevices(chainId: string): Promise<boolean> {
+    return relayOf(this.env, chainId).takesDevices();
   }
   removeDevice(removal: unknown) {
     return operateRelay(this.env, DeviceRemoval, "invalid_device_removal", removal, (relay, valid) =>
@@ -666,6 +704,18 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
   }
 }
 type OperatorAnswer = { entry: unknown } | { error: { status: number; code: string } };
+const answered = async <T>(operate: () => Promise<T>) => {
+  try {
+    return { entry: await operate() };
+  } catch (error) {
+    return {
+      error:
+        error instanceof PlayerRequestError
+          ? { status: error.status, code: error.code }
+          : { status: 503, code: "value_service_unavailable" },
+    };
+  }
+};
 const operateRelay = async <A extends { chainId: string }>(
   env: RelayEnv,
   schema: Schema.Decoder<A>,

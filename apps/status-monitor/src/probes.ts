@@ -18,10 +18,11 @@ const IS_PAUSED = "0x238d7ea31550fece8f0a8a601e3ae1a7c59cb3b6cc976ceb721e31ebd9c
 export async function probeServices(network: typeof fetch, now: number, known: Target[], value: PublicValueTargets) {
   let targets = known;
   let directoryReadable = false;
-  const [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, layerswap, ledger] =
+  const [play, accounts, signInMails, directory, blitz, launch, chat, guardian, relay, monitor, layerswap, ledger] =
     await Promise.all([
       measure("play", "Play", network, (read) => probePlay(read, value.playUrl)),
       measure("accounts", "Sign in and accounts", network, (read) => probeAccounts(read, value.playUrl)),
+      measure("sign-in-mails", "Sign-in mail allowance", network, (read) => probeSignInMails(read, value.playUrl)),
       measure("directory", "Games list", network, async (read) => {
         const listing = await readDirectory(read, value.playUrl);
         targets = listing.targets;
@@ -54,6 +55,7 @@ export async function probeServices(network: typeof fetch, now: number, known: T
     probes: [
       play,
       accounts,
+      signInMails,
       directory,
       blitz,
       launch,
@@ -87,9 +89,15 @@ async function probeAccounts(read: Reader, playUrl: string): Promise<Status> {
   return "up";
 }
 
+async function probeSignInMails(read: Reader, playUrl: string): Promise<Status> {
+  requireReady(await body(read, playUrl + "/api/health/sign-in-mails"));
+  return "up";
+}
+
 async function probeGuardian(read: Reader, url: string): Promise<Status> {
   const guardian = await body(read, url);
-  if (!felt(guardian.publicKey) || !felt(guardian.accountClassHash)) throw new Error("Guardian unavailable");
+  if (!felt(guardian.publicKey) || (guardian.accountClassHash !== null && !felt(guardian.accountClassHash)))
+    throw new Error("Guardian unavailable");
   return "up";
 }
 
@@ -196,13 +204,13 @@ function probeWorld(target: Target, network: typeof fetch, now: number) {
     const lag = latest.block_number - heraldHeight;
     const age = Math.max(now - latest.timestamp, now - confirmed.timestamp);
     if (lag < 0 || latest.timestamp > now + 30 || confirmed.timestamp > now + 30) throw new Error("Invalid head clock");
+    if ("stopped_games" in health) return "down";
     return age > 120 || lag > 10 ? "down" : age > 30 || lag > 2 ? "degraded" : "up";
   });
 }
 
-/** A node's share of its host's memory: degraded from half, down from three quarters (no node limit is set). */
-const NODE_MEMORY_DEGRADED = 0.5;
-const NODE_MEMORY_DOWN = 0.75;
+const NODE_MEMORY_DEGRADED = 0.25;
+const NODE_MEMORY_DOWN = 0.4;
 /** The shard's collector samples every 10 s; a sample older than this means it stopped. */
 const NODE_SAMPLE_STALE_SECONDS = 60;
 

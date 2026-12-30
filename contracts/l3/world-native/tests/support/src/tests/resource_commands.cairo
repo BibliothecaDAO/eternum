@@ -1,4 +1,5 @@
 pub use snforge_std::{start_cheat_caller_address, stop_cheat_caller_address};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 pub use crate::arrivals::{ArrivalKey, has_arrived};
 pub use crate::commands::{Command, ExecutionContext};
 pub use crate::game::{IGameDispatcher, IGameDispatcherTrait};
@@ -19,7 +20,7 @@ pub fn setup() -> (Deployment, ResourceKey, ResourceKey) {
 pub fn setup_in_deployment(deployment: Deployment) -> (Deployment, ResourceKey, ResourceKey) {
     let game_id = play_fixture::create_game(deployment.games, play_fixture::fixture_params('resources'));
     assert!(game_id == 3, "the resource game follows the two fixture games");
-    let (neighbour, _) = super::deploy_player(3, super::GUARDIAN);
+    let neighbour = super::deploy_player(deployment.games, 3);
     let source = play_fixture::settled_home(deployment, game_id, deployment.actor, 1, play_fixture::FIXTURE_START);
     let target = play_fixture::settled_home(deployment, game_id, neighbour, 2, play_fixture::FIXTURE_START);
     (deployment, source, target)
@@ -51,8 +52,21 @@ pub fn set_fixture<T, +starknet::storage_access::Store<T>, +Drop<T>, +Copy<T>>(
 }
 pub fn size_army(deployment: Deployment, key: ExplorerKey, troops: u128) {
     let mut army = GameState { contract_address: deployment.games }.resolved_explorer(key).unwrap();
+    let before = army.troops.count;
     army.troops.count = troops * crate::rules::RESOURCE_PRECISION;
     set_explorer_fixture(deployment.games, key, army);
+    size_capacity(deployment, key, before, army.troops.count);
+}
+fn size_capacity(deployment: Deployment, key: ExplorerKey, before: u128, after: u128) {
+    snforge_std::interact_with_state(
+        deployment.games,
+        || {
+            let army = (key.game_id, key.explorer_id);
+            let weight = crate::state::read().resources.weights.read(army);
+            let capacity = weight.capacity / before * after;
+            crate::state::write().resources.weights.write(army, crate::resources::Weight { capacity, ..weight });
+        },
+    );
 }
 pub fn set_explorer_fixture(
     address: starknet::ContractAddress, key: crate::troops::ExplorerKey, explorer: crate::troops::ExplorerTroops,
@@ -67,30 +81,38 @@ pub fn set_explorer_fixture(
             );
             let record = crate::troops::ExplorerRecordTrait::into_record(explorer);
             if exists {
+                let prior = crate::logic::troops::explorer(key).unwrap();
                 crate::logic::troops::TroopState::save(key, record);
+                move_slot_to_category(key, prior, explorer.troops.category);
             } else {
                 crate::logic::troops::TroopState::create(key, record);
             }
         },
     );
 }
-pub fn explorer_fixture(deployment: Deployment, id: u64, owner: u64, coord: Coord, capacity: u128) -> ResourceKey {
-    // These transfer fixtures need several armies at one home without exercising recruitment limits.
-    let home = IStructureOperationsDispatcher { contract_address: deployment.games }
-        .structure(ResourceKey { game_id: 3, entity_id: owner })
-        .unwrap();
-    set_fixture(
-        deployment.games,
-        selector!("structures"),
-        selector!("structures"),
-        array![3, owner.into()].span(),
-        StructureRecord {
-            owner: home.owner,
-            base: crate::structures::StructureBase { troop_max_explorer_count: 8, ..home.base },
-            resources_packed: home.resources_packed,
-            metadata: home.metadata,
-        },
+#[cfg(not(feature: "blitz"))]
+fn move_slot_to_category(
+    _key: crate::troops::ExplorerKey, _prior: crate::troops::ExplorerTroops, _category: crate::troops::TroopType,
+) {}
+#[cfg(feature: "blitz")]
+fn move_slot_to_category(
+    key: crate::troops::ExplorerKey, prior: crate::troops::ExplorerTroops, category: crate::troops::TroopType,
+) {
+    let crate::troops::StaminaSource::Slot(slot) = prior.troops.stamina else {
+        return;
+    };
+    if prior.troops.category == category {
+        return;
+    }
+    let state = crate::state::write();
+    let from = (key.game_id, prior.owner, prior.troops.category.into(), slot);
+    let row = starknet::storage::StorageMapReadAccess::read(state.troops.troop_slots, from);
+    starknet::storage::StorageMapWriteAccess::write(
+        state.troops.troop_slots, (key.game_id, prior.owner, category.into(), slot), row,
     );
+    starknet::storage::StorageMapWriteAccess::write(state.troops.troop_slots, from, Default::default());
+}
+pub fn explorer_fixture(deployment: Deployment, id: u64, owner: u64, coord: Coord, capacity: u128) -> ResourceKey {
     crate::tests::resource_commands::set_explorer_fixture(
         deployment.games,
         crate::troops::ExplorerKey { game_id: 3, explorer_id: id },
@@ -112,7 +134,11 @@ pub fn fund_troops(deployment: Deployment, key: ResourceKey, troop: u8, troops: 
         stock(deployment, key, *input.resource_type, *input.amount * troops / recipe.simple_output.into());
     }
 }
+pub fn store_of(deployment: Deployment, place: ResourceKey) -> ResourceKey {
+    snforge_std::interact_with_state(deployment.games, || crate::logic::stores::store_key(place))
+}
 pub fn stock(deployment: Deployment, key: ResourceKey, resource_type: u8, amount: u128) {
+    let key = store_of(deployment, key);
     let held = IResourceOperationsDispatcher { contract_address: deployment.games }
         .resource_balance(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type });
     set_fixture(
@@ -124,6 +150,7 @@ pub fn stock(deployment: Deployment, key: ResourceKey, resource_type: u8, amount
     );
 }
 pub fn grant(deployment: Deployment, key: ResourceKey, resource_type: u8, amount: u128) {
+    let key = store_of(deployment, key);
     let resources = IResourceOperationsDispatcher { contract_address: deployment.games };
     let timestamp = resources
         .resource_production(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type })

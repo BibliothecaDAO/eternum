@@ -1,11 +1,4 @@
-import {
-  devconHoldingOf,
-  realmAspect,
-  realmOrderAspect,
-  REALM_SKIN_FAMILIES,
-  realmWornSkinFamily,
-  wornRealmSkinFamily,
-} from "@bibliothecadao/eternum";
+import { realmAspect, REALM_SKIN_FAMILIES, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspectName, type AspectId, type RealmLevels } from "@bibliothecadao/types";
 import { iconDefinition, type IconMeaning } from "./icon-meaning";
@@ -33,20 +26,40 @@ export type HomeKind = "realm" | WonderHomeKind;
 
 const icons = paintings satisfies Record<HomeKind, Record<RealmLevels, string>>;
 export const HOME_KINDS = {
-  realm: { label: words.realm },
-  "wonder-prowess": { label: `${words.cosmetics.families.wonder} · ${aspectName(1)}` },
-  "wonder-luminary": { label: `${words.cosmetics.families.wonder} · ${aspectName(2)}` },
-  "wonder-havoc": { label: `${words.cosmetics.families.wonder} · ${aspectName(3)}` },
-  "wonder-insight": { label: `${words.cosmetics.families.wonder} · ${aspectName(4)}` },
+  realm: {
+    get label() {
+      return words.realm;
+    },
+  },
+  "wonder-prowess": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(1)}`;
+    },
+  },
+  "wonder-luminary": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(2)}`;
+    },
+  },
+  "wonder-havoc": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(3)}`;
+    },
+  },
+  "wonder-insight": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(4)}`;
+    },
+  },
 } satisfies Record<HomeKind, { label: string }>;
 
 const WONDER_PAINTING_SET = new Set<HomePaintingKind>(Object.values(ASPECT_WONDER_PAINTINGS));
 
-export function wonderPainting(aspect: AspectId): WonderHomeKind {
+function wonderPainting(aspect: AspectId): WonderHomeKind {
   return ASPECT_WONDER_PAINTINGS[aspect];
 }
 
-export function seasonOnePainting(aspect: AspectId): HomePaintingKind {
+function seasonOnePainting(aspect: AspectId): HomePaintingKind {
   return ASPECT_SEASON_ONE_PAINTINGS[aspect];
 }
 
@@ -74,37 +87,6 @@ export const realmSkinPainting = (
 ): HomePaintingKind => {
   const aspect = realmAspect(store, structure);
   return realmPaintingKind(realmWornSkinFamily(store, structure, aspect), aspect);
-};
-
-export const entryRealmPainting = (
-  entry: {
-    readonly address?: string;
-    readonly order: number;
-    readonly has_wonder?: boolean;
-    readonly ancient_seal?: boolean;
-    readonly starknet_skin?: boolean;
-    readonly realm_skin?: number;
-  },
-  devUnlocked = false,
-): { readonly hasWonder: boolean; readonly painting: HomePaintingKind } => {
-  const aspect = realmOrderAspect(entry.order);
-  const devcon = devconHoldingOf(entry.address);
-  const family = wornRealmSkinFamily(
-    {
-      hasWonder: entry.has_wonder === true,
-      sealHeld: entry.ancient_seal === true,
-      starknetHeld: entry.starknet_skin === true,
-      aspect,
-      ...devcon,
-      devUnlocked,
-    },
-    entry.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
-  );
-  const painting = realmPaintingKind(family, aspect);
-  return {
-    hasWonder: isWonderPainting(painting),
-    painting,
-  };
 };
 
 export function homeIcon(kind: HomePaintingKind, level: number): IconMeaning {

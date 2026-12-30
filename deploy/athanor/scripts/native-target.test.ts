@@ -3,8 +3,9 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "../../..");
 
-async function runWithoutTarget(script: string, environment: Record<string, string>) {
-  const child = Bun.spawn([process.execPath, script], {
+async function runWithoutTarget(environment: Record<string, string>) {
+  const command = ["config/deployer/clean/cli/deploy-world.ts", "--manifest", "unused", "--seed", "unused"];
+  const child = Bun.spawn([process.execPath, ...command], {
     cwd: root,
     env: environment,
     stdout: "pipe",
@@ -16,27 +17,15 @@ async function runWithoutTarget(script: string, environment: Record<string, stri
 }
 
 describe("native deployment target is explicit", () => {
-  const target = {
-    GAMEPLAY_CONTRACTS_PATH: "/tmp/unused-gameplay-contracts.json",
-    RPC_URL: "http://127.0.0.1:1",
-    DEPLOYER_ACCOUNT_ADDRESS: "0x1",
-    DEPLOYER_PRIVATE_KEY: "0x2",
-  };
+  const target = { DEPLOYER_ACCOUNT_ADDRESS: "0x1", RPC_URL: "http://127.0.0.1:1" };
 
   for (const name of Object.keys(target)) {
-    test(`gameplay deployment refuses missing ${name} before contacting the chain`, async () => {
+    test(`the deployer refuses missing ${name} before contacting the chain`, async () => {
       const environment: Record<string, string> = { ...target };
       delete environment[name];
-      const error = await runWithoutTarget("deploy/athanor/scripts/deploy-gameplay-contracts.ts", environment);
-      expect(error).toContain(`${name} is required`);
+      expect(await runWithoutTarget(environment)).toContain(`${name} is required`);
     });
   }
-
-  test("gameplay deployment names the missing operator approval before contacting the chain", async () => {
-    const error = await runWithoutTarget("deploy/athanor/scripts/deploy-gameplay-contracts.ts", target);
-    expect(error).toContain("protected operator credential");
-    expect(error).toContain("operator-command.py");
-  });
 
   test("the package mounts the protected operator file instead of rendering its value", async () => {
     const compose = Bun.YAML.parse(await Bun.file(resolve(root, "deploy/shard/compose.yml")).text()) as {

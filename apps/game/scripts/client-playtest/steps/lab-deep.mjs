@@ -1,19 +1,23 @@
 import { deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { balanceChange } from "../lab-answers.mjs";
 import {
+  ASPECT_KNIGHT_SKINS,
+  aspects,
+  aspectName,
+  GIFT_ARCHER_SKIN,
   sharedWords,
-  deepSites,
   formatExact,
   formatShort,
   ResourcesIds,
   RESOURCE_PRECISION,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
-import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
+import { mouseDrag, touchDrag } from "../browser-session.mjs";
+import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, tileOfFace } from "../map-labels.mjs";
+import { FIGHT_OFFERED, visibleFightCounts } from "../offered-fight.mjs";
+import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
   nativeResearchConstants as researchRules,
@@ -21,10 +25,12 @@ import {
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import {
   ACROSS_THE_PHONE_PX,
+  ARMY_BAR,
+  CONTROL_ROLES,
   DEEP_LAYER,
   DEEP_SITE_NAMES,
   HUD_WORDS,
-  MERGE_STATE,
+  LAB_SPIRE,
   MERGE_WAIT_MS,
   ORDER_OUTCOME_WAIT_MS,
   PAN_BURSTS,
@@ -38,25 +44,25 @@ import {
   ZOOM_IN_NOTCHES,
   armyDeployed,
   armySelected,
+  armyOnScreen,
   attackFromTheSiteCard,
   battleTargetSteps,
-  buttonLabelled,
   buttonNamed,
   cameraAtRest,
   chooseLayer,
   chooseLayerUnlessShown,
+  closeDailyQuest,
   clickToResultStep,
-  closePickedArmy,
+  letThePickedArmyGo,
   deployFromTheDock,
-  dockArmyName,
   drawn,
   elementAt,
-  exactly,
   enterOnMap,
+  findTheAttack,
   inScene,
   oathPickSteps,
   onADesktop,
-  openDailyQuestIfChip,
+  openDailyQuest,
   openPlace,
   openTheArmyPanel,
   panInto,
@@ -64,12 +70,15 @@ import {
   parkThePointer,
   pickArmy,
   pickTheSpireArmy,
+  readArmyStep,
+  pressOnceDrawn,
   putAwayTheWalletStep,
   reloadOn,
   reportTheFirstFrame,
   selectTheReadiestArmy,
   skipTheTutorial,
   spireArmyPicked,
+  wheelIntoView,
   zoomAllTheWayIn,
   zoomAllTheWayOut,
   zoomCloser,
@@ -78,11 +87,8 @@ import {
   zoomedAllTheWayOut,
 } from "./shared.mjs";
 
-const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
-  ({ row, tier }) => row === researchRules.ROW_KNIGHT_OATHS && tier === 1,
-)?.price;
-
-if (!KNIGHT_OATH_TIER_ONE_PRICE) throw new Error("Release definition missing Knight Oath tier-1 price");
+const OATH_SLOTS_NODE = `[data-node="row-${researchRules.OATH_SLOTS_RESEARCH}"]`;
+const SECOND_OATH_SLOT_ESSENCE = release.definition.structures.research_rules.Some.first_essence[1];
 
 export const mapSignsSteps = (place) => [
   enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
@@ -90,65 +96,81 @@ export const mapSignsSteps = (place) => [
   { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
 ];
 
+const DRAWN_ARMY_SKINS = `(() => {
+  const drawn = window.__eternumMapSelection?.drawnArmySkins;
+  const info = window.__gameRenderer?.renderer.info;
+  if (!drawn || !info) return null;
+  return JSON.stringify({
+    skins: drawn(),
+    draws: info.render.drawCalls,
+    triangles: info.render.triangles,
+    textureBytes: info.memory.texturesSize,
+    gpuBytes: info.memory.total,
+  });
+})()`;
+
+const [PROWESS, LUMINARY, HAVOC, INSIGHT] = [1, 2, 3, 4].map((aspect) => ASPECT_KNIGHT_SKINS[aspect].paint);
+const GIFT = GIFT_ARCHER_SKIN.paint;
+const LAB_ARMY_PAINTS = {
+  Deep: { 201: PROWESS, 420: LUMINARY, 421: HAVOC, 422: INSIGHT, 430: GIFT, 440: GIFT },
+  Map: { 201: LUMINARY, 202: GIFT, 203: LUMINARY, 204: GIFT, 205: LUMINARY },
+};
+
+const wrongPaints = (skins, paints, worn) =>
+  Object.entries(skins)
+    .map(([army, drawn]) => ({ army, drawn, held: (worn && paints[army]) || null }))
+    .filter(({ drawn, held }) => drawn !== held);
+
+const wearsWhatItHolds =
+  ({ paints, worn, armies, onStop }) =>
+  (context) => {
+    const stop = onStop(context);
+    if (stop.status !== "completed") return stop;
+    const { drawn } = context.played;
+    const skins = drawn?.skins ?? {};
+    const wrong = wrongPaints(skins, paints, worn);
+    if (wrong.length > 0) return failed("an army is not drawn in the skin its owner holds", { wrong, drawn });
+    const missing = armies.filter((army) => !(army in skins));
+    if (missing.length > 0) return failed(`armies ${missing.join(", ")} are not drawn`, { drawn });
+    return Object.keys(skins).some((army) => army in paints)
+      ? completed({ ...drawn, distance: context.played.distance })
+      : failed("none of the scene's armies is drawn", { drawn });
+  };
+
+export const armySkinSteps = (place, worn) => {
+  const paints = LAB_ARMY_PAINTS[place];
+  const onMap = inScene("map", place);
+  const readTheSkins = async ({ browser }) => ({
+    drawn: await readUntil(
+      () => browser.read(DRAWN_ARMY_SKINS),
+      (state) => state !== null && wrongPaints(state.skins, paints, worn).length === 0,
+      SHEET_WAIT_MS,
+    ),
+  });
+  const zoomThenRead = (zoom) => async (context) => ({ ...(await zoom(context)), ...(await readTheSkins(context)) });
+  const stop = (name, play, onStop, armies = []) => ({
+    name,
+    play,
+    watchMs: 2_000,
+    verify: wearsWhatItHolds({ paints, worn, armies, onStop }),
+  });
+  return [
+    enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
+    stop("in-their-skins", readTheSkins, onMap),
+    stop("near", zoomThenRead(zoomAllTheWayIn), zoomedAllTheWayIn(onMap)),
+    stop("far", zoomThenRead(zoomAllTheWayOut), zoomedAllTheWayOut(onMap), Object.keys(paints)),
+  ];
+};
+
 function diveToOwnArmy(place) {
   return async (context) => {
-    const dive = await chooseLayer(place)(context);
+    const dive = await chooseLayerUnlessShown(place)(context);
     const [army] = context.browser.armies();
     await pickArmy(context.browser, army.label);
-    await closePickedArmy(context.browser);
+    await letThePickedArmyGo(context.browser);
     return dive;
   };
 }
-
-const BANE_LIFT_WAIT_MS = 90_000;
-
-const BANE_LIFT_FRAMES = [
-  ["burst", 0],
-  ["clearing", 700],
-  ["lifted", 1_500],
-  ["clear", 3_000],
-];
-
-const SCENE_LIGHT = `(() => {
-  const manager = window.__gameRenderer.sceneManager;
-  const scene = manager.getSceneByName(manager.getCurrentScene()).getScene();
-  let sun = 0;
-  scene.traverse((node) => { if (node.isDirectionalLight) sun = Math.max(sun, node.intensity); });
-  const sky = scene.background;
-  return JSON.stringify({ sun, red: sky.r, blue: sky.b });
-})()`;
-
-const HIDE_DEV_OVERLAYS = `(() => {
-  const style = document.createElement("style");
-  style.textContent = ".lil-gui, [data-testid='dev-sync-overlay'] { display: none !important; }";
-  document.head.appendChild(style);
-  return true;
-})()`;
-
-export const baneLiftSteps = (place) => [
-  enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
-  { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
-];
-
-async function filmTheBaneLift({ browser, extraScreenshot }) {
-  browser.read(HIDE_DEV_OVERLAYS);
-  extraScreenshot("baned");
-  const light = () => browser.read(SCENE_LIGHT);
-  const baned = light();
-  const burst = await readUntil(light, (now) => now.sun > baned.sun + 1, BANE_LIFT_WAIT_MS, { everyMs: 100 });
-  let filmedAt = 0;
-  for (const [name, at] of BANE_LIFT_FRAMES) {
-    await watchFor(at - filmedAt);
-    filmedAt = at;
-    extraScreenshot(name);
-  }
-  return { baned, burst, clear: light() };
-}
-
-const baneLifted = ({ played }) =>
-  played.burst.sun > played.baned.sun + 1 && played.clear.blue > played.baned.blue
-    ? completed(played)
-    : failed("the red day did not lift with a burst of light", played);
 
 export const DEEP_BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheDeepCard, "Deep");
 
@@ -157,13 +179,13 @@ const TAKE = wordAt("deep.take");
 const DEEP_TAKE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   take: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].some((button) => (button.getAttribute("aria-label") || button.textContent.trim()) === ${JSON.stringify(TAKE)}),
-  survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors-count]")?.textContent ?? null,
+  survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors]")?.textContent.match(/[\\d,]+$/)?.[0] ?? null,
   ticked: document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getAttribute("aria-checked") ?? null,
   tick: (() => {
     const box = document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getBoundingClientRect();
     return box ? [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)] : null;
   })(),
-  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="good"]')?.textContent ?? null,
+  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="enters"]')?.textContent ?? null,
   guards: [...document.querySelectorAll("[data-kit-sheet] [data-guard-slot] [data-slot-count]")].map((tile) => tile.textContent),
   sent: (window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind),
   seatedOaths: (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "Guard" && value).map(({ value }) => Number(value.oaths)).pop() ?? null,
@@ -251,13 +273,61 @@ export const DEEP_TAKE_STEPS = [
   },
 ];
 
-export const DEEP_ARMY_BATTLE_STEPS = battleTargetSteps(
+const FOE_FORECAST = elementAt('[data-fight-side="theirs"]');
+const VISIBLE_FIGHT_COUNTS = visibleFightCounts(
+  labelFace(`army:${PICKED_ARMY}`),
+  '[data-map-label^="army:"][data-relation="enemy"]',
+);
+const MAP_DRAG = { from: [-120, -40], by: [90, -70] };
+
+async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) {
+  const { army } = await selectTheReadiestArmy({ browser });
+  const picked = browser.observe().selection?.army?.id;
+  const target = await findTheAttack(browser, armyOnScreen(browser, picked));
+  if (onADesktop() && target.offset) browser.tap(target.offset);
+  const read = () => ({
+    tile: armyOnScreen(browser, picked),
+    forecast: browser.read(FOE_FORECAST)?.offset,
+    counts: browser.read(VISIBLE_FIGHT_COUNTS),
+  });
+  const before = await readUntil(read, (view) => view.tile && view.forecast && view.counts.length === 2, SHEET_WAIT_MS);
+  extraScreenshot("foe-picked");
+  if (onADesktop()) mouseDrag(browser, MAP_DRAG.from, MAP_DRAG.by);
+  else await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
+  const after = await readUntil(read, (forecast) => mapMovedUnderForecast(before, forecast), SHEET_WAIT_MS);
+  extraScreenshot("dragged");
+  browser.press("Escape");
+  await letThePickedArmyGo(browser);
+  return { army, target, before, after };
+}
+
+const mapMovedUnderForecast = (before, after) =>
+  Boolean(before?.tile && after?.tile && before.forecast && after.forecast) &&
+  MAP_DRAG.by.every(
+    (by, axis) => (after.tile[axis] - before.tile[axis]) / by >= 0.5 && after.forecast[axis] === before.forecast[axis],
+  );
+
+const DEEP_ARMY_FIGHT = battleTargetSteps(
   (context) => attackFromTheSiteCard(context, "Battle"),
   "Deep",
   false,
   "Battle",
   0,
 );
+
+export const DEEP_ARMY_BATTLE_STEPS = [
+  DEEP_ARMY_FIGHT[0],
+  {
+    name: "drag-with-a-foe-picked",
+    play: dragTheMapWithAFoePicked,
+    watchMs: 500,
+    verify: ({ played }) =>
+      played.before.counts.length === 2 && mapMovedUnderForecast(played.before, played.after)
+        ? completed(played)
+        : failed("Both counts must clear the forecast and the map must pan under it", played),
+  },
+  ...DEEP_ARMY_FIGHT.slice(1),
+];
 
 export function oathDiscardSteps() {
   return [
@@ -281,7 +351,7 @@ export function oathDiscardSteps() {
           ORDER_OUTCOME_WAIT_MS,
         );
         const answer = browser.read("JSON.stringify(window.__labChain.sent.at(-1))");
-        const slot = answer.answered.find(({ model }) => model === "ArmySlot")?.value;
+        const slot = answer.answered.find(({ model }) => model === "RealmSlot")?.value;
         return { declined, answer, slot };
       },
       verify: ({ played }) =>
@@ -299,15 +369,11 @@ export const OATH_SLOTS_STEPS = [
     "Research",
     async ({ browser }) => {
       await openPlace(browser, HUD_WORDS.research);
-      await readUntil(() => browser.read(elementAt('[data-node="row-6"]')), Boolean, SHEET_WAIT_MS);
-      browser.read(
-        `(() => { document.querySelector('[data-node="row-6"]')?.scrollIntoView({ block: "nearest" }); return true; })()`,
-      );
-      const node = browser.read(elementAt('[data-node="row-6"]'));
+      const node = await wheelIntoView(browser, OATH_SLOTS_NODE);
       if (!node || node.state !== "ready") return { node };
       browser.tap(node.offset);
       const action = await readUntil(
-        () => browser.read(buttonNamed("Upgrade Barracks Oath slots")),
+        () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.names.oathSlots")}`)),
         Boolean,
         SHEET_WAIT_MS,
       );
@@ -317,8 +383,8 @@ export const OATH_SLOTS_STEPS = [
         "oath-researched",
         `(() => {
       const sent = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
-      return sent?.answered.some(({ model, value }) => model === "RealmKnowledge" && ((BigInt(value.learned) >> 30n) & 3n) === 1n) &&
-        document.querySelector('[data-node="row-6"] :is([data-research-effect], [data-research-effect-short])')?.textContent.startsWith("3 ");
+      return sent?.answered.some(({ model, value }) => model === "RealmResearch" && value.level === 1) &&
+        document.querySelector("[data-choice-summary]")?.textContent.includes(" · 2 ") === true;
     })()`,
       );
       browser.tap(action.offset);
@@ -331,67 +397,13 @@ export const OATH_SLOTS_STEPS = [
         essence: balanceChange(answer, ResourcesIds.Essence),
         labor: balanceChange(answer, ResourcesIds.Labor),
       };
-      if (
-        paid.essence !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.essence) ||
-        paid.labor !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.labor)
-      )
+      if (paid.essence !== -BigInt(SECOND_OATH_SLOT_ESSENCE) || paid.labor)
         return failed("Oath research charged the wrong price", {
           paid: { essence: String(paid.essence), labor: String(paid.labor) },
         });
       return played.watching && { watch: "oath-researched" };
     },
   ),
-  {
-    name: "read-oath-refusal",
-    play: async ({ browser }) => {
-      await readUntil(() => browser.read(elementAt("[data-research-footer]")), Boolean, SHEET_WAIT_MS);
-      return browser.read(`(() => {
-        const footer = document.querySelector("[data-research-footer]");
-        if (!footer) return { footer: false };
-        const box = (element) => {
-          const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
-          return { left, top, right, bottom, width, height };
-        };
-        const parts = [...footer.querySelectorAll("button, .ui-price > span")].map((element) => ({
-          text: element.textContent.trim(),
-          button: element.tagName === "BUTTON",
-          disabled: element.disabled === true,
-          clipped: element.scrollWidth > element.clientWidth + 1,
-          ...box(element),
-        }));
-        const overlaps = [];
-        parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
-          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) overlaps.push([a.text, b.text]);
-        }));
-        return {
-          footer: true,
-          viewport: { width: innerWidth, height: innerHeight },
-          prices: parts.filter((part) => !part.button).map((part) => part.text),
-          actions: parts.filter((part) => part.button).map((part) => part.text),
-          blocked: parts.filter((part) => part.button && part.disabled).map((part) => part.text),
-          overlaps,
-          clipped: parts.filter((part) => part.clipped).map((part) => part.text),
-          outside: parts.filter((part) => part.left < 0 || part.right > innerWidth || part.top < 0 || part.bottom > innerHeight).map((part) => part.text),
-          smallTargets: parts.filter((part) => part.button && (part.height < 32 || part.width < 32)).map((part) => part.text),
-        };
-      })()`);
-    },
-    verify: ({ played }) =>
-      played.footer &&
-      played.prices.length === 2 &&
-      played.actions.length === 1 &&
-      played.blocked.length === 1 &&
-      played.blocked[0] === played.actions[0] &&
-      played.overlaps.length === 0 &&
-      played.clipped.length === 0 &&
-      played.outside.length === 0 &&
-      played.smallTargets.length === 0
-        ? completed(played)
-        : failed(
-            "The refused next Oath purchase's footer collides, is clipped, leaves the screen or has a small target",
-            played,
-          ),
-  },
   {
     name: "back-to-map",
     play: async ({ browser }) => {
@@ -409,140 +421,92 @@ export const OATH_SLOTS_STEPS = [
       const answer = (context.actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "CreateExplorer").at(-1);
       if (!answer) return undefined;
       const progress = answer.answered.find(({ model }) => model === "ArmyProgress")?.value;
-      if (Number(progress?.oath_slots) !== 3)
-        return failed("The new army did not inherit three Oath slots", { progress });
+      if (Number(progress?.oath_slots) !== 2)
+        return failed("The new army did not take the realm's two Oath slots", { progress });
       return armyDeployed(context);
     },
   ),
-  {
-    name: "read-army-oath-slots",
-    play: async ({ browser }) => {
-      const name = browser.read(dockArmyName(2));
-      const army = name && browser.read(buttonLabelled(`^${exactly(name)}$`));
-      if (!army) return { army };
-      browser.tap(army.offset);
-      const details = await readUntil(
-        () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
-        Boolean,
-        SHEET_WAIT_MS,
-      );
-      if (details) browser.tap(details.offset);
-      await readUntil(() => browser.read(elementAt('[data-oath-slots="3"]')), Boolean, SHEET_WAIT_MS);
-      return browser.read(`(() => {
-        const slots = document.querySelector('[data-oath-slots="3"]');
-        const rect = slots?.getBoundingClientRect();
-        return { name: slots?.getAttribute('aria-label'), open: slots?.querySelectorAll('[data-open]').length,
-          locked: slots?.querySelectorAll('[data-locked]').length,
-          visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight) };
-      })()`);
-    },
-    verify: ({ played }) =>
-      played.visible && played.open === 3 && played.locked === 2 && played.name === "3 Oath slots"
-        ? completed(played)
-        : failed("The army's three open and two locked Oath sockets were not visible", played),
-  },
+  readArmyStep(1, { slots: 1, stamina: ARMY_BAR }),
+  readArmyStep(2, { slots: 2, stamina: ARMY_BAR + 6 * rules.RESEARCH_STEP_STAMINA }),
 ];
 
 export const DEEP_LOOK_STEPS = [
-  {
-    name: "deep-play",
-    play: chooseLayer(sharedWords.layerNames[3]),
-    watchMs: 3_000,
-    verify: switchSays(sharedWords.layerNames[3]),
-  },
+  enterOnMap(DEEP_LAYER, chooseLayerUnlessShown(DEEP_LAYER)),
   { name: "deep-edge", play: zoomCloser(-2), watchMs: 2_000, verify: inScene("map") },
   { name: "deep-close", play: zoomCloser(3), watchMs: 1_500, verify: inScene("map") },
 ];
 
-function switchSays(word) {
-  return ({ played, seen }) => {
-    const scene = inScene("map")({ seen });
-    if (scene.status !== "completed") return scene;
-    return played.switchWord === word
-      ? completed(played)
-      : failed(`the switch says ${played.switchWord}, not ${word}`, played);
-  };
-}
-
 const FIELD_ALLY_ARMY = 399;
 
-const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:altar");
+const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:travellerAltar");
 
 export const deepSiteKindsVisible = ({ drawn, rings }, size) => {
   const count = deepSiteCount(size);
   if (Object.values(drawn).reduce((total, value) => total + value, 0) !== count || rings.length !== count) return false;
-  for (let ring = 0; ring <= size + 1; ring++) {
-    const kinds = rings.filter((entry) => entry.ring === ring).map(({ kind }) => kind);
-    if (ring === 0 && (kinds.length !== 1 || kinds[0] !== rules.DEEP_FOUNDATION)) return false;
-    if (ring > 0 && ring <= size && (kinds.length !== 6 * ring || !deepSites.every(({ id }) => kinds.includes(id))))
-      return false;
-    if (
-      ring === size + 1 &&
-      (kinds.length !== 6 ||
-        kinds.includes(rules.DEEP_FOUNDATION) ||
-        !deepSites.slice(1).every(({ id }) => kinds.includes(id)))
-    )
-      return false;
-  }
-  return true;
+  return release.definition.economy.deep_rings[size - 1].every(({ sites }, ring) =>
+    isDeepStrictEqual(
+      rings
+        .filter((entry) => entry.ring === ring)
+        .map(({ kind }) => kind)
+        .toSorted((a, b) => a - b),
+      sites.toSorted((a, b) => a - b),
+    ),
+  );
 };
 
 const siteState = ({ key }) => `JSON.stringify((() => {
   const sheet = document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
   const guard = document.querySelector('[data-kit-sheet] [data-deep-guard="beast"]');
-  const found = guard?.querySelector("[data-deep-beast] .deep-tile__owner, [data-fight-side='theirs']");
+  const found = guard?.querySelector("[data-deep-beast], [data-fight-side='theirs']");
   const beast = found ? found.getAttribute("aria-label") ?? found.textContent : null;
-  const slot = ${sitePlateSlot(JSON.stringify(key))};
-  if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return { sheet, beast, token: null, inView: false };
-  const box = slot.firstElementChild.getBoundingClientRect();
+  const box = ${boxOfFace(sitePlate(JSON.stringify(key)))};
+  if (!box) return { sheet, beast, token: null, inView: false };
   return {
     sheet,
     beast,
-    // The plate floats over the site's model: the press goes to the model under it, not to the hex behind the plate.
-    token: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)],
+    token: ${tileOfFace(sitePlate(JSON.stringify(key)), SITE_MODEL_BELOW_PLATE)},
     inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
   };
 })())`;
 
-const sitePlateSlot = (key) =>
-  `document.querySelector('.mp-at[data-key="deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '"]')`;
+const sitePlate = (key) =>
+  `document.querySelector('${labelFace(`deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '`)}')`;
 
 const namesItsBeast = (line, beast) =>
   beast === null ? line === null : typeof line === "string" && line.startsWith(beast);
 
 const DEEP_HELD_SITE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
-  site: (() => {
-    const slot = ${sitePlateSlot(JSON.stringify(HELD_SITE.key))};
-    if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return null;
-    const token = slot.firstElementChild.getBoundingClientRect();
-    return [Math.round(token.left + token.width / 2 - innerWidth / 2), Math.round(token.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)];
-  })(),
+  site: ${tileOfFace(sitePlate(JSON.stringify(HELD_SITE.key)), SITE_MODEL_BELOW_PLATE)},
 })`;
 
 const OPENING_STATE = `JSON.stringify({
-  moment: document.querySelector("[data-tutorial-dock]")?.getAttribute("data-tutorial-dock") ?? null,
-  lines: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.textContent),
-  places: [...(document.querySelector('nav[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
+  alertOffer: Boolean(document.querySelector("[data-site-alert-offer]")),
+  lessons: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.dataset.tutorialDock),
+  places: [...(document.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
   banner: document.querySelector("[data-daily-quest]")?.textContent ?? "",
-  stores: [...document.querySelectorAll("[data-store-kind], [data-kind]")].map((node) => node.getAttribute("data-store-kind") ?? node.getAttribute("data-kind")),
+  stores: [...document.querySelectorAll("[data-store]")].map((node) => node.getAttribute("data-store")),
 })`;
 
 const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\\/leaderboard|\\/days\\/\\d+\\/ranks/.test(name)))`;
 
-const RACE_END_STATE = `JSON.stringify((() => {
-  const recap = document.querySelector("[data-cover]");
+const VICTORY_STATE = `JSON.stringify((() => {
+  const screen = document.querySelector("[data-game-interface]");
+  const outcome = screen?.querySelector('[role="status"]')?.textContent.trim();
+  const buttons = [...(screen?.querySelectorAll(${JSON.stringify(CONTROL_ROLES.button)}) ?? [])]
+    .filter(button => !button.disabled && button.getClientRects().length)
+    .map(button => button.getAttribute("aria-label") ?? button.textContent.trim());
   return {
-    text: recap?.textContent ?? "",
-    cards: [...(recap?.querySelectorAll("[data-card]") ?? [])].map((card) => card.dataset.card),
-    heights: [...(recap?.querySelectorAll("[data-race-aspect]") ?? [])].map((row) => row.textContent),
+    path: location.pathname + location.search,
+    outcome,
+    buttons,
   };
 })())`;
 
 const SEASON_ENDING_STATE = `JSON.stringify({
   line: document.querySelector("[data-season-ending]")?.textContent ?? null,
-  covered: document.querySelector("[data-cover]") !== null,
-  markers: getComputedStyle(document.getElementById("labelrenderer")).opacity,
+  left: !location.pathname.startsWith("/lab/game") && !location.pathname.startsWith("/g/"),
+  markers: [...document.querySelectorAll("[data-label-face]")].filter((face) => face.getClientRects().length > 0).length,
 })`;
 
 const RACE_FINISH_WAIT_MS = 60_000;
@@ -552,42 +516,48 @@ const mistBreaksStep = (ending) => ({
   play: async ({ browser, extraScreenshot }) => {
     const opening = await readUntil(
       () => browser.read(SEASON_ENDING_STATE),
-      (state) => state.line?.includes(wordAt("seasonEndings.lifted")) || state.covered,
+      (state) => state.line?.includes(wordAt("seasonEndings.lifted")) || state.left,
       RACE_FINISH_WAIT_MS,
     );
     extraScreenshot("winner-line");
     return opening;
   },
   verify: ({ played }) =>
-    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered && played.markers === "0"
+    played.line?.toLowerCase() === `${ending}${wordAt("seasonEndings.lifted")}`.toLowerCase() &&
+    !played.left &&
+    played.markers === 0
       ? completed(played)
       : failed(
-          "A race won in front of the player must name its winner and say the mist lifted, over the map without its markers, before the cards",
+          "A race won in front of the player must name its winner and say the mist lifted, over the map without its markers, before the victory place",
           played,
         ),
 });
 
+const LEADING_HEIGHT = 64_000;
+
 export function raceEndSteps(result) {
-  const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${wordAt("recap.tookTheSeason")}`;
+  const winner = 2;
+  const expectedWinners = result === "expired" ? [] : [winner];
+  const winnersIn = (outcome) => aspects.filter(({ name }) => outcome.includes(name)).map(({ id }) => id);
+  const victory = (state) =>
+    state.path === `/results/${LAB_SPIRE.chainId}-${LAB_SPIRE.gameId}?end` &&
+    state.outcome &&
+    isDeepStrictEqual(winnersIn(state.outcome), expectedWinners) &&
+    [wordAt("launcherVictory.playAgain"), wordAt("app.results")].every((name) => state.buttons.includes(name));
   return [
-    ...(result === "expired" ? [enterOnMap("Deep")] : []),
-    ...(result === "finishing" ? [enterOnMap("Surface"), mistBreaksStep(ending)] : []),
+    ...(result === "finishing"
+      ? [enterOnMap("Surface"), mistBreaksStep(`${aspectName(winner)}${wordAt("recap.tookTheSeason")}`)]
+      : []),
     {
-      name: "season-end-cards",
-      play: async ({ browser }) =>
-        readUntil(
-          () => browser.read(RACE_END_STATE),
-          (state) => state.heights.length > 0,
-          PLAYABLE_WAIT_MS,
-        ),
+      name: "season-ends-at-victory",
+      play: async ({ browser }) => readUntil(() => browser.read(VICTORY_STATE), victory, PLAYABLE_WAIT_MS),
       verify: ({ played }) =>
-        played.text.includes(ending) &&
-        ["place", "podium", "sites", "haul"].every((card) => played.cards.includes(card)) &&
-        played.heights.length === 4 &&
-        played.heights[0].includes("Luminary") &&
-        played.heights[0].includes(formatExact(result === "expired" ? 6_400 : 10_000))
+        victory(played)
           ? completed(played)
-          : failed("A finished race must cover the map with the player's four cards and the four Aspects", played),
+          : failed(
+              "A finished season must leave the match for the victory place, with its Results behind a button",
+              played,
+            ),
     },
   ];
 }
@@ -599,24 +569,23 @@ export function raceBoardSteps() {
       name: "opening-at-launch",
       watchMs: 0,
       play: async ({ browser, extraScreenshot }) => {
-        const state = await readUntil(
-          () => browser.read(OPENING_STATE),
-          (read) => read.lines.length > 0,
-          PLAYABLE_WAIT_MS,
-        );
+        const opening = () => browser.read(OPENING_STATE);
+        const first = await readUntil(opening, (state) => state.alertOffer || state.lessons.length, PLAYABLE_WAIT_MS);
+        if (first.alertOffer) {
+          extraScreenshot("alert-offer");
+          await pressOnceDrawn(browser, "button", wordAt("opening.alertDecline"));
+        }
+        const state = await readUntil(opening, (read) => !read.alertOffer && read.lessons.length, PLAYABLE_WAIT_MS);
         extraScreenshot("opening-line");
-        return { state };
+        return state;
       },
       verify: ({ played }) =>
-        played.state.moment === "deep" &&
-        played.state.lines.length > 0 &&
-        played.state.lines[0].includes("Hold sites to earn") &&
-        !played.state.places.includes(HUD_WORDS.research)
+        !played.alertOffer &&
+        played.lessons.length === 1 &&
+        played.lessons[0] !== "deep" &&
+        !played.places.includes(HUD_WORDS.research)
           ? completed(played)
-          : failed(
-              "The Deep race session must open on the Deep contextual lesson, with Research still waiting on Essence",
-              played,
-            ),
+          : failed("The Deep must leave the next lesson visible while Research waits on Essence", played),
     },
     {
       name: "each-line-once-then-none-after-reload",
@@ -625,15 +594,15 @@ export function raceBoardSteps() {
         const { browser } = context;
         const told = [];
         let state = browser.read(OPENING_STATE);
-        for (let attempt = 0; attempt < 16 && state.lines.length > 0; attempt += 1) {
-          const line = state.lines[0];
-          told.push(line);
+        for (let attempt = 0; attempt < 16 && state.lessons.length > 0; attempt += 1) {
+          const lesson = state.lessons[0];
+          told.push(lesson);
           browser.read(
             `(() => { document.querySelector('[data-tutorial-dock] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
           );
           state = await readUntil(
             () => browser.read(OPENING_STATE),
-            (shown) => shown.lines[0] !== line,
+            (shown) => shown.lessons[0] !== lesson,
             SHEET_WAIT_MS,
           );
         }
@@ -645,9 +614,10 @@ export function raceBoardSteps() {
       },
       verify: ({ played }) =>
         played.back &&
-        played.told.length >= 2 &&
+        played.told.length > 0 &&
         new Set(played.told).size === played.told.length &&
-        played.after.lines.length === 0
+        !played.after.alertOffer &&
+        played.after.lessons.length === 0
           ? completed(played)
           : failed("Each line must be told once, and none again after the page loads again", played),
     },
@@ -658,7 +628,7 @@ export function raceBoardSteps() {
         await skipTheTutorial(context.browser);
         const back = await reloadOn("Deep", "map", "race")(context);
         await putAwayTheWalletStep(context.browser);
-        await openDailyQuestIfChip(context.browser);
+        await openDailyQuest(context.browser);
         const state = await readUntil(
           () => context.browser.read(OPENING_STATE),
           (read) => read.banner.length > 0,
@@ -675,9 +645,7 @@ export function raceBoardSteps() {
     {
       name: "read-aspect-race",
       play: async ({ browser, extraScreenshot }) => {
-        browser.read(
-          `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
-        );
+        closeDailyQuest(browser);
         await openPlace(browser, HUD_WORDS.season);
         const race = await readUntil(
           () => browser.read(RACE_BOARD_STATE),
@@ -685,31 +653,18 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("aspect-standings");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board] .season-board__rows')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
-        );
-        const members = await readUntil(
-          () => browser.read(RACE_BOARD_STATE),
-          (state) => state.members.visible,
-          PLAYABLE_WAIT_MS,
-        );
+        const ownRow = await wheelIntoView(browser, "[data-season-board] [data-roster] li[data-own]");
         extraScreenshot("aspect-members");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board]')?.scrollIntoView({ block: 'start' }); return true; })()`,
-        );
-        return { race, members };
+        return { race, ownRow };
       },
       verify: ({ played }) => {
         const race = played.race?.race;
-        const members = played.members?.members;
+        const members = played.race?.members;
         const scoped = played.race?.scopes?.at(-1)?.structures ?? [];
         return race?.visible &&
-          members?.visible &&
-          race.text.includes("Luminary") &&
-          race.text.includes("Prowess") &&
-          race.text.includes("Havoc") &&
-          race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, 6_400)) &&
+          played.ownRow &&
+          aspects.every(({ name }) => race.text.includes(name)) &&
+          race.text.includes(formatExact(LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
@@ -737,18 +692,17 @@ const DEEP_DRAIN_STATE = `JSON.stringify({
   })),
 })`;
 
-const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('.mp-at[data-key^="army:"]')].map((slot) => [
-  slot.getAttribute("data-key"),
-  getComputedStyle(slot.querySelector("[style*='--mp-side']") ?? slot.firstElementChild ?? slot).getPropertyValue("--mp-side").trim(),
+const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces("army")}')].map((face) => [
+  ${KEY_OF_FACE}(face),
+  face.dataset.tint,
 ])))`;
 
 const DRAWN_SITES = `JSON.stringify({
   drawn: window.__eternumMapSelection?.drawnSites ?? {},
   rings: window.__eternumMapSelection?.drawnDeepRings ?? [],
   plates: ${JSON.stringify(DEEP_SITE_NAMES.map((site) => site.key))}.flatMap((key) => {
-    const slot = ${sitePlateSlot("key")};
-    if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
-    const box = slot.firstElementChild.getBoundingClientRect();
+    const box = ${boxOfFace(sitePlate("key"))};
+    if (!box) return [];
     return [{ key, inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight }];
   }),
 })`;
@@ -762,15 +716,11 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     else browser.tap(before.site);
   }
   const opened = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (state) => state.buttons.some((label) => label.startsWith("Attack")),
+    () => browser.read(FIGHT_OFFERED),
+    ({ attacks }) => attacks,
     SHEET_WAIT_MS,
   );
-  const attackLabel = opened.buttons.find((label) => label.startsWith("Attack"));
-  if (!attackLabel) return { before, opened };
-  const forecast = browser.read(
-    `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
-  );
+  if (!opened.attacks) return { before, opened };
   extraScreenshot("deep-forecast-before-attack");
   const after = browser.read("window.__labChain?.sent.length ?? 0");
   const armyId = browser.observe().selection?.army?.id;
@@ -783,11 +733,12 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     const ours = rows.find(({ model, value }) => model === "ExplorerTroops" && Number(value.explorer_id) === ${armyId});
     const theirs = rows.find(({ model, value }) => model === "Guard" && Number(value.structure_id) === Number(answer.command.fields.defender_id));
     const count = (row) => (BigInt(row.value.troops.count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US");
-    return ours && theirs && document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-count')?.textContent === count(ours)
-      && [...document.querySelectorAll('[data-deep-guards] [data-guard-slot] .deep-tile__count')].some((tile) => tile.textContent === count(theirs));
+    return ours && theirs && document.querySelector('${labelCount(`army:${armyId}`)}')?.dataset.strength === count(ours)
+      && ([...document.querySelectorAll('[data-deep-guards] [data-guard-slot] [data-slot-count]')].some((tile) => tile.textContent === count(theirs))
+        || document.querySelector("[data-fight-side='theirs']")?.getAttribute("aria-label")?.includes(" " + count(theirs) + " → "));
   })()`,
   );
-  browser.click(attackLabel);
+  browser.click("Attack");
   await readUntil(
     () =>
       browser.read(
@@ -808,23 +759,27 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     (state) => state.sheet === HELD_SITE.name,
     SHEET_WAIT_MS,
   );
-  return { forecast, watching: true };
+  return { forecast: opened.sides, watching: true };
 }
 
-export const deepLossVectors = readFileSync(
-  resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../../../../contracts/l3/world-native/tests/fixtures/oath-deep-loss.txt",
-  ),
-  "utf8",
-)
-  .trim()
-  .split(/\s+/)
-  .map(Number);
+const HELD_RING = 1;
 
-export const EVERY_DEEP_SITE = [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE];
+export const HELD_SITE_POISON = Number(release.definition.economy.deep_rings[0][HELD_RING].poison) / RESOURCE_PRECISION;
 
-export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, sites = EVERY_DEEP_SITE) => [
+const BOARD_KINDS = new Set(release.definition.economy.deep_rings[0].flatMap(({ sites }) => sites));
+
+const BOARD_SITES = DEEP_SITE_NAMES.filter(({ id }) => BOARD_KINDS.has(id));
+
+export const EVERY_DEEP_SITE = [...BOARD_SITES.filter((each) => each !== HELD_SITE), HELD_SITE];
+
+const HEART_KEY = "deep:foundation";
+
+const platesFramed = ({ plates }) =>
+  onADesktop()
+    ? plates.length >= BOARD_SITES.length && plates.every(({ inView }) => inView)
+    : [HEART_KEY, HELD_SITE.key].every((key) => plates.some((plate) => plate.key === key && plate.inView));
+
+export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEEP_SITE) => [
   enterOnMap("Deep"),
   {
     name: "ally-is-marked",
@@ -915,29 +870,25 @@ export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECI
     play: async ({ browser, extraScreenshot }) => {
       await parkThePointer(browser);
       const sites = browser.read("window.__eternumMapSelection?.siteHexes");
-      const heart = sites?.["deep:foundation"];
-      const core = sites?.["deep:core"];
-      const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
+      const heart = sites?.[HEART_KEY];
+      const inner = sites?.[HELD_SITE.key];
+      const center =
+        !onADesktop() && heart && inner ? { col: Math.floor((heart.col + inner.col) / 2), row: heart.row } : heart;
       await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
       await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
       const framed = await readUntil(
         () => browser.read(DRAWN_SITES),
-        (state) =>
-          deepSiteKindsVisible(state, 1) &&
-          (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length) &&
-          state.plates.every((plate) => plate.inView),
+        (state) => deepSiteKindsVisible(state, 1) && platesFramed(state),
         PLAYABLE_WAIT_MS,
       );
       extraScreenshot("deep-sites");
       return { framed };
     },
     verify: ({ played }) =>
-      deepSiteKindsVisible(played.framed, 1) &&
-      (!onADesktop() || played.framed.plates.length >= DEEP_SITE_NAMES.length) &&
-      played.framed.plates.every((plate) => plate.inView)
+      deepSiteKindsVisible(played.framed, 1) && platesFramed(played.framed)
         ? completed(played)
         : failed(
-            "The Heart and both rings must draw all thirteen sites, and the desktop must frame their plates",
+            "The Heart and both rings must draw all thirteen sites, a desktop must frame every plate, and a phone the Heart's and the held site's",
             played,
           ),
   },
@@ -961,8 +912,8 @@ export const deepBoardSteps = (label, assertBoard, frame) => [
 const seasonDeep = release.definition.economy.deep.Some;
 
 export const grownGatesMatch = ({ day, gates, spacing }) =>
-  day?.size === 3 &&
-  deepGateTiles(seasonDeep, { size: 3, points: [2, 0, 3, 1] }, spacing).every(
+  day?.size === 2 &&
+  deepGateTiles(seasonDeep, { size: 2, points: [2, 0, 3, 1] }, spacing).every(
     ({ aspect, col, row }) => gates[aspect]?.col === col && gates[aspect]?.row === row,
   );
 
@@ -976,13 +927,13 @@ export const showUnrolledSite = (browser, { day, spacing }) => {
   return panToHex(browser, { col: site.col, row: site.row });
 };
 
-const ABOVE_THE_CARD_PX = [-300, -60];
+const ABOVE_THE_CARD_PX = [-300, -110];
 
 const PAN_MS = 400;
 
 const HEX_CLOSE = 1;
 
-async function panToHex(browser, target, tolerance = HEX_CLOSE) {
+export async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   if (!target) throw new Error("The map has not published the hex to walk to");
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
@@ -1022,10 +973,4 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   throw new Error(
     `The camera did not come within ${tolerance} of hex ${target.col},${target.row} in ${PAN_BURSTS} bursts: it stands at ${at.col},${at.row}`,
   );
-}
-
-const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };
-
-function boardFigure(layout, figure) {
-  return BOARD_FIGURES[layout]?.(figure) ?? null;
 }

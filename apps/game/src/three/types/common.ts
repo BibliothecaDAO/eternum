@@ -1,9 +1,9 @@
 import { Position } from "@bibliothecadao/eternum";
 import type { IncomingTroopArrival, SiteKind } from "@bibliothecadao/eternum";
 
-import { BuildingType, ID, StructureType, TroopTier, TroopType, type AspectId } from "@bibliothecadao/types";
+import { ID, StructureType, TroopTier, TroopType, type AspectId } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import type { FrontierBeast } from "../structures/frontier-beast";
+import type { SiteBeast } from "../structures/frontier-beast";
 
 export enum SceneName {
   WorldMap = "map",
@@ -32,7 +32,7 @@ export interface StructureInfo {
   siteKind?: SiteKind;
   supplyPost?: true;
   /** The standing site's beast identity shared by its model and plate. */
-  frontierBeast?: FrontierBeast;
+  frontierBeast?: SiteBeast;
   realmOrder?: number;
   realmAspect?: AspectId | null;
   realmSkin?: number;
@@ -48,7 +48,6 @@ export interface StructureInfo {
     /** The slot's stamina, where it is read (the battle preview's guard stamina, at the chain's tick). */
     stamina?: StaminaBar;
   }>;
-  activeProductions?: Array<{ buildingCount: number; buildingType: BuildingType }>;
   incomingTroopArrivals?: IncomingTroopArrival[];
   attackedFromDegrees?: number; // Degrees from which this structure has been attacked
   attackedTowardDegrees?: number; // Degrees in which this structure has attacked someone

@@ -125,16 +125,15 @@ describe.each([true, false])("sparse instances with native WebGPU %s", (nativeWe
   });
 });
 
-it("initializes morph weights before empty-pool compilation and single-instance draws", () => {
+it("gives an empty pool one row of resting weights a slot, so it compiles before its first instance", () => {
   const geometry = new BoxGeometry();
   geometry.morphAttributes.position = [geometry.attributes.position.clone()];
   const mesh = createInstancedMesh(geometry, new MeshBasicMaterial(), 8);
   mesh.count = 0;
   prepare(mesh, true);
-  expect(mesh.morphTargetInfluences).toEqual([0]);
-  mesh.count = 1;
-  expect(mesh.morphTargetInfluences).toEqual([0]);
-  expect(mesh.morphTexture).toBeNull();
+  expect(Array.from(mesh.morphTexture!.image.data as Float32Array)).toEqual([
+    1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
+  ]);
   mesh.dispose();
   mesh.material.dispose();
   geometry.dispose();

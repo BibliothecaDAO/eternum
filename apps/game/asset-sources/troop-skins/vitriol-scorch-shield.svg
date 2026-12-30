@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="matrix(-734.6 -437.5 361.6 -676.8 53.4 1079.5) translate(0 0.55) scale(0.00112 -0.00112)" fill="none" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="8">
+    <path d="M-52 -92 L-205 -190 L0 150 L205 -190 L52 -92 M-70 62 L-215 190 L-95 164 M70 62 L215 190 L95 164" stroke="#120f10" stroke-width="45"/>
+    <path d="M0 0 L64 110 L0 290 L-64 110 Z" stroke="#120f10" stroke-width="44"/>
+    <path d="M-52 -92 L-205 -190 L0 150 L205 -190 L52 -92 M-70 62 L-215 190 L-95 164 M70 62 L215 190 L95 164" stroke="#e23a3a" stroke-width="27"/>
+    <path d="M0 0 L64 110 L0 290 L-64 110 Z" stroke="#3fae4e" stroke-width="26"/>
+  </g>
+</svg>

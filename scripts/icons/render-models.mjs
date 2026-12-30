@@ -13,11 +13,15 @@ const catalog = JSON.parse(readFileSync(file, "utf8"));
 const [base, parentArg, ...selected] = process.argv.slice(2);
 const parent = resolve(parentArg ?? ".context/icon-models");
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const isStale = ({ source }) =>
+const needsRender = ({ source }) =>
   !source.sha256 ||
-  Object.entries(source.inputs ?? {}).some(([input, sha]) => hash(readFileSync(`${repo}/${input}`)) !== sha);
+  !source.inputs ||
+  Object.entries(source.inputs).some(([input, sha]) => hash(readFileSync(`${repo}/${input}`)) !== sha);
 const models = catalog.icons.filter(
-  (icon) => icon.source?.model && (selected.length ? selected.includes(icon.id) : isStale(icon)),
+  (icon) =>
+    icon.source?.kind !== "painting" &&
+    icon.source?.model &&
+    (selected.length ? selected.includes(icon.id) : needsRender(icon)),
 );
 if (selected.length && models.length !== selected.length)
   throw new Error(`Model-backed icons missing among: ${selected.join(", ")}`);

@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { IdentityRequestError, type FragmentPayment } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
@@ -6,16 +6,7 @@ import { l2Provider } from "@/runtime/l2-rpc";
 
 import type { PaymentRailKey } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
-
-export interface CheckoutStage {
-  readonly stage: "idle" | "sending";
-  readonly setStage: (stage: "idle" | "sending") => void;
-}
-
-export const useCheckoutStage = (): CheckoutStage => {
-  const [stage, setStage] = useState<CheckoutStage["stage"]>("idle");
-  return { stage, setStage };
-};
+import { PAYMENT_IN_FLIGHT_KEY } from "./payment-in-flight-key";
 
 export interface PaymentInFlight {
   quoteId: string;
@@ -29,8 +20,7 @@ export interface PaymentInFlight {
   at: number;
 }
 
-const KEY = "realms.payment-in-flight";
-const keyOf = (account: string) => `${KEY}:${account}`;
+const keyOf = (account: string) => `${PAYMENT_IN_FLIGHT_KEY}:${account}`;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
 

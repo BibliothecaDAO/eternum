@@ -102,3 +102,6 @@ const linkParts = (text: string): MessagePart[] => {
 /** Whether a message's parts mention this name. */
 export const mentions = (parts: readonly MessagePart[], name: string | null): boolean =>
   name !== null && parts.some((part) => part.type === "mention" && part.name.toLowerCase() === name.toLowerCase());
+
+export const linkWords = (url: URL): string =>
+  `${url.host.replace(/^www\./, "")}${url.pathname === "/" ? "" : url.pathname}${url.search}`;

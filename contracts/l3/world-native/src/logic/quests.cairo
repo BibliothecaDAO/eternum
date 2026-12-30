@@ -4,11 +4,28 @@ use crate::resources::ResourceKey;
 
 const SEAL_DRIP_BIT: u8 = 1;
 const WELCOME_DRIP_BIT: u8 = 2;
-const SECONDS_PER_DAY: u64 = 86400;
 
 pub fn read(home: ResourceKey, day: u64) -> QuestProgress {
     let (progress, completed_level) = crate::state::read().quests.progress.read((home.game_id, home.entity_id, day));
     QuestProgress { progress, completed_level }
+}
+
+pub fn quest_kind(game_id: u32, day: u64) -> u8 {
+    crate::quests::daily_quest(crate::state::read().games.games.entry(game_id).seed.read(), day)
+}
+
+#[cfg(feature: "blitz")]
+pub fn target(_kind: u8, _level: u8) -> u128 {
+    panic!("daily quests are disabled")
+}
+
+#[cfg(not(feature: "blitz"))]
+pub fn target(kind: u8, level: u8) -> u128 {
+    (*crate::balance::quests::BASE_COUNTS.span().at((kind * 4 + level - 1).into())).into()
+}
+
+pub fn upgrade_day(home: ResourceKey) -> Option<u64> {
+    crate::state::read().quests.upgrade_days.read((home.game_id, home.entity_id))
 }
 
 #[cfg(feature: "blitz")]
@@ -52,9 +69,7 @@ pub fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress,
         amount += crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into();
     }
     let welcome_claims = state.entry.welcome_drip_claims.read((game_id, actor));
-    let max_welcome_claims: u8 = (crate::fragments::WELCOME_PACK_BOOST_SECONDS.into() / SECONDS_PER_DAY)
-        .try_into()
-        .unwrap();
+    let max_welcome_claims: u8 = crate::fragments::offer(crate::fragments::ShopPackId::Welcome).quest_boost_days;
     let mut claimed_welcome = false;
     if (paid & WELCOME_DRIP_BIT) == 0
         && timestamp < state.entry.quest_boosts.read((game_id, actor))
@@ -117,7 +132,11 @@ pub mod QuestState {
             }
             let game = crate::logic::game::game(home.game_id);
             let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), timestamp).index;
-            let selected = crate::logic::banes::quest_kind(home, day);
+            if kind == crate::quests::UPGRADE {
+                self.write_upgrade_day(home, day);
+                return;
+            }
+            let selected = super::quest_kind(home.game_id, day);
             if selected != kind {
                 return;
             }
@@ -130,15 +149,11 @@ pub mod QuestState {
             assert!(base.category == crate::taxonomy::REALM_CATEGORY, "quest requires a Realm");
             let level = base.level + 1;
             assert!(level >= 1 && level <= 4, "invalid Realm level");
-            let target = crate::logic::banes::target(kind, level);
             progress.progress += amount;
-            if progress.progress >= target {
+            if progress.progress >= super::target(kind, level) {
                 progress.completed_level = level;
             }
             self.write_progress(home, day, progress);
-            if progress.completed_level != 0 {
-                crate::logic::banes::complete(home, day, timestamp);
-            }
         }
     }
 
@@ -167,6 +182,7 @@ pub mod QuestState {
             )
                 .index;
             assert!(command.day == day, "incorrect quest day");
+            self.complete_upgrade(home, day, realm.base.read().level + 1);
             let progress = super::read(home, day);
             assert!(progress.completed_level != 0, "daily quest is unfinished");
             let key = (game_id, command.home, day);
@@ -175,28 +191,11 @@ pub mod QuestState {
                 crate::logic::entry::record_labor_grant(day, grant);
                 super::grant_daily_fragment_drip(game_id, actor, day, context.timestamp);
             }
-            if crate::logic::banes::won(home, day) && self.data.banes.bonus_grants.read(key).is_none() {
-                let grant = self.grant_reward(home, actor, progress.completed_level, context);
-                self.record_bane_grant(day, grant);
-            }
         }
     }
 
     #[generate_trait]
     pub impl InternalImpl<TContractState, +HasComponent<TContractState>> of InternalTrait<TContractState> {
-        fn record_bane_grant(ref self: ComponentState<TContractState>, day: u64, grant: crate::entry::LaborGrant) {
-            self.data.banes.bonus_grants.write((grant.game_id, grant.home, day), Some((grant.amount, grant.essence)));
-            self
-                .emit(
-                    crate::events::RowSet {
-                        version: 1,
-                        model: 'BaneGrant',
-                        keys: array![grant.game_id.into(), grant.home.into(), day.into()].span(),
-                        values: array![grant.account.into(), grant.amount.into(), grant.essence.into()].span(),
-                    },
-                );
-        }
-
         fn grant_reward(
             ref self: ComponentState<TContractState>,
             home: ResourceKey,
@@ -228,6 +227,35 @@ pub mod QuestState {
             crate::entry::LaborGrant { game_id: home.game_id, account: actor, home: home.entity_id, amount, essence }
         }
 
+        fn complete_upgrade(ref self: ComponentState<TContractState>, home: ResourceKey, day: u64, level: u8) {
+            if super::quest_kind(home.game_id, day) != crate::quests::UPGRADE
+                || super::read(home, day).completed_level != 0 {
+                return;
+            }
+            let upgraded = super::upgrade_day(home);
+            assert!(
+                upgraded.is_some() && crate::quests::upgraded_lately(upgraded.unwrap(), day),
+                "daily quest is unfinished",
+            );
+            self.write_progress(home, day, QuestProgress { progress: 1, completed_level: level });
+        }
+
+        fn write_upgrade_day(ref self: ComponentState<TContractState>, home: ResourceKey, day: u64) {
+            if super::upgrade_day(home) == Some(day) {
+                return;
+            }
+            self.data.quests.upgrade_days.write((home.game_id, home.entity_id), Some(day));
+            self
+                .emit(
+                    crate::events::RowSet {
+                        version: 1,
+                        model: 'QuestUpgrade',
+                        keys: array![home.game_id.into(), home.entity_id.into()].span(),
+                        values: array![day.into()].span(),
+                    },
+                );
+        }
+
         fn write_progress(
             ref self: ComponentState<TContractState>, home: ResourceKey, day: u64, progress: QuestProgress,
         ) {
@@ -245,6 +273,9 @@ pub mod QuestState {
                         values: array![progress.progress.into(), progress.completed_level.into()].span(),
                     },
                 );
+            if progress.completed_level != 0 {
+                crate::logic::achievements::quest_done(home);
+            }
         }
     }
 }

@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
+import { retryTransientRead } from "@/runtime/app-api";
 import { readHeldRealms } from "@/services/realm-entry";
+
+const unevenWait = () => 1_000 + Math.random() * 2_000;
 
 /**
  * What the signed-in account holds outside a game, read once for every screen that shows it (a game's Realm step, the
@@ -18,7 +21,8 @@ export const useHeldRealms = () => {
     queryKey: ["held-realms", session?.user.realmsId ?? null, wallet] as const,
     queryFn: readHeldRealms,
     enabled: identity.status === "signed-in" && wallet !== null,
-    retry: false,
+    retry: retryTransientRead,
+    retryDelay: unevenWait,
     staleTime: 60_000,
   });
   return { session, wallet, held };

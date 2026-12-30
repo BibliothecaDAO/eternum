@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,8 +31,7 @@ vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { error: calls.toastE
 vi.mock("./use-blitz-realm-provision", () => ({ useBlitzRealmProvision: () => facts.provision }));
 vi.mock("@/utils/can-issue-orders", () => ({ useActNowRefusal: () => facts.closed }));
 // The real hook's readiness, as the game's facts give it, and its lock, read from the shared in-flight store.
-vi.mock("./use-structure-upgrade", async () => {
-  const { useInFlight } = await import("@/hooks/store/use-actions-in-flight");
+vi.mock("./use-structure-upgrade", () => {
   return {
     useStructureUpgrade: (id: number) => ({
       ...facts.upgrade,
@@ -40,6 +40,7 @@ vi.mock("./use-structure-upgrade", async () => {
   };
 });
 
+import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { type RealmLevelUp, useRealmLevelUp } from "./use-realm-level-up";
 
 const LABOR = 23;
@@ -87,7 +88,7 @@ describe("a realm's level-up step", () => {
     facts.upgrade = realm({ hasRecipe: false, canUpgrade: false, requirements: [] });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ mode: "level-up", ready: false, loading: false });
-    expect(seen.card?.refusal).toBe("No recipe for the next level");
+    expect(seen.card?.refusal).toBe(message("notice.noRecipe"));
     await act(async () => seen.card?.run());
     expect(calls.upgrade_realm).not.toHaveBeenCalled();
     await unmount();
@@ -97,7 +98,7 @@ describe("a realm's level-up step", () => {
     facts.upgrade = realm({ requirements: [] });
     calls.waitForAction.mockResolvedValue({ status: "SUCCEEDED" });
     const { seen, unmount } = await renderSurfaces();
-    expect(seen.card).toMatchObject({ word: words.buildOrder.upgradeTo("City"), ready: true, refusal: null });
+    expect(seen.card).toMatchObject({ word: words.castleUpgrade.upgradeTo("City"), ready: true, refusal: null });
     await act(async () => seen.card?.run());
     expect(calls.upgrade_realm).toHaveBeenCalledTimes(1);
     expect(calls.upgrade_realm).toHaveBeenCalledWith({ signer: { address: "0x1" }, realm_entity_id: REALM });
@@ -105,7 +106,7 @@ describe("a realm's level-up step", () => {
   });
 
   it("waits for resources the realm does not hold", async () => {
-    const short = { resource: LABOR, amount: 180, current: 40, progress: 22, incoming: null };
+    const short = { resource: LABOR, amount: 180, current: 40, progress: 22 };
     facts.upgrade = realm({ canUpgrade: false, requirements: [short] });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ ready: false, refusal: "Need resources", requirements: [short] });
@@ -135,7 +136,7 @@ describe("a realm's level-up step", () => {
     facts.provision = { needsBootstrap: true };
     calls.waitForAction.mockResolvedValue({ status: "SUCCEEDED" });
     const { seen, unmount } = await renderSurfaces();
-    expect(seen.card).toMatchObject({ mode: "provision", word: words.buildOrder.create, ready: true });
+    expect(seen.card).toMatchObject({ mode: "provision", word: words.castleUpgrade.create, ready: true });
     await act(async () => seen.card?.run());
     expect(calls.provision_realm).toHaveBeenCalledWith({
       signer: { address: "0x1" },
@@ -149,7 +150,7 @@ describe("a realm's level-up step", () => {
   it("keeps Provision shut before play opens, saying when it does", async () => {
     facts.upgrade = realm({});
     facts.provision = { needsBootstrap: true };
-    facts.closed = "Starts in 4m 00s";
+    facts.closed = message("notice.startsIn", { time: "4m 00s" });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ mode: "provision", ready: false, refusal: "Starts in 4m 00s" });
     await act(async () => seen.card?.run());
@@ -159,7 +160,7 @@ describe("a realm's level-up step", () => {
 
   it("keeps a level-up the realm can afford shut before play opens", async () => {
     facts.upgrade = realm({});
-    facts.closed = "Starts in 4m 00s";
+    facts.closed = message("notice.startsIn", { time: "4m 00s" });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ mode: "level-up", ready: false, refusal: "Starts in 4m 00s" });
     await act(async () => seen.card?.run());

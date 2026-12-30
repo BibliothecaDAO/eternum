@@ -1,7 +1,8 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { words } from "@/ui/design-system/kit/words";
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
+
+import { notDrawnLine } from "./frame-notices";
 
 /**
  * A view that could not be drawn in a running game, above the foot rows: the player stays on the view they had, this
@@ -10,11 +11,5 @@ import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 export const SceneFailureNotice = () => {
   const failed = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
   if (!failed) return null;
-  return (
-    <HudNotice
-      tone="bad"
-      line={failed === "map" ? words.doorway.mapNotDrawn : words.doorway.realmNotDrawn}
-      retry={() => pageNavigation.reload()}
-    />
-  );
+  return <HudNotice tone="bad" line={notDrawnLine(failed)} retry={() => pageNavigation.reload()} />;
 };

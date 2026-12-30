@@ -3,9 +3,11 @@
 pub mod GamesTest {
     use starknet::ContractAddress;
     use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
-    use crate::games::Authentication;
     use crate::games_entry::GamesEntry;
-    use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState};
+    use crate::logic::release::{
+        ISlotAuthorityDispatcherTrait, ISlotFamilyViewDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState,
+    };
+    use crate::settlement::IRosterSeatingDispatcherTrait;
     component!(path: GamesEntry, storage: entry, event: EntryEvent);
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
     impl EntryInternal = GamesEntry::InternalImpl<ContractState>;
@@ -13,6 +15,8 @@ pub mod GamesTest {
     impl Releases = ReleaseState::ReleasesImpl<ContractState>;
     #[abi(embed_v0)]
     impl AuthenticationViews = GamesEntry::AuthenticationImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl Accounts = GamesEntry::AccountsImpl<ContractState>;
     #[abi(embed_v0)]
     impl RandomnessViews = GamesEntry::RandomnessImpl<ContractState>;
     #[abi(embed_v0)]
@@ -41,8 +45,8 @@ pub mod GamesTest {
     fn constructor(
         ref self: ContractState,
         owner: ContractAddress,
-        launcher: ContractAddress,
-        authentication: Authentication,
+        account_class: starknet::ClassHash,
+        guardian_public_key: felt252,
         release_id: u32,
         release: crate::logic::release::Release,
         classes: Span<starknet::ClassHash>,
@@ -51,7 +55,9 @@ pub mod GamesTest {
     ) {
         self
             .entry
-            .initializer(owner, launcher, authentication, release_id, release, classes, vrf_public_key, l2_gas_bound);
+            .initializer(
+                owner, account_class, guardian_public_key, release_id, release, classes, vrf_public_key, l2_gas_bound,
+            );
     }
     #[abi(embed_v0)]
     impl Slots of crate::games::IGamesSlots<ContractState> {
@@ -67,6 +73,19 @@ pub mod GamesTest {
                 class_hash: crate::logic::release::family_class(family, slot),
             }
                 .slot_authority(family, calldata)
+        }
+        fn family_view(self: @ContractState, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252> {
+            crate::logic::release::ISlotFamilyViewLibraryDispatcher {
+                class_hash: crate::logic::release::family_class(family, slot),
+            }
+                .slot_family_view(family, calldata)
+        }
+        fn record_roster(ref self: ContractState, game_id: u32, players: Span<ContractAddress>) {
+            crate::logic::release::assert_launcher();
+            crate::settlement::IRosterSeatingLibraryDispatcher {
+                class_hash: crate::logic::release::class_of(game_id, crate::slots::SETTLEMENT),
+            }
+                .record_roster(game_id, players);
         }
     }
     #[abi(embed_v0)]

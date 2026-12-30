@@ -1,8 +1,8 @@
 import { IDENTITY_PORTRAITS, IdentityRequestError, type Session, type SocialProvider } from "@realms-world/identity";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { Link, MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The identity client binds fetch when its module loads; nothing in these tests reaches the network.
@@ -20,15 +20,12 @@ import { identityClient, useIdentitySession, useIdentitySessionStore } from "@/h
 import { pageNavigation } from "@/utils/page-navigation";
 import { setViewportWidth } from "../frame/test-viewport";
 import { useRequestSignIn, useConnectStore } from "./connect";
-import { TabBar } from "../frame/tabs";
-import { PayoutWalletPanel } from "../profile/payout-wallet-panel";
-import { linkWalletHref } from "../profile/settings-route";
 import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
 import { ConnectFlow } from "./connect-flow";
 import { APP_WAIT_MS, discordAndroidIntent, discordAppUrl } from "./discord-app";
 import { forgetSocialStart, pendingSocialStart, rememberSocialStart } from "./social-pending";
 import { words } from "@/ui/design-system/kit/words";
-import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 
 const NEXT = "/g/0x5245414c4d53/1/map?col=4&row=9&spectate=true";
 
@@ -62,18 +59,8 @@ const Page = ({ next }: { next?: string }) => {
   );
 };
 
-const WalletAsk = ({ session }: { session: Session }) => {
-  const { pathname, search, hash } = useLocation();
-  return pathname === "/profile" && hash === "#wallet" ? (
-    <PayoutWalletPanel wallet={null} email={session.user.email} onChanged={() => undefined} />
-  ) : (
-    <Link data-testid="needs-wallet" to={linkWalletHref(`${pathname}${search}`)}>
-      Link a wallet to pay
-    </Link>
-  );
-};
-
-const mount = async (path: string, next?: string, bar = false, page?: ReactNode) => {
+const mount = async (path: string, next?: string) => {
+  standGameInterfaceInTestPage();
   setViewportWidth(390);
   const container = document.createElement("div");
   document.body.append(container);
@@ -83,9 +70,7 @@ const mount = async (path: string, next?: string, bar = false, page?: ReactNode)
     root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[path]}>
-          {bar && <TabBar />}
           <Page next={next} />
-          {page}
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -98,6 +83,8 @@ const mount = async (path: string, next?: string, bar = false, page?: ReactNode)
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
+  const pressIn = (label: string) =>
+    act(async () => [...document.body.querySelectorAll("button")].find((each) => each.textContent === label)!.click());
   const unmount = () =>
     act(async () => {
       root.unmount();
@@ -107,8 +94,11 @@ const mount = async (path: string, next?: string, bar = false, page?: ReactNode)
   const where = () => query('[data-testid="where"]')?.textContent;
   const window = () => query('[role="dialog"]');
   // What a player sees: the page and Connect's window over it, at the body's end.
-  return { container: document.body, query, type, ask, where, window, unmount };
+  return { container: document.body, query, type, pressIn, ask, where, window, unmount };
 };
+
+const saveButton = () =>
+  [...document.body.querySelectorAll("button")].find((each) => each.textContent === words.profile.save);
 
 /** The identity Worker's answer to a sent code: when it stops working, seconds from now. */
 const sentCode = (seconds: number) => ({ success: true as const, expires_at: Date.now() / 1000 + seconds });
@@ -143,6 +133,25 @@ afterEach(async () => {
 });
 
 describe("Connect", () => {
+  it("shows a long address whole beside the code, and leads back to it when it is wrong", async () => {
+    const long = "rowan.of.the.long.northern.marches@mail.test";
+    vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue(sentCode(300));
+    const ui = await mount("/");
+    try {
+      await ui.ask();
+      await ui.type('input[autocomplete="email"]', long);
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.window()!.textContent).toContain(long);
+      expect(ui.window()!.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+      await act(async () =>
+        [...document.body.querySelectorAll("button")].find((each) => each.textContent?.includes(long))!.click(),
+      );
+      expect(ui.query('input[autocomplete="email"]')).not.toBeNull();
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   it("asks a new player from an emailed code for their name, suggesting nothing, then takes them where the asker sends them", async () => {
     useIdentitySessionStore.setState({ status: "anonymous", session: null });
     const sendCode = vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue(sentCode(300));
@@ -154,9 +163,9 @@ describe("Connect", () => {
     try {
       expect(ui.window()).toBeNull();
       await ui.ask();
-      expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
-      await ui.type('input[type="email"]', "you@mail.test");
-      await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+      expect(ui.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
       expect(sendCode).toHaveBeenCalledWith("you@mail.test");
       expect(ui.container.textContent).toContain("you@mail.test");
 
@@ -169,10 +178,10 @@ describe("Connect", () => {
       expect(name.value).toBe("");
       expect(name.getAttribute("aria-invalid")).toBeNull();
       expect(ui.window()?.textContent).toContain(words.signIn.pickName);
-      expect(ui.query<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+      expect(saveButton()!.disabled).toBe(true);
 
       await ui.type('input[autocomplete="nickname"]', "Ysolde");
-      await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+      await ui.pressIn(words.profile.save);
       expect(save).toHaveBeenCalledTimes(1);
       const saved = save.mock.calls[0][0] as { name: string; image: string };
       expect(saved.name).toBe("Ysolde");
@@ -249,11 +258,11 @@ describe("Connect", () => {
 
       await ui.type('input[autocomplete="nickname"]', "Ys@lde");
       expect(name().getAttribute("aria-invalid")).toBe("true");
-      expect(ui.query<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+      expect(saveButton()!.disabled).toBe(true);
 
       save.mockResolvedValue();
       await ui.type('input[autocomplete="nickname"]', "Ysolde the Bold");
-      await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+      await ui.pressIn(words.profile.save);
       expect(save).toHaveBeenLastCalledWith({ name: "Ysolde the Bold", image: picked.replace("Portrait ", "") });
     } finally {
       await ui.unmount();
@@ -267,28 +276,12 @@ describe("Connect", () => {
     const ui = await mount("/season?tab=frontier");
     try {
       await ui.ask();
-      await ui.type('input[type="email"]', "you@mail.test");
-      await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
       await ui.type('input[autocomplete="one-time-code"]', "481927");
       await act(async () => {});
       expect(ui.window()).toBeNull();
       expect(ui.where()).toBe("/season?tab=frontier");
-    } finally {
-      await ui.unmount();
-    }
-  });
-
-  it("opens from the bar's Connect, which stands for You while no one is signed in", async () => {
-    useIdentitySessionStore.setState({ status: "anonymous", session: null });
-    const ui = await mount("/season", undefined, true);
-    try {
-      const connect = ui.query<HTMLButtonElement>('button[data-role="tab"]')!;
-      expect(connect.textContent).toBe("Connect");
-      await act(async () => connect.click());
-      expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
-      expect(ui.window()?.querySelector(".signin-stage__lockup")?.getAttribute("src")).toBe(REALMS_MARK.lettered);
-      expect(ui.window()?.querySelector(".signin-stage__brand")?.textContent).toBe("");
-      expect(ui.where()).toBe("/season");
     } finally {
       await ui.unmount();
     }
@@ -319,12 +312,131 @@ describe("Connect", () => {
     const ui = await mount("/results");
     try {
       await ui.ask();
-      await ui.type('input[type="email"]', "you@mail.test");
-      await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
       await ui.type('input[autocomplete="one-time-code"]', "111111");
       await act(async () => {});
       expect(ui.container.textContent).toContain("Wrong code.");
       expect(ui.query<HTMLInputElement>('input[autocomplete="one-time-code"]')!.value).toBe("");
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("says to wait a minute when many players share the address, on asking for a code and on entering it", async () => {
+    const busy = new IdentityRequestError(429, "too_many_sign_ins");
+    vi.spyOn(identityClient, "sendSignInCode").mockRejectedValueOnce(busy).mockResolvedValue(sentCode(300));
+    vi.spyOn(identityClient, "signInWithCode").mockRejectedValue(busy);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.container.textContent).toContain(words.signIn.networkBusy);
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.container.textContent).not.toContain(words.signIn.networkBusy);
+      await ui.type('input[autocomplete="one-time-code"]', "111111");
+      await act(async () => {});
+      expect(ui.container.textContent).toContain(words.signIn.networkBusy);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it.each([
+    ["web", "code_not_sent", words.signIn.codeNotSent(["discord", "google"])],
+    ["web", "no_codes_today", words.signIn.noCodesToday(["discord", "google"])],
+    ["app-store", "code_not_sent", words.signIn.codeNotSent([])],
+    ["app-store", "no_codes_today", words.signIn.noCodesToday([])],
+  ] as const)("on %s, a code refused with %s names the ways in this app has", async (channel, code, sentence) => {
+    app.channel = channel;
+    vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["discord", "google"]);
+    vi.spyOn(identityClient, "sendSignInCode").mockRejectedValue(new IdentityRequestError(503, code));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.container.textContent).toContain(sentence);
+      expect(ui.query('input[autocomplete="one-time-code"]')).toBeNull();
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("opens with every way in already there, asked for before the player presses Sign in", async () => {
+    const ways = vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["google"]);
+    const ui = await mount("/results");
+    ways.mockReturnValue(new Promise(() => {}));
+    try {
+      await ui.ask();
+      const offered = [...ui.window()!.querySelectorAll('button, input[autocomplete="email"]')].flatMap((control) =>
+        control instanceof HTMLInputElement ? [control.autocomplete] : control.textContent || [],
+      );
+      expect(offered).toEqual([words.signIn.continueWith("google"), "email", words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("takes no press until it knows every way in, so none moves under a finger", async () => {
+    let answer = (_: SocialProvider[]) => {};
+    vi.spyOn(identityClient, "availableSignInProviders").mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const ui = await mount("/results");
+    const offered = () =>
+      [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => (textContent ? [textContent] : []));
+    try {
+      await ui.ask();
+      expect(offered()).toEqual([]);
+      await act(async () => answer(["google"]));
+      expect(offered()).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("takes no press while it asks again for the ways in it could not read before", async () => {
+    let answer = (_: SocialProvider[]) => {};
+    const ways = vi.spyOn(identityClient, "availableSignInProviders").mockRejectedValue(new Error("offline"));
+    const ui = await mount("/results");
+    ways.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const offered = () => [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => textContent || []);
+    try {
+      await ui.ask();
+      expect(offered()).toEqual([]);
+      await act(async () => answer(["google"]));
+      expect(offered()).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("offers every way in to a player who asks before their account could be read", async () => {
+    useIdentitySessionStore.setState({ status: "loading", session: null });
+    vi.spyOn(identityClient, "getSession").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["google"]);
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      const offered = [...ui.window()!.querySelectorAll("button")].flatMap(({ textContent }) => textContent || []);
+      expect(offered).toEqual([words.signIn.continueWith("google"), words.signIn.sendCode]);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
+  it("offers the emailed code when the ways in cannot be read", async () => {
+    vi.spyOn(identityClient, "availableSignInProviders").mockRejectedValue(new Error("offline"));
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      expect([...ui.window()!.querySelectorAll("button")].at(-1)?.textContent).toBe(words.signIn.sendCode);
     } finally {
       await ui.unmount();
     }
@@ -344,13 +456,13 @@ describe("Connect", () => {
     }
   });
 
-  it("shows when the code expires from the Worker's answer, and a dash with New code when it gives none", async () => {
+  it("shows when the code expires from the Worker's answer, says so once it has, and only New code when it gives none", async () => {
     useIdentitySessionStore.setState({ status: "anonymous", session: null });
     const send = vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue(sentCode(300));
     const sendCodeTo = async (ui: Awaited<ReturnType<typeof mount>>) => {
       await ui.ask();
-      await ui.type('input[type="email"]', "you@mail.test");
-      await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
     };
     const newCode = (ui: Awaited<ReturnType<typeof mount>>) =>
       [...ui.container.querySelectorAll("button")].some((button) => button.textContent?.includes("New code"));
@@ -364,12 +476,22 @@ describe("Connect", () => {
       await known.unmount();
     }
 
+    send.mockResolvedValue(sentCode(-1));
+    const late = await mount("/results");
+    try {
+      await sendCodeTo(late);
+      expect(late.container.querySelector('[role="alert"]')?.textContent).toBe(words.signIn.codeExpired);
+      expect(newCode(late)).toBe(true);
+    } finally {
+      await late.unmount();
+    }
+
     // A Worker that predates the expiry answers without it.
     send.mockResolvedValue({ success: true } as unknown as ReturnType<typeof sentCode>);
     const unknown = await mount("/results");
     try {
       await sendCodeTo(unknown);
-      expect(unknown.container.textContent).toContain("Expires —");
+      expect(unknown.container.textContent).not.toContain("Expires");
       expect(newCode(unknown)).toBe(true);
     } finally {
       await unknown.unmount();
@@ -393,21 +515,6 @@ describe("Your wallet", () => {
       expect([...answers.seen]).toEqual([]);
     } finally {
       await ui.unmount();
-    }
-  });
-
-  it("opens the wallet panel on demand when a surface sends an unlinked account to link one", async () => {
-    named();
-    vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(null);
-    vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue([]);
-    const session = useIdentitySessionStore.getState().session!;
-    const settings = await mount("/shop", undefined, false, <WalletAsk session={session} />);
-    try {
-      expect(settings.window()).toBeNull();
-      await act(async () => settings.query<HTMLAnchorElement>('[data-testid="needs-wallet"]')!.click());
-      expect(settings.query('[data-payout-wallet="none"]')?.textContent).toContain(words.wallet.createWallet);
-    } finally {
-      await settings.unmount();
     }
   });
 });
@@ -516,7 +623,7 @@ describe("Connect with a provider", () => {
     const failed = await mount("/?error=access_denied");
     try {
       await act(async () => {});
-      expect(failed.window()?.getAttribute("aria-label")).toBe("Connect");
+      expect(failed.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
       expect(failed.container.textContent).toContain("Sign-in cancelled.");
       expect(pendingSocialStart()).toBeNull();
     } finally {
@@ -548,7 +655,7 @@ describe("Connect with a provider", () => {
     const ui = await mount("/season?tab=frontier&error=access_denied");
     try {
       await act(async () => {});
-      expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
+      expect(ui.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
       expect(ui.container.textContent).toContain("Sign-in cancelled.");
       expect(ui.where()).toBe("/season?tab=frontier");
     } finally {
@@ -573,8 +680,7 @@ describe("Connect with a provider", () => {
         await view.ask();
         await act(async () => {});
         expect(providerButtons().map((button) => button.textContent)).toEqual(buttons);
-        expect(providerButtons().map((button) => button.dataset.kind)).toEqual(buttons.map(() => "secondary"));
-        expect(view.query('input[type="email"]')).not.toBeNull();
+        expect(view.query('input[autocomplete="email"]')).not.toBeNull();
         // Most visitors from a flyer are new: the one sheet says their first sign-in is their sign-up, whichever way in.
         expect(document.body.textContent).toContain(words.signIn.firstSignIn);
       } finally {
@@ -613,8 +719,8 @@ describe("Connect with a provider", () => {
       await act(async () => {});
       expect(offered).not.toHaveBeenCalled();
       expect(providerButtons()).toEqual([]);
-      await view.type('input[type="email"]', "you@mail.test");
-      await act(async () => view.query<HTMLFormElement>("form")!.requestSubmit());
+      await view.type('input[autocomplete="email"]', "you@mail.test");
+      await view.pressIn(words.signIn.sendCode);
       expect(send).toHaveBeenCalledWith("you@mail.test");
       expect(view.window()?.textContent).toContain("Code sent");
     } finally {
@@ -700,13 +806,12 @@ describe("Connect with Discord on a phone", () => {
       try {
         await press(words.signIn.continueWith("discord"));
         expect(opened).toHaveBeenCalledTimes(1);
-        expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
+        expect(ui.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
         expect(codeBoxes()).toBeNull();
         // Discord's button waits with the kit's spinner while the app comes up.
         expect(button(words.signIn.continueWith("discord"))).toBeUndefined();
         expect(button("Opening Discord…")?.disabled).toBe(true);
         expect(button("Opening Discord…")?.getAttribute("aria-busy")).toBe("true");
-        expect(button("Opening Discord…")?.querySelector(".ui-spinner")).not.toBeNull();
         expect(button(words.signIn.continueWith("google"))?.disabled).toBe(false);
 
         // In the Discord app: the page behind it is hidden, then the player comes back without a sign-in here.
@@ -813,7 +918,7 @@ describe("Connect with Discord on a phone", () => {
       await press("Opening Discord…");
       await wait(APP_WAIT_MS - 1001);
       expect(opened.mock.calls).toEqual([[discordAppUrl(WEB)]]);
-      expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
+      expect(ui.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
       await wait(1);
       expect(opened.mock.calls).toEqual([[discordAppUrl(WEB)], [WEB]]);
       // As every provider's website: its step at once, for a home-screen app whose Safari view leaves the page in front.
@@ -905,7 +1010,7 @@ describe("Connect with Discord on a phone", () => {
     return { send: () => act(async () => send()) };
   };
   const sendCode = async (ui: Awaited<ReturnType<typeof mount>>) => {
-    await act(async () => ui.query<HTMLFormElement>("form")!.requestSubmit());
+    await ui.pressIn(words.signIn.sendCode);
   };
 
   it.each([
@@ -918,7 +1023,7 @@ describe("Connect with Discord on a phone", () => {
       const email = emailAnswer(held);
       const { ui, asked, opened } = await openOn(IPHONE);
       try {
-        await ui.type('input[type="email"]', "you@mail.test");
+        await ui.type('input[autocomplete="email"]', "you@mail.test");
         await press(words.signIn.continueWith("discord"));
         await sendCode(ui);
         await wait(APP_WAIT_MS * 4);
@@ -940,14 +1045,14 @@ describe("Connect with Discord on a phone", () => {
     const email = emailAnswer(true);
     const { ui, asked, opened } = await openOn(ANDROID);
     try {
-      await ui.type('input[type="email"]', "you@mail.test");
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
       await press(words.signIn.continueWith("discord"));
       await sendCode(ui);
       expect(button("Opening Discord…")).toBeUndefined();
       expect(button(words.signIn.continueWith("discord"))).toBeDefined();
       await setVisibility("hidden");
       await setVisibility("visible");
-      expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
+      expect(ui.window()?.getAttribute("aria-label")).toBe(words.app.signIn);
       expect(ui.container.textContent).not.toContain("Finished with Discord");
       await email.send();
       expect(ui.window()?.getAttribute("aria-label")).toBe("Code sent");

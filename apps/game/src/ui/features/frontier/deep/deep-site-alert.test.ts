@@ -1,10 +1,17 @@
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { siteGuardTroops } from "../../../../../../realms/server/fixtures/shard-world";
 import { expect, it } from "vitest";
+import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
 import { planDeepSiteWatches } from "../../../../../../realms/server/deep-site-watch";
 import { deepSites, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { nativeRuleConstants, type NativeModelName, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeResearchConstants as research,
+  nativeRuleConstants,
+  type NativeModelName,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!;
 
@@ -38,11 +45,7 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
     { game_id: 1, explorer_id: 201 },
     { troops: { ...army.troops, count: 1500n * RESOURCE_PRECISION_BIGINT } },
   );
-  change(
-    "ArmySlot",
-    { game_id: 1, structure_id: army.owner, epoch: 0n, slot: 0 },
-    { stamina: { amount: 120n, settled_at: startsAt, remainder: 0 } },
-  );
+  change("RealmSlot", realmSlotKey(army, 0), { stamina: { amount: 120n, settled_at: startsAt, remainder: 0 } });
   change("HomeAspect", { game_id: 1, home: 9 }, { aspect: 2 });
   const mine = [...store.inGame("GarrisonSlot", 1)][0]!;
   const site = { game_id: 1, entity_id: mine.structure_id };
@@ -98,15 +101,11 @@ it("does not offer allied sites, beasts, a realm without lore, or an army alread
   allied.change("DeepSite", allied.site, { aspect: 1 });
   expect(allied.plan()).toEqual([]);
   const noLore = fixture();
-  noLore.change("RealmKnowledge", { game_id: 1, structure_id: BigInt(noLore.owner.home) }, { learned: 0n });
+  noLore.store.applyFacts([researchedFact(research.LORE_RESEARCH, 0, BigInt(noLore.owner.home))] as never);
   expect(noLore.plan()).toEqual([]);
-  for (const depth of [1n, 2n]) {
+  for (const lore of [research.LORE_WELLS, research.LORE_SHRINES]) {
     const shallow = fixture();
-    shallow.change(
-      "RealmKnowledge",
-      { game_id: 1, structure_id: BigInt(shallow.owner.home) },
-      { learned: depth << 48n },
-    );
+    shallow.store.applyFacts([researchedFact(research.LORE_RESEARCH, lore, BigInt(shallow.owner.home))] as never);
     expect(shallow.plan()).toEqual([]);
   }
   const entered = fixture();
@@ -152,24 +151,23 @@ it("uses the largest army across all of the player's homes without substituting 
   const f = fixture();
   const army = f.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
   const home = f.store.require("Structure", { game_id: 1, entity_id: army.owner });
-  const slot = f.store.require("ArmySlot", { game_id: 1, structure_id: army.owner, epoch: 0n, slot: 0 });
+  const slot = f.store.require("RealmSlot", realmSlotKey(army, 0));
   const progress = f.store.require("ArmyProgress", { game_id: 1, explorer_id: 201 });
   f.write("Structure", { ...home, entity_id: 12n });
   f.write("HomeAspect", { game_id: 1, home: 12n, aspect: 1 });
-  f.write("RealmKnowledge", { game_id: 1, structure_id: 12n, learned: 0n });
   f.write("ExplorerTroops", {
     ...army,
     explorer_id: 202n,
     owner: 12n,
     troops: { ...army.troops, count: 2000n * RESOURCE_PRECISION_BIGINT },
   });
-  f.write("ArmySlot", { ...slot, structure_id: 12n, explorer_id: 202n });
+  f.write("RealmSlot", { ...slot, structure_id: 12n, explorer_id: 202n });
   f.write("ArmyProgress", { ...progress, explorer_id: 202n });
   f.write("ArmyCombat", { game_id: 1, explorer_id: 202n, last_target: 0n });
   f.write("ArmyDay", { game_id: 1, explorer_id: 202n, day: 0n });
   f.write("TileOccupancy", { ...f.store.entityOccupancy(1, 201)!, entity_id: 202n, row: 51 });
   expect(f.plan()).toEqual([]);
-  f.change("RealmKnowledge", { game_id: 1, structure_id: 12n }, { learned: 3n << 48n });
+  f.store.applyFacts([spireLoreFact(12)] as never);
   expect(f.plan()).toHaveLength(1);
   expect(f.plan()[0]!.home).toBe("12");
 });

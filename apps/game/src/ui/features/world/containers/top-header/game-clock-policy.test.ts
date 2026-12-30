@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 // @vitest-environment node
 import { expect, it } from "vitest";
 import { resolveGameClock } from "./game-clock-policy";
@@ -26,6 +27,6 @@ it("does not invent missing clock configuration", () => {
 });
 it("keeps mobile countdowns short without losing seconds in the final hour", () => {
   expect(clock(600).compactLabel).toBe("2m 00s left");
-  expect(clock(60).compactLabel).toBe("Starts in 1m 00s");
+  expect(clock(60).compactLabel).toBe(message("notice.startsIn", { time: "1m 00s" }));
   expect(clock(0).compactLabel).toBe(words.topBar.clockUnavailable);
 });

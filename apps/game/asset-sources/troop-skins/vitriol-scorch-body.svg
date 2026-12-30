@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><g id="s"><path d="M-22 20 L18 -24 L24 -20 L-10 22 Z"/></g><g id="p"><g fill="#e23a3a"><use href="#s" transform="translate(-34 2)"/><use href="#s" transform="scale(1.15)"/><use href="#s" transform="translate(34 -2)"/></g><path d="M-58 -26 L-24 -8 L-6 -14 L22 12 L56 24" fill="none" stroke="#3fae4e" stroke-width="5"/></g><g id="k"><use href="#s" fill="#e23a3a" transform="scale(1.1)"/></g></defs>
+  <use href="#p" transform="translate(936 270)"/><use href="#p" transform="translate(768 276)"/><use href="#k" transform="translate(716 104) rotate(43.5)"/><use href="#k" transform="translate(930 169) rotate(-41)"/>
+</svg>

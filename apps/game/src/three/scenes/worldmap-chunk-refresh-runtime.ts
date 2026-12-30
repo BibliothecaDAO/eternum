@@ -5,7 +5,7 @@ import {
   resolveRefreshRunningActions,
 } from "./worldmap-chunk-transition";
 
-export interface WorldmapChunkRefreshRuntimeState {
+interface WorldmapChunkRefreshRuntimeState {
   appliedToken: number;
   deadlineAtMs: number | null;
   requestToken: number;

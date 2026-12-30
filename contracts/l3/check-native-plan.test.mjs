@@ -76,27 +76,30 @@ test("a contract change still selects every Cairo kind", () => {
     assert.ok(selected.includes(kind), `a contract change must select ${kind}`);
 });
 
-test("the native runner selects one package and retains its worker limit", () => {
+test("the native runner selects one package, retains its worker limit and runs every part", () => {
   const directory = mkdtempSync(join(tmpdir(), "native-gate-"));
   try {
-    const runner = join(directory, "runner");
-    writeFileSync(runner, '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
-    writeFileSync(join(directory, "python3"), `#!/bin/sh\nprintf '%s\\n' '${runner}'\n`, { mode: 0o755 });
+    writeFileSync(join(directory, "snforge"), '#!/bin/sh\necho "$*"\n', { mode: 0o755 });
     const run = (args) =>
-      spawnSync("bash", ["contracts/l3/test-native.sh", ...args], {
+      spawnSync("/bin/bash", ["contracts/l3/test-native.sh", ...args], {
         cwd: root,
-        env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
+        env: { ...process.env, PATH: `${directory}:/usr/bin:/bin` },
         encoding: "utf8",
+        timeout: 10_000,
       });
-    for (const [args, packageName, threads] of [
-      [[], "world_tests_*", "1"],
-      [["--package", "world_tests_discovery"], "world_tests_discovery", "1"],
-      [["--package", "world_tests_discovery_roots"], "world_tests_discovery_roots", "4"],
-      [["--package", "world_tests_lifecycle*"], "world_tests_lifecycle*", "2"],
+    for (const [args, packageName, threads, parts] of [
+      [[], "world_tests_*", 1, 1],
+      [["--package", "world_tests_discovery"], "world_tests_discovery", 1, 2],
+      [["--package", "world_tests_discovery_roots"], "world_tests_discovery_roots", 4, 1],
+      [["--package", "world_tests_lifecycle*"], "world_tests_lifecycle*", 2, 3],
     ]) {
       const result = run(args);
       assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(result.stdout.trim().split("\n"), ["test", "--package", packageName, "--max-threads", threads]);
+      const expected = Array.from(
+        { length: parts },
+        (_, part) => `test --package ${packageName} --max-threads ${threads} --partition ${part + 1}/${parts}`,
+      );
+      assert.deepEqual(result.stdout.trim().split("\n"), expected);
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });

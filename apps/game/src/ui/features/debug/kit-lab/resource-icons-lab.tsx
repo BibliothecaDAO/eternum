@@ -115,18 +115,8 @@ export function ResourceIconsLab() {
           </button>
         ))}
       </nav>
-      {section === "Relics" && (
-        <p>
-          All 18 shipped relics preserve the original symbols, compositions and tier distinctions. Current chips use the
-          game's HudRelic component; historical chips use the same styling with the previous painting.
-        </p>
-      )}
-      {section === "Models" && (
-        <p>
-          Rendered directly from the current game models, including the Workshop's Craft Yard. The Hyperstructure icon
-          renders the completed game model, including its shaft and crown.
-        </p>
-      )}
+      {section === "Relics" && <p>Compare the current relic chips with their earlier paintings.</p>}
+      {section === "Models" && <p>Compare each painting with the model used as its reference.</p>}
       {study.changes
         .filter((entry) => entry.group === section)
         .map((entry) => (
@@ -148,10 +138,6 @@ export function ResourceIconsLab() {
         ))}
       {section === "Kept" && (
         <>
-          <p>
-            Other resources, all nine troop tiers and Labor keep their art. Utilities use the approved Ivory relief
-            style.
-          </p>
           <div className="rss-inventory">
             {study.kept.map((meaning) => (
               <Comparison key={meaning} meaning={meaning} versions={["current"]} />

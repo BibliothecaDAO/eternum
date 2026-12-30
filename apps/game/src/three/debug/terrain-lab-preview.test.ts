@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { TerrainField } from "@/three/terrain/terrain-field";
-import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
+import {
+  createFoggedCoastTerrainRequest,
+  createTropicalCoastTerrainRequest,
+} from "@/three/terrain/verification/terrain-verification-fixtures";
 import { BiomeType } from "@bibliothecadao/types";
 import { buildTerrainLabRequest, DEFAULT_TERRAIN_LAB_PREVIEW } from "../../testing/terrain/terrain-lab-preview";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("terrain lab previews", () => {
   it("preserves fixture biome data and fog boundaries in a dedicated Ethereal preview", () => {
-    const source = createTerrainVerificationRequest("tropical-coast");
+    const source = createTropicalCoastTerrainRequest();
     const original = structuredClone(source);
     const request = buildTerrainLabRequest(
       source,
@@ -28,7 +31,7 @@ describe("terrain lab previews", () => {
   it.each(["fixture", "clear", "frontier", "covered"] as const)(
     "builds a consistent %s exploration state without mutating the fixture",
     (fog) => {
-      const source = createTerrainVerificationRequest("fog-coast");
+      const source = createFoggedCoastTerrainRequest();
       const original = structuredClone(source);
       const request = buildTerrainLabRequest(source, { ...DEFAULT_TERRAIN_LAB_PREVIEW, fog }, { col: 8, row: 5 });
       expect(() => new TerrainField(request)).not.toThrow();
@@ -45,7 +48,7 @@ describe("terrain lab previews", () => {
   it.each(Object.values(BiomeType).filter((biome) => biome !== BiomeType.None))(
     "previews %s under the same exploration boundary",
     (biome) => {
-      const source = createTerrainVerificationRequest("tropical-coast");
+      const source = createTropicalCoastTerrainRequest();
       const request = buildTerrainLabRequest(
         source,
         { ...DEFAULT_TERRAIN_LAB_PREVIEW, biome, fog: "frontier" },

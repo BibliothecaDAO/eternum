@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION, aspects } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, aspects, sharedWords } from "@bibliothecadao/types";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import productionRelease from "../../../../deploy/release/production.json";
 import {
@@ -39,7 +39,8 @@ const ROSTER_MEMBER_FIELDS = {
   realm_id: "realm_id",
   owner: "owner",
   glory: `glory as ${gloryUnitNote}`,
-  ancient_seal: "ancient_seal (whether the owner holds the Ancient Seal in that game)",
+  ancient_seal: `ancient_seal (whether the owner holds the ${sharedWords.ancientSeal.one} in that game)`,
+  eternal_glory: `eternal_glory as the owner's Glory across all seasons, a decimal string scaled by ${precisionText}`,
 } satisfies Record<keyof HeraldAspectRosterMember, string>;
 
 export const SNAPSHOT_MODELS = [
@@ -53,15 +54,14 @@ export const SNAPSHOT_MODELS = [
   "DeepArmy",
   "DeepSite",
   "GarrisonSlot",
-  "AltarBar",
-  "WorldBane",
-  "TeamBane",
+  "AltarMinutes",
+  "BoonDay",
   "Seal",
   "Structure",
 ] as const;
 
 export const LEADERBOARD_RULE =
-  "Calling /games/:id/leaderboard on a Season 1 game returns 404 season_one_ranks_aspects, so read /games/:id/aspects/:aspect_id/members instead.";
+  "Calling /games/:id/leaderboard on a Frontier season game returns 404 season_one_ranks_aspects, so read /games/:id/aspects/:aspect_id/members instead.";
 
 export const RATE_ETIQUETTE = [
   `Most Herald routes set Cache-Control: no-store (/games/:id/stats sets public, max-age=${STATS_CACHE_SECONDS}), so cache responses on your side for at least 60 seconds (or 1 hour for dashboards and spreadsheets).`,
@@ -88,7 +88,8 @@ const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "re
   },
   health: {
     params: "none",
-    returns: "confirmed_block, decoded_models, service, success, undecodable_events",
+    returns:
+      "confirmed_block, decoded_models, service, success, undecodable_events, and stopped_games when a game could not be read",
   },
   snapshot: {
     params:
@@ -126,7 +127,7 @@ const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "re
   review: {
     params: "optional ?actor=0x... and &visit=0x...",
     returns:
-      "the finished game's frozen rows within that reader's scope, as its live stream held them: a spectator's without ?actor (404 while the game is live)",
+      "the finished game's frozen rows within that reader's scope, as its live stream held them, with AspectActivity: a spectator's without ?actor (404 while the game is live)",
   },
   schema: "undocumented",
   giftSeals: "undocumented",
@@ -185,7 +186,7 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     `- Call GET ${heraldUrl}/games first.`,
     "- Pick the game whose name matches /^frontier-\\d+$/ for the season game.",
     "",
-    `Aspect IDs: ${aspectListLine}.`,
+    `Faction IDs (the data calls a Faction an aspect): ${aspectListLine}.`,
     "",
     "Units and encoding:",
     `- Snapshot row numbers are hex strings ("0x..."). Parse with BigInt(value) and divide raw resource, troop, or Glory amounts by ${precisionText} (10^9).`,
@@ -205,12 +206,12 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     `- ${LEADERBOARD_RULE}`,
     "",
     "Example questions you can answer for me:",
-    "1. Show the top Glory earners per Aspect this season.",
-    "2. Show my Aspect's standing (hyperstructure height, member count, top 10 Glory).",
-    "3. Export all Aspect rosters as a CSV.",
+    "1. Show the top Glory earners per Faction this season.",
+    "2. Show my Faction's standing (Progress, member count, top 10 Glory).",
+    "3. Export all Faction rosters as a CSV.",
     "4. Count realms created per UTC day.",
     "",
-    "My question: Show the top Glory earners per Aspect this season.",
+    "My question: Show the top Glory earners per Faction this season.",
   ].join("\n");
 };
 

@@ -4,9 +4,6 @@ A lab proof that starts its own client does it through `scripts/lib/dev-client.m
 picks, stopped whatever happens, or the server `--base-url` names. Proofs of pages that need no dev server take a base
 URL and use `scripts/prove-run.mjs`.
 
-App painting comparison: `/lab/kit/app-art` shows Season and Blitz Results beside their existing reference art. Follow
-each page link to see the painting on its real component with local app fixtures.
-
 ## Rooms
 
 Open `/lab` in the dev environment: it opens on Kit → HUD sheet. The header's first row holds the rooms and the two
@@ -23,23 +20,21 @@ page by adding its entry there.
 `lab-app.tsx` owns the header, boot state and viewport; pages own their controls and renderer lifecycles. App fixtures
 restore their network and identity overrides when you leave them.
 
-| Room   | Page                                    | Views and address                                                                                   | Users                                                   |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Kit    | HUD sheet                               | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`      | Owner; `hud:capture`, `hud:check`                       |
-| Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                      | Owner; `prove:app`                                      |
-| Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests` | Owner; `icons:prove`                                    |
-| Kit    | Words                                   | `/lab/kit/words`                                                                                    | Owner                                                   |
-| HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                           | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat` |
-| HUD    | App pages                               | `/lab/app/:screen/*`                                                                                | Owner; `prove:app`, `prove:shell`                       |
-| Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain            | Owner; `playtest --steps lab-spire`                     |
-| Game   | Day end                                 | `/lab/day-end`                                                                                      | Owner; `prove:day-end`                                  |
-| Art    | Biomes                                  | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers          | Art; owner; `scripts/icons/render-models.mjs`           |
-| Art    | Motion                                  | `/lab/motion` (`subject`, `clip`, `biome`): every rigged troop and beast, each of its animations    | Art; owner; `prove:motion`                              |
-| Studio | Set                                     | `/lab/studio`: see Film studio below                                                                | Reels; `studio:record`                                  |
+| Room   | Page                                                   | Views and address                                                                                         | Users                                                    |
+| ------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Kit    | HUD sheet                                              | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`            | Owner; `hud:capture`, `hud:check`                        |
+| Kit    | Icons                                                  | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`       | Owner; `icons:prove`                                     |
+| Kit    | Words                                                  | `/lab/kit/words`                                                                                          | Owner                                                    |
+| HUD    | In game                                                | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                 | Owner; `capture:hud-lab`, `prove:windows`                |
+| HUD    | App pages                                              | `/lab/app/:screen/*`                                                                                      | Owner; `playtest:panels`                                 |
+| Game   | Spire, Realm upgrade, Painted buildings, Nature places | `/lab/game?scenario=spire`, `realm`, `painted-buildings`, `nature-places`: the game itself on a lab chain | Owner; `playtest --steps lab-spire`, `lab-nature-places` |
+| Game   | Day end                                                | `/lab/day-end`                                                                                            | Owner; `prove:day-end`                                   |
+| Art    | Biomes                                                 | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers                | Art; owner; `scripts/icons/render-models.mjs`            |
+| Art    | Motion                                                 | `/lab/motion` (`subject`, `clip`, `biome`): every rigged troop and beast, each of its animations          | Art; owner; `prove:motion`                               |
+| Studio | Set                                                    | `/lab/studio`: see Film studio below                                                                      | Reels; `studio:record`                                   |
 
 `/lab/kit/standings` shows the Blitz player list. Open a player, then press Players to return; on desktop the list stays
-beside the card. `pnpm --dir apps/game prove:app <base-url> <out-dir> phone` includes this path. The retired long-format
-tribe fixture is removed.
+beside the card. The retired long-format tribe fixture is removed.
 
 `/lab/game?scenario=deep` opens at the size-one Heart. Select Army 1 beside the allied Altar, then open the site's card.
 `deep-grown` opens at size three with a different gate assignment. `deep-settling` shows a prepared growth day whose
@@ -57,8 +52,8 @@ suppression; its same forecast tests retain the attacker through every guard slo
 HUD → In game lists every state and part the lab draws for the game switched to: Frontier's HUD as the game mounts it
 (`/lab/kit/unified/frontier`, `frontier-army`), the Frontier HUD lab's states by moment (`/lab/kit/hud/<state>`), then
 its parts; Blitz's HUD as mounted (`/lab/kit/unified/<view>`) and its parts (guidance, build order, building on a plot,
-construction cards, deploy, panels, area D, windows, chat). The picked one (`show`) is drawn in a desktop frame (1440
-× 900) and a phone frame (390 × 844) side by side, or one of them (`device`). Each frame is the state's own address with
+construction cards, deploy, panels, area D, windows). The picked one (`show`) is drawn in a desktop frame (1440 × 900)
+and a phone frame (390 × 844) side by side, or one of them (`device`). Each frame is the state's own address with
 `capture=1` at that size, so the phone's layout and CSS are the game's own; "open alone" opens it in the lab.
 
 ## Run and verify
@@ -154,21 +149,18 @@ the season's end, whose takes alone lay the Mist.
   with `transcript.json`. Rerun it for the same clip; recordings are evidence, never committed.
 
 `/lab/game?scenario=battle-target` sends Archers through two attacks on a melee beast; `deep-battle-target` faces
-Knights in a guard slot. Select the army, open the site card and Attack twice. The landing playtest's
-`lab-battle-target` and `lab-deep-battle-target` drive those paths on desktop and phone, compare the exact preview and
-resulting facts with the native-tested `frontier-marks.txt` receipts, and retain screenshots. Site cards show the
-guard's Melee/Ranged mark from its troop fact. These are lab proofs.
+Knights in a guard slot. Select the army, open the site card and Attack twice. The scenes `lab-battle-target` and
+`lab-deep-battle-target` drive those paths on desktop and phone, compare the exact preview and resulting facts with the
+native-tested `frontier-marks.txt` receipts, and retain screenshots. Site cards show the guard's Melee/Ranged mark from
+its troop fact. These are lab proofs.
 
-Frontier town: open the Realm, tap a free plot and choose Range or Conscription Camp from City, or Rations Depot from
-Kingdom. The Range produces Archers for Deploy. Tap the Camp or Depot to buy its next tier: Camp increases all troop
-buildings’ output; Depot reduces deployment and reinforcement wheat. Each is unique and construction buys its first
-tier. Logistics remains on the Supply Yard. The painted-buildings lab includes every town building.
+Frontier town: open the Realm, tap a free plot and choose Range from City. The Range produces Archers for Deploy. The
+painted-buildings lab includes every building a Frontier castle opens.
 
-The landing playtest's `lab-town` opens `/lab/game?scenario=town` on desktop and phone, selects Archers in Deploy, then
-deploys 400. It checks the new army, the 200 Archers left, and the 280 wheat left after the first Depot tier. This is a
-lab proof; the native command suite proves Range production and both town research ladders.
+The scene `lab-town` opens `/lab/game?scenario=town` on desktop and phone, selects Archers in Deploy, then deploys 400.
+It checks the new army, the 200 Archers left, and the 280 wheat left after the first Depot tier. This is a lab proof;
+the native command suite proves Range production and both town research ladders.
 
 `/lab/game?scenario=oath-battle-target` repeats the map attack with Power and Giants. A Deep garrison holds no Oaths.
-The landing playtest's `lab-oath-battle-target` checks the preview and the result against `oath-damage.txt` on desktop
-and phone, retaining screenshots. The ordinary Oath pick and held slots show the three effects from generated contract
-constants. These are lab proofs.
+The scene `lab-oath-battle-target` checks the preview and the result against `oath-damage.txt`, retaining screenshots.
+The ordinary Oath pick and held slots show the three effects from generated contract constants. These are lab proofs.

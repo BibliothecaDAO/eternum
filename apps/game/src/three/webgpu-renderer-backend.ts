@@ -1,3 +1,5 @@
+import { PCFShadowMap } from "three";
+import { GRAPHICS_POWER } from "./graphics-chip";
 import { configureRendererColorOutput } from "./renderer-color-output";
 import { MapFinish } from "./map-finish";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
@@ -6,6 +8,7 @@ import type { RendererSurfaceLike } from "./renderer-backend";
 import { markRendererDiagnosticDeviceLost, recordRendererDiagnosticUncapturedError } from "./renderer-diagnostics";
 import { reportRendererValidationError } from "./renderer-failure-reporting";
 import type { GraphicsDevice } from "./graphics-preferences";
+import { BACKEND_LOOKS } from "./backend-looks";
 import { compilesShadersSynchronously } from "./pipeline-compiler";
 import {
   canDraw3d,
@@ -17,13 +20,16 @@ import {
   type RendererBackend,
   type RendererDeviceLostEvent,
   type RendererFramePipeline,
+  type RendererPresentation,
   type RendererFallbackReason,
+  type RendererView,
 } from "./renderer-backend";
 import type { RendererBuildMode } from "./renderer-build-mode";
 import { recordRendererStartupTiming } from "./perf/renderer-startup-telemetry";
 import { renderRendererOverlayPasses } from "./renderer-overlay-passes";
 import { instrumentGpuBackendHotPaths } from "./gpu-backend-hot-path-instrumentation";
 import { ownRendererWork, type OwnedRenderer } from "./renderer-work-owners";
+import { lateLoads } from "@/utils/late-loads";
 
 interface WebGPURendererSurface extends RendererSurfaceLike {
   init(): Promise<void>;
@@ -62,6 +68,7 @@ interface WebGPURendererDevice {
 
 interface WebGPURendererBackendDependencies {
   createRenderer(input: {
+    antialias: boolean;
     forceWebGL: boolean;
     pixelRatio: number;
     signal: AbortSignal;
@@ -71,29 +78,32 @@ interface WebGPURendererBackendDependencies {
   canDraw3d(): boolean;
 }
 
-type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
+type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> &
+  Partial<Pick<MapFinish, "setLens" | "dropLens">>;
 
 interface WebGpuRendererModules {
-  threeWebGPUModule: typeof import("three/webgpu");
+  rendererModule: typeof import("./webgpu-renderer");
 }
 
 async function createDefaultWebGPURenderer(input: {
+  antialias: boolean;
   forceWebGL: boolean;
   pixelRatio: number;
   signal: AbortSignal;
 }): Promise<CreatedWebGPURenderer> {
   const moduleImportStartedAt = performance.now();
-  const { threeWebGPUModule } = await loadWebGpuRendererModules(input.signal);
+  const { rendererModule } = await loadWebGpuRendererModules(input.signal);
   recordRendererStartupTiming("webgpu-module-import", performance.now() - moduleImportStartedAt);
 
-  const { PCFShadowMap, WebGPURenderer } = threeWebGPUModule as typeof import("three/webgpu");
+  const { WebGPURenderer } = rendererModule;
 
   throwIfAborted(input.signal);
   const forceWebGL = input.forceWebGL;
   const rendererCreateStartedAt = performance.now();
   const renderer = new WebGPURenderer({
+    antialias: input.antialias,
     forceWebGL,
-    powerPreference: "high-performance",
+    powerPreference: GRAPHICS_POWER,
   }) as unknown as WebGPURendererSurface;
 
   renderer.autoClear = false;
@@ -148,8 +158,7 @@ let webGpuRendererModulesPromise: Promise<WebGpuRendererModules> | null = null;
 async function importWebGpuRendererModules(): Promise<WebGpuRendererModules> {
   // Let the real renderer request its adapter once; do not import the capability addon
   // whose top-level adapter await can block module evaluation.
-  const threeWebGPUModule = await import("three/webgpu");
-  return { threeWebGPUModule: threeWebGPUModule as typeof import("three/webgpu") };
+  return { rendererModule: await lateLoads.load(() => import("./webgpu-renderer")) };
 }
 
 async function loadWebGpuRendererModules(signal?: AbortSignal): Promise<WebGpuRendererModules> {
@@ -378,14 +387,29 @@ function renderClearedMainScene(
   finish: SceneFinish,
   pipeline: RendererFramePipeline,
 ): void {
+  renderCleared(renderer, () => finish.render(pipeline.mainScene, pipeline.mainCamera));
+}
+
+function presentPicture(renderer: RendererSurfaceLike, { scene, camera }: RendererPresentation): void {
+  renderer.setRenderTarget?.(null);
+  renderCleared(renderer, () => renderer.render(scene, camera));
+}
+
+function renderCleared(renderer: RendererSurfaceLike, render: () => void): void {
   const previousAutoClear = renderer.autoClear;
   renderer.autoClear = true;
   try {
-    finish.render(pipeline.mainScene, pipeline.mainCamera);
+    render();
   } finally {
     renderer.autoClear = previousAutoClear;
   }
 }
+
+const WINDOW_VIEW: RendererView = {
+  antialias: false,
+  setsCanvasStyle: true,
+  size: () => [window.innerWidth, window.innerHeight],
+};
 
 export function createWebGPURendererBackend(
   options: {
@@ -394,6 +418,7 @@ export function createWebGPURendererBackend(
     pixelRatio: number;
     settleGraphics: (device: GraphicsDevice) => void;
     requestedMode: RendererBuildMode;
+    view?: RendererView;
   },
   dependencies: Partial<WebGPURendererBackendDependencies> = defaultDependencies,
 ): RendererBackend {
@@ -401,6 +426,7 @@ export function createWebGPURendererBackend(
     ...defaultDependencies,
     ...dependencies,
   } satisfies WebGPURendererBackendDependencies;
+  const view = options.view ?? WINDOW_VIEW;
   let renderer: RendererSurfaceLike | undefined;
   let finish: SceneFinish | undefined;
   let requestedPixelRatio = options.pixelRatio;
@@ -408,8 +434,9 @@ export function createWebGPURendererBackend(
   const sizeRenderer = (width: number, height: number) => {
     if (!renderer) return;
     renderer.setPixelRatio(fitPixelRatioToDevice(requestedPixelRatio, width, height, maxTextureSize));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, view.setsCanvasStyle);
   };
+  const sizeToView = () => sizeRenderer(...view.size());
   let cleanupDeviceDiagnostics: (() => void) | undefined;
 
   const startRendererLane = async (forceWebGL: boolean): Promise<InitializedRendererLane> => {
@@ -426,6 +453,7 @@ export function createWebGPURendererBackend(
 
     const startupPromise = (async (): Promise<InitializedRendererLane> => {
       createdRenderer = await resolvedDependencies.createRenderer({
+        antialias: view.antialias,
         forceWebGL,
         pixelRatio: options.pixelRatio,
         signal: abortController.signal,
@@ -437,7 +465,7 @@ export function createWebGPURendererBackend(
 
       try {
         createdRenderer.renderer.setPixelRatio(options.pixelRatio);
-        createdRenderer.renderer.setSize(window.innerWidth, window.innerHeight);
+        createdRenderer.renderer.setSize(...view.size(), view.setsCanvasStyle);
         const rendererInitStartedAt = resolvedDependencies.now();
         const initializingRenderer = createdRenderer.renderer;
         try {
@@ -561,11 +589,12 @@ export function createWebGPURendererBackend(
         cleanupDeviceDiagnostics = lane.releaseDeviceDiagnostics;
         renderer = lane.renderer;
         maxTextureSize = readMaxTextureSize(lane.renderer);
-        sizeRenderer(window.innerWidth, window.innerHeight);
+        sizeToView();
         const device = {
-          drawsWithWebGpu: lane.activeMode === "webgpu",
+          look: BACKEND_LOOKS[lane.activeMode],
           compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
           isPhone: options.isMobileDevice,
+          memoryGb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
         };
         options.settleGraphics(device);
         finish = resolvedDependencies.createFinish(lane.renderer);
@@ -587,13 +616,12 @@ export function createWebGPURendererBackend(
       if (!renderer || !finish) return;
       const previousTarget = renderer.getRenderTarget?.();
       const previousMRT = renderer.getMRT?.();
-      renderer.setRenderTarget?.(null);
+      renderer.setRenderTarget?.(pipeline.presents?.picture ?? null);
       renderer.setMRT?.(null);
       try {
-        renderMainFrameWithRecovery(renderer, finish, pipeline, () =>
-          sizeRenderer(window.innerWidth, window.innerHeight),
-        );
+        renderMainFrameWithRecovery(renderer, finish, pipeline, sizeToView);
         renderRendererOverlayPasses(renderer, pipeline);
+        if (pipeline.presents) presentPicture(renderer, pipeline.presents);
       } finally {
         renderer.setRenderTarget?.(previousTarget ?? null);
         renderer.setMRT?.(previousMRT ?? null);
@@ -604,6 +632,9 @@ export function createWebGPURendererBackend(
     },
     setLens(lens) {
       finish?.setLens?.(lens);
+    },
+    dropLens() {
+      finish?.dropLens?.();
     },
   };
 }

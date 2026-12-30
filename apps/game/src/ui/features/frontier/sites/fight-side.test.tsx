@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { formatShort } from "@bibliothecadao/types";
 
 import { words } from "@/ui/design-system/kit/words";
-import { FightSide, fightFigures, type Kept } from "./fight-side";
+import { fightFigures } from "./fight-figures";
+import { FightSide, type Kept } from "./fight-side";
 
 const drawn = (before: number | undefined, kept: Kept, side: "ours" | "theirs" = "ours") =>
   new DOMParser().parseFromString(

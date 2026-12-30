@@ -1,9 +1,18 @@
 import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
-import { CairoCustomEnum, CallData } from "starknet";
+import { CallData } from "starknet";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { nativeFactModels, nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
-import { creditFriendFragments, creditFriendPack, grantDirectSeal, grantStarknetWallet } from "./fragment-credit";
+import {
+  carryGlory,
+  creditFriendFragments,
+  creditFriendPack,
+  grantDirectSeal,
+  grantSkin,
+  grantStarknetWallet,
+  type PackCredit,
+} from "./fragment-credit";
 
 const admin = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
@@ -48,18 +57,66 @@ it("credits the sharer's account under the payout's own id as a friend's Fragmen
   ]);
 });
 
-it("credits a Starknet wallet's 100 Fragments under the id the contract reads the Starknet Bunker by, the same id on every retry", async () => {
+it("carries Season 1's Glory, to its last fraction, into the account's lifetime Glory, the same carry on every retry, with no game", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const carry = { chainId: "0x1", realmsId: "0x2", glory: "629250000000" };
+  await carryGlory(target("0x123"), carry);
+  await carryGlory(target("0x123"), carry);
+  const sent = { carry: { account: "0x123", glory: "629250000000" } };
+  expect(admin.mock.calls).toEqual([
+    ["carry_glory", sent],
+    ["carry_glory", sent],
+  ]);
+  await expect(carryGlory(target(null), carry)).rejects.toMatchObject({ code: "account_unavailable" });
+});
+
+it("grants an account a skin with no game, the same grant on every retry, and says which refusals no retry will change", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const grant = { chainId: "0x1", realmsId: "0x2", skin: 4 };
+  expect(await grantSkin(target("0x123"), grant)).toEqual({ skin: 4 });
+  await grantSkin(target("0x123"), grant);
+  const sent = { grant: { account: "0x123", skin: 4 } };
+  expect(admin.mock.calls).toEqual([
+    ["grant_skin", sent],
+    ["grant_skin", sent],
+  ]);
+  await expect(grantSkin(target(null), grant)).rejects.toMatchObject({ code: "account_unavailable" });
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", { cause: "Failure reason: ('skin is not granted by hand')." }),
+    );
+  await expect(grantSkin(target("0x123"), { ...grant, skin: 3 })).rejects.toMatchObject({
+    status: 400,
+    code: "invalid_skin_grant",
+  });
+  admin.mockReset().mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(grantSkin(target("0x123"), grant)).rejects.toMatchObject({
+    status: 503,
+    code: "skin_grant_unavailable",
+  });
+});
+
+it("gives a Starknet wallet's account the Starknet Bunker, then its 100 Fragments under one id, the same on every retry", async () => {
   admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
   const grant = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
   const id = starknetWalletCredit(0x123n).id.toString();
   expect(await grantStarknetWallet(target("0x123"), grant)).toEqual({ id, account: "0x123", amount: 100 });
+  const skin = ["grant_skin", { grant: { account: "0x123", skin: nativeIdentifiers.realmSkin.STARKNET_REALM_SKIN } }];
+  const fragments = ["credit_fragments", { game_id: 7, credit: { id, account: "0x123", amount: 100 } }];
+  expect(admin.mock.calls).toEqual([skin, fragments]);
+
+  admin.mockReset().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+  await expect(grantStarknetWallet(target("0x123"), grant)).rejects.toMatchObject({ status: 503 });
   await grantStarknetWallet(target("0x123"), grant);
-  const sent = { game_id: 7, credit: { id, account: "0x123", amount: 100 } };
-  expect(admin.mock.calls).toEqual([
-    ["credit_fragments", sent],
-    ["credit_fragments", sent],
-  ]);
+  expect(admin.mock.calls).toEqual([skin, fragments, skin, fragments]);
+
+  admin.mockReset().mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(grantStarknetWallet(target("0x123"), grant)).rejects.toMatchObject({ code: "skin_grant_unavailable" });
+  expect(admin.mock.calls).toEqual([skin]);
   await expect(grantStarknetWallet(target(null), grant)).rejects.toMatchObject({ status: 404 });
 });
 
@@ -108,7 +165,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
         credit: {
           id: creditIdOf(packCredit.id).toString(),
           account: "0x123",
-          pack_id: new CairoCustomEnum({ FillRelics10: {} }),
+          pack_id: 4,
         },
       },
     ],
@@ -119,7 +176,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
         credit: {
           id: creditIdOf(packCredit.id).toString(),
           account: "0x123",
-          pack_id: new CairoCustomEnum({ Welcome: {} }),
+          pack_id: 0,
         },
       },
     ],
@@ -150,6 +207,20 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
     status: 503,
     code: "pack_credit_unavailable",
   });
+});
+
+it("sends every offer under the contract's own number, and a Boon's pack with its day", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const id = creditIdOf(packCredit.id).toString();
+  const packIds = nativeFactModels.PackCredit.fields.pack_id.enum as readonly PackCredit["packId"][];
+  for (const packId of packIds) await creditFriendPack(target("0x123"), { ...packCredit, packId });
+  await creditFriendPack(target("0x123"), { ...packCredit, packId: "Boon", boonDay: 4 });
+  const credit = (pack_id: number) => ({ id, account: "0x123", pack_id });
+  expect(admin.mock.calls).toEqual([
+    ...packIds.map((_, pack_id) => ["credit_pack", { game_id: 7, credit: credit(pack_id) }]),
+    ["credit_boon_pack", { game_id: 7, credit: credit(packIds.indexOf("Boon")), day: 4 }],
+  ]);
 });
 
 it("credits a direct Seal idempotently via credit_seal, maps seal_already_held, already_credited, and game_ended from error.cause to 409, and rejects unknown accounts or mismatched chains", async () => {

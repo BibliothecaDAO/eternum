@@ -1,5 +1,5 @@
 import type { RankedWords } from "@bibliothecadao/types";
-import { formatDuration } from "@bibliothecadao/types";
+import { aspectName, formatDuration } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,6 +12,7 @@ import { attackOrder, type ArmyPlate, type MapPlate, type PlateTroops, type Stru
  */
 export type PlateSegment =
   | { kind: "owner"; text: string }
+  | { kind: "team"; text: string }
   | { kind: "title"; text: string }
   | { kind: "word"; text: string }
   | { kind: "label"; text: string }
@@ -27,30 +28,19 @@ export type PlateSegment =
 
 type PlateRow = readonly PlateSegment[];
 
-/**
- * What a plate says opened, row by row (the owner's rounds 5 and 6 of the map labels, the sheet's round 3), at most
- * three, from the most important fact down. No id anywhere. At rest a thing is its token (map-plate-token.tsx).
- *
- * - An army: "player | home realm" as on that realm's plate ("clientlane | Stolsli"), then its troops, then its stamina
- *   on its own row, the bar with its exact "84/150" (owner, map labels 2026-10-18).
- * - A realm or a hyperstructure: "player | name", its guard slots in attack order, each with its stamina under it, and
- *   a row of troops on their way, each time before its troops. In a game with no guard slots (Frontier) a realm has no
- *   guard to tell, so no guard row: nobody can attack it (owner, map labels 2026-10-19).
- * - A camp or a rift: its owner, its lore name and kind, and its guard with what it holds beside it.
- */
 export const plateRows = (plate: MapPlate): PlateRow[] => {
   if (plate.kind === "army") return armyRows(plate);
   return plate.named ? placeRows(plate) : siteRows(plate);
 };
 
 const armyRows = (plate: ArmyPlate): PlateRow[] => [
-  whose(plate.owner, plate.homeName),
+  whose(plate, plate.homeName),
   [{ kind: "troops", troops: plate.troops }],
   ...(plate.stamina ? [[{ kind: "stamina", ...plate.stamina } as const]] : []),
 ];
 
 const placeRows = (plate: StructurePlate): PlateRow[] => {
-  const rows: PlateRow[] = [whose(plate.owner, plate.name)];
+  const rows: PlateRow[] = [whose(plate, plate.name)];
   if (plate.guards) rows.push(guard(plate.guards));
   if (plate.arrivals.length > 0) rows.push(arrivals(plate));
   return rows;
@@ -68,9 +58,9 @@ const siteRows = (plate: StructurePlate): PlateRow[] => {
     ? [...(plate.guards ? [{ kind: "divider" } as const] : []), rewardSegment(plate.reward)]
     : [];
   const arriving = plate.arrivals.length > 0 ? [{ kind: "divider" } as const, ...arrivals(plate)] : [];
-  const owner = plate.beast ? words.siteTitle(plate.place, plate.name, plate.beast) : plate.owner;
+  const title = plate.beast && words.siteTitle(plate.place, plate.name, plate.beast);
   const rows: PlateRow[] = [
-    owner ? [{ kind: "owner", text: owner }] : [],
+    title ? [{ kind: "owner", text: title }] : plate.beast ? [] : ownerSegments(plate),
     !plate.beast && plate.place && plate.place !== plate.name ? [name, { kind: "word", text: plate.name }] : [name],
     [...(plate.guards ? guard(plate.guards) : []), ...holds, ...arriving],
   ];
@@ -85,11 +75,19 @@ const rewardSegment = (reward: RankedWords | string): PlateSegment =>
  * A player and their realm, the same on a realm's plate and on an army's from it: "clientlane | Stolsli". A realm not
  * known leaves the player alone, never an empty name.
  */
-const whose = (owner: string, realm: string): PlateRow => [
-  ...(owner ? [{ kind: "owner", text: owner } as const] : []),
-  ...(owner && realm ? [{ kind: "divider" } as const] : []),
+const whose = (plate: MapPlate, realm: string): PlateRow => [
+  ...ownerSegments(plate),
+  ...(plate.owner && realm ? [{ kind: "divider" } as const] : []),
   ...(realm ? [{ kind: "title", text: realm } as const] : []),
 ];
+
+const ownerSegments = ({ owner, ownerAspect }: MapPlate): PlateSegment[] => {
+  if (!owner) return [];
+  return [
+    { kind: "owner", text: owner },
+    ...(ownerAspect === undefined ? [] : [{ kind: "team", text: words.ownerAspect(aspectName(ownerAspect)) } as const]),
+  ];
+};
 
 /**
  * A guard: none, "Undefended"; else every slot in the order an attacker meets them, each with its stamina under it

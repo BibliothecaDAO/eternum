@@ -1,11 +1,11 @@
-import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
+import type { PackForSale } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 
 import { gameRefOf, type DirectoryGame } from "../herald";
 import { chooseSeason, isOpenSeason } from "../season-pick";
 
 export type DirectPurchaseTarget =
-  | { readonly kind: "pack"; readonly packId: ShopPackId; readonly gift?: true }
+  | { readonly kind: "pack"; readonly packId: PackForSale; readonly gift?: true }
   | { readonly kind: "seal"; readonly gift?: true };
 
 export type ShopOrder = number | DirectPurchaseTarget;
@@ -20,6 +20,7 @@ export const paidOrderOf = (order: ShopOrder): PaidOrder =>
 export const orderOfPaid = (paid: PaidOrder): ShopOrder => paid.target ?? paid.fragments;
 
 export const FRAGMENTS_PATH = "/shop";
+export const FRAGMENTS_SHELF_PATH = `${FRAGMENTS_PATH}#fragments`;
 
 export const shopGameOf = (search: string, games: readonly DirectoryGame[]): GameRef | null => {
   const season = chooseSeason(games, true);

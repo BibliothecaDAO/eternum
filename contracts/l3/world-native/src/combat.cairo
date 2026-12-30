@@ -1,6 +1,7 @@
 use core::num::traits::Zero;
 use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use crate::biome::Biome;
+use crate::logic::family_combat::{Wounds, take_losses};
 use crate::math::PercentageValueImpl;
 use crate::rules::{RESOURCE_PRECISION, TroopDamageConfig, TroopStaminaConfig};
 use crate::stamina::StaminaSourceTrait;
@@ -31,12 +32,14 @@ pub struct CombatContext {
     pub timestamp: u64,
     pub attacker_biome: Biome,
     pub defender_biome: Biome,
-    // Frontier counts player-held slots; unowned beasts receive no Knight protection.
     pub attacker_is_structure_guard: bool,
     pub defender_is_structure_guard: bool,
     pub attacker_oaths: u16,
     pub defender_oaths: u16,
     pub attacker_twin_damage: u128,
+    pub ambush: bool,
+    pub attacker_strength: crate::boss_powers::Strength,
+    pub defender_strength: crate::boss_powers::Strength,
 }
 
 
@@ -101,30 +104,6 @@ pub impl TroopsImpl of TroopsTrait {
         }
     }
 
-    fn stamina_travel_bonus(ref self: Troops, biome: Biome, troop_stamina_config: TroopStaminaConfig) -> (bool, u16) {
-        let value = troop_stamina_config.stamina_bonus_value;
-        match biome {
-            Biome::None | Biome::Beach | Biome::Snow | Biome::Underground => (false, 0),
-            Biome::DeepOcean | Biome::Ocean => (false, value),
-            Biome::Scorched => (true, value),
-            Biome::Bare | Biome::Tundra | Biome::TemperateDesert | Biome::Shrubland | Biome::Grassland |
-            Biome::SubtropicalDesert => { (false, if self.category == TroopType::Paladin {
-                value
-            } else {
-                0
-            }) },
-            Biome::Taiga | Biome::TemperateDeciduousForest | Biome::TemperateRainForest |
-            Biome::TropicalSeasonalForest |
-            Biome::TropicalRainForest => {
-                (self.category == TroopType::Paladin, if self.category == TroopType::Paladin {
-                    value
-                } else {
-                    0
-                })
-            },
-        }
-    }
-
     fn _refund_multiplier(a_damage: Fixed, b_damage: Fixed) -> Fixed {
         if a_damage == FixedTrait::ZERO() {
             return FixedTrait::ZERO();
@@ -135,10 +114,10 @@ pub impl TroopsImpl of TroopsTrait {
         let _2_POINT_5: Fixed = FixedTrait::new(46116860184273879040, false);
         let _10_POINT_0: Fixed = FixedTrait::new(184467440737095516160, false);
 
-        let ratio = a_damage / b_damage;
-        if ratio >= _10_POINT_0 {
+        if a_damage >= b_damage * _10_POINT_0 {
             return FixedTrait::ONE();
         }
+        let ratio = a_damage / b_damage;
         if ratio <= _2_POINT_5 {
             return FixedTrait::ZERO();
         }
@@ -167,14 +146,6 @@ pub impl TroopsImpl of TroopsTrait {
 
     fn _combat_percent_multiplier(numerator: u16) -> Fixed {
         return FixedTrait::new(numerator.into(), false) / FixedTrait::new(100, false);
-    }
-
-    fn _incoming_damage_multiplier(ref self: Troops, is_structure_guard: bool) -> Fixed {
-        if is_structure_guard && self.category == TroopType::Knight {
-            return Self::_combat_percent_multiplier(crate::rules::FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT.into());
-        }
-
-        1_u8.into()
     }
 
     fn _outgoing_damage_multiplier(ref self: Troops) -> Fixed {
@@ -249,12 +220,15 @@ pub impl TroopsImpl of TroopsTrait {
         let ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = if ranged {
             1_u8.into()
         } else {
-            alpha._biome_damage_bonus(context.attacker_biome, troop_damage_config)
+            crate::logic::land::damage_multiplier(
+                alpha.category, context.attacker_biome, troop_damage_config.damage_biome_bonus_num,
+            )
         };
         let BRAVO_NUM_TROOPS: Fixed = (bravo.count / RESOURCE_PRECISION).into();
         let BRAVO_TIER_BONUS: Fixed = bravo._tier_bonus(troop_damage_config).into();
-        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = bravo
-            ._biome_damage_bonus(context.defender_biome, troop_damage_config);
+        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = crate::logic::land::damage_multiplier(
+            bravo.category, context.defender_biome, troop_damage_config.damage_biome_bonus_num,
+        );
         let TOTAL_NUM_TROOPS: Fixed = ALPHA_NUM_TROOPS + BRAVO_NUM_TROOPS;
         let EFFECTIVE_BETA: Fixed = Self::_effective_beta();
         let mut BRAVO_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
@@ -290,6 +264,13 @@ pub impl TroopsImpl of TroopsTrait {
         }
         if context.attacker_is_structure_guard && alpha.category == TroopType::Knight {
             BRAVO_DAMAGE_DEALT *= Self::_combat_percent_multiplier(85);
+        }
+        let scout_damage: Fixed = Self::_combat_percent_multiplier(crate::rules::BLITZ_SCOUT_DAMAGE_PERCENT.into());
+        if alpha.category == TroopType::Paladin {
+            ALPHA_DAMAGE_DEALT *= scout_damage;
+        }
+        if bravo.category == TroopType::Paladin {
+            BRAVO_DAMAGE_DEALT *= scout_damage;
         }
         if ranged {
             BRAVO_DAMAGE_DEALT = FixedTrait::ZERO();
@@ -402,9 +383,11 @@ pub impl TroopsImpl of TroopsTrait {
             );
 
         // ensure alpha has enough stamina to launch attack
-        let attack_stamina = crate::oaths::attack_stamina(
-            context.attacker_oaths, troop_stamina_config.stamina_attack_req,
-        );
+        let attack_stamina = if context.ambush {
+            0
+        } else {
+            crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req)
+        };
         assert!(
             alpha.stamina.inline().amount >= attack_stamina.into(),
             "you have {} stamina, but need {} to launch attack",
@@ -438,15 +421,12 @@ pub impl TroopsImpl of TroopsTrait {
         let BRAVO_TIER_BONUS: Fixed = bravo._tier_bonus(troop_damage_config).into();
         let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = bravo
             ._biome_damage_bonus(context.defender_biome, troop_damage_config);
-        let TOTAL_NUM_TROOPS: Fixed = ALPHA_NUM_TROOPS + BRAVO_NUM_TROOPS;
-        let EFFECTIVE_BETA: Fixed = Self::_effective_beta();
         let mut BRAVO_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
             * BRAVO_NUM_TROOPS
             * BRAVO_TIER_BONUS
             * BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER
             * BRAVO_BATTLE_TIMER_DAMAGE_MULTIPLIER
-            / ALPHA_TIER_BONUS
-            / TOTAL_NUM_TROOPS.pow(EFFECTIVE_BETA));
+            / ALPHA_TIER_BONUS);
 
         let mut ALPHA_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
             * ALPHA_NUM_TROOPS
@@ -454,11 +434,8 @@ pub impl TroopsImpl of TroopsTrait {
             * ALPHA_STAMINA_BONUS_DAMAGE_MULTIPLIER
             * ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER
             * ALPHA_BATTLE_TIMER_DAMAGE_MULTIPLIER
-            / BRAVO_TIER_BONUS
-            / TOTAL_NUM_TROOPS.pow(EFFECTIVE_BETA));
+            / BRAVO_TIER_BONUS);
 
-        ALPHA_DAMAGE_DEALT *= bravo._incoming_damage_multiplier(context.defender_is_structure_guard);
-        BRAVO_DAMAGE_DEALT *= alpha._incoming_damage_multiplier(context.attacker_is_structure_guard);
         ALPHA_DAMAGE_DEALT *= alpha._outgoing_damage_multiplier();
         BRAVO_DAMAGE_DEALT *= bravo._outgoing_damage_multiplier();
 
@@ -513,12 +490,28 @@ pub impl TroopsImpl of TroopsTrait {
             crate::oaths::damage_multiplier(
                 context.defender_oaths, context.attacker_oaths, context.attacker_is_structure_guard,
             );
+        ALPHA_DAMAGE_DEALT *= crate::logic::family_combat::bps_multiplier(context.attacker_strength.damage_bps);
+        BRAVO_DAMAGE_DEALT *= crate::logic::family_combat::bps_multiplier(context.defender_strength.damage_bps);
         let alpha_bow = alpha.category == TroopType::Archer;
         let bravo_bow = bravo.category == TroopType::Archer;
-        if alpha_bow && !bravo_bow {
-            BRAVO_DAMAGE_DEALT *= Self::_surviving_fraction(BRAVO_NUM_TROOPS, ALPHA_DAMAGE_DEALT);
+        if context.ambush || (alpha_bow && !bravo_bow) {
+            BRAVO_DAMAGE_DEALT *=
+                crate::logic::family_combat::fraction_after_first_strike(
+                    bravo.count,
+                    BRAVO_NUM_TROOPS,
+                    ALPHA_DAMAGE_DEALT,
+                    context.defender_strength.shield,
+                    context.attacker_strength.execution_bps,
+                );
         } else if bravo_bow && !alpha_bow {
-            ALPHA_DAMAGE_DEALT *= Self::_surviving_fraction(ALPHA_NUM_TROOPS, BRAVO_DAMAGE_DEALT);
+            ALPHA_DAMAGE_DEALT *=
+                crate::logic::family_combat::fraction_after_first_strike(
+                    alpha.count,
+                    ALPHA_NUM_TROOPS,
+                    BRAVO_DAMAGE_DEALT,
+                    context.attacker_strength.shield,
+                    context.defender_strength.execution_bps,
+                );
         }
 
         ////////////////////////////////////
@@ -568,7 +561,7 @@ pub impl TroopsImpl of TroopsTrait {
         troop_damage_config: TroopDamageConfig,
         tick_seconds: u64,
         cooldown_seconds: u32,
-    ) {
+    ) -> Wounds {
         let (alpha_damage_dealt, bravo_damage_dealt, mut alpha_stamina_loss, bravo_stamina_loss) = self
             .damage_with_context(
                 ref bravo, context, troop_stamina_config, troop_damage_config, tick_seconds, cooldown_seconds,
@@ -577,8 +570,9 @@ pub impl TroopsImpl of TroopsTrait {
         let mut alpha = self;
 
         // deduct dead troops from each side
-        alpha.count -= core::cmp::min(alpha.count, bravo_damage_dealt);
-        bravo.count -= core::cmp::min(bravo.count, alpha_damage_dealt + context.attacker_twin_damage);
+        let wounds = take_losses(
+            ref alpha, ref bravo, bravo_damage_dealt, alpha_damage_dealt + context.attacker_twin_damage, context,
+        );
         if bravo.count == 0 && alpha.count != 0 {
             let cost = crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req);
             alpha_stamina_loss -=
@@ -612,5 +606,6 @@ pub impl TroopsImpl of TroopsTrait {
                 true,
             );
         self = alpha;
+        wounds
     }
 }

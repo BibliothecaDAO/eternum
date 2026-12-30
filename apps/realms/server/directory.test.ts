@@ -183,8 +183,7 @@ test("both routes read the launch records and the shard registry at the same tim
     };
     const handle = route === "/api/directory" ? handleDirectory : handleDirectoryHistory;
     const answered = handle(new Request(`https://app.test${route}`), deps).then((response) => response.status);
-    const stalled = new Promise((resolve) => setTimeout(() => resolve("stalled"), 500));
-    expect([route, await Promise.race([answered, stalled])]).toEqual([route, 200]);
+    expect([route, await answered]).toEqual([route, 200]);
   }
 });
 

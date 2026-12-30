@@ -1,17 +1,7 @@
-pub const STAGE_COUNT: u8 = 5;
-pub const CLEAR_MIST_STAGE: u8 = 1;
-pub const SECOND_WIND_STAGE: u8 = 2;
-pub const PALE_MOON_STAGE: u8 = 3;
-pub const SPOILS_STAGE: u8 = 4;
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
-pub struct RaceRules {
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RaceGoal {
     pub season_days: u64,
-    pub stage_height: u32,
-    pub clear_mist_percent: u16,
-    pub second_wind_percent: u16,
-    pub pale_moon_percent: u16,
-    pub spoils_percent: u16,
+    pub height: u32,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -32,35 +22,18 @@ pub struct RaceMember {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TriumphKey {
-    pub game_id: u32,
-    pub aspect: u8,
-    pub stage: u8,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct RaceResult {
     pub winner: Option<u8>,
     pub ended_at: u64,
     pub scheduled_end_at: u64,
 }
 
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct ExpeditionEffects {
-    pub find_percent: u16,
-    pub beast_bps: u32,
-    pub spoils_percent: u16,
-}
-
 #[starknet::interface]
 pub trait IRace<T> {
     fn initialize_race(ref self: T, game_id: u32);
-    fn site_beast_bps(self: @T, site: crate::resources::ResourceKey, home: u64, timestamp: u64) -> u32;
     fn race_member(self: @T, key: crate::resources::ResourceKey) -> RaceMember;
     fn aspect_hyperstructure(self: @T, key: AspectKey) -> AspectHyperstructure;
-    fn triumph_day(self: @T, key: TriumphKey) -> Option<u64>;
     fn race_result(self: @T, game_id: u32) -> Option<RaceResult>;
-    fn expedition_effects(self: @T, home: crate::resources::ResourceKey, timestamp: u64) -> ExpeditionEffects;
 }
 
 

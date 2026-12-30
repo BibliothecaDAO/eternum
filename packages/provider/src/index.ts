@@ -16,6 +16,7 @@ import {
 } from "starknet";
 import { classifyTransactionError, extractErrorMessage, TransactionFailure } from "./classify-transaction-error";
 import { encodeNativeCommand, type NativeCommand } from "./native-command";
+import { SHARD_RPC_DEADLINE_MS } from "./play-refusal";
 import { ACTION_CHECKING_AFTER_MS, TransactionNotSentError } from "./transaction-not-sent";
 import { revertLine } from "./revert-line";
 import {
@@ -38,8 +39,6 @@ type SubmittedTransaction = {
   transaction_hash: string;
   inBlock?: Promise<void>;
 };
-
-const SHARD_RPC_DEADLINE_MS = 15_000;
 
 const fetchWithinDeadline: typeof fetch = (input, init) =>
   fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(SHARD_RPC_DEADLINE_MS) });
@@ -439,12 +438,12 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async research(props: SystemProps.SystemSigner & { structureId: number; row: number }) {
+  public async research(props: SystemProps.SystemSigner & { structureId: number; row: number; troop: number }) {
     return this.submitCommand(
       props.signer,
       {
         kind: "Research",
-        value: { structure_id: props.structureId, row: props.row },
+        value: { structure_id: props.structureId, row: props.row, troop: props.troop },
       },
       TransactionType.RESEARCH,
     );
@@ -507,6 +506,10 @@ export class EternumProvider extends EventEmitter {
 
   public async buy_seal(props: SystemProps.SystemSigner) {
     return this.submitCommand(props.signer, { kind: "BuySeal", value: undefined }, TransactionType.BUY_SEAL);
+  }
+
+  public async enter_match(props: SystemProps.SystemSigner) {
+    return this.submitCommand(props.signer, { kind: "EnterMatch", value: undefined }, TransactionType.ENTER_MATCH);
   }
 
   public async buy_gift_seal(props: SystemProps.SystemSigner) {
@@ -578,6 +581,24 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
+  public async house_pet(props: SystemProps.HousePetProps) {
+    return this.submitCommand(
+      props.signer,
+      {
+        kind: "HousePet",
+        value: {
+          structure_id: props.entity_id,
+          pet_id: props.pet_id,
+          pasture:
+            props.pasture === null
+              ? { kind: "None", value: undefined }
+              : { kind: "Some", value: { alt: false, x: props.pasture.col, y: props.pasture.row } },
+        },
+      },
+      TransactionType.HOUSE_PET,
+    );
+  }
+
   public async create_building(props: SystemProps.CreateBuildingProps): Promise<GetTransactionReceiptResponse> {
     return this.submitCommand(
       props.signer,
@@ -587,11 +608,43 @@ export class EternumProvider extends EventEmitter {
           structure_id: props.entity_id,
           directions: props.directions,
           category: props.building_category,
-          use_simple: props.use_simple,
+          use_simple: true,
+          facing: props.facing,
         },
       },
       TransactionType.CREATE_BUILDING,
     );
+  }
+
+  public async place_buildings(props: SystemProps.PlaceBuildingsProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      {
+        kind: "PlaceBuildings",
+        value: { structure_id: props.entity_id, category: props.building_category, places: props.places },
+      },
+      TransactionType.PLACE_BUILDINGS,
+    );
+  }
+
+  public async raise_building(props: SystemProps.RaiseBuildingProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      { kind: "RaiseBuilding", value: { structure_id: props.entity_id, coord: props.building_coord } },
+      TransactionType.RAISE_BUILDING,
+    );
+  }
+
+  public async settle_camp(props: SystemProps.SettleCampProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      { kind: "SettleCamp", value: { structure_id: props.structure_id } },
+      TransactionType.SETTLE_CAMP,
+    );
+  }
+
+  public async count_points(props: SystemProps.SystemSigner): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(props.signer, { kind: "CountPoints", value: undefined }, TransactionType.COUNT_POINTS);
   }
 
   public async guard_add(props: SystemProps.GuardAddProps) {
@@ -768,22 +821,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async pause_production(props: SystemProps.PauseProductionProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "PauseBuildingProduction", value: { structure_id: props.entity_id, coord: props.building_coord } },
-      TransactionType.PAUSE_BUILDING_PRODUCTION,
-    );
-  }
-
-  public async resume_production(props: SystemProps.ResumeProductionProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ResumeBuildingProduction", value: { structure_id: props.entity_id, coord: props.building_coord } },
-      TransactionType.RESUME_BUILDING_PRODUCTION,
-    );
-  }
-
   public async troop_troop_adjacent_transfer(props: SystemProps.TroopTroopAdjacentTransferProps) {
     return this.submitCommand(
       props.signer,
@@ -911,40 +948,6 @@ export class EternumProvider extends EventEmitter {
       );
     if (!receipt) throw new Error("Resource transfer requires recipients");
     return receipt;
-  }
-
-  public async execute_realm_production_plan(
-    props: SystemProps.ExecuteRealmProductionPlanProps,
-  ): Promise<GetTransactionReceiptResponse | undefined> {
-    const selected = props.resource_to_resource?.filter(({ cycles }) => BigInt(cycles) > 0n) ?? [];
-    if (!selected.length) return undefined;
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "BurnResourceForResourceProduction",
-        value: {
-          structure_id: props.realm_entity_id,
-          resource_types: selected.map(({ resource_id }) => resource_id),
-          amounts: selected.map(({ cycles }) => cycles),
-        },
-      },
-      TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION,
-    );
-  }
-
-  public async attack_explorer_vs_guard_and_garrison(props: SystemProps.AttackExplorerVsGuardAndGarrisonProps) {
-    await this.attack_explorer_vs_guard(props);
-    return this.explorer_guard_swap({
-      signer: props.signer,
-      from_explorer_id: props.explorer_id,
-      to_structure_id: props.structure_id,
-      to_structure_direction: props.structure_direction,
-      to_guard_slot: props.to_guard_slot,
-      count: props.count,
-      expected_source_ends: false,
-      expected_target_empty: true,
-      expected_loadout: 0,
-    });
   }
 }
 

@@ -1,15 +1,15 @@
-import { isGuardedSite, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
+import { isGuardedSite, LARGEST_BEAST_SCALE, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import { StructureType } from "@bibliothecadao/types";
 import type { FrontierSpecies } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
-import { RUIN_KIT_PATHS, RUIN_VARIANTS, ruinKitPath, type RuinVariant } from "./ruin-kit";
+import { RUIN_KIT_PATHS, ruinKitPath, type RuinVariant } from "./ruin-kit";
 import { modelPath } from "../utils/model-url";
-export { beastBand, frontierBeast, type FrontierSpecies, type FrontierBeast } from "@bibliothecadao/eternum";
+export { frontierBeast, type FrontierSpecies, type FrontierBeast, type SiteBeast } from "@bibliothecadao/eternum";
 
 export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
-export const FRONTIER_CAMP_MODEL_PATH = CAMP_KIT_PATHS.occupied;
 export const SUPPLY_POST_MODEL_PATH = CAMP_KIT_PATHS.freed;
 
+const stragglerPath = (model: FrontierSpecies) => modelPath(`frontier/stragglers/${model}.glb`);
 const riggedBeastPath = (species: FrontierSpecies) => modelPath(`frontier/rigged/beast-${species}.glb`);
 
 export const FRONTIER_BEASTS = {
@@ -32,21 +32,23 @@ export const FRONTIER_BEASTS = {
   ettin: { path: riggedBeastPath("ettin") },
   kitsune: { path: riggedBeastPath("kitsune") },
   minotaur: { path: riggedBeastPath("minotaur") },
+  scout: { path: stragglerPath("scout") },
+  knight: { path: stragglerPath("knight") },
+  archer: { path: stragglerPath("archer") },
 } as const satisfies Record<FrontierSpecies, { readonly path: string }>;
 
 export const FRONTIER_BEAST_SPECIES = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
 
 export const FALLEN_REALM_MODEL_PATHS = RUIN_KIT_PATHS;
 export const SITE_LANDMARK_MODEL_INDEX = 0;
-export const SUPPLY_POST_MODEL_INDEX = 1;
 export const ruinVariantModelIndex = (variant: RuinVariant): number => variant;
-export const FALLEN_REALM_VARIANT_MODEL_INDICES: readonly number[] = RUIN_VARIANTS.map(ruinVariantModelIndex);
 
 export interface FrontierSiteComposition {
   readonly baseScale: number;
   readonly baseZ: number;
   readonly beastZ: number;
   readonly beastY: number;
+  readonly largestBeastScale: number;
 }
 
 const DEFAULT_SITE_COMPOSITION: FrontierSiteComposition = {
@@ -54,28 +56,28 @@ const DEFAULT_SITE_COMPOSITION: FrontierSiteComposition = {
   baseZ: 0,
   beastZ: 0,
   beastY: 0,
+  largestBeastScale: LARGEST_BEAST_SCALE,
 };
 
 const GUARDED_SITE_COMPOSITIONS = {
-  Camp: {
-    baseScale: 1,
-    baseZ: 0,
-    beastZ: 0.22,
-    beastY: 0,
-  },
+  Camp: DEFAULT_SITE_COMPOSITION,
   Ruin: {
     baseScale: 1,
     baseZ: 0,
-    beastZ: 0,
+    beastZ: 0.05,
     beastY: 0,
+    largestBeastScale: 1,
   },
   Rift: {
     baseScale: 1,
     baseZ: 0,
     beastZ: 0,
     beastY: 0.2,
+    largestBeastScale: LARGEST_BEAST_SCALE,
   },
   Beasts: DEFAULT_SITE_COMPOSITION,
+  VeilBoss: DEFAULT_SITE_COMPOSITION,
+  DeepShadow: DEFAULT_SITE_COMPOSITION,
 } as const satisfies Record<SiteKind, FrontierSiteComposition>;
 
 /** Every landmark and guard shares its tile center. The fey clears the rift crown. */

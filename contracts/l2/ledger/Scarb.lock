@@ -16,16 +16,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "cubit"
-version = "1.5.0"
-source = "git+https://github.com/influenceth/cubit.git?rev=ec1ac3d36e0f039d81535e9527533654dcdf8485#ec1ac3d36e0f039d81535e9527533654dcdf8485"
-
-[[package]]
 name = "game_ledger"
 version = "1.0.0"
 dependencies = [
  "collectibles",
- "cubit",
  "openzeppelin",
  "snforge_std",
 ]

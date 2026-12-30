@@ -1,94 +1,139 @@
 import { describe, expect, test } from "bun:test";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import {
+  nativeAchievementConstants as achievementIds,
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
-  nativeRaceConstants as race,
   nativeResearchConstants as research,
   nativeRuleConstants as rules,
   nativeStructureConstants as structures,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
+import { BuildingType, RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
+import { beastOfPetKind } from "../../../../packages/types/src/words/nouns";
 import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
 import { nativePresetForId } from "../../../source/native";
+import { researchRowIds } from "../../../source/frontier/native";
 
 type Amount = { resource_type: number; amount: string };
 type Design = typeof seasonOneDesign;
 
 const definition = release.definition;
 const board = definition.structures.board.Some;
+const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
-const discovery = definition.economy.discovery.Some;
+const deepRings = definition.economy.deep_rings;
+const siteRings = (rings: (typeof deepRings)[number]) => rings.filter(({ sites }) => sites.length > 0);
 const quests = definition.economy.quests.Some;
-const banes = definition.economy.banes.Some;
-const seasonRace = definition.economy.race.Some;
+const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
+const { boons, race_goal: raceGoal } = definition.economy;
+const gloryRules = definition.economy.glory.Some;
 const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
-const layers = definition.settlement.depths;
+const rings = definition.settlement.rings;
 
 const FIXED_ONE = 2n ** 64n;
 const SECONDS_PER_HOUR = 3600;
 const STAMINA_TICKS_PER_HOUR = SECONDS_PER_HOUR / definition.rules.tick_config.armies_tick_in_seconds;
 
 const whole = (precise: string | number) => Number(precise) / RESOURCE_PRECISION;
-const fixed = (value: string | number) => Number(BigInt(value) / FIXED_ONE);
+const fixed = (value: string | number) => Number(BigInt(value)) / Number(FIXED_ONE);
 const percent = (bps: number) => bps / 100;
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 const perHour = (perSecond: string | number) => hundredths(whole(perSecond) * SECONDS_PER_HOUR);
 const amountOf = (amounts: Amount[], resource: ResourcesIds) =>
   whole(amounts.find(({ resource_type }) => resource_type === resource)?.amount ?? 0);
-const priceOf = (amounts: Amount[]) => ({
-  essence: amountOf(amounts, ResourcesIds.Essence),
-  labor: amountOf(amounts, ResourcesIds.Labor),
-});
 const named = <Name extends string>(names: Record<Name, number>, id: number) =>
   (Object.keys(names) as Name[]).find((name) => names[name] === id) ?? `unnamed ${id}`;
-const buildingNames = {
-  farm: research.FARM,
-  workshop: research.WORKSHOP,
-  storeroom: research.STOREROOM,
-  barracks: research.BARRACKS,
-  range: research.RANGE,
-  scoutsLodge: research.SCOUTS_LODGE,
-  conscriptionCamp: research.CONSCRIPTION_CAMP,
-  rationsDepot: research.RATIONS_DEPOT,
-  supplyYard: research.SUPPLY_YARD,
-};
-const researchNames = {
-  fields: research.ROW_FARM,
-  tools: research.ROW_WORKSHOP,
-  conscription: research.ROW_CONSCRIPTION,
-  rations: research.ROW_RATIONS,
-  logistics: research.ROW_SUPPLY_YARD,
-  knightOaths: research.ROW_KNIGHT_OATHS,
-  scoutOaths: research.ROW_SCOUT_OATHS,
-  archerOaths: research.ROW_ARCHER_OATHS,
-  lore: research.ROW_LORE,
-};
-const buildingPrices = () =>
+const realmMax = definition.structures.upgrade_limits.realm_max;
+const castles = [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire];
+const opensAt = () =>
   Object.fromEntries(
-    definition.structures.buildings
-      .filter(({ rule }) => rule.simple_cost.length > 0)
-      .map(({ category, rule }) => [named(buildingNames, category), priceOf(rule.simple_cost)]),
-  ) as Record<keyof typeof buildingNames, ReturnType<typeof priceOf>>;
-const researchPrices = () => {
-  const rows = {} as Record<keyof typeof researchNames, { essence: number; labor: number }[]>;
-  for (const step of definition.structures.research.toSorted((a, b) => a.tier - b.tier)) {
-    const name = named(researchNames, step.row) as keyof typeof researchNames;
-    rows[name] = [...(rows[name] ?? []), { essence: whole(step.price.essence), labor: whole(step.price.labor) }];
-  }
-  return rows;
+    structures.OPENS_AT_LEVELS.map((level, index) => [index + 1, level > realmMax ? null : level]),
+  ) as Design["buildings"]["opensAt"];
+const opensAtOf = (category: number) => structures.OPENS_AT_LEVELS[category - 1];
+const firstLaborByCastle = () =>
+  castles.map((castle) => {
+    const prices = new Set(
+      definition.structures.buildings
+        .filter(({ category }) => opensAtOf(category) === castle)
+        .map(({ rule }) => amountOf(rule.simple_cost, ResourcesIds.Labor)),
+    );
+    if (prices.size !== 1) throw new Error(`The buildings a castle ${castle} opens cost ${[...prices].join(", ")}`);
+    return [...prices][0]!;
+  });
+const generatedResearch = () => ({
+  firstEssence: researchRules.first_essence.map(whole),
+  doctrineStepPercent: percent(researchRules.doctrine_step_bps),
+  homecomingStepPercent: percent(researchRules.homecoming_step_bps),
+  rows: Object.fromEntries(
+    researchRules.rows.map(({ row, opens_at, last_level, ladder }) => [
+      named(researchRowIds, row),
+      { opensAt: opens_at, lastLevel: last_level, ladder },
+    ]),
+  ) as Design["research"]["rows"],
+});
+const natureGainPercent = () => {
+  const gains: Record<number, Record<number, number>> = {};
+  for (const { place, building, gain_bps } of definition.structures.nature_rules.Some.gains)
+    (gains[place] ??= {})[building] = percent(gain_bps);
+  return gains as Design["buildings"]["natureGainPercent"];
+};
+const placeRules = () => {
+  const { far_bps, joined_bps, rooms, growing, likings } = definition.structures.place_rules.Some;
+  const neighbourOf = (id: number) =>
+    id === research.CASTLE_NEIGHBOUR ? "castle" : id === research.EDGE_NEIGHBOUR ? "edge" : id;
+  const likingOf = (place: number) => {
+    const rows = likings.filter((row) => row.place === place);
+    const named = (liked: boolean) =>
+      rows.filter((row) => row.liked === liked).map(({ neighbour }) => neighbourOf(neighbour));
+    return { likes: named(true), dislikes: named(false), stepPercent: percent(rows[0]!.step_bps) };
+  };
+  const likingsByPlace: Record<number, ReturnType<typeof likingOf>> = {};
+  for (const { place } of likings) likingsByPlace[place] ??= likingOf(place);
+  return {
+    likings: likingsByPlace as Design["buildings"]["placeRules"]["likings"],
+    farPercent: percent(far_bps),
+    joinedPercent: percent(joined_bps),
+    roomsPerTile: rooms,
+    growing,
+  };
+};
+const generatedPets = () => {
+  const pets = definition.structures.pet_rules.Some;
+  return {
+    chancePercent: percent(pets.chance_bps),
+    newKindChancePercent: percent(pets.new_chance_bps),
+    newKindByWin: pets.new_by_win,
+    percentPerKindFreed: percent(pets.kind_bps),
+    percentPerFamilyFreed: percent(pets.family_bps),
+    strengthPercent: Object.fromEntries(
+      pets.kind_strengths_bps.map((strength, index) => [beastOfPetKind(index + 1).model, percent(strength)]),
+    ) as Design["pets"]["strengthPercent"],
+  };
 };
 const hasPopulation = () =>
   definition.rules.building_config.base_population > 0 ||
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
-const centre = (lower: number, upper: number) => (lower + upper) / 2;
+const contractName = (achievement: string) =>
+  achievement.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase() as keyof typeof achievementIds;
+const stepsOf = (achievement: string) => {
+  const length = gloryRules.glory_by_steps.length;
+  const first = (Number(achievementIds[contractName(achievement)]) - 1) * length;
+  return gloryRules.achievement_steps.slice(first, first + length).filter((step) => Number(step) > 0);
+};
+const generatedAchievements = () =>
+  Object.fromEntries(
+    Object.entries(seasonOneDesign.glory.achievements).map(([achievement, steps]) => [
+      achievement,
+      "times" in steps ? { times: stepsOf(achievement).map(Number) } : { amounts: stepsOf(achievement).map(whole) },
+    ]),
+  ) as Design["glory"]["achievements"];
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -96,16 +141,19 @@ function generatedSeasonOne(): Design {
       staminaPerTick: stamina.stamina_gain_per_tick,
       staminaBar: stamina.stamina_initial,
       dayUnitSeconds: definition.rules.day_unit_seconds,
-      seasonDays: Number(seasonRace.season_days),
-      baneQuietDays: nativePresetForId(FRONTIER_S1_PRESET_ID).banes!.quietDays,
-      baneChanceStepPercent: banes.chance_step,
+      seasonDays: Number(raceGoal.season_days),
       speed: gameClockScale(nativePresetForId(FRONTIER_S1_PRESET_ID)),
     },
     realm: {
       upgradeLabor: definition.structures.upgrades.map(({ costs }) => amountOf(costs, ResourcesIds.Labor)),
-      laborStore: [...structures.LABOR_STORES],
+      baseStore: [
+        board.settlement_resource_cap,
+        board.city_resource_cap,
+        board.kingdom_resource_cap,
+        board.empire_resource_cap,
+      ],
       castleLaborPerHour: realmRatePerHour(ResourcesIds.Labor),
-      storeroomStorePercent: percent(board.storage_step_bps),
+      storeBuildingPercent: percent(board.storage_step_bps),
       population: hasPopulation(),
     },
     start: {
@@ -114,10 +162,14 @@ function generatedSeasonOne(): Design {
       labor: amountOf(definition.settlement.realms.resources, ResourcesIds.Labor),
     },
     buildings: {
-      ...buildingPrices(),
+      opensAt: opensAt(),
+      firstLaborByCastle: firstLaborByCastle(),
       copySurchargePercent: percent(definition.rules.building_config.base_cost_percent_increase),
       demolitionRefundPercent: percent(board.demolition_refund_bps),
+      natureGainPercent: natureGainPercent(),
+      placeRules: placeRules(),
     },
+    pets: generatedPets(),
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
       workshopLabor: perHour(board.workshop_rate),
@@ -132,17 +184,9 @@ function generatedSeasonOne(): Design {
         ResourcesIds.Wheat,
       ),
     },
-    opensAtLevel: {
-      range: research.RANGE_LEVEL,
-      scoutsLodge: research.SCOUTS_LODGE_LEVEL,
-      conscriptionCamp: research.CONSCRIPTION_CAMP_LEVEL,
-      storeroom: research.STOREROOM_LEVEL,
-      rationsDepot: research.RATIONS_DEPOT_LEVEL,
-      supplyYard: research.SUPPLY_YARD_LEVEL,
-    },
-    research: researchPrices(),
+    research: generatedResearch(),
     armies: {
-      countByLevel: [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies],
+      armiesByLevel: [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies],
       largestByLevel: [
         limits.settlement_deployment_cap,
         limits.city_deployment_cap,
@@ -151,8 +195,7 @@ function generatedSeasonOne(): Design {
       ],
       wheatPerTroopPerTile: whole(stamina.stamina_travel_wheat_cost),
       wheatPerTroopPerReveal: whole(stamina.stamina_explore_wheat_cost),
-      oathSlotsAtStart: research.OATH_SLOTS_BASE,
-      oathSlotsToBuy: research.OATH_SLOTS_STEPS,
+      oathSlotsAtStart: research.OATH_SLOTS_FIRST,
     },
     troops: {
       knightDamage: fixed(damage.t1_damage_value),
@@ -160,7 +203,6 @@ function generatedSeasonOne(): Design {
       terrainBonus: damage.damage_biome_bonus_num,
       archerDamagePercent: rules.FRONTIER_ARCHER_DAMAGE_PERCENT,
       scoutDamagePercent: rules.FRONTIER_SCOUT_DAMAGE_PERCENT,
-      knightGuardDamageTakenPercent: rules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutRevealStamina: rules.SCOUT_EXPLORE_STAMINA,
     },
     stamina: {
@@ -169,7 +211,7 @@ function generatedSeasonOne(): Design {
       attack: stamina.stamina_attack_req,
       defence: stamina.stamina_defense_req,
       wellPercent: rules.WELL_REFILL_PERCENT,
-      logisticsStepStamina: rules.LOGISTICS_STEP_STAMINA,
+      researchStepStamina: rules.RESEARCH_STEP_STAMINA,
     },
     oaths: {
       count: definition.settlement.order_aspects.length,
@@ -196,100 +238,103 @@ function generatedSeasonOne(): Design {
     relics: {
       bladePercentPerTier: percent(rules.RELIC_BLADE_BPS),
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
-      plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
       antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
-      oddsPercentByLayer: layers.map(({ chest }) =>
-        [chest.common, chest.uncommon, chest.rare, chest.epic, chest.legendary].map(percent),
-      ),
     },
     exploration: {
-      siteOddsPercentByLayer: discovery.layers.map((layer) => ({
-        herd: percent(layer.herd_bps),
-        band: percent(layer.band_bps),
-        camp: percent(layer.camp_bps),
-        rift: percent(layer.rift_bps),
-        ruin: percent(layer.ruin_bps),
-        shrine: percent(layer.shrine_bps),
-        well: percent(layer.well_bps),
-      })),
-      emptyRevealsBeforeFind: discovery.empty_reveal_limit,
+      siteOddsPercentByLayerAndRing: rings.rules.map((layer) =>
+        layer.map(({ discovery }) => ({
+          herd: percent(discovery.herd_bps),
+          band: percent(discovery.band_bps),
+          camp: percent(discovery.camp_bps),
+          rift: percent(discovery.rift_bps),
+          shrine: percent(discovery.shrine_bps),
+          well: percent(discovery.well_bps),
+        })),
+      ),
+      emptyRevealsBeforeFind: Math.max(...rings.rules.flat().map(({ discovery }) => discovery.empty_reveal_limit)),
       spireFoundByReveal: rules.SPIRE_REVEAL_LIMIT,
-      revealPayPercentByLayer: layers.map((layer) => layer.reveal_percent),
-      revealCapByLayer: layers.map((layer) => layer.reveal_cap),
-      campLaborPercentByLayer: layers.map((layer) => percent(layer.camp_labor_bps)),
-      riftEssencePercentByLayer: layers.map((layer) => percent(layer.rift_essence_bps)),
+      guardPayPercentByLayerAndRing: rings.rules.map((layer) => layer.map(({ pay_percent }) => pay_percent)),
+      emptyTilePayPercentByLayer: rings.rules.map((layer) =>
+        Math.max(...layer.map(({ reveal_percent }) => reveal_percent)),
+      ),
     },
     beasts: {
-      herdByLayer: layers.map((layer) => centre(layer.beast_weak_lower, layer.beast_weak_upper)),
-      bandByLayer: layers.map((layer) => centre(layer.beast_strong_lower, layer.beast_strong_upper)),
-      campByLayer: layers.map((layer) => centre(layer.site_guard_lower, layer.site_guard_upper)),
-      riftByLayer: layers.map((layer) => centre(layer.rift_guard_lower, layer.rift_guard_upper)),
-      spreadPercent: widestSpreadPercent(),
+      ringWidth: rings.width,
+      troopsByLayerAndRing: rings.rules.map((layer) => layer.map(({ troops }) => troops)),
+      spreadPercent: Math.max(...rings.rules.flat().map(({ spread_percent }) => spread_percent)),
+      darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
+      veilBoss: {
+        firstPoints: rings.veil_boss.points_base,
+        lastPoints: rings.veil_boss.points_limit,
+        troopsPerPoint: rings.veil_boss.troops_per_point,
+        firstRingCountPercent: rings.veil_boss.first_ring_percent,
+      },
+      bossPowers: {
+        venomTroopsPerPoint: rings.boss_powers.venom_troops,
+        drainStaminaPerPoint: rings.boss_powers.drain_stamina,
+        charmPercentPerPoint: rings.boss_powers.charm_bps / 100,
+        executionPercentPerPoint: rings.boss_powers.execution_bps / 100,
+        infernoPercentPerPoint: rings.boss_powers.inferno_bps / 100,
+        infernoSteps: rings.boss_powers.inferno_steps,
+        thickHidePercentPerPoint: rings.boss_powers.thick_hide_bps / 100,
+      },
+      deepShadow: {
+        deepGuardsPercent: rings.deep_shadow.guards_percent,
+        deadPercent: rings.deep_shadow.dead_percent,
+        stragglerPercent: rings.deep_shadow.straggler_percent,
+      },
+      stragglersPerRelic: rings.stragglers_per_relic,
     },
     fragments: {
-      troopsPerCacheFragment: fragments.CACHE_TROOPS_PER_FRAGMENT,
-      cachePercentByLayer: [
-        fragments.SURFACE_CACHE_PERCENT,
-        fragments.VEIL_CACHE_PERCENT,
-        fragments.HOLLOW_CACHE_PERCENT,
-      ],
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,
       welcomeDailyQuest: fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
       oathReroll: fragments.ITEM_PRICE_OATH_REROLL,
       ancientSeal: fragments.SEAL_FRAGMENTS,
     },
     quest: {
-      baseCounts: quests.base_counts,
+      deploy: questTargets(questRules.DEPLOY),
+      map: questTargets(questRules.MAP),
+      hunt: questTargets(questRules.HUNT),
+      upgrade: questTargets(questRules.UPGRADE),
+      upgradeDaysBefore: questRules.UPGRADE_DAYS_BEFORE,
       labor: Number(quests.labor),
       essence: Number(quests.essence),
       bonusPercent: quests.bonus_percent,
       realmBonusPercent: questRules.REALM_BONUS_PERCENT,
     },
-    banes: {
+    boons: {
       bar: deep.altar_threshold,
-      quorumPercent: banes.quorum_percent,
-      bloodMoonBeastPercent: banes.beast_percent,
-      mistTideStaminaPercent: banes.stamina_percent,
-      ashFallProductionPercent: banes.production_percent,
-      stand: banes.quest_counts.slice(0, 4).map(Number),
-      lights: banes.quest_counts.slice(4, 8).map(Number),
-      cull: banes.quest_counts.slice(8, 12).map(Number),
-    },
-    triumphs: {
-      clearMistPercent: seasonRace.clear_mist_percent,
-      secondWindPercent: seasonRace.second_wind_percent,
-      paleMoonPercent: seasonRace.pale_moon_percent,
-      spoilsPercent: seasonRace.spoils_percent,
+      travellerPercent: boons.traveller_percent,
+      hunterPercent: boons.hunter_percent,
+      workerPercent: boons.worker_percent,
+      warriorPercent: boons.warrior_percent,
     },
     deep: {
       ringSpacing: deep.ring_spacing,
       growth: deep.growth,
-      edgeRings: deep.edge_rings,
-      siteKinds: rules.DEEP_KIND_COUNT,
-      troopsLostPerTick: whole(deep.loss_per_tick),
-      beasts: deep.beasts.map(({ count, bow }) => ({ troops: whole(count), bow })),
+      sites: deepRings.map((rings) => rings.flatMap(({ sites }) => sites).length),
+      guardTroops: deepRings.map((rings) => siteRings(rings).map(({ guard }) => whole(guard))),
+      poisonPerTick: deepRings.map((rings) => rings.map(({ poison }) => whole(poison))),
+      payPerTick: deepRings.map((rings) => siteRings(rings).map(({ pay }) => whole(pay))),
       buildingPay: deep.building_pay,
-      coreEssencePerTick: whole(deep.core_per_tick),
-      mineLaborPerTick: whole(deep.mine_per_tick),
       slots: rules.DEEP_GUARD_SLOTS,
     },
-    race: { stageHeight: seasonRace.stage_height, stages: race.STAGE_COUNT },
+    race: { height: raceGoal.height },
+    glory: {
+      byStep: gloryRules.glory_by_steps,
+      questRenownPercent: gloryRules.quest_renown_percent,
+      renownQuestLimit: gloryRules.renown_quest_limit,
+      gardenPlaceKinds: gloryRules.garden_place_kinds,
+      tacticianFoePercent: gloryRules.tactician_foe_percent,
+      tacticianLossPercent: gloryRules.tactician_loss_percent,
+      raiderHeldTicks: gloryRules.raider_held_ticks,
+      warlordTroopsPerRealm: whole(gloryRules.warlord_troops_per_realm),
+      achievements: generatedAchievements(),
+    },
   };
-}
-
-function widestSpreadPercent(): number {
-  const spreads = layers.flatMap((layer) =>
-    [
-      [layer.beast_weak_lower, layer.beast_weak_upper],
-      [layer.beast_strong_lower, layer.beast_strong_upper],
-      [layer.site_guard_lower, layer.site_guard_upper],
-      [layer.rift_guard_lower, layer.rift_guard_upper],
-    ].map(([lower, upper]) => ((upper! - lower!) / 2 / centre(lower!, upper!)) * 100),
-  );
-  return hundredths(Math.max(...spreads));
 }
 
 describe("the Season 1 release against the design of record", () => {
@@ -300,37 +345,22 @@ describe("the Season 1 release against the design of record", () => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
   });
 
-  test("the starting labor covers a Workshop, a Barracks and a Farm", () => {
-    const { workshop, barracks, farm } = generated.buildings;
-    expect(generated.start.labor).toBeGreaterThanOrEqual(workshop.labor + barracks.labor + farm.labor);
+  test("a place alone raises its own buildings by a twentieth, and a Garden every building by a tenth", () => {
+    const raised = (place: BuildingType) =>
+      definition.structures.nature_rules.Some.gains
+        .filter((gain) => gain.place === place)
+        .map(({ building, gain_bps }) => [building, percent(gain_bps)]);
+    const troops = [BuildingType.ResourceKnightT1, BuildingType.ResourceArcherT1, BuildingType.ScoutsLodge];
+    const every = [BuildingType.ResourceLabor, BuildingType.ResourceWheat, ...troops];
+    expect(raised(BuildingType.Pond)).toEqual([[BuildingType.ResourceWheat, 5]]);
+    expect(raised(BuildingType.Tavern)).toEqual([[BuildingType.ResourceLabor, 5]]);
+    expect(new Map(raised(BuildingType.Pasture) as [number, number][])).toEqual(new Map(troops.map((b) => [b, 5])));
+    expect(new Map(raised(BuildingType.Garden) as [number, number][])).toEqual(new Map(every.map((b) => [b, 10])));
   });
 
-  test("non-Lore research rows grow with the building copy curve and training buildings keep explicit costs", () => {
-    const growthBps = definition.rules.building_config.base_cost_percent_increase;
-    for (const row of [
-      research.ROW_FARM,
-      research.ROW_WORKSHOP,
-      research.ROW_CONSCRIPTION,
-      research.ROW_RATIONS,
-      research.ROW_SUPPLY_YARD,
-      research.ROW_KNIGHT_OATHS,
-      research.ROW_SCOUT_OATHS,
-      research.ROW_ARCHER_OATHS,
-    ]) {
-      const steps = definition.structures.research
-        .filter((step) => step.row === row)
-        .toSorted((a, b) => a.tier - b.tier);
-      const start = steps[0]!;
-      for (const step of steps) {
-        const scaleBps = 10_000n + BigInt((step.tier - 1) ** 2) * BigInt(growthBps);
-        expect(BigInt(step.price.essence)).toBe((BigInt(start.price.essence) * scaleBps) / 10_000n);
-        expect(BigInt(step.price.labor)).toBe((BigInt(start.price.labor) * scaleBps) / 10_000n);
-      }
-    }
-    const costByCategory = (category: number) =>
-      priceOf(definition.structures.buildings.find((row) => row.category === category)!.rule.simple_cost);
-    expect(costByCategory(research.CONSCRIPTION_CAMP)).toEqual(seasonOneDesign.buildings.conscriptionCamp);
-    expect(costByCategory(research.RATIONS_DEPOT)).toEqual(seasonOneDesign.buildings.rationsDepot);
-    expect(costByCategory(research.SUPPLY_YARD)).toEqual(seasonOneDesign.buildings.supplyYard);
+  test("the starting labor covers one of each building a Settlement opens", () => {
+    const { opensAt: castleOf, firstLaborByCastle: firstLabor } = generated.buildings;
+    const settlementKinds = Object.values(castleOf).filter((castle) => castle === RealmLevels.Settlement).length;
+    expect(generated.start.labor).toBeGreaterThanOrEqual(settlementKinds * firstLabor[RealmLevels.Settlement]!);
   });
 });

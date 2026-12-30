@@ -6,7 +6,7 @@ import { decodeLaunchEnv, type LaunchEnv } from "./env";
 import { launchExecutorLayer, launchTargetOf } from "./executor";
 import { processNextLaunch } from "./process-launch";
 import { joinLauncherAccount } from "./launcher-account";
-import { advanceGames, openForNewGames, type ReleaseIdentity, type ReleaseReport } from "./release";
+import { applyReleases, type ReleaseIdentity, type ReleaseReport } from "./release";
 import { LaunchShard } from "./shard-client";
 import { D1LaunchStore, databaseLayer } from "./store";
 
@@ -71,11 +71,11 @@ export class Registrar extends DurableObject<Record<string, unknown>> {
     });
   }
 
-  applyRelease(release: ReleaseIdentity | null, shard: RegisteredShard | null): Promise<ReleaseReport> {
+  applyRelease(releases: ReleaseIdentity[] | null, shard: RegisteredShard | null): Promise<ReleaseReport> {
     return this.signingAlone(async () => {
       const env = decodeLaunchEnv(this.env);
       if (!shard) return { shard: null };
-      if (!release) throw new Error("release_unverified");
+      if (!releases) throw new Error("release_unverified");
       const chainId = shard.chainId;
       const deployed = { shard: async () => shard };
       const store = new D1LaunchStore(env.DB, async () => chainId);
@@ -87,9 +87,7 @@ export class Registrar extends DurableObject<Record<string, unknown>> {
         accountAddress: await joinLauncherAccount(env, deployed, chainId),
         privateKey: env.LAUNCH_DEPLOYER_PRIVATE_KEY,
       });
-      const games = await advanceGames(launcher, herald, release, await store.gameNames("madara.frontier"));
-      const opened = await openForNewGames(launcher, release);
-      return { shard: { chainId, releaseId: release.releaseId, games, opened } };
+      return { shard: { chainId, releases: await applyReleases(launcher, herald, releases, await store.gameNames()) } };
     });
   }
 
@@ -130,3 +128,6 @@ export class Registrar extends DurableObject<Record<string, unknown>> {
     return { next: await store.nextDue(), joinFailure: null };
   }
 }
+
+export const registrarOf = (env: Pick<LaunchEnv, "REGISTRAR">) =>
+  env.REGISTRAR.get(env.REGISTRAR.idFromName("registrar"));

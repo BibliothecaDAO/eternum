@@ -1,19 +1,32 @@
-import { REALM_LEVELS } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  formatCharge,
+  REALM_LEVELS,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  sharedWords,
+} from "@bibliothecadao/types";
+import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
+import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
 import { readUntil } from "../wait.mjs";
+import { shopButton } from "../../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import {
   FRAMED_WITHIN_HEXES,
   HUD_SHEETS,
   HUD_WORDS,
+  LAB_CHAIN_LENGTH,
   MERGE_CONFIRM_BUTTON,
   MERGE_STATE,
   SHEET_NAME,
   SHEET_WAIT_MS,
   VEIL,
   armyDeployed,
+  armyEntered,
+  armyOffers,
   armyOnScreen,
   armyRegion,
   armySelected,
@@ -21,22 +34,25 @@ import {
   arrives,
   attackFromTheSiteCard,
   buildOnAnOpenPlot,
+  openTheBuildSheet,
   buttonLabelled,
   buttonNamed,
   cameraAtRest,
   clickToResultStep,
   deployFromTheDock,
   elementAt,
+  enterLayer,
+  exactly,
   exploreBesideArmy,
   findOrderTile,
   goTo,
   hexesApart,
   holdStill,
+  returnToCastle,
   hudPartsAtRest,
   hudWithANewPart,
   inScene,
   mergeCardOpen,
-  onADesktop,
   openPlace,
   openTheArmyPanel,
   openTheMerge,
@@ -44,14 +60,15 @@ import {
   orderBesideArmy,
   panTheMapForTheSession,
   pickTheSpireArmy,
-  playFromTheHomeCard,
-  pressSpire,
+  playFromHome,
+  readTheArmysWayDown,
   reportTheFirstFrame,
+  selectTheArmyByTab,
   selectTheReadiestArmy,
   sheetButton,
+  wheelIntoView,
   sheetRegion,
   spireArmyPicked,
-  spireCardOffersDepths,
   tileRegion,
   tokensShowTheChainsCounts,
   zoomOutAndIn,
@@ -95,21 +112,52 @@ export const ACTION_STEPS = [
   { name: "back-to-map", play: backToTheMap, watchMs: 3_000, verify: backOnTheMap },
 ];
 
+export const ENTER_ON_THE_MAP_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "enter-opens-chat",
+    play: pressEnterOverAnOrderTile,
+    watchMs: 2_000,
+    verify: ({ played }) => {
+      if (!played.target) return failed("no tile beside the army offers an order", played);
+      if (played.sent.after !== played.sent.before) return failed("Enter sent an order", played);
+      return played.typing ? completed(played) : failed("Enter did not open the chat to type in", played);
+    },
+  },
+];
+
+const TYPING_IN_CHAT = `JSON.stringify(document.activeElement?.matches("input, textarea") ? document.activeElement.getAttribute("aria-label") : null)`;
+
+async function pressEnterOverAnOrderTile({ browser, extraScreenshot }) {
+  const { army } = await selectTheArmyByTab({ browser });
+  await holdStill();
+  const armyAt = armyOnScreen(browser, army?.id ?? null);
+  if (!armyAt) return { army, armyAt };
+  const { target } = await findOrderTile(browser, ["Explore", "Move"], armyAt);
+  if (!target) return { army, armyAt };
+  const pointed = extraScreenshot("pointed");
+  const before = browser.read(LAB_CHAIN_LENGTH);
+  browser.press("Enter");
+  const typing = await readUntil(() => browser.read(TYPING_IN_CHAT), Boolean, SHEET_WAIT_MS);
+  await holdStill();
+  return { army, target, typing, pointed, sent: { before, after: browser.read(LAB_CHAIN_LENGTH) } };
+}
+
 export const SPIRE_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffersDepths },
+  { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },
   clickToResultStep(
     "enter-depth",
     "EnterDepth",
-    enterTheVeilFromItsCard,
+    enterTheVeilFromItsArmy,
     ({ played }) => played.armyId && { presented: `army-shown:${played.armyId}` },
   ),
 ];
 
-async function enterTheVeilFromItsCard({ browser }) {
+async function enterTheVeilFromItsArmy({ browser }) {
   const armyId = browser.observe().selection?.army?.id ?? null;
-  browser.click(`Enter ${VEIL}`);
+  browser.click(wordTemplateAt("spire.enterLayer", [VEIL]));
   const locate = () => {
     const armyAt = armyOnScreen(browser, armyId);
     return armyAt && armyRegion(armyAt);
@@ -131,47 +179,34 @@ export const FIGHT_ACTION_STEPS = [
 export const FIGHT_LOST_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "attack-lost", play: attackAndReadTheLoss, watchMs: 500, verify: lossShown },
-  { name: "loss-closes", play: readTheLossClose, watchMs: 500, verify: lossClosed },
+  { name: "attack-lost", play: attackAndLoseTheArmy, watchMs: 500, verify: lostWithNothingOpen },
 ];
 
-const armyLost = () => wordAt("fight.armyLost");
+const LOSS_WAIT_MS = 10_000;
+const NOTHING_OPENS_MS = 3_000;
 
-const LOSS_CLOSES_WAIT_MS = 6_000;
-
-async function attackAndReadTheLoss(context) {
+async function attackAndLoseTheArmy(context) {
+  const { browser } = context;
   const attacked = await attackFromTheSiteCard(context);
-  const shown = await readUntil(
-    () => context.browser.read(MERGE_STATE),
-    (state) => state.sheet === armyLost(),
-    SHEET_WAIT_MS,
-  );
-  return { ...attacked, sheet: shown.sheet, sent: shown.sent, destroyed: shown.destroyed };
+  const readTheLoss = () => ({
+    ...browser.read(MERGE_STATE),
+    selected: browser.observe().selection?.army ?? null,
+  });
+  const isLost = ({ destroyed, selected }) => destroyed.includes(attacked.army) && selected === null;
+  const lost = await readUntil(readTheLoss, isLost, LOSS_WAIT_MS);
+  const opened = await readUntil(readTheLoss, ({ sheet }) => sheet !== null, NOTHING_OPENS_MS);
+  return { ...attacked, sent: lost.sent, destroyed: lost.destroyed, selected: lost.selected, sheet: opened.sheet };
 }
 
-function lossShown({ played }) {
+function lostWithNothingOpen({ played }) {
   if (!played.sent?.includes("BattleGuard"))
     return failed(`no attack was sent (offered ${played.offered?.join(", ")})`);
   if (!played.destroyed?.includes(played.army)) return failed(`the chain did not answer ${played.army} lost`);
-  return played.sheet === armyLost()
-    ? completed({ army: played.army, sheet: played.sheet })
-    : failed(`expected "${armyLost()}" in the panel, saw ${played.sheet ?? "no sheet"}`);
-}
-
-async function readTheLossClose({ browser }) {
-  const shown = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (state) => state.sheet === null,
-    LOSS_CLOSES_WAIT_MS,
-  );
-  return { sheet: shown.sheet, selected: browser.observe().selection?.army ?? null };
-}
-
-function lossClosed({ played }) {
-  if (played.sheet !== null) return failed(`expected the panel closed after the loss, saw ${played.sheet}`);
-  return played.selected === null
-    ? completed({ closed: true })
-    : failed(`expected no army selected after its loss, saw ${JSON.stringify(played.selected)}`);
+  if (played.selected !== null)
+    return failed(`expected no army selected after its loss, saw ${JSON.stringify(played.selected)}`);
+  return played.sheet === null
+    ? completed({ army: played.army })
+    : failed(`expected nothing to open after the loss, saw ${played.sheet}`);
 }
 
 export function mergeActionSteps() {
@@ -193,7 +228,7 @@ async function mergeTheArmies({ browser }, tiles) {
   return { merge, confirm, tiles: tiles.byArmy };
 }
 
-const MERGE_BUTTON = sheetButton("merge into");
+const MERGE_BUTTON = sheetButton(wordAt("transferTroops.merge"));
 
 export function transferActionSteps() {
   const tiles = { byArmy: null };
@@ -211,12 +246,13 @@ export function transferActionSteps() {
 }
 
 const TROOPS_SENT = 500;
+const PART_SENT = wordTemplateAt("transferTroops.move", [String(TROOPS_SENT)]);
 
-const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]';
+const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]:not([type=range])';
 
 async function sendSomeTroops({ browser }, tiles) {
   browser.run(["fill", TRANSFER_AMOUNT, String(TROOPS_SENT)]);
-  const move = await readUntil(() => browser.read(sheetButton("^Move ")), Boolean, SHEET_WAIT_MS);
+  const move = await readUntil(() => browser.read(sheetButton(PART_SENT)), Boolean, SHEET_WAIT_MS);
   if (!move) return { move };
   const tokens = Object.keys(tiles.byArmy ?? {}).map((army) => browser.read(armyToken(army))?.region);
   if (tokens.length !== 2 || !tokens.every(Boolean)) return { move: move.name, tokens };
@@ -236,10 +272,41 @@ const boxAround = (regions) => {
 export const DEPLOY_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep("deploy", "CreateExplorer", deployFromTheDock, armyDeployed),
+  {
+    name: "conscription-waits-for-the-city",
+    play: ({ browser }) => readResearchRow(browser, researchRules.CONSCRIPTION_RESEARCH),
+    watchMs: 0,
+    verify: ({ played }) =>
+      played.state === "locked" &&
+      played.offered === false &&
+      played.reasons?.includes(wordTemplateAt("researchTree.needsLevel", [REALM_LEVELS[1]]))
+        ? completed(played)
+        : failed("Conscription must be locked at a Settlement and name the City", played),
+  },
 ];
 
+const researchNode = (row) => `[data-node="row-${row}"]`;
+
+async function readResearchRow(browser, row) {
+  await openPlace(browser, HUD_WORDS.research);
+  const node = await wheelIntoView(browser, researchNode(row));
+  if (!node) return { node };
+  browser.tap(node.offset);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector("[data-research-footer] [data-lock-reason]"))`),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  return browser.read(`JSON.stringify({
+    state: document.querySelector('${researchNode(row)}')?.dataset.state ?? null,
+    offered: [...document.querySelectorAll("[data-research-footer] button")].some(
+      (button) => button.textContent.trim() === ${JSON.stringify(wordAt("researchTree.upgrade"))} && !button.disabled),
+    reasons: [...document.querySelectorAll("[data-research-footer] [data-lock-reason]")].map((reason) => reason.textContent.trim()),
+  })`);
+}
+
 export const SETTLE_ACTION_STEPS = [
-  clickToResultStep("settle", "SettleSeason", playFromTheHomeCard, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
+  clickToResultStep("settle", "SettleSeason", playFromHome, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
 ];
 
 function enteredOnTheRealm({ played }) {
@@ -252,44 +319,156 @@ function enteredOnTheRealm({ played }) {
   );
 }
 
+const RESEARCH_COMMAND = "Research";
+
 export const RESEARCH_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep(
     "research",
-    "Research",
+    RESEARCH_COMMAND,
     researchWellLore,
     ({ played }) => played.watching && { watch: "researched" },
   ),
+  clickToResultStep("raise-fields", RESEARCH_COMMAND, raiseFields, ({ played, actionLatency }) => {
+    const answer = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === RESEARCH_COMMAND).at(-1);
+    if (!answer) return undefined;
+    const essence = balanceChange(answer, ResourcesIds.Essence);
+    const labor = balanceChange(answer, ResourcesIds.Labor);
+    if (!played.summary?.endsWith(fieldsGain("250%", "275%")) || !played.price?.startsWith(`${formatCharge(37_000)} `))
+      return failed("Fields 6 must show its gain and 37,000 Essence for the next", played);
+    if (essence !== -37_000n * BigInt(RESOURCE_PRECISION) || labor !== undefined)
+      return failed("Fields 7 must cost 37,000 Essence and no labor", {
+        essence: String(essence),
+        labor: String(labor),
+      });
+    return played.watching && { watch: "fields-raised" };
+  }),
+  {
+    name: "last-levels-are-complete",
+    play: async ({ browser }) => ({
+      rations: browser.read(elementAt(researchNode(researchRules.RATIONS_RESEARCH)))?.state ?? null,
+      oathSlots: browser.read(elementAt(researchNode(researchRules.OATH_SLOTS_RESEARCH)))?.state ?? null,
+    }),
+    watchMs: 0,
+    verify: ({ played }) =>
+      played.rations === "done" && played.oathSlots === "done"
+        ? completed(played)
+        : failed("Rations 19 and Oath slots 2 must show as complete", played),
+  },
+];
+
+const fieldsGain = (now, next) => `${now} ${wordTemplateAt("researchTree.reaches", ["→", next])}`;
+
+const FIELDS_NODE = researchNode(researchRules.FIELDS_RESEARCH);
+
+async function raiseFields({ browser, extraScreenshot }) {
+  const node = await readUntil(() => browser.read(elementAt(FIELDS_NODE)), Boolean, SHEET_WAIT_MS);
+  if (!node) return { node };
+  browser.tap(node.offset);
+  const upgrade = await readUntil(
+    () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.names.fields")}`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  if (!upgrade) return { node, upgrade };
+  const shown = browser.read(`JSON.stringify({
+    summary: document.querySelector("[data-choice-summary]")?.textContent ?? null,
+    price: document.querySelector('[data-research-footer] [role="img"][aria-label]')?.getAttribute("aria-label") ?? null,
+  })`);
+  extraScreenshot("fields-six");
+  const raised = JSON.stringify(fieldsGain("275%", "300%"));
+  reportTheFirstFrame(
+    browser,
+    "fields-raised",
+    `document.querySelector("[data-choice-summary]")?.textContent.endsWith(${raised}) === true`,
+  );
+  browser.tap(upgrade.offset);
+  return { ...shown, watching: true, region: node.region };
+}
+
+const STAMINA_METER = '[data-kit-sheet] [data-stamina-line] [role="meter"]';
+
+const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), "[0-9,]+"])}`;
+
+const SPENT_TO = 20;
+
+async function spendTheRefilledBar(browser) {
+  browser.read(`(() => {
+    const used = window.__labChain.sent.filter(({ command }) => command.kind === "UseItem").at(-1);
+    const slot = used.answered.find(({ model }) => model === "RealmSlot");
+    const stamina = { ...slot.value.stamina, amount: "${SPENT_TO}" };
+    window.__labChain.writeBlock([{ ...slot, value: { ...slot.value, stamina } }]);
+    return true;
+  })()`);
+  await barFallsTo(browser, SPENT_TO);
+}
+
+const barFallsTo = (browser, most) =>
+  readUntil(
+    () => browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`),
+    (held) => held <= most + 1,
+    SHEET_WAIT_MS,
+  );
+
+const REFILL_AND_GAIN = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
+
+const offeredRefill = (browser) =>
+  readUntil(() => browser.read(buttonLabelled(REFILL_AND_GAIN)), Boolean, SHEET_WAIT_MS);
+
+const gainSaidBy = (refill) => Number(refill.name.match(REFILL_AND_GAIN).at(-1).replaceAll(",", ""));
+
+const refillTheArmy =
+  (prepare) =>
+  async ({ browser, extraScreenshot }) => {
+    await prepare?.(browser);
+    const panel = await openTheArmyPanel(browser);
+    if (!panel.region) return { panel };
+    const refill = await offeredRefill(browser);
+    if (!refill) return { panel, refill };
+    extraScreenshot("refill-offered");
+    const held = browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`);
+    const shown = { gives: gainSaidBy(refill), held };
+    if (!(shown.gives > 0)) return { panel, refill, shown };
+    reportTheFirstFrame(browser, "refilled", staminaRefilled(shown.held + shown.gives));
+    browser.tap(refill.offset);
+    return { bought: refill.name, shown, watching: true, region: panel.region };
+  };
+
+const refillStep = (name, prepare) =>
+  clickToResultStep(name, "UseItem", refillTheArmy(prepare), ({ played }) => played.watching && { watch: "refilled" });
+
+export const REPEATED_REFILL_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  refillStep("refill-1"),
+  ...["refill-2", "refill-3", "refill-4"].map((name) => refillStep(name, spendTheRefilledBar)),
+];
+
+export const ARMY_KEYS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: spireArmyPicked },
+  { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },
+  { name: "enter-the-veil", play: enterLayer(VEIL), watchMs: 1_500, verify: armyEntered(1) },
+  refillStep("refill-in-the-panel"),
 ];
 
 export const SHOP_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  clickToResultStep("refill", "UseItem", refillTheArmy, ({ played }) => played.watching && { watch: "refilled" }),
+  refillStep("refill"),
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
-const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), wordTemplateAt("shop.heldCount", ["[0-9,]+"])])}`;
+const STAMINA_ANSWERED = `(window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1)
+    ?.answered.find(({ model }) => model === "RealmSlot")?.value.stamina.amount`;
 
-async function refillTheArmy({ browser, extraScreenshot }) {
-  const panel = await openTheArmyPanel(browser);
-  if (!panel.region) return { panel };
-  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
-  if (!refill) return { panel, refill };
-  extraScreenshot("refill-offered");
-  reportTheFirstFrame(browser, "refilled", staminaRefilled);
-  browser.tap(refill.offset);
-  return { bought: refill.name, watching: true, region: panel.region };
-}
-
-const staminaRefilled = `(() => {
-  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "ArmySlot")?.value.stamina.amount;
-  const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
+const staminaRefilled = (promised) => `(() => {
+  const bought = ${STAMINA_ANSWERED};
+  const meter = document.querySelector('${STAMINA_METER}');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
-  return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));
+  const minuteRegained = Number(bought) - ${promised};
+  return minuteRegained >= 0 && minuteRegained <= 1 && Number(meter.getAttribute("aria-valuenow")) >= Number(bought);
 })()`;
 
-async function getThePass({ browser }) {
+async function closeEverySheet(browser) {
   while (browser.read(SHEET_NAME) !== null) {
     browser.press("Escape");
     await readUntil(
@@ -298,37 +477,34 @@ async function getThePass({ browser }) {
       SHEET_WAIT_MS,
     );
   }
-  let shop = null;
-  if (onADesktop()) {
-    shop = await readUntil(() => browser.read(buttonLabelled("^Fragments [0-9,]+$")), Boolean, SHEET_WAIT_MS);
-    if (!shop) return { shop };
-    browser.tap(shop.offset);
-  } else {
-    browser.tapPlace("Shop");
-    shop = { name: "Shop" };
-  }
+}
+
+async function getThePass({ browser, extraScreenshot }) {
+  await closeEverySheet(browser);
+  browser.tapPlace(HUD_WORDS.shop);
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
-  if (!card) return { shop: shop.name, card };
+  if (!card) return { card };
+  extraScreenshot("seal-card");
   browser.tap(card.offset);
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
-  const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
-  if (!pass) return { shop: shop.name, card: card.name, pass };
+  const pass = await readUntil(() => browser.read(sheetButton(pay)), Boolean, SHEET_WAIT_MS);
+  if (!pass) return { card: card.name, pass };
+  extraScreenshot("seal-window");
   reportTheFirstFrame(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {
-    shop: shop.name,
     watching: true,
-    region: browser.read(sheetRegion('[data-shop-vault] [data-shop-offer="seal"]')),
+    locate: () => browser.read(elementAt("[data-shop-seal][data-owned]"))?.region,
   };
 }
 
 const SEAL_CARD = `JSON.stringify((() => {
-  const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+  const card = document.querySelector(${JSON.stringify(shopButton(sharedWords.ancientSeal.one))});
   if (!card) return null;
   card.scrollIntoView({ block: "nearest" });
   const rect = card.getBoundingClientRect();
   return {
-    name: card.getAttribute("data-offer-buy"),
+    name: card.getAttribute("aria-label"),
     offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)],
   };
 })())`;
@@ -336,15 +512,18 @@ const SEAL_CARD = `JSON.stringify((() => {
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
   return answer?.answered.some(({ model }) => model === "Seal") === true &&
-    document.querySelector('[data-shop-vault] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
+    document.querySelector("[data-shop-seal][data-owned]") !== null;
 })()`;
 
 const WELL_LORE_NODE = '[data-node="well"]';
 
+const SHRINE_LORE_NODE = '[data-node="shrine"]';
+
 async function researchWellLore({ browser }) {
   await openPlace(browser, HUD_WORDS.research);
   const node = await readUntil(() => browser.read(elementAt(WELL_LORE_NODE)), Boolean, SHEET_WAIT_MS);
-  if (!node || node.state !== "ready") return { node };
+  const shrine = browser.read(elementAt(SHRINE_LORE_NODE))?.state ?? null;
+  if (!node || node.state !== "ready" || shrine !== "locked") return { node, shrine };
   browser.tap(node.offset);
   const research = await readUntil(() => browser.read(buttonNamed("Upgrade Well lore")), Boolean, SHEET_WAIT_MS);
   if (!research) return { node, research };
@@ -355,9 +534,9 @@ async function researchWellLore({ browser }) {
 
 const wellLoreResearched = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
-  const learned = answer?.answered.find(({ model }) => model === "RealmKnowledge")?.value.learned;
-  return learned !== undefined &&
-    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done";
+  return answer?.answered.some(({ model }) => model === "RealmResearch") === true &&
+    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done" &&
+    document.querySelector(${JSON.stringify(SHRINE_LORE_NODE)})?.dataset.state === "ready";
 })()`;
 
 export const DEMOLISH_ACTION_STEPS = [
@@ -366,10 +545,10 @@ export const DEMOLISH_ACTION_STEPS = [
   clickToResultStep("demolish", "DestroyBuilding", demolishABuilding, buildingDemolished),
 ];
 
-async function demolishABuilding({ browser }) {
+async function demolishABuilding({ browser }, candidates = FIRST_RING_CANDIDATES) {
   browser.press("Escape");
   const tapped = [];
-  for (const offset of FIRST_RING_CANDIDATES) {
+  for (const offset of candidates) {
     browser.tap(offset);
     const remove = await readUntil(() => browser.read(sheetButton("^Delete$")), Boolean, SHEET_WAIT_MS);
     tapped.push({ offset, sheet: browser.read(SHEET_NAME) });
@@ -385,18 +564,201 @@ async function demolishABuilding({ browser }) {
   return { tapped };
 }
 
-const FIRST_RING = [
-  [-80, -120],
-  [75, -120],
-  [160, -5],
-  [90, 110],
-  [-90, 110],
-  [-170, -20],
-];
+const besideCastle = [-170, -20];
+const smallOffset = (offset) => offset.map((n) => Math.round(n * 0.6));
+const FIRST_RING = [[-80, -120], [75, -120], [160, -5], [90, 110], [-90, 110], besideCastle];
 
-const FIRST_RING_CANDIDATES = [
-  ...FIRST_RING,
-  ...FIRST_RING.map(([dx, dy]) => [Math.round(dx * 0.6), Math.round(dy * 0.6)]),
+const FIRST_RING_CANDIDATES = [...FIRST_RING, ...FIRST_RING.map(smallOffset)];
+
+const LONE_POND = "8,10";
+const PLOT_BESIDE_THE_POND = "9,10";
+const POND = sharedWords.buildingNames[BuildingType.Pond];
+
+const farmOffset = [-260, 115];
+const realmOffset = (offset) => (VIEWPORT.width / 2 > Math.abs(farmOffset[0]) ? offset : smallOffset(offset));
+const besideThePond = () => [realmOffset(besideCastle)];
+
+const builtBesideThePond = (actionLatency) =>
+  (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "CreateBuilding")
+    .at(-1)
+    ?.answered.find(
+      ({ model, value }) => model === "Building" && `${value?.inner_col},${value?.inner_row}` === PLOT_BESIDE_THE_POND,
+    );
+
+const partedFromThePond = (actionLatency) => {
+  const removed = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "DestroyBuilding")
+    .at(-1)
+    ?.answered.find(({ model, value }) => model === "Building" && value === null);
+  return removed !== undefined && removed.key === builtBesideThePond(actionLatency)?.key;
+};
+
+const lonePondRedrawn =
+  (changed) =>
+  ({ actionLatency }) =>
+    changed(actionLatency) && { presented: `building:${LONE_POND}:${BuildingType.Pond}` };
+
+const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
+const TAVERN = sharedWords.frontierBuildingNames[BuildingType.Tavern].one;
+const WORKSHOP = sharedWords.frontierBuildingNames[BuildingType.ResourceLabor].one;
+const PLACING_FIGURES = `JSON.stringify(Array.from(document.querySelectorAll('[data-build-placing] [data-build-does], [data-label-type="ghost"]'), (node) => node.textContent))`;
+const PLACING_GAIN = /[+−-][\d,.]+(?:\/min|%)/;
+const FARM_RATE = /\+([\d,.]+)\/min/;
+const TURNS = 2;
+const BUILDING_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
+
+async function readTheFarmCard({ browser }) {
+  browser.press("Escape");
+  browser.tap(realmOffset(farmOffset));
+  const sheet = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (name) => name === FARM,
+    SHEET_WAIT_MS,
+  );
+  return { sheet, card: browser.read(BUILDING_CARD) };
+}
+
+const farmMakes = {};
+const farmReads = (name, isRight = () => true) => ({
+  name,
+  play: readTheFarmCard,
+  watchMs: 0,
+  verify: ({ played }) => {
+    farmMakes[name] = Number(FARM_RATE.exec(played.card ?? "")?.[1]);
+    return farmMakes[name] > 0 && isRight(farmMakes[name])
+      ? completed({ ...played, farmMakes })
+      : failed("the Farm's card does not read the rate its places give", { ...played, farmMakes });
+  },
+});
+
+async function holdAGhost({ browser }, building) {
+  const { plot, tapped } = await openTheBuildSheet(browser, besideThePond());
+  if (!plot) return { tapped };
+  const choice = await wheelIntoView(browser, `[data-build-card="${building}"]`);
+  if (!choice) throw new Error(`No ${building} in the Build sheet`);
+  browser.tap(choice.offset);
+  const figures = await readUntil(
+    () => browser.read(PLACING_FIGURES),
+    (rows) => rows.length > 0,
+    SHEET_WAIT_MS,
+  );
+  return { plot, figures };
+}
+
+const ghostOf = (building) => ({
+  name: `ghost-${building.toLowerCase()}`,
+  play: (context) => holdAGhost(context, building),
+  watchMs: 1_500,
+  verify: ({ played }) =>
+    played.figures?.length === 1 && PLACING_GAIN.test(played.figures[0])
+      ? completed(played)
+      : failed(`expected one gain on the ${building} strip`, played),
+});
+
+async function turnAndBuild(context) {
+  const held = await holdAGhost(context, WORKSHOP);
+  if (!held.plot) return held;
+  context.browser.click(wordAt("places.allBuildings"));
+  const picked = await wheelIntoView(context.browser, `[data-build-card="${WORKSHOP}"][aria-pressed="true"]`);
+  if (!picked) throw new Error(`Lost the selected ${WORKSHOP} in the Build sheet`);
+  await holdStill();
+  context.extraScreenshot("plot-choices");
+  context.browser.tap(picked.offset);
+  for (let turn = 0; turn < TURNS; turn += 1) context.browser.click(wordAt("turn"));
+  await holdStill();
+  const turned = context.extraScreenshot("turned");
+  context.browser.click("Build");
+  return { ...held, turned, region: tileRegion(held.plot) };
+}
+
+const builtAsTurned = ({ actionLatency }) => {
+  const answered = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "CreateBuilding").at(-1)?.answered;
+  const facing = answered?.find(({ model }) => model === "BuildingFacing")?.value.facing;
+  return facing === TURNS && { presented: `building:${PLOT_BESIDE_THE_POND}:${BuildingType.ResourceLabor}` };
+};
+
+const PETS_WAIT_MS = 15_000;
+const PLACE_CARD = `JSON.stringify(document.querySelector("[data-place-now]")?.textContent ?? null)`;
+
+const pondReadsItsStrength = {
+  name: "pond-card",
+  play: async ({ browser }) => {
+    browser.press("Escape");
+    browser.tap(besideThePond()[0]);
+    return { place: await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) =>
+    played.place?.includes(wordAt("places.strength"))
+      ? completed(played)
+      : failed("the Pond's card does not say its strength", played),
+};
+
+const PASTURE = sharedWords.buildingNames[BuildingType.Pasture];
+const PASTURE_FILL = `JSON.stringify(document.querySelector("[data-place-fill]")?.textContent ?? null)`;
+const EMPTY_PASTURE = new RegExp(wordTemplateAt("places.pets", ["0", "(\\d+)"]));
+
+const newPastureFills = {
+  name: "new-pasture-fills",
+  play: async ({ browser, extraScreenshot }) => {
+    const { plot, tapped } = await buildOnAnOpenPlot({ browser }, PASTURE, besideThePond());
+    const readsCard = (isRight) => readUntil(() => browser.read(PASTURE_FILL), isRight, PETS_WAIT_MS);
+    const offered = await readsCard((card) => EMPTY_PASTURE.test(card ?? ""));
+    const rooms = EMPTY_PASTURE.exec(offered ?? "")?.[1];
+    if (!rooms) return { plot, tapped, offered };
+    const offer = extraScreenshot("offered");
+    browser.click(wordTemplateAt("places.fill", [`${rooms} pets`]));
+    const full = wordTemplateAt("places.pets", [rooms, rooms]);
+    const filled = await readsCard((card) => card?.includes(full));
+    return { plot, offered, offer, filled, isFull: filled?.includes(full) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) =>
+    played.isFull
+      ? completed(played)
+      : failed("a new Pasture did not open its card and take the pets that wait with one press", played),
+};
+
+const fromTheCastle = (step) => ({
+  ...step,
+  play: async (context) => {
+    await returnToCastle(context.browser);
+    return step.play(context);
+  },
+});
+
+export const NATURE_PLACES_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  ...[
+    farmReads("farm-before"),
+    ghostOf(TAVERN),
+    ghostOf(WORKSHOP),
+    clickToResultStep("turn-and-build", "CreateBuilding", turnAndBuild, builtAsTurned),
+    clickToResultStep(
+      "workshop-goes",
+      "DestroyBuilding",
+      (context) => demolishABuilding(context, besideThePond()),
+      buildingDemolished,
+    ),
+    clickToResultStep(
+      "pond-joins",
+      "CreateBuilding",
+      (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
+      lonePondRedrawn(builtBesideThePond),
+    ),
+    pondReadsItsStrength,
+    farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
+    clickToResultStep(
+      "pond-parts",
+      "DestroyBuilding",
+      (context) => demolishABuilding(context, besideThePond()),
+      lonePondRedrawn(partedFromThePond),
+    ),
+    farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
+    newPastureFills,
+  ].map(fromTheCastle),
 ];
 
 function buildingDemolished({ actionLatency }) {

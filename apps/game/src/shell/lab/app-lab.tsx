@@ -1,12 +1,12 @@
+import { SEASON_ONE_PLAYERS_PATH, SEASON_ZERO_PLAYER_PATH } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
 import {
   aspects,
   catalogOrder,
   FRAGMENT_CENTS,
-  leaderEarnedCents,
-  leaderGiftCents,
   type AspectId,
+  RACE_POOL_LORDS,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
@@ -21,34 +21,31 @@ import {
   IdentityRequestError,
   SOCIAL_PROVIDERS,
   type InvitedFriends,
-  type LeaderBank,
   type SealCodeRefusal,
 } from "@realms-world/identity";
 
-import { PageAddress } from "../frame/page-address";
 import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
-import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
+import { LEGAL_PAGES } from "../legal-pages";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
-import { WhatsNewPage } from "../news/news";
-import { NotFoundPage } from "../not-found";
+import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
-import { PlayPage } from "../play/play-page";
-import { SharedLinkPage } from "../share/shared-link-page";
-import { FragmentsPage } from "../shop/fragments-page";
-import { CosmeticsPage } from "../cosmetics/cosmetics-page";
-import { ReferralsPage } from "../referrals/referrals-page";
+import { AboutOverPlaces } from "@/launcher/windows/about-window";
+import { InboxOverPlaces } from "@/launcher/windows/inbox-window";
+import { LauncherChat } from "@/launcher/windows/launcher-chat";
+import { LinkPlace } from "@/launcher/invite/link-place";
+import { PlacePage } from "@/launcher/place-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
-import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
+import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
-import { directTargetCents } from "../shop/fragment-payment";
-import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { ResultsPage } from "../season-tab/results-page";
-import { SeasonPage } from "../season-tab/season-page";
+import { directShopTargetCents, type PackForSale } from "@bibliothecadao/eternum/game-client";
+import { ResultsPage } from "@/launcher/results-page";
+import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
   LAB_FINISHED_BLITZ,
+  LAB_FINISHED_BLITZ_ROWS,
   LAB_FRONTIER_BOARD,
   LAB_FIELD_MIN,
   LAB_FINAL_BOARDS,
@@ -57,20 +54,29 @@ import {
   LAB_NO_SHARES,
   LAB_SHARE_TALLIES,
   LAB_GUARDIAN,
+  LAB_SIGN_IN_PROVIDERS,
   LAB_HELD_REALMS,
   LAB_PLAYER,
   LAB_PROFILES,
   LAB_CHAT_PROFILES,
+  LAB_CONVERSATIONS,
   LAB_SHARD_MANIFEST,
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
   LAB_SCREENS,
+  LAB_SEASON_HISTORY,
+  labBlitzQueue,
+  labPastSeasons,
+  labSeasonSnapshot,
+  labSeenAchievements,
   LAB_SESSION,
-  LAB_GLOBAL_CHAT,
+  LAB_ROOM_CHAT,
+  LAB_TEAM_ROOM,
   LAB_EMAIL_CODE,
+  chatPlayerId,
+  LAB_ETERNAL_GLORY,
   LAB_NAMES,
   LAB_PAYOUT_WALLETS,
-  LAB_REALMS_WALLET,
   labCalendar,
   labOrderIntent,
   LAB_INVITE,
@@ -86,14 +92,18 @@ import {
   LAB_SHARE_CODE,
   type LabScreen,
 } from "./app-lab-fixtures";
-import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, LabWalletPay } from "./app-lab-flows";
+import { LabConnect, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
-import { AppChatConnection } from "../chat/app-chat";
-import { ChatPage } from "../chat/chat-page";
+import { LabPay } from "./lab-pay";
+import { answerWalletReads, LAB_CONTROLLER_CLASS, labWalletAnswers } from "./lab-wallet";
+import { LabMessage } from "./lab-messages";
+import { LabReading, LabWindow } from "./lab-window";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
-import { SeasonRewardProvider } from "../value/season-end-popup";
-import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
+import { PlaceNotices } from "@/launcher/place-notices";
+import { NEWEST_NOTE_LINE } from "../news/newest-note";
+import { type SeasonPrizes, seasonPrizesKey } from "../value/season-prizes";
+import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 
 export const AppLabView = () => {
@@ -121,47 +131,46 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
   return (
     <QueryClientProvider client={client}>
       <LabPages screen={screen} />
-      {/* The app shell's one chat connection, for a signed-in screen, over the lab's answered sockets. */}
-      {LAB_SCREENS[screen].signedIn && <AppChatConnection />}
+      <LauncherChat />
+      <AboutOverPlaces />
     </QueryClientProvider>
   );
 };
 
-/** The real pages at their addresses under the screen's, each told its own so the places light it. */
 const LabPages = ({ screen }: { screen: LabScreen }) => {
   useLabSession(screen);
-  useRaceSceneHeld();
-  const { "*": page = "" } = useParams();
   return (
-    <PageAddress.Provider value={`/${page}`}>
-      <SeasonRewardProvider>
-        <Routes>
-          <Route index element={<PlayPage />} />
-          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
-          <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
-          <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
-          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
-          <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
-          <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
-          <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
-          <Route path="connect/:step" element={<LabConnect />} />
-          <Route path="doorway/:state" element={<LabDoorway />} />
-          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
-          <Route path="share/day" element={<LabDayShare />} />
-          <Route path="share/cards" element={<LabShareCards />} />
-          <Route path="checkout/wallet/:state" element={<LabWalletPay />} />
-          <Route path="partner/:state" element={<LabPartnerCheck />} />
-          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </SeasonRewardProvider>
-    </PageAddress.Provider>
+    <SeasonRewardProvider>
+      <Routes>
+        <Route index element={<PlacePage name="home" />} />
+        <Route path={SHELL_ROUTE_PATHS.games.slice(1)} element={<PlacePage name="games" />} />
+        <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
+        <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
+        <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
+        <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
+        <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
+        <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
+        {LEGAL_PAGES.map((page) => (
+          <Route key={page} path={SHELL_ROUTE_PATHS[page].slice(1)} element={<LabReading page={page} />} />
+        ))}
+        <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow shown="chat" />} />
+        <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow shown="news" />} />
+        <Route path="window/:name" element={<LabWindow />} />
+        <Route path="connect/:step" element={<LabConnect />} />
+        <Route path="doorway/:state" element={<LabDoorway />} />
+        <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
+        <Route path="share/cards" element={<LabShareCards />} />
+        <Route path="pay/:state" element={<LabPay />} />
+        <Route path="message/:name" element={<LabMessage />} />
+        <Route path="partner/:state" element={<LabPartnerCheck />} />
+        <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
+        <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
+        <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
+        <Route path="*" element={<LostPage />} />
+      </Routes>
+      <PlaceNotices />
+      <InboxOverPlaces />
+    </SeasonRewardProvider>
   );
 };
 
@@ -190,6 +199,10 @@ const labField = (): number | null => {
  * The lab's own query client: the app's /api answered from the fixtures, the shard boards seeded by game (Frontier's
  * read from Herald's route instead when the lab holds a field).
  */
+const GLORY_BEFORE = Object.values(LAB_ETERNAL_GLORY).map(BigInt);
+
+const LAB_REALMLESS_FRIEND = chatPlayerId("Caradoc");
+
 const LAB_ASPECT_LEAD_GLORY: Record<AspectId, number> = { 1: 5_120, 2: 5_480, 3: 4_850, 4: 4_460 };
 
 const labRealmsForAspect = (aspectId: AspectId, count: number, excludeRealmId: number | null): number[] => {
@@ -203,18 +216,27 @@ const labRealmsForAspect = (aspectId: AspectId, count: number, excludeRealmId: n
 };
 
 const labAspectRoster = (
+  gameId: number,
   aspectId: AspectId,
   total: number,
   ownAspect: AspectId | null,
   own: HeraldPlayerStructure | null,
+  ownHasGlory: boolean,
 ): HeraldAspectRoster => {
-  const rivals = Object.entries(LAB_PROFILES)
-    .filter(([, profile]) => profile.name !== null)
-    .map(([address]) => address);
+  const rivals = [
+    ...Object.keys(LAB_PROFILES).filter((address) => LAB_PROFILES[address]!.name !== null),
+    ...[...LAB_CHAT_PROFILES].flatMap(([account, { realmsId }]) =>
+      realmsId === LAB_REALMLESS_FRIEND ? [] : [`0x${account.toString(16)}`],
+    ),
+  ];
   const lead = LAB_ASPECT_LEAD_GLORY[aspectId];
   const realmIds = labRealmsForAspect(aspectId, total, own?.realm_id ?? null);
   const start = ((aspectId - 1) * 5) % Math.max(1, rivals.length);
   const pick = (offset: number) => rivals[(start + offset) % rivals.length]!;
+  const eternalGloryOf = (owner: string, won: bigint) =>
+    owner === LAB_PLAYER
+      ? LAB_ETERNAL_GLORY.gold
+      : String(GLORY_BEFORE[rivals.indexOf(owner) % GLORY_BEFORE.length]! + won);
   const ownSlot = Math.floor(total / 2);
   const entries = realmIds.map((realmId, index) => {
     const held = aspectId === ownAspect && index === ownSlot ? own : null;
@@ -222,11 +244,14 @@ const labAspectRoster = (
       owner: held ? LAB_PLAYER : pick(index),
       home: held?.entity_id ?? realmId + 10_000,
       realmId: held?.realm_id ?? realmId,
-      glory: Math.max(10, Math.round((lead * (total - index)) / total / 10) * 10),
+      glory:
+        !ownHasGlory && aspectId === ownAspect && index >= ownSlot
+          ? 0
+          : Math.max(10, Math.round((lead * (total - index)) / total / 10) * 10),
     };
   });
   return {
-    game_id: "1",
+    game_id: String(gameId),
     aspect: aspectId,
     total,
     offset: 0,
@@ -238,8 +263,21 @@ const labAspectRoster = (
       owner,
       glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
       ancient_seal: index === 0,
+      eternal_glory: eternalGloryOf(owner, BigInt(glory) * RESOURCE_PRECISION_BIGINT),
     })),
   };
+};
+
+type LabSeason = (typeof LAB_SCREENS)[LabScreen]["games"][number];
+
+const seedLabRosters = (client: QueryClient, gameId: number, season: LabSeason | undefined, ownHasGlory: boolean) => {
+  const ownAspect = seasonPlayerAspect(season);
+  const own = season ? seasonRealm(season) : null;
+  for (const { id } of aspects)
+    client.setQueryData(
+      ["shell", "aspect-roster", LAB_CHAIN, gameId, id],
+      labAspectRoster(gameId, id, season?.aspect_members?.[id] ?? 12, ownAspect, own, ownHasGlory),
+    );
 };
 
 const createLabClient = (screen: LabScreen, field: number | null) => {
@@ -254,13 +292,13 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN })),
     LAB_SCREENS[screen].signedIn,
   );
-  const ownAspect = seasonPlayerAspect(season);
-  const own = season ? seasonRealm(season) : null;
-  for (const { id } of aspects) {
-    const total = season?.aspect_members?.[id] ?? 12;
-    client.setQueryData(["shell", "aspect-roster", LAB_CHAIN, 1, id], labAspectRoster(id, total, ownAspect, own));
-  }
+  const ownHasGlory = screen !== "no-games";
+  seedLabRosters(client, season?.game_id ?? 1, season, ownHasGlory);
+  for (const game of LAB_SCREENS[screen].games)
+    if (game.aspect_members && game.game_id !== season?.game_id)
+      seedLabRosters(client, game.game_id, game, ownHasGlory);
   seedLabSeasonReward(client, screen);
+  seedLabRaceRecap(client, screen);
   return client;
 };
 
@@ -300,11 +338,50 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
     postedAt,
     closed: false,
     paid: screen === "reward-paid" ? { wallet: LAB_PAYOUT_WALLETS[screen]!, amount: 1_420n * 10n ** 18n } : null,
-    transactionHash:
-      screen === "reward-paid" ? "0x07c1b2a3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d" : null,
+    payment:
+      screen === "reward-paid"
+        ? {
+            transactionHash: "0x07c1b2a3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+            paidAt: now - 2 * 3_600,
+          }
+        : null,
   };
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, realm.entity_id), ledger);
+  const prizes: SeasonPrizes = {
+    decided: true,
+    pools: [{ name: "glory", lords: RACE_POOL_LORDS.glory, share: 1_420n * 10n ** 18n }],
+  };
+  client.setQueryData(
+    seasonPrizesKey({ chainId: LAB_CHAIN, gameId: ended.game_id }, ended.status, BigInt(realm.entity_id)),
+    prizes,
+  );
+};
+
+const LAB_RACE_RECAP_SCREENS: ReadonlySet<LabScreen> = new Set(["season-over", "season-over-one", "season-over-two"]);
+
+const LAB_RACE_DEEDS: Omit<RaceDeeds, "home"> = {
+  height: 640,
+  level: 3,
+  deepest: 2,
+  quests: 9,
+  sites: { total: 114, Camp: 60, Rift: 32, Ruin: 0, Beasts: 19, VeilBoss: 2, DeepShadow: 1 },
+  battles: { count: 142, more: false },
+  tiles: { count: 500, more: true },
+};
+
+const seedLabRaceRecap = (client: QueryClient, screen: LabScreen) => {
+  if (!LAB_RACE_RECAP_SCREENS.has(screen)) return;
+  const ended = LAB_SCREENS[screen].games.find((game) => game.status === "Ended");
+  const realm = ended ? seasonRealm(ended) : null;
+  const aspect = ended ? seasonPlayerAspect(ended) : null;
+  if (!ended || !realm || aspect === null) throw new Error(`${screen} holds no Realm in an ended season`);
+  const home = realm.entity_id;
+  const members = ended.aspect_members?.[aspect] ?? 1;
+  const roster = labAspectRoster(ended.game_id, aspect, members, aspect, realm, true).members;
+  client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
+  client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, home), null);
+  client.setQueryData(raceDeedsKey({ chainId: LAB_CHAIN, gameId: ended.game_id }, home), { home, ...LAB_RACE_DEEDS });
 };
 
 function installLabFixtures(screen: LabScreen, field: number | null): () => void {
@@ -313,10 +390,19 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousSession = useIdentitySessionStore.getState().session;
   answerAppReads(screen, field);
   appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
-  answerLabChat({ history: () => LAB_GLOBAL_CHAT });
+  answerLabChat({
+    gameRooms: [LAB_TEAM_ROOM],
+    history: (zoneId) => LAB_ROOM_CHAT[zoneId] ?? [],
+    conversations: LAB_CONVERSATIONS,
+  });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
+  const restoreWallet = answerWalletReads(
+    new URLSearchParams(window.location.search).has("recovering"),
+    screen === "wallet-migration" ? LAB_CONTROLLER_CLASS : undefined,
+  );
   return () => {
+    restoreWallet();
     restoreBalances();
     window.fetch = previousFetch;
     window.WebSocket = previousWebSocket;
@@ -328,17 +414,20 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-/**
- * The /api reads the shell's pages make, by path; anything else goes to the network as before. With a field, the
- * shard is listed with its manifest and its Frontier board answered at Herald's path, a site on for the player at each
- * read.
- */
+const LAB_SEASON_ONE_ROW = 37;
+
 const answerAppReads = (screen: LabScreen, field: number | null) => {
   const network = window.fetch.bind(window);
   let boardReads = 0;
-  const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
-  const answers: Record<string, (url: URL) => Response> = {
-    "/api/directory": () => json({ shard: field === null ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
+  const shard = {
+    url: "https://lab.invalid",
+    chainId: LAB_CHAIN,
+    games: LAB_SCREENS[screen].games,
+    manifest: LAB_SHARD_MANIFEST,
+  };
+  const history = LAB_SEASON_HISTORY[screen] ?? [];
+  const answers: Record<string, (url: URL, method: string) => Response> = {
+    "/api/directory": () => json({ shard }),
     // The player's own finished Blitz.
     "/api/directory/history": () =>
       json({
@@ -347,9 +436,20 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
         failures: [],
       }),
     "/api/guardian": () => json(LAB_GUARDIAN),
+    "/api/blitz/queue": (_url, method) => json(labBlitzQueue(screen, method)),
+    "/games/1/snapshot": (url) => json(labSeasonSnapshot(screen, url)),
+    "/games/1/history": () =>
+      json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null }),
+    [`/games/${LAB_FINISHED_BLITZ.game_id}/snapshot`]: () => json(LAB_FINISHED_BLITZ_ROWS),
     "/api/factory/calendar": () => json(labCalendar(screen)),
     "/api/profiles": (url) =>
       json({ profiles: profilesOf(screen, url.searchParams.get("accounts")?.split(",") ?? []) }),
+    [SEASON_ONE_PLAYERS_PATH]: () =>
+      json({
+        profiles: { 1: { name: "Volcanic", portrait: null }, [LAB_SEASON_ONE_ROW]: { name: "Maelis", portrait: null } },
+        own: LAB_SCREENS[screen].signedIn ? labPastSeasons(screen).one : null,
+      }),
+    [SEASON_ZERO_PLAYER_PATH]: () => json({ own: LAB_SCREENS[screen].signedIn ? labPastSeasons(screen).zero : null }),
     "/api/value/held-realms": () => {
       const held = LAB_HELD_REALMS[screen] ?? [];
       return json({ realms: held.map(({ realmId }) => realmId), held });
@@ -360,25 +460,22 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
     if (isEkuboRead(url)) return Promise.resolve(answerEkuboRead(url));
     const answer = answers[url.pathname];
-    return answer ? Promise.resolve(answer(url)) : network(input, init);
+    return answer ? Promise.resolve(answer(url, init?.method ?? "GET")) : network(input, init);
   };
 };
 
 const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
-  { id: 3, name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
-  { id: 2, name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
-  { id: 1, name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
+  { id: 3, realmsId: chatPlayerId("Gwenllian"), name: "Gwenllian", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
+  {
+    id: 2,
+    realmsId: LAB_REALMLESS_FRIEND,
+    name: "Rhoswen the Unbowed",
+    joinedAt: 1_763_686_400,
+    glory: 105,
+    state: "reached",
+  },
+  { id: 1, realmsId: chatPlayerId("Aldric"), name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
-
-const LAB_LEADER_BANDS = [40, 7, 0];
-const LAB_LEADER_BANK: LeaderBank = {
-  open: true,
-  codes: LAB_LEADER_CODES.map(labLeaderEvent),
-  bands: LAB_LEADER_BANDS,
-  earnedCents: leaderEarnedCents(LAB_LEADER_BANDS),
-  leftCents: leaderEarnedCents(LAB_LEADER_BANDS) - 1_250,
-  gifts: 5,
-};
 
 const labInviteOf = (screen: LabScreen, order: number | null) => {
   const games: DirectoryGame[] = LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN }));
@@ -395,24 +492,19 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
   const spend = async (code: unknown) => {
     if (code !== LAB_EMAIL_CODE) throw new IdentityRequestError(400, "INVALID_OTP");
   };
-  let bank = LAB_SHARE_TALLIES[screen] ? LAB_LEADER_BANK : null;
   const baseIntent = labOrderIntent(screen);
   let intent =
     LAB_SHARE_TALLIES[screen] && baseIntent.order === null ? { ...baseIntent, order: LAB_INVITE.order } : baseIntent;
   let sealCode = labSealCode(screen);
   return answerIdentityInTab({
-    listSignInProviders: async () => ["discord"],
+    listSignInProviders: async () => LAB_SIGN_IN_PROVIDERS,
     availableSignInProviders: async () => [...SOCIAL_PROVIDERS],
     sendSignInCode: async () => ({ success: true, expires_at: Date.now() + 300_000 }),
     shareTally: async () => LAB_SHARE_TALLIES[screen] ?? LAB_NO_SHARES,
     invitedFriends: async () => ({
       friends: LAB_SHARE_TALLIES[screen] ? LAB_INVITED_FRIENDS : [],
-      leader: bank,
+      leader: LAB_SHARE_TALLIES[screen] ? { codes: LAB_LEADER_CODES.map(labLeaderEvent) } : null,
     }),
-    giveFragments: async ({ fragments, after }) => {
-      bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments), gifts: after + 1 };
-      return { id: `gift:lab:${after + 1}`, fragments, bank: bank! };
-    },
     getOrderIntent: async () => intent,
     chooseOrder: async (order) => {
       intent = { ...intent, order };
@@ -438,8 +530,8 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
         typeof purchase === "number"
           ? purchase * FRAGMENT_CENTS
           : purchase.kind === "seal"
-            ? directTargetCents({ kind: "seal" })
-            : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
+            ? directShopTargetCents({ kind: "seal" })
+            : directShopTargetCents({ kind: "pack", packId: purchase.packId as PackForSale });
       const fragments = typeof purchase === "number" ? purchase : 0;
       const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
       const split = splitLordsPayment(LAB_FRAGMENT_QUOTE, total);
@@ -464,23 +556,25 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
-    readDefaultWallet: async () =>
-      screen === "wallet-realms"
-        ? { ...LAB_REALMS_WALLET, origin: window.location.origin, rpId: window.location.hostname }
-        : null,
+    getSession: async () => useIdentitySessionStore.getState().session,
+    ...labWalletAnswers(screen === "wallet-realms" || screen === "wallet-migrated", spend),
     addOpeningProgress: async (additions) => labOpening(screen, additions.seen ?? []),
     unlinkWallet: spend,
-    linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),
+    linkWallet: async ({ code, address }) => spend(code).then(() => address),
     deleteAccount: spend,
   });
 };
 
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
-  const held = labSeen.get(screen) ?? new Set<string>(ACCOUNT_OPENING_MOMENTS);
+  const held = labSeen.get(screen) ?? new Set<string>([...ACCOUNT_OPENING_MOMENTS, ...labSeenAchievements(screen)]);
+  if (screen === "wallet-migration" && !labSeen.has(screen)) {
+    held.add(NEWEST_NOTE_LINE);
+    held.delete("controller-migration");
+  }
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
-  return { reached: [], seen: [...held] };
+  return { reached: screen === "wallet-migrated" ? ["controller-migration"] : [], seen: [...held] };
 };
 
 /** The screen's player by name: the one their session carries and the one identity answers for them. */

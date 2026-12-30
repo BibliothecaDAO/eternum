@@ -20,13 +20,11 @@ const store = {
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store } }) }));
 vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: false }) }));
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => [] }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentDefaultTick: () => 0 }));
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({
   useGameModeConfig: () => ({ id: "blitz", labels: { village: "Village" } }),
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => false }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
-  useNativeRevision: () => 0,
   useNativeRow: (model: string, key: unknown) => {
     if (model === "Structure") return { game_id: 1, entity_id: 7n, base: { category: world.category } };
     if (model === "Building" && key) return { category: BuildingType.ResourceWheat, paused: false };
@@ -37,20 +35,9 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
   configManager: {
     getActiveGameId: () => 1,
-    buildingCostMode: "simple",
     getResourceBuildingProduced: (building: BuildingType) => getProducedResource(building),
-    getRecipeInputs: () => [],
-    getBuildingCategoryConfig: () => ({ population_cost: 0, capacity_grant: 0 }),
-    canRefillProduction: () => false,
-    isCommandEnabled: () => false,
   },
-  getConsumedBy: () => [],
-  getBuildingCosts: () => [],
-  // Whether another could be built is not this test's business: the player's orders are off.
   structureMapPosition: () => null,
-}));
-vi.mock("@/ui/features/settlement/construction/realm-build-actions", () => ({
-  resolveRealmHasAvailableBuildingTile: () => false,
 }));
 
 import { useUIStore } from "@/hooks/store/use-ui-store";

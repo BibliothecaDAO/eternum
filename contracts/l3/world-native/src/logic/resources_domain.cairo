@@ -56,28 +56,31 @@ pub mod ResourcesLogic {
             context: crate::commands::ActionContext,
         ) -> () {
             let context = crate::commands::execution_context(key.game_id, context);
+            if crate::rules::DEEP_IN_PLAY && home_id == 0 {
+                crate::logic::combat::clear_for_nobody(key, crate::logic::boss_powers::tick_of(context));
+                return;
+            }
             let site = crate::logic::expeditions::expedition_site(key).expect('missing expedition site');
             assert!(site.clear.is_none(), "site already cleared");
             let category = site.category;
-            let depth = crate::logic::expeditions::depth_at(
-                key.game_id, crate::troops::Coord { alt: site.alt, x: site.col, y: site.row },
-            );
-            let rules = crate::logic::expeditions::depth_rules(depth);
-            let band = category == crate::taxonomy::BEASTS_CATEGORY && crate::expeditions::is_band(site, rules);
-            let reward = crate::expeditions::site_reward(category, site, depth, band, rules);
+            let coord = crate::troops::Coord { alt: site.alt, x: site.col, y: site.row };
+            let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
+            let pay_percent = crate::logic::expeditions::ring_rules_at(key.game_id, coord).pay_percent;
+            let band = crate::logic::expeditions::is_band(key);
+            let reward = crate::expeditions::site_reward(category, site, band, pay_percent);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
-            let spoils: u128 = if depth < 3 {
-                crate::logic::triumphs::effects(home, context.timestamp).spoils_percent.into()
+            let hunter: u128 = if depth == crate::expeditions::SURFACE {
+                let day = crate::expeditions::region_day(coord, crate::logic::settlement::spacing());
+                crate::logic::boon_effects::home_percent(home, day, crate::boons::BoonKind::Hunter).into()
             } else {
                 100
             };
             let reward = if let Some(reward) = reward {
                 let amount = crate::oaths::site_pay(
-                    crate::logic::progression::held_oaths(explorer, context), reward.amount * spoils / 100, clean,
+                    crate::logic::progression::held_oaths(explorer, context), reward.amount * hunter / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
-                let reward = crate::logic::army_relics::site_reward(explorer, reward, context.timestamp);
-                let amount = self
+                let stored = self
                     .grant_resource(
                         home,
                         reward.resource_type,
@@ -85,15 +88,24 @@ pub mod ResourcesLogic {
                         context.timestamp,
                         crate::commands::resource_context(context),
                     );
+                let amount = crate::logic::stores::bring_home(home, reward, stored, context.timestamp);
                 Some(crate::resources::ResourceAmount { amount, ..reward })
             } else {
                 None
             };
             self.resources.destroy(key);
             crate::logic::expeditions::clear_site(
-                key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                key,
+                crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                crate::logic::boss_powers::tick_of(context),
             );
-            crate::logic::quest_progress::cleared(home, category, site.initial_guard_count, context.timestamp);
+            if depth == crate::expeditions::VEIL {
+                crate::logic::veil_boss::guard_beaten(home, site, coord, context);
+            }
+            crate::logic::quest_progress::guard_beaten(home, context.timestamp);
+            if category != crate::taxonomy::VEIL_BOSS_CATEGORY && category != crate::taxonomy::DEEP_SHADOW_CATEGORY {
+                crate::logic::achievements::guard_beaten(home, depth, site.initial_guard_count);
+            }
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;
             crate::logic::stories::emit_entity_story(
                 key,
@@ -185,20 +197,31 @@ pub mod ResourcesLogic {
             self.resources.spend(key, resource_type, amount, timestamp, game_context);
             self.pay_troop_recipe(key, resource_type, amount, timestamp, game_context);
         }
-        fn stop_production(
+        fn restart_troop_clocks(ref self: ContractState, key: ResourceKey, resource_type: u8, at: u64) {
+            let at: u32 = at.try_into().unwrap();
+            self.resources.restart_clock(key, resource_type, at);
+            let recipe = self.production.recipe(crate::production::RecipeKey { game_id: key.game_id, resource_type });
+            let store = crate::logic::stores::store_key(key);
+            for input in recipe.simple_inputs {
+                self.resources.restart_clock(store, *input.resource_type, at);
+            }
+        }
+        fn set_production(
             ref self: ContractState,
             key: ResourceKey,
             resource_type: u8,
             rate: u64,
+            buildings: u8,
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) {
             self
                 .resources
-                .stop_production(
+                .set_production(
                     key,
                     resource_type,
                     rate,
+                    buildings,
                     crate::logic::resources::rule(resource_type).unit_weight,
                     timestamp.try_into().unwrap(),
                 );
@@ -302,7 +325,53 @@ pub mod ResourcesLogic {
             game_context: crate::commands::ResourceContext,
         ) {
             let rule = crate::logic::resources::rule(resource_type);
-            self.resources.grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let stored = self
+                .resources
+                .grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let haul = crate::resources::ResourceAmount { resource_type, amount };
+            crate::logic::stores::bring_home(key, haul, stored, timestamp);
+        }
+    }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl RealmStores of crate::resources::IRealmStores<ContractState> {
+        fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
+            self.resources.unload_cart(key, timestamp.try_into().unwrap());
+        }
+        fn bring_troops_home(
+            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ReturningArmy>,
+        ) {
+            let level = crate::logic::research::level(home, crate::research::HOMECOMING_RESEARCH);
+            if level == 0 {
+                return;
+            }
+            let nightfall = crate::logic::army_days::nightfall(crate::logic::game::game(home.game_id), day);
+            let before = crate::logic::stores::homecoming(home, day);
+            let mut returned = before;
+            let mut from_deep = 0;
+            for army in survivors {
+                let troop = *army.troops.resource_type;
+                let coming = crate::resources::troops_coming_home(
+                    *army.troops.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
+                );
+                let stored = self
+                    .resources
+                    .grant_resource(
+                        home,
+                        troop,
+                        coming,
+                        crate::logic::resources::rule(troop).unit_weight,
+                        nightfall.try_into().unwrap(),
+                    );
+                returned = crate::resources::RealmHomecomingTrait::joined_by(returned, troop, stored);
+                if *army.from_deep {
+                    from_deep += stored;
+                }
+            }
+            crate::logic::deep_shadow::came_home(home, day, from_deep);
+            if returned != before {
+                crate::logic::stores::write_homecoming(home, returned);
+            }
         }
     }
 
@@ -317,6 +386,7 @@ pub mod ResourcesLogic {
             game_context: crate::commands::ResourceContext,
         ) {
             let recipe = self.production.recipe(crate::production::RecipeKey { game_id: key.game_id, resource_type });
+            let store = crate::logic::stores::store_key(key);
             let per_troops: u128 = recipe.simple_output.into();
             let denominator = per_troops * crate::rules::RESOURCE_PRECISION;
             let now: u32 = timestamp.try_into().unwrap();
@@ -332,10 +402,9 @@ pub mod ResourcesLogic {
                 let amount = amount - core::cmp::min(amount, discount);
                 // A realm never underpays a fraction of a recipe.
                 let cost = (amount * troops + denominator - 1) / denominator;
-                let (previous, mut stock) = self.resources.load_settled(key, *input.resource_type, unit_weight, now);
+                let (previous, stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
                 assert!(stock.balance >= cost, "realm cannot pay to raise troops");
-                crate::resources::spend(*input.resource_type, ref stock.balance, ref stock.weight, cost, unit_weight);
-                self.resources.commit_resource(key, *input.resource_type, previous, stock);
+                self.resources.pay(store, *input.resource_type, previous, stock, cost, unit_weight, now);
             }
         }
     }

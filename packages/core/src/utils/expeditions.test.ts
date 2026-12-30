@@ -1,7 +1,12 @@
+import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import { nativeSurfaceLand } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeReleaseConstants } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  aspects,
   BiomeIdToType,
   BiomeType,
+  BiomeTypeToId,
   ResourcesIds,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
@@ -9,6 +14,7 @@ import {
 import * as timestamp from "./timestamp";
 import {
   armyEtherealLayer,
+  EXPEDITION_LAYERS,
   cameraLayer,
   dayOf,
   entityHomeNamespace,
@@ -16,7 +22,6 @@ import {
   expeditionDayEndsAt,
   expeditionDepth,
   expeditionRealmSite,
-  expeditionSpireTile,
   isArmyCrossing,
   isAtExpeditionSpire,
   isEtherealTile,
@@ -25,16 +30,23 @@ import {
   structureEntryPosition,
   structureMapPosition,
   structureLocalPosition,
+  siteHoldsOath,
   siteReward,
   spireEtherealView,
-  viewInLayer,
-  regionSpire,
+  realmPlaceInLayer,
   LOCAL_VIEW_REACH,
   expeditionLandAt,
-  expeditionRegionSquare,
+  readExpeditionRules,
+  surfaceClimateAt,
+  darkGrowthPercent,
+  isInTheDark,
+  isNearHome,
+  ambushingFoesAt,
   isCurrentExpeditionArmy,
 } from "./expeditions";
 import { deepCenter } from "./deep-geometry";
+import vectors from "../data/realm-layer-vectors.json";
+import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const structure = (overrides: { realm_id?: number; category?: StructureType } = {}) =>
   ({
@@ -54,16 +66,8 @@ const rules = {
   seed: 1n,
 };
 const expeditionRules = {
-  DepthRules: {
-    reveal_percent: 5,
-    reveal_cap: 500,
-    camp_labor_bps: 6250,
-    rift_essence_bps: 15000,
-    beast_weak_lower: 300,
-    beast_weak_upper: 395,
-    beast_strong_lower: 400,
-    beast_strong_upper: 500,
-  },
+  RingRules: { pay_percent: 75 },
+  Guard: { troops: { category: "Knight" } },
   SliceRules: { day_unit_seconds: rules.dayUnitSeconds },
   SettlementRules: { spacing: rules.spacing },
   GameRegistry: {
@@ -159,7 +163,10 @@ describe("liveHomeArmies", () => {
     },
   });
   const atFloor = (seconds: number) =>
-    vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentDefaultTick: seconds } as never);
+    vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({
+      currentBlockTimestamp: seconds,
+      currentDefaultTick: seconds,
+    } as never);
 
   it("counts today's armies, and none from an earlier day once the day rolls over", () => {
     // Day 0's region rows are 0..39 (spacing 10, four rows of regions a day); day 1's are 40..79.
@@ -194,65 +201,75 @@ describe("liveHomeArmies", () => {
   });
 
   describe("a look into a spire's Ethereal layer", () => {
-    // Realm 42's spire on day 0's surface (rows 0..9); Ethereal I below is rows 10..19, Ethereal II rows 20..29.
-    const spire = { col: 24, row: 5, realm: { game_id: 7, entity_id: 42 } as never };
+    const realm = { game_id: 7, entity_id: 42 } as never;
+    const facts = { ...expeditionRules, HomeAspect: { aspect: 2 } };
 
-    it("goes to the realm's army in the Ethereal layer today", () => {
-      const store = armiesStore(expeditionRules, [army(1, 6), army(2, 25)]);
+    it("goes to the realm's army in that layer today", () => {
+      const store = armiesStore(facts, [army(1, 6), army(2, 25)]);
       atFloor(rules.startMainAt + 60);
-      expect(spireEtherealView(store as never, spire)).toEqual({ col: 25, row: 25 });
+      expect(spireEtherealView(store as never, { realm, targetDepth: 2 })).toEqual({ col: 25, row: 25 });
     });
 
-    it("goes to Veil straight below the spire while none of the realm's armies is there", () => {
-      const store = armiesStore(expeditionRules, [army(1, 6), army(2, 25, 1_000n, 99)]);
+    it("goes to the realm's own Veil and its Aspect's Hollow while none of its armies is there", () => {
+      const store = armiesStore(facts, [army(1, 6), army(2, 25, 1_000n, 99)]);
       atFloor(rules.startMainAt + 60);
-      expect(spireEtherealView(store as never, spire)).toEqual({ col: 24, row: 15 });
+      expect(spireEtherealView(store as never, { realm, targetDepth: 1 })).toEqual({ col: 415, row: 15 });
+      expect(spireEtherealView(store as never, { realm, targetDepth: 2 })).toEqual({ col: 15, row: 25 });
+    });
+
+    it("has no Hollow to show while the realm's Aspect is unknown", () => {
+      const store = armiesStore(expeditionRules, []);
+      atFloor(rules.startMainAt + 60);
+      expect(spireEtherealView(store as never, { realm, targetDepth: 2 })).toBeNull();
+      expect(realmPlaceInLayer(store as never, realm, 1, rules.startMainAt + 60)).toEqual({ col: 415, row: 15 });
     });
   });
+});
 
-  it("finds the same spot in each layer of its region, from the surface or from any Ethereal layer", () => {
-    // Day 0, spacing 10: the surface is rows 0..9, Ethereal I rows 10..19, II rows 20..29, III rows 30..39.
-    const layers = [0, 1, 2, 3] as const;
-    expect(layers.map((layer) => viewInLayer(rules, { col: 24, row: 7 }, layer))).toEqual([
-      { col: 24, row: 7 },
-      { col: 24, row: 17 },
-      { col: 24, row: 27 },
-      { col: 24, row: 37 },
+describe("the places and the land shared with the contract", () => {
+  const { season, places, land } = vectors;
+  const calendar = {
+    seed: BigInt(season.seed),
+    startMainAt: season.start_main_at,
+    endAt: season.end_at,
+    scheduledEndAt: season.scheduled_end_at,
+    dayUnitSeconds: season.day_unit_seconds,
+    spacing: release.definition.settlement.spacing,
+  };
+
+  it("cover two realms of every Aspect on the first and the last day", () => {
+    const last = dayOf(calendar, calendar.endAt - 1)!.index;
+    const cells = places.map(({ aspect, region, day }) => `${aspect}:${region}:${day}`);
+    expect(new Set(cells).size).toBe(aspects.length * 2 * 2);
+    expect(new Set(places.map(({ day }) => day))).toEqual(new Set([0, last]));
+    expect(new Set(places.map(({ aspect }) => aspect))).toEqual(new Set(aspects.map(({ id }) => id)));
+  });
+
+  it.each(places)("places realm $region of Aspect $aspect in every layer on day $day", (place) => {
+    const { region, aspect, timestamp } = place;
+    const at = EXPEDITION_LAYERS.map((layer) => expeditionRealmSite(calendar, region, timestamp, { layer, aspect })!);
+    const centre = (index: number) => index * calendar.spacing + calendar.spacing / 2;
+    expect(at.map(({ col, row }) => [col, row])).toEqual(place.regions.map((region) => region.map(centre)));
+  });
+
+  it("draws the contract's land under unopened tiles at the map's far end on the last day", () => {
+    expect(land.spacing).toBeGreaterThanOrEqual(calendar.spacing);
+    const store = storeWith({
+      SliceRules: { ...release.definition.rules, day_unit_seconds: season.day_unit_seconds },
+      GameRegistry: season,
+      SettlementRules: { spacing: land.spacing },
+      GameRelease: { release_id: nativeReleaseConstants.SURFACE_LAND_RELEASE },
+    });
+    const drawn = land.tiles.map(([col, row]) => [
+      col,
+      row,
+      BiomeTypeToId[expeditionLandAt(store as never, 7, { col: col!, row: row!, alt: false })!],
     ]);
-    expect(layers.map((layer) => viewInLayer(rules, { col: 24, row: 23 }, layer).row)).toEqual([3, 13, 23, 33]);
-    // Day 1's surface starts at row 40: its layers stay in day 1.
-    expect(viewInLayer(rules, { col: 3, row: 71 }, 0)).toEqual({ col: 3, row: 41 });
-  });
-
-  it("finds the realm's own spire on the surface, and the spot under it in each Ethereal layer of the region", () => {
-    const now = dayStart(1) + 60;
-    const own = expeditionSpireTile(rules, structure(), now)!;
-    const site = expeditionRealmSite(rules, entityHomeNamespace(3), now)!;
-    for (const layer of [0, 1, 2, 3])
-      expect(regionSpire(rules, { col: site.col - 2, row: site.row + layer * rules.spacing + 1 })).toEqual({
-        col: own.col,
-        row: own.row + layer * rules.spacing,
-      });
+    expect(drawn).toEqual(land.tiles);
   });
 });
 
 describe("expedition spire", () => {
-  // Realm 3's day-1 site is (25, 45), an odd row.
-  const realm = (id: number) =>
-    ({
-      game_id: 7,
-      entity_id: id,
-      base: { category: StructureType.Realm },
-      metadata: { realm_id: 3 },
-    }) as never;
-
-  it("stands on the home ring's tile in direction (day % 6) and turns one step each day", () => {
-    // Day 1: the site's neighbour in direction 1 on odd row 45 is (25, 46).
-    expect(expeditionSpireTile(rules, realm(3), dayStart(1) + 10)).toEqual({ col: 25, row: 46 });
-    // Day 2: site (25, 85), direction 2 on odd row 85 is (24, 86).
-    expect(expeditionSpireTile(rules, realm(3), dayStart(2) + 10)).toEqual({ col: 24, row: 86 });
-  });
-
   it("takes an army on the spire or beside it, and nowhere else", () => {
     const spire = { col: 25, row: 46 };
     expect(isAtExpeditionSpire(spire, { x: 25, y: 46 })).toBe(true);
@@ -322,95 +339,81 @@ it("counts season days from the exact start, whatever the time of day", () => {
 });
 
 describe("siteReward", () => {
+  const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
+  const siteOf = (category: StructureType, changes: { initial_guard_count?: bigint; clear?: object } = {}) =>
+    ({
+      game_id: 7,
+      entity_id: 9n,
+      col: 5,
+      row: 0,
+      category,
+      initial_guard_count: guard,
+      clear: null,
+      ...changes,
+    }) as never;
+  const rewardOf = (site: ReturnType<typeof siteOf>, rows: object = {}) =>
+    siteReward(storeWith({ ...expeditionRules, ...rows }) as never, site);
+
   it.each([
-    [350n, 1400n],
-    [320n, 1280n],
-  ])("previews the Cyclops wheat for %s starting troops", (troops, wheat) => {
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Beasts,
-        initial_guard_count: troops * RESOURCE_PRECISION_BIGINT,
-        clear: null,
-      }),
-    ).toEqual({ resourceType: ResourcesIds.Wheat, amount: wheat * RESOURCE_PRECISION_BIGINT });
-  });
-  it("pays as the contract does: camp labor and rift Essence follow DepthRules basis points", () => {
-    const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Camp,
-        initial_guard_count: guard,
-        clear: null,
-      }),
-    ).toEqual({
-      resourceType: ResourcesIds.Labor,
-      amount: (guard * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n,
-    });
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Rift,
-        initial_guard_count: guard,
-        clear: null,
-      }),
-    ).toEqual({
-      resourceType: ResourcesIds.Essence,
-      amount: (guard * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n,
-    });
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Camp,
-        initial_guard_count: 3n,
-        clear: null,
-      })?.amount,
-    ).toBe((3n * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n);
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Beasts,
-        initial_guard_count: 450n * RESOURCE_PRECISION_BIGINT,
-        clear: null,
-      }),
-    ).toBeNull();
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Ruin,
-        initial_guard_count: guard,
-        clear: null,
-      }),
-    ).toBeNull();
+    [StructureType.Beasts, ResourcesIds.Wheat],
+    [StructureType.Camp, ResourcesIds.Labor],
+    [StructureType.Rift, ResourcesIds.Essence],
+  ])("pays one share of the starting guard for every kind (category %s)", (category, resourceType) => {
+    expect(rewardOf(siteOf(category))).toEqual({ resourceType, amount: 825n * RESOURCE_PRECISION_BIGINT });
+    expect(rewardOf(siteOf(category, { initial_guard_count: 3n }))?.amount).toBe(2n);
   });
 
-  it("pays nothing more once the site is cleared: the contract pays a site once", () => {
-    const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Camp,
-        initial_guard_count: guard,
-        clear: { explorer_id: 1n, home_id: 7n, reward: null },
-      }),
-    ).toBeNull();
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        row: 0,
-        category: StructureType.Rift,
-        initial_guard_count: guard,
-        clear: { explorer_id: 1n, home_id: 7n, reward: null },
-      }),
-    ).toBeNull();
+  it("pays no resource for a band, a ruin, a ring that pays nothing or a site already cleared", () => {
+    expect(rewardOf(siteOf(StructureType.Beasts), { Guard: { troops: { category: "Archer" } } })).toBeNull();
+    expect(rewardOf(siteOf(StructureType.Ruin))).toBeNull();
+    expect(rewardOf(siteOf(StructureType.Camp), { RingRules: { pay_percent: 0 } })).toBeNull();
+    for (const category of [StructureType.Camp, StructureType.Rift])
+      expect(rewardOf(siteOf(category, { clear: { explorer_id: 1n, home_id: 7n, reward: null } }))).toBeNull();
+  });
+
+  it("pays no resource for a Veil boss, and leaves the Oaths to the Surface's bands, as the contract does", () => {
+    const archers = { Guard: { troops: { category: "Archer" } } };
+    const herd = (row: number) => ({ ...(siteOf(StructureType.Beasts) as object), row }) as never;
+    const oathAt = (row: number) => siteHoldsOath(storeWith({ ...expeditionRules, ...archers }) as never, herd(row));
+    expect(rewardOf(siteOf(StructureType.VeilBoss))).toBeNull();
+    expect(oathAt(5)).toBe(true);
+    expect(oathAt(15)).toBe(false);
+    expect(oathAt(25)).toBe(false);
+  });
+
+  it("leaves the reward unknown until the beast's guard and the ring's rules are known", () => {
+    expect(rewardOf(siteOf(StructureType.Beasts))?.amount).toBe(825n * RESOURCE_PRECISION_BIGINT);
+    expect(rewardOf(siteOf(StructureType.Beasts), { Guard: undefined })).toBeUndefined();
+    expect(rewardOf(siteOf(StructureType.Camp), { RingRules: undefined })).toBeUndefined();
+  });
+
+  it("reads the row of the layer and ring the site stands in, counted outward on the Surface and inward in the Veil, and none in the Hollow, which pays nothing", () => {
+    const spacing = 40;
+    const asked: unknown[] = [];
+    const rows = storeWith({ ...expeditionRules, SettlementRules: { spacing } });
+    const store = {
+      ...rows,
+      get: (model: string, keys?: unknown) => {
+        if (model === "RingRules") asked.push(keys);
+        return rows.get(model);
+      },
+    };
+    const steps = [1, 5, 6, 10, 11, 15, 16];
+    for (const layer of [0, 1, 2])
+      for (const step of steps)
+        siteReward(
+          store as never,
+          {
+            ...(siteOf(StructureType.Camp) as object),
+            col: spacing / 2 + step,
+            row: spacing * layer + spacing / 2,
+          } as never,
+        );
+    const outward = [1, 1, 2, 2, 3, 3, 4];
+    const inward = [3, 3, 2, 2, 1, 1, 4];
+    expect(asked).toEqual(
+      [outward, inward].flatMap((rings, layer) => rings.map((ring) => ({ game_id: 7, layer, ring }))),
+    );
   });
 });
 
@@ -419,7 +422,6 @@ it("has no season day or map site before the exact start", () => {
   for (const now of [0, 86400, late.startMainAt - 1]) {
     expect(dayOf(late, now)).toBeNull();
     expect(expeditionRealmSite(late, 1, now)).toBeNull();
-    expect(expeditionSpireTile(late, structure(), now)).toBeNull();
     vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentBlockTimestamp: now } as never);
     expect(
       structureMapPosition(
@@ -481,38 +483,6 @@ it("keeps a full-width home namespace distinct from its trait template", () => {
   vi.restoreAllMocks();
 });
 
-it.each([0, 1, 2, 3])("previews depth %s resources from the site's day band", (depth) => {
-  const store = storeWith(expeditionRules) as never;
-  const site = {
-    game_id: 7,
-    row: 80 + depth * 10 + 5,
-    category: StructureType.Rift,
-    initial_guard_count: 430n * RESOURCE_PRECISION_BIGINT,
-    clear: null,
-  };
-  const base = (site.initial_guard_count * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n;
-  expect(siteReward(store, site)).toEqual({
-    resourceType: ResourcesIds.Essence,
-    amount: (base * BigInt(2 + depth)) / 2n,
-  });
-});
-
-it("distinguishes a Band without resources from a Herd with wheat", () => {
-  const store = storeWith(expeditionRules) as never;
-  const site = {
-    game_id: 7,
-    row: 0,
-    category: StructureType.Beasts,
-    initial_guard_count: 450_000_000_000n,
-    clear: null,
-  };
-  expect(siteReward(store, site)).toBeNull();
-  expect(siteReward(store, { ...site, initial_guard_count: 350_000_000_000n })).toEqual({
-    resourceType: ResourcesIds.Wheat,
-    amount: 1400_000_000_000n,
-  });
-});
-
 it("resolves the camera layer from expedition bands and shared Deep rules", () => {
   const withoutDeep = storeWith(expeditionRules);
   const deepRules = { game_id: 7, ring_spacing: 1, growth: [], edge_rings: 1 };
@@ -522,6 +492,12 @@ it("resolves the camera layer from expedition bands and shared Deep rules", () =
   expect(hasSharedDeep(withDeep, 7)).toBe(true);
   expect(cameraLayer(null, null, 7, { col: 5, row: 15, alt: false })).toBe(0);
   expect(cameraLayer(rules, null, 7, null)).toBe(0);
+  for (const row of [-1, -rules.spacing, -4 * rules.spacing, Number.NaN]) {
+    expect(expeditionDepth(rules, { y: row })).toBe(0);
+    expect(cameraLayer(rules, withoutDeep, 7, { col: 5, row, alt: false })).toBe(0);
+    expect(cameraLayer(rules, withDeep, 7, { col: 5, row, alt: false })).toBe(0);
+  }
+  expect(cameraLayer(rules, withoutDeep, 7, { col: 5, row: 0, alt: false })).toBe(0);
   expect(cameraLayer(rules, withoutDeep, 7, { col: 5, row: 5, alt: false })).toBe(0);
   expect(cameraLayer(rules, withoutDeep, 7, { col: 5, row: 15, alt: false })).toBe(1);
   expect(cameraLayer(rules, withoutDeep, 7, { col: 5, row: 25, alt: false })).toBe(2);
@@ -530,17 +506,74 @@ it("resolves the camera layer from expedition bands and shared Deep rules", () =
   expect(cameraLayer(rules, withDeep, 7, { col: 5, row: 15, alt: true })).toBe(0);
 });
 
-it("keeps a step in its region's inner square, a quarter of the spacing in from each side, as the contract's inside_region", () => {
+it("keeps a step in its own region, as the contract's inside_region", () => {
   const grid = { spacing: 40 };
   const origin = { col: 2_147_483_695, row: 2_147_483_695 };
   const regionStart = 2_147_483_680;
   const at = (col: number, row: number, alt = false) => insideExpeditionRegion(grid, origin, { col, row, alt });
-  expect([9, 10, 29, 30].map((local) => at(regionStart + local, origin.row))).toEqual([false, true, true, false]);
-  expect([9, 10, 29, 30].map((local) => at(origin.col, regionStart + local))).toEqual([false, true, true, false]);
+  expect([-1, 0, 39, 40].map((local) => at(regionStart + local, origin.row))).toEqual([false, true, true, false]);
+  expect([-1, 0, 39, 40].map((local) => at(origin.col, regionStart + local))).toEqual([false, true, true, false]);
   expect(at(regionStart + 40 + 15, origin.row)).toBe(false);
   expect(at(origin.col, regionStart - 40 + 15)).toBe(false);
   expect(at(origin.col, origin.row, true)).toBe(false);
   expect(at(origin.col + 1, origin.row)).toBe(true);
+});
+
+describe("the Dark past a map's three rings", () => {
+  const spacing = 200;
+  const middle = (depth: number) => ({ col: 100, row: depth * spacing + 100 });
+  const across = (depth: number, steps: number) => ({ ...middle(depth), col: middle(depth).col + steps });
+  const season = {
+    SettlementRules: { spacing },
+    SliceRules: { day_unit_seconds: 14_400 },
+    GameRegistry: { start_main_at: 0, scheduled_end_at: 1_000, end_at: 1_000, seed: 1n },
+    RingRules: { growth_percent: 5 },
+  };
+
+  it("begins on the sixteenth step from the middle of the Surface, the Veil and the Hollow, and never in the Deep", () => {
+    for (const depth of [0, 1, 2])
+      expect([15, 16, 90].map((steps) => isInTheDark({ spacing }, across(depth, steps)))).toEqual([false, true, true]);
+    expect(isInTheDark({ spacing }, across(3, 90))).toBe(false);
+  });
+
+  it("is near home up to the fifth step from the middle of the Surface, and nowhere below it", () => {
+    expect([0, 1, 5, 6, 90].map((steps) => isNearHome({ spacing }, across(0, steps)))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    for (const depth of [1, 2, 3]) expect(isNearHome({ spacing }, across(depth, 1))).toBe(false);
+  });
+
+  it("holds ranged foes that strike first in the third ring, every foe in the Dark, and none in the Deep", () => {
+    const at = (depth: number, steps: number) => ambushingFoesAt(storeWith(season), 7, across(depth, steps));
+    expect([1, 10, 11, 15, 16, 90].map((steps) => at(0, steps))).toEqual([
+      undefined,
+      undefined,
+      "ranged",
+      "ranged",
+      "every",
+      "every",
+    ]);
+    for (const depth of [1, 2])
+      expect([1, 5, 6, 15, 16].map((steps) => at(depth, steps))).toEqual([
+        "ranged",
+        "ranged",
+        undefined,
+        undefined,
+        "every",
+      ]);
+    expect([1, 12, 90].map((steps) => at(3, steps))).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("grows the next guards by the ring's percent for each tile opened there today", () => {
+    const opened = storeWith({ ...season, ExpeditionDark: { opened: 7 } });
+    expect(darkGrowthPercent(opened, 7, across(0, 16))).toBe(35);
+    expect(darkGrowthPercent(storeWith(season), 7, across(0, 16))).toBe(0);
+    expect(darkGrowthPercent(opened, 7, across(0, 15))).toBeUndefined();
+  });
 });
 
 describe("the land under a region's mist", () => {
@@ -583,11 +616,28 @@ describe("the land under a region's mist", () => {
     );
   });
 
-  it("is nothing past the region's edge, and bare rock in the shared Deep", () => {
-    const { first } = expeditionRegionSquare(spacing);
-    const edge = { col: 209_208_400 + first, row: 7_050, alt: false };
-    expect(expeditionLandAt(storeWith(season), 1, edge)).not.toBeNull();
-    expect(expeditionLandAt(storeWith(season), 1, { ...edge, col: edge.col - 1 })).toBeNull();
+  it("has a kind of day only on the Surface, from its first day and on the release that brings it", () => {
+    const { startMainAt, dayUnitSeconds } = readExpeditionRules(storeWith(season), 1)!;
+    const firstDay = nativeSurfaceLand.numbers.first_day - Math.floor(startMainAt / dayUnitSeconds);
+    const landRelease = nativeReleaseConstants.SURFACE_LAND_RELEASE;
+    const kindAt = (releaseId: number, mapDay: number, layer: number) =>
+      surfaceClimateAt(storeWith({ ...season, GameRelease: { release_id: releaseId } }), 1, {
+        col: 1_050,
+        row: (mapDay * 4 + layer) * spacing + 57,
+      })?.day;
+    expect(kindAt(landRelease, firstDay, 0)).toEqual({
+      number: nativeSurfaceLand.numbers.first_day,
+      centre: { col: 1_050, row: firstDay * 4 * spacing + 50 },
+    });
+    expect(kindAt(landRelease - 1, firstDay, 0)).toBeUndefined();
+    expect(kindAt(landRelease, firstDay - 1, 0)).toBeUndefined();
+    expect([1, 2, 3].map((layer) => kindAt(landRelease, firstDay, layer))).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("goes on to the region's last tile, is nothing on the other plane, and bare rock in the shared Deep", () => {
+    const corner = { col: 209_208_400, row: 7_000, alt: false };
+    expect(expeditionLandAt(storeWith(season), 1, corner)).not.toBeNull();
+    expect(expeditionLandAt(storeWith(season), 1, { ...corner, alt: true })).toBeNull();
     const centre = deepCenter(spacing);
     const deepRules = { game_id: 1, ring_spacing: 1, growth: [], edge_rings: 1 };
     expect(expeditionLandAt(storeWith({ ...season, DeepRules: deepRules }), 1, { ...centre, alt: false })).toBe(

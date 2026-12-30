@@ -26,12 +26,12 @@
   --ink: #1b1207;
   --veil: #0a0806;
   --shade: #000000;
-  --face-display: "IM Fell English SC", serif;
+  --face-display: "Realms Letterpress SC", serif;
   --face-body: "Exo 2", system-ui, sans-serif;
 }
 @font-face {
-  font-family: "IM Fell English SC";
-  src: url("../../game/public/fonts/im-fell-english-sc-regular.ttf") format("truetype");
+  font-family: "Realms Letterpress SC";
+  src: url("../../game/public/fonts/realms-letterpress-sc-regular.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -865,6 +865,10 @@ article.vocs_Content,
   box-decoration-break: clone;
 }
 
+.docs-cell-label {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .vocs_Content .docs-table:has(th:nth-child(3)):has(td[data-label]) {
     overflow: visible;
@@ -904,6 +908,14 @@ article.vocs_Content,
 
     & td[data-label]::before {
       content: attr(data-label);
+    }
+
+    & .docs-cell-label {
+      display: inline;
+    }
+
+    & td[data-label]::before,
+    & .docs-cell-label {
       margin-right: 0.5em;
       font-weight: 700;
       color: var(--gold);

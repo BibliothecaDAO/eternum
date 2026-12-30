@@ -1,7 +1,7 @@
 import { walletExecutionHash, type WalletExecution } from "@realms-world/guardian";
 import {
   isPasskeyOwnerSignature,
-  isRecoveryStanding,
+  isEscapeStanding,
   WALLET_RECOVERY,
   type WalletEscape,
 } from "@realms-world/identity/wallet";
@@ -29,7 +29,7 @@ export const recoveringWallet = async (
 ): Promise<DefaultWalletRow | null> => {
   const row = await readDefaultWalletAt(services.db, address);
   if (!row || !signed(row)) return null;
-  return isRecoveryStanding(await services.readEscape(row.address)) ? row : null;
+  return isEscapeStanding(await services.readEscape(row.address)) ? row : null;
 };
 
 export const isSignedByOwner = (

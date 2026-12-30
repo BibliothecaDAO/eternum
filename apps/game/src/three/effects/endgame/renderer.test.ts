@@ -11,7 +11,8 @@ import release from "../../../../../../contracts/l3/world-native/schema/release-
 import { runRendererFrame } from "../../renderer-frame-runtime";
 import { SpireManager } from "../../managers/spire-manager";
 import { SceneName } from "../../types";
-import { resetGameEnd, skipGameEnd } from "./state";
+import { skipGameEnd } from "./sequence";
+import { resetGameEnd } from "./state";
 import { markWorldInteractive } from "@/game-entry/world-interactive";
 
 // These spires stand in a game whose first view is up: their models load at once.
@@ -109,21 +110,21 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
     paused = vi.fn(),
     advance = vi.fn((frame, delta) => manager.advanceGameEnd(frame, delta, camera, { col: 2, row: 2 }));
   const controller = {
-    getCurrentCameraView: () => undefined,
     getInteractionOverlayScene: () => new Scene(),
     getScene: () => scene,
-    hasActiveLabelAnimations: () => false,
     setWeatherAtmosphereState: () => {},
     setAnimationsPaused: paused,
     update: () => {},
+    syncWeatherPlace: vi.fn(() => undefined),
     advanceGameEnd: advance,
   };
   const render = (delta = 0.1) =>
     runRendererFrame({
-      backend: { renderer: {}, renderFrame: vi.fn() } as never,
+      display: { advance: () => {}, renderFrame: () => {} },
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,
+      reducedMotion: false,
       currentTime: performance.now(),
       cycleProgress: 50,
       deltaTime: delta,
@@ -136,9 +137,20 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),
         update,
       },
-      labelRuntime: { render: () => {}, shouldRender: () => false },
     });
-  return { store, registry, manager, render, paused, advance, update, compile, preparedCompiles, scene };
+  return {
+    syncWeatherPlace: controller.syncWeatherPlace,
+    store,
+    registry,
+    manager,
+    render,
+    paused,
+    advance,
+    update,
+    compile,
+    preparedCompiles,
+    scene,
+  };
 }
 it("the native settled fact starts the real renderer event, keeps Results skippable, then holds the map", async () => {
   const h = await harness();
@@ -171,6 +183,8 @@ it("an already-ended visit renders the final state and reuses a discovered spire
     mistDraws: 1,
     burstDraws: 0,
   });
+  expect(h.syncWeatherPlace).toHaveBeenCalledOnce();
+  expect(h.update).not.toHaveBeenCalled();
   expect(skipGameEnd()).toBe(false);
 });
 

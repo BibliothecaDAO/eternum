@@ -1,6 +1,5 @@
 use snforge_std::fs::{FileTrait, read_txt};
 pub use world_test_support::tests::troop_management::*;
-use crate::names::{INamesSafeDispatcher, INamesSafeDispatcherTrait};
 const NOW: u64 = super::play_fixture::FIXTURE_START + 20;
 
 
@@ -116,19 +115,13 @@ fn explorer_deletion_clears_its_owned_facts_and_cannot_repeat() {
 }
 
 #[test]
-fn biome_damage_and_travel_modifiers_retain_every_category_and_biome() {
+fn biome_damage_modifiers_retain_every_category_and_biome() {
     let damage = array![
         array![0_u8, 0, 0, 2, 0, 0, 2, 2, 2, 0, 1, 0, 1, 1, 2, 1, 1, 0].span(),
         array![0_u8, 2, 2, 0, 2, 1, 1, 0, 1, 1, 2, 1, 2, 2, 1, 2, 2, 0].span(),
         array![0_u8, 1, 1, 1, 1, 2, 0, 1, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0].span(),
     ];
-    let travel = array![
-        array![0_u8, 2, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].span(),
-        array![0_u8, 2, 2, 0, 1, 2, 2, 0, 2, 2, 1, 2, 1, 1, 2, 1, 1, 0].span(),
-        array![0_u8, 2, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].span(),
-    ];
     let damage_config = crate::balance::rules::TROOP_DAMAGE_CONFIG;
-    let stamina_config = crate::balance::rules::TROOP_STAMINA_CONFIG;
     let categories = array![TroopType::Knight, TroopType::Paladin, TroopType::Archer];
     for category in 0_u32..3 {
         for biome in 0_u8..18 {
@@ -142,14 +135,6 @@ fn biome_damage_and_travel_modifiers_retain_every_category_and_biome() {
                 _ => panic!("invalid damage vector"),
             };
             assert!(troops._biome_damage_bonus(biome.into(), damage_config) == expected);
-            let (positive, amount) = troops.stamina_travel_bonus(biome.into(), stamina_config);
-            let modifier = *travel.at(category).at(biome.into());
-            assert_eq!(positive, modifier == 1);
-            assert_eq!(amount, if modifier == 0 {
-                0
-            } else {
-                stamina_config.stamina_bonus_value
-            });
         }
     }
 }
@@ -158,8 +143,7 @@ fn biome_damage_and_travel_modifiers_retain_every_category_and_biome() {
 fn season_one_homes_hold_no_guards_and_refuse_every_guard_slot_without_spending() {
     let config = crate::balance::rules::TROOP_LIMIT_CONFIG;
     for level in 0_u8..4 {
-        let (_, guards) = crate::upgrades::troop_limits(config, level);
-        assert_eq!(guards, 0);
+        assert_eq!(crate::upgrades::guard_slots(config, level), 0);
     }
     let (d, home, first, _) = setup();
     fund(d, home, first, 1);
@@ -222,6 +206,7 @@ fn recruitment_and_transfers_enforce_army_size_before_any_balance_or_capacity_ch
 fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
     let (d, home, first, second) = setup();
     fund(d, home, first, 3);
+    super::play_fixture::raise_army_cap(d, home, 3);
     let mut spy = spy_events();
     let created = CreateExplorer {
         slot: 2, structure_id: home.entity_id, category: 0, tier: 0, amount: RESOURCE_PRECISION, direction: 2,
@@ -308,6 +293,16 @@ fn entity_names_follow_owned_armies_and_reject_missing_or_foreign_entities() {
     assert_eq!(names.entity_name(key).name, 'Vanguard');
 }
 
+fn wear(entity_id: u64, family: u8) -> Command {
+    Command::SetRealmSkin(SetRealmSkin { entity_id, family })
+}
+
+fn hold_skin(d: super::Deployment, account: starknet::ContractAddress, skin: u8) {
+    set_fixture(
+        d.games, selector!("entry"), selector!("account_skins"), array![account.into(), skin.into()].span(), true,
+    );
+}
+
 #[test]
 fn realm_skins_take_only_a_family_the_realm_holds() {
     let (d, home, _, _) = setup();
@@ -315,106 +310,99 @@ fn realm_skins_take_only_a_family_the_realm_holds() {
     let realm = home.entity_id;
     let mut record = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap();
     let keys = array![3, realm.into()].span();
-    let no_seal: Option<u64> = None;
-    set_fixture(d.games, selector!("entry"), selector!("seals"), array![3, record.owner.into()].span(), no_seal);
     set_fixture(d.games, selector!("settlements"), selector!("home_aspects"), keys, 0_u8);
-    assert!(execute(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: BASE_REALM_SKIN }), NOW));
+    assert!(execute(d, wear(realm, BASE_REALM_SKIN), NOW));
     assert_eq!(names.realm_skin(home).family, BASE_REALM_SKIN);
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: SEASON_ONE_REALM_SKIN }), NOW,
-    );
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: DEVCON_REALM_SKIN }), NOW,
-    );
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: GOLDEN_DEVCON_REALM_SKIN }), NOW,
-    );
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: STARKNET_WALLET_REALM_SKIN }), NOW,
-    );
-    assert_terminal_rejection(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: 7 }), NOW);
+    assert_terminal_rejection(d, wear(realm, SEASON_ONE_REALM_SKIN), NOW);
+    assert_terminal_rejection(d, wear(realm, DEVCON_REALM_SKIN), NOW);
+    assert_terminal_rejection(d, wear(realm, GOLDEN_DEVCON_REALM_SKIN), NOW);
+    assert_terminal_rejection(d, wear(realm, STARKNET_REALM_SKIN), NOW);
+    assert_terminal_rejection(d, wear(realm, 7), NOW);
     record.metadata.has_wonder = false;
     set_realm_fixture(d, keys, record);
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: WONDER_REALM_SKIN }), NOW,
-    );
+    assert_terminal_rejection(d, wear(realm, WONDER_REALM_SKIN), NOW);
     record.metadata.has_wonder = true;
     set_realm_fixture(d, keys, record);
-    assert!(execute(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: WONDER_REALM_SKIN }), NOW));
+    assert!(execute(d, wear(realm, WONDER_REALM_SKIN), NOW));
     assert_eq!(names.realm_skin(home).family, WONDER_REALM_SKIN);
-    set_fixture(d.games, selector!("entry"), selector!("seals"), array![3, record.owner.into()].span(), Some(NOW));
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: SEASON_ONE_REALM_SKIN }), NOW,
-    );
+    hold_skin(d, record.owner, SEASON_ONE_REALM_SKIN);
+    assert_terminal_rejection(d, wear(realm, SEASON_ONE_REALM_SKIN), NOW);
     set_fixture(d.games, selector!("settlements"), selector!("home_aspects"), keys, 2_u8);
-    assert!(execute(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: SEASON_ONE_REALM_SKIN }), NOW));
+    assert!(execute(d, wear(realm, SEASON_ONE_REALM_SKIN), NOW));
     assert_eq!(names.realm_skin(home).family, SEASON_ONE_REALM_SKIN);
-    assert!(execute(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: DEFAULT_REALM_SKIN }), NOW));
+    assert!(execute(d, wear(realm, DEFAULT_REALM_SKIN), NOW));
     assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
     record.owner = 0x123.try_into().unwrap();
     set_realm_fixture(d, keys, record);
-    assert_terminal_rejection(
-        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: BASE_REALM_SKIN }), NOW,
-    );
+    assert_terminal_rejection(d, wear(realm, BASE_REALM_SKIN), NOW);
     assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
 }
 
 #[test]
-#[feature("safe_dispatcher")]
-fn devcon_holders_can_equip_only_the_devcon_skins_they_hold_on_prod() {
+fn a_season_one_seal_and_a_starknet_wallet_credit_alone_unlock_no_skin() {
     let (d, home, _, _) = setup();
-    let names = INamesDispatcher { contract_address: d.games };
-    let safe_names = INamesSafeDispatcher { contract_address: d.games };
     let realm = home.entity_id;
-    let keys = array![3, realm.into()].span();
-    let action = crate::commands::ActionContext {
-        timestamp: NOW, ..crate::commands::action_context(super::context(d.games, 3)),
-    };
-    let mut record = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap();
-    let regular: starknet::ContractAddress = (*crate::devcon_holders::REGULAR_DEVCON_HOLDERS.span().at(0))
-        .try_into()
-        .unwrap();
-    let golden: starknet::ContractAddress = (*crate::devcon_holders::GOLDEN_DEVCON_HOLDERS.span().at(0))
-        .try_into()
-        .unwrap();
-
-    record.owner = regular;
-    set_realm_fixture(d, keys, record);
-    names.set_realm_skin(3, regular, SetRealmSkin { entity_id: realm, family: DEVCON_REALM_SKIN }, action);
-    assert_eq!(names.realm_skin(home).family, DEVCON_REALM_SKIN);
-    assert!(
-        safe_names
-            .set_realm_skin(3, regular, SetRealmSkin { entity_id: realm, family: GOLDEN_DEVCON_REALM_SKIN }, action)
-            .is_err(),
+    let owner = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().owner;
+    set_fixture(d.games, selector!("settlements"), selector!("home_aspects"), array![3, realm.into()].span(), 2_u8);
+    set_fixture(d.games, selector!("entry"), selector!("seals"), array![3, owner.into()].span(), Some(NOW));
+    let credit = core::poseidon::poseidon_hash_span(array![STARKNET_REALM_SKIN.into(), owner.into()].span());
+    set_fixture(
+        d.games, selector!("entry"), selector!("fragment_credits"), array![3, credit].span(), Some((owner, 100_u128)),
     );
-    assert_eq!(names.realm_skin(home).family, DEVCON_REALM_SKIN);
-
-    record.owner = golden;
-    set_realm_fixture(d, keys, record);
-    names.set_realm_skin(3, golden, SetRealmSkin { entity_id: realm, family: GOLDEN_DEVCON_REALM_SKIN }, action);
-    assert_eq!(names.realm_skin(home).family, GOLDEN_DEVCON_REALM_SKIN);
-    names.set_realm_skin(3, golden, SetRealmSkin { entity_id: realm, family: DEVCON_REALM_SKIN }, action);
-    assert_eq!(names.realm_skin(home).family, DEVCON_REALM_SKIN);
+    assert_terminal_rejection(d, wear(realm, SEASON_ONE_REALM_SKIN), NOW);
+    assert_terminal_rejection(d, wear(realm, STARKNET_REALM_SKIN), NOW);
 }
 
 #[test]
-fn only_an_owner_whose_account_holds_the_starknet_wallet_credit_wears_the_proof_dome() {
+fn each_account_skin_unlocks_itself_alone() {
     let (d, home, _, _) = setup();
     let names = INamesDispatcher { contract_address: d.games };
     let realm = home.entity_id;
     let owner = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().owner;
-    let wear = Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: STARKNET_WALLET_REALM_SKIN });
-    let credit = |account: starknet::ContractAddress| {
-        let id = crate::logic::fragments::starknet_wallet_credit_id(account);
-        set_fixture(
-            d.games, selector!("entry"), selector!("fragment_credits"), array![3, id].span(), Some((account, 100_u128)),
-        );
-    };
-    credit(0x123.try_into().unwrap());
-    assert_terminal_rejection(d, wear, NOW);
-    credit(owner);
-    assert!(execute(d, wear, NOW));
-    assert_eq!(names.realm_skin(home).family, STARKNET_WALLET_REALM_SKIN);
+    hold_skin(d, owner, GOLDEN_DEVCON_REALM_SKIN);
+    assert!(execute(d, wear(realm, GOLDEN_DEVCON_REALM_SKIN), NOW));
+    assert_terminal_rejection(d, wear(realm, DEVCON_REALM_SKIN), NOW);
+    assert_terminal_rejection(d, wear(realm, STARKNET_REALM_SKIN), NOW);
+    assert_eq!(names.realm_skin(home).family, GOLDEN_DEVCON_REALM_SKIN);
+    hold_skin(d, 0x123.try_into().unwrap(), DEVCON_REALM_SKIN);
+    assert_terminal_rejection(d, wear(realm, DEVCON_REALM_SKIN), NOW);
+    hold_skin(d, owner, DEVCON_REALM_SKIN);
+    assert!(execute(d, wear(realm, DEVCON_REALM_SKIN), NOW));
+    assert_eq!(names.realm_skin(home).family, DEVCON_REALM_SKIN);
+}
+
+fn army_skins() -> Array<u8> {
+    let mut skins = array![crate::names::GIFT_ARCHER_SKIN.try_into().unwrap()];
+    for skin in crate::names::KNIGHT_SKINS.span() {
+        skins.append((*skin).try_into().unwrap());
+    }
+    skins
+}
+
+#[test]
+fn a_realm_wears_no_army_skin_its_account_holds() {
+    let (d, home, _, _) = setup();
+    let names = INamesDispatcher { contract_address: d.games };
+    let realm = home.entity_id;
+    let owner = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().owner;
+    for skin in army_skins() {
+        hold_skin(d, owner, skin);
+        assert_terminal_rejection(d, wear(realm, skin), NOW);
+    }
+    assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
+}
+
+#[test]
+fn an_account_wears_the_skin_it_holds_in_every_game() {
+    let (d, _, _, _) = setup();
+    let names = INamesDispatcher { contract_address: d.games };
+    hold_skin(d, d.actor, STARKNET_REALM_SKIN);
+    for name in array!['first-season', 'second-season'] {
+        let game_id = super::play_fixture::create_game(d.games, super::play_fixture::fixture_params(name));
+        let home = super::play_fixture::settled_home(d, game_id, d.actor, 1, super::play_fixture::FIXTURE_START);
+        assert!(super::resource_commands::execute_in_game(d, game_id, wear(home.entity_id, STARKNET_REALM_SKIN), NOW));
+        assert_eq!(names.realm_skin(home).family, STARKNET_REALM_SKIN);
+    }
 }
 
 #[test]
@@ -430,14 +418,10 @@ fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
     let mut record = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap();
     record.metadata.has_wonder = false;
     set_realm_fixture(d, keys, record);
-    let no_seal: Option<u64> = None;
-    set_fixture(
-        d.games, selector!("entry"), selector!("seals"), array![game_id.into(), record.owner.into()].span(), no_seal,
-    );
     set_fixture(d.games, selector!("settlements"), selector!("home_aspects"), keys, 2_u8);
     for family in array![
         BASE_REALM_SKIN, SEASON_ONE_REALM_SKIN, WONDER_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN,
-        STARKNET_WALLET_REALM_SKIN, DEFAULT_REALM_SKIN,
+        STARKNET_REALM_SKIN, DEFAULT_REALM_SKIN,
     ] {
         assert!(
             super::resource_commands::execute_in_game(
@@ -446,39 +430,24 @@ fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
         );
         assert_eq!(names.realm_skin(home).family, family);
     }
-    assert!(
-        !super::resource_commands::execute_in_game(
-            d, game_id, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: 7 }), NOW,
-        ),
-    );
+    for skin in army_skins() {
+        assert!(!super::resource_commands::execute_in_game(d, game_id, wear(realm, skin), NOW));
+    }
     assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
 }
 
 #[test]
 fn realm_skin_holds_match_the_client_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/realm-skin-holds.txt"));
-    assert_eq!(data.len(), 9216);
+    assert_eq!(data.len(), 1920);
     let mut fields = data.span();
     while !fields.is_empty() {
-        let (
-            seal, aspect, wonder, devcon, golden_devcon, starknet, dev_unlocked, family, held,
-        ): (u8, u8, u8, u8, u8, u8, u8, u8, u8) =
-            Serde::deserialize(
+        let (held, aspect, wonder, dev_unlocked, family, unlocked): (u8, u8, u8, u8, u8, u8) = Serde::deserialize(
             ref fields,
         )
             .unwrap();
         assert_eq!(
-            crate::names::holds_realm_skin(
-                seal == 1,
-                aspect,
-                wonder == 1,
-                devcon == 1,
-                golden_devcon == 1,
-                starknet == 1,
-                dev_unlocked == 1,
-                family,
-            ),
-            held == 1,
+            crate::names::holds_realm_skin(held == 1, aspect, wonder == 1, dev_unlocked == 1, family), unlocked == 1,
         );
     }
 }

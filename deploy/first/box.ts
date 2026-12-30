@@ -4,11 +4,11 @@ import type { Target } from "./settings";
 import { command, shell, CommandFailure } from "./process";
 import type { PrivateStore } from "./private-store";
 import { PublicError } from "./errors";
+import { loadPassed } from "../../apps/herald-rs/check/load-proof";
 
 export const artifactFiles = [
   ["ledger", "game_ledger_TestLords"],
   ["ledger", "game_ledger_GameLedger"],
-  ["mmr", "mmr_MMRToken"],
   ["collectibles", "collectibles_RealmsCollectible"],
 ].flatMap(([packageName, base]) =>
   ["contract_class.json", "compiled_contract_class.json"].map((suffix) => ({ packageName, file: `${base}.${suffix}` })),
@@ -71,7 +71,15 @@ python3 deploy/athanor/scripts/operator-command.py ${invocation}
     throw error;
   }
 }
+export async function requireHeraldLoad(revision: string) {
+  const tree = (await command({ argv: ["git", "rev-parse", `${revision}^{tree}`] })).trim();
+  if (!loadPassed(tree))
+    throw new PublicError(
+      `A deployment replaces Herald, so its load test must have passed on this commit, and this machine holds no record of it: run build.sh herald-rs-load ${revision} first.`,
+    );
+}
 export async function deployShard(target: Target, revision: string, output: (line: string) => void) {
+  await requireHeraldLoad(revision);
   const result = JSON.parse(
     await boxCommand(target, revision, `deploy ${shell(target.environment)} ${shell(releaseDirectory(target))}`),
   );
@@ -85,7 +93,6 @@ export async function deployShard(target: Target, revision: string, output: (lin
 export const valueSources = [
   ".tool-versions",
   "contracts/l2/ledger",
-  "contracts/l2/mmr",
   "contracts/l2/collectibles",
   "contracts/l3/world-native/src/days.cairo",
   "contracts/l3/world-native/src/day_schedule.cairo",

@@ -49,13 +49,6 @@ export const sortStructures = (
       return compareNames(a, b);
     }
 
-    if (sort === "population") {
-      const aPct = a.populationCapacity > 0 ? a.population / a.populationCapacity : 0;
-      const bPct = b.populationCapacity > 0 ? b.population / b.populationCapacity : 0;
-      if (aPct !== bPct) return bPct - aPct;
-      return compareNames(a, b);
-    }
-
     return compareNames(a, b);
   });
 };

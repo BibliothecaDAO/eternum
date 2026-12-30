@@ -1,6 +1,6 @@
 ---
 title: Beasts
-description: Beast families across the Surface, Veil, and Hollow, guard sizes by layer, and ruin guard tiers
+description: Beast families across the Surface, Veil, and Hollow, and guard sizes by layer
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -8,39 +8,56 @@ import { GameIcon } from "@/components/GameIcon";
 
 # Beasts
 
-Every guard above the Deep belongs to one of {FRONTIER.beastFamiliesCount} families. The beast species changes as you go
-deeper, while its mark and reward stay the same. Camp, rift, herd, and band guards double in size on each deeper layer,
-with each site rolling a guard size inside its layer range below. Ruin guards follow the ruin's relic tier instead.
+Guards on the {FRONTIER.depths[0].name} and in the {FRONTIER.depths[1].name} belong to {FRONTIER.beastFamiliesCount}
+families (in the {FRONTIER.depths[1].name}, every beast is of that day's Veil Boss's kind, melee or ranged). The
+{FRONTIER.depths[2].name} holds corrupted stragglers and the Deep Shadow instead
+([The expedition](/frontier/expedition)). Across all three layers, guards share one size set by layer and ring (rings
+are {FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less, and Dark
+guards grow for each Dark tile explored.
 
 ## The {FRONTIER.beastFamiliesCount} beast families
 
-| Family                                                                                  | Mark                               | Bring                             | Pays                             | {FRONTIER.depths[0].name}           | {FRONTIER.depths[1].name}        | {FRONTIER.depths[2].name}          |
-| --------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------- | -------------------------------- | ----------------------------------- | -------------------------------- | ---------------------------------- |
-| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> **{FRONTIER.beastFamilies[0].name}** | {FRONTIER.beastFamilies[0].weapon} | {FRONTIER.beastFamilies[0].bring} | {FRONTIER.beastFamilies[0].pays} | {FRONTIER.beastFamilies[0].surface} | {FRONTIER.beastFamilies[0].veil} | {FRONTIER.beastFamilies[0].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> **{FRONTIER.beastFamilies[1].name}** | {FRONTIER.beastFamilies[1].weapon} | {FRONTIER.beastFamilies[1].bring} | {FRONTIER.beastFamilies[1].pays} | {FRONTIER.beastFamilies[1].surface} | {FRONTIER.beastFamilies[1].veil} | {FRONTIER.beastFamilies[1].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[2].icon} /> **{FRONTIER.beastFamilies[2].name}** | {FRONTIER.beastFamilies[2].weapon} | {FRONTIER.beastFamilies[2].bring} | {FRONTIER.beastFamilies[2].pays} | {FRONTIER.beastFamilies[2].surface} | {FRONTIER.beastFamilies[2].veil} | {FRONTIER.beastFamilies[2].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[3].icon} /> **{FRONTIER.beastFamilies[3].name}** | {FRONTIER.beastFamilies[3].weapon} | {FRONTIER.beastFamilies[3].bring} | {FRONTIER.beastFamilies[3].pays} | {FRONTIER.beastFamilies[3].surface} | {FRONTIER.beastFamilies[3].veil} | {FRONTIER.beastFamilies[3].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[4].icon} /> **{FRONTIER.beastFamilies[4].name}** | {FRONTIER.beastFamilies[4].weapon} | {FRONTIER.beastFamilies[4].bring} | {FRONTIER.beastFamilies[4].pays} | {FRONTIER.beastFamilies[4].surface} | {FRONTIER.beastFamilies[4].veil} | {FRONTIER.beastFamilies[4].hollow} |
+| Family                                                                                  | Mark                               | Bring                             | Pays                             |
+| --------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------- | -------------------------------- |
+| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> **{FRONTIER.beastFamilies[0].name}** | {FRONTIER.beastFamilies[0].weapon} | {FRONTIER.beastFamilies[0].bring} | {FRONTIER.beastFamilies[0].pays} |
+| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> **{FRONTIER.beastFamilies[1].name}** | {FRONTIER.beastFamilies[1].weapon} | {FRONTIER.beastFamilies[1].bring} | {FRONTIER.beastFamilies[1].pays} |
+| <GameIcon name={FRONTIER.beastFamilies[2].icon} /> **{FRONTIER.beastFamilies[2].name}** | {FRONTIER.beastFamilies[2].weapon} | {FRONTIER.beastFamilies[2].bring} | {FRONTIER.beastFamilies[2].pays} |
+| <GameIcon name={FRONTIER.beastFamilies[3].icon} /> **{FRONTIER.beastFamilies[3].name}** | {FRONTIER.beastFamilies[3].weapon} | {FRONTIER.beastFamilies[3].bring} | {FRONTIER.beastFamilies[3].pays} |
 
-Herd odds stay the same as you descend. Bands become more common on deeper layers. See the
-[find odds by layer](/frontier/expedition). For the {FRONTIER.deep.sitesCount} Deep beasts, see
+On the {FRONTIER.depths[0].name}, the beast you meet depends on its family and the ring:
+
+| Family                           | Ring 1                                 | Ring 2                                 | Ring 3                                 | The Dark                               |
+| -------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| {FRONTIER.beastFamilies[0].name} | {FRONTIER.beastFamilies[0].surface[0]} | {FRONTIER.beastFamilies[0].surface[1]} | {FRONTIER.beastFamilies[0].surface[2]} | {FRONTIER.beastFamilies[0].surface[3]} |
+| {FRONTIER.beastFamilies[1].name} | {FRONTIER.beastFamilies[1].surface[0]} | {FRONTIER.beastFamilies[1].surface[1]} | {FRONTIER.beastFamilies[1].surface[2]} | {FRONTIER.beastFamilies[1].surface[3]} |
+| {FRONTIER.beastFamilies[2].name} | {FRONTIER.beastFamilies[2].surface[0]} | {FRONTIER.beastFamilies[2].surface[1]} | {FRONTIER.beastFamilies[2].surface[2]} | {FRONTIER.beastFamilies[2].surface[3]} |
+| {FRONTIER.beastFamilies[3].name} | {FRONTIER.beastFamilies[3].surface[0]} | {FRONTIER.beastFamilies[3].surface[1]} | {FRONTIER.beastFamilies[3].surface[2]} | {FRONTIER.beastFamilies[3].surface[3]} |
+
+See the [find odds by layer and ring](/frontier/expedition). For the {FRONTIER.deep.sitesCount} Deep beasts, see
 [The Deep](/frontier/deep).
 
-## Guard summary by layer
+## Guard sizes by layer and ring
 
-| Layer                     | Camps                          | Rifts                          | Herds                          | Bands                            | Ruins                          |
-| ------------------------- | ------------------------------ | ------------------------------ | ------------------------------ | -------------------------------- | ------------------------------ |
-| {FRONTIER.depths[0].name} | {FRONTIER.depths[0].campGuard} | {FRONTIER.depths[0].riftGuard} | {FRONTIER.depths[0].beastWeak} | {FRONTIER.depths[0].beastStrong} | {FRONTIER.depths[0].ruinGuard} |
-| {FRONTIER.depths[1].name} | {FRONTIER.depths[1].campGuard} | {FRONTIER.depths[1].riftGuard} | {FRONTIER.depths[1].beastWeak} | {FRONTIER.depths[1].beastStrong} | {FRONTIER.depths[1].ruinGuard} |
-| {FRONTIER.depths[2].name} | {FRONTIER.depths[2].campGuard} | {FRONTIER.depths[2].riftGuard} | {FRONTIER.depths[2].beastWeak} | {FRONTIER.depths[2].beastStrong} | {FRONTIER.depths[2].ruinGuard} |
+| Layer                           | Ring 1                               | Ring 2                               | Ring 3                               | The Dark                             | Dark growth per tile                  |
+| ------------------------------- | ------------------------------------ | ------------------------------------ | ------------------------------------ | ------------------------------------ | ------------------------------------- |
+| {FRONTIER.rings.layers[0].name} | {FRONTIER.rings.layers[0].guards[0]} | {FRONTIER.rings.layers[0].guards[1]} | {FRONTIER.rings.layers[0].guards[2]} | {FRONTIER.rings.layers[0].guards[3]} | {FRONTIER.rings.layers[0].darkGrowth} |
+| {FRONTIER.rings.layers[1].name} | {FRONTIER.rings.layers[1].guards[0]} | {FRONTIER.rings.layers[1].guards[1]} | {FRONTIER.rings.layers[1].guards[2]} | {FRONTIER.rings.layers[1].guards[3]} | {FRONTIER.rings.layers[1].darkGrowth} |
+| {FRONTIER.rings.layers[2].name} | {FRONTIER.rings.layers[2].guards[0]} | {FRONTIER.rings.layers[2].guards[1]} | {FRONTIER.rings.layers[2].guards[2]} | {FRONTIER.rings.layers[2].guards[3]} | {FRONTIER.rings.layers[2].darkGrowth} |
 
-## Ruin guards by layer and tier
+A site pays once, and armies can walk across a cleared tile. Cleared sites draw no flag on the map (only a defeated Veil
+Boss keeps an Outpost marker); tapping the tile still shows what it paid.
 
-| Layer                              | Lowest tier                      | Middle tier                      | Highest tier                      |
-| ---------------------------------- | -------------------------------- | -------------------------------- | --------------------------------- |
-| {FRONTIER.ruinGuardTable[0].layer} | {FRONTIER.ruinGuardTable[0].low} | {FRONTIER.ruinGuardTable[0].mid} | {FRONTIER.ruinGuardTable[0].high} |
-| {FRONTIER.ruinGuardTable[1].layer} | {FRONTIER.ruinGuardTable[1].low} | {FRONTIER.ruinGuardTable[1].mid} | {FRONTIER.ruinGuardTable[1].high} |
-| {FRONTIER.ruinGuardTable[2].layer} | {FRONTIER.ruinGuardTable[2].low} | {FRONTIER.ruinGuardTable[2].mid} | {FRONTIER.ruinGuardTable[2].high} |
+## Pets
 
-A site pays once, and armies can walk across a cleared tile. Cleared sites draw no flag on the map (only cleared camps
-keep a supply post marker); tapping the tile still shows what it paid.
+Defeating {FRONTIER.depths[0].name} beasts, daily {FRONTIER.depths[1].name} beasts, and {FRONTIER.depths[2].name}
+stragglers in {FRONTIER.pets.hollowWhere} can free a pet for your **{FRONTIER.pets.collectionName}**
+({FRONTIER.pets.familyCount} families of {FRONTIER.pets.perFamily} plus {FRONTIER.pets.soloName},
+{FRONTIER.pets.totalKinds} kinds in total: {FRONTIER.pets.familyNames}).
+
+- Your first eligible victory and every Veil Boss victory always free a pet.
+- Otherwise, a missing kind has a {FRONTIER.pets.newChance} chance to free (guaranteed by your
+  {FRONTIER.pets.newByWin}th win against that kind), and a kind you already freed has a {FRONTIER.pets.knownChance}
+  chance.
+
+See [Pastures and Pet collection](/frontier/buildings#pastures-and-pet-collection) for collection bonuses and housing
+pets in Pastures.

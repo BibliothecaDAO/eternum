@@ -1,0 +1,718 @@
+import { SeasonOver } from "@/launcher/season/season-over";
+import { mapRouteHex } from "@/play/navigation/play-route";
+import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import { saidWith } from "@/ui/features/frontier/tutorial/lesson-line";
+import { beforeEach, expect, it, vi } from "vitest";
+import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { sellingFragments } from "@/testing/frontier/fragments-fixture";
+import { stateSettles } from "@/testing/settles";
+import { drawFramePlaceInTestPage } from "@/testing/game-interface";
+import { lessonShownOnMap } from "@/three/scenes/worldmap-lesson-request";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { words as wordTable } from "@/ui/design-system/kit/words";
+import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { GameProvider } from "@/hooks/context/game-context";
+import { useAccountStore } from "@/hooks/store/use-account-store";
+import { clearedCampAt, siteAt } from "@/lab/game/after-battle-scenario";
+import { raceScenario } from "@/lab/game/race-scenario";
+import { revealedTile } from "@/lab/game/spire-scenario";
+import { SITE } from "@/ui/features/frontier/sites/site-fixture";
+import { LabGame } from "@/testing/frontier/lab-game";
+import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
+import { setActiveGame } from "@/runtime/world";
+import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
+import { BiomeType, BuildingType } from "@bibliothecadao/types";
+import {
+  viewport,
+  host,
+  root,
+  shownStore,
+  keepStore,
+  shownIn,
+  renderHudOn,
+  closeIn,
+  wireRow,
+  standing,
+  SEASON_PAGE,
+  pinChainTicks,
+  playFrontierHud,
+} from "@/testing/frontier/frontier-hud-page";
+
+vi.mock("@realms-world/identity", async (original) => ({
+  ...(await original<typeof import("@realms-world/identity")>()),
+  fetchIdentityProfiles: async (_origin: string, accounts: string[]) =>
+    Object.fromEntries(
+      accounts.map((account) => [account, { name: account === "0x222" ? "Hope" : null, portrait: null }]),
+    ),
+}));
+
+playFrontierHud();
+
+beforeEach(() =>
+  useIdentitySessionStore.getState().applySession({
+    user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" },
+  } as never),
+);
+
+const openingLoaded = () =>
+  stateSettles(() =>
+    expect(useOpeningStore.getState()).toMatchObject({
+      loaded: true,
+      status: expect.stringMatching(/^(signed-out|ready)$/),
+    }),
+  );
+
+it("keeps the extended season live past its old end and reloads its final day from fresh facts", async () => {
+  const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
+  const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
+  const { configManager, setBlockTimestampSource } = await import("@bibliothecadao/eternum");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ blocked: [], entries: [], games: [] })),
+  );
+  const approved = {
+    start: 1792575960,
+    oldEnd: 1793151960,
+    end: 1793439960,
+    seed: "0x5b0a63f717733291c17fc3ecf7ead6e4bd6ae7157150430908152aad0d4ef09",
+    dayUnit: 14400,
+  };
+  let currentTime = approved.start;
+  const advance = async (now: number) =>
+    act(async () => {
+      currentTime = now;
+      useChainTimeStore.getState().anchor({ timestamp: now * 1000 });
+      useBlockTimestampStore.getState().tick();
+    });
+  const boot = async (now: number) => {
+    await act(async () => root.render(null));
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <LabGame
+              mode="frontier"
+              facts={(store) => {
+                useChainTimeStore.getState().anchor({ timestamp: now * 1000 });
+                currentTime = now;
+                setBlockTimestampSource(() => currentTime);
+                useBlockTimestampStore.setState({ currentBlockTimestamp: now });
+                return [
+                  {
+                    model: "GameRegistry",
+                    key: "0x3",
+                    value: {
+                      ...store.require("GameRegistry", { game_id: 1 }),
+                      start_main_at: String(approved.start),
+                      start_settling_at: String(approved.start),
+                      scheduled_end_at: String(approved.end),
+                      end_at: String(approved.end),
+                      seed: approved.seed,
+                      settled: false,
+                    },
+                  },
+                  {
+                    model: "SliceRules",
+                    key: "0x100",
+                    value: {
+                      ...store.require("SliceRules", { game_id: 1 }),
+                      day_unit_seconds: approved.dayUnit,
+                    },
+                  },
+                ];
+              }}
+            >
+              {(store) => <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />}
+            </LabGame>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+  };
+  viewport.set(1440);
+  await boot(approved.oldEnd - 1);
+  expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 10");
+  await advance(approved.oldEnd);
+  await stateSettles(() =>
+    expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11"),
+  );
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
+  await boot(approved.oldEnd);
+  expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
+  expect(configManager.getSeasonConfig().endAt).toBe(approved.end);
+  await boot(approved.end - 1);
+  expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 15");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
+  await advance(approved.end);
+  await stateSettles(() => expect(host.textContent).toContain(wordTable.topBar.gameFinished));
+  await boot(approved.end);
+  expect(host.textContent).toContain(wordTable.topBar.gameFinished);
+  expect(host.querySelector('button[aria-label="Today"]')).toBeNull();
+});
+
+it("moves to the World map at the Deep hex when Go to Deep is pressed from the Realm view, dives on the map, and hides Go to Deep once the season ends", async () => {
+  const requested: LayerViewRequest[] = [];
+  const onRequest = (event: Event) => requested.push((event as CustomEvent<LayerViewRequest>).detail);
+  window.addEventListener(LAYER_VIEW_REQUEST_EVENT, onRequest);
+  const drawRace = async (finished: boolean, onClose: () => void) => {
+    const scenario = raceScenario(finished);
+    scenario.store.setSnapshot({ gameId: 1, actor: scenario.player, timestamp: scenario.startsAt, complete: true });
+    configManager.setActiveGame(1);
+    setActiveGame({ chainId: "SHARD", gameId: 1, name: "SHARD" });
+    configManager.setStore(scenario.store);
+    setBlockTimestampSource(() => scenario.startsAt);
+    useAccountStore.setState({ account: { address: scenario.player } as never });
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <GameProvider
+              value={{ store: scenario.store } as unknown as GameClientSetup}
+              account={{ address: scenario.player } as never}
+            >
+              <FrontierAspectPage onClose={onClose} />
+            </GameProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+    return scenario;
+  };
+  const drawn = drawFramePlaceInTestPage("page", { phone: true });
+  const goToDeep = () =>
+    [...drawn.surface.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+      button.textContent?.includes(wordTable.aspectPage.goToDeep),
+    );
+  try {
+    window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
+    window.dispatchEvent(new Event("urlChanged"));
+    const onClose = vi.fn();
+    const active = await drawRace(false, onClose);
+    const spacing = active.store.require("SettlementRules", { game_id: 1 }).spacing;
+    const deepTarget = deepViewFor(active.store, 1, 7n, spacing);
+    const expectedHex = mapRouteHex(Position.fromContract({ x: deepTarget.col, y: deepTarget.row }));
+
+    await act(async () => goToDeep()!.click());
+    expect(window.location.pathname).toBe("/g/0x1ab9/1/map");
+    expect(window.location.search).toBe(`?col=${expectedHex.col}&row=${expectedHex.row}`);
+    expect(requested).toEqual([]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await act(async () => goToDeep()!.click());
+    expect(requested).toEqual([deepTarget]);
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    await drawRace(true, onClose);
+    expect(drawn.surface.querySelector("[data-season-board]")).not.toBeNull();
+    expect(goToDeep()).toBeUndefined();
+  } finally {
+    drawn.close();
+    setBlockTimestampSource(null);
+    window.removeEventListener(LAYER_VIEW_REQUEST_EVENT, onRequest);
+  }
+});
+
+it.each([
+  ["desktop", 1440],
+  ["phone", 390],
+] as const)(
+  "keeps the active tutorial visible on %s (%i px) across view switches and army selection, confirms completion, and persists across reload",
+  async (layout, width) => {
+    const { useOpeningStore } = await import("./opening/opening-store");
+    const { entityHomeNamespace, expeditionRealmSite, setBuildingCount } = await import("@bibliothecadao/eternum");
+    const { nativeResearchConstants } = await import("@bibliothecadao/eternum/game-client");
+    const { ResourcesIds, TileOccupier, RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } =
+      await import("@bibliothecadao/types");
+    const { default: rowFixture } =
+      await import("../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json");
+    const [packed1, packed2, packed3] = setBuildingCount(BuildingType.ResourceKnightT1, [0n, 0n, 0n], 1);
+    pinChainTicks(350);
+
+    viewport.set(width);
+    localStorage.clear();
+    useOpeningStore.setState({
+      owner: null,
+      loaded: false,
+      status: "signed-out",
+      reached: new Set(),
+      seen: new Set(),
+      unsent: { reached: new Set(), seen: new Set() },
+      showing: null,
+      confirmed: null,
+      onDevice: false,
+    });
+
+    let siteHex = { col: 2, row: 2 };
+    const mountTutorialHud = async (explored = false) => {
+      await act(async () => root.render(null));
+      await act(async () =>
+        root.render(
+          <MemoryRouter>
+            <QueryClientProvider client={new QueryClient()}>
+              <LabGame
+                mode="frontier"
+                facts={(store) => {
+                  const baseRules = readExpeditionRules(store, 1)!;
+                  const longRules = { ...baseRules, dayUnitSeconds: 3_600, endAt: 200_000, scheduledEndAt: 200_000 };
+                  siteHex = expeditionRealmSite(longRules, entityHomeNamespace(7n), 350)!;
+                  const facts: unknown[] = [
+                    ...sellingFragments(store),
+                    {
+                      model: "GameRegistry",
+                      key: "0x3",
+                      value: wireRow({
+                        ...store.require("GameRegistry", { game_id: 1 }),
+                        end_at: "200000",
+                        scheduled_end_at: "200000",
+                      }),
+                    },
+                    {
+                      model: "SliceRules",
+                      key: "0x100",
+                      value: wireRow({
+                        ...store.require("SliceRules", { game_id: 1 }),
+                        day_unit_seconds: 3_600,
+                      }),
+                    },
+                    { model: "HomeAspect", key: "0x8a01", value: { game_id: 1, home: "7", aspect: 1 } },
+                    standing("0x8a02", 7, BuildingType.ResourceKnightT1),
+                    {
+                      model: "StructureBuildings",
+                      key: "0xb7",
+                      value: {
+                        game_id: 1,
+                        entity_id: "7",
+                        packed_counts_1: String(packed1),
+                        packed_counts_2: String(packed2),
+                        packed_counts_3: String(packed3),
+                        population: { current: 2, max: 6 },
+                      },
+                    },
+                    {
+                      model: "ResourceProduction",
+                      key: "0x8a0a",
+                      value: {
+                        game_id: 1,
+                        entity_id: 7,
+                        resource_type: ResourcesIds.Knight,
+                        building_count: 1,
+                        production_rate: String(RESOURCE_PRECISION),
+                        output_amount_left: "0",
+                        last_settled_at: 350,
+                        remainder: 0,
+                      },
+                    },
+                    {
+                      model: "TileOpt",
+                      key: "0x8a04",
+                      value: { game_id: 1, alt: false, col: siteHex.col, row: siteHex.row, data: "0" },
+                    },
+                    {
+                      model: "ExplorerTroops",
+                      key: "0x8a05",
+                      value: {
+                        game_id: 1,
+                        explorer_id: 70,
+                        owner: 7,
+                        troops: {
+                          ...rowFixture.expected.value.troops,
+                          count: String(100n * RESOURCE_PRECISION_BIGINT),
+                          stamina: { Inline: { amount: "100", settled_at: "360", remainder: 0 } },
+                        },
+                      },
+                    },
+                    { model: "ArmyDay", key: "0x8a06", value: { game_id: 1, explorer_id: 70, day: 0 } },
+                    {
+                      model: "ArmyProgress",
+                      key: "0x8a09",
+                      value: {
+                        game_id: 1,
+                        explorer_id: 70,
+                        logistics: 0,
+                        oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
+                        oaths: 0,
+                        oath_pick: 0,
+                      },
+                    },
+                    {
+                      model: "TileOccupancy",
+                      key: "0x8a07",
+                      value: {
+                        game_id: 1,
+                        alt: false,
+                        col: siteHex.col + 1,
+                        row: siteHex.row,
+                        entity_id: 70,
+                        category: TileOccupier.ExplorerKnightT1,
+                        is_structure: false,
+                      },
+                    },
+                  ];
+                  if (explored) {
+                    facts.push({
+                      model: "TileOpt",
+                      key: "0x8a08",
+                      value: { game_id: 1, alt: false, col: siteHex.col + 2, row: siteHex.row, data: "0" },
+                    });
+                  }
+                  return facts;
+                }}
+              >
+                {(store) => {
+                  keepStore(store);
+                  return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
+                }}
+              </LabGame>
+            </QueryClientProvider>
+          </MemoryRouter>,
+        ),
+      );
+    };
+
+    try {
+      window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
+      useUIStore.getState().deselectEntity();
+      await mountTutorialHud(false);
+      await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="showing"]');
+
+      expect(useOpeningStore.getState().showing).toBe("explore");
+      const initialDock = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="explore"][data-tutorial-status="showing"]',
+      );
+      expect(initialDock).not.toBeNull();
+      expect(initialDock?.dataset.tutorialForm).toBe("reminder");
+      const asksWhatToDo = () => document.querySelector("[data-tutorial-action]")?.textContent;
+      expect(asksWhatToDo()).toBe(saidWith(wordTable.opening.goTo.map, 1));
+
+      await act(async () => {
+        window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=2&row=2");
+        window.dispatchEvent(new Event("urlChanged"));
+      });
+      expect(asksWhatToDo()).toBe(wordTable.opening.actions.explore[layout]);
+      expect(useOpeningStore.getState().showing).toBe("explore");
+      expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
+
+      const armyButton = host.querySelector<HTMLButtonElement>('[aria-label="Armies"] button');
+      expect(armyButton).not.toBeNull();
+      await act(async () => armyButton!.click());
+      if (layout === "desktop") {
+        await act(async () => armyButton!.click());
+        expect(document.querySelector('section[aria-label="100 Knights"]')).not.toBeNull();
+      }
+      expect(useOpeningStore.getState().showing).toBe("explore");
+      expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
+
+      const enemyTile = { col: siteHex.col + 2, row: siteHex.row };
+      const guard = { ...rowFixture.expected.value.troops, count: String(10n * RESOURCE_PRECISION_BIGINT) };
+      await act(async () =>
+        shownStore.applyFacts([
+          revealedTile("0x8a08", enemyTile, BiomeType.Grassland),
+          ...siteAt(shownStore, enemyTile, guard),
+        ] as never),
+      );
+      await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
+
+      const confirmed = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="explore"][data-tutorial-status="completed"]',
+      );
+      expect(confirmed).not.toBeNull();
+      expect(confirmed?.textContent).toContain(wordTable.opening.completed.explore.title);
+
+      const closeConfirmed = closeIn(confirmed!);
+      expect(closeConfirmed).not.toBeNull();
+      await act(async () => closeConfirmed!.click());
+      const fight = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="attack"][data-tutorial-status="showing"]',
+      );
+      expect(fight?.textContent).toContain(wordTable.opening.nextPress.enemy);
+      expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
+
+      await act(async () => useUIStore.setState({ isSpectating: true }));
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(lessonShownOnMap()).toBeNull();
+      await act(async () => useUIStore.setState({ isSpectating: false }));
+      expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
+
+      await act(async () =>
+        shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
+      );
+      expect(lessonShownOnMap()).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+
+      await act(async () => {
+        window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
+        window.dispatchEvent(new Event("urlChanged"));
+      });
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+
+      useOpeningStore.setState({
+        owner: null,
+        loaded: false,
+        status: "signed-out",
+        reached: new Set(),
+        seen: new Set(),
+        unsent: { reached: new Set(), seen: new Set() },
+        showing: null,
+        confirmed: null,
+        onDevice: false,
+      });
+      await mountTutorialHud(false);
+      await openingLoaded();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+    } finally {
+      localStorage.clear();
+    }
+  },
+);
+
+const openWhy = (lesson: string) =>
+  act(async () =>
+    document
+      .querySelector<HTMLButtonElement>(
+        `[data-tutorial-dock="${lesson}"] button[aria-label="${wordTable.opening.showLesson}"]`,
+      )!
+      .click(),
+  );
+
+it("shows the day-end tutorial once in the last hour with own Aspect and reads non-zero Barracks output on a fresh realm", async () => {
+  const { formatRate } = await import("@bibliothecadao/types");
+  const { buildingOutput } = await import("@/ui/shared/lib/building-output");
+  const { clearConfirmedTutorial, useOpeningStore } = await import("./opening/opening-store");
+  pinChainTicks(350);
+
+  viewport.set(390);
+  localStorage.clear();
+  const resetMemory = () =>
+    useOpeningStore.setState({
+      owner: null,
+      loaded: false,
+      status: "signed-out",
+      reached: new Set(),
+      seen: new Set(),
+      unsent: { reached: new Set(), seen: new Set() },
+      showing: null,
+      confirmed: null,
+      onDevice: false,
+    });
+
+  let shownStore: NativeFactStore | null = null;
+  const mountWithDayUnit = async (dayUnitSeconds: number) => {
+    await act(async () => root.render(null));
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <LabGame
+              mode="frontier"
+              facts={(store) => [
+                {
+                  model: "GameRegistry",
+                  key: "0x3",
+                  value: wireRow({
+                    ...store.require("GameRegistry", { game_id: 1 }),
+                    end_at: "200000",
+                    scheduled_end_at: "200000",
+                  }),
+                },
+                {
+                  model: "SliceRules",
+                  key: "0x100",
+                  value: wireRow({
+                    ...store.require("SliceRules", { game_id: 1 }),
+                    day_unit_seconds: dayUnitSeconds,
+                  }),
+                },
+                { model: "HomeAspect", key: "0x8a01", value: { game_id: 1, home: "7", aspect: 1 } },
+              ]}
+            >
+              {(store) => {
+                shownStore = store;
+                return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
+              }}
+            </LabGame>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+  };
+
+  try {
+    window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
+    resetMemory();
+    await mountWithDayUnit(3_600);
+    await shownIn('[data-tutorial-dock="barracks"]');
+    const barracksDock = document.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
+    expect(barracksDock).not.toBeNull();
+    const expectedRate = formatRate(
+      buildingOutput(
+        shownStore!,
+        shownStore!.require("Structure", { game_id: 1, entity_id: 7 }),
+        BuildingType.ResourceKnightT1,
+        { level: 0, collectionBps: 0, placeGains: [] },
+      ).total,
+    );
+    expect(expectedRate).not.toBe("0/min");
+    await openWhy("barracks");
+    expect(document.querySelector('[data-tutorial-dock="barracks"]')?.textContent).toContain(`${expectedRate} Knights`);
+
+    resetMemory();
+    localStorage.clear();
+    await act(async () => {
+      const { seeLine } = await import("./opening/opening-store");
+      await seeLine("barracks");
+      await seeLine("deploy");
+      await seeLine("explore");
+    });
+    await mountWithDayUnit(100);
+    await shownIn('[data-tutorial-dock="day-end"][data-tutorial-status="showing"]');
+    const dayEndDock = document.querySelector<HTMLElement>(
+      '[data-tutorial-dock="day-end"][data-tutorial-status="showing"]',
+    );
+    expect(dayEndDock).not.toBeNull();
+    expect(dayEndDock?.dataset.tutorialAspect).toBe("1");
+    const { OPENING_RULES } = await import("./opening/opening-fixtures");
+    expect(dayEndDock?.textContent).toContain(
+      wordTable.opening.titles["day-end"]({ ...OPENING_RULES, dayLeftSeconds: 60 }),
+    );
+    expect(dayEndDock?.dataset.tutorialForm).toBe("reminder");
+    await openWhy("day-end");
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')?.textContent).toContain(
+      wordTable.opening.lines["day-end"](),
+    );
+
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
+    await vi.waitFor(() => expect(useOpeningStore.getState().confirmed).toBe("day-end"));
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('section[aria-label="Today"] button[aria-label="Close"]')!.click(),
+    );
+    const dayEndConfirmed = document.querySelector<HTMLElement>(
+      '[data-tutorial-dock="day-end"][data-tutorial-status="completed"]',
+    );
+    expect(dayEndConfirmed).not.toBeNull();
+    expect(dayEndConfirmed!.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1);
+    await act(async () => clearConfirmedTutorial());
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
+
+    resetMemory();
+    await mountWithDayUnit(100);
+    await openingLoaded();
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
+  } finally {
+    localStorage.clear();
+  }
+});
+
+it.each([1920, 390])(
+  "leaves the Deep instructions on the map and tells the remaining lessons once at %d px",
+  async (width) => {
+    const { useOpeningStore } = await import("./opening/opening-store");
+    viewport.set(width);
+    localStorage.clear();
+    const resetMemory = () =>
+      useOpeningStore.setState({
+        owner: null,
+        loaded: false,
+        status: "signed-out",
+        reached: new Set(),
+        seen: new Set(),
+        unsent: { reached: new Set(), seen: new Set() },
+        showing: null,
+        confirmed: null,
+        onDevice: false,
+      });
+
+    const mountRace = async () => {
+      const scenario = raceScenario(false);
+      scenario.store.setSnapshot({ gameId: 1, actor: scenario.player, timestamp: scenario.startsAt, complete: true });
+      configManager.setActiveGame(1);
+      configManager.setStore(scenario.store);
+      setBlockTimestampSource(() => scenario.startsAt);
+      pinChainTicks(scenario.startsAt);
+      useAccountStore.setState({ account: { address: scenario.player } as never });
+      await act(async () => root.render(null));
+      await act(async () =>
+        root.render(
+          <MemoryRouter>
+            <QueryClientProvider client={new QueryClient()}>
+              <GameProvider
+                value={{ store: scenario.store } as unknown as GameClientSetup}
+                account={{ address: scenario.player } as never}
+              >
+                <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(scenario.store, 1)!} />
+              </GameProvider>
+            </QueryClientProvider>
+          </MemoryRouter>,
+        ),
+      );
+    };
+
+    try {
+      const { opensOn } = raceScenario(false);
+      window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${opensOn.col}&row=${opensOn.row}`);
+      window.dispatchEvent(new Event("urlChanged"));
+      resetMemory();
+      await mountRace();
+      await openingLoaded();
+      expect(useOpeningStore.getState().reached.has("deep")).toBe(true);
+      await shownIn("[data-tutorial-dock]");
+      expect(document.querySelector('[data-tutorial-dock="deep"]')).toBeNull();
+      const menuPlace = () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!;
+      const offered = (word: string) =>
+        host.querySelector(`[aria-label="Places"] button[aria-label="${word}"], section button[aria-label="${word}"]`);
+      if (!offered(wordTable.seasonWord)) await act(async () => menuPlace().click());
+      expect([wordTable.seasonWord, wordTable.research].map((word) => offered(word) !== null)).toEqual([true, false]);
+      if (host.querySelector(`section[aria-label="${wordTable.menu}"]`)) await act(async () => menuPlace().click());
+
+      const told: string[] = [];
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
+        if (!dock) break;
+        told.push(dock.dataset.tutorialDock ?? "");
+        await act(async () => closeIn(dock)!.click());
+        await vi.waitFor(() =>
+          expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
+            told.at(-1),
+          ),
+        );
+      }
+      expect(told).not.toContain("deep");
+      expect(told.length).toBeGreaterThan(0);
+      expect(new Set(told).size).toBe(told.length);
+
+      resetMemory();
+      await mountRace();
+      await openingLoaded();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+    } finally {
+      localStorage.clear();
+    }
+  },
+);
+
+it("shows the Season Glory won inside the desktop Season button, nothing at zero, and on a phone on the Season page its tab opens, not in the top bar", async () => {
+  const scenario = raceScenario();
+
+  viewport.set(1440);
+  await renderHudOn(scenario);
+
+  const desktopSeason = () =>
+    host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
+  await act(async () => desktopSeason().click());
+  expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
+  await act(async () => desktopSeason().click());
+  expect(host.querySelector(SEASON_PAGE)).toBeNull();
+
+  await act(async () => viewport.set(390));
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-place-key="menu"]')!.click());
+  const phoneSeason = host.querySelector<HTMLButtonElement>(
+    `section[aria-label="${wordTable.menu}"] button[aria-label="${wordTable.seasonWord}"]`,
+  )!;
+  await act(async () => phoneSeason.click());
+  expect(host.querySelector("[data-season-board] [data-roster] li[data-own]")?.textContent).toContain("1,250");
+});

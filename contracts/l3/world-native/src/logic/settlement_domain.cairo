@@ -90,7 +90,15 @@ pub mod SettlementLogic {
     impl ExpeditionRules of crate::expeditions::IExpeditionRules<ContractState> {
         #[cfg(feature: "test_support")]
         fn depth_rules(self: @ContractState, game_id: u32, depth: u8) -> crate::expeditions::DepthRules {
-            crate::logic::expeditions::depth_rules(depth)
+            crate::logic::expedition_rules::depth_rules(depth)
+        }
+        #[cfg(feature: "test_support")]
+        fn ring_rules(self: @ContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingRules {
+            crate::logic::expedition_rules::ring_rules(layer, ring)
+        }
+        #[cfg(feature: "test_support")]
+        fn expedition_dark(self: @ContractState, key: crate::map::TileKey) -> crate::expeditions::ExpeditionDark {
+            crate::logic::expeditions::dark(key)
         }
     }
     #[abi(embed_v0)]
@@ -171,66 +179,54 @@ pub mod SettlementLogic {
     }
     #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
-    impl RosterRecords of crate::logic::release::ISlotAuthority<ContractState> {
+    impl SeasonAuthority of crate::logic::release::ISlotAuthority<ContractState> {
         fn slot_authority(ref self: ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
-            let mut fields = calldata;
-            let (game_id, players): (u32, Span<ContractAddress>) = Serde::deserialize(ref fields)
-                .expect('INVALID_ROSTER');
-            assert!(fields.is_empty(), "invalid roster");
-            crate::logic::blitz::roster::record(game_id, players);
+            let [season_game_id] = (*calldata.try_into().expect('INVALID_SEASON')).unbox();
+            crate::logic::blitz::season::open(season_game_id.try_into().expect('INVALID_SEASON'));
             array![].span()
         }
     }
     #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
     impl RosterSeating of crate::settlement::IRosterSeating<ContractState> {
+        fn record_roster(ref self: ContractState, game_id: u32, players: Span<ContractAddress>) {
+            crate::logic::blitz::roster::record(game_id, players);
+        }
         fn seat_blitz_roster(
             ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
         ) -> u64 {
             let context = crate::commands::execution_context(game_id, context);
-            assert!(context.timestamp >= context.game.unbox().start_settling_at, "settling not started");
+            crate::game::assert_not_ended(context.game.unbox(), context.timestamp);
             let size = crate::logic::blitz::roster::size(game_id);
             assert!(size != 0, "game has no roster");
             let mut progress = self.settlements.data.settlements.progress.read(game_id);
-            let seat: u32 = progress.registered.into();
-            assert!(seat < size, "roster already seated");
-            let mut root = context.raw_root;
-            let seed = crate::random::game_root(ref root, game_id);
-            let player = crate::logic::blitz::roster::draw_player(game_id, seat, seed);
-            self.settlements.record_entry(EntryKey { game_id, owner: player }, player);
-            let sites = crate::settlement_grid::triple_settlement_locations(
-                crate::settlement_grid::map_center(context.rules.unbox().map_center_offset),
-                crate::logic::settlement::spacing(),
-                seat,
-            );
-            let structures = ISettlementCreationLibraryDispatcher {
-                class_hash: crate::logic::release::class_of(game_id, crate::slots::STRUCTURES),
-            };
-            let resources = crate::logic::settlement::grants().realm_resources;
-            for (site, troop) in sites.into_iter().zip(crate::logic::blitz::roster::deal(seed)) {
-                progress.realm_count += 1;
-                crate::logic::blitz::roster::write_dealt(
-                    crate::resources::ResourceKey { game_id, entity_id: progress.realm_count.into() }, *troop,
-                );
-                structures
-                    .create_settlement(
-                        game_id,
-                        player,
-                        *site,
-                        SettlementCreation::Realm(
-                            RealmCreation {
-                                realm_id: progress.realm_count,
-                                traits: crate::realms::RealmTraits { wonder: 1, order: 0, resources },
-                                troops: crate::settlement::StartingTroops::Biome,
-                                activate_economy: true,
-                            },
-                        ),
-                        crate::commands::action_context(context),
-                    );
+            let first: u32 = progress.registered.into();
+            if first >= size {
+                return 0;
             }
-            progress.registered += 1;
+            let seated = core::cmp::min(first + crate::logic::blitz::seating::SEATS_AN_ORDER, size);
+            let mut root = context.raw_root;
+            for seat in first..seated {
+                let seed = crate::random::game_root(ref root, game_id);
+                let player = crate::logic::blitz::roster::draw_player(game_id, seat, seed);
+                self.settlements.record_entry(EntryKey { game_id, owner: player }, player);
+                progress.realm_count += 1;
+                progress.registered += 1;
+                crate::logic::blitz::seating::found_realm(
+                    player, progress.realm_count, DomainContext { raw_root: seed, ..context },
+                );
+            }
             self.settlements.write_progress(game_id, progress);
-            (size - seat - 1).into()
+            if seated == size {
+                crate::logic::blitz::seating::place_sites(DomainContext { raw_root: root, ..context });
+            }
+            (size - seated).into()
+        }
+        fn enter_match(
+            ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            crate::logic::blitz::roster::enter(game_id, actor, context.timestamp);
         }
     }
     #[generate_trait]

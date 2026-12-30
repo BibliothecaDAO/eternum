@@ -5,10 +5,10 @@ import { getBalance } from "../utils/resources";
 import { getBlockTimestamp } from "../utils/timestamp";
 import { getBuildingCosts } from "../utils/buildings";
 import {
+  message,
   BUILDINGS_CENTER,
   BuildingType,
   getNeighborHexes,
-  getProducedResource,
   ResourcesIds,
   StructureType,
 } from "@bibliothecadao/types";
@@ -43,11 +43,9 @@ type ConstructionBuildabilityCode =
   | "out_of_radius"
   | "occupied_tile"
   | "missing_cost"
-  | "simple_cost_locked"
   | "insufficient_resources"
   | "insufficient_capacity"
   | "insufficient_population"
-  | "invalid_resource_for_structure"
   | "realm_full";
 
 type ConstructionBuildabilityResult = {
@@ -59,7 +57,6 @@ type ConstructionBuildabilityResult = {
 export type ConstructionBuildabilityInput = {
   entityId: number;
   buildingType: BuildingType;
-  useSimpleCost: boolean;
   store: NativeFactStore;
   realm?: ConstructionRealm | null;
   mode?: ConstructionMode | null;
@@ -83,39 +80,6 @@ type BuildingPopulationImpact = {
   cost: number;
   capacityGrant: number;
 };
-
-const RESOURCE_PRODUCER_BUILDINGS_REQUIRING_STRUCTURE_RESOURCE = new Set<BuildingType>([
-  BuildingType.ResourceStone,
-  BuildingType.ResourceCoal,
-  BuildingType.ResourceWood,
-  BuildingType.ResourceCopper,
-  BuildingType.ResourceIronwood,
-  BuildingType.ResourceObsidian,
-  BuildingType.ResourceGold,
-  BuildingType.ResourceSilver,
-  BuildingType.ResourceMithral,
-  BuildingType.ResourceAlchemicalSilver,
-  BuildingType.ResourceColdIron,
-  BuildingType.ResourceDeepCrystal,
-  BuildingType.ResourceRuby,
-  BuildingType.ResourceDiamonds,
-  BuildingType.ResourceHartwood,
-  BuildingType.ResourceIgnium,
-  BuildingType.ResourceTwilightQuartz,
-  BuildingType.ResourceTrueIce,
-  BuildingType.ResourceAdamantine,
-  BuildingType.ResourceSapphire,
-  BuildingType.ResourceEtherealSilica,
-  BuildingType.ResourceDragonhide,
-  BuildingType.ResourceLabor,
-  BuildingType.ResourceAncientFragment,
-]);
-
-const SIMPLE_COST_LOCKED_RESOURCE_BUILDINGS = new Set<BuildingType>([
-  BuildingType.ResourceDragonhide,
-  BuildingType.ResourceMithral,
-  BuildingType.ResourceAdamantine,
-]);
 
 const fail = (code: ConstructionBuildabilityCode, reason: string): ConstructionBuildabilityResult => ({
   canSubmit: false,
@@ -147,37 +111,6 @@ const normalizeResourceCosts = (buildingCosts: unknown): ResourceCost[] => {
 };
 
 const resolveBuildingTypeKey = (buildingType: BuildingType) => BuildingType[buildingType] ?? String(buildingType);
-
-const getMilitaryTier = (buildingType: BuildingType): number => {
-  if (
-    buildingType === BuildingType.ResourceArcherT1 ||
-    buildingType === BuildingType.ResourcePaladinT1 ||
-    buildingType === BuildingType.ResourceKnightT1
-  ) {
-    return 1;
-  }
-
-  if (
-    buildingType === BuildingType.ResourceArcherT2 ||
-    buildingType === BuildingType.ResourcePaladinT2 ||
-    buildingType === BuildingType.ResourceKnightT2
-  ) {
-    return 2;
-  }
-
-  if (
-    buildingType === BuildingType.ResourceArcherT3 ||
-    buildingType === BuildingType.ResourcePaladinT3 ||
-    buildingType === BuildingType.ResourceKnightT3
-  ) {
-    return 3;
-  }
-
-  return 0;
-};
-
-const isSimpleCostLockedBuilding = (buildingType: BuildingType, useSimpleCost: boolean) =>
-  useSimpleCost && (SIMPLE_COST_LOCKED_RESOURCE_BUILDINGS.has(buildingType) || getMilitaryTier(buildingType) > 1);
 
 const resolveConstructionRadius = (input: ConstructionBuildabilityInput): number => {
   const tileManagerLevel = input.tileManager?.getRealmLevel?.(input.entityId);
@@ -220,42 +153,40 @@ const validateMode = ({ buildingType, mode }: ConstructionBuildabilityInput) => 
   const buildingTypeKey = resolveBuildingTypeKey(buildingType);
   if (mode.rules.isBuildingTypeAllowed(buildingTypeKey)) return pass();
 
-  return fail("mode_excluded", "Not available in this game mode.");
+  return fail("mode_excluded", message("construction.mode_excluded"));
 };
 
 const validateTargetSpot = (input: ConstructionBuildabilityInput) => {
   const { targetSpot } = input;
   if (!targetSpot) {
     if (input.hasAvailableBuildingTile === false) {
-      return fail("realm_full", "No empty building tiles available.");
+      return fail("realm_full", message("construction.realm_full"));
     }
     return pass();
   }
 
   if (isCenterSpot(targetSpot)) {
-    return fail("center_tile", "Not on the center tile.");
+    return fail("center_tile", message("construction.center_tile"));
   }
 
   const radius = resolveConstructionRadius(input);
   const distance = resolveDistanceFromCenter(targetSpot, radius);
   if (distance === null || distance > radius) {
-    return fail("out_of_radius", "This tile is out of reach.");
+    return fail("out_of_radius", message("construction.out_of_radius"));
   }
 
   const isOccupied = input.tileManager?.isHexOccupied?.(targetSpot) ?? false;
   if (isOccupied) {
-    return fail("occupied_tile", "This tile is already occupied.");
+    return fail("occupied_tile", message("construction.occupied_tile"));
   }
 
   return pass();
 };
 
 const validateCosts = (input: ConstructionBuildabilityInput): ConstructionBuildabilityResult => {
-  const buildingCosts = normalizeResourceCosts(
-    getBuildingCosts(input.entityId, input.store, input.buildingType, input.useSimpleCost),
-  );
+  const buildingCosts = normalizeResourceCosts(getBuildingCosts(input.entityId, input.store, input.buildingType));
   if (buildingCosts.length === 0) {
-    return fail("missing_cost", "This building has no cost set.");
+    return fail("missing_cost", message("construction.missing_cost"));
   }
 
   const { currentDefaultTick } = getBlockTimestamp();
@@ -265,7 +196,7 @@ const validateCosts = (input: ConstructionBuildabilityInput): ConstructionBuilda
   });
 
   if (!hasResources) {
-    return fail("insufficient_resources", "Insufficient resources to build.");
+    return fail("insufficient_resources", message("construction.insufficient_resources"));
   }
 
   return pass();
@@ -308,48 +239,25 @@ const validatePopulation = (input: PopulationInput): ConstructionBuildabilityRes
   const impact = resolveBuildingPopulationImpact(input.buildingType);
 
   if (lacksAvailablePopulationCapacity(population, impact)) {
-    return fail("insufficient_capacity", "Need more capacity.");
+    return fail("insufficient_capacity", message("construction.insufficient_capacity"));
   }
 
   if (exceedsProjectedPopulationCapacity(population, impact, basePopulationCapacity)) {
-    return fail("insufficient_population", "Need more population.");
+    return fail("insufficient_population", message("construction.insufficient_population"));
   }
 
   return pass();
-};
-
-/** Whether the realm's population has room for the building now, whatever else it lacks: the rule a build is held to. */
-export const hasPopulationRoomFor = (input: PopulationInput): boolean => validatePopulation(input).canSubmit;
-
-/** A game played on realm boards (Frontier): its board rules are among the game's facts. */
-const hasRealmBoard = (store: NativeFactStore) =>
-  store.get("BoardRules", { game_id: configManager.getActiveGameId() }) !== undefined;
-
-const validateStructureResource = ({ buildingType, realm, store }: ConstructionBuildabilityInput) => {
-  if (!RESOURCE_PRODUCER_BUILDINGS_REQUIRING_STRUCTURE_RESOURCE.has(buildingType)) return pass();
-  // A board's Workshop makes labor whatever the realm's own resources are (the contract's assert_structure_produces).
-  if (buildingType === BuildingType.ResourceLabor && hasRealmBoard(store)) return pass();
-
-  const producedResource = getProducedResource(buildingType);
-  if (producedResource === undefined || producedResource === null) {
-    return fail("invalid_resource_for_structure", "This structure cannot produce that resource.");
-  }
-
-  const realmResources = new Set(realm?.resources ?? []);
-  if (realmResources.has(producedResource)) return pass();
-
-  return fail("invalid_resource_for_structure", "This structure cannot produce that resource.");
 };
 
 export const resolveConstructionBuildability = (
   input: ConstructionBuildabilityInput,
 ): ConstructionBuildabilityResult => {
   if (!input.realm) {
-    return fail("missing_realm", "Select a realm before building.");
+    return fail("missing_realm", message("construction.missing_realm"));
   }
 
   if (!isProductionStructure(input.realm.category)) {
-    return fail("invalid_structure", "Only realms, villages and camps can build.");
+    return fail("invalid_structure", message("construction.invalid_structure"));
   }
 
   const modeResult = validateMode(input);
@@ -358,18 +266,11 @@ export const resolveConstructionBuildability = (
   const targetResult = validateTargetSpot(input);
   if (!targetResult.canSubmit) return targetResult;
 
-  if (isSimpleCostLockedBuilding(input.buildingType, input.useSimpleCost)) {
-    return fail("simple_cost_locked", "Switch to Resource mode first.");
-  }
-
   const costResult = validateCosts(input);
   if (!costResult.canSubmit) return costResult;
 
   const populationResult = validatePopulation(input);
   if (!populationResult.canSubmit) return populationResult;
-
-  const resourceResult = validateStructureResource(input);
-  if (!resourceResult.canSubmit) return resourceResult;
 
   return pass();
 };

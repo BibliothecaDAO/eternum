@@ -236,11 +236,11 @@ it("states the monitor's audit: nothing to audit", async () => {
   const first = await reads(() => quiet.tick());
   advance();
   const steady = await reads(() => quiet.tick());
-  expect(first.counts).toEqual({ callContract: 1, getBlock: 8, getClassHashAt: 10, getEvents: 5 });
-  expect(steady.counts).toEqual({ callContract: 1, getBlock: 13, getEvents: 5 });
+  expect(first.counts).toEqual({ callContract: 1, getBlock: 7, getClassHashAt: 6, getEvents: 3 });
+  expect(steady.counts).toEqual({ callContract: 1, getBlock: 10, getEvents: 3 });
   AUDIT.first = first.cu;
   AUDIT.steady = steady.cu;
-  expect([first.cu, steady.cu]).toEqual([480, 380]);
+  expect([first.cu, steady.cu]).toEqual([340, 280]);
 });
 
 const LEDGER_TICK = { first: 0, steady: 0 };
@@ -251,9 +251,9 @@ it("states the relay's ledger tick of a quiet ledger", async () => {
   const steady = await reads(() => worker.ledgerTick());
   LEDGER_TICK.first = first.cu;
   LEDGER_TICK.steady = steady.cu;
-  expect(first.counts).toEqual({ getBlock: 4, getClassHashAt: 6, getEvents: 3 });
-  expect(steady.counts).toEqual({ getBlock: 7, getEvents: 3 });
-  expect([first.cu, steady.cu]).toEqual([260, 200]);
+  expect(first.counts).toEqual({ getBlock: 3, getClassHashAt: 2, getEvents: 1 });
+  expect(steady.counts).toEqual({ getBlock: 4, getEvents: 1 });
+  expect([first.cu, steady.cu]).toEqual([120, 100]);
 });
 
 it("states what one funded game adds to an audit: two views a pool, until the accepted block holds it", async () => {
@@ -331,13 +331,13 @@ it("derives the month for production and dev on one key from the counts above", 
   });
   expect(production.audits).toBe((720 + 600) * AUDIT.steady);
   expect(production.total + dev.total).toBeLessThan(30_000_000);
-  expect([production.total, dev.total]).toEqual([10_194_000, 2_802_900]);
-  expect(production.total + dev.total).toBe(12_996_900);
+  expect([production.total, dev.total]).toEqual([9_930_000, 2_538_900]);
+  expect(production.total + dev.total).toBe(12_468_900);
   // The proof count follows the action's place in the hour and the acceptance time: on the boundary six passes, ten minutes
   // past it seven, and the same for twelve hours.
   expect([0, 10, 59].map((minute) => proofPassesFor(minute, 360))).toEqual([6, 7, 7]);
   expect([0, 10, 59].map((minute) => proofPassesFor(minute, 720))).toEqual([12, 13, 13]);
   const slower = month({ ...productionInputs, hoursToAcceptance: 12 });
   expect(slower.total - production.total).toBe(40 * 30 * 6 * PAYMENT.proofUntilFinal);
-  expect(slower.total).toBe(10_626_000);
+  expect(slower.total).toBe(10_362_000);
 });

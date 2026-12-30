@@ -1,0 +1,142 @@
+--- a/src/renderers/common/nodes/NodeManager.js
++++ b/src/renderers/common/nodes/NodeManager.js
+@@ -66,6 +66,10 @@ class NodeManager extends DataMap {
+ 		 */
+ 		this.nodeBuilderCache = new Map();
+ 
++		this.idleNodeBuilderKeys = new Set();
++
++		this.maxIdleNodeBuilderStates = 256;
++
+ 		/**
+ 		 * A cache for managing data cache key data.
+ 		 *
+@@ -254,7 +258,9 @@ class NodeManager extends DataMap {
+ 
+ 				if ( nodeBuilderState.usedTimes === 0 ) {
+ 
+-					this.nodeBuilderCache.delete( this.getForRenderCacheKey( object ) );
++					const cacheKey = this.getForRenderCacheKey( object );
++
++					if ( this.nodeBuilderCache.get( cacheKey ) === nodeBuilderState ) this._retireNodeBuilderState( cacheKey );
+ 
+ 				}
+ 
+@@ -266,6 +272,25 @@ class NodeManager extends DataMap {
+ 
+ 	}
+ 
++	_retireNodeBuilderState( cacheKey ) {
++
++		const idle = this.idleNodeBuilderKeys;
++
++		idle.delete( cacheKey );
++		idle.add( cacheKey );
++
++		for ( const key of idle ) {
++
++			if ( idle.size <= this.maxIdleNodeBuilderStates ) break;
++
++			idle.delete( key );
++
++			if ( this.nodeBuilderCache.get( key )?.usedTimes === 0 ) this.nodeBuilderCache.delete( key );
++
++		}
++
++	}
++
+ 	/**
+ 	 * Returns a node builder state for the given compute node.
+ 	 *
+@@ -983,6 +1008,7 @@ class NodeManager extends DataMap {
+ 
+ 		this.nodeFrame = new NodeFrame();
+ 		this.nodeBuilderCache = new Map();
++		this.idleNodeBuilderKeys = new Set();
+ 		this.cacheLib = {};
+ 
+ 	}
+--- a/src/renderers/common/Bindings.js
++++ b/src/renderers/common/Bindings.js
+@@ -4,6 +4,9 @@
+ 
+ const _cacheKeyIds = [];
+ 
++const isUnnamed = ( { nodeUniform } ) => nodeUniform.node.name ? 0 : 1;
++const bySharedNameThenAge = ( a, b ) => isUnnamed( a ) - isUnnamed( b ) || a.nodeUniform.node.id - b.nodeUniform.node.id;
++
+ /**
+  * This renderer module manages the bindings of the renderer.
+  *
+@@ -165,7 +168,7 @@
+ 
+ 			if ( binding.isNodeUniformsGroup ) {
+ 
+-				binding.uniforms.sort( ( a, b ) => a.nodeUniform.node.id - b.nodeUniform.node.id );
++				binding.uniforms.sort( bySharedNameThenAge );
+ 
+ 				for ( const uniform of binding.uniforms ) {
+ 
+--- a/src/renderers/webgl-fallback/WebGLBackend.js
++++ b/src/renderers/webgl-fallback/WebGLBackend.js
+@@ -1088,10 +1088,12 @@
+ 	draw( renderObject/*, info*/ ) {
+ 
+ 		const { object, pipeline, material, context, hardwareClippingPlanes } = renderObject;
+-		const { programGPU } = this.get( pipeline );
++		const { programGPU, isLinking } = this.get( pipeline );
+ 
+ 		const { gl, state } = this;
+ 
++		if ( isLinking ) this._completeCompile( renderObject, pipeline );
++
+ 		const drawParams = renderObject.getDrawParameters();
+ 
+ 		if ( drawParams === null ) return;
+@@ -1572,6 +1574,15 @@
+ 
+ 			return;
+ 
++		}
++
++		if ( promises !== null ) {
++
++			gl.flush();
++			this.set( pipeline, { programGPU, fragmentShader, vertexShader, pipeline: programGPU, isLinking: true } );
++
++			return;
++
+ 		}
+ 
+ 		this._completeCompile( renderObject, pipeline );
+--- a/src/renderers/common/Pipelines.js
++++ b/src/renderers/common/Pipelines.js
+@@ -455,6 +455,8 @@
+ 	 */
+ 	_releasePipeline( pipeline ) {
+ 
++		if ( pipeline.isComputePipeline !== true ) return;
++
+ 		this.backend.destroyPipeline( pipeline );
+ 
+ 		this.caches.delete( pipeline.cacheKey );
+@@ -469,6 +471,8 @@
+ 	 */
+ 	_releaseProgram( program ) {
+ 
++		if ( program.stage !== 'compute' ) return;
++
+ 		const code = program.code;
+ 		const stage = program.stage;
+ 
+--- a/src/renderers/common/RenderObject.js
++++ b/src/renderers/common/RenderObject.js
+@@ -767,7 +767,7 @@ class RenderObject {
+ 			const attribute = geometry.attributes[ name ];
+ 
+ 			cacheKey += name + ',';
+-			cacheKey += attribute.array.constructor.name + ',';
++			cacheKey += ( attribute.normalized ? attribute.array.constructor.name : attribute.array.constructor.name.replace( /\d.*/, '' ) ) + ',';
+ 
+ 			if ( attribute.itemSize ) cacheKey += attribute.itemSize + ',';
+ 			if ( attribute.normalized ) cacheKey += 'n,';

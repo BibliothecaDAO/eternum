@@ -8,8 +8,7 @@ import {
   getBalance,
   canPayTroopRaise,
   readTroopRaiseCost,
-  realmLearned,
-  researchTier,
+  researchLevel,
 } from "@bibliothecadao/eternum";
 import {
   nativeResearchConstants as research,
@@ -17,7 +16,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { musterStamina, type OpenArmySlot, openArmySlots } from "@bibliothecadao/eternum/troop-stamina";
+import { musterStamina, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
 import {
   type Direction,
   formatExact,
@@ -25,6 +24,7 @@ import {
   ResourcesIds,
   TickIds,
   TROOP_TIERS,
+  TROOP_TYPES,
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
@@ -42,6 +42,7 @@ export interface SlotStart {
   number: number;
   /** Whether the slot's bar was left by an army today; a fresh slot starts full. */
   inherited: boolean;
+  oaths: number;
   /** The bar the army starts on, under the game's rules; unknown while the troops it would take are. */
   start: StaminaBar | undefined;
 }
@@ -59,7 +60,6 @@ interface DeployTroopChoice {
   tier: TroopTier;
   atHome: number;
   cap: number;
-  exploreStamina: number;
   raise: TroopRaise;
 }
 
@@ -69,8 +69,8 @@ interface DeployTroopChoice {
  */
 interface DeployPlan {
   choices: DeployTroopChoice[];
-  /** Today's open slots, in slot order, for the player to choose from. */
   open: SlotStart[];
+  atCap: boolean;
 
   /** The troops at home the next army draws from; null when the realm holds none. */
   troops: DeployTroopChoice | null;
@@ -113,40 +113,33 @@ export const readDeployPlan = (
   selected?: TroopType,
 ): DeployPlan | undefined => {
   const { defaultTick } = clock;
-  const allowed = realm.base.troop_max_explorer_count;
-  const open = openArmySlots(
-    store,
-    { game_id: realm.game_id, entity_id: realm.entity_id, allowedSlots: allowed },
-    defaultTick,
-  );
-  const learned = realmLearned(store, realm.game_id, realm.entity_id);
-  if (!open || learned === undefined) return undefined;
+  const staminaLevel = researchLevel(store, realm.game_id, realm.entity_id, research.STAMINA_RESEARCH);
+  if (staminaLevel === undefined) return undefined;
   const stocks = readTroopsAtHome(store, realm, clock);
   if (stocks === undefined) return undefined;
   const choices: DeployTroopChoice[] = [];
   for (const stock of stocks) {
     const raise = readTroopRaise(store, realm, stock, Math.min(stock.atHome, stock.cap), defaultTick);
     if (raise === undefined) return undefined;
-    choices.push({
-      ...stock,
-      exploreStamina: exploreStaminaOf(store, realm.game_id, stock.type, 0),
-      raise,
-    });
+    choices.push({ ...stock, raise });
   }
   const troops = (selected ? choices.find(({ type }) => type === selected) : choices[0]) ?? null;
+  const slots = troopSlots(store, realm, troops?.type ?? TROOP_TYPES[0]!, defaultTick);
+  if (!slots) return undefined;
+  const open = slots.filter((slot) => slot.explorerId === 0n);
   const raise = troops?.raise ?? null;
-  // A new army's Logistics starts at its realm's Supply yard tier, which raises the bar a fresh slot starts full at.
-  const trained = researchTier(learned, research.ROW_SUPPLY_YARD);
-  const perExplore = troops?.exploreStamina ?? 0;
-  const starts = open.map((slot) => slotStart(slot, troops, trained, clock.defaultTick, perExplore));
-  return { open: starts, troops, raise, choices };
+  const starts = open.map((slot) => {
+    const perExplore = troops ? exploreStaminaOf(store, realm.game_id, troops.type, slot.oaths ?? 0) : 0;
+    return slotStart(slot, troops, staminaLevel, clock.defaultTick, perExplore);
+  });
+  return { open: openSlotsByStamina(starts), atCap: open.length === 0, troops, raise, choices };
 };
 
 /** One open slot's start, through the core's one rule for it (musterStamina), on the dock's clock. */
 const slotStart = (
-  slot: OpenArmySlot,
+  slot: TroopSlot,
   troops: DeployPlan["troops"],
-  trained: number,
+  staminaLevel: number,
   timestamp: number,
   perExplore: number,
 ): SlotStart => {
@@ -157,13 +150,14 @@ const slotStart = (
       { category: troops.type, tier: troops.tier },
       timestamp,
       configManager.getTroopStaminaRules(),
-      trained,
+      staminaLevel,
       Number(configManager.getTick(TickIds.Armies)),
     );
   return {
     slot: slot.slot,
     number: slot.slot + 1,
-    inherited: slot.inherited !== null,
+    inherited: slot.bar !== "full",
+    oaths: slot.oaths ?? 0,
     start: bar ? { current: bar.amount, max: bar.max, perExplore } : undefined,
   };
 };
@@ -294,10 +288,25 @@ export const previewDeploy = (
   plan: DeployPlan,
   march: March | undefined,
   count: number,
-): { count: number; wheatCost: number } => {
+): { count: number; wheatCost: number; wheat: WheatChange | undefined } => {
   const whole = Math.max(0, Math.min(Math.floor(count), deployRange(plan, march).wheatMax));
-  return { count: whole, wheatCost: plan.raise?.wheatFor(whole) ?? 0 };
+  const { raise } = plan;
+  return { count: whole, wheatCost: raise?.wheatFor(whole) ?? 0, wheat: raise ? wheatChange(raise, whole) : undefined };
 };
+
+export interface WheatChange {
+  now: number;
+  after: number;
+  paysNextTile: boolean;
+}
+
+const NEXT_TILE: March = { alongside: 0, reveals: 1 };
+
+const wheatChange = (raise: TroopRaise, count: number): WheatChange => ({
+  now: Math.floor(raise.wheat),
+  after: Math.floor(raise.wheat - raise.wheatFor(count)),
+  paysNextTile: raise.wheatToGo(count, NEXT_TILE) <= raise.wheat,
+});
 
 /**
  * The tile the army deploys onto: the one the player picked while it stays open, else the first open tile of the

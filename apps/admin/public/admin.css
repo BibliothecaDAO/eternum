@@ -1,14 +1,20 @@
 /*
  * realms.world's dark theme, as its account portal draws it: the night ground lit gold from the top, hairline panels,
- * IM Fell English SC titles and places, Cinzel capitals on buttons, Exo 2 for reading, and one parchment step. The
+ * the display face on titles and places, Cinzel capitals on buttons, Exo 2 for reading, and one parchment step. The
  * colours are the site's own tokens, the same the game's web app reads (its "site" look). Faces are under the SIL
  * Open Font License beside them in fonts/.
  */
+/* brand: written from apps/game/src/tokens.ts by apps/game/scripts/build-brand-surfaces.ts */
+:root {
+  --face-display: "Realms Letterpress SC", serif;
+}
 @font-face {
-  font-family: "IM Fell English SC";
-  src: url("fonts/im-fell-english-sc.woff2") format("woff2");
+  font-family: "Realms Letterpress SC";
+  src: url("fonts/realms-letterpress-sc-regular.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
+/* brand: end */
 @font-face {
   font-family: "Exo 2";
   src: url("fonts/exo-2.woff2") format("woff2");
@@ -36,7 +42,7 @@
   --red: #e55032;
   --ink: #0a191a;
   --radius: 6px;
-  --display: "IM Fell English SC", serif;
+  --display: var(--face-display);
   --label: "Cinzel", serif;
   --text: "Exo 2", system-ui, sans-serif;
   color-scheme: dark;

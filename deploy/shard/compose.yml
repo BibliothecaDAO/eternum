@@ -4,7 +4,7 @@ name: ${SHARD_NAME:?Choose a unique shard name}
 # Herald's /health). systemd nests a slice at each dash: node.slice/node-<shard...>.slice, outside every resource limit.
 x-node-slice: &node-slice node-${SHARD_NAME}.slice
 
-x-madara-image: &madara-image ghcr.io/madara-alliance/madara@sha256:40934db1cdcd0e37058531c9bda152b336a0b594e349cbf2578f3893e0cc20e2
+x-madara-image: &madara-image ghcr.io/madara-alliance/madara@sha256:cc7b33c60e0963ca079fd68940624935f428caa978f66426d88b1704f58111b7
 
 # Docker keeps container logs without limit by default; the node alone writes about 400 MB a day while idle. Each
 # container keeps at most five 100 MB files.
@@ -33,7 +33,8 @@ x-init: &init
     PUBLIC_RPC_URL: ${PUBLIC_RPC_URL:?Set the read RPC URL}
     PUBLIC_HERALD_URL: ${PUBLIC_HERALD_URL:?Set the official Herald URL}
     L2_GAS_BOUND: ${L2_GAS_BOUND:?Set the fixed play gas bound}
-    PLAYER_CAPACITY: ${PLAYER_CAPACITY:?Set the player capacity}
+    LAUNCHER_PUBLIC_KEY: ${LAUNCHER_PUBLIC_KEY:?Set the launch service public key}
+    RELAY_PUBLIC_KEY: ${RELAY_PUBLIC_KEY:?Set the relay public key}
     TRUSTED_PROXY: ${TRUSTED_PROXY:-}
     BIND_ADDRESS: ${BIND_ADDRESS:-127.0.0.1}
     HOST_UID: ${HOST_UID:?Set HOST_UID to the host user that owns data/ (id -u)}
@@ -58,6 +59,8 @@ services:
   madara:
     logging: *logging
     cgroup_parent: *node-slice
+    mem_limit: 48g
+    memswap_limit: 48g
     image: *madara-image
     entrypoint: ["tini", "--", "/bin/madara"]
     command:
@@ -77,6 +80,7 @@ services:
       - --otel-collector-endpoint=http://metrics:4317
       - --otel-export-metrics=true
       - --db-max-kept-snapshots=0
+      - --flush-every-n-blocks=1000
     environment:
       MALLOC_ARENA_MAX: "2"
     volumes: ["chain:/data", "public-config:/config:ro"]
@@ -125,6 +129,7 @@ services:
       madara: { condition: service_started }
       postgres: { condition: service_healthy }
   rpc:
+    init: true
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
     entrypoint: ["/bin/sh", "-ec", "set -a; . /config/proxy.env; exec bun /app/read-rpc.js"]
@@ -133,7 +138,6 @@ services:
       NATIVE_WORLD_MANIFEST: /config/native-world.json
       PORT: "8080"
       VRF_KEY_FILE: /keys/vrf-key.json
-      PLAYER_CAPACITY: ${PLAYER_CAPACITY:?Set the player capacity}
     user: "${HOST_UID:?}:${HOST_GID:?}"
     volumes:
       - public-config:/config:ro
@@ -146,15 +150,6 @@ services:
     restart: on-failure
     depends_on:
       init: { condition: service_completed_successfully, restart: true }
-
-  # The gameplay harness against this shard, from its network, as the host user, so its reports in data/ are the
-  # user's: docker compose run --rm harness OPTIONS.
-  harness:
-    logging: *logging
-    <<: *init
-    profiles: [harness]
-    entrypoint: ["python3", "/app/deploy/shard/init.py", "harness"]
-    user: "${HOST_UID:?}:${HOST_GID:?}"
 
   # The shard's own metrics: the node's OTLP export, every container's CPU, as JSON
   # lines under data/metrics. Each file rotates at 100 MB and keeps two older files, 600 MB at most.

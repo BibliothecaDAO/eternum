@@ -4,7 +4,6 @@ const GAME_ENTRY_TIMELINE_EVENT = "game-entry:milestone";
 export const GAME_ENTRY_TIMELINE_EVENT_NAME = GAME_ENTRY_TIMELINE_EVENT;
 
 type GameEntryMilestone =
-  | "modal-opened"
   | "entry-requested"
   | "destination-resolved"
   | "world-selection-started"
@@ -68,19 +67,6 @@ const getMarkName = (name: GameEntryMilestone) => `${GAME_ENTRY_TIMELINE_PREFIX}
 export const GAME_ENTRY_PREFETCH_MILESTONE: GameEntryMilestone = "asset-prefetch-scheduled";
 export const GAME_ENTRY_PREFETCH_MARK = getMarkName(GAME_ENTRY_PREFETCH_MILESTONE);
 
-export const startGameEntryTimeline = (): void => {
-  const gameEntryWindow = getGameEntryWindow();
-  if (!gameEntryWindow) {
-    return;
-  }
-
-  gameEntryWindow.__eternumGameEntryStartMs = performance.now();
-  gameEntryWindow.__eternumGameEntryDurations = {};
-  gameEntryWindow.__eternumGameEntryTimeline = [];
-  markGameEntryMilestone("modal-opened");
-  markGameEntryMilestone("entry-requested");
-};
-
 export const markGameEntryMilestone = (name: GameEntryMilestone): void => {
   const gameEntryWindow = getGameEntryWindow();
   if (!gameEntryWindow) {
@@ -88,11 +74,6 @@ export const markGameEntryMilestone = (name: GameEntryMilestone): void => {
   }
 
   const timestamp = performance.now();
-  // Lazy-initialize the start clock when the timeline wasn't explicitly
-  // started — happens on hard-reload directly into a `/play` route, which
-  // bypasses the landing-page entry path that calls `startGameEntryTimeline()`.
-  // Without this fallback, every milestone was recording `elapsedMs = 0` and
-  // the boot debug panel rendered useless data for the most-instrumented case.
   if (gameEntryWindow.__eternumGameEntryStartMs === undefined) {
     gameEntryWindow.__eternumGameEntryStartMs = timestamp;
     gameEntryWindow.__eternumGameEntryDurations = gameEntryWindow.__eternumGameEntryDurations ?? {};
@@ -141,7 +122,6 @@ export type GameEntryTimelineSnapshot = {
   milestones: ReadonlyArray<GameEntryTimelineRecord>;
   /** Named operation durations recorded via `recordGameEntryDuration` (ms). */
   durations: Readonly<Record<string, number>>;
-  /** Wallclock ms since `startGameEntryTimeline()` first fired, or null if not started. */
   elapsedMs: number | null;
 };
 

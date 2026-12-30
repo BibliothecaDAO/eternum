@@ -30,7 +30,7 @@ export const EventsCard = ({ logOpen, onLogToggle }: { logOpen: boolean; onLogTo
 };
 
 /** The events' panel: its name, the lens and Log with its unread count, over the rows it is given. */
-export const EventsPanel = forwardRef<
+const EventsPanel = forwardRef<
   HTMLButtonElement,
   { logOpen: boolean; onLogToggle: () => void; unread: number; children: ReactNode }
 >(({ logOpen, onLogToggle, unread, children }, logButton) => (

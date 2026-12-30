@@ -1,44 +1,86 @@
 export { exploreStaminaCost, revealsAtScoutCost } from "../utils/explore-stamina";
 import { readStaminaEffects } from "../client/views/stamina";
-import { expeditionDepth, readExpeditionRules } from "../utils/expeditions";
-export { STAMINA_MODELS } from "../client/views/stamina";
+import { expeditionDepth, liveHomeArmies, readExpeditionRules } from "../utils/expeditions";
+import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
+import { safeInteger } from "../utils/safe-integer";
+export { SLOT_MODELS, STAMINA_MODELS } from "../client/views/stamina";
+import { isPoisoned } from "../utils/boss-powers";
 import { currentArmy } from "../utils/deep";
 import { entityMapOccupancy } from "../utils/tile";
-import { troopTierIndex, TroopTier, TroopType, type Troops, type StaminaEffects } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  getProducedResource,
+  StructureType,
+  troopOfResource,
+  troopTierIndex,
+  troopTypeIndex,
+  TROOP_TYPES,
+  TroopTier,
+  TroopType,
+  type Troops,
+  type StaminaEffects,
+} from "@bibliothecadao/types";
+import { getBuildingCount } from "../utils/packed-data";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { armyRelicBonus, staminaRegenBoost } from "../utils/army-relics";
-import { logisticsStamina } from "../utils/attribute-tiers";
+import { nativeFragmentConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { oathStaminaBonus } from "../utils/oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
-/** One game's stamina rules, exactly as its SliceRules carries them. */
-export type TroopStaminaRules = NativeRows["SliceRules"]["troop_stamina_config"];
+type TroopStaminaConfig = NativeRows["SliceRules"]["troop_stamina_config"];
+export type TroopStaminaRules = TroopStaminaConfig &
+  Partial<Pick<NativeRows["StaminaTierRules"], "t2_max_bonus" | "t3_max_bonus">>;
 
-/** A troop's starting and maximum stamina under one game's rules. */
-export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopType, troopTier: TroopTier) => {
-  const maxima: Record<TroopType, TroopStaminaRules["stamina_knight_max"]> = {
+export const readTroopStaminaRules = (
+  store: Pick<NativeFactStore, "require" | "get">,
+  gameId: number,
+): TroopStaminaRules => {
+  const config = store.require("SliceRules", { game_id: gameId }).troop_stamina_config;
+  const tiers = store.get("StaminaTierRules", { game_id: gameId });
+  return tiers ? { ...config, t2_max_bonus: tiers.t2_max_bonus, t3_max_bonus: tiers.t3_max_bonus } : config;
+};
+
+const firstTierStaminaMax = (rules: TroopStaminaConfig, troopType: TroopType): number => {
+  const maxima: Record<TroopType, TroopStaminaConfig["stamina_knight_max"]> = {
     [TroopType.Knight]: rules.stamina_knight_max,
     [TroopType.Archer]: rules.stamina_archer_max,
     [TroopType.Paladin]: rules.stamina_paladin_max,
   };
   const maximum = maxima[troopType];
-  const tier = troopTierIndex(troopTier);
   if (maximum === undefined) throw new Error("Unknown troop category");
-  return { staminaInitial: Number(rules.stamina_initial), staminaMax: Number(maximum) + tier * 20 };
+  return Number(maximum);
+};
+
+export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopType, troopTier: TroopTier) => {
+  const tierBonus = [0, rules.t2_max_bonus, rules.t3_max_bonus][troopTierIndex(troopTier)];
+  if (tierBonus === undefined) throw new Error(`Native StaminaTierRules has no ${troopTier} bonus`);
+  return {
+    staminaInitial: Number(rules.stamina_initial),
+    staminaMax: firstTierStaminaMax(rules, troopType) + Number(tierBonus),
+  };
 };
 
 export const armyStaminaMax = (
   rules: TroopStaminaRules,
-  category: TroopType,
-  progress: Pick<NativeRows["ArmyProgress"], "logistics" | "oaths">,
+  troop: { category: TroopType; tier: TroopTier },
+  { staminaLevel, oaths }: { staminaLevel: number; oaths: number },
 ): number => {
-  const base = troopStaminaLimits(rules, category, TroopTier.T1).staminaMax;
-  return base + logisticsStamina(progress.logistics) + oathStaminaBonus(progress.oaths);
+  const base = troopStaminaLimits(rules, troop.category, troop.tier).staminaMax;
+  return base + researchStamina(staminaLevel) + oathStaminaBonus(oaths);
 };
 
+export const researchStamina = (level: number): number => nativeRuleConstants.RESEARCH_STEP_STAMINA * level;
+
+export const armyStaminaLevel = (
+  store: Pick<NativeFactStore, "requireOrAbsent">,
+  gameId: number,
+  explorerId: number | bigint,
+): number | undefined =>
+  store.requireOrAbsent("ArmyStamina", { game_id: gameId, explorer_id: explorerId }).known?.level;
+
 export function staminaAt(troops: Troops, timestamp: number, rules: TroopStaminaRules, tickSeconds: number) {
-  const { staminaInitial, staminaMax } = troopStaminaLimits(rules, troops.category, troops.tier);
-  const maximum = BigInt(troops.staminaMax ?? staminaMax);
+  const staminaInitial = Number(rules.stamina_initial);
+  const maximum = BigInt(troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax);
   const bonusPerHour = troops.staminaEffects?.bonusPerHour ?? 0;
   const until = Math.max(
     troops.stamina.settled_at,
@@ -216,7 +258,7 @@ export function inlineTroops(troops: NativeRows["ExplorerTroops"]["troops"], rul
     stamina: troops.stamina.Inline,
     ...(rules && rules.day_unit_seconds !== 0
       ? {
-          staminaMax: troopStaminaLimits(rules.troop_stamina_config, troops.category, TroopTier.T1).staminaMax,
+          staminaMax: firstTierStaminaMax(rules.troop_stamina_config, troops.category),
         }
       : {}),
   };
@@ -253,20 +295,20 @@ export function resolveExplorerTroops(
   const source = explorer.troops.stamina;
   if ("Inline" in source) return inlineTroops(explorer.troops);
   const day = store.get("ArmyDay", { game_id: explorer.game_id, explorer_id: explorer.explorer_id });
-  if (!day) return undefined;
+  const castle = leadsByCastle(store, explorer.game_id);
+  if (!day || castle === undefined) return undefined;
   const epoch = day.day;
-  const result = store.requireOrAbsent("ArmySlot", {
-    game_id: explorer.game_id,
-    structure_id: explorer.owner,
-    epoch,
-    slot: source.Slot,
-  });
+  const home = { game_id: explorer.game_id, entity_id: explorer.owner };
+  const result = castle
+    ? realmSlotRow(store, home, source.Slot)
+    : slotRow(store, home, explorer.troops.category, epoch, source.Slot);
   if (result.unknown) return undefined;
   if (!result.known) throw new Error("Missing occupied army slot: unused");
   if (result.known.explorer_id !== explorer.explorer_id) throw new Error("Army slot occupant mismatch");
   const progress = store.get("ArmyProgress", { game_id: explorer.game_id, explorer_id: explorer.explorer_id });
   const rules = store.get("SliceRules", { game_id: explorer.game_id });
-  if (!progress || !rules) return undefined;
+  const staminaLevel = armyStaminaLevel(store, explorer.game_id, explorer.explorer_id);
+  if (!progress || !rules || staminaLevel === undefined) return undefined;
   const calendar = readExpeditionRules(store, explorer.game_id);
   const position = entityMapOccupancy(store, explorer.game_id, explorer.explorer_id);
   if (calendar && !position) return undefined;
@@ -287,10 +329,23 @@ export function resolveExplorerTroops(
     boosts:
       regen.incr_stamina_regen_seconds_left > 0 ? { ...explorer.troops.boosts, ...regen } : explorer.troops.boosts,
     stamina: result.known.stamina,
-    staminaMax: armyStaminaMax(rules.troop_stamina_config, explorer.troops.category, progress),
+    staminaMax: armyStaminaMax(readTroopStaminaRules(store, explorer.game_id), explorer.troops, {
+      staminaLevel,
+      oaths: progress.oaths,
+    }),
     staminaEffects: effects.known,
+    ...("refills" in result.known ? { refillsToday: result.known.refills } : {}),
   };
 }
+
+function staminaRefillGain(maximum: number, usedToday: number): number {
+  const used = BigInt(usedToday);
+  const kept = BigInt(100 - nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT);
+  return Number((BigInt(maximum) * kept ** used) / 100n ** used);
+}
+
+export const nextStaminaRefill = (bar: { current: number; max: number }, usedToday: number): number =>
+  Math.min(staminaRefillGain(bar.max, usedToday), bar.max - bar.current);
 
 /**
  * An army's number among its realm's armies, the same wherever the army is shown (its dock card, its map plate): its
@@ -299,73 +354,259 @@ export function resolveExplorerTroops(
 export const armyNumber = (explorer: NativeRows["ExplorerTroops"]): number | undefined =>
   "Slot" in explorer.troops.stamina ? explorer.troops.stamina.Slot + 1 : undefined;
 
-/** A slot a home can muster into today, with the bar the army starts on: fresh, or the bar its last army left. */
-export interface OpenArmySlot {
+export const realmSlotKey = (army: { game_id: number; owner: number | bigint }, slot: number) => ({
+  game_id: army.game_id,
+  structure_id: army.owner,
+  slot,
+});
+
+export interface TroopSlot {
   slot: number;
-  inherited: Troops["stamina"] | null;
+  explorerId: bigint;
+  bar: Troops["stamina"] | "full" | null;
+  oaths?: number;
   effects?: StaminaEffects;
 }
 
-/**
- * A home's vacant army slots today, lowest first, as the contract fills them: a slot never used today starts a fresh
- * bar, and a slot whose army died or was removed hands its bar on, so replacing a tired army mints no stamina.
- * Undefined until every one of the home's slots is known.
- */
-export function openArmySlots(
-  store: NativeFactStore,
-  home: { game_id: number; entity_id: number | bigint; allowedSlots: number },
-  floorSeconds?: number,
-): OpenArmySlot[] | undefined {
-  const epoch = slotEpoch(store);
-  if (epoch === undefined) return undefined;
-  if (typeof home.entity_id === "number" && !Number.isSafeInteger(home.entity_id))
-    throw new Error("Home id must be a safe integer or bigint");
-  const open: OpenArmySlot[] = [];
-  for (let slot = 0; slot < home.allowedSlots; slot += 1) {
-    const result = store.requireOrAbsent("ArmySlot", {
-      game_id: home.game_id,
-      structure_id: BigInt(home.entity_id),
-      epoch,
-      slot,
-    });
-    if (result.unknown) return undefined;
-    if (!result.known) {
-      open.push({ slot, inherited: null });
-      continue;
-    }
-    const vacant =
-      result.known.explorer_id === 0n ||
-      isPoisonedDeadDeepArmy(store, home.game_id, result.known.explorer_id, floorSeconds);
-    if (vacant === undefined) return undefined;
-    if (vacant) {
-      const effects = readStaminaEffects(
-        store,
-        home.game_id,
-        home.entity_id,
-        epoch,
-        result.known.stamina.settled_at,
-        0,
-        0,
-      );
-      if (!effects.known) return undefined;
-      open.push({ slot, inherited: result.known.stamina, effects: effects.known });
-    }
-  }
-  return open;
+type Home = { game_id: number; entity_id: number | bigint };
+
+interface ArmyCap {
+  most: number;
+  inUse: number;
 }
 
-function isPoisonedDeadDeepArmy(
+export function armyCap(store: NativeFactStore, home: Home, floorSeconds?: number): ArmyCap | undefined {
+  const castle = leadsByCastle(store, home.game_id);
+  if (castle === undefined) return undefined;
+  const most = castle ? castleCap(store, home) : totalSlots(store, home);
+  if (most === undefined) return undefined;
+  const inUse = liveHomeArmies(store, safeInteger(home.entity_id), home.game_id, floorSeconds).length;
+  return { most, inUse };
+}
+
+const leadsByCastle = (store: NativeFactStore, gameId: number): boolean | undefined => {
+  const game = store.get("GameRegistry", { game_id: gameId });
+  return game && nativeGameModeOfFamily(game.family) === "frontier";
+};
+
+const homeStructure = (store: NativeFactStore, home: Home) =>
+  store.get("Structure", { game_id: home.game_id, entity_id: BigInt(home.entity_id) });
+
+const castleCap = (store: NativeFactStore, home: Home): number | undefined => {
+  const structure = homeStructure(store, home);
+  if (!structure) return undefined;
+  if (structure.base.category !== StructureType.Realm) return 0;
+  return castleArmies(store, home.game_id, structure.base.level);
+};
+
+export const castleArmies = (store: NativeFactStore, gameId: number, level: number): number | undefined => {
+  const limits = store.get("SliceRules", { game_id: gameId })?.troop_limit_config;
+  if (!limits) return undefined;
+  const armies = [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies][level];
+  if (armies === undefined) throw new Error(`No army cap for castle level ${level}`);
+  return Number(armies);
+};
+
+const totalSlots = (store: NativeFactStore, home: Home): number | undefined => {
+  const kinds = TROOP_TYPES.map((category) => buildingSlots(store, home, category));
+  return kinds.includes(undefined) ? undefined : kinds.reduce<number>((total, slots) => total + slots!, 0);
+};
+
+const buildingSlots = (store: NativeFactStore, home: Home, category: TroopType): number | undefined => {
+  const structure = homeStructure(store, home);
+  const limits = store.get("ArmySlotRules", { game_id: home.game_id });
+  if (!structure) return undefined;
+  if (structure.base.category !== StructureType.Realm) return 0;
+  const result = store.requireOrAbsent("StructureBuildings", {
+    game_id: home.game_id,
+    entity_id: BigInt(home.entity_id),
+  });
+  if (!limits || !result.known) return undefined;
+  const buildings = result.known;
+  const counts = [buildings.packed_counts_1, buildings.packed_counts_2, buildings.packed_counts_3];
+  const built = troopBuildings(category).reduce((total, building) => total + getBuildingCount(building, counts), 0);
+  return Math.min(limits.most, limits.first + built);
+};
+
+export function troopSlots(
+  store: NativeFactStore,
+  home: Home,
+  category: TroopType,
+  floorSeconds?: number,
+): TroopSlot[] | undefined {
+  const castle = leadsByCastle(store, home.game_id);
+  if (castle === undefined) return undefined;
+  return castle ? realmSlots(store, home, floorSeconds) : troopSlotsOf(store, home, category, floorSeconds);
+}
+
+function realmSlots(store: NativeFactStore, home: Home, floorSeconds?: number): TroopSlot[] | undefined {
+  const allowed = castleCap(store, home);
+  const day = slotDay(store, home.game_id);
+  if (allowed === undefined || day === undefined) return undefined;
+  const slots: TroopSlot[] = [];
+  for (let slot = 0; slot < allowed; slot += 1) {
+    const read = realmSlotToday(store, home, slot, day, floorSeconds);
+    if (!read) return undefined;
+    slots.push(read);
+  }
+  return slots;
+}
+
+function realmSlotToday(
+  store: NativeFactStore,
+  home: Home,
+  slot: number,
+  day: bigint,
+  floorSeconds?: number,
+): TroopSlot | undefined {
+  const result = realmSlotRow(store, home, slot);
+  if (result.unknown) return undefined;
+  const row = result.known;
+  if (!row || row.day !== day) return { slot, explorerId: 0n, bar: "full", oaths: 0 };
+  if (row.explorer_id === 0n) return emptiedSlot(store, home, slot, day, row.stamina, row.oaths);
+  const dead = isDeadOfPoison(store, home.game_id, row.explorer_id, floorSeconds);
+  if (dead === undefined) return undefined;
+  if (!dead) return { slot, explorerId: row.explorer_id, bar: row.stamina };
+  const { oaths } = store.require("ArmyProgress", { game_id: home.game_id, explorer_id: row.explorer_id });
+  return emptiedSlot(store, home, slot, day, { ...row.stamina, amount: 0n, remainder: 0 }, oaths);
+}
+
+export function oathsHeldElsewhere(
+  store: NativeFactStore,
+  key: Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">,
+): number {
+  const army = store.get("ExplorerTroops", key);
+  if (!army) return 0;
+  const home = { game_id: army.game_id, entity_id: army.owner };
+  const day = leadsByCastle(store, home.game_id) ? slotDay(store, home.game_id) : undefined;
+  if (day === undefined) return 0;
+  const placed = [...store.inGame("RealmSlot", home.game_id)]
+    .filter((row) => row.structure_id === home.entity_id && row.day === day && row.explorer_id !== army.explorer_id)
+    .map((row) => placeOaths(store, row));
+  return [...placed, ...guardOaths(store, home, day)].reduce((held, oaths) => held | oaths, 0);
+}
+
+const placeOaths = (store: NativeFactStore, row: NativeRows["RealmSlot"]): number =>
+  row.explorer_id === 0n
+    ? row.oaths
+    : store.require("ArmyProgress", { game_id: row.game_id, explorer_id: row.explorer_id }).oaths;
+
+const guardOaths = (store: NativeFactStore, home: { game_id: number; entity_id: bigint }, day: bigint): number[] =>
+  [...store.inGame("GarrisonSlot", home.game_id)]
+    .filter(
+      ({ home: holder, structure_id }) =>
+        holder === home.entity_id &&
+        store.get("DeepSite", { game_id: home.game_id, entity_id: structure_id })?.day === day,
+    )
+    .map(({ game_id, structure_id, slot }) => store.require("Guard", { game_id, structure_id, slot }).oaths);
+
+function emptiedSlot(
+  store: NativeFactStore,
+  home: Home,
+  slot: number,
+  day: bigint,
+  bar: Troops["stamina"],
+  oaths: number,
+): TroopSlot | undefined {
+  const effects = readStaminaEffects(store, home.game_id, home.entity_id, day, bar.settled_at, 0, oaths);
+  return effects.known && { slot, explorerId: 0n, bar, oaths, effects: effects.known };
+}
+
+const realmSlotRow = (store: NativeFactStore, home: Home, slot: number) =>
+  store.requireOrAbsent("RealmSlot", realmSlotKey({ game_id: home.game_id, owner: BigInt(home.entity_id) }, slot));
+
+function troopSlotsOf(
+  store: NativeFactStore,
+  home: Home,
+  category: TroopType,
+  floorSeconds?: number,
+): TroopSlot[] | undefined {
+  const allowed = buildingSlots(store, home, category);
+  const day = slotDay(store, home.game_id);
+  if (allowed === undefined || day === undefined) return undefined;
+  const slots: TroopSlot[] = [];
+  for (let slot = 0; slot < allowed; slot += 1) {
+    const result = slotRow(store, home, category, day, slot);
+    if (result.unknown) return undefined;
+    if (!result.known) {
+      slots.push({ slot, explorerId: 0n, bar: null });
+      continue;
+    }
+    const dead =
+      result.known.explorer_id !== 0n && isDeadOfPoison(store, home.game_id, result.known.explorer_id, floorSeconds);
+    if (dead === undefined) return undefined;
+    if (result.known.explorer_id !== 0n && !dead) {
+      slots.push({ slot, explorerId: result.known.explorer_id, bar: result.known.stamina });
+      continue;
+    }
+    const bar = dead ? { ...result.known.stamina, amount: 0n, remainder: 0 } : result.known.stamina;
+    const effects = readStaminaEffects(store, home.game_id, home.entity_id, day, bar.settled_at, 0, 0);
+    if (!effects.known) return undefined;
+    slots.push({ slot, explorerId: 0n, bar, effects: effects.known });
+  }
+  return slots;
+}
+
+type SlotRow = Pick<NativeRows["TroopSlot"], "explorer_id" | "stamina">;
+
+const slotRow = (
+  store: NativeFactStore,
+  home: { game_id: number; entity_id: number | bigint },
+  category: TroopType,
+  day: bigint,
+  slot: number,
+): { unknown: true } | { unknown?: undefined; known: SlotRow | null } => {
+  const typed = store.requireOrAbsent("TroopSlot", {
+    game_id: home.game_id,
+    structure_id: BigInt(home.entity_id),
+    category: troopTypeIndex(category),
+    slot,
+  });
+  if (typed.unknown) return { unknown: true };
+  if (typed.known) return { known: typed.known };
+  const held = store.requireOrAbsent("ArmySlot", {
+    game_id: home.game_id,
+    structure_id: BigInt(home.entity_id),
+    epoch: day,
+    slot,
+  });
+  if (held.unknown) return { unknown: true };
+  if (!held.known || held.known.explorer_id === 0n) return { known: null };
+  const army = store.requireOrAbsent("ExplorerTroops", { game_id: home.game_id, explorer_id: held.known.explorer_id });
+  if (army.unknown) return { unknown: true };
+  return { known: army.known?.troops.category === category ? held.known : null };
+};
+
+export const freeTroopSlot = (slots: TroopSlot[]): TroopSlot | undefined =>
+  slots.find((slot) => slot.explorerId === 0n);
+
+const troopBuildings = (category: TroopType): BuildingType[] =>
+  Object.values(BuildingType)
+    .filter((building): building is BuildingType => typeof building === "number")
+    .filter((building) => {
+      const made = getProducedResource(building);
+      return made !== undefined && troopOfResource(made)?.troopType === category;
+    });
+
+const slotDay = (store: NativeFactStore, gameId: number): bigint | undefined => {
+  if (!readExpeditionRules(store, gameId)) return 0n;
+  const scope = store.subscriptionScope();
+  if (!scope.known?.expedition || scope.known.expedition.day < 0) return undefined;
+  return BigInt(scope.known.expedition.day);
+};
+
+function isDeadOfPoison(
   store: NativeFactStore,
   gameId: number,
   explorerId: bigint,
   floorSeconds?: number,
 ): boolean | undefined {
   const key = { game_id: gameId, explorer_id: explorerId };
-  if (!store.get("DeepArmy", key)) return false;
+  if (!isPoisoned(store, key)) return false;
   const army = store.get("ExplorerTroops", key);
   if (
     !army ||
-    !store.get("DeepRules", { game_id: gameId }) ||
+    (store.get("DeepArmy", key) && !store.get("DeepRules", { game_id: gameId })) ||
     !store.get("SliceRules", { game_id: gameId }) ||
     !store.get("ArmyDay", key) ||
     !store.get("ArmyProgress", key)
@@ -375,34 +616,22 @@ function isPoisonedDeadDeepArmy(
   return currentArmy(store, army, floorSeconds).troops.count === 0n;
 }
 
-/**
- * The bar a new army of this troop starts on, at the second, under the game's rules: the one rule both modes read
- * before raising one. In a game with army slots (Frontier), in the slot, when its realm has trained Logistics to
- * `trainedLogistics` rank (the Supply yard's row). In a game without (`slot` null: Blitz, Eternum), the
- * game's initial stamina under its own troop and tier's maximum, as the contract grants a new army (live-qa-night-2
- * B-2: a Blitz army started at 30/120 and nothing said so).
- */
 export function musterStamina(
-  slot: OpenArmySlot | null,
+  slot: TroopSlot,
   troop: { category: TroopType; tier: TroopTier },
   timestamp: number,
   rules: TroopStaminaRules,
-  trainedLogistics: number,
+  staminaLevel: number,
   tickSeconds: number,
 ): { amount: number; max: number } {
-  if (slot === null) {
-    const { staminaInitial, staminaMax } = troopStaminaLimits(rules, troop.category, troop.tier);
-    return { amount: Math.min(staminaInitial, staminaMax), max: staminaMax };
-  }
-  // A new slot occupant starts at its realm's trained Logistics, regardless of its troop tier.
-  const base = troopStaminaLimits(rules, troop.category, TroopTier.T1).staminaMax;
-  const staminaMax = base + logisticsStamina(trainedLogistics);
-  // A slot's first army of the day starts full at its own maximum.
-  if (!slot.inherited) return { amount: staminaMax, max: staminaMax };
+  const base = troopStaminaLimits(rules, troop.category, troop.tier);
+  const staminaMax = base.staminaMax + researchStamina(staminaLevel) + oathStaminaBonus(slot.oaths ?? 0);
+  if (slot.bar === "full") return { amount: staminaMax, max: staminaMax };
+  if (!slot.bar) return { amount: Math.min(base.staminaInitial, staminaMax), max: staminaMax };
   const newArmy: Troops = {
     ...troop,
     count: 0n,
-    stamina: { ...slot.inherited, amount: BigInt(Math.min(Number(slot.inherited.amount), staminaMax)) },
+    stamina: { ...slot.bar, amount: BigInt(Math.min(Number(slot.bar.amount), staminaMax)) },
     staminaMax,
     ...(slot.effects ? { staminaEffects: slot.effects } : {}),
     boosts: NO_BOOSTS,
@@ -422,11 +651,4 @@ const NO_BOOSTS: Troops["boosts"] = {
   incr_stamina_regen_seconds_left: 0,
   incr_explore_reward_percent_num: 0,
   incr_explore_reward_end_at: 0,
-};
-
-/** Slots are keyed by the season day, known once the expedition scope and its clock are. */
-const slotEpoch = (store: NativeFactStore): bigint | undefined => {
-  const scope = store.subscriptionScope();
-  if (!scope.known?.expedition || scope.known.expedition.day < 0) return undefined;
-  return BigInt(scope.known.expedition.day);
 };

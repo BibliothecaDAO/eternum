@@ -22,7 +22,3 @@ pub fn halves(value: StarkFelt) -> (StarkFelt, StarkFelt) {
     let bytes = value.to_bytes_be();
     (StarkFelt::from_bytes_be_slice(&bytes[16..]), StarkFelt::from_bytes_be_slice(&bytes[..16]))
 }
-
-pub fn felt_of(value: StarkFelt) -> Felt {
-    Felt::parse(&value.to_hex_string()).expect("a Poseidon hash is a felt")
-}

@@ -4,7 +4,7 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import { words } from "@/ui/design-system/kit/words";
 
-export class AutomationSignerUnavailable extends Data.TaggedError("AutomationSignerUnavailable")<{
+class AutomationSignerUnavailable extends Data.TaggedError("AutomationSignerUnavailable")<{
   message: string;
   cause?: unknown;
 }> {}
@@ -14,7 +14,7 @@ export class AutomationPending extends Data.TaggedError("AutomationPending")<{
   cause?: unknown;
 }> {}
 
-export class AutomationRejected extends Data.TaggedError("AutomationRejected")<{
+class AutomationRejected extends Data.TaggedError("AutomationRejected")<{
   message: string;
   cause: unknown;
 }> {}

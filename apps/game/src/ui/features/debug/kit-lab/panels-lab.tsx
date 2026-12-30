@@ -9,7 +9,6 @@ import { TopHeader } from "@/ui/features/world/containers/top-header/top-header"
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { LeftColumn, OrdersFoot } from "@/ui/features/world/hud/desktop-hud";
 import { HudMinimap } from "@/ui/features/world/hud/minimap";
-import { BuildTag } from "@/ui/layouts/build-tag";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
 import { RealmCard } from "@/ui/features/world/hud/realm-card";
 import { createGameViews, type GameClient } from "@bibliothecadao/eternum";
@@ -78,11 +77,6 @@ const ColumnLab = () => {
   );
 };
 
-/**
- * The desktop HUD's left side and foot over a stand-in for the map: the real left column (the holdings, the card, the
- * minimap at the bottom left), the order bubbles and the build tag, where they sit at the viewport's size. The right
- * rail reads the live game, so the chat lab draws it instead.
- */
 const HudStage = () => {
   const { setup } = useGame();
   useState(() => installBusyRealm(setup.store));
@@ -91,7 +85,6 @@ const HudStage = () => {
       <canvas className="absolute inset-0 h-full w-full bg-[#0b1418]" />
       <LeftColumn />
       <OrdersFoot />
-      <BuildTag />
     </div>
   );
 };
@@ -185,7 +178,7 @@ const installRift = (store: NativeFactStore) => {
         game_id: 1,
         alt: false,
         col: 44,
-        row: 12,
+        row: 2,
         entity_id: 7,
         category: TileOccupier.Mine,
         is_structure: true,
@@ -236,14 +229,10 @@ const LabHoldings = () => {
   );
 };
 
-/**
- * The lab's tiles: the sites fixture's army (41, 12) on grass, the player's realm with a guard and a full store two
- * hexes off, and a bare forest.
- */
 const LAB_TILES = {
-  army: { col: 41, row: 12, biome: BiomeType.Grassland },
-  realm: { col: 44, row: 12, biome: BiomeType.Grassland },
-  empty: { col: 42, row: 14, biome: BiomeType.TemperateDeciduousForest },
+  army: { col: 41, row: 2, biome: BiomeType.Grassland },
+  realm: { col: 44, row: 2, biome: BiomeType.Grassland },
+  empty: { col: 42, row: 4, biome: BiomeType.TemperateDeciduousForest },
 } as const;
 
 /**

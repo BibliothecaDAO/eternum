@@ -26,7 +26,7 @@ type Arrival = "live" | "asleep" | "later";
  * day-3 play too, on another device before this one opened. All but the last hold history as it stood before the player
  * played on in day 3.
  */
-type HistoryAnswer = "at-once" | "late" | "capped" | "unplayed" | "skipped" | "played-on";
+type HistoryAnswer = "at-once" | "late" | "capped" | "unplayed" | "skipped" | "ambushed" | "played-on";
 /** A late history answers this long after the day's end: past the mist and the summary's longest wait. */
 const LATE_ANSWER_SECONDS = 25;
 /** Herald's largest page: this many newer stories of the player's own leave day 2 outside the read. */
@@ -68,6 +68,7 @@ export const dayTurnScenario =
       capped: [...pageOfOwnStories(spire.player, ended.end), ...beforePlayingOn],
       unplayed: [],
       skipped: beforePlayingOn.filter((event) => !isOwnOn(event, spire.player, ended)),
+      ambushed: beforePlayingOn.map(ambushedByTheSite),
       "played-on": recorded,
     }[answer];
     return {
@@ -84,6 +85,15 @@ export const dayTurnScenario =
           : () => window.localStorage.setItem(`frontier.day-done.1.${spire.player}`, String(ENDED_DAY)),
     };
   };
+
+const ambushedByTheSite = (event: HeraldHistoryEvent): HeraldHistoryEvent => {
+  if (event.model !== "BattleEvent") return event;
+  const { attacker, defender, attacker_id, defender_id, attacker_owner, defender_owner } = event.value;
+  if (BigInt((defender as { player: string }).player) !== 0n) return event;
+  const turned = { attacker: defender, defender: attacker, attacker_id: defender_id, defender_id: attacker_id };
+  const owners = { attacker_owner: defender_owner, defender_owner: attacker_owner };
+  return { ...event, value: { ...event.value, ...turned, ...owners } };
+};
 
 /** An event naming the player within the day. */
 const isOwnOn = (event: HeraldHistoryEvent, player: string, day: { start: number; end: number }) => {

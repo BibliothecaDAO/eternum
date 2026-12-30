@@ -1,4 +1,4 @@
-import { resourceName, ResourcesIds, formatShort } from "@bibliothecadao/types";
+import { formatAmount, formatGain, resourceName, ResourcesIds } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -11,12 +11,10 @@ export type DayTotals = {
 };
 
 export const dayTotalCells = (totals: DayTotals): TotalCell[] => [
-  { total: "reveals", icon: "explore", name: words.reveals, value: formatShort(totals.reveals) },
-  { total: "cleared", icon: "flag", name: words.sitesCleared, value: formatShort(totals.cleared) },
-  { total: "labor", icon: "labor", name: resourceName(ResourcesIds.Labor, true), value: gained(totals.labor) },
-  { total: "essence", icon: "essence", name: words.essence, value: gained(totals.essence) },
+  { total: "reveals", icon: "explore", name: words.reveals, value: formatAmount(totals.reveals) },
+  { total: "cleared", icon: "flag", name: words.sitesCleared, value: formatAmount(totals.cleared) },
+  { total: "labor", icon: "labor", name: resourceName(ResourcesIds.Labor, true), value: formatGain(totals.labor) },
+  { total: "essence", icon: "essence", name: words.essence, value: formatGain(totals.essence) },
 ];
 
 type TotalCell = { total: keyof DayTotals; icon: IconMeaning; name: string; value: string };
-
-const gained = (value: number | undefined) => formatShort(value, { signed: true });

@@ -1,7 +1,6 @@
 import type { ConfigPatch } from "../merge-config";
 import { buildCommonBaseConfig } from "../base-config";
 import { mergeConfigPatches } from "../merge-config";
-import { arenaBuildingConfig } from "./building";
 import { arenaExplorationConfig } from "./exploration";
 import { arenaRealmLevelConfig } from "./levels";
 import { arenaVictoryPointConfig } from "./points";
@@ -72,7 +71,6 @@ export const arenaBaseConfig: ConfigPatch = mergeConfigPatches(
   arenaExplorationConfig,
   arenaResourceConfig,
   arenaTroopConfig,
-  arenaBuildingConfig,
   arenaRealmLevelConfig,
   arenaVictoryPointConfig,
   blitzModeConfig,

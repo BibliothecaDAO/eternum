@@ -149,7 +149,12 @@ describe("a map plate's facts", () => {
       20,
     );
     expect(plate.crest).toBe(3);
-    expect(plate.owner).toBe(words.ownerAndAspect("Astavn", aspectName(3)));
+    expect(plateRows(plate)[0]).toEqual([
+      { kind: "owner", text: "Astavn" },
+      { kind: "team", text: words.ownerAspect(aspectName(3)) },
+      { kind: "divider" },
+      { kind: "title", text: "Niziz" },
+    ]);
   });
 
   it("tells a Frontier army and guard by count alone: Frontier has no tiers", () => {
@@ -208,7 +213,7 @@ it("names a Frontier guard by its beast while retaining its combat stack and sit
       structureType: StructureType.Ruin,
       structureName: siteName(29),
       owner: { address: 0n, ownerName: "", guildName: "" },
-      frontierBeast: frontierBeast(0),
+      frontierBeast: { ...frontierBeast(0), scale: 1 },
       guardArmies: [{ slot: 0, category: "Knight", tier: 1, count: 2800 }],
     }),
   );
@@ -230,7 +235,7 @@ it("carries ranked relic and Oath labels on guarded site plates without a numeri
       frontier: true,
       structureName: siteName(29),
       structureType: StructureType.Ruin,
-      frontierBeast: frontierBeast(0),
+      frontierBeast: { ...frontierBeast(0), scale: 1 },
       guardArmies: [{ slot: 0, category: "Knight", tier: 1, count: 9_050 }],
       owner: { address: 0n, ownerName: "", guildName: "" },
     }),
@@ -254,7 +259,7 @@ it("carries ranked relic and Oath labels on guarded site plates without a numeri
       frontier: true,
       structureName: siteName(31),
       structureType: StructureType.Beasts,
-      frontierBeast: frontierBeast(1),
+      frontierBeast: { ...frontierBeast(1), scale: 1 },
       guardArmies: [{ slot: 0, category: "Archer", tier: 1, count: 5_930 }],
       owner: { address: 0n, ownerName: "", guildName: "" },
     }),

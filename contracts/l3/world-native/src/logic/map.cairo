@@ -106,28 +106,16 @@ pub mod MapState {
         write_occupancy(key, Some(TileOccupancy { entity_id, category, is_structure }));
     }
 
-    pub fn reserve_hyperstructure(key: TileKey) {
-        assert!(crate::logic::map::occupancy(key).is_none(), "occupied reservation tile");
-        write_occupancy(
-            key,
-            Some(
-                TileOccupancy {
-                    entity_id: 0, category: crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER, is_structure: true,
-                },
-            ),
-        );
-    }
-
-    pub fn release_hyperstructure(key: TileKey) {
-        let reservation = crate::logic::map::occupancy(key).expect('missing reservation');
-        assert!(reservation.category == crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER, "missing reservation");
-        write_occupancy(key, None);
-    }
-
     pub fn vacate(key: TileKey, entity_id: u64) {
         let previous = crate::logic::map::occupancy(key).expect('undiscovered tile');
         assert!(!previous.is_structure, "cannot vacate structure");
         assert!(entity_id != 0 && previous.entity_id == entity_id, "occupier mismatch");
+        write_occupancy(key, None);
+    }
+
+    pub fn remove_structure(key: TileKey, entity_id: u64) {
+        let previous = crate::logic::map::occupancy(key).expect('missing structure');
+        assert!(previous.is_structure && previous.entity_id == entity_id, "occupier mismatch");
         write_occupancy(key, None);
     }
 
@@ -137,11 +125,13 @@ pub mod MapState {
         let key = TileKey { game_id: site_key.game_id, alt: site.alt, col: site.col, row: site.row };
         let previous = crate::logic::map::occupancy(key).expect('missing site blocker');
         assert!(previous.is_structure && previous.entity_id == site_key.entity_id, "site blocker mismatch");
-        write_occupancy(key, cleared_site_occupancy(site_key.entity_id, site.category));
+        write_occupancy(key, cleared_site_occupancy(site_key.entity_id, site));
     }
 
-    fn cleared_site_occupancy(site_id: u64, category: u8) -> Option<TileOccupancy> {
-        if category == crate::taxonomy::CAMP_CATEGORY {
+    fn cleared_site_occupancy(site_id: u64, site: crate::expeditions::ExpeditionSite) -> Option<TileOccupancy> {
+        if site.category == crate::taxonomy::DEEP_SHADOW_CATEGORY {
+            Some(TileOccupancy { entity_id: site_id, category: crate::taxonomy::SPIRE_OCCUPIER, is_structure: false })
+        } else if site.category == crate::taxonomy::VEIL_BOSS_CATEGORY {
             Some(
                 TileOccupancy {
                     entity_id: site_id, category: crate::taxonomy::SUPPLY_POST_OCCUPIER, is_structure: true,
@@ -201,6 +191,10 @@ pub mod MapState {
                 storage_key,
                 next.map(|occupancy| crate::map::occupancy_bits(occupancy)).unwrap_or(0).try_into().unwrap(),
             );
+        let coord = crate::troops::Coord { alt: key.alt, x: key.col, y: key.row };
+        if next.is_none() && crate::logic::expedition_rules::is_dark(coord) {
+            write_terrain(key, 0);
+        }
         let mut keys = array![];
         key.serialize(ref keys);
         match next {
@@ -272,15 +266,7 @@ pub mod MapLogic {
             rules: crate::rules::SliceRules,
         ) {
             let category = crate::logic::structures::record(key).base.category;
-            let guards = if category == crate::taxonomy::HYPERSTRUCTURE_CATEGORY {
-                crate::logic::blitz::guards::hyperstructure_guards(seed, rules, timestamp)
-            } else {
-                assert!(
-                    category == crate::taxonomy::MINE_CATEGORY || category == crate::taxonomy::CAMP_CATEGORY,
-                    "invalid guarded structure category",
-                );
-                array![crate::logic::blitz::guards::light_guard(seed, rules, timestamp)].span()
-            };
+            let guards = crate::logic::blitz::guards::site_guards(category, seed, rules, timestamp);
             for slot in 0..guards.len() {
                 let guard_key = crate::guards::GuardKey {
                     game_id: key.game_id, structure_id: key.entity_id, slot: slot.try_into().unwrap(),
@@ -298,6 +284,7 @@ pub mod MapLogic {
         fn initialize_structure_guards(
             ref self: ContractState,
             key: crate::resources::ResourceKey,
+            home: u64,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
@@ -307,33 +294,22 @@ pub mod MapLogic {
             let category = base.category;
             // Every guarded structure an expedition discovers is a site whose guard follows its kind and depth.
             assert!(crate::expeditions::is_site_category(category), "invalid guarded structure category");
-            let guards = {
-                let depth = crate::logic::expeditions::depth_rules_at(
-                    key.game_id, crate::structures::structure_coord(key),
-                );
-                let guard = if category == crate::taxonomy::RUIN_CATEGORY {
-                    let relic = crate::logic::army_relics::ruin(key).expect('missing ruin relic');
-                    let layer = crate::logic::expeditions::depth_at(
-                        key.game_id, crate::structures::structure_coord(key),
-                    );
-                    crate::troops::ruin_guard(relic, layer, seed, rules, timestamp)
-                } else {
-                    crate::troops::frontier_guard(category, depth, seed, rules, timestamp, band)
-                };
-                array![guard].span()
-            };
-            assert!(base.troop_max_guard_count <= 4, "invalid guard slot limit");
-            assert!(guards.len() <= base.troop_max_guard_count.into(), "guards exceed structure limit");
-            for slot in 0..guards.len() {
-                let troops = *guards.at(slot);
-                let slot: u8 = slot.try_into().unwrap();
-                let guard_key = crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot };
-                assert!(crate::logic::guards::guard(guard_key) == Default::default(), "guards already initialized");
-                crate::logic::guards::GuardState::save(
-                    guard_key, crate::guards::Guard { troops, ..Default::default() },
-                );
-            }
-            crate::logic::expeditions::create_site(key, guards);
+            assert!(base.troop_max_guard_count == 1, "a site has one guard");
+            let coord = crate::structures::structure_coord(key);
+            let guard = crate::logic::expeditions::site_guard(
+                key.game_id, coord, category, band, seed, rules, timestamp,
+            );
+            let slot = crate::logic::expeditions::site_slot(key);
+            assert!(crate::logic::guards::guard(slot) == Default::default(), "guards already initialized");
+            let count = crate::logic::boon_effects::foes_sent(
+                crate::resources::ResourceKey { game_id: key.game_id, entity_id: home },
+                crate::expeditions::region_day(coord, crate::logic::settlement::spacing()),
+                guard.count,
+            );
+            crate::logic::guards::GuardState::save(
+                slot, crate::guards::Guard { troops: crate::troops::Troops { count, ..guard }, ..Default::default() },
+            );
+            crate::logic::expeditions::create_site(key, guard.count);
         }
     }
     #[abi(embed_v0)]

@@ -46,6 +46,7 @@ import { readDefaultWallet } from "../server/default-wallets";
 import type { BuiltExecution, GasPayer, Paymaster } from "../server/paymaster";
 import { walletExecutionOf } from "../server/paymaster";
 import { isSignedByOwner } from "../server/wallet-cancel";
+import { readIsCoSigner } from "../server/wallet-co-signer";
 import { isUndeployedWallet } from "../server/wallet-signature";
 import { finishRecoveries, readAttemptState, readWalletEscape, startRecovery } from "../server/wallet-recovery";
 
@@ -63,7 +64,8 @@ const main = async () => {
   const provider = new RpcProvider({ nodeUrl });
   const chainId = await provider.getChainId();
   const d1 = await localD1();
-  const guardian = createGuardian(`0x${Buffer.from(ec.starkCurve.utils.randomPrivateKey()).toString("hex")}`);
+  const guardianKey = `0x${Buffer.from(ec.starkCurve.utils.randomPrivateKey()).toString("hex")}`;
+  const guardian = createGuardian({ wallet: guardianKey, device: guardianKey });
   const relayer = await relayerOf(nodeUrl, provider);
   const paymaster = devnetPaymaster(provider, relayer, chainId);
   const services = {
@@ -73,6 +75,7 @@ const main = async () => {
     chainId,
     isDeployed: async (address: string) => !(await isUndeployedWallet(provider, address)),
     readEscape: (address: string) => readWalletEscape(provider, address),
+    isCoSigner: (address: string, publicKey: string) => readIsCoSigner(provider, address, publicKey),
     readAttemptState: (address: string, newOwner: PasskeyOwner, nonce: string) =>
       readAttemptState(provider, address, newOwner, nonce),
     succeeded: async (hash: string) => {

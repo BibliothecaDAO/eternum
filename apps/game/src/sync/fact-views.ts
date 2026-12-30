@@ -137,7 +137,6 @@ const readSeasonClock = () => {
 };
 
 const PLAYER_STRUCTURE_FACTS = ["Structure", "StructureBuildings", "TileOccupancy"] as const;
-export { RESOURCE_PRODUCTION_MODELS as RESOURCE_FACTS } from "@bibliothecadao/eternum";
 
 export const playerStructuresView: FactView<Structure[]> = {
   models: PLAYER_STRUCTURE_FACTS,
@@ -174,7 +173,7 @@ export const buildingTilesView: FactView<Array<{ innerCol: number; innerRow: num
     })),
 };
 
-export const resourceArrivalsView: FactView<ReturnType<typeof formatArrivals>> = {
+const resourceArrivalsView: FactView<ReturnType<typeof formatArrivals>> = {
   models: ["ResourceArrival"],
   read: (store) => formatArrivals(inActiveGame("ResourceArrival")(store)),
 };

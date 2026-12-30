@@ -1,16 +1,21 @@
 const settleEnded = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
-vi.mock("./frontier-end", () => ({ settleEndedFrontierGames: settleEnded }));
+vi.mock("./game-end", () => ({ settleEndedGames: settleEnded }));
 const races = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
+const settledRace = vi.hoisted(() => vi.fn());
 vi.mock("./race-rewards", async (original) => ({
   ...(await original<typeof import("./race-rewards")>()),
   settleFinishedRaces: races,
+  settleRace: settledRace,
 }));
 const revoked = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
+const joined = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
 vi.mock("@realms-world/value-ledger/shard", async (original) => ({
   ...(await original<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     constructor(private target: { accountAddress: string; rpcUrl: string }) {}
     revokeDevice = (...call: unknown[]) => revoked(this.target.accountAddress, this.target.rpcUrl, ...call);
+    isDeployed = async () => true;
+    joinDevice = (...call: unknown[]) => joined(this.target.accountAddress, this.target.rpcUrl, ...call);
   },
 }));
 const address = vi.hoisted(() => vi.fn(() => "0x10"));
@@ -41,21 +46,15 @@ vi.mock("cloudflare:workers", () => ({
     ) {}
   },
 }));
+const manifestRead = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/value-ledger", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@realms-world/value-ledger")>()),
   rpcAt: () => ({ getChainId: async () => "0x1" }),
-  requireActiveChain: async () => {},
+  requireActiveChain: async () => ({ chainId: "0x1", url: "https://herald.test" }),
   relayAccountAddress: () => "0x5",
   officialChain: async () => ({ chainId: "0x1" }),
-  readRegisteredShard: async () => ({
-    chainId: "0x1",
-    rpcUrl: "https://shard.test",
-    contracts: { games: "0x2" },
-    releases: releaseLine("0xs", [1]),
-  }),
+  readRegisteredShard: manifestRead,
 }));
-const seasons = vi.hoisted(() => vi.fn());
-vi.mock("./season-tops", () => ({ processSeasonTops: seasons }));
 const runRelayCalls = vi.hoisted(() => vi.fn());
 const runRelayOutcome = vi.hoisted(() => ({ next: undefined as undefined | (() => unknown) }));
 vi.mock("./relay", async (original) => {
@@ -93,7 +92,7 @@ it("runs ledger-wide chest work independently of any configured shard", async ()
   const observation = await relay.ledgerTick();
   expect(observation.chests).toEqual({ finished: 1, failed: 0, pending: 0 });
   expect(finish).toHaveBeenCalledOnce();
-  expect((await relay.ledgerHealth()).success).toBe(false);
+  expect((await relay.ledgerHealth()).success).toBe(true);
   expect(data.has("lastTick")).toBe(true);
 });
 
@@ -112,15 +111,40 @@ vi.mock("./realm-entry", async (original) => ({
   registerHomeSource: shard.register,
 }));
 vi.mock("./shard-account", () => ({ joinShardOperator: vi.fn(async () => "0x5") }));
+const herald = vi.fn();
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 beforeEach(() => {
+  vi.stubGlobal("fetch", herald);
+  herald.mockImplementation(async () =>
+    Response.json({ chain: "0x1", world_address: "0x2", confirmed_block: 0, games: [] }),
+  );
+  shard.header.mockResolvedValue({ timestamp: 100 });
+  manifestRead.mockResolvedValue({
+    url: "https://herald.test",
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    contracts: { games: "0x2" },
+    releases: releaseLine("0xs", [1]),
+  });
   vi.clearAllMocks();
   runRelayOutcome.next = undefined;
-  seasons.mockReturnValue(Effect.fail(new RelayFailure({ operation: "season_unavailable" })));
   address.mockReturnValue("0x10");
 });
+const memoryStorage = (held: Record<string, unknown>) => {
+  const data = new Map(Object.entries(held));
+  const storage = {
+    get: async (key: string) => data.get(key),
+    put: async (key: string, value: unknown) => void data.set(key, value),
+    list: async ({ prefix }: { prefix: string }) => new Map([...data].filter(([key]) => key.startsWith(prefix))),
+    delete: async (key: string) => data.delete(key),
+    setAlarm: async () => undefined,
+    transaction: async (run: (tx: unknown) => Promise<unknown>): Promise<unknown> => run(storage),
+  };
+  return storage;
+};
 it("records unavailable ledger work while shard ingestion and home registration continue", async () => {
   address.mockImplementation(() => {
     throw new ValuePlaneAddressMissingError("ledger", "production");
@@ -354,6 +378,76 @@ it.each([
   },
 );
 
+it("answers its health with every unpaid payout of the chain's relay and of the race settlement, and none once paid", async () => {
+  const chainRelay = shardRelay();
+  const ledgerRelay = shardRelay();
+  const env = {
+    ENVIRONMENT: "staging",
+    BASE_URL: "https://app.test",
+    L2_RPC_URL: "https://ledger.test",
+    OPERATOR_TOKEN: "test",
+    SHARD_LEDGER_OPERATOR_PRIVATE_KEY: "0x1",
+    COSIGNER_URL: "https://cosigner.test",
+    COSIGNER_TOKEN: "test-cosigner-token",
+    LEDGER_OPERATOR_ADDRESS: "0x2",
+    LEDGER_OPERATOR_PRIVATE_KEY: "0x3",
+    RELAY: { idFromName: (id: string) => id, get: (id: string) => (id === "0x1" ? chainRelay : ledgerRelay) },
+    IDENTITY: {},
+  } as never;
+  const waiting = async () => {
+    const reply = await worker.fetch(new Request("https://app.test/api/value/health"), env);
+    const health = (await reply.json()) as { waiting: { payout: string; reason: string; needsPerson: boolean }[] };
+    return health.waiting.map(({ payout, reason, needsPerson }) => [payout, reason, needsPerson]);
+  };
+  const raceAnswers = (reason: string | null) =>
+    settledRace.mockImplementationOnce(async (_ledger, _settlement, ports) =>
+      ports.noteAnswers([{ payout: "a prize", reason }]),
+    );
+  raceAnswers("cosigner_wallet_differs");
+  await ledgerRelay.settleRace({ chainId: "0x1" } as never);
+  runRelayOutcome.next = () => Effect.fail(new RelayFailure({ operation: "shard unavailable" }));
+  settleEnded.mockResolvedValueOnce([{ game: 7, error: new Error("shard_receipt_unavailable") }]);
+  races.mockRejectedValueOnce(new Error("herald unavailable"));
+  await chainRelay.tick("0x1");
+  expect(await waiting()).toEqual([
+    ["a prize", "cosigner_wallet_differs", true],
+    ["every withdrawal", "shard unavailable", false],
+    ["settle ended games", "shard_receipt_unavailable", false],
+    ["pay race rewards", "herald unavailable", false],
+  ]);
+  raceAnswers(null);
+  await ledgerRelay.settleRace({ chainId: "0x1" } as never);
+  runRelayOutcome.next = undefined;
+  await chainRelay.tick("0x1");
+  expect(await waiting()).toEqual([]);
+});
+
+it("settles games and pays races before the Deep, and reports their failures beside the Deep's own", async () => {
+  const ran: string[] = [];
+  settleEnded.mockImplementationOnce(async () => {
+    ran.push("settle");
+    return [{ game: 7, error: new Error("shard_receipt_unavailable") }];
+  });
+  races.mockImplementationOnce(async () => {
+    ran.push("races");
+    throw new Error("herald unavailable");
+  });
+  herald.mockImplementation(async () => {
+    ran.push("deep");
+    return new Response(null, { status: 503 });
+  });
+  const data = new Map<string, unknown>();
+  await shardRelay(data).tick("0x1");
+  expect(ran).toEqual(["settle", "races", "deep"]);
+  expect(data.get("shardTick")).toMatchObject({
+    job_failures: [
+      { job: "settle ended games", game: 7 },
+      { job: "pay race rewards", game: null },
+      { job: "keep the Deep paid", game: null, cause: "https://herald.test/[redacted] answered 503" },
+    ],
+  });
+});
+
 it("asks again after an hourly reconciliation whose recovery read failed", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-14T12:00:30Z"));
@@ -390,7 +484,6 @@ it.each([
       },
     };
     finish.mockReturnValue(outcome);
-    seasons.mockReturnValue(Effect.succeed(null));
     const relay = new ValueRelay(
       ctx as unknown as DurableObjectState,
       { IDENTITY: { l2ChainId: async () => "0x1" }, ROSTER_MONITOR: { ledgerWritten: async () => {} } } as never,
@@ -501,11 +594,11 @@ it("continues a backlog longer than one page through its alarm and stops when ca
   expect(storage.setAlarm).toHaveBeenCalledOnce();
   expect(settleEnded).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ chainId: "0x1", accountAddress: "0x5" }),
-    undefined,
+    "https://herald.test",
   );
   expect(races).toHaveBeenCalledWith(
     expect.objectContaining({ chainId: "0x1", accountAddress: "0x5" }),
-    undefined,
+    "https://herald.test",
     expect.objectContaining({ has: expect.any(Function), mark: expect.any(Function) }),
     expect.any(Function),
   );
@@ -668,6 +761,121 @@ it("removes a device while the relay's value stream is halted, and refuses a rem
   });
 });
 
+it("joins devices while the value stream is halted, reading the chain's manifest once until a send fails", async () => {
+  const storage = memoryStorage({ progress: { nextBlock: 1, halted: "0xfault", reason: "test" } });
+  const relay = new ValueRelay(
+    { storage } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  const operator = operatorOf(relay as never);
+  const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  manifestRead.mockClear();
+
+  expect(await operator.joinDevice(join)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(await operator.joinDevice(join)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(joined.mock.calls).toEqual(
+    Array.from({ length: 2 }, () => ["0x5", "https://shard.test", "0x4dcc", "0xdead", ["0x5", "0x6"]]),
+  );
+  expect(manifestRead).toHaveBeenCalledTimes(1);
+
+  joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+  expect(await operator.joinDevice(join)).toEqual({ error: { status: 503, code: "value_service_unavailable" } });
+  expect(await operator.joinDevice(join)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(manifestRead).toHaveBeenCalledTimes(2);
+  expect(await operator.joinDevice({ ...join, account: "0x1" })).toEqual({
+    error: { status: 400, code: "invalid_device_join" },
+  });
+});
+
+it("sends one join for a player who asks again while it waits, and a new one once it has ended", async () => {
+  const relay = new ValueRelay(
+    { storage: memoryStorage({}) } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  const operator = operatorOf(relay as never);
+  const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  const failed = { error: { status: 503, code: "value_service_unavailable" } };
+  const entered = { entry: { deviceKey: "0xdead" } };
+  const heldJoin = () => {
+    let end!: { land: (transaction: string) => void; fail: (error: Error) => void };
+    const held = new Promise<string>((land, fail) => {
+      end = { land, fail };
+    });
+    joined.mockImplementationOnce(() => held);
+    return end;
+  };
+  joined.mockClear();
+
+  const first = heldJoin();
+  const failing = [operator.joinDevice(join), operator.joinDevice(join)];
+  await vi.waitFor(() => expect(joined).toHaveBeenCalledTimes(1));
+  first.fail(new Error("shard_receipt_unavailable"));
+  expect(await Promise.all(failing)).toEqual([failed, failed]);
+  expect(joined).toHaveBeenCalledTimes(1);
+
+  const second = heldJoin();
+  const entering = [operator.joinDevice(join), operator.joinDevice({ ...join, signature: ["0x7", "0x8"] })];
+  await vi.waitFor(() => expect(joined).toHaveBeenCalledTimes(2));
+  second.land("0xabc");
+  expect(await Promise.all(entering)).toEqual([entered, entered]);
+  expect(joined).toHaveBeenCalledTimes(2);
+
+  expect(await operator.joinDevice(join)).toEqual(entered);
+  expect(joined).toHaveBeenCalledTimes(3);
+});
+
+it("sends the joins of two players who use one device each on their own", async () => {
+  const relay = new ValueRelay(
+    { storage: memoryStorage({}) } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  const operator = operatorOf(relay as never);
+  const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  joined.mockClear();
+  await Promise.all([operator.joinDevice(join), operator.joinDevice({ ...join, realmsId: "0x4dcd" })]);
+  expect(joined.mock.calls.map(([, , realmsId]) => realmsId).sort()).toEqual(["0x4dcc", "0x4dcd"]);
+});
+
+it("takes devices while its own was seen on the chain and no change failed since the last that passed", async () => {
+  vi.useFakeTimers({ now: 1_000_000_000 });
+  try {
+    const storage = memoryStorage({});
+    const relay = new ValueRelay(
+      { storage } as unknown as DurableObjectState,
+      { ...operatorEnv({}), IDENTITY: {} } as never,
+    );
+    const operator = operatorOf(relay as never);
+    const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+    expect(await operator.takesDevices("0x1")).toBe(false);
+    await relay.tick("0x1");
+    expect(await operator.takesDevices("0x1")).toBe(true);
+
+    const reverted = (reason: string) => new Error("shard_invoke_reverted", { cause: reason });
+    const moved = { error: { status: 409, code: "device_counter_moved" } };
+    joined.mockRejectedValueOnce(reverted("invalid guardian signature"));
+    expect(await operator.joinDevice(join)).toEqual(moved);
+    revoked.mockRejectedValueOnce(reverted("invalid guardian signature"));
+    const removal = { chainId: "0x1", account: "0x123", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+    expect(await operator.removeDevice(removal)).toEqual(moved);
+    expect(await operator.takesDevices("0x1")).toBe(true);
+
+    joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+    await operator.joinDevice(join);
+    expect(await operator.takesDevices("0x1")).toBe(false);
+    await operator.joinDevice(join);
+    expect(await operator.takesDevices("0x1")).toBe(true);
+
+    joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+    await operator.joinDevice(join);
+    vi.advanceTimersByTime(301_000);
+    expect(await operator.takesDevices("0x1")).toBe(false);
+    await relay.tick("0x1");
+    expect(await operator.takesDevices("0x1")).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("answers chain refusals with their codes, and a relay that cannot be reached as unavailable", async () => {
   const refusal = (status: number, code: string) => ({ error: { status, code } });
   const operator = operatorOf({
@@ -694,7 +902,9 @@ it.each([[[]], [[{ job: "pay race rewards", game: 7, code: "race_unfunded", caus
       ["shardTick", { checked_at: Math.floor(Date.now() / 1000), value: { status: "ready" }, job_failures }],
     ]);
     const relay = new ValueRelay(
-      { storage: { get: async (key: string) => data.get(key) } } as unknown as DurableObjectState,
+      {
+        storage: { get: async (key: string) => data.get(key), list: async () => new Map() },
+      } as unknown as DurableObjectState,
       {} as never,
     );
     expect((await relay.shardHealth()).success).toBe(job_failures?.length === 0);

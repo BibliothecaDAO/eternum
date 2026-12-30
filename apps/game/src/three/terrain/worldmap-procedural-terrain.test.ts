@@ -1,3 +1,4 @@
+import { buildWorldmapTerrainPageRequests } from "@/testing/worldmap-page-requests";
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,19 +8,39 @@ import { terrainHexToWorld } from "./terrain-coordinates";
 import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import type { PreparedTerrainPage } from "./terrain-types";
-import {
-  WorldmapProceduralTerrain,
-  buildWorldmapTerrainPageRequests,
-  type TerrainPresentationEvent,
-} from "./worldmap-procedural-terrain";
+import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
+import { WorldmapProceduralTerrain, type TerrainPresentationEvent } from "./worldmap-procedural-terrain";
 
-vi.mock("./terrain-prop-asset-cache", async () => {
-  const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
-  return { loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }) };
-});
+vi.mock("./terrain-prop-asset-cache", () => ({
+  loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }),
+}));
 
 describe("WorldmapProceduralTerrain", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("reveals Surface hexes only while an army is selected and keeps the Deep grid", () => {
+    const rest = vi.spyOn(ProceduralTerrain.prototype, "setGridAtRest");
+    const focus = vi.spyOn(ProceduralTerrain.prototype, "setGridFocus");
+    const terrain = new WorldmapProceduralTerrain();
+    const cursor = { x: 8, z: 3 };
+    const army = { x: 4, z: 1 };
+    terrain.setGridFocus(cursor, null);
+    terrain.setGridFocus(cursor, army);
+    terrain.setGridFocus(cursor, null);
+    terrain.setSurfacePresentation("ethereal");
+    terrain.setGridFocus(cursor, null);
+    terrain.setSurfacePresentation("world");
+    terrain.setGridFocus(cursor, null);
+    expect(rest.mock.calls).toEqual([[0], [1], [0]]);
+    expect(focus.mock.calls).toEqual([
+      [null, null],
+      [cursor, army],
+      [null, null],
+      [cursor, null],
+      [null, null],
+    ]);
+    terrain.dispose();
+  });
 
   it("partitions signed coordinates relative to the visual origin with exact one-ring halos", () => {
     const requests = buildWorldmapTerrainPageRequests({
@@ -524,7 +545,7 @@ describe("WorldmapProceduralTerrain", () => {
   });
 
   it("bounds the prepared-page LRU while retaining recently visited pages", async () => {
-    stubCachePageSizes(2 * 1024 * 1024);
+    stubCachePageSizes(2 * 1024 * 1024 - 4096);
     const terrain = new WorldmapProceduralTerrain();
 
     for (let page = 0; page < 65; page += 1) {
@@ -822,8 +843,18 @@ describe("WorldmapProceduralTerrain", () => {
     terrain.dispose();
   });
 
-  it("evicts by retained geometry bytes in LRU order without charging repeated cache hits again", async () => {
+  it("charges the signature in addition to geometry when two pages alone fill the budget", async () => {
     stubCachePageSizes(64 * 1024 * 1024);
+    const terrain = new WorldmapProceduralTerrain();
+    await terrain.presentAsync(singlePageInput(0));
+    terrain.clear();
+    await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({ preparedCachePages: 1 });
+    await expect(terrain.presentAsync(singlePageInput(0))).resolves.toMatchObject({ builtPages: 1 });
+    terrain.dispose();
+  });
+
+  it("evicts by retained geometry bytes in LRU order without charging repeated cache hits again", async () => {
+    stubCachePageSizes(60 * 1024 * 1024);
     const terrain = new WorldmapProceduralTerrain();
     await terrain.presentAsync(singlePageInput(0));
     await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({ preparedCachePages: 2 });
@@ -842,8 +873,8 @@ describe("WorldmapProceduralTerrain", () => {
     terrain.dispose();
   });
 
-  it("accounts for replaced content signatures and releases its byte budget on clear", async () => {
-    stubCachePageSizes(64 * 1024 * 1024);
+  it("retains only the last matching page across crossings and rebuilds changed ground", async () => {
+    stubCachePageSizes(60 * 1024 * 1024);
     const terrain = new WorldmapProceduralTerrain();
     const first = singlePageInput(0);
     const replacement = { ...first, cells: [{ ...first.cells[0], occupied: true }] };
@@ -854,9 +885,16 @@ describe("WorldmapProceduralTerrain", () => {
     await expect(terrain.presentAsync(first)).resolves.toMatchObject({ builtPages: 1 });
 
     terrain.clear();
-    await expect(terrain.presentAsync(first)).resolves.toMatchObject({ builtPages: 1, preparedCachePages: 1 });
-    await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({ preparedCachePages: 2 });
+    expect(terrain.getPresentedCellCount()).toBe(0);
+    await expect(terrain.presentAsync(singlePageInput(2))).resolves.toMatchObject({
+      builtPages: 0,
+      preparedCachePages: 2,
+    });
+    terrain.clear();
     await expect(terrain.presentAsync(first)).resolves.toMatchObject({ builtPages: 0, preparedCachePages: 2 });
+    expect(terrain.getPresentedCellCount()).toBe(1);
+    terrain.clear();
+    await expect(terrain.presentAsync(replacement)).resolves.toMatchObject({ builtPages: 1, preparedCachePages: 2 });
     terrain.dispose();
   });
 });

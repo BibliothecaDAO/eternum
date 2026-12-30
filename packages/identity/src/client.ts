@@ -98,6 +98,7 @@ const sessionSchema = Schema.NullOr(
       realmsId: Schema.String,
       name: Schema.String,
       email: Schema.String,
+      createdAt: Schema.optional(Schema.NullOr(Schema.String)),
       walletLinkedAt: Schema.optional(Schema.NullOr(Schema.Number)),
       address: Schema.optional(Schema.NullOr(Schema.String)),
       emailVerified: Schema.optional(Schema.Boolean),
@@ -151,24 +152,40 @@ const preparedWalletCallSchema = Schema.Struct({
   fee: Schema.NullOr(Schema.Struct({ estimated: Schema.String, max: Schema.String })),
 });
 export type PreparedWalletCall = typeof preparedWalletCallSchema.Type;
+const walletStandingSchema = Schema.Struct({
+  backup: Schema.NullOr(Schema.String),
+  backupPage: Schema.NullOr(Schema.String),
+  escape: Schema.Struct({
+    status: Schema.Literals(["none", "waiting", "ready", "expired"]),
+    kind: Schema.NullOr(Schema.Literals(["recovery", "backup"])),
+    readyAt: Schema.NullOr(Schema.Number),
+  }),
+  coSignerReplacement: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
+  takenOver: Schema.Boolean,
+});
+export type WalletStanding = typeof walletStandingSchema.Type;
 export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
 export const STANDING_PROMPTS = [
-  "alerts-popup",
-  "attack-alerts",
-  "invite-popup",
   "gift-reveal",
-  "starknet-bunker-ask",
+  "controller-migration",
   "whats-new",
+  "invite-popup",
+  "starknet-bunker-ask",
   "partner-check",
+  "backup-offer",
 ] as const;
-export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
+export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS, "controller-site"] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
+const ACHIEVEMENT_LINES = "achievement-";
+export const achievementLine = (name: string, step: number) =>
+  `${ACHIEVEMENT_LINES}${name.toLowerCase().replaceAll("_", "-")}-${step}`;
 export const isAccountOpeningMoment = (moment: string): boolean =>
   (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) ||
   moment.startsWith(whatsNewLine("")) ||
+  moment.startsWith(ACHIEVEMENT_LINES) ||
   isGiftLine(moment);
 export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 
@@ -268,6 +285,7 @@ export type AccountCredit = typeof accountCreditSchema.Type;
 const giftReasonSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("label"), label: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("friend"), friend: Schema.NullOr(Schema.String) }),
+  Schema.Struct({ kind: Schema.Literal("inviter"), inviter: Schema.NullOr(Schema.String) }),
 ]);
 const sentGiftSchema = Schema.Struct({
   credit: Schema.String,
@@ -275,6 +293,7 @@ const sentGiftSchema = Schema.Struct({
   gameId: Schema.NullOr(Schema.Number),
   past: Schema.Boolean,
   reason: Schema.NullOr(giftReasonSchema),
+  fragments: Schema.optional(Schema.Struct({ amount: Schema.Number, sentAt: Schema.Number })),
 });
 export type SentGift = typeof sentGiftSchema.Type;
 const accountHistorySchema = Schema.Struct({
@@ -392,41 +411,20 @@ const ownInviteSchema = Schema.Struct({
   aspect: Schema.optional(Schema.NullOr(Schema.Number)),
 });
 export type OwnInvite = typeof ownInviteSchema.Type;
-const leaderBankFields = {
-  bands: Schema.Array(Schema.Number),
-  earnedCents: Schema.Number,
-  leftCents: Schema.Number,
-  gifts: Schema.Number,
-};
-const leaderBankSchema = Schema.Struct({
-  ...leaderBankFields,
-  open: Schema.Boolean,
-  codes: Schema.Array(Schema.String),
-});
-export type LeaderBank = typeof leaderBankSchema.Type;
 const invitedFriendsSchema = Schema.Struct({
   friends: Schema.Array(
     Schema.Struct({
       id: Schema.Number,
+      realmsId: Schema.String,
       name: Schema.NullOr(Schema.String),
       joinedAt: Schema.Number,
       glory: Schema.NullOr(Schema.Number),
       state: Schema.Literals(INVITED_FRIEND_STATES),
     }),
   ),
-  leader: Schema.NullOr(leaderBankSchema),
+  leader: Schema.NullOr(Schema.Struct({ codes: Schema.Array(Schema.String) })),
 });
 export type InvitedFriends = typeof invitedFriendsSchema.Type;
-export interface LeaderGift {
-  friend: number;
-  fragments: number;
-  after: number;
-}
-const leaderGiftSchema = Schema.Struct({
-  id: Schema.String,
-  fragments: Schema.Number,
-  bank: Schema.Struct(leaderBankFields),
-});
 const directShopTargetSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("fragments"), usdCents: Schema.Number }),
   Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.optional(Schema.Literal(true)) }),
@@ -821,6 +819,11 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
         decode(Schema.Struct({ wallet: defaultWalletSchema })),
       )
     ).wallet;
+  const readWalletStanding = async (): Promise<WalletStanding> =>
+    readJson(
+      await request("/auth/wallet/default/standing", { method: "GET", cache: "no-store" }),
+      decode(walletStandingSchema),
+    );
   /** The outside execution of these calls as the paymaster built it, with the fee it pays (PreparedWalletCall). */
   const buildDefaultWalletCall = async (calls: WalletCallRequest[]): Promise<PreparedWalletCall> =>
     readJson(
@@ -828,12 +831,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
       decode(preparedWalletCallSchema),
     );
   /** Sends the signed execution through the paymaster; its transaction hash. */
-  const executeDefaultWalletCall = async (typedData: Record<string, unknown>, ownerSignature: string[]) =>
+  const executeDefaultWalletCall = async (
+    typedData: Record<string, unknown>,
+    ownerSignature: string[],
+    backupProof?: string,
+  ) =>
     (
       await readJson(
         await request("/auth/wallet/default/execute", {
           method: "POST",
-          body: JSON.stringify({ typedData, ownerSignature }),
+          body: JSON.stringify({ typedData, ownerSignature, ...(backupProof ? { backupProof } : {}) }),
         }),
         decode(Schema.Struct({ transactionHash: Schema.String })),
       )
@@ -1119,12 +1126,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
   const invitedFriends = async (): Promise<InvitedFriends> =>
     readJson(await request("/shares/friends", { method: "GET", cache: "no-store" }), decode(invitedFriendsSchema));
 
-  const giveFragments = async (gift: LeaderGift) =>
-    readJson(
-      await request("/referrals/gifts", { method: "POST", body: JSON.stringify(gift) }),
-      decode(leaderGiftSchema),
-    );
-
   const pushRequest = async <T>(
     action: string,
     decode: (value: unknown) => T,
@@ -1162,6 +1163,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     socialSignInUrl,
     approveDeviceChange,
     readDefaultWallet,
+    readWalletStanding,
     createDefaultWallet,
     buildDefaultWalletCall,
     executeDefaultWalletCall,
@@ -1188,7 +1190,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     shareTally,
     createInvite,
     invitedFriends,
-    giveFragments,
     priceFragments,
     payFragments,
     fragmentQuoteStatus,

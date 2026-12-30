@@ -1,10 +1,10 @@
-import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
-import { BiomeType, BiomeTypeToId } from "@bibliothecadao/types/terrain";
+import { BiomeType, BiomeTypeToId, getNeighborHexes } from "@bibliothecadao/types/terrain";
 import { DataTexture, NearestFilter, RGBAFormat, UnsignedByteType } from "three";
 
+import type { LayerPaint } from "./terrain-types";
 import type { HexPosition } from "@bibliothecadao/types";
 
-import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, layerBiomeAt, layerOfSurface, type LayerBiome } from "./layer-biomes";
+import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, layerOfSurface, type LayerBiome } from "./layer-biomes";
 import { TERRAIN_BIOME_GROUNDS, TERRAIN_GROUNDS, type TerrainGround } from "./terrain-palette";
 
 export const BIOME_MAP_SIZE = 256;
@@ -16,7 +16,7 @@ export const layerBiomePaint = (biome: LayerBiome): number => BIOMES_BY_ID.lengt
 
 export const groundNumber = (ground: TerrainGround): number => TERRAIN_GROUNDS.indexOf(ground);
 
-export function biomeMapTexel(col: number, row: number): number {
+function biomeMapTexel(col: number, row: number): number {
   const wrap = (value: number) => ((value % BIOME_MAP_SIZE) + BIOME_MAP_SIZE) % BIOME_MAP_SIZE;
   return wrap(row) * BIOME_MAP_SIZE + wrap(col);
 }
@@ -37,49 +37,71 @@ export class TerrainBiomeMap {
   write(
     cells: Iterable<{ col: number; row: number; biome: BiomeType | null; surfacePresentation?: unknown }>,
     origin: HexPosition,
-    climateAt: (col: number, row: number) => { elevation: number; moisture: number },
   ): void {
-    let wrote = false;
+    const written: HexPosition[] = [];
     for (const { col, row, biome, surfacePresentation } of cells) {
-      if (biome === null || layerOfSurface(surfacePresentation) !== null) continue;
-      const at = biomeMapTexel(col - origin.col, row - origin.row) * 4;
-      const climate = climateAt(col, row);
-      this.texels[at] = BiomeTypeToId[biome];
-      this.texels[at + 1] = groundNumber(TERRAIN_BIOME_GROUNDS[biome]);
-      this.texels[at + 2] = Math.round(climate.elevation * 255);
-      this.texels[at + 3] = Math.round(climate.moisture * 255);
-      wrote = true;
+      if (biome === null || surfacePresentation === "dark" || layerOfSurface(surfacePresentation) !== null) continue;
+      const at = { col: col - origin.col, row: row - origin.row };
+      this.writeCell(at, BiomeTypeToId[biome], TERRAIN_BIOME_GROUNDS[biome]);
+      written.push(at);
     }
-    if (wrote) this.texture.needsUpdate = true;
+    this.markWhereGroundsMeet(written);
   }
 
-  writeLayers(
-    cells: Iterable<{ col: number; row: number; surfacePresentation?: unknown }>,
-    origin: HexPosition,
-    mapCenter: number,
-    climate: BiomeClimateConfig,
-  ): void {
-    let wrote = false;
-    for (const { col, row, surfacePresentation } of cells) {
-      const layer = layerOfSurface(surfacePresentation);
-      if (!layer) continue;
-      const biome = layerBiomeAt(layer, col + mapCenter, row + mapCenter, climate);
-      const at = biomeMapTexel(col - origin.col, row - origin.row) * 4;
-      this.texels[at] = layerBiomePaint(biome);
-      this.texels[at + 1] = groundNumber(LAYER_BIOME_LOOKS[biome].ground);
-      this.texels[at + 2] = 0;
-      this.texels[at + 3] = 0;
-      wrote = true;
+  writeLayers(cells: readonly LayerPaint[], origin: HexPosition): void {
+    const written: HexPosition[] = [];
+    for (const { col, row, biome } of cells) {
+      const at = { col: col - origin.col, row: row - origin.row };
+      this.writeCell(at, layerBiomePaint(biome), LAYER_BIOME_LOOKS[biome].ground);
+      written.push(at);
     }
-    if (wrote) this.texture.needsUpdate = true;
+    this.markWhereGroundsMeet(written);
   }
 
-  read(col: number, row: number): { biome: number; ground: number; climate: [number, number]; written: boolean } {
+  writeOccupancy(cells: Iterable<HexPosition>, origin: HexPosition, occupied: (col: number, row: number) => boolean) {
+    for (const { col, row } of cells) {
+      const index = biomeMapTexel(col - origin.col, row - origin.row) * 4 + 3;
+      const value = occupied(col, row) ? 255 : 0;
+      if (this.texels[index] === value) continue;
+      this.texels[index] = value;
+      this.texture.needsUpdate = true;
+    }
+  }
+
+  private writeCell({ col, row }: HexPosition, biome: number, ground: TerrainGround): void {
+    const at = biomeMapTexel(col, row) * 4;
+    this.texels[at] = biome;
+    this.texels[at + 1] = groundNumber(ground);
+  }
+
+  private markWhereGroundsMeet(written: readonly HexPosition[]): void {
+    if (written.length === 0) return;
+    const touched = new Map(
+      written
+        .flatMap((cell) => [cell, ...getNeighborHexes(cell.col, cell.row)])
+        .map((cell) => [biomeMapTexel(cell.col, cell.row), cell]),
+    );
+    for (const [at, { col, row }] of touched) {
+      const own = this.read(col, row);
+      const water = groundNumber("water");
+      const meetsAnother =
+        own.written &&
+        own.ground !== water &&
+        getNeighborHexes(col, row).some(({ col, row }) => {
+          const beside = this.read(col, row);
+          return beside.written && beside.ground !== water && beside.biome !== own.biome;
+        });
+      this.texels[at * 4 + 2] = meetsAnother ? 255 : 0;
+    }
+    this.texture.needsUpdate = true;
+  }
+
+  read(col: number, row: number): { biome: number; ground: number; meetsAnother: boolean; written: boolean } {
     const at = biomeMapTexel(col, row) * 4;
     return {
       biome: this.texels[at],
       ground: this.texels[at + 1],
-      climate: [this.texels[at + 2] / 255, this.texels[at + 3] / 255],
+      meetsAnother: this.texels[at + 2] !== 0,
       written: this.texels[at] !== 0,
     };
   }

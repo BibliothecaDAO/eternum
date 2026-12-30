@@ -1,11 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icon, SvgIcon } from "./icon";
-import { AspectMark } from "./aspect-mark";
 import {
   aspectMeaning,
+  bannerIconUrl,
   iconDefinition,
   iconMeanings,
   iconUrl,
@@ -14,7 +14,7 @@ import {
   type IconMeaning,
 } from "./icon-meaning";
 import { HexMarker } from "./hex-marker";
-import { aspectCardUrl, realmMeaning, realmMarkerMeaning, rewardChestMeaning } from "./domain-icon-meaning";
+import { realmMeaning, realmMarkerMeaning, rewardChestMeaning } from "./domain-icon-meaning";
 import { sharedWords, aspects, orders, type ResourcesIds } from "@bibliothecadao/types";
 
 describe("semantic icons", () => {
@@ -39,6 +39,23 @@ describe("semantic icons", () => {
     expect(img.getAttribute("src")).toBe(iconUrl(name));
     expect(existsSync(resolve("public", iconUrl(name).slice(1)))).toBe(true);
     expect(img.getAttribute("width")).toBe("32");
+  });
+  it("uses each shipped banner painting for every meaning of its mark and keeps control icons separate", () => {
+    const folder = "/images/hud/headers/";
+    const paintings = new Set(readdirSync(resolve("public", folder.slice(1))));
+    const used = new Set<string>();
+    for (const name of iconMeanings) {
+      const file = `${iconDefinition(name).art}.webp`;
+      if (paintings.has(file)) {
+        expect(bannerIconUrl(name)).toBe(folder + file);
+        expect(bannerIconUrl(name, 256)).toBe(folder + file);
+        expect(iconUrl(name)).not.toBe(folder + file);
+        used.add(file);
+      } else {
+        expect(bannerIconUrl(name)).toBe(iconUrl(name, 128));
+      }
+    }
+    expect(used).toEqual(paintings);
   });
   it("keeps Transfer, Move, Production and Settings distinct", () => {
     expect(iconDefinition("transfer").art).toBe("transfer");
@@ -145,11 +162,5 @@ it("serves the 16 approved Order Facets and 4 Aspect Facets through the facets w
       expect(iconUrl(meaning, pixels)).toBe(`/icons/facets/${pixels}/aspect-${slug}.webp`);
       expect(existsSync(resolve("public", iconUrl(meaning, pixels).slice(1)))).toBe(true);
     }
-    expect(aspectCardUrl(id)).toBe(`/images/aspects/${slug}-card.webp`);
-    expect(existsSync(resolve("public", aspectCardUrl(id).slice(1)))).toBe(true);
-    const html = renderToStaticMarkup(<AspectMark aspect={id} size={48} />);
-    expect(html).toContain(`data-aspect-mark="${id}"`);
-    expect(html).toContain(`alt="${name}"`);
-    expect(html).toContain(iconUrl(meaning, 128));
   }
 });

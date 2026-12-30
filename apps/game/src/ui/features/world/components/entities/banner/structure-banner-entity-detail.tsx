@@ -1,24 +1,22 @@
-import { categoryCan } from "@/ui/lib/structure-capabilities";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
-import { IncomingCaravans } from "./incoming-caravans";
-import { memo, useCallback } from "react";
+import { memo } from "react";
 
+import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { CompactDefenseDisplay } from "@/ui/features/military";
-import { HudIconButton, HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
+import { HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
-import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
 import { buildVillageTimerSummary } from "@/ui/shared/lib/village-timers";
-import { sharedWords, ID, StructureType, formatWait } from "@bibliothecadao/types";
-import { configManager, toHexString } from "@bibliothecadao/eternum";
+import { sharedWords, ID, StructureType, formatRate, formatWait, resourceName } from "@bibliothecadao/types";
+import { isSite, toHexString } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 
 import { useStructureEntityDetail } from "../hooks/use-structure-entity-detail";
+import { SettleCampOrder } from "./settle-camp-order";
 import { useStructureProductionSummary } from "../structure-production-summary";
 import { MergedResourcePanel } from "@/ui/features/world/containers/left-facets/merged-resource-panel";
 
@@ -52,6 +50,26 @@ const VillageTimerChip = ({ label, value, title }: { label: string; value: strin
   </div>
 );
 
+type FindGain = NonNullable<ReturnType<typeof useStructureEntityDetail>["gains"]>[number];
+
+const FindGainFigure = ({ gain }: { gain: FindGain }) => {
+  const figure = formatRate(gain.perSecond);
+  return (
+    <span role="img" aria-label={`${figure} ${resourceName(gain.resource, false)}`}>
+      <SemanticIcon name={resourceMeaning(gain.resource)} size={20} />
+      {figure}
+    </span>
+  );
+};
+
+const FindGains = ({ gains }: { gains: readonly FindGain[] }) => (
+  <p className="ui-price flex-wrap" data-find-gains>
+    {gains.map((gain) => (
+      <FindGainFigure key={gain.resource} gain={gain} />
+    ))}
+  </p>
+);
+
 export const StructureBannerEntityDetail = memo(
   ({
     structureEntityId,
@@ -60,9 +78,20 @@ export const StructureBannerEntityDetail = memo(
     coordsLabel,
     headerAction,
   }: StructureBannerEntityDetailProps) => {
-    const { structure, ownerDisplayName, structureDetails, resources, guards, guardSlots, isMine, isLoadingStructure } =
-      useStructureEntityDetail({ structureEntityId });
-    const mode = useGameModeConfig();
+    const {
+      structure,
+      ownerDisplayName,
+      structureDetails,
+      structureName,
+      typeLabel,
+      icon,
+      gains,
+      resources,
+      guards,
+      guardSlots,
+      isMine,
+      isLoadingStructure,
+    } = useStructureEntityDetail({ structureEntityId });
     const currentBlockTimestamp = useCurrentBlockTimestamp();
 
     const productionSummary = useStructureProductionSummary(structure, resources);
@@ -75,11 +104,6 @@ export const StructureBannerEntityDetail = memo(
       ownerAddress && ownerProfile.known ? playerPortraitUrl(ownerAddress, ownerProfile.portrait) : null;
 
     const rawCategory = structure?.base?.category;
-    const handleOpenTransferPanel = useCallback(() => {
-      if (!structure?.entity_id) return;
-      openTransfer({ sourceId: safeInteger(structure.entity_id), destinationIds: [] });
-    }, [structure?.entity_id]);
-
     if (isLoadingStructure) {
       return (
         <div className="mt-2 flex h-full items-center justify-center">
@@ -89,9 +113,10 @@ export const StructureBannerEntityDetail = memo(
     }
 
     if (!structure || !structureDetails) return null;
-    const structureName = mode.structure.getName(structure).name;
     const structureCategory =
       rawCategory === undefined || rawCategory === null ? undefined : (Number(rawCategory) as StructureType);
+    const site = structureCategory !== undefined && isSite(structureCategory) ? typeLabel : undefined;
+    const title = site ? words.siteTitle(structureName, site, undefined) : structureName;
     const shouldRenderVillageTimers = structureCategory === StructureType.Village;
     const villageTimerSummary = shouldRenderVillageTimers
       ? buildVillageTimerSummary({
@@ -104,12 +129,7 @@ export const StructureBannerEntityDetail = memo(
         ? formatWait(villageTimerSummary.militiaUnlockRemainingSeconds)
         : words.entityDetail.ready
       : sharedWords.unknown;
-    const canOpenTransferPanel =
-      isMine &&
-      configManager.isCommandEnabled("SendResources") &&
-      categoryCan(structureCategory, "holdsInventory") &&
-      typeof structure.entity_id !== "undefined";
-    const ownerInitial = (ownerDisplayName || "?").charAt(0).toUpperCase();
+    const ownerInitial = (ownerDisplayName || "?").charAt(0);
     const guardCue =
       guards === undefined
         ? sharedWords.unknown
@@ -117,7 +137,6 @@ export const StructureBannerEntityDetail = memo(
 
     return (
       <HudPanel className={cn("min-w-0", className)} divided bodyClassName="flex flex-col">
-        <IncomingCaravans structureId={structureEntityId} isOwner={isMine} />
         {/* Owner bubble — visible on the right-side tile inspector. Hidden on
             the LeftStructureColumn where the picker already names the
             structure being controlled. */}
@@ -125,7 +144,7 @@ export const StructureBannerEntityDetail = memo(
           <HudPanel
             kind="section"
             title={coordsLabel ?? ownerDisplayName ?? words.entityDetail.owner}
-            cue={coordsLabel ? headerAction : structureName}
+            cue={coordsLabel ? headerAction : title}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2 text-hud-ink">
@@ -136,7 +155,10 @@ export const StructureBannerEntityDetail = memo(
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-hud-title text-hud-ink">{ownerDisplayName}</p>
-                  <span className="block truncate text-hud-body text-hud-ink">{structureName}</span>
+                  <span className="flex min-w-0 items-center gap-1 text-hud-body text-hud-ink">
+                    {site && icon && <SemanticIcon name={icon} size={24} />}
+                    <span className="truncate">{title}</span>
+                  </span>
                 </div>
               </div>
             </div>
@@ -171,36 +193,22 @@ export const StructureBannerEntityDetail = memo(
           )}
         </HudPanel>
 
-        {/* Merged production + balance — one token panel (like the Empire panel).
-            Owners get a Transfer button (this realm as recipient) and the build
-            "+" on each token. */}
-        <HudPanel
-          kind="section"
-          title="Resources"
-          icon={"production" as const}
-          cue={
-            canOpenTransferPanel ? (
-              <HudIconButton
-                icon="swap"
-                label={words.entityDetail.transferFrom}
-                title={words.entityDetail.transferFrom}
-                size="sm"
-                onClick={handleOpenTransferPanel}
-              />
-            ) : undefined
-          }
-        >
-          {resources ? (
-            <MergedResourcePanel
-              structureEntityId={structureEntityId}
-              resources={resources}
-              productionSummary={productionSummary}
-              canBuild={false}
-            />
-          ) : (
-            <p className="text-hud-body text-hud-muted">{words.entityDetail.noResources}</p>
-          )}
-        </HudPanel>
+        {gains ? (
+          <HudPanel kind="section" title={words.entityDetail.gives} icon="production">
+            <FindGains gains={gains} />
+            {isMine && structureCategory === StructureType.Camp && (
+              <SettleCampOrder campId={safeInteger(structure.entity_id)} />
+            )}
+          </HudPanel>
+        ) : (
+          <HudPanel kind="section" title="Resources" icon={"production" as const}>
+            {resources ? (
+              <MergedResourcePanel resources={resources} productionSummary={productionSummary} />
+            ) : (
+              <p className="text-hud-body text-hud-muted">{words.entityDetail.noResources}</p>
+            )}
+          </HudPanel>
+        )}
       </HudPanel>
     );
   },

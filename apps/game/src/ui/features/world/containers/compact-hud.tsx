@@ -13,7 +13,7 @@ import { OVERLAY_SURFACE_BASE } from "@/ui/design-system/atoms/overlay-surface";
 import { EventLogPanel } from "@/ui/features/event-feed/event-log-panel";
 import { FeedToasts, UnreadFeedBadge, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { MinimapPanel, useSelectedTileDetails } from "@/ui/features/world/components/bottom-right-panel";
-import { useRealtimeChatSelector } from "@/ui/features/social";
+import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import {
@@ -26,17 +26,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { HudChatWindow } from "./hud-chat-window";
+import { MatchChat } from "@/launcher/match-chat/match-chat";
 import { EmpireCockpit } from "./left-facets/empire-cockpit";
 import { ActionTile } from "./left-facets/structure-actions-panel";
 import { StructureListColumn } from "./left-facets/structure-list-column";
 import { useStructureActions } from "./left-facets/use-structure-actions";
 import { resolveLeftViewSurface } from "./left-view-policy";
+import { ResultsWhenFinished } from "./top-header/see-results";
 import { OutOfGameLine } from "@/ui/features/world/hud/out-of-game";
 
 type CompactTab = "empire" | "map" | "log" | "chat" | "details";
 
-/** Tabs whose content is the bottom sheet; the log is its own popover and chat is the chat window. */
 const SHEET_TABS: ReadonlySet<CompactTab> = new Set(["empire", "map", "details"]);
 
 const COMPACT_TAB_IMAGES = {
@@ -128,21 +128,16 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
   return (
     <>
       {lane === "landscape" && <StructureActionStrip lane={lane} />}
-      <div
-        aria-label={words.hud.compactHud}
-        className={cn("pointer-events-none fixed flex", layout.shell, open === "chat" ? "z-[130]" : "z-30")}
-      >
+      <div aria-label={words.hud.compactHud} className={cn("pointer-events-none fixed z-30 flex", layout.shell)}>
         <div className={cn("flex min-h-0 flex-col justify-end", layout.panels)}>
           <div className="flex flex-col items-end gap-1 px-2 pb-1">
             <FeedToasts />
           </div>
-          {/* The chat window stays mounted so the client keeps its connection; its strip only shows while open. */}
-          <div className={open === "chat" ? "px-2 pb-1" : "hidden"}>
-            <HudChatWindow open={open === "chat"} onOpenChange={setChatOpen} />
-          </div>
+          <MatchChat open={open === "chat"} onOpenChange={setChatOpen} />
           {open !== null && SHEET_TABS.has(open) && (
             <section
               id="compact-hud-sheet"
+              data-kit-sheet=""
               aria-label="HUD sheet"
               className={cn("pointer-events-auto flex flex-col overflow-hidden", layout.sheet, OVERLAY_SURFACE_BASE)}
               style={layout.sheetStyle}
@@ -165,6 +160,7 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
               </div>
             </section>
           )}
+          <ResultsWhenFinished />
         </div>
         {open === "log" && (
           <EventLogPanel
@@ -194,11 +190,6 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
 
 CompactHud.displayName = "CompactHud";
 
-/**
- * Build · Production · Military · Transfer · Trade for the active owned structure: a row above the tab bar in
- * portrait, a rail on the left edge in landscape. Every tile opens a popover or a workspace, which
- * `useCompactPanels` already treats as replacing the sheet, so the strip needs no close logic of its own.
- */
 const StructureActionStrip = ({ lane }: { lane: CompactLane }) => {
   const actions = useStructureActions();
   if (!actions) return null;

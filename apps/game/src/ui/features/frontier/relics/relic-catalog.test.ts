@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants, nativeRuleConstants as rule } from "@bibliothecadao/eternum/game-client";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -16,12 +17,11 @@ describe("the relic catalog", () => {
 
   it("contextualizes each relic kind from the live game base rule to its boosted value", () => {
     expect(rule.RELIC_BLADE_BPS).toBe(1000);
-    expect(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK).toBe(10);
+    const antidote = (rank: number) => rank * rule.RELIC_ANTIDOTE_TROOPS_PER_RANK;
     expect(relicEffect({ kind: "Blade", rank: 3 }, { staminaPerSecond: 1 / 120 })).toBe("Damage dealt: 100% → 130%");
     expect(relicEffect({ kind: "Ward", rank: 5 }, { staminaPerSecond: 1 / 120 })).toBe(
       "Damage taken: 100% → 75% (less)",
     );
-    expect(relicEffect({ kind: "Plunder", rank: 2 }, { staminaPerSecond: 1 / 120 })).toContain("100% → 140%");
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 / 120 })).toBe(
       `${words.pickEffect.staminaRegen}: +0.5/min → +0.8/min`,
     );
@@ -29,15 +29,17 @@ describe("the relic catalog", () => {
       `${words.pickEffect.staminaRegen}: +3/min → +4.8/min`,
     );
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, {})).toBe(`${words.pickEffect.staminaRegen}: 100% → 160%`);
-    expect(relicEffect({ kind: "Antidote", rank: 3 }, { deepLossPerTick: 100 })).toBe("Deep poison: 100 → 70 (less)");
+    expect(relicEffect({ kind: "Antidote", rank: 3 }, { deepLossPerTick: 100 })).toBe(
+      `Deep poison: 100 → ${Math.max(0, 100 - antidote(3))} (less)`,
+    );
     expect(
       relicEffect(
         { kind: "Antidote", rank: 5 },
         { deepLossPerTick: 50, deepBaseLossPerTick: 100, oaths: oathBit(nativeOathConstants.VITRIOL) },
       ),
     ).toBe("Deep poison: 50 → 0 (less)");
-    expect(relicEffect({ kind: "Antidote", rank: 5 }, {})).toBe(words.pickEffect.deepPoisonTroops(50));
-    expect(relicCompactStat({ kind: "Antidote", rank: 3 })).toBe(words.pickEffect.deepPoisonTroops(30));
+    expect(relicEffect({ kind: "Antidote", rank: 5 }, {})).toBe(words.pickEffect.deepPoisonTroops(antidote(5)));
+    expect(relicCompactStat({ kind: "Antidote", rank: 3 })).toBe(words.pickEffect.deepPoisonTroops(antidote(3)));
   });
 
   it("works the game's relic seconds a tier: 30 minutes in Season 1, 7.5 at four times the speed", () => {
@@ -49,9 +51,8 @@ describe("the relic catalog", () => {
     expect(relicDuration({ kind: "Blade", rank: 5 }, { relic_seconds_per_rank: 450 })).toBe("38m");
   });
 
-  it("covers all five relic kinds in contract order and never names Far-Eye", () => {
-    expect(RELIC_KINDS).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
-    expect(Object.keys(words.relic.kinds)).toEqual([...RELIC_KINDS]);
-    expect(Object.values(words.relic.kinds).join(" ")).not.toMatch(/far.?eye/i);
+  it("draws and prices only the four relics an army can carry", () => {
+    expect(RELIC_KINDS).toEqual(["Blade", "Ward", "StaminaRegen", "Antidote"]);
+    for (const kind of nonEmpty(RELIC_KINDS)) expect(relicEffect({ kind, rank: 1 }, {})).not.toBe("");
   });
 });

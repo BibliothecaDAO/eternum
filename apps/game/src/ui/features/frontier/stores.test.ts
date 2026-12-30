@@ -1,6 +1,12 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { researchRowCategory } from "@bibliothecadao/eternum";
-import { getProducedResource, ResourcesIds, TROOP_TYPES, TroopType } from "@bibliothecadao/types";
+import { outputResearchOf } from "@bibliothecadao/eternum";
+import {
+  FRONTIER_BUILDING_TYPES,
+  getProducedResource,
+  ResourcesIds,
+  TROOP_TYPES,
+  TroopType,
+} from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
 import {
@@ -11,8 +17,8 @@ import {
   STORE_KINDS,
   storeBuilding,
   storeMadeBy,
-  storePriceKind,
 } from "./stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 
 it("holds each made store to the building the game says makes it", () => {
   expect(MADE_STORES.map((kind) => [kind, getProducedResource(storeBuilding(kind))])).toEqual(
@@ -21,8 +27,8 @@ it("holds each made store to the building the game says makes it", () => {
 });
 
 it("gives every Frontier building that makes a stored resource its store, so none is left without a card", () => {
-  const makers = Object.values(researchRowCategory).filter(
-    (category): category is number => category !== undefined && getProducedResource(category) !== undefined,
+  const makers = FRONTIER_BUILDING_TYPES.filter(
+    (category) => outputResearchOf(category) !== undefined && getProducedResource(category) !== undefined,
   );
   expect(makers.length).toBeGreaterThan(0);
   for (const category of makers) expect(storeMadeBy(category), `building ${category}`).toBeDefined();
@@ -47,9 +53,11 @@ it("paints every Frontier troop store from the canonical TroopType unit-icon tab
 
 it("draws a realm price in whichever store the preset asks, wheat as well as labor and essence, and refuses a resource no store holds", () => {
   expect(
-    [ResourcesIds.Labor, ResourcesIds.Essence, ResourcesIds.Wheat, ResourcesIds.Knight].map(storePriceKind),
-  ).toEqual(["labor", "essence", "wheat", "troops"]);
-  expect(() => storePriceKind(ResourcesIds.Lords)).toThrow("has no store");
+    [ResourcesIds.Labor, ResourcesIds.Essence, ResourcesIds.Wheat, ResourcesIds.Wood, ResourcesIds.Knight].map(
+      resourcePriceKind,
+    ),
+  ).toEqual(["labor", "essence", "wheat", "wood", "troops"]);
+  expect(() => resourcePriceKind(ResourcesIds.Lords)).toThrow("has no face");
 });
 
 it("holds every troop type once in the one Frontier troop order", () => {

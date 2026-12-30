@@ -32,7 +32,7 @@ describe("cosmetic pipeline integration", () => {
       owner: "0x0",
       troopType: TroopType.Knight,
       tier: TroopTier.T1,
-      defaultModelType: ModelType.Knight1,
+      defaultModelType: ModelType.Knight,
     });
     const structure = resolveStructureCosmetic({
       owner: "0x0",

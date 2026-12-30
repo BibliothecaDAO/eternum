@@ -27,12 +27,10 @@ const {
   historicalFrontierPreset: historical,
   nativeFragments,
   nativeOaths,
-  nativeRace,
   nativeRules,
 } = sources;
-const pages = frontierPhrases(frontierConfig, current, nativeRules, nativeFragments, nativeOaths, nativeRace, sources);
+const pages = frontierPhrases(frontierConfig, current, nativeRules, nativeFragments, nativeOaths, sources);
 const n = (value) => value.toLocaleString("en-US");
-const range = (lower, upper) => `${n(lower)}–${n(upper)}`;
 
 test("built current guides match the active preset, including its balance overrides", () => {
   assert.notEqual(current.id, historical.id, "current guides must not select the historical preset");
@@ -46,7 +44,7 @@ test("the expedition and beasts guides give reveal pay and guards for the person
   const expedition = pageLine(readFileSync(join(dist, "frontier/expedition", "index.html"), "utf8"));
   const beasts = pageLine(readFileSync(join(dist, "frontier/beasts", "index.html"), "utf8"));
   assert.ok(!new RegExp(`\\b${deepName} \\d+%`).test(expedition), "the Deep pays no reveal reward");
-  assert.ok(!new RegExp(`\\b${deepName} (?:\\S+ )?[\\d,]+–`).test(beasts), "the Deep has no camp or rift guard row");
+  assert.ok(!new RegExp(`\\b${deepName} [\\d,]+ [\\d,]+`).test(beasts), "the Deep has no guard row");
 });
 
 function rejectsStaleValue(page, currentText, historicalText) {
@@ -62,16 +60,11 @@ function rejectsStaleValue(page, currentText, historicalText) {
   assert.ok(missing[0].run[0].includes(currentText));
 }
 
-for (const [index, depth] of current.depths.entries()) {
-  for (const strength of ["Weak", "Strong"]) {
-    test(`the rendered expedition check rejects historical ${strength.toLowerCase()} beasts at depth ${index}`, () => {
-      const row = frontierGuardPhrases(current)[index + 1];
-      const oldDepth = historical.depths[index];
-      const stale = row.replace(
-        range(depth[`beast${strength}Lower`], depth[`beast${strength}Upper`]),
-        range(oldDepth[`beast${strength}Lower`], oldDepth[`beast${strength}Upper`]),
-      );
-      rejectsStaleValue("frontier/beasts", row, stale);
+for (const [layer, { guards }] of current.rings.layers.entries()) {
+  for (const [ring, troops] of guards.entries()) {
+    test(`the rendered beasts check rejects a wrong guard at layer ${layer}, ring ${ring + 1}`, () => {
+      const row = frontierGuardPhrases(current)[layer + 1];
+      rejectsStaleValue("frontier/beasts", row, row.replace(` ${n(troops)} `, ` ${n(troops + 1)} `));
     });
   }
 }
@@ -84,10 +77,12 @@ test("the rendered armies check rejects the Knight reveal cost for Scouts", () =
   );
 });
 
-test("the rendered Deep guide rejects the base poison rate for a Vitriol guard", () => {
-  const base = current.deep.lossPerTick;
-  const reduced = Math.max(0, base - nativeOaths.VITRIOL_TROOPS_PER_TICK);
-  rejectsStaleValue("frontier/deep", `${n(reduced)} with Vitriol`, `${n(base)} with Vitriol`);
+test("the rendered Deep guide rejects a gate's poison in the Dark", () => {
+  rejectsStaleValue(
+    "frontier/deep",
+    `Poison in the Dark kills ${n(current.deep.darkPoison)} troops`,
+    `Poison in the Dark kills ${n(current.deep.gatePoison)} troops`,
+  );
 });
 
 test("a quest bonus worded as labor alone is refused, whatever its figure", () => {
@@ -122,7 +117,7 @@ test("Realms home shows Games card without quick-link panels, and Frontier omits
   ]) {
     assert.ok(home.includes(phrase), `Realms home missing "${phrase}"`);
   }
-  for (const removed of ["Payout wallet", "Live dashboard", "Get the data"]) {
+  for (const removed of ["Realms wallet", "Live dashboard", "Get the data"]) {
     assert.equal(home.includes(removed), false, `Realms home must not duplicate sidebar link "${removed}"`);
   }
   const frontierHtml = readFileSync(join(dist, "frontier", "index.html"), "utf8");

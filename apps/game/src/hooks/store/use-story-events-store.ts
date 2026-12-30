@@ -1,3 +1,4 @@
+import { onceFightIsShown } from "@/three/combat/fight-hold";
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerAspectOf, readPlayerAspects } from "@/hooks/use-player-aspect";
 import type { AspectId } from "@bibliothecadao/types";
@@ -8,7 +9,7 @@ import {
   storyParticipants,
 } from "@bibliothecadao/eternum/game-client";
 import { storyPayloadId } from "@/utils/native-id";
-import { buildStoryEventPresentation, configManager, hasStoryPresentation } from "@bibliothecadao/eternum";
+import { buildStoryEventPresentation, configManager, hasStoryPresentation, isAmbush } from "@bibliothecadao/eternum";
 import type { GameSyncEvent, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import {
   eventConfirmationRank,
@@ -128,7 +129,7 @@ const storyEventFromValue = (
   ) {
     throw new Error(`${model} arrived without its transaction, chain position or timestamp`);
   }
-  const owner = value.owner ?? value.player ?? asRecord(value.attacker)?.player;
+  const owner = value.owner ?? value.player ?? asRecord(isAmbush(value) ? value.defender : value.attacker)?.player;
   const named = storyParticipants(value);
   return {
     scopeKey: storyEventScopeKey(scope),
@@ -181,13 +182,18 @@ const historyStoryEvent = (event: HeraldHistoryEvent, scope: StoryEventScope): S
     { block: event.block_number, preconfirmed: false },
   );
 
+const FIGHTERS = ["attacker_id", "defender_id", "explorer_id", "site_id"] as const;
+
+const fightersOf = ({ storyPayload }: StreamStoryEvent): number[] =>
+  FIGHTERS.flatMap((fighter) => storyEntityId(storyPayload[fighter]) ?? []);
+
 export const acceptGameSyncStoryEvent = (
   event: GameSyncEvent,
   scope: StoryEventScope,
   confirmation?: GameSyncEventConfirmation,
 ): void => {
   const storyEvent = toStreamStoryEvent(event, scope, confirmation);
-  if (storyEvent) useStoryEventsStore.getState().accept(storyEvent);
+  if (storyEvent) onceFightIsShown(fightersOf(storyEvent), () => useStoryEventsStore.getState().accept(storyEvent));
 };
 
 export const resetGameSyncStoryEvents = (): void => useStoryEventsStore.getState().reset();

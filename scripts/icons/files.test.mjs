@@ -13,18 +13,9 @@ test("realm icon comparisons show renders of the current level models", async ()
   const references = JSON.parse(
     await readFile(new URL("asset-sources/facets/realm-model-references.json", game), "utf8"),
   );
-  const kitSource = Buffer.concat([
-    await readFile(new URL("src/three/structures/base-realm-kit.ts", game)),
-    await readFile(new URL("src/three/structures/realm-kit-primitives.ts", game)),
-  ]);
-  const kitSha256 = createHash("sha256").update(kitSource).digest("hex");
-  assert.deepEqual(
-    references.map(({ level }) => level),
-    [0, 1, 2, 3],
-  );
+  const { icons } = JSON.parse(await readFile(new URL("asset-sources/facets/catalog.json", game), "utf8"));
   for (const reference of references) {
-    assert.equal(reference.model, `procedural:base-realm:${reference.level}`);
-    assert.equal(kitSha256, reference.modelSha256, `Refresh realm ${reference.level} model reference`);
+    assert.equal(icons.find((icon) => icon.id === `realm-${reference.level}`)?.source?.model, reference.model);
     const promptText = await readFile(
       new URL(`asset-sources/facets/prompts/realm-${reference.level}.txt`, game),
       "utf8",
@@ -85,21 +76,10 @@ test("LORDS keeps the verified official token bytes and no painted deliveries", 
   }
 });
 
-test("a model icon must pin every source file its procedural model is built from", async () => {
-  const root = await mkdtemp(join(tmpdir(), "facets-pins-"));
-  try {
-    await mkdir(join(root, "masters"));
-    const artwork = Buffer.from('<svg width="10" height="10"><rect width="10" height="10" fill="red"/></svg>');
-    await sharp(artwork).png().toFile(join(root, "masters/rift.png"));
-    const sha256 = createHash("sha256")
-      .update(await readFile(join(root, "masters/rift.png")))
-      .digest("hex");
-    const rift = { id: "rift", source: { model: "procedural:reward-tile:rift-tile", inputs: {}, sha256 } };
-    await assert.rejects(
-      validateIconFiles([rift], root),
-      /Icon rift does not pin apps\/game\/src\/three\/structures\/reward-tile-kit.ts/,
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+test("painting inputs are artwork and models", async () => {
+  const { icons } = JSON.parse(
+    await readFile(new URL("../../apps/game/asset-sources/facets/catalog.json", import.meta.url), "utf8"),
+  );
+  for (const icon of icons)
+    for (const input of Object.keys(icon.source?.inputs ?? {})) assert.match(input, /\.(png|webp|glb|ktx2)$/);
 });

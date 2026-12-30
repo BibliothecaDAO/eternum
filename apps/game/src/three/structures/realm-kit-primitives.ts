@@ -13,7 +13,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { attribute, varying } from "three/tsl";
 import type { FlagAnchor } from "./flag-anchors";
@@ -121,18 +121,27 @@ export function piece(geometry: BufferGeometry, color: string, x = 0, y = 0, z =
 
 const EDGE_WEAR = 0.12;
 
+function indexedPart(geometry: BufferGeometry) {
+  const source = geometry.index && !geometry.hasAttribute("normal") ? flatCopyOf(geometry) : geometry;
+  const part = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(source.attributes)) part.setAttribute(name, attribute);
+  if (!part.hasAttribute("normal")) part.computeVertexNormals();
+  const count = part.getAttribute("position").count;
+  part.setIndex(source.index ?? Array.from({ length: count }, (_, vertex) => vertex));
+  return part;
+}
+
 export function combineParts(parts: KitPart[]): BufferGeometry {
   const geometries = parts.map(({ geometry, color }, partIndex) => {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    if (!flat.getAttribute("normal")) flat.computeVertexNormals();
-    const positions = flat.getAttribute("position");
-    if (!flat.getAttribute("uv")) {
-      flat.setAttribute("uv", new Float32BufferAttribute(new Float32Array(positions.count * 2), 2));
+    const part = indexedPart(geometry);
+    const positions = part.getAttribute("position");
+    if (!part.getAttribute("uv")) {
+      part.setAttribute("uv", new Float32BufferAttribute(new Float32Array(positions.count * 2), 2));
     }
     const tint = new Color(color);
     tint.offsetHSL(0, 0, Math.sin(partIndex * 17.13) * 0.02);
-    const normal = flat.getAttribute("normal");
-    const edges = flat.getAttribute("wear");
+    const normal = part.getAttribute("normal");
+    const edges = part.getAttribute("wear");
     const faceTint = new Color();
     const colors = new Float32Array(positions.count * 3);
     for (let vertex = 0; vertex < positions.count; vertex++) {
@@ -142,9 +151,9 @@ export function combineParts(parts: KitPart[]): BufferGeometry {
         .offsetHSL(0, 0, wear)
         .toArray(colors, vertex * 3);
     }
-    flat.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    if (edges) flat.deleteAttribute("wear");
-    return flat;
+    part.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    if (edges) part.deleteAttribute("wear");
+    return part;
   });
   const merged = mergeGeometries(geometries)!;
   for (const geometry of geometries) geometry.dispose();

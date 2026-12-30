@@ -1,17 +1,19 @@
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { BiomeType, StructureType } from "@bibliothecadao/types";
+import { BiomeType, getHexDistance, StructureType } from "@bibliothecadao/types";
 import {
+  BoxGeometry,
   EventDispatcher,
   Group,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
   type WebGLRenderer,
 } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
 import { terrainHexToWorld } from "./terrain-coordinates";
@@ -22,15 +24,37 @@ import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import { LAYER_PROP_IDS } from "./terrain-prop-catalog";
 import { TerrainPropPools } from "./terrain-prop-pools";
+import { TerrainWildlife } from "./terrain-wildlife";
 import type { TerrainCellInput } from "./terrain-types";
+import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
-vi.mock("./terrain-prop-asset-cache", async () => {
-  const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
-  return { loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }) };
-});
+vi.mock("./terrain-prop-asset-cache", () => ({
+  loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }),
+}));
 
 describe("ProceduralTerrain", () => {
+  const pictures = new Map<number, FrameRequestCallback>();
+  const drawNextPicture = () => {
+    const asked = [...pictures.values()];
+    pictures.clear();
+    asked.forEach((draw) => draw(0));
+  };
+
+  beforeEach(() => {
+    let asked = 0;
+    vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
+      pictures.set(++asked, draw);
+      return asked;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (picture: number) => pictures.delete(picture));
+  });
+
+  afterEach(() => {
+    pictures.clear();
+    vi.unstubAllGlobals();
+  });
+
   it("draws the Veil and Hollow on the layer ground, the Deep on its floor, and retains Eternum basalt", () => {
     const terrain = new ProceduralTerrain();
     const source = request(BiomeType.Ocean, false);
@@ -40,7 +64,8 @@ describe("ProceduralTerrain", () => {
       surfacePresentation,
     }));
     cells.push({ ...cells[0], col: 5, biome: null });
-    const frontier = prepareTerrainPage({ ...source, cells });
+    const deepBoard = { centre: { col: 0, row: 0 }, edge: 15, ringSpacing: 5, troopsLostByRing: [400, 300, 200, 100] };
+    const frontier = prepareTerrainPage({ ...source, cells, climate: { ...source.climate, deepBoard } });
     const eternum = prepareTerrainPage({ ...source, pageKey: "alt", surfacePresentation: "ethereal" });
     terrain.present([frontier, eternum]);
     const meshes: InstancedMesh[] = [];
@@ -51,7 +76,7 @@ describe("ProceduralTerrain", () => {
     expect(meshes.map((mesh) => mesh.count)).toEqual([1, 1, 1, 1, 1]);
     expect(new Set(meshes.map((mesh) => mesh.material)).size).toBe(3);
     expect(new Set(meshes.map((mesh) => mesh.geometry)).size).toBe(1);
-    expect(frontier.waterBuffers).toBeNull();
+    expect(frontier.buffers.positions).toHaveLength(0);
     expect(frontier.propInstances.filter((prop) => !LAYER_PROP_IDS.some((id) => id === prop.archetype))).toEqual([]);
     const materials = {
       1: "terrain-layer-ground",
@@ -199,6 +224,23 @@ describe("ProceduralTerrain", () => {
     expect(basaltGeometryDispose).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ["world", "procedural-terrain-land"],
+    ["ethereal", "procedural-terrain-basalt"],
+  ] as const)("draws the %s ground after a building that stands on it", async (surfacePresentation, ground) => {
+    const { default: InstancedModel } = await import("@/three/managers/instanced-model");
+    const scene = new Group();
+    scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial()));
+    const building = new InstancedModel({ scene, animations: [] }, 1, false, "castle");
+    const terrain = new ProceduralTerrain();
+    terrain.setSurfacePresentation(surfacePresentation);
+    terrain.present([prepareTerrainPage({ ...forestRequest(), surfacePresentation })]);
+    const drawnAt = terrain.object3d.getObjectByName(ground)!.renderOrder;
+    expect(drawnAt).toBeGreaterThan(Math.max(...building.instancedMeshes.map((mesh) => mesh.renderOrder)));
+    building.dispose();
+    terrain.dispose();
+  });
+
   it("atomically presents, reuses, replaces, and disposes page geometry", () => {
     const terrain = new ProceduralTerrain();
     const first = prepareTerrainPage(request(BiomeType.Grassland, false));
@@ -257,6 +299,49 @@ describe("ProceduralTerrain", () => {
     terrain.refreshPropOccupancy(() => false);
     expect(terrain.getPropStats().instances).toBe(page.propInstances.length);
     terrain.dispose();
+  });
+
+  it.each([undefined, 1, 2] as const)(
+    "moves the clear space around a traveller on surface %s",
+    async (surfacePresentation) => {
+      const terrain = new ProceduralTerrain();
+      await terrain.loadProps();
+      const source = blockRequest("traveller", 0);
+      const cells = source.cells.map((cell) => ({ ...cell, surfacePresentation }));
+      const page = prepareTerrainPage({ ...source, cells });
+      terrain.present([page]);
+      const plants = page.propInstances.map(({ ownerCol: col, ownerRow: row }) => ({ col, row }));
+      expect(plants.length).toBeGreaterThan(0);
+      const start = plants[0]!;
+      for (const tile of [start, { col: start.col + 1, row: start.row }, { col: start.col + 8, row: start.row }]) {
+        terrain.refreshPropOccupancy((col, row) => col === tile.col && row === tile.row);
+        expect(terrain.getPropStats().instances).toBe(plants.filter((plant) => getHexDistance(plant, tile) > 1).length);
+      }
+      terrain.dispose();
+    },
+  );
+
+  it("tells the animals of a tile taken in the next picture, once for all the changes of this one", () => {
+    const terrain = new ProceduralTerrain();
+    terrain.present([prepareTerrainPage(forestRequest())]);
+    const told = vi.spyOn(TerrainWildlife.prototype, "sync");
+    const taken = forestRequest().cells[0]!;
+
+    terrain.refreshPropOccupancy(() => false);
+    terrain.refreshPropOccupancy((col, row) => col === taken.col && row === taken.row);
+    expect(told).not.toHaveBeenCalled();
+
+    drawNextPicture();
+    expect(told).toHaveBeenCalledOnce();
+    expect(told.mock.lastCall![0].filter(({ occupied }) => occupied)).toEqual([
+      expect.objectContaining({ col: taken.col, row: taken.row }),
+    ]);
+
+    terrain.refreshPropOccupancy(() => false);
+    terrain.dispose();
+    drawNextPicture();
+    expect(told).toHaveBeenCalledOnce();
+    told.mockRestore();
   });
 
   it("samples the presented surface and rejects use after disposal", () => {
@@ -638,12 +723,35 @@ describe("ProceduralTerrain", () => {
     expect(terrain.arePropsLoaded()).toBe(true);
     terrain.dispose();
   });
+
+  it("builds a page's ground pipelines ahead with the material it is later drawn in, showing nothing yet", async () => {
+    const scene = new Scene();
+    const built: unknown[] = [];
+    const terrain = new ProceduralTerrain({
+      scene,
+      compilePipelines: async (object) =>
+        object.traverse((part) => void (part instanceof Mesh && built.push([part.name, part.material]))),
+    });
+    const page = prepareTerrainPage(request(BiomeType.Grassland, false));
+    const asked = vi.spyOn(terrain, "preparePageAsync").mockImplementation(async (one) => prepareTerrainPage(one));
+
+    await terrain.prepareGround(request(BiomeType.Grassland, false));
+
+    expect(asked.mock.calls.map(([{ cells, plain }]) => [cells.length, plain])).toEqual([[1, true]]);
+    expect(terrain.isPagePresented(page)).toBe(false);
+    terrain.present([page]);
+    const shown: unknown[] = [];
+    terrain.object3d.traverse((part) => void (part.name === "procedural-terrain-land" && shown.push(part)));
+    expect(built).toEqual((shown as Mesh[]).map(({ name, material }) => [name, material]));
+    expect(shown).toHaveLength(1);
+    terrain.dispose();
+  });
 });
 
 function request(biome: BiomeType, occupied: boolean) {
   return {
     cells: [{ biome, col: 0, occupied, previewBiome: biome, row: 0 }],
-    climate: NEUTRAL_BIOME_CLIMATE,
+    climate: { ...NEUTRAL_BIOME_CLIMATE, layerCentre: { col: 0, row: 0 } },
     halo: [],
     mapCenter: 0,
     pageKey: "page",

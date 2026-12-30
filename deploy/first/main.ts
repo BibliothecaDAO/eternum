@@ -21,6 +21,7 @@ import {
   configureLedger,
   deployAsset,
   existingAssets,
+  hasEveryAsset,
   deploymentBlock,
   recordedLedgerBlock,
   loadArtifact,
@@ -41,6 +42,7 @@ import {
   type AdminAccess,
 } from "./admin-access";
 import { command } from "./process";
+import { mainnetReader } from "./mainnet";
 import { runSteps, type Step } from "./run";
 import { addressBookStep } from "./address-book";
 import { payoutAlertSteps } from "./payout-alerts";
@@ -75,7 +77,7 @@ function reload(context: Deployment) {
   if (context.inputs) {
     validateInputs(context.inputs, context.target);
     context.secrets = currentSecrets(context.store, context.inputs);
-    context.provider = new RpcProvider({ nodeUrl: context.inputs.rpc, blockIdentifier: "latest" });
+    context.provider = mainnetReader(context.inputs.rpc);
     context.platform = new Platform(context.target, context.inputs, context.store, context.apply);
   }
 }
@@ -120,6 +122,8 @@ async function collectInputs(context: Deployment) {
   reload(context);
   context.output(seasonSummary(inputs));
 }
+const DEVICE_GUARDIAN_MISSING =
+  "Write deviceGuardian in secrets.json: the guardian key that Season 1's chain names while it runs. For a permanent chain, pnpm run device-guardian makes it";
 const waiting = (detail: string) => ({ done: false, waiting: detail, detail });
 /** The seasons setup was given, as it reads them back to the operator. */
 const seasonSummary = (inputs: Inputs) => `Frontier ${inputs.frontierStart} to ${inputs.frontierEnd}.`;
@@ -209,7 +213,7 @@ export function preparationSteps(context: Deployment): Step[] {
       cost: "0 STRK; remote build time",
       inspect: async () => ({
         done: await artifactsReady(context.store, context.revision),
-        detail: "ledger, rating token and collectibles; each package's pinned Scarb on the box under flock, cores 8-11",
+        detail: "ledger and collectibles; each package's pinned Scarb on the box under flock, cores 8-11",
       }),
       apply: () => buildArtifacts(context.target, context.store, context.revision),
     },
@@ -219,7 +223,7 @@ export function preparationSteps(context: Deployment): Step[] {
       cost: "measured first dev declaration/deployment/setup/funding total about 84 STRK; budget 200",
       inspect: async () => {
         const assets = existingAssets(context.target);
-        if (Object.keys(assets).length !== 5 || !context.provider)
+        if (!hasEveryAsset(assets) || !context.provider)
           return {
             done: false,
             detail: "declare absent classes; deploy missing contracts at fixed salts; publish public addresses",
@@ -230,13 +234,13 @@ export function preparationSteps(context: Deployment): Step[] {
         if (!context.keys || !context.inputs) return waiting("Saved account identities unavailable");
         await verifyLedgerAccounts(
           context.provider,
-          assets.ledger!,
+          assets.ledger,
           accountIdentity(context.keys.deployer).address,
           accountIdentity(context.keys.relay).address,
           context.inputs.cosignerPublicKey,
         );
         const block = recordedLedgerBlock(context.target);
-        if (block === undefined || !(await isDeploymentBlock(context.provider, assets.ledger!, block)))
+        if (block === undefined || !(await isDeploymentBlock(context.provider, assets.ledger, block)))
           return { done: false, detail: "record the ledger's deployment block beside its address" };
         context.assets = assets as Assets;
         return { done: true, detail: "all public addresses resolve to deployed contracts" };
@@ -373,6 +377,7 @@ export function preparationSteps(context: Deployment): Step[] {
       inspect: async () => {
         if (!context.platform || !context.secrets || !context.keys || !context.inputs)
           return waiting("Private credentials unavailable");
+        if (!context.secrets.deviceGuardian) return waiting(DEVICE_GUARDIAN_MISSING);
         let complete = true;
         for (const worker of workers) {
           if (worker.id === "admin" && !context.store.read<AdminAccess>(ADMIN_ACCESS)) {
@@ -383,9 +388,8 @@ export function preparationSteps(context: Deployment): Step[] {
             worker,
             workerSecrets(worker, context.inputs, context.secrets, context.keys, context.store.read(ADMIN_ACCESS)),
           );
-          if (worker.id === "guardian")
-            complete &&= (await context.platform.secretNames(worker)).includes("GUARDIAN_PRIVATE_KEY");
         }
+        complete &&= await context.platform.guardianKeysPresent();
         return {
           done: complete,
           detail:

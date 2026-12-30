@@ -1,0 +1,107 @@
+.base-grid {
+  --card-tile: 118px;
+  --card-picture: 76px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.base-card-count {
+  border-radius: 6px;
+  background: rgb(var(--hud-dark));
+  padding: 0 5px;
+  color: rgb(var(--hud-ink));
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+.base-card-raise {
+  border-radius: 6px;
+  background: rgb(var(--hud-gold));
+  padding: 2px;
+  color: rgb(var(--hud-dark));
+}
+.line-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.line-picture {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: contain;
+}
+.line-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.line-makes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hud-muted);
+}
+.line-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.troop-order {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.troop-order__becomes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: rgb(var(--hud-muted));
+  font-size: var(--hud-text-title);
+}
+.troop-order__troop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.troop-order__troop b {
+  color: rgb(var(--hud-ink));
+  font-variant-numeric: tabular-nums;
+}
+.troop-order__costs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.troop-order__cost {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--hud-line-strong);
+  border-radius: var(--hud-radius-control);
+  padding: 8px 4px;
+  color: var(--hud-muted);
+}
+.troop-order__cost b {
+  color: rgb(var(--hud-ink));
+  font-size: var(--hud-text-title);
+  font-variant-numeric: tabular-nums;
+}
+.troop-order__cost[data-short] b {
+  color: rgb(var(--hud-bad));
+}
+.troop-order__running {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.troop-order__running b {
+  color: rgb(var(--hud-ink));
+  font-size: var(--hud-text-title);
+}

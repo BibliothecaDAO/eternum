@@ -128,11 +128,18 @@ pub trait IStructureOperations<T> {
     ) -> u64;
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct SettleCamp {
+    pub structure_id: u64,
+}
+
 #[starknet::interface]
-pub trait IReservedHyperstructures<T> {
-    fn raise_hyperstructure(
-        ref self: T, game_id: u32, actor: ContractAddress, coord: Coord, context: crate::commands::ActionContext,
+pub trait IMapSites<T> {
+    fn place_sites(ref self: T, game_id: u32, context: crate::commands::ActionContext);
+    fn settle_camp(
+        ref self: T, game_id: u32, actor: ContractAddress, command: SettleCamp, context: crate::commands::ActionContext,
     );
+    fn count_points(ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext);
 }
 
 #[cfg(feature: "blitz")]
@@ -140,21 +147,19 @@ pub fn discovered_structure(
     coord: Coord,
     discovery: crate::discovery::Discovery,
     capacities: crate::rules::StructureCapacityConfig,
-    camp_armies: u16,
     timestamp: u64,
 ) -> (StructureRecord, u8, u128) {
-    let (category, occupier, capacity, explorers, guards) = match discovery {
+    let (category, occupier, capacity, guards) = match discovery {
         Discovery::Mine => (
-            crate::taxonomy::MINE_CATEGORY, crate::taxonomy::MINE_OCCUPIER, capacities.fragment_mine_capacity, 0, 1,
+            crate::taxonomy::MINE_CATEGORY, crate::taxonomy::MINE_OCCUPIER, capacities.fragment_mine_capacity, 1,
         ),
         Discovery::Camp => (
-            crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER, capacities.camp_capacity, camp_armies, 1,
+            crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER, capacities.camp_capacity, 1,
         ),
         Discovery::Hyperstructure => (
             crate::taxonomy::HYPERSTRUCTURE_CATEGORY,
             crate::taxonomy::HYPERSTRUCTURE_OCCUPIER,
             capacities.hyperstructure_capacity,
-            0,
             4,
         ),
         _ => panic!("discovery is not a Blitz structure"),
@@ -162,7 +167,7 @@ pub fn discovered_structure(
     assert!(!coord.alt, "invalid discovery layer");
     let base = StructureBase {
         troop_max_guard_count: guards,
-        troop_max_explorer_count: explorers,
+        troop_max_explorer_count: 0,
         created_at: timestamp.try_into().unwrap(),
         category,
         level: 0,
@@ -180,7 +185,6 @@ pub fn discovered_structure(
     coord: Coord,
     discovery: crate::discovery::Discovery,
     capacities: crate::rules::StructureCapacityConfig,
-    camp_armies: u16,
     timestamp: u64,
 ) -> (StructureRecord, u8, u128) {
     let (category, occupier, level, capacity) = match discovery {
@@ -191,12 +195,15 @@ pub fn discovered_structure(
         Discovery::Rift => (
             crate::taxonomy::RIFT_CATEGORY, crate::taxonomy::RIFT_OCCUPIER, 0, capacities.camp_capacity,
         ),
-        Discovery::Ruin(_) => (
-            crate::taxonomy::RUIN_CATEGORY, crate::taxonomy::RUIN_OCCUPIER, 0, capacities.camp_capacity,
-        ),
         Discovery::Beasts |
         Discovery::BeastBand => (
             crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER, 0, capacities.camp_capacity,
+        ),
+        Discovery::VeilBoss => (
+            crate::taxonomy::VEIL_BOSS_CATEGORY, crate::taxonomy::VEIL_BOSS_OCCUPIER, 0, capacities.camp_capacity,
+        ),
+        Discovery::DeepShadow => (
+            crate::taxonomy::DEEP_SHADOW_CATEGORY, crate::taxonomy::DEEP_SHADOW_OCCUPIER, 0, capacities.camp_capacity,
         ),
         Discovery::None | Discovery::Shrine | Discovery::Well |
         Discovery::Spire => panic!("discovery is not a structure"),
@@ -204,11 +211,7 @@ pub fn discovered_structure(
     assert!(!coord.alt, "invalid discovery layer");
     let base = StructureBase {
         troop_max_guard_count: 1,
-        troop_max_explorer_count: if discovery == Discovery::Camp {
-            camp_armies
-        } else {
-            0
-        },
+        troop_max_explorer_count: 0,
         created_at: timestamp.try_into().unwrap(),
         category,
         level,

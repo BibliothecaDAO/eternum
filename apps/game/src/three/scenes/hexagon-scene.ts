@@ -1,10 +1,15 @@
+import { settledGraphics } from "../render-profile";
+import { ThunderBoltManager } from "../managers/thunderbolt-manager";
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
+import { blowCue, type Blow } from "@/three/combat/blow";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-scale";
 import { placeKeyLight } from "@/three/effects/key-light";
 import { configureWorldSunShadows, fitSunShadowToView } from "@/three/effects/world-sun-shadows";
 import type { GroundLights } from "@/three/terrain/ground-lights";
+import { HUD_QUERIES } from "@/tokens";
+import { framePlaces } from "@/three/game-ui/frame-places";
 import { useUIStore, type AppStore } from "@/hooks/store/use-ui-store";
 import { TERRAIN_DEEP_FOG_COLOR } from "@/three/terrain/terrain-fog-style";
 import { CAMERA_CONFIG, FOG_CONFIG } from "@/three/constants";
@@ -15,7 +20,6 @@ import { HighlightHexManager } from "@/three/managers/highlight-hex-manager";
 import { InputManager } from "@/three/managers/input-manager";
 import { TouchCameraNavigation } from "@/three/managers/touch-camera-navigation";
 import { InteractiveHexManager } from "@/three/managers/interactive-hex-manager";
-import { ThunderBoltManager } from "@/three/managers/thunderbolt-manager";
 import { type SceneManager } from "@/three/scene-manager";
 import { AnimationVisibilityContext } from "@/three/types/animation";
 import { CentralizedVisibilityManager } from "@/three/utils/centralized-visibility-manager";
@@ -29,7 +33,7 @@ import { FLAT_TERRAIN_SURFACE, type TerrainSurface } from "@/three/terrain/terra
 import { LeftView } from "@/types";
 import { IS_FLAT_MODE } from "@/ui/config";
 import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
-import { WorldUpdateListener } from "@bibliothecadao/eternum";
+import { Position, WorldUpdateListener } from "@bibliothecadao/eternum";
 import { type HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
 import type GUI from "lil-gui";
@@ -57,7 +61,7 @@ import {
 } from "three";
 import { type MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
-import { openMapArea } from "../utils/labels/hud-clearance";
+import { heightClearOfTop, openMapArea } from "../utils/labels/hud-clearance";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { SceneShortcutManager } from "../utils/shortcuts";
 import { CameraView } from "./camera-view";
@@ -69,7 +73,6 @@ import {
   resolveCameraTransitionStart,
 } from "./hexagon-scene-camera-transition";
 import { destroyHexagonSceneOwnedManagers } from "./hexagon-scene-ownership-lifecycle";
-import { LightningEffectSystem } from "./lightning-effect-system";
 import { resolveWorldmapZoomBand } from "./worldmap-zoom/worldmap-zoom-band-policy";
 
 export { CameraView } from "./camera-view";
@@ -79,7 +82,29 @@ export interface SceneSetupContext {
   isCurrent: () => boolean;
 }
 
+const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
+
+export interface LabelOver {
+  foot: Vector3;
+  height: number;
+}
+
+export const sceneHexOf = (contractHex: HexPosition): HexPosition => {
+  const normalized = Position.fromContract({ x: contractHex.col, y: contractHex.row }).getNormalized();
+  return { col: normalized.x, row: normalized.y };
+};
+
+const openSheetTile = (scene: SceneName): HexPosition | null => {
+  if (!framePlaces.partIn("sheet") || framePlaces.partIn("page")) return null;
+  if (!window.matchMedia?.(HUD_QUERIES.desktop).matches) return null;
+  const { selectedBuildingHex, selectedHex } = useUIStore.getState();
+  if (scene === SceneName.Hexception)
+    return selectedBuildingHex && { col: selectedBuildingHex.innerCol, row: selectedBuildingHex.innerRow };
+  return selectedHex && sceneHexOf(selectedHex);
+};
+
 export abstract class HexagonScene {
+  private sheetTileAtPress: HexPosition | null = null;
   protected animationsPaused = false;
   private frozenCycleProgress = 0;
 
@@ -99,7 +124,6 @@ export abstract class HexagonScene {
   protected highlightHexManager!: HighlightHexManager;
   protected locationManager!: LocationManager;
   protected visibilityManager!: CentralizedVisibilityManager;
-  protected thunderBoltManager!: ThunderBoltManager;
   protected worldAtmosphereController!: WorldAtmosphereController;
   private lastCycleOverride: number | null = null;
   protected GUIFolder!: any;
@@ -110,9 +134,9 @@ export abstract class HexagonScene {
   protected hemisphereLight!: HemisphereLight;
   protected lightHelper?: DirectionalLightHelper;
   protected ambientPurpleLight!: AmbientLight;
-  protected lightningSystem!: LightningEffectSystem;
 
   private weatherAtmosphereState?: WeatherState;
+  private bolts?: ThunderBoltManager;
   private rainEffect!: RainEffect;
   private worldFx!: WorldFxRuntime;
 
@@ -146,7 +170,7 @@ export abstract class HexagonScene {
     protected controls: MapControls,
     protected game: SetupResult,
     private mouse: Vector2,
-    private raycaster: Raycaster,
+    protected readonly raycaster: Raycaster,
     protected sceneManager: SceneManager,
   ) {
     this.initializeScene();
@@ -223,13 +247,10 @@ export abstract class HexagonScene {
     this.interactiveHexManager = new InteractiveHexManager(this.scene, sceneTerrain, this.hexSpace);
     this.worldUpdateListener = new WorldUpdateListener(this.game);
     this.highlightHexManager = new HighlightHexManager(this.scene, sceneTerrain, this.hexSpace);
-    this.thunderBoltManager = new ThunderBoltManager(
-      this.scene,
-      this.controls,
-      (x, z) => this.getTerrainSurface().sampleHeight(x, z),
-      this.hexSpace,
-    );
-    this.rainEffect = new RainEffect(this.scene, (x, z) => this.getTerrainSurface().sampleHeight(x, z));
+
+    const sampleHeight = (x: number, z: number) => this.getTerrainSurface().sampleHeight(x, z);
+    this.rainEffect = new RainEffect(this.scene, sampleHeight);
+    if (settledGraphics()?.preferences.quality !== "low") this.bolts = new ThunderBoltManager(this.scene, sampleHeight);
     this.worldFx = createWorldFxRuntime({ camera: this.camera, scene: this.scene });
     this.scene.background = new Color(this.sceneName === SceneName.WorldMap ? TERRAIN_DEEP_FOG_COLOR : 0x2a1a3e);
     this.state = useUIStore.getState();
@@ -304,13 +325,8 @@ export abstract class HexagonScene {
   }
 
   private setupStormLighting(): void {
-    this.lightningSystem = new LightningEffectSystem({
-      scene: this.scene,
-      mainDirectionalLight: this.mainDirectionalLight,
-      thunderBoltManager: this.thunderBoltManager,
-    });
-    this.lightningSystem.setup();
-    this.ambientPurpleLight = this.lightningSystem.getAmbientPurpleLight();
+    this.ambientPurpleLight = new AmbientLight(0x3a1a3a, 0.1);
+    this.scene.add(this.ambientPurpleLight);
   }
 
   private setupLightHelper(): void {
@@ -328,11 +344,14 @@ export abstract class HexagonScene {
       this.hemisphereLight,
       this.ambientPurpleLight,
       this.fog,
+      this.sceneName === SceneName.Hexception ? "realmDay" : "day",
     );
   }
 
   private setupInputHandlers(): void {
     this.inputManager.addListener("mousemove", this.throttledMouseMove);
+    this.inputManager.addListener("mousedown", this.handlePress.bind(this));
+    this.inputManager.addListener("mousemove", this.handleDrag.bind(this));
     this.inputManager.addListener("mouseleave", this.handleMouseLeave.bind(this));
     this.inputManager.addListener("dblclick", this.handleDoubleClick.bind(this));
     this.inputManager.addListener("click", this.handleClick.bind(this));
@@ -340,6 +359,7 @@ export abstract class HexagonScene {
   }
 
   public setInputSurface(surface: HTMLElement): void {
+    this.inputSurface = surface;
     this.inputManager.setSurface(surface);
   }
 
@@ -384,6 +404,8 @@ export abstract class HexagonScene {
     this.inputManager.deactivate();
   }
 
+  protected inputSurface: HTMLElement | null = null;
+
   private readonly throttledMouseMove = throttle(this.handleMouseMove.bind(this), 50);
 
   /** The pointer left the map for the HUD or the page: no tile is under it, and a throttled move must not say one is. */
@@ -394,6 +416,7 @@ export abstract class HexagonScene {
   }
 
   private handleMouseMove(event: MouseEvent, raycaster: Raycaster): void {
+    if (isTouch(event)) return;
     if (event.buttons !== 0) {
       this.interactiveHexManager.clearHover();
       this.onHexagonMouseMove(null);
@@ -429,9 +452,33 @@ export abstract class HexagonScene {
     }
   }
 
+  private handlePress(event: MouseEvent, raycaster: Raycaster): void {
+    if (event.button !== 0) return;
+    this.sheetTileAtPress = openSheetTile(this.sceneName);
+    this.onHexagonPress(this.pickPointerHex(raycaster)?.hexCoords ?? null);
+  }
+
+  private handleDrag(event: MouseEvent, raycaster: Raycaster): void {
+    if ((event.buttons & 1) === 0) return;
+    const hex = this.pickPointerHex(raycaster);
+    if (hex) this.onHexagonDrag(hex.hexCoords);
+  }
+
+  protected onHexagonPress(_hexCoords: HexPosition | null): void {
+    void _hexCoords;
+  }
+
+  protected onHexagonDrag(_hexCoords: HexPosition): void {
+    void _hexCoords;
+  }
+
   private handleClick(_event: MouseEvent, raycaster: Raycaster): void {
     useUIStore.getState().closeContextMenu();
-    this.onHexagonClick(this.pickPointerHex(raycaster)?.hexCoords ?? null);
+    const tile = this.pickPointerHex(raycaster)?.hexCoords ?? null;
+    const opened = this.sheetTileAtPress;
+    this.sheetTileAtPress = null;
+    if (opened && tile && opened.col === tile.col && opened.row === tile.row) return;
+    this.onHexagonClick(tile);
   }
 
   private handleRightClick(event: MouseEvent, raycaster: Raycaster): void {
@@ -449,7 +496,6 @@ export abstract class HexagonScene {
     this.setupShadowGUI();
     this.setupFogGUI();
     this.setupPerformanceGUI();
-    this.thunderBoltManager.setupGUI(this.GUIFolder);
     this.worldAtmosphereController.addGUIControls(this.GUIFolder);
   }
 
@@ -751,10 +797,6 @@ export abstract class HexagonScene {
     return null;
   }
 
-  public getThunderBoltManager(): ThunderBoltManager {
-    return this.thunderBoltManager;
-  }
-
   public setEnvironment(texture: Texture, intensity: number = 1) {
     this.scene.environment = texture;
     this.scene.environmentIntensity = intensity;
@@ -942,21 +984,24 @@ export abstract class HexagonScene {
    * band and above its foot, a phone's open sheet included) instead of the screen's centre, which those cover, at the
    * same zoom and angle.
    */
-  protected centerOnOpenMap(point: Vector3): void {
+  protected centerOnOpenMap(point: Vector3, label: LabelOver | null = null): void {
     this.moveCameraToXYZ(point.x, point.y, point.z, 0);
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const area = openMapArea(viewport);
-    const aim = new Vector2(
-      (area.left + area.right) / viewport.width - 1,
-      1 - (area.top + area.bottom) / viewport.height,
-    );
     this.camera.updateMatrixWorld();
+    const aimedAt = heightClearOfTop(area, label ? this.reachOver(point, label, viewport.height) : 0);
+    const aim = new Vector2((area.left + area.right) / viewport.width - 1, 1 - (2 * aimedAt) / viewport.height);
     const raycaster = new Raycaster();
     raycaster.setFromCamera(aim, this.camera);
     const ground = raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -point.y), new Vector3());
     if (!ground) return;
     // The ground now under the open area's centre is where the point should be: move by the difference.
     this.moveCameraToXYZ(2 * point.x - ground.x, point.y, 2 * point.z - ground.z, 0);
+  }
+
+  private reachOver(point: Vector3, { foot, height }: LabelOver, viewportHeight: number): number {
+    const rise = foot.clone().project(this.camera).y - point.clone().project(this.camera).y;
+    return (rise * viewportHeight) / 2 + height;
   }
 
   /**
@@ -1036,6 +1081,16 @@ export abstract class HexagonScene {
     this.worldFx.emit({ kind: "burst", count, position, seed: Date.now() >>> 0 });
   }
 
+  protected playPowerUp(position: Vector3): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit({ kind: "power-up", position });
+  }
+
+  protected playBlow(blow: Blow): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit(blowCue(blow));
+  }
+
   protected atmosphereEnvironment(): AtmosphereEnvironment {
     return "world";
   }
@@ -1044,6 +1099,7 @@ export abstract class HexagonScene {
     PerformanceMonitor.recordFrame();
     PerformanceMonitor.begin("scene.update");
     this.visibilityManager?.beginFrame();
+    this.bolts?.update(this.animationsPaused ? undefined : this.weatherAtmosphereState?.strike);
 
     if (this.animationsPaused) {
       this.worldAtmosphereController.update(this.frozenCycleProgress, this.controls.target, {
@@ -1061,8 +1117,6 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
-    this.updateHighlightPulse();
-    this.thunderBoltManager.update();
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
 
@@ -1071,6 +1125,7 @@ export abstract class HexagonScene {
     }
 
     this.updateShadowRefresh(deltaTime);
+    this.getGroundLights()?.burnDown(deltaTime);
     this.getGroundLights()?.follow(this.controls.target.x, this.controls.target.z);
 
     PerformanceMonitor.end("scene.update");
@@ -1127,12 +1182,6 @@ export abstract class HexagonScene {
     if (this.lightHelper) this.lightHelper.update();
   }, 30);
 
-  private updateHighlightPulse(): void {
-    const elapsedTime = performance.now() / 1000;
-    const pulseFactor = Math.abs(Math.sin(elapsedTime * 2) / 16);
-    this.highlightHexManager.updateHighlightPulse(pulseFactor);
-  }
-
   private updateStormEffects(): void {
     const cycleProgress = this.state.cycleProgress || 0;
 
@@ -1160,8 +1209,6 @@ export abstract class HexagonScene {
         weatherState?.ambientBoost ?? 0,
       );
     }
-
-    this.lightningSystem.update(weatherState?.stormIntensity ?? 0);
   }
 
   protected shouldEnableStormEffects(): boolean {
@@ -1173,14 +1220,8 @@ export abstract class HexagonScene {
     return true;
   }
 
-  // Cleanup method for lightning sequence
-  protected cleanupLightning(): void {
-    this.lightningSystem?.cleanup();
-  }
-
   // Abstract methods
   public destroy(): void {
-    this.cleanupLightning();
     this.disposeStateSyncSubscription();
 
     // Dispose of ground mesh
@@ -1210,10 +1251,9 @@ export abstract class HexagonScene {
       this.highlightHexManager.dispose();
     }
     this.rainEffect?.dispose();
+    this.bolts?.destroy();
     this.worldFx?.dispose();
-    if (this.thunderBoltManager) {
-      this.thunderBoltManager.destroy();
-    }
+
     if (this.worldAtmosphereController) {
       this.worldAtmosphereController.dispose();
     }
@@ -1281,11 +1321,30 @@ export abstract class HexagonScene {
 
   public abstract setup(context?: SceneSetupContext): void | Promise<void>;
   public prepareWhileFlying(): void {}
-  public prepareAhead(): void {}
+  public async prepareAhead(): Promise<void> {}
   /** Resolves once the scene has something worth showing; a flight holds the outgoing frame until then. */
   public whenPresentable(): Promise<void> {
     return Promise.resolve();
   }
+
+  private resolveDrawnFrame?: () => void;
+
+  public onFrameRendered(): void {
+    this.resolveDrawnFrame?.();
+    this.resolveDrawnFrame = undefined;
+  }
+
+  protected drawWithShadows(): Promise<boolean> {
+    this.mainDirectionalLight.shadow.needsUpdate = true;
+    return new Promise((resolve) => {
+      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
+      this.resolveDrawnFrame = () => {
+        clearTimeout(framesStopped);
+        resolve(true);
+      };
+    });
+  }
+
   public abstract moveCameraToURLLocation(): void;
   public abstract onSwitchOff(nextSceneName?: SceneName): void;
 
@@ -1369,6 +1428,10 @@ export abstract class HexagonScene {
     this.fog.far = desiredFar;
   }
 
+  protected get sunShadowStrength(): number {
+    return 1;
+  }
+
   /**
    * Fade/freeze the main shadow WITHOUT touching light topology. Toggling
    * `castShadow` on the light invalidates every material's shader graph — a
@@ -1381,7 +1444,7 @@ export abstract class HexagonScene {
       return;
     }
     const shadow = this.mainDirectionalLight.shadow;
-    shadow.intensity = active ? 1 : 0;
+    shadow.intensity = active ? this.sunShadowStrength : 0;
     shadow.autoUpdate = false;
     if (active) shadow.needsUpdate = true;
   }
@@ -1441,3 +1504,5 @@ export abstract class HexagonScene {
     this.cameraTransitionListeners.forEach((listener) => listener(status));
   }
 }
+
+const isTouch = (event: MouseEvent): boolean => (event as PointerEvent).pointerType === "touch";

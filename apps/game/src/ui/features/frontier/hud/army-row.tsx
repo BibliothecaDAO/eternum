@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import type { DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 
+import { KeptOaths } from "../army/kept-oaths";
 import { BaneFigure } from "../day/bane-mark";
 import { DeepDrain, EtherealMark, OathWaitingBadge } from "./army-token";
 
@@ -77,7 +78,7 @@ export const OpenSlotCard = ({
 }: {
   number: number | undefined;
   filling?: string;
-  start?: { bar: StaminaBar; words: string };
+  start?: { bar: StaminaBar; words: string; oaths: number };
   onDeploy: () => void;
 }) => (
   <div className="frontier-slot" data-slot-state="open" data-tip={start?.words}>
@@ -85,6 +86,7 @@ export const OpenSlotCard = ({
     <span className="frontier-slot__body">
       <span className="frontier-slot__title">
         {number === undefined ? words.deployWord : words.armySlot.open(number)}
+        <KeptOaths oaths={start?.oaths ?? 0} size={16} />
       </span>
       {start && <HudStamina stamina={start.bar} />}
     </span>
@@ -92,13 +94,6 @@ export const OpenSlotCard = ({
       {words.deployWord}
     </HudButton>
   </div>
-);
-
-export const LockedSlotLine = ({ number, rank }: { number: number; rank: string }) => (
-  <p className="frontier-slots__locked">
-    <Icon name="lock" size={14} />
-    {words.armySlot.unlocksAt(number, rank)}
-  </p>
 );
 
 export const ArmySlotsCard = ({ count, children }: { count?: string; children: ReactNode }) => (
@@ -124,7 +119,7 @@ const SlotNumber = ({ number }: { number: number | undefined }) => (
 
 const StaminaFigure = ({ current, max }: { current: number | undefined; max: number | undefined }) => (
   <span className="frontier-slot__figure tabular-nums">
-    <BaneFigure figure="stamina" altered={current !== undefined && max !== undefined && current < max}>
+    <BaneFigure figure="Traveller" altered={current !== undefined && max !== undefined && current < max}>
       {words.staminaReading(current, max)}
       <Icon name="stamina" size={14} alt={words.stamina} />
     </BaneFigure>

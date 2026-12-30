@@ -1,11 +1,13 @@
 import { gameRegistryRow } from "../test-support/game-registry";
 import {
+  ARMY_RELIC_KINDS,
   BiomeType,
   BiomeTypeToId,
   getNeighborHexes,
   StructureType,
   TileOccupier,
   RESOURCE_PRECISION_BIGINT,
+  type VeilBossKind,
 } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -13,14 +15,18 @@ import {
   nativeTilePackingConstants,
   type NativeModelName,
 } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeFamilyConstants,
+  nativeOathConstants,
+  nativeRuleConstants,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
-import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
+import { attacksToWin, forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
+import { nextStaminaRefill, realmSlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
-import { logisticsStamina } from "./attribute-tiers";
 import { setBlockTimestampSource } from "./timestamp";
 
 const GAME_ID = 28;
@@ -46,22 +52,42 @@ const NO_BOOSTS = {
 type Tile = { col: number; row: number; alt?: boolean };
 type Category = "Knight" | "Archer" | "Paladin";
 
-function frontier() {
+const FRONTIER_ONLY_MODELS: ReadonlySet<NativeModelName> = new Set([
+  "ArmyDay",
+  "ArmyProgress",
+  "ArmyRelicEffect",
+  "ArmyStamina",
+  "DeepRules",
+  "DeepTick",
+  "ExpeditionSite",
+  "HomeAspect",
+  "PowerEffects",
+  "VeilBoss",
+]);
+
+const frontier = () => match(nativeFamilyConstants.FRONTIER);
+const blitz = () => match(nativeFamilyConstants.BLITZ);
+
+function match(family: number) {
+  const isBlitz = family === nativeFamilyConstants.BLITZ;
   ClientConfigManager.instance().setActiveGame(GAME_ID);
   setBlockTimestampSource(() => NOW);
   const store = new NativeFactStore();
   store.setSnapshot({ gameId: GAME_ID, complete: true, actor: `0x${PLAYER.toString(16)}`, timestamp: NOW });
   const ids = new Map<string, string>();
   const write = (model: NativeModelName, value: Record<string, unknown>) => {
+    if (isBlitz && FRONTIER_ONLY_MODELS.has(model)) return;
     const identity = `${model}:${nativeRowDefinitions[model].keys.map((key) => String(value[key])).join(":")}`;
     const id = ids.get(identity) ?? `0x${(ids.size + 1).toString(16)}`;
     ids.set(identity, id);
     store.applyFacts([{ model, key: id, value }]);
   };
+  const { mode_rules } = release.definition.rules;
   write("SliceRules", {
     ...release.definition.rules,
     game_id: GAME_ID,
-    day_unit_seconds: DAY,
+    mode_rules: isBlitz ? mode_rules & ~nativeRuleConstants.UNOWNED_TARGETS : mode_rules,
+    day_unit_seconds: isBlitz ? 0 : DAY,
     battle_config: { ...release.definition.rules.battle_config, regular_immunity_ticks: 0 },
     troop_stamina_config: {
       ...release.definition.rules.troop_stamina_config,
@@ -84,6 +110,7 @@ function frontier() {
     gameRegistryRow({
       game_id: GAME_ID,
       name: "0",
+      family,
       start_settling_at: "0",
       start_main_at: String(START),
       scheduled_end_at: String(START + DAY * 50),
@@ -142,11 +169,12 @@ function frontier() {
       day = 0,
       cooldownEnd = 0,
       bladeRank = 0,
-      logistics = 0,
-      slotted = logistics > 0,
+      staminaLevel = 0,
+      slotted = staminaLevel > 0,
       stamina = 100n,
       settledAt = NOW,
       oaths = 0,
+      refills = 0,
     } = {},
   ) => {
     write("ExplorerTroops", {
@@ -163,11 +191,11 @@ function frontier() {
       },
     });
     if (slotted)
-      write("ArmySlot", {
-        game_id: GAME_ID,
-        structure_id: owner,
-        epoch: BigInt(day),
-        slot: 0,
+      write("RealmSlot", {
+        ...realmSlotKey({ game_id: GAME_ID, owner }, 0),
+        day: BigInt(day),
+        refills,
+        oaths: 0,
         explorer_id,
         stamina: { amount: stamina, settled_at: settledAt, remainder: 0 },
       });
@@ -175,13 +203,14 @@ function frontier() {
     write("ArmyProgress", {
       game_id: GAME_ID,
       explorer_id,
-      logistics,
+      logistics: 0,
       oath_slots: 1,
       oaths,
       oath_pick: oathPick,
     });
+    if (staminaLevel > 0) write("ArmyStamina", { game_id: GAME_ID, explorer_id, level: staminaLevel });
     write("ArmyDay", { game_id: GAME_ID, explorer_id, day: BigInt(day) });
-    for (const kind of ["Blade", "Ward", "Plunder", "StaminaRegen"]) {
+    for (const kind of ARMY_RELIC_KINDS) {
       const rank = kind === "Blade" ? bladeRank : 0;
       write("ArmyRelicEffect", { game_id: GAME_ID, explorer_id, kind, rank, expires_at: rank ? BigInt(NOW + 60) : 0n });
     }
@@ -277,7 +306,12 @@ function frontier() {
       data: BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
     });
 
-  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast };
+  const toWin = (attacker: number, target: number, at = NOW, armyOf?: bigint) =>
+    attacksToWin(store, { game_id: GAME_ID, entity_id: attacker }, { game_id: GAME_ID, entity_id: target }, at, {
+      armyOf,
+    });
+
+  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast, toWin };
 }
 
 const structureRow = (entity_id: number, owner: bigint, category: number) => ({
@@ -456,6 +490,55 @@ describe("one attack forecast for every combat surface", () => {
     expect(refusalOf(game.forecast(10, 60, NOW, { besideTarget: true }))).toBe("fights");
   });
 
+  it("counts the attacks a rested army needs to win, from any distance and whatever stamina it has left", () => {
+    const site = { col: 100, row: 100 };
+    const against = (guards: number, options: { steps?: number; stamina?: bigint } = {}) => {
+      const game = frontier();
+      game.home(1, PLAYER, 1);
+      game.camp(60, site, [[guards, "Knight"]]);
+      game.army(10, 1, beside(site, options.steps ?? 1), { count: 2_000, stamina: options.stamina });
+      return game.toWin(10, 60);
+    };
+    expect(against(1_000)).toBe(2);
+    expect(against(1_000, { steps: 4 })).toBe(2);
+    expect(against(1_000, { stamina: 0n })).toBe(2);
+    expect(against(100)).toBe(1);
+    expect(against(20_000)).toBeNull();
+  });
+
+  it("counts the attacks the same army would need at another size", () => {
+    const game = frontier();
+    game.home(1, PLAYER, 1);
+    const site = { col: 100, row: 100 };
+    game.camp(60, site, [[1_000, "Knight"]]);
+    game.army(10, 1, beside(site), { count: 300 });
+    game.army(11, 1, beside(site, 2), { count: 2_000 });
+    expect(game.toWin(10, 60)).toBeNull();
+    expect(game.toWin(10, 60, NOW, troops(2_000))).toBe(game.toWin(11, 60));
+    expect(game.toWin(11, 60, NOW, troops(300))).toBeNull();
+  });
+
+  it("takes a camp's guards as structure guards in Blitz, where a Knight army hits them harder, and not in Frontier", () => {
+    const site = { col: 100, row: 100 };
+    const attackOnCamp = (game: ReturnType<typeof match>) => {
+      game.home(1, PLAYER, 1);
+      game.camp(60, site, [[1_000, "Paladin"]]);
+      game.army(10, 1, beside(site));
+      return game.forecast(10, 60);
+    };
+    const open = attackOnCamp(frontier());
+    const stormed = attackOnCamp(blitz());
+    expect([open, stormed].map((forecast) => forecast?.sides?.defender?.guarding)).toEqual([false, true]);
+    const field = blitz();
+    field.home(1, PLAYER, 1);
+    field.home(2, RIVAL, 2);
+    field.terrain(site);
+    field.army(20, 2, site, { category: "Paladin" });
+    field.army(10, 1, beside(site));
+    const ratio = Number(guardLoss(stormed)) / Number(guardLoss(field.forecast(10, 20)));
+    expect(ratio).toBeCloseTo(1.15, 2);
+  });
+
   it("refuses a structure's guard attacking an army, which stands in the open, from any distance (8f626c)", () => {
     const game = frontier();
     game.home(2, RIVAL, 2);
@@ -515,8 +598,8 @@ describe("one attack forecast for every combat surface", () => {
     game.home(1, PLAYER, 1);
     game.deepSite(50, DEEP, 300);
     const base = release.definition.rules.troop_stamina_config.stamina_knight_max;
-    const maximum = base + logisticsStamina(5);
-    game.army(10, 1, beside(DEEP), { logistics: 5, stamina: BigInt(maximum) });
+    const maximum = base + 6 * nativeRuleConstants.RESEARCH_STEP_STAMINA;
+    game.army(10, 1, beside(DEEP), { staminaLevel: 6, stamina: BigInt(maximum) });
     const forecast = game.forecast(10, 50);
     expect(forecast?.sides?.attacker.troops.staminaMax).toBe(maximum);
     expect(forecast?.outcome === "fights" && forecast.exchange.attacker.stamina.amount).toBeGreaterThan(base);
@@ -585,8 +668,93 @@ describe("one attack forecast for every combat surface", () => {
       expect(endingProjected!.exchange.defenderLoss).toBeLessThan(readyWithSkill.exchange.defenderLoss);
     }
 
+    const slotted = { slotted: true, settledAt: nearDayEnd, oaths: skill };
+    const fifthRefill = campWorld();
+    fifthRefill.army(10, 1, beside(site), { ...slotted, stamina: 2n, refills: 4 });
+    const partlyFull = campWorld();
+    partlyFull.army(10, 1, beside(site), {
+      ...slotted,
+      stamina: BigInt(2 + nextStaminaRefill({ current: 0, max: maxKnight }, 4)),
+    });
+    const fromPartBar = partlyFull.forecast(10, 40, nearDayEnd);
+    expect(fromPartBar?.outcome).toBe("fights");
+    const afterFifth = projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd));
+    if (fromPartBar?.outcome === "fights") {
+      expect(afterFifth?.exchange.attackerLoss).toBe(fromPartBar.exchange.attackerLoss);
+      expect(afterFifth?.exchange.defenderLoss).toBe(fromPartBar.exchange.defenderLoss);
+      expect(afterFifth?.exchange.attacker.stamina).toEqual(fromPartBar.exchange.attacker.stamina);
+    }
+
     const distantGame = campWorld();
     distantGame.army(10, 1, beside(site, 3), { stamina: 2n });
     expect(projectedFightOf(distantGame.forecast(10, 40))).toBeUndefined();
+  });
+});
+
+describe("the powers of the Veil bosses in the forecast", () => {
+  const SITE = { col: 10, row: 10 };
+  const [BESIDE] = getNeighborHexes(SITE.col, SITE.row);
+  const HOME = 1;
+  const ARMY = 100;
+  const GUARD = 200;
+  const TICK = BigInt(Math.floor(NOW / Number(release.definition.rules.tick_config.armies_tick_in_seconds)));
+  const NONE = { venom: 0, venom_tick: 0n, charm: 0, shield: 0n, inferno_foe: 0n, inferno_hits: 0 };
+
+  const facing = (count: number, guards: number, category: Category = "Knight") => {
+    const world = frontier();
+    world.home(HOME, PLAYER, 1);
+    world.army(ARMY, HOME, BESIDE!, { count });
+    world.camp(GUARD, SITE, [[guards, category]]);
+    world.terrain(SITE, BiomeType.Underground);
+    const boss = ({ kind, points, beaten }: { kind: VeilBossKind; points: number; beaten: boolean }) =>
+      world.write("VeilBoss", {
+        game_id: GAME_ID,
+        structure_id: HOME,
+        epoch: 0n,
+        kind,
+        points,
+        troops_counted: 0n,
+        site_id: beaten ? 999 : GUARD,
+        beaten,
+      });
+    const carries = (entity_id: number, effects: Partial<typeof NONE>) =>
+      world.write("PowerEffects", { game_id: GAME_ID, entity_id, slot: 0, ...NONE, ...effects });
+    const losses = (at = NOW) => {
+      const forecast = world.forecast(ARMY, GUARD, at);
+      if (forecast?.outcome !== "fights") throw new Error(`No fight: ${refusalOf(forecast)}`);
+      return [forecast.exchange.attackerLoss, forecast.exchange.defenderLoss];
+    };
+    return { boss, carries, losses };
+  };
+
+  it("gives an army the power its Realm won today and nothing while the boss stands", () => {
+    const { boss, carries, losses } = facing(30_000, 30_000);
+    carries(ARMY, { inferno_foe: BigInt(GUARD), inferno_hits: 2 });
+    expect(losses()).toEqual([troops(10_000), troops(10_000)]);
+    boss({ kind: "Wyvern", points: 30, beaten: true });
+    expect(losses()).toEqual([troops(10_000), troops(13_000)]);
+  });
+
+  it("gives the living boss its power against the army that attacks it", () => {
+    const { boss, losses } = facing(8_000, 27_000, "Archer");
+    expect(losses()[0]).toBe(troops(7_200));
+    boss({ kind: "Basilisk", points: 10, beaten: false });
+    expect(losses()[0]).toBe(troops(8_000));
+  });
+
+  it("takes the losses from the shield first and lets a charmed foe deal less", () => {
+    const { carries, losses } = facing(30_000, 30_000);
+    carries(ARMY, { shield: troops(3_000) });
+    carries(GUARD, { charm: 10 });
+    expect(losses()).toEqual([troops(6_500), troops(10_000)]);
+  });
+
+  it("fights with the troops Venom has left, and leaves a guard its last one", () => {
+    const { carries, losses } = facing(30_000, 30_000);
+    carries(GUARD, { venom: 30, venom_tick: TICK - 100n });
+    carries(ARMY, { venom: 30, venom_tick: TICK - 200n });
+    expect(losses()).toEqual([troops(9_000), troops(8_000)]);
+    carries(GUARD, { venom: 30, venom_tick: TICK - 5_000n });
+    expect(losses()).toEqual([0n, troops(1)]);
   });
 });

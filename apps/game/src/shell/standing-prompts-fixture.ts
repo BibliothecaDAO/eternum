@@ -1,5 +1,12 @@
 import { loadOpening } from "@/ui/features/frontier/opening/opening-store";
 
+import { useClearPlace } from "./standing-prompts";
+
+export const ClearPlace = ({ place, isClear = true }: { place: "match" | "home"; isClear?: boolean }) => {
+  useClearPlace(place, isClear);
+  return null;
+};
+
 export const accountAnswers = () => {
   const account = {
     seen: new Set<string>(),

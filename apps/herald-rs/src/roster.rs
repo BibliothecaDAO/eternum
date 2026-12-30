@@ -3,8 +3,10 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use crate::decode::row_key;
+use crate::eternal_glory::eternal_glory;
 use crate::felt::Felt;
 use crate::fold::Fold;
+use crate::race::race_goal;
 use crate::schema::Registry;
 use crate::values::{Fact, felt, field, number};
 
@@ -16,6 +18,7 @@ pub struct RosterMember {
     pub owner: String,
     glory: String,
     ancient_seal: bool,
+    eternal_glory: String,
 }
 
 fn game_facts(fold: &Fold, registry: &Registry, model: &str, game: u32) -> Vec<Fact> {
@@ -48,7 +51,7 @@ pub fn build_aspect_roster(
     game: u32,
     aspect: i64,
 ) -> Result<Option<Vec<RosterMember>>, String> {
-    if game_facts(fold, registry, "RaceRules", game).is_empty() {
+    if race_goal(fold, registry, game).is_none() {
         return Ok(None);
     }
     let glory = by_entity(game_facts(fold, registry, "RaceMember", game));
@@ -83,6 +86,7 @@ pub fn build_aspect_roster(
                 owner: owner.hex(),
                 glory: points.decimal(),
                 ancient_seal: seals.contains(&owner),
+                eternal_glory: eternal_glory(fold, registry, owner)?,
             })
         })
         .collect::<Result<Vec<_>, String>>()

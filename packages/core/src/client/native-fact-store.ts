@@ -40,10 +40,10 @@ export type ReadKeys<M extends NativeModelName> = {
 
 export type NativeFactResult<Row> = Known<Row>;
 
-type UnusedArmySlot = { unused: true; known?: never; unknown?: never };
+type UnusedSlot = { unused: true; known?: never; unknown?: never };
 type AbsenceResult<M extends NativeModelName> =
   | NativeFactResult<NativeRows[M]>
-  | (M extends "ArmySlot" ? UnusedArmySlot : never);
+  | (M extends "RealmSlot" | "TroopSlot" ? UnusedSlot : never);
 
 type Fact = NativeRows[NativeModelName];
 type StoredFact = { readonly row: Fact; readonly wireId: string };
@@ -125,7 +125,7 @@ export class NativeFactStore implements GameSyncStore {
   requireOrAbsent<M extends NativeModelName>(
     model: M,
     keys: ReadKeys<M>,
-  ): NativeFactResult<NativeRows[M]> | UnusedArmySlot {
+  ): NativeFactResult<NativeRows[M]> | UnusedSlot {
     const present = this.get(model, keys);
     if (present) return { known: present };
     const definition = definitions[model];
@@ -272,13 +272,13 @@ export class NativeFactStore implements GameSyncStore {
       yield this.models.get("ExplorerTroops")!.get(key)!.row as NativeRows["ExplorerTroops"];
   }
 
-  revealedInRegion(
+  sitesInRegion(
     gameId: number,
     spacing: number,
     region: { col: number; row: number },
-  ): IterableIterator<NativeRows["TileOpt"]> {
-    return this.rowsInGroup("TileOpt", gameId, `region:${spacing}`, `${region.col}:${region.row}`, (tile) => [
-      `${Math.floor(tile.col / spacing)}:${Math.floor(tile.row / spacing)}`,
+  ): IterableIterator<NativeRows["ExpeditionSite"]> {
+    return this.rowsInGroup("ExpeditionSite", gameId, `region:${spacing}`, `${region.col}:${region.row}`, (site) => [
+      `${Math.floor(site.col / spacing)}:${Math.floor(site.row / spacing)}`,
     ]);
   }
 

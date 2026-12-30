@@ -3,13 +3,17 @@
  * out of the main suite (they were half of its time).
  */
 export const ASSET_CHECK_FILES = [
+  "build/sound-files.test.ts",
   "src/three/terrain/terrain-prop-pool-capacity.test.ts",
   "src/three/characters/ships/ship-design.test.ts",
-  "src/three/structures/realm-view-kit.test.ts",
   "src/three/constants/army-plate-height.test.ts",
   "src/three/characters/clip-troops/clip-troop-strides.test.ts",
   "src/three/scenes/hexception-building-assets.test.ts",
+  "src/three/structures/painted-models.test.ts",
   "build/renderer-vite-config.test.ts",
+  "src/test-isolation/file-boundary.test.ts",
+  "scripts/generate-patch-notes.test.ts",
+  "scripts/patch-notes-checklist.test.ts",
   "scripts/**/*.test.mjs",
 ];
 

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 import { GameClientApp } from "../../game-client-app";
 import { FirstFrame } from "../../shell/first-frame";
-import { SceneRoute } from "../../scene-route";
 import { installLabChain } from "./lab-chain";
 import { keptLabGame, LAB_SCENARIOS } from "./lab-games";
 
@@ -29,9 +28,5 @@ export const LabGameRoute = () => {
         {state}
       </div>
     );
-  return (
-    <SceneRoute fallback={<FirstFrame />}>
-      <GameClientApp />
-    </SceneRoute>
-  );
+  return <GameClientApp />;
 };

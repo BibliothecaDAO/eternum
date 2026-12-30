@@ -2,7 +2,7 @@ import { LAYERSWAP_SOURCES } from "@realms-world/chain";
 import { expect, it } from "vitest";
 
 import { checkLayerswapRoutesWhenDue, handleLayerswapRoutes, type RouteCheckWorld } from "./layerswap-routes";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const NOW = 2_000_000;

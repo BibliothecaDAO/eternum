@@ -57,14 +57,13 @@ it("lets the shard signer register a home source while the ledger signer awaits 
       },
     } as never,
   );
-  const refunding = relay.refundSlot({ chainId: "0x1", slotId: 1 });
+  let refunded = false;
+  const refunding = relay.refundSlot({ chainId: "0x1", slotId: 1 }).then(() => {
+    refunded = true;
+  });
   await entered;
-  const entry = relay.realmEntry({ chainId: "0x1", gameId: 1, realmId: 1, realmsId: "0x1", account: "0x2" });
-  const registered = await Promise.race([
-    entry.then(() => true),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
-  ]);
+  await relay.realmEntry({ chainId: "0x1", gameId: 1, realmId: 1, realmsId: "0x1", account: "0x2" });
+  expect(refunded).toBe(false);
   release();
-  await Promise.all([refunding, entry]);
-  expect(registered).toBe(true);
+  await refunding;
 });

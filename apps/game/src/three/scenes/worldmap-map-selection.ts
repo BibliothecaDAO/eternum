@@ -1,6 +1,12 @@
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
+import type { HexPosition } from "@bibliothecadao/types";
+
+export function selectedArmyTarget(): HexPosition | null {
+  const { mapSelection } = useUIStore.getState();
+  return mapSelection?.kind === "army" && mapSelection.tile !== "own" ? mapSelection.tile : null;
+}
 
 /**
  * Lends the map's projection to the selection (map-selection.ts): a selected army or structure is shown where the

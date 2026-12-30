@@ -4,7 +4,7 @@ import type { IdentityAuth } from "./auth";
 import { handleFragmentPrice } from "./fragment-price";
 import type { LordsQuoteReader } from "./lords-price";
 import type { ShopAccess } from "./shop-game";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const GAME = "chain=0x1&game=1";

@@ -1,11 +1,12 @@
 import { LAYER_PLACES } from "@bibliothecadao/types";
 import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
+import { MIST_HEX } from "@/tokens";
+import { mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
 import { WORLD_ATMOSPHERE_PRESETS } from "./world-atmosphere-presets";
 
-function createFixture() {
+function createFixture(noon?: "day" | "realmDay") {
   const scene = new Scene();
   scene.background = new Color(0x111111);
 
@@ -17,7 +18,7 @@ function createFixture() {
   const ambientLight = new AmbientLight(0xcccccc, 0.5);
   const fog = new Fog(0x222222, 5, 50);
 
-  const manager = new WorldAtmosphereController(scene, directionalLight, hemisphereLight, ambientLight, fog);
+  const manager = new WorldAtmosphereController(scene, directionalLight, hemisphereLight, ambientLight, fog, noon);
   manager.params.progressSmoothing = 1;
   manager.params.sunPositionEasing = 1;
   manager.params.colorTransitionSpeed = 1;
@@ -35,6 +36,18 @@ function findMoonLight(scene: Scene, mainDirectionalLight: DirectionalLight): Di
 }
 
 describe("WorldAtmosphereController", () => {
+  it("warms the Castle at noon and shares the Surface night", () => {
+    const realm = createFixture("realmDay");
+    const surface = createFixture();
+    for (const fixture of [realm, surface]) fixture.manager.update(50);
+    expect(realm.directionalLight.color.getHex()).toBe(WORLD_ATMOSPHERE_PRESETS.realmDay.sunColor);
+    expect(surface.directionalLight.color.getHex()).toBe(WORLD_ATMOSPHERE_PRESETS.day.sunColor);
+    for (const fixture of [realm, surface]) fixture.manager.update(100);
+    expect(readLighting(realm)).toEqual(readLighting(surface));
+    realm.manager.dispose();
+    surface.manager.dispose();
+  });
+
   it("preserves the existing moonlit night underground regardless of game cycle or weather", () => {
     const fixture = createFixture();
     const expected = createFixture();
@@ -77,7 +90,7 @@ describe("WorldAtmosphereController", () => {
     },
   );
 
-  it("fades each underground place into its own mist, with 35% of the day's light through it", () => {
+  it("fades each underground place into the same purple mist, with 35% of the day's light through it", () => {
     const places = Object.values(LAYER_PLACES).filter((place) => place !== null);
     const fogs = places.map((place) => {
       const fixture = createFixture();
@@ -85,10 +98,10 @@ describe("WorldAtmosphereController", () => {
       const fog = fixture.fog.color.getHex();
       fixture.manager.dispose();
       const midday = new Color().setHex(WORLD_ATMOSPHERE_PRESETS.day.fogColor);
-      expect(fog).toBe(mistColourOf(MIST_LOOKS[place].top).lerp(midday, 0.35).getHex());
+      expect(fog).toBe(mistColourOf(MIST_HEX.top).lerp(midday, 0.35).getHex());
       return fog;
     });
-    expect(new Set(fogs).size).toBe(places.length);
+    expect(new Set(fogs).size).toBe(1);
   });
 
   it("darkens an underground place as the day turns to night", () => {
@@ -100,7 +113,7 @@ describe("WorldAtmosphereController", () => {
       return fog;
     };
     const night = new Color().setHex(WORLD_ATMOSPHERE_PRESETS.deepNight.fogColor);
-    expect(fogAt(0)).toBe(mistColourOf(MIST_LOOKS.deep.top).lerp(night, 0.35).getHex());
+    expect(fogAt(0)).toBe(mistColourOf(MIST_HEX.top).lerp(night, 0.35).getHex());
     expect(fogAt(0)).not.toBe(fogAt(50));
   });
 

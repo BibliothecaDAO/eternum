@@ -4,13 +4,13 @@ import { configureLedger, setupCalls, setupPresenceReader } from "./ledger";
 import { environments } from "./settings";
 import type { PrivateStore } from "./private-store";
 
-const assets = { ledger: "0x10", lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" };
+const assets = { ledger: "0x10", lords: "0x11", chests: "0x13", cosmetics: "0x14" };
 const calls = setupCalls(environments.dev, assets, "0x33");
 const metadata = calls.filter((call) => call.entrypoint === "set_attrs_raw_to_ipfs_cid");
 const head = 16_200_000;
 
 test.each([0, 1, 16_199_997, head])(
-  "metadata scans start at deployment block %i, searched once per collection",
+  "at each head, metadata is scanned once per collection from its deployment block %i, searched once",
   async (deployed) => {
     const getClassHashAt = mock(async (_address: string, block: number) => {
       if (block < deployed) throw { code: 20 };
@@ -23,8 +23,9 @@ test.each([0, 1, 16_199_997, head])(
     expect(searches).toBeLessThanOrEqual(52);
     expect(getClassHashAt.mock.calls.filter(([, block]) => block === head)).toHaveLength(2);
     expect(getEvents.mock.calls.every(([request]) => request.from_block.block_number === deployed)).toBe(true);
-    expect(getEvents).toHaveBeenCalledTimes(metadata.length);
+    expect(getEvents).toHaveBeenCalledTimes(2);
     await Promise.all(metadata.map((call) => read(call, head + 1)));
+    expect(getEvents).toHaveBeenCalledTimes(4);
     expect(getClassHashAt.mock.calls).toHaveLength(searches);
   },
 );
@@ -82,7 +83,7 @@ test("apply starts every presence read together", async () => {
     () => {},
     read,
   );
-  await Bun.sleep(0);
+  await new Promise((resolve) => setImmediate(resolve));
   try {
     expect(read).toHaveBeenCalledTimes(calls.length);
   } finally {

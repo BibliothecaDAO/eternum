@@ -1,9 +1,11 @@
+import type { ProviderInterface } from "starknet";
 import { expect, it } from "vitest";
 
 import {
   lordsCentsTextOf,
   lordsShortTextOf,
   lordsTextOf,
+  raceRewardsReader,
   tokenBalanceTextOf,
   tokenTextOf,
   tokenUnitsOf,
@@ -70,4 +72,18 @@ it("reads a wallet's token balances in full, truncated: two decimals from one, f
   expect(tokenBalanceTextOf(7_999_999_999_999_999_999_999n, 18)).toBe("7,999.99");
   expect(tokenBalanceTextOf(50_000_000_000_000n, 18)).toBe("<0.0001");
   expect(tokenBalanceTextOf(0n, 18)).toBe("0");
+});
+
+it("keeps a paid prize's transfer when the day it was paid cannot be read", async () => {
+  const paymentOn = (getBlockWithTxHashes: () => Promise<{ timestamp: number }>) => {
+    const getEvents = async () => ({ events: [{ transaction_hash: "0xabc", block_hash: "0xb1" }] });
+    const chain = { getEvents, getBlockWithTxHashes } as unknown as ProviderInterface;
+    return raceRewardsReader(chain, "0x9").racePayment("0x1", 2, 7, 0);
+  };
+  const paidAt = 1_800_000_000;
+  expect(await paymentOn(async () => ({ timestamp: paidAt }))).toEqual({ transactionHash: "0xabc", paidAt });
+  expect(await paymentOn(() => Promise.reject(new Error("rate limited")))).toEqual({
+    transactionHash: "0xabc",
+    paidAt: null,
+  });
 });

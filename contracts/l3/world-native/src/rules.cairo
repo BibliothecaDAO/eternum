@@ -1,18 +1,16 @@
 pub const RELIC_BLADE_BPS: u32 = 1000;
 pub const RELIC_WARD_BPS: u32 = 500;
-pub const RELIC_PLUNDER_BPS: u32 = 2000;
-pub const RELIC_ANTIDOTE_TROOPS_PER_RANK: u32 = 10;
+pub const RELIC_ANTIDOTE_TROOPS_PER_RANK: u32 = 20;
 pub const STAMINA_REGEN_RELIC_STEP_PERCENT: u32 = 20;
 pub const ATTRIBUTE_CAP: u8 = 5;
 pub const SCOUT_EXPLORE_STAMINA: u8 = 10;
-pub const FRONTIER_ARCHER_DAMAGE_PERCENT: u8 = 85;
-pub const FRONTIER_SCOUT_DAMAGE_PERCENT: u8 = 70;
-pub const FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT: u8 = 90;
-pub const LOGISTICS_STEP_STAMINA: u8 = 30;
-pub const CATCH_UP_LIMIT: u8 = 3;
+pub const FRONTIER_ARCHER_DAMAGE_PERCENT: u8 = 80;
+pub const FRONTIER_SCOUT_DAMAGE_PERCENT: u8 = 80;
+pub const BLITZ_SCOUT_DAMAGE_PERCENT: u8 = 70;
+pub const RESEARCH_STEP_STAMINA: u8 = 10;
 
-pub fn logistics_stamina(tier: u8) -> u64 {
-    LOGISTICS_STEP_STAMINA.into() * tier.into()
+pub fn research_stamina(level: u16) -> u64 {
+    RESEARCH_STEP_STAMINA.into() * level.into()
 }
 
 pub const RESOURCE_PRECISION: u128 = 1000000000;
@@ -26,6 +24,18 @@ pub struct TroopDamageConfig {
     pub t1_damage_value: u128,
     pub t2_damage_multiplier: u128, // Fixed
     pub t3_damage_multiplier: u128,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct ArmySlotRules {
+    pub first: u8,
+    pub most: u8,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct StaminaTierRules {
+    pub t2_max_bonus: u16,
+    pub t3_max_bonus: u16,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -180,7 +190,6 @@ pub const ENTRY_OPEN: u8 = 1;
 pub const ENTRY_ROSTER: u8 = 2;
 
 pub const HOME_REWARDS: u32 = 1;
-pub const DISCOVER_CAMPS: u32 = 2;
 pub const UNOWNED_TARGETS: u32 = 32;
 pub const CAPTURE_VILLAGES: u32 = 64;
 pub const DEPTH_CONTENTS: u32 = 128;
@@ -513,9 +522,14 @@ pub const DEEP_FOUNDATION: u8 = 0;
 pub const DEEP_CORE: u8 = 1;
 pub const DEEP_MINE: u8 = 2;
 pub const DEEP_ALTAR: u8 = 3;
-pub const DEEP_KIND_COUNT: u8 = 4;
-pub const DEEP_GROWTH_LIMIT: u8 = 2;
-pub const DEEP_SITE_SPACING: u128 = 3;
+pub const DEEP_RICH_CORE: u8 = 4;
+pub const DEEP_RICH_MINE: u8 = 5;
+pub const DEEP_ALTAR_TRAVELLER: u8 = 6;
+pub const DEEP_ALTAR_HUNTER: u8 = 7;
+pub const DEEP_ALTAR_WORKER: u8 = 8;
+pub const DEEP_ALTAR_WARRIOR: u8 = 9;
+pub const DEEP_KIND_COUNT: u8 = 10;
+pub const DEEP_GROWTH_LIMIT: u8 = 1;
 pub const DEEP_GUARD_SLOTS: u8 = 4;
 pub const DEEP_CATCH_UP_GUARD_TICKS: u64 = 900;
 pub const DEEP_CATCH_UP_DEATH_TICKS: u64 = 60;

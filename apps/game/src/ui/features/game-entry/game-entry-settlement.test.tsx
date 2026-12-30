@@ -1,8 +1,5 @@
 import { act } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
-import { ordersOfAspect } from "@bibliothecadao/types";
+import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -11,6 +8,8 @@ const state = vi.hoisted(() => ({
   /** What each founding asked the chain for: settle_season's props, the signer left out. */
   founded: [] as { order?: number; selectedRealm?: number }[],
   refused: false,
+  foundedBefore: false,
+  olderNumbers: false,
   closed: false,
   navigate: vi.fn(),
   milestone: vi.fn(),
@@ -26,6 +25,7 @@ const state = vi.hoisted(() => ({
 const chainAnswer = vi.hoisted(() => (hash: string) => {
   if (state.refused) return { hash, block: 3, status: "REJECTED", revertReason: "realm already settled" };
   state.settled = true;
+  if (state.foundedBefore) return { hash, block: 3, status: "REJECTED", revertReason: "owner already settled" };
   return { hash, block: 3, status: "SUCCEEDED" };
 });
 vi.mock("react-router-dom", async (original) => ({
@@ -63,6 +63,7 @@ vi.mock("@/init/bootstrap", () => ({
       network: { provider: { provider: {} } },
       systemCalls: {
         settle_season: async ({ order, selectedRealm }: { order?: number; selectedRealm?: number }) => {
+          if (state.olderNumbers) throw new GameOnOlderNumbersError("https://herald.test", "50");
           state.founded.push({ order, selectedRealm });
           return { transaction_hash: "0xf" };
         },
@@ -80,15 +81,19 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 }));
 vi.mock("@/ui/layouts/game-entry-timeline", () => ({ markGameEntryMilestone: state.milestone }));
 
+import { GameOnOlderNumbersError } from "@bibliothecadao/eternum/game-client";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
+import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { GameEntryModal } from "./game-entry-modal";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   state.refused = false;
+  state.foundedBefore = false;
+  state.olderNumbers = false;
   state.closed = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -108,27 +113,13 @@ const openEntry = async (entryIntent: "play" | "settle") => {
   });
   // The relay registers the home's source before founding: this account names no Realm and holds no ticket.
   vi.stubGlobal("fetch", async () => Response.json({}));
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={query}>
-        <MemoryRouter>
-          <GameEntryModal isOpen game={{ chainId: "0xa1", gameId: 8 }} entryIntent={entryIntent} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    ),
+  const { page: host } = await openLauncherPage(
+    { "/": <GameEntryModal isOpen game={{ chainId: "0xa1", gameId: 8 }} entryIntent={entryIntent} /> },
+    { at: "/", land: false },
   );
   await act(async () => vi.advanceTimersByTimeAsync(0));
   await act(async () => vi.advanceTimersByTimeAsync(100));
-  return {
-    host,
-    close: async () => {
-      await act(async () => root.unmount());
-      query.clear();
-    },
-  };
+  return { host, close: leaveLauncherPages };
 };
 
 const enteredAt = () => String(state.navigate.mock.calls[0]?.[0]);
@@ -139,9 +130,7 @@ it.each(["play", "settle"] as const)(
     state.settled = false;
     const { host, close } = await openEntry(entryIntent);
     try {
-      expect([...host.querySelectorAll("button")].some((button) => button.textContent === words.countdown.create)).toBe(
-        false,
-      );
+      expect(buttonSaying(host, words.launcherFounding.create)).toBeUndefined();
       expect(state.navigate).toHaveBeenCalledTimes(1);
       expect(enteredAt()).toBe("/g/0xa1/8/map");
       expect(state.milestone.mock.calls.filter(([name]) => name === "enter-game-started")).toHaveLength(1);
@@ -166,6 +155,40 @@ it("founds a home whose game client closed before its answer by the confirmed re
   }
 });
 
+it("takes a player in whose founding before a reload stood, with no failure said", async () => {
+  state.settled = false;
+  state.foundedBefore = true;
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(enteredAt()).toBe("/g/0xa1/8/map");
+  } finally {
+    await close();
+    errors.mockRestore();
+  }
+});
+
+it("offers Try again to a player refused a second Realm, whose first one stands, and never waits for it", async () => {
+  state.settled = true;
+  state.foundedBefore = true;
+  const frontier = state.entry;
+  state.entry = { ...frontier, name: "eternum", mode: "eternum", dev_mode_on: true };
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    await press(host, words.homeStep.settleAnother);
+    await press(host, words.launcherFounding.create);
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    expect(buttonSaying(host, words.tryAgain)?.disabled).toBe(false);
+    expect(state.navigate).not.toHaveBeenCalled();
+  } finally {
+    await close();
+    errors.mockRestore();
+    state.entry = frontier;
+  }
+});
+
 it("shows a founding the game refused as failed and stays off the map", async () => {
   state.settled = false;
   state.refused = true;
@@ -173,6 +196,21 @@ it("shows a founding the game refused as failed and stays off the map", async ()
   const { host, close } = await openEntry("settle");
   try {
     expect(host.textContent).toContain(new ActionNotAppliedError("realm already settled").message);
+    expect(state.navigate).not.toHaveBeenCalled();
+  } finally {
+    await close();
+    errors.mockRestore();
+  }
+});
+
+it("says in plain words that a game on older rules cannot be entered, and names no server", async () => {
+  state.settled = false;
+  state.olderNumbers = true;
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    expect(host.textContent).toContain(words.doorway.gameOnOlderNumbers);
+    expect(host.textContent).not.toContain("herald.test");
     expect(state.navigate).not.toHaveBeenCalled();
   } finally {
     await close();
@@ -191,7 +229,7 @@ it("opens a returning player's session on the map", async () => {
   }
 });
 
-it("asks a Season 1 free home for its Aspect, then its Order, and confirms with Create your Realm onto the map", async () => {
+it("asks a Season 1 free home for its Aspect, then its Order, and founds into the map as that Order is confirmed", async () => {
   state.settled = false;
   state.founded = [];
   const joined = vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
@@ -200,45 +238,50 @@ it("asks a Season 1 free home for its Aspect, then its Order, and confirms with 
   const { host, close } = await openEntry("settle");
   try {
     await act(async () => vi.advanceTimersByTimeAsync(100));
-    const cards = [...host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")];
-    expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual([
-      "Join Prowess",
-      "Join Luminary",
-      "Join Havoc",
-      "Join Insight",
-    ]);
-    expect(cards.map((card) => card.querySelector(".aspect-picker__members")?.textContent)).toEqual([
-      words.aspectStep.members(12),
-      words.aspectStep.members(9),
-      words.aspectStep.members(0),
-      words.aspectStep.members(31),
-    ]);
+    const settle = () => act(async () => vi.advanceTimersByTimeAsync(100));
     expect(state.founded).toEqual([]);
     expect(state.navigate).not.toHaveBeenCalled();
-    const createButton = () =>
-      [...host.querySelectorAll<HTMLButtonElement>("button")].find(
-        (button) => button.textContent === words.countdown.create,
-      );
-    expect(createButton()?.disabled).toBe(true);
-
-    await act(async () => cards[2]!.click());
-    await act(async () => vi.advanceTimersByTimeAsync(100));
-    expect(state.founded).toEqual([]);
-    expect(createButton()?.disabled).toBe(true);
     const havoc = ordersOfAspect(3);
-    const orderButtons = [...host.querySelectorAll<HTMLButtonElement>(".aspect-picker__order")];
-    expect(orderButtons.map((button) => Number(button.dataset.order))).toEqual(havoc.map(({ orderId }) => orderId));
-    await act(async () => orderButtons[2]!.click());
-    await act(async () => vi.advanceTimersByTimeAsync(100));
-    expect(orderButtons[2]!.getAttribute("aria-pressed")).toBe("true");
-    expect(state.founded).toEqual([]);
-    expect(createButton()?.disabled).toBe(false);
-
-    await act(async () => createButton()!.click());
-    await act(async () => vi.advanceTimersByTimeAsync(100));
+    await press(host, aspectName(3));
+    await settle();
+    const crests = havoc.map(({ fullOrderName }) => buttonSaying(dialogIn(host)!, fullOrderName));
+    expect(crests.every((crest) => crest?.disabled === false)).toBe(true);
+    await press(dialogIn(host)!, havoc[2]!.fullOrderName);
+    await press(dialogIn(host)!, words.preseason.playAs(havoc[2]!.orderName));
+    await settle();
+    expect(dialogIn(host)).toBeNull();
     expect(state.founded).toEqual([{ order: havoc[2]!.orderId, selectedRealm: undefined }]);
     expect(state.navigate).toHaveBeenCalledTimes(1);
     expect(enteredAt()).toBe("/g/0xa1/8/map");
+  } finally {
+    await close();
+    joined.mockRestore();
+    kept.mockRestore();
+    state.entry = { ...state.entry, aspect_members: undefined };
+  }
+});
+
+it("shows Create waiting while the kept Order is read, and off, never spinning, once that read failed", async () => {
+  state.settled = false;
+  state.founded = [];
+  const joined = vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
+  let fail = () => {};
+  const kept = vi
+    .spyOn(identityClient, "getOrderIntent")
+    .mockReturnValueOnce(new Promise((_, reject) => void (fail = () => reject(new Error("offline")))))
+    .mockRejectedValue(new Error("offline"));
+  state.entry = { ...state.entry, aspect_members: { 1: 12, 2: 9, 3: 0, 4: 31 } };
+  const { host, close } = await openEntry("settle");
+  const createLook = () => {
+    const create = buttonSaying(host, words.launcherFounding.create);
+    return [create?.disabled, create?.getAttribute("aria-busy")];
+  };
+  try {
+    expect(createLook()).toEqual([true, "true"]);
+    fail();
+    await act(async () => vi.advanceTimersByTimeAsync(20_000));
+    expect(host.textContent).toContain(words.aspectStep.keptUnread);
+    expect(createLook()).toEqual([true, null]);
   } finally {
     await close();
     joined.mockRestore();

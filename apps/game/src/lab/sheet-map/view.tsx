@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { MAP_SHEET, mapAgeAccent } from "@/tokens";
+import { MAP_GROUND_LINE, MAP_SHEET, mapAgeAccent } from "@/tokens";
 import { BiomeType } from "@bibliothecadao/types";
 import { requireBiomeColor } from "@/three/managers/biome-colors";
 import { HexMarker } from "@/ui/design-system/hex-marker";
@@ -150,7 +150,7 @@ function WorldComparison() {
                       height={14}
                       fill={requireBiomeColor(biome)}
                       fillOpacity={0.5}
-                      stroke="#1f130a"
+                      stroke={MAP_GROUND_LINE}
                       strokeWidth={0.6}
                     >
                       <title>{biome} · unchanged terrain colour</title>

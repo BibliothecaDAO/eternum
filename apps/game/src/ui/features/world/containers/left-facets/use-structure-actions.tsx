@@ -1,5 +1,4 @@
 import { words } from "@/ui/design-system/kit/words";
-import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
 import { canIssueOrders, useActNowRefusal } from "@/utils/can-issue-orders";
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
@@ -7,19 +6,12 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { configManager } from "@bibliothecadao/eternum";
 import { LeftView } from "@/types";
-import { openProduction, PRODUCTION_SURFACE_ID } from "@/ui/features/settlement/production/open-production";
-import { safeInteger } from "@bibliothecadao/eternum/game-client";
-
-export interface StructureActionBadge {
-  count: number;
-  tone: "ready" | "pending";
-}
+import { useGameFinished } from "@/ui/features/world/containers/top-header/game-clock";
 
 export interface StructureAction {
-  id: "build" | "production" | "military" | "transfer";
+  id: "build" | "military";
   label: string;
   active: boolean;
-  badges?: StructureActionBadge[];
   /** Why the action cannot be taken now (before play opens), or null. */
   refusal: string | null;
   onClick: () => void;
@@ -27,16 +19,9 @@ export interface StructureAction {
 
 type NativeCommand = Parameters<typeof configManager.isCommandEnabled>[0];
 
-/**
- * The commands each realm action issues. An action is offered only where the game's command mask enables one of
- * them, so a mode that leaves a command out (Frontier has no transfers or production burns) loses the
- * action with it, whatever the mode.
- */
 const ACTION_COMMANDS: Record<StructureAction["id"], NativeCommand[]> = {
-  build: ["CreateBuilding"],
-  production: ["BurnResourceForResourceProduction"],
+  build: ["PlaceBuildings"],
   military: ["CreateExplorer", "ManageTroops"],
-  transfer: ["SendResources", "OffloadArrival"],
 };
 
 export const isStructureActionEnabled = (
@@ -44,11 +29,6 @@ export const isStructureActionEnabled = (
   isCommandEnabled: (command: NativeCommand) => boolean,
 ): boolean => ACTION_COMMANDS[id].some(isCommandEnabled);
 
-/**
- * The actions of the active owned structure (Build, Production, Military, Transfer) that the game's commands
- * allow, each with its open state and dispatch, and shut with the reason until play opens. Null for a spectator or while a foreign structure is selected, so the
- * desktop panel and the compact strip appear and disappear together.
- */
 export function useStructureActions(): StructureAction[] | null {
   const structureEntityId = useUIStore((state) => state.structureEntityId);
   const isOwnStructure = useFactView(playerStructuresView).some(
@@ -56,29 +36,17 @@ export function useStructureActions(): StructureAction[] | null {
   );
   const view = useUIStore((state) => state.leftNavigationView);
   const setView = useUIStore((state) => state.setLeftNavigationView);
-  const openId = usePopoverStore((state) => state.openId);
   const closePopover = usePopoverStore((state) => state.close);
-  const arrivedArrivalsNumber = useUIStore((state) => state.arrivedArrivalsNumber);
-  const pendingArrivalsNumber = useUIStore((state) => state.pendingArrivalsNumber);
   const ordersAllowed = useUIStore(canIssueOrders);
   const refusal = useActNowRefusal();
+  const finished = useGameFinished();
 
-  if (!ordersAllowed) return null;
+  if (!ordersAllowed || finished) return null;
   if (!isOwnStructure) return null;
 
   const toggleView = (target: LeftView) => () => {
     closePopover();
     setView(view === target ? LeftView.None : target);
-  };
-  // The one transfer window, from the selected holding; Arrivals, where the badges point, is a link in its header.
-  const openTransferWindow = () => {
-    if (openId === "transfer") closePopover();
-    else openTransfer({ sourceId: safeInteger(structureEntityId), destinationIds: [] });
-  };
-  const toggleProduction = () => {
-    setView(LeftView.None);
-    if (openId === PRODUCTION_SURFACE_ID) closePopover();
-    else openProduction({ realmId: safeInteger(structureEntityId) });
   };
   const actions: StructureAction[] = [
     {
@@ -89,29 +57,11 @@ export function useStructureActions(): StructureAction[] | null {
       refusal,
     },
     {
-      id: "production",
-      label: words.productionWord,
-      active: openId === PRODUCTION_SURFACE_ID,
-      onClick: toggleProduction,
-      refusal,
-    },
-    {
       id: "military",
       label: words.military,
       active: view === LeftView.MilitaryView,
       onClick: toggleView(LeftView.MilitaryView),
       refusal,
-    },
-    {
-      id: "transfer",
-      label: words.transfer,
-      active: openId === "transfer",
-      onClick: openTransferWindow,
-      refusal,
-      badges: [
-        { count: arrivedArrivalsNumber, tone: "ready" },
-        { count: pendingArrivalsNumber, tone: "pending" },
-      ],
     },
   ];
   return actions.filter((action) =>

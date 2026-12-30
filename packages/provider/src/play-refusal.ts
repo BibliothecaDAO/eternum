@@ -22,6 +22,8 @@ export type PlayRefusalReason = keyof typeof PLAY_REFUSALS;
  */
 export const PLAYS_IN_FLIGHT = 4;
 
+export const SHARD_RPC_DEADLINE_MS = 15_000;
+
 /** The RPC's code for a play it refused before forwarding. */
 export const PLAY_REFUSED_CODE = -32010;
 

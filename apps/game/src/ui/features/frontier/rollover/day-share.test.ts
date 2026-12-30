@@ -3,7 +3,17 @@ import { describe, expect, it } from "vitest";
 
 import { ResourcesIds } from "@bibliothecadao/types";
 
-import { DAY_MARKS, dayBest, dayPostText, dayTrail, rankMove, TRAIL_LENGTH, type DayMark } from "./day-share";
+import { dayTotalCells } from "../log/day-totals";
+import {
+  DAY_MARKS,
+  dayBest,
+  dayBestMoment,
+  dayPostText,
+  dayTrail,
+  rankMove,
+  TRAIL_LENGTH,
+  type DayMark,
+} from "./day-share";
 
 const at = (minute: number) => minute * 60_000;
 const clear = (category: StructureType, minute: number) => ({
@@ -107,6 +117,15 @@ describe("a Frontier day's best moment", () => {
     },
   ];
 
+  it("writes what its best clear paid as the day's figures are written, whole", () => {
+    const best = { kind: "clear", site: "Rift", guard: 900, paid: { resource: "essence", amount: 4_500 } } as const;
+    const total = dayTotalCells({ reveals: 1, cleared: 1, essence: 4_500, labor: 0 }).find(
+      ({ total }) => total === "essence",
+    )!;
+    expect(dayBestMoment(best).paid?.value).toBe("+4,500");
+    expect(total.value).toBe("+4,500");
+  });
+
   it("is the clear of the strongest guard, with the site, the guard and what it paid", () => {
     const stories = [
       ...won(1, StructureType.Camp, 300, { resource: ResourcesIds.Labor, amount: 650 }),
@@ -120,6 +139,21 @@ describe("a Frontier day's best moment", () => {
       guard: 666,
       paid: { resource: "essence", amount: 4_800 },
     });
+  });
+
+  it("counts a site whose foe ambushed the army and fell as a clear", () => {
+    const [, payout] = won(4, StructureType.Rift, 4_000, null);
+    const ambush = {
+      story: "BattleEvent",
+      storyPayload: {
+        attacker_id: 4,
+        defender_id: 70,
+        attacker: { player: "0x0", before: "4000000000000", after: "0" },
+        defender: { player: "0x510", before: "900000000000", after: "800000000000" },
+      },
+      timestampMs: at(4),
+    };
+    expect(dayBest([ambush, payout!], 1)).toMatchObject({ kind: "clear", site: "Rift", guard: 4_000 });
   });
 
   it("is the land revealed on a day with no clear", () => {

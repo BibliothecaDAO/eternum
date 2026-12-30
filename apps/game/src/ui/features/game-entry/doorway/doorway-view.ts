@@ -2,7 +2,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import type { PlayScene } from "@/play/navigation/play-route";
 
-import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
+import { accountFailureLine, DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 
 import type { GameEntryModalPhase } from "../game-entry-phase";
@@ -21,16 +21,24 @@ export type DoorwayAudience = "player" | "spectator";
  */
 type DoorwayBlocker =
   | { kind: "sign-in" }
-  | { kind: "waiting"; for: "settlement" | "main" }
+  | { kind: "waiting" }
+  | { kind: "no-seat" }
   | { kind: "retry"; line: string; openRealm?: true }
   | { kind: "refused"; line: string }
-  | { kind: "devices" };
+  | { kind: "devices" }
+  | { kind: "removed" };
 
 export type GameRefusal = "release" | "older-numbers" | "graphics-blocked";
-const REFUSAL_LINES: Record<GameRefusal, string> = {
-  release: words.doorway.gameRefused,
-  "older-numbers": words.doorway.gameOnOlderNumbers,
-  "graphics-blocked": words.doorway.graphicsBlocked,
+export const REFUSAL_LINES: Record<GameRefusal, string> = {
+  get release() {
+    return words.doorway.gameRefused;
+  },
+  get "older-numbers"() {
+    return words.doorway.gameOnOlderNumbers;
+  },
+  get "graphics-blocked"() {
+    return words.doorway.graphicsBlocked;
+  },
 };
 
 export interface DoorwayView {
@@ -50,7 +58,6 @@ interface EntrySide {
   accountError?: string | null;
   /** Founding the realm failed; its detail is in the console. */
   foundingFailed?: boolean;
-  ended?: boolean;
   stalled?: boolean;
 }
 
@@ -70,8 +77,7 @@ interface BootSide {
   /** The game ran on a release this client cannot read, which no retry changes. */
   refused?: GameRefusal;
   waiting?: boolean;
-  /** The share of the opening view's model loads and compiles done (model-preparation), while the map waits on them. */
-  modelShare?: number;
+  viewShare?: number;
   stalled?: boolean;
 }
 
@@ -79,12 +85,19 @@ const SPECTATOR_STEPS: DoorwayStep[] = ["map", "play"];
 const PLAYER_STEPS: DoorwayStep[] = ["account", "realm", "map", "play"];
 
 const SIGN_IN: DoorwayBlocker = { kind: "sign-in" };
+const WAITING: DoorwayBlocker = { kind: "waiting" };
+const NO_SEAT: DoorwayBlocker = { kind: "no-seat" };
 const tooLong = (step: DoorwayStep): DoorwayBlocker => ({
   kind: "retry",
   line: words.doorway.tooLong(words.doorway[step]),
 });
 const isRunning = (place: Place): boolean => !place.done && place.blocker === null && place.spectating === null;
-const WORLD_DID_NOT_ANSWER: DoorwayBlocker = { kind: "retry", line: failureLine("world") };
+const WORLD_DID_NOT_ANSWER: DoorwayBlocker = {
+  kind: "retry",
+  get line() {
+    return failureLine("world");
+  },
+};
 
 /**
  * The doorway, drawn from the two machines an entry already runs, the entry's phases and then the play route's boot.
@@ -119,7 +132,6 @@ const percentAt = (steps: DoorwayStep[], at: DoorwayStep, within: number): numbe
   return Math.round((100 * (before + STEP_SPANS[at] * within)) / total);
 };
 
-/** How far the map step has come: its boot phases first, then the opening view's model loads, which take the longest. */
 const MAP_PHASES: Partial<Record<PlayRouteBootPhase, number>> = {
   select_world: 0,
   setup_game: 0.05,
@@ -128,9 +140,9 @@ const MAP_PHASES: Partial<Record<PlayRouteBootPhase, number>> = {
   init_renderer: 0.25,
   wait_worldmap_ready: 0.3,
 };
-const mapShare = ({ phase, modelShare = 0 }: BootSide): number => {
+const mapShare = ({ phase, viewShare = 0 }: BootSide): number => {
   const start = MAP_PHASES[phase] ?? 0;
-  return phase === "wait_worldmap_ready" ? start + (1 - start) * modelShare : start;
+  return phase === "wait_worldmap_ready" ? start + (1 - start) * viewShare : start;
 };
 
 interface Place {
@@ -148,15 +160,18 @@ const place = (step: DoorwayStep, overrides: Partial<Place> = {}): Place => ({
   ...overrides,
 });
 
-const entryPlace = ({ phase, signedIn, accountError, foundingFailed = false, ended = false }: EntrySide): Place => {
-  if (ended) return place("account", { done: true, spectating: "results" });
+const entryPlace = ({ phase, signedIn, accountError, foundingFailed = false }: EntrySide): Place => {
   switch (phase) {
     case "loading":
       return place("account");
     case "account":
       return place("account", { blocker: accountError ? accountBlocker(accountError) : signedIn ? null : SIGN_IN });
-    case "settlement-waiting":
-      return place("realm", { blocker: { kind: "waiting", for: "settlement" } });
+    case "waiting":
+      return place("account", { blocker: WAITING });
+    case "no-seat":
+      return place("realm", { blocker: NO_SEAT });
+    case "ended":
+      return place("account", { done: true, spectating: "results" });
     case "settlement":
       return place("realm", { blocker: foundingFailed ? WORLD_DID_NOT_ANSWER : null });
     case "ready":
@@ -178,7 +193,7 @@ const bootPlace = ({
 }: BootSide): Place => {
   if (ended) return place("account", { done: true, spectating: "results" });
   if (refused) return place("map", { blocker: { kind: "refused", line: REFUSAL_LINES[refused] } });
-  if (waiting) return place("account", { blocker: { kind: "waiting", for: "main" } });
+  if (waiting) return place("account", { blocker: WAITING });
   switch (phase) {
     case "normalize_route":
     case "await_account":
@@ -214,7 +229,10 @@ const mapNotDrawn = (realmCanOpen: boolean): DoorwayBlocker => ({
 
 const accountBlocker = (accountError: string | null | undefined): DoorwayBlocker => {
   if (!accountError) return SIGN_IN;
-  return accountError === DEVICE_LIMIT_REACHED ? { kind: "devices" } : { kind: "retry", line: accountError };
+  if (isAccountStatePrompt(accountError)) return { kind: "removed" };
+  return accountError === DEVICE_LIMIT_REACHED
+    ? { kind: "devices" }
+    : { kind: "retry", line: accountFailureLine(accountError) };
 };
 
 /** Steps before the one the entry stands at are done, the one it stands at runs until it is done, the rest wait. */

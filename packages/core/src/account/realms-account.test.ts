@@ -1,18 +1,25 @@
-import { Account, RpcError, RpcProvider, hash, num, type ProviderInterface } from "starknet";
+import { Account, RpcError, RpcProvider, hash, num, shortString, type ProviderInterface } from "starknet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
+import { botRealmsId, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 
 import { executeGameplayAccountTransaction } from "../client/submit";
 import {
+  approveBotDevice,
   deviceKeyOf,
   DeviceLimitError,
-  joinBotAccount,
+  DeviceRemovedError,
   joinRealmsAccount,
   readAccountDevices,
   revokeAccountDevice,
 } from "./realms-account";
 
-const shard = { chainId: "0x1", accountClassHash: "0x2", guardianPublicKey: "0x3", l2GasBound: "0x47868c00" };
+const shard = {
+  chainId: "0x1",
+  accountClassHash: "0x2",
+  guardianPublicKey: "0x3",
+  contracts: { games: "0x6a3e5" },
+  l2GasBound: "0x47868c00",
+};
 /** What every join and device transaction carries: no tip, and the shard's fee-free bounds instead of a fee estimate. */
 const FEE_FREE = {
   tip: 0,
@@ -48,34 +55,31 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const joinServiceAccount = (identity: { url: string; operatorToken: string }) =>
+  joinRealmsAccount({
+    provider: provider(false),
+    shard,
+    realmsId: botRealmsId("0x99"),
+    device,
+    approve: approveBotDevice(identity, "0x99", shard.contracts.games),
+  });
+
 describe("joining a shard", () => {
-  it("refuses insecure bot enrollment before sending the operator credential", async () => {
+  it("refuses insecure service-account enrollment before sending the operator credential", async () => {
     const send = vi.spyOn(globalThis, "fetch");
     await expect(
-      joinBotAccount({
-        provider: provider(false),
-        shard,
-        label: "0x99",
-        device,
-        identity: { url: "http://identity.test/api", operatorToken: "fixture-token" },
-      }),
+      joinServiceAccount({ url: "http://identity.test/api", operatorToken: "fixture-token" }),
     ).rejects.toThrow("HTTPS");
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("enrolls a bot with redirects disabled on the credential-bearing request", async () => {
+  it("enrolls a service account with redirects disabled on the credential-bearing request", async () => {
     vi.spyOn(Account.prototype, "deployAccount").mockResolvedValue({
       contract_address: "0x7",
       transaction_hash: "0x8",
     });
     const send = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ signature: ["0x5", "0x6"] }));
-    await joinBotAccount({
-      provider: provider(false),
-      shard,
-      label: "0x99",
-      device,
-      identity: { url: "https://identity.test/api", operatorToken: "fixture-token" },
-    });
+    await joinServiceAccount({ url: "https://identity.test/api", operatorToken: "fixture-token" });
     expect(send).toHaveBeenCalledWith(
       "https://identity.test/api/devices/bots",
       expect.objectContaining({ redirect: "manual" }),
@@ -124,6 +128,87 @@ describe("joining a shard", () => {
     expect(guardian).toHaveBeenCalledOnce();
     expect(execute).toHaveBeenCalledOnce();
     expect(second).toBe(first);
+  });
+});
+
+describe("joining a permanent chain", () => {
+  const permanent = { ...shard, chainId: shortString.encodeShortString("REALMS_DEV") };
+  const ORIGIN = permanent.accountClassHash;
+  const refused = (code: string) => Object.assign(new Error(code), { code });
+
+  const chainWith = ({ devices = [] as string[], counter = 0, accountClass = ORIGIN, approvedClass = ORIGIN } = {}) => {
+    const missing = () => Promise.reject({ code: 20 });
+    const state = { devices, counter };
+    const views: Record<string, () => Promise<string[]>> = {
+      is_device: async () => (state.counter ? [state.devices.includes(device.publicKey) ? "0x1" : "0x0"] : missing()),
+      device_change_counter: async () => (state.counter ? [num.toHex(state.counter)] : missing()),
+      authentication: async () => [ORIGIN, approvedClass, permanent.guardianPublicKey],
+    };
+    return {
+      state,
+      provider: {
+        getClassHashAt: vi.fn(async () => (state.counter ? accountClass : missing())),
+        callContract: vi.fn(({ entrypoint }: { entrypoint: string }) => views[entrypoint]!()),
+      } as unknown as ProviderInterface,
+    };
+  };
+  const joinOn = (provider: ProviderInterface, ask: (change: DeviceChange) => Promise<string[]>) =>
+    joinRealmsAccount({ provider, shard: permanent, realmsId: "0x9", device, approve: ask });
+
+  it("asks the service once for a new player and sends no transaction of its own", async () => {
+    const sent = [vi.spyOn(Account.prototype, "execute"), vi.spyOn(Account.prototype, "deployAccount")];
+    const ask = vi.fn(async () => ["0x5", "0x6"]);
+    const account = await joinOn(chainWith().provider, ask);
+    const address = realmsAccountAddress("0x9", ORIGIN, permanent.contracts.games);
+    expect(BigInt(account.address)).toBe(BigInt(address));
+    expect(ask.mock.calls).toEqual([
+      [{ chainId: permanent.chainId, account: address, action: "ADD", deviceKey: device.publicKey, counter: 1 }],
+    ]);
+    for (const send of sent) expect(send).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing for a device already on the account, though the service is down", async () => {
+    const ask = vi.fn(async () => Promise.reject(refused("value_service_unavailable")));
+    const account = await joinOn(chainWith({ devices: [device.publicKey], counter: 1 }).provider, ask);
+    expect(BigInt(account.address)).toBe(BigInt(realmsAccountAddress("0x9", ORIGIN, permanent.contracts.games)));
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("reads the counter again when another device joined first, at most three more times", async () => {
+    const chain = chainWith({ devices: ["0xa1"], counter: 1 });
+    const ask = vi.fn(async (change: DeviceChange) => {
+      if (change.counter === 2) {
+        chain.state.counter = 2;
+        throw refused("device_counter_moved");
+      }
+      return ["0x5", "0x6"];
+    });
+    await joinOn(chain.provider, ask);
+    expect(ask.mock.calls.map(([{ counter }]) => counter)).toEqual([2, 3]);
+
+    const never = vi.fn(async () => Promise.reject(refused("device_counter_moved")));
+    await expect(joinOn(chain.provider, never)).rejects.toThrow("device_counter_moved");
+    expect(never).toHaveBeenCalledTimes(4);
+  });
+
+  it("names a full account and a removed device, and leaves any other refusal as the service gave it", async () => {
+    const joinRefusedWith = (code: string) => joinOn(chainWith().provider, () => Promise.reject(refused(code)));
+    await expect(joinRefusedWith("device_limit")).rejects.toBeInstanceOf(DeviceLimitError);
+    await expect(joinRefusedWith("device_revoked")).rejects.toBeInstanceOf(DeviceRemovedError);
+    await expect(joinRefusedWith("device_join_unavailable")).rejects.toMatchObject({ code: "device_join_unavailable" });
+  });
+
+  it("moves an account to the class Games approves, and plays on when that send fails", async () => {
+    const execute = vi.spyOn(Account.prototype, "execute").mockResolvedValue({ transaction_hash: "0x8" });
+    const old = chainWith({ devices: [device.publicKey], counter: 1, approvedClass: "0x22" });
+    const { address } = await joinOn(old.provider, approve);
+    expect(execute.mock.calls.map(([call]) => call)).toEqual([
+      { contractAddress: address, entrypoint: "upgrade", calldata: [] },
+    ]);
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    execute.mockRejectedValue(new Error("node unreachable"));
+    expect((await joinOn(old.provider, approve)).address).toBe(address);
   });
 });
 

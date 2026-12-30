@@ -3,6 +3,7 @@ import {
   PrivyProvider,
   useActiveWallet,
   useConnectWallet,
+  useModalStatus,
   usePrivy,
   useWallets,
   type BaseConnectedEthereumWallet,
@@ -58,8 +59,18 @@ export const usePickedWallet = (chains: OtherWalletChains, onClosed: () => void)
 
 const remembersAWallet = (appId: string) => localStorage.getItem(`privy:${appId}:active-wallet-connection`) !== null;
 
+const ETHEREUM_ONLY: OtherWalletChains = { ethereum: true, solana: false };
+
+export const useConnectedEthereum = () => {
+  const { ready } = useWallets();
+  const { wallet } = useActiveWallet();
+  const pick = useWalletPicker(ETHEREUM_ONLY);
+  return { wallet: wallet?.type === "ethereum" ? wallet : null, ready, pick };
+};
+
 export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
   const { ready } = usePrivy();
+  const { isOpen: picking } = useModalStatus();
   const { ready: approvedAreBack } = useWallets();
   const { wallet: connected } = useActiveWallet();
   const wallet = connected && chains[connected.type] ? connected : null;
@@ -67,7 +78,7 @@ export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
   useOnceReady(ready && (approvedAreBack || !remembersAWallet(appId)), () => {
     if (!wallet) pick();
   });
-  return { wallet, pick };
+  return { wallet, pick, picking };
 };
 
 const useWalletPicker = (chains: OtherWalletChains, callbacks?: Parameters<typeof useConnectWallet>[0]) => {

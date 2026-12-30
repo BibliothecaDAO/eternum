@@ -1,11 +1,3 @@
-/**
- * The proof commands' one run (prove-play, prove-shell): a browser session driven the way a player drives the real
- * client, each press made by the browser as a pointer makes it, and one meaning of a pass. A step is `led` when it
- * reached what it was pressed for, `unavailable` when what it needs is not there (a service down, a row the live data
- * does not hold), and `failed` otherwise; a run is complete only when every record became ready and every step led.
- * Each run writes its own directory, named by its start, and its record whatever happens, and the command exits 1 when
- * the run is incomplete.
- */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,7 +9,7 @@ import { runAgentBrowser } from "./lib/agent-browser.mjs";
  * object, a string, null) and agent-browser prints it as JSON, read here once: a string stays a string, and nothing in
  * a page's answer is read a second time.
  */
-export const commandsOf = (run) => ({
+const commandsOf = (run) => ({
   run,
   evaluate: (js) => JSON.parse(run("eval", js)),
   url: () => run("get", "url").split("\n").pop().trim(),
@@ -40,41 +32,6 @@ export const pathOf = (url) => {
   return decodeURIComponent(`${pathname}${search}`);
 };
 
-const browserError = (error) =>
-  error.message
-    .split("\n")
-    .filter((line) => line.trim())
-    .join(" ");
-
-/**
- * What the pointer meets at the centre of the control `selector` names, when it is not that control: its name, or its tag
- * and first classes. Null when the control is what the pointer meets there.
- */
-const coverOf = (selector) => `(() => {
-  const control = document.querySelector(${JSON.stringify(selector)});
-  const box = control?.getBoundingClientRect();
-  const top = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  if (!top || control.contains(top)) return null;
-  return top.getAttribute("aria-label") || [top.tagName.toLowerCase(), ...[...top.classList].slice(0, 4)].join(".");
-})()`;
-
-/**
- * Scrolls to the control `selector` names and clicks it through the browser, so a control the pointer cannot reach (off
- * screen past scrolling, covered) is not pressed: the browser clicks whatever stands at the control's centre, so a
- * control something else covers there is reported, never clicked. Null when the click landed, else what stopped it.
- */
-export const clickAsPlayer = (b, selector) => {
-  try {
-    b.run("scrollintoview", selector);
-    const cover = b.evaluate(coverOf(selector));
-    if (cover) return `click: covered by ${cover}`;
-    b.run("click", selector);
-    return null;
-  } catch (error) {
-    return `click: ${browserError(error)}`;
-  }
-};
-
 /**
  * Every reason a run is not complete: a record that never became ready, stopped on an error or was judged a problem, a
  * check of its page that did not hold, a change it made and did not put back, and each step that did not lead. `where`
@@ -87,9 +44,6 @@ export const problemsOf = (records, where) =>
     // A step judged by its own check (a game's steps, prove-play-game.mjs) carries its verdict as its problem.
     ...(record.problem ? [{ ...where(record), problem: record.problem }] : []),
     ...(record.checks ?? []).flatMap((check) => (check.ok ? [] : [{ ...where(record), problem: check.check, check }])),
-    ...(record.restored && !record.restored.ok
-      ? [{ ...where(record), problem: "not put back", restored: record.restored }]
-      : []),
     ...record.presses
       .flat()
       .flatMap((step) => (step.status === "led" ? [] : [{ ...where(record), problem: step.status, step }])),

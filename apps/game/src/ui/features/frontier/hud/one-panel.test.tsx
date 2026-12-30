@@ -1,5 +1,6 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
+import { BuildingType } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +13,7 @@ vi.mock("@/sync/active-game-client", async (original) => ({
 }));
 
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
-import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./one-panel";
+import { useNewPastureOpensItsCard, useOnePanel, useOrderSettledReturnsToTheArmy } from "./one-panel";
 
 /**
  * The HUD's three ways to open a panel, as FrontierHud draws them: a surface (Research here, opened by its button), the
@@ -194,14 +195,11 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
             ? `reinforce@${picked.tile.col},${picked.tile.row}`
             : null;
     const { surface, openSurface, showsCard } = useOnePanel(card, false);
-    useOrderSettledReturnsToTheArmy(card, {
-      returnTo: (armyId) => {
-        if (!armyStands) return false;
-        useUIStore.getState().selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
-        openSurface("army");
-        return true;
-      },
-      showLoss: () => openSurface("army-lost"),
+    useOrderSettledReturnsToTheArmy(card, (armyId) => {
+      if (!armyStands) return false;
+      useUIStore.getState().selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
+      openSurface("army");
+      return true;
     });
     return (
       <>
@@ -236,24 +234,25 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
     act(() => useUIStore.getState().selectOnMap(null));
   });
 
-  it("shows the loss in the panel's place when an attack cost the army its life, never the army's panel", async () => {
-    const settle = orderGiven({ order: "attack" });
+  it("opens nothing by itself when an attack cost the army its life: the map has told it", async () => {
+    const settle = orderGiven({ order: "attack", target: 9 });
     armyStands = false;
     await settle(APPLIED);
-    expect(open()).toEqual(["army-lost"]);
+    expect(open()).toEqual(["card@4,5"]);
+    act(() => useUIStore.getState().selectOnMap(null));
+    expect(open()).toEqual([]);
   });
 
   it("tells nothing when a trade merged the army away: its sheet has done its job", async () => {
     const settle = orderGiven({ order: "move" });
     armyStands = false;
     await settle(APPLIED);
-    expect(open()).not.toContain("army-lost");
     expect(open()).not.toContain("army");
   });
 
   it.each([
-    ["an attack (a site, an army, a structure)", { order: "attack" as const }],
-    ["a Shrine or a Well used", { order: "use" as const }],
+    ["an attack (a site, an army, a structure)", { order: "attack" as const, target: 9 }],
+    ["a Shrine or a Well used", { order: "empower" as const }],
     ["a chest opened", { order: "use" as const }],
     ["the spire entered", { order: "move" as const }],
     ["troops traded with a neighbouring army", { order: "move" as const }],
@@ -282,7 +281,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
   });
 
   it("after an order the game refused too: the army's panel, the refusal said by its toast", async () => {
-    const settle = orderGiven({ order: "attack" });
+    const settle = orderGiven({ order: "attack", target: 9 });
     await settle(REFUSED);
     expect(open()).toEqual(["army"]);
   });
@@ -367,10 +366,50 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
     ["picked another army", { kind: "army", entityId: 202, tile: "own" }],
     ["picked another tile for it", { kind: "army", entityId: ARMY, tile: { col: 9, row: 9 } }],
   ] as const)("keeps the player's newer choice when they %s while the order was out", async (_choice, newer) => {
-    const settle = orderGiven({ order: "attack" });
+    const settle = orderGiven({ order: "attack", target: 9 });
     act(() => useUIStore.getState().selectOnMap(newer as never));
     await settle(APPLIED);
     expect(selection()).toEqual(newer);
     expect(open()).not.toContain("army");
+  });
+});
+
+describe("a new Pasture opens its card only while nothing else is open", () => {
+  const offer = vi.fn();
+  const PLOT = { col: 11, row: 10 };
+  const PastureHud = ({ nothingOpen }: { nothingOpen: boolean }) => {
+    useNewPastureOpensItsCard(nothingOpen, offer);
+    return null;
+  };
+  const built = async (type: BuildingType, status: string, openedMeanwhile = false) => {
+    offer.mockClear();
+    let settle: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+    act(() => root.render(<PastureHud nothingOpen />));
+    const sent = sendOnce(
+      "plot",
+      "7:11,10",
+      { type, plots: [PLOT], facing: 0 },
+      () => Promise.resolve({ transaction_hash: "0x1" }) as never,
+    ).catch(() => null);
+    act(() => root.render(<PastureHud nothingOpen={!openedMeanwhile} />));
+    await act(async () => {
+      settle({ hash: "0x1", block: 9, status });
+      await sent;
+    });
+    return offer.mock.calls;
+  };
+
+  it("offers it once the game applied the build", async () => {
+    expect(await built(BuildingType.Pasture, "SUCCEEDED")).toEqual([[PLOT]]);
+  });
+
+  it("leaves a page or a deploy order the player opened while it was being built", async () => {
+    expect(await built(BuildingType.Pasture, "SUCCEEDED", true)).toEqual([]);
+  });
+
+  it("offers nothing for a refused Pasture or another building", async () => {
+    expect(await built(BuildingType.Pasture, "REVERTED")).toEqual([]);
+    expect(await built(BuildingType.ResourceWheat, "SUCCEEDED")).toEqual([]);
   });
 });

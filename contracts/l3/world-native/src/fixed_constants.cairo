@@ -7,12 +7,6 @@ pub fn _0() -> Fixed {
 
 
 #[inline(always)]
-pub fn _0_083333() -> Fixed {
-    FixedTrait::new(1537228672809129301, false)
-}
-
-
-#[inline(always)]
 pub fn _0_1() -> Fixed {
     FixedTrait::new(1844674407370955161, false)
 }
@@ -21,11 +15,6 @@ pub fn _0_1() -> Fixed {
 #[inline(always)]
 pub fn _0_17() -> Fixed {
     FixedTrait::new(3135946492530623774, false)
-}
-
-#[inline(always)]
-pub fn _0_2() -> Fixed {
-    FixedTrait::new(3689348814741910323, false)
 }
 
 #[inline(always)]
@@ -105,11 +94,6 @@ pub fn _1() -> Fixed {
     FixedTrait::ONE()
 }
 
-
-#[inline(always)]
-pub fn _2() -> Fixed {
-    FixedTrait::new_unscaled(2, false)
-}
 
 #[inline(always)]
 pub fn _100() -> Fixed {

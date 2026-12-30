@@ -58,7 +58,7 @@ await withDevClient({ base, out }, async (baseUrl) => {
           state.renderer === (backend === "webgpu-force-webgl" ? "webgl2-fallback" : "webgpu"),
           "Wrong renderer backend",
         );
-        browser.screenshot(join(out, `${chapter}-${backend}.png`));
+        browser.screenshot(join(out, `${chapter}-${backend}.jpg`));
         const errors = browser.run(["errors"]);
         check(!errors.trim(), "Browser errors: " + errors);
         browser.click("Close 3D comparison");
@@ -74,7 +74,7 @@ await withDevClient({ base, out }, async (baseUrl) => {
           join(out, `${chapter}-${backend}-failure.txt`),
           browser.run(["snapshot"]) + "\n" + browser.run(["errors"]) + "\n" + browser.run(["console"]),
         );
-        browser.screenshot(join(out, `${chapter}-${backend}-failure.png`));
+        browser.screenshot(join(out, `${chapter}-${backend}-failure.jpg`));
         throw error;
       } finally {
         browser.close();

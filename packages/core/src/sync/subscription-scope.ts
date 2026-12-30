@@ -1,9 +1,8 @@
 import {
   EXPEDITION_LAYERS,
-  expeditionRealmSite,
   entityHomeNamespace,
   isRealmCategory,
-  viewInLayer,
+  expeditionRealmSite,
   type ExpeditionRules,
 } from "../utils/expeditions";
 import { mapDay } from "../utils/days";
@@ -64,14 +63,15 @@ export function deriveGameSyncScope(
     return Number(days[0].value.day) === today;
   });
   const viewingArmies = armies.filter(({ value }) => viewingRealms.has(syncScalar(value.owner)));
-  if (today >= 0) {
-    for (const { value } of viewingHomes) {
-      const site = expeditionRealmSite(expedition, entityHomeNamespace(syncScalar(value.entity_id)), timestamp);
-      if (!site) continue;
-      for (const layer of EXPEDITION_LAYERS) {
-        const at = viewInLayer(expedition, site, layer);
-        regions.add(gameSyncRegion({ alt: false, x: at.col, y: at.row }, spacing)!);
-      }
+  const memberships = read("HomeAspect", spacing, [...realms].map(scopeLookup.homeAspect));
+  const aspectOf = new Map(memberships.map(({ value }) => [syncScalar(value.home), Number(value.aspect)]));
+  for (const { value } of viewingHomes) {
+    const id = syncScalar(value.entity_id);
+    const region = entityHomeNamespace(id);
+    const aspect = aspectOf.get(id);
+    for (const layer of EXPEDITION_LAYERS) {
+      const at = expeditionRealmSite(expedition, region, timestamp, { layer, aspect });
+      if (at) regions.add(gameSyncRegion({ alt: false, x: at.col, y: at.row }, spacing)!);
     }
   }
   for (const { value } of viewingArmies) {
@@ -79,7 +79,6 @@ export function deriveGameSyncScope(
     if (region !== undefined) regions.add(region);
   }
   const entities = new Set([...realms, ...armies.map(({ value }) => syncScalar(value.explorer_id))]);
-  const memberships = read("HomeAspect", spacing, [...realms].map(scopeLookup.homeAspect));
   for (const { value } of read(
     "HomeAspect",
     spacing,

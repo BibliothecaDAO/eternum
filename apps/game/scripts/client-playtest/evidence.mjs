@@ -9,7 +9,7 @@ const RENDERER_STALL_THRESHOLD_MS = 7_000;
 const MAX_LOAD_AVERAGE = 12;
 const JANK_FRAME_MS = 1000 / 30;
 // A revealed tile turns from fog to terrain; the same patch of screen, unchanged, differs by a few levels at most.
-const REVEALED_TILE_CHANGE_MIN = 12;
+export const REVEALED_TILE_CHANGE_MIN = 12;
 // The most a bar regenerates between two of the probe's half-second readings (a Blitz army gains about 0.4 a second).
 const PLATE_STAMINA_RISE_MAX = 5;
 // The discrete inputs a player feels; pointer enter/leave and hover events would only repeat the click's numbers.
@@ -45,9 +45,10 @@ export function buildPlaytestUrl({ baseUrl, chainId, gameId, rendererMode, devOv
  * A lab game (`/lab/game?scenario=…`): the game's own route on a fixture held in the tab, which seats its own player,
  * so the run opens it directly, with the same renderer and dev-overlay options as a live game's link.
  */
-export function buildLabGameUrl({ baseUrl, scenario, rendererMode, devOverlays = false }) {
+export function buildLabGameUrl({ baseUrl, scenario, rendererMode, devOverlays = false, spectate = false }) {
   const url = new URL(baseUrl);
   url.pathname = "/lab/game";
+  if (spectate) url.searchParams.set("spectate", "true");
   url.searchParams.set("scenario", scenario);
   url.searchParams.set("rendererMode", rendererMode);
   url.searchParams.set("dev", devOverlays ? "1" : "0");
@@ -118,10 +119,6 @@ export const LAB_PAGE_READY_WATCH = `(() => {
   else setTimeout(watch, 0);
 })()`;
 export const LAB_PAGE_READY_SEEN = `JSON.stringify({ timeOrigin: performance.timeOrigin, readyMs: window.__playtest?.seenAt("lab-page-ready") ?? null })`;
-
-export function hasEntryFinished(snapshot) {
-  return Boolean(snapshot.milestones?.some((milestone) => milestone.name === "world-interactive"));
-}
 
 /**
  * One step's numbers, from the probe read when the step ended: frame intervals, draws, long animation frames, inputs,
@@ -561,8 +558,8 @@ export function judgeNextOrder({ expected, played, orders }) {
 
 /** The game a route is in, from `/g/<chain>/<game>/…`; null outside a game. */
 export function gameOfPath(path) {
-  const match = /^\/g\/(0x[0-9a-fA-F]+)\/(\d+)(?:\/|$)/.exec(path ?? "");
-  return match ? { chainId: match[1], gameId: Number(match[2]) } : null;
+  const match = /^\/(?:g\/(0x[0-9a-f]+)\/|results\/(0x[0-9a-f]+)-)(\d+)(?:[/?]|$)/i.exec(path ?? "");
+  return match ? { chainId: match[1] ?? match[2], gameId: Number(match[3]) } : null;
 }
 
 /** Orders may only be sent in the game the run was asked to play. */
@@ -716,7 +713,9 @@ export function evaluatePlaytestSummary(summary, options = {}) {
       if (step.verdict?.status === "failed")
         failures.push(describeRun(result, `${step.name} failed: ${step.verdict.reason}`));
       if (step.verdict?.status === "blocked")
-        warnings.push(describeRun(result, `${step.name} blocked: ${step.verdict.reason}`));
+        (options.isLabGame ? failures : warnings).push(
+          describeRun(result, `${step.name} blocked: ${step.verdict.reason}`),
+        );
       if (!step.verdict) failures.push(describeRun(result, `${step.name} has no verdict`));
     }
     for (const reload of result.reloads ?? []) {
@@ -732,7 +731,7 @@ export function evaluatePlaytestSummary(summary, options = {}) {
       failures.push(describeRun(result, "stalled after renderer-init-started without completion or fallback"));
     }
     failures.push(...rendererMismatches(result));
-    if (hasWebGpuFallback(result)) {
+    if (result.machine?.attached && hasWebGpuFallback(result)) {
       if (!result.diagnostics?.fallbackReason) {
         failures.push(describeRun(result, "fallback happened without a fallback reason"));
       } else {
@@ -745,12 +744,12 @@ export function evaluatePlaytestSummary(summary, options = {}) {
 }
 
 export function collectBrowserErrors(browserErrors, consoleOutput, provoked = []) {
-  const consoleFailures = parseLines(consoleOutput).filter((line) =>
-    /\[error\]|manager.*timed? out|chunk transition hard timeout/i.test(line),
-  );
+  const consoleFailures = parseLines(consoleOutput).filter((line) => /\[error\]|manager.*timed? out/i.test(line));
   // A step that provokes a failure (a refused order) records what the client logged for it; that is its outcome.
   const provokedLines = new Set(provoked);
-  return [...new Set([...parseLines(browserErrors), ...consoleFailures])].filter((line) => !provokedLines.has(line));
+  return [...new Set([...pageErrorLines(browserErrors), ...consoleFailures])].filter(
+    (line) => !provokedLines.has(line),
+  );
 }
 
 /**
@@ -943,6 +942,13 @@ function rendererMismatches(result) {
     );
   if (result.rendererMode === "webgpu-force-webgl" && diagnostics.activeMode !== "webgl2-fallback")
     mismatches.push(describeRun(result, `WebGL was asked for, but ${diagnostics.activeMode ?? "no renderer"} ran`));
+  if (result.rendererMode === "webgpu-auto" && !result.machine?.attached && diagnostics.activeMode !== "webgpu")
+    mismatches.push(
+      describeRun(
+        result,
+        `WebGPU was asked for, but ${diagnostics.activeMode ?? "no renderer"} ran: ${diagnostics.fallbackReason ?? "no reason given"}`,
+      ),
+    );
   return mismatches;
 }
 
@@ -965,6 +971,11 @@ function describeRun(result, reason) {
   const label = [result.rendererMode, result.iteration ? `#${result.iteration}` : null].filter(Boolean).join(" ");
   return `${label || "run"}: ${reason}`;
 }
+
+const pageErrorLines = (printed) =>
+  JSON.parse(printed || '{"data":{"errors":[]}}').data.errors.map(
+    (error) => parseLines(error.text).join(" ") || JSON.stringify(error),
+  );
 
 function parseLines(raw) {
   return String(raw ?? "")

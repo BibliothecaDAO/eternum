@@ -19,9 +19,13 @@ export const manifest: NativeManifest = {
     releases: releaseLine(schema.identity, [1]),
     schemas: { [schema.identity]: schema },
     gamesClassHash: "0x123",
-    migrationClassHash: "0x0",
-    releaseId: 1,
-    logic: Object.fromEntries(schema.logicClasses.map(({ name }) => [name, "0x123"])),
+    current: {
+      1: {
+        releaseId: 1,
+        migrationClassHash: "0x0",
+        logic: Object.fromEntries(schema.logicClasses.map(({ name }) => [name, "0x123"])),
+      },
+    },
   },
 };
 export const raw = (event: RpcEvent) => ({
@@ -85,11 +89,11 @@ export function rulesEvent(gameId = "1", dayUnitSeconds = "0", modeRules = 0n) {
   return rowEvent("SliceRules", [gameId], decoded);
 }
 
-export function battleEvent(attacker = "7", defender = "8", timestamp = "1920"): RpcEvent {
+export function battleEvent(attacker = "7", defender = "8", timestamp = "1920", gameId = "1"): RpcEvent {
   const layout = schema.games.events.find((event) => event.name === "BattleEvent")!;
   return {
     from_address: manifest.world.address,
-    keys: [...layout.prefix, "2", "1", attacker, defender, "2", "3"],
+    keys: [...layout.prefix, "2", gameId, attacker, defender, "2", "3"],
     data: [
       attacker,
       "0",

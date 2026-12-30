@@ -1,13 +1,16 @@
-import {
-  nativeRaceConstants,
-  nativeQuestConstants as quest,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeQuestConstants as quest } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { DAYS_PER_BAG } from "@bibliothecadao/eternum/expeditions";
+import type { AchievementSteps, FindKind } from "../../../source/common/native-preset";
 import { buildingIds } from "../../../source/frontier/native";
 import { nativePresetForId, nativePresetIdFor } from "../../../source/native";
 import { loadNativePresetConfiguration } from "../registrar/native-preset";
-import { RELIC_SECONDS_PER_RANK } from "../../../source/common/season-clock";
-import { RESOURCE_PRECISION, ResourcesIds, deepSites, type Config } from "@bibliothecadao/types";
+import {
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  VICTORY_POINTS_MULTIPLIER,
+  deepSites,
+  type Config,
+} from "@bibliothecadao/types";
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
 import {
   buildBiomeClimateConfig,
@@ -76,7 +79,7 @@ function buildRules(config: Config, preset: ReturnType<typeof nativePresetForId>
       donkey_sec_per_km: config.speed.donkey_for_resources,
       donkey_sec_per_km_troops: config.speed.donkey_for_troops,
     },
-    relic_seconds_per_rank: RELIC_SECONDS_PER_RANK,
+    relic_seconds_per_rank: preset.relicSecondsPerRank,
   };
 }
 
@@ -155,6 +158,66 @@ function buildMines(config: Config) {
   };
 }
 
+function buildTroops(config: Config) {
+  return {
+    stamina_tiers: {
+      t2_max_bonus: config.troop.stamina.staminaT2MaxBonus,
+      t3_max_bonus: config.troop.stamina.staminaT3MaxBonus,
+    },
+    army_slots: config.troop.limit.armySlots ?? null,
+  };
+}
+
+function buildResearchRules(
+  rules: NonNullable<ReturnType<typeof nativePresetForId>["researchRules"]>,
+  precision: Config["resources"]["resourcePrecision"],
+) {
+  return {
+    first_essence: rules.firstEssence.map((essence) => scaled(essence, precision)),
+    doctrine_step_bps: rules.doctrineStepBps,
+    homecoming_step_bps: rules.homecomingStepBps,
+    rows: rules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
+      row,
+      opens_at: opensAt,
+      last_level: lastLevel,
+      ladder,
+    })),
+  };
+}
+
+function buildNatureRules(gains: NonNullable<ReturnType<typeof nativePresetForId>["natureGains"]>) {
+  return { gains: gains.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })) };
+}
+
+const EACH_COPY_WHOLE_BPS = 10_000;
+
+function buildPlaceRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["placeRules"]>) {
+  return {
+    far_bps: rules.farBps,
+    copy_bps: EACH_COPY_WHOLE_BPS,
+    joined_bps: rules.joinedBps,
+    rooms: rules.rooms,
+    growing: [...rules.growing],
+    likings: rules.likings.map(({ place, neighbour, liked, stepBps }) => ({
+      place,
+      neighbour,
+      liked,
+      step_bps: stepBps,
+    })),
+  };
+}
+
+function buildPetRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["petRules"]>) {
+  return {
+    chance_bps: rules.chanceBps,
+    new_chance_bps: rules.newChanceBps,
+    new_by_win: rules.newByWin,
+    kind_bps: rules.kindBps,
+    family_bps: rules.familyBps,
+    kind_strengths_bps: [...rules.kindStrengthsBps],
+  };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -168,17 +231,28 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
             output_step_bps: board.outputStepBps,
             storage_step_bps: board.storageStepBps,
             ration_step: scaled(board.rationStep, precision),
-            troop_store_deploys: board.troopStoreDeploys,
+            troop_store_deploys: 0,
             settlement_resource_cap: board.resourceStoreCaps[0],
             city_resource_cap: board.resourceStoreCaps[1],
             kingdom_resource_cap: board.resourceStoreCaps[2],
             empire_resource_cap: board.resourceStoreCaps[3],
           }),
-    research: preset.research.map(({ row, tier, essenceCost, laborCost }) => ({
-      row,
-      tier,
-      price: { essence: scaled(essenceCost, precision), labor: scaled(laborCost, precision) },
-    })),
+    research_rules: new CairoOption<ReturnType<typeof buildResearchRules>>(
+      preset.researchRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.researchRules === null ? undefined : buildResearchRules(preset.researchRules, precision),
+    ),
+    nature_rules: new CairoOption<ReturnType<typeof buildNatureRules>>(
+      preset.natureGains === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.natureGains === null ? undefined : buildNatureRules(preset.natureGains),
+    ),
+    place_rules: new CairoOption<ReturnType<typeof buildPlaceRules>>(
+      preset.placeRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.placeRules === null ? undefined : buildPlaceRules(preset.placeRules),
+    ),
+    pet_rules: new CairoOption<ReturnType<typeof buildPetRules>>(
+      preset.petRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.petRules === null ? undefined : buildPetRules(preset.petRules),
+    ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.
       const isNotBuilt = category === 39 || (category > 40 && board === null);
@@ -200,10 +274,6 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
       };
     }),
     camps: {
-      resources: config.campStartingResources.map(({ resource, min_amount, max_amount }) => {
-        if (min_amount !== max_amount) throw new Error("Native camp preset requires the pinned fixed grants");
-        return { resource_type: resource, amount: scaled(min_amount, precision) };
-      }),
       labor_rate: scaled(config.campLaborPerSecond, precision),
     },
     upgrade_limits: { realm_max: config.realmMaxLevel - 1, village_max: config.villageMaxLevel - 1 },
@@ -213,28 +283,79 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
   };
 }
 
+function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rings"]>) {
+  return {
+    width: rings.width,
+    veil_boss: {
+      points_base: rings.veilBoss.firstPoints,
+      points_limit: rings.veilBoss.lastPoints,
+      troops_per_point: rings.veilBoss.troopsPerPoint,
+      first_ring_percent: rings.veilBoss.firstRingCountPercent,
+    },
+    boss_powers: {
+      venom_troops: rings.bossPowers.venomTroopsPerPoint,
+      drain_stamina: rings.bossPowers.drainStaminaPerPoint,
+      charm_bps: rings.bossPowers.charmPercentPerPoint * 100,
+      execution_bps: rings.bossPowers.executionPercentPerPoint * 100,
+      inferno_bps: rings.bossPowers.infernoPercentPerPoint * 100,
+      inferno_steps: rings.bossPowers.infernoSteps,
+      thick_hide_bps: rings.bossPowers.thickHidePercentPerPoint * 100,
+    },
+    deep_shadow: {
+      guards_percent: rings.deepShadow.deepGuardsPercent,
+      dead_percent: rings.deepShadow.deadPercent,
+      straggler_percent: rings.deepShadow.stragglerPercent,
+    },
+    stragglers_per_relic: rings.stragglersPerRelic,
+    rules: rings.layers.map((layer) =>
+      layer.guards.map((troops, ring) => ({
+        troops,
+        spread_percent: layer.spreadPercent,
+        growth_percent: ring === layer.guards.length - 1 ? layer.darkGrowthPercent : 0,
+        pay_percent: required(layer.guardPayPercents, ring, "guard pay"),
+        reveal_percent: layer.emptyTilePayPercent,
+        discovery: buildRingFinds(required(layer.findPercents, ring, "find odds"), rings.emptyRevealLimit),
+      })),
+    ),
+  };
+}
+
+function buildRingFinds(percents: Record<FindKind, number>, emptyRevealLimit: number) {
+  return {
+    herd_bps: percents.herd * 100,
+    band_bps: percents.band * 100,
+    camp_bps: percents.camp * 100,
+    rift_bps: percents.rift * 100,
+    ruin_bps: 0,
+    shrine_bps: percents.shrine * 100,
+    well_bps: percents.well * 100,
+    empty_reveal_limit: emptyRevealLimit,
+  };
+}
+
 function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   return {
-    mode: new CairoCustomEnum({ [preset.settlementMode]: {} }),
+    mode: new CairoCustomEnum({ Single: {} }),
     spacing: preset.spacing,
     order_aspects: [...preset.orderAspects],
     depths: preset.depths.map((depth) => ({
-      reveal_percent: depth.revealPercent,
-      reveal_cap: depth.revealCap,
-      camp_labor_bps: depth.campLaborBps,
-      rift_essence_bps: depth.riftEssenceBps,
+      reveal_percent: 0,
+      reveal_cap: 0,
+      camp_labor_bps: 0,
+      rift_essence_bps: 0,
       site_guard_lower: depth.siteGuardLower,
       site_guard_upper: depth.siteGuardUpper,
       rift_guard_lower: depth.riftGuardLower,
       rift_guard_upper: depth.riftGuardUpper,
       reveal_site_neighbors: depth.revealSiteNeighbors,
-      chest: depth.chest,
+      chest: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
       guard_step: depth.guardStep,
       beast_weak_lower: depth.beastWeakLower,
       beast_weak_upper: depth.beastWeakUpper,
       beast_strong_lower: depth.beastStrongLower,
       beast_strong_upper: depth.beastStrongUpper,
     })),
+    ...(preset.rings && { rings: buildRings(preset.rings) }),
     realms: {
       resources: amounts(config.startingResources, config.resources.resourcePrecision),
       starting_troops: preset.startingTroops.map((name) => new CairoCustomEnum({ [name]: {} })),
@@ -276,10 +397,15 @@ function buildEconomy(
             golden_essence: BigInt(preset.labor.goldenEssence),
           }),
     deep: buildDeep(preset),
-    discovery: buildDiscovery(preset),
+    ...(preset.deep && { deep_rings: buildDeepRings(preset.deep) }),
+    discovery: new CairoOption(CairoOptionVariant.None),
     quests: buildQuests(preset),
-    banes: buildBanes(preset),
-    race: buildRace(preset),
+    banes: new CairoOption(CairoOptionVariant.None),
+    race: new CairoOption(CairoOptionVariant.None),
+    ...(preset.boons && { boons: buildBoons(preset.boons) }),
+    ...(preset.race && { race_goal: buildRaceGoal(preset.race, preset.deep) }),
+    blitz: buildBlitzRules(preset),
+    glory: buildGlory(preset),
     withdrawals: new CairoOption<ReturnType<typeof buildWithdrawals>>(
       tokens.length === 0 ? CairoOptionVariant.None : CairoOptionVariant.Some,
       tokens.length === 0 ? undefined : buildWithdrawals(config, tokens),
@@ -324,10 +450,9 @@ export function blitzReleaseDefinition() {
 export function blitzPointRules() {
   const { victoryPoints } = loadNativePresetConfiguration("madara.blitz", nativePresetIdFor("blitz"));
   return {
-    explore_points: BigInt(victoryPoints.pointsForTileExploration),
     capture_points: BigInt(victoryPoints.pointsForNonHyperstructureClaimAgainstBandits),
     hyperstructure_capture_points: BigInt(victoryPoints.pointsForHyperstructureClaimAgainstBandits),
-    hold_points_per_second: BigInt(victoryPoints.hyperstructurePointsPerCycle),
+    explore_points: BigInt(victoryPoints.pointsForExploredTile),
   };
 }
 
@@ -339,6 +464,7 @@ export function buildNativePreset(config: Config, presetId: number) {
     rules: buildRules(config, preset),
     resources: buildResources(config),
     structures: buildStructures(config, preset),
+    troops: buildTroops(config),
     settlement: buildSettlement(config, preset),
     economy: buildEconomy(config, preset, bridgeTokens),
   };
@@ -425,11 +551,11 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
   return new CairoOption(CairoOptionVariant.Some, {
     ring_spacing: deep.ringSpacing,
     growth: [...deep.growth],
-    edge_rings: deep.edgeRings,
-    beasts: deepBeasts(deep).map(({ count, bow }) => ({ count: scaled(count), bow })),
-    loss_per_tick: scaled(deep.lossPerTick),
-    core_per_tick: scaled(deep.corePerTick),
-    mine_per_tick: scaled(deep.minePerTick),
+    edge_rings: deep.drawnDarkRings,
+    beasts: deepKinds.map(({ family }) => ({ count: 0n, bow: deep.bows[family] })),
+    loss_per_tick: 0n,
+    core_per_tick: 0n,
+    mine_per_tick: 0n,
     building_pay: deep.buildingPay,
     altar_threshold: deep.altarThreshold,
   });
@@ -437,109 +563,134 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
 
 type DeepPreset = NonNullable<ReturnType<typeof nativePresetForId>["deep"]>;
 
-function deepBeasts(deep: DeepPreset) {
-  return [...deepSites].sort((left, right) => left.id - right.id).map(({ key }) => deep.beasts[key]);
+const deepKinds = [...deepSites].sort((left, right) => left.id - right.id);
+
+function buildDeepRings(deep: DeepPreset) {
+  const emptyRing = (poison: number): DeepPreset["sizes"][number][number] => ({ guard: 0, poison, pay: 0, sites: {} });
+  return deep.sizes.map((rings) =>
+    [...rings, emptyRing(deep.gatePoison), emptyRing(deep.darkPoison)].map(({ guard, poison, pay, sites }) => ({
+      guard: scaled(guard),
+      poison: scaled(poison),
+      pay: scaled(pay),
+      sites: deepKinds.flatMap(({ id, key }) => Array<number>(sites[key] ?? 0).fill(id)),
+    })),
+  );
 }
 
 function validateDeep(deep: DeepPreset, spacing: number) {
-  const amounts = [
-    ...deepBeasts(deep).map(({ count }) => count),
-    deep.lossPerTick,
-    deep.corePerTick,
-    deep.minePerTick,
-    deep.buildingPay.center,
-    deep.buildingPay.ring,
-    deep.altarThreshold,
-  ];
+  const { ringSpacing, drawnDarkRings, growth, buildingPay, altarThreshold } = deep;
+  const whole = (value: number, least = 1) => Number.isSafeInteger(value) && value >= least && value <= 0xffff_ffff;
+  const poisons = [...deep.sizes.flat().map(({ poison }) => poison), deep.gatePoison, deep.darkPoison];
   if (
-    amounts.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
-    deep.altarThreshold > 0xffff_ffff ||
-    deep.buildingPay.center > 0xffff_ffff ||
-    deep.buildingPay.ring > deep.buildingPay.center
+    ![...poisons, buildingPay.center, buildingPay.ring, altarThreshold].every((value) => whole(value)) ||
+    buildingPay.ring > buildingPay.center
   )
     throw new Error("Invalid Deep tick amounts");
-
-  const { ringSpacing, edgeRings, growth } = deep;
   if (
-    !Number.isSafeInteger(ringSpacing) ||
-    ringSpacing <= 0 ||
-    !Number.isSafeInteger(edgeRings) ||
-    edgeRings < 1 ||
-    edgeRings > 255 ||
-    growth.some(
-      (threshold, index) =>
-        !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0) || threshold > 0xffff_ffff,
-    )
+    deep.sizes.length !== growth.length + 1 ||
+    !deep.sizes.every((rings, index) => rings.length === index + 3) ||
+    !deep.sizes.flat().every(({ guard, pay }) => whole(guard) && whole(pay, 0))
+  )
+    throw new Error("Invalid Deep rings");
+  if (
+    !whole(ringSpacing) ||
+    !whole(drawnDarkRings) ||
+    drawnDarkRings > 255 ||
+    growth.some((threshold, index) => !whole(threshold, (growth[index - 1] ?? 0) + 1))
   )
     throw new Error("Invalid Deep map settings");
-  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing)
+  if (2 * ringSpacing * (growth.length + 3 + drawnDarkRings) + 2 > spacing)
     throw new Error("Invalid Deep map: it does not fit the settlement spacing");
 }
 
-function buildRace(preset: ReturnType<typeof nativePresetForId>) {
-  const race = preset.race;
-  if (race === null) return new CairoOption(CairoOptionVariant.None);
-  if (!race || !preset.deep) throw new Error("Race requires the Deep");
-  validateRace(race);
-  if (race.stageHeight < preset.deep.buildingPay.center) throw new Error("A tick's height passes a whole stage");
+function buildBlitzRules(preset: ReturnType<typeof nativePresetForId>) {
+  const pointsToWin = preset.pointsToWin;
+  if (pointsToWin === null) return new CairoOption(CairoOptionVariant.None);
+  if (!Number.isSafeInteger(pointsToWin) || pointsToWin <= 0)
+    throw new Error("A match is won at a positive number of points");
   return new CairoOption(CairoOptionVariant.Some, {
-    season_days: BigInt(race.seasonDays),
-    stage_height: race.stageHeight,
-    clear_mist_percent: race.clearMistPercent,
-    second_wind_percent: race.secondWindPercent,
-    pale_moon_percent: race.paleMoonPercent,
-    spoils_percent: race.spoilsPercent,
+    points_to_win: BigInt(pointsToWin) * BigInt(VICTORY_POINTS_MULTIPLIER),
   });
+}
+
+function buildRaceGoal(
+  race: NonNullable<ReturnType<typeof nativePresetForId>["race"]>,
+  deep: ReturnType<typeof nativePresetForId>["deep"],
+) {
+  if (!deep) throw new Error("Race requires the Deep");
+  validateRace(race);
+  return { season_days: BigInt(race.seasonDays), height: race.height };
+}
+
+function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
+  const glory = preset.glory;
+  if (glory === null) return new CairoOption(CairoOptionVariant.None);
+  if (!preset.race) throw new Error("Glory requires the race");
+  validateGlory(glory);
+  return new CairoOption(CairoOptionVariant.Some, {
+    glory_by_steps: [...glory.byStep],
+    quest_renown_percent: glory.questRenownPercent,
+    renown_quest_limit: glory.renownQuestLimit,
+    garden_place_kinds: glory.gardenPlaceKinds,
+    tactician_foe_percent: glory.tacticianFoePercent,
+    tactician_loss_percent: glory.tacticianLossPercent,
+    raider_held_ticks: glory.raiderHeldTicks,
+    warlord_troops_per_realm: scaled(glory.warlordTroopsPerRealm),
+    achievement_steps: Object.values(glory.achievements).flatMap((steps) => paddedSteps(steps, glory.byStep.length)),
+  });
+}
+
+function paddedSteps(steps: AchievementSteps, length: number): bigint[] {
+  const targets =
+    "times" in steps ? steps.times.map((times) => BigInt(times)) : steps.amounts.map((amount) => scaled(amount));
+  return Array.from({ length }, (_, step) => targets[step] ?? 0n);
+}
+
+function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["glory"]>) {
+  const isCount = (value: number) => Number.isSafeInteger(value) && value > 0;
+  const climbs = (steps: AchievementSteps) => {
+    const targets = "times" in steps ? steps.times : steps.amounts;
+    return (
+      targets.length > 0 &&
+      targets.length <= glory.byStep.length &&
+      targets.every((target, step) => isCount(target) && target > (targets[step - 1] ?? 0))
+    );
+  };
+  if (
+    ![
+      ...glory.byStep,
+      glory.questRenownPercent,
+      glory.renownQuestLimit,
+      glory.gardenPlaceKinds,
+      glory.tacticianFoePercent,
+      glory.tacticianLossPercent,
+      glory.raiderHeldTicks,
+      glory.warlordTroopsPerRealm,
+    ].every(isCount) ||
+    !Object.values(glory.achievements).every(climbs)
+  )
+    throw new Error("Invalid Glory rules");
 }
 
 function validateRace(race: NonNullable<ReturnType<typeof nativePresetForId>["race"]>) {
-  const amounts = [race.seasonDays, race.stageHeight];
+  const amounts = [race.seasonDays, race.height];
   if (
     amounts.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
     race.seasonDays % DAYS_PER_BAG !== 0 ||
-    race.stageHeight > Math.floor(0xffff_ffff / nativeRaceConstants.STAGE_COUNT)
+    race.height > 0xffff_ffff
   )
     throw new Error("Invalid race amounts");
-  const boosts = [race.clearMistPercent, race.secondWindPercent, race.spoilsPercent];
-  if (
-    boosts.some((value) => !Number.isSafeInteger(value) || value < 100 || value > 200) ||
-    !Number.isSafeInteger(race.paleMoonPercent) ||
-    race.paleMoonPercent <= 0 ||
-    race.paleMoonPercent > 100
-  )
-    throw new Error("Invalid Triumph rates");
 }
 
-function buildBanes(preset: ReturnType<typeof nativePresetForId>) {
-  const rules = preset.banes;
-  if (rules === null) return new CairoOption(CairoOptionVariant.None);
-  if (!rules || preset.dailyQuest === null) throw new Error("Banes require daily quests");
-  const percentages = [
-    rules.chanceStep,
-    rules.quorumPercent,
-    rules.beastPercent,
-    rules.staminaPercent,
-    rules.productionPercent,
-  ];
-  if (
-    percentages.some((value) => !Number.isSafeInteger(value) || value <= 0 || value > 0xffff) ||
-    rules.chanceStep > 100 ||
-    rules.quorumPercent > 100 ||
-    rules.beastPercent < 100 ||
-    rules.staminaPercent > 100 ||
-    rules.productionPercent > 100
-  )
-    throw new Error("Invalid bane percentages");
-  if (rules.questCounts.length !== 12 || rules.questCounts.some((value) => !Number.isSafeInteger(value) || value <= 0))
-    throw new Error("Invalid bane quest counts");
-  return new CairoOption(CairoOptionVariant.Some, {
-    chance_step: rules.chanceStep,
-    quorum_percent: rules.quorumPercent,
-    beast_percent: rules.beastPercent,
-    stamina_percent: rules.staminaPercent,
-    production_percent: rules.productionPercent,
-    quest_counts: rules.questCounts.map(BigInt),
-  });
+function buildBoons(boons: NonNullable<ReturnType<typeof nativePresetForId>["boons"]>) {
+  if (Object.values(boons).some((percent) => !Number.isSafeInteger(percent) || percent <= 0 || percent >= 100))
+    throw new Error("Invalid Boon percentages");
+  return {
+    traveller_percent: boons.travellerPercent,
+    hunter_percent: boons.hunterPercent,
+    worker_percent: boons.workerPercent,
+    warrior_percent: boons.warriorPercent,
+  };
 }
 
 function buildQuests(preset: ReturnType<typeof nativePresetForId>) {
@@ -548,7 +699,7 @@ function buildQuests(preset: ReturnType<typeof nativePresetForId>) {
   if (!rules || preset.dayUnitSeconds === 0 || preset.orderAspects.length === 0 || preset.labor !== null)
     throw new Error("Daily quests require Aspect expeditions and replace labor claims");
   if (
-    rules.baseCounts.length !== quest.QUEST_COUNT ||
+    rules.baseCounts.length !== quest.QUEST_COUNT * 4 ||
     rules.baseCounts.some((count) => !Number.isSafeInteger(count) || count <= 0 || count > 0xffff_ffff)
   )
     throw new Error("Invalid daily quest counts");
@@ -564,23 +715,4 @@ function buildQuests(preset: ReturnType<typeof nativePresetForId>) {
     essence: BigInt(rules.essence),
     bonus_percent: rules.bonusPercent,
   });
-}
-
-function buildDiscovery(preset: ReturnType<typeof nativePresetForId>) {
-  const rules = preset.discovery;
-  if (rules === undefined || (rules !== null) !== (preset.dayUnitSeconds !== 0))
-    throw new Error("Explicit discovery rules are required for expedition presets only");
-  const discovery = rules && {
-    layers: rules.layers.map((odds) => ({
-      herd_bps: odds.herdBps,
-      band_bps: odds.bandBps,
-      camp_bps: odds.campBps,
-      rift_bps: odds.riftBps,
-      ruin_bps: odds.ruinBps,
-      shrine_bps: odds.shrineBps,
-      well_bps: odds.wellBps,
-    })),
-    empty_reveal_limit: rules.emptyRevealLimit,
-  };
-  return new CairoOption(discovery ? CairoOptionVariant.Some : CairoOptionVariant.None, discovery ?? undefined);
 }

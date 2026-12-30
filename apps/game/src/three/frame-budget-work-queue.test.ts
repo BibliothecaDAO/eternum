@@ -106,7 +106,7 @@ describe("FrameBudgetWorkQueue", () => {
   it("runs a continuation scheduled by the active work unit", async () => {
     const harness = createHarness();
     const calls: string[] = [];
-    let continuation: Promise<number> | undefined;
+    let continuation: Promise<number | undefined> | undefined;
     const initial = harness.queue.schedule("critical", () => {
       calls.push("initial");
       continuation = harness.queue.schedule("critical", () => {
@@ -147,20 +147,19 @@ describe("FrameBudgetWorkQueue", () => {
     expect(consumeDominantFrameWorkOwner()?.owner).toBe("terrain:visible-page-build");
   });
 
-  it("drops queued work when disposed: it never runs, and no caller is told", async () => {
+  it("settles every dropped task without running it, including submissions after disposal", async () => {
     const harness = createHarness();
-    const ran = vi.fn();
-    const settled = vi.fn();
-    void harness.queue.schedule("visible", ran).then(settled, settled);
-
+    const ran = vi.fn(() => 1);
+    const pending = [
+      harness.queue.schedule("visible", ran),
+      harness.queue.schedule("prefetch", ran),
+      harness.queue.schedule("critical", ran),
+    ];
     harness.queue.dispose();
-    // Work handed to a disposed queue is dropped the same way.
-    void harness.queue.schedule("critical", ran).then(settled, settled);
-    await Promise.resolve();
-    await Promise.resolve();
-
+    harness.queue.dispose();
+    await expect(Promise.all(pending)).resolves.toEqual([undefined, undefined, undefined]);
+    await expect(harness.queue.schedule("critical", ran)).resolves.toBeUndefined();
     expect(ran).not.toHaveBeenCalled();
-    expect(settled).not.toHaveBeenCalled();
     expect(harness.frameCount()).toBe(0);
   });
 });

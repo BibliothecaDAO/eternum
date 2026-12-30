@@ -6,7 +6,7 @@ import { createModelIO } from "../lib/model-io.mjs";
 
 const io = await createModelIO();
 
-export async function measureBeastPlacement(species, scale, ruinSource, beastPath) {
+export async function measureBeastPlacement(species, scale, ruinSource, place = { y: 0, z: 0 }) {
   if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");
   const assetId = `beast-${species}`;
   const ruin = !ruinSource
@@ -14,11 +14,11 @@ export async function measureBeastPlacement(species, scale, ruinSource, beastPat
     : typeof ruinSource === "string"
       ? await readGeometry("ruin", ruinSource)
       : ruinSource;
-  const resolvedPath =
-    beastPath ?? fileURLToPath(new URL(`../../public${FRONTIER_BEASTS[species].path}`, import.meta.url));
+  const resolvedPath = fileURLToPath(new URL(`../../public${FRONTIER_BEASTS[species].path}`, import.meta.url));
   const effectiveScale = scale * RIGGED_BEAST_SPECS[species].fitScale;
-  const beast = await readGeometry(assetId, resolvedPath);
-  return measurePlacement({ assetId, ruin, beast, scale: effectiveScale });
+  const model = await readGeometry(assetId, resolvedPath);
+  const vertices = model.vertices.map(([x, y, z]) => [x, y + place.y / effectiveScale, z + place.z / effectiveScale]);
+  return measurePlacement({ assetId, ruin, beast: { ...model, vertices }, scale: effectiveScale });
 }
 
 export async function readSkinnedIdleGeometry(filePath) {

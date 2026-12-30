@@ -8,27 +8,27 @@ const frameDrawing = (drawMap: () => void) => {
   const shown: string[] = [];
   const camera = new PerspectiveCamera();
   const world = {
-    getCurrentCameraView: () => undefined,
     getInteractionOverlayScene: () => new Scene(),
     getScene: () => new Scene(),
-    hasActiveLabelAnimations: () => false,
     setWeatherAtmosphereState: () => {},
     update: () => {},
+    syncWeatherPlace: () => undefined,
     advanceGameEnd: () => {},
     onFrameRendered: () => shown.push("plates"),
   };
   const run = () =>
     runRendererFrame({
-      backend: {
-        renderer: {},
+      display: {
+        advance: () => {},
         renderFrame: () => {
           drawMap();
           shown.push("map");
         },
-      } as never,
+      },
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,
+      reducedMotion: false,
       currentTime: 0,
       cycleProgress: 0,
       deltaTime: 1 / 60,
@@ -41,15 +41,14 @@ const frameDrawing = (drawMap: () => void) => {
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),
         update: () => {},
       },
-      labelRuntime: { render: () => shown.push("labels"), shouldRender: () => true },
     });
   return { shown, run };
 };
 
-it("places the map's labels and plates only once the map is drawn", () => {
+it("places the map's plates only once the map is drawn", () => {
   const { shown, run } = frameDrawing(() => {});
   run();
-  expect(shown).toEqual(["map", "labels", "labels", "plates"]);
+  expect(shown).toEqual(["map", "plates"]);
 });
 
 it("leaves every label where the last drawn frame put it when a frame fails to draw", () => {

@@ -27,7 +27,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene: vi.fn(),
       ownPage: vi.fn(),
       switchScene: vi.fn(),
@@ -46,11 +45,9 @@ describe("renderer route runtime", () => {
     const moveCameraForScene = vi.fn();
     const switchScene = vi.fn();
     const fadeIn = vi.fn();
-    const markLabelsDirty = vi.fn();
     const runtime = createRendererRouteRuntime({
       fadeIn,
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty,
       moveCameraForScene,
       ownPage: vi.fn(),
       switchScene,
@@ -61,7 +58,6 @@ describe("renderer route runtime", () => {
     expect(moveCameraForScene).toHaveBeenCalledTimes(1);
     expect(fadeIn).toHaveBeenCalledTimes(1);
     expect(switchScene).not.toHaveBeenCalled();
-    expect(markLabelsDirty).toHaveBeenCalledTimes(1);
   });
 
   it("switches scenes when the requested route differs from the active scene", () => {
@@ -69,7 +65,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene: vi.fn(),
       ownPage: vi.fn(),
       switchScene,
@@ -85,7 +80,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.Hexception,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene: vi.fn(),
       ownPage: vi.fn(),
       switchScene,
@@ -101,7 +95,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene,
       ownPage: vi.fn(),
       switchScene: vi.fn(),
@@ -128,7 +121,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene,
       ownPage,
       switchScene,
@@ -175,7 +167,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene: vi.fn(),
       ownPage,
       switchScene: vi.fn(),
@@ -194,7 +185,6 @@ describe("renderer route runtime", () => {
     const runtime = createRendererRouteRuntime({
       fadeIn: vi.fn(),
       getCurrentScene: () => SceneName.WorldMap,
-      markLabelsDirty: vi.fn(),
       moveCameraForScene,
       ownPage,
       switchScene: vi.fn(),

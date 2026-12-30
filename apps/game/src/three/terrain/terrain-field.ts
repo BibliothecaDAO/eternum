@@ -2,9 +2,10 @@ import { Biome } from "@bibliothecadao/eternum/biome";
 import { BiomeType } from "@bibliothecadao/types/terrain";
 import { Color } from "three/src/math/Color.js";
 
+import { layerBiomeAt, layerOfSurface, type LayerBiome, type PersonalLayer } from "./layer-biomes";
 import { SurfaceBasaltTransition } from "./terrain-basalt-transition";
 import { isEtherealTerrainCell } from "./terrain-surface-presentation";
-import { groundHeightOfCell, TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
+import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { TerrainNoise } from "./terrain-noise";
 import { TERRAIN_BIOME_ART_DIRECTIONS, type TerrainBiomeArtDirection } from "./terrain-biome-art-direction";
 import {
@@ -27,19 +28,10 @@ import {
   terrainNeighborCoordinates,
 } from "./terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest, TerrainSurfaceSample } from "./terrain-types";
-import {
-  isTerrainWaterBiome,
-  isTerrainWaterCovered,
-  TERRAIN_DEEP_WATER_DEPTH,
-  TERRAIN_WATER_LEVEL,
-} from "./terrain-water";
+import { isTerrainWaterBiome } from "./terrain-water";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
-interface SlopedGround {
-  biome: BiomeType;
-  height: number;
-  candidates: readonly CellFieldSample[];
-}
+type SlopedGround = Omit<TerrainSurfaceSample, "normal">;
 
 interface CellFieldSample {
   biome: BiomeType;
@@ -51,6 +43,7 @@ interface CellFieldSample {
   elevation: number;
   groundWeights: TerrainGroundWeights;
   moisture: number;
+  warmth?: number;
   primary: readonly [number, number, number];
   row: number;
   sampledBiome: BiomeType;
@@ -80,18 +73,16 @@ export interface TerrainPropDensityContext extends TerrainVegetationField {
   clearance: number;
   elevation: number;
   moisture: number;
+  warmth?: number;
   patchiness: number;
   settlementEdgeStrength: number;
 }
 
 export interface TerrainVisualSample extends TerrainSurfaceSample {
   climate: readonly [number, number, number];
-  color: readonly [number, number, number];
   tint: readonly [number, number, number];
   groundWeights: TerrainGroundWeights;
   roughness: number;
-  shore: number;
-  uvOffset: readonly [number, number];
 }
 
 const NORMAL_SAMPLE_DISTANCE = 0.035;
@@ -111,11 +102,12 @@ const SETTLEMENT_REGROWTH_PEAK_RADIUS = 1.18;
 const SETTLEMENT_REGROWTH_OUTER_RADIUS = 1.9;
 
 export class TerrainField {
+  private readonly layerBiomes = new Map<TerrainCellInput, { layer: PersonalLayer; layerBiome: LayerBiome }>();
   private readonly ownedCellKeys = new Set<string>();
   private readonly cellByKey = new Map<string, TerrainCellInput>();
   private readonly sampleByKey = new Map<string, CellFieldSample>();
   private readonly candidatesByKey = new Map<string, CellFieldSample[]>();
-  private readonly noise: TerrainNoise;
+  readonly noise: TerrainNoise;
   readonly basaltTransition: SurfaceBasaltTransition;
   private biomeMismatchCount: number | null = null;
   private readonly settlements: Array<{
@@ -155,6 +147,17 @@ export class TerrainField {
     }
   }
 
+  layerLand(cell: TerrainCellInput) {
+    const layer = layerOfSurface(cell.surfacePresentation);
+    if (!layer) return null;
+    const known = this.layerBiomes.get(cell);
+    if (known) return known;
+    const { mapCenter, climate } = this.request;
+    const land = { layer, layerBiome: layerBiomeAt(layer, cell.col + mapCenter, cell.row + mapCenter, climate) };
+    this.layerBiomes.set(cell, land);
+    return land;
+  }
+
   getBiomeMismatchCount(): number {
     this.biomeMismatchCount ??= this.countBiomeMismatches();
     return this.biomeMismatchCount;
@@ -187,7 +190,6 @@ export class TerrainField {
     let green = 0;
     let blue = 0;
     let macroTintStrength = 0;
-    let shoreWetness = 0;
     const groundWeights = Array.from({ length: 8 }, () => 0);
     const strongestBiome = dominant.biome;
     const macroMaterial = this.noise.sample(worldX * 0.42, worldZ * 0.42, "terrain-color-v1");
@@ -203,7 +205,6 @@ export class TerrainField {
       visualWeightSum += visualWeight;
       roughness += candidate.descriptor.roughness * weight;
       macroTintStrength += candidate.direction.material.macroTintStrength * weight;
-      shoreWetness += candidate.direction.material.shoreWetness * weight;
       blendTerrainGroundWeights(groundWeights, candidate.groundWeights, visualWeight);
       red += (candidate.primary[0] + (candidate.secondary[0] - candidate.primary[0]) * colorMix) * visualWeight;
       green += (candidate.primary[1] + (candidate.secondary[1] - candidate.primary[1]) * colorMix) * visualWeight;
@@ -214,7 +215,7 @@ export class TerrainField {
 
     const inverseWeight = 1 / totalWeight;
     const inverseVisualWeight = 1 / visualWeightSum;
-    const height = this.sampleHeightFromCandidates(worldX, worldZ, candidates);
+    const height = this.heightAt(worldX, worldZ);
     const weightedEnvironment = this.sampleWeightedEnvironment(worldX, worldZ, candidates);
     // Settlements clear props and flatten footing, but their ground keeps the biome's material.
     const vegetation = this.resolveVegetationField(worldX, worldZ, candidates, {
@@ -233,9 +234,8 @@ export class TerrainField {
     const roadGroundWeights = applyTerrainGroundRoad(groundEcology.weights, road);
 
     const macroStrength = macroTintStrength * inverseWeight;
-    const wetness = shore * shoreWetness * inverseWeight;
     const macroFactor = 1 + (macroMaterial * 2 - 1) * macroStrength;
-    const albedoFactor = macroFactor * (1 - wetness * 0.16) * (1 - road * 0.08);
+    const albedoFactor = macroFactor * (1 - road * 0.08);
     const disturbedColorBlend = Math.max(road * 0.72, vegetation.disturbanceStrength * 0.5);
     const baseColor = [red * inverseVisualWeight, green * inverseVisualWeight, blue * inverseVisualWeight] as const;
 
@@ -252,20 +252,13 @@ export class TerrainField {
     return {
       biome: strongestBiome,
       climate: [climate.elevation, climate.moisture, climate.landform],
-      color,
       tint: color.map((value, index) => value / Math.max(baseColor[index], 0.02)) as [number, number, number],
       groundWeights: roadGroundWeights,
       height,
       normal: [0, 1, 0],
       roughness: clampUnit(
-        roughness * inverseWeight +
-          (macroMaterial - 0.5) * 0.08 -
-          wetness * 0.18 +
-          groundEcology.roughnessOffset +
-          road * 0.035,
+        roughness * inverseWeight + (macroMaterial - 0.5) * 0.08 + groundEcology.roughnessOffset + road * 0.035,
       ),
-      shore,
-      uvOffset: [(macroMaterial - 0.5) * macroStrength * 0.42, (0.5 - macroMaterial) * macroStrength * 0.27],
     };
   }
 
@@ -275,11 +268,11 @@ export class TerrainField {
 
   sampleSurface(worldX: number, worldZ: number): TerrainSurfaceSample {
     const ground = this.resolveGround(worldX, worldZ);
-    if (!("candidates" in ground)) return ground;
+    if ("normal" in ground) return ground;
     return {
       biome: ground.biome,
       height: ground.height,
-      normal: this.sampleNormalFromCandidates(worldX, worldZ, ground.candidates),
+      normal: this.sampleNormal(worldX, worldZ),
     };
   }
 
@@ -292,25 +285,16 @@ export class TerrainField {
     const cell = this.getCell(owner.col, owner.row);
     const ethereal = cell !== undefined && isEtherealTerrainCell(this.request, cell);
     if (cell && (!isExploredCell(cell) || ethereal)) {
-      const height = groundHeightOfCell({ explored: isExploredCell(cell), biome: cell.biome, ethereal });
-      return { biome: isExploredCell(cell) ? cell.biome : null, height, normal: [0, 1, 0] };
+      return { biome: isExploredCell(cell) ? cell.biome : null, height: TERRAIN_GROUND_HEIGHT, normal: [0, 1, 0] };
     }
-    const candidates = this.resolveExploredCandidates(owner.col, owner.row);
-    const dominant = findDominantTerrainCandidate(worldX, worldZ, candidates);
+    const dominant = findDominantTerrainCandidate(worldX, worldZ, this.resolveExploredCandidates(owner.col, owner.row));
     if (!dominant) {
       return { biome: null, height: TERRAIN_GROUND_HEIGHT, normal: [0, 1, 0] };
     }
 
     // Model placement needs geometry only; material and vegetation sampling belongs to page generation.
-    const height = this.sampleHeightFromCandidates(worldX, worldZ, candidates);
-    const biome = dominant.biome;
-    if (
-      isTerrainWaterCovered(height) &&
-      (isTerrainWaterBiome(biome) || this.sampleShoreProximity(worldX, worldZ, candidates) > 0)
-    ) {
-      return { biome, height: TERRAIN_WATER_LEVEL, normal: [0, 1, 0] };
-    }
-    return { biome, height, candidates };
+    const height = this.heightAt(worldX, worldZ);
+    return { biome: dominant.biome, height };
   }
 
   samplePropDensityContext(
@@ -347,11 +331,10 @@ export class TerrainField {
     worldZ: number,
     owner: Pick<TerrainCellInput, "col" | "row">,
   ): TerrainSurfaceSample {
-    const candidates = this.resolveExploredCandidates(owner.col, owner.row);
     return {
       biome: this.getCell(owner.col, owner.row)?.biome ?? null,
-      height: this.sampleHeightFromCandidates(worldX, worldZ, candidates),
-      normal: this.sampleNormalFromCandidates(worldX, worldZ, candidates),
+      height: this.heightAt(worldX, worldZ),
+      normal: this.sampleNormal(worldX, worldZ),
     };
   }
 
@@ -373,19 +356,15 @@ export class TerrainField {
   ): TerrainVisualSample {
     const center = this.sampleVisualFromCandidates(worldX, worldZ, owner, candidates);
     if (center.biome === null) return center;
-    const normal = this.sampleNormalFromCandidates(worldX, worldZ, candidates);
+    const normal = this.sampleNormal(worldX, worldZ);
     return { ...center, groundWeights: applyTerrainGroundSlope(center.groundWeights, normal[1]), normal };
   }
 
-  private sampleNormalFromCandidates(
-    worldX: number,
-    worldZ: number,
-    candidates: readonly CellFieldSample[],
-  ): readonly [number, number, number] {
-    const left = this.sampleHeightFromCandidates(worldX - NORMAL_SAMPLE_DISTANCE, worldZ, candidates);
-    const right = this.sampleHeightFromCandidates(worldX + NORMAL_SAMPLE_DISTANCE, worldZ, candidates);
-    const down = this.sampleHeightFromCandidates(worldX, worldZ - NORMAL_SAMPLE_DISTANCE, candidates);
-    const up = this.sampleHeightFromCandidates(worldX, worldZ + NORMAL_SAMPLE_DISTANCE, candidates);
+  private sampleNormal(worldX: number, worldZ: number): readonly [number, number, number] {
+    const left = this.heightAt(worldX - NORMAL_SAMPLE_DISTANCE, worldZ);
+    const right = this.heightAt(worldX + NORMAL_SAMPLE_DISTANCE, worldZ);
+    const down = this.heightAt(worldX, worldZ - NORMAL_SAMPLE_DISTANCE);
+    const up = this.heightAt(worldX, worldZ + NORMAL_SAMPLE_DISTANCE);
     const normalX = left - right;
     const normalY = NORMAL_SAMPLE_DISTANCE * 2;
     const normalZ = down - up;
@@ -393,32 +372,8 @@ export class TerrainField {
     return [normalX * inverseLength, normalY * inverseLength, normalZ * inverseLength];
   }
 
-  private sampleHeightFromCandidates(worldX: number, worldZ: number, candidates: readonly CellFieldSample[]): number {
-    return this.basaltTransition.blendHeight(worldX, worldZ, this.sampleShoreHeight(worldX, worldZ, candidates));
-  }
-
-  private sampleShoreHeight(worldX: number, worldZ: number, candidates: readonly CellFieldSample[]): number {
-    if (!candidates.some((candidate) => isTerrainWaterBiome(candidate.biome))) return TERRAIN_GROUND_HEIGHT;
-    const owner = findNearestTerrainHex(worldX, worldZ);
-    const ownerWater = isTerrainWaterBiome(this.getCell(owner.col, owner.row)?.biome ?? null);
-    const center = terrainHexToWorld(owner.col, owner.row);
-    const across = terrainNeighborCoordinates(owner.col, owner.row)
-      .map((hex) => ({ hex, at: terrainHexToWorld(hex.col, hex.row) }))
-      .reduce((best, next) =>
-        (next.at.x - worldX) ** 2 + (next.at.z - worldZ) ** 2 < (best.at.x - worldX) ** 2 + (best.at.z - worldZ) ** 2
-          ? next
-          : best,
-      );
-    const acrossCell = this.getCell(across.hex.col, across.hex.row);
-    const acrossWater = isExploredCell(acrossCell) ? isTerrainWaterBiome(acrossCell.biome) : ownerWater;
-    if (acrossWater === ownerWater) return ownerWater ? TERRAIN_SEABED_HEIGHT : TERRAIN_GROUND_HEIGHT;
-    const towardX = across.at.x - center.x;
-    const towardZ = across.at.z - center.z;
-    const along = ((worldX - center.x) * towardX + (worldZ - center.z) * towardZ) / (towardX ** 2 + towardZ ** 2);
-    const intoLand = (0.5 - along) * (ownerWater ? -1 : 1);
-    const wander = (this.noise.sample(worldX * 1.6, worldZ * 1.6, "terrain-shore-v1") - 0.5) * SHORE_WANDER;
-    const rise = smoothstep(-SHORE_BAND, SHORE_BAND, intoLand + wander);
-    return TERRAIN_SEABED_HEIGHT + (TERRAIN_GROUND_HEIGHT - TERRAIN_SEABED_HEIGHT) * rise;
+  private heightAt(worldX: number, worldZ: number): number {
+    return this.basaltTransition.blendHeight(worldX, worldZ, TERRAIN_GROUND_HEIGHT);
   }
 
   private sampleWeightedEnvironment(
@@ -431,6 +386,7 @@ export class TerrainField {
     | "clearance"
     | "elevation"
     | "moisture"
+    | "warmth"
     | "roadEdgeStrength"
     | "settlementEdgeStrength"
     | "waterEdgeStrength"
@@ -438,6 +394,7 @@ export class TerrainField {
     let totalWeight = 0;
     let elevation = 0;
     let moisture = 0;
+    let warmth: number | undefined;
     const settlement = this.sampleSettlementInfluence(worldX, worldZ);
     const biomeWeights = new Map<BiomeType, number>();
 
@@ -448,6 +405,7 @@ export class TerrainField {
       totalWeight += weight;
       elevation += candidate.elevation * weight;
       moisture += candidate.moisture * weight;
+      if (candidate.warmth !== undefined) warmth = (warmth ?? 0) + candidate.warmth * weight;
       biomeWeights.set(candidate.biome, (biomeWeights.get(candidate.biome) ?? 0) + weight);
     }
 
@@ -474,6 +432,7 @@ export class TerrainField {
       clearance,
       elevation: elevation * inverseWeight,
       moisture: moisture * inverseWeight,
+      warmth: warmth === undefined ? undefined : warmth * inverseWeight,
       roadEdgeStrength,
       settlementEdgeStrength: settlement.edgeStrength,
       waterEdgeStrength,
@@ -634,6 +593,7 @@ export class TerrainField {
       elevation: environment.elevation,
       groundWeights: resolveTerrainGroundRecipe(biome, environment),
       moisture: environment.moisture,
+      warmth: environment.warmth,
       primary: [primary.r, primary.g, primary.b] as const,
       row,
       sampledBiome: environment.biome,
@@ -699,7 +659,8 @@ export class TerrainField {
       clearance = Math.min(clearance, 1 - (1 - candidateClearance) * influence.disturbanceStrength);
       edgeStrength = Math.max(
         edgeStrength,
-        resolveSettlementRegrowthWeight(scaledDistance) * influence.disturbanceStrength,
+        resolveSettlementRegrowthWeight((distance - TERRAIN_HEX_HORIZONTAL_SPACING) / influence.radiusScale) *
+          influence.disturbanceStrength,
       );
     }
     return { clearance, edgeStrength };
@@ -750,10 +711,6 @@ function resolveTerrainCandidateCoordinates(col: number, row: number): Array<{ c
     return true;
   });
 }
-
-const TERRAIN_SEABED_HEIGHT = TERRAIN_WATER_LEVEL - TERRAIN_DEEP_WATER_DEPTH;
-const SHORE_BAND = 0.2;
-const SHORE_WANDER = 0.2;
 
 function oddRowShiftFrom(row: number, rowOffset: number): number {
   const parity = Math.abs(row % 2) === 1 ? -1 : 1;
@@ -819,17 +776,13 @@ function terrainBlendWeight(distanceSquared: number): number {
 
 function createUnknownSample(): TerrainVisualSample {
   const descriptor = TERRAIN_BIOME_DESCRIPTORS[BiomeType.None];
-  const color = new Color(descriptor.primary);
   return {
     biome: null,
     climate: [0, 0, 0],
-    color: [color.r, color.g, color.b],
     tint: [1, 1, 1],
     groundWeights: [0, 0, 1, 0, 0, 0, 0, 0],
     height: TERRAIN_GROUND_HEIGHT,
     normal: [0, 1, 0],
     roughness: descriptor.roughness,
-    shore: 0,
-    uvOffset: [0, 0],
   };
 }

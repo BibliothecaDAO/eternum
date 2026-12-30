@@ -14,16 +14,15 @@ const BANE_CUT = "[data-tip-bane]";
 const OWN_OVERLAY = "[data-own-overlay]";
 
 /** A press this long on a touch screen asks for the name; a shorter one is the tap it always was. */
-export const HOLD_MS = 450;
+const HOLD_MS = 450;
 /** A finger that travels this far is scrolling, not asking. */
-export const HOLD_SLOP_PX = 10;
+const HOLD_SLOP_PX = 10;
 /** A held name stays this long after the finger lifts, so it can be read uncovered. */
 const LINGER_MS = 1_600;
 /** Within this much of the screen's top a name has no room above its thing. */
 const TOP_EDGE_PX = 96;
 
-type BaneNote = { line: string; icon: IconMeaning };
-type Named = { anchor: HTMLElement; line: RankedWords | string | null; icon: IconMeaning | null; bane: BaneNote[] };
+type Named = { anchor: HTMLElement; line: RankedWords | string | null; icon: IconMeaning | null; bane: string[] };
 
 /** A name on the tooltip, in the HUD sheet's tip line (the tooltip wraps it inside a phone's width), its ranks as gems. */
 export const TipLine = ({ line, icon = null }: { line: RankedWords | string; icon?: IconMeaning | null }) => (
@@ -33,18 +32,13 @@ export const TipLine = ({ line, icon = null }: { line: RankedWords | string; ico
   </span>
 );
 
-const BaneTipLine = ({ note }: { note: BaneNote }) => (
-  <span className="ui-tip__line" data-tone="bane">
-    <Icon name={note.icon} size={16} />
-    {note.line}
-  </span>
-);
-
 const NamedTip = ({ line, icon, bane }: Pick<Named, "line" | "icon" | "bane">) => (
   <>
     {line !== null && <TipLine line={line} icon={icon} />}
     {bane.map((note) => (
-      <BaneTipLine key={note.line} note={note} />
+      <span key={note} className="ui-tip__line" data-tone="bane">
+        {note}
+      </span>
     ))}
   </>
 );
@@ -88,11 +82,10 @@ const ownWords = (anchor: HTMLElement): RankedWords | string | null => {
   return anchor.getAttribute("role") === "meter" ? meterLine(anchor, name) : name;
 };
 
-const baneNotes = (anchor: HTMLElement): BaneNote[] => {
+const baneNotes = (anchor: HTMLElement): string[] => {
   const around = anchor.closest<HTMLElement>(BANE_CUT);
   const cut = [...(around ? [around] : []), ...anchor.querySelectorAll<HTMLElement>(BANE_CUT)];
-  const notes = new Map(cut.map((figure) => [figure.dataset.tipBane!, figure.dataset.tipBaneIcon as IconMeaning]));
-  return [...notes].map(([line, icon]) => ({ line, icon }));
+  return [...new Set(cut.map((figure) => figure.dataset.tipBane!))];
 };
 
 /**

@@ -1,7 +1,7 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRODUCTION_MODELS } from "@bibliothecadao/eternum";
 import { words } from "@/ui/design-system/kit/words";
-import { musterStamina } from "@bibliothecadao/eternum/troop-stamina";
+import { musterStamina, STAMINA_MODELS, type TroopSlot } from "@bibliothecadao/eternum/troop-stamina";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import {
@@ -32,6 +32,8 @@ import {
   TroopType,
   formatWait,
   getTroopResourceId,
+  sharedWords,
+  troopName,
 } from "@bibliothecadao/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -51,13 +53,7 @@ import {
   resolveTroopAvailabilityReason,
   type TroopSupply,
 } from "./army-creation-policy";
-import {
-  fieldArmyTroops,
-  formatTroopTypeLabel,
-  hasFreeFieldArmySlot,
-  heldTroops,
-  readFieldArmyRoom,
-} from "./field-army-room";
+import { fieldArmyTroops, hasFreeFieldArmySlot, heldTroops, readFieldArmyRoom } from "./field-army-room";
 import { useDeployRing } from "./use-deploy-ring";
 import { toast } from "@/ui/features/event-feed/notify";
 
@@ -109,21 +105,27 @@ export const useArmyCreation = ({
       ? undefined
       : { game_id: configManager.getActiveGameId(), entity_id: activeStructureId },
   );
-  const facts = useNativeFacts([...RESOURCE_PRODUCTION_MODELS, ...GUARD_MODELS, "ExplorerTroops"]);
+  const facts = useNativeFacts([
+    ...RESOURCE_PRODUCTION_MODELS,
+    ...GUARD_MODELS,
+    ...STAMINA_MODELS,
+    "ExplorerTroops",
+    "StructureBuildings",
+  ]);
   const provision = useBlitzRealmProvision(activeStructureId ?? null);
 
   const troopOptions = useMemo<TroopSelectionOption[]>(() => {
     if (activeStructureId === undefined) {
       return TROOP_TYPES.map((type) => ({
         type,
-        label: formatTroopTypeLabel(type),
+        label: sharedWords.troop[type].T1.other,
         tiers: TROOP_TIERS.map((tier) => ({ tier, available: 0, resourceId: getTroopResourceId(type, tier) })),
       }));
     }
 
     return TROOP_TYPES.map((type) => ({
       type,
-      label: formatTroopTypeLabel(type),
+      label: sharedWords.troop[type].T1.other,
       tiers: TROOP_TIERS.map((tier) => {
         const resourceId = getTroopResourceId(type, tier);
         return {
@@ -374,7 +376,7 @@ export const useArmyCreation = ({
   });
 
   const selectedGuardLabel =
-    selectedGuardTier && selectedGuardCategory ? `${selectedGuardTier} ${selectedGuardCategory}` : null;
+    selectedGuardTier && selectedGuardCategory ? troopName(selectedGuardCategory, selectedGuardTier, false) : null;
 
   const defenseSlotErrorMessage = !armyType
     ? !isDefenseSlotCompatible && selectedGuardLabel
@@ -418,9 +420,9 @@ export const useArmyCreation = ({
   const handleCreate = async () => {
     if (activeStructureId === undefined || isActionDisabled || submittingRef.current) return;
     const target = armyType
-      ? selectedDirection === null
+      ? selectedDirection === null || !fieldRoom?.free
         ? null
-        : { kind: "field" as const, direction: selectedDirection }
+        : { kind: "field" as const, direction: selectedDirection, slot: fieldRoom.free.slot }
       : { kind: "guard" as const, slot: guardSlot };
     if (!target) return;
 
@@ -490,17 +492,16 @@ export const useArmyCreation = ({
       selectedAvailable < 1 ? describeTroopSource(troopSupply.name, readTroopRecipe(store, selectedTroopCombo)) : null,
     raisePrices: troopRaisePrices(raiseCost),
     // A field army's starting stamina, before it is raised (live-qa-night-2 B-2); a guard has no line.
-    startLine: armyType ? fieldArmyStartLine(selectedTroopCombo, currentBlockTimestamp) : null,
+    startLine:
+      armyType && fieldRoom?.free
+        ? fieldArmyStartLine(fieldRoom.free, selectedTroopCombo, currentBlockTimestamp)
+        : null,
   };
 };
 
-/**
- * The stamina a field army starts on, through the core's one rule for a new army (musterStamina). The Military window
- * raises armies in games without army slots (Blitz, Eternum); Frontier deploys through its own sheet, by slot.
- */
-const fieldArmyStartLine = (troop: SelectedTroopCombo, timestamp: number): string => {
+const fieldArmyStartLine = (slot: TroopSlot, troop: SelectedTroopCombo, timestamp: number): string => {
   const bar = musterStamina(
-    null,
+    slot,
     { category: troop.type, tier: troop.tier },
     timestamp,
     configManager.getTroopStaminaRules(),
@@ -569,7 +570,7 @@ async function submitArmyCreation(
   structureId: ID,
   troop: SelectedTroopCombo,
   count: number,
-  target: { kind: "field"; direction: Direction } | { kind: "guard"; slot: number },
+  target: { kind: "field"; direction: Direction; slot: number } | { kind: "guard"; slot: number },
 ): Promise<void> {
   const { actions } = requireActiveGameClient();
   const troops = { structureId, troopType: troop.type, troopTier: troop.tier, troopCount: count };
@@ -577,6 +578,6 @@ async function submitArmyCreation(
     await actions.addTroopsToGuard({ ...troops, slot: target.slot });
     return;
   }
-  await actions.createExplorerArmy({ ...troops, spawnDirection: target.direction, slot: 0 });
+  await actions.createExplorerArmy({ ...troops, spawnDirection: target.direction, slot: target.slot });
   useUIStore.getState().bumpMilitaryMapVersion();
 }

@@ -16,10 +16,9 @@ import { createGameClient, type CreateGameClientInput } from "./game-client";
 import { TransactionNoAnswerError } from "./transaction-answer";
 import * as shardMetadata from "./shard";
 import retiredTown from "./fixtures/retired-town.json";
-import { researchTier, troopOathSlots } from "../utils/realm-research";
+import { researchLevel } from "../utils/realm-research";
 import { buildStoryEventPresentation } from "../systems/story-event-formatter";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { TroopType } from "@bibliothecadao/types";
 import { releaseLine } from "../test-support/releases";
 
 vi.mock("../../../../deploy/release/native-release", async (original) => {
@@ -885,12 +884,15 @@ for (const archived of [false, true]) {
         ...releaseSnapshot,
         rows: [{ ...releaseSnapshot.rows[0]!, value: { ...releaseSnapshot.rows[0]!.value, release_id: 3 } }],
       };
-      const knowledge = {
+      const researched = {
         ...rulesSnapshot,
-        model: "RealmKnowledge",
-        rows: [{ key: "0x99", value: { game_id: 54, structure_id: 7, learned: retiredTown.learned } }],
+        model: "RealmResearch",
+        rows: [
+          { key: "0x99", value: { game_id: 54, structure_id: 7, row: research.CONSCRIPTION_RESEARCH, level: 6 } },
+          { key: "0x9a", value: { game_id: 54, structure_id: 7, row: research.RATIONS_RESEARCH, level: 19 } },
+        ],
       };
-      const models = [rulesSnapshot, release, knowledge, { ...rulesSnapshot, ...reviewRegistry }];
+      const models = [rulesSnapshot, release, researched, { ...rulesSnapshot, ...reviewRegistry }];
       harness.fetchManifest.mockImplementation(
         async (url) =>
           new Response(
@@ -902,11 +904,10 @@ for (const archived of [false, true]) {
           ),
       );
       const read = vi.fn((client: Awaited<ReturnType<typeof createGameClient>>) => {
-        const learned = client.setup.store.require("RealmKnowledge", { game_id: 54, structure_id: 7 }).learned;
+        const levelOf = (row: number) => researchLevel(client.setup.store, 54, 7, row);
         return {
-          camp: researchTier(learned, research.ROW_CONSCRIPTION),
-          depot: researchTier(learned, research.ROW_RATIONS),
-          slots: [TroopType.Knight, TroopType.Paladin, TroopType.Archer].map((troop) => troopOathSlots(learned, troop)),
+          conscription: levelOf(research.CONSCRIPTION_RESEARCH),
+          rations: levelOf(research.RATIONS_RESEARCH),
           titles: retiredTown.buildings.map(
             ({ category }) =>
               buildStoryEventPresentation(
@@ -941,9 +942,8 @@ for (const archived of [false, true]) {
         expect(socket.closed).toBe(true);
       } else {
         expect(await harness.settle(reading)).toEqual({
-          camp: 1,
-          depot: 1,
-          slots: [3, 5, 3],
+          conscription: 6,
+          rations: 19,
           titles: ["Player built a Rations Depot", "Player built a Conscription Camp"],
         });
         (await creation).dispose();

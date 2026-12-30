@@ -1,10 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   BiomeType,
   BiomeTypeToId,
-  catchUpLevel,
   deepSites,
-  RealmLevels,
   ResourcesIds,
   StructureType,
   TileOccupier,
@@ -12,13 +11,10 @@ import {
 } from "@bibliothecadao/types";
 import { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
+import { DEEP_RULES, deepRingRates, deepRingRows } from "../test-support/deep-rules";
 import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
-import {
-  nativeOathConstants,
-  nativeRuleConstants,
-  nativeStructureConstants,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
   nativeReleaseConstants,
   nativeTilePackingConstants,
@@ -26,10 +22,11 @@ import {
 } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRowDefinitions } from "../client/native-row";
 import {
-  activeDeepSitePayPerMinute,
   currentArmy,
   currentResourceWeight,
   deepAlliesGarrison,
+  deepArmyPoison,
+  deepSiteRates,
   deepTerrain,
   deepTiles,
   projectedDeepResourcePayout,
@@ -38,10 +35,11 @@ import { armyCombatRefusal } from "./army-opponents";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import { deepSiteHolder, sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
+import { deepAxialToTile } from "./deep-geometry";
 import { oathBit } from "./oaths";
 
-const SETTLEMENT_LABOR =
-  BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]) * RESOURCE_PRECISION_BIGINT;
+const BOARD = release.definition.structures.board.Some;
+const SETTLEMENT_LABOR = BigInt(BOARD.settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
 const fixture = () => {
   const rows: Record<string, Record<string, unknown>[]> = {
@@ -92,7 +90,7 @@ const fixture = () => {
       return row;
     },
     requireOrAbsent: (model: NativeModelName, key: Record<string, unknown>) => ({
-      known: get(model, key) ?? { count: 0 },
+      known: get(model, key) ?? { count: 0, level: 0 },
     }),
     entries: (model: string) => (rows[model] ?? []).map((row, index) => [String(index), row]),
     inGame: (model: string, gameId: number) => (rows[model] ?? []).filter((row) => row.game_id === gameId),
@@ -189,8 +187,92 @@ describe("the shared Deep", () => {
   });
 });
 
+describe("the ring table of a sized Deep", () => {
+  const ringed = (size: number) => {
+    const deep = fixture();
+    deep.rows.DeepRules = [{ game_id: 7, ...DEEP_RULES, loss_per_tick: 0n, core_per_tick: 0n, mine_per_tick: 0n }];
+    deep.rows.DeepRing = deepRingRows(7).map((row) => ({
+      ...row,
+      guard: BigInt(row.guard),
+      poison: BigInt(row.poison),
+      pay: BigInt(row.pay),
+    }));
+    deep.rows.DeepDay = [{ game_id: 7, day: 0n, size, points: [0, 1, 2, 3] }];
+    return deep;
+  };
+
+  it("projects the contract's troops for a tile of each ring, a gate and the Dark, at both sizes", () => {
+    const fields = readFileSync(
+      new URL("../../../../contracts/l3/world-native/tests/fixtures/deep-map-poison.txt", import.meta.url),
+      "utf8",
+    )
+      .trim()
+      .split(/\s+/)
+      .map(BigInt);
+    const prime = (1n << 251n) + 17n * (1n << 192n) + 1n;
+    const signed = (value: bigint) => Number(value > prime / 2n ? value - prime : value);
+    const count = Number(fields.shift());
+    const seen = new Set<string>();
+    for (let index = 0; index < count; index++) {
+      const [size, , q, r, poison, troops, minutes, left] = fields.splice(0, 8) as [
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+      ];
+      const { rows, store } = ringed(Number(size));
+      const tile = deepAxialToTile(1024, [signed(q), signed(r)]);
+      Object.assign(rows.ExplorerTroops![0]!, { troops: { count: troops } });
+      Object.assign(rows.TileOccupancy![0]!, tile);
+      const army = store.require("ExplorerTroops", { game_id: 7, explorer_id: 11n });
+      expect(deepArmyPoison(store, army)).toBe(poison);
+      expect(currentArmy(store, army, 360 + Number(minutes) * 60).troops.count).toBe(left);
+      seen.add(`${size}:${poison}`);
+    }
+    expect(fields).toEqual([]);
+    expect(seen).toEqual(new Set(deepRingRows(7).map(({ size, poison }) => `${size}:${poison}`)));
+  });
+
+  it("gives a site its ring's guard, poison and pay, and pays a rich core its own rate", () => {
+    const { rows, store } = ringed(2);
+    rows.DeepSite = [
+      { game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_RICH_CORE, ring: 2, day: 0n, aspect: 1 },
+      { game_id: 7, entity_id: 51n, kind: nativeRuleConstants.DEEP_CORE, ring: 3, day: 0n, aspect: 1 },
+    ];
+    rows.GarrisonSlot = [50n, 51n].map((structure_id) => ({ game_id: 7, structure_id, slot: 0, home: 1n }));
+    rows.Guard = [50n, 51n].map((structure_id) => ({
+      game_id: 7,
+      structure_id,
+      slot: 0,
+      oaths: 0,
+      troops: { count: 1000n * RESOURCE_PRECISION_BIGINT },
+    }));
+    const rates = rows.DeepSite.map((site) => deepSiteRates(store, site as never));
+    const [rich, outer] = [deepRingRates(2, 2), deepRingRates(2, 3)];
+    expect(rates.map(({ guard, poison, pay }) => [guard, poison, pay])).toEqual(
+      [rich, outer].map(({ guard, poison, pay }) => [BigInt(guard), BigInt(poison), BigInt(pay)]),
+    );
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420)).toBe(
+      BigInt(rich.pay) + BigInt(outer.pay),
+    );
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Labor, 420)).toBe(0n);
+  });
+
+  it("fails loudly on a ring or a day the store does not hold", () => {
+    const { rows, store } = ringed(1);
+    const site = { game_id: 7, kind: nativeRuleConstants.DEEP_CORE, ring: 2, day: 0n };
+    rows.DeepRing = [];
+    expect(() => deepSiteRates(store, site)).toThrow("No ring 2");
+    rows.DeepDay = [];
+    expect(() => deepSiteRates(store, site)).toThrow("has no shared board");
+  });
+});
+
 it("projects Vitriol's exact native troop vectors and refuses a missing progress record", async () => {
-  const { readFileSync } = await import("node:fs");
   const { deepArmyLife } = await import("./deep-army-life");
   const fields = readFileSync(
     new URL("../../../../contracts/l3/world-native/tests/fixtures/oath-deep-loss.txt", import.meta.url),
@@ -229,7 +311,6 @@ it("projects Vitriol's exact native troop vectors and refuses a missing progress
 });
 
 it("matches the shared Vitriol and Antidote Deep loss vectors including expiry splits", async () => {
-  const { readFileSync } = await import("node:fs");
   const { deepLossForArmy } = await import("./army-relics");
   const fields = readFileSync(
     new URL("../../../../contracts/l3/world-native/tests/fixtures/antidote-deep-loss.txt", import.meta.url),
@@ -292,19 +373,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
     ] as never);
     store.setSnapshot({ gameId: 7, complete: true, actor: "0x111", timestamp: 600 });
     const facts = [
-      put("0x3", "BoardRules", {
-        game_id: 7,
-        demolition_refund_bps: 0,
-        workshop_rate: 0,
-        output_step_bps: 2500,
-        troop_store_deploys: 2,
-        settlement_resource_cap: 6000,
-        city_resource_cap: 18000,
-        kingdom_resource_cap: 40000,
-        empire_resource_cap: 80000,
-        storage_step_bps: 5000,
-        ration_step: String(RESOURCE_PRECISION_BIGINT / 4n),
-      }),
+      put("0x3", "BoardRules", { ...BOARD, game_id: 7 }),
       put("0x4", "DeepRules", {
         game_id: 7,
         ring_spacing: 6,
@@ -596,63 +665,11 @@ describe("unsettled Deep Essence and Labor projection", () => {
     stop();
   });
 
-  it("matches projectedDeepResourcePayout on the next tick and stops on drain-to-zero, day-end, or RaceResult", () => {
-    const { store, rows } = fixture();
-    const amountPerTick = 300n * RESOURCE_PRECISION_BIGINT;
-    const loss = 100n * RESOURCE_PRECISION_BIGINT;
-    rows.DeepRules = [
-      {
-        game_id: 7,
-        loss_per_tick: loss,
-        core_per_tick: amountPerTick,
-        mine_per_tick: 0n,
-        building_pay: { center: 0, ring: 0 },
-        ring_spacing: 6,
-        growth: [12, 24],
-        edge_rings: 1,
-        beasts: [{ count: 0n, bow: false }],
-      },
-    ];
-    rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
-    rows.DeepSite = [{ game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0n, aspect: 1 }];
-    rows.GarrisonSlot = [
-      { game_id: 7, structure_id: 50n, slot: 0, home: 1n },
-      { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
-    ];
-    rows.Guard = [
-      { game_id: 7, structure_id: 50n, slot: 0, oaths: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
-      { game_id: 7, structure_id: 50n, slot: 1, oaths: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
-    ];
-
-    const site = {
-      day: 0,
-      garrisons: [
-        { slot: 1, home: 2n, oaths: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
-        { slot: 0, home: 1n, oaths: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
-      ],
-    };
-    const nextTickProjected = projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420);
-    const activePerMin = activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, 360);
-    expect(activePerMin).toBe(nextTickProjected);
-
-    const dyingSite = {
-      day: 0,
-      garrisons: [{ slot: 0, home: 1n, oaths: 0, troops: { count: loss } }],
-    };
-    expect(activeDeepSitePayPerMinute(store, 7, dyingSite, 1n, amountPerTick, 360)).toBe(0n);
-
-    const dayEnd = dayAtIndex(calendar, 0).end;
-    expect(activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, dayEnd)).toBe(0n);
-
-    rows.RaceResult = [{ game_id: 7, winner: 1, ended_at: 360n, scheduled_end_at: 999999n }];
-    expect(activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, 360)).toBe(0n);
-  });
-
   it("splits Deep payouts after draining each slot at its own rate, including zero loss", () => {
     const { store, rows } = fixture();
     const amount = 300n * RESOURCE_PRECISION_BIGINT;
     const vitriol = oathBit(nativeOathConstants.VITRIOL);
-    rows.DeepRules = [{ game_id: 7, loss_per_tick: 200n * RESOURCE_PRECISION_BIGINT, core_per_tick: amount }];
+    Object.assign(rows.DeepRules![0]!, { loss_per_tick: 200n * RESOURCE_PRECISION_BIGINT, core_per_tick: amount });
     rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
     rows.DeepSite = [{ game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0n, aspect: 1 }];
     rows.GarrisonSlot = [
@@ -660,18 +677,16 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
     ];
     const garrisons = [
-      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 450n * RESOURCE_PRECISION_BIGINT } },
-      { slot: 1, home: 2n, oaths: 0, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 0, home: 1n, oaths: vitriol, venom: 0, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 1, home: 2n, oaths: 0, venom: 0, troops: { count: 600n * RESOURCE_PRECISION_BIGINT } },
     ];
     rows.Guard = garrisons.map((guard) => ({ ...guard, game_id: 7, structure_id: 50n }));
-    expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(330n * RESOURCE_PRECISION_BIGINT);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(630n * RESOURCE_PRECISION_BIGINT);
     expect(projectedDeepResourcePayout(store, 7, 2n, ResourcesIds.Essence, 540)).toBe(270n * RESOURCE_PRECISION_BIGINT);
 
     rows.DeepRules[0]!.loss_per_tick = 40n * RESOURCE_PRECISION_BIGINT;
     garrisons[0]!.troops.count = RESOURCE_PRECISION_BIGINT;
     garrisons[1]!.troops.count = 41n * RESOURCE_PRECISION_BIGINT;
-    expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(750n * RESOURCE_PRECISION_BIGINT);
   });
 });
@@ -685,9 +700,8 @@ it("lets allies garrison only a foundation and an altar before the allied garris
     return store;
   };
   const allies = (store: NativeFactStore) => deepSites.map(({ id }) => deepAlliesGarrison(store, 7, id));
-  const sharedBefore = ({ id }: { id: number }) =>
-    id === nativeRuleConstants.DEEP_FOUNDATION || id === nativeRuleConstants.DEEP_ALTAR;
+  const sharedBefore = ({ family }: { family: string }) => family === "foundation" || family === "altar";
   expect(allies(pinnedAt(nativeReleaseConstants.ALLIED_GARRISONS_RELEASE - 1))).toEqual(deepSites.map(sharedBefore));
   expect(allies(pinnedAt(nativeReleaseConstants.ALLIED_GARRISONS_RELEASE))).toEqual(deepSites.map(() => true));
-  expect(deepSites.filter(sharedBefore)).toHaveLength(2);
+  expect(deepSites.filter(sharedBefore)).toHaveLength(6);
 });

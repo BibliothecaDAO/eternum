@@ -1,0 +1,866 @@
+import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import type { UiViewStyle } from "@/three/ui/ui-view";
+import { onLanguageChange, type ID } from "@bibliothecadao/types";
+import { Camera, type Ray, Vector3 } from "three";
+
+import { hasFallen, letAllFallenGo, letFallenGo, tellFallen } from "../combat/fallen-fighters";
+import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
+import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
+import { HEX_SIZE } from "../constants/scene-constants";
+import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
+import { hudColumnPartRects, hudBandFoot, hudRectsLabelsClear, openMapArea } from "../utils/labels/hud-clearance";
+import { type ArmyKey, useArmyKeyStore } from "./army-key";
+import { placeAtArmy } from "./army-key-place";
+import { useFoeBlockStore, type FoeBlock } from "./foe-block";
+
+import {
+  placePlates,
+  type OrderLineAsk,
+  type PlateSpot,
+  type PlateThing,
+  type Rect,
+  type Size,
+} from "./map-plate-layout";
+import { isLastToFall, type MapPlate, plateAtZero, standsAtFeet } from "./map-plate-model";
+
+/**
+ * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
+ * above it), and what its plate says.
+ */
+export interface MapPlateInput {
+  entityId: ID;
+  position: Vector3;
+  plate: MapPlate;
+}
+
+/** One manager's view of the layer: its own things, keyed by entity id. */
+export interface MapPlateScope {
+  setLabel(input: MapPlateInput): void;
+  /** Moves a thing's label as it stands, saying the same: a marching army each frame. A thing with none has none. */
+  setPosition(entityId: ID, position: Vector3): void;
+  setPlaceWithoutLabel(entityId: ID, position: Vector3): void;
+  removeLabel(entityId: ID): void;
+  removeMany(entityIds: Iterable<ID>): void;
+  /** Keeps only the plates whose thing is still placed: the reconcile that hides a model hides its plate too. */
+  retainOnly(entityIds: Iterable<ID>): void;
+  clear(): void;
+  /** Opens this thing's plate: the pointer is on its tile. */
+  setHover(entityId: ID): void;
+  clearHover(): void;
+  dispose(): void;
+}
+
+export type LabelView = "model" | "named" | "token" | "number" | "dot" | "open";
+
+export interface MapLabelDrawing {
+  rest: "model" | "token";
+  style: UiViewStyle;
+  faceOf(plate: MapPlate, view: LabelView, selected: boolean, attackable?: boolean): UiBox;
+  isHidden(): boolean;
+  hasDetailsOpen(): boolean;
+}
+
+interface LabelFace {
+  face: UiBox & Size;
+  size: Size;
+}
+
+interface PlateEntry {
+  key: string;
+  entityId: ID;
+  plate: MapPlate;
+  says: string;
+  position: Vector3;
+  faces: Map<string, LabelFace>;
+  afterBlow?: MapPlate | "gone";
+}
+
+interface Standing {
+  position: Vector3;
+  plate: Pick<MapPlate, "kind">;
+}
+
+/** How much a thing's place is worth: yours, then what threatens you. */
+const RELATION_PRIORITY = { own: 60, enemy: 40, ally: 30, neutral: 10 } as const;
+const KIND_PRIORITY = { army: 8, structure: 5 } as const;
+
+const RELAYOUT_MS = 500;
+const UNIT_REACH = 0.42;
+const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
+type CountView = Exclude<LabelView, "open" | "model">;
+const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
+  { view: "named", fromTileWidth: 90 },
+  { view: "token", fromTileWidth: 90 },
+  { view: "number", fromTileWidth: 50 },
+  { view: "dot", fromTileWidth: 0 },
+];
+const TILE_WIDTH_TO_COME_BACK = 2;
+const NEXT_ROW = 1.5;
+const TILE_SIDE_END = 0.5;
+const ROOM_IN_TILE = 2;
+const MIN_COUNT_HEIGHT = 8;
+const MIN_TAG_SCALE = 0.5;
+const ROOM_TO_COME_BACK = 4;
+const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
+const LEAST_TOP_WITH_A_FACE = 1;
+const FIGHT_MARGIN = 12;
+/** The HUD's bar across the top of the screen: the order line stays under it. */
+const SCREEN_TOP = 56;
+/** The float error of a ray aimed exactly at a model's edge: that edge still holds. */
+const ROUNDING = 1e-9;
+interface StandingUnit {
+  foot: { x: number; y: number };
+  halfWidth: number;
+  above: number;
+  below: number;
+}
+
+/**
+ * A thing's outline as the pointer meets it: half its breadth, and how far its label point stands over the model's top.
+ * An army is half a tile wide, up to the tallest army as drawn; a structure stands across its tile, up to its roof. The
+ * ground seen between a model's top and its token is the tile behind, and the token takes no pointer (owner,
+ * 2026-10-20: "we click the tile and that's it"), so neither belongs to the thing (owner, 2026-10-27: "right clicking
+ * here I'd expect the army to move").
+ */
+interface Outline {
+  halfWidth: number;
+  overTop: number;
+}
+const OUTLINES: Record<MapPlate["kind"], Outline> = {
+  army: { halfWidth: 0.5, overTop: ARMY_PLATE_HEIGHT - ARMY_MODEL_TOP },
+  structure: { halfWidth: (HEX_SIZE * Math.sqrt(3)) / 2, overTop: PLATE_CLEARANCE },
+};
+
+interface PlaceInTile {
+  foot: { x: number; y: number };
+  fit: number;
+}
+
+export class MapPlateLayer {
+  private readonly shown: ReturnType<typeof openGameView>;
+  private readonly entries = new Map<string, PlateEntry>();
+  private readonly placesWithoutLabel = new Map<string, Vector3>();
+  private spots = new Map<string, PlateSpot>();
+  private hovered: string | null = null;
+  private selected: ID | null = null;
+  private attackTargets = new Set<ID>();
+  /** The hovered thing as it was selected: it rests until the pointer leaves it, and opens on the next hover. */
+  private restingHover: string | null = null;
+  /** A thing hovered whose plate the layout could not open clear of the others: it stays its token. */
+  private closed = new Set<string>();
+  private orderLineAsk: OrderLineAsk | null = null;
+  private orderLineAt: { x: number; y: number } | null = null;
+  private drawnSize: { width: number; height: number } | null = null;
+  private readonly drawn = new Camera();
+  private visible = true;
+  private hidden = false;
+  private detailsOpen = false;
+  private contentDirty = true;
+  private layoutDirty = true;
+  private lastViewport = "";
+  private lastLayoutAt = -Infinity;
+  private readonly point = new Vector3();
+  private readonly look = new Vector3();
+  private countView: CountView = "token";
+  private readonly takenTiles = new Map<string, MapPlate["kind"]>();
+  private countViews: ReadonlyMap<string, CountView> = new Map();
+  private fight: FoeBlock | null = null;
+  private isBusy: (entityId: ID) => boolean = () => false;
+  private isStillnessAwaited = false;
+  private readonly keyShown: ReturnType<typeof openGameView>;
+  private isKeyStanding = false;
+  private readonly stopFollowingLanguage: () => void;
+  private readonly stopFollowingKey: () => void;
+  private readonly stopFollowingFight: () => void;
+  private readonly stopFollowingHolds: () => void;
+
+  constructor(private readonly drawing: MapLabelDrawing) {
+    this.shown = openGameView("labels", drawing.style);
+    this.keyShown = openGameView("labels", drawing.style);
+    this.stopFollowingLanguage = onLanguageChange(() => {
+      this.forgetFaces();
+      this.contentDirty = true;
+    });
+    this.stopFollowingKey = useArmyKeyStore.subscribe(() => this.invalidate());
+    this.fight = useFoeBlockStore.getState().block;
+    this.stopFollowingFight = useFoeBlockStore.subscribe(({ block }) => {
+      this.fight = block;
+      this.invalidate();
+    });
+    this.stopFollowingHolds = useFightHoldStore.subscribe(() => {
+      this.tellWhatBlowsDid();
+      this.invalidate();
+    });
+  }
+
+  public setVisible(visible: boolean): void {
+    if (this.visible === visible) return;
+    this.visible = visible;
+    this.layoutDirty = true;
+    this.show();
+    if (visible) return;
+    this.clearKey();
+  }
+
+  public followMoves(isBusy: (entityId: ID) => boolean): void {
+    this.isBusy = isBusy;
+  }
+
+  public createScope(namespace: string): MapPlateScope {
+    const keyOf = (entityId: ID) => `${namespace}:${entityId}`;
+    const ownKeys = () =>
+      [...this.entries.keys(), ...this.placesWithoutLabel.keys()].filter((key) => key.startsWith(`${namespace}:`));
+    return {
+      setLabel: (input) => this.setEntry(keyOf(input.entityId), input),
+      setPosition: (entityId, position) => this.moveEntry(keyOf(entityId), position),
+      setPlaceWithoutLabel: (entityId, position) => {
+        this.placesWithoutLabel.set(keyOf(entityId), position.clone());
+        this.layoutDirty = true;
+      },
+      removeLabel: (entityId) => this.leave([keyOf(entityId)]),
+      removeMany: (entityIds) => this.leave([...entityIds].map(keyOf)),
+      retainOnly: (entityIds) => {
+        const keep = new Set([...entityIds].map(keyOf));
+        this.leave(ownKeys().filter((key) => !keep.has(key)));
+      },
+      clear: () => this.removeEntries(ownKeys()),
+      setHover: (entityId) => this.setHovered(keyOf(entityId)),
+      clearHover: () => {
+        if (this.hovered?.startsWith(`${namespace}:`)) this.setHovered(null);
+      },
+      dispose: () => this.removeEntries(ownKeys()),
+    };
+  }
+
+  /**
+   * Where the map's order line goes for the tile under the pointer (`ask.at`, on screen): beside the tile, clear of the
+   * opened plates; the tokens under it step aside until it goes (null). Null when no frame was laid out yet.
+   */
+  public placeOrderLine(ask: OrderLineAsk | null): { x: number; y: number } | null {
+    this.orderLineAsk = ask;
+    this.layoutDirty = true;
+    if (this.drawnSize) this.layout(this.drawnSize.width, this.drawnSize.height);
+    return ask && this.orderLineAt;
+  }
+
+  /**
+   * The selected thing's token is ringed in gold, and goes back to rest: its detail is the HUD's panel, so its plate
+   * opens only while it is hovered, as any thing's (owner, 20 October 2026: "on select it goes back to the rest state
+   * and we just open up a detail panel"). Selected under the pointer, it rests too, until the pointer leaves it.
+   */
+  public setSelected(entityId: ID | null): void {
+    if (this.selected === entityId) return;
+    this.selected = entityId;
+    const hovered = this.hovered === null ? undefined : this.entries.get(this.hovered);
+    if (entityId !== null && hovered?.entityId === entityId) this.restingHover = this.hovered;
+    this.invalidate();
+  }
+
+  public setAttackTargets(targets: Set<ID>): void {
+    this.attackTargets = targets;
+    this.invalidate();
+  }
+
+  public update(camera: Camera, width: number, height: number): void {
+    const hidden = this.drawing.isHidden();
+    const detailsOpen = this.drawing.hasDetailsOpen();
+    if (hidden !== this.hidden || detailsOpen !== this.detailsOpen) {
+      this.hidden = hidden;
+      this.detailsOpen = detailsOpen;
+      this.contentDirty = true;
+    }
+    const viewport = `${width}x${height}`;
+    const now = performance.now();
+    camera.updateMatrixWorld();
+    if (
+      !this.contentDirty &&
+      !this.layoutDirty &&
+      !this.isStillnessAwaited &&
+      viewport === this.lastViewport &&
+      this.drawn.matrixWorld.equals(camera.matrixWorld) &&
+      this.drawn.projectionMatrix.equals(camera.projectionMatrix) &&
+      now - this.lastLayoutAt < RELAYOUT_MS
+    )
+      return;
+    this.lastViewport = viewport;
+    this.drawn.matrixWorld.copy(camera.matrixWorld);
+    this.drawn.matrixWorldInverse.copy(camera.matrixWorldInverse);
+    this.drawn.projectionMatrix.copy(camera.projectionMatrix);
+    this.lastLayoutAt = now;
+    this.drawnSize = { width, height };
+    this.layout(width, height);
+  }
+
+  public platesOnScreen(): Rect[] {
+    return [...this.entries.values()].flatMap((entry) => {
+      const spot = this.drawnSpotOf(entry);
+      return spot ? [{ ...spot, ...this.faceOf(entry, this.viewOf(entry)).size }] : [];
+    });
+  }
+
+  private drawnSpotOf(entry: PlateEntry): { x: number; y: number } | null {
+    const spot = this.spots.get(entry.key);
+    if (this.viewOf(entry) === "model" || !spot || spot.shape === "none" || (spot.shape === "token" && spot.yields))
+      return null;
+    return { x: spot.x, y: spot.y };
+  }
+
+  public unitsOnScreen(): Rect[] {
+    if (!this.drawnSize) return [];
+    const { width: pageWidth, height: pageHeight } = this.drawnSize;
+    return this.unitsOn(pageWidth, pageHeight).map(({ rect }) => rect);
+  }
+
+  private unitsOn(pageWidth: number, pageHeight: number): { entry: PlateEntry; rect: Rect }[] {
+    return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
+      if (this.restViewOf(entry) === "model")
+        return { entry, rect: rectOf(this.standingOn(entry, pageWidth, pageHeight)) };
+      const { width, height } = this.faceOf(entry, this.restViewOf(entry)).size;
+      if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
+      const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
+      const left = Math.min(x - width / 2, foot.x - halfWidth);
+      const top = foot.y - above;
+      return { entry, rect: { x: left, y: top, width: Math.max(width, halfWidth * 2), height: y - top } };
+    });
+  }
+
+  public armyTokenHeight(entityId: ID): number | null {
+    const entry = this.entries.get(`army:${entityId}`);
+    return entry && this.drawing.rest !== "model" ? this.faceOf(entry, this.restViewOf(entry)).size.height : null;
+  }
+
+  /**
+   * The label point of the thing the ray meets first (map labels, owner 2026-10-27: "at a certain zoom level I cant get
+   * the hover modal"): the pointer on a model is on its thing at every zoom, not on the tile behind the model, and the
+   * pointer over the model, on the ground it shows there, is on that ground's tile (`OUTLINES`). Null where the ray
+   * meets none.
+   */
+  public thingHitBy(ray: Ray): Vector3 | null {
+    let nearest: { distance: number; position: Vector3 } | null = null;
+    for (const { position, plate } of this.entries.values()) {
+      const distance = outlineHit(ray, position, OUTLINES[plate.kind]);
+      if (distance !== null && (nearest === null || distance < nearest.distance)) nearest = { distance, position };
+    }
+    return nearest?.position ?? null;
+  }
+
+  public dispose(): void {
+    letAllFallenGo();
+    this.entries.clear();
+    this.placesWithoutLabel.clear();
+    this.stopFollowingFight();
+    this.stopFollowingHolds();
+    this.stopFollowingLanguage();
+    this.stopFollowingKey();
+    this.keyShown.close();
+    this.shown.close();
+  }
+
+  public standFallen(entityId: ID): void {
+    const falling = [...this.entries.values()].filter(
+      (each) => `${each.entityId}` === `${entityId}` && isLastToFall(each.plate),
+    );
+    if (falling.length === 0) return;
+    tellFallen(entityId);
+    for (const entry of falling) this.showPlate(entry, plateAtZero(entry.plate));
+  }
+
+  public letFallenLeave(entityId: ID): void {
+    if (letFallenGo(entityId)) this.tellWhatBlowsDid();
+  }
+
+  private isPlateKept(entityId: ID): boolean {
+    return areFightFiguresHeld(entityId) || hasFallen(entityId);
+  }
+
+  private showPlate(entry: PlateEntry, plate: MapPlate): void {
+    this.entries.set(entry.key, { ...entry, plate, says: JSON.stringify(plate), faces: new Map() });
+    this.invalidate();
+  }
+
+  private setEntry(key: string, input: MapPlateInput): void {
+    const says = JSON.stringify(input.plate);
+    const standing = this.entries.get(key);
+    if (standing && this.isPlateKept(input.entityId)) {
+      standing.afterBlow = input.plate;
+      this.moveEntry(key, input.position);
+      return;
+    }
+    if (standing?.says === says) {
+      this.moveEntry(key, input.position);
+      return;
+    }
+    this.entries.set(key, {
+      key,
+      entityId: input.entityId,
+      plate: input.plate,
+      says,
+      position: input.position.clone(),
+      faces: new Map(),
+    });
+    this.invalidate();
+  }
+
+  private tellWhatBlowsDid(): void {
+    for (const { key, entityId, position, afterBlow } of [...this.entries.values()]) {
+      if (afterBlow === undefined || this.isPlateKept(entityId)) continue;
+      if (afterBlow === "gone") this.removeEntries([key]);
+      else this.setEntry(key, { entityId, position, plate: afterBlow });
+    }
+  }
+
+  private leave(keys: readonly string[]): void {
+    const isFighting = (key: string) => {
+      const entry = this.entries.get(key);
+      return entry !== undefined && this.isPlateKept(entry.entityId);
+    };
+    for (const key of keys.filter(isFighting)) this.entries.get(key)!.afterBlow = "gone";
+    this.removeEntries(keys.filter((key) => !isFighting(key)));
+  }
+
+  private moveEntry(key: string, position: Vector3): void {
+    const entry = this.entries.get(key);
+    if (!entry || entry.position.equals(position)) return;
+    entry.position.copy(position);
+    this.layoutDirty = true;
+  }
+
+  private removeEntries(keys: readonly string[]): void {
+    let removed = false;
+    for (const key of keys) removed = this.entries.delete(key) || this.placesWithoutLabel.delete(key) || removed;
+    if (removed) this.invalidate();
+  }
+
+  private setHovered(key: string | null): void {
+    if (this.hovered === key) return;
+    this.hovered = key;
+    // The pointer left the thing it selected: its next hover opens it.
+    if (key !== this.restingHover) this.restingHover = null;
+    this.invalidate();
+  }
+
+  /** How a thing asks to be drawn: its plate while it is hovered (not as it was selected), else its token. */
+  private askedViewOf(entry: PlateEntry): LabelView {
+    const isAsked = entry.key === this.hovered && entry.key !== this.restingHover;
+    const isCovered = this.detailsOpen || useFightHoldStore.getState().isVictoryTold;
+    return isAsked && !isCovered && !this.isInTheFight(entry.entityId) ? "open" : this.restViewOf(entry);
+  }
+
+  private restViewOf(entry: PlateEntry): LabelView {
+    const { plate } = entry;
+    if (plate.kind === "structure" && !plate.guards?.length) return this.drawing.rest;
+    return this.countViews.get(entry.key) ?? "token";
+  }
+
+  private stepCountsBack(width: number, height: number): void {
+    const eye = this.point.setFromMatrixPosition(this.drawn.matrixWorld);
+    const landAway = eye.y / this.look.setFromMatrixColumn(this.drawn.matrixWorld, 2).y;
+    const pixelsPerUnit = (this.drawn.projectionMatrix.elements[5]! * height) / 2 / landAway;
+    this.countView = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
+    this.takenTiles.clear();
+    for (const { position, plate } of this.entries.values()) this.takenTiles.set(tileKeyOf(position), plate.kind);
+    for (const position of this.placesWithoutLabel.values()) this.takenTiles.set(tileKeyOf(position), "structure");
+    const views = new Map(
+      [...this.entries.values()]
+        .filter(({ plate }) => standsAtFeet(plate))
+        .map((entry) => [entry.key, this.countViewIn(entry, width, height)] as const),
+    );
+    if ([...views].some(([key, view]) => this.countViews.get(key) !== view)) this.contentDirty = true;
+    this.countViews = views;
+  }
+
+  private countViewIn(entry: PlateEntry, width: number, height: number): CountView {
+    const restingArmy =
+      entry.plate.kind === "army" && entry.entityId !== this.selected && !this.attackTargets.has(entry.entityId);
+    const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
+    const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
+    const fitting = COUNT_VIEWS.find(({ view }, at) => {
+      if (at < from || view === "dot" || (entry.plate.kind === "army" && view === "number")) return false;
+      if (view === "named" && (entry.plate.kind !== "army" || !entry.plate.owner)) return false;
+      const spare = at < current ? ROOM_TO_COME_BACK : 0;
+      if (restingArmy) {
+        if (view !== (entry.plate.owner ? "named" : "token")) return false;
+        return this.fitArmyCount(entry, view, width, height, spare);
+      }
+      return this.fitsItsTile(entry, view, spare, width, height);
+    });
+    if (fitting) return fitting.view;
+    if (entry.plate.kind !== "army") return "dot";
+    this.fitArmyCount(entry, "number", width, height, 0);
+    return "number";
+  }
+
+  private fitArmyCount(
+    entry: PlateEntry,
+    view: "named" | "token" | "number",
+    width: number,
+    height: number,
+    spare: number,
+  ): boolean {
+    const count = this.faceOf(entry, view);
+    const room = this.placeInItsTile(entry, count.face, width, height);
+    if (view !== "number" && (room.fit - MIN_TAG_SCALE) * count.face.height < spare) return false;
+    const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
+    count.size = { width: count.face.width * fit, height: count.face.height * fit };
+    return true;
+  }
+
+  private isInTheFight(id: ID): boolean {
+    return this.fight?.ownId === id || this.fight?.foeId === id || areFightFiguresHeld(id);
+  }
+
+  /** How a thing is drawn: as it asks, but its token where the layout could not open its plate clear of the others. */
+  private viewOf(entry: PlateEntry): LabelView {
+    return this.closed.has(entry.key) ? this.restViewOf(entry) : this.askedViewOf(entry);
+  }
+
+  private invalidate(): void {
+    this.contentDirty = true;
+    this.layoutDirty = true;
+  }
+
+  private faceOf(entry: PlateEntry, view: LabelView): LabelFace {
+    const selected = entry.entityId === this.selected;
+    const attackable = this.attackTargets.has(entry.entityId);
+    const known = `${view}|${selected}|${attackable}`;
+    let drawn = entry.faces.get(known);
+    if (!drawn) {
+      const face = this.drawing.faceOf(entry.plate, view, selected, attackable);
+      const size = sizeWithin(face, Infinity);
+      entry.faces.set(known, (drawn = { face: { ...face, ...size }, size }));
+    }
+    return drawn;
+  }
+
+  private show(): void {
+    let isKept = true;
+    this.shown.view.show((width, height) => {
+      if (!isKept) this.forgetFaces();
+      isKept = false;
+      const shown = this.visible && !this.hidden ? [...this.entries.values()] : [];
+      const opened = (entry: PlateEntry) => Number(this.viewOf(entry) === "open");
+      return stack(
+        shown.toSorted((a, b) => opened(a) - opened(b)).map((entry) => this.slot(entry, width, height)),
+        { width, height, untouched: true },
+      );
+    });
+  }
+
+  private forgetFaces(): void {
+    for (const entry of this.entries.values()) entry.faces.clear();
+    this.layoutDirty = true;
+  }
+
+  private slot(entry: PlateEntry, width: number, height: number): UiBox {
+    const { plate, key } = entry;
+    const { watched } = plate;
+    const view = this.viewOf(entry);
+    const drawn = this.faceOf(entry, view);
+    return stack([drawn.face], {
+      key,
+      width,
+      height,
+      view: (): UiMove | null => {
+        const { scale, pageSize } = gameLayers;
+        if (view === "model") {
+          const unit = this.standingOn(entry, pageSize.width, pageSize.height);
+          if (!isOnPage(unit, pageSize.width, pageSize.height)) return null;
+          const extent = Math.min(2 * unit.halfWidth, unit.above);
+          return {
+            x: (unit.foot.x - extent / 2) / scale,
+            y: (unit.foot.y - extent) / scale,
+            scale: extent / scale,
+          };
+        }
+        const spot = this.drawnSpotOf(entry);
+        if (!spot) return null;
+        const fit = drawn.size.width / drawn.face.width;
+        return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: fit / scale };
+      },
+      element: {
+        tag: "div",
+        attributes: {
+          "data-map-label": key,
+          "data-relation": plate.relation,
+          ...(standsAtFeet(plate) && { "data-at-feet": "" }),
+          "data-selected": String(entry.entityId === this.selected),
+          ...(watched && { "data-seat": String(watched.seat ?? "none") }),
+        },
+      },
+    });
+  }
+
+  private standingOn(entry: Standing, width: number, height: number): StandingUnit {
+    const { x, z } = entry.position;
+    const at = (point: Vector3) => {
+      point.project(this.drawn);
+      return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height };
+    };
+    const head = at(this.point.copy(entry.position)).y;
+    const foot = at(this.point.set(x, 0, z));
+    const side = at(this.point.set(x + HEX_SIZE * UNIT_HALF_WIDTH[entry.plate.kind], 0, z)).x;
+    const front = at(this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH)).y;
+    return { foot, halfWidth: Math.abs(side - foot.x), above: foot.y - head, below: Math.abs(front - foot.y) };
+  }
+
+  private clearKey(): void {
+    if (this.isKeyStanding) this.keyShown.view.show(() => stack([], {}));
+    this.isKeyStanding = false;
+  }
+
+  private arrangeKey(width: number, height: number): void {
+    const { key } = useArmyKeyStore.getState();
+    const stands = key && this.visible && !this.hidden && !this.fight && this.standsStill(key.armyId);
+    const piece = stands && this.placeKey(key, width, height);
+    if (!piece) return this.clearKey();
+    this.isKeyStanding = true;
+    this.keyShown.view.show((pageWidth, pageHeight) => stack([piece], { width: pageWidth, height: pageHeight }));
+  }
+
+  private placeKey({ armyId, piece }: ArmyKey, width: number, height: number): UiBox | null {
+    const { scale } = gameLayers;
+    const measured = sizeWithin(piece, Infinity);
+    const units = this.unitsOn(width, height);
+    const isTheArmy = ({ entry }: { entry: PlateEntry }) => entry.entityId === armyId && entry.plate.kind === "army";
+    const army = units.find(isTheArmy);
+    const others = units.filter((unit) => !isTheArmy(unit)).map(({ rect }) => rect);
+    const spot =
+      army &&
+      placeAtArmy(army.rect, {
+        size: { width: measured.width * scale, height: measured.height * scale },
+        taken: [
+          ...others,
+          ...this.unitsWithoutLabel(width, height).map(rectOf),
+          ...hudColumnPartRects(),
+          ...hudRectsLabelsClear(),
+        ],
+        room: this.mapRoom(width, height),
+      });
+    if (!spot) return null;
+    return {
+      ...piece,
+      key: "army-key",
+      width: measured.width,
+      offset: [Math.round(spot.x) / scale, Math.round(spot.y) / scale],
+    };
+  }
+
+  private mapRoom(width: number, height: number) {
+    const area = openMapArea({ width, height });
+    return {
+      left: FIGHT_MARGIN,
+      right: width - FIGHT_MARGIN,
+      top: area.top + FIGHT_MARGIN / 2,
+      bottom: area.bottom - FIGHT_MARGIN / 2,
+    };
+  }
+
+  private standsStill(id: ID): boolean {
+    const isBusy = this.isBusy(id);
+    this.isStillnessAwaited ||= isBusy;
+    return !isBusy && !areFightFiguresHeld(id);
+  }
+
+  private unitsWithoutLabel(width: number, height: number): StandingUnit[] {
+    return [...this.placesWithoutLabel.values()]
+      .map((position) => this.standingOn({ position, plate: { kind: "structure" } }, width, height))
+      .filter((unit) => isOnPage(unit, width, height));
+  }
+
+  private countFootOf(entry: PlateEntry, width: number, height: number): { x: number; y: number } {
+    return this.placeInItsTile(entry, this.faceOf(entry, this.restViewOf(entry)).size, width, height).foot;
+  }
+
+  private fitsItsTile(entry: PlateEntry, view: CountView, spare: number, width: number, height: number): boolean {
+    const face = this.faceOf(entry, view).size;
+    const size = { width: face.width + 2 * spare, height: face.height + spare };
+    return this.placeInItsTile(entry, size, width, height).fit === 1;
+  }
+
+  private placeInItsTile({ position, plate }: PlateEntry, size: Size, width: number, height: number): PlaceInTile {
+    const at = (aside: number, reach: number, rise = 0): { x: number; y: number } => {
+      this.point.set(position.x + aside, rise, position.z + HEX_SIZE * reach).project(this.drawn);
+      return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
+    };
+    const middle = at(0, TILE_SIDE_END);
+    const radius = at(HEX_SIZE, TILE_SIDE_END).x - middle.x;
+    const hexes = (size.width / 2 + ROOM_IN_TILE) / radius;
+    const reach = Math.max(TILE_SIDE_END, 1 - hexes / Math.sqrt(3));
+    const top = Math.max(LEAST_TOP_WITH_A_FACE, position.y - OUTLINES[plate.kind].overTop);
+    const ownFace = at(0, 0, top * FREE_FROM[plate.kind]);
+    const halfTile = (HEX_SIZE * Math.sqrt(3)) / 2;
+    const space = (side: number) => {
+      const border = side * halfTile;
+      const tile = roomBeside(at(border, -TILE_SIDE_END), at(border, TILE_SIDE_END), middle, side, size.height);
+      const kind = this.takenTiles.get(tileKeyOf(position, side, 1));
+      if (!kind) return tile;
+      const camera = this.drawn.matrixWorld.elements;
+      const dx = camera[12]! - position.x - border;
+      const dz = camera[14]! - position.z - HEX_SIZE * NEXT_ROW;
+      const { halfWidth } = OUTLINES[kind];
+      const tangent = Math.atan2(dx, dz) - side * Math.acos(Math.min(1, halfWidth / Math.hypot(dx, dz)));
+      const inside = border + halfWidth * Math.sin(tangent);
+      const depth = NEXT_ROW + (halfWidth * Math.cos(tangent)) / HEX_SIZE;
+      const unit = roomBeside(at(inside, depth, ARMY_MODEL_TOP), at(inside, depth), middle, side, size.height);
+      return { top: Math.min(tile.top, unit.top), bottom: Math.min(tile.bottom, unit.bottom) };
+    };
+    const left = space(-1);
+    const right = space(1);
+    const blocked = Math.min(left.top, right.top) < size.width / 2 + ROOM_IN_TILE;
+    const lowest = blocked ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
+    const edge = at(0, reach).y;
+    const highest = Math.max(at(0, -reach).y, ownFace.y);
+    const roomAcross = radius * Math.sqrt(3) - 2 * ROOM_IN_TILE;
+    const roomAbove = Math.min(edge, lowest) - highest;
+    const fit = Math.min(1, roomAbove / size.height, roomAcross / size.width);
+    if (blocked && plate.kind === "army") {
+      const across = left.bottom + right.bottom;
+      const narrowing = across - left.top - right.top;
+      const between = Math.min(1, across / (size.width + narrowing), (middle.y - highest) / size.height);
+      if (between > fit && between > 0) {
+        const half = (size.width * between) / 2;
+        const inset = (side: typeof left) => side.bottom + (side.top - side.bottom) * between;
+        const x = middle.x + Math.max(half - inset(left), Math.min(0, inset(right) - half));
+        return { foot: { x, y: middle.y }, fit: between };
+      }
+    }
+    const foot = { x: middle.x, y: Math.min(edge, lowest) };
+    if (plate.kind === "army") foot.y = Math.max(foot.y, Math.ceil(highest) + size.height);
+    return { foot, fit };
+  }
+
+  private onScreen(
+    width: number,
+    height: number,
+    entries: Iterable<PlateEntry> = this.entries.values(),
+  ): { entry: PlateEntry; x: number; y: number; top: number }[] {
+    const placed: { entry: PlateEntry; x: number; y: number; top: number }[] = [];
+    for (const entry of entries) {
+      this.point.copy(entry.position).project(this.drawn);
+      const x = ((this.point.x + 1) / 2) * width;
+      const inFront = this.point.z < 1;
+      const top = ((1 - this.point.y) / 2) * height;
+      const at = standsAtFeet(entry.plate) ? this.countFootOf(entry, width, height) : { x, y: top };
+      if (inFront && at.x > -60 && at.x < width + 60 && at.y > -60 && at.y < height + 60)
+        placed.push({ entry, ...at, top });
+    }
+    return placed;
+  }
+
+  private layout(width: number, height: number): void {
+    this.stepCountsBack(width, height);
+    if (this.contentDirty) {
+      this.contentDirty = false;
+      this.show();
+    }
+    this.layoutDirty = false;
+    this.isStillnessAwaited = false;
+    this.arrangeKey(width, height);
+    if (this.arrange(width, height)) this.show();
+  }
+
+  private withLabels(): Iterable<PlateEntry> {
+    if (this.drawing.rest !== "model") return this.entries.values();
+    return [...this.entries.values()].filter((entry) => this.askedViewOf(entry) !== "model");
+  }
+
+  private arrange(width: number, height: number): boolean {
+    const visible = this.onScreen(width, height, this.withLabels());
+    const things: PlateThing[] = visible.map(({ entry, x, y, top }) => {
+      const asked = this.askedViewOf(entry);
+      return {
+        id: entry.key,
+        at: { x, y },
+        opensAt: standsAtFeet(entry.plate) ? { x, y: top } : undefined,
+        token: this.faceOf(entry, this.restViewOf(entry)).size,
+        opened: asked === "open" ? this.faceOf(entry, asked).size : undefined,
+        priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],
+        // In view however crowded (the owner, 2026-10-20): the selected thing, the player's own armies, what is in battle.
+        keep:
+          this.attackTargets.has(entry.entityId) ||
+          this.isInTheFight(entry.entityId) ||
+          entry.entityId === this.selected ||
+          (entry.plate.kind === "army" && entry.plate.relation === "own") ||
+          entry.plate.inBattle === true,
+        openRank: asked === "open" ? 1 : 0,
+      };
+    });
+    const { spots, orderLine, closed } = placePlates(
+      things,
+      { width, height, columns: hudRectsLabelsClear(), top: SCREEN_TOP, band: hudBandFoot() },
+      this.orderLineAsk,
+    );
+    this.orderLineAt = orderLine;
+    this.spots = spots;
+    this.shown.view.invalidate();
+    if (sameKeys(closed, this.closed)) return false;
+    this.closed = closed;
+    return true;
+  }
+}
+
+const roomBeside = (
+  head: { x: number; y: number },
+  base: { x: number; y: number },
+  middle: { x: number; y: number },
+  side: number,
+  height: number,
+) => {
+  const gap = (y: number) => {
+    const along = Math.min(1, Math.max(0, (y - head.y) / (base.y - head.y)));
+    return side * (head.x + along * (base.x - head.x) - middle.x);
+  };
+  const bottom = gap(middle.y);
+  return { bottom, top: Math.min(bottom, gap(middle.y - height)) };
+};
+
+const rectOf = ({ foot, halfWidth, above, below }: StandingUnit): Rect => ({
+  x: foot.x - halfWidth,
+  y: foot.y - above,
+  width: halfWidth * 2,
+  height: above + below,
+});
+
+const isOnPage = ({ foot }: StandingUnit, width: number, height: number): boolean =>
+  foot.x >= 0 && foot.x <= width && foot.y >= 0 && foot.y <= height;
+
+/**
+ * How far along the ray it meets a thing's outline, or null where it passes by. A model seen from the camera covers the
+ * upright panel through its tile's middle that faces the camera, as wide as the model and from the ground up to its
+ * top: the ray crosses that panel within its breadth of the label point's vertical, and between the ground and the top.
+ * A column round the vertical would also claim the ground seen over the model's head, behind it.
+ */
+const outlineHit = (ray: Ray, labelPoint: Vector3, outline: Outline): number | null => {
+  const { origin, direction } = ray;
+  const across = Math.hypot(direction.x, direction.z);
+  if (across === 0) return null;
+  // The panel faces the ray: its normal is the ray's way across the ground.
+  const facing = ((labelPoint.x - origin.x) * direction.x + (labelPoint.z - origin.z) * direction.z) / across;
+  const distance = facing / across;
+  if (distance < 0) return null;
+  const height = origin.y + direction.y * distance;
+  const aside = Math.hypot(
+    origin.x + direction.x * distance - labelPoint.x,
+    origin.z + direction.z * distance - labelPoint.z,
+  );
+  const top = labelPoint.y - outline.overTop;
+  return height >= -ROUNDING && height <= top + ROUNDING && aside <= outline.halfWidth + ROUNDING ? distance : null;
+};
+
+const countViewAt = (tileWidth: number, shown: CountView): CountView => {
+  const viewFor = (width: number) => COUNT_VIEWS.find(({ fromTileWidth }) => width >= fromTileWidth)!.view;
+  const isLess = (one: CountView, other: CountView) =>
+    COUNT_VIEWS.findIndex(({ view }) => view === one) > COUNT_VIEWS.findIndex(({ view }) => view === other);
+  const now = viewFor(tileWidth);
+  return isLess(shown, now) ? viewFor(tileWidth - TILE_WIDTH_TO_COME_BACK) : now;
+};
+
+const tileKeyOf = ({ x, z }: Vector3, halvesAside = 0, rowsInFront = 0): string => {
+  const halves = Math.round(x / ((Math.sqrt(3) / 2) * HEX_SIZE)) + halvesAside;
+  return `${halves},${Math.round(z / (NEXT_ROW * HEX_SIZE)) + rowsInFront}`;
+};
+
+const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((key) => b.has(key));

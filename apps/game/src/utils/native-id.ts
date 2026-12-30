@@ -10,3 +10,5 @@ export const storyPayloadId = (value: unknown): number => {
     throw new Error(`Invalid story id ${String(value)}`);
   return safeInteger(value);
 };
+
+export const UNDEFINED_STRUCTURE_ENTITY_ID = 0;

@@ -1,3 +1,4 @@
+pub mod games;
 pub mod realms_account;
 
 #[cfg(test)]

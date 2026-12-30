@@ -1,21 +1,31 @@
+import { armyFaceMeaning } from "./army-face";
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
-  aspectName,
+  ARMY_RELIC_KINDS,
   BuildingType,
+  type DeepSiteFamily,
   deepSites,
   getProducedResource,
   STORE_PRODUCTS,
   bundleForFragments,
   StructureType,
+  TroopTier,
   TroopType,
+  type ArmyRelicKind,
   type AspectId,
   type GameModeName,
+  type StragglerModel,
+  type Troops,
+  type TroopSkin,
 } from "@bibliothecadao/types";
 import {
   frontierBeast,
+  homeTroopSkin,
+  type HomeTroops,
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
+  realmAspect,
   type ArchivedStoryVariant,
   type FrontierSpecies,
 } from "@bibliothecadao/eternum";
@@ -23,14 +33,10 @@ import {
   safeInteger,
   type NativeFactStore,
   type ShopItemKind,
-  type ShopPackId,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  nativeFactModels,
-  type NativeRows,
-  type NativeStoryVariant,
-} from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { iconDefinition, resourceMeaning, type IconMeaning } from "./icon-meaning";
+import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
 const archivedStoryMeanings = {
@@ -64,6 +70,7 @@ const storyMeanings = {
   BuildingPaymentStory: "build",
   ExplorationReward: "explore",
   SpireDiscovered: "spire",
+  PetFreed: "pasture",
   SitePayout: "flag",
   BlitzFinalized: "victory",
   ExplorerCreateStory: "deploy",
@@ -93,31 +100,31 @@ const structureMeanings = {
   [StructureType.Ruin]: "ruin",
   [StructureType.Beasts]: "beasts",
   [StructureType.DeepSite]: "deep-crystal",
+  [StructureType.VeilBoss]: "beasts",
+  [StructureType.DeepShadow]: "beasts",
 } satisfies Record<StructureType, IconMeaning>;
 export const DEEP_SITE_MEANINGS = {
   foundation: "hyperstructure",
   core: "essence",
   mine: "pickaxe",
   altar: "flame",
-} as const satisfies Record<(typeof deepSites)[number]["key"], IconMeaning>;
+} as const satisfies Record<DeepSiteFamily, IconMeaning>;
 
 export function deepSiteMeaning(kind: number): IconMeaning {
   const site = deepSites.find(({ id }) => id === kind);
   if (!site) throw new Error(`Unknown Deep site kind ${kind}`);
-  return DEEP_SITE_MEANINGS[site.key];
+  return DEEP_SITE_MEANINGS[site.family];
 }
 
 export function structureMeaning(category: StructureType, mode?: GameModeName, guard?: FrontierSpecies): IconMeaning {
   if (mode === "frontier") {
     if (guard) return beastMeaning(guard);
-    // A ruin keeps its landmark; every other guarded site is drawn as its guard.
-    if (isGuardedSite(category) && category !== StructureType.Ruin)
-      return beastMeaning(frontierBeast(0, category, "lowly").beast);
+    if (category === StructureType.Camp) return beastMeaning(frontierBeast(0, "camp").beast);
+    if (category === StructureType.Rift) return beastMeaning(frontierBeast(0, "rift").beast);
   }
   return structureMeanings[category];
 }
 
-/** An encounter's initial guard identifies its painting, even after casualties; other modes retain the site's kind. */
 export function readStructureMeaning(
   store: Pick<NativeFactStore, "get" | "require">,
   structure: NativeRows["Structure"],
@@ -171,11 +178,21 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.SupplyYard]: "supply-yard",
   [BuildingType.ScoutsLodge]: "scout-lodge",
   [BuildingType.ConscriptionCamp]: "camp",
+  [BuildingType.LaborStore]: "labor-store",
+  [BuildingType.WheatStore]: "wheat-store",
+  [BuildingType.TroopStore]: "troop-store",
+  [BuildingType.Pond]: "pond",
+  [BuildingType.Garden]: "garden",
+  [BuildingType.Meadow]: "meadow",
+  [BuildingType.Orchard]: "orchard",
+  [BuildingType.Grove]: "grove",
+  [BuildingType.Pasture]: "pasture",
+  [BuildingType.Tavern]: "tavern",
 };
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.ResourceKnightT1]: "barracks",
-  [BuildingType.ResourceArcherT1]: "war-hall",
+  [BuildingType.ResourceArcherT1]: "range",
 };
 
 export function buildingMeaning(building: BuildingType, frontier = false): IconMeaning {
@@ -186,9 +203,9 @@ export function buildingMeaning(building: BuildingType, frontier = false): IconM
   return resourceMeaning(made);
 }
 
-export type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+export type RelicKind = ArmyRelicKind;
 
-export const RELIC_KINDS = nativeFactModels.ArmyRelicEffect.fields.kind.enum as readonly RelicKind[];
+export const RELIC_KINDS = ARMY_RELIC_KINDS;
 
 const RELIC_MEANINGS = relicMeanings satisfies Record<RelicKind, string>;
 
@@ -199,8 +216,10 @@ export function relicMeaning(kind: RelicKind): IconMeaning {
 }
 
 /** Species identity selects the painting, independent of combat tier and remaining strength. */
+export const petPortrait = (model: import("@bibliothecadao/types").PetModel) => `/images/pets/${model}.webp`;
+
 export function beastMeaning(species: FrontierSpecies): IconMeaning {
-  return `beast-${species}`;
+  return isStraggler(species) ? STRAGGLER_MEANINGS[species] : `beast-${species}`;
 }
 
 const TROOP_TYPE_MEANINGS = {
@@ -208,6 +227,14 @@ const TROOP_TYPE_MEANINGS = {
   [TroopType.Archer]: "archer-t1",
   [TroopType.Paladin]: "paladin-t1",
 } as const satisfies Record<TroopType, IconMeaning>;
+
+const STRAGGLER_MEANINGS = {
+  scout: TROOP_TYPE_MEANINGS[TroopType.Paladin],
+  knight: TROOP_TYPE_MEANINGS[TroopType.Knight],
+  archer: TROOP_TYPE_MEANINGS[TroopType.Archer],
+} as const satisfies Record<StragglerModel, IconMeaning>;
+
+const isStraggler = (species: FrontierSpecies): species is StragglerModel => Object.hasOwn(STRAGGLER_MEANINGS, species);
 
 export function troopTypeMeaning(type: TroopType): IconMeaning {
   const meaning = TROOP_TYPE_MEANINGS[type];
@@ -222,6 +249,28 @@ export function troopMeaning(troops: { category: string; tier: string }): IconMe
   return name;
 }
 
+export function troopSkinMeaning({ paint }: Pick<TroopSkin, "paint">): IconMeaning {
+  const meaning = `troop-skin-${paint}` as IconMeaning;
+  iconDefinition(meaning);
+  return meaning;
+}
+
+export const TROOP_MEANING_MODELS = ["Structure", "HomeAspect", "AccountSkin"] as const;
+
+export function readTroopMeaning(
+  store: Pick<NativeFactStore, "get">,
+  { game_id, home, troops }: Pick<HomeTroops, "game_id" | "home"> & { troops: Pick<Troops, "category" | "tier"> },
+): IconMeaning {
+  if (troops.tier !== TroopTier.T1) return troopMeaning(troops);
+  const realm = store.get("Structure", { game_id, entity_id: home });
+  return armyFaceMeaning({
+    troop: troops.category,
+    order: realm?.metadata.order || null,
+    aspect: realm ? realmAspect(store, realm) : null,
+    skin: homeTroopSkin(store, { game_id, home, troop: troops.category }),
+  });
+}
+
 /** Reward rank bands use the approved sealed/opened chest family, never the world's crate. */
 export function rewardChestMeaning(band?: number, opened = false): IconMeaning {
   if (band === undefined) return "reward-chest";
@@ -229,14 +278,12 @@ export function rewardChestMeaning(band?: number, opened = false): IconMeaning {
   return `reward-chest-${band}${opened ? "-opened" : ""}` as IconMeaning;
 }
 
-export function aspectCardUrl(aspect: AspectId): string {
-  return `/images/aspects/${aspectName(aspect).toLowerCase()}-card.webp`;
-}
-
 const SHOP_ITEM_MEANINGS = {
   StaminaRefill: "item-stamina-refill",
   OathReroll: "item-oath-reroll",
   FillRelics: "item-fill-relics",
+  Sword: "item-sword",
+  Shield: "item-shield",
 } as const satisfies Record<ShopItemKind, IconMeaning>;
 
 export function shopItemMeaning(kind: ShopItemKind): IconMeaning {
@@ -251,9 +298,15 @@ const SHOP_PACK_MEANINGS = {
   Refills10: "pack-refills-10",
   Rerolls10: "pack-rerolls-10",
   FillRelics10: "pack-fill-relics-10",
-} as const satisfies Record<ShopPackId, IconMeaning>;
+  SwordsShields5: "pack-swords-shields-5",
+  City: "realm-1",
+  Kingdom: "realm-2",
+  Empire: "realm-3",
+  Boss: "pack-boss",
+  Boon: "pack-boon",
+} as const satisfies Record<PackForSale, IconMeaning>;
 
-export function shopPackMeaning(packId: ShopPackId): IconMeaning {
+export function shopPackMeaning(packId: PackForSale): IconMeaning {
   const meaning = SHOP_PACK_MEANINGS[packId];
   iconDefinition(meaning);
   return meaning;
@@ -265,9 +318,15 @@ const SHOP_PACK_ART = {
   Refills10: "/images/shop/pack-refills-10.webp",
   Rerolls10: "/images/shop/pack-rerolls-10.webp",
   FillRelics10: "/images/shop/pack-fill-relics-10.webp",
-} as const satisfies Record<ShopPackId, string>;
+  SwordsShields5: iconUrl(SHOP_PACK_MEANINGS.SwordsShields5, 256),
+  City: iconUrl(SHOP_PACK_MEANINGS.City, 256),
+  Kingdom: iconUrl(SHOP_PACK_MEANINGS.Kingdom, 256),
+  Empire: iconUrl(SHOP_PACK_MEANINGS.Empire, 256),
+  Boss: iconUrl(SHOP_PACK_MEANINGS.Boss, 256),
+  Boon: iconUrl(SHOP_PACK_MEANINGS.Boon, 256),
+} as const satisfies Record<PackForSale, string>;
 
-export const shopPackArt = (packId: ShopPackId): string => SHOP_PACK_ART[packId];
+export const shopPackArt = (packId: PackForSale): string => SHOP_PACK_ART[packId];
 
 export const SEAL_ART_URL = "/images/shop/seal.webp";
 export const STARKNET_BUNKER_ICON = "starknet-realm-3" satisfies IconMeaning;

@@ -290,17 +290,6 @@ a.ui-button {
 .ui-field:has(input:disabled) {
   opacity: 0.45;
 }
-/* The amount a sheet is about (Withdraw's LORDS), typed where it is shown large: the hero's own size, in its field. */
-.ui-field[data-size="display"] {
-  height: auto;
-  padding: theme(spacing.1) theme(spacing.3);
-}
-.ui-field[data-size="display"] input {
-  width: 7ch;
-  font-size: var(--hud-text-display);
-  line-height: var(--hud-leading-display);
-  font-weight: var(--hud-weight-display);
-}
 /* A field on its own (a name, a search, an amount) is as wide as its container; the amount rows size their own. */
 .ui-field[data-fill] {
   display: flex;
@@ -366,6 +355,11 @@ a.ui-button {
 }
 .ui-price > [data-short] {
   color: var(--hud-bad);
+}
+.ui-button[data-kind="primary"] .ui-price {
+  color: inherit;
+  font-family: var(--hud-font);
+  letter-spacing: normal;
 }
 .ui-price[data-size="sm"] {
   gap: theme(spacing.2);
@@ -465,26 +459,6 @@ a.ui-button {
 .ui-tab:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-/* ── Seat: a player's seat to a watching viewer (side-colours-3): their initial on their seat's colour (`--seat`), the
-   cue that does not need colour vision. The same on a map token's disk and in the standings. ── */
-.ui-seat {
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  flex: none;
-  border-radius: var(--hud-radius-round);
-  background: var(--seat);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
-  color: rgb(var(--hud-dark));
-  font-size: 10px;
-  font-weight: var(--hud-weight-strong);
-  line-height: 15px;
-  text-align: center;
-}
-.ui-seat[data-ink="light"] {
-  color: rgb(var(--hud-ink));
 }
 
 .ui-dial {
@@ -1152,34 +1126,6 @@ span.ui-row__choose {
 .ui-event__text strong.ui-aspect-name[data-aspect] {
   color: rgb(var(--hud-aspect));
 }
-/* A Feed line (Frontier's Feed, option A): who, what and to what on one line and one baseline, what it paid at its end,
-   every line one height. A painting inside the words sits on the text, never on the line's box, so it moves no word. */
-.ui-feed-line .ui-event__text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ui-feed-line__glyph {
-  display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
-  margin-right: 0.2em;
-  vertical-align: var(--hud-icon-baseline);
-}
-.ui-feed-line__reward {
-  flex: none;
-  white-space: nowrap;
-  color: rgb(var(--hud-ink));
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-}
-/* The player's own row, in every lens: its words, its names and what it paid in gold, as the Feed drew it before
-   option A (owner, 27 October: "when a row is mine should put the row in yellow like it did before"). */
-.ui-feed-line[data-own] .ui-event__text,
-.ui-feed-line[data-own] .ui-event__text .ui-aspect-name:not([data-aspect]),
-.ui-feed-line[data-own] .ui-feed-line__reward {
-  color: rgb(var(--hud-gold));
-}
 
 /* ── Window: a panel the size of a task (Military, Transfer), its title bar and a way out. ── */
 /* ── Sheet: a panel over the stage; on a phone it rises from the place bar, as tall as what it holds and at most the
@@ -1261,7 +1207,20 @@ span.ui-row__choose {
     max-height: none;
   }
 }
+#privy-modal-content input.login-method-button[type="text"]:placeholder-shown {
+  padding-right: theme(spacing.4);
+}
+
 @media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
+  #privy-dialog-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  #privy-dialog-backdrop + div > div {
+    margin-right: theme(spacing.4);
+  }
+
   .ui-sheet {
     inset-inline: auto;
     right: theme(spacing.2);
@@ -1678,12 +1637,6 @@ button.ui-relic:focus-visible {
   flex-direction: column;
   gap: theme(spacing.1);
 }
-.ui-transfer__preview {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: theme(spacing.2);
-}
 .ui-transfer__row {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr) auto 6.5rem;
@@ -1916,18 +1869,9 @@ button.ui-relic:focus-visible {
     min-width: var(--hud-control);
   }
   .ui-event__open,
-  .ui-feed-line,
   .ui-menu__item {
     min-height: var(--hud-control);
     align-items: center;
-  }
-  /* A Feed line is the finger's target whole: no padding over its height, its open button as tall as it, so a line
-     that opens its story is the height of one that does not. */
-  .ui-feed-line {
-    padding-block: 0;
-  }
-  .ui-feed-line .ui-event__open {
-    align-self: stretch;
   }
   /* A column: its own rule centres its lines up and down, and they stay at the row's start, as on a desktop. */
   .ui-row__choose {
@@ -1978,19 +1922,6 @@ button.ui-relic:focus-visible {
   cursor: not-allowed;
   opacity: 0.45;
 }
-.ui-setting {
-  display: flex;
-  min-height: var(--hud-control);
-  align-items: center;
-  gap: theme(spacing.3);
-  border-bottom: 1px solid var(--hud-divider);
-  padding: theme(spacing.2) 0;
-}
-.ui-setting__name {
-  flex: 1;
-  color: rgb(var(--hud-ink));
-  font-weight: var(--hud-weight-title);
-}
 
 /* ── Confirm: a question that stops the task, what it costs, the way back and the verb. ── */
 .ui-confirm {
@@ -2020,19 +1951,6 @@ button.ui-relic:focus-visible {
 }
 .ui-confirm[data-tone="bad"] .ui-confirm__question {
   color: var(--hud-bad);
-}
-
-/* ── Modal layer (HudModalLayer): one card over the dimmed screen, in its middle. ── */
-.ui-modal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: theme(spacing.4);
-  background: color-mix(in srgb, var(--hud-night) 60%, transparent);
-}
-/* The layer's card takes the keyboard's focus as it opens, so the next Tab reaches its first control; it draws no ring. */
-.ui-modal [role="dialog"][tabindex="-1"]:focus {
-  outline: none;
 }
 
 /* ── Notice: a line the game says about the screen it sits in (a refusal, a warning, a success); in Events it is a row. */
@@ -2253,7 +2171,6 @@ button.ui-relic:focus-visible {
 }
 /* Inside a button the spinner takes the button's own ink, so it reads on the gold primary as on a secondary. */
 .ui-button .ui-spinner,
-.app-button .ui-spinner,
 .frontier-primary .ui-spinner {
   border-color: color-mix(in srgb, currentColor 25%, transparent);
   border-top-color: currentColor;
@@ -2407,8 +2324,13 @@ button:is(.ui-pill, .ui-popover, .ui-segment):focus-visible {
   background: var(--hud-well);
   transition: border-color var(--hud-fast) var(--hud-ease);
 }
-.ui-card:is(:hover, [data-state="hover"]):not([data-disabled]) {
+.ui-card[data-state="hover"]:not([data-disabled]) {
   border-color: var(--hud-line-strong);
+}
+@media (hover: hover) {
+  .ui-card:hover:not([data-disabled]) {
+    border-color: var(--hud-line-strong);
+  }
 }
 .ui-card__choose {
   position: absolute;
@@ -2503,13 +2425,13 @@ button.ui-card__choose:disabled {
 .ui-card[data-size="sm"] .ui-card__picture {
   position: static;
   flex: none;
-  height: 24px;
+  height: var(--card-picture, 24px);
 }
 .ui-card[data-size="sm"] .ui-card__picture > * {
   width: auto;
 }
 .ui-card[data-size="sm"] .ui-card__picture img {
-  max-height: 24px;
+  max-height: var(--card-picture, 24px);
 }
 .ui-card[data-size="sm"] .ui-card__foot {
   position: static;
@@ -2553,12 +2475,6 @@ button.ui-card__choose:disabled {
   top: 5px;
   right: 5px;
 }
-.ui-card__painting {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .ui-pick[data-done]:not(.ui-card) {
   background: linear-gradient(
     180deg,
@@ -2569,72 +2485,6 @@ button.ui-card__choose:disabled {
 }
 .ui-pick[data-done]:not(.ui-card, [data-selected], [aria-pressed="true"]) {
   border-color: color-mix(in srgb, rgb(var(--hud-gold)) 68%, transparent);
-}
-.ui-painting-mark {
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  display: flex;
-  width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--hud-radius-round);
-  border: 1px solid var(--hud-divider);
-  background: var(--hud-surface-from);
-}
-.ui-painting-mark[data-tone="done"] {
-  border-color: rgb(var(--hud-gold));
-  background: rgb(var(--hud-gold));
-  color: rgb(var(--hud-dark));
-}
-.ui-painting-mark[data-tone="locked"] {
-  color: var(--hud-muted);
-}
-.ui-done-foot {
-  display: flex;
-  width: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px theme(spacing.2);
-}
-.ui-card[data-size="sm"] .ui-done-foot {
-  justify-content: center;
-}
-.ui-done-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: rgb(var(--hud-gold));
-  font-size: var(--hud-text-badge);
-  line-height: 1;
-}
-.ui-state-chip {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  border: 1px solid var(--hud-divider);
-  border-radius: var(--hud-radius-chip);
-  background: var(--hud-surface-to);
-  padding: 1px theme(spacing[1.5]);
-  color: var(--hud-muted);
-  font-size: var(--hud-text-badge);
-  line-height: 1.2;
-  font-weight: var(--hud-weight-strong);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.ui-state-chip[data-badge-tone="ready"] {
-  border-color: var(--hud-good);
-  background: var(--hud-good);
-  color: rgb(var(--hud-dark));
-}
-.ui-state-chip[data-badge-tone="done"] {
-  border-color: color-mix(in srgb, rgb(var(--hud-gold)) 55%, transparent);
-  background: color-mix(in srgb, rgb(var(--hud-gold)) 15%, var(--hud-surface-to));
-  color: rgb(var(--hud-gold));
 }
 .ui-card__refusal {
   color: var(--hud-muted);
@@ -2659,140 +2509,6 @@ button.ui-card__choose:disabled {
   display: flex;
   align-items: center;
   gap: theme(spacing.1);
-}
-
-/* ── Motion over the HUD: what flies from the world to a holding, and the light that crosses a gain. ── */
-/* A coin's painting is dark: a rim of the sheet's gold keeps it a coin on the dark HUD. */
-.ui-coin {
-  filter: drop-shadow(0 0 3px rgb(var(--hud-gold)));
-}
-/* The words that fly with it: the gain, readable over any ground. */
-.ui-float {
-  color: rgb(var(--hud-gold));
-  font-size: var(--hud-text-body);
-  line-height: var(--hud-leading-body);
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
-}
-
-/* ── Banner: news across the top of the map, its side and mark in the news' tone; it takes no click. ── */
-.ui-banner {
-  --banner-tone: rgb(var(--hud-accent));
-  display: flex;
-  width: 32rem;
-  max-width: 100%;
-  align-items: center;
-  gap: theme(spacing.3);
-  border: 1px solid var(--hud-line);
-  border-left: 3px solid var(--banner-tone);
-  border-radius: var(--hud-radius-panel);
-  background: linear-gradient(180deg, var(--hud-surface-from), var(--hud-surface-to));
-  box-shadow: var(--hud-shadow-panel);
-  padding: theme(spacing.3) theme(spacing.4);
-  pointer-events: none;
-}
-.ui-banner[data-tone="good"] {
-  --banner-tone: var(--hud-good);
-}
-.ui-banner[data-tone="bad"] {
-  --banner-tone: var(--hud-bad);
-}
-.ui-banner[data-tone="warn"] {
-  --banner-tone: var(--hud-warn);
-}
-.ui-banner__mark {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--banner-tone);
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-well);
-}
-.ui-banner__words {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: theme(spacing[0.5]);
-}
-.ui-banner__eyebrow {
-  color: var(--banner-tone);
-  font-size: var(--hud-text-label);
-  line-height: var(--hud-leading-label);
-  font-weight: var(--hud-weight-label);
-}
-.ui-banner__title {
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-title);
-  line-height: var(--hud-leading-title);
-  font-weight: var(--hud-weight-title);
-}
-.ui-banner__line {
-  color: var(--hud-muted);
-}
-.ui-banner[data-size="ceremony"] {
-  position: relative;
-  width: 40rem;
-  overflow: hidden;
-  gap: theme(spacing.4);
-  border-color: color-mix(in srgb, var(--banner-tone) 55%, transparent);
-  border-left-width: 1px;
-  background:
-    radial-gradient(ellipse at 10% 0%, color-mix(in srgb, var(--banner-tone) 18%, transparent), transparent 60%),
-    linear-gradient(180deg, var(--hud-surface-from), var(--hud-surface-to));
-  padding: theme(spacing.4) theme(spacing.5);
-}
-.ui-banner[data-size="ceremony"]::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, var(--banner-tone), transparent);
-}
-.ui-banner[data-size="ceremony"] .ui-banner__mark {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  border-width: 2px;
-}
-.ui-banner__pip {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  display: grid;
-}
-.ui-banner[data-size="ceremony"] .ui-banner__eyebrow {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.ui-banner[data-size="ceremony"] .ui-banner__title {
-  font-family: var(--hud-font-display);
-  font-size: var(--hud-text-display);
-  line-height: 1.1;
-}
-.ui-banner[data-size="ceremony"] .ui-banner__line {
-  color: rgb(var(--hud-ink));
-}
-.ui-banner__timer {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--banner-tone);
-  transform-origin: left;
-  animation: ui-banner-lasts var(--banner-lasts) linear forwards;
-}
-@keyframes ui-banner-lasts {
-  to {
-    transform: scaleX(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-banner__timer {
-    animation: none;
-  }
 }
 
 /* ── Loading backdrop: the contour lines behind the loading panel, in the age's accent on the dark ground. ── */
@@ -2842,282 +2558,4 @@ button.ui-card__choose:disabled {
   flex: 0 1 auto;
   height: auto;
   border-radius: var(--hud-radius-panel);
-}
-
-.ui-quest {
-  --quest-aspect: rgb(var(--hud-aspect, var(--hud-gold)));
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  width: min(620px, calc(100vw - 32px));
-  overflow: hidden;
-  color: rgb(var(--hud-ink));
-  font-family: var(--hud-font);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--quest-tone) 30%, var(--hud-surface-from)) 0%,
-    color-mix(in srgb, var(--quest-tone) 12%, var(--hud-surface-to)) 100%
-  );
-  border: 1.5px solid color-mix(in srgb, var(--quest-tone) 85%, transparent);
-  border-radius: var(--hud-radius-control);
-  box-shadow:
-    var(--hud-shadow-panel),
-    0 0 22px color-mix(in srgb, var(--quest-tone) 38%, transparent);
-}
-.ui-quest[data-layout="phone"] {
-  width: 100%;
-}
-.ui-quest__picture {
-  position: relative;
-  flex: 0 0 88px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--quest-tone) 55%, var(--hud-surface-from)) 0%,
-    color-mix(in srgb, var(--quest-tone) 20%, var(--hud-surface-to)) 100%
-  );
-  border-right: 1.5px solid var(--quest-tone);
-}
-.ui-quest[data-layout="phone"] .ui-quest__picture {
-  flex-basis: 56px;
-}
-.ui-quest__painting {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.ui-quest__badge {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  display: flex;
-  width: 26px;
-  height: 26px;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid var(--quest-tone);
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-well);
-  box-shadow: var(--hud-shadow-panel);
-}
-.ui-quest__body {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: center;
-  gap: 2px 8px;
-  padding: 0 14px 6px;
-}
-.ui-quest__body > * {
-  grid-column: 1 / -1;
-}
-.ui-quest[data-layout="phone"] .ui-quest__body {
-  gap: 4px;
-  padding: 0 10px 8px;
-}
-.ui-quest__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 -14px 2px;
-  padding: 3px 14px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--quest-tone) 60%, black) 0%,
-    color-mix(in srgb, var(--quest-tone) 30%, rgb(0 0 0 / 0.5)) 75%,
-    rgb(0 0 0 / 0.2) 100%
-  );
-  border-bottom: 1px solid color-mix(in srgb, var(--quest-tone) 70%, transparent);
-}
-.ui-quest[data-layout="phone"] .ui-quest__head {
-  margin: 0 -10px 2px;
-  padding: 3px 10px;
-}
-.ui-quest__heading {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-}
-.ui-quest__kicker {
-  font-family: var(--hud-font-display);
-  font-size: var(--hud-text-badge);
-  line-height: var(--hud-leading-badge);
-  font-weight: var(--hud-weight-title);
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: rgb(var(--hud-ink) / 0.7);
-}
-.ui-quest__title {
-  font-family: var(--hud-font-display);
-  font-size: var(--hud-text-title);
-  line-height: var(--hud-leading-body);
-  font-weight: var(--hud-weight-title);
-  letter-spacing: 0.04em;
-  color: rgb(var(--hud-ink));
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
-}
-.ui-quest[data-layout="phone"] .ui-quest__title {
-  font-size: var(--hud-text-title);
-  font-variant-caps: small-caps;
-}
-.ui-quest__controls {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-}
-.ui-quest__control {
-  min-height: 24px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: rgb(var(--hud-gold));
-  font-family: var(--hud-font);
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-title);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.ui-quest__control:hover {
-  color: rgb(var(--hud-ink));
-}
-.ui-quest__control:focus-visible {
-  outline: none;
-  box-shadow: var(--hud-focus);
-}
-.ui-quest__ribbon {
-  display: inline-flex;
-  align-self: flex-start;
-  height: 22px;
-  align-items: center;
-  gap: 5px;
-  padding: 0 16px 0 8px;
-  background: color-mix(in srgb, var(--quest-tone) 34%, rgb(0 0 0 / 0.4));
-  border-left: 3px solid var(--quest-tone);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-strong);
-  white-space: nowrap;
-}
-.ui-quest__line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--hud-text-body);
-  line-height: var(--hud-leading-label);
-}
-.ui-quest__row {
-  display: flex;
-  min-height: 26px;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.ui-quest__row > :is(.ui-meter, .ui-quest__line, .ui-quest__warning) {
-  flex: 1;
-  min-width: 0;
-}
-.ui-quest__rewards > [data-spent] {
-  visibility: hidden;
-}
-.ui-quest__row[data-quest-line] {
-  order: 1;
-  grid-column: 1;
-  min-height: 22px;
-}
-.ui-quest__row[data-quest-track] {
-  display: contents;
-}
-.ui-quest__row[data-quest-track] > .ui-quest__count {
-  order: 2;
-  grid-column: 2;
-}
-.ui-quest__row[data-quest-track] > :is(.ui-meter, .ui-quest__warning) {
-  order: 3;
-  grid-column: 1 / -1;
-}
-.ui-quest__row[data-quest-rewards] {
-  order: 4;
-  min-height: 24px;
-}
-.ui-quest__row .ui-meter > i {
-  background: var(--quest-tone);
-}
-.ui-quest__count {
-  flex: none;
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-}
-.ui-quest__rewards {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  align-items: center;
-  gap: 8px;
-}
-.ui-quest__end {
-  display: flex;
-  flex: none;
-  min-width: 70px;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.ui-quest__reward,
-.ui-quest__twice {
-  display: inline-flex;
-  height: 26px;
-  align-items: center;
-  gap: 2px;
-  padding: 0;
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.ui-quest__reward[data-gold] {
-  color: rgb(var(--hud-gold));
-}
-.ui-quest__twice {
-  height: 22px;
-  padding: 0 6px;
-  border: 1px dashed rgb(var(--hud-gold) / 0.6);
-  border-radius: var(--hud-radius-control);
-  color: rgb(var(--hud-gold) / 0.8);
-}
-.ui-quest .ui-button[data-quest-claim] {
-  min-height: 26px;
-  height: 26px;
-  padding: 0 10px;
-}
-.ui-quest__done {
-  display: inline-flex;
-  width: 26px;
-  height: 26px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--hud-radius-round);
-  background: var(--quest-tone);
-  color: rgb(var(--hud-dark));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--quest-tone) 50%, transparent);
-}
-.ui-quest__warning {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 1px 8px;
-  border: 1px solid color-mix(in srgb, var(--hud-warn) 55%, transparent);
-  border-radius: var(--hud-radius-control);
-  background: color-mix(in srgb, var(--hud-warn) 14%, var(--hud-well));
-  color: var(--hud-warn);
-  font-size: var(--hud-text-label);
-  line-height: var(--hud-leading-label);
-  font-weight: var(--hud-weight-strong);
 }

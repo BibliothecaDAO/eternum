@@ -1,9 +1,8 @@
-import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { plays, flights } = vi.hoisted(() => ({
   plays: [] as string[],
-  flights: [] as Array<{ count: number; announce?: number; leaves?: Promise<void> }>,
+  flights: [] as Array<{ count: number; leaves?: Promise<void> }>,
 }));
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
@@ -21,7 +20,7 @@ vi.mock("@/three/sound/utils", async (importOriginal) => ({
 }));
 vi.mock("@/ui/motion/moments/banked-flight", () => ({
   findBankedCounter: (id: number) => document.querySelector(`[data-fly-target="resource-${id}"]`),
-  flyToBankedCounter: (flight: { count: number; announce?: number; leaves?: Promise<void> }) => flights.push(flight),
+  flyToBankedCounter: (flight: { count: number; leaves?: Promise<void> }) => flights.push(flight),
 }));
 
 import { ResourceManager, WorldUpdateListener } from "@bibliothecadao/eternum";
@@ -30,15 +29,12 @@ import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliot
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
 import { playSiteClear } from "./site-clear-moment";
 import { payoutSprites, type SiteClear } from "./site-outcome";
-import { readClearedSite, SiteReceipt } from "./site-receipt";
-import { renderToStaticMarkup } from "react-dom/server";
-import { InGame } from "@/testing/in-game";
+import { readClearedSite, receiptOf } from "./site-receipt";
 
 const CAMP: SiteClear = {
   siteId: 9,
   kind: "Camp",
   reward: { resourceId: ResourcesIds.Labor, amount: 550 },
-  troopsLost: 325,
 };
 
 beforeEach(() => {
@@ -69,7 +65,7 @@ describe("the site-cleared moment", () => {
       const burst = vi.fn();
       const listener = new WorldUpdateListener({ store } as GameClientSetup);
       const stop = listener.SitePayouts.onSitePayout((clear) =>
-        playSiteClear({ clear, at: { x: 1, y: 1 }, blow: Promise.resolve(), burst }),
+        playSiteClear({ clear, at: { x: 1, y: 1 }, units: () => [], blow: Promise.resolve(), burst }),
       );
       const position = (event_index: number) => ({
         block_number: 9,
@@ -81,7 +77,6 @@ describe("the site-cleared moment", () => {
         // Herald delivers the credited balance and clear receipt before the transaction's events.
         store.applyFacts([
           { model: "Structure", key: "0x71", value: null },
-          { model: "Guard", key: "0x73", value: null },
           {
             model: "ExpeditionSite",
             key: "0x72",
@@ -120,7 +115,7 @@ describe("the site-cleared moment", () => {
           },
         });
         expect(errors).not.toHaveBeenCalled();
-        expect(flights).toEqual([expect.objectContaining({ resourceId: ResourcesIds.Labor, announce: amount })]);
+        expect(flights).toEqual([expect.objectContaining({ resourceId: ResourcesIds.Labor })]);
         await flights[0]!.leaves;
         expect(burst).toHaveBeenCalledTimes(1);
         expect(plays).toEqual([]);
@@ -130,11 +125,7 @@ describe("the site-cleared moment", () => {
           expect(new ResourceManager(facts, 7, 1).balance(ResourcesIds.Labor)).toBe(balance);
           const selected = readClearedSite(facts, 1, SITE_TILE)!;
           expect(selected.site.clear?.reward).toEqual(reward);
-          const receipt = renderToStaticMarkup(
-            createElement(InGame, { store: facts, children: createElement(SiteReceipt, { selected }) }),
-          );
-          expect(receipt).toContain(`<strong>${amount}</strong>`);
-          expect(receipt).toContain("Labor");
+          expect(receiptOf(selected).reward).toEqual({ resourceId: ResourcesIds.Labor, amount });
         }
       } finally {
         stop();
@@ -162,8 +153,9 @@ describe("the site-cleared moment", () => {
     try {
       const blow = Promise.resolve();
       playSiteClear({
-        clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 },
+        clear: { siteId: SITE, kind: "Ruin", reward: null },
         at: { x: 1, y: 1 },
+        units: () => [],
         blow,
         burst,
       });
@@ -175,12 +167,7 @@ describe("the site-cleared moment", () => {
       for (const facts of [store, reloadSiteFacts(store)]) {
         const selected = readClearedSite(facts, 1, SITE_TILE)!;
         expect(selected.site.clear?.reward).toBeNull();
-        const receipt = renderToStaticMarkup(
-          createElement(InGame, { store: facts, children: createElement(SiteReceipt, { selected }) }),
-        );
-        expect(receipt).toContain("Cleared");
-        expect(receipt).toContain("Cleared");
-        expect(receipt).not.toContain("LORDS");
+        expect(receiptOf(selected).reward).toBeUndefined();
       }
     } finally {
       window.removeEventListener("rewardChestRequest", onRequest);
@@ -194,8 +181,8 @@ describe("the site-cleared moment", () => {
     const burst = vi.fn();
     let land = () => {};
     const blow = new Promise<void>((landed) => (land = landed));
-    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, blow, burst });
-    expect(flights).toEqual([expect.objectContaining({ count: 11, announce: 550, leaves: blow })]);
+    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, units: () => [], blow, burst });
+    expect(flights).toEqual([expect.objectContaining({ count: 11, leaves: blow })]);
     await Promise.resolve();
     expect(burst).not.toHaveBeenCalled();
     land();

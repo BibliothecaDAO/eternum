@@ -5,11 +5,11 @@ sequencer and the public RPC stamps signed player invokes; Herald serves the sha
 and ordered diffs. Game contracts live in `contracts/l3/world-native`, and clients consume Herald through the shared
 native fact store.
 
-ATHANOR contains the isolated box deployment and gameplay harness. `scripts/deploy.py` initializes a fresh shard from
-pinned images, an explicit chain identity and the published guardian identity, then starts its compose project. See
-"Runtime and deployment" below for the inputs. Clients are static builds on Cloudflare Pages; identity, the shard
-directory, launches and the other central services are the environment's Workers. The
-[shard runtime](../shard/README.md) runs with Docker alone.
+ATHANOR contains the isolated box deployment. `scripts/deploy.py` initializes a fresh shard from pinned images, an
+explicit chain identity and the published guardian identity, then starts its compose project. See "Runtime and
+deployment" below for the inputs. Clients are static builds on Cloudflare Pages; identity, the shard directory, launches
+and the other central services are the environment's Workers. The [shard runtime](../shard/README.md) runs with Docker
+alone.
 
 ## Runtime and deployment
 
@@ -20,9 +20,8 @@ is no gateway image or service.
 
 For first deployment and updates use `python3 deploy/athanor/scripts/operator-command.py deploy ENVIRONMENT DIRECTORY`.
 `deploy/release/ENVIRONMENT.json` is the reviewed input source. The deployer builds its images under the shared Cairo
-lock, with compilation pinned to cores 8–11. Neither official deployment nor teardown touches the shard directory:
-`deploy:cloudflare` alone lists the official shard, once its Herald serves the box's chain and release
-([deploy/first](../first/README.md#deploy)).
+lock, with compilation pinned to cores 8–11. How the shard directory lists a chain, and what deployment and teardown
+refuse because of it, is in [deploy/first](../first/README.md#teardown).
 
 The dev node belongs to the operator running its trials. The deploy, teardown, season and backup commands take
 `/opt/athanor/isolated-stack.lock` themselves; do not hold it around them. No command should target the production chain
@@ -57,10 +56,10 @@ use the matching codec.
 
 ## Season rewards runbook
 
-Season 1 rewards leave through the RaceRewards class alone. Each minute the relay runs two shard jobs, one after the
-other and each on its own: it settles a game that has ended, and it posts a finished race's total and pays its homes. A
-job that fails does not stop the other. `GET /api/value/health` lists every failure under `shard.job_failures` with its
-job, game, code and cause.
+Season 1 rewards leave through the RaceRewards class alone. Each minute the relay settles a game that has ended, then
+posts a finished race's total and pays its homes. These are two of its shard jobs, listed in `deploy/first/ON-CALL.md`
+under relay: they run one after the other, and a job that fails does not stop the next. `GET /api/value/health` lists
+every failure under `shard.job_failures` with its job, game, code and cause.
 
 ## Independent payout co-signer
 
@@ -73,7 +72,8 @@ and submits no L2 transactions. Keep its private key outside every Worker secret
 `deploy/athanor/cosigner/install.sh` does these steps on the box and is safe to rerun: `prepare REVISION` (piped over
 SSH before the checkout exists) makes the user, puts Bun at `/usr/local/bin`, checks out and builds `/opt/eternum` at
 that commit and initializes the key, printing only the public key; `start` takes `config.json` on standard input,
-installs it mode 0600 with the unit, starts it and prints `/health`.
+installs it mode 0600 with the unit, starts it and prints `/health`. `chain NAME` points an installed co-signer at the
+chain its box runs, when that is NAME, and restarts it.
 
 Before ledger setup, run `bun deploy/athanor/cosigner/main.ts init-key /etc/payout-cosigner/key` as that user. It prints
 only the public key. Put that public key in setup's `cosignerPublicKey`; setup also requires `cosignerUrl` (HTTPS) and
@@ -82,7 +82,8 @@ public key. A fresh ledger and matching relay/identity builds are required.
 
 Create `/etc/payout-cosigner/config.json`, owned by `payout-cosigner`, mode `0600`, containing:
 
-- `l2RpcUrl`, `l2ChainId`, `ledgerAddress`: the reviewed L2 endpoint, chain ID and fresh ledger.
+- `l2RpcUrl`, `l2ChainId`, `ledgerAddress`: `PUBLIC_L2_RPC_URL` of `packages/chain/src/endpoints.ts`, chain ID and fresh
+  ledger.
 - `identityUrl`, `identityToken`: identity's HTTPS origin and existing operator read token. The service queries
   `/api/operator/payout-identity?account=...` directly for the receipt account's current verified wallet.
 - `requestToken`: the same request token supplied as setup's `cosignerToken`.
@@ -101,12 +102,13 @@ the journal remains the source of account/identity-change details. On production
 setup step 13, `deploy/first/README.md`) runs `cosigner/alerts.ts check` every minute as the co-signer's user and posts
 to the owner's Discord channel, off Cloudflare: each held wallet change (the Realms ID, its accounts, the candidate
 wallet and when the hold ends), its acceptance or cancellation, a paused and an unpaused ledger, and a co-signer silent
-for three minutes and back, and a nightly backup more than 26 hours old. It reads the wallet database read-only and
-keeps `alerts.json` in the state directory. Delivery is at least once: each change enters that file's outbox before it
-is sent, in as many messages as Discord's limit needs, and leaves it only when Discord accepts its message. No alert is
-dropped, even through a Discord outage; a crash or a lost answer can repeat one. What each message means:
-[ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel). Rehearse `/sign` through an actual
-withdrawal, then check the L2 wallet and `get_payment`; also rehearse deadline treasury returns and signer
+for three minutes and back (a source is back only once it has answered without a miss for as long as its silence took to
+post), and two hourly backups in a row that did not succeed, on a box that has the backup's timer. It reads the wallet
+database read-only and keeps `alerts.json` in the state directory. Delivery is at least once: each change enters that
+file's outbox before it is sent, in as many messages as Discord's limit needs, and leaves it only when Discord accepts
+its message. No alert is dropped, even through a Discord outage; a crash or a lost answer can repeat one. What each
+message means: [ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel). Rehearse `/sign` through an
+actual withdrawal, then check the L2 wallet and `get_payment`; also rehearse deadline treasury returns and signer
 outage/recovery. The service signs synchronously on request, with no timer or cron queue; network-dependent subsecond
 latency must be checked in the deployment rehearsal.
 
@@ -130,7 +132,41 @@ For rotation, pause the ledger, generate a new box key, have the ledger admin ca
 the box key and restart the unit, then rehearse before unpausing. Every rotation increments the ledger epoch,
 invalidating old signatures even if a public key is reused. Keep the key file out of logs and public artifacts. A signer
 outage queues payments and settlement; the operator cannot bypass it. The independent monitor retains its pause policy
-and needs STRK for pause/challenge transactions; the co-signer needs none.
+and needs STRK for pause transactions; the co-signer needs none.
+
+## Load test
+
+`pnpm load` plays a Frontier game with many players at once and reports how the shard holds. The players use the game's
+own client and act only on what a player sees. They measure load, never balance or win rates. The command opens the dev
+chain name alone and refuses production.
+
+It also refuses a season open to players: it plays only a game created in dev mode, such as the x12 one. Its players
+fight each other and monsters alone. They never go down to a level where someone else has an army or guards a site, and
+never act within two tiles of an army, a Realm or a site that someone else owns or guards.
+
+Set `OPERATOR_TOKEN` to the dev identity service's operator token, then run one scenario:
+
+- `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play.
+- `pnpm load join --game ID --accounts 1200 --online 300` shares the accounts between the runs. Each run joins its share
+  over `--minutes` and gives every new account a Realm.
+- `pnpm load fights --game ID` moves armies beside their targets, then everyone attacks for a minute.
+- `pnpm load deep --game ID` keeps everyone quiet, then has them all act. It shows how far behind the Deep was and when
+  it caught up. The Deep has something to pay only once players hold sites there.
+- `pnpm load day-end --game ID` plays across the end of a game day.
+
+A scenario and its later runs end early, for every player, once more than 2 of a thread's last 20 plays fail. A refusal
+while the Deep catches up is no failure, nor is a look skipped because an owner on the player's map is not known: the
+report counts those beside the plays. A `SIGTERM` ends it the same way: the plays under way finish and the report is
+kept.
+
+`--runs`, `--minutes` and `--workers` set the repeats, their length and the driver's threads. Runs are written to
+`output/load`, beside the seed of the players' keys: keep that file. The accounts are always the same, named `load-1`
+and up: without the seed the next run adds one more device to each, and an account holds 8.
+
+A report gives the middle, slowest twentieth and worst of each figure, with its spread over the runs, then what broke
+first. For the box's CPU and memory, copy `container-metrics.jsonl` from the metrics volume and run
+`pnpm load report FILE --box container-metrics.jsonl`. The dev box also builds the lanes' jobs, so agree the hour first:
+a build during a run is in its figures.
 
 ## Uptime qualification
 
@@ -145,53 +181,5 @@ metric emits `node_close_metric_missing`; fresh data emits `node_close_metric_re
 `node_metric_record_invalid` and are skipped. Read these events in the metrics container log. This is a local alarm, not
 a notification delivery service; it uses `close_block_total_last_seconds` from the pinned node. One outlier does not
 trigger it. The collector follows the rotating export and never counts the same sample twice.
-
-## Gameplay validation
-
-The harness uses the shared client, native fact store, direct signed invokes and public receipt polling. On one of our
-shards, run it from the package directory with the protected operator credential file mounted:
-
-```bash
-sudo docker compose run --rm harness \
-  --bots 6 --minutes 6 --setup-concurrency 6 --game-type frontier --functional
-```
-
-The `harness` service runs the init image on the shard's network as the host user, with the shard's `harness.env`: the
-node's internal RPC, Herald, the identity API and the operator's keys. Its reports land in `data/harness/<start time>/`,
-owned by the host user. `--herald-url https://HERALD_HOST` drives the public Herald instead, as a player's client does.
-
-Bots are Realms accounts under the shard's own guardian, like players. Each bot's device is approved by the
-environment's identity Worker through its operator route (`POST /api/devices/bots`), which approves only a bot account's
-first device, and only on accounts whose Realms id is a bot's. It never adds a later device or revokes one, so a leaked
-operator token cannot take over an account that already has a device, the operator included. `IDENTITY_URL` is the
-identity API of the environment whose guardian the shard's manifest names. The package harness reads the environment's
-operator token from its protected `/opt/athanor/operator-token` mount; host commands use `operator-command.py`.
-
-The node and Herald URLs are required (`--rpc-url`/`RPC_URL`, `--herald-url`/`HERALD_URL`) and have no default; the
-`harness` service takes them from `harness.env`. Player invokes use the public stamping RPC. Setup and administrative
-calls, bot accounts joining included, use HARNESS_ADMIN_RPC_URL on the private node inside the Compose network.
-
-A roster run drives every player as a worker thread of one process and asserts its gates once, over the whole run, in
-`rosters-<time>/summary.json`. A run fails only on correctness: the action threshold (3,500 for the frozen 96-player
-configuration, otherwise every planned action), chain or driver failures, and blocking gameplay rejections. Latency is a
-target to drive as low as possible, reported against the owner's figures and flagged when over, never a failed run:
-submit to pre-confirmed visible in the client p95 250 ms (`admissionToVisibleMs`), and Herald's confirmed state behind
-the node p95 500 ms (`heraldConfirmedLagMs`: Herald's confirmed notice for the transaction minus the node's
-ACCEPTED_ON_L2 for it, both on the driver's clock). Pre-confirmed, accepted-on-L2 and block close latencies are reported
-beside them as diagnostics. The summary records the driver's placement (host, pid, cpuset, cgroup, available threads)
-and, per game, the number of transactions its settlement burst took at start. Worker reports under `players/` carry no
-gates of their own. Reports are committed at process exit after client and socket teardown; their verdict includes late
-callback failures and the exit code. The console names the report path without announcing an earlier PASS.
-
-The capacity campaign's shapes are run configurations of the same harness. The Frontier shape is `--game-type frontier`
-without `--functional`: production-length days, every player settling then mustering and exploring in the first minutes,
-with the latency gates and, measured from the host, the close-cost evidence. `--game-type frontier --functional` is
-FR11's design run instead: the season is created with twelve-minute days so the bots play through rollovers, and the
-design gates (token cap, fresh armies after at least three rollovers) apply while the latency gates do not.
-`--game-type frontier --functional` on a game with production-length days is the real-speed pass on the preset players
-play: every bot founds its realm, raises the troops its wheat pays for and explores, and the run checks, from the
-chain's facts, each producing building's rate against preset 5's, that raising took exactly the recipe's 2 wheat per
-troop and each explore or step exactly its food per troop, and that no submitted action was a gameplay rejection.
-Latency is reported, not gated. A day lasts a day there, so the multi-day gates stay with the design run.
 
 Preserve the baseline image and chain data until final acceptance and the approved cutover.

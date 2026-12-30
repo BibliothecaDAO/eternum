@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { gameRegistryRow } from "../../../../../../packages/core/src/test-support/game-registry";
 import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { readPickEffectBase } from "./pick-effect-text";
@@ -22,6 +23,7 @@ describe("an army's effect figures", () => {
       oaths: 0,
     });
     store.applyFacts([
+      { model: "GameRegistry", key: "0x3", value: gameRegistryRow() },
       {
         model: "SliceRules",
         key: "0x1",
@@ -54,11 +56,12 @@ describe("an army's effect figures", () => {
       revealStamina: 25,
       maxStamina: 200,
       staminaPerSecond: 1 / 60,
+      clockScale: 1,
       deepLossPerTick: 350,
       deepBaseLossPerTick: 350,
       oaths: 0,
     });
-    const scouts = { category: TroopType.Paladin, logistics: 0, oaths: 0 };
+    const scouts = { category: TroopType.Paladin, tier: TroopTier.T1, staminaLevel: 0, oaths: 0 };
     expect(readPickEffectBase(store, 1, scouts).revealStamina).toBe(nativeRuleConstants.SCOUT_EXPLORE_STAMINA);
     const sworn = (oath: number) => readPickEffectBase(store, 1, { ...scouts, oaths: oathBit(oath) });
     expect(sworn(oaths.FOX).revealStamina).toBe(
@@ -70,7 +73,7 @@ describe("an army's effect figures", () => {
     expect(sworn(oaths.TITANS).maxStamina! - readPickEffectBase(store, 1, scouts).maxStamina!).toBe(
       oaths.TITANS_STAMINA,
     );
-    expect(readPickEffectBase(store, 1, { ...scouts, logistics: 2 }).maxStamina).toBeGreaterThan(
+    expect(readPickEffectBase(store, 1, { ...scouts, staminaLevel: 2 }).maxStamina).toBeGreaterThan(
       readPickEffectBase(store, 1, scouts).maxStamina!,
     );
   });

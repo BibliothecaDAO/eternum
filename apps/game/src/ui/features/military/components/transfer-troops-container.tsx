@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
 import { useBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -32,6 +33,7 @@ import {
   TroopTier,
   TroopType,
   getTroopResourceId,
+  troopName,
 } from "@bibliothecadao/types";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -66,6 +68,9 @@ type RelicResourceTransfer = {
   resourceId: number;
   amount: number;
 };
+
+const troopsName = ({ category, tier }: { category: string; tier: string }) =>
+  troopName(category as TroopType, tier as TroopTier, false);
 
 const RELIC_RESOURCE_IDS: number[] = RELICS.map((relic) => Number(relic.id));
 
@@ -224,7 +229,7 @@ export const TransferTroopsContainer = ({
     targetExplorerConnectedStructure?.base?.level,
   ]);
 
-  const directionLabel = useMemo(() => {
+  const directionLabel = (() => {
     if (transferDirection === TransferDirection.ExplorerToStructure) {
       return words.troopTransfer.explorerToStructure;
     }
@@ -232,7 +237,7 @@ export const TransferTroopsContainer = ({
       return words.troopTransfer.structureToExplorer;
     }
     return words.troopTransfer.explorerToExplorer;
-  }, [transferDirection]);
+  })();
 
   const isBalanceSelected = guardSlot === BALANCE_SLOT;
 
@@ -252,7 +257,7 @@ export const TransferTroopsContainer = ({
     return [];
   }, [selectedStructureGuardSlots, targetStructureGuardSlots, transferDirection]);
 
-  const orderedGuardSlots = useMemo(() => availableGuards.toSorted((a, b) => b - a), [availableGuards]);
+  const guardAttackOrder = useMemo(() => availableGuards.toSorted((a, b) => b - a), [availableGuards]);
   const visualGuardSlots = useMemo(
     () =>
       availableGuards.toSorted(
@@ -262,8 +267,6 @@ export const TransferTroopsContainer = ({
       ),
     [availableGuards],
   );
-  const lastGuardSlot = orderedGuardSlots[0];
-  const frontlineSlot = orderedGuardSlots[orderedGuardSlots.length - 1];
 
   const guardSelectionRequired = useMemo(() => {
     return (
@@ -358,10 +361,7 @@ export const TransferTroopsContainer = ({
     }
 
     if (balanceOptionMismatch && targetExplorerTroops?.troops) {
-      return words.troopTransfer.needs(
-        `${targetExplorerTroops.troops.tier} ${targetExplorerTroops.troops.category}`,
-        `${structureBalanceTroopInfo.tier} ${structureBalanceTroopInfo.category}`,
-      );
+      return words.troopTransfer.needs(troopsName(targetExplorerTroops.troops), troopsName(structureBalanceTroopInfo));
     }
 
     if (!isStructureOwnerOfExplorer) {
@@ -481,7 +481,7 @@ export const TransferTroopsContainer = ({
       ? Math.max(0, capacityRemainingTarget - effectiveTroopAmount)
       : null;
 
-  const capacityBlockedMessage = useMemo(() => {
+  const capacityBlockedMessage = (() => {
     if (troopCapacityLimit === null || !capacityBlocked) {
       return null;
     }
@@ -489,14 +489,17 @@ export const TransferTroopsContainer = ({
     const limitText = formatExact(troopCapacityLimit);
 
     if (capacityBlocked.type === "guard" && typeof capacityBlocked.slotIndex === "number") {
-      return `Slot ${DISPLAYED_SLOT_NUMBER_MAP[capacityBlocked.slotIndex as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} is full: ${limitText} troops`;
+      return message("notice.fullGuard", {
+        slot: DISPLAYED_SLOT_NUMBER_MAP[capacityBlocked.slotIndex as GuardSlot],
+        limitText,
+      });
     }
 
-    return `The army is full: ${limitText} troops`;
-  }, [capacityBlocked, troopCapacityLimit]);
+    return message("notice.fullArmy", { limitText });
+  })();
 
   // How many troops the receiving side holds at most, and whether this amount fills it: information, never an error.
-  const capacityNotice = useMemo(() => {
+  const capacityNotice = (() => {
     if (troopCapacityLimit === null) {
       return null;
     }
@@ -511,7 +514,7 @@ export const TransferTroopsContainer = ({
 
     if (transferDirection === TransferDirection.StructureToExplorer) {
       if (remainingAfter === 0 && effectiveTroopAmount > 0) {
-        return `Reaches its ${words.maxArmySize.toLowerCase()}: ${limitText} troops`;
+        return message("notice.armyLimit", { limitText });
       }
 
       return `${words.maxArmySize}: ${limitText}`;
@@ -520,29 +523,22 @@ export const TransferTroopsContainer = ({
     if (transferDirection === TransferDirection.ExplorerToStructure && typeof guardSlot === "number") {
       const guardName = guardSlotName(guardSlot as GuardSlot);
       if (remainingAfter === 0 && effectiveTroopAmount > 0) {
-        return `${guardName} will hit its deployment cap (${limitText} troops for this tier).`;
+        return message("notice.guardLimit", { guardName, limitText });
       }
 
-      return `Max troops: ${limitText}`;
+      return message("notice.maxTroops", { limitText });
     }
 
     if (transferDirection === TransferDirection.ExplorerToExplorer) {
       if (remainingAfter === 0 && effectiveTroopAmount > 0) {
-        return `Reaches its ${words.maxArmySize.toLowerCase()}: ${limitText} troops`;
+        return message("notice.armyLimit", { limitText });
       }
 
       return `${words.maxArmySize}: ${limitText}`;
     }
 
     return null;
-  }, [
-    capacityRemainingAfterTransfer,
-    capacityRemainingDisplay,
-    effectiveTroopAmount,
-    guardSlot,
-    transferDirection,
-    troopCapacityLimit,
-  ]);
+  })();
 
   const findDefaultGuardSlot = useCallback((): GuardSelection => {
     if (!guardSelectionRequired) {
@@ -785,7 +781,7 @@ export const TransferTroopsContainer = ({
 
       onTransferComplete();
     } catch (error) {
-      toast.failed(error, words.transferTroops.failed);
+      toast.failed(error, words.troopTransfer.failed);
     } finally {
       setLoading(false);
     }
@@ -819,9 +815,10 @@ export const TransferTroopsContainer = ({
     !incoming ||
     troopMismatch;
 
-  const troopMismatchMessage = troopMismatch
-    ? words.troopTransfer.troopsDiffer(`${incoming?.tier} ${incoming?.category}`, `${holder?.tier} ${holder?.category}`)
-    : null;
+  const troopMismatchMessage =
+    troopMismatch && incoming && holder
+      ? words.troopTransfer.troopsDiffer(troopsName(incoming), troopsName(holder))
+      : null;
 
   // What the player has still to choose is the button's own words, never an error: an error answers an action.
   const nextStep = (() => {
@@ -839,7 +836,7 @@ export const TransferTroopsContainer = ({
       ? words.troopTransfer.slotRebuilding(formatWait(receivingGuard.cooldownRemaining))
       : null);
 
-  const transferBalanceCards = useMemo<TransferBalanceCardData[]>(() => {
+  const transferBalanceCards = ((): TransferBalanceCardData[] => {
     if (troopAmount <= 0) return [];
     const cards: TransferBalanceCardData[] = [];
 
@@ -968,19 +965,7 @@ export const TransferTroopsContainer = ({
     }
 
     return cards;
-  }, [
-    transferDirection,
-    troopAmount,
-    structureTroopBalance,
-    structureBalanceCount,
-    guardSlot,
-    selectedGuards,
-    targetGuards,
-    targetExplorerTroops,
-    selectedExplorerTroops,
-    selectedExplorerCount,
-    targetExplorerCount,
-  ]);
+  })();
 
   const selectedTroopForSlots = useMemo(() => {
     const troop = selectedExplorerTroops?.troops;
@@ -1020,7 +1005,7 @@ export const TransferTroopsContainer = ({
                       <TransferSlotSelection
                         transferDirection={transferDirection}
                         slots={visualGuardSlots}
-                        orderedSlots={orderedGuardSlots}
+                        attackOrder={guardAttackOrder}
                         guards={
                           transferDirection === TransferDirection.StructureToExplorer ? selectedGuards : targetGuards
                         }
@@ -1045,8 +1030,6 @@ export const TransferTroopsContainer = ({
                         targetTroop={
                           transferDirection === TransferDirection.StructureToExplorer ? targetTroopForSlots : undefined
                         }
-                        frontlineSlot={frontlineSlot}
-                        lastGuardSlot={lastGuardSlot}
                       />
                     </div>
                   )}
@@ -1071,9 +1054,7 @@ export const TransferTroopsContainer = ({
 
               <div className="flex-1 min-w-0 space-y-4 rounded-md border border-hud-line bg-hud-well p-4">
                 <div className="rounded-md border border-hud-line-strong bg-hud-well p-3">
-                  <div className="text-hud-label uppercase tracking-wide text-hud-muted">
-                    {words.troopTransfer.direction}
-                  </div>
+                  <div className="text-hud-label tracking-wide text-hud-muted">{words.troopTransfer.direction}</div>
                   <div className="mt-2 flex items-center justify-between gap-3">
                     <span className="text-hud-strong text-hud-accent">{directionLabel}</span>
                     {onToggleDirection ? (

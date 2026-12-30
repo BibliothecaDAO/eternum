@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
 import { evmPaymentRail, splitLordsPayment } from "@realms-world/chain";
 
-import { nativeFragmentConstants, SEAL_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { SEAL_PRICE_CENTS, SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import type { IdentityAuth } from "./auth";
 import type { DirectSealGrant, FragmentCredit, PackCredit } from "./fragment-credit";
 import {
@@ -22,14 +22,15 @@ import {
 import { handleFragmentPrice } from "./fragment-price";
 import { quoteLordsWei } from "./lords-price";
 import { giftCodeMinterOf, handleGiftedSealCodes } from "./seal-codes";
-import { deliverDirectShopFulfillments } from "./shop-targets";
+import { deliverDirectShopFulfillments, parseDirectTargetBody } from "./shop-targets";
+import { nativeOffers } from "../../../contracts/l3/world-native/schema/balance.gen";
 import {
   handleStripeIntent,
   handleStripePayment,
   handleStripeWebhook,
   type StripePaymentWorld,
 } from "./stripe-payments";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 import { signWebhook } from "./fixtures/stripe-signature";
 import { giftLine, sealGiftLine } from "@realms-world/identity";
@@ -220,7 +221,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
     }
     if (init?.method !== "POST") {
       const id = url.split("/").pop()!;
-      const amount = nativeFragmentConstants.PACK_PRICE_WELCOME;
+      const amount = SHOP_PACKS.Welcome.cents;
       return Response.json({ id, client_secret: `${id}_secret`, status: "requires_payment_method", amount });
     }
     nextIntent += 1;
@@ -240,7 +241,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
     intentId: "pi_direct_1",
     clientSecret: "pi_direct_1_secret",
     fragments: 0,
-    cents: nativeFragmentConstants.PACK_PRICE_WELCOME,
+    cents: SHOP_PACKS.Welcome.cents,
     target: { kind: "pack", packId: "Welcome" },
   });
 
@@ -273,7 +274,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
     intentId: "pi_direct_1",
     clientSecret: "pi_direct_1_secret",
     fragments: 0,
-    cents: nativeFragmentConstants.PACK_PRICE_WELCOME,
+    cents: SHOP_PACKS.Welcome.cents,
     target: { kind: "pack", packId: "Welcome" },
   });
   expect(nextIntent).toBe(1);
@@ -284,7 +285,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
   const payload = JSON.stringify({
     type: "payment_intent.succeeded",
     data: {
-      object: { id: "pi_direct_1", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
+      object: { id: "pi_direct_1", amount_received: SHOP_PACKS.Welcome.cents, currency: "usd" },
     },
   });
   const webhook = await handleStripeWebhook(
@@ -346,10 +347,10 @@ it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without cal
     target: unknown;
     quote: { id: string; units: string };
   };
-  expect(evmQuote.cents).toBe(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10);
+  expect(evmQuote.cents).toBe(SHOP_PACKS.FillRelics10.cents);
   expect(evmQuote.target).toEqual({ kind: "pack", packId: "FillRelics10" });
   expect(evmQuote.quote.units).toBe(
-    String(await quoteLordsWei(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10, async (cents) => lordsFor(cents))),
+    String(await quoteLordsWei(SHOP_PACKS.FillRelics10.cents, async (cents) => lordsFor(cents))),
   );
 
   const evmPay = await handleExternalPay(
@@ -410,6 +411,16 @@ it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without cal
   expect(directSeals).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${SEAL_HASH}` }]);
 });
 
+it("prices every offer of the table that has a price, and refuses the gift, which has none", () => {
+  const priceOf = (packId: string) => {
+    const purchase = parseDirectTargetBody({ target: { kind: "pack", packId } });
+    return "error" in purchase ? purchase.error : purchase.cents;
+  };
+  expect(Object.keys(nativeOffers).map(priceOf)).toEqual(
+    Object.values(nativeOffers).map(({ cents }) => cents ?? "invalid_pack"),
+  );
+});
+
 it("prices and fulfills a direct LORDS Expedition pack and refuses already-held Seal or claimed Welcome Pack", async () => {
   const { db, lordsWorld, receipts, fragmentCredits, packCredits } = await setup({
     sealHeld: true,
@@ -445,7 +456,7 @@ it("prices and fulfills a direct LORDS Expedition pack and refuses already-held 
     quote: { id: string; lordsWei: string };
   };
   expect(expedition.fragments).toBe(0);
-  expect(expedition.cents).toBe(nativeFragmentConstants.PACK_PRICE_EXPEDITION);
+  expect(expedition.cents).toBe(SHOP_PACKS.Expedition.cents);
   expect(expedition.target).toEqual({ kind: "pack", packId: "Expedition" });
 
   receipts.set("0x999", payingLords(BigInt(expedition.quote.lordsWei)));
@@ -490,7 +501,7 @@ it("marks a Welcome Pack payment for operator refund when the relay refuses with
   const payload = JSON.stringify({
     type: "payment_intent.succeeded",
     data: {
-      object: { id: "pi_direct_1", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
+      object: { id: "pi_direct_1", amount_received: SHOP_PACKS.Welcome.cents, currency: "usd" },
     },
   });
   await handleStripeWebhook(
@@ -509,7 +520,7 @@ it("marks a Welcome Pack payment for operator refund when the relay refuses with
   );
   expect([poll.status, await poll.json()]).toEqual([
     409,
-    { error: "refund_due", refund: { token: "usd", wei: String(nativeFragmentConstants.PACK_PRICE_WELCOME) } },
+    { error: "refund_due", refund: { token: "usd", wei: String(SHOP_PACKS.Welcome.cents) } },
   ]);
 
   const refunds = (await (await handleShopRefunds(db)).json()) as {
@@ -835,7 +846,7 @@ it("lets a player repurchase a once-only Welcome Pack after a pending Stripe pay
   const succeededBody = JSON.stringify({
     type: "payment_intent.succeeded",
     data: {
-      object: { id: "pi_direct_1", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
+      object: { id: "pi_direct_1", amount_received: SHOP_PACKS.Welcome.cents, currency: "usd" },
     },
   });
   await handleStripeWebhook(
@@ -854,7 +865,7 @@ it("lets a player repurchase a once-only Welcome Pack after a pending Stripe pay
         id: "ch_welcome_1",
         payment_intent: "pi_direct_1",
         refunded: true,
-        amount_refunded: nativeFragmentConstants.PACK_PRICE_WELCOME,
+        amount_refunded: SHOP_PACKS.Welcome.cents,
       },
     },
   });
@@ -984,7 +995,7 @@ it("keeps an old once-only Stripe intent settleable when Stripe refuses cancel",
     }
     if (init?.method !== "POST") {
       const id = url.split("/").pop()!;
-      const amount = nativeFragmentConstants.PACK_PRICE_WELCOME;
+      const amount = SHOP_PACKS.Welcome.cents;
       return Response.json({ id, client_secret: `${id}_secret`, status: "processing", amount });
     }
     nextIntent += 1;
@@ -1025,7 +1036,7 @@ it("keeps an old once-only Stripe intent settleable when Stripe refuses cancel",
   const payload1 = JSON.stringify({
     type: "payment_intent.succeeded",
     data: {
-      object: { id: "pi_direct_1", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
+      object: { id: "pi_direct_1", amount_received: SHOP_PACKS.Welcome.cents, currency: "usd" },
     },
   });
   await handleStripeWebhook(
@@ -1043,7 +1054,7 @@ it("keeps an old once-only Stripe intent settleable when Stripe refuses cancel",
   const payload2 = JSON.stringify({
     type: "payment_intent.succeeded",
     data: {
-      object: { id: "pi_direct_2", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
+      object: { id: "pi_direct_2", amount_received: SHOP_PACKS.Welcome.cents, currency: "usd" },
     },
   });
   await handleStripeWebhook(
@@ -1263,3 +1274,72 @@ it("a Seal bought as a gift by card leaves the buyer free to buy their own Seal"
     },
   ]);
 });
+
+const GIFT_RAILS = [
+  ["LORDS for Fragments", "lords", { kind: "fragments", usdCents: 100 }],
+  ["LORDS for a pack", "lords", { kind: "pack", packId: "Expedition" }],
+  ["a card for Fragments", "card", { kind: "fragments", usdCents: 100 }],
+  ["a card for a Seal", "card", { kind: "seal" }],
+  ["a card for a Seal given to a friend", "card", { kind: "seal", gift: true }],
+] as const;
+
+it.each(GIFT_RAILS)(
+  "brings the first purchase gift once, on the next minute, to a payer by %s",
+  async (_, rail, target) => {
+    const { db, stripeWorld, lordsWorld, receipts } = await setup();
+    const creditFirstPurchaseGift = vi.fn(async () => Response.json({ id: "0x3" }));
+    const minuteWorld = { ...lordsWorld, creditFirstPurchaseGift };
+    const mintGiftCode = async () => {};
+    if (rail === "card") {
+      const cents = "usdCents" in target ? target.usdCents : SEAL_PRICE_CENTS;
+      await handleStripeIntent(
+        new Request("https://realms.test/api/shop/stripe/intent", {
+          method: "POST",
+          body: JSON.stringify({ chain: "0x1", game: 7, target }),
+        }),
+        signedIn(OWNER),
+        stripeWorld,
+      );
+      const payload = JSON.stringify({
+        type: "payment_intent.succeeded",
+        data: { object: { id: "pi_direct_1", amount_received: cents, currency: "usd" } },
+      });
+      await handleStripeWebhook(
+        new Request("https://realms.test/api/shop/stripe/webhook", {
+          method: "POST",
+          headers: { "stripe-signature": await signWebhook(payload, CREDS.webhookSecret, NOW) },
+          body: payload,
+        }),
+        { ...stripeWorld, mintGiftCode },
+      );
+    } else {
+      const query =
+        "packId" in target ? `targetKind=pack&packId=${target.packId}` : new URLSearchParams({ fragments: "100" });
+      const priced = await handleFragmentPrice(
+        new Request(`https://realms.test/api/shop/fragments?chain=0x1&game=7&${query}`),
+        signedIn(OWNER),
+        {
+          db,
+          access: async () => true,
+          readEntitlements: lordsWorld.readEntitlements,
+          readLordsQuote: async (cents) => lordsFor(cents),
+          payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
+          now: () => NOW,
+        },
+      );
+      const { quote } = (await priced.json()) as { quote: { id: string; lordsWei: string } };
+      receipts.set("0x777", payingLords(BigInt(quote.lordsWei)));
+      await handleFragmentPay(
+        new Request("https://realms.test/api/shop/fragments/pay", {
+          method: "POST",
+          body: JSON.stringify({ quoteId: quote.id, transactionHash: "0x777" }),
+        }),
+        signedIn(OWNER),
+        lordsWorld,
+      );
+    }
+    await settleFragmentPayments(minuteWorld);
+    await settleFragmentPayments(minuteWorld);
+    expect(creditFirstPurchaseGift.mock.calls).toEqual([[{ chainId: "0x1", gameId: 7, realmsId: OWNER }]]);
+  },
+);

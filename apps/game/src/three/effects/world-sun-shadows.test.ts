@@ -1,6 +1,22 @@
-import { DirectionalLight, PerspectiveCamera, Vector3 } from "three";
-import { describe, expect, it } from "vitest";
+import {
+  DepthTexture,
+  DirectionalLight,
+  LessEqualCompare,
+  Mesh,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  Vector3,
+} from "three";
+import { vec3 } from "three/tsl";
+import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { BACKEND_LOOKS } from "../backend-looks";
+import { settleGraphics } from "../render-profile";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
+import { WEBGPU_GLOBALS, writeWebGPUShaders } from "../test-utils/compile-webgpu-shader";
+import { colourDrawnBy } from "../test-utils/run-wgsl";
 import { placeKeyLight } from "./key-light";
 import { configureWorldSunShadows, fitSunShadowToView } from "./world-sun-shadows";
 
@@ -74,5 +90,81 @@ describe("fitSunShadowToView", () => {
     fitSunShadowToView(desktop, mapCamera(10, 16 / 9));
 
     expect(width(phone)).toBeLessThan(width(desktop));
+  });
+});
+
+const COMPUTER = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+
+afterEach(() => void settleGraphics(COMPUTER));
+
+const ANDROID = "Linux; Android 14";
+
+const groundUnder = ({ shadow }: DirectionalLight, at = new Vector3(0.5, 0.5, 0.5)): Mesh => {
+  const depthTexture = new DepthTexture(512, 512);
+  depthTexture.compareFunction = LessEqualCompare;
+  const material = new MeshBasicNodeMaterial();
+  const lit = shadow.filterNode!({ depthTexture, shadowCoord: vec3(at.x, at.y, at.z), shadow, depthLayer: 0 });
+  material.colorNode = vec3(lit as Node<"float">);
+  return new Mesh(new PlaneGeometry(), material);
+};
+
+describe("configureWorldSunShadows", () => {
+  it("reads the shadow once for each pixel at Low, and leaves the renderer's soft edge to the other qualities", () => {
+    settleGraphics(COMPUTER);
+    expect(sunOverOrigin().shadow.filterNode).toBeNull();
+
+    settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
+    const { fragmentShader } = compileWebGLShaders(groundUnder(sunOverOrigin()));
+    expect(fragmentShader.match(/ texture\(/g)).toHaveLength(1);
+  });
+
+  const writtenOnWebGPU = async (userAgent: string, at?: Vector3): Promise<string> => {
+    for (const [name, value] of Object.entries(WEBGPU_GLOBALS)) vi.stubGlobal(name, value);
+    vi.stubGlobal("navigator", { userAgent });
+    onTestFinished(() => void vi.unstubAllGlobals());
+    settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
+    return (await writeWebGPUShaders(groundUnder(sunOverOrigin(), at), new Scene())).join("\n");
+  };
+
+  it.each([
+    { on: "a computer", userAgent: "X11; Linux x86_64", read: "textureSampleCompare(" },
+    { on: "an Android phone", userAgent: ANDROID, read: "textureGather(" },
+  ])("reads the shadow once for each pixel at Low on WebGPU, on $on", async ({ userAgent, read }) => {
+    const written = await writtenOnWebGPU(userAgent);
+    expect(written.match(/texture(Sample|Gather|Load)\w*\(/g)).toEqual([read]);
+  });
+
+  it.each([
+    { from: "on the shaded texel", across: 0, up: 0, lit: 0 },
+    { from: "a quarter to its right", across: 0.25, up: 0, lit: 0.25 },
+    { from: "halfway to its left", across: -0.5, up: 0, lit: 0.5 },
+    { from: "three quarters above it", across: 0, up: 0.75, lit: 0.75 },
+    { from: "a quarter below it", across: 0, up: -0.25, lit: 0.25 },
+    { from: "halfway to its corner", across: 0.5, up: 0.5, lit: 0.75 },
+    { from: "on the next texel", across: 1, up: 0, lit: 1 },
+  ])("fades an Android phone's shadow edge at Low on WebGPU: $from, $lit lit", async ({ across, up, lit }) => {
+    const size = 4;
+    const shaded = { column: 1, row: 1 };
+    const depthAt = (column: number, row: number) => (column === shaded.column && row === shaded.row ? 0.25 : 1);
+    const at = new Vector3((shaded.column + across + 0.5) / size, (shaded.row + up + 0.5) / size, 0.5);
+    const written = await writtenOnWebGPU(ANDROID, at);
+    const [, mapSize] = /(\w+) : vec2<f32>/.exec(written)!;
+    const drawn = colourDrawnBy(
+      written,
+      { [`object.${mapSize}`]: [size, size], nodeUniform0: [], nodeUniform0_sampler: [] },
+      {
+        textureGather: (_, __, [u, v]) => {
+          const column = Math.floor(u! * size - 0.5);
+          const row = Math.floor(v! * size - 0.5);
+          return [
+            depthAt(column, row + 1),
+            depthAt(column + 1, row + 1),
+            depthAt(column + 1, row),
+            depthAt(column, row),
+          ];
+        },
+      },
+    );
+    expect(drawn).toEqual([lit, lit, lit, 1]);
   });
 });

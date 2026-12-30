@@ -394,7 +394,7 @@
     {
       "id": 78,
       "name": "RaiseHyperstructure",
-      "retired": false,
+      "retired": true,
       "family": "blitz"
     },
     {
@@ -425,6 +425,60 @@
       "id": 83,
       "name": "BuyGiftSeal",
       "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 84,
+      "name": "PlaceBuildings",
+      "retired": false,
+      "family": "blitz"
+    },
+    {
+      "id": 85,
+      "name": "RaiseBuilding",
+      "retired": false,
+      "family": "blitz"
+    },
+    {
+      "id": 86,
+      "name": "SettleCamp",
+      "retired": false,
+      "family": "blitz"
+    },
+    {
+      "id": 87,
+      "name": "CountPoints",
+      "retired": false,
+      "family": "blitz"
+    },
+    {
+      "id": 88,
+      "name": "EnterMatch",
+      "retired": false,
+      "family": "blitz"
+    },
+    {
+      "id": 89,
+      "name": "SpendGlory",
+      "retired": true,
+      "family": "frontier"
+    },
+    {
+      "id": 90,
+      "name": "HousePet",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 91,
+      "name": "CatchFish",
+      "retired": true,
+      "family": "frontier"
+    },
+    {
+      "id": 92,
+      "name": "KeepFish",
+      "retired": true,
       "family": "frontier"
     }
   ],
@@ -622,6 +676,11 @@
     {
       "id": 38,
       "name": "GiftSealBought",
+      "retired": false
+    },
+    {
+      "id": 39,
+      "name": "PetFreed",
       "retired": false
     }
   ]

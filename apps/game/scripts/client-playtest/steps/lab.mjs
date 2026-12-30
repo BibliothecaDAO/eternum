@@ -1,28 +1,43 @@
+import { faultInThePicture } from "../drawn-place.mjs";
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
+  aspectName,
+  ASPECT_KNIGHT_SKINS,
+  GIFT_ARCHER_SKIN,
   sharedWords,
-  aspects,
+  BEASTS,
+  dailyQuests,
+  formatExact,
+  formatShort,
   layerName,
   TroopType,
   ResourcesIds,
   RESOURCE_PRECISION,
   resourceName,
+  questLine,
+  VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
-import { blocked, completed, failed } from "../evidence.mjs";
+import PHONE_GRAPHICS_BUDGET from "../../../src/three/phone-graphics-budget.json" with { type: "json" };
+import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { nativeBaneConstants as baneRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
-import { ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
+import { untilClicked } from "../wallet-sheet.mjs";
+import { inThePlace, ENTRY_BUTTON, findGameEntry, linkSaying } from "../player-entry.mjs";
+import { boxOfFace, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
+import { FIGHT_PLACES, OFFERED_FIGHT, visibleFightCounts } from "../offered-fight.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
 import {
+  ARMY_BAR,
   ACROSS_THE_PHONE_PX,
   ARMY_SHEET,
   ARMY_SHEET_NAME,
   ARMY_TILES,
-  ASPECT_CARDS,
+  ASPECT_CHOICES,
+  armyOffers,
+  askedForAnAspect,
   CLOSEST_CAMERA_DISTANCE,
   CLOSEST_DISTANCE_TOLERANCE,
   ESCAPES_TO_DESELECT,
@@ -32,6 +47,7 @@ import {
   HOVER_WAIT_MS,
   HUD_SHEETS,
   HUD_WORDS,
+  chatFold,
   LAB_CHAIN_LENGTH,
   LAB_SPIRE_STEPS,
   MERGE_CONFIRM_BUTTON,
@@ -39,6 +55,7 @@ import {
   MERGE_WAIT_MS,
   NEIGHBOUR_RING,
   PICKED_ARMY,
+  PICKED_IN_ROW,
   PLAYABLE_WAIT_MS,
   POINTER_PARKED,
   SCENE_WAIT_MS,
@@ -46,20 +63,21 @@ import {
   SHEET_WAIT_MS,
   SKIN_WAIT_MS,
   SPIRE_WAIT_MS,
-  TOKEN_ABOVE_TILE_PX,
+  TILE_BELOW_TOKEN_PX,
   VEIL,
   ZOOM_IN_NOTCHES,
   ZOOM_WAIT_MS,
   armyDeployed,
   armyOnScreen,
-  armySelected,
+  armyEntered,
   arrives,
   attackFromTheSiteCard,
   battleTargetSteps,
   buttonLabelled,
   buttonNamed,
-  chooseFirstOrder,
+  chooseAspect,
   chooseLayer,
+  claimTheDailyQuest,
   clickToResultStep,
   deployFromTheDock,
   enterLayer,
@@ -78,27 +96,46 @@ import {
   offersItsKnightsOut,
   onADesktop,
   onTheOpenMap,
-  openDailyQuestIfChip,
+  onTheRealmsOwnMap,
+  ORDER_LINE,
+  openDailyQuest,
+  openTheBuildSheet,
   openPlace,
   openTheArmyPanel,
-  openTheBuildSheet,
   openTheFeed,
   openTheMerge,
   opensAPartBeyond,
   panInto,
+  panned,
+  panWithKeys,
   parkThePointer,
   pickTheSpireArmy,
-  playFromTheHomeCard,
-  pressSpire,
-  reloadOn,
+  playFromHome,
+  pressOnceDrawn,
+  readTheArmysWayDown,
+  readTheSpireCard,
+  regionCentre,
+  regionOf,
   sameHex,
-  selectTheReadiestArmy,
+  skipTheTutorial,
   spireArmyPicked,
+  spireCardOffers,
+  spireToThe,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
   zoomTheMap,
+  readArmyStep,
+  explored,
+  exploreBesideArmy,
+  meanViewChange,
+  tileRegion,
 } from "./shared.mjs";
+import { panToHex } from "./lab-deep.mjs";
+import { follow, goHome, openFromHome } from "./home-doors.mjs";
+import { shopShelfStep } from "./shop-shelf.mjs";
+import { roundTripsStep } from "./round-trips.mjs";
+import { shortPageStep } from "./short-page.mjs";
 
 const HOLLOW = layerName(2);
 
@@ -118,7 +155,7 @@ export const RELIC_FORECAST_STEPS = [
     play: async (context) => {
       const { browser, extraScreenshot } = context;
       await pickTheSpireArmy({ browser });
-      const before = await openTheRuinsCardUntil(showsBothSides)({
+      const before = await openTheCampsCardUntil(showsBothSides)({
         ...context,
         extraScreenshot: (name) => extraScreenshot(`before-${name}`),
       });
@@ -134,13 +171,14 @@ export const RELIC_FORECAST_STEPS = [
           MERGE_WAIT_MS,
         );
         await readUntil(
-          () => browser.read(`Boolean(document.querySelector('[data-army-relics] button[disabled]'))`),
-          (disabled) => !disabled,
+          () => browser.read(`Boolean(document.querySelector('[data-relic-slot][aria-selected="true"][data-active]'))`),
+          Boolean,
           MERGE_WAIT_MS,
         );
+        await extraScreenshot(`relic-${index + 1}`);
       }
       browser.press("Escape");
-      const after = await openTheRuinsCardUntil(showsBothSides)({
+      const after = await openTheCampsCardUntil(showsBothSides)({
         ...context,
         extraScreenshot: (name) => extraScreenshot(`after-${name}`),
       });
@@ -157,9 +195,9 @@ export const RELIC_FORECAST_STEPS = [
         .flatMap((row) => row.answered ?? [])
         .filter((row) => row.model === "ArmyRelicEffect")
         .map((row) => row.value);
-      return played.before.sides.length === 2 &&
-        played.after.sides.length === 2 &&
-        JSON.stringify(played.before.sides) !== JSON.stringify(played.after.sides) &&
+      return played.before.fight.sides.length === 2 &&
+        played.after.fight.sides.length === 2 &&
+        JSON.stringify(played.before.fight.sides) !== JSON.stringify(played.after.fight.sides) &&
         effects.some((effect) => effect.kind === "Blade" && effect.rank === 2) &&
         effects.some((effect) => effect.kind === "Ward" && effect.rank === 1)
         ? completed(played)
@@ -188,6 +226,7 @@ export const TOWN_DEPLOY_STEPS = [
     (context) => deployFromTheDock(context, 400, sharedWords.frontierTroopNames[TroopType.Archer].other),
     archersDeployed,
   ),
+  readArmyStep(2, { slots: 3, stamina: ARMY_BAR }),
 ];
 
 const DEPLOYED = 400n * BigInt(RESOURCE_PRECISION);
@@ -197,7 +236,7 @@ function scoutsDeployed(context) {
 }
 
 function archersDeployed(context) {
-  return troopDeployment(context, "Archer", ResourcesIds.Archer, 720n * BigInt(RESOURCE_PRECISION));
+  return troopDeployment(context, "Archer", ResourcesIds.Archer, 760n * BigInt(RESOURCE_PRECISION));
 }
 
 function troopDeployment(context, category, resource, wheat) {
@@ -223,52 +262,37 @@ const FOUNDED_ASPECTS = `JSON.stringify((window.__labChain?.sent ?? [])
   .filter(({ command }) => command.kind === "SettleSeason")
   .map(({ answered }) => Number((answered ?? []).find(({ model }) => model === "HomeAspect")?.value?.aspect)))`;
 
+const INVITED_BY = wordTemplateAt("aspectStep.invitedBy", ["Linden"]);
+
 export const ASPECT_SETTLE_INVITED_STEPS = [
   {
     name: "found-from-the-invite",
     watchMs: 0,
     play: async ({ browser, owner, extraScreenshot }) => {
-      await playFromTheHomeCard({ browser, owner });
-      const cards = await readUntil(
-        () => browser.read(ASPECT_CARDS),
-        (shown) => shown.length === 4 && shown.every(({ open }) => open),
-        PLAYABLE_WAIT_MS,
-      );
-      const line = browser.read(
-        `JSON.stringify(document.querySelector(".aspect-picker__invited")?.textContent ?? null)`,
-      );
+      await playFromHome({ browser, owner });
+      const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
+      const invited = browser.read(`JSON.stringify(document.body.textContent.includes(${JSON.stringify(INVITED_BY)}))`);
       extraScreenshot("invited-aspect-step");
-      browser.click("Join Luminary");
-      const orders = await chooseFirstOrder(browser);
+      const order = await chooseAspect(browser, aspectName(2));
       const settles = await readUntil(
         () => browser.read(ASPECT_SETTLES),
         (signed) => signed.length > 0,
         PLAYABLE_WAIT_MS,
       );
-      const aspects = await readUntil(
+      const founded = await readUntil(
         () => browser.read(FOUNDED_ASPECTS),
-        (founded) => founded.length > 0 && founded.every(Number.isFinite),
+        (joined) => joined.length > 0 && joined.every(Number.isFinite),
         PLAYABLE_WAIT_MS,
       );
-      return { cards, line, orders, settles, aspects };
+      return { choices, invited, order, settles, founded };
     },
     verify: ({ played }) =>
-      JSON.stringify(played.cards.map(({ label, invite }) => [label, invite])) ===
-        JSON.stringify([
-          ["Join Luminary", "Invited"],
-          ["Join Prowess", null],
-          ["Join Havoc", null],
-          ["Join Insight", null],
-        ]) &&
-      played.line === wordTemplateAt("aspectStep.invitedTo", ["Linden", "Luminary"]) &&
-      played.settles.length === 1 &&
-      JSON.stringify(played.settles[0]) === JSON.stringify(["1", "0", played.orders?.[0]?.order]) &&
-      JSON.stringify(played.aspects) === JSON.stringify([2])
+      JSON.stringify(played.choices.map(({ name }) => name)) === JSON.stringify([2, 1, 3, 4].map(aspectName)) &&
+      played.invited &&
+      JSON.stringify(played.settles) === JSON.stringify([["1", "0", played.order.order]]) &&
+      JSON.stringify(played.founded) === JSON.stringify([2])
         ? completed(played)
-        : failed(
-            "The invited player must meet Luminary first, tagged and named, and found in the Order tapped inside it",
-            played,
-          ),
+        : failed("The invited player must meet Luminary first, their friend named, and found in its Order", played),
   },
 ];
 
@@ -276,21 +300,13 @@ export const ASPECT_SETTLE_STEPS = [
   {
     name: "found-in-chosen-aspect",
     play: async ({ browser, owner, extraScreenshot, devTools }) => {
-      await playFromTheHomeCard({ browser, owner });
-      await readUntil(
-        () => browser.read('document.querySelectorAll(".app-aspect-card:not(:disabled)").length') === 4,
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
-      const choice = browser.read(`JSON.stringify({
-        cards: [...document.querySelectorAll(".app-aspect-card")].map(card => card.getAttribute("aria-label")),
-        sent: (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason").length,
-      })`);
+      await playFromHome({ browser, owner });
+      const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
+      const sent = browser.read(ASPECT_SETTLES).length;
       const choosing = extraScreenshot("aspect-choice");
-      if (choice.sent !== 0 || choice.cards.length !== 4) return { choice, choosing };
-      browser.click("Join Havoc");
-      const orders = await chooseFirstOrder(browser);
-      await waitFor(browser, (seen) => seen.playable && seen.scene === "map", PLAYABLE_WAIT_MS);
+      if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
+      const order = await chooseAspect(browser, "Havoc");
+      const opensOnRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -300,20 +316,21 @@ export const ASPECT_SETTLE_STEPS = [
         returnByValue: true,
       });
       extraScreenshot("starting-home");
+      await goTo("Map", "map")({ browser });
       const deploy = await offeredDeploy(browser);
       extraScreenshot("deploy-offered");
-      return { choice, choosing, orders, founded, deploy };
+      return { choices, sent, choosing, order, opensOnRealm, founded, deploy };
     },
     watchMs: 0,
     verify: ({ played, seen }) => {
       const [founded] = played.founded ?? [];
       const home = founded?.answered.find(({ model }) => model === "HomeAspect")?.value;
       const members = founded?.answered.find(({ model }) => model === "AspectMembers")?.value;
-      return played.choice?.sent === 0 &&
-        played.choice.cards?.length === 4 &&
-        played.choice.cards.includes("Join Havoc") &&
+      return played.sent === 0 &&
+        askedForAnAspect(played.choices) &&
+        played.opensOnRealm &&
         played.founded?.length === 1 &&
-        founded.command.span.slice(1).map(Number).join(",") === `1,0,${played.orders?.[0]?.order}` &&
+        founded.command.span.slice(1).map(Number).join(",") === `1,0,${played.order?.order}` &&
         Number(home?.home) === 7 &&
         Number(home?.aspect) === 3 &&
         Number(members?.aspect) === 3 &&
@@ -323,7 +340,10 @@ export const ASPECT_SETTLE_STEPS = [
         seen.playable &&
         isIn(seen, "Map", "map")
         ? completed(played)
-        : failed("The Order chosen inside Havoc must be submitted and its Aspect become the home's membership", played);
+        : failed(
+            "The Order chosen inside Havoc must found the home in its Aspect, open its Realm, then its map to deploy",
+            played,
+          );
     },
   },
 ];
@@ -332,7 +352,7 @@ function holdsItsKnightsAtHome(played) {
   const [founded] = played.founded ?? [];
   const rows = founded?.answered ?? [];
   return (
-    !rows.some(({ model }) => ["ExplorerTroops", "ArmySlot", "ArmyDay"].includes(model)) &&
+    !rows.some(({ model }) => ["ExplorerTroops", "RealmSlot", "ArmyDay"].includes(model)) &&
     release.definition.settlement.realms.resources.every(
       ({ resource_type, amount }) => balanceChange(founded, Number(resource_type)) === BigInt(amount),
     ) &&
@@ -345,28 +365,12 @@ export const DAILY_QUEST_STEPS = [
   {
     name: "collect-daily-quest",
     play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-        const panel = document.querySelector('[data-daily-quest]');
-        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !b.disabled) };
-      })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("quest-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(wordAt("dayBanner.claim"));
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
+      const claim = await claimTheDailyQuest({ browser, extraScreenshot });
+      if (!claim.ready?.collect) return claim;
       const grants = browser.read(
         `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
       );
-      return { ready, before, collected, grants };
+      return { ...claim, grants };
     },
     watchMs: 0,
     verify: ({ played }) => {
@@ -391,97 +395,49 @@ export const DAILY_QUEST_STEPS = [
   },
 ];
 
-const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
-
-export const BANE_COLLECTIONS = {
-  world: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  again: {
-    button: wordAt("dayBanner.claimTwice"),
-    receipts: ["BaneGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  late: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant", "BaneGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  team: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant"],
-    count: "3 of 3",
-    head: "Prowess",
-  },
+const runningQuestSteps = (quest) => {
+  const line = questLine(
+    quest,
+    SEASON_QUESTS.base_counts[(quest.id * SEASON_QUESTS.base_counts.length) / dailyQuests.length],
+  );
+  return [
+    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+    {
+      name: "read-daily-quest",
+      play: async ({ browser }) => {
+        await openDailyQuest(browser);
+        return readUntil(
+          () =>
+            browser.read(`JSON.stringify((() => {
+          const panel = document.querySelector('[data-daily-quest]');
+          return {
+            line: panel?.querySelector('[data-quest-objective]')?.textContent ?? null,
+            detail: panel?.querySelector('[data-quest-detail]')?.textContent ?? null,
+            claim: [...(panel?.querySelectorAll('button') ?? [])].some((button) => button.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))}),
+          };
+        })())`),
+          (value) => value.line !== null,
+          PLAYABLE_WAIT_MS,
+        );
+      },
+      watchMs: 0,
+      verify: ({ played }) =>
+        played?.line === line && !played.claim
+          ? completed(played)
+          : failed(`The running quest must read "${line}" and offer no Claim`, played),
+    },
+  ];
 };
 
-export const baneCollectionSteps = (expected) => [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  {
-    name: "collect-bane-quest",
-    play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-          const panel = document.querySelector('[data-daily-quest]');
-          const button = [...(panel?.querySelectorAll('button') ?? [])].find(b => b.textContent === ${JSON.stringify(expected.button)});
-          const meter = panel?.querySelector('[role="meter"]')?.getAttribute("aria-label");
-          return { text: [panel?.textContent, meter].join(" · "), collect: Boolean(button && !button.disabled) };
-        })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("bane-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(expected.button);
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
-      const grants = browser.read(
-        `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
-      );
-      return { ready, before, collected, grants };
-    },
-    watchMs: 0,
-    verify: ({ played }) => {
-      const [sent] = played.grants ?? [];
-      const receipts = sent?.answered.filter(({ model }) => model === "LaborGrant" || model === "BaneGrant") ?? [];
-      const balances = sent?.answered.filter(({ model }) => model === "ResourceBalance") ?? [];
-      const exact =
-        played.ready?.collect &&
-        played.collected &&
-        played.grants?.length === 1 &&
-        [expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
-        Number(sent.command.fields.home) === 7 &&
-        Number(sent.command.fields.day) === 1 &&
-        receipts.length === expected.receipts.length &&
-        expected.receipts.every((model) => receipts.filter((receipt) => receipt.model === model).length === 1) &&
-        receipts.every(
-          ({ value }) =>
-            Number(value.home) === 7 &&
-            Number(value.day) === 1 &&
-            value.amount === QUEST_LABOR_GRANT &&
-            value.essence === QUEST_ESSENCE_GRANT,
-        ) &&
-        balances.length === 2 &&
-        balanceChange(sent, ResourcesIds.Labor) ===
-          receipts.reduce((sum, { value }) => sum + BigInt(value.amount), 0n) &&
-        balanceChange(sent, ResourcesIds.Essence) ===
-          receipts.reduce((sum, { value }) => sum + BigInt(value.essence), 0n);
-      return exact
-        ? completed(played)
-        : failed("Bane collection must name the bane and its count and credit each exact receipt once", played);
-    },
-  },
-];
+export const DAILY_QUEST_SETS = Object.fromEntries(
+  dailyQuests.flatMap((quest) => {
+    const game = `quest-${quest.name.toLowerCase()}`;
+    return [
+      [`lab-${game}`, { game: labSpireGame(game), steps: runningQuestSteps(quest) }],
+      [`lab-${game}-done`, { game: labSpireGame(`${game}-done`), steps: DAILY_QUEST_STEPS }],
+    ];
+  }),
+);
 
 export function staminaEffectSteps(wind) {
   return [
@@ -500,7 +456,7 @@ export function staminaEffectSteps(wind) {
       watchMs: 0,
       verify: ({ played }) => {
         const { reading } = played;
-        const minimum = wind ? 60 : 50;
+        const minimum = wind ? 65 : 55;
         return reading.visible &&
           reading.current >= minimum &&
           reading.current < minimum + 10 &&
@@ -520,93 +476,20 @@ function readArmyStamina(browser) {
     const meter = line?.querySelector('[role="meter"][aria-label="stamina"]');
     const rect = line?.getBoundingClientRect();
     return { current: Number(meter?.getAttribute('aria-valuenow')), maximum: Number(meter?.getAttribute('aria-valuemax')),
-      refills: Boolean(sheet?.querySelector('.army-detail__full')),
+      refills: Boolean(sheet?.textContent.includes(${JSON.stringify(wordAt("fullIn"))})),
       visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight) };
   })()`);
 }
 
-const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('nav[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
-
-const BUILT_CARD = `JSON.stringify((() => {
-  const card = document.querySelector("[data-build-grid] [data-done]");
-  if (!card) return null;
-  card.scrollIntoView({ block: "nearest" });
-  const rect = card.getBoundingClientRect();
-  return [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)];
-})())`;
-
-const CHOICE_WAIT_MS = 1_000;
-
-const BUILD_CHOSEN = `JSON.stringify(document.querySelector("[data-kit-sheet] [data-build-chosen]")?.textContent.trim() ?? null)`;
-
-async function tapTheBuiltUnique({ browser, extraScreenshot }) {
-  const { tapped, plot } = await openTheBuildSheet(browser);
-  if (!plot) return { tapped };
-  const card = browser.read(BUILT_CARD);
-  extraScreenshot("build-sheet");
-  if (!card) return { tapped, card };
-  browser.tap(card);
-  const chosen = await readUntil(
-    () => browser.read(BUILD_CHOSEN),
-    (name) => name !== null,
-    CHOICE_WAIT_MS,
-  );
-  extraScreenshot("built-unique-tapped");
-  return { tapped, card, chosen };
-}
-
-export const UNIQUE_BUILT_STEPS = [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
-  {
-    name: "built-unique",
-    watchMs: 0,
-    play: tapTheBuiltUnique,
-    verify: ({ played }) =>
-      played.card && played.chosen === null
-        ? completed(played)
-        : failed("A built unique building's card must offer no pick", played),
-  },
-];
-
 export const DISCOVERED_SPIRE_STEPS = [
   enterOnMap(VEIL),
   LAB_SPIRE_STEPS[1],
-  LAB_SPIRE_STEPS[2],
-  {
-    name: "spire-card",
-    play: pressSpire,
-    watchMs: 0,
-    verify: ({ played }) => {
-      const state = played.state;
-      return state.sheet === "Spire" &&
-        state.army &&
-        state.depths.length === 1 &&
-        state.depths[0].depth === HOLLOW &&
-        state.depths[0].enabled
-        ? completed(state)
-        : failed(`Discovered Spire must offer only ${HOLLOW}`, state);
-    },
-  },
+  { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(HOLLOW) },
   {
     name: "enter-next-layer",
     play: enterLayer(HOLLOW),
     watchMs: 0,
-    verify: ({ played }) => {
-      const { before, after, camera } = played;
-      const command = after.sent.at(-1);
-      return after.sent.length === before.sent.length + 1 &&
-        command?.kind === "EnterDepth" &&
-        Number(command.fields.explorer_id) === before.army.id &&
-        command.fields.depth === "2" &&
-        after.army?.id === before.army.id &&
-        after.army.hex.row - before.army.hex.row === 100 &&
-        after.army.hex.col === before.army.hex.col - 1 &&
-        camera &&
-        hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES
-        ? completed(played)
-        : failed("Discovered Spire did not enter the adjacent layer and follow the army", played);
-    },
+    verify: armyEntered(2),
   },
 ];
 
@@ -650,27 +533,42 @@ export const SHARE_CARD_STEPS = [
 
 const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
 
-const RIVAL_ROW = "button[data-board-row]:not([data-own])";
+const RIVAL_ROW = inThePlace("[data-roster] li:not([data-own]) button");
 
 const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
 
 const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
   const row = document.querySelector(${JSON.stringify(RIVAL_ROW)});
   if (!row || row.querySelector("[aria-busy]")) return null;
-  row.scrollIntoView({ block: "center" });
+  row.focus();
   const box = row.getBoundingClientRect();
+  const settled = Math.abs(box.y - (window.__rivalRowAt ?? Infinity)) < 1;
+  window.__rivalRowAt = box.y;
+  if (!settled) return null;
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), text: row.textContent };
 })())`;
 
 const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
   const name = document.querySelector("[data-player-name]")?.textContent.trim();
-  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"]');
+  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-message="lost"]');
   return open && name ? { path: location.pathname, name } : null;
 })())`;
 
 async function openARivalsPage({ browser, extraScreenshot }) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector("[data-season-race]"))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  browser.click(wordAt("season.gloryLeaderboard"));
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  const board = extraScreenshot("season-board");
   const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
   if (row) browser.run(["batch", `mouse move ${row.x} ${row.y}`, "mouse down", "mouse up"]);
   const page = row ? await readUntil(() => browser.read(PLAYER_PAGE_SHOWN), Boolean, PLAYABLE_WAIT_MS) : null;
@@ -678,7 +576,7 @@ async function openARivalsPage({ browser, extraScreenshot }) {
   const shot = extraScreenshot("player-page");
   browser.run(["open", game]);
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
-  return { row: row?.text ?? null, page, path, shot };
+  return { row: row?.text ?? null, page, path, board, shot };
 }
 
 export const PLAYER_PAGE_STEPS = [
@@ -699,15 +597,20 @@ export const PLAYER_PAGE_STEPS = [
   },
 ];
 
+const openTheRealmsBuildSheet = async (browser) => {
+  await goTo("Realm", "hex")({ browser });
+  await openTheBuildSheet(browser);
+};
+
 export const HUD_SHEET_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  ...HUD_SHEETS.map(([name, open]) => ({
+  ...[["build", openTheRealmsBuildSheet], ...HUD_SHEETS].map(([name, open]) => ({
     name: `sheet-${name}`,
     watchMs: 0,
     play: async ({ browser, extraScreenshot }) => {
       browser.press("Escape");
       const before = await hudPartsAtRest(browser);
-      open(browser);
+      await open(browser);
       return { before, layout: await hudWithANewPart(browser, before), shot: extraScreenshot(name) };
     },
     verify: ({ played }) =>
@@ -718,56 +621,155 @@ export const HUD_SHEET_STEPS = [
 ];
 
 export const HUD_DEVICE_STEPS = [
-  { name: "map", play: readTheMapShare, watchMs: 3_000, verify: mapShareRead },
+  { name: "map", watchMs: 3_000, verify: verifyUncoveredMap },
+  { name: "taps-at-rest", play: tapTheCornersAndTheMiddle, watchMs: 0, verify: everyTapReachedTheMap },
   {
     name: "army",
-    play: async (context) => ({ ...(await pickTheSpireArmy(context)), ...readTheMapShare(context) }),
+    play: pickTheSpireArmy,
     watchMs: 1_500,
     verify: (context) => (context.played.army ? mapShareRead(context) : blocked("no army picked", context.played)),
   },
   {
     name: "army-panel",
-    play: async ({ browser }) => ({ panel: await openThePickedArmysPanel(browser), ...readTheMapShare({ browser }) }),
+    play: async ({ browser }) => ({ panel: await openThePickedArmysPanel(browser) }),
     watchMs: 0,
     verify: (context) => (context.played.panel ? mapShareRead(context) : blocked("no army panel", context.played)),
   },
   {
     name: "site-card",
-    play: async ({ browser }) => ({ ...(await openASiteCard(browser)), ...readTheMapShare({ browser }) }),
+    play: ({ browser }) => openASiteCard(browser),
     watchMs: 0,
     verify: (context) => (context.played.card ? mapShareRead(context) : blocked("no site card", context.played)),
   },
   {
     name: "chat",
-    play: async ({ browser }) => {
-      browser.press("Escape");
-      const before = await hudPartsAtRest(browser);
-      await openPlace(browser, HUD_WORDS.chat);
-      await hudWithANewPart(browser, before);
-      return readTheMapShare({ browser });
-    },
+    play: writeInChat,
     watchMs: 0,
-    verify: mapShareRead,
+    verify: (context) => {
+      const { played } = context;
+      if (!played.opened) return failed("Chat did not open from its place", played);
+      if (played.written !== CHAT_LINE) return failed(`the field holds "${played.written}"`, played);
+      return onADesktop() ? mapShareRead(context) : completed(played);
+    },
+  },
+  {
+    name: "close-chat",
+    play: closeChat,
+    watchMs: 0,
+    verify: (context) =>
+      context.played.closed
+        ? verifyUncoveredMap(context)
+        : failed("Chat did not close by its own control", context.played),
   },
   {
     name: "menu",
     play: async ({ browser }) => {
       const before = hudParts(browser.hudLayout());
-      if (onADesktop()) await openPlace(browser, HUD_WORDS.settings);
-      else browser.tapPlace(HUD_WORDS.menu);
+      browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu);
       await hudWithANewPart(browser, before);
-      return readTheMapShare({ browser });
     },
     watchMs: 0,
     verify: mapShareRead,
   },
+  {
+    name: "taps-after-closing",
+    play: async (context) => {
+      context.browser.press("Escape");
+      await hudPartsAtRest(context.browser);
+      return tapTheCornersAndTheMiddle(context);
+    },
+    watchMs: 0,
+    verify: everyTapReachedTheMap,
+  },
 ];
 
-function readTheMapShare({ browser }) {
-  return { share: browser.mapShare() };
+const CORNER_REACH = 0.35;
+const TAP_REGIONS = { "top left": [0, 0], "top right": [1, 0], "bottom left": [0, 1], "bottom right": [1, 1] };
+
+const outermostMapPoint = ([right, low]) => `JSON.stringify((() => {
+  const canvas = document.getElementById("main-canvas");
+  const near = [];
+  for (let y = 12; y < innerHeight * ${CORNER_REACH}; y += 12)
+    for (let x = 12; x < innerWidth * ${CORNER_REACH}; x += 12) near.push([x, y]);
+  near.sort((a, b) => a[0] / innerWidth + a[1] / innerHeight - b[0] / innerWidth - b[1] / innerHeight);
+  const covers = new Set();
+  for (const [x, y] of near) {
+    const at = [${right} ? innerWidth - x : x, ${low} ? innerHeight - y : y];
+    const top = document.elementFromPoint(at[0], at[1]);
+    if (top === canvas) return { at, covers: [...covers] };
+    covers.add(top?.cloneNode(false).outerHTML.slice(0, 200) ?? "nothing");
+  }
+  return { at: null, covers: [...covers] };
+})())`;
+
+const HEAR_THE_NEXT_TAP = `(() => {
+  window.__tapHeardBy = null;
+  addEventListener("pointerup", (event) => { window.__tapHeardBy = event.target.id || event.target.outerHTML.slice(0, 160); }, { capture: true, once: true });
+  return true;
+})()`;
+
+async function tapTheCornersAndTheMiddle({ browser, extraScreenshot }) {
+  const taps = [];
+  const middle = [0, Math.round(-VIEWPORT.height * 0.05)];
+  for (const [region, corner] of [...Object.entries(TAP_REGIONS), ["middle", null]]) {
+    for (let i = 0; i < 3; i += 1) browser.press("Escape");
+    const { at, covers } = corner ? browser.read(outermostMapPoint(corner)) : { at: null, covers: [] };
+    if (corner && !at) {
+      taps.push({ region, at, covers });
+      continue;
+    }
+    browser.read(HEAR_THE_NEXT_TAP);
+    browser.tap(corner ? [at[0] - VIEWPORT.width / 2, at[1] - VIEWPORT.height / 2] : middle);
+    const heardBy = await readUntil(() => browser.read("JSON.stringify(window.__tapHeardBy)"), Boolean, SHEET_WAIT_MS);
+    const hex = browser.read("JSON.stringify(window.__eternumMapSelection?.hex ?? null)");
+    taps.push({ region, at, covers, heardBy, hex });
+  }
+  for (let i = 0; i < 3; i += 1) browser.press("Escape");
+  return { taps, shot: extraScreenshot("taps") };
 }
 
-function mapShareRead({ played }) {
+function everyTapReachedTheMap({ played }) {
+  const lost = played.taps.filter(({ heardBy }) => heardBy !== "main-canvas");
+  if (lost.length > 0) return failed(`the map did not hear a tap at its ${lost.map(({ region }) => region)}`, played);
+  return completed(played);
+}
+
+async function verifyUncoveredMap({ played, mapShare }) {
+  const share = await readUntil(mapShare, (reading) => reading?.map > 0, SHEET_WAIT_MS);
+  return checkMapShare(played, share);
+}
+
+const CHAT_LINE = "Hold the bridge";
+const CHAT_FIELD = "[data-chat-pane] :is(input, textarea)";
+
+async function writeInChat({ browser }) {
+  const shows = (selector) =>
+    readUntil(() => browser.read(`document.querySelector('${selector}') !== null`), Boolean, SHEET_WAIT_MS);
+  browser.press("Escape");
+  await openPlace(browser, HUD_WORDS.chat);
+  const opened = await shows(CHAT_FIELD);
+  if (!opened) return { opened };
+  browser.run(["fill", CHAT_FIELD, CHAT_LINE]);
+  const written = browser.read(`JSON.stringify(document.querySelector('${CHAT_FIELD}').value)`);
+  return { opened, written };
+}
+
+async function closeChat({ browser }) {
+  await untilClicked(browser, chatFold());
+  const closed = await readUntil(
+    () => browser.read(`document.querySelector('${CHAT_FIELD}') === null`),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  return { closed };
+}
+
+function mapShareRead({ played, mapShare }) {
+  return checkMapShare(played, mapShare());
+}
+
+function checkMapShare(played, share) {
+  played.share = share;
   if (!played.share?.canvas) return blocked("the map's canvas is not on the page", played);
   if (played.share.map < MAP_LEAST_SHARE)
     return failed(`the map shows ${played.share.map}% of the page, under ${MAP_LEAST_SHARE}%`, played);
@@ -777,8 +779,8 @@ function mapShareRead({ played }) {
 async function openThePickedArmysPanel(browser) {
   const open = browser.read(ARMY_SHEET_NAME);
   if (open) return open;
-  const picked = browser.read(PICKED_ARMY_NAME);
-  const details = picked && browser.read(buttonLabelled(`^${exactly(picked)}(: details)?$`));
+  const picked = browser.read(PICKED_IN_ROW);
+  const details = picked && browser.read(buttonLabelled(`^${exactly(picked)}$`));
   if (!details) return null;
   browser.tap(details.offset);
   return readUntil(() => browser.read(ARMY_SHEET_NAME), Boolean, SHEET_WAIT_MS);
@@ -827,8 +829,8 @@ export const LAB_VEIL_STEPS = [
           return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
         };
         return {
-          army: framed(document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-token')),
-          spire: [...document.querySelectorAll('.mp-at[data-key^="spire:"] .mp-token')].some(framed),
+          army: framed(document.querySelector('${labelFace(`army:${armyId}`)}')),
+          spire: [...document.querySelectorAll('${labelFaces("spire")}')].some(framed),
           alternateLayer: window.__eternumMapSelection?.layer,
         };
       })())`);
@@ -846,6 +848,58 @@ export const LAB_VEIL_STEPS = [
   },
 ];
 
+const tabTo = (layer, name = `tab-to-${layerName(layer).toLowerCase()}`) => ({
+  name,
+  play: chooseLayer(layerName(layer)),
+  watchMs: 1_500,
+  verify: cameraInLayer(layer),
+});
+
+async function walkToTheHollowsCentre({ browser }) {
+  const { camera, army } = browser.observe().selection;
+  if (!army) await pickTheSpireArmy({ browser });
+  await panToHex(browser, regionCentre(camera), 0);
+  browser.tap([0, 0]);
+  const card = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (sheet) => sheet === spireToThe(layerName(3)),
+    SHEET_WAIT_MS,
+  );
+  const from = browser.observe().selection?.army ?? null;
+  if (card !== spireToThe(layerName(3)) || !from) return { card, from, to: null };
+  browser.click(wordAt("move"));
+  const to = await readUntil(
+    () => browser.observe().selection?.army ?? null,
+    (army) => army !== null && !sameHex(army.hex, from.hex),
+    SPIRE_WAIT_MS,
+  );
+  return { card, from, to };
+}
+
+export const LAB_WAY_DOWN_STEPS = [
+  ...LAB_SPIRE_STEPS,
+  { name: "veil-way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(HOLLOW) },
+  { name: "enter-hollow", play: enterLayer(HOLLOW), watchMs: 1_500, verify: armyEntered(2) },
+  tabTo(0),
+  tabTo(1),
+  tabTo(2),
+  {
+    name: "walk-to-the-centre",
+    play: walkToTheHollowsCentre,
+    watchMs: 1_500,
+    verify: ({ played }) =>
+      played.to && !sameHex(played.to.hex, played.from.hex)
+        ? completed(played)
+        : failed("the army did not walk to the Hollow's centre", played),
+  },
+  { name: "hollow-spire", play: readTheSpireCard, watchMs: 0, verify: spireCardOffers(layerName(3)) },
+  { name: "enter-deep", play: enterLayer(layerName(3)), watchMs: 1_500, verify: armyEntered(3) },
+  tabTo(2, "back-to-hollow"),
+  tabTo(3),
+  tabTo(1, "back-to-veil"),
+  tabTo(0, "back-to-surface"),
+];
+
 export const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
@@ -856,8 +910,6 @@ export const LAB_LAYERS_STEPS = [
 ];
 
 const LAB_LAYERS = sharedWords.layerNames.slice(1);
-
-const REGION_ROWS = 100;
 
 export const VEIL_WATER_STEPS = [
   ...LAB_SPIRE_STEPS,
@@ -878,11 +930,46 @@ export const LAYER_LOOK_STEPS = [
   ]),
 ];
 
-export const REGION_EDGE_STEPS = [
+export const ringsSteps = (depth) => [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "edge-wide", play: zoomCloser(-1), watchMs: 2_000, verify: inScene("map") },
+  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theOrderWarnsThenTheTileCloses },
+  { name: "explore-dark-again", play: exploreBesideArmy, watchMs: 2_500, verify: theGuardsGrewAsTheTileClosed(depth) },
+  { name: "rings-wide", play: zoomCloser(-3), watchMs: 2_000, verify: inScene("map") },
 ];
+
+const DARK_RING = 3;
+const { rules: RING_RULES } = release.definition.settlement.rings;
+
+function theOrderWarnsThenTheTileCloses(context) {
+  const warning = wordAt("ambush.every");
+  return context.played.order?.includes(warning)
+    ? theTileLeftBehindClosed(context)
+    : failed(`the order into the Dark does not say "${warning}"`, context.played);
+}
+
+async function theTileLeftBehindClosed(context) {
+  const revealed = await explored(context);
+  if (revealed.status !== "completed") return revealed;
+  const { played, actionLatency, screenshot } = context;
+  const tiles = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "Explore")
+    .at(-1)
+    .answered.filter(({ model }) => model === "TileOpt")
+    .map(({ value }) => BigInt(value.data) > 0n);
+  if (tiles.length !== 2 || tiles[0] === tiles[1]) return failed("the chain closed no tile", { tiles });
+  const change = await meanViewChange(played.before, screenshot, tileRegion(played.armyAt));
+  return change >= REVEALED_TILE_CHANGE_MIN
+    ? completed({ change })
+    : failed(`the tile the army left did not visibly close (${change})`, { change });
+}
+
+function theGuardsGrewAsTheTileClosed(depth) {
+  const words = wordTemplateAt("guardsLarger", [`+${RING_RULES[depth][DARK_RING].growth_percent}%`]);
+  return (context) =>
+    context.played.order?.includes(words)
+      ? theTileLeftBehindClosed(context)
+      : failed(`the order after one tile opened does not say "${words}"`, context.played);
+}
 
 function backOutThen(play) {
   return async (context) => {
@@ -901,14 +988,13 @@ function cameraInLayer(layer) {
       const words = played.choices.map((choice) => choice.word);
       if (JSON.stringify(words) !== JSON.stringify(LAB_LAYERS))
         return failed(`the views listed are ${JSON.stringify(words)}, not ${JSON.stringify(LAB_LAYERS)}`, played);
-      const expectedChecked = Math.floor(before.row / REGION_ROWS) % 4 === 0 ? 0 : 1;
+      const expectedChecked = regionOf(before).layer === 0 ? 0 : 1;
       if (played.choices.filter((choice) => choice.shown).length !== expectedChecked)
         return failed("the list did not check the active depth", played);
     }
-    const rows = after.row - before.row;
-    if (after.col !== before.col || rows % REGION_ROWS !== 0 || Math.floor(after.row / REGION_ROWS) % 4 !== layer)
+    if (!onTheRealmsOwnMap(after, layer))
       return failed(
-        `the camera went ${JSON.stringify(before)} to ${JSON.stringify(after)}, not ${played.word}'s same spot`,
+        `the camera went ${JSON.stringify(before)} to ${JSON.stringify(after)}, not to the realm's own ${played.word}`,
         played,
       );
     if (played.switchWord !== played.word)
@@ -943,17 +1029,25 @@ export const LAB_VISIT_STEPS = [
 export function labReenterSteps() {
   let onEntry = null;
   const enter = async (context) => {
-    const played = await resumeFromTheHomeCard(context);
+    const played = await resumeFromHome(context);
     onEntry = played.labels;
     return played;
   };
-  const resume = async (context) => ({ ...(await resumeFromTheHomeCard(context)), onEntry });
+  const resume = async (context) => ({ ...(await resumeFromHome(context)), onEntry });
   return [
     { name: "enter", play: enter, watchMs: 0, verify: labelsDrawn },
-    { name: "back", play: leaveByBack, watchMs: 0, verify: onTheAppPage },
+    { name: "back", play: goUpAfterChangingViews, watchMs: 0, verify: onTheAppPage },
     { name: "resume", play: resume, watchMs: 0, verify: labelsAsOnEntry },
     { name: "leave", play: leaveByTheHud, watchMs: 0, verify: onTheAppPage },
     { name: "resume-again", play: resume, watchMs: 0, verify: labelsAsOnEntry },
+  ];
+}
+
+export function labRoundTripsSteps() {
+  return [
+    { name: "enter", play: resumeFromHome, watchMs: 0, verify: labelsDrawn },
+    { name: "leave", play: leaveByTheHud, watchMs: 0, verify: onTheAppPage },
+    roundTripsStep(openTheMatch, leaveByTheHud),
   ];
 }
 
@@ -962,16 +1056,19 @@ export function labCosmeticsSteps() {
     { name: "enter", ...resumeWithSkin("wonder", "wonder") },
     {
       name: "equip-base",
-      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.equip"), '[data-skin="base"]'),
+      play: equipFromHome("base", wordAt("cosmetics.equip"), '[data-skin="base"]'),
       watchMs: 0,
-      verify: wornOnTheCosmeticsPage,
+      verify: wornInTheSkins,
     },
+    { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
+    shopShelfStep,
+    shortPageStep,
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
-      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
+      play: equipFromHome("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
       watchMs: 0,
-      verify: wornOnTheCosmeticsPage,
+      verify: wornInTheSkins,
     },
     { name: "resume-wearing-the-wonder", ...resumeWithSkin("wonder", "wonder") },
   ];
@@ -979,17 +1076,17 @@ export function labCosmeticsSteps() {
 
 const REALM_APPEARANCE = `JSON.stringify({
   model: window.__eternumMapSelection?.drawnRealmSkin?.(${LAB_HOME_REALM}) ?? null,
-  mark: document.querySelector(".frontier-place-switch__realm [data-icon]")?.getAttribute("data-icon") ?? null,
+  mark: document.querySelector("[data-realm-mark]")?.dataset.realmMark ?? null,
 })`;
 
-const wornSkin = (cards) =>
-  `JSON.stringify(document.querySelector(${JSON.stringify(`${cards} [data-standing="equipped"]`)}) !== null)`;
+const wornSkin = (card) =>
+  `JSON.stringify(document.querySelector(${JSON.stringify(`${card}[data-equipped]`)}) !== null)`;
 
 const resumeWithSkin = (family, icon) => {
   const matches = (appearance) => appearance?.model === family && appearance.mark?.startsWith(`${icon}-`);
   return {
     play: async (context) => ({
-      ...(await resumeFromTheHomeCard(context)),
+      ...(await resumeFromHome(context)),
       appearance: await readUntil(() => context.browser.read(REALM_APPEARANCE), matches, SKIN_WAIT_MS),
     }),
     watchMs: 0,
@@ -1000,37 +1097,64 @@ const resumeWithSkin = (family, icon) => {
   };
 };
 
-const openTheCosmeticsPage = async (browser) => {
-  if (onADesktop()) {
-    browser.run(["find", "role", "link", "click", "--name", wordAt("cosmetics.title"), "--exact"]);
-    return;
-  }
-  browser.run(["find", "role", "link", "click", "--name", wordAt("app.you"), "--exact"]);
-  const open = await readUntil(() => browser.read(buttonNamed(wordAt("cosmetics.open"))), Boolean, SHEET_WAIT_MS);
-  if (open) browser.click(wordAt("cosmetics.open"));
-};
+const SKINS_DOOR = linkSaying(wordAt("placeBar.skins"));
 
-const equipOnTheCosmeticsPage =
+const equipFromHome =
   (skin, word, wornCards) =>
   async ({ browser, owner }) => {
     const left = await leaveByBack({ browser, owner });
-    await openTheCosmeticsPage(browser);
+    if (!(await openFromHome(browser, SKINS_DOOR))) return { left, missing: "home shows no way to the skins" };
     const card = await readUntil(
       () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
       Boolean,
       SKIN_WAIT_MS,
     );
-    if (!card) return { left, missing: `the Cosmetics page shows no ${skin} skin` };
+    if (!card) return { left, missing: `the skins show no ${skin} skin` };
     browser.run(["click", `[data-skin="${skin}"]`]);
     const offered = await readUntil(() => browser.read(buttonNamed(word)), Boolean, SHEET_WAIT_MS);
     if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
     browser.click(word);
     const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
-    browser.run(["find", "role", "link", "click", "--name", wordAt("app.play"), "--exact"]);
+    await goHome(browser);
     return { left, pressed: word, wornCards, worn };
   };
 
-function wornOnTheCosmeticsPage({ played }) {
+const LAB_SEAL_HOLDERS_ASPECT = 3;
+const ARMY_SKIN_LINES = [
+  { paint: ASPECT_KNIGHT_SKINS[LAB_SEAL_HOLDERS_ASPECT].paint, line: wordAt("armySkins.matches") },
+  { paint: GIFT_ARCHER_SKIN.paint, line: wordAt("armySkins.withFirstPurchase") },
+];
+
+async function readTheArmySkins({ browser, extraScreenshot }) {
+  if (!(await openFromHome(browser, SKINS_DOOR))) return { missing: "home shows no way to the skins" };
+  await pressOnceDrawn(browser, "tab", wordAt("armySkins.army"));
+  const read = [];
+  for (const { paint, line } of ARMY_SKIN_LINES) {
+    const card = `[data-army-skin="${paint}"]`;
+    const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
+    if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
+    browser.run(["click", card]);
+    const header = await readUntil(
+      () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
+      (text) => text.includes(line),
+      SHEET_WAIT_MS,
+    );
+    extraScreenshot(paint);
+    read.push({ paint, line, said: header.includes(line) });
+  }
+  await goHome(browser);
+  return { read };
+}
+
+function eachArmySkinSaysHowItIsWorn({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const silent = played.read.filter(({ said }) => !said);
+  return silent.length === 0 && played.read.length === ARMY_SKIN_LINES.length
+    ? completed(played)
+    : failed("an army skin does not say how it is worn", { silent });
+}
+
+function wornInTheSkins({ played }) {
   if (played.missing) return failed(played.missing, played);
   if (!played.worn) return failed(`no ${played.wornCards} card shows equipped after ${played.pressed}`, played);
   return completed({ pressed: played.pressed, worn: played.wornCards });
@@ -1041,17 +1165,9 @@ const LABELS_WAIT_MS = 15_000;
 const EXIT_WAIT_MS = 10_000;
 
 const MAP_LABELS = `JSON.stringify((() => {
-  const layer = document.getElementById("labelrenderer");
-  if (!layer) return null;
-  const plates = layer.querySelector('[data-role="map-plates"]');
-  const labels = [...layer.children].filter((each) => each !== plates && each.style.display !== "none");
-  const box = plates?.getBoundingClientRect();
-  return {
-    layer: [layer.offsetWidth, layer.offsetHeight],
-    labels: labels.length,
-    words: labels.map((each) => each.innerText.trim()).filter(Boolean),
-    plates: box && box.width > 0 && box.height > 0 ? plates.querySelectorAll("*").length : 0,
-  };
+  if (!document.querySelector('${LABELS_LAYER}')) return null;
+  const labels = [...document.querySelectorAll("[data-label-face]")].filter((face) => face.getClientRects().length > 0);
+  return { labels: labels.length, words: labels.map((face) => face.textContent).filter(Boolean) };
 })())`;
 
 function labelsDrawn({ seen, played }) {
@@ -1061,23 +1177,47 @@ function labelsDrawn({ seen, played }) {
 }
 
 async function leaveByTheHud({ browser, owner }) {
-  if (onADesktop()) return leaveByBack({ browser, owner });
-  browser.click("Menu");
-  const exit = await readUntil(() => browser.read(buttonNamed("Exit")), Boolean, SHEET_WAIT_MS);
-  if (!exit) return { missing: "Menu showed no Exit" };
-  browser.click("Exit");
-  return { by: "Menu, Exit", ...(await theHomePage(browser, owner)) };
+  const [panel, way] = [wordAt("settingsWord"), wordAt("settings.leaveGame")];
+  browser.tapPlace(panel);
+  const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
+  if (!offered) return { missing: `${panel} showed no ${way}` };
+  return leaveBy(`${panel}, ${way}`, () => browser.click(way), { browser, owner });
+}
+
+const VIEW_CHANGES = [...Array(3).fill(["Realm", "Map"]).flat(), "Realm"];
+const SCENE_OF = { Realm: "hex", Map: "map" };
+
+async function goUpAfterChangingViews(context) {
+  for (const place of VIEW_CHANGES) await goTo(place, SCENE_OF[place])(context);
+  context.browser.run(["back"]);
+  if (!(await arrives(context.browser, "Map", "map")))
+    return { missing: `Back from the Realm did not open the Map after ${VIEW_CHANGES.length} changes of view` };
+  return leaveByBack(context);
 }
 
 async function leaveByBack({ browser, owner }) {
-  browser.run(["back"]);
-  return { by: "Back", ...(await theHomePage(browser, owner)) };
+  return leaveBy("Back", () => browser.run(["back"]), { browser, owner });
 }
 
-async function theHomePage(browser, owner) {
+async function leaveBy(by, leave, { browser, owner }) {
+  const page = browser.read(PAGE_LOADED_AT);
+  leave();
+  const reached = await theLauncher(browser, owner);
+  if (browser.read(PAGE_LOADED_AT) !== page)
+    throw new Error(`${by} loaded the page again on its way to ${reached.path}`);
+  return { by, ...reached };
+}
+
+const HOME = "/";
+
+export const BACK_HOME_STEP = { name: "back-home", play: leaveByBack, watchMs: 0, verify: onTheAppPage };
+
+const PAGE_LOADED_AT = "JSON.stringify(performance.timeOrigin)";
+
+async function theLauncher(browser, owner) {
   const path = await readUntil(
     () => browser.read("JSON.stringify(location.pathname)"),
-    (at) => at === "/",
+    (at) => at === HOME,
     EXIT_WAIT_MS,
     { pause: owner.sleep },
   );
@@ -1086,24 +1226,111 @@ async function theHomePage(browser, owner) {
 
 function onTheAppPage({ played }) {
   if (played.missing) return failed(played.missing, played);
-  if (played.path !== "/") return failed(`${played.by} left for ${played.path}, not the home page`, played);
-  if (played.labels !== null) return failed("the game's label layer stays mounted on the home page", played);
+  if (played.path !== HOME) return failed(`${played.by} left for ${played.path}, not Home`, played);
+  if (played.labels !== null) return failed("the game's label layer stays mounted on the launcher", played);
   return completed({ by: played.by, path: played.path });
 }
 
-async function resumeFromTheHomeCard({ browser, owner }) {
-  const entry = await findHomeCardEntry(browser, owner, SHEET_WAIT_MS * 6, {
-    card: LAB_FROM_HOME.card,
-    game: LAB_FROM_HOME,
-  });
+const SCREEN_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
+  .filter(({ url, initiator }) => initiator === "img" && url.startsWith("/images/"))
+  .map(({ url, start, end }) => ({ url, start, end })))`;
+
+const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
+  .find(({ name }) => name.startsWith("place:opened-with:"))?.startTime ?? null)`;
+
+export function faultAsTheScreenLifted(liftedAt, pictures) {
+  if (liftedAt === null) return "the client did not report when the first screen lifted";
+  if (!pictures.length) return "the page loaded no interface picture";
+  const late = pictures.filter(({ start, end }) => start < liftedAt && end > liftedAt);
+  return late.length
+    ? `the first screen lifted before ${late.length} of the pictures it asked for were there: ${late[0].url}`
+    : null;
+}
+
+const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
+  .map(({ name }) => name)
+  .filter((name) => name.startsWith("place:")))`;
+
+const OPENED_WITH = "place:opened-with:";
+const UNPACKS_TO_BC7 = `Boolean(document.createElement("canvas").getContext("webgl2")
+  ?.getExtension("EXT_texture_compression_bptc"))`;
+const HELD_AS_THE_SCREEN_LIFTED = `JSON.stringify((() => {
+  const lift = performance.getEntriesByType("mark").find(({ name }) => name.startsWith("${OPENED_WITH}"));
+  return {
+    isPhone: /Android/.test(navigator.userAgent),
+    unpacksToBc7: ${UNPACKS_TO_BC7},
+    bytes: lift?.detail?.graphicsBytes ?? 0,
+  };
+})())`;
+const MB = 1024 * 1024;
+const HELD_IN_THE_MATCH = `JSON.stringify({
+  isPhone: /Android/.test(navigator.userAgent),
+  unpacksToBc7: ${UNPACKS_TO_BC7},
+  bytes: JSON.parse(window.__playtest.heldByTheRenderers()).bytes,
+})`;
+
+export function faultInWhatAPhoneHolds(when, { isPhone, unpacksToBc7, bytes }) {
+  if (!isPhone) return null;
+  if (!bytes) return `the client did not report what it holds on the graphics chip ${when}`;
+  const heldMb = Math.round(bytes / MB);
+  const budgetMb = PHONE_GRAPHICS_BUDGET.heldMb[when];
+  const addedMb = unpacksToBc7 ? PHONE_GRAPHICS_BUDGET.bc7AddsMb : 0;
+  if (heldMb <= budgetMb + addedMb) return null;
+  const budget = `${budgetMb} MB${addedMb ? ` and the ${addedMb} MB this card's BC7 pictures add` : ""}`;
+  return `a phone holds ${heldMb} MB on the graphics chip ${when}, over ${budget}`;
+}
+
+export function faultOnTheWayIn(entered) {
+  const opened = entered.find((name) => name.startsWith(OPENED_WITH));
+  if (!opened) return "the client did not report which places stood as the first screen lifted";
+  if (!opened.slice(OPENED_WITH.length).split(",").includes("games"))
+    return `the first screen lifted before Games stood: ${opened}`;
+  const givenBack = entered.findIndex((name) => name.startsWith("place:given-back"));
+  const mayWaitForGames = (at) => entered.lastIndexOf("place:given-back:over-budget", at) !== -1;
+  const stays = (name, at) => name === "place:waited:home" || (name === "place:waited:games" && !mayWaitForGames(at));
+  const mayBeWaitedFor = (name, at) =>
+    name === "place:waited:gate" || (givenBack !== -1 && at > givenBack && !stays(name, at));
+  const waited = entered.filter((name, at) => name.startsWith("place:waited:") && !mayBeWaitedFor(name, at));
+  return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
+}
+
+const HOME_IS_UNCOVERED = `JSON.stringify(
+  document.documentElement.dataset.place === "home" && !document.documentElement.dataset.bootCover &&
+    getComputedStyle(document.getElementById("boot-shell")).visibility === "hidden",
+)`;
+
+async function seeHomeDrawn({ browser, extraScreenshot }) {
+  if (!(await readUntil(() => browser.read(HOME_IS_UNCOVERED), Boolean, SHEET_WAIT_MS * 6)))
+    throw new Error("the first screen never lifted off Home");
+  const fault = await faultInThePicture(extraScreenshot("home"), "Home");
+  if (fault) throw new Error(fault);
+}
+
+export async function openTheMatch({ browser, owner }) {
+  const { entry } = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
   browser.run(["click", ENTRY_BUTTON]);
-  const onMap = await arrives(browser, "Map", "map");
+  if (!(await arrives(browser, "Realm", "hex"))) return { entry, missing: "Enter did not land in the Realm" };
+  await goTo("Map", "map")({ browser });
+  return { entry, onMap: await arrives(browser, "Map", "map") };
+}
+
+async function resumeFromHome(context) {
+  const { browser, owner } = context;
+  await seeHomeDrawn(context);
+  const { entry, onMap } = await openTheMatch({ browser, owner });
   const labels = await readUntil(
     () => browser.read(MAP_LABELS),
     (shown) => shown?.labels > 0,
     LABELS_WAIT_MS,
   );
-  return { entry: entry.entry, onMap, labels };
+  const atTheLift = browser.read(HELD_AS_THE_SCREEN_LIFTED);
+  const fault =
+    faultOnTheWayIn(browser.read(PLACES_ENTERED)) ??
+    faultInWhatAPhoneHolds("as the first screen lifts", atTheLift) ??
+    faultInWhatAPhoneHolds("in the match", browser.read(HELD_IN_THE_MATCH)) ??
+    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(SCREEN_PICTURES_LOADED));
+  if (fault) throw new Error(fault);
+  return { entry, onMap, labels };
 }
 
 function labelsAsOnEntry({ seen, played }) {
@@ -1113,7 +1340,6 @@ function labelsAsOnEntry({ seen, played }) {
   if (!labels?.labels) return failed(`the map drew no labels after Resume (${onEntry.labels} on entry)`, played);
   const missing = onEntry.words.filter((word) => !labels.words.includes(word));
   if (missing.length) return failed(`labels drawn on entry are missing after Resume: ${missing.join(", ")}`, played);
-  if (onEntry.plates > 0 && labels.plates === 0) return failed("the map's plates are gone after Resume", played);
   return completed({ entry: played.entry, onEntry, labels });
 }
 
@@ -1206,17 +1432,17 @@ export const realmHeightStep = {
   },
 };
 
-const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui-panel[aria-label], nav[aria-label]")]
+const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui-panel[aria-label], [role=navigation][aria-label]")]
   .filter((part) => part.checkVisibility({ visibilityProperty: true }))
   .map((part) => ({ name: part.getAttribute("aria-label"), box: part.getBoundingClientRect() }))
   .filter(({ box }) => box.width > 0 && (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1))
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
 async function visitTheNeighbour({ browser }) {
-  const row = await visitFromTheBoard(browser, 1);
-  if (!row) return { row };
+  const visit = await visitFromTheBoard(browser, 0);
+  if (!visit?.map) return { row: null, ...visit };
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
-  return { row, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
+  return { ...visit, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }
 
 const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
@@ -1232,6 +1458,7 @@ async function theBoardDrawn(browser) {
 
 function visitingTheirRealm({ played, seen }) {
   if (!played.row) return blocked("the Season's board listed no other realm to visit", played);
+  if (!played.map) return failed("the visit never opened the map", played);
   if (!played.realm || !onTheBoard(seen)) return failed("the visited realm never opened", played);
   if (!played.foot) return failed("the visit's foot with Leave is not shown", played);
   return (
@@ -1255,7 +1482,8 @@ async function sweepTheBoard({ browser, extraScreenshot }) {
   const taps = [];
   for (const offset of boardPoints()) {
     browser.hover(offset);
-    const hover = await readUntil(() => browser.read(BOARD_HOVER), Boolean, HOVER_WAIT_MS, {
+    const hover = await readUntilStill(() => browser.read(BOARD_HOVER), HOVER_WAIT_MS, {
+      same: isTheSameLabel,
       everyMs: HOVER_POLL_MS,
     });
     browser.tap(offset);
@@ -1266,6 +1494,8 @@ async function sweepTheBoard({ browser, extraScreenshot }) {
   }
   return { taps, signed: browser.read(LAB_SENT) - signedBefore };
 }
+
+const isTheSameLabel = (now, last) => now !== null && now === last;
 
 const boardPoints = () => {
   const across = Math.round(VIEWPORT.height * 0.155);
@@ -1278,8 +1508,6 @@ const boardPoints = () => {
   );
 };
 
-const READ_ONLY = ["Close"];
-
 function aVisitReadsEachBuilding({ played }) {
   const buildings = played.taps.filter(({ hover }) => hover);
   if (buildings.length < BUILDINGS_FOUND)
@@ -1287,7 +1515,8 @@ function aVisitReadsEachBuilding({ played }) {
   const wrong = buildings.find(({ hover, card }) => card?.title !== hover);
   if (wrong)
     return failed(`a tap at ${wrong.offset} on ${wrong.hover} opened ${wrong.card?.title ?? "no card"}`, played);
-  const ordering = buildings.find(({ card }) => card.controls.join() !== READ_ONLY.join());
+  const allowed = onADesktop() ? [] : [HUD_WORDS.close];
+  const ordering = buildings.find(({ card }) => card.controls.join() !== allowed.join());
   if (ordering)
     return failed(`the visit's ${ordering.card.title} card offers ${ordering.card.controls.join(", ")}`, played);
   const plot = played.taps.find(({ hover, card }) => !hover && card);
@@ -1366,15 +1595,14 @@ const REINFORCE_STATE = `JSON.stringify({
   text: document.querySelector("[data-kit-sheet]")?.textContent ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
-  armyToken: document.querySelector('.mp-at[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
+  armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
   structure: window.__eternumMapSelection?.structure?.id ?? null,
   reinforced: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "ManageTroops").at(-1) ?? null,
 })`;
 
 const REALM_TOKEN = `JSON.stringify((() => {
-  const slot = document.querySelector('.mp-at[data-key="structure:${LAB_REALM}"]');
-  if (!slot?.firstElementChild || getComputedStyle(slot).display === "none") return null;
-  const token = slot.firstElementChild.getBoundingClientRect();
+  const token = ${boxOfFace(`document.querySelector('${labelFace(`structure:${LAB_REALM}`)}')`)};
+  if (!token) return null;
   return [Math.round(token.left + token.width / 2 - innerWidth / 2), Math.round(token.top + token.height / 2 - innerHeight / 2)];
 })())`;
 
@@ -1391,6 +1619,90 @@ export const LAB_MAP_SITES_STEPS = [
   { name: "use-well", play: (context) => useTheSite(context, wordAt("well")), watchMs: 0, verify: wellUsed },
   { name: "use-shrine", play: (context) => useTheSite(context, wordAt("shrine")), watchMs: 0, verify: shrineUsed },
 ];
+
+export const LAB_BEASTS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+  { name: "beast-cards", play: openEveryCardBesideTheArmy, watchMs: 0, verify: herdAndBandToldApart },
+  { name: "beast-feed", play: readTheBeastsInTheFeed, watchMs: 0, verify: feedPicturesHerdAndBand },
+];
+
+const BEASTS_BESIDE = [
+  { name: BEASTS.cyclops.name, cleared: false, oath: false },
+  { name: BEASTS.wraith.name, cleared: false, oath: true },
+  { name: BEASTS.cyclops.name, cleared: true, oath: false },
+  { name: BEASTS.wraith.name, cleared: true, oath: false },
+];
+
+const PHONE_TILE_SCALE = 0.75;
+
+const beastPicture = ({ model }) => `beast-${model}`;
+
+async function openEveryCardBesideTheArmy({ browser, extraScreenshot }) {
+  const armyAt = armyOnScreen(browser, PICKED_ARMY);
+  const cards = [];
+  if (!armyAt) return { cards };
+  const scale = onADesktop() ? 1 : PHONE_TILE_SCALE;
+  for (const [index, [dx, dy]] of NEIGHBOUR_RING.entries()) {
+    browser.press("Escape");
+    await readUntil(
+      () => browser.read(REINFORCE_STATE),
+      (shown) => shown.sheet === null,
+      SHEET_WAIT_MS,
+    );
+    browser.tap([armyAt[0] + Math.round(dx * scale), armyAt[1] + Math.round(dy * scale)]);
+    const { sheet, text } = await readUntil(
+      () => browser.read(REINFORCE_STATE),
+      (shown) => shown.sheet !== null,
+      SHEET_WAIT_MS,
+    );
+    if (sheet === null) continue;
+    cards.push({ sheet, text });
+    extraScreenshot(`card-${index}`);
+  }
+  browser.press("Escape");
+  return { cards };
+}
+
+function herdAndBandToldApart({ played }) {
+  const clearedAs = (name) => wordTemplateAt("siteCleared.cleared", [name]);
+  const shown = ({ name, cleared, oath }) =>
+    played.cards.filter(({ text }) =>
+      cleared
+        ? text.includes(clearedAs(name))
+        : text.includes(name) &&
+          !text.includes(clearedAs(name)) &&
+          text.includes(wordAt("siteOath.label")) === oath &&
+          text.includes(wordAt("restDidNotFit")) === !oath,
+    ).length;
+  const missing = BEASTS_BESIDE.filter((beast) => shown(beast) !== 1);
+  return missing.length === 0
+    ? completed(played)
+    : failed(`not on exactly one card: ${JSON.stringify(missing)}`, played);
+}
+
+async function readTheBeastsInTheFeed({ browser }) {
+  const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
+  const rows = await readUntil(
+    () => browser.read(FEED_PICTURES),
+    (lines) => lines.length >= BEASTS_BESIDE.length,
+    MERGE_WAIT_MS,
+  );
+  return { opened, rows };
+}
+
+const FEED_PICTURES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => ({
+  text: row.textContent,
+  pictures: [...row.querySelectorAll("[data-icon]")].map((icon) => icon.dataset.icon),
+})))`;
+
+function feedPicturesHerdAndBand({ played }) {
+  const pictures = [BEASTS.cyclops, BEASTS.wraith].map(beastPicture);
+  const shown = (picture) => played.rows.filter((row) => row.pictures.includes(picture)).length;
+  return pictures.every((picture) => shown(picture) === 2)
+    ? completed(played)
+    : failed(`the Feed must picture each of ${pictures.join(" and ")} in two fights`, played);
+}
 
 const interactSiteAnswer = (before) => `JSON.stringify((() => {
   const sent = (window.__labChain?.sent ?? []).slice(${before}).filter(({ command }) => command.kind === "InteractSite").at(-1);
@@ -1437,7 +1749,7 @@ const usedFor = (answer, kind) => answer?.some(({ story }) => story?.SiteUsed?.b
 function wellUsed({ played }) {
   if (!played.found) return failed("No tile beside the army opens a Well's card", played);
   const refilled = played.answer?.some(
-    ({ model, gone }) => (model === "ArmySlot" || model === "ExplorerTroops") && !gone,
+    ({ model, gone }) => (model === "RealmSlot" || model === "ExplorerTroops") && !gone,
   );
   return siteGone(played.answer) && refilled && usedFor(played.answer, "Well") && !played.pick
     ? completed(played)
@@ -1451,126 +1763,97 @@ function shrineUsed({ played }) {
     : failed("Using the Shrine must open Swear an Oath and leave the tile", played);
 }
 
-const WHATS_NEW_POPUP = '[role="dialog"][data-standing-popup="whats-new"]';
+const WHATS_NEW_CARD = '[role="dialog"][data-message="whats-new"]';
 
 const WHATS_NEW_SHOWN = `JSON.stringify((() => {
-  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
-  return card && {
-    title: card.getAttribute("aria-label"),
-    changes: card.querySelectorAll("li").length,
-  };
+  const card = document.querySelector(${JSON.stringify(WHATS_NEW_CARD)});
+  return card && [...card.querySelectorAll("[data-message-line]")].map((line) => line.textContent);
 })())`;
+
+const NOTE_READ = `JSON.stringify(document.querySelector('[role="dialog"] [data-row] [aria-expanded="true"]')?.textContent ?? null)`;
 
 const WHATS_NEW_WAIT_MS = 5_000;
-
-const WHATS_NEW_SCROLL_PX = 60;
-
-const WHATS_NEW_SCROLLED = `JSON.stringify((() => {
-  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
-  const medal = card?.querySelector("[data-popup-medal]");
-  const title = card?.querySelector("[data-popup-title]");
-  const scroller = card && [...card.querySelectorAll("*")].find(
-    (element) => element.scrollHeight > element.clientHeight + 1 && getComputedStyle(element).overflowY === "auto",
-  );
-  if (!medal || !title) return null;
-  const tops = () => ({ medal: medal.getBoundingClientRect().top, title: title.getBoundingClientRect().top });
-  const before = tops();
-  if (scroller) scroller.scrollTop = ${WHATS_NEW_SCROLL_PX};
-  const after = tops();
-  const figures = [...card.querySelectorAll("[data-change-move]")].map((move) => {
-    const text = move.parentElement.textContent;
-    const at = text.lastIndexOf(move.textContent);
-    return { text: text.slice(Math.max(0, at - 16), at + move.textContent.length), spaced: /\\s/.test(text[at - 1] ?? "") };
-  });
-  return { scrolled: scroller?.scrollTop ?? 0, before, after, figures };
-})())`;
 
 const whatsNewShown = (browser, shown, waitMs) =>
   readUntil(
     () => browser.read(WHATS_NEW_SHOWN),
-    (card) => Boolean(card) === shown,
+    (lines) => Boolean(lines) === shown,
     waitMs,
   );
 
+const WINDOW_OPEN = `JSON.stringify(document.querySelector('[role="dialog"]')?.getAttribute("aria-label") ?? null)`;
+
+const windowOpenedByItself = (browser) => readUntil(() => browser.read(WINDOW_OPEN), Boolean, WHATS_NEW_WAIT_MS);
+
+const noteRead = (browser, shown) =>
+  readUntil(
+    () => browser.read(NOTE_READ),
+    (note) => Boolean(note) === shown,
+    WHATS_NEW_WAIT_MS,
+  );
+
+export const LAB_WHATS_NEW = labSpireGame("whats-new");
+
 export const WHATS_NEW_STEPS = [
   {
-    name: "note-on-entry",
-    play: async ({ browser }) => ({ card: await whatsNewShown(browser, true, PLAYABLE_WAIT_MS) }),
-    watchMs: 500,
-    verify: ({ played, seen }) =>
-      !isIn(seen, "Map", "map")
-        ? inScene("map")({ seen })
-        : played.card?.changes > 0
-          ? completed(played)
-          : failed("the newest note with its changes did not open over the map on entry", played),
-  },
-  {
-    name: "note-scrolls-whole",
-    play: async ({ browser }) => ({ note: await browser.read(WHATS_NEW_SCROLLED) }),
-    watchMs: 300,
-    verify: ({ played }) => {
-      const { note } = played;
-      if (!note) return failed("the note's medal or title is missing", played);
-      const medalMoved = note.after.medal - note.before.medal;
-      const titleMoved = note.after.title - note.before.title;
-      if (Math.abs(medalMoved - titleMoved) > 1)
-        return failed("the medal stayed while the note scrolled under it", played);
-      if (note.figures.some((figure) => !figure.spaced))
-        return failed("a change's figure touches its sentence", played);
-      return completed(played);
-    },
-  },
-  {
-    name: "note-not-now",
+    name: "note-waits-in-the-match",
     play: async ({ browser }) => {
-      browser.run(["click", `${WHATS_NEW_POPUP} footer button:first-child`]);
-      return { card: await whatsNewShown(browser, false, WHATS_NEW_WAIT_MS) };
+      const onMap = await arrives(browser, "Map", "map");
+      await skipTheTutorial(browser);
+      return { onMap, opened: await windowOpenedByItself(browser) };
     },
     watchMs: 500,
-    verify: ({ played }) => (played.card ? failed("Not now left the note open", played) : completed(played)),
+    verify: ({ played, seen }) =>
+      played.opened ? failed("a window opened by itself over the match", played) : inScene("map")({ seen }),
   },
   {
-    name: "note-after-reload",
+    name: "note-on-home",
     play: async (context) => {
-      const back = await reloadOn("Map", "map", "whats-new")(context);
-      return { ...back, card: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
+      const left = await leaveByTheHud(context);
+      return { left, lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
     },
-    watchMs: 0,
-    verify: ({ played, seen }) =>
-      !played.reloaded
-        ? failed("the page did not load again", played)
+    watchMs: 500,
+    verify: ({ played }) =>
+      played.lines?.length === 2 ? completed(played) : failed("the newest note's card did not open on Home", played),
+  },
+  {
+    name: "note-opens",
+    play: async ({ browser }) => {
+      browser.click(wordAt("news.open"));
+      const note = await noteRead(browser, true);
+      return { note, card: browser.read(WHATS_NEW_SHOWN) };
+    },
+    watchMs: 500,
+    verify: ({ played }) =>
+      !played.note
+        ? failed("Open did not show the note over Home", played)
         : played.card
-          ? failed("the note opened again after Not now and a reload", played)
-          : inScene("map")({ seen }),
+          ? failed("the card stayed under its note", played)
+          : completed(played),
+  },
+  {
+    name: "note-closes",
+    play: async ({ browser }) => {
+      browser.press("Escape");
+      return { note: await noteRead(browser, false) };
+    },
+    watchMs: 500,
+    verify: ({ played }) => (played.note ? failed("the note stayed open", played) : completed(played)),
   },
 ];
 
-const REFUSED_ORDER = `JSON.stringify((() => {
-  const line = document.querySelector("[role=alert][data-refused-order]");
-  return line && {
-    why: line.dataset.refusedOrder,
-    held: line.dataset.held ?? null,
-    need: line.dataset.need ?? null,
-    wait: line.dataset.wait ?? null,
-    text: line.textContent,
-  };
-})())`;
-
 const REFUSAL_WAIT_MS = 2_000;
-
-const PHONE_TIP = `JSON.stringify(document.querySelector('[role="tooltip"][aria-hidden="false"] .ui-tip__line')?.textContent.trim() ?? null)`;
 
 const WHEAT_SHORT_TIP = new RegExp(
   `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("noProduction")}|${wordTemplateAt("inTime", [".+"])})$`,
 );
 
-const phoneWheatRefusal = (line) => {
+const wheatRefusalIn = (line) => {
   const read = line && WHEAT_SHORT_TIP.exec(line)?.groups;
   return read && { why: "food", held: read.held, need: read.need, wait: read.wait, text: line };
 };
 
-const shownWheatRefusal = (browser) =>
-  onADesktop() ? browser.read(REFUSED_ORDER) : phoneWheatRefusal(browser.read(PHONE_TIP));
+const shownWheatRefusal = (browser) => wheatRefusalIn(browser.read(ORDER_LINE));
 
 async function pressBesideTheArmyForItsWheat({ browser }) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
@@ -1632,7 +1915,7 @@ function supplyPostSteps() {
     },
     { name: "open-reinforce", play: openTheReinforcement, watchMs: 0, verify: reinforceSheetOpen },
     {
-      name: "reinforce-from-camp",
+      name: "reinforce-from-outpost",
       watchMs: 1000,
       play: async (context) => {
         const result = await reinforceWithMax(context);
@@ -1643,28 +1926,162 @@ function supplyPostSteps() {
       },
       verify: ({ played }) => {
         if (!played.calldata || BigInt(played.calldata.at(-2)) !== 0n || BigInt(played.calldata.at(-1)) !== 711n)
-          return failed("Reinforcement must name the cleared camp", played);
+          return failed("Reinforcement must name the Outpost", played);
         return armyReinforced({ played });
       },
     },
   ];
 }
 
-async function openTheSupplyPost({ browser, extraScreenshot }, post = { offset: null }) {
+const VEIL_BOSS_NAMES = Object.values(VEIL_BOSSES).map(({ name }) => name);
+const BOSS_TROOPS_LEFT = 5_000;
+
+export const LAB_VEIL_BOSS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-boss", play: openTheVeilBoss, watchMs: 0, verify: veilBossShown },
+  { name: "pick-army", play: pickTheSpireArmyFromTheDock, watchMs: 0, verify: spireArmyPicked },
+  clickToResultStep("beat-boss", "BattleGuard", attackFromTheSiteCard, ({ played, actionLatency }) => {
+    const rows = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "BattleGuard").at(-1)?.answered ?? [];
+    const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
+    const left = army && (BigInt(army.troops.count) / 1_000_000_000n).toLocaleString("en-US");
+    return left && played.forecast?.[0]?.includes(`→ ${left},`) ? { watch: "fought" } : undefined;
+  }),
+  { name: "power-won", play: lookAtThePowerWon, watchMs: 0, verify: powerShown },
+  { name: "open-outpost", play: (context) => openTheSupplyPost(context), watchMs: 0, verify: supplyPostOpen },
+];
+
+async function lookAtThePowerWon({ browser, extraScreenshot }) {
+  browser.press("Escape");
+  const badge = await readUntil(() => browser.read(POWER_BADGE), Boolean, SHEET_WAIT_MS);
+  extraScreenshot("power-won");
+  return { badge, bar: browser.read(BOSS_BAR) };
+}
+
+function powerShown({ played }) {
+  return played.badge && !played.bar
+    ? completed(played)
+    : failed("A beaten Veil boss must leave its power on the map, and its bar must go", played);
+}
+
+const CART = wordAt("cart.title");
+const CART_WAITING = [1_200, 300].map(formatExact);
+
+const ACHIEVEMENTS = wordAt("achievements.title");
+const ACHIEVEMENT_ROWS = `document.querySelectorAll("[data-achievement]").length`;
+
+const PRIZE_POOLS = `JSON.stringify([...document.querySelectorAll("[data-prize-pool]")].map((pool) => [pool.dataset.prizePool, pool.dataset.joined]))`;
+
+export const LAB_ACHIEVEMENTS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-achievements", play: openTheAchievements, watchMs: 0, verify: achievementsShown },
+  { name: "open-prizes", play: openThePrizes, watchMs: 0, verify: prizesShown },
+];
+
+async function openTheAchievements({ browser, extraScreenshot }) {
+  browser.tapPlace(ACHIEVEMENTS);
+  const rows = await readUntil(() => browser.read(ACHIEVEMENT_ROWS), Boolean, SHEET_WAIT_MS);
+  extraScreenshot("achievements");
+  return { rows };
+}
+
+async function openThePrizes({ browser, extraScreenshot }) {
+  browser.click(wordAt("prizes.title"));
+  const pools = await readUntil(
+    () => browser.read(PRIZE_POOLS),
+    (seen) => seen.length > 0,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("prizes");
+  return { pools };
+}
+
+function prizesShown({ played }) {
+  return played.pools.length === 3
+    ? completed(played)
+    : failed("LORDS prizes must open and show the three pools", played);
+}
+
+function achievementsShown({ played }) {
+  return played.rows > 0 ? completed(played) : failed("Achievements must open and list what a Realm can reach", played);
+}
+
+export const LAB_CART_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  {
+    name: "gate",
+    play: async ({ browser, extraScreenshot }) => {
+      const before = extraScreenshot("castle");
+      await panWithKeys(browser, ["KeyS"], 2_300);
+      return { before };
+    },
+    watchMs: 1_400,
+    verify: panned(inScene("hex")),
+  },
+  {
+    name: "gate-close",
+    play: async ({ browser }) => {
+      await zoomTheMap(browser, -100, 9);
+      await panWithKeys(browser, ["KeyS"], 1_200);
+    },
+    watchMs: 1_600,
+    verify: inScene("hex"),
+  },
+  { name: "open-cart", play: openTheCart, watchMs: 0, verify: cartShown },
+];
+
+async function openTheCart({ browser, extraScreenshot }) {
+  extraScreenshot("cart-chip");
+  browser.click(CART);
+  const state = await readUntil(
+    () => browser.read(REINFORCE_STATE),
+    ({ sheet }) => sheet === CART,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("cart");
+  return { state };
+}
+
+function cartShown({ played }) {
+  const { sheet, text } = played.state;
+  return sheet === CART && CART_WAITING.every((amount) => text.includes(amount))
+    ? completed(played)
+    : failed("The cart's chip must open what waits at the gate", played);
+}
+
+const BOSS_BAR = `JSON.stringify(document.querySelector("[data-boss-bar]")?.textContent ?? null)`;
+const POWER_BADGE = `JSON.stringify(document.querySelector("[data-power-badge]")?.textContent ?? null)`;
+
+async function openTheVeilBoss(context) {
+  const bar = context.browser.read(BOSS_BAR);
+  const isTheBoss = ({ text }) => VEIL_BOSS_NAMES.some((name) => text?.includes(name));
+  return { ...(await openBesideTheArmy(context, isTheBoss, "veil-boss")), bar };
+}
+
+function veilBossShown({ played }) {
+  if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
+  if (!played.bar) return failed("The Veil must show the boss's points over the map", played);
+  return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
+    ? completed(played)
+    : failed("The Veil boss must show its troops", played);
+}
+
+async function openTheSupplyPost(context, post = { offset: null }) {
+  const opened = await openBesideTheArmy(context, ({ sheet }) => SUPPLY_POST_SHEET.test(sheet ?? ""), "supply-post");
+  if (opened.found) post.offset = opened.offset;
+  return opened;
+}
+
+async function openBesideTheArmy({ browser, extraScreenshot }, isTheSheet, shot) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
   browser.press("Escape");
   if (!armyAt) return { found: false };
   for (const [dx, dy] of NEIGHBOUR_RING) {
     browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
-    const state = await readUntil(
-      () => browser.read(REINFORCE_STATE),
-      (shown) => SUPPLY_POST_SHEET.test(shown.sheet ?? ""),
-      SHEET_WAIT_MS,
-    );
-    if (SUPPLY_POST_SHEET.test(state.sheet ?? "")) {
-      extraScreenshot("supply-post");
-      post.offset = [dx, dy];
-      return { found: true, state };
+    const state = await readUntil(() => browser.read(REINFORCE_STATE), isTheSheet, SHEET_WAIT_MS);
+    if (isTheSheet(state)) {
+      extraScreenshot(shot);
+      return { found: true, offset: [dx, dy], state };
     }
     browser.press("Escape");
   }
@@ -1705,7 +2122,8 @@ function supplyPostOpenFromTheArmy({ played }) {
 
 function supplyPostOpen({ played }) {
   if (!played.found) return failed("No tile beside the army opens its supply post", played);
-  return /Armies in range/.test(played.state.text ?? "") && /1 beside post/.test(played.state.text ?? "")
+  const text = played.state.text ?? "";
+  return text.includes(wordAt("supplyPost.inRange")) && text.includes(wordTemplateAt("supplyPost.beside", ["1"]))
     ? completed(played)
     : failed("The supply post must list the army beside it", played);
 }
@@ -1759,9 +2177,9 @@ function reinforceSheetOpen({ played }) {
   return completed({ sheet: played.state.sheet, buttons: played.state.buttons });
 }
 
-const isReinforceVerb = (name) => /^Reinforce \+/.test(name);
+const isReinforceVerb = (name) => name === wordAt("reinforce.verb");
 
-const SUPPLY_POST_SHEET = /^Supply post/i;
+const SUPPLY_POST_SHEET = new RegExp(`^${wordAt("supplyPost.title")}`, "i");
 
 async function reinforceWithMax({ browser, extraScreenshot }) {
   const unchosen = browser.read(REINFORCE_STATE);
@@ -1819,23 +2237,23 @@ export const LAB_AFTER_BATTLE_STEPS = [
   { name: "hover-army", play: hoverTheArmyAtRest, watchMs: 0, verify: survivorPlateOpens },
 ];
 
-export const LAB_RUIN_FIGHT_STEPS = [
+export const LAB_CAMP_FIGHT_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheArmyAndReadTheCamera, watchMs: 0, verify: cameraWentToTheArmy },
   {
     name: "open-the-fight",
-    play: openTheRuinsCardUntil(offersAttack),
+    play: openTheCampsCardUntil(offersAttack),
     watchMs: 0,
-    verify: fightCardOpenedCameraStill,
+    verify: fightCardFramesBothSides,
   },
-  { name: "attack", play: attackTheRuin, watchMs: 0, verify: ruinClearedCameraStill },
+  { name: "attack", play: attackTheCamp, watchMs: 0, verify: campClearedCameraStill },
   { name: "feed-after-the-clear", play: readTheFeedAfterTheClear, watchMs: 0, verify: theClearIsOneRow },
 ];
 
-export const LAB_RUIN_FAR_STEPS = [
+export const LAB_CAMP_FAR_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheArmyAndReadTheCamera, watchMs: 0, verify: cameraWentToTheArmy },
-  { name: "open-the-far-card", play: openTheRuinsCardUntil(showsBothSides), watchMs: 0, verify: farCardForecasts },
+  { name: "open-the-far-card", play: openTheCampsCardUntil(showsBothSides), watchMs: 0, verify: farCardForecasts },
 ];
 
 export const SITE_EFFECT_STEPS = [
@@ -1844,41 +2262,34 @@ export const SITE_EFFECT_STEPS = [
   {
     name: "site-effects-card",
     play: async (context) => {
-      const state = FIGHT_STATE.replaceAll(`structure:${LAB_RUIN}`, `structure:${7 * 2 ** 32 + LAB_RUIN}`);
-      const opened = await openTheRuinsCardUntil(showsBothSides, state)(context);
+      const state = FIGHT_STATE.replaceAll(`structure:${LAB_CAMP}`, `structure:${7 * 2 ** 32 + LAB_CAMP}`);
+      const opened = await openTheCampsCardUntil(showsBothSides, state)(context);
       const text = context.browser.read(
-        `JSON.stringify([...document.querySelectorAll('[data-kit-sheet]')].filter(node => node.getBoundingClientRect().width).map(node => node.textContent).join(' '))`,
+        `JSON.stringify([...document.querySelectorAll('${FIGHT_PLACES}')].filter(node => node.getBoundingClientRect().width).map(node => node.textContent).join(' '))`,
       );
       return { opened, text };
     },
     watchMs: 0,
     verify: ({ played }) =>
-      played.opened.after.sides.some((side) => side.includes("500")) && /3k|3,000/.test(played.text)
+      played.opened.after.fight.sides.some((side) => side.includes(formatExact(1_150))) &&
+      [formatExact(1_875), formatShort(1_875)].some((pay) => played.text.includes(pay))
         ? completed(played)
-        : failed("The camp must show 500 guards and the doubled resource payout", played),
+        : failed("The camp must show 1,150 guards and the payout raised by a quarter", played),
   },
 ];
 
-const LAB_RUIN = 710;
+const LAB_CAMP = 710;
 
 const FIGHT_STATE = `JSON.stringify({
   camera: window.__eternumMapSelection?.camera ?? null,
   army: window.__eternumMapSelection?.army ?? null,
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
-  attackHeld: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].every((button) => !button.textContent.trim().startsWith("Attack") || button.disabled),
-  sides: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("[data-fight-side]") ?? [])].map((side) => side.getAttribute("aria-label")),
+  fight: ${OFFERED_FIGHT},
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
-  armyToken: document.querySelector('.mp-at[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
-  ruinToken: (() => {
-    const slot = document.querySelector('.mp-at[data-key="structure:${LAB_RUIN}"]');
-    if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return null;
-    const token = slot.firstElementChild.getBoundingClientRect();
-    return [
-      Math.round(token.left + token.width / 2 - innerWidth / 2),
-      Math.round(token.top + token.height / 2 + ${TOKEN_ABOVE_TILE_PX} - innerHeight / 2),
-    ];
-  })(),
+  armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
+  counts: ${visibleFightCounts(labelFace(`army:${PICKED_ARMY}`), labelFace(`structure:${LAB_CAMP}`))},
+  campToken: ${tileOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`, TILE_BELOW_TOKEN_PX)},
 })`;
 
 async function pickTheArmyAndReadTheCamera({ browser }) {
@@ -1904,29 +2315,29 @@ const UNDER_THE_CARD_PX = [70, 160];
 
 const underTheCard = (token) => token && token[1] >= UNDER_THE_CARD_PX[0] && token[1] <= UNDER_THE_CARD_PX[1];
 
-async function panTheRuinUnderTheCard(browser, state = FIGHT_STATE) {
-  const readRuin = () => browser.read(state).ruinToken;
-  await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], readRuin);
-  await panInto(browser, 1, UNDER_THE_CARD_PX, ["KeyW", "KeyS"], readRuin);
+async function panTheCampUnderTheCard(browser, state = FIGHT_STATE) {
+  const readCamp = () => browser.read(state).campToken;
+  await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], readCamp);
+  await panInto(browser, 1, UNDER_THE_CARD_PX, ["KeyW", "KeyS"], readCamp);
 }
 
 function offersAttack(shown) {
-  return shown.buttons.some((text) => text.startsWith("Attack"));
+  return shown.fight.attacks && shown.counts.length === 2;
 }
 
 function showsBothSides(shown) {
-  return shown.sides.length === 2;
+  return shown.fight.sides.length === 2;
 }
 
-function openTheRuinsCardUntil(ready, requestedState) {
+function openTheCampsCardUntil(ready, requestedState) {
   return async ({ browser, extraScreenshot }) => {
     const state = requestedState ?? FIGHT_STATE;
-    if (!onADesktop()) await panTheRuinUnderTheCard(browser, state);
+    if (!onADesktop()) await panTheCampUnderTheCard(browser, state);
     const before = browser.read(state);
-    if (!before.ruinToken) return { before, after: before };
+    if (!before.campToken) return { before, after: before };
     extraScreenshot("before-fight");
-    if (onADesktop()) browser.rightClick(before.ruinToken);
-    else browser.tap(before.ruinToken);
+    if (onADesktop()) browser.rightClick(before.campToken);
+    else browser.tap(before.campToken);
     const after = await readUntil(() => browser.read(state), ready, MERGE_WAIT_MS);
     extraScreenshot("fight-card");
     return { before, after };
@@ -1935,38 +2346,43 @@ function openTheRuinsCardUntil(ready, requestedState) {
 
 function farCardForecasts({ played }) {
   const { before, after } = played;
-  if (!before.ruinToken) return failed("the map draws no token for the ruin", played);
-  if (!showsBothSides(after)) return failed("the ruin's card shows no fight", played);
-  if (after.sides.some((side) => side.endsWith("—"))) return failed(`no forecast: ${after.sides.join(" · ")}`, played);
-  if (!after.attackHeld) return failed("Attack can be pressed from out of reach", played);
-  return completed({ sheet: after.sheet, sides: after.sides, buttons: after.buttons });
+  if (!before.campToken) return failed("the map draws no token for the camp", played);
+  if (!showsBothSides(after)) return failed("the camp's card shows no fight", played);
+  if (after.fight.sides.some((side) => side.endsWith("—")))
+    return failed(`no forecast: ${after.fight.sides.join(" · ")}`, played);
+  if (after.fight.canAttack) return failed("Attack can be pressed from out of reach", played);
+  return completed({ sheet: after.sheet, sides: after.fight.sides, buttons: after.buttons });
 }
 
-function fightCardOpenedCameraStill({ played }) {
+function fightCardFramesBothSides({ played }) {
   const { before, after } = played;
-  if (!before.ruinToken) return failed("the map draws no token for the ruin", played);
-  if (!onADesktop() && !underTheCard(before.ruinToken))
-    return failed("the ruin could not be panned under where its card opens", played);
-  if (!after.buttons.some((text) => text.startsWith("Attack")))
-    return failed("the ruin's card offers no Attack", played);
+  if (!before.campToken) return failed("the map draws no token for the camp", played);
+  if (!onADesktop() && !underTheCard(before.campToken))
+    return failed("the camp could not be panned under where its card opens", played);
+  if (!after.fight.attacks) return failed("the camp's card offers no Attack", played);
   if (!before.camera) return failed("the page reports no camera", played);
-  if (!sameHex(before.camera, after.camera))
+  if (after.counts.length !== 2)
+    return failed("Both counts must clear the forecast and match its starting forces", played);
+  if (onADesktop() && !sameHex(before.camera, after.camera))
     return failed(`opening the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }
 
-async function attackTheRuin({ browser, extraScreenshot }) {
+const forecastLeft = ({ fight }) => /→ (\d+(?:,\d{3})*)/.exec(fight.sides[0] ?? "")?.[1];
+
+async function attackTheCamp({ browser, extraScreenshot }) {
   const before = browser.read(FIGHT_STATE);
-  const attack = before.buttons.find((text) => text.startsWith("Attack"));
-  if (attack) browser.click(attack);
+  const left = forecastLeft(before);
+  const attack = before.fight.attacks;
+  if (attack) browser.click("Attack");
   const after = await readUntil(
     () => browser.read(FIGHT_STATE),
-    (shown) => shown.sent.includes("BattleGuard") && shown.ruinToken === null && shown.armyToken?.includes("4,011"),
+    (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes(left),
     MERGE_WAIT_MS,
   );
-  extraScreenshot("cleared-ruin");
+  extraScreenshot("cleared-camp");
   await watchFor(CAMERA_REPORT_MS);
-  return { attack, before, after, settled: browser.read(FIGHT_STATE) };
+  return { attack, left, before, after, settled: browser.read(FIGHT_STATE) };
 }
 
 async function readTheFeedAfterTheClear({ browser }) {
@@ -1984,18 +2400,20 @@ const FEED_ROW_STORIES = `JSON.stringify([...document.querySelectorAll("[data-fe
 function theClearIsOneRow({ played }) {
   if (!played.opened) return failed(`the ${HUD_WORDS.feed} did not open`, played);
   const clears = played.rows.filter((story) => story === "SitePayout").length;
-  if (clears !== 1) return failed(`the Feed shows ${clears} rows for the ruin's clear`, played);
+  if (clears !== 1) return failed(`the Feed shows ${clears} rows for the camp's clear`, played);
   if (played.rows.includes("BattleEvent"))
-    return failed("the attack that cleared the ruin has a row of its own", played);
+    return failed("the attack that cleared the camp has a row of its own", played);
   return completed(played);
 }
 
-function ruinClearedCameraStill({ played }) {
-  const { before, after, settled } = played;
+function campClearedCameraStill({ played }) {
+  const { left, before, after, settled } = played;
   if (!played.attack) return failed("no Attack to press", played);
+  if (!left) return failed("the fight forecasts no count for the army", played);
   if (!after.sent.includes("BattleGuard")) return failed("Attack sent no BattleGuard", played);
-  if (after.ruinToken !== null) return failed("the ruin still stands on the map", played);
-  if (!settled.armyToken?.includes("4,011")) return failed(`the army's token reads ${settled.armyToken}`, played);
+  if (after.campToken !== null) return failed("the camp still stands on the map", played);
+  if (!settled.armyToken?.includes(left))
+    return failed(`the army's token reads ${settled.armyToken}, its forecast ${left}`, played);
   if (!before.camera) return failed("the page reports no camera", played);
   if (!sameHex(before.camera, settled.camera))
     return failed(`the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
@@ -2017,6 +2435,7 @@ export const LAB_HIGH_GROUND_STEPS = [
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: spireArmyPicked },
   { name: "lit-tiles-on-ground", play: readTheLitTiles, watchMs: 0, verify: litTilesClearTheirGround },
   { name: "army-on-ground", play: readTheArmies, watchMs: 0, verify: armiesStandOnTheirGround },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
 ];
 
 const LIT_PLATES = `JSON.stringify(window.__gameRenderer?.worldmapScene?.highlightHexManager.getDebugState() ?? null)`;
@@ -2073,7 +2492,8 @@ const onTheModel = ({ tile, top }, share) => {
 
 const ZOOM_STEPS_MAX = 14;
 
-const armyLabels = (seen) => seen?.things?.filter((thing) => thing.key?.startsWith("army:")) ?? [];
+const armyLabels = (seen) =>
+  [...(seen?.things ?? []), ...(seen?.models ?? [])].filter((thing) => thing.key?.startsWith("army:"));
 
 async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
   for (let press = 0; press < ESCAPES_TO_DESELECT; press += 1) browser.press("Escape");
@@ -2089,17 +2509,20 @@ async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
       const hovers = [];
       for (const share of rest.over ? MODEL_SHARES : []) {
         browser.hover(offsetOf(onTheModel(rest.over, share)));
-        const seen = await readUntil(
-          () => armyLabels(browser.read(PLATES_EXPRESSION)).find((thing) => thing.key === rest.key),
-          (label) => label?.open === true,
-          HOVER_WAIT_MS * 2,
-          { everyMs: HOVER_POLL_MS },
-        );
-        hovers.push({ share, opened: seen?.open === true });
+        const readArmy = () => armyLabels(browser.read(PLATES_EXPRESSION)).find((thing) => thing.key === rest.key);
+        const first = await readUntil(readArmy, (label) => label?.open === true, HOVER_WAIT_MS * 2, {
+          everyMs: HOVER_POLL_MS,
+        });
+        const seen = first?.open ? await readUntilStill(readArmy, HOVER_WAIT_MS, { everyMs: HOVER_POLL_MS }) : first;
+        const anchor = seen?.open && againstTheirThings({ things: [seen] });
+        hovers.push({
+          share,
+          opened: seen?.open === true,
+          onModel: Boolean(anchor && anchor.standing.length && !anchor.off.length),
+        });
       }
       await parkThePointer(browser);
-      const against = againstTheirThings({ things: [rest] });
-      armies.push({ key: rest.key, rest: against.standing[0] ?? null, offModel: against.off.length > 0, hovers });
+      armies.push({ key: rest.key, hovers });
     }
     extraScreenshot(`zoom-${notch}`);
     zooms.push({ distance, armies });
@@ -2117,14 +2540,14 @@ function armiesAnswerAtEveryZoom({ played }) {
   const picked = `army:${PICKED_ARMY}`;
   const undrawn = zooms.filter((zoom) => !zoom.armies.some((army) => army.key === picked && army.hovers.length > 0));
   if (undrawn.length > 0)
-    return failed(`army ${PICKED_ARMY}'s token or model is not read at ${undrawn.length} zooms`, {
+    return failed(`army ${PICKED_ARMY}'s model is not read at ${undrawn.length} zooms`, {
       ...played,
       undrawn,
     });
   const readAt = (test) =>
     zooms.flatMap((zoom) => zoom.armies.filter(test).map((army) => ({ distance: zoom.distance, ...army })));
-  const off = readAt((army) => !army.rest || army.offModel);
-  if (off.length > 0) return failed(`${off.length} army tokens stand off their models`, { ...played, off });
+  const off = readAt((army) => army.hovers.some((hover) => hover.opened && !hover.onModel));
+  if (off.length > 0) return failed(`${off.length} army plates stand off their models`, { ...played, off });
   const closed = readAt((army) => army.hovers.some((hover) => !hover.opened));
   return closed.length === 0
     ? completed(played)
@@ -2133,7 +2556,7 @@ function armiesAnswerAtEveryZoom({ played }) {
 
 async function pressMerge({ browser }) {
   const before = browser.read(MERGE_STATE);
-  const merge = before.buttons.find((text) => text.startsWith("Merge into"));
+  const merge = before.buttons.find((text) => text.startsWith(wordAt("transferTroops.merge")));
   if (merge) browser.click(merge);
   const asked = await readUntil(
     () => browser.read(MERGE_STATE),
@@ -2237,8 +2660,7 @@ export const everyStock = (tiles) => tiles.includes("fragments") && tiles.includ
 
 const FAR_PLACES = { structure: 8, army: 211 };
 
-const farPlaceChip = (kind) =>
-  `section[aria-label="${HUD_WORDS.chat}"] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"] button`;
+const farPlaceChip = (kind) => `[data-chat-pane] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"]`;
 
 const FAR_PLACE_WAIT_MS = 20_000;
 

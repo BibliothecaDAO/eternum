@@ -13,6 +13,7 @@
     { "tag": "v1", "new_sqlite_classes": ["ShardNotifier"] },
     { "tag": "v2", "new_sqlite_classes": ["ChatRoom", "ChatInbox"] },
     { "tag": "v3", "new_sqlite_classes": ["RatingReader"] },
+    { "tag": "v4", "deleted_classes": ["RatingReader"] },
   ],
   "env": {
     "staging": {
@@ -35,6 +36,7 @@
         { "name": "DIRECTORY_RATE_LIMIT", "namespace_id": "1005", "simple": { "limit": 600, "period": 60 } },
         { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
         { "name": "CODE_RATE_LIMIT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
+        { "name": "SIGN_IN_RATE_LIMIT", "namespace_id": "1007", "simple": { "limit": 120, "period": 60 } },
       ],
       "services": [
         { "binding": "GUARDIAN", "service": "realms-guardian-staging" },
@@ -44,7 +46,6 @@
       "durable_objects": {
         "bindings": [
           { "name": "SHARD_NOTIFIER", "class_name": "ShardNotifier" },
-          { "name": "RATING_READER", "class_name": "RatingReader" },
           { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
           { "name": "CHAT_INBOX", "class_name": "ChatInbox" },
         ],
@@ -74,6 +75,7 @@
         { "name": "DIRECTORY_RATE_LIMIT", "namespace_id": "1006", "simple": { "limit": 600, "period": 60 } },
         { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
         { "name": "CODE_RATE_LIMIT", "namespace_id": "1004", "simple": { "limit": 3, "period": 60 } },
+        { "name": "SIGN_IN_RATE_LIMIT", "namespace_id": "1008", "simple": { "limit": 120, "period": 60 } },
       ],
       "services": [
         { "binding": "GUARDIAN", "service": "realms-guardian" },
@@ -83,7 +85,6 @@
       "durable_objects": {
         "bindings": [
           { "name": "SHARD_NOTIFIER", "class_name": "ShardNotifier" },
-          { "name": "RATING_READER", "class_name": "RatingReader" },
           { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
           { "name": "CHAT_INBOX", "class_name": "ChatInbox" },
         ],

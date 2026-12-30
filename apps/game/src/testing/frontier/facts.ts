@@ -1,7 +1,7 @@
 import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import type { HeraldFrontierLeaderboardEntry, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import type { WorldChatMessage } from "@bibliothecadao/types";
+import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
+import { orderAspect, ordersOfAspect, type AspectId, type WorldChatMessage } from "@bibliothecadao/types";
 import {
   nativeFactModels,
   nativeIdentifiers,
@@ -16,13 +16,18 @@ export const LAB_GAME = {
   family: nativeIdentifiers.family.FRONTIER,
   url: "https://herald.lab.invalid",
 } as const;
-export const LAB_GAME_ENDS_AT = 30 * 86_400;
 export const LAB_LINKED_WALLET = "0x456";
 
 export type LabFact = { model: string; key: string; value: unknown };
 
+const decimalKey = (key: string): string =>
+  key
+    .split(":")
+    .map((part) => BigInt(part).toString())
+    .join(":");
+
 export const keyedAsHeldOnChain = (fact: LabFact): LabFact => {
-  if (fact.value === null) return fact;
+  if (fact.value === null) return { ...fact, key: decimalKey(fact.key) };
   const held = new NativeFactStore();
   held.applyFacts([fact] as never);
   const [[key]] = [...held.entries(fact.model as NativeModelName)];
@@ -37,10 +42,10 @@ export interface LabScenario {
   player: string;
   opensOn: { col: number; row: number };
   answer: (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
+  later?: (chain: NativeFactStore, now: number, hours: number) => LabFact[];
   history?: HeraldHistoryEvent[];
   farSites?: Record<string, unknown>[];
   historyAnswersAt?: number;
-  board?: HeraldFrontierLeaderboardEntry[];
   startDevice?: () => void;
   wallet?: string;
   asks?: readonly StandingPrompt[];
@@ -51,6 +56,8 @@ export interface LabScenario {
   scoped?: boolean;
   chat?: (zoneId: string) => readonly WorldChatMessage[];
 }
+
+export const freshPlace = (day: number | bigint) => ({ day, refills: 0, oaths: 0 });
 
 export const wire = (value: unknown): Record<string, unknown> =>
   JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? field.toString() : field)));
@@ -76,9 +83,19 @@ export const rowsOf = (store: NativeFactStore): LabFact[] =>
     [...store.entries(model)].map(([key, value]) => ({ model, key: wireKey(model, key), value: wire(value) })),
   );
 
+const ordersOfHomes = (chain: NativeFactStore) =>
+  [...chain.rows("HomeAspect")].flatMap(({ game_id, home, aspect }) => {
+    const realm = chain.get("Structure", { game_id, entity_id: home });
+    if (!realm || orderAspect(realm.metadata.order) !== null) return [];
+    const order = ordersOfAspect(aspect as AspectId)[0]!.orderId;
+    const key = chain.wireKeyOf("Structure", realm);
+    return [{ model: "Structure", key, value: wire({ ...realm, metadata: { ...realm.metadata, order } }) }];
+  });
+
 export const chainOf = (scenario: LabScenario): NativeFactStore => {
   const chain = new NativeFactStore();
   chain.applyFacts(rowsOf(scenario.store) as never);
+  chain.applyFacts(ordersOfHomes(chain) as never);
   chain.setSnapshot({ gameId: LAB_GAME.gameId, complete: true, actor: scenario.player, timestamp: scenario.startsAt });
   return chain;
 };

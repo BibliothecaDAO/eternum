@@ -50,12 +50,11 @@ export const empireArmiesScenario = (): LabScenario => asEmpire(reinforceScenari
 
 export const asEmpire = (game: LabScenario): LabScenario => {
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
-  const slots = game.store.require("SliceRules", { game_id: 1 }).troop_limit_config.empire_armies;
   game.store.applyFacts([
     {
       model: "Structure",
       key: game.store.wireKeyOf("Structure", realm)!,
-      value: wire({ ...realm, base: { ...realm.base, level: RealmLevels.Empire, troop_max_explorer_count: slots } }),
+      value: wire({ ...realm, base: { ...realm.base, level: RealmLevels.Empire } }),
     },
   ] as never);
   return game;

@@ -30,7 +30,7 @@ const ROOM = `game:${CHAIN_ID}:1`;
 let bundle: string;
 beforeAll(() => {
   bundle = buildWorkerBundle({ "@realms-world/chain": new URL("./fixtures/chain.ts", import.meta.url).pathname });
-}, 180_000);
+});
 
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 
@@ -143,7 +143,12 @@ it("checks current-wallet registration when opening a slot room, never per messa
       "x-chat-can-write": "true",
     });
     await waitUntil(() => ofType(reader.received, "joined:zone").length > 0, 5_000);
-    expect(ofType(reader.received, "joined:zone")[0]).toEqual({ type: "joined:zone", zoneId: room, canWrite: false });
+    expect(ofType(reader.received, "joined:zone")[0]).toEqual({
+      type: "joined:zone",
+      zoneId: room,
+      canWrite: false,
+      history: { messages: [], nextCursor: null },
+    });
     expect(ledgerReads).toBe(0);
     const unregistered = await connect(worker, player.cookie, path);
     await waitUntil(() => ofType(unregistered.received, "joined:zone").length > 0, 5_000);
@@ -207,7 +212,7 @@ it("checks current-wallet registration when opening a slot room, never per messa
   } finally {
     await worker.dispose();
   }
-}, 120_000);
+});
 
 it("lets two players chat in their Blitz room, keeps its history, survives eviction, and refuses a stranger", async () => {
   const registered = new Set<string>();
@@ -251,6 +256,7 @@ it("lets two players chat in their Blitz room, keeps its history, survives evict
 
   const [first, second, stranger] = [await signIn(worker), await signIn(worker), await signIn(worker)];
   for (const [player, address] of [
+    [first, "0xa0"],
     [first, "0xa1"],
     [second, "0xb2"],
     [stranger, "0xc3"],
@@ -356,7 +362,7 @@ it("lets two players chat in their Blitz room, keeps its history, survives evict
   expect(ofType(inbox.received, "direct:read")).toEqual([{ type: "direct:read", receipt }]);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("gives each Aspect of a Season game its room, read and written by its members only", async () => {
   const room = aspectChatRoom(CHAIN_ID, 1, 2);
@@ -441,12 +447,100 @@ it("gives each Aspect of a Season game its room, read and written by its members
   expect((await history(rival.cookie)).status).toBe(403);
   const read = (await (await history(second.cookie)).json()) as { messages: { content: string }[] };
   expect(read.messages.map((message) => message.content)).toEqual(["hold the spire"]);
+
+  const openRoom = (cookie: string) => connect(worker, cookie, `/api/chat/rooms/${encodeURIComponent(room)}`);
+  const back = await openRoom(second.cookie);
+  await waitUntil(() => ofType(back.received, "joined:zone").length > 0, 5_000);
+  expect(ofType(back.received, "joined:zone")[0]!.history).toEqual(read);
+  expect(await openRoom(rival.cookie)).toEqual({ status: 403, received: [] });
+  expect(await openRoom("")).toEqual({ status: 401, received: [] });
+
+  aspectOf.set("0xb2", 3);
+  expect(await openRoom(second.cookie)).toEqual({ status: 403, received: [] });
+  expect((await history(second.cookie)).status).toBe(403);
+  const moved = await connect(worker, second.cookie, "/api/chat/inbox");
+  await waitUntil(() => ofType(moved.received, "connected").length > 0, 5_000);
+  expect(ofType(moved.received, "connected")[0]!.channels).toEqual(["world:global", aspectChatRoom(CHAIN_ID, 1, 3)]);
   expect(
     (await connect(worker, first.cookie, `/api/chat/rooms/${encodeURIComponent(`aspect:${CHAIN_ID}:1:9`)}`)).status,
   ).toBe(400);
 
   await worker.dispose();
-}, 120_000);
+});
+
+it("opens Global with its lines whatever Herald does, and says when it could not read the player's rooms", async () => {
+  let heraldReads = 0;
+  const worker = await startWorker({
+    bundle,
+    storage: newStorage(),
+    vapid: await vapidKeys(),
+    outbound: () => {
+      heraldReads += 1;
+      return new Response("down", { status: 503 });
+    },
+  });
+  await worker.db.batch(migrationStatements().map((statement) => worker.db.prepare(statement)));
+  await worker.db
+    .prepare(`INSERT INTO "shards" ("slot", "url", "chainId") VALUES (1, ?, ?)`)
+    .bind(SHARD, CHAIN_ID)
+    .run();
+  const player = await signIn(worker);
+  await worker.db
+    .prepare(`INSERT INTO "realms_accounts" ("address", "realmsId") VALUES ('0xa1', ?)`)
+    .bind(player.realmsId)
+    .run();
+  const path = "/api/chat/rooms/world%3Aglobal";
+  const room = await connect(worker, player.cookie, path);
+  await waitUntil(() => ofType(room.received, "joined:zone").length > 0, 5_000);
+  room.socket!.send(
+    JSON.stringify({
+      type: "world:publish",
+      zoneId: "world:global",
+      payload: { zoneId: "world:global", content: "hi" },
+    }),
+  );
+  await waitUntil(() => ofType(room.received, "world:message").length > 0, 5_000);
+  const again = await connect(worker, player.cookie, path);
+  await waitUntil(() => ofType(again.received, "joined:zone").length > 0, 5_000);
+  expect(ofType(again.received, "joined:zone")[0]!.history).toMatchObject({ messages: [{ content: "hi" }] });
+  expect(heraldReads).toBe(0);
+
+  const inbox = await connect(worker, player.cookie, "/api/chat/inbox");
+  await waitUntil(() => ofType(inbox.received, "connected").length > 0, 5_000);
+  expect(ofType(inbox.received, "connected")[0]).toMatchObject({ channels: ["world:global"], channelsUnread: true });
+  expect(heraldReads).toBeGreaterThan(0);
+  await worker.dispose();
+});
+
+it("answers a page opened before the last deploy, which asks for a room's first lines after it joined", async () => {
+  const worker = await startWorker({
+    bundle,
+    storage: newStorage(),
+    vapid: await vapidKeys(),
+    outbound: () => new Response("unexpected", { status: 599 }),
+  });
+  await worker.db.batch(migrationStatements().map((statement) => worker.db.prepare(statement)));
+  const player = await signIn(worker);
+  const zoneId = "world:global";
+  const inbox = await connect(worker, player.cookie, "/api/chat/inbox");
+  await waitUntil(() => ofType(inbox.received, "connected").length > 0, 5_000);
+  expect(ofType(inbox.received, "connected")[0]).toMatchObject({ playerId: player.realmsId, channels: [zoneId] });
+  const room = await connect(worker, player.cookie, `/api/chat/rooms/${encodeURIComponent(zoneId)}`);
+  await waitUntil(() => ofType(room.received, "joined:zone").length > 0, 5_000);
+  for (const content of ["one", "two", "three"])
+    room.socket!.send(JSON.stringify({ type: "world:publish", zoneId, payload: { zoneId, content } }));
+  await waitUntil(() => ofType(room.received, "world:message").length === 3, 5_000);
+  const page = async (query: string) =>
+    (await (
+      await worker.mf.dispatchFetch(`${ORIGIN}/api/chat/world?zoneId=${encodeURIComponent(zoneId)}${query}`, {
+        headers: { cookie: player.cookie },
+      })
+    ).json()) as { messages: { content: string }[]; nextCursor: string | null };
+  const first = await page("&limit=50");
+  expect(first.messages.map(({ content }) => content).sort()).toEqual(["one", "three", "two"]);
+  expect(first.nextCursor).toBeNull();
+  await worker.dispose();
+});
 
 it("drops a blocked player's direct messages before socket and push, and delivers again after unblocking", async () => {
   const PUSH_ENDPOINT = "https://fcm.googleapis.com/fcm/send/blocking-device";
@@ -529,7 +623,7 @@ it("drops a blocked player's direct messages before socket and push, and deliver
   expect(listed.map((entry) => entry.lastMessage?.content)).toEqual(["hello again"]);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("tells a player mentioned in Global on each device not showing them the room, never from a player they muted", async () => {
   const DESKTOP = "https://fcm.googleapis.com/fcm/send/mention-desktop";
@@ -619,7 +713,7 @@ it("tells a player mentioned in Global on each device not showing them the room,
   expect(await newPushes(0)).toEqual([]);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("counts unread on the server alone: the handshake lists conversations, and a read reaches every device", async () => {
   const worker = await startWorker({
@@ -726,4 +820,4 @@ it("counts unread on the server alone: the handshake lists conversations, and a 
   expect(route.status).toBe(404);
 
   await worker.dispose();
-}, 120_000);
+});

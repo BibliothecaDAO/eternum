@@ -17,14 +17,10 @@ const modes: Record<GameType, NativePreset> = {
   frontier: frontierSeasonOnePreset,
   blitz: blitzPreset,
 };
-/**
- * Frontier 120 times faster, for automated tests only: a 1 s armies tick and a 120 s day unit, so its drawn days last 4
- * to 12 minutes, a bag 40 minutes and its season of 21 bags 14 hours. Presets are immutable, so it has its own id.
- */
 const frontierAcceleratedPreset: NativePreset = {
   ...frontierPreset,
   id: FRONTIER_ACCELERATED_PRESET_ID,
-  clockScale: 120,
+  clockScale: 60,
 };
 
 export const frontierRehearsalPresets: readonly NativePreset[] = FRONTIER_REHEARSAL_SCALES.map(
@@ -48,12 +44,11 @@ const frontierFixturePreset: NativePreset = {
   },
   modeRules: frontierPreset.modeRules,
   dailyQuest: frontierPreset.dailyQuest,
-  banes: frontierPreset.banes,
+  boons: frontierPreset.boons,
   labor: frontierPreset.labor,
 };
 
-/** Labor, wheat and troops a Settlement's castle stores: two full deploys of its level. A grant above it is lost. */
-const SETTLEMENT_STORE = 6_000;
+const [SETTLEMENT_STORE] = frontierSeasonOnePreset.board.resourceStoreCaps;
 /** Essence weighs nothing and has no store: enough for every research tier, Ethereal I to III included (~4.1M). */
 const PLAYGROUND_ESSENCE = 5_000_000;
 
@@ -66,7 +61,6 @@ const PLAYGROUND_ESSENCE = 5_000_000;
 const frontierPlaygroundPreset: NativePreset = {
   ...frontierSeasonOnePreset,
   id: FRONTIER_PLAYGROUND_PRESET_ID,
-  research: frontierSeasonOnePreset.research.map((tier) => ({ ...tier, laborCost: 0 })),
   balance: {
     ...frontierSeasonOnePreset.balance,
     startingResources: [

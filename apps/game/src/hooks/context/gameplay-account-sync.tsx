@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { configureGameplayAccountSubmits } from "@bibliothecadao/eternum/game-client";
@@ -65,7 +66,7 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
   const reportShardFailure = useCallback(
     (message: string) => {
       console.error("gameplay_shard_open_failed", { error: message });
-      setGameplayAccount(null, null, ACCOUNT_SETUP_FAILED);
+      setGameplayAccount(null, null, SETUP_FAILED);
     },
     [setGameplayAccount],
   );
@@ -80,56 +81,72 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
     }
     if (!shard) return;
     let active = true;
+    let nextAsk: ReturnType<typeof setTimeout> | undefined;
+    const join = (failures: number) =>
+      joinGameplayAccount(shard, realmsId).then(
+        (account) => active && setGameplayAccount(account, realmsId),
+        (error: unknown) => {
+          reportJoinFailure(error);
+          if (!active) return;
+          if (isJoinRefused(error)) markGameplayAccountUnavailable(error);
+          else nextAsk = setTimeout(() => void join(failures + 1), joinAgainMs(failures));
+        },
+      );
     setGameplayAccount(null, null);
-    joinGameplayAccount(shard, realmsId).then(
-      (account) => active && setGameplayAccount(account, realmsId),
-      (error: unknown) => {
-        const state = accountStateOf(error);
-        if (!state) {
-          const message = error instanceof Error ? error.message : "Gameplay account provisioning failed";
-          console.error("gameplay_account_sync_failed", { error: message });
-        }
-        if (active) markGameplayAccountUnavailable(error);
-      },
-    );
+    void join(0);
     return () => {
       active = false;
+      clearTimeout(nextAsk);
     };
   }, [identity.status, session, setGameplayAccount, shard]);
 
   return <>{children}</>;
 }
 
-/** The account state a player resolves themselves; it is not a failure and is not logged as an error. */
-const DEVICE_REMOVED = "device_removed";
+const FIRST_JOIN_AGAIN_MS = 2_000;
+const JOIN_AGAIN_MS = 5_000;
 
-export const isAccountStatePrompt = (provisioningError: string | null): boolean => provisioningError === DEVICE_REMOVED;
+export const joinAgainMs = (failures: number): number => (failures === 0 ? FIRST_JOIN_AGAIN_MS : JOIN_AGAIN_MS);
 
-// Every surface shows the provisioning error to the player as is, so a failure is stored as one sentence and its
-// detail (an RPC dump, a transaction's params) goes to the console only.
-const ACCOUNT_SETUP_FAILED = "Your account could not be set up.";
+const RETRIED_REFUSALS = new Set([408, 409, 429]);
 
-/** Both entry routes use the same device-limit recovery. */
-export const DEVICE_LIMIT_REACHED = words.doorway.deviceLimit;
+export const isJoinRefused = (error: unknown): boolean =>
+  accountStateOf(error) !== null ||
+  (error instanceof IdentityRequestError && error.status < 500 && !RETRIED_REFUSALS.has(error.status));
 
-const ACCOUNT_REFUSALS: Record<string, string> = {
-  device_revoked: DEVICE_REMOVED,
-  account_not_secured: "Sign in with Discord or a code.",
-  not_your_account: "This game account is not yours.",
-  device_limit: DEVICE_LIMIT_REACHED,
+export const reportJoinFailure = (error: unknown) => {
+  if (accountStateOf(error)) return;
+  const message = error instanceof Error ? error.message : "Gameplay account provisioning failed";
+  console.error("gameplay_account_sync_failed", { error: message });
 };
+
+const SETUP_FAILED = "account_setup_failed";
+const DEVICE_REMOVED = "device_revoked";
+export const DEVICE_LIMIT_REACHED = "device_limit";
+
+export const isAccountStatePrompt = (error: string | null): boolean => error === DEVICE_REMOVED;
+
+const ACCOUNT_REFUSALS: Record<string, () => string> = {
+  [DEVICE_REMOVED]: () => words.profile.deviceRemovedLine,
+  [DEVICE_LIMIT_REACHED]: () => words.doorway.deviceLimit,
+  account_not_secured: () => message("notice.signIn"),
+  not_your_account: () => message("notice.accountMismatch"),
+};
+
+export const accountFailureLine = (code: string) =>
+  Object.hasOwn(ACCOUNT_REFUSALS, code) ? ACCOUNT_REFUSALS[code]!() : message("notice.accountSetup");
 
 const accountStateOf = (error: unknown): string | null => {
   const code =
     error instanceof DeviceLimitError
-      ? "device_limit"
+      ? DEVICE_LIMIT_REACHED
       : error instanceof DeviceRemovedError
-        ? "device_revoked"
+        ? DEVICE_REMOVED
         : error instanceof IdentityRequestError
           ? error.code
           : undefined;
-  return code ? (ACCOUNT_REFUSALS[code] ?? null) : null;
+  return code && Object.hasOwn(ACCOUNT_REFUSALS, code) ? code : null;
 };
 
 export const markGameplayAccountUnavailable = (error: unknown) =>
-  useAccountStore.getState().setGameplayAccount(null, null, accountStateOf(error) ?? ACCOUNT_SETUP_FAILED);
+  useAccountStore.getState().setGameplayAccount(null, null, accountStateOf(error) ?? SETUP_FAILED);

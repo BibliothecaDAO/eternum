@@ -1,4 +1,5 @@
 import { blocked, completed, failed } from "./evidence.mjs";
+import { LABEL_PARTS_TAKING_A_PRESS, LABELS_LAYER } from "./map-labels.mjs";
 
 /**
  * The map's labels as a player sees them, measured on the page (map labels, owner 2026-10-19: "the label placement on
@@ -83,39 +84,37 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     }
     return null;
   };
-  // A label's side colour as drawn: a token's ring and plate, an opened plate's left bar, every stamina bar. A selected
-  // label's ring and bar are the selection's gold, not its side's.
-  const colour = (node, property) => (node ? getComputedStyle(node)[property] : null);
-  const coloursOf = (at, plate, selected) => {
-    const bars = [...at.querySelectorAll(".mp-plate__stamina > i, .mp-plate__meter > i")].map((bar) => colour(bar, "backgroundColor"));
-    const edges = selected
-      ? []
-      : plate
-        ? [colour(plate, "borderLeftColor")]
-        : [colour(at.querySelector(".mp-token__disk"), "borderTopColor"), colour(at.querySelector(".mp-token__strip"), "borderTopColor")];
-    return [...edges, ...bars].filter(Boolean);
-  };
-  const things = [...document.querySelectorAll(".mp-at")]
-    .filter((at) => at.firstElementChild && shown(at))
-    .map((at) => {
-      const plate = at.querySelector(".mp-plate");
-      const selected = at.dataset.selected === "true";
+  const models = [...document.querySelectorAll('[data-label-face="model"]')].flatMap(face => {
+    const key = face.closest("[data-map-label]").dataset.mapLabel;
+    const over = thingOf(key);
+    if (!over || !face.getClientRects().length) return [];
+    const x = (over.tile.x + over.top.x)/2;
+    const y = (over.tile.y + over.top.y)/2;
+    if (x<0 || y<0 || x>=innerWidth || y>=innerHeight) return [];
+    return [{kind:"model", key, over, x,y,w:0,h:0,dx:Math.round(x-innerWidth/2),dy:Math.round(y-innerHeight/2)}];
+  });
+  const things = [...document.querySelectorAll("[data-label-face]")]
+    .filter((face) => face.dataset.labelFace !== "model" && face.getClientRects().length > 0)
+    .map((face) => {
+      const at = face.closest("[data-map-label]");
+      const open = face.dataset.labelFace === "open";
       return {
-        kind: plate ? "plate" : "token",
-        key: at.dataset.key,
-        open: plate?.dataset.open === "true",
-        selected,
+        kind: open ? "plate" : "token",
+        key: at.dataset.mapLabel,
+        open,
+        selected: at.dataset.selected === "true",
         side: at.dataset.relation,
         // To a watching viewer, the player's seat ("none" for nobody's), told by its colour in place of the side's.
         seat: at.dataset.seat,
-        colours: coloursOf(at, plate, selected),
-        text: words(at),
-        over: thingOf(at.dataset.key),
-        ...box(at.firstElementChild.getBoundingClientRect()),
+        // The one colour the label is drawn in, as the drawing says it.
+        colours: [face.dataset.tint],
+        text: words(face),
+        over: thingOf(at.dataset.mapLabel),
+        ...box(face.getBoundingClientRect()),
       };
     })
     .filter((thing) => thing.x + thing.w > 0 && thing.y + thing.h > 0 && thing.x < innerWidth && thing.y < innerHeight);
-  const line = [...document.querySelectorAll('[role="tooltip"]')].find((tip) => shown(tip) && tip.getBoundingClientRect().width > 0);
+  const line = document.querySelector("[data-order-line]");
   if (line) things.push({ kind: "order line", text: words(line), ...box(line.getBoundingClientRect()) });
   const gap = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
   const overlaps = [];
@@ -128,24 +127,27 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     }
   // What takes a pointer in the label layer: any element not set to let it through, and each label (the order line
   // too) that a click at its middle would land on.
-  const layer = document.querySelector(".mp");
   // The page's three side colours (HUD_SHEET own, ally, enemy), and nobody's to a watching viewer, resolved as a drawn
   // colour is.
-  const sides = {};
-  if (layer)
-    for (const side of ["own", "ally", "enemy", "neutral"]) {
-      const probe = document.createElement("i");
-      probe.style.color = \`var(--hud-\${side})\`;
-      layer.append(probe);
-      sides[side] = getComputedStyle(probe).color;
-      probe.remove();
-    }
-  const takers = layer ? [layer, ...layer.querySelectorAll("*")].filter((element) => getComputedStyle(element).pointerEvents !== "none").length : 0;
+  const drawnColour = (written) => {
+    const probe = document.createElement("i");
+    probe.style.color = written;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  };
+  for (const thing of things) if (thing.colours) thing.colours = thing.colours.map(drawnColour);
+  const sides = Object.fromEntries(
+    ["own", "ally", "enemy", "neutral"].map((side) => [side, drawnColour(\`var(--hud-\${side})\`)]),
+  );
+  const takers = ${LABEL_PARTS_TAKING_A_PRESS}.length;
   const caught = things.flatMap((thing) => {
     const hit = document.elementFromPoint(thing.x + thing.w / 2, thing.y + thing.h / 2);
-    return hit && hit.closest(thing.kind === "order line" ? '[role="tooltip"]' : ".mp") ? [thing.text || thing.kind] : [];
+    return hit && hit.closest(thing.kind === "order line" ? '[data-order-line]' : '${LABELS_LAYER}') ? [thing.text || thing.kind] : [];
   });
   return {
+    models,
     takers,
     caught,
     world: Boolean((world?.camera && canvas) || lab),
@@ -270,11 +272,12 @@ const offSide = (seen, sides) => {
  * its token was. A view with no label drawn (zoomed out, or off the world) has nothing to judge: blocked, not passed.
  */
 export const judgePlates = (seen, before = null) => {
-  if (!seen || seen.labels === 0) return blocked("no map label is drawn in view", { seen });
+  if (!seen || (seen.labels === 0 && !seen.models?.length)) return blocked("no map label is drawn in view", { seen });
   if (seen.takers > 0 || seen.caught?.length > 0)
     return failed(`labels take pointer input: ${seen.takers} elements, a click caught on ${seen.caught?.length ?? 0}`, {
       seen,
     });
+  if (seen.labels === 0) return completed({ models: seen.models.map((model) => model.key) });
   const sided = offSide(seen, seen.sides ?? {});
   if (sided.alike) return failed("the page's three side colours are not three", { seen, sides: seen.sides });
   if (sided.mixed) return failed("some labels are told by seat and others by side", { seen });

@@ -7,7 +7,12 @@ import type {
 } from "./direct-messages";
 import { backoff } from "../retry";
 import { openWebSocket } from "../web-socket";
-import { GLOBAL_CHAT_CHANNEL_ID, type WorldChatMessage, type WorldChatPublishPayload } from "./world-chat";
+import {
+  GLOBAL_CHAT_CHANNEL_ID,
+  type WorldChatHistory,
+  type WorldChatMessage,
+  type WorldChatPublishPayload,
+} from "./world-chat";
 
 export type JoinZoneMessage = { type: "join:zone"; zoneId: string };
 export type LeaveZoneMessage = { type: "leave:zone"; zoneId: string };
@@ -109,11 +114,12 @@ export type RealtimeServerMessage =
       playerId: string;
       displayName?: string | null;
       channels: string[];
+      channelsUnread?: boolean;
       /** From the inbox: the player's conversations, the latest first, each with its last line and unread. */
       threads?: { thread: DirectMessageThread; lastMessage: DirectMessage | null }[];
       timedOutUntil?: number | null;
     }
-  | { type: "joined:zone"; zoneId: string; canWrite?: boolean }
+  | { type: "joined:zone"; zoneId: string; canWrite?: boolean; history: WorldChatHistory }
   | { type: "left:zone"; zoneId: string }
   | WorldBroadcastMessage
   | WorldRemovedBroadcastMessage
@@ -159,6 +165,8 @@ const INBOX = "inbox";
 /** A Blitz lobby's room (`slot:<shard>:<name>`): any signed-in player reads it; the room decides who writes. */
 export const isLobbyRoom = (zoneId: string) => zoneId.startsWith("slot:");
 
+export const isRoomForAll = (zoneId: string) => zoneId === GLOBAL_CHAT_CHANNEL_ID || isLobbyRoom(zoneId);
+
 /**
  * The chat transport: one socket to the account's inbox, which carries direct messages and names the rooms the account
  * may join, and one socket per joined room. Its user sees one message stream, as with a single connection. Presence
@@ -178,11 +186,28 @@ export class RealtimeClient {
   #seen: { zoneId: string; device: string } | null = null;
   /** Failures in a row and the pending reopen, per connection: the inbox, or a room by its zone. */
   #failures = new Map<string, number>();
-  #reopening = new Map<string, ReturnType<typeof setTimeout>>();
+  #reopening = new Map<string, { timer: ReturnType<typeof setTimeout>; reopen: () => void }>();
 
   constructor(options: RealtimeClientOptions) {
     this.#options = options;
     this.#inbox = this.#connectInbox();
+    this.#openRooms();
+  }
+
+  reconnectNow() {
+    const waiting = [...this.#reopening.values()];
+    this.#reopening.clear();
+    for (const { timer, reopen } of waiting) {
+      clearTimeout(timer);
+      reopen();
+    }
+  }
+
+  askRoomsAgain() {
+    const before = this.#inbox;
+    if (before.readyState !== WebSocket.OPEN) return;
+    this.#inbox = this.#connectInbox();
+    closeQuietly(before);
   }
 
   joinZone(zoneId: string) {
@@ -216,8 +241,17 @@ export class RealtimeClient {
   }
 
   #openRooms() {
-    for (const zoneId of this.#options.rooms)
-      if (this.#allowed.includes(zoneId) || isLobbyRoom(zoneId)) this.joinZone(zoneId);
+    for (const zoneId of this.#options.rooms) if (this.#mayRead(zoneId)) this.joinZone(zoneId);
+  }
+
+  #mayRead(zoneId: string) {
+    return isRoomForAll(zoneId) || this.#allowed.includes(zoneId);
+  }
+
+  #takeAllowed(channels: readonly string[], isUnread: boolean) {
+    this.#allowed = isUnread ? [...this.#allowed, ...channels] : channels;
+    for (const zoneId of this.#options.rooms) if (!this.#mayRead(zoneId)) this.leaveZone(zoneId);
+    this.#openRooms();
   }
 
   leaveZone(zoneId: string) {
@@ -265,10 +299,8 @@ export class RealtimeClient {
       if (!isInbox()) return;
       const message = safeParse(event.data);
       if (!message) return;
-      if (message.type === "connected") {
-        this.#allowed = (message.channels as string[] | undefined) ?? [];
-        this.#openRooms();
-      }
+      if (message.type === "connected")
+        this.#takeAllowed((message.channels as string[] | undefined) ?? [], message.channelsUnread === true);
       this.#options.onMessage?.(message, event);
     });
     socket.addEventListener("close", (event) => {
@@ -287,6 +319,7 @@ export class RealtimeClient {
   #connectRoom(zoneId: string) {
     const socket = this.#open(`/api/chat/rooms/${encodeURIComponent(zoneId)}`);
     socket.addEventListener("message", (event) => {
+      if (this.#rooms.get(zoneId) !== socket) return;
       const message = safeParse(event.data);
       if (!message) return;
       if (message.type.startsWith("presence:") && zoneId !== GLOBAL_CHAT_CHANNEL_ID) return;
@@ -313,20 +346,18 @@ export class RealtimeClient {
     const failures = this.#failures.get(connection) ?? 0;
     this.#failures.set(connection, failures + 1);
     this.#options.onReconnecting?.();
-    this.#reopening.set(
-      connection,
-      setTimeout(
-        () => {
-          this.#reopening.delete(connection);
-          if (!this.#closed) reopen();
-        },
-        backoff(failures, RECONNECT_FIRST_MS, RECONNECT_MAX_MS),
-      ),
+    const timer = setTimeout(
+      () => {
+        this.#reopening.delete(connection);
+        if (!this.#closed) reopen();
+      },
+      backoff(failures, RECONNECT_FIRST_MS, RECONNECT_MAX_MS),
     );
+    this.#reopening.set(connection, { timer, reopen });
   }
 
   #forgetReopening(connection: string) {
-    clearTimeout(this.#reopening.get(connection));
+    clearTimeout(this.#reopening.get(connection)?.timer);
     this.#reopening.delete(connection);
     this.#failures.delete(connection);
   }

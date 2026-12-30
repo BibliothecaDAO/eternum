@@ -7,9 +7,9 @@ import { afterEach, expect, it } from "vitest";
 // The playtest's own step and its own browser read of the armies, not a second reader.
 // The playtest's own step and its own browser read of the armies, not a second reader.
 import { STEP_SETS } from "../../../../../scripts/client-playtest/steps.mjs";
+
 import { ArmyCard } from "./army-row";
 import { ArmyToken } from "./army-token";
-import { PickedArmy } from "./picked-army";
 
 const source = readFileSync("scripts/client-playtest/browser-session.mjs", "utf8");
 const ARMIES_EXPRESSION = source.match(/const ARMIES_EXPRESSION = `([\s\S]*?)`;/)![1];
@@ -83,28 +83,4 @@ it.each([
     ],
     clicked: ["Army 2"],
   });
-});
-
-it("reads a phone's picked army from its tray while the dock under it is hidden, and leaves it picked", async () => {
-  document.body.innerHTML = renderToStaticMarkup(
-    <>
-      <nav aria-label="Armies" hidden>
-        <ArmyToken label="Army 1" art={undefined} stamina={STAMINAS[0]} troops={500} selected onPick={() => {}} />
-      </nav>
-      <PickedArmy
-        army={{
-          explorerId: 201,
-          label: "Army 1",
-          number: 1,
-          art: "knight-t1",
-          stamina: STAMINAS[0],
-          secondsToFull: undefined,
-          ethereal: undefined,
-        }}
-        refill={null}
-        onDetails={() => {}}
-      />
-    </>,
-  );
-  expect(await selectArmy()).toEqual({ armies: [{ label: "Army 1", stamina: 90 }], clicked: [] });
 });

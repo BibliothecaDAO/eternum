@@ -2,10 +2,14 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { aspects, orders, sharedWords } from "@bibliothecadao/types";
+
+import { shopButton } from "../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
+import { GAME_ENTRY, inThePlace, PLAY_LINK } from "./player-entry.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
-import { readHoldings } from "./wallet-holdings.mjs";
+import { chooseHolding, openTheHoldings, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const COSMETICS_PAGE = "/cosmetics";
@@ -25,6 +29,7 @@ export const walletScreensStep = {
     if (played.failed) return failed(played.failed, played);
     if (played.ownAddressError !== wordAt("wallet.ownAddress"))
       return failed("the wallet's own address was not refused as its own", played);
+    if (played.chip === null) return failed("the top bar shows no LORDS", played);
     if (played.lordsHeld !== "0" && played.chip === "0") return failed("the top bar shows 0 LORDS held", played);
     if (played.fee === null) return failed("the review shows no network fee line", played);
     return completed(played);
@@ -34,23 +39,24 @@ export const walletScreensStep = {
 async function readTheWalletScreens({ browser, devTools, extraScreenshot }) {
   const reads = watchBalanceReads(devTools);
   browser.run(["open", pageAt(browser, WALLET_PAGE)]);
-  const holdings = await until(() => readHoldings(browser));
-  if (!holdings) return { failed: "the wallet showed no holdings" };
+  const chip = await until(() => browser.read(LORDS_CHIP));
+  const { holdings, failed: unread } = await openTheHoldings(browser, until);
+  if (unread) return { chip, failed: unread };
   const wallet = walletOf(reads);
   if (!wallet) return { holdings, failed: "the wallet page read balances of more than one account" };
   const lordsHeld = holdings.find(({ token }) => token === "lords")?.shown ?? null;
-  const chip = await until(() => browser.read(textAt("[data-lords-balance]")));
   extraScreenshot("holdings");
-  if (!pressButton(browser, wordAt("wallet.send"))) return { holdings, chip, failed: "the wallet offered no Send" };
-  await until(() => browser.read(`JSON.stringify(Boolean(document.querySelector('input[placeholder="0x…"]')))`));
-  browser.run(["fill", 'input[placeholder="0x…"]', wallet]);
+  if (!holdings.some(({ token }) => chooseHolding(browser, token)))
+    return { holdings, chip, failed: "the wallet holds nothing to send" };
+  await until(() => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEND_TO)})))`));
+  browser.run(["fill", SEND_TO, wallet]);
   const ownAddressError = await until(() => fieldError(browser));
   extraScreenshot("own-address");
-  browser.run(["fill", 'input[placeholder="0x…"]', OTHER_WALLET]);
+  browser.run(["fill", SEND_TO, OTHER_WALLET]);
   pressButton(browser, wordAt("wallet.sendMax"));
   if (!pressButton(browser, wordAt("wallet.review")))
     return { holdings, chip, ownAddressError, failed: "Review stayed disabled" };
-  const fee = await until(() => browser.read(textAt("[data-network-fee]")));
+  const fee = await until(() => windowLines(browser).find((line) => FEE_LINES.some((said) => line.startsWith(said))));
   extraScreenshot("review");
   pressButton(browser, wordAt("cancel"));
   return { wallet, holdings, lordsHeld: lordsHeld?.replace(/^LORDS/, "") ?? null, chip, ownAddressError, fee };
@@ -69,11 +75,16 @@ function watchBalanceReads(devTools) {
 
 const walletOf = (accounts) => (accounts.size === 1 ? `0x${[...accounts][0]}` : null);
 
+const FEE_LINES = [wordAt("wallet.feeSponsored"), wordTemplateAt("wallet.networkFee", ["", ""]).split("  ")[0]];
+
+const LORDS_CHIP = `JSON.stringify(
+  document.querySelector('[role="img"][aria-label$=" ${sharedWords.lords}"]')?.textContent.trim() ?? null,
+)`;
+
 const fieldError = (browser) =>
-  browser.read(`JSON.stringify((() => {
-    const field = document.querySelector('input[placeholder="0x…"][aria-invalid="true"]')?.closest("label[data-invalid]");
-    return field?.querySelector(":scope > span:last-child")?.textContent.trim() ?? null;
-  })())`);
+  browser.read(
+    `JSON.stringify(document.querySelector(${JSON.stringify(`${SEND_TO}[aria-invalid="true"]`)})?.getAttribute("aria-description") ?? null)`,
+  );
 
 export const cosmeticsLoadStep = {
   name: "cosmetics-fresh-load",
@@ -111,9 +122,11 @@ async function watchTheWardrobeLoad({ browser, extraScreenshot }) {
 }
 
 const WARDROBE_STATE = `JSON.stringify((() => {
-  const cards = [...document.querySelectorAll("[data-cosmetics] [data-skin]")];
+  const cards = [...document.querySelectorAll("[data-skins] [data-skin]")];
   return {
-    loading: Boolean(document.querySelector('[aria-busy="true"][data-state="unknown"]')),
+    loading: [...document.querySelectorAll('[role="status"]')].some(
+      (status) => status.getAttribute("aria-label") === ${JSON.stringify(wordAt("homeStep.loading"))},
+    ),
     standings: cards.length > 0 ? Object.fromEntries(cards.map((card) => [card.dataset.skin, card.dataset.standing])) : null,
   };
 })())`;
@@ -125,41 +138,37 @@ export const realmCardStep = {
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
     if (played.aspect === null) return failed("the realm card names no Aspect", played);
-    if (played.tip && played.line.includes(played.tip)) return failed("the realm card writes its Order", played);
-    if (played.hovered?.line !== played.tip || !played.hovered?.crest)
-      return failed("the hover does not show the Order's crest and name", played);
+    if (!played.order) return failed("the hover does not name the Order", played);
+    if (played.line.includes(played.order)) return failed("the realm card writes its Order", played);
     return completed(played);
   },
 };
 
 async function readTheRealmCard({ browser, extraScreenshot }) {
+  browser.openRealmCard();
   const card = await until(() => browser.read(REALM_CARD_LINE));
   extraScreenshot("card");
   if (!card) return { failed: "no realm card on the HUD" };
-  if (card.aspect === null) return card;
+  const aspect = aspects.find(({ name }) => card.line.includes(name))?.name ?? null;
+  if (aspect === null) return { ...card, aspect };
   browser.run(["hover", REALM_IDENTITY]);
-  browser.run(["hover", `${REALM_IDENTITY} [data-realm-aspect]`]);
-  const hovered = await until(() => browser.read(TIP_SHOWN));
+  const tip = await until(() => browser.read(TIP_SHOWN));
   extraScreenshot("hover");
-  return { ...card, hovered };
+  return {
+    ...card,
+    aspect,
+    tip,
+    order: orders.find(({ fullOrderName }) => fullOrderName === tip)?.fullOrderName ?? null,
+  };
 }
 
 const REALM_IDENTITY = `section[aria-label="${wordAt("realm")}"] button`;
 
-const TIP_SHOWN = `JSON.stringify((() => {
-  const line = document.querySelector('[role="tooltip"]');
-  return line ? { line: line.textContent.trim(), crest: line.querySelector("img")?.getAttribute("src") ?? null } : null;
-})())`;
+const TIP_SHOWN = `JSON.stringify(document.querySelector('[role="tooltip"]')?.textContent.trim() ?? null)`;
 
 const REALM_CARD_LINE = `JSON.stringify((() => {
   const identity = document.querySelector(${JSON.stringify(REALM_IDENTITY)});
-  if (!identity) return null;
-  const aspect = identity.querySelector("[data-realm-aspect]");
-  return {
-    line: identity.textContent.trim(),
-    aspect: aspect?.dataset.realmAspect ?? null,
-    tip: aspect?.dataset.tip ?? null,
-  };
+  return identity && { line: identity.textContent.trim() };
 })())`;
 
 export const aspectPreselectedStep = {
@@ -176,7 +185,8 @@ export const aspectPreselectedStep = {
 };
 
 async function openTheAspectStep({ browser, extraScreenshot }) {
-  const entered = await until(() => clickSelector(browser, 'main button[data-kind="primary"]'));
+  const entered =
+    (await until(() => clickSelector(browser, PLAY_LINK))) && (await until(() => clickSelector(browser, GAME_ENTRY)));
   if (!entered) return { failed: "the home page offers no way into the game" };
   const drawn = await until(
     () => browser.read(ASPECT_STEP) ?? (browser.read(HOLDS_A_REALM) ? { holdsRealm: true } : null),
@@ -192,16 +202,99 @@ const HOLDS_A_REALM = `JSON.stringify(Boolean(document.querySelector(${JSON.stri
 
 const preselectedOf = (step) => (step?.pressed.length > 0 ? step : null);
 
+const ASPECT_MARKS = `section[aria-label=${JSON.stringify(wordAt("aspectStep.title"))}] button`;
+
 const ASPECT_STEP = `JSON.stringify((() => {
-  const cards = [...document.querySelectorAll('[aria-label] button[data-aspect]')];
-  if (cards.length !== 4) return null;
+  const marks = [...document.querySelectorAll(${JSON.stringify(ASPECT_MARKS)})];
+  if (marks.length !== 4) return null;
+  const nameOf = (mark) => mark.getAttribute("aria-label").split(",")[0];
   return {
     t: performance.now(),
-    shown: cards.map((card) => card.dataset.aspect),
-    open: cards.every((card) => !card.disabled),
-    pressed: cards.filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.dataset.aspect),
-    orders: document.querySelectorAll("button[data-order]").length,
+    shown: marks.map(nameOf),
+    open: marks.every((mark) => !mark.disabled),
+    pressed: marks.filter((mark) => mark.getAttribute("aria-pressed") === "true").map(nameOf),
   };
+})())`;
+
+export const enterEachGameStep = {
+  name: "games-enter-each-game",
+  opensPage: true,
+  watchMs: 0,
+  play: enterEachGame,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    const wrong = played.entered.find(({ offered, opened }) => opened !== offered);
+    return wrong ? failed(`${wrong.said} opened ${wrong.opened}`, played) : completed(played);
+  },
+};
+
+async function enterEachGame({ browser, extraScreenshot }) {
+  if (!(await openGames(browser))) return { failed: "Games offers no game to enter" };
+  extraScreenshot("games");
+  const offers = (await gamesByTheArrow(browser)).filter(({ offered }) => offered !== null);
+  if (offers.length === 0) return { failed: "Games offers no game to enter" };
+  const entered = [];
+  for (const { offered, said } of offers) {
+    browser.run(["open", pageAt(browser, "/")]);
+    if (!(await openGames(browser))) return { entered, failed: "Home did not lead to Games again" };
+    if (!(await pickByTheArrow(browser, offered))) return { entered, failed: `${said} is gone from Games` };
+    browser.run(["click", GAME_ENTRY]);
+    const arrived = await until(() => browser.read(OPEN_GAME));
+    extraScreenshot(`game-${offered.split("/").at(-1)}`);
+    if (!arrived) return { entered, failed: `${said} opened no game` };
+    entered.push({ offered, said, ...arrived });
+  }
+  return { entered };
+}
+
+const NEXT_GAME = inThePlace('[data-step="right"]');
+const PICK_SHOWN_MS = 2_000;
+
+const PICKED_GAME = `JSON.stringify((() => {
+  const link = document.querySelector(${JSON.stringify(GAME_ENTRY)});
+  const said = document.querySelector("[data-stepped-to]")?.textContent ?? link?.textContent.trim();
+  if (!said) return null;
+  return { offered: link && new URL(link.href).pathname.split("/").slice(0, 4).join("/"), said };
+})())`;
+
+async function openGames(browser) {
+  await until(() => clickSelector(browser, PLAY_LINK));
+  return until(() => browser.read(PICKED_GAME));
+}
+
+async function stepToTheNextGame(browser) {
+  const before = browser.read(PICKED_GAME);
+  if (!clickSelector(browser, NEXT_GAME)) return before;
+  const isAnother = (now) => now !== null && now.said !== before?.said;
+  await readUntil(() => browser.read(PICKED_GAME), isAnother, PICK_SHOWN_MS, { everyMs: POLL_MS });
+  return until(() => browser.read(PICKED_GAME));
+}
+
+async function gamesByTheArrow(browser) {
+  const isSame = (one, other) => one.said === other.said && one.offered === other.offered;
+  const games = [browser.read(PICKED_GAME)];
+  for (;;) {
+    const next = await stepToTheNextGame(browser);
+    if (next === null || games.some((game) => isSame(game, next))) return games;
+    games.push(next);
+  }
+}
+
+async function pickByTheArrow(browser, offered) {
+  const passed = new Set();
+  let at = browser.read(PICKED_GAME);
+  while (at && at.offered !== offered && !passed.has(at.said)) {
+    passed.add(at.said);
+    at = await stepToTheNextGame(browser);
+  }
+  return at?.offered === offered;
+}
+
+const OPEN_GAME = `JSON.stringify((() => {
+  const founding = Boolean(document.querySelector(${JSON.stringify(ASPECT_MARKS)}));
+  const inMatch = document.documentElement.dataset.screenHolder === "match";
+  if (!location.pathname.startsWith("/g/") || !(founding || inMatch)) return null;
+  return { opened: location.pathname.split("/").slice(0, 4).join("/"), shows: inMatch ? "match" : "founding" };
 })())`;
 
 const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
@@ -210,8 +303,7 @@ const gameOpens = () =>
 const inviteAsk = () => sourceOf("../../src/shell/referrals/invite-ask.ts");
 export const openedAtKey = () => inviteAsk().match(/OPENED_AT_KEY = "([^"]+)"/)[1];
 export const openGapMinutes = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]);
-const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
-const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
+const INVITE_PROMPT = '[role="dialog"][data-message="invite-popup"]';
 const POPUP_WAIT_MS = 20_000;
 
 export const invitePopupStep = {
@@ -232,7 +324,6 @@ export const invitePopupStep = {
 };
 
 async function openTheGameOnce({ browser, extraScreenshot }) {
-  if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
   const arrived = readAccountOpening(browser);
   if (arrived && arrived.countedAt < arrived.pageAt && arrived.pageAt - arrived.countedAt < openGapMinutes() * 60_000)
     return {
@@ -244,11 +335,14 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
     return now && now.countedAt >= now.pageAt && now.unsent === 0 && now;
   });
   if (!counted) return { failed: "this open was never counted and sent" };
+  browser.run(["back"]);
+  if (!(await until(() => browser.read('JSON.stringify(location.pathname === "/")'))))
+    return { failed: "Back from the match did not lead Home" };
   const shown = await until(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
     counted.opens.length === gameOpens().length ? POPUP_WAIT_MS : POLL_MS * 4,
   );
-  extraScreenshot(shown ? "popup" : "map");
+  extraScreenshot(shown ? "popup" : "home");
   const opening = { opens: readAccountOpening(browser).opens };
   if (!shown) return { ...opening, shown: false };
   if (!pressButton(browser, wordAt("referrals.invite"))) return { ...opening, shown, failed: "no Invite friends" };
@@ -283,8 +377,7 @@ export const supplyBuyStep = {
   verify: ({ played }) => {
     if (played.blocked) return blocked(played.blocked, played);
     if (played.failed) return failed(played.failed, played);
-    if (played.bought !== wordTemplateAt("shop.itemBought", [wordAt(`shop.items.${BOUGHT_ITEM}.name`)]))
-      return failed("the shop never said the item was bought", played);
+    if (played.bought !== BOUGHT_WORDS) return failed("the shop never said the item was bought", played);
     if (played.after.held !== played.before.held + 1) return failed("the held count did not rise by one", played);
     if (played.after.text.includes("×")) return failed("the held count is written with ×", played);
     return completed(played);
@@ -294,16 +387,17 @@ export const supplyBuyStep = {
 async function buyASupply({ browser, extraScreenshot }) {
   const opened = await openTheShop(browser);
   if (!opened) return { failed: "no Shop control on the map" };
-  if (!clickSelector(browser, '[data-shop-tabs] [data-tab="packs"]')) return { failed: "the shop has no Packs tab" };
+  if (!pressMatching(browser, '[data-shop-page] [role="tab"]', `^${wordAt("shop.tabs.items")}$`))
+    return { failed: "the shop has no Items tab" };
   const before = await until(() => browser.read(supplyCard(BOUGHT_ITEM)));
   if (!before) return { failed: `the shop shows no ${BOUGHT_ITEM} card` };
   extraScreenshot("supplies-before");
-  if (!clickSelector(browser, `[data-offer-buy="item:${BOUGHT_ITEM}"]`))
+  if (!clickSelector(browser, shopButton(wordAt(`shop.items.${BOUGHT_ITEM}.name`))))
     return { before, blocked: `the ${BOUGHT_ITEM} card offers no buy` };
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
-  const paid = await until(() => pressMatching(browser, "[data-shop-confirm] button", pay));
+  const paid = await until(() => pressMatching(browser, "[data-kit-sheet] button", pay));
   if (!paid) return { before, blocked: "the confirm offers no Fragments payment" };
-  const bought = await until(() => browser.read(textAt("[data-shop-bought]")));
+  const bought = await until(() => (browser.read(TOP_WINDOW) === BOUGHT_WORDS ? BOUGHT_WORDS : null));
   const after = await until(() => {
     const card = browser.read(supplyCard(BOUGHT_ITEM));
     return card && card.held !== before.held ? card : null;
@@ -314,15 +408,22 @@ async function buyASupply({ browser, extraScreenshot }) {
 
 async function openTheShop(browser) {
   const shop = await until(() => pressMatching(browser, "button", `^(Fragments [0-9,]+|${wordAt("shop.title")})$`));
-  return shop && until(() => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-shop-items]")))`));
+  return shop && until(() => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-shop-page]")))`));
 }
 
+const HELD_COUNT = wordTemplateAt("shop.heldCount", ["([0-9,]+)"]);
+
+const TOP_WINDOW = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet]")].at(-1)?.getAttribute("aria-label") ?? null)`;
+
+const BOUGHT_WORDS = wordTemplateAt("shop.itemBought", [wordAt(`shop.items.${BOUGHT_ITEM}.name`)]);
+
 const supplyCard = (kind) => `JSON.stringify((() => {
-  const card = document.querySelector('[data-shop-item="${kind}"]');
+  const card = document.querySelector('[data-shop-supply="${kind}"]');
   if (!card) return null;
   card.scrollIntoView({ block: "center" });
-  const held = card.querySelector("[data-held-count]");
-  return { text: card.textContent.trim(), held: held ? Number(held.dataset.heldCount) : 0, heldText: held?.textContent ?? null };
+  const text = card.textContent.trim();
+  const held = text.match(new RegExp(${JSON.stringify(HELD_COUNT)}));
+  return { text, held: held ? Number(held[1].replaceAll(",", "")) : 0, heldText: held?.[0] ?? null };
 })())`;
 
 const pageAt = (browser, path) => new URL(path, browser.read("JSON.stringify(location.origin)")).href;

@@ -9,5 +9,5 @@ console.log(JSON.stringify({ built, pinned }));
 if (process.argv.includes("--write")) writeFileSync(pin, `${JSON.stringify({ gamesClassHash: built }, null, 2)}\n`);
 else if (built !== pinned)
   throw new Error(
-    `Games class differs: built ${built}, pinned ${pinned}. A running shard keeps its Games class; only a new shard repins it (bun contracts/l3/world-native/scripts/pin-games-class.ts --write).`,
+    `Games class differs: built ${built}, pinned ${pinned}. Pin the new class with bun contracts/l3/world-native/scripts/pin-games-class.ts --write: the deploy upgrades a running chain's Games to it in place.`,
   );

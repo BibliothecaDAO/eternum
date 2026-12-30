@@ -16,7 +16,7 @@ import {
   StaminaManager,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
-import { ActorType, BiomeType, ContractAddress, ID } from "@bibliothecadao/types";
+import { ActorType, BiomeType, ContractAddress, ID, troopName } from "@bibliothecadao/types";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 
 import { useEffect, useMemo, useState } from "react";
@@ -26,11 +26,12 @@ import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/rea
 import { words } from "@/ui/design-system/kit/words";
 import { attackerSide, defenderSide, type SideOutcome } from "../battle-outcome";
 import { wholeTroops } from "../fight-forecast";
+import { sendMapAttack } from "../send-map-attack";
 import { TargetType } from "../types";
 import { ActionFooter } from "./action-footer";
 import { ArmyColumn } from "./army-column";
 import { BiomeEnvironmentBar } from "./biome-environment-bar";
-import type { BattleLabMode } from "./battle-lab.types";
+import type { BattleLabMode, WorkingArmy } from "./battle-lab.types";
 import { CombatParametersPanel } from "./combat-parameters-panel";
 import { OutcomeBanner, type BattleOutcome } from "./outcome-banner";
 import { OutcomeStrip } from "./outcome-strip";
@@ -58,6 +59,11 @@ interface BattleLabProps {
 /** Stable key for a CombatParameters object (bigint-safe, unlike raw JSON.stringify). */
 const serializeParams = (params: CombatParameters) =>
   JSON.stringify(params, (_key, value) => (typeof value === "bigint" ? value.toString() : value));
+
+const sharedTroops = ({ troopCount, troopType, tier }: WorkingArmy) => {
+  const troops = Math.floor(troopCount);
+  return `${troops} ${troopName(troopType, tier, false, troops)}`;
+};
 
 export const BattleLab = ({
   mode,
@@ -192,30 +198,36 @@ export const BattleLab = ({
     if (mode !== "live" || !selected || !targetRef || !target || actionDisabled || !sides) return;
     try {
       setLoading(true);
-      playUnitCommandSound("attack");
+      playUnitCommandSound("attack", sides.attacker.troops.category);
 
-      if (sides.attacker.guardSlot !== undefined) {
-        await attack_guard_vs_explorer({
-          signer: account,
-          structure_id: attackerEntityId,
-          structure_guard_slot: sides.attacker.guardSlot,
-          explorer_id: target.id,
-        });
-      } else if (target.targetType === TargetType.Army) {
-        await attack_explorer_vs_explorer({
-          signer: account,
-          aggressor_id: attackerEntityId,
-          defender_id: target.id,
-          steal_resources: targetResources,
-        });
-      } else {
-        await attack_explorer_vs_guard({
-          signer: account,
-          explorer_id: attackerEntityId,
-          structure_id: target.id,
-        });
-      }
-      closeSurface();
+      const { guardSlot } = sides.attacker;
+      await sendMapAttack({
+        attacker: { kind: guardSlot === undefined ? "army" : "structure", id: attackerEntityId },
+        targetId: target.id,
+        send: () => {
+          if (guardSlot !== undefined) {
+            return attack_guard_vs_explorer({
+              signer: account,
+              structure_id: attackerEntityId,
+              structure_guard_slot: guardSlot,
+              explorer_id: target.id,
+            });
+          }
+          if (target.targetType === TargetType.Army) {
+            return attack_explorer_vs_explorer({
+              signer: account,
+              aggressor_id: attackerEntityId,
+              defender_id: target.id,
+              steal_resources: targetResources,
+            });
+          }
+          return attack_explorer_vs_guard({
+            signer: account,
+            explorer_id: attackerEntityId,
+            structure_id: target.id,
+          });
+        },
+      });
     } catch (error) {
       toast.failed(error, words.fight.attackFailed);
     } finally {
@@ -234,8 +246,8 @@ export const BattleLab = ({
       : undefined;
     return formatSocialText(twitterTemplates.combat, {
       attackerNameText: words.battleLab.attackerShare(names.text(account.address), attackerGuild),
-      attackerTroopsText: `${Math.floor(state.attacker.troopCount)} ${state.attacker.tier} ${state.attacker.troopType}`,
-      defenderTroopsText: `${Math.floor(state.defender.troopCount)} ${state.defender.tier} ${state.defender.troopType}`,
+      attackerTroopsText: sharedTroops(state.attacker),
+      defenderTroopsText: sharedTroops(state.defender),
       defenderNameText: words.battleLab.defenderShare(names.text(defender.addressOwner ?? 0n), defenderGuild),
       url: SOCIAL_SHARE_LINK,
     });

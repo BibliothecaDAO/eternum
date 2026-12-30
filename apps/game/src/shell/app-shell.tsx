@@ -1,29 +1,24 @@
 import { Suspense, useEffect } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
-import { useIdentitySession } from "@/hooks/context/identity-session";
+import { useAccountsLeft, useIdentitySession } from "@/hooks/context/identity-session";
+import { PlaceNotices } from "@/launcher/place-notices";
+import { isPlaceAddress } from "@/launcher/places-route";
+import { UpdateCard } from "@/launcher/windows/update-card";
 
-import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { useOutsidePlaySession } from "@/utils/spectator-session";
 
 import { AppMusic } from "./app-music";
-import { AppChatConnection } from "./chat/app-chat";
-import { SeasonRewardProvider } from "./value/season-end-popup";
+import { SeasonRewardProvider } from "./value/season-reward-provider";
 import { useOpeningOwner } from "./standing-prompts";
 import { useClaimCarriedShareCode } from "./share/own-shares";
 
-/**
- * Every screen outside a game, in the player app's one visual system. Each page composes itself with PageFrame; this
- * route marks the app ready, holds the type, plays the app's music when it is on and runs the signed-in player's
- * account sync. It carries no three.js and no game asset; a game loads only under
- * `/g/:chain/:game`.
- */
 export const AppShell = () => {
-  useBootDocumentState("app-ready");
-  useRaceSceneHeld();
+  const { pathname } = useLocation();
+  useBootDocumentState(isPlaceAddress(pathname) ? null : "app-ready");
   useEffect(() => {
     resetLoadingProgress();
   }, []);
@@ -33,17 +28,18 @@ export const AppShell = () => {
   useOpeningOwner();
   const { status } = useIdentitySession();
   const signedIn = status === "signed-in";
+  const accountsLeft = useAccountsLeft();
   return (
-    <SeasonRewardProvider>
+    <SeasonRewardProvider key={accountsLeft}>
       <Outlet />
+      <PlaceNotices />
+      <UpdateCard />
       <AppMusic />
       {signedIn && (
         <Suspense fallback={null}>
           <AccountRuntime />
         </Suspense>
       )}
-      {/* The app's one chat connection: its pane, its page and a lobby's chat read it. */}
-      {signedIn && <AppChatConnection />}
     </SeasonRewardProvider>
   );
 };

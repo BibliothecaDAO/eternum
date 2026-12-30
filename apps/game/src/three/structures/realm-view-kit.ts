@@ -7,7 +7,6 @@ import { localHexPosition } from "../scenes/hexception-layout";
 import { getLocalHexDisk } from "../scenes/hexception-terrain";
 import { HEX_HORIZONTAL_SPACING } from "../utils/hex-lattice";
 import { realmKitBlueprint } from "./realm-kit";
-import type { FlagAnchor } from "./flag-anchors";
 import {
   assembleRealmKit,
   combineParts,
@@ -49,7 +48,6 @@ interface WallModules {
 interface ModuleGeometry {
   readonly masonry: BufferGeometry | null;
   readonly glow: BufferGeometry | null;
-  readonly anchors: readonly FlagAnchor[];
 }
 
 interface Placement {
@@ -77,14 +75,18 @@ export function realmWallKitPath(realmPath: string, radius: number): string {
   return `${REALM_WALL_PREFIX}${radius}:${realmPath}`;
 }
 
+function isRealmWallKitPath(path: string): boolean {
+  return path.startsWith(REALM_WALL_PREFIX);
+}
+
 export function realmViewSource(path: string): string | null {
   if (path.startsWith(REALM_CASTLE_PREFIX)) return path.slice(REALM_CASTLE_PREFIX.length);
-  if (!path.startsWith(REALM_WALL_PREFIX)) return null;
+  if (!isRealmWallKitPath(path)) return null;
   return path.slice(REALM_WALL_PREFIX.length).split(":").slice(1).join(":");
 }
 
 export function isRealmViewKitPath(path: string): boolean {
-  return path.startsWith(REALM_CASTLE_PREFIX) || path.startsWith(REALM_WALL_PREFIX);
+  return path.startsWith(REALM_CASTLE_PREFIX) || isRealmWallKitPath(path);
 }
 
 export function resolveRealmViewKit(path: string): GLTF | null {
@@ -92,7 +94,7 @@ export function resolveRealmViewKit(path: string): GLTF | null {
     const blueprint = realmKitBlueprint(path.slice(REALM_CASTLE_PREFIX.length));
     return blueprint ? assembleRealmKit(blueprint, blueprint.keep) : null;
   }
-  if (!path.startsWith(REALM_WALL_PREFIX)) return null;
+  if (!isRealmWallKitPath(path)) return null;
   const [radiusText, ...rest] = path.slice(REALM_WALL_PREFIX.length).split(":");
   const radius = Number(radiusText);
   const blueprint = realmKitBlueprint(rest.join(":"));
@@ -120,7 +122,8 @@ function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKit
     const from = runEnd(edge.from, edge.to);
     const to = runEnd(edge.to, edge.from);
     const length = Math.hypot(to.x - from.x, to.z - from.z);
-    const count = Math.max(1, Math.round(length / modules.sideLength));
+    const originalLength = length - HEX_SIZE * (wallScale(radius) - 1);
+    const count = Math.max(1, Math.round(originalLength / modules.sideLength));
     for (let step = 0; step < count; step += 1) {
       const t = (step + 0.5) / count;
       const origin = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
@@ -145,7 +148,6 @@ function moduleGeometryOf(module: RealmKitParts): ModuleGeometry {
   return {
     masonry: module.masonry.length > 0 ? combineParts(module.masonry) : null,
     glow: module.glow.length > 0 ? combineParts(module.glow) : null,
-    anchors: module.anchors,
   };
 }
 
@@ -155,9 +157,7 @@ function placedGeometryOf(placements: readonly Placement[]): RealmKitGeometry {
   return {
     masonry: mergedOf(placements.flatMap(({ module, frame }) => placed(module.masonry, frame)))!,
     glow: mergedOf(placements.flatMap(({ module, frame }) => placed(module.glow, frame))),
-    anchors: placements.flatMap(({ module, frame }) =>
-      module.anchors.map((anchor) => anchorIn(anchor, frameMatrix(frame), headingOf(frame))),
-    ),
+    anchors: [],
     smokeAnchors: [],
   };
 }
@@ -169,11 +169,6 @@ function mergedOf(geometries: BufferGeometry[]): BufferGeometry | null {
   merged.computeBoundingBox();
   merged.computeBoundingSphere();
   return merged;
-}
-
-export function realmGateJoint(path: string, radius: number): GateJoint | null {
-  const blueprint = realmKitBlueprint(path);
-  return blueprint ? gateJointOf(boardOutline(radius), wallModulesOf(blueprint).gateWidth) : null;
 }
 
 function gateJointOf(edges: readonly BoardEdge[], gateWidth: number): GateJoint {
@@ -209,9 +204,7 @@ function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
   const module = (keep: (x: number, z: number) => boolean, frame: Frame): RealmKitParts => ({
     masonry: wall.masonry.filter((part) => keep(...centreOf(part))).map((part) => intoFrame(part, frame)),
     glow: wall.glow.filter((part) => keep(...centreOf(part))).map((part) => intoFrame(part, frame)),
-    anchors: wall.anchors
-      .filter(({ top }) => keep(top[0], top[2]))
-      .map((anchor) => anchorIn(anchor, frameMatrix(frame).invert(), -headingOf(frame))),
+    anchors: [],
     smokeAnchors: [],
   });
   const gateModule = module(atGate, { origin: gate, outward: { x: 0, z: 1 }, stretch: 1 });
@@ -228,6 +221,10 @@ export function realmGateOffset(radius: number): Planar {
   return gateVertexOf(boardOutline(radius));
 }
 
+function wallScale(radius: number) {
+  return 1 + 0.65 / (1.5 * radius + 1);
+}
+
 function boardOutline(radius: number): BoardEdge[] {
   const plots = plotCentres(radius);
   const hasPlotAt = (x: number, z: number) => plots.some((plot) => Math.hypot(plot.x - x, plot.z - z) < 0.1);
@@ -239,8 +236,8 @@ function boardOutline(radius: number): BoardEdge[] {
       const across = HEX_HORIZONTAL_SPACING;
       if (hasPlotAt(centre.x + outward.x * across, centre.z + outward.z * across)) continue;
       const corner = (angle: number) => ({
-        x: centre.x + Math.cos(angle) * HEX_SIZE,
-        z: centre.z + Math.sin(angle) * HEX_SIZE,
+        x: (centre.x + Math.cos(angle) * HEX_SIZE) * wallScale(radius),
+        z: (centre.z + Math.sin(angle) * HEX_SIZE) * wallScale(radius),
       });
       edges.push({ from: corner(facing - Math.PI / 6), to: corner(facing + Math.PI / 6), outward });
     }
@@ -277,22 +274,15 @@ function convexVertices(edges: readonly BoardEdge[], radius: number): Array<{ at
       seen.set(key, entry);
     }
   }
-  const sharedBy = (at: Planar) => plots.filter((c) => Math.hypot(c.x - at.x, c.z - at.z) < HEX_SIZE + 1e-3).length;
+  const sharedBy = (at: Planar) =>
+    plots.filter((c) => Math.hypot(c.x - at.x / wallScale(radius), c.z - at.z / wallScale(radius)) < HEX_SIZE + 1e-3)
+      .length;
   return [...seen.values()]
     .filter(({ at }) => sharedBy(at) === 1)
     .map(({ at, normals }) => ({
       at,
       outward: unit({ x: normals.reduce((sum, n) => sum + n.x, 0), z: normals.reduce((sum, n) => sum + n.z, 0) }),
     }));
-}
-
-function anchorIn(anchor: FlagAnchor, matrix: Matrix4, turn: number): FlagAnchor {
-  const top = new Vector3(...anchor.top).applyMatrix4(matrix);
-  return { top: [top.x, top.y, top.z], width: anchor.width, facing: anchor.facing + turn };
-}
-
-function headingOf({ outward }: Frame): number {
-  return (Math.atan2(outward.x, outward.z) * 180) / Math.PI;
 }
 
 function intoFrame(part: KitPart, frame: Frame): KitPart {

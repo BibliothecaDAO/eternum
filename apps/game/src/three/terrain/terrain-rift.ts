@@ -51,10 +51,7 @@ const BRANCHES = [
   return { x: start.x, z: start.z, dirX: Math.cos(angle), dirZ: Math.sin(angle), length, t };
 });
 
-export function carvesRift({
-  structureType,
-  mineKind,
-}: Pick<TerrainSettlementAnchor, "structureType" | "mineKind">): boolean {
+function carvesRift({ structureType, mineKind }: Pick<TerrainSettlementAnchor, "structureType" | "mineKind">): boolean {
   return structureType === StructureType.Rift || (structureType === StructureType.Mine && mineKind === RIFT_MINE_KIND);
 }
 

@@ -2,6 +2,7 @@ import type { NativeFactStore, NativeModelName, NativeRows, ReadKeys } from "@bi
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { sameValue } from "@/hooks/use-kept";
 import { useGame, useOptionalGame } from "@/hooks/context/game-context";
+import { readOnTicks } from "./tick-readers";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 
 const NOOP_SUBSCRIBE = () => () => {};
@@ -52,7 +53,7 @@ const useKeptSelection = <T>(
   const subscribe = useCallback(
     (changed: () => void) => {
       const stopFacts = subscribeNativeModels(store, models, changed);
-      const stopTick = ticking ? useBlockTimestampStore.subscribe(changed) : undefined;
+      const stopTick = ticking ? readOnTicks(changed) : undefined;
       return () => {
         stopFacts();
         stopTick?.();

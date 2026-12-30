@@ -1,9 +1,14 @@
+import { message } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { API_READ_TIMEOUT_MS } from "@/runtime/app-api";
 import { readHeldRealms, registerHomeSource } from "./realm-entry";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 /** The relay's held-Realms answer, as the relay of that generation sends it. */
 const relayAnswers = (body: unknown) => vi.stubGlobal("fetch", async () => Response.json(body));
@@ -35,11 +40,23 @@ it("asks again rather than reading an unavailable answer as no Realm", async () 
   await expect(readHeldRealms()).rejects.toThrow("held_realms_unavailable");
 });
 
+it("gives up on a relay that never answers", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  vi.stubGlobal(
+    "fetch",
+    (_url: string, { signal }: RequestInit) =>
+      new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason))),
+  );
+  const read = expect(readHeldRealms()).rejects.toMatchObject({ name: "TimeoutError" });
+  await vi.advanceTimersByTimeAsync(API_READ_TIMEOUT_MS);
+  await read;
+});
+
 it("distinguishes settlement_not_open from settlement_closed when registering a home source", async () => {
   const game = { chainId: "0x1", gameId: 3 };
   vi.stubGlobal("fetch", async () => Response.json({ error: "settlement_not_open" }, { status: 409 }));
   await expect(registerHomeSource(game, 4786)).rejects.toThrow(words.homeStep.settlementNotOpen);
 
   vi.stubGlobal("fetch", async () => Response.json({ error: "settlement_closed" }, { status: 409 }));
-  await expect(registerHomeSource(game, 4786)).rejects.toThrow("This game's settlement is closed.");
+  await expect(registerHomeSource(game, 4786)).rejects.toThrow(message("notice.registrationClosed"));
 });

@@ -9,7 +9,9 @@ import {
   SRGBColorSpace,
   type Texture,
 } from "three";
+import type Node from "three/src/nodes/core/Node.js";
 import type NodeBuilder from "three/src/nodes/core/NodeBuilder.js";
+import { formInKeyLight } from "./figure-light";
 import { instanceColor } from "three/src/nodes/accessors/Instance.js";
 import {
   bumpMap,
@@ -28,7 +30,7 @@ import {
   positionViewDirection,
   pow,
   smoothstep,
-  texture,
+  materialReference,
   userData,
   vec3,
   vec4,
@@ -39,21 +41,31 @@ import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
 const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_COLOR = color(new Color(spec.rim.color));
 export const OWNER_CLOTH_COLOR = "ownerClothColor";
+export const ARMOUR_TINT = "armourTint";
+const KEEPS_PAINT = "keepsPaint";
+const STANDS_ON_THE_MAP = "standsOnTheMap";
 
 class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
-  constructor(private readonly ownershipCloth: boolean) {
-    super();
+  override customProgramCacheKey(): string {
+    return `${super.customProgramCacheKey()}|${this.userData[KEEPS_PAINT] === true}|${this.userData[STANDS_ON_THE_MAP] === true}`;
   }
 
   override setupDiffuseColor(builder: NodeBuilder): void {
-    if (!this.ownershipCloth) {
+    if (!isTripoTroopMaterial(this)) {
       super.setupDiffuseColor(builder);
       return;
     }
-    const baseRgb = materialColor.rgb;
+    const baseRgb = surfaceRgb;
     const calibrated = buildCalibratedColorNode(baseRgb, true);
-    const painted = applyTroopOwnershipCloth(baseRgb, calibrated, resolveOwnerColorNode(builder.object as Mesh));
-    diffuseColor.assign(vec4(painted, float(this.opacity)));
+    const mesh = builder.object as Mesh;
+    const armoured = mesh.userData[ARMOUR_TINT] instanceof Color ? tintArmour(baseRgb, calibrated) : calibrated;
+    const painted = applyTroopOwnershipCloth(
+      baseRgb,
+      armoured,
+      this.userData[KEEPS_PAINT] ? null : resolveOwnerColorNode(mesh),
+    );
+    const shown = this.userData[STANDS_ON_THE_MAP] ? formInKeyLight(painted) : painted;
+    diffuseColor.assign(vec4(shown, float(this.opacity)));
   }
 }
 
@@ -65,6 +77,38 @@ export function isTripoTroopMaterial(material: Material | null | undefined): boo
   return Boolean(material?.userData?.ownershipCloth);
 }
 
+export const isTripoTroopNodeMaterial = (material: unknown): material is MeshStandardNodeMaterial =>
+  material instanceof TripoStandardNodeMaterial && isTripoTroopMaterial(material);
+
+export function lightTroopMaterialForMap(plain: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
+  const lit = plain.clone();
+  lit.userData[STANDS_ON_THE_MAP] = true;
+  return lit;
+}
+
+export function repaintTroopMaterial(
+  worn: MeshStandardNodeMaterial,
+  paint: Texture,
+  { dyed }: { dyed: boolean },
+): MeshStandardNodeMaterial {
+  const repainted = worn.clone();
+  layPaintAs(worn.map, paint);
+  repainted.map = paint;
+  repainted.userData[KEEPS_PAINT] = !dyed;
+  return repainted;
+}
+
+function layPaintAs(replaced: Texture | null, paint: Texture): void {
+  if (!replaced) throw new Error("A troop's painted part has no colour texture to replace");
+  paint.colorSpace = replaced.colorSpace;
+  paint.flipY = replaced.flipY;
+  paint.wrapS = replaced.wrapS;
+  paint.wrapT = replaced.wrapT;
+  paint.channel = replaced.channel;
+  paint.anisotropy = replaced.anisotropy;
+  paint.needsUpdate = true;
+}
+
 export function isTripoModelMesh(mesh: Mesh): boolean {
   if (typeof mesh.userData?.assetKind === "string") return true;
   const material = mesh.material;
@@ -73,7 +117,7 @@ export function isTripoModelMesh(mesh: Mesh): boolean {
 
 export function createTripoModelMaterial(source: MeshStandardMaterial): MeshStandardNodeMaterial {
   const ownershipCloth = isTripoTroopMaterial(source);
-  const material = new TripoStandardNodeMaterial(ownershipCloth);
+  const material = new TripoStandardNodeMaterial();
   copySurfaceProperties(source, material);
   enforceTextureColorSpaces(material);
   applyPbrRanges(source, material);
@@ -162,33 +206,31 @@ function resolveSourcePbr(source: MeshStandardMaterial) {
   );
 }
 
+const surfaceRgb = materialColor.rgb;
+const calibratedColor = buildCalibratedColorNode(surfaceRgb, false);
+const groundContact = buildGroundContactAoNode();
+const mappedGroundContact = materialAO.mul(groundContact);
+const derivedRoughness = buildDerivedRoughnessNode(surfaceRgb);
+const derivedMetalness = buildDerivedMetalnessNode(surfaceRgb);
+const relief = materialReference("bumpMap", "texture") as unknown as Node<"vec4">;
+const surfaceNormal = bumpMap(dot(relief.rgb, LUMA_WEIGHTS), float(spec.normal.bumpScale));
+
 function attachShadingNodes(
   source: MeshStandardMaterial,
   target: MeshStandardNodeMaterial,
   ownershipCloth: boolean,
 ): void {
-  const sampled = sampleBaseRgb();
-  if (!ownershipCloth) {
-    target.colorNode = buildCalibratedColorNode(sampled, false);
-  }
-  target.aoNode = buildGroundContactAoNode(Boolean(source.aoMap));
-  if (!source.roughnessMap) {
-    target.roughnessNode = buildDerivedRoughnessNode(sampled);
-  }
-  if (!source.metalnessMap) {
-    target.metalnessNode = buildDerivedMetalnessNode(sampled);
-  }
+  if (!ownershipCloth) target.colorNode = calibratedColor;
+  target.aoNode = source.aoMap ? mappedGroundContact : groundContact;
+  if (!source.roughnessMap) target.roughnessNode = derivedRoughness;
+  if (!source.metalnessMap) target.metalnessNode = derivedMetalness;
   if (!source.normalMap && source.map) {
-    const height = dot(texture(source.map).rgb, LUMA_WEIGHTS);
-    target.normalNode = bumpMap(height, float(spec.normal.bumpScale));
+    target.bumpMap = source.map;
+    target.normalNode = surfaceNormal;
   }
 }
 
-function sampleBaseRgb() {
-  return materialColor.rgb;
-}
-
-function buildCalibratedColorNode(baseRgb: ReturnType<typeof sampleBaseRgb>, troopLift: boolean) {
+function buildCalibratedColorNode(baseRgb: typeof surfaceRgb, troopLift: boolean) {
   const { foliage, sat: rawSat, luma: rawLuma } = classifyMaterialMasks(baseRgb);
   const shadowLift = troopLift ? spec.troop.shadowLift : spec.albedo.shadowLift;
   const shadowRange = troopLift ? spec.troop.shadowRange : spec.albedo.shadowRange;
@@ -229,8 +271,18 @@ function resolveOwnerColorNode(mesh: Mesh & { instanceColor?: unknown }) {
   return null;
 }
 
+function tintArmour(rawRgb: typeof surfaceRgb, calibratedRgb: typeof surfaceRgb) {
+  const { sat } = classifyMaterialMasks(rawRgb);
+  const metal = smoothstep(0.2, 0.4, sat).oneMinus();
+  return mix(
+    calibratedRgb,
+    calibratedRgb.mul(userData(ARMOUR_TINT, "color") as unknown as typeof instanceColor),
+    metal,
+  );
+}
+
 function applyTroopOwnershipCloth(
-  rawRgb: ReturnType<typeof sampleBaseRgb>,
+  rawRgb: typeof surfaceRgb,
   calibratedRgb: ReturnType<typeof buildCalibratedColorNode>,
   ownerColor: ReturnType<typeof resolveOwnerColorNode>,
 ) {
@@ -239,20 +291,20 @@ function applyTroopOwnershipCloth(
   const lo = min(rawRgb.r, min(rawRgb.g, rawRgb.b));
   const sat = hi.sub(lo).div(max(hi, float(0.0001)));
   const luma = dot(rawRgb, LUMA_WEIGHTS);
-  const clothMask = smoothstep(0.0, 0.018, rawRgb.b.sub(rawRgb.r.mul(1.15)))
-    .mul(smoothstep(0.0, 0.012, rawRgb.b.sub(rawRgb.g.mul(1.02))))
-    .mul(smoothstep(0.1, 0.28, sat));
+  const mask = spec.troop.clothMask;
+  const clothMask = smoothstep(0.0, mask.redEdge, rawRgb.b.sub(rawRgb.r.mul(mask.blueOverRed)))
+    .mul(smoothstep(0.0, mask.greenEdge, rawRgb.b.sub(rawRgb.g.mul(mask.blueOverGreen))))
+    .mul(smoothstep(mask.saturationFrom, mask.saturationTo, sat));
   const shade = clamp(luma.mul(spec.troop.clothShadeScale).add(spec.troop.clothShadeFloor), float(0), float(1));
   return mix(calibratedRgb, ownerColor.mul(shade), clothMask);
 }
 
-function buildGroundContactAoNode(hasAoMap: boolean) {
+function buildGroundContactAoNode() {
   const heightFactor = smoothstep(0, spec.ambientOcclusion.groundHeight, positionGeometry.y);
-  const groundAo = mix(float(spec.ambientOcclusion.groundMin), float(1), heightFactor);
-  return hasAoMap ? materialAO.mul(groundAo) : groundAo;
+  return mix(float(spec.ambientOcclusion.groundMin), float(1), heightFactor);
 }
 
-function classifyMaterialMasks(baseRgb: ReturnType<typeof sampleBaseRgb>) {
+function classifyMaterialMasks(baseRgb: typeof surfaceRgb) {
   const hi = max(baseRgb.r, max(baseRgb.g, baseRgb.b));
   const lo = min(baseRgb.r, min(baseRgb.g, baseRgb.b));
   const sat = hi.sub(lo).div(max(hi, float(0.0001)));
@@ -278,7 +330,7 @@ function classifyMaterialMasks(baseRgb: ReturnType<typeof sampleBaseRgb>) {
   return { luma, sat, foliage, gold, wood, brightTrim };
 }
 
-function buildDerivedRoughnessNode(baseRgb: ReturnType<typeof sampleBaseRgb>) {
+function buildDerivedRoughnessNode(baseRgb: typeof surfaceRgb) {
   const { luma, foliage, gold, wood } = classifyMaterialMasks(baseRgb);
   const stoneRough = float(spec.roughness.stone).add(float(1).sub(luma.clamp(0, 1)).mul(0.12));
   const withWood = mix(stoneRough, float(spec.roughness.wood), wood);
@@ -287,7 +339,7 @@ function buildDerivedRoughnessNode(baseRgb: ReturnType<typeof sampleBaseRgb>) {
   return clamp(withGold, float(spec.roughness.min), float(spec.roughness.max));
 }
 
-function buildDerivedMetalnessNode(baseRgb: ReturnType<typeof sampleBaseRgb>) {
+function buildDerivedMetalnessNode(baseRgb: typeof surfaceRgb) {
   const { gold, brightTrim } = classifyMaterialMasks(baseRgb);
   const accent = float(spec.metalness.stoneAccent).mul(brightTrim);
   const combined = mix(accent, float(spec.metalness.gold), gold);

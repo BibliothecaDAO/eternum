@@ -2,60 +2,38 @@ use snforge_std::interact_with_state;
 use starknet::storage::StorageMapReadAccess;
 pub use world_test_support::tests::troop_management::*;
 use crate::discovery::Discovery;
+use crate::resources::LABOR;
 use crate::troops::Coord;
-use super::fixture::{ARMY_UNITS, REALM_COORD, RESTED_AT, blitz_army, step_east};
+use super::building_commands::balance;
+use super::fixture::{ARMY_UNITS, EAST, REALM_COORD, RESTED_AT, blitz_army, blitz_realm, raise, step_east};
 use super::registrar::explore_with_root;
 
-const WHEAT: u8 = 35;
-const DONKEY: u8 = 25;
-const MINED: u8 = 38;
+const FISH: u8 = 36;
+const ESSENCE: u8 = 38;
 
-fn explore_wheat() -> u128 {
-    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_wheat_cost.into() * ARMY_UNITS
+fn explore_fish() -> u128 {
+    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * ARMY_UNITS
 }
 
-pub fn find_root(game_id: u32, expected: Discovery, from: u64) -> u256 {
-    for sample in from..10000 {
+pub fn find_root(game_id: u32, expected: Discovery, skip: u32) -> u256 {
+    let mut left = skip;
+    for sample in 0..10000_u64 {
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
-        let seed = crate::random::game_root(ref root, game_id);
-        if crate::logic::blitz::discovery::surface(
-            crate::balance::rules::MAP_CONFIG, crate::balance::rules::SWITCHES.mode_rules, seed,
-        ) == expected {
-            return raw_root;
+        if crate::logic::blitz::discovery::draw(crate::random::game_root(ref root, game_id)) == expected {
+            if left == 0 {
+                return raw_root;
+            }
+            left -= 1;
         }
     }
     panic!("no matching Blitz discovery root in bounded fixture search")
 }
 
-fn donkey_root(game_id: u32, troops: crate::troops::Troops) -> u256 {
-    let mut from = 0;
-    loop {
-        let raw_root = find_root(game_id, Discovery::None, from);
-        let mut root = raw_root;
-        let _ = crate::random::game_root(ref root, game_id);
-        let reward_seed = crate::random::game_root(ref root, game_id);
-        let reward = crate::exploration_rewards::pool_reward(
-            crate::balance::exploration::EXPLORATION_REWARDS.span(),
-            troops,
-            crate::balance::rules::TROOP_LIMIT_CONFIG,
-            crate::balance::exploration::EXPLORATION_STRENGTH_CAP,
-            RESTED_AT,
-            reward_seed,
-        );
-        if reward.resource_type == DONKEY {
-            break raw_root;
-        }
-        from = raw_root.try_into().unwrap() + 1;
-    }
-}
-
-fn balance(d: super::Deployment, key: ResourceKey, resource_type: u8) -> u128 {
-    resource(d).resource_balance(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type })
-}
-
 fn army(d: super::Deployment, home: ResourceKey, id: u64) -> ExplorerTroops {
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: home.game_id, explorer_id: id }).unwrap()
+    GameState { contract_address: d.games }
+        .resolved_explorer(ExplorerKey { game_id: home.game_id, explorer_id: id })
+        .unwrap()
 }
 
 fn map(d: super::Deployment) -> IMapLogicDispatcher {
@@ -87,111 +65,124 @@ fn assert_light_guard(d: super::Deployment, site: ResourceKey) {
     assert!(guard.troops.count <= Into::<u16, u128>::into(limits.light_guard_upper_bound) * RESOURCE_PRECISION);
 }
 
-pub fn points(d: super::Deployment, game_id: u32) -> (u128, u128) {
-    interact_with_state(
-        d.games,
-        || {
-            let season = crate::state::read().season;
-            (season.player_points.read((game_id, d.actor)), season.season_points.read(game_id))
-        },
-    )
+pub fn points(d: super::Deployment, game_id: u32) -> u128 {
+    interact_with_state(d.games, || crate::state::read().season.player_points.read((game_id, d.actor)))
 }
 
-pub fn awarded(ref spy: snforge_std::EventSpy, games: starknet::ContractAddress) -> Array<crate::game::PointsAwarded> {
-    let mut awards = array![];
+pub fn rows(
+    ref spy: snforge_std::EventSpy, games: starknet::ContractAddress, model: felt252,
+) -> Array<(Span<felt252>, Span<felt252>)> {
+    let mut found = array![];
     for (_, event) in spy.get_events().emitted_by(games).events.span() {
-        if *event.keys.at(0) == selector!("PointsAwarded") {
+        if *event.keys.at(0) == selector!("RowSet") && *event.keys.at(2) == model {
             let mut keys = event.keys.span().slice(1, event.keys.len() - 1);
             let mut data = event.data.span();
-            awards.append(starknet::Event::deserialize(ref keys, ref data).unwrap());
+            let row: crate::events::RowSet = starknet::Event::deserialize(ref keys, ref data).unwrap();
+            found.append((row.keys, row.values));
         }
     }
-    awards
+    found
+}
+
+pub fn points_row(game_id: u32, player: starknet::ContractAddress, points: u128) -> (Span<felt252>, Span<felt252>) {
+    (array![game_id.into(), player.into()].span(), array![points.into()].span())
 }
 
 #[test]
-fn an_army_steps_onto_the_tile_it_reveals_and_scores_exploration_points() {
+fn an_army_steps_onto_the_tile_it_reveals_and_scores_a_point_for_each() {
     let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, 2 * explore_wheat());
+    grant(d, home, FISH, 2 * explore_fish());
     let first = find_root(home.game_id, Discovery::None, 0);
-    let second = find_root(home.game_id, Discovery::None, first.try_into().unwrap() + 1);
+    let second = find_root(home.game_id, Discovery::None, 1);
     let mut spy = snforge_std::spy_events();
     assert!(explore_with_root(d, home.game_id, id, first, RESTED_AT));
     assert!(explore_with_root(d, home.game_id, id, second, RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 3));
     assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
-    assert_eq!(balance(d, home, WHEAT), 0);
-    let earned = crate::balance::points::EXPLORE_POINTS;
-    assert_eq!(points(d, home.game_id), (2 * earned, 2 * earned));
-    let awards = awarded(ref spy, d.games);
-    assert_eq!(awards.len(), 2);
-    let last = awards.at(1);
-    assert!(*last.player == d.actor && *last.points == earned && *last.player_points == 2 * earned);
-    assert!(*last.activity == crate::game::PointActivity::Exploration);
-}
-
-#[test]
-fn a_reveal_pays_its_army_home_from_the_exploration_pool() {
-    let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, explore_wheat());
-    let root = donkey_root(home.game_id, army(d, home, id).troops);
-    let before = balance(d, home, DONKEY);
-    assert!(explore_with_root(d, home.game_id, id, root, RESTED_AT));
-    let limits = crate::balance::rules::TROOP_LIMIT_CONFIG;
-    let strength = core::cmp::min(
-        ARMY_UNITS * limits.t1_tier_strength.into(), crate::balance::exploration::EXPLORATION_STRENGTH_CAP.into(),
+    assert_eq!(balance(d, home, FISH), 0);
+    let tile = crate::balance::points::EXPLORE_POINTS;
+    assert!(tile > 0);
+    assert_eq!(points(d, home.game_id), 2 * tile);
+    assert_eq!(
+        rows(ref spy, d.games, 'BlitzPoints'),
+        array![points_row(home.game_id, d.actor, tile), points_row(home.game_id, d.actor, 2 * tile)],
     );
-    assert_eq!(balance(d, home, DONKEY) - before, strength * RESOURCE_PRECISION / 10);
+}
+
+fn stamina_of_a_reveal(category: TroopType) -> u64 {
+    let (d, home) = blitz_realm();
+    let id = raise(d, d.actor, home, category, 0, ARMY_UNITS, EAST);
+    grant(d, home, FISH, explore_fish());
+    assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::None, 0), RESTED_AT));
+    let full: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into();
+    full - army(d, home, id).troops.stamina.inline().amount
 }
 
 #[test]
-fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
+fn scouts_reveal_a_tile_for_half_the_stamina_of_knights() {
+    assert_eq!(stamina_of_a_reveal(TroopType::Knight), 20);
+    assert_eq!(stamina_of_a_reveal(TroopType::Paladin), 10);
+}
+
+fn paid_for_a_tile(units: u128) -> (u128, u128) {
+    let (d, home, id) = super::fixture::blitz_army_of(0, units);
+    grant(d, home, FISH, 2 * explore_fish() * units / ARMY_UNITS);
+    let before = (balance(d, home, ESSENCE), balance(d, home, LABOR));
+    assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::None, 0), RESTED_AT));
+    let (essence, labor) = before;
+    (balance(d, home, ESSENCE) - essence, balance(d, home, LABOR) - labor)
+}
+
+#[test]
+fn a_tile_pays_the_same_whatever_the_size_of_the_army() {
+    let (essence, labor) = paid_for_a_tile(100);
+    assert!((essence == 0) != (labor == 0), "a tile pays one resource");
+    let paid = (essence + labor) / RESOURCE_PRECISION;
+    assert!(paid == 50 || paid == 100 || paid == 200, "a tile pays an amount of the preset");
+    assert_eq!(paid_for_a_tile(1000), (essence, labor));
+}
+
+#[test]
+fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_makes_nothing_yet() {
     let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, explore_wheat());
-    let before = balance(d, home, DONKEY);
+    grant(d, home, FISH, explore_fish());
+    let before = balance(d, home, ESSENCE);
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Mine, 0), RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 1));
     let (mine, structure) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
     assert_eq!(structure.base.category, crate::taxonomy::MINE_CATEGORY);
     assert_eq!(structure.metadata.mine_kind, 1);
     assert_light_guard(d, mine);
-    let kind = *crate::balance::resources::MINE_KINDS.span().at(0);
     assert_eq!(
         resource(d)
             .resource_production(
-                ResourceSlot { game_id: home.game_id, entity_id: mine.entity_id, resource_type: MINED },
+                ResourceSlot { game_id: home.game_id, entity_id: mine.entity_id, resource_type: ESSENCE },
             )
             .production_rate,
-        kind.production_rate,
+        0,
     );
     assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
-    assert_eq!(balance(d, home, DONKEY), before);
-    assert_eq!(
-        points(d, home.game_id), (crate::balance::points::EXPLORE_POINTS, crate::balance::points::EXPLORE_POINTS),
-    );
+    assert_eq!(balance(d, home, ESSENCE), before);
+    assert_eq!(points(d, home.game_id), crate::balance::points::EXPLORE_POINTS);
 }
 
 #[test]
-fn an_army_that_finds_a_camp_reveals_its_surroundings_and_the_camp_holds_its_stores() {
+fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_nothing_yet() {
     let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, explore_wheat());
+    grant(d, home, FISH, explore_fish());
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Camp, 0), RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 1));
     let (camp, structure) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
     assert_eq!(structure.base.category, crate::taxonomy::CAMP_CATEGORY);
     assert_light_guard(d, camp);
-    for grant in crate::balance::structures::CAMP_GRANTS.span() {
-        assert_eq!(balance(d, camp, *grant.resource_type), *grant.amount);
-    }
+    assert_eq!(structure.base.troop_max_explorer_count, 0);
     assert_eq!(
         resource(d)
             .resource_production(
-                ResourceSlot {
-                    game_id: home.game_id, entity_id: camp.entity_id, resource_type: crate::resources::LABOR,
-                },
+                ResourceSlot { game_id: home.game_id, entity_id: camp.entity_id, resource_type: LABOR },
             )
             .production_rate,
-        crate::balance::structures::CAMP_LABOR_RATE,
+        0,
     );
-    assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
+    assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
 }

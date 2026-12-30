@@ -5,11 +5,17 @@
 @plugin 'tailwindcss-animate';
 
 @custom-variant dark (&:is(.dark *));
+/* brand: written from apps/game/src/tokens.ts by apps/game/scripts/build-brand-surfaces.ts */
+:root {
+  --face-display: "Realms Letterpress SC", serif;
+}
 @font-face {
-  font-family: "IM Fell English SC";
-  src: url("/brand/im-fell-english-sc-regular.ttf") format("truetype");
+  font-family: "Realms Letterpress SC";
+  src: url("/fonts/realms-letterpress-sc-regular.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
+/* brand: end */
 
 :root {
   --background: oklch(0.98 0 0);
@@ -57,7 +63,7 @@
   --realm-vignette: linear-gradient(180deg, transparent 0%, color-mix(in oklab, black 38%, transparent) 100%);
   --font-sans: "Exo 2", Rajdhani, sans-serif;
   --font-serif: MedievalSharp, serif;
-  --font-title: "IM Fell English SC", Cinzel, serif;
+  --font-title: var(--face-display);
   --font-ui: Cinzel, serif;
   --font-mono: Source Code Pro, monospace;
   --radius: 0.5rem;
@@ -117,7 +123,7 @@
   --realm-vignette: linear-gradient(180deg, transparent 0%, color-mix(in oklab, black 55%, transparent) 100%);
   --font-sans: "Exo 2", Rajdhani, sans-serif;
   --font-serif: MedievalSharp, serif;
-  --font-title: "IM Fell English SC", Cinzel, serif;
+  --font-title: var(--face-display);
   --font-ui: Cinzel, serif;
   --font-mono: Source Code Pro, monospace;
   --radius: 0.5rem;
@@ -1157,7 +1163,7 @@
     padding: 1rem;
     background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.86) 42%, rgba(0, 0, 0, 0.94));
     color: var(--realm-title);
-    font-family: var(--realm-font-title, "IM Fell English SC", serif);
+    font-family: var(--face-display);
     font-size: clamp(1rem, 1.8vw, 1.45rem);
     line-height: 1.05;
     text-align: center;

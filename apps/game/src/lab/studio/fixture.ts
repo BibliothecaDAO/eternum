@@ -18,7 +18,7 @@ const FACE_OFF_REACH = 2;
 const FACE_OFF_HEXES = 2;
 
 const BUILDING_ROW = 8;
-const FIRST_BUILDING_COL = -2;
+const BUILDING_SPACING = 2;
 
 const topTierOf = (type: BuildingType): number =>
   tieredBuildingFamily(type) ? REALM_BUILDING_TIERS.at(-1)! : REALM_BUILDING_TIERS[0];
@@ -80,9 +80,6 @@ const LAND: LandExtent = { colFrom: -8, rowFrom: -12, columns: 42, rows: 36 };
 
 export const STUDIO_CENTRE_SHIFT = -Math.min(LAND.colFrom, LAND.rowFrom);
 
-export const isOnLand = ({ col, row }: Hex): boolean =>
-  col >= LAND.colFrom && col < LAND.colFrom + LAND.columns && row >= LAND.rowFrom && row < LAND.rowFrom + LAND.rows;
-
 export const STUDIO_PLACES = (() => {
   const realm = { col: 7, row: 5 };
   const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
@@ -123,8 +120,10 @@ export const STUDIO_PLACES = (() => {
     { col: 13, row: 7 },
   ];
   const exploration = walkToward({ col: 4, row: 2 }, { col: 12, row: 2 });
+  const landMiddle = LAND.colFrom + (LAND.columns - 1) / 2;
+  const firstBuildingCol = Math.round(landMiddle - ((STUDIO_BUILDING_PATHS.length - 1) * BUILDING_SPACING) / 2);
   const buildings = STUDIO_BUILDING_PATHS.map((_, index) => ({
-    col: FIRST_BUILDING_COL + index * 2,
+    col: firstBuildingCol + index * BUILDING_SPACING,
     row: BUILDING_ROW,
   }));
   return {

@@ -23,8 +23,11 @@ from directory import wait_for_identity, HeraldIdentityRefused
 from service_requests import identity_service_base, service_json
 
 ENVIRONMENTS = shard.ROOT / "deploy/release"
+NODE_COPIES = Path("/backup")
+OFFSITE_BUCKET = Path("/etc/shard-backup/bucket.json")
+OWNER_KEY = Path("/etc/shard-backup/owner.pub")
 INPUTS = ("shard_name", "public_rpc_url", "public_herald_url",
-          "player_capacity", "l2_gas_bound")
+          "l2_gas_bound", *shard.SERVICE_KEYS)
 
 
 def ignore_stage(_stage):
@@ -36,11 +39,16 @@ def main(environment, directory, report_stage=ignore_stage):
     target = deployment_target(environment, directory)
     inputs = load_inputs(environment)
     deployment_revision(target["environment"])
+    keep_a_copy_the_running_node_opens(target, directory, report_stage)
     with shard.isolated_stack_lock(f"deploy {environment}"):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        inputs["chain_id"] = chain_identity(directory, target["environment"])
+        inputs["chain_id"] = chain_identity(directory, target)
+        if not holds_a_chain(directory):
+            refuse_second_genesis(identity_service_base(inputs["guardian_url"]), inputs["chain_id"])
         report_stage("build images")
         release = shard.build_images()
+        refuse_unrecorded_storage(inputs["chain_id"], release["images"]["init"], report_stage)
+        refuse_unrecorded_release(inputs["chain_id"], directory / "data", release, report_stage)
         restart_unfinished(directory, inputs, release, report_stage)
         write_build(directory, release)
         report_stage("prepare")
@@ -50,6 +58,7 @@ def main(environment, directory, report_stage=ignore_stage):
         move_history(directory, report_stage)
         start(directory, inputs, report_stage)
         publish_releases(directory, inputs, report_stage)
+        refuse_unprovable_blocks(directory, report_stage)
         report_stage("verify facts")
         differences = release_differences(release, deployed_manifest(directory / "data"))
         if not differences:
@@ -68,10 +77,21 @@ def remove_unused_checkouts():
             shutil.rmtree(checkout)
 
 
-def chain_identity(directory, environment):
+def chain_identity(directory, target):
     if (directory / ".env").exists():
         return shard.run_identity(directory)["chain_id"]
-    return f"{environment.upper()}_{time.time_ns():x}"
+    return target["chainName"]
+
+
+def refuse_second_genesis(identity_service, name):
+    listed = service_json(identity_service + "/directory")["shard"]
+    if listed and same(listed["chainId"], chain_felt(name)):
+        raise DeploymentRefused(f"{name} is open to players, and a chain is made once: bring its backup back "
+                                "with pnpm run restore. Nothing was removed")
+
+
+def chain_felt(name):
+    return "0x" + name.encode("ascii").hex()
 
 
 def load_inputs(environment):
@@ -126,6 +146,10 @@ def recorded_chain(directory):
         raise DeploymentRefused("Run directory has no readable chain identity; data was not overwritten") from None
 
 
+def holds_a_chain(directory):
+    return directory.exists() and any(not is_deployment_log(path) for path in directory.iterdir())
+
+
 def is_deployment_log(path):
     return path.name.startswith("deploy-") and path.suffix == ".log"
 
@@ -134,8 +158,8 @@ INCOMPLETE = "initialization is incomplete"
 
 
 def restart_unfinished(directory, inputs, release, report_stage):
-    chain = "0x" + inputs["chain_id"].encode("ascii").hex()
-    if not (directory.exists() and any(not is_deployment_log(path) for path in directory.iterdir())):
+    chain = chain_felt(inputs["chain_id"])
+    if not holds_a_chain(directory):
         return
     recorded = recorded_chain(directory)
     if not same(recorded, chain):
@@ -145,6 +169,7 @@ def restart_unfinished(directory, inputs, release, report_stage):
         return
     if differences != [INCOMPLETE]:
         raise DeploymentRefused("Shard cannot be reinitialized: " + "; ".join(differences))
+    refuse_second_genesis(identity_service_base(inputs["guardian_url"]), inputs["chain_id"])
     report_stage("restart unfinished shard")
     subprocess.run([*compose(directory), "down", "--volumes"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     for path in directory.iterdir():
@@ -158,7 +183,7 @@ def restart_unfinished(directory, inputs, release, report_stage):
 
 def unfinished_differences(data, inputs, release):
     required = ("native-world.json", "initialized.json", "init-configuration.json", "host-keys.json",
-                "host-accounts.json", "vrf-key.json", "gameplay-contracts.json", "chain-config.yaml", "harness.env")
+                "host-accounts.json", "vrf-key.json", "chain-config.yaml")
     if not all((data / name).exists() for name in required):
         return [INCOMPLETE]
     manifest = deployed_manifest(data)
@@ -168,14 +193,10 @@ def unfinished_differences(data, inputs, release):
     expected = {"shard": inputs["chain_id"].lower().replace("_", "-"), "chain_id": inputs["chain_id"],
                 "guardian_url": inputs["guardian_url"], "l2_gas_bound": inputs["l2_gas_bound"]}
     differences = [] if config == expected else ["shard identity or play bound differs"]
-    if not same(manifest["shard"].get("chainId"), "0x" + inputs["chain_id"].encode("ascii").hex()):
+    if not same(manifest["shard"].get("chainId"), chain_felt(inputs["chain_id"])):
         differences.append("chain identity differs")
-    guardian = shard.read_guardian_identity(inputs["guardian_url"])
-    if not same(manifest.get("shard", {}).get("guardianPublicKey"), guardian["guardianPublicKey"]):
-        differences.append("guardian identity differs")
-    # The next release continues the running shard: init registers it. Any other release difference replaces it.
-    table = [] if is_next_release(release, manifest) else release_table_differences(release, manifest)
-    return differences + table + fixed_differences(release, manifest)
+    grown = [difference for shipped in release["releases"] for difference in schema_differences(shipped, manifest)]
+    return differences + line_differences(release, manifest) + grown
 
 
 def write_build(directory, release):
@@ -192,7 +213,7 @@ def render_environment(inputs, images):
         "PUBLIC_RPC_URL": inputs["public_rpc_url"], "PUBLIC_HERALD_URL": inputs["public_herald_url"],
         "BLOCK_TIME": inputs["block_time"],
         "L2_GAS_BOUND": inputs["l2_gas_bound"],
-        "PLAYER_CAPACITY": inputs["player_capacity"],
+        "LAUNCHER_PUBLIC_KEY": inputs["launcher_public_key"], "RELAY_PUBLIC_KEY": inputs["relay_public_key"],
         # Each environment sizes its shard: a small staging playtest, a large perf or production shard.
         "HOST_UID": os.getuid(), "HOST_GID": os.getgid(),
     }
@@ -207,6 +228,65 @@ def check_operator_approval():
     if not os.environ.get("OPERATOR_TOKEN"):
         raise ValueError("Official deployment needs the protected operator credential wrapper")
 
+
+def refuse_unrecorded_storage(chain, init_image, report_stage=ignore_stage):
+    report_stage("check storage")
+    try:
+        subprocess.run([*shard.DOCKER, "run", "--rm", "--network", "none", "--entrypoint", "bun", init_image,
+                        "contracts/l3/world-native/scripts/stored-layouts.ts", "--recorded", chain],
+                       check=True, stdout=sys.stdout, stderr=sys.stderr)
+    except subprocess.CalledProcessError:
+        raise DeploymentRefused(f"contracts/l3/stored-layouts/{chain}.json does not record the storage this commit ships; "
+                                "the log says what to do. Nothing was changed") from None
+
+
+CHAIN_RECORDS = "contracts/l3/stored-layouts"
+
+
+def record_key(name):
+    line = (shard.ROOT / "deploy/release/native-release.ts").read_text()
+    return re.search(rf'export const {name} = "([^"]+)";', line).group(1)
+
+
+def chain_record(chain):
+    record = shard.ROOT / CHAIN_RECORDS / f"{chain}.json"
+    return json.loads(record.read_text()) if record.exists() else {}
+
+
+def recorded_release(chain):
+    return chain_record(chain).get(record_key("REGISTERED"))
+
+
+def recorded_schemas(chain):
+    return chain_record(chain).get(record_key("SCHEMAS_RUN"), [])
+
+
+def registered_release(data):
+    manifest = data / "native-world.json"
+    if not manifest.exists():
+        return None
+    registered = json.loads(manifest.read_text()).get("native", {}).get("releases", {})
+    return max(map(int, registered), default=None)
+
+
+def refuse_unrecorded_release(chain, data, release, report_stage=ignore_stage):
+    report_stage("check registered release")
+    registered = registered_release(data)
+    after = max([*([] if registered is None else [registered]), *(shipped["releaseId"] for shipped in release["releases"])],
+                default=None)
+    recorded = recorded_release(chain)
+    if recorded != after:
+        raise DeploymentRefused(
+            f"{chain} has registered releases up to {registered} and this deploy leaves it at {after}, but "
+            f"{CHAIN_RECORDS}/{chain}.json records {recorded}: land the record of what this deploy registers first "
+            f"(bun contracts/l3/world-native/scripts/stored-layouts.ts --registered {chain} {after}). Nothing was changed")
+    unrecorded = sorted({shipped["schema"] for shipped in release["releases"]} - set(recorded_schemas(chain)))
+    if unrecorded:
+        raise DeploymentRefused(
+            f"This deploy brings schema {', '.join(unrecorded)}, which {CHAIN_RECORDS}/{chain}.json does not list among "
+            f"the schemas {chain} runs, so the landing gate would stop proving the code still reads its rows: land the "
+            f"record first (bun contracts/l3/world-native/scripts/stored-layouts.ts --registered {chain} {after}). "
+            "Nothing was changed")
 
 
 def refuse_unregistrable_release(directory, report_stage=ignore_stage):
@@ -239,6 +319,53 @@ def running(directory, service):
 
 def container(name, field):
     return subprocess.check_output([*shard.DOCKER, "inspect", "--format", "{{" + field + "}}", name], text=True).strip()
+
+
+def pinned_node_image():
+    return re.search(r"^x-madara-image: &madara-image (\S+)$", (shard.ROOT / "deploy/shard/compose.yml").read_text(),
+                     re.MULTILINE).group(1)
+
+
+def node_on_another_image(directory):
+    """The node's container, running or stopped, when it holds another image than this checkout pins. A newer image
+    migrates the chain's database on its first start, after which the node it replaced can no longer open it."""
+    if not (directory / ".env").exists():
+        return None
+    listed = subprocess.check_output([*compose(directory), "ps", "--all", "--quiet", "--no-trunc", "madara"], text=True)
+    node = next(iter(listed.split()), None)
+    return node if node and container(node, ".Config.Image") != pinned_node_image() else None
+
+
+def keep_a_copy_the_running_node_opens(target, directory, report_stage=ignore_stage):
+    """Before another node image opens the production chain, a copy the running node opens is captured and
+    restore-tested on its image, captured again when that test fails (backup.py keep), so the way back is proven before
+    anything changes, then sent off the box under its own name, which the bucket keeps for ever. The dev chain keeps no
+    copy: its node stops and the new image opens the same volume. backup.py takes the box lock itself, so this runs
+    before the deployment takes it."""
+    node = node_on_another_image(directory) if target["environment"] == "production" else None
+    if not node:
+        return
+    report_stage("keep a copy for the running node")
+    project = shard.run_identity(directory)["project"]
+    copy = NODE_COPIES / f"{project}-before-node-{node[:12]}"
+    run_backup("keep", project, str(directory / "data"), str(copy))
+    run_backup("send", str(copy), str(OFFSITE_BUCKET), str(OWNER_KEY))
+
+
+def run_backup(*command):
+    subprocess.run(["sudo", "-n", sys.executable, str(shard.ROOT / "deploy/shard/backup.py"), *command],
+                   check=True, stdout=sys.stdout, stderr=sys.stderr)
+
+
+def replace_node_on_another_image(directory, report_stage=ignore_stage):
+    """Classes one node image compiled to native code do not load in another, which would run them on the VM until it
+    compiled each again on first use. The running node stops, its compiled classes go, and the initializer's warm-up
+    compiles every class for the pinned node before the shard is listed."""
+    if not node_on_another_image(directory):
+        return
+    report_stage("replace the node")
+    run_compose(directory, "stop", "madara")
+    run_compose(directory, "run", "--rm", "--no-deps", "--entrypoint", "rm", "madara", "-rf", "/data/native_classes")
 
 
 def start_herald(directory):
@@ -338,6 +465,11 @@ def start(directory, config, report_stage=ignore_stage):
     start_herald(directory)
     report_stage("wait for Herald identity")
     wait_for_identity(config)
+    if (directory / "data/initialized.json").exists():
+        report_stage("bring the chain to the release")
+        subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "init", "release"],
+                       check=True, stdout=sys.stdout, stderr=sys.stderr)
+    replace_node_on_another_image(directory, report_stage)
     report_stage("start services")
     subprocess.run([*compose(directory), "up", "-d", "--remove-orphans"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("initialise")
@@ -346,6 +478,14 @@ def start(directory, config, report_stage=ignore_stage):
                                    text=True, stderr=subprocess.PIPE).strip()
     if code != "0":
         raise RuntimeError(f"initialization exited {code}; read {directory / 'data'}/*.log")
+
+
+def refuse_unprovable_blocks(directory, report_stage=ignore_stage):
+    report_stage("check blocks")
+    unchecked = directory / "data" / shard.FIRST_UNCHECKED_BLOCK
+    if unchecked.exists():
+        raise DeploymentRefused(f"The services run, but the blocks from {unchecked.read_text()} did not pass the proof check; "
+                                f"read {directory / 'data' / 'provable-blocks.log'}")
 
 
 
@@ -359,9 +499,8 @@ def publish_releases(directory, config, report_stage=ignore_stage):
         replace_herald(directory)
         wait_for_identity(config)
     served = served_releases(config)
-    releases = sorted({*map(int, native["releases"]), native["releaseId"]})
-    unpublished = [release for release in releases
-                   if served.get(str(release), {}).get("schema") != native["activeSchema"]]
+    unpublished = [current["releaseId"] for current in native["current"].values()
+                   if served.get(str(current["releaseId"]), {}).get("schema") != native["activeSchema"]]
     if served != native["releases"] or unpublished:
         raise RuntimeError(f"Herald does not publish releases {unpublished or sorted(map(int, native['releases']))}")
 
@@ -379,49 +518,73 @@ def same(left, right):
 
 
 def release_differences(release, manifest):
-    """Every way the deployed shard differs from the release it was deployed from."""
-    return release_table_differences(release, manifest) + fixed_differences(release, manifest)
+    """Every way the deployed shard differs from the releases it was deployed from."""
+    return [difference for shipped in release["releases"]
+            for difference in [*release_table_differences(shipped, manifest),
+                               *schema_differences(shipped, manifest), *games_differences(shipped, manifest)]]
 
 
-def is_next_release(release, manifest):
-    """The image ships the release after the shard's: init registers it on the running shard, and the fixed parts
-    (schema, Games, verifier and account classes) must still match."""
-    return release["releaseId"] == manifest["native"]["releaseId"] + 1
+def grown_from():
+    """The schemas every row of which the current one still decodes."""
+    return list(dict.fromkeys(schema for record in sorted((shard.ROOT / CHAIN_RECORDS).glob("*.json"))
+                              for schema in json.loads(record.read_text()).get(record_key("SCHEMAS_RUN"), [])))
 
 
-def release_table_differences(release, manifest):
-    """What a registered release replaces: its id, its logic classes and its migration."""
-    native, classes = manifest["native"], release["classes"]
+def line_differences(release, manifest):
+    """The image's releases the shard has not registered must be the next ones: init registers them on the running
+    shard. One it has registered must still be what its family runs."""
+    registered = manifest["native"]["releases"]
+    last = max(map(int, registered))
+    coming = [shipped["releaseId"] for shipped in release["releases"] if str(shipped["releaseId"]) not in registered]
+    if coming != list(range(last + 1, last + 1 + len(coming))):
+        return [f"releases {coming} do not follow release {last}"]
+    return [difference for shipped in release["releases"] if str(shipped["releaseId"]) in registered
+            for difference in release_table_differences(shipped, manifest)]
+
+
+def release_table_differences(shipped, manifest):
+    """What a registered release replaces: its id, its schema, its logic classes and its migration."""
+    native = manifest["native"]
+    release_id, logic = shipped["releaseId"], shipped["classes"]["logic"]
+    current = native.get("current", {}).get(str(shipped["family"]))
+    if current is None:
+        return [f"family {shipped['family']} runs no release, release has {release_id}"]
     differences = []
-    if native["releaseId"] != release["releaseId"]:
-        differences.append(f"release id {native['releaseId']}, release has {release['releaseId']}")
-    for name in sorted(set(native["logic"]) | set(classes["logic"])):
-        if not same(native["logic"].get(name), classes["logic"].get(name)):
-            differences.append(f"{name} class {native['logic'].get(name)}, release has {classes['logic'].get(name)}")
-    if not same(native.get("migrationClassHash"), release["migrationClassHash"]):
-        differences.append(f"migration class {native.get('migrationClassHash')}, release has "
-                           f"{release['migrationClassHash']}")
+    if current["releaseId"] != release_id:
+        differences.append(f"release id {current['releaseId']}, release has {release_id}")
+    elif native["releases"][str(release_id)]["schema"] != shipped["schema"]:
+        differences.append(f"schema {native['releases'][str(release_id)]['schema']}, release has {shipped['schema']}")
+    for name in sorted(set(current["logic"]) | set(logic)):
+        if not same(current["logic"].get(name), logic.get(name)):
+            differences.append(f"{name} class {current['logic'].get(name)}, release has {logic.get(name)}")
+    if not same(current.get("migrationClassHash"), shipped["migrationClassHash"]):
+        differences.append(f"migration class {current.get('migrationClassHash')}, release has "
+                           f"{shipped['migrationClassHash']}")
     return differences
 
 
-def fixed_differences(release, manifest):
-    """What no release changes on a running shard: its schema, its Games, verifier and account classes."""
+def schema_differences(release, manifest):
+    """What no release changes on a running shard: the rows it holds."""
+    active = manifest["native"]["activeSchema"]
+    if active in (release["schema"], *grown_from()):
+        return []
+    return [f"schema {active}, which release schema {release['schema']} did not grow from"]
+
+
+def games_differences(release, manifest):
+    """What the deployer upgrades on a running shard: its Games, with the verifier Games calls."""
     native, classes = manifest["native"], release["classes"]
     differences = []
-    if native["activeSchema"] != release["schema"]:
-        differences.append(f"schema {native['activeSchema']}, release has {release['schema']}")
     if not same(native["gamesClassHash"], classes["games"]):
         differences.append(f"Games class {native['gamesClassHash']}, release has {classes['games']}")
     if not same(native.get("verifierClassHash"), classes.get("verifier")):
         differences.append(f"verifier class {native.get('verifierClassHash')}, release has {classes.get('verifier')}")
-    if not same(manifest["shard"].get("accountClassHash"), classes["account"]):
-        differences.append(f"account class {manifest['shard'].get('accountClassHash')}, release has {classes['account']}")
     return differences
 
 
 STAGES = (
-    "build images", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
-    "start services", "initialise", "publish releases", "verify facts",
+    "keep a copy for the running node", "build images", "check storage", "check registered release", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
+    "bring the chain to the release", "replace the node", "start services", "initialise", "publish releases", "check blocks", "verify facts",
 )
 
 

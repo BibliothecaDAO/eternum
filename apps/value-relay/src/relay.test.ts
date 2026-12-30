@@ -75,6 +75,7 @@ const fixture = () => {
       held.push(row);
       if (row.kind === "payment") withdrawals.delete(row.withdrawal.transactionHash);
     },
+    noteAnswers: async () => {},
     halt: async (reason) => {
       progress = { ...progress, halted: reason };
     },
@@ -390,6 +391,45 @@ it("sets aside a permanently refused claim and pays the next claim without retry
   expect(f.single.pay).toHaveBeenCalledWith(later, "0x123");
   await f.run();
   expect(f.single.pay).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  "cosigner_unavailable",
+  "cosigner_wallet_change_waiting",
+  "cosigner_wallet_differs",
+  "cosigner_account_identity_changed",
+])("ends a paid, a held and a refused payout the same whatever the co-signer answered: %s", async (answer) => {
+  const f = fixture();
+  const closed = { ...withdrawal, transactionHash: "0xc1" };
+  const refused = { ...withdrawal, transactionHash: "0xc2" };
+  f.ports.shard.eventsPage = () => Effect.succeed({ ...block, withdrawals: [withdrawal, closed, refused] });
+  const answers = new Map([
+    [closed.transactionHash, "ledger_season_closed"],
+    [refused.transactionHash, answer],
+  ]);
+  const pay = vi.fn((claim: Withdrawal) => {
+    const operation = answers.get(claim.transactionHash);
+    return operation ? Effect.fail(new RelayFailure({ operation })) : Effect.void;
+  });
+  f.single.pay = pay;
+  const asked = () => pay.mock.calls.map(([claim]) => claim.transactionHash);
+  const left = async () => ({
+    queued: (await f.store.withdrawals()).map((row) => row.transactionHash),
+    held: (await f.store.held()).map((row) => row.kind === "payment" && row.withdrawal.transactionHash),
+  });
+
+  expect(await f.run()).toMatchObject({ status: "ready", deferred: [{ key: "0xc2", reason: answer }] });
+  expect(asked()).toEqual([withdrawal.transactionHash, "0xc1", "0xc2"]);
+  expect(await left()).toEqual({ queued: ["0xc2"], held: ["0xc1"] });
+
+  await f.run();
+  expect(asked().slice(3)).toEqual(["0xc2"]);
+  expect(await left()).toEqual({ queued: ["0xc2"], held: ["0xc1"] });
+
+  answers.delete("0xc2");
+  expect(await f.run()).toMatchObject({ status: "ready", deferred: [] });
+  expect(asked().slice(4)).toEqual(["0xc2"]);
+  expect(await left()).toEqual({ queued: [], held: ["0xc1"] });
 });
 
 it("reports an unlinked player's receipt before payout and keeps an unlock refusal in the retry queue", async () => {

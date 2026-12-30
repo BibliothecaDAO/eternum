@@ -13,11 +13,12 @@ export type Message = Record<string, unknown> & { type: string; seq?: number; ep
 export interface Subject {
   game: string;
   actor?: string;
+  visit?: string;
   models?: string[];
 }
 
-export const streamUrl = (base: string, { game, actor, models }: Subject) =>
-  heraldStreamUrl(base, { id: game, actor, models });
+export const streamUrl = (base: string, { game, actor, visit, models }: Subject) =>
+  heraldStreamUrl(base, { id: game, actor, visit, models });
 
 const SUBJECTS_PER_GAME = 3;
 const HEAD_WAIT_MS = 10_000;
@@ -197,6 +198,10 @@ export class StreamClient {
     this.open(request, false);
   }
 
+  select(actor: string | null, visit: string | null = null) {
+    this.socket!.send(JSON.stringify({ type: "select_actor", actor, visit }));
+  }
+
   kill() {
     const socket = this.socket;
     this.socket = undefined;
@@ -223,10 +228,10 @@ export class StreamClient {
   }
 
   state(): Map<string, string> {
-    return this.statesAtHeads().at(-1)?.rows ?? new Map();
+    return stateAfter(this.messages);
   }
 
-  statesAtHeads(): HeadState[] {
+  statesAtHeads(): Generator<HeadState> {
     return headStates(this.messages);
   }
 }
@@ -236,13 +241,11 @@ interface HeadState {
   rows: Map<string, string>;
 }
 
-function headStates(messages: Message[]): HeadState[] {
-  const states: HeadState[] = [];
+function* headStates(messages: Message[]): Generator<HeadState> {
   const rows = new Map<string, string>();
   let previous: Message | undefined;
   for (const message of messages) {
-    if (message.type === "head" && !isClockHead(message))
-      states.push({ block: message.block as number, rows: new Map(rows) });
+    if (message.type === "head" && !isClockHead(message)) yield { block: message.block as number, rows: new Map(rows) };
     if (message.type === "snapshot" && previous?.type !== "snapshot") rows.clear();
     if (message.type === "snapshot")
       for (const row of message.rows as { key: string; value: unknown }[])
@@ -254,7 +257,13 @@ function headStates(messages: Message[]): HeadState[] {
     }
     previous = message;
   }
-  return [...states, { block: "end", rows }];
+  yield { block: "end", rows };
+}
+
+export function stateAfter(messages: Message[]): Map<string, string> {
+  let rows = new Map<string, string>();
+  for (const state of headStates(messages)) rows = state.rows;
+  return rows;
 }
 
 export async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
@@ -419,9 +428,9 @@ function recordStream(answers: Answers, phase: string, name: string, client: Str
   const messages = comparable(client.messages);
   if (order === "in order") return answers.record(`${phase} stream messages in order`, name, messages.join("\n"));
   answers.record(`${phase} stream messages`, name, messages.sort().join("\n"));
-  client.statesAtHeads().forEach((state, index) => {
-    answers.record(`${phase} stream state at heads`, `${name} ${index} ${state.block}`, stateLines(state).join("\n"));
-  });
+  let index = 0;
+  for (const state of client.statesAtHeads())
+    answers.record(`${phase} stream state at heads`, `${name} ${index++} ${state.block}`, stateLines(state).join("\n"));
 }
 
 function receiptArrivals(

@@ -97,18 +97,18 @@
   },
   "fragment": {
     "art": "fragment",
-    "label": "Ancient Fragment",
+    "label": "Fragments",
     "family": "Resources",
     "resourceId": 24
   },
   "realm": {
     "art": "realm",
-    "label": "Realm · level 2",
+    "label": "Realm",
     "family": "Structures"
   },
   "camp": {
     "art": "camp",
-    "label": "Camp",
+    "label": "Conscription Camp",
     "family": "Structures"
   },
   "hyperstructure": {
@@ -127,9 +127,9 @@
     "family": "Controls"
   },
   "explore": {
-    "art": "explore",
+    "art": "map",
     "label": "Explore",
-    "family": "Actions"
+    "family": "Places"
   },
   "attack": {
     "art": "attack",
@@ -137,9 +137,9 @@
     "family": "Actions"
   },
   "build": {
-    "art": "build",
+    "art": "labor",
     "label": "Build",
-    "family": "Controls"
+    "family": "Resources"
   },
   "trade": {
     "art": "trade",
@@ -152,19 +152,19 @@
     "family": "Controls"
   },
   "victory": {
-    "art": "victory",
+    "art": "crown",
     "label": "Victory points",
-    "family": "Statuses"
+    "family": "Places"
   },
   "settings": {
     "art": "settings",
     "label": "Settings",
-    "family": "HUD"
+    "family": "Places"
   },
   "chat": {
     "art": "chat",
     "label": "Message",
-    "family": "Controls"
+    "family": "Places"
   },
   "map-army": {
     "art": "map-army",
@@ -436,13 +436,18 @@
     "family": "Resources",
     "resourceId": 58
   },
+  "merge-troops": {
+    "art": "merge-troops",
+    "label": "Merge troops",
+    "family": "Actions"
+  },
   "transfer": {
     "art": "transfer",
     "label": "Transfer resources",
     "family": "Actions"
   },
   "military": {
-    "art": "military",
+    "art": "map-army",
     "label": "Military",
     "family": "Controls"
   },
@@ -454,10 +459,10 @@
   "map": {
     "art": "map",
     "label": "World Map",
-    "family": "Controls"
+    "family": "Places"
   },
   "guild": {
-    "art": "guild",
+    "art": "people",
     "label": "Guild",
     "family": "Controls"
   },
@@ -554,7 +559,7 @@
   "crown": {
     "art": "crown",
     "label": "Crown",
-    "family": "Controls"
+    "family": "Places"
   },
   "pickaxe": {
     "art": "pickaxe",
@@ -579,7 +584,7 @@
   "star": {
     "art": "star",
     "label": "Star",
-    "family": "Controls"
+    "family": "Places"
   },
   "flame": {
     "art": "flame",
@@ -589,7 +594,7 @@
   "sun": {
     "art": "sun",
     "label": "Sun",
-    "family": "Controls"
+    "family": "Places"
   },
   "moon": {
     "art": "moon",
@@ -602,14 +607,14 @@
     "family": "Controls"
   },
   "target": {
-    "art": "target",
+    "art": "attack",
     "label": "Target",
     "family": "Controls"
   },
   "calendar": {
-    "art": "calendar",
+    "art": "sun",
     "label": "Calendar",
-    "family": "Controls"
+    "family": "Places"
   },
   "expand": {
     "art": "expand",
@@ -682,7 +687,7 @@
     "family": "Controls"
   },
   "flag": {
-    "art": "flag",
+    "art": "deploy",
     "label": "Flag",
     "family": "Controls"
   },
@@ -876,7 +881,7 @@
   "chronicles": {
     "art": "chronicles",
     "label": "Chronicles",
-    "family": "Shell"
+    "family": "Places"
   },
   "news": {
     "art": "news",
@@ -909,17 +914,17 @@
     "family": "Statuses"
   },
   "strength": {
-    "art": "strength",
+    "art": "attack",
     "label": "Strength",
     "family": "Statuses"
   },
   "claim": {
-    "art": "claim",
+    "art": "reward-chest",
     "label": "Claim",
-    "family": "Actions"
+    "family": "Places"
   },
   "raid": {
-    "art": "raid",
+    "art": "attack",
     "label": "Raid",
     "family": "Actions"
   },
@@ -1000,12 +1005,12 @@
   },
   "workers-hut": {
     "art": "workers-hut",
-    "label": "Workers hut",
+    "label": "Workers Hut",
     "family": "Structures"
   },
   "war-hall": {
-    "art": "war-hall",
-    "label": "War hall",
+    "art": "range",
+    "label": "Range",
     "family": "Structures"
   },
   "supply-yard": {
@@ -1015,7 +1020,7 @@
   },
   "scout-lodge": {
     "art": "scout-lodge",
-    "label": "Scout lodge",
+    "label": "Scouts' lodge",
     "family": "Structures"
   },
   "hearth": {
@@ -1024,7 +1029,7 @@
     "family": "Structures"
   },
   "fields": {
-    "art": "fields",
+    "art": "wheat",
     "label": "Fields",
     "family": "Research"
   },
@@ -1034,13 +1039,13 @@
     "family": "Structures"
   },
   "tools": {
-    "art": "tools",
+    "art": "labor",
     "label": "Tools",
     "family": "Research"
   },
   "storehouse": {
     "art": "storehouse",
-    "label": "Storehouse",
+    "label": "Storeroom",
     "family": "Structures"
   },
   "drill": {
@@ -1050,12 +1055,12 @@
   },
   "rations": {
     "art": "rations",
-    "label": "Rations",
+    "label": "Rations Depot",
     "family": "Research"
   },
   "final-seal": {
     "art": "final-seal",
-    "label": "Ancient Seal",
+    "label": "Season Pass",
     "family": "Resources"
   },
   "army-capacity": {
@@ -1089,9 +1094,9 @@
     "family": "Statuses"
   },
   "reward": {
-    "art": "reward",
+    "art": "star",
     "label": "Reward",
-    "family": "Shell"
+    "family": "Places"
   },
   "stable": {
     "art": "stable",
@@ -1149,9 +1154,9 @@
     "family": "Minimap"
   },
   "produce": {
-    "art": "production",
+    "art": "labor",
     "label": "Produce",
-    "family": "Actions"
+    "family": "Resources"
   },
   "capacity": {
     "art": "resources",
@@ -1295,11 +1300,6 @@
     "label": "Choose skill",
     "family": "HUD"
   },
-  "twitter": {
-    "art": "twitter",
-    "label": "Twitter",
-    "family": "Brands"
-  },
   "map-realm-0": {
     "art": "map-realm-0",
     "label": "Settlement hex emblem",
@@ -1321,9 +1321,9 @@
     "family": "Minimap"
   },
   "reward-chest": {
-    "rewardChest": "band-4-sealed",
     "label": "Reward chest",
-    "family": "Rewards"
+    "family": "Rewards",
+    "art": "reward-chest"
   },
   "reward-chest-0": {
     "rewardChest": "band-0-sealed",
@@ -1660,7 +1660,7 @@
     "family": "Aspects"
   },
   "combat-blade": {
-    "art": "combat-blade",
+    "art": "attack",
     "label": "Melee",
     "family": "Combat"
   },
@@ -1675,22 +1675,22 @@
     "family": "Banes"
   },
   "bane-blood-moon": {
-    "art": "bane-blood-moon",
+    "art": "attack",
     "label": "Blood Moon",
     "family": "Banes"
   },
   "bane-mist-tide": {
-    "art": "bane-mist-tide",
+    "art": "move",
     "label": "Mist Tide",
     "family": "Banes"
   },
   "bane-ash-fall": {
-    "art": "bane-ash-fall",
+    "art": "wheat",
     "label": "Ash Fall",
     "family": "Banes"
   },
   "bane-altar-curse": {
-    "art": "bane-altar-curse",
+    "art": "beasts",
     "label": "Altar Curse",
     "family": "Banes"
   },
@@ -1890,24 +1890,24 @@
     "family": "Shop"
   },
   "pack-refills-10": {
-    "art": "pack-refills-10",
+    "art": "item-stamina-refill",
     "label": "10x Stamina Refills",
     "family": "Shop"
   },
   "pack-rerolls-10": {
-    "art": "pack-rerolls-10",
+    "art": "item-oath-reroll",
     "label": "10x Oath Rerolls",
     "family": "Shop"
   },
   "pack-fill-relics-10": {
-    "art": "pack-fill-relics-10",
+    "art": "item-fill-relics",
     "label": "10x Fill Relics",
     "family": "Shop"
   },
   "shop": {
     "art": "shop",
     "label": "Shop",
-    "family": "Shell"
+    "family": "Places"
   },
   "bane-stand": {
     "art": "bane-stand",
@@ -1930,7 +1930,7 @@
     "family": "Quests"
   },
   "quest-cartographers": {
-    "art": "quest-cartographers",
+    "art": "map",
     "label": "Cartographers",
     "family": "Quests"
   },
@@ -1940,17 +1940,17 @@
     "family": "Triumphs"
   },
   "triumph-second-wind": {
-    "art": "triumph-second-wind",
+    "art": "move",
     "label": "Second Wind",
     "family": "Triumphs"
   },
   "triumph-pale-moon": {
-    "art": "triumph-pale-moon",
+    "art": "attack",
     "label": "Pale Moon",
     "family": "Triumphs"
   },
   "triumph-spoils": {
-    "art": "triumph-spoils",
+    "art": "beasts",
     "label": "Spoils",
     "family": "Triumphs"
   },
@@ -1988,5 +1988,310 @@
     "token": "brand-bnb",
     "label": "BNB Chain",
     "family": "Brands"
+  },
+  "item-sword": {
+    "art": "item-sword",
+    "label": "Sword",
+    "family": "Shop"
+  },
+  "item-shield": {
+    "art": "item-shield",
+    "label": "Shield",
+    "family": "Shop"
+  },
+  "pack-swords-shields-5": {
+    "art": "pack-swords-shields-5",
+    "label": "Swords and Shields",
+    "family": "Shop"
+  },
+  "labor-store": {
+    "art": "labor-store",
+    "label": "Labor store",
+    "family": "Structures"
+  },
+  "wheat-store": {
+    "art": "wheat-store",
+    "label": "Wheat store",
+    "family": "Structures"
+  },
+  "troop-store": {
+    "art": "troop-store",
+    "label": "Troop store",
+    "family": "Structures"
+  },
+  "pond": {
+    "art": "pond",
+    "label": "Pond",
+    "family": "Structures"
+  },
+  "garden": {
+    "art": "garden",
+    "label": "Garden",
+    "family": "Structures"
+  },
+  "meadow": {
+    "art": "meadow",
+    "label": "Meadow",
+    "family": "Structures"
+  },
+  "orchard": {
+    "art": "orchard",
+    "label": "Orchard",
+    "family": "Structures"
+  },
+  "grove": {
+    "art": "grove",
+    "label": "Grove",
+    "family": "Structures"
+  },
+  "pasture": {
+    "art": "pasture",
+    "label": "Pasture",
+    "family": "Structures"
+  },
+  "troop-skin-sunforged-brass": {
+    "art": "troop-skin-sunforged-brass",
+    "label": "Sunforged Brass",
+    "family": "Troops"
+  },
+  "troop-skin-alabaster-choir": {
+    "art": "troop-skin-alabaster-choir",
+    "label": "Alabaster Choir",
+    "family": "Troops"
+  },
+  "troop-skin-vitriol-scorch": {
+    "art": "troop-skin-vitriol-scorch",
+    "label": "Vitriol Scorch",
+    "family": "Troops"
+  },
+  "troop-skin-astral-compass": {
+    "art": "troop-skin-astral-compass",
+    "label": "Astral Compass",
+    "family": "Troops"
+  },
+  "troop-skin-gilded-bone": {
+    "art": "troop-skin-gilded-bone",
+    "label": "Gilded Bone",
+    "family": "Troops"
+  },
+  "army-knight-plain-none": {
+    "army": "knight-plain-none",
+    "label": "Knight, no Aspect",
+    "family": "Armies"
+  },
+  "army-knight-plain-giants": {
+    "army": "knight-plain-giants",
+    "label": "Knight, Order of Giants",
+    "family": "Armies"
+  },
+  "army-knight-plain-perfection": {
+    "army": "knight-plain-perfection",
+    "label": "Knight, Order of Perfection",
+    "family": "Armies"
+  },
+  "army-knight-plain-rage": {
+    "army": "knight-plain-rage",
+    "label": "Knight, Order of Rage",
+    "family": "Armies"
+  },
+  "army-knight-plain-fox": {
+    "army": "knight-plain-fox",
+    "label": "Knight, Order of the Fox",
+    "family": "Armies"
+  },
+  "army-knight-plain-twins": {
+    "army": "knight-plain-twins",
+    "label": "Knight, Order of the Twins",
+    "family": "Armies"
+  },
+  "army-knight-plain-fury": {
+    "army": "knight-plain-fury",
+    "label": "Knight, Order of Fury",
+    "family": "Armies"
+  },
+  "army-knight-plain-reflection": {
+    "army": "knight-plain-reflection",
+    "label": "Knight, Order of Reflection",
+    "family": "Armies"
+  },
+  "army-knight-plain-detection": {
+    "army": "knight-plain-detection",
+    "label": "Knight, Order of Detection",
+    "family": "Armies"
+  },
+  "army-knight-plain-skill": {
+    "army": "knight-plain-skill",
+    "label": "Knight, Order of Skill",
+    "family": "Armies"
+  },
+  "army-knight-plain-brilliance": {
+    "army": "knight-plain-brilliance",
+    "label": "Knight, Order of Brilliance",
+    "family": "Armies"
+  },
+  "army-knight-plain-protection": {
+    "army": "knight-plain-protection",
+    "label": "Knight, Order of Protection",
+    "family": "Armies"
+  },
+  "army-knight-plain-power": {
+    "army": "knight-plain-power",
+    "label": "Knight, Order of Power",
+    "family": "Armies"
+  },
+  "army-knight-plain-titans": {
+    "army": "knight-plain-titans",
+    "label": "Knight, Order of Titans",
+    "family": "Armies"
+  },
+  "army-knight-plain-vitriol": {
+    "army": "knight-plain-vitriol",
+    "label": "Knight, Order of Vitriol",
+    "family": "Armies"
+  },
+  "army-knight-plain-anger": {
+    "army": "knight-plain-anger",
+    "label": "Knight, Order of Anger",
+    "family": "Armies"
+  },
+  "army-knight-plain-enlightenment": {
+    "army": "knight-plain-enlightenment",
+    "label": "Knight, Order of Enlightenment",
+    "family": "Armies"
+  },
+  "army-knight-sunforged-brass-prowess": {
+    "army": "knight-sunforged-brass-prowess",
+    "label": "Knight, sunforged-brass, Prowess",
+    "family": "Armies"
+  },
+  "army-knight-alabaster-choir-luminary": {
+    "army": "knight-alabaster-choir-luminary",
+    "label": "Knight, alabaster-choir, Luminary",
+    "family": "Armies"
+  },
+  "army-knight-vitriol-scorch-havoc": {
+    "army": "knight-vitriol-scorch-havoc",
+    "label": "Knight, vitriol-scorch, Havoc",
+    "family": "Armies"
+  },
+  "army-knight-astral-compass-insight": {
+    "army": "knight-astral-compass-insight",
+    "label": "Knight, astral-compass, Insight",
+    "family": "Armies"
+  },
+  "army-paladin-plain-none": {
+    "army": "paladin-plain-none",
+    "label": "Paladin, no Aspect",
+    "family": "Armies"
+  },
+  "army-paladin-plain-prowess": {
+    "army": "paladin-plain-prowess",
+    "label": "Paladin, Prowess",
+    "family": "Armies"
+  },
+  "army-paladin-plain-luminary": {
+    "army": "paladin-plain-luminary",
+    "label": "Paladin, Luminary",
+    "family": "Armies"
+  },
+  "army-paladin-plain-havoc": {
+    "army": "paladin-plain-havoc",
+    "label": "Paladin, Havoc",
+    "family": "Armies"
+  },
+  "army-paladin-plain-insight": {
+    "army": "paladin-plain-insight",
+    "label": "Paladin, Insight",
+    "family": "Armies"
+  },
+  "army-archer-plain-none": {
+    "army": "archer-plain-none",
+    "label": "Archer, no Aspect",
+    "family": "Armies"
+  },
+  "army-archer-plain-prowess": {
+    "army": "archer-plain-prowess",
+    "label": "Archer, Prowess",
+    "family": "Armies"
+  },
+  "army-archer-plain-luminary": {
+    "army": "archer-plain-luminary",
+    "label": "Archer, Luminary",
+    "family": "Armies"
+  },
+  "army-archer-plain-havoc": {
+    "army": "archer-plain-havoc",
+    "label": "Archer, Havoc",
+    "family": "Armies"
+  },
+  "army-archer-plain-insight": {
+    "army": "archer-plain-insight",
+    "label": "Archer, Insight",
+    "family": "Armies"
+  },
+  "army-archer-gilded-bone-none": {
+    "army": "archer-gilded-bone-none",
+    "label": "Archer, gilded-bone, no Aspect",
+    "family": "Armies"
+  },
+  "army-archer-gilded-bone-prowess": {
+    "army": "archer-gilded-bone-prowess",
+    "label": "Archer, gilded-bone, Prowess",
+    "family": "Armies"
+  },
+  "army-archer-gilded-bone-luminary": {
+    "army": "archer-gilded-bone-luminary",
+    "label": "Archer, gilded-bone, Luminary",
+    "family": "Armies"
+  },
+  "army-archer-gilded-bone-havoc": {
+    "army": "archer-gilded-bone-havoc",
+    "label": "Archer, gilded-bone, Havoc",
+    "family": "Armies"
+  },
+  "army-archer-gilded-bone-insight": {
+    "army": "archer-gilded-bone-insight",
+    "label": "Archer, gilded-bone, Insight",
+    "family": "Armies"
+  },
+  "skins": {
+    "label": "Skins",
+    "family": "Places",
+    "art": "skins"
+  },
+  "hyperstructure-sign": {
+    "art": "hyperstructure-sign",
+    "label": "Hyperstructure",
+    "family": "Minimap"
+  },
+  "range": {
+    "art": "range",
+    "label": "Range",
+    "family": "Structures"
+  },
+  "pack-boon": {
+    "art": "pack-boon",
+    "label": "Boon Pack",
+    "family": "Shop"
+  },
+  "pack-boss": {
+    "art": "pack-boss",
+    "label": "Boss Pack",
+    "family": "Shop"
+  },
+  "keeper": {
+    "art": "keeper",
+    "label": "Keeper",
+    "family": "Places"
+  },
+  "shepherd": {
+    "art": "shepherd",
+    "label": "Shepherd",
+    "family": "Places"
+  },
+  "tavern": {
+    "art": "tavern",
+    "label": "Tavern",
+    "family": "Structures"
   }
 }

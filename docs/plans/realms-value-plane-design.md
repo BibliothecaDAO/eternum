@@ -36,9 +36,9 @@ built yet; the owner decisions it needs are listed at the end.
 - **Prediction market** is an external Dojo world on mainnet (Gnosis-CTF clone, vault model, ~47 entrypoints across two
   contracts), resolved by a same-chain oracle read of `prize_distribution_systems.blitz_get_winner`, fed by its own
   Torii; the client surface was excised in `5051303e58e`. Its oracle is exactly what an L3 move breaks.
-- **Names**: `accountName` in the account store has no writer left (the Controller `username()` path went with
-  Cartridge), so every player is `Player-<6 hex>`; `set_address_name` is global per address, requires a structure, and
-  its uniqueness assert is commented out (`systems/name/contracts.cairo:31`).
+- **Names**: `accountName` in the account store has no writer left, so every player is `Player-<6 hex>`.
+  `set_address_name` is global per address, requires a structure, and its uniqueness assert is commented out
+  (`systems/name/contracts.cairo:31`).
 
 ## 1. One principle, one primitive
 
@@ -101,13 +101,12 @@ The phase-2 `blitz_ledger` becomes `game_ledger`; same entrypoints, format-agnos
 
 ## 3. Names — an identity fact, mirrored
 
-The display name is chosen once at first SIWS sign-in in `apps/web` (Controller users get it prefilled from Cartridge,
-every other wallet types one), stored on the better-auth user with a case-insensitive unique index, 3–20 characters,
-changeable there. The ledger, leaderboards and the web resolve `owner → name` from that table. The L3 `AddressName` row
-stays what it already is — a mirror: the client writes `set_address_name` from the gameplay account at settle with the
-name from the identity session (the same call it makes today, with a real name instead of `Player-…`), and a redeployed
-L3 is re-mirrored on the next settle. No contract change; the unused `accountName` store field and its `Player-`
-fallback go.
+Players choose a display name on first sign-in. It is stored on the better-auth user with a case-insensitive unique
+index, 3–20 characters, changeable there. The ledger, leaderboards and the web resolve `owner → name` from that table.
+The L3 `AddressName` row stays what it already is — a mirror: the client writes `set_address_name` from the gameplay
+account at settle with the name from the identity session (the same call it makes today, with a real name instead of
+`Player-…`), and a redeployed L3 is re-mirrored on the next settle. No contract change; the unused `accountName` store
+field and its `Player-` fallback go.
 
 ## 4. Collectibles — import is straightforward, granting moves to L2
 

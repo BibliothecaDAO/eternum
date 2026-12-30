@@ -241,7 +241,7 @@ it("signs the prepared execution's hash with the passkey, sends it through the p
     WALLET,
     typedData.getMessageHash(execution as unknown as TypedData, WALLET.address),
   );
-  expect(execute).toHaveBeenCalledWith(execution, ["0x4", "0x9"]);
+  expect(execute).toHaveBeenCalledWith(execution, ["0x4", "0x9"], undefined);
   expect(signed).toHaveBeenCalledOnce();
   expect(signed).toHaveBeenCalledWith("0xtx");
   // The wallet pays its fee in LORDS, inside the execution: no STRK is read.
@@ -268,7 +268,7 @@ it("keeps a default wallet's send from the moment its passkey is asked, and forg
   });
   answer.sign(["0x4", "0x9"]);
   await expect(late).resolves.toEqual({ kind: "landed" });
-  expect(execute).toHaveBeenCalledWith(execution, ["0x4", "0x9"]);
+  expect(execute).toHaveBeenCalledWith(execution, ["0x4", "0x9"], undefined);
   expect(uncertainSendOf(WALLET.address)).toBeUndefined();
 
   passkey.sign.mockImplementationOnce(
@@ -331,8 +331,8 @@ it("keeps a send whose paymaster answer was lost, and sends again only the same 
     kind: "landed",
   });
   expect(execute.mock.calls).toEqual([
-    [execution, ["0x4", "0x9"]],
-    [execution, ["0x4", "0x9"]],
+    [execution, ["0x4", "0x9"], undefined],
+    [execution, ["0x4", "0x9"], undefined],
   ]);
   expect(passkey.sign).toHaveBeenCalledTimes(1);
   expect(uncertainSendOf(WALLET.address)).toBeUndefined();

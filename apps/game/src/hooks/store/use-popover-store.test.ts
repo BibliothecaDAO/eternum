@@ -9,8 +9,8 @@ import { usePopoverStore } from "./use-popover-store";
 const PLAY_OPENS_AT = 100;
 const clock = { now: 0 };
 
-const openProductionFromAnEntrance = () =>
-  usePopoverStore.getState().openSurface({ id: "production", content: null, anchor: "right-edge" });
+const openMarketFromAnEntrance = () =>
+  usePopoverStore.getState().openSurface({ id: "market", content: null, anchor: "right-edge" });
 
 const told = () => useEventFeedStore.getState().notices.map((notice) => notice.title);
 
@@ -26,7 +26,7 @@ beforeEach(() => {
 describe("an order surface", () => {
   it("does not open before play opens, whichever entrance asks, and the player is told when it does", () => {
     const startsIn = refusalBefore(PLAY_OPENS_AT, clock.now);
-    openProductionFromAnEntrance();
+    openMarketFromAnEntrance();
     expect(usePopoverStore.getState().openId).toBeNull();
     expect(told()).toEqual([startsIn]);
     useEventFeedStore.getState().dismiss();
@@ -37,8 +37,8 @@ describe("an order surface", () => {
 
   it("opens once play opens", () => {
     clock.now = PLAY_OPENS_AT;
-    openProductionFromAnEntrance();
-    expect(usePopoverStore.getState().openId).toBe("production");
+    openMarketFromAnEntrance();
+    expect(usePopoverStore.getState().openId).toBe("market");
     expect(told()).toEqual([]);
   });
 });

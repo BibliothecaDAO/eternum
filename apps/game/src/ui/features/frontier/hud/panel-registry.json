@@ -4,174 +4,267 @@
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "shop", "action": "open-army" },
-    "dev": { "action": "open-army" }
-  },
-  "army-tray": {
-    "label": "Army Tray",
-    "category": "hud-surface",
-    "viewports": ["phone"],
-    "selector": ".frontier-army-tray-panel",
-    "local": { "kind": "lab-game", "scenario": "shop", "action": "pick-army" },
-    "dev": { "action": "pick-army" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "shop",
+      "action": "open-army"
+    },
+    "dev": {
+      "action": "open-army"
+    }
   },
   "realm": {
     "label": "Realm",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
     "selector": "section[aria-label='Realm']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-realm" },
-    "dev": { "action": "open-realm" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-realm"
+    },
+    "dev": {
+      "action": "open-realm"
+    }
   },
   "research": {
     "label": "Research",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
     "selector": "section[aria-label='Research']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Research" },
-    "dev": { "action": "open-place", "target": "Research" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-place",
+      "target": "Research"
+    },
+    "dev": {
+      "action": "open-place",
+      "target": "Research"
+    }
   },
   "shop": {
     "label": "Shop",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
     "selector": "section[data-kit-frame][aria-label='Shop'], [data-kit-sheet][aria-label='Shop']",
-    "local": { "kind": "lab-game", "scenario": "shop", "action": "open-shop" },
-    "dev": { "action": "open-shop" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "shop",
+      "action": "open-shop"
+    },
+    "dev": {
+      "action": "open-shop"
+    }
   },
   "shop-confirm": {
     "label": "Shop Confirm",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-shop-confirm] [role='alertdialog']",
-    "local": { "kind": "lab-game", "scenario": "shop", "action": "open-shop-confirm" },
-    "dev": { "action": "lab-only" }
+    "selector": "[data-kit-sheet][aria-label='Season Pass']",
+    "local": {
+      "kind": "lab-game",
+      "scenario": "shop",
+      "action": "open-shop-confirm"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "season": {
     "label": "Season",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
     "selector": "section[aria-label^='Season']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Season" },
-    "dev": { "action": "open-place", "target": "Season" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-place",
+      "target": "Season"
+    },
+    "dev": {
+      "action": "open-place",
+      "target": "Season"
+    }
   },
   "oath-pick": {
     "label": "Oath Pick",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
     "selector": "[data-oath-pick]",
-    "local": { "kind": "lab-game", "scenario": "oath-pick", "action": "pick-army" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "oath-pick",
+      "action": "pick-army"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "deploy": {
     "label": "Deploy",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label='Deploy']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-deploy" },
-    "dev": { "action": "open-deploy" }
-  },
-  "season-over": {
-    "label": "Season Over",
-    "category": "overlay-sheet",
-    "viewports": ["desktop", "phone"],
-    "selector": ".season-recap",
-    "local": { "kind": "route", "path": "/lab/kit/hud/season-over" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-deploy"
+    },
+    "dev": {
+      "action": "open-deploy"
+    }
   },
   "day-done": {
     "label": "Day Done",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
-    "selector": ".day-done",
-    "local": { "kind": "route", "path": "/lab/kit/hud/day-done" },
-    "dev": { "action": "lab-only" }
+    "selector": "[data-day-end]",
+    "local": {
+      "kind": "route",
+      "path": "/lab/kit/hud/day-done"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "deep-site": {
     "label": "Deep Site",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "deep", "action": "open-deep-site" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "deep",
+      "action": "open-deep-site"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "other-army": {
     "label": "Other Army",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "deep-army-battle", "action": "open-structure", "entityId": 401 },
-    "dev": { "action": "lab-only" }
-  },
-  "ruin": {
-    "label": "Ruin",
-    "category": "selection-card",
-    "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "ruin-fight", "action": "open-neighbor-sheet", "anySheet": true },
-    "dev": { "action": "lab-only" }
+    "selector": "[data-army-side=\"enemy\"]",
+    "local": {
+      "kind": "lab-game",
+      "scenario": "deep-army-battle",
+      "action": "open-enemy-army",
+      "entityId": 401
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "rift": {
     "label": "Rift",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "painted-buildings", "action": "open-structure", "entityId": 713 },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "painted-buildings",
+      "action": "open-structure",
+      "entityId": 713
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "camp": {
     "label": "Camp",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "camp", "action": "open-neighbor-sheet", "anySheet": true },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "camp",
+      "action": "open-neighbor-sheet",
+      "anySheet": true
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "well": {
     "label": "Well",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label='Well']",
-    "local": { "kind": "lab-game", "scenario": "map-sites", "action": "open-neighbor-sheet", "label": "Well" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "map-sites",
+      "action": "open-neighbor-sheet",
+      "label": "Well"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "shrine": {
     "label": "Shrine",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label='Shrine']",
-    "local": { "kind": "lab-game", "scenario": "map-sites", "action": "open-neighbor-sheet", "label": "Shrine" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "map-sites",
+      "action": "open-neighbor-sheet",
+      "label": "Shrine"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "realm-spire": {
     "label": "Realm Spire",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label='Spire']:has([data-spire-depths])",
-    "local": { "kind": "lab-game", "scenario": "discovered-spire", "action": "open-spire" },
-    "dev": { "action": "open-spire" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "discovered-spire",
+      "action": "open-spire"
+    },
+    "dev": {
+      "action": "open-spire"
+    }
   },
   "spire": {
     "label": "Spire Tile",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet][aria-label='Spire']:has(button[aria-label^='Look'])",
-    "local": { "kind": "route", "path": "/lab/kit/hud/spire-tile" },
-    "dev": { "action": "lab-only" }
+    "selector": "[data-kit-sheet][aria-label='Spire']:not(:has([data-spire-depths]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/kit/hud/spire-tile"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "menu": {
     "label": "Menu",
     "category": "hud-surface",
     "viewports": ["phone"],
     "selector": "section[aria-label='Menu']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Menu" },
-    "dev": { "action": "open-place", "target": "Menu" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-place",
+      "target": "Menu"
+    },
+    "dev": {
+      "action": "open-place",
+      "target": "Menu"
+    }
   },
   "feed": {
     "label": "Feed",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "section[aria-label='Feed']",
+    "selector": "[data-kit-sheet][aria-label='Feed']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Feed" },
     "dev": { "action": "open-place", "target": "Feed" }
   },
@@ -180,254 +273,747 @@
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label^='Day'], [data-kit-sheet][aria-label='Today']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-today" },
-    "dev": { "action": "open-today" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-today"
+    },
+    "dev": {
+      "action": "open-today"
+    }
+  },
+  "cart": {
+    "label": "Donkeys at the gate",
+    "category": "hud-surface",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-kit-sheet][aria-label='Donkeys at the gate']",
+    "local": { "kind": "lab-game", "scenario": "cart", "action": "open-cart" },
+    "dev": { "action": "lab-only" }
+  },
+  "achievements": {
+    "label": "Achievements",
+    "category": "hud-surface",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-kit-sheet][aria-label='Achievements']",
+    "local": { "kind": "lab-game", "scenario": "achievements", "action": "open-place", "target": "Achievements" },
+    "dev": { "action": "lab-only" }
   },
   "chat": {
     "label": "Chat",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-chat-pane], section[aria-label='Chat']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Chat" },
-    "dev": { "action": "open-place", "target": "Chat" }
+    "selector": "html[data-screen-holder='match'] [data-chat-pane]",
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-place",
+      "target": "Chat"
+    },
+    "dev": {
+      "action": "open-place",
+      "target": "Chat"
+    }
   },
   "settings": {
     "label": "Settings",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet][aria-label='Settings']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Settings" },
-    "dev": { "action": "open-place", "target": "Settings" }
-  },
-  "army-lost": {
-    "label": "Army Lost",
-    "category": "hud-surface",
-    "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet]:has([role='status'])",
-    "local": { "kind": "lab-game", "scenario": "fight-lost", "action": "trigger-army-lost" },
-    "dev": { "action": "lab-only" }
+    "selector": "html[data-screen-holder='match'] [role='dialog'][aria-label='Settings']",
+    "local": {
+      "kind": "lab-game",
+      "scenario": "panels",
+      "action": "open-place",
+      "target": "Settings"
+    },
+    "dev": {
+      "action": "open-place",
+      "target": "Settings"
+    }
   },
   "plot": {
     "label": "Build Plot",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label='Build']",
-    "local": { "kind": "route", "path": "/lab/kit/hud/build" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "route",
+      "path": "/lab/kit/hud/build"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "keep": {
     "label": "Castle Upgrade",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "route", "path": "/lab/kit/hud/castle" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "route",
+      "path": "/lab/kit/hud/castle"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "building": {
     "label": "Building",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "route", "path": "/lab/kit/hud/building-farm" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "route",
+      "path": "/lab/kit/hud/building-farm"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "transfer": {
-    "label": "Transfer Troops",
+    "label": "Merge troops",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "route", "path": "/lab/kit/hud/merge" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "route",
+      "path": "/lab/kit/hud/merge"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "reinforce": {
     "label": "Reinforce",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "reinforce", "action": "open-reinforce" },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "reinforce",
+      "action": "open-reinforce"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "cleared": {
     "label": "Cleared Site",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
-    "local": { "kind": "lab-game", "scenario": "supply-post", "action": "open-neighbor-sheet", "anySheet": true },
-    "dev": { "action": "lab-only" }
+    "local": {
+      "kind": "lab-game",
+      "scenario": "supply-post",
+      "action": "open-neighbor-sheet",
+      "anySheet": true
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "shell-play": {
     "label": "Play",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running" },
-    "dev": { "kind": "route", "path": "/" }
+    "selector": "html[data-place='home'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/"
+    }
+  },
+  "shell-games": {
+    "label": "Games",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='games'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/play"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/play"
+    }
+  },
+  "shell-next-season": {
+    "label": "Next Season",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='before'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/preseason/next-season"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/next-season"
+    }
   },
   "shell-shared-link": {
     "label": "Shared Link",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/s/MRGHT234" },
-    "dev": { "action": "lab-only" }
+    "selector": "html[data-place='home'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/s/MRGHT234"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "shell-season": {
     "label": "Season",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/season" },
-    "dev": { "kind": "route", "path": "/season" }
+    "selector": "html[data-place='season'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/season"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/season"
+    }
   },
   "shell-results": {
     "label": "Season Results",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-over/results/0x5245414c4d53-3" },
-    "dev": { "action": "lab-only" }
+    "selector": "html[data-place='season'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-over/results/0x5245414c4d53-3"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "shell-victory": {
+    "label": "Season Victory",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='victory'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-over/results/0x5245414c4d53-3?end"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "shell-shop": {
     "label": "Shop Store",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "[data-shop-page]",
-    "local": { "kind": "route", "path": "/lab/app/season-running/shop" },
-    "dev": { "kind": "route", "path": "/shop" }
+    "selector": "html[data-place='shop'] [data-shop-page]:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/shop"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/shop"
+    }
   },
   "shell-cosmetics": {
     "label": "Shop Cosmetics",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "[data-cosmetics]",
+    "selector": "html[data-place='skins'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
     "local": {
       "kind": "route",
-      "path": "/lab/app/season-running/cosmetics",
-      "phonePath": "/lab/app/season-running/profile#cosmetics"
+      "path": "/lab/app/season-running/cosmetics"
     },
-    "dev": { "kind": "route", "path": "/cosmetics", "phonePath": "/profile#cosmetics" }
+    "dev": {
+      "kind": "route",
+      "path": "/cosmetics",
+      "phonePath": "/profile#cosmetics"
+    }
   },
   "shell-chat": {
     "label": "App Chat",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/chat" },
-    "dev": { "kind": "route", "path": "/chat" }
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/chat"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/chat"
+    }
   },
   "shell-news": {
     "label": "News & Patch Notes",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/scroll" },
-    "dev": { "kind": "route", "path": "/scroll" }
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/scroll"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/scroll"
+    }
   },
   "shell-profile": {
+    "label": "Great Hall",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='hall']:has([data-metal]) [data-hall='achievements']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/hall-half/profile"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile"
+    }
+  },
+  "shell-profile-you": {
     "label": "Profile",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/profile" },
-    "dev": { "kind": "route", "path": "/profile" }
+    "selector": "html[data-place='hall'] [data-hall='you']:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/profile#you"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile#you"
+    }
   },
   "shell-referrals": {
     "label": "Referral program",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "[data-referrals]",
-    "local": { "kind": "route", "path": "/lab/app/season-running/referrals" },
-    "dev": { "kind": "route", "path": "/referrals" }
+    "selector": "html[data-place='hall'] [data-hall='friends']:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/referrals"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/referrals"
+    }
   },
   "shell-referrals-leader": {
     "label": "Referral program, leader",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "[data-referrals-leader]",
-    "local": { "kind": "route", "path": "/lab/app/shared-days/referrals" },
-    "dev": { "action": "lab-only" }
+    "selector": "html[data-place='hall'] [data-hall='friends']:has([data-leader]):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/shared-days/referrals"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "shell-profile-wallet": {
     "label": "Profile Wallet",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/profile#wallet" },
-    "dev": { "kind": "route", "path": "/profile#wallet" }
+    "selector": "html[data-place='hall'] [data-hall='wallet']:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/profile#wallet"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile#wallet"
+    }
+  },
+  "shell-profile-wins": {
+    "label": "Profile Wins",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='hall'] [data-hall='wins']:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/profile#wins"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile#wins"
+    }
   },
   "shell-profile-settings": {
     "label": "Profile Settings",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/profile#settings" },
-    "dev": { "kind": "route", "path": "/profile#settings" }
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/settings"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile#settings"
+    }
   },
   "shell-player": {
     "label": "Player Profile",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/p/yrk" },
-    "dev": { "action": "lab-only" }
+    "selector": "html[data-place='hall'] [data-hall='guest']:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/p/yrk"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   },
   "shell-sign-in": {
     "label": "Sign-In",
     "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/home/connect/start" },
-    "dev": { "action": "lab-only" }
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/start"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "shell-preregistration-rules": {
+    "label": "Pre-registration rules",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place] [role='dialog'] section h2",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/preseason/pre-registration"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/pre-registration"
+    }
   },
   "shell-terms": {
     "label": "Terms",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/terms" },
-    "dev": { "kind": "route", "path": "/terms" }
+    "selector": "html[data-place] [role='dialog'] section h2",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/terms"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/terms"
+    }
   },
   "shell-privacy": {
     "label": "Privacy",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/privacy" },
-    "dev": { "kind": "route", "path": "/privacy" }
+    "selector": "html[data-place] [role='dialog'] section h2",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/privacy"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/privacy"
+    }
   },
   "shell-account-delete": {
     "label": "Account Deletion",
-    "category": "shell-page",
+    "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/account/delete" },
-    "dev": { "kind": "route", "path": "/account/delete" }
+    "selector": "html[data-place] [role='dialog'] section h2",
+    "local": {
+      "kind": "route",
+      "path": "/account/delete"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/account/delete"
+    }
   },
   "shell-credits": {
     "label": "Credits",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place] [role='dialog'] section h2",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/credits"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/credits"
+    }
+  },
+  "window-send": {
+    "label": "Wallet, Send",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-realms/window/send"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-prizes": {
+    "label": "Prize wallet",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/prizes"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-recovery": {
+    "label": "Wallet recovery",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-realms/window/recovery"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-backup": {
+    "label": "Backup wallet",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-realms/window/backup"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-code": {
+    "label": "Have a code",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/code"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "sign-in-code": {
+    "label": "Sign-In, emailed code",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/code"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "sign-in-handoff": {
+    "label": "Sign-In, finished elsewhere",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/handoff"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "sign-in-name": {
+    "label": "Sign-In, name",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/name"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-wallets": {
+    "label": "Pay, wallets",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/wallets"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-tokens": {
+    "label": "Pay, tokens",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/pick"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-refused": {
+    "label": "Pay, declined",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/declined"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-delivered": {
+    "label": "Pay, delivered",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/delivered"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-gift": {
+    "label": "Message, gifts",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/gift-grouped"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-news": {
+    "label": "Message, what's new",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/news"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-invite": {
+    "label": "Message, invite friends",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/invite"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-bunker": {
+    "label": "Message, Starknet Bunker",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/bunker"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-redeemed": {
+    "label": "Message, code redeemed",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/redeemed"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-partner": {
+    "label": "Message, partner check",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/partner/ask"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "doorway": {
+    "label": "Doorway into a game",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/credits" },
-    "dev": { "kind": "route", "path": "/credits" }
+    "selector": "html[data-place='gate'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/doorway/map"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "doorway-founding": {
+    "label": "Doorway, choose your home",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='founding'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/doorway/founding"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   }
 }

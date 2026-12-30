@@ -23,7 +23,7 @@ export const walletSignaturesOnBase = (rpcUrl: string, fetchFn?: typeof fetch): 
   return async (proof) => (await keySigned(proof)) || (await smartWalletSigned(client, proof));
 };
 
-const keySigned = ({ wallet, message, signature }: WalletProof) =>
+export const keySigned = ({ wallet, message, signature }: WalletProof) =>
   verifyMessage({ address: wallet, message, signature }).catch(() => false);
 
 const smartWalletSigned = async (client: PublicClient, { wallet, message, signature }: WalletProof) => {

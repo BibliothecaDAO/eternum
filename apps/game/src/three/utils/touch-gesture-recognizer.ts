@@ -38,9 +38,12 @@ const SAMPLE_KIND_BY_EVENT_TYPE: Record<TouchPointerEventType, TouchPointerSampl
   lostpointercapture: "cancel",
 };
 
-/** Null for non-touch pointers, so callers can leave mouse and pen input on their existing paths. */
+export function isTouchPointer({ pointerType }: PointerEvent) {
+  return pointerType !== "mouse" && pointerType !== "pen";
+}
+
 export function toTouchPointerSample(event: PointerEvent): TouchPointerSample | null {
-  if (event.pointerType !== "touch") {
+  if (!isTouchPointer(event)) {
     return null;
   }
   const kind = SAMPLE_KIND_BY_EVENT_TYPE[event.type as TouchPointerEventType];
@@ -59,6 +62,7 @@ export type TouchGesture =
   | { kind: "pan"; fromX: number; fromY: number; x: number; y: number }
   | {
       kind: "pinch";
+      twist: number;
       scale: number;
       centerX: number;
       centerY: number;
@@ -147,12 +151,12 @@ export class TouchGestureRecognizer {
     }
     const previous = { ...pointer };
     const previousCenter = this.pointers.size === 2 ? this.pinchCenter() : null;
-    const previousDistance = this.pointers.size === 2 ? this.currentPinchDistance() : 0;
+    const previousSpan = this.pointers.size === 2 ? this.pinchSpan() : null;
     pointer.x = sample.x;
     pointer.y = sample.y;
 
-    if (this.pointers.size === 2 && previousCenter) {
-      this.emitPinchStep(previousCenter, previousDistance);
+    if (this.pointers.size === 2 && previousCenter && previousSpan) {
+      this.emitPinchStep(previousCenter, previousSpan);
       return;
     }
     if (this.pointers.size !== 1 || this.press?.longPressFired) return;
@@ -230,14 +234,17 @@ export class TouchGestureRecognizer {
     }, LONG_PRESS_MS);
   }
 
-  private emitPinchStep(previousCenter: PointerPosition, previousDistance: number): void {
-    const distance = this.currentPinchDistance();
+  private emitPinchStep(previousCenter: PointerPosition, before: PointerPosition): void {
+    const span = this.pinchSpan();
+    const distance = Math.hypot(span.x, span.y);
+    const previousDistance = Math.hypot(before.x, before.y);
     if (previousDistance <= 0 || distance <= 0) {
       return;
     }
     const [first, second] = this.pinchPointers();
     this.emit({
       kind: "pinch",
+      twist: Math.atan2(before.x * span.y - before.y * span.x, before.x * span.x + before.y * span.y),
       scale: distance / previousDistance,
       centerX: (first.x + second.x) / 2,
       centerY: (first.y + second.y) / 2,
@@ -261,9 +268,9 @@ export class TouchGestureRecognizer {
     return [iterator.next().value as PointerPosition, iterator.next().value as PointerPosition];
   }
 
-  private currentPinchDistance(): number {
+  private pinchSpan(): PointerPosition {
     const [first, second] = this.pinchPointers();
-    return distanceBetween(first, second);
+    return { x: second.x - first.x, y: second.y - first.y };
   }
 
   private pinchCenter(): PointerPosition {

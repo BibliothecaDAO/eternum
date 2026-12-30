@@ -8,7 +8,6 @@ import {
   contextLossErrors,
   deriveBootMetrics,
   evaluatePlaytestSummary,
-  hasEntryFinished,
   selectPlaytestGame,
   summarizePlaytestResults,
   summarizeRpcSends,
@@ -105,13 +104,6 @@ describe("deriveBootMetrics for a player", () => {
     });
     expect(metrics.enterClickToPlayableMs).toBe(2100);
     expect(metrics.firstByteToPlayableMs).toBeNull();
-  });
-});
-
-describe("hasEntryFinished", () => {
-  it("waits for world-interactive, not for entry-ready", () => {
-    expect(hasEntryFinished({ milestones: [{ name: "entry-ready", elapsedMs: 2500 }] })).toBe(false);
-    expect(hasEntryFinished({ milestones: [{ name: "world-interactive", elapsedMs: 9500 }] })).toBe(true);
   });
 });
 
@@ -597,8 +589,8 @@ describe("evaluatePlaytestSummary", () => {
     ]);
   });
 
-  it("fails a failed or unjudged step and warns on a blocked one", () => {
-    const evaluation = evaluatePlaytestSummary({
+  it("fails a failed or unjudged step, and a blocked one in a lab game, whose scene offers every step", () => {
+    const summary = {
       results: [
         {
           ...bootedRun,
@@ -611,12 +603,14 @@ describe("evaluatePlaytestSummary", () => {
           ],
         },
       ],
+    };
+    const failed = ["webgpu-auto #1: pan failed: the view barely changed", "webgpu-auto #1: menu has no verdict"];
+    const blockedStep = "webgpu-auto #1: explore-1 blocked: no tile beside the army offered Explore";
+    expect(evaluatePlaytestSummary(summary)).toMatchObject({ failures: failed, warnings: [blockedStep] });
+    expect(evaluatePlaytestSummary(summary, { isLabGame: true })).toMatchObject({
+      failures: [failed[0], blockedStep, failed[1]],
+      warnings: [],
     });
-    expect(evaluation.failures).toEqual([
-      "webgpu-auto #1: pan failed: the view barely changed",
-      "webgpu-auto #1: menu has no verdict",
-    ]);
-    expect(evaluation.warnings).toEqual(["webgpu-auto #1: explore-1 blocked: no tile beside the army offered Explore"]);
   });
 
   it("passes a run whose steps passed however loaded the machine was", () => {
@@ -632,16 +626,30 @@ describe("evaluatePlaytestSummary", () => {
     expect(evaluation.warnings).toEqual(["webgpu-auto #1: the page reloaded during open-map (6761ms to playable)"]);
   });
 
-  it("fails when WebGPU falls back without a reason", () => {
-    const evaluation = evaluatePlaytestSummary({
+  const fellBack = (fallbackReason, attached) =>
+    evaluatePlaytestSummary({
       results: [
         {
           ...bootedRun,
-          diagnostics: { activeMode: "webgl2-fallback", fallbackReason: null, requestedMode: "webgpu-auto" },
+          machine: { attached },
+          diagnostics: { activeMode: "webgl2-fallback", fallbackReason, requestedMode: "webgpu-auto" },
         },
       ],
     });
-    expect(evaluation.failures).toEqual(["webgpu-auto #1: fallback happened without a fallback reason"]);
+
+  it("fails a WebGPU run that fell back in the browser the playtest launched, whatever the reason", () => {
+    expect(fellBack("webgpu-init-error", false).failures).toEqual([
+      "webgpu-auto #1: WebGPU was asked for, but webgl2-fallback ran: webgpu-init-error",
+    ]);
+  });
+
+  it("lets a phone's own browser fall back, if it says why", () => {
+    expect(fellBack("webgpu-init-error", true)).toEqual({
+      failures: [],
+      ok: true,
+      warnings: ["webgpu-auto #1: native WebGPU fell back: webgpu-init-error"],
+    });
+    expect(fellBack(null, true).failures).toEqual(["webgpu-auto #1: fallback happened without a fallback reason"]);
   });
 });
 
@@ -650,10 +658,18 @@ describe("collectBrowserErrors", () => {
     expect(
       collectBrowserErrors("", "[warn] [WorldmapScene] Manager updates timed out: army, structure\n[log] ready"),
     ).toEqual(["[warn] [WorldmapScene] Manager updates timed out: army, structure"]);
-    expect(collectBrowserErrors("uncaught failure", "[error] shader failed")).toEqual([
+    const printed = (...errors) => JSON.stringify({ success: true, data: { errors } });
+    expect(collectBrowserErrors(printed({ text: "uncaught failure" }), "[error] shader failed")).toEqual([
       "uncaught failure",
       "[error] shader failed",
     ]);
+  });
+
+  it("names each page error on one line, and one without words by all the browser says of it", () => {
+    const wordless = { text: "", url: "https://game/main.js", line: 7 };
+    const printed = JSON.stringify({ data: { errors: [{ text: "TypeError: no pet\n  at card" }, wordless] } });
+    expect(collectBrowserErrors(printed, "")).toEqual(["TypeError: no pet at card", JSON.stringify(wordless)]);
+    expect(collectBrowserErrors("", "")).toEqual([]);
   });
 
   it("leaves out what the client logged for a failure a step provoked, and only that", () => {
@@ -960,6 +976,7 @@ describe("assertInTargetGame", () => {
 
   it("reads the game a route is in", () => {
     expect(gameOfPath("/g/0x4445/4/map")).toEqual({ chainId: "0x4445", gameId: 4 });
+    expect(gameOfPath("/results/0x4445-4?end")).toEqual({ chainId: "0x4445", gameId: 4 });
     expect(gameOfPath("/profile")).toBeNull();
   });
 
@@ -967,6 +984,7 @@ describe("assertInTargetGame", () => {
     expect(() => assertInTargetGame("/g/0x4445/4/hex", frontier)).toThrow(
       "entered game 4 on 0x4445, not the target game 1 on 0x4445: no order was sent",
     );
+    expect(() => assertInTargetGame("/results/0x4445-4?end", frontier)).toThrow("entered game 4 on 0x4445");
     expect(() => assertInTargetGame("/profile", frontier)).toThrow("entered /profile, not the target game 1");
     expect(assertInTargetGame("/g/0x004445/1/map", frontier)).toEqual({ chainId: "0x004445", gameId: 1 });
   });

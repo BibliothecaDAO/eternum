@@ -1,6 +1,7 @@
+import headers from "../../../asset-sources/hud-headers.json";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
-import type { AspectId, ResourcesIds } from "@bibliothecadao/types";
+import type { AspectId, Language, ResourcesIds } from "@bibliothecadao/types";
 
 /**
  * The brand's marks the app draws, each the Realms Brand Kit v3 drawing for the size it is shown at (the kit's README:
@@ -23,6 +24,21 @@ export const AGE_LOCKUP = {
   eternum: "/images/logos/eternum-lockup.webp",
 } as const;
 
+export const LANGUAGE_FLAGS = {
+  en: "/images/flags/gb.svg",
+  "zh-Hans": "/images/flags/cn.svg",
+  ja: "/images/flags/jp.svg",
+  ko: "/images/flags/kr.svg",
+  es: "/images/flags/es.svg",
+  "pt-BR": "/images/flags/br.svg",
+  fr: "/images/flags/fr.svg",
+  de: "/images/flags/de.svg",
+  ru: "/images/flags/ru.svg",
+  tr: "/images/flags/tr.svg",
+  vi: "/images/flags/vn.svg",
+  id: "/images/flags/id.svg",
+} satisfies Record<Language, string>;
+
 export const LINK_PREVIEW = "/images/covers/link-preview-54d58004.png";
 
 export type IconMeaning = keyof typeof meanings;
@@ -30,9 +46,10 @@ export type IconPixels = 64 | 128 | 256;
 export const iconMeanings = Object.keys(meanings) as IconMeaning[];
 
 type Meaning = { label: string; family: string; rotation?: number; orderId?: number; aspectId?: number } & (
-  | { art: string; token?: never; rewardChest?: never }
-  | { token: string; art?: never; rewardChest?: never }
-  | { rewardChest: string; art?: never; token?: never }
+  | { art: string; token?: never; rewardChest?: never; army?: never }
+  | { token: string; art?: never; rewardChest?: never; army?: never }
+  | { rewardChest: string; art?: never; token?: never; army?: never }
+  | { army: string; art?: never; token?: never; rewardChest?: never }
 );
 export function iconDefinition(name: IconMeaning): Meaning {
   const definition: Meaning = meanings[name];
@@ -56,20 +73,26 @@ export function aspectMeaning(aspect: AspectId): IconMeaning {
 export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   const definition = iconDefinition(name);
   if (definition.rewardChest) return `/images/blitz-chests/${definition.rewardChest}.webp`;
+  if (definition.army) return `/images/armies/${definition.army}.webp`;
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
+
+export function bannerIconUrl(name: IconMeaning, pixels: IconPixels = 128): string {
+  const { art } = iconDefinition(name);
+  if (art && Object.hasOwn(headers, `${art}.webp`)) return `/images/hud/headers/${art}.webp`;
+  return iconUrl(name, pixels);
+}
+
+export const golemPortraitUrl = "/images/hud/golem.webp";
+
+export const menuCompassUrl = "/images/hud/menu-compass.webp";
+
+export const castlePictureUrl = (skin: string, rank: number): string => `/images/castles/${skin}-${rank}.webp`;
 
 /** A resource's artwork, by its id: the one way to name a resource's icon (a display name is not a key). */
 export function resourceMeaning(resource: ResourcesIds): IconMeaning {
   const entry = resources[String(resource) as keyof typeof resources];
   if (!entry) throw new Error(`Unknown resource icon: ${resource}`);
-  return entry.meaning as IconMeaning;
-}
-
-/** A resource's artwork by the name a Realm was minted with ("Cold Iron"); the catalog spells it without its spaces. */
-export function mintedResourceMeaning(name: string): IconMeaning {
-  const entry = Object.values(resources).find((resource) => resource.name === name.replaceAll(" ", ""));
-  if (!entry) throw new Error(`Unknown resource icon: ${name}`);
   return entry.meaning as IconMeaning;
 }
 

@@ -28,7 +28,7 @@ vi.mock("@/hooks/use-world-spatial-tiles", () => ({
     ),
 }));
 vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: true }) }));
-vi.mock("./build/build-sheet", () => ({ BuildSheet: () => null, useOpenPlot: () => null }));
+vi.mock("./build/build-sheet", () => ({ BuildSheet: () => null }));
 vi.mock("./sites/map-site-card", () => ({ MapSiteCard: () => null, useSelectedMapSite: () => null }));
 vi.mock("./upgrade/castle-upgrade", () => ({ CastleUpgrade: () => null, useKeepSelected: () => null }));
 const { tapped } = vi.hoisted(() => ({
@@ -44,15 +44,28 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { campBeside, otherArmyAt, reloadSiteFacts, SITE, SITE_TILE } from "./sites/site-fixture";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { configManager, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
-import { BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
+import {
+  ActionPaths,
+  ActionType,
+  configManager,
+  setBlockTimestampSource,
+  setEntityNameLocalStorage,
+} from "@bibliothecadao/eternum";
+import { BEASTS, BiomeType, BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
 import { transferArmies, TRANSFER_TAPPED } from "./army/transfer-fixture";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { useMoveOnto } from "./sites/approach";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
 /** The selection's card as the HUD draws it. */
-const FrontierSelectionSheet = (props: Parameters<typeof useSelectionCard>[0]) =>
-  useSelectionCard(props)?.sheet ?? null;
+const FrontierSelectionSheet = (props: Parameters<typeof useSelectionCard>[0]) => (
+  <>
+    <DrawnSheet />
+    {useSelectionCard(props)?.sheet}
+  </>
+);
 
 afterEach(() => setBlockTimestampSource(null));
 
@@ -84,14 +97,13 @@ const sheetFor = (occupierType: number | null) => {
   return sheet;
 };
 
-/** The camp beside the realm cleared by army 201 and its structure gone, the army standing on it if `occupied`. */
-const clearedCamp = ({ occupied, reload }: { occupied: boolean; reload: boolean }) => {
-  const fixture = campBeside();
+const clearedSite = (kind: "Camp" | "VeilBoss", { occupied, reload }: { occupied: boolean; reload: boolean }) => {
+  const fixture = campBeside(kind);
   fixture.store.applyFacts([
     {
       model: "TileOccupancy",
       key: "0x90",
-      value: { game_id: 1, ...SITE_TILE, entity_id: SITE, category: TileOccupier.Camp, is_structure: true },
+      value: { game_id: 1, ...SITE_TILE, entity_id: SITE, category: TileOccupier[kind], is_structure: true },
     },
   ]);
   fixture.store.applyFacts([
@@ -131,9 +143,9 @@ const clearedCamp = ({ occupied, reload }: { occupied: boolean; reload: boolean 
 
 describe("Frontier's selection sheet", () => {
   it.each([false, true])(
-    "opens the player's supply post on what it draws from and the army beside it, whose row opens its reinforcement (reload: %s)",
+    "opens the player's Outpost on what it draws from and the army beside it, whose row opens its reinforcement (reload: %s)",
     async (reload) => {
-      const store = clearedCamp({ occupied: false, reload });
+      const store = clearedSite("VeilBoss", { occupied: false, reload });
       tiles.current = [];
       useAccountStore.setState({ account: { address: "0x111" } as never });
       useUIStore.getState().setMapLayer(false);
@@ -150,11 +162,10 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(words.supplyPost.title);
-        expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(siteName(SITE));
-        expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
+        expect(seenText(sheet).startsWith(words.supplyPost.title)).toBe(true);
+        expect(sheet.textContent).not.toContain(siteName(SITE));
         expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
         expect(sheet.textContent).toContain(words.supplyPost.beside(1));
-        expect(sheet.textContent).not.toContain(words.siteCleared.cleared("Golem"));
         const army = store.entityOccupancy(1, 201)!;
         await act(async () => sheet.querySelector<HTMLButtonElement>("[data-supply-army]")!.click());
         expect(useUIStore.getState().mapSelection).toEqual({
@@ -171,9 +182,43 @@ describe("Frontier's selection sheet", () => {
   );
 
   it.each([
-    { reload: false, occupied: true, foreign: false, renamed: false },
-    { reload: true, occupied: true, foreign: false, renamed: false },
-    { reload: true, occupied: true, foreign: false, renamed: true },
+    { between: "stays on its tile", moves: false, opens: undefined },
+    { between: "picks another tile", moves: true, opens: words.supplyPost.title },
+  ])("after an attack won on the map the player $between: the won tile opens $opens", async ({ moves, opens }) => {
+    const store = clearedSite("VeilBoss", { occupied: false, reload: false });
+    tiles.current = [];
+    useAccountStore.setState({ account: { address: "0x111" } as never });
+    useUIStore.getState().setMapLayer(false);
+    const elsewhere = { ...SITE_TILE, col: SITE_TILE.col + 3 };
+    const pick = (hex: typeof SITE_TILE) => act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex }));
+    useUIStore.getState().selectOnMap({ kind: "hex", hex: elsewhere });
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () =>
+        root.render(
+          <GameProvider value={{ store } as never} account={{ address: "0x111" } as never}>
+            <FrontierSelectionSheet realm={null} onResearch={() => undefined} />
+          </GameProvider>,
+        ),
+      );
+      if (!moves) await pick(SITE_TILE);
+      await act(async () => useFoeBlockStore.getState().fight(SITE));
+      if (moves) await pick({ ...elsewhere, col: elsewhere.col + 1 });
+      if (moves) await pick(SITE_TILE);
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(opens);
+      expect(useFoeBlockStore.getState().foughtId).toBeNull();
+    } finally {
+      act(() => root.unmount());
+      useUIStore.getState().selectOnMap(null);
+      useAccountStore.setState({ account: null });
+    }
+  });
+
+  it.each([
+    { reload: false, occupied: false, foreign: false, renamed: false },
+    { reload: true, occupied: false, foreign: false, renamed: false },
+    { reload: true, occupied: false, foreign: false, renamed: true },
     { reload: false, occupied: true, foreign: true, renamed: false },
     { reload: true, occupied: true, foreign: true, renamed: false },
     { reload: true, occupied: true, foreign: true, renamed: true },
@@ -182,8 +227,8 @@ describe("Frontier's selection sheet", () => {
     async ({ reload, occupied, foreign, renamed }) => {
       // The army on the tile is the viewer's own, or, seen from another account, someone else's.
       const viewer = foreign ? "0x222" : "0x111";
-      const store = clearedCamp({ occupied, reload });
-      const expectedName = renamed ? "North Watch" : siteName(SITE);
+      const store = clearedSite(foreign ? "Camp" : "VeilBoss", { occupied, reload });
+      const expectedName = renamed ? "North Watch" : "";
       if (renamed) setEntityNameLocalStorage(SITE, expectedName);
       expect(store.get("Structure", { game_id: 1, entity_id: SITE })).toBeUndefined();
       expect(store.get("Guard", { game_id: 1, structure_id: SITE, slot: 0 })).toBeUndefined();
@@ -214,9 +259,10 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
-        if (!foreign) expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
-        expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
-        expect(host.textContent!.includes(words.siteCleared.cleared("Golem"))).toBe(foreign);
+        if (!foreign) expect(seenText(sheet).startsWith(`${expectedName}${words.supplyPost.title}`)).toBe(true);
+        if (renamed) expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
+        expect(sheet.textContent).not.toContain(siteName(SITE));
+        expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.golem.name))).toBe(foreign);
         expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
         const close = host.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
         expect(close).not.toBeNull();
@@ -227,7 +273,7 @@ describe("Frontier's selection sheet", () => {
           foreign ? "1,498 Knights" : words.supplyPost.title,
         );
         expect(host.querySelector("[data-kit-sheet]")!.textContent).toContain(expectedName);
-        if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
+        if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550Labor");
       } finally {
         act(() => root.unmount());
         useUIStore.getState().selectOnMap(null);
@@ -238,10 +284,49 @@ describe("Frontier's selection sheet", () => {
     },
   );
 
+  it("reads the selected army's own order for the Move onto a beaten camp", async () => {
+    const store = clearedSite("Camp", { occupied: false, reload: false });
+    setBlockTimestampSource(() => 360);
+    useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: SITE_TILE });
+    useUIStore.getState().updateEntityActionActionPaths(
+      new Map([
+        [
+          ActionPaths.posKey(SITE_TILE),
+          [
+            { hex: { col: 41, row: 2 }, actionType: ActionType.Move },
+            { hex: SITE_TILE, actionType: ActionType.Move, biomeType: BiomeType.Grassland, staminaCost: 20 },
+          ],
+        ],
+      ]),
+    );
+    const seen: unknown[] = [];
+    const Probe = () => {
+      seen.push(useMoveOnto(SITE_TILE)?.prices);
+      return null;
+    };
+    const root = createRoot(document.createElement("div"));
+    try {
+      await act(async () =>
+        root.render(
+          <GameProvider value={{ store } as never} account={{ address: "0x111" } as never}>
+            <Probe />
+          </GameProvider>,
+        ),
+      );
+      expect(seen.at(-1)).toEqual([
+        { of: "stamina", amount: 20 },
+        { of: "wheat", amount: 29.96 },
+      ]);
+    } finally {
+      act(() => root.unmount());
+      useUIStore.getState().selectOnMap(null);
+    }
+  });
+
   // Owner, 28 October 2026: "when I click on a tile that was cleared but an army is standing on it, army panel must be
   // displayed not the cleared one".
-  it("opens no card over the player's own army on a cleared site; the clear's Feed link opens its post", async () => {
-    const store = clearedCamp({ occupied: true, reload: false });
+  it("opens no card over the player's own army on a cleared camp; the clear's Feed link opens its receipt, never an Outpost", async () => {
+    const store = clearedSite("Camp", { occupied: true, reload: false });
     tiles.current = [
       {
         occupierType: TileOccupier.ExplorerKnightT1,
@@ -272,9 +357,9 @@ describe("Frontier's selection sheet", () => {
       expect(host.querySelector("[data-kit-sheet]")).toBeNull();
       // The clear's row in the Feed selects the tile itself, as every match link does (openOnMap's "tile").
       await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
-      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(words.supplyPost.title);
-      expect(host.querySelector("[data-kit-sheet] .ui-frame__head .ui-chip")?.textContent).toBe(siteName(SITE));
-      expect(host.textContent).toContain(words.supplyPost.drawsFrom);
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(words.siteCleared.reward);
+      expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550Labor");
+      expect(host.textContent).not.toContain(words.supplyPost.drawsFrom);
     } finally {
       act(() => root.unmount());
       giveBackPositions();
@@ -315,7 +400,7 @@ describe("Frontier's selection sheet", () => {
       );
       const sheet = host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
       const hasOwner = host.querySelector("[data-army-owner]") !== null;
-      const hasAttack = [...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Attack"));
+      const hasAttack = buttonSeen(host, words.attack) !== undefined;
       act(() => root.unmount());
       spy.mockRestore();
       useUIStore.getState().selectOnMap(null);
@@ -348,21 +433,23 @@ it("the map's actual transfer selection shows the survivor before the player con
             realm={store.require("Structure", { game_id: 1, entity_id: 7 })}
             onResearch={() => undefined}
           />
+          <DrawnSheet />
         </GameProvider>,
       ),
     );
     expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(words.transferTroops.title);
     const expectMergePreview = () => {
-      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(
-        words.transferTroops.logistics,
+      expect(host.querySelector('[data-transfer-loadout="ends"]')?.textContent).toContain(
+        words.transferTroops.stamina(2),
       );
       expect(host.querySelector("s")).toBeNull();
-      expect(host.textContent).toContain("100/180→7");
+      const bar = store.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max;
+      expect(host.textContent).toContain(`100/${bar}→7`);
     };
     expectMergePreview();
     expect(swap).not.toHaveBeenCalled();
     const confirm = [...host.querySelectorAll("button")].find(
-      (button) => button.textContent === "Merge into 500 Knights",
+      (button) => button.textContent === words.transferTroops.merge,
     )!;
     await act(async () => confirm.click());
     expect(swap).not.toHaveBeenCalled();

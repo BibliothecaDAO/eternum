@@ -459,6 +459,15 @@ export class GameSyncRuntime {
       if (oldest === undefined) break;
       this.recentEventIdentities.delete(oldest);
     }
+    const effects = previous === undefined ? event : null;
+    this.ingestQueue?.enqueueEvent(effects, () => this.tellSession(session, event, confirmation));
+  }
+
+  private tellSession(
+    session: GameSyncSessionStart,
+    event: GameSyncEvent,
+    confirmation: GameSyncEventConfirmation,
+  ): void {
     try {
       session.onEvent?.(event, confirmation);
     } catch (error) {
@@ -466,8 +475,6 @@ export class GameSyncRuntime {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`[GameSync] event handler failed for ${event.model}: ${message}`);
     }
-    // Promote the story's metadata without replaying its already-delivered ephemeral effects.
-    if (previous === undefined) this.ingestQueue?.enqueueEvent(event);
   }
 
   private createIngestQueue(session: GameSyncSessionStart): FactIngestQueue {

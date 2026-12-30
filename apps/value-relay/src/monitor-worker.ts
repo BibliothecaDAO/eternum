@@ -3,8 +3,6 @@ import { decodeMonitorSettings, type MonitorSettings } from "./monitor-env";
 import { ledgerAddress, ledgerContractOf } from "./environment";
 import { bindLedgerState, ledgerOrNull, ledgerStateName } from "./ledger-state";
 import { officialChain, readRegisteredShard, type ShardDirectory } from "@realms-world/value-ledger";
-import { processSeasonTops } from "./season-tops";
-import { seasonLedgerReads, challengeSeason } from "./season-ledger";
 import { isLedgerReadTick, LEDGER_READ_STALE_SECONDS } from "@realms-world/chain";
 import { onIdentityChain } from "./ledger-chain";
 import { beginCause, completeCause, raiseCause, retryCause } from "./ledger-cause";
@@ -39,13 +37,11 @@ const AUDIT_DUE = "audit:due";
 const auditFinished = (observation: {
   value: { halted: string | null; cursors?: Record<string, { page: string | null } | undefined> } | null;
   value_error: string | null;
-  season_error: string | null;
 }) =>
   observation.value?.halted
     ? true
     : observation.value !== null &&
       observation.value_error === null &&
-      (observation.season_error === null || observation.season_error.startsWith("season_review_pending")) &&
       Object.values(observation.value.cursors ?? {}).every((cursor) => !cursor?.page);
 
 export class ValueMonitor extends DurableObject<MonitorEnv> {
@@ -90,7 +86,6 @@ export class ValueMonitor extends DurableObject<MonitorEnv> {
             const observation = {
               checked_at,
               value: null,
-              season_error: reason,
               value_error: reason,
               held: null,
               fee_balance: null,
@@ -99,40 +94,6 @@ export class ValueMonitor extends DurableObject<MonitorEnv> {
             yield* relayOperation("publish value monitor", () => monitor.ctx.storage.put("observation", observation));
             return observation;
           }
-          const seasonAudit = yield* Effect.result(
-            onIdentityChain(
-              monitor.env.L2_RPC_URL,
-              monitor.env.IDENTITY,
-              relayOperation("audit season leaderboard", () =>
-                Effect.runPromise(
-                  processSeasonTops(
-                    "audit",
-                    {
-                      ...seasonLedgerReads({
-                        rpcUrl: monitor.env.L2_RPC_URL,
-                        ...ledgerContractOf(monitor.env.ENVIRONMENT),
-                      }),
-                      challenge: (id, omitted) =>
-                        challengeSeason(
-                          {
-                            rpcUrl: monitor.env.L2_RPC_URL,
-                            ...ledgerContractOf(monitor.env.ENVIRONMENT),
-                            accountAddress: monitor.env.PAUSER_ACCOUNT_ADDRESS,
-                            privateKey: monitor.env.PAUSER_PRIVATE_KEY,
-                          },
-                          id,
-                          omitted,
-                        ),
-                      post: async () => {
-                        throw new Error("monitor_cannot_post");
-                      },
-                    },
-                    monitor.ctx.storage,
-                  ),
-                ),
-              ),
-            ),
-          );
           const ports = monitorPortsOf(monitor.env, monitor.ctx.storage);
           const value = yield* Effect.result(
             onIdentityChain(
@@ -161,7 +122,6 @@ export class ValueMonitor extends DurableObject<MonitorEnv> {
             fee_balance: Result.isSuccess(feeBalance) ? feeBalance.success : null,
             fee_balance_error: Result.isFailure(feeBalance) ? feeBalance.failure.operation : null,
             value: Result.isSuccess(value) ? value.success : null,
-            season_error: Result.isSuccess(seasonAudit) ? seasonAudit.success : seasonAudit.failure.operation,
             value_error: Result.isFailure(value) ? value.failure.operation : null,
             held: Result.isSuccess(held) ? held.success : null,
           };
@@ -178,7 +138,6 @@ export class ValueMonitor extends DurableObject<MonitorEnv> {
       fee_balance_error?: string | null;
       value: MonitorProgress | null;
       value_error: string | null;
-      season_error: string | null;
       held?: { kind: string; reason: string; transactionHash: string | null }[] | null;
     }>("observation");
     const progress = await this.status();
@@ -191,7 +150,6 @@ export class ValueMonitor extends DurableObject<MonitorEnv> {
         age <= LEDGER_READ_STALE_SECONDS &&
         observation?.value !== null &&
         observation?.value !== undefined &&
-        observation.season_error === null &&
         observation.value_error === null &&
         observation.fee_balance_error === null &&
         observation.fee_balance?.warning === null &&

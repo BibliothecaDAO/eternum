@@ -1,4 +1,5 @@
 import { BuildingType } from "../../../packages/types/src/constants";
+import { PET_KINDS } from "../../../packages/types/src/words/nouns";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
@@ -16,55 +17,115 @@ export const buildingIds = Object.values(BuildingType).filter(
 
 export const FRONTIER_COST_GROWTH_BPS = 10000;
 
-const RESEARCH_RANK_STARTS = [
-  { essenceCost: 1000, laborCost: 500 },
-  { essenceCost: 2500, laborCost: 1000 },
-  { essenceCost: 5000, laborCost: 2500 },
-  { essenceCost: 10000, laborCost: 5000 },
-] as const;
+const frontierRings = {
+  width: seasonOneDesign.beasts.ringWidth,
+  emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
+  veilBoss: seasonOneDesign.beasts.veilBoss,
+  bossPowers: seasonOneDesign.beasts.bossPowers,
+  deepShadow: seasonOneDesign.beasts.deepShadow,
+  stragglersPerRelic: seasonOneDesign.beasts.stragglersPerRelic,
+  layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
+    guards,
+    spreadPercent: seasonOneDesign.beasts.spreadPercent,
+    darkGrowthPercent: seasonOneDesign.beasts.darkGrowthPercentByLayer[layer]!,
+    guardPayPercents: seasonOneDesign.exploration.guardPayPercentByLayerAndRing[layer]!,
+    emptyTilePayPercent: seasonOneDesign.exploration.emptyTilePayPercentByLayer[layer]!,
+    findPercents: seasonOneDesign.exploration.siteOddsPercentByLayerAndRing[layer]!,
+  })),
+} satisfies NativePreset["rings"];
 
-function researchTierScaleBps(tier: number, growthBps = FRONTIER_COST_GROWTH_BPS): number {
-  return 10000 + (tier - 1) ** 2 * growthBps;
+function ringOneGuards(layer: number) {
+  const { guards, spreadPercent } = frontierRings.layers[layer]!;
+  const lower = (guards[0]! * (100 - spreadPercent)) / 100;
+  const upper = (guards[0]! * (100 + spreadPercent)) / 100;
+  return {
+    siteGuardLower: lower,
+    siteGuardUpper: upper,
+    riftGuardLower: lower,
+    riftGuardUpper: upper,
+    guardStep: 1,
+    beastWeakLower: lower,
+    beastWeakUpper: upper,
+    beastStrongLower: lower,
+    beastStrongUpper: upper,
+  };
 }
 
-function buildResearchRow(row: number, rank: number, tiers: number) {
-  const start = RESEARCH_RANK_STARTS[rank]!;
-  return Array.from({ length: tiers }, (_, index) => {
-    const tier = index + 1;
-    const scaleBps = researchTierScaleBps(tier);
-    return {
-      row,
-      tier,
-      essenceCost: (start.essenceCost * scaleBps) / 10000,
-      laborCost: (start.laborCost * scaleBps) / 10000,
-    };
-  });
-}
+export const researchRowIds = {
+  fields: research.FIELDS_RESEARCH,
+  tools: research.TOOLS_RESEARCH,
+  conscription: research.CONSCRIPTION_RESEARCH,
+  lore: research.LORE_RESEARCH,
+  oathSlots: research.OATH_SLOTS_RESEARCH,
+  stamina: research.STAMINA_RESEARCH,
+  rations: research.RATIONS_RESEARCH,
+  doctrine: research.DOCTRINE_RESEARCH,
+  homecoming: research.HOMECOMING_RESEARCH,
+} satisfies Record<keyof typeof seasonOneDesign.research.rows, number>;
 
-const researchRows = [
-  { row: research.ROW_FARM, rank: 0, tiers: 5 },
-  { row: research.ROW_WORKSHOP, rank: 0, tiers: 5 },
-  { row: research.ROW_CONSCRIPTION, rank: research.CONSCRIPTION_CAMP_LEVEL, tiers: 5 },
-  { row: research.ROW_RATIONS, rank: research.RATIONS_DEPOT_LEVEL, tiers: 5 },
-  { row: research.ROW_SUPPLY_YARD, rank: research.SUPPLY_YARD_LEVEL, tiers: 5 },
-  { row: research.ROW_KNIGHT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-  { row: research.ROW_SCOUT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-  { row: research.ROW_ARCHER_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-];
+const researchRules = {
+  firstEssence: seasonOneDesign.research.firstEssence,
+  doctrineStepBps: seasonOneDesign.research.doctrineStepPercent * 100,
+  homecomingStepBps: seasonOneDesign.research.homecomingStepPercent * 100,
+  rows: (Object.keys(researchRowIds) as (keyof typeof researchRowIds)[]).map((name) => ({
+    row: researchRowIds[name],
+    ...seasonOneDesign.research.rows[name],
+  })),
+};
+
+const natureGains = Object.entries(seasonOneDesign.buildings.natureGainPercent).flatMap(([place, gains]) =>
+  Object.entries(gains).map(([building, percent]) => ({
+    place: Number(place),
+    building: Number(building),
+    gainBps: percent * 100,
+  })),
+);
+
+const PLACE_NEIGHBOURS = { castle: research.CASTLE_NEIGHBOUR, edge: research.EDGE_NEIGHBOUR } as const;
+
+const placeRules = {
+  farBps: seasonOneDesign.buildings.placeRules.farPercent * 100,
+  joinedBps: seasonOneDesign.buildings.placeRules.joinedPercent * 100,
+  rooms: seasonOneDesign.buildings.placeRules.roomsPerTile,
+  growing: seasonOneDesign.buildings.placeRules.growing,
+  likings: Object.entries(seasonOneDesign.buildings.placeRules.likings).flatMap(
+    ([place, { likes, dislikes, stepPercent }]) => {
+      const rowsOf = (neighbours: typeof likes, liked: boolean) =>
+        neighbours.map((neighbour) => ({
+          place: Number(place),
+          neighbour: typeof neighbour === "string" ? PLACE_NEIGHBOURS[neighbour] : neighbour,
+          liked,
+          stepBps: stepPercent * 100,
+        }));
+      return [...rowsOf(likes, true), ...rowsOf(dislikes, false)];
+    },
+  ),
+};
+
+const { pets } = seasonOneDesign;
+const petRules = {
+  chanceBps: pets.chancePercent * 100,
+  newChanceBps: pets.newKindChancePercent * 100,
+  newByWin: pets.newKindByWin,
+  kindBps: pets.percentPerKindFreed * 100,
+  familyBps: pets.percentPerFamilyFreed * 100,
+  kindStrengthsBps: PET_KINDS.map(({ model }) => pets.strengthPercent[model] * 100),
+};
 
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
+  pointsToWin: null,
   race: null,
+  glory: null,
   dailyQuest: null,
-  banes: null,
+  boons: null,
   startingTroops: Array.from({ length: 17 }, () => "Knight" as const),
   realmResources: [],
   bridgeResources: [],
   id: FRONTIER_PRESET_ID,
   gameType: "frontier",
   environmentGameType: "frontier",
-  settlementMode: "Single",
   modeRules: rule.HOME_REWARDS | rule.UNOWNED_TARGETS | rule.DEPTH_CONTENTS | rule.REVEAL_SUPPLIES,
   entryRule: rule.ENTRY_OPEN,
   commandMask: (
@@ -80,6 +141,7 @@ export const frontierPreset = {
       "DestroyBuilding",
       "LevelUp",
       "Research",
+      "HousePet",
       "ChooseOath",
       "RerollOath",
       "BuyItem",
@@ -95,39 +157,22 @@ export const frontierPreset = {
       "MarkGameSettled",
     ] satisfies Array<keyof typeof nativeCommandBits>
   ).reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n),
-  spacing: 100,
+  spacing: 200_000,
   // Four-hour units: days of 8 to 24 hours, bags of 80 hours, a season of 21 bags in ten weeks.
   dayUnitSeconds: FRONTIER_DAY_UNIT_SECONDS,
+  relicSecondsPerRank: 900,
   board: {
     demolitionRefundBps: 5000,
     workshopRate: 0.056,
     outputStepBps: 2000,
     storageStepBps: 4000,
     rationStep: 0.2,
-    troopStoreDeploys: 2,
     resourceStoreCaps: [6000, 18000, 40000, 80000],
   },
-  research: [
-    ...researchRows.flatMap(({ row, rank, tiers }) => buildResearchRow(row, rank, tiers)),
-    ...[2500, 5000, 10000].map((essenceCost, index) => ({
-      row: research.ROW_LORE,
-      tier: index + 1,
-      essenceCost,
-      laborCost: 0,
-    })),
-  ],
-  discovery: {
-    layers: seasonOneDesign.exploration.siteOddsPercentByLayer.map((odds) => ({
-      herdBps: odds.herd * 100,
-      bandBps: odds.band * 100,
-      campBps: odds.camp * 100,
-      riftBps: odds.rift * 100,
-      ruinBps: odds.ruin * 100,
-      shrineBps: odds.shrine * 100,
-      wellBps: odds.well * 100,
-    })),
-    emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
-  },
+  researchRules,
+  natureGains,
+  placeRules,
+  petRules,
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.
   chests: {
@@ -137,63 +182,21 @@ export const frontierPreset = {
     shares: { common: 1, uncommon: 2, rare: 4, epic: 10, legendary: 20 },
     claimWindowSeconds: 7 * 86400,
   },
+  rings: frontierRings,
   depths: [
     {
-      revealPercent: 5,
-      revealCap: 500,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
-      siteGuardLower: 1200,
-      siteGuardUpper: 1400,
-      riftGuardLower: 1400,
-      riftGuardUpper: 1600,
-      guardStep: 100,
-      beastWeakLower: 380,
-      beastWeakUpper: 420,
-      beastStrongLower: 430,
-      beastStrongUpper: 470,
+      ...ringOneGuards(0),
       revealSiteNeighbors: false,
-      chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
     },
     {
-      revealPercent: 5,
-      revealCap: 750,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
-      siteGuardLower: 2400,
-      siteGuardUpper: 2800,
-      riftGuardLower: 2800,
-      riftGuardUpper: 3200,
-      guardStep: 100,
-      beastWeakLower: 760,
-      beastWeakUpper: 840,
-      beastStrongLower: 860,
-      beastStrongUpper: 940,
+      ...ringOneGuards(1),
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
     },
     {
-      revealPercent: 5,
-      revealCap: 1000,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
-      siteGuardLower: 4700,
-      siteGuardUpper: 5700,
-      riftGuardLower: 5400,
-      riftGuardUpper: 6600,
-      guardStep: 100,
-      beastWeakLower: 1520,
-      beastWeakUpper: 1680,
-      beastStrongLower: 1720,
-      beastStrongUpper: 1880,
+      ...ringOneGuards(2),
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
     },
     {
-      revealPercent: 5,
-      revealCap: 1250,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
       siteGuardLower: 9300,
       siteGuardUpper: 11500,
       riftGuardLower: 10700,
@@ -204,7 +207,6 @@ export const frontierPreset = {
       beastStrongLower: 3440,
       beastStrongUpper: 3760,
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 0, rare: 0, epic: 6400, legendary: 3600 },
     },
   ],
 } satisfies NativePreset;

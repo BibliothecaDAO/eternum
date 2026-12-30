@@ -21,7 +21,7 @@ const cardsFor = (fights: (viewer: string) => ProcessedStoryEvent[]) => {
   const { store, player } = deepScenario();
   const lastCard = new Map<string, number>();
   return fights(player).flatMap((battle) =>
-    deepAttackCards(store, [battle], BigInt(player), lastCard).cards.map((card) => card.title),
+    deepAttackCards(store, [battle], BigInt(player), lastCard).map((card) => card.title),
   );
 };
 

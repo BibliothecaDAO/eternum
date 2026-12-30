@@ -23,6 +23,10 @@ export const selectCoarseCurrentDefaultTick = (state: { currentDefaultTick: numb
 
 export const useCurrentBlockTimestamp = () => useBlockTimestampStore((state) => state.currentBlockTimestamp);
 
+export const useReadingAtBlockTime = <T extends string | number | boolean | null>(
+  read: (blockTimestamp: number) => T,
+): T => useBlockTimestampStore((state) => read(state.currentBlockTimestamp));
+
 export const useCurrentDefaultTick = () => useBlockTimestampStore(selectCurrentDefaultTick);
 
 export const useCoarseCurrentDefaultTick = (windowSeconds: number = 10) =>

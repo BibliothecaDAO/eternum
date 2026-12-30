@@ -2,15 +2,33 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { facingOf, FightForecast, type SiteVerb, SiteCardView } from "./site-card-view";
+import { drawPart } from "@/testing/drawn-part";
+import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { picturesInFramePlace } from "@/testing/game-interface";
+import { hudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import type { UiBox } from "@/three/ui/ui-node";
+import { facingOf, fightForecast, fightResult, type SiteCard, type SiteVerb, siteVerbFoot } from "./site-card-screen";
+import { SiteCardView as OpenSiteCard } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
-import { BEASTS, formatShort, frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import {
+  BEASTS,
+  STRAGGLERS,
+  formatExact,
+  formatShort,
+  frontierSiteName,
+  StructureType,
+  ResourcesIds,
+  TroopType,
+  VEIL_BOSSES,
+} from "@bibliothecadao/types";
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -27,15 +45,141 @@ afterEach(() => {
   host.remove();
 });
 
+const SiteCardView = (card: SiteCard) => (
+  <>
+    <DrawnSheet />
+    <OpenSiteCard {...card} />
+  </>
+);
+
+const LOOK = hudLook("frontier", true);
+const pictures = () => picturesInFramePlace("sheet", { phone: true });
+const markOf = (side: Element | null, label: string) => side?.querySelector(`[role="img"][aria-label="${label}"]`);
+
 const army = { art: "knight-t1" as const, troops: 5_000 };
 const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("section[role=dialog] button")];
 
+describe("the Veil boss's card", () => {
+  const worth = (points: number, power: number) => ({ points, troops: points * 1_000, fragments: points, power });
+  const boss = { kind: "Hydra" as const, now: worth(18, 18), most: worth(30, 30), tickSeconds: 15 };
+  const show = (card: Partial<SiteCard>) =>
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="VeilBoss"
+          beast={{ name: "Hydra", beast: "hydra", combatClass: "Archer" }}
+          army={null}
+          guard={18_000}
+          fight={undefined}
+          pay={null}
+          boss={boss}
+          verb={null}
+          onClose={() => {}}
+          {...card}
+        />,
+      ),
+    );
+  const dialog = () => document.querySelector("section[role=dialog]")!;
+  const rows = () => [...dialog().querySelectorAll("li")].map((row) => row.textContent);
+  const { veilBoss } = wordTable;
+  const wins = veilBoss.wins.Hydra(18, 15);
+
+  it("tells the venom's loss for a whole minute when the game's tick is shorter", () => {
+    expect(wins).toContain(formatExact(72));
+  });
+
+  it("shows today's worth beside the most when no army is selected, its troops as they stand", () => {
+    show({ name: "Stormfall", guard: 5_000 });
+    expect(dialog().textContent).toContain(VEIL_BOSSES.Hydra.name);
+    expect(rows()).toHaveLength(3);
+    expect(rows()[0]).toContain("5,000");
+    expect(rows()[0]).toContain("30,000");
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(18));
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
+    expect(rows()[2]).toContain("18");
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+  });
+
+  const press = (name: string) =>
+    act(() =>
+      buttons()
+        .find((button) => button.getAttribute("aria-label") === name)!
+        .click(),
+    );
+  const showsItsWorthBehindTheQuestionMark = () => {
+    expect(rows()).toEqual([]);
+    press(TARGET_MARKS.VeilBoss.word);
+    expect(rows()[0]).toContain("30,000");
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    expect(dialog().querySelector('button[aria-expanded="true"]')).toBeTruthy();
+    press(TARGET_MARKS.VeilBoss.word);
+    expect(rows()).toEqual([]);
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+  };
+
+  it("keeps today's power over a phone's fight, and what beating it wins behind the question mark", () => {
+    show({
+      army,
+      fight: { troopsLost: 180, guardLeft: 0 },
+      verb: { kind: "attack", stamina: 30, onAttack: () => {} },
+    });
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    expect(dialog().textContent).toContain(veilBoss.powerOf.Hydra(18));
+    showsItsWorthBehindTheQuestionMark();
+  });
+
+  it("keeps the forecast and attack on the same card while inspecting the rules", () => {
+    const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
+    const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
+    show({ name: "Stormfall", army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
+    expect(seenText(dialog()).startsWith(`${VEIL_BOSSES.Hydra.name}Stormfall`)).toBe(true);
+    expect(outcome()).toBe(wordTable.fight.willWin);
+    showsItsWorthBehindTheQuestionMark();
+    act(() => buttons().at(-1)!.click());
+    expect(attack.onAttack).toHaveBeenCalledOnce();
+
+    show({ army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
+    expect(outcome()).toBe(wordTable.fight.willLoseArmy);
+  });
+
+  it("confirms an attack with the rules open and after Escape collapses them", () => {
+    const onAttack = vi.fn();
+    show({ army, fight: { troopsLost: 180, guardLeft: 0 }, verb: { kind: "attack", stamina: 30, onAttack } });
+    press(TARGET_MARKS.VeilBoss.word);
+    const key = (key: string) => {
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    };
+    expect(rows()).toHaveLength(3);
+    key("Enter");
+    expect(onAttack).toHaveBeenCalledOnce();
+    key("Escape");
+    expect(rows()).toHaveLength(0);
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    key("Enter");
+    expect(onAttack).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
+    show({});
+    press(TARGET_MARKS.VeilBoss.word);
+    const told = dialog().textContent!.replace(/\s+/g, "");
+    for (const line of [veilBoss.against, veilBoss.grows(1_000, 2_000), veilBoss.outpost])
+      expect(told).toContain(line.replace(/\s+/g, ""));
+    press(TARGET_MARKS.VeilBoss.word);
+    expect(rows()).toHaveLength(3);
+  });
+});
+
 describe("a guarded site's card", () => {
-  it("renders the depth-I Beasts reward beside its Victory verdict", () => {
+  it("renders a Surface herd's reward beside its Victory verdict", () => {
     const { store, site, structure, attack } = campBeside("Beasts");
     placeSite(store);
-    const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
-    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Wheat, amount: 6000, fits: 6000 });
+    const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 2, alt: false }));
+    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Wheat, amount: 750, fits: 750 });
     const payout = plan.payout!;
     act(() =>
       root.render(
@@ -51,8 +195,8 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
-    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(6000, { signed: true }));
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
+    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(750, { signed: true }));
   });
 
   it("heads the attack with what it earns, and reads each side before and after as numbers alone", () => {
@@ -75,17 +219,16 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector(`section[aria-label='${BEASTS.troll.name}']`)!;
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
-    expect(card.textContent?.match(/(?<!−)1,100/g)).toHaveLength(1);
-    expect(card.querySelector(".fight-spoils .opacity-50")).toBeNull();
-    const sides = [...card.querySelectorAll('.fight-arena [role="img"]')].map((side) =>
-      side.getAttribute("aria-label"),
-    );
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
+    expect(seenText(card).match(/(?<!−)1,100/g)).toHaveLength(1);
+    expect(card.querySelector("[data-fight-reward][data-dimmed]")).toBeNull();
+    const sides = [...card.querySelectorAll("[data-fight-side]")].map((side) => side.getAttribute("aria-label"));
     expect(sides).toEqual(["Army 5,000 → 4,820, −180 · 4% lost", `${BEASTS.troll.name} 1,100 → 0, −1,100 · 100% lost`]);
     expect(card.textContent).not.toContain("When cleared");
     expect(card.textContent).toContain("+550");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
-    expect(attack.textContent).toContain("Attack");
+    expect(attack.getAttribute("aria-label")).toBe(wordTable.attack);
+    expect(attack.getAttribute("aria-description")).toBe(wordTable.unitDetails.staminaCost(30));
     expect(attack.querySelector('[data-attack-stamina="30"]')).not.toBeNull();
     act(() => attack.click());
     expect(onAttack).toHaveBeenCalled();
@@ -110,14 +253,12 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    const foot = document.querySelector("section[role=dialog] footer.ui-actions")!;
-    const words = [...foot.querySelectorAll("button")].map((button) => button.textContent);
-    expect(words[0]).toBe("Realm");
-    expect(words[1]).toMatch(/^Attack/);
-    expect(foot.lastElementChild?.textContent).toMatch(/^Attack/);
+    const foot = buttons().map(seenText).filter(Boolean);
+    expect(foot).toHaveLength(2);
+    expect(foot[0]).toBe(wordTable.realm);
+    expect(foot[1]).toMatch(/^Attack/);
     expect(document.body.textContent).not.toContain("Details");
     expect(document.body.textContent).not.toContain("The whole fight");
-    expect(document.querySelector("section[role=dialog] dl")).toBeNull();
   });
 
   it("heads a loss in red with the guard left, dims the reward, and keeps Attack, in red", () => {
@@ -139,14 +280,18 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector("section[aria-label='Ruin']")!;
-    expect(card.querySelectorAll('[data-icon="beast-ammit"]')).toHaveLength(1);
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.armyLost);
+    expect(pictures().filter((url) => url === iconUrl("beast-ammit", 128))).toHaveLength(1);
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.willLoseArmy);
+    expect(card.textContent).toContain(wordTable.fight.slotRestarts);
     expect(card.querySelector("[data-fight-reward]")).toBeNull();
-    expect(card.querySelector('[data-icon="troops"]')).toBeNull();
+    expect(pictures()).not.toContain(iconUrl("troops", 128));
     expect(card.textContent).toContain("2,300");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
     expect(attack.disabled).toBe(false);
-    expect(attack.dataset.kind).toBe("danger");
+    const verb: SiteVerb = { kind: "attack", stamina: 30, onAttack: () => {} };
+    const [, drawn] = siteVerbFoot(verb, { site: "Ruin", look: LOOK, lost: true }).actions!;
+    const { button } = kitOf(LOOK);
+    expect((drawn as UiBox).paint).toEqual(button(wordTable.attack, () => {}, { kind: "danger" }).paint);
     expect(document.querySelector('[role="status"]')).toBeNull();
   });
 
@@ -169,19 +314,15 @@ describe("a guarded site's card", () => {
     );
     const card = document.querySelector("section[aria-label='Blightglow Rift']")!;
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.holds);
-    expect(card.querySelector(".fight-spoils .opacity-50")?.textContent).toBe("+4.2K");
+    expect(card.querySelector("[data-fight-reward][data-dimmed]")?.textContent).toBe("+4.2K");
     expect(card.textContent).toContain("794");
     expect(card.textContent).toContain("193");
     expect(card.textContent).toContain("1,400");
     expect(card.textContent).toContain("1,033");
     expect(card.textContent).not.toContain("Army will be lost");
     expect(document.querySelector('[role="status"]')).toBeNull();
-    const sides = [...card.querySelectorAll('.fight-arena [role="img"]')].map((side) =>
-      side.getAttribute("aria-label"),
-    );
+    const sides = [...card.querySelectorAll("[data-fight-side]")].map((side) => side.getAttribute("aria-label"));
     expect(sides).toEqual(["Army 794 → 193, −601 · 76% lost", "Wyvern 1,400 → 1,033, −367 · 26% lost"]);
-    const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
-    expect(attack.dataset.kind).toBe("primary");
     act(() => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     expect(onAttack).toHaveBeenCalledOnce();
   });
@@ -189,21 +330,25 @@ describe("a guarded site's card", () => {
   it("says their army survives instead of the guard survives in army-vs-army combat", () => {
     const attacker = { ...army, troops: 1_500 };
     const facing = facingOf(attacker, 1_400, { troopsLost: 600, guardLeft: 800 });
-    act(() =>
-      root.render(
-        <FightForecast
-          army={attacker}
-          guard={1_400}
-          facing={facing}
-          beast={undefined}
-          enemyCategory={TroopType.Knight}
-          figures={undefined}
-          guardIcon="troops"
-          siteGuard={false}
-        />,
+    const { surface, clear } = drawPart(
+      LOOK,
+      fightForecast(
+        {
+          army: attacker,
+          guard: 1_400,
+          facing,
+          beast: undefined,
+          enemyCategory: TroopType.Knight,
+          figures: undefined,
+          guardIcon: "troops",
+          siteGuard: false,
+        },
+        LOOK,
+        fightResult(facing, false, [], LOOK),
       ),
     );
-    const outcome = document.querySelector("[data-fight-outcome]")?.textContent;
+    const outcome = surface.querySelector("[data-fight-outcome]")?.textContent;
+    clear();
     expect(outcome).toBe(wordTable.fight.armyHolds);
     expect(outcome).not.toContain(wordTable.fight.holds);
   });
@@ -226,9 +371,8 @@ describe("a guarded site's card", () => {
           />,
         ),
       );
-      const card = document.querySelector("[data-kit-sheet]")!;
-      expect(card.querySelector(`[data-icon="${troopTypeMeaning(defenderCategory)}"]`)).not.toBeNull();
-      expect(card.querySelector('[data-icon="troops"]')).toBeNull();
+      expect(pictures()).toContain(iconUrl(troopTypeMeaning(defenderCategory), 128));
+      expect(pictures()).not.toContain(iconUrl("troops", 128));
     }
   });
 
@@ -250,7 +394,7 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
     expect(document.querySelector("[data-fight-reward]")).toBeNull();
     expect(document.body.textContent).not.toContain("site");
   });
@@ -276,8 +420,8 @@ describe("a guarded site's card", () => {
       ),
     );
     const spoils = document.querySelector("[data-fight-reward]")!;
-    expect(spoils.textContent).toBe("+120Storage full: extra lost");
-    expect(spoils.querySelector('[data-tip*="extra lost"]')).toBeNull();
+    expect(spoils.textContent).toBe(`+120${wordTable.restDidNotFit}`);
+    expect(spoils.querySelector("[role=tooltip]")).toBeNull();
     act(() =>
       buttons()
         .find((button) => button.textContent === "Realm")!
@@ -307,12 +451,11 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    const foot = document.querySelector(".ui-window__foot")!;
-    expect(foot.querySelector('[role="alert"]')?.textContent).toBe("Needs 30 stamina, have 10 · in 40m");
-    expect(foot.querySelector("button")?.textContent).toBe("Attack");
-    expect(foot.querySelector("button")?.disabled).toBe(true);
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Needs 30 stamina, have 10 · in 40m");
+    const attack = buttons().find((button) => seenText(button) === wordTable.attack)!;
+    expect(attack.disabled).toBe(true);
     expect(document.querySelectorAll('[role="status"], [role="alert"]')).toHaveLength(1);
-    expect(document.querySelector(".ui-price")).toBeNull();
+    expect(document.querySelector("[data-attack-stamina]")).toBeNull();
   });
 });
 
@@ -334,10 +477,9 @@ describe("a guarded site's card with no army chosen", () => {
           />,
         ),
       );
-      const oath = document.querySelector('section[role=dialog] [data-fight-reward] [data-icon="shrine"]');
-      expect([oath !== null, oath?.parentElement?.parentElement?.textContent]).toEqual(
-        holdsOath ? [true, "Oath"] : [false, undefined],
-      );
+      const reward = document.querySelector("section[role=dialog] [data-fight-reward]")!;
+      expect(seenText(reward)).toBe(holdsOath ? `+3.6K${wordTable.siteOath.label}` : "+3.6K");
+      expect(pictures().includes(iconUrl("shrine"))).toBe(holdsOath);
     }
   });
 
@@ -347,7 +489,7 @@ describe("a guarded site's card with no army chosen", () => {
       kind: "structure",
       relation: "neutral",
       owner: "",
-      beast: "Fairy",
+      beast: BEASTS.fairy.name,
       name: frontierSiteName(StructureType.Rift),
       named: false,
       place: "Brimdeep",
@@ -363,7 +505,7 @@ describe("a guarded site's card with no army chosen", () => {
           <SiteCardView
             site="Rift"
             name="Brimdeep"
-            beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+            beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
             army={chosen}
             guard={1_200}
             fight={undefined}
@@ -394,11 +536,11 @@ describe("a guarded site's card with no army chosen", () => {
       ),
     );
     const card = document.querySelector("section[aria-label='North Watch Ruin']")!;
-    expect(card.textContent?.match(/North Watch/g)).toHaveLength(1);
+    expect(seenText(card).match(/North Watch/g)).toHaveLength(1);
     // Its kind is in its title, as the hover says it; the guard's token, its strength under it, then its beast.
-    expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Ammit");
-    expect(card.querySelector("header [role='img']")?.getAttribute("aria-label")).toBe("Ammit 1,100");
-    expect(card.textContent?.match(/1,100|1\.1K/g)).toHaveLength(1);
+    expect(seenText(card.querySelector("[data-site-head]")!)).toBe("1,100Ammit");
+    expect(card.querySelector("[data-guard-token]")?.getAttribute("aria-label")).toBe("Ammit 1,100");
+    expect(seenText(card).match(/1,100|1\.1K/g)).toHaveLength(1);
   });
 
   // Owner, 28 October 2026: "agree with no picker".
@@ -407,7 +549,7 @@ describe("a guarded site's card with no army chosen", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+          beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
           army={null}
           guard={1_100}
           fight={undefined}
@@ -418,10 +560,12 @@ describe("a guarded site's card with no army chosen", () => {
       ),
     );
     const card = document.querySelector("section[data-kit-sheet]")!;
-    expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Fairy+3.3K");
-    expect(card.querySelector<HTMLElement>("header [data-combat-mark]")?.dataset.tip).toBe(wordTable.beastMarkTips.bow);
-    expect(card.querySelectorAll(".ui-row")).toHaveLength(0);
-    expect(card.querySelectorAll("button")).toHaveLength(1);
+    expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.fairy.name}+3.3K`);
+    expect(markOf(card, wordTable.combatMark.bow)?.textContent).toBe(wordTable.beastMarkTips.bow);
+    expect(buttons().map((button) => button.getAttribute("aria-label"))).toEqual([
+      wordTable.close,
+      wordTable.unitDetails.inspectLabel(BEASTS.fairy.name),
+    ]);
     expect(card.textContent).not.toContain("Pick an army");
   });
 });
@@ -465,7 +609,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+          beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -485,7 +629,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+          beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -498,7 +642,7 @@ describe("a guarded site's card for an army out of reach", () => {
     expect(buttons().some((button) => button.textContent?.startsWith("Attack"))).toBe(false);
     // Move carries its verb only; what it costs is the line under it.
     expect(buttons().find((button) => button.textContent?.startsWith("Move"))!.textContent).toBe("Move");
-    expect(document.querySelector('.ui-price [role="img"]')?.getAttribute("aria-label")).toBe("20 stamina");
+    expect(document.querySelector('[role="img"][aria-label="20 stamina"]')).not.toBeNull();
     act(() =>
       buttons()
         .find((button) => button.textContent?.startsWith("Move"))!
@@ -514,7 +658,7 @@ it("titles a single roaming Wraith by its species", () => {
     root.render(
       <SiteCardView
         site="Beasts"
-        beast={{ name: "Wraith", beast: "wraith", combatClass: "Archer" }}
+        beast={{ name: BEASTS.wraith.name, beast: "wraith", combatClass: "Archer" }}
         army={null}
         guard={314}
         fight={undefined}
@@ -524,9 +668,9 @@ it("titles a single roaming Wraith by its species", () => {
       />,
     ),
   );
-  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Wraith");
-  const badge = host.querySelector<HTMLElement>('[role="img"][aria-label="Wraith 314"] [data-combat-mark]');
-  expect(badge?.dataset.combatMark).toBe(wordTable.combatMark.bow);
+  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(BEASTS.wraith.name);
+  const token = host.querySelector(`[data-guard-token][aria-label="${BEASTS.wraith.name} 314"]`);
+  expect(markOf(token, wordTable.combatMark.bow)).toBeTruthy();
 });
 
 it("shows Melee and Ranged marks on both attacker and defender portraits without a strike-order banner while keeping empty forecast placeholder", () => {
@@ -565,13 +709,8 @@ it("shows Melee and Ranged marks on both attacker and defender portraits without
         />,
       ),
     );
-    expect(document.querySelector<HTMLElement>('[data-fight-side="ours"] [data-combat-mark]')?.dataset.combatMark).toBe(
-      each.oursMark,
-    );
-    expect(
-      document.querySelector<HTMLElement>('[data-fight-side="theirs"] [data-combat-mark]')?.dataset.combatMark,
-    ).toBe(each.theirsMark);
-    expect(document.querySelector("[data-strike-order]")).toBeNull();
+    expect(markOf(document.querySelector('[data-fight-side="ours"]'), each.oursMark)).toBeTruthy();
+    expect(markOf(document.querySelector('[data-fight-side="theirs"]'), each.theirsMark)).toBeTruthy();
     expect(document.querySelector('[data-fight-side="ours"]')?.getAttribute("aria-label")).toBe("Army 2,000 → —");
     expect(document.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toBe(
       `${BEASTS.troll.name} 1,000 → —`,
@@ -596,13 +735,70 @@ it("heads the card with the site's kind, and offers the supply post its clear op
       />,
     ),
   );
-  const head = document.querySelector("section[data-kit-sheet] .ui-frame__head")!;
-  expect(head.querySelector(".ui-chip")?.textContent).toBe("Camp");
-  expect(document.querySelector("[data-fight-reward]")?.textContent).toBe("+675OathPost");
-  expect([...document.querySelectorAll(".fight-side__taken")].map((line) => line.textContent)).toEqual([
-    "−325",
-    "Defeated",
-  ]);
+  const card = document.querySelector("section[data-kit-sheet]")!;
+  expect(seenText(card).startsWith(`${TARGET_MARKS.Camp.word}${BEASTS.troll.name}`)).toBe(true);
+  expect(seenText(document.querySelector("[data-fight-reward]")!)).toBe(
+    `+675${wordTable.siteOath.label}${wordTable.supplyPost.chip}`,
+  );
+  expect(seenText(document.querySelector('[data-fight-side="ours"]')!)).toBe("−325" + "2,005→1,680");
+  expect(seenText(document.querySelector('[data-fight-side="theirs"]')!)).toBe(`${wordTable.fight.defeated}1,000→0`);
+});
+
+it("says what a straggler's site takes off the Deep Shadow, and only its relic odds once the Deep Shadow is beaten", () => {
+  const draw = (shadowCut: number | undefined) => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Beasts"
+          beast={{ name: STRAGGLERS.Knight.name, beast: "knight", combatClass: "Knight" }}
+          army={{ art: "knight-t1", troops: 2_005 }}
+          guard={1_000}
+          fight={{ troopsLost: 325, guardLeft: 0 }}
+          pay={null}
+          straggler={{ shadowCut, sitesPerRelic: 20 }}
+          verb={{ kind: "attack", stamina: 10, onAttack: () => {} }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    return document.querySelector("section[data-kit-sheet]")!;
+  };
+  expect(draw(1_250).textContent).toContain(wordTable.straggler.shadowCut("1,250"));
+  expect(draw(1_250).textContent).not.toContain(wordTable.fight.slotRestarts);
+  expect(draw(undefined).textContent).not.toContain(wordTable.straggler.shadowCut("1,250"));
+  expect(draw(undefined).textContent).toContain(wordTable.straggler.relicOdds(20));
+});
+
+it("says in how many attacks the army wins, and that the guard survives where it cannot", () => {
+  const draw = (attacks: number | undefined) => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Camp"
+          beast={undefined}
+          army={{ art: "knight-t1", troops: 2_000 }}
+          guard={974}
+          fight={{ troopsLost: 325, guardLeft: 307, attacks }}
+          pay={null}
+          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    return document.querySelector("[data-fight-outcome]")!.textContent;
+  };
+  let said: readonly (string | undefined)[] = [];
+  const FramesSay = () => {
+    said = useOpenFrames().map(({ says }) => says);
+    return null;
+  };
+  const reader = createRoot(document.createElement("div"));
+  act(() => reader.render(<FramesSay />));
+  expect(draw(2)).toBe(wordTable.opening.winsIn(2));
+  expect(said).toEqual([wordTable.opening.winsIn(2)]);
+  expect(draw(undefined)).toBe(wordTable.fight.holds);
+  expect(said).toEqual([wordTable.fight.holds]);
+  act(() => reader.unmount());
 });
 
 describe("one fight panel for every state of every target (owner, 10-27: 'this panel doesnt match at all')", () => {
@@ -684,7 +880,7 @@ describe("one fight panel for every state of every target (owner, 10-27: 'this p
             />,
           ),
         );
-        const sides = [...document.querySelectorAll('section[role=dialog] .fight-arena [role="img"]')].map((side) =>
+        const sides = [...document.querySelectorAll("section[role=dialog] [data-fight-side]")].map((side) =>
           side.getAttribute("aria-label"),
         );
         const heard = (said: string, lost: string | undefined) => (lost ? `${said}, ${lost}` : said);

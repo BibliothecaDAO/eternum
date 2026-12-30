@@ -49,7 +49,6 @@ export class StudioArmies {
     compile: PipelineCompiler,
   ) {
     this.model = new ArmyModel(scene, (col, row) => studioBiomeAt({ col, row }), compile);
-    this.model.setShadowsEnabled(true);
     this.clipTroops = new ClipTroopArmyLayer(scene, compile);
     this.clipTroops.setShadowsEnabled(true);
   }
@@ -98,6 +97,7 @@ export class StudioArmies {
       getArmy: (entityId: ID) => this.armies.get(Number(entityId)),
       combatFighter: (entityId: ID, foe: Vector3, fallsInFight: boolean) =>
         this.clipTroops.fighter(Number(entityId), foe, fallsInFight),
+      isOnItsWay: () => false,
     };
   }
 
@@ -155,6 +155,7 @@ export class StudioArmies {
         {
           entityId: army.entityId,
           category: army.category,
+          tier: army.tier,
           motion: this.model.getEntityMotion(army.entityId),
           groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
           position: instance.position,
@@ -167,7 +168,7 @@ export class StudioArmies {
 
   private isClipTroop(entityId: number): boolean {
     const army = this.armies.get(entityId);
-    return Boolean(army && resolveClipTroopModel(army.category, army.tier, false));
+    return Boolean(army && resolveClipTroopModel(army.category, false));
   }
 
   /** Takes an army off the set, as the map drops one that leaves view. */

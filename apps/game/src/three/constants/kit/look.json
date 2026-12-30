@@ -1,0 +1,478 @@
+{
+  "tone": {
+    "ink": "#fffbeb",
+    "muted": "#c4d2da",
+    "dark": "#391f0c",
+    "gold": "#ffda8b",
+    "good": "#73efbe",
+    "bad": "#ffa092",
+    "warn": "#ffc25a",
+    "accent": "#ffda8b",
+    "line": "#dbb467",
+    "divider": "rgba(217,212,238,.22)",
+    "ground": "#071420",
+    "surface": "#0b1925",
+    "raised": "#203849",
+    "well": "#05121c"
+  },
+  "letters": {
+    "onMain": {
+      "ink": "#fff6e2",
+      "muted": "#f6dcff",
+      "edges": [
+        {
+          "color": "rgba(34,8,58,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "onDanger": {
+      "ink": "#fff3d6",
+      "muted": "#ffd9c4",
+      "edges": [
+        {
+          "color": "rgba(44,8,6,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "onSide": {
+      "ink": "#fffbeb",
+      "muted": "#c4d2da",
+      "edges": [
+        {
+          "color": "rgba(11,9,18,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "offOnColour": {
+      "ink": "#a29cab",
+      "muted": "#8f8a98",
+      "edges": [
+        {
+          "color": "rgba(11,9,18,.95)",
+          "radius": 1.5,
+          "y": 1
+        }
+      ]
+    },
+    "onGold": {
+      "ink": "#391f0c",
+      "muted": "#54340f",
+      "edges": []
+    },
+    "light": {
+      "ink": "#fffbeb",
+      "muted": "#c4d2da",
+      "edges": []
+    },
+    "chosen": {
+      "ink": "#ffe08a",
+      "muted": "#f3e2b8",
+      "edges": []
+    },
+    "off": {
+      "ink": "#a29cab",
+      "muted": "#8f8a98",
+      "edges": []
+    },
+    "paper": {
+      "ink": "#291509",
+      "muted": "#32180e",
+      "edges": []
+    }
+  },
+  "surface": {
+    "sheet": {
+      "letters": "light",
+      "fill": "#0b1925",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "edge": 8,
+      "tile": "window"
+    },
+    "card": {
+      "letters": "light",
+      "fill": "#0b1925",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "edge": 8,
+      "tile": "window"
+    },
+    "row": {
+      "letters": "light",
+      "states": {
+        "chosen": {
+          "fill": "rgba(255,207,107,.17)",
+          "line": "#ffcf6b",
+          "lineWidth": 2
+        },
+        "off": {
+          "letters": "off"
+        }
+      }
+    },
+    "well": {
+      "letters": "light",
+      "fill": "#05121c",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "well"
+    },
+    "field": {
+      "letters": "light",
+      "fill": "#05121c",
+      "states": {
+        "chosen": {
+          "line": "#ffcf6b",
+          "lineWidth": 2
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "clear"
+    },
+    "primary": {
+      "letters": "onGold",
+      "fill": "#ffcc68",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "gold"
+    },
+    "secondary": {
+      "letters": "light",
+      "fill": "#203849",
+      "sinks": 2,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "ends": 8,
+      "tile": "stone"
+    },
+    "quiet": {
+      "letters": "light",
+      "fill": "#203849",
+      "sinks": 2,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "stone"
+    },
+    "danger": {
+      "letters": "onDanger",
+      "fill": "#9c2a1c",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "red"
+    },
+    "notice": {
+      "letters": "light",
+      "fill": "#203849",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "ends": 8,
+      "tile": "stone"
+    },
+    "tag": {
+      "letters": "light",
+      "fill": "#2c2f38",
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "stone"
+    },
+    "own": {
+      "letters": "onSide",
+      "fill": "#1f7a54",
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "green"
+    },
+    "ally": {
+      "letters": "onSide",
+      "fill": "#4a8bd2",
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "blue"
+    },
+    "foe": {
+      "letters": "onSide",
+      "fill": "#c84a38",
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "red"
+    },
+    "tab": {
+      "letters": "light",
+      "fill": "rgba(138,128,176,.12)",
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "stone"
+    },
+    "play": {
+      "letters": "onGold",
+      "fill": "#ffcc68",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "gold"
+    },
+    "block": {
+      "letters": "light",
+      "fill": "#203849",
+      "sinks": 2,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "stone"
+    },
+    "pane": {
+      "letters": "light",
+      "fill": "#0b1925",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "pane"
+    },
+    "light": {
+      "letters": "light",
+      "fill": "#3a3545",
+      "sinks": 1,
+      "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "slate"
+    },
+    "send": {
+      "letters": "chosen",
+      "fill": "#203849",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "stone"
+    },
+    "news": {
+      "letters": "onGold",
+      "fill": "#e4b35b",
+      "tile": "gold"
+    },
+    "paper": {
+      "tile": "paper",
+      "letters": "paper",
+      "fill": "#e4c28e"
+    },
+    "crossing": {
+      "letters": "onMain",
+      "fill": "#7b47d0",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      },
+      "tile": "violet"
+    }
+  },
+  "disc": {
+    "button": {
+      "letters": "light",
+      "fill": "#203849",
+      "sinks": 1,
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "stone"
+    },
+    "portrait": {
+      "letters": "light",
+      "fill": "#203849",
+      "line": "#dbb467",
+      "lineWidth": 2,
+      "states": {
+        "chosen": {
+          "line": "#ffcf6b"
+        },
+        "off": {
+          "letters": "off"
+        }
+      }
+    },
+    "own": {
+      "letters": "light",
+      "fill": "#1f7a54",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "green"
+    },
+    "ally": {
+      "letters": "light",
+      "fill": "#4a8bd2",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "blue"
+    },
+    "foe": {
+      "letters": "light",
+      "fill": "#c84a38",
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "red"
+    },
+    "add": {
+      "letters": "onGold",
+      "fill": "#ffcc68",
+      "sinks": 1,
+      "states": {
+        "off": {
+          "letters": "off"
+        }
+      },
+      "tile": "gold"
+    }
+  },
+  "bar": {
+    "track": "#030e16",
+    "edge": "rgba(217, 212, 238, 0.4)",
+    "ringTrack": "rgba(11,6,18,.8)",
+    "fill": {
+      "good": [
+        "#73efbe",
+        "#36ce99"
+      ],
+      "gold": [
+        "#ffe08a",
+        "#eda32c"
+      ],
+      "bad": [
+        "#ff8f78",
+        "#c0392b"
+      ],
+      "warn": [
+        "#ffc870",
+        "#c9701a"
+      ]
+    }
+  },
+  "switch": {
+    "on": {
+      "ground": "#6d4a16",
+      "rim": "#e9b24c"
+    },
+    "off": {
+      "ground": "#0d0a14",
+      "rim": "#7a5a2c"
+    }
+  },
+  "count": {
+    "fill": [
+      "#ff5b45",
+      "#d62020"
+    ],
+    "rim": "#ffe199",
+    "ink": "#ffffff"
+  },
+  "focus": "#fff6cf",
+  "title": {
+    "gold": {
+      "ink": "#ffda8b",
+      "edge": "#0b0912"
+    },
+    "lilac": {
+      "ink": "#cdb4ff",
+      "edge": "#1d0f3d"
+    }
+  },
+  "shade": {
+    "top": "#07131c",
+    "foot": "#07131c"
+  },
+  "window": {
+    "rim": 3,
+    "corner": 16,
+    "inside": 18
+  }
+}

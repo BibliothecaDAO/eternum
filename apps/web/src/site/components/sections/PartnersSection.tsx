@@ -5,7 +5,6 @@ import { partners } from "@/site/data/partners";
 const partnerRoles: Record<string, string> = {
   Starknet: "Execution Layer",
   Starkware: "ZK Infrastructure",
-  Cartridge: "Account Stack",
   Dojo: "Engine Framework",
 };
 

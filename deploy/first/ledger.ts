@@ -2,13 +2,13 @@ import mainnetAddresses from "../../contracts/common/addresses/mainnet.json";
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { Account, byteArray, CallData, hash, json, num, type Call, type RpcProvider } from "starknet";
-import { awardableCosmetics, chestPresets } from "../../contracts/l2/ledger/scripts/chest-preset.js";
+import { awardableCosmetics, buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
 import { addressBook, root, type Environment, type Target } from "./settings";
 import { classAt, isMissing, confirm, send } from "./chain";
 import { PublicError } from "./errors";
 import type { PrivateStore } from "./private-store";
 
-export type Assets = { ledger: string; lords: string; mmr: string; chests: string; cosmetics: string };
+export type Assets = { ledger: string; lords: string; chests: string; cosmetics: string };
 export type AssetPlan = { name: keyof Assets; package: string; artifact: string; constructor: string[] };
 function collectibleConstructor(name: string, description: string, admin: string) {
   return CallData.compile([
@@ -38,7 +38,6 @@ export function assetPlans(
     throw new PublicError("Independent co-signer public key required");
   const ownAssets: AssetPlan[] = [
     { name: "lords", package: "ledger", artifact: "TestLords", constructor: [] },
-    { name: "mmr", package: "mmr", artifact: "MMRToken", constructor: [admin, admin] },
     {
       name: "chests",
       package: "collectibles",
@@ -53,21 +52,12 @@ export function assetPlans(
     },
   ];
   const plans = ownAssets.filter((plan) => !assets[plan.name]);
-  if (assets.lords && assets.mmr && assets.chests && assets.cosmetics)
+  if (assets.lords && assets.chests && assets.cosmetics)
     plans.push({
       name: "ledger",
       package: "ledger",
       artifact: "GameLedger",
-      constructor: [
-        admin,
-        operator,
-        treasury,
-        assets.lords,
-        assets.mmr,
-        assets.chests,
-        assets.cosmetics,
-        cosignerPublicKey,
-      ],
+      constructor: [admin, operator, treasury, assets.lords, assets.chests, assets.cosmetics, cosignerPublicKey],
     });
   return plans;
 }
@@ -127,19 +117,24 @@ export async function deployAsset(
   if (BigInt(deployed.address) !== BigInt(address)) throw new PublicError("Deployment address differs from fixed salt");
   return address;
 }
+const BOOK_NAMES = {
+  ledger: "ledger",
+  lords: "lords",
+  chests: "lootChests",
+  cosmetics: "cosmetics",
+} as const satisfies Record<keyof Assets, string>;
 export function existingAssets(target: Target): Partial<Assets> {
   const book = addressBook(target);
   assertProductionLords(target, book.lords);
   return Object.fromEntries(
-    Object.entries({
-      ledger: book.ledger,
-      lords: book.lords,
-      mmr: book.mmrToken,
-      chests: book.lootChests,
-      cosmetics: book.cosmetics,
-    }).filter(([, value]) => value && BigInt(value) > 0n),
+    Object.entries(BOOK_NAMES).flatMap(([asset, name]) => {
+      const value = book[name];
+      return value && BigInt(value) > 0n ? [[asset, value]] : [];
+    }),
   );
 }
+export const hasEveryAsset = (assets: Partial<Assets>): assets is Assets =>
+  Object.keys(BOOK_NAMES).every((asset) => asset in assets);
 export async function verifyLedgerAccounts(
   provider: RpcProvider,
   ledger: string,
@@ -172,7 +167,6 @@ export function publishAssets(target: Target, assets: Assets, ledgerDeploymentBl
   for (const [key, value] of Object.entries({
     ledger: assets.ledger,
     lords: assets.lords,
-    mmrToken: assets.mmr,
     lootChests: assets.chests,
     cosmetics: assets.cosmetics,
   })) {
@@ -200,18 +194,12 @@ const call = (contractAddress: string, entrypoint: string, values: Parameters<ty
   entrypoint,
   calldata: CallData.compile(values),
 });
-function chestPresetFor(target: Target) {
-  const build = chestPresets[target.chests as keyof typeof chestPresets];
-  if (!build) throw new Error(`Unknown chest preset ${target.chests}`);
-  return build();
-}
 export function setupCalls(target: Target, assets: Assets, pauser: string) {
   assertProductionLords(target, assets.lords);
-  const chests = chestPresetFor(target);
+  const chests = buildMysteryChestPreset();
   const metadata = (collection: string, attributes: number) =>
     call(collection, "set_attrs_raw_to_ipfs_cid", [attributes, byteArray.byteArrayFromString(target.picture), false]);
   return [
-    call(assets.mmr, "grant_role", [hash.getSelectorFromName("UPDATER_ROLE"), assets.ledger]),
     call(assets.chests, "grant_role", [hash.getSelectorFromName("MINTER_ROLE"), assets.ledger]),
     call(assets.cosmetics, "grant_role", [hash.getSelectorFromName("MINTER_ROLE"), assets.ledger]),
     call(assets.ledger, "grant_role", [hash.getSelectorFromName("PAUSER_ROLE"), pauser]),
@@ -245,44 +233,50 @@ export async function deploymentBlock(provider: RpcProvider, address: string, he
 /** One run shares the two collection deployment searches, including concurrent metadata reads. */
 export function setupPresenceReader(provider: RpcProvider) {
   const deployments = new Map<string, Promise<number>>();
-  return (operation: Call, head: number) => {
-    if (operation.entrypoint !== "set_attrs_raw_to_ipfs_cid") return rolePresent(provider, operation, head);
-    const address = num.toHex(operation.contractAddress);
-    let first = deployments.get(address);
-    if (!first) {
-      first = deploymentBlock(provider, address, head);
-      deployments.set(address, first);
-    }
-    return first.then((fromBlock) => metadataPresent(provider, operation, head, fromBlock));
+  const scans = new Map<string, Promise<bigint[][]>>();
+  const writtenIn = (collection: string, head: number) => {
+    if (!deployments.has(collection)) deployments.set(collection, deploymentBlock(provider, collection, head));
+    const scan = `${collection} at ${head}`;
+    if (!scans.has(scan))
+      scans.set(
+        scan,
+        deployments.get(collection)!.then((fromBlock) => metadataWritten(provider, collection, head, fromBlock)),
+      );
+    return scans.get(scan)!;
   };
+  return async (operation: Call, head: number) =>
+    operation.entrypoint === "set_attrs_raw_to_ipfs_cid"
+      ? isMetadataWritten(operation, await writtenIn(num.toHex(operation.contractAddress), head))
+      : rolePresent(provider, operation, head);
 }
 
 /** Metadata updates put both the attribute and ByteArray CID in event keys. Check every page at a pinned head. */
-async function metadataPresent(provider: RpcProvider, operation: Call, head: number, fromBlock: number) {
-  const args = operation.calldata as string[];
+async function metadataWritten(provider: RpcProvider, collection: string, head: number, fromBlock: number) {
+  const written: bigint[][] = [];
   let continuation_token: string | undefined;
-  let found = false;
   do {
     const page = await provider.getEvents({
-      address: operation.contractAddress,
+      address: collection,
       from_block: { block_number: fromBlock },
       to_block: { block_number: head },
-      keys: [[hash.getSelectorFromName("AttrsRawToIPFSCIDUpdated")], [num.toHex(args[0]!)]],
+      keys: [[hash.getSelectorFromName("AttrsRawToIPFSCIDUpdated")]],
       chunk_size: 100,
       ...(continuation_token ? { continuation_token } : {}),
     });
-    for (const event of page.events) {
-      if (
-        JSON.stringify(event.keys.slice(1).map(BigInt).map(String)) !==
-        JSON.stringify(args.slice(0, -1).map(BigInt).map(String))
-      )
-        throw new PublicError("Existing collectible metadata differs");
-      found = true;
-    }
+    written.push(...page.events.map((event) => event.keys.slice(1).map(BigInt)));
     continuation_token = page.continuation_token;
   } while (continuation_token);
-  return found;
+  return written;
 }
+
+function isMetadataWritten(operation: Call, written: readonly bigint[][]): boolean {
+  const wanted = (operation.calldata as string[]).slice(0, -1).map(BigInt);
+  const held = written.filter(([attributes]) => attributes === wanted[0]);
+  if (held.some((metadata) => metadata.join() !== wanted.join()))
+    throw new PublicError("Existing collectible metadata differs");
+  return held.length > 0;
+}
+
 async function rolePresent(provider: RpcProvider, operation: Call, head: number) {
   const result = await provider.callContract(
     { contractAddress: operation.contractAddress, entrypoint: "has_role", calldata: operation.calldata as string[] },

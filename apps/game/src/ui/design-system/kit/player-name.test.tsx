@@ -8,13 +8,11 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { GameProvider } from "@/hooks/context/game-context";
 import { usePlayerAspect } from "@/hooks/use-player-aspect";
 import { ASPECT_HEX, aspectVariables } from "@/tokens";
-import { boardEntryAspect } from "@/ui/features/frontier/board/season-pool";
 import { installHudSheet } from "./hud-sheet-test-support";
 
 const profiles = vi.hoisted(() => new Map<string, { name: string | null; portrait: string | null }>());
 // Identity has answered for every account here: what each shows is known, and the one rule names it.
-vi.mock("@/hooks/use-player-profile", async () => {
-  const { readKnownPlayerName } = await import("@/services/identity/player-profiles");
+vi.mock("@/hooks/use-player-profile", () => {
   const profile = (account: string) => profiles.get(account) ?? { name: null, portrait: null };
   return {
     usePlayerProfile: (account: string | null) => ({ ...(account ? profile(account) : profile("")), known: true }),
@@ -22,6 +20,7 @@ vi.mock("@/hooks/use-player-profile", async () => {
   };
 });
 
+import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { PlayerName } from "./player-name";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
@@ -57,9 +56,6 @@ describe("the one name rule", () => {
   });
 
   it("colours every catalog Aspect through ASPECT_HEX and aspectVariables on explicit props and live NativeFactStore", () => {
-    expect(boardEntryAspect([{ address: "0x0123", order: 1 }], "0x123")).toBe(1);
-    expect(boardEntryAspect([{ address: "0x0123", order: 1 }], "0x999")).toBeNull();
-
     const sheet = installHudSheet();
     const css = sheet.textContent ?? "";
     const aspectNameRules = [...css.matchAll(/([^{}]*\.ui-aspect-name[^{}]*)\{([^}]*)\}/g)];
@@ -83,7 +79,6 @@ describe("the one name rule", () => {
         expect(node.textContent).toBe(`Hero${id}`);
         expect(node.getAttribute("data-aspect")).toBe(String(id));
         expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(id)["--hud-aspect"]);
-        expect(node.style.getPropertyValue("--app-aspect")).toBe(aspectVariables(id)["--app-aspect"]);
         expect(window.getComputedStyle(node).color).toBe("rgb(var(--hud-aspect))");
       }
 
@@ -184,7 +179,7 @@ describe("the one name rule", () => {
   });
 });
 
-describe("the Ancient Seal mark", () => {
+describe("the Season Pass mark", () => {
   it("follows a holder's name, from the host's word or the game's Seal rows", () => {
     profiles.set("0xa7", { name: "Sealed", portrait: null });
     profiles.set("0xa8", { name: "Plain", portrait: null });

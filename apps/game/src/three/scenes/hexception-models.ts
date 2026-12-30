@@ -1,6 +1,5 @@
-import { Box3, Group, Mesh, type AnimationClip } from "three";
-import type { HexPosition } from "@bibliothecadao/types";
-import { hashCoordinates } from "../utils";
+import { Box3, Group, type AnimationClip } from "three";
+import { disposeSceneTemplates } from "../utils/scene-templates";
 
 interface BuildingModel {
   model: Group;
@@ -21,10 +20,10 @@ export function prepareBuildingModel(source: Group): Group {
 }
 
 export const BUILDING_TEMPLATE_YAW = Math.PI;
-export const BUILDING_TURN_LIMIT = Math.PI / 6;
+const FACING_STEP = Math.PI / 3;
 
-export function buildingTurnY(plot: HexPosition): number {
-  return (hashCoordinates(plot.col, plot.row) * 2 - 1) * BUILDING_TURN_LIMIT;
+export function buildingTurnY(facing: number): number {
+  return facing === 0 ? 0 : -facing * FACING_STEP;
 }
 
 /**
@@ -52,7 +51,7 @@ export class HexceptionModels {
     const request = this.load(path)
       .then((model) => {
         if (this.disposed) {
-          disposeBuildingModel(model.model);
+          disposeSceneTemplates([model.model]);
           return;
         }
         this.models.set(path, model);
@@ -65,16 +64,7 @@ export class HexceptionModels {
 
   dispose(): void {
     this.disposed = true;
-    for (const { model } of this.models.values()) disposeBuildingModel(model);
+    disposeSceneTemplates([...this.models.values()].map(({ model }) => model));
     this.models.clear();
   }
-}
-
-export function disposeBuildingModel(model: Group): void {
-  model.traverse((child) => {
-    if (!(child instanceof Mesh)) return;
-    child.geometry.dispose();
-    const materials = Array.isArray(child.material) ? child.material : [child.material];
-    for (const material of materials) material.dispose();
-  });
 }

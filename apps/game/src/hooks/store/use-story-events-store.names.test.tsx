@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -31,6 +32,8 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
 
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents, useStoryEvents } from "./use-story-events-store";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
+import { labBattleEvent, labBattleSide } from "@/testing/frontier/facts";
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { InGame } from "@/testing/in-game";
 import { useOwnActs, usePlayerDay } from "@/ui/features/frontier/log/player-day";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -82,7 +85,9 @@ it.each([
         { block: 35, preconfirmed: false },
       );
       await render();
-      await vi.waitFor(() => expect(host.textContent).toBe("… withdrew LORDS"));
+      await vi.waitFor(() =>
+        expect(host.textContent).toBe(message("story.formatters.LordsWithdrawn.title.2", { event: "…" })),
+      );
       await vi.waitFor(() => expect(pending.answer).toBeDefined());
       // The history read settles first: nothing about the game changes after identity answers.
       await readsSettled(client);
@@ -175,7 +180,7 @@ it("hands back a player's day and acts unchanged while their stories hold, throu
   const days: unknown[] = [];
   const acts: unknown[] = [];
   const Day = () => {
-    days.push(usePlayerDay("0x5eed0b01", { start: 0, end: 200 }));
+    days.push(usePlayerDay("0x5eed0b01", { start: 0, end: 200 }, null));
     acts.push(useOwnActs("0x5eed0b01"));
     return null;
   };
@@ -203,6 +208,57 @@ it("hands back a player's day and acts unchanged while their stories hold, throu
     expect(acts.at(-1)).toBe(acted);
     await tell("0x5eed0b01", 3);
     await stateSettles(() => expect(acts.at(-1)).toEqual([103, 101]));
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    resetGameSyncStoryEvents();
+    notifyManager.setNotifyFunction((notify) => notify());
+  }
+});
+
+it("tells a fight's story only once the map has shown its blow", async () => {
+  notifyManager.setNotifyFunction((notify) => act(notify));
+  resetGameSyncStoryEvents();
+  const [army, camp] = [201, 710];
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const client = new QueryClient();
+  const Feed = () => <p>{useStoryEvents(10).data.map(({ story }) => story)}</p>;
+  try {
+    await act(async () =>
+      root.render(
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={client}>
+            <Feed />
+          </QueryClientProvider>
+        </InGame>,
+      ),
+    );
+    await readsSettled(client);
+    const { letGo: blowLands } = holdFightFigures([army, camp]);
+    const knight = { category: "Knight", tier: "T1" };
+    const fight = labBattleEvent({
+      attackerId: army,
+      defenderId: camp,
+      attackerOwner: 7,
+      defenderOwner: 0,
+      winnerId: 0,
+      coord: { x: 4, y: 5 },
+      attacker: labBattleSide("0x5eed0b01", knight, 250n, 0n),
+      defender: labBattleSide("0x0", knight, 900n, 817n),
+      timestamp: 100,
+    });
+    const event_position = { block_number: 35, transaction_hash: "0xf1", transaction_index: 0, event_index: 0 };
+    await act(async () =>
+      acceptGameSyncStoryEvent(
+        { ...fight, value: { ...(fight.value as object), event_position } } as never,
+        { chainId: "0x1", worldAddress: "0xabc", gameId: 1 },
+        { block: 35, preconfirmed: false },
+      ),
+    );
+    expect(host.textContent).toBe("");
+    act(blowLands);
+    expect(host.textContent).toBe("BattleEvent");
   } finally {
     await act(async () => root.unmount());
     client.clear();

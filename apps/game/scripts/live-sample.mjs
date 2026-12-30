@@ -70,7 +70,7 @@ export const LIVE_SAMPLE = `(() => {
   while (walker.nextNode()) {
     const el = walker.currentNode.parentElement;
     const text = walker.currentNode.textContent.trim();
-    if (!text || !el || el.closest(CONTROL) || el.closest("#labelrenderer")) continue;
+    if (!text || !el || el.closest(CONTROL) || el.closest('[data-game-layer="labels"]')) continue;
     const cls = classOf(el);
     if (cls) items.push({ region: region(el), cls, kind: "text", gold: false, text: words(text) });
   }

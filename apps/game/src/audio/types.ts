@@ -1,3 +1,5 @@
+import type { SoundId } from "./config/registry";
+
 export interface Vector3 {
   x: number;
   y: number;
@@ -28,10 +30,11 @@ export enum AudioCategory {
 
 export interface AudioPlayOptions {
   volume?: number;
+  asLoudAs?: SoundId;
   position?: Vector3;
   fadeInMs?: number;
   fadeOutMs?: number;
-  /** Pitch shift in cents: 100 is a semitone. */
+
   detuneCents?: number;
   loop?: boolean;
   priority?: number;
@@ -41,13 +44,27 @@ export interface AudioPlayOptions {
 
 export interface MusicStreamOptions {
   fadeInMs: number;
+
+  startSeconds: number;
   endingMs: number;
   onEnded: () => void;
   onFailed: () => void;
+
+  onRefused: () => void;
 }
 
 export interface MusicStream {
   fadeOut: (durationMs: number) => Promise<void>;
+
+  playedSeconds: () => number;
+}
+
+export interface BedPlayback {
+  setLevel: (share: number) => void;
+
+  stop: (immediate?: boolean) => void;
+
+  ended: Promise<void>;
 }
 
 export interface AudioState {
@@ -65,3 +82,5 @@ export interface AudioMetrics {
   cacheHitRatio: number;
   averageLatencyMs: number;
 }
+
+export type FrontierSoundPhase = "day" | "closing" | "dayEnd" | "dark" | "seasonOver";

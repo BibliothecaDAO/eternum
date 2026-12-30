@@ -9,20 +9,21 @@ import {
   useIdentitySession,
   useIdentitySessionStore,
 } from "@/hooks/context/identity-session";
+import { useStandsOverPlace } from "@/launcher/windows/page-beneath";
+import { ProfileWindow } from "@/launcher/windows/profile-window";
+import { CodeWindow } from "@/launcher/windows/sign-in-code-window";
+import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
+import { StartWindow } from "@/launcher/windows/sign-in-start-window";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
-import { failureSentence, type IdentityAction } from "@/ui/modules/identity/identity-failures";
+import { failureSentence, sendCodeFailure, type IdentityAction } from "@/ui/modules/identity/identity-failures";
 
 import { returnPathOf } from "../return-path";
-import { CodeStep } from "./code-step";
-import { claimDefaultName } from "./default-name";
+import { claimDefaultName, randomPortrait } from "./default-name";
 import { useConnectStore } from "./connect";
-import { SignInStage } from "./sign-in-stage";
 import { opensDiscordApp } from "./discord-app";
+import { forgetPressedFaction } from "./pressed-faction";
 import { useSocialAttempt } from "./social-attempt";
 import { forgetSocialStart, pendingSocialStart, rememberSocialStart, type SocialPending } from "./social-pending";
-import { HandoffStep } from "./handoff-step";
-import { ProfileStep } from "./profile-step";
-import { StartStep } from "./start-step";
 
 /**
  * The one sign-in flow (spec 02), in the Connect window over whatever page the player is on, the game included; there
@@ -54,18 +55,16 @@ export const ConnectFlow = () => {
   }, [returned.line, endPending]);
   useGoOnOnceNamed(named, pending, endPending);
   const naming = useDefaultName(session, named, refresh);
+  const isOpen = Boolean(request || returned.line || pending);
+  const providers = useSignInProviders(identity.status, isOpen);
 
   if (identity.status === "loading" && !request && !returned.line) return null;
   if (named) return null;
   if (session) {
     if (naming !== "refused" || (nameDismissed && !request)) return null;
-    return (
-      <SignInStage title={words.signIn.yourName} onClose={close}>
-        <ProfileStep session={session} onClaimed={() => void refresh()} />
-      </SignInStage>
-    );
+    return <NameNewAccount session={session} onClaimed={() => void refresh()} onClose={close} />;
   }
-  if (!request && !returned.line && !pending) return null;
+  if (!isOpen) return null;
   const resumed = returned.line ? null : (pending?.provider ?? null);
   return (
     <AnonymousConnect
@@ -73,11 +72,35 @@ export const ConnectFlow = () => {
       next={request?.next ?? pending?.next ?? null}
       resumed={resumed}
       returnedFailure={returned.line}
+      providers={providers}
       onClose={() => {
         returned.clear();
+        forgetPressedFaction();
         endPending();
         close();
       }}
+    />
+  );
+};
+
+export const NameNewAccount = ({
+  session,
+  onClaimed,
+  onClose,
+}: {
+  session: Session;
+  onClaimed: () => void;
+  onClose: () => void;
+}) => {
+  const [firstPortrait] = useState(randomPortrait);
+  useStandsOverPlace();
+  return (
+    <ProfileWindow
+      title={words.signIn.yourName}
+      user={session.user}
+      firstPortrait={firstPortrait}
+      onSaved={onClaimed}
+      onClose={onClose}
     />
   );
 };
@@ -98,15 +121,17 @@ const AnonymousConnect = ({
   next,
   resumed,
   returnedFailure,
+  providers,
   onClose,
 }: {
   next: string | null;
   resumed: SocialProvider | null;
   returnedFailure: string | null;
+  providers: readonly SocialProvider[] | null;
   onClose: () => void;
 }) => {
+  useStandsOverPlace();
   const location = useLocation();
-  const providers = useSignInProviders();
   const applySession = useCallback(
     (session: Parameters<ReturnType<typeof useIdentitySessionStore.getState>["applySession"]>[0]) =>
       useIdentitySessionStore.getState().applySession(session),
@@ -128,7 +153,7 @@ const AnonymousConnect = ({
   const onStartScreen = step.kind === "start" || step.kind === "inApp";
   const attempt = useSocialAttempt(
     returnTo,
-    appHere && onStartScreen && providers.includes("discord") ? "discord" : null,
+    appHere && onStartScreen && providers?.includes("discord") ? "discord" : null,
   );
 
   const startProvider = (provider: SocialProvider, out: Step, open: () => void) => {
@@ -173,86 +198,77 @@ const AnonymousConnect = ({
   };
 
   const emailCode = (email: string) =>
-    void run("send-code", async () => {
-      setStep({ kind: "code", email, expiresAt: codeExpiry(await identityClient.sendSignInCode(email)) });
-    });
+    void run(
+      "send-code",
+      async () => {
+        setStep({ kind: "code", email, expiresAt: codeExpiry(await identityClient.sendSignInCode(email)) });
+      },
+      (cause) => sendCodeFailure(providers ?? [], cause),
+    );
 
   if (step.kind === "handoff")
     return (
-      <SignInStage title={words.signInProviderNames[step.provider]} onClose={onClose}>
-        <HandoffStep
-          provider={step.provider}
-          checking={running === "handoff"}
-          preparing={attempt.asking === step.provider}
-          error={error}
-          onCode={(code) => run("handoff", async () => applySession(await identityClient.claimSocialHandoff(code)))}
-          onRetry={() => continueWith(step.provider)}
-          onBrowser={usesDiscordApp(step.provider) ? () => openWebsite("discord") : undefined}
-          onTyping={() => setError(null)}
-        />
-      </SignInStage>
+      <HandoffWindow
+        onClose={onClose}
+        provider={step.provider}
+        checking={running === "handoff"}
+        preparing={attempt.asking === step.provider}
+        error={error}
+        onCode={(code) => run("handoff", async () => applySession(await identityClient.claimSocialHandoff(code)))}
+        onRetry={() => continueWith(step.provider)}
+        onBrowser={usesDiscordApp(step.provider) ? () => openWebsite("discord") : undefined}
+        onTyping={() => setError(null)}
+      />
     );
   if (step.kind === "code")
     return (
-      <SignInStage title={words.signIn.codeSent} onClose={onClose}>
-        <CodeStep
-          email={step.email}
-          expiresAt={step.expiresAt}
-          checking={running === "code"}
-          sending={running === "send-code"}
-          error={error}
-          onCode={(code) =>
-            run("code", async () => applySession(await identityClient.signInWithCode(step.email, code)))
-          }
-          onNewCode={() => emailCode(step.email)}
-          onTyping={() => setError(null)}
-          onChangeEmail={() => {
-            setError(null);
-            setStep({ kind: "start" });
-          }}
-        />
-      </SignInStage>
+      <CodeWindow
+        onClose={onClose}
+        email={step.email}
+        expiresAt={step.expiresAt}
+        checking={running === "code"}
+        sending={running === "send-code"}
+        error={error}
+        onCode={(code) => run("code", async () => applySession(await identityClient.signInWithCode(step.email, code)))}
+        onNewCode={() => emailCode(step.email)}
+        onTyping={() => setError(null)}
+        onChangeEmail={() => {
+          setError(null);
+          setStep({ kind: "start" });
+        }}
+      />
     );
   return (
-    <SignInStage
-      title={words.app.connect}
-      heading={words.signIn.enterHeading}
-      subtitle={words.signIn.enterSubtitle}
+    <StartWindow
       onClose={onClose}
-    >
-      <StartStep
-        sending={running === "send-code" || running === "social"}
-        preparing={attempt.asking}
-        opening={step.kind === "inApp" ? step.provider : null}
-        error={error}
-        providers={providers}
-        onProvider={(provider) => choose(() => continueWith(provider))}
-        onEmail={(email) => choose(() => emailCode(email))}
-      />
-    </SignInStage>
+      sending={running === "send-code" || running === "social"}
+      preparing={attempt.asking}
+      opening={step.kind === "inApp" ? step.provider : null}
+      error={error}
+      providers={providers}
+      onProvider={(provider) => choose(() => continueWith(provider))}
+      onEmail={(email) => choose(() => emailCode(email))}
+    />
   );
 };
 
-/**
- * The sign-in providers the identity service offers; a provider's button shows only once it does. None where a sign-in
- * may not leave for a third party (the iOS app): there the emailed code is the way in.
- */
-const useSignInProviders = () => {
-  const [providers, setProviders] = useState<SocialProvider[]>([]);
+const useSignInProviders = (
+  identity: ReturnType<typeof useIdentitySession>["status"],
+  isOpen: boolean,
+): readonly SocialProvider[] | null => {
+  const asks = identity === "anonymous" || (isOpen && identity !== "signed-in");
+  const [known, setKnown] = useState<readonly SocialProvider[] | null>(opensThirdPartySignIn() ? null : []);
+  const [couldNotRead, setCouldNotRead] = useState(false);
   useEffect(() => {
-    if (!opensThirdPartySignIn()) return;
+    setCouldNotRead(false);
+    if (!asks || known) return;
     let active = true;
-    void identityClient
-      .availableSignInProviders()
-      .then((value) => {
-        if (active) setProviders(value);
-      })
-      .catch(() => {});
+    identityClient.availableSignInProviders().then(setKnown, () => active && setCouldNotRead(isOpen));
     return () => {
       active = false;
     };
-  }, []);
-  return providers;
+  }, [asks, isOpen, known]);
+  return known ?? (couldNotRead ? [] : null);
 };
 
 /**
@@ -330,6 +346,7 @@ const useGoOnOnceNamed = (named: boolean, pending: SocialPending | null, endPend
     const next = request?.next ?? pending?.next ?? null;
     close();
     endPending();
+    if (next) forgetPressedFaction();
     if (next && next !== `${location.pathname}${location.search}${location.hash}`) navigate(next);
   }, [close, endPending, location, named, navigate, pending, request]);
 };
@@ -349,21 +366,28 @@ const useIdentityAction = (initialError: string | null) => {
   useEffect(() => {
     setError(initialError);
   }, [initialError]);
-  const run = useCallback(async (action: IdentityAction, body: () => Promise<void>): Promise<boolean> => {
-    if (busy.current) return false;
-    busy.current = true;
-    setRunning(action);
-    setError(null);
-    try {
-      await body();
-      return true;
-    } catch (cause) {
-      setError(failureSentence(action, cause));
-      return false;
-    } finally {
-      busy.current = false;
-      setRunning(null);
-    }
-  }, []);
+  const run = useCallback(
+    async (
+      action: IdentityAction,
+      body: () => Promise<void>,
+      refusal = (cause: unknown) => failureSentence(action, cause),
+    ): Promise<boolean> => {
+      if (busy.current) return false;
+      busy.current = true;
+      setRunning(action);
+      setError(null);
+      try {
+        await body();
+        return true;
+      } catch (cause) {
+        setError(refusal(cause));
+        return false;
+      } finally {
+        busy.current = false;
+        setRunning(null);
+      }
+    },
+    [],
+  );
   return { run, running, error, setError };
 };

@@ -37,6 +37,6 @@ pub fn persist(key: ExplorerKey, previous: ExplorerRecord, mut troops: Troops) -
     troops
 }
 
-pub fn release(key: ExplorerKey, explorer: ExplorerTroops) {
-    dispatch(key, ArmySlotAction::Release(explorer.troops.stamina));
+pub fn release(key: ExplorerKey, explorer: ExplorerTroops, lost: bool) {
+    dispatch(key, ArmySlotAction::Release((explorer.troops.stamina, lost)));
 }

@@ -1,36 +1,31 @@
-import { DirectionalLight, Scene, Vector3 } from "three";
+import { Scene, Vector3 } from "three";
 import { RainEffect } from "../effects/rain-effect";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { ThunderBoltManager } from "../managers/thunderbolt-manager";
 import { WeatherManager, WeatherType } from "../managers/weather-manager";
-import { LightningEffectSystem } from "../scenes/lightning-effect-system";
 
 /** The lab drives the game's effects, including evolving weather fronts. */
 export class WeatherLabRuntime {
   private readonly rain: RainEffect;
   private readonly weather: WeatherManager;
+  private strikeStart?: number;
   private readonly bolts: ThunderBoltManager;
-  private readonly lightning: LightningEffectSystem;
 
   constructor(
     scene: Scene,
-    sun: DirectionalLight,
     private controls: { target: Vector3 },
     sampleHeight?: (x: number, z: number) => number,
   ) {
     this.rain = new RainEffect(scene, sampleHeight);
     this.weather = new WeatherManager();
-    this.bolts = new ThunderBoltManager(scene, controls, sampleHeight);
-    this.bolts.setConfig({ radius: 1, count: 1 });
-    this.lightning = new LightningEffectSystem({ scene, mainDirectionalLight: sun, thunderBoltManager: this.bolts });
-    this.lightning.setup();
+    this.bolts = new ThunderBoltManager(scene, sampleHeight);
   }
 
   setWeather(type: WeatherType): void {
     this.weather.setWeather(type);
   }
   strike(): void {
-    this.bolts.spawnThunderBolts();
+    this.strikeStart = performance.now();
   }
 
   update(delta: number, atmosphere: WorldAtmosphereController): void {
@@ -39,14 +34,15 @@ export class WeatherLabRuntime {
     atmosphere.applyWeatherModulation(state.skyDarkness, state.fogDensity, state.sunOcclusion, state.ambientBoost);
     const target = this.controls.target;
     this.rain.update(delta, target, state);
-    this.lightning.update(state.stormIntensity);
-    this.bolts.update();
+    if (this.strikeStart !== undefined) {
+      const ageMs = performance.now() - this.strikeStart;
+      this.bolts.update({ x: target.x, z: target.z, index: 0, ageMs });
+      if (ageMs >= 1000) this.strikeStart = undefined;
+    }
   }
 
   dispose(): void {
-    this.lightning.dispose();
     this.bolts.destroy();
-    this.weather.dispose();
     this.rain.dispose();
   }
 }

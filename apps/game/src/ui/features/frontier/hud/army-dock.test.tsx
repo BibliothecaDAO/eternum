@@ -12,13 +12,15 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { getBlockTimestamp, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { getBlockTimestamp, oathBit, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { armyCap } from "@bibliothecadao/eternum/troop-stamina";
+import { nativeOathConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 
 import { frontierDay } from "../deploy/deploy-fixture";
-import { ArmyDock, readArmySlots } from "./army-dock";
+import { oathName } from "../army/oath-details";
+import { ArmyDock } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RealmLevels, sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -38,22 +40,25 @@ afterEach(() => {
 
 it.each(["phone", "desktop"])("shows every open slot and its start on %s, and opens the chosen slot", (mode) => {
   layout.current = mode;
-  const { store, row } = frontierDay();
+  const { store, row } = frontierDay(RealmLevels.City);
   // Slot 2 is fresh today; slot 3's army was released this second with 7 stamina left.
   store.applyFacts([
     {
-      model: "ArmySlot",
+      model: "RealmSlot",
       key: "0x92",
       value: {
         game_id: 1,
         structure_id: 7,
-        epoch: "0",
+        day: 0,
+        refills: 0,
+        oaths: oathBit(nativeOathConstants.TITANS),
         slot: 2,
         explorer_id: 0,
         stamina: { amount: "7", settled_at: String(getBlockTimestamp().currentDefaultTick), remainder: 0 },
       },
     },
   ] as never);
+  const titansMax = 150 + nativeOathConstants.TITANS_STAMINA;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -71,12 +76,12 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
       return [
         row.dataset.tip,
         row.querySelector('[role="meter"]')?.getAttribute("aria-valuenow"),
-        row.querySelector(".frontier-slot__detail"),
+        [...row.querySelectorAll("[data-kept-oaths] [role=img]")].map((oath) => oath.getAttribute("aria-label")),
       ];
     };
     expect(slots.map(startOf)).toEqual([
-      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", null],
-      [`${words.startsOn("Army 3", "7/150", false)}.`, "7", null],
+      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", []],
+      [`${words.startsOn("Army 3", `7/${titansMax}`, false)}.`, "7", [oathName(nativeOathConstants.TITANS)]],
     ]);
     if (mode === "desktop") {
       expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);
@@ -91,15 +96,17 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
 
 it("orders the open slots by the stamina their army would start with, most first, and pulses the first", () => {
   layout.current = "phone";
-  const { store, row } = frontierDay();
+  const { store, row } = frontierDay(RealmLevels.City);
   store.applyFacts([
     {
-      model: "ArmySlot",
+      model: "RealmSlot",
       key: "0x91",
       value: {
         game_id: 1,
         structure_id: 7,
-        epoch: "0",
+        day: 0,
+        refills: 0,
+        oaths: 0,
         slot: 1,
         explorer_id: 0,
         stamina: { amount: "7", settled_at: String(getBlockTimestamp().currentDefaultTick), remainder: 0 },
@@ -142,6 +149,7 @@ const ARMIES_OUT = [
   ...army,
   troopsFact: {} as never,
   label: `Army ${army.number}`,
+  kind: "Knights",
   art: "knight-t1" as const,
   stamina: { current: 60, max: 120, perExplore: 20 },
   secondsToFull: undefined,
@@ -152,7 +160,7 @@ it.each(["phone", "desktop"] as const)(
   (size) => {
     layout.current = size;
     useAccountStore.setState({ account: { address: "0x111" } as never });
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
@@ -182,7 +190,7 @@ it.each(["phone", "desktop"] as const)(
   (size) => {
     layout.current = size;
     useAccountStore.setState({ account: { address: "0x111" } as never });
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const startingKnights = frontierSeasonOnePreset.balance.startingResources.find(
       (entry) => entry.resource === ResourcesIds.Knight,
     )!.amount;
@@ -191,12 +199,14 @@ it.each(["phone", "desktop"] as const)(
     )!.amount;
     store.applyFacts([
       {
-        model: "ArmySlot",
+        model: "RealmSlot",
         key: "0x9",
         value: {
           game_id: 1,
           structure_id: 7,
-          epoch: "0",
+          day: 0,
+          refills: 0,
+          oaths: 0,
           slot: 0,
           explorer_id: 0,
           stamina: { amount: "150", settled_at: "350", remainder: 0 },
@@ -235,7 +245,7 @@ it.each(["phone", "desktop"] as const)(
     );
     try {
       const slots = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="Deploy"]')];
-      expect(slots).toHaveLength(row.base.troop_max_explorer_count);
+      expect(slots).toHaveLength(armyCap(store, { game_id: 1, entity_id: 7 })!.most);
       const start = (slot: HTMLButtonElement) => {
         const row = slotRow(slot);
         return [row.querySelector('[role="meter"]') !== null, row.querySelector(".frontier-slot__detail")];
@@ -254,16 +264,3 @@ it.each(["phone", "desktop"] as const)(
     }
   },
 );
-
-it("names the next slot past the realm's allowance with the rank that unlocks it, and none once every slot is open", () => {
-  const limits = { settlement_armies: 3, city_armies: 4, kingdom_armies: 4, empire_armies: 6 } as never;
-  expect(readArmySlots(limits, 1, 3)).toEqual({
-    count: "1/3",
-    nextLocked: { number: 4, rank: "City" },
-  });
-  expect(readArmySlots(limits, 2, 4)).toEqual({
-    count: "2/4",
-    nextLocked: { number: 5, rank: "Empire" },
-  });
-  expect(readArmySlots(limits, 6, 6)).toEqual({ count: "6/6", nextLocked: undefined });
-});

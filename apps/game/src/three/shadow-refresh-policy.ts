@@ -26,6 +26,10 @@ export class ShadowRefreshPolicy {
     this.dirty = true;
   }
 
+  markMovingCasters(): void {
+    this.dirty = true;
+  }
+
   observeSun(signature: readonly number[]): void {
     if (this.sunSignature && signaturesMatch(this.sunSignature, signature)) {
       return;

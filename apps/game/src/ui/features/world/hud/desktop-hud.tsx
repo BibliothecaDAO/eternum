@@ -2,9 +2,9 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK } from "@/three/utils/labels/hud-clearance";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
+import { ResultsWhenFinished } from "@/ui/features/world/containers/top-header/see-results";
 import { ActionBubbles } from "./action-bubbles";
 import { GuidedRail } from "./guided-rail";
-import { BuildOrderPanel } from "./build-order-panel";
 import { HoldingsList, useHoldings } from "./holdings";
 import { useHudKeys } from "./hud-keys";
 import { useIdleArmies } from "./idle-armies";
@@ -14,21 +14,6 @@ import { RealmCard } from "./realm-card";
 import type { ReactNode } from "react";
 import { words } from "@/ui/design-system/kit/words";
 
-/**
- * The Blitz and Eternum HUD on a desktop, beside the header:
- *
- *   - left, one column: the holdings (one kind at a time under tabs, starred first, each row with its Provision or Level
- *     up), sized to their rows; the selected holding's card (name, population, tiles, automation, resources, relics);
- *     the minimap pinned to the bottom-left corner, a square that gives way down to its least height when the column
- *     runs short. A spectator sees the standings and the minimap. A player whose last realm fell is told so over
- *     either;
- *   - right, the guided rail: Next up, the Build order panel, the events, the picked tile's details, chat;
- *   - the four orders as round bubbles at the foot, between the columns;
- *   - its keys (`useHudKeys`): B P M T open the workspaces, Space takes Next up's step, I selects the next idle army.
- *     They are never drawn.
- *
- * Nothing shows over the blank overlay.
- */
 export const DesktopHud = () => {
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   const idleArmies = useIdleArmies();
@@ -37,7 +22,7 @@ export const DesktopHud = () => {
   return (
     <>
       <LeftColumn />
-      <GuidedRail buildOrder={<BuildOrderPanel />} />
+      <GuidedRail />
       <OrdersFoot />
     </>
   );
@@ -47,6 +32,7 @@ export const DesktopHud = () => {
 export const OrdersFoot = () => (
   <HudFoot>
     <ActionBubbles />
+    <ResultsWhenFinished />
   </HudFoot>
 );
 

@@ -1,7 +1,5 @@
 import type { AspectId, FragmentSpendCommand } from "@bibliothecadao/types";
 
-export type TriumphStage = 1 | 2 | 3 | 4;
-
 export type HeraldGameStatus = "Created" | "Registration" | "Live" | "Ended" | "Settled";
 
 export interface HeraldGameClock {
@@ -23,7 +21,6 @@ export interface HeraldGameSettlementConfig {
   layer_max: number;
   layers_skipped: number;
   map_center_offset: number;
-  single_realm_mode: boolean;
   spires_layer_distance: number;
   spires_max_count: number;
   spires_settled_count: number;
@@ -42,6 +39,7 @@ export interface HeraldPlayerStructure {
   resources_packed: string;
   aspect: AspectId | null;
   has_wonder: boolean;
+  order?: number;
   realm_skin: number;
 }
 
@@ -52,29 +50,21 @@ export interface HeraldPlayerQuest {
   labor: number;
 }
 
-export interface HeraldAspectBane {
-  kind: "world" | "team";
-  world_kind?: number;
-  source?: AspectId;
-  percent?: number;
-  lifted: boolean;
-}
+export type HeraldBoonKind = "Traveller" | "Hunter" | "Worker" | "Warrior";
 
-export interface HeraldAspectTriumphDay {
-  stage: TriumphStage;
-  day: number;
+export interface HeraldBoonDay {
+  boon: HeraldBoonKind | null;
+  banes: { kind: HeraldBoonKind; sender: AspectId }[];
 }
 
 export interface HeraldAspectRace {
   finish_height: number;
   season_days: number;
   heights: Record<AspectId, number>;
-  triumph_percents: Record<TriumphStage, number>;
   winner?: AspectId | null;
   altar_threshold?: number;
-  altars?: Record<AspectId, number>;
-  triumph_days?: Record<AspectId, HeraldAspectTriumphDay[]>;
-  active_banes?: Record<AspectId, HeraldAspectBane | null>;
+  altars?: Record<AspectId, Record<HeraldBoonKind, number>>;
+  boons?: Record<AspectId, HeraldBoonDay>;
 }
 
 /** The requesting player's standing in one game: everything the entry screens read before the player joins. */
@@ -87,9 +77,9 @@ export interface HeraldPlayerGameState {
   structures: HeraldPlayerStructure[];
   today_quest?: HeraldPlayerQuest | null;
   fragments: number | null;
-  fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
-  starknet_skin?: boolean;
+  eternal_glory?: string;
+  skins?: readonly number[];
   welcome_pack?: boolean;
 }
 
@@ -113,6 +103,7 @@ export interface HeraldGameDirectoryEntry {
   aspect_members?: Record<AspectId, number> | null;
   aspect_race?: HeraldAspectRace | null;
   quest_bonus_percent?: number | null;
+  fragment_spends?: FragmentSpendCommand[];
   player_state: HeraldPlayerGameState | null;
   realm_skin_enabled?: boolean;
   registration: HeraldGameRegistration | null;
@@ -185,12 +176,20 @@ export interface HeraldFrontierLeaderboardEntry {
   has_wonder?: boolean;
   realm_skin?: number;
   ancient_seal?: boolean;
-  starknet_skin?: boolean;
+  skins?: readonly number[];
   address: string;
   structure_id: string;
   /** Immutable founding identity from the complete game; null explicitly identifies an ordinary home. */
   rank: number;
-  sites_cleared: { total: number; camps: number; rifts: number; ruins: number; beasts: number };
+  sites_cleared: {
+    total: number;
+    camps: number;
+    rifts: number;
+    ruins: number;
+    beasts: number;
+    veil_bosses: number;
+    deep_shadows: number;
+  };
   chests_earned: number;
   rewards: { lords: string; essence: string; labor: string };
   /** The deepest Ethereal reach the realm has gone to (0 before the first): its badge on the board. */
@@ -247,6 +246,7 @@ export interface HeraldAspectRosterMember {
   owner: string;
   glory: string;
   ancient_seal: boolean;
+  eternal_glory?: string;
 }
 
 /** Immutable ranks at a seeded day's end; confirmed_block is the last block strictly before that instant. */
@@ -276,3 +276,49 @@ export class HeraldHttpError extends Error {
     return this.status >= 400 && this.status < 500 && this.status !== 408 && this.status !== 429;
   }
 }
+
+interface HeraldRow {
+  key: string;
+  value: Record<string, unknown>;
+}
+
+export interface HeraldSet extends HeraldRow {
+  model: string;
+}
+
+export interface HeraldDelete {
+  key: string;
+  model: string;
+}
+
+interface HeraldMessageBase {
+  epoch: string;
+  seq: number;
+}
+
+export type HeraldMessage =
+  | (HeraldMessageBase & {
+      type: "hello";
+      confirmed_block: number;
+      confirmed_timestamp?: number | null;
+      preconfirmed_block: number | null;
+    })
+  | (HeraldMessageBase & { type: "snapshot"; model: string; rows: HeraldRow[] })
+  | (HeraldMessageBase & { type: "snapshot_end" })
+  | (HeraldMessageBase & { type: "scope"; actor?: string; visit?: string; expedition: boolean; set: HeraldSet[] })
+  | (HeraldMessageBase & {
+      type: "diff";
+      block: number | null;
+      preconfirmed: boolean;
+      transaction_hash?: string;
+      set: HeraldSet[];
+      del: HeraldDelete[];
+    })
+  | (HeraldMessageBase & {
+      type: "tx";
+      hash: string;
+      status: string;
+      block: number | null;
+      revert_reason?: string;
+    })
+  | (HeraldMessageBase & { type: "head"; block: number; timestamp: number; preconfirmed?: boolean });

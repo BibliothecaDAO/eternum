@@ -12,6 +12,7 @@ import {
   OctahedronGeometry,
   SphereGeometry,
   TorusGeometry,
+  Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type Node from "three/src/nodes/core/Node.js";
@@ -23,6 +24,8 @@ import {
   fract,
   hash,
   instanceIndex,
+  modelPosition,
+  uniform,
   positionGeometry,
   positionLocal,
   select,
@@ -80,7 +83,7 @@ export const SHARED_PROP_PALETTE = {
   smokeShade: "#bab5ac",
 } as const;
 
-export const CLOTH_SWAY = { x: 0.35, y: 0.16, z: 1 } as const;
+const CLOTH_SWAY = { x: 0.35, y: 0.16, z: 1 } as const;
 
 export function windmillMotion(pivotX: number, pivotY: number, speed = 1.35): MotionTag {
   return [pivotX, pivotY, speed, 1];
@@ -297,6 +300,8 @@ export function addLevelNumeral(
   }
 }
 
+export const buildingPoke = uniform(new Vector3(0, 0, 0));
+
 let sharedMotionPositionNode: Node<"vec3"> | null = null;
 
 function getSharedMotionPositionNode(): Node<"vec3"> {
@@ -312,7 +317,10 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
   const mode = m.w;
   const phase = hash(instanceIndex).mul(TAU);
 
-  const rotorAngle = mapAnimationTime.mul(m.z).add(phase);
+  const selected = modelPosition.xz.sub(buildingPoke.xy).length().lessThan(0.1);
+  const progress = select(selected, buildingPoke.z, float(0));
+  const pulse = sin(progress.mul(PI));
+  const rotorAngle = mapAnimationTime.mul(m.z).add(phase).add(progress.mul(TAU));
   const rx = p.x.sub(m.x);
   const ry = p.y.sub(m.y);
   const rotC = cos(rotorAngle);
@@ -327,17 +335,18 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
 
   const clothDist = vec2(p.x.sub(m.x), p.z.sub(m.y)).length();
   const clothWave = sin(mapAnimationTime.mul(5.1).sub(clothDist.mul(14.0)).add(phase))
-    .mul(clothDist)
-    .mul(m.z);
+    .mul(m.z)
+    .add(pulse.mul(0.3))
+    .mul(clothDist);
   const clothPos = p.add(vec3(clothWave.mul(CLOTH_SWAY.x), clothWave.mul(CLOTH_SWAY.y), clothWave.mul(CLOTH_SWAY.z)));
 
   const smokeOffset = mode.sub(4.0);
   const smokeCycle = fract(mapAnimationTime.mul(0.36).add(smokeOffset).add(phase.mul(0.15915494)));
-  const smokeScale = sin(smokeCycle.mul(PI)).mul(0.92).add(0.08);
+  const smokeScale = sin(smokeCycle.mul(PI)).mul(0.92).add(0.08).mul(pulse.add(1));
   const smokeOrigin = vec3(m.x, m.y, m.z);
   const smokeDrift = vec3(
     sin(smokeCycle.mul(5.0).add(phase)).mul(0.032).add(smokeCycle.mul(0.055)),
-    smokeCycle.mul(0.28),
+    smokeCycle.mul(0.28).add(pulse.mul(0.15)),
     cos(smokeCycle.mul(4.2).add(phase)).mul(0.024).add(smokeCycle.mul(0.025)),
   );
   const smokePos = smokeOrigin.add(p.sub(smokeOrigin).mul(smokeScale)).add(smokeDrift);
@@ -345,9 +354,10 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
   const isRotor = mode.greaterThan(0.5).and(mode.lessThan(1.5));
   const isWheat = mode.greaterThan(1.5).and(mode.lessThan(2.5));
   const isCloth = mode.greaterThan(2.5).and(mode.lessThan(3.5));
-  const isSmoke = mode.greaterThan(3.5);
+  const isSmoke = mode.greaterThan(3.5).and(mode.lessThan(5));
+  const sheep = select(mode.equal(5), p.add(vec3(0, pulse.mul(0.24), 0)), p);
 
-  const withSmoke = select(isSmoke, smokePos, p);
+  const withSmoke = select(isSmoke, smokePos, sheep);
   const withCloth = select(isCloth, clothPos, withSmoke);
   const withWheat = select(isWheat, wheatPos, withCloth);
   return select(isRotor, windmillPos, withWheat) as unknown as Node<"vec3">;

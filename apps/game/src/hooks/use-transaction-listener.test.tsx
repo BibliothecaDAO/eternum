@@ -60,7 +60,7 @@ it.each([
   ["stale release", TransactionType.TRAVEL_HEX],
   ["Deep is settling, try again", TransactionType.ENTER_DEPTH],
   ["The Deep is catching up, try again in a moment", TransactionType.ENTER_DEPTH],
-  ["realm holds one of this building", TransactionType.CREATE_BUILDING],
+  ["building needs a higher realm level", TransactionType.CREATE_BUILDING],
 ])(
   "shows the game's refusal %s on screen in the words table's line, whichever handler sent it",
   async (reason, type) => {

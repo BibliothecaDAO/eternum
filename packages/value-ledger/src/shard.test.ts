@@ -1,7 +1,7 @@
 import { gameRegistryRow } from "../../core/src/test-support/game-registry";
 import { gamesAbi as abi, gamesEvent, response } from "../test-support/abi";
 import { beforeEach, expect, it, vi } from "vitest";
-import { shortString, ec, CallData, CairoCustomEnum } from "starknet";
+import { shortString, ec, CallData } from "starknet";
 import { ShardOperator } from "./shard";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
@@ -33,6 +33,10 @@ vi.mock("starknet", async (original) => ({
     return { execute: rpc.execute };
   }),
 }));
+const seatedAll = () => ({
+  from_address: "0x10",
+  ...gamesEvent("BatchProgress", { game_id: 7, actor: "0x20", tx_hash: "0xabc", remaining: 0 }),
+});
 beforeEach(() => {
   vi.clearAllMocks();
   rpc.chain.mockResolvedValue("0x1");
@@ -67,7 +71,7 @@ beforeEach(() => {
     block_hash: "0xb",
     finality_status: "ACCEPTED_ON_L2",
     isReverted: () => false,
-    events: [],
+    events: [seatedAll()],
   });
 });
 it("uses the fixed ordinary v3 play frame and a native three-felt device signature", async () => {
@@ -79,17 +83,12 @@ it("uses the fixed ordinary v3 play frame and a native three-felt device signatu
     accountAddress: "0x20",
     privateKey: device,
   });
-  await operator.markGameSettled(7);
+  await operator.seatBlitzRoster(7);
   expect(rpc.execute).toHaveBeenCalledWith(
     {
       contractAddress: "0x10",
       entrypoint: "play",
-      calldata: [
-        "7",
-        "2",
-        "1",
-        ...encodeNativeCommand(bindings.commandAbi, { kind: "MarkGameSettled", value: undefined }),
-      ],
+      calldata: ["7", "2", "1", "77"],
     },
     expect.objectContaining({
       tip: 0,
@@ -106,7 +105,7 @@ it("uses the fixed ordinary v3 play frame and a native three-felt device signatu
     new CallData(abi).compile("play", {
       game_id: 7,
       release_id: 2,
-      command: encodeNativeCommand(bindings.commandAbi, { kind: "MarkGameSettled", value: undefined }),
+      command: ["77"],
     }),
   );
   const signed = await (rpc.signer as { signRaw(hash: string): Promise<string[]> }).signRaw("0x123");
@@ -140,12 +139,56 @@ it("rejects a successful invoke carrying the generated GameplayRejected event", 
     accountAddress: "0x20",
     privateKey: "0x1",
   });
-  await expect(operator.markGameSettled(7)).rejects.toThrow("gameplay_refused:game not ended");
+  await expect(operator.seatBlitzRoster(7)).rejects.toThrow("gameplay_refused:game not ended");
+});
+
+it.each([
+  ["game has not ended", "resolves"],
+  ["game not found", "gameplay_refused:game not found"],
+])("pays the Deep of a running game with one play, and answers a refusal '%s' with %s", async (reason, outcome) => {
+  rpc.receipt.mockResolvedValue({
+    block_number: 11,
+    finality_status: "ACCEPTED_ON_L2",
+    isReverted: () => false,
+    events: [
+      {
+        from_address: "0x10",
+        ...gamesEvent("GameplayRejected", {
+          version: 1,
+          game_id: 7,
+          actor: "0x20",
+          tx_hash: "0xabc",
+          status_class: shortString.encodeShortString("GAMEPLAY_REJECTED"),
+          reason,
+        }),
+      },
+    ],
+  });
+  const operator = new ShardOperator({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    gamesAddress: "0x10",
+    accountAddress: "0x20",
+    privateKey: "0x1",
+  });
+  const answer = await operator.payDeep(7).then(
+    () => "resolves",
+    (error: Error) => error.message,
+  );
+  expect(answer).toBe(outcome);
+  expect(rpc.execute.mock.calls.map(([call]) => call.calldata.slice(3))).toEqual([
+    encodeNativeCommand(bindings.commandAbi, { kind: "MarkGameSettled", value: undefined }),
+  ]);
 });
 
 it("waits past a pre-confirmed receipt for the closed block", async () => {
   const preConfirmed = { finality_status: "PRE_CONFIRMED", isReverted: () => false, events: [] };
-  const accepted = { block_number: 11, finality_status: "ACCEPTED_ON_L2", isReverted: () => false, events: [] };
+  const accepted = {
+    block_number: 11,
+    finality_status: "ACCEPTED_ON_L2",
+    isReverted: () => false,
+    events: [seatedAll()],
+  };
   const operator = new ShardOperator({
     chainId: "0x1",
     rpcUrl: "https://shard.test",
@@ -154,7 +197,7 @@ it("waits past a pre-confirmed receipt for the closed block", async () => {
     privateKey: "0x1",
   });
   rpc.receipt.mockResolvedValueOnce(preConfirmed).mockResolvedValueOnce(accepted);
-  await operator.markGameSettled(7);
+  await operator.seatBlitzRoster(7);
   expect(rpc.receipt).toHaveBeenCalledTimes(2);
 });
 
@@ -193,6 +236,34 @@ it("sends a player account its guardian-signed device removal under the shard's 
   );
 });
 
+it("joins a player's device through Games as soon as it is executed, and a join lost for 5 s leaves its place to the next", async () => {
+  vi.useFakeTimers();
+  try {
+    const operator = new ShardOperator({
+      chainId: "0x1",
+      rpcUrl: "https://shard.test",
+      gamesAddress: "0x10",
+      accountAddress: "0x80",
+      privateKey: "0x1",
+    });
+    rpc.receipt.mockRejectedValue(new Error("transaction_not_found"));
+    const lost = expect(operator.joinDevice("0x4dcc", "0xdead", ["0x5", "0x6"])).rejects.toThrow(
+      "shard_receipt_unavailable",
+    );
+    await vi.advanceTimersByTimeAsync(5_000);
+    await lost;
+    rpc.receipt.mockResolvedValue({ finality_status: "PRE_CONFIRMED", isReverted: () => false, events: [] });
+    await operator.joinDevice("0x4dcc", "0xdead", ["0x5", "0x6"]);
+    const join = { contractAddress: "0x10", entrypoint: "join", calldata: ["0x4dcc", "0xdead", "0x5", "0x6"] };
+    expect(rpc.execute.mock.calls.map(([call, { nonce }]) => [call, nonce])).toEqual([
+      [join, 7n],
+      [join, 7n],
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("credits a direct shop pack through the generated Games ABI", async () => {
   const operator = new ShardOperator({
     chainId: "0x1",
@@ -206,7 +277,7 @@ it("credits a direct shop pack through the generated Games ABI", async () => {
     credit: {
       id: "0x99",
       account: "0x123",
-      pack_id: new CairoCustomEnum({ FillRelics10: {} }),
+      pack_id: 4,
     },
   });
   expect(rpc.execute).toHaveBeenCalledTimes(1);
@@ -279,6 +350,30 @@ it("settles an ended game one batch at a time until it reads settled, and sends 
     );
   await operator.settleGame(7);
   expect(rpc.execute).toHaveBeenCalledTimes(2);
+});
+
+it("seats a Blitz roster batch after batch until none is left", async () => {
+  const batches = [2, 1, 0];
+  rpc.receipt.mockImplementation(async () => ({
+    block_number: 11,
+    finality_status: "ACCEPTED_ON_L2",
+    isReverted: () => false,
+    events: [
+      {
+        from_address: "0x10",
+        ...gamesEvent("BatchProgress", { game_id: 7, actor: "0x20", tx_hash: "0xabc", remaining: batches.shift()! }),
+      },
+    ],
+  }));
+  const operator = new ShardOperator({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    gamesAddress: "0x10",
+    accountAddress: "0x20",
+    privateKey: "0x1",
+  });
+  await operator.seatBlitzRoster(7);
+  expect(rpc.execute.mock.calls.map(([call]) => call.calldata)).toEqual(Array(3).fill(["7", "2", "1", "77"]));
 });
 
 it("refuses a settlement batch that reports nothing left while the game still reads unsettled", async () => {

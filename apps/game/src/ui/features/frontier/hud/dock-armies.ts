@@ -1,6 +1,7 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { keepLastReading } from "@/hooks/helpers/kept-reading";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -30,17 +31,25 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
+import {
+  armyNumber,
+  nextStaminaRefill,
+  resolveExplorerTroops,
+  STAMINA_MODELS,
+} from "@bibliothecadao/eternum/troop-stamina";
 import {
   type AspectId,
   type ContractAddress,
   formatExact,
+  joinWords,
   frontierTroopName,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
 
 import { words } from "@/ui/design-system/kit/words";
+
+import { toShownMinute } from "./shown-minute";
 
 export const ARMY_MODELS = [
   ...STAMINA_MODELS,
@@ -50,6 +59,7 @@ export const ARMY_MODELS = [
   "SliceRules",
   "SettlementRules",
   "GameRegistry",
+  ...TROOP_MEANING_MODELS,
 ] as const;
 
 /** One army as the dock and the action bar read it. Unknown is undefined, never zero. */
@@ -59,10 +69,12 @@ export type DockArmy = {
   number: number;
   troopsFact: NativeRows["ExplorerTroops"]["troops"];
   label: string;
+  kind: string;
   art: IconMeaning;
 
   /** Its tier in each attribute, 0 to 5, by its field on the progress; unknown while its progress is. */
   stamina: StaminaBar | undefined;
+  nextRefill?: number;
   secondsToFull: number | undefined;
   troops: number;
 
@@ -72,7 +84,7 @@ export type DockArmy = {
   drain?: DeepArmyLife;
 };
 
-const INSPECT_ARMY_MODELS = [...ARMY_MODELS, "ExplorerTroops", "Structure", "HomeAspect"] as const;
+const INSPECT_ARMY_MODELS = [...ARMY_MODELS, "ExplorerTroops"] as const;
 
 export interface InspectedOtherArmy {
   army: DockArmy;
@@ -87,22 +99,29 @@ const readArmySummary = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   timestamp: number,
-  options?: { number?: number; label?: string },
+  options?: { number?: number; mark?: string },
 ): DockArmy => {
   const explorerId = safeInteger(army.explorer_id);
-  const { stamina, secondsToFull } = armyBar(store, army, timestamp);
+  const { stamina, nextRefill, secondsToFull } = armyBar(store, army, timestamp);
   const troops = troopCount(army.troops);
+  const drain = armyDrain(store, army, timestamp);
   return {
     explorerId,
     number: options?.number ?? armyNumber(army) ?? 1,
     troopsFact: army.troops,
-    label: options?.label ?? armyName(army.troops.category, troops),
-    art: armyArt(army.troops),
+    get label() {
+      return `${armyName(army.troops.category, troops)}${options?.mark ?? ""}`;
+    },
+    get kind() {
+      return `${frontierTroopName(army.troops.category) ?? words.troops}${options?.mark ?? ""}`;
+    },
+    art: readArmyMeaning(store, army),
     stamina,
+    nextRefill,
     secondsToFull,
     troops,
     ethereal: armyEtherealLayer(store, army.game_id, explorerId),
-    drain: armyDrain(store, army, timestamp),
+    drain: drain && { ...drain, secondsLeft: toShownMinute(drain.secondsLeft) },
   };
 };
 
@@ -130,14 +149,14 @@ export const useDockArmyIds = (realm: NativeRows["Structure"] | null): number[] 
   return useTickSelection(ARMY_MODELS, select);
 };
 
-export const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
+export const readDockArmies = keepLastReading((store, realmId: number | null, timestamp: number): DockArmy[] => {
   if (realmId === null) return [];
   const armies = liveHomeArmies(store, realmId, configManager.getActiveGameId(), timestamp);
-  const names = armyNames(armies);
+  const marks = twinMarks(armies);
   return armies.map((army, index) =>
-    readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, label: names[index] }),
+    readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, mark: marks[index] }),
   );
-};
+});
 
 export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
   const { isMapView } = useQuery();
@@ -187,7 +206,7 @@ export const armyBar = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   timestamp: number,
-): Pick<DockArmy, "stamina" | "secondsToFull"> => {
+): Pick<DockArmy, "stamina" | "nextRefill" | "secondsToFull"> => {
   const snapshot = getExplorerStaminaSnapshot({ timestamp, liveTroops: resolveExplorerTroops(store, army, timestamp) });
   const stamina = snapshot
     ? buildStaminaDisplayModel({
@@ -205,16 +224,24 @@ export const armyBar = (
           perExplore: exploreStaminaOf(store, army.game_id, army.troops.category, armyOaths(store, army)),
         }
       : undefined,
-    secondsToFull: stamina?.secondsUntilFull,
+    nextRefill:
+      stamina && snapshot?.troops.refillsToday !== undefined
+        ? nextStaminaRefill(
+            { current: stamina.committedCurrent, max: stamina.committedMax },
+            snapshot.troops.refillsToday,
+          )
+        : undefined,
+    secondsToFull: toShownMinute(stamina?.secondsUntilFull),
   };
 };
 
-export const armyArt = troopMeaning;
+export const readArmyMeaning = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]): IconMeaning =>
+  readTroopMeaning(store, { game_id: army.game_id, home: army.owner, troops: army.troops });
 
-const armyNames = (armies: readonly NativeRows["ExplorerTroops"][]): string[] => {
+const twinMarks = (armies: readonly NativeRows["ExplorerTroops"][]): string[] => {
   const names = armies.map((army) => armyName(army.troops.category, troopCount(army.troops)));
   return names.map((name, index) =>
-    names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${armyNumber(armies[index]) ?? index + 1})`,
+    names.indexOf(name) === names.lastIndexOf(name) ? "" : ` (${armyNumber(armies[index]) ?? index + 1})`,
   );
 };
 
@@ -222,4 +249,4 @@ const troopCount = (troops: NativeRows["ExplorerTroops"]["troops"]): number =>
   Number(troops.count / RESOURCE_PRECISION_BIGINT);
 
 export const armyName = (category: string, troops: number): string =>
-  `${formatExact(troops)} ${frontierTroopName(category, troops) ?? words.troops}`;
+  joinWords([formatExact(troops), frontierTroopName(category, troops) ?? words.troops]);

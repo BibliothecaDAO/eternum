@@ -65,6 +65,11 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
   };
 }
 
+const LABEL_GAP = 8;
+
+export const heightClearOfTop = ({ top, bottom }: ScreenArea, reach: number): number =>
+  Math.max((top + bottom) / 2, Math.min(top + LABEL_GAP + reach, bottom));
+
 export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => void) => {
   const read = () => follow(openMapArea({ width: window.innerWidth, height: window.innerHeight }));
   const observer = new ResizeObserver(read);
@@ -78,87 +83,81 @@ export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => vo
   };
 };
 
-/** The HUD's side columns on screen. */
-export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
-  [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}]`)].map((column) => column.getBoundingClientRect());
+const roomFollowers = new Set<() => void>();
 
-/** No label is wider than twice this, so one anchored farther from a column never reaches under it. */
-const WIDEST_HALF_LABEL_PX = 240;
-const LABEL_VIEWPORT_INSET_PX = 8;
-
-const labelLayerWidth = (labels: HTMLElement): number => {
-  if (labels.clientWidth > 0) return labels.clientWidth;
-  const styled = Number.parseFloat(labels.style.width);
-  return Number.isFinite(styled) && styled > 0 ? styled : 0;
+export const followHudRoom = (changed: () => void): (() => void) => {
+  roomFollowers.add(changed);
+  return () => roomFollowers.delete(changed);
 };
 
-const isAnchoredInsideColumn = (anchor: { x: number; y: number }, columns: DOMRect[]): boolean =>
-  columns.some(
-    (column) =>
-      anchor.y >= column.top && anchor.y <= column.bottom && anchor.x >= column.left && anchor.x <= column.right,
+export const tellHudRoomChanged = (): void => roomFollowers.forEach((changed) => changed());
+
+export const hudRectsLabelsClear = (root: ParentNode = document): DOMRect[] =>
+  [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}]`)].map((part) =>
+    part.getBoundingClientRect(),
   );
 
-const isViewportClampedTip = (label: HTMLElement): boolean => label.dataset.labelType === "hex-hover";
+const COVERED = "data-hud-covered";
 
-const clampHorizontalShiftToViewport = (
-  anchorX: number,
-  shift: number,
-  halfWidth: number,
-  viewportWidth: number,
+export const markHudCovered = (surface: HTMLElement, covered: boolean): void => {
+  if (surface.hasAttribute(COVERED) === covered) return;
+  surface.toggleAttribute(COVERED, covered);
+  tellHudRoomChanged();
+};
+
+const NOTICE = "data-hud-notice";
+export const HUD_NOTICE_MARK = { [NOTICE]: "" };
+
+const visibleRects = (selector: string) =>
+  [...document.querySelectorAll(selector)]
+    .map((part) => part.getBoundingClientRect())
+    .filter((rect) => rect.width && rect.height);
+
+export const teachesBuild = (root: ParentNode = document) =>
+  !!root.querySelector('[data-tutorial-dock="barracks"][data-tutorial-status="showing"]');
+
+export const signObstacles = () => {
+  if (document.querySelector(`[${COVERED}]`)) return null;
+  return visibleRects(
+    `[${NOTICE}], [data-hud-part], [${HUD_TOP_ATTRIBUTE}], [${HUD_FOOT_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}], [${SHEET_ATTRIBUTE}], [role="dialog"]`,
+  );
+};
+
+const TOP_BAND_GAP = 4;
+
+export const hudBandFoot = (root: ParentNode = document): number => {
+  const feet = [...root.querySelectorAll(`[${HUD_TOP_ATTRIBUTE}]`)].map((band) => band.getBoundingClientRect().bottom);
+  return feet.length > 0 ? Math.max(...feet) + TOP_BAND_GAP : 0;
+};
+
+export const hudColumnPartRects = (root: ParentNode = document): DOMRect[] =>
+  [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}] > *`)]
+    .map((part) => part.getBoundingClientRect())
+    .filter(({ width, height }) => width > 0 && height > 0);
+
+export const PAGE_INSET = 8;
+
+const isWithin = (value: number, from: number, to: number): boolean => value >= from && value <= to;
+
+const heldOnPage = (centre: number, halfWidth: number, pageWidth: number): number => {
+  if (centre + halfWidth <= 0 || centre - halfWidth >= pageWidth) return centre;
+  const least = Math.min(pageWidth / 2, halfWidth + PAGE_INSET);
+  return Math.min(Math.max(centre, least), pageWidth - least);
+};
+
+export const centreBesideHud = (
+  anchor: { x: number; y: number },
+  width: number,
+  pageWidth: number,
+  columns: readonly Pick<DOMRect, "left" | "right" | "top" | "bottom">[],
 ): number => {
-  if (viewportWidth <= 0 || halfWidth <= 0) return shift;
-  const left = anchorX + shift - halfWidth;
-  const right = anchorX + shift + halfWidth;
-  if (right <= 0 || left >= viewportWidth) return shift;
-  const minCenter = Math.min(viewportWidth / 2, halfWidth + LABEL_VIEWPORT_INSET_PX);
-  const maxCenter = Math.max(viewportWidth / 2, viewportWidth - halfWidth - LABEL_VIEWPORT_INSET_PX);
-  const clampedCenter = Math.min(Math.max(anchorX + shift, minCenter), maxCenter);
-  return clampedCenter - anchorX;
-};
-
-/**
- * Shifts each world label that reaches under a HUD column back beside it; called after the labels are placed. Every
- * read (the columns, the labels' widths) comes before the first write, so the browser lays the page out once per call,
- * not once per label, under any HUD that marks its columns.
- */
-export function keepLabelsBesideHudColumns(labels: HTMLElement, root: ParentNode = document): void {
-  const columns = hudColumnRects(root);
-  const viewportWidth = labelLayerWidth(labels);
-  const shifts: Array<[HTMLElement, string]> = [];
-  for (const label of labels.children) {
-    if (!(label instanceof HTMLElement)) continue;
-    const anchor = labelAnchor(label);
-    let measuredHalfWidth: number | undefined;
-    const halfWidth = () => {
-      measuredHalfWidth ??= label.offsetWidth / 2;
-      return measuredHalfWidth;
-    };
-    const columnShift = anchor ? clearance(anchor, columns, halfWidth) : 0;
-    const shift =
-      anchor && viewportWidth > 0 && isViewportClampedTip(label) && !isAnchoredInsideColumn(anchor, columns)
-        ? clampHorizontalShiftToViewport(anchor.x, columnShift, halfWidth(), viewportWidth)
-        : columnShift;
-    shifts.push([label, shift ? `${shift}px 0` : ""]);
-  }
-  for (const [label, translate] of shifts) if (label.style.translate !== translate) label.style.translate = translate;
-}
-
-/** Where CSS2DRenderer anchored a label: the pixel offset in its last translate. */
-const labelAnchor = (label: HTMLElement): { x: number; y: number } | null => {
-  const offsets = [...label.style.transform.matchAll(/translate\(\s*(-?[\d.]+)px,\s*(-?[\d.]+)px\)/g)];
-  const last = offsets.at(-1);
-  return last ? { x: Number(last[1]), y: Number(last[2]) } : null;
-};
-
-/** How far a label centred on `anchor` moves to clear the columns beside it: right of a left one, left of a right one. */
-const clearance = (anchor: { x: number; y: number }, columns: DOMRect[], halfWidth: () => number): number => {
+  const halfWidth = width / 2;
+  let centre = anchor.x;
   for (const column of columns) {
-    if (anchor.y < column.top || anchor.y > column.bottom) continue;
-    if (anchor.x >= column.left && anchor.x <= column.right) return 0;
-    const beside = anchor.x > column.right ? anchor.x - column.right : column.left - anchor.x;
-    if (beside >= WIDEST_HALF_LABEL_PX) continue;
-    const reach = halfWidth() - beside;
-    if (reach > 0) return anchor.x > column.right ? reach : -reach;
+    if (!isWithin(anchor.y, column.top, column.bottom)) continue;
+    if (isWithin(anchor.x, column.left, column.right)) return anchor.x;
+    centre =
+      anchor.x > column.right ? Math.max(centre, column.right + halfWidth) : Math.min(centre, column.left - halfWidth);
   }
-  return 0;
+  return heldOnPage(centre, halfWidth, pageWidth);
 };

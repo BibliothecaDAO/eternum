@@ -4,12 +4,13 @@ use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Instant;
 
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
+use crate::fold::Stop;
 use crate::history_routes::{self, HistoryRoute};
 use crate::holdings::{ASPECT_MEMBERS, OWNER};
 use crate::live::{Duty, REPLACED, Shared};
@@ -203,6 +204,11 @@ pub fn scope_address(raw: Option<&String>) -> Result<Option<String>, ()> {
     Ok(Some(address.hex()))
 }
 
+fn stopped_game(shared: &Shared, path: &str) -> Option<(u32, Stop)> {
+    let game = game_number(path.strip_prefix("/games/")?.split('/').next()?)?;
+    Some((game, shared.head().world.fold.stops().get(&game)?.clone()))
+}
+
 fn stream_game(path: &str) -> Option<&str> {
     path.strip_prefix("/games/").filter(|game| !game.is_empty() && game.bytes().all(|byte| byte.is_ascii_digit()))
 }
@@ -254,6 +260,24 @@ pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(Peer(peer)): 
     response
 }
 
+fn streamed_scope(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Result<Selection, Response> {
+    let unknown = || answer_json(404, json!({ "error": "unknown_game", "game_id": game }));
+    let number = game_number(game).filter(|number| shared.head().preconfirmed.has_game(&shared.registry, *number)).ok_or_else(unknown)?;
+    let visit = scope_address(query.get("visit")).map_err(|()| {
+        public_headers(Response::builder().status(400))
+            .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
+            .body(Body::from("Invalid gameplay account"))
+            .expect("response")
+    })?;
+    Ok(Selection { game: number, actor: scope_address(query.get("actor")).ok().flatten(), visit })
+}
+
+fn subscriber(shared: &Shared, selection: Selection, query: &HashMap<String, String>, caller: IpAddr) -> Result<Subscriber, Response> {
+    let watched = query.get("models").map(|models| watch(models, selection.actor.is_some())).transpose()?;
+    let place = shared.places.take(caller).ok_or_else(|| answer_json(429, json!({ "error": "too_many_streams", "limit": TABLES.limits.streams })))?;
+    Ok(Subscriber { selection, watched, place })
+}
+
 async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Response {
     let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
@@ -262,15 +286,13 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
             .body(Body::from("Invalid gameplay account"))
             .expect("response");
     }
+    if let Some((game, stop)) = stopped_game(&shared, request.uri().path()) {
+        return answer_json(503, json!({ "error": "game_stopped", "game_id": game.to_string(), "block": stop.block, "reason": stop.error }));
+    }
     if let Some(game) = stream_game(request.uri().path()) {
-        let Some(number) = game_number(game).filter(|number| shared.head().preconfirmed.has_game(&shared.registry, *number)) else {
-            return answer_json(404, json!({ "error": "unknown_game", "game_id": game }));
-        };
-        let Ok(visit) = scope_address(query.get("visit")) else {
-            return public_headers(Response::builder().status(400))
-                .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
-                .body(Body::from("Invalid gameplay account"))
-                .expect("response");
+        let asked = match streamed_scope(&shared, game, &query) {
+            Ok(asked) => asked,
+            Err(refused) => return refused,
         };
         if request.headers().contains_key(header::UPGRADE) {
             if let Err(refused) = TABLES.stream.refuse_unread(&pairs) {
@@ -279,16 +301,10 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
             if *shared.duty.borrow() == Duty::HandedOver {
                 return error(503, REPLACED);
             }
-            let actor = scope_address(query.get("actor")).ok().flatten();
-            let watched = match query.get("models").map(|models| watch(models, actor.is_some())).transpose() {
-                Ok(watched) => watched,
-                Err(refused) => return refused,
+            return match subscriber(&shared, asked, &query, shared.queries.caller(peer.ip(), request.headers())) {
+                Ok(subscriber) => socket::upgrade(shared, subscriber, request).await,
+                Err(refused) => refused,
             };
-            let Some(place) = shared.places.take(shared.queries.caller(peer.ip(), request.headers())) else {
-                return answer_json(429, json!({ "error": "too_many_streams", "limit": TABLES.limits.streams }));
-            };
-            let subscriber = Subscriber { selection: Selection { game: number, actor, visit }, watched, place };
-            return socket::upgrade(shared, subscriber, request).await;
         }
     }
     if request.method() == Method::OPTIONS {
@@ -414,6 +430,9 @@ fn health(shared: &Shared) -> Response {
     let mut answer = serde_json::Map::new();
     if let Some(halt) = &world.halted {
         answer.insert("ingestion_failure".into(), json!({ "block": halt.block, "transactionHash": halt.transaction_hash, "error": halt.error }));
+    }
+    if !world.fold.stops().is_empty() {
+        answer.insert("stopped_games".into(), json!(world.fold.stops().iter().map(|(game, stop)| (game.to_string(), json!(stop))).collect::<serde_json::Map<_, _>>()));
     }
     answer.insert("confirmed_block".into(), json!(world.confirmed_block));
     answer.insert("decoded_models".into(), json!(shared.registry.models.len()));

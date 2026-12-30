@@ -5,12 +5,13 @@ import { getGuardStaminaSnapshot } from "./guard-stamina";
 
 afterEach(() => vi.restoreAllMocks());
 
-it("keeps the resolved Frontier guard cap through refill and display, while legacy guards retain their tier bonus", () => {
+it("keeps the resolved Frontier guard cap through refill and display, while a guard without one takes its game's tier bonus", () => {
   vi.spyOn(configManager, "getTick").mockReturnValue(60);
   vi.spyOn(configManager, "getTroopStaminaRules").mockReturnValue({
     stamina_initial: 120,
     stamina_knight_max: 120,
     stamina_gain_per_tick: 20,
+    t3_max_bonus: 100,
   } as ReturnType<typeof configManager.getTroopStaminaRules>);
   const guard: Troops = {
     category: TroopType.Knight,
@@ -30,5 +31,5 @@ it("keeps the resolved Frontier guard cap through refill and display, while lega
     battle_cooldown_end: 0,
   };
   expect(getGuardStaminaSnapshot({ ...guard, staminaMax: 120 }, 190)).toEqual({ current: 120, max: 120 });
-  expect(getGuardStaminaSnapshot(guard, 190)).toEqual({ current: 160, max: 160 });
+  expect(getGuardStaminaSnapshot(guard, 190)).toEqual({ current: 160, max: 220 });
 });

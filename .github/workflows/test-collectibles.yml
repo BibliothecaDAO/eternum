@@ -7,7 +7,7 @@ jobs:
   test-collectibles:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
@@ -18,7 +18,7 @@ jobs:
       - uses: ./.github/actions/fetch-cairo-dependencies
         with:
           working-directory: contracts/l2/collectibles
-      - uses: foundry-rs/setup-snfoundry@v3
+      - uses: foundry-rs/setup-snfoundry@v6
         with:
           tool-versions: .tool-versions
       - run: scarb --release build

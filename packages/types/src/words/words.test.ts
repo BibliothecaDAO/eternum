@@ -1,5 +1,5 @@
 import { ResourcesIds } from "../constants/resource-ids";
-import { questCatalog } from "../constants/quests";
+import { dailyQuests } from "../constants/quests";
 import { resources } from "../constants/resources";
 import { StructureType } from "../constants/structure-type";
 import { GuardSlot } from "../constants/troops";
@@ -20,7 +20,9 @@ import {
   formatPopulation,
   formatPopulationInWords,
   formatRate,
+  formatToTheTenth,
   formatShort,
+  formatPurse,
   formatTokenBalance,
   formatTokenShort,
   formatShortChange,
@@ -33,7 +35,10 @@ import { sharedWords } from "./table";
 import { ageLine } from "./modes";
 import {
   asRanked,
+  beastFamilyName,
   buildingName,
+  FRONTIER_BUILDING_TYPES,
+  frontierBuildingForms,
   frontierTroopName,
   guardSlotName,
   rankedText,
@@ -43,7 +48,6 @@ import {
   questObjective,
   structureName,
   troopName,
-  troopPlural,
 } from "./nouns";
 import {
   getTroopResourceId,
@@ -114,6 +118,16 @@ describe("numbers", () => {
     expect(formatTokenShort("0")).toBe("0");
   });
 
+  it("writes a purse's sum in whole thousands from ten thousand, rounded down", () => {
+    expect(formatPurse("999")).toBe("999");
+    expect(formatPurse("1240")).toBe("1.2K");
+    expect(formatPurse("9999")).toBe("9.9K");
+    expect(formatPurse("10000")).toBe("10K");
+    expect(formatPurse("12999.99")).toBe("12K");
+    expect(formatPurse("124900")).toBe("124K");
+    expect(formatPurse("1250000")).toBe("1.2M");
+  });
+
   it("writes a chip's number short from a thousand, signed for a gain", () => {
     expect(formatShort(1_000, { signed: true })).toBe("+1K");
     expect(formatShort(1_000)).toBe("1K");
@@ -165,6 +179,10 @@ describe("numbers", () => {
       "+0.05/min",
     ]);
     expect(formatRate(-0.25)).toBe("-15/min");
+  });
+
+  it("writes a figure to the tenth at any size, without a stored rate's rounding", () => {
+    expect([1.99999998, 2.5, 10.5, 1_000.5].map(formatToTheTenth)).toEqual(["2", "2.5", "10.5", "1,000.5"]);
   });
 
   it("writes every rate a minute's, never a second's or an hour's", () => {
@@ -302,6 +320,11 @@ describe("times", () => {
 });
 
 describe("nouns", () => {
+  it("gives each kind of structure a name of its own", () => {
+    const names = Object.values(sharedWords.structureNames).map(({ one }) => one);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it("says ranked words as plain text, each rank by its numeral and untrained as 0", () => {
     expect(rankedText(["Battle ", { rank: 2 }])).toBe("Battle II");
     expect(rankedText([{ rank: 0 }, " → ", { rank: 1 }])).toBe("0 → I");
@@ -318,9 +341,11 @@ describe("nouns", () => {
   });
 
   it("names a resource as a player reads it, never by its table key", () => {
-    expect(resourceName(ResourcesIds.AncientFragment, false)).toBe("Ancient Fragment");
-    expect(resourceName(ResourcesIds.KnightT2, false)).toBe("Knight T2");
-    expect(resourceName(ResourcesIds.Paladin, false)).toBe("Paladin T1");
+    expect(resourceName(ResourcesIds.AncientFragment, false)).toBe("Fragments");
+    expect(resourceName(ResourcesIds.KnightT2, false)).toBe("Sentinels");
+    expect(resourceName(ResourcesIds.KnightT2, false, 1)).toBe("Sentinel");
+    expect(resourceName(ResourcesIds.KnightT2, false, 5)).toBe("Sentinels");
+    expect(resourceName(ResourcesIds.Paladin, false)).toBe("Scouts");
     expect(resourceName(ResourcesIds.Lords, false)).toBe("LORDS");
     expect(resourceName(ResourcesIds.Wheat, false)).toBe("Wheat");
     expect(resourceName(9_999, false)).toBe("—");
@@ -338,7 +363,6 @@ describe("nouns", () => {
     expect(frontierNames.filter((name) => /Paladin|\bT[123]\b|Tier/.test(name))).toEqual([]);
     expect(resourceName(ResourcesIds.Paladin, true)).toBe(sharedWords.frontierTroopNames[TroopType.Paladin].other);
     expect(resourceName(ResourcesIds.Wheat, true)).toBe(resourceName(ResourcesIds.Wheat, false));
-    expect(troopName(TroopType.Paladin, "T2", false)).toBe(`${TroopType.Paladin} T2`);
   });
 
   it("finds each troop's resource and each troop resource's troop in one table, and no troop in another resource", () => {
@@ -351,7 +375,7 @@ describe("nouns", () => {
   });
 
   it("writes a quest's objective by its verb and many of its unit, and its line one or many by the target", () => {
-    for (const quest of questCatalog) {
+    for (const quest of dailyQuests) {
       expect(questObjective(quest)).toBe([quest.verb, quest.unit.other].join(" "));
       expect(questLine(quest, 1)).toBe([quest.verb, "1", quest.unit.one].join(" "));
       expect(questLine(quest, 2_500)).toBe([quest.verb, "2,500", quest.unit.other].join(" "));
@@ -367,9 +391,23 @@ describe("nouns", () => {
     expect(ageLine("frontier")).toBe("Frontier · Age II");
   });
 
+  it("names every beast family from the shared table and keeps single pets distinct from family names", () => {
+    const families = ["herd", "band", "camp", "rift", "ruin"].map(beastFamilyName);
+    expect(families).toEqual([
+      sharedWords.beastFamilyNames.herd,
+      sharedWords.beastFamilyNames.band,
+      sharedWords.beastFamilyNames.camp,
+      sharedWords.beastFamilyNames.rift,
+      sharedWords.beastFamilyNames.ruin,
+    ]);
+    const familySet = new Set(families);
+    for (const pet of Object.values(sharedWords.petNames)) expect(familySet.has(pet)).toBe(false);
+  });
+
   it("names a building as its game does, one name for each", () => {
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
-    expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Knight T1");
+    expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Barracks");
+    expect(buildingName(BuildingType.ResourcePaladinT1, false)).toBe("Scouts' Lodge");
     for (const type of [BuildingType.RationsDepot, BuildingType.ConscriptionCamp])
       expect(buildingName(type, true)).toBe(sharedWords.buildingNames[type]);
     expect(buildingName(BuildingType.ResourceArcherT1, true)).toBe("Range");
@@ -382,6 +420,12 @@ describe("nouns", () => {
       "Workshop",
     ]);
     expect(buildingName(999, true)).toBe("—");
+  });
+
+  it("names every building a Frontier castle opens by its Frontier name", () => {
+    expect(FRONTIER_BUILDING_TYPES.length).toBeGreaterThan(0);
+    for (const type of FRONTIER_BUILDING_TYPES)
+      expect({ type, name: buildingName(type, true) }).toEqual({ type, name: frontierBuildingForms(type)?.one });
   });
 });
 
@@ -407,9 +451,19 @@ describe("the voice rules", () => {
       "+302/hr",
       "per hour",
       "+302 an hour",
+      "7 troops an hour",
+      "7 more each hour",
     ])
       expect(refused(words)).toEqual({ words, refused: true });
-    for (const words of ["+66/min", "points +120/min", "FP rate", "then per minute", "a second press", "3/4 · 13m"])
+    for (const words of [
+      "+66/min",
+      "points +120/min",
+      "FP rate",
+      "then per minute",
+      "a second press",
+      "3/4 · 13m",
+      "ends in an hour",
+    ])
       expect(refused(words)).toEqual({ words, refused: false });
   });
 
@@ -624,20 +678,24 @@ describe("time", () => {
 });
 
 describe("troops", () => {
-  it("names many of every troop type the schema allows, by its type or its table name", () => {
-    expect(Object.fromEntries(TROOP_TYPES.map((troop) => [troop, troopPlural(troop)]))).toEqual({
-      [TroopType.Knight]: "Knights",
-      [TroopType.Paladin]: "Paladins",
-      [TroopType.Archer]: "Archers",
-    });
-    expect(troopPlural("Dragon")).toBeUndefined();
+  it("names each of the nine troops, one or many, and Frontier's three by their first row", () => {
+    const named = (count?: number) =>
+      TROOP_TYPES.flatMap((troop) => TROOP_TIERS.map((tier) => troopName(troop, tier, false, count)));
+    const many = {
+      [TroopType.Knight]: ["Knights", "Sentinels", "Royal Guardians"],
+      [TroopType.Archer]: ["Archers", "Rangers", "Beast Hunters"],
+      [TroopType.Paladin]: ["Scouts", "Lancers", "Dragon Riders"],
+    };
+    expect(named()).toEqual(TROOP_TYPES.flatMap((troop) => many[troop]));
+    expect(named(1).map((name) => `${name}s`)).toEqual(named(2));
     expect(Object.fromEntries(TROOP_TYPES.map((troop) => [troop, frontierTroopName(troop)]))).toEqual({
       [TroopType.Knight]: "Knights",
       [TroopType.Paladin]: "Scouts",
       [TroopType.Archer]: "Archers",
     });
     expect(frontierTroopName("Dragon")).toBeUndefined();
-    expect(resourceName(ResourcesIds.ArcherT2, false)).toBe("Archer T2");
+    expect(resourceName(ResourcesIds.ArcherT2, false)).toBe("Rangers");
+    expect(buildingName(BuildingType.ResourceArcherT2, false)).toBe("Rangers");
   });
 
   it("numbers every tier by its place in the catalog, and refuses one it does not hold", () => {

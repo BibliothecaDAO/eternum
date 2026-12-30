@@ -1,6 +1,6 @@
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { aspects, raceRewards, type AspectId } from "@bibliothecadao/types";
+import type { AspectId } from "@bibliothecadao/types";
 import { whatsNewLine } from "@realms-world/identity";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -22,12 +22,15 @@ import {
 } from "../herald";
 import { gameKey } from "../play/play-board";
 import { readSeenResults } from "../play/seen-results";
-import { isWalletTabLocation } from "../profile/settings-route";
+import { hallTabAt } from "@/launcher/hall/hall-tabs";
+import { PROFILE_PATH } from "../profile/settings-route";
 import { endedSeasons, realmHomeOf, seasonTitle } from "../season";
 import { seasonRealm } from "../season-pick";
+import { isSeasonOne } from "../season-tab/archive/season-one";
 import { resultsHref } from "../season-tab/results-link";
 import { useAccountOpening } from "../standing-prompts";
-import { environmentRaceRewards } from "./ledger";
+import { environmentRaceRewards, type RacePayment } from "./ledger";
+import { lordsWonIn, useSeasonPrizes } from "./season-prizes";
 import type { SeasonRewardState } from "./season-reward-context";
 import { useWallClockSeconds } from "../use-now";
 
@@ -41,7 +44,7 @@ export interface SeasonRewardLedgerRead {
   postedAt: number | null;
   closed: boolean;
   paid: { wallet: string; amount: bigint } | null;
-  transactionHash: string | null;
+  payment: RacePayment | null;
 }
 
 const PRIZE_STAGES = ["unposted", "waiting", "urgent"] as const;
@@ -59,29 +62,9 @@ const prizeStageOf = (reward: SeasonRewardState | null): PrizeStage => {
 const aspectOfRealm = (realm: { aspect: AspectId | null; realm_id: number }): AspectId | null =>
   realm.aspect ?? realmHomeOf(realm.realm_id).aspect;
 
-export const seasonRewardAmountLords = (
-  game: Pick<AspectSeasonGame, "aspect_race">,
-  homeEntityId: number,
-  aspect: AspectId,
-  members: readonly HeraldAspectRosterMember[],
-): bigint => {
-  if (game.aspect_race.winner === undefined) return 0n;
-  const { rewards } = raceRewards({
-    winner: game.aspect_race.winner,
-    heights: aspects.map(({ id }) => ({ aspect: id, height: game.aspect_race.heights[id] })),
-    members: members.map((member) => ({
-      home: BigInt(member.entity_id),
-      aspect,
-      glory: BigInt(member.glory),
-    })),
-  });
-  const own = rewards.find((reward) => reward.home === BigInt(homeEntityId));
-  return own?.amount ?? 0n;
-};
-
 export const deriveSeasonRewardState = (input: {
   seasonTitle: string;
-  earnedLords: bigint;
+  lords: bigint;
   payoutWallet: string | null;
   ledger: SeasonRewardLedgerRead | null;
   now: number;
@@ -89,29 +72,28 @@ export const deriveSeasonRewardState = (input: {
 }): SeasonRewardState | null => {
   if (input.ledger === null) return null;
   const explorer = input.explorerUrl ?? L2_CHAIN.explorer;
-  const base = {
-    seasonTitle: input.seasonTitle,
-    lords: input.earnedLords,
-  };
+  const { seasonTitle, lords } = input;
   if (input.ledger.paid && input.ledger.paid.amount > 0n) {
     return {
-      ...base,
+      seasonTitle,
       status: "paid",
+      paidAt: input.ledger.payment?.paidAt ?? null,
       lords: input.ledger.paid.amount,
       wallet: input.ledger.paid.wallet,
-      transactionUrl: input.ledger.transactionHash ? `${explorer}/tx/${input.ledger.transactionHash}` : null,
+      transactionUrl: input.ledger.payment ? `${explorer}/tx/${input.ledger.payment.transactionHash}` : null,
     };
   }
-  if (input.earnedLords <= 0n) return null;
+  if (lords === 0n) return null;
   if (input.ledger.closed) return null;
-  if (input.ledger.postedAt === null) return { ...base, status: "unposted", wallet: input.payoutWallet };
+  if (input.ledger.postedAt === null) return { seasonTitle, status: "unposted", wallet: input.payoutWallet };
   const deadline = input.ledger.postedAt + RACE_CLAIM_WINDOW_SECONDS;
   const secondsLeft = deadline - input.now;
   if (secondsLeft <= 0) return null;
   const urgent = secondsLeft < URGENT_REWARD_WINDOW_SECONDS;
   if (input.payoutWallet === null) {
     return {
-      ...base,
+      seasonTitle,
+      lords,
       status: "waiting",
       deadline,
       secondsLeft,
@@ -119,7 +101,8 @@ export const deriveSeasonRewardState = (input: {
     };
   }
   return {
-    ...base,
+    seasonTitle,
+    lords,
     status: "sending",
     wallet: input.payoutWallet,
     deadline,
@@ -164,13 +147,19 @@ export const shouldShowRewardPopup = (
 
 export const seasonEndLine = (seasonStartsAt: number): string => whatsNewLine(`season-${seasonStartsAt}`);
 
+const awaitsPaymentDate = ({ paid, payment }: SeasonRewardLedgerRead): boolean =>
+  paid !== null && (payment?.paidAt ?? null) === null;
+
 export const isTerminalLedgerRead = (data: SeasonRewardLedgerRead | null | undefined, now: number): boolean => {
   if (data === null) return true;
-  if (data === undefined) return false;
+  if (data === undefined || awaitsPaymentDate(data)) return false;
   if (data.closed || data.paid !== null) return true;
   if (data.postedAt !== null && now >= data.postedAt + RACE_CLAIM_WINDOW_SECONDS) return true;
   return false;
 };
+
+const isLedgerRead = (data: SeasonRewardLedgerRead | null | undefined): boolean =>
+  data !== undefined && (data === null || !awaitsPaymentDate(data));
 
 const readRaceLedger = async (
   chainId: string,
@@ -189,15 +178,15 @@ const readRaceLedger = async (
     reader.raceSeason(chainId, seasonId),
     reader.raceReward(chainId, seasonId, home),
   ]);
-  const transactionHash =
+  const payment =
     paid && L2_LEDGER_DEPLOYMENT_BLOCK !== null
-      ? await reader.racePaymentTransaction(chainId, seasonId, home, L2_LEDGER_DEPLOYMENT_BLOCK).catch(() => null)
+      ? await reader.racePayment(chainId, seasonId, home, L2_LEDGER_DEPLOYMENT_BLOCK).catch(() => null)
       : null;
   return {
     postedAt: season.posted ? season.postedAt : null,
     closed: season.closed,
     paid,
-    transactionHash,
+    payment,
   };
 };
 
@@ -214,6 +203,16 @@ export const useSeasonRewardRoster = (ref: GameRef | null, aspect: AspectId | nu
     staleTime: 60_000,
   });
 
+export const useSeasonRewardLedger = (ref: GameRef | null, home: number | null) =>
+  useQuery({
+    queryKey:
+      ref && home !== null
+        ? seasonRewardLedgerKey(ref.chainId, ref.gameId, home)
+        : ["shell", "season-reward-ledger", "none"],
+    queryFn: ref && home !== null ? () => readRaceLedger(ref.chainId, ref.gameId, home) : skipToken,
+    staleTime: 60_000,
+  });
+
 export const seasonRewardLedgerKey = (chainId: string, gameId: number, home: number) =>
   ["shell", "season-reward-ledger", chainId, gameId, home] as const;
 
@@ -226,7 +225,7 @@ export interface SeasonEnd {
   rewardRead: boolean;
 }
 
-export const useSeasonEnd = (): SeasonEnd | null => {
+export const useSeasonEnd = (): { end: SeasonEnd | null; isRead: boolean } => {
   const identity = useIdentitySession();
   const directory = useDirectory();
   const settled = useSettledGames();
@@ -235,7 +234,8 @@ export const useSeasonEnd = (): SeasonEnd | null => {
 
   const candidate = signedIn
     ? (endedSeasons(directory.data?.games ?? [], settled.data ?? []).find(
-        (game): game is AspectSeasonGame => isAspectSeason(game) && seasonRealm(game) !== null,
+        (game): game is AspectSeasonGame =>
+          isAspectSeason(game) && !isSeasonOne(gameRefOf(game)) && seasonRealm(game) !== null,
       ) ?? null)
     : null;
   const realm = candidate ? seasonRealm(candidate) : null;
@@ -243,6 +243,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
   const ref = candidate ? gameRefOf(candidate) : null;
 
   const rosterQuery = useSeasonRewardRoster(ref, aspect);
+  const prizes = useSeasonPrizes(realm ? candidate : null).data;
 
   const ledgerQuery = useQuery({
     queryKey:
@@ -258,13 +259,11 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     },
   });
 
-  const earnedLords =
-    candidate && realm && aspect !== null && rosterQuery.data
-      ? seasonRewardAmountLords(candidate, realm.entity_id, aspect, rosterQuery.data)
-      : 0n;
+  const lords = prizes?.decided ? lordsWonIn(prizes) : 0n;
+  const owed = lords > 0n;
   const ticking =
     candidate !== null &&
-    earnedLords > 0n &&
+    owed &&
     ledgerQuery.data !== null &&
     ledgerQuery.data !== undefined &&
     !ledgerQuery.data.paid &&
@@ -272,21 +271,25 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     ledgerQuery.data.postedAt !== null;
   const now = useWallClockSeconds(ticking);
 
-  if (!candidate || !realm || aspect === null || !rosterQuery.data) return null;
-  return {
+  const areSeasonsRead = directory.data !== undefined && settled.data !== undefined && settled.isOwnRead;
+  if (!candidate || !realm || aspect === null) return { end: null, isRead: areSeasonsRead };
+  const isRead = areSeasonsRead && rosterQuery.data !== undefined && isLedgerRead(ledgerQuery.data);
+  if (!rosterQuery.data) return { end: null, isRead };
+  const end: SeasonEnd = {
     game: candidate,
     aspect,
     member: rosterQuery.data.find((row) => Number(row.entity_id) === realm.entity_id) ?? null,
     members: rosterQuery.data.length,
-    rewardRead: earnedLords === 0n || ledgerQuery.data !== undefined,
+    rewardRead: prizes !== undefined && prizes?.decided !== false && (!owed || ledgerQuery.data !== undefined),
     reward: deriveSeasonRewardState({
       seasonTitle: seasonTitle(candidate),
-      earnedLords,
+      lords,
       payoutWallet,
       ledger: ledgerQuery.data ?? null,
       now,
     }),
   };
+  return { end, isRead };
 };
 
 const useTellsSeasonEnd = (end: SeasonEnd): boolean => {
@@ -300,11 +303,13 @@ const useTellsSeasonEnd = (end: SeasonEnd): boolean => {
 };
 
 export const useSeasonEndPopup = (end: SeasonEnd): { open: boolean; dismiss: () => void } => {
-  const { pathname, hash, search } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [closed, setClosed] = useState<RewardPopupDismissal | null>(null);
   const telling = useTellsSeasonEnd(end);
   const dismissal = closed ?? readRewardPopupDismissal(gameKey(end.game));
-  const onItsPage = isWalletTabLocation(pathname, hash, search) || pathname === resultsHref(gameRefOf(end.game));
+  const onWallet = pathname.endsWith(PROFILE_PATH) && hallTabAt(location) === "wallet";
+  const onItsPage = onWallet || pathname === resultsHref(gameRefOf(end.game));
   const due = (telling && dismissal === null) || shouldShowRewardPopup(end.reward, dismissal);
   return {
     open: due && !onItsPage,

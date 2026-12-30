@@ -25,4 +25,6 @@ pub struct RosterStorage {
     pub sizes: Map<u32, u32>,
     pub players: Map<(u32, u32), ContractAddress>,
     pub dealt_troops: Map<(u32, u64), u8>,
+    pub entered: Map<(u32, ContractAddress), bool>,
+    pub entered_count: Map<u32, u32>,
 }

@@ -1,6 +1,7 @@
 import { Effect, Result } from "effect";
 import type { ConfirmedBlock, RelayPorts, Withdrawal, PayableClaim, ClaimOutcome } from "./ports";
 import { RelayFailure, relayOperation } from "./ports";
+import { UNREADABLE_RECEIPT, WALLET_UNLINKED } from "./payout-answers";
 import { SHARD_PAGE_BLOCKS } from "./shard-page";
 import type { RelayProgress, RelayStore } from "./state";
 
@@ -37,7 +38,11 @@ export const runRelay = (chainId: string, ports: RelayPorts, store: RelayStore, 
         ? [{ key: row.receipt.transactionHash, reason: row.reason }]
         : [],
     );
-    return { status: "ready" as const, more: end < head, deferred: [...payments, ...unknown], reconciled };
+    const deferred = [...payments, ...unknown];
+    yield* relayOperation("note unpaid withdrawals", () =>
+      store.noteAnswers(deferred.map(({ key, reason }) => ({ payout: key, reason }))),
+    );
+    return { status: "ready" as const, more: end < head, deferred, reconciled };
   });
 
 /**
@@ -51,7 +56,7 @@ const restoreResolvableReceipts = (ports: RelayPorts, store: RelayStore, reconci
     let complete = true;
     for (const row of held) {
       const receipt =
-        row.kind === "receipt" && row.reason !== "decode withdrawal receipt"
+        row.kind === "receipt" && row.reason !== UNREADABLE_RECEIPT
           ? row.receipt
           : row.kind === "payment" && row.reason === "ledger_report_mismatch"
             ? row.withdrawal
@@ -161,7 +166,7 @@ const withdrawalsWorthReading = (
       if (Result.isFailure(wallet))
         deferred.push({ key: withdrawal.transactionHash, reason: wallet.failure.operation });
       else if (wallet.success) worth.push(withdrawal);
-      else deferred.push({ key: withdrawal.transactionHash, reason: "withdrawal_wallet_unlinked" });
+      else deferred.push({ key: withdrawal.transactionHash, reason: WALLET_UNLINKED });
     }
     return worth;
   });
@@ -227,7 +232,7 @@ const payWithdrawals = (ports: RelayPorts, store: RelayStore) =>
       if (Result.isFailure(wallet))
         deferred.push({ key: withdrawal.transactionHash, reason: wallet.failure.operation });
       else if (wallet.success) ready.push({ withdrawal, wallet: wallet.success });
-      else deferred.push({ key: withdrawal.transactionHash, reason: "withdrawal_wallet_unlinked" });
+      else deferred.push({ key: withdrawal.transactionHash, reason: WALLET_UNLINKED });
     }
     if (ready.length) {
       const pay = yield* Effect.result(ports.ledger.payMany(ready));

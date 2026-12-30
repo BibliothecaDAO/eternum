@@ -24,7 +24,7 @@ const FORMATTED = expect.stringMatching(/^A player sees one kind of address, a w
 const ACCOUNT = expect.stringMatching(/^A wallet module never reads the gameplay account/);
 const LINKED = expect.stringMatching(/^No route or link carries an account, a Realms id or 0x-hex/);
 const HUD = "apps/game/src/ui/features/zz-address-fixture.tsx";
-const WALLET = "apps/game/src/shell/profile/payout-wallet-panel.tsx";
+const WALLET = "apps/game/src/launcher/shop/pay/wallets-window.tsx";
 
 const MENU_BEFORE_THE_FIX = `
 import { useAccountStore } from "@/hooks/store/use-account-store";

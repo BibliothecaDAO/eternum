@@ -9,7 +9,7 @@ import {
   resolveTroopAvailabilityReason,
   troopRaisePrices,
 } from "./army-creation-policy";
-import { ResourcesIds, troopName, TroopTier, TroopType } from "@bibliothecadao/types";
+import { message, ResourcesIds, troopName, TroopTier, TroopType } from "@bibliothecadao/types";
 
 const KNIGHT_T1 = troopName(TroopType.Knight, "T1", false);
 
@@ -49,19 +49,19 @@ describe("army deployment blocked states", () => {
     expect(resolveArmyCreationBlockedReason({ ...ready, troopCount: 3000 })).toBeNull();
   });
   it.each([
-    [{ hasStructure: false }, "Structure is still loading."],
-    [{ needsProvision: true, available: 0 }, "Structure not provisioned."],
-    [{ canCreateExplorer: false }, "Field army cap reached."],
-    [{ isExplorer: false, hasGuardSlot: false }, "No free guard slot."],
-    [{ hasFreeDirection: false }, "No free spawn hex."],
-    [{ capacityRemaining: null }, "Army capacity is still loading."],
-    [{ capacityRemaining: 0 }, "Troop cap reached."],
-    [{ troopCount: 3001 }, "Troop cap reached."],
+    [{ hasStructure: false }, message("notice.loadingStructure")],
+    [{ needsProvision: true, available: 0 }, message("notice.unprovisioned")],
+    [{ canCreateExplorer: false }, message("notice.armyCap")],
+    [{ isExplorer: false, hasGuardSlot: false }, message("notice.guardFull")],
+    [{ hasFreeDirection: false }, message("notice.noSpawn")],
+    [{ capacityRemaining: null }, message("notice.loadingCapacity")],
+    [{ capacityRemaining: 0 }, message("notice.troopCap")],
+    [{ troopCount: 3001 }, message("notice.troopCap")],
     [{ available: 0 }, words.armyManagement.noTroopsAvailable(KNIGHT_T1)],
-    [{ available: 999 }, "Not enough of this troop."],
-    [{ troopCount: 0 }, "Choose a troop count."],
-    [{ canPayRaise: false }, "Realm cannot pay to raise troops."],
-    [{ isLoading: true }, "Deploying army."],
+    [{ available: 999 }, message("notice.shortTroops")],
+    [{ troopCount: 0 }, message("notice.selectCount")],
+    [{ canPayRaise: false }, message("notice.raiseShort")],
+    [{ isLoading: true }, message("notice.deploying")],
   ])("explains %j inline", (changes, reason) => {
     expect(resolveArmyCreationBlockedReason({ ...ready, ...changes })).toBe(reason);
   });
@@ -101,7 +101,7 @@ describe("troop supply", () => {
   it("has no availability reason while a troop can be chosen", () => {
     expect(resolveTroopAvailabilityReason({ capacityRemaining: 3000, available: 1, supply: noBarracks })).toBeNull();
     expect(resolveTroopAvailabilityReason({ capacityRemaining: 0, available: 5000, supply: training })).toBe(
-      "Troop cap reached.",
+      message("notice.troopCap"),
     );
   });
 });
@@ -148,15 +148,12 @@ describe("spawn direction", () => {
 
 describe("where troops come from", () => {
   it("names the barracks that trains a troop and what it is made from, per troop", () => {
-    // Blitz's Knight T1 recipe, per troop: ten from 2 wheat and 0.8 copper.
     expect(
       describeTroopSource(KNIGHT_T1, [
         { resource: ResourcesIds.Wheat, perTroop: 0.2 },
         { resource: ResourcesIds.Copper, perTroop: 0.08 },
       ]),
-    ).toBe("Knight T1 are trained by a Knight T1 barracks on the realm board, from 0.2 wheat and 0.08 copper each.");
-    expect(describeTroopSource(KNIGHT_T1, [])).toBe(
-      "Knight T1 are trained by a Knight T1 barracks on the realm board.",
-    );
+    ).toBe("Build Knights on the realm board to train them, from 0.2 wheat and 0.08 copper each.");
+    expect(describeTroopSource(KNIGHT_T1, [])).toBe("Build Knights on the realm board to train them.");
   });
 });

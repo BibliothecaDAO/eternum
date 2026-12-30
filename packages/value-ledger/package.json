@@ -8,9 +8,8 @@
     "./shard": "./src/shard.ts",
     "./codecs": "./src/codecs.ts",
     "./blitz-slots": "./src/blitz-slots.ts",
-    "./blitz-timetable": "./src/blitz-timetable.ts",
     "./payout-wallet": "./src/payout-wallet.ts",
-    "./dev-shard": "./src/dev-shard.ts"
+    "./player-request": "./src/player-request.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -23,6 +22,7 @@
     "effect": "4.0.4"
   },
   "devDependencies": {
+    "miniflare": "4.20260730.0",
     "typescript": "catalog:web",
     "vitest": "^3.2.4",
     "@types/node": "^22.19.13"

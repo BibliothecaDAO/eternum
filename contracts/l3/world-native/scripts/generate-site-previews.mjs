@@ -3,120 +3,47 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
-const sources = ["expeditions", "taxonomy", "resources", "rules", "army_relics"];
+const sources = ["expeditions", "taxonomy", "resources"];
 
 /** Compile the pure site formulas. Unrecognized Cairo must fail, never leave a partial preview. */
 export function compileSitePreviews(source) {
-  const rewards = resourceRewards(source);
-  const premium = depthRewardRule(source.expeditions);
-  const ruin = ruinStrengthRule(source.army_relics);
-  const ruleFields = [...new Set(rewards.flatMap(({ ruleField }) => (ruleField ? [ruleField] : [])))];
-  const rulesParam =
-    ruleFields.length > 0 ? `, rules?: { ${ruleFields.map((field) => `${field}: number`).join("; ")} }` : "";
-  return `// @generated from the site reward and ruin guard formulas in Cairo. Run scripts/generate-site-previews.mjs.
-export const RELICS_PER_LAYER = ${ruin.strengths.length};
-
-export function previewRuinGuardBounds(rank: number, depth: number): [number, number] {
-  const place = rank - 1 - depth;
-  const base = [${ruin.strengths.join(", ")}][place];
-  if (base === undefined || place < 0) throw new Error("Relic outside its layer");
-  const strength = base * 2 ** depth;
-  const spread = strength * ${ruin.spread} / 100;
-  return [strength - spread, strength + spread];
-}
-
-export function previewSiteReward(category: number, initialGuardCount: bigint, depth: number, band: boolean${rulesParam}): { resourceType: number; amount: bigint } | null {
-  if (band) return null;
-${rewards
-  .map(({ category, resource, expression, ruleField }) =>
-    ruleField
-      ? `  if (category === ${category}) {\n    if (!rules) throw new Error("DepthRules required for site reward");\n    return { resourceType: ${resource}, amount: depthReward(${expression}, depth) };\n  }`
-      : `  if (category === ${category}) return { resourceType: ${resource}, amount: depthReward(${expression}, depth) };`,
-  )
-  .join("\n")}
+  const reward = siteRewardRule(source);
+  return `// @generated from the site reward formula in Cairo. Run scripts/generate-site-previews.mjs.
+export function previewSiteReward(category: number, initialGuardCount: bigint, band: boolean, payPercent: number): { resourceType: number; amount: bigint } | null {
+  if (band || payPercent === 0) return null;
+  const amount = (initialGuardCount * BigInt(payPercent)) / ${reward.divisor}n;
+${reward.kinds.map(({ category, resource }) => `  if (category === ${category}) return { resourceType: ${resource}, amount };`).join("\n")}
   return null;
-}
-
-function depthReward(amount: bigint, depth: number): bigint {
-  return amount * (${premium.base}n + BigInt(depth)) / ${premium.divisor}n;
 }
 
 `;
 }
 
-function ruinStrengthRule(source) {
-  const body = functionBody(source, "ruin_strength", "rank:u8,depth:u8", "u128");
-  const match = body.match(
-    /^assert!\(rank>depth&&rank<=depth\+RELICS_PER_LAYER,"relicoutsideitslayer"\);letbase:u128=matchrank-1-depth\{0=>([0-9_]+),1=>([0-9_]+),_=>([0-9_]+),?\};base\*core::num::traits::Pow::pow\(2_u128,depth.into\(\)\)$/,
-  );
-  if (!match) throw new Error("Unsupported ruin strength rule; update the preview compiler");
-  const strengths = match.slice(1).map(positiveInteger);
-  if (Number(constant(source, "RELICS_PER_LAYER")) !== strengths.length)
-    throw new Error("Ruin strengths must name one size a relic of the layer");
-  return { strengths, spread: constant(source, "RUIN_GUARD_SPREAD_PERCENT") };
-}
-
-function resourceRewards(source) {
+function siteRewardRule(source) {
   let body = functionBody(
     source.expeditions,
     "site_reward",
-    "category:u8,site:ExpeditionSite,depth:u8,band:bool,rules:DepthRules",
+    "category:u8,site:ExpeditionSite,band:bool,pay_percent:u16",
     "Option<crate::resources::ResourceAmount>",
   );
-  if (!body.startsWith("ifband{returnNone;}")) throw new Error("Unsupported Band payout rule");
-  body = body.slice("ifband{returnNone;}".length);
-  const imports = body.match(/^usecrate::resources::\{([A-Z_a-z,]+)\};/);
-  if (!imports) throw new Error("Unsupported site_reward imports");
-  body = body.slice(imports[0].length);
-  if (!body.startsWith("letreward=")) throw new Error("Unsupported site_reward premium");
-  body = body.slice("letreward=".length);
-  const names = imports[1].split(",");
-  const rules = [];
-  while (body.startsWith(rules.length === 0 ? "if" : "elseif")) {
-    const literalBranch = body.match(
-      /^(?:else)?ifcategory==crate::taxonomy::([A-Z_]+)\{Some\(ResourceAmount\{resource_type:([A-Z_]+),amount:site\.initial_guard_count([*/])([0-9_]+),?\},?\)\}/,
-    );
-    const ruleBranch = body.match(
-      /^(?:else)?ifcategory==crate::taxonomy::([A-Z_]+)\{Some\(ResourceAmount\{resource_type:([A-Z_]+),amount:site\.initial_guard_count\*rules\.([a-z_]+)\.into\(\)\/([0-9_]+),?\},?\)\}/,
-    );
-    const branch = literalBranch ?? ruleBranch;
-    if (!branch || !names.includes("ResourceAmount") || !names.includes(branch[2]))
-      throw new Error("Unsupported site_reward branch; update the preview compiler");
-    const [, category, resource] = branch;
-    if (literalBranch) {
-      const factor = positiveInteger(literalBranch[4]);
-      rules.push({
-        category: constant(source.taxonomy, category),
-        resource: constant(source.resources, resource),
-        expression: `initialGuardCount ${literalBranch[3]} ${factor}n`,
-      });
-    } else {
-      const ruleField = ruleBranch[3];
-      const divisor = positiveInteger(ruleBranch[4]);
-      rules.push({
-        category: constant(source.taxonomy, category),
-        resource: constant(source.resources, resource),
-        ruleField,
-        expression: `(initialGuardCount * BigInt(rules.${ruleField})) / ${divisor}n`,
-      });
-    }
+  const opening =
+    "ifband||pay_percent==0{returnNone;}usecrate::resources::{ESSENCE,LABOR,ResourceAmount,WHEAT};letresource_type=";
+  if (!body.startsWith(opening)) throw new Error("Unsupported site_reward opening; update the preview compiler");
+  body = body.slice(opening.length);
+  const kinds = [];
+  while (body.startsWith(kinds.length === 0 ? "if" : "elseif")) {
+    const branch = body.match(/^(?:else)?ifcategory==crate::taxonomy::([A-Z_]+)\{([A-Z_]+)\}/);
+    if (!branch) throw new Error("Unsupported site_reward branch; update the preview compiler");
+    kinds.push({ category: constant(source.taxonomy, branch[1]), resource: constant(source.resources, branch[2]) });
     body = body.slice(branch[0].length);
   }
-  if (
-    rules.length === 0 ||
-    body !== "else{None};reward.map(|reward|ResourceAmount{amount:depth_reward(reward.amount,depth),..reward})"
-  )
-    throw new Error("Unsupported site_reward fallback or premium");
-  if (new Set(rules.map(({ category }) => category)).size !== rules.length)
+  const amount = body.match(
+    /^else\{returnNone;\};Some\(ResourceAmount\{resource_type,amount:site\.initial_guard_count\*pay_percent\.into\(\)\/([0-9_]+)\}\)$/,
+  );
+  if (kinds.length === 0 || !amount) throw new Error("Unsupported site_reward amount; update the preview compiler");
+  if (new Set(kinds.map(({ category }) => category)).size !== kinds.length)
     throw new Error("Duplicate site reward category");
-  return rules;
-}
-
-function depthRewardRule(source) {
-  const body = functionBody(source, "depth_reward", "amount:u128,depth:u8", "u128");
-  const rule = body.match(/^amount\*\(([0-9_]+)\+depth.into\(\)\)\/([0-9_]+)$/);
-  if (!rule) throw new Error("Unsupported depth_reward formula");
-  return { base: positiveInteger(rule[1]), divisor: positiveInteger(rule[2]) };
+  return { kinds, divisor: positiveInteger(amount[1]) };
 }
 
 function functionBody(source, name, parameters, returns) {

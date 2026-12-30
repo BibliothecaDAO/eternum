@@ -1,7 +1,6 @@
 import { hash } from "starknet";
 import type { PlayIdentity, PlayInvoke } from "./transaction";
-export const identity: PlayIdentity & { guardianPublicKey: string; playerCapacity: number } = {
-  playerCapacity: 2000,
+export const identity: PlayIdentity & { guardianPublicKey: string } = {
   games: "0xabc",
   chainId: "0x534e5f54455354",
   accountClassHash: "0x123",
@@ -28,4 +27,9 @@ export function invoke(): PlayInvoke {
     nonce_data_availability_mode: "L1",
     fee_data_availability_mode: "L1",
   };
+}
+export function accountFrame() {
+  const { version, tip, resource_bounds, paymaster_data, nonce_data_availability_mode, fee_data_availability_mode } =
+    invoke();
+  return { version, tip, resource_bounds, paymaster_data, nonce_data_availability_mode, fee_data_availability_mode };
 }

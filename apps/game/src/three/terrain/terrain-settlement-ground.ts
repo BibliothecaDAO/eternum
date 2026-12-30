@@ -14,6 +14,8 @@ const RECLAIMS_LAND_FROM_WATER: Record<StructureType, boolean> = {
   [StructureType.Ruin]: true,
   [StructureType.Beasts]: true,
   [StructureType.DeepSite]: false,
+  [StructureType.VeilBoss]: true,
+  [StructureType.DeepShadow]: false,
   [StructureType.Hyperstructure]: false,
   [StructureType.Bank]: false,
   [StructureType.Mine]: false,
@@ -21,9 +23,9 @@ const RECLAIMS_LAND_FROM_WATER: Record<StructureType, boolean> = {
 };
 
 /** Presentation only: settlements reclaim sand from water without changing the game's biome rows. */
-export const reclaimsLandFromWater = (structureType: StructureType): boolean => RECLAIMS_LAND_FROM_WATER[structureType];
+const reclaimsLandFromWater = (structureType: StructureType): boolean => RECLAIMS_LAND_FROM_WATER[structureType];
 
-export const landUnderSettlement = (biome: BiomeType | null): BiomeType | null =>
+const landUnderSettlement = (biome: BiomeType | null): BiomeType | null =>
   isTerrainWaterBiome(biome) ? BiomeType.Beach : biome;
 
 export function applySettlementIslands(request: TerrainPageRequest): TerrainPageRequest {

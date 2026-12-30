@@ -9,8 +9,8 @@ use crate::fold::Row;
 use crate::home_ring::{HomeRing, RING_MODEL};
 use crate::live::Head;
 use crate::schema::Registry;
-use crate::world::World;
-use crate::scope::{self, Rule, Scope, lookup, row_in_scope, scope_input_keys};
+use crate::world::{GameReader, World};
+use crate::scope::{self, ExpeditionRules, Reach, Reaches, Rule, Scope, entity_inputs, facts_of, lookup, scope_input_keys, stands_without_day, view_facts};
 use crate::stream::{Body, DelRow, Diff, SetRow};
 use crate::tables::TABLES;
 
@@ -19,6 +19,7 @@ pub struct View<'a> {
     pub head: &'a Head,
     pub registry: &'a Registry,
     pub ring: &'a HomeRing,
+    pub reaches: Reaches,
 }
 
 pub type Snapshot = Vec<(Arc<str>, Vec<SetRow>)>;
@@ -32,12 +33,31 @@ impl View<'_> {
         if preconfirmed { &self.head.preconfirmed } else { &self.head.world }
     }
 
-    fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
-        self.head.preconfirmed.stream_scope(self.registry, game, actor, visit)
+    pub fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
+        self.head.preconfirmed.stream_scope(&self.reader(game), actor, visit)
+    }
+
+    pub fn reader(&self, game: u32) -> GameReader<'_> {
+        self.head.preconfirmed.reader(self.registry, game).sharing(&self.reaches)
+    }
+
+    fn shows(&self, game: u32, row: &SetRow, held: &HeldScope) -> Result<bool, String> {
+        match scope::holds_without_keys(&row.model, &held.scope) {
+            Some(shown) => Ok(shown),
+            None => Ok(row.keys(held.scope.expedition.as_ref().map(|expedition| expedition.spacing), &self.reader(game))?.held_by(|key| held.holds(key))),
+        }
+    }
+
+    fn rules(&self, game: u32) -> Result<Option<ExpeditionRules>, String> {
+        self.head.preconfirmed.fold.expedition_rules(game)
+    }
+
+    pub fn spacing(&self, game: u32) -> Result<Option<i64>, String> {
+        Ok(self.rules(game)?.map(|rules| rules.spacing))
     }
 
     fn scope_valid_until(&self, game: u32, timestamp: i64) -> Result<i64, String> {
-        let Some(rules) = self.head.preconfirmed.fold.expedition_rules(game)? else {
+        let Some(rules) = self.rules(game)? else {
             return Ok(i64::MAX);
         };
         let start = rules.calendar.start_main_at;
@@ -72,6 +92,25 @@ impl View<'_> {
             .collect())
     }
 
+    pub fn rows_with_other_keys<'r>(&self, game: u32, told: impl Iterator<Item = &'r SetRow>) -> Result<Vec<SetRow>, String> {
+        let rules = self.rules(game)?;
+        let day = rules.map(|rules| rules.map_day(self.timestamp())).transpose()?.flatten().map(|day| day.index);
+        let mut keys = HashSet::new();
+        for row in told {
+            keys.extend(scope::keys_read_through(&row.model, row.fact(), day)?);
+        }
+        if keys.is_empty() { Ok(Vec::new()) } else { self.scope_key_rows(game, &keys, &self.narrowed_models()) }
+    }
+
+    fn narrowed_models(&self) -> Vec<usize> {
+        let models = self.registry.models.iter().enumerate();
+        models.filter(|(_, model)| scope::is_streamed(&model.name, true) && !is_shared(&model.name)).map(|(index, _)| index).collect()
+    }
+
+    fn shown_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<SetRow>, String> {
+        Ok(self.head.world.shown_key_rows(self.registry, game, keys, models)?.into_iter().map(|(model, row)| self.set_row(model, row)).collect())
+    }
+
     pub fn overlay_diffs(&self, game: u32) -> Vec<Diff> {
         let mut diffs = Vec::new();
         for transaction in &self.head.world.overlay.transactions {
@@ -84,7 +123,7 @@ impl View<'_> {
                 }
             }
             if !set.is_empty() || !del.is_empty() {
-                diffs.push(Diff { block: transaction.block, preconfirmed: true, transaction_hash: Some(transaction.hash.clone()), set, del });
+                diffs.push(Diff { block: transaction.block, preconfirmed: true, transaction_hash: Some(transaction.hash.clone()), moves_views: true, set, del });
             }
         }
         diffs
@@ -112,7 +151,6 @@ pub fn input_interest(scope: &Scope) -> Result<HashSet<String>, String> {
     };
     let text = |value: &str| Value::String(value.to_string());
     let mut keys: HashSet<String> = HashSet::from([lookup::DEEP_SITES.to_string()]);
-    keys.extend(lookup::every_aspects_homes());
     for account in [&scope.actor, &scope.visit].into_iter().flatten() {
         keys.insert(lookup::entry_of(&text(account))?);
     }
@@ -121,27 +159,35 @@ pub fn input_interest(scope: &Scope) -> Result<HashSet<String>, String> {
     }
     for realm in &expedition.realms {
         keys.insert(lookup::armies_of(&text(realm))?);
-    }
-    for region in &expedition.regions {
-        keys.insert(lookup::occupancy_in(region));
-        keys.insert(lookup::sites_in(region));
+        keys.insert(lookup::home_aspect(&text(realm))?);
     }
     for entity in &expedition.entities {
-        let entity = text(entity);
-        keys.insert(lookup::structure(&entity)?);
-        keys.insert(lookup::army(&entity)?);
-        keys.insert(lookup::occupancy_of(&entity)?);
-        keys.insert(lookup::garrisons_at(&entity)?);
-        keys.insert(lookup::army_day(&entity)?);
+        keys.extend(entity_inputs(entity)?);
     }
     Ok(keys)
 }
 
-fn moves_scope(inputs: &HashSet<String>, row: &SetRow, spacing: Option<i64>) -> Result<bool, String> {
+fn moves_scope(known: &Known, row: &SetRow, spacing: Option<i64>) -> Result<bool, String> {
     if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
         return Ok(true);
     }
-    Ok(!inputs.is_empty() && scope_input_keys(&row.model, row.fact(), spacing)?.iter().any(|key| inputs.contains(key)))
+    let reads = |key: &String| known.inputs.contains(key) || known.held.scope.reaches().any(|(_, reach)| reach.inputs.contains(key));
+    Ok(!known.inputs.is_empty() && scope_input_keys(&row.model, row.fact(), spacing)?.iter().any(reads))
+}
+
+pub fn moves_views(set: &[SetRow], del: &[DelRow], previous: &[SetRow], spacing: Option<i64>) -> Result<bool, String> {
+    if set.iter().any(|row| TABLES.scope_rule_models.iter().any(|model| **model == *row.model)) {
+        return Ok(true);
+    }
+    let known: HashSet<DelRow> = previous.iter().map(SetRow::identity).collect();
+    if del.iter().any(|row| view_facts(&row.model).is_some() && !known.contains(row)) {
+        return Ok(true);
+    }
+    let facts = |rows: &[SetRow]| -> Result<HashSet<String>, String> {
+        let read = rows.iter().filter_map(|row| facts_of(&row.model, row.fact(), spacing).transpose());
+        read.collect()
+    };
+    Ok(facts(set)? != facts(previous)?)
 }
 
 fn changes_by_keys(from: &Scope, to: &Scope) -> bool {
@@ -153,7 +199,23 @@ fn changes_by_keys(from: &Scope, to: &Scope) -> bool {
 
 struct HeldScope {
     scope: Arc<Scope>,
-    keys: Arc<HashSet<String>>,
+    own_keys: HashSet<String>,
+}
+
+impl HeldScope {
+    fn holds(&self, key: &str) -> bool {
+        self.own_keys.contains(key) || self.scope.reaches().any(|(_, reach)| reach.keys.contains(key))
+    }
+
+    fn reach(&self, region: &str) -> Option<&Arc<Reach>> {
+        self.scope.expedition.as_ref()?.reaches.get(region)
+    }
+
+    fn keys_beyond(&self, other: &HeldScope) -> HashSet<String> {
+        let changed = self.scope.reaches().filter(|(region, reach)| other.reach(region) != Some(*reach));
+        let placed = changed.flat_map(|(_, reach)| &reach.keys);
+        self.own_keys.iter().chain(placed).filter(|key| !other.holds(key)).cloned().collect()
+    }
 }
 
 struct Known {
@@ -195,6 +257,12 @@ impl OrderedDel {
     }
 }
 
+#[derive(Clone)]
+pub struct OwnInterest {
+    pub keys: Arc<HashSet<String>>,
+    pub scope: Arc<Scope>,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Selection {
     pub game: u32,
@@ -224,7 +292,7 @@ pub struct Subscription {
     visible: HashSet<DelRow>,
     published: Option<Arc<HeldScope>>,
     known: Option<Known>,
-    interest: Option<(Arc<HeldScope>, Arc<HashSet<String>>)>,
+    interest: Option<(Arc<HeldScope>, OwnInterest)>,
 }
 
 impl Subscription {
@@ -275,25 +343,26 @@ impl Subscription {
         Ok(self.held_scope(view)?.scope.expedition.is_some())
     }
 
-    pub fn indexed_interest(&self) -> Option<Arc<HashSet<String>>> {
-        self.interest.as_ref().map(|(_, keys)| keys.clone())
+    pub fn indexed_interest(&self) -> Option<OwnInterest> {
+        self.interest.as_ref().map(|(_, interest)| interest.clone())
     }
 
-    pub fn interest(&mut self, view: &View) -> Result<Arc<HashSet<String>>, String> {
+    pub fn interest(&mut self, view: &View) -> Result<OwnInterest, String> {
         let held = self.held_scope(view)?;
-        if let Some((scope, keys)) = &self.interest {
+        if let Some((scope, interest)) = &self.interest {
             if Arc::ptr_eq(scope, &held) {
-                return Ok(keys.clone());
+                return Ok(interest.clone());
             }
         }
-        let mut keys: HashSet<String> = held.keys.iter().filter(|key| !key.contains('@')).cloned().collect();
+        let mut keys: HashSet<String> = held.own_keys.iter().filter(|key| stands_without_day(key)).cloned().collect();
         keys.extend(input_interest(&held.scope)?);
         let keys = match &self.interest {
-            Some((_, previous)) if **previous == keys => previous.clone(),
+            Some((_, previous)) if *previous.keys == keys => previous.keys.clone(),
             _ => Arc::new(keys),
         };
-        self.interest = Some((held, keys.clone()));
-        Ok(keys)
+        let interest = OwnInterest { keys, scope: held.scope.clone() };
+        self.interest = Some((held, interest.clone()));
+        Ok(interest)
     }
 
     pub fn project(&mut self, body: &Body, view: &View) -> Result<Vec<Body>, String> {
@@ -311,7 +380,7 @@ impl Subscription {
         let mut set = Vec::new();
         let mut del: Vec<DelRow> = diff.del.iter().filter(|row| self.visible.contains(*row)).cloned().collect();
         for row in &diff.set {
-            if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)? {
+            if view.shows(self.game, row, &held)? {
                 if !self.repeats_shown_ring_row(row, view) {
                     set.push(row.clone());
                 }
@@ -339,8 +408,8 @@ impl Subscription {
             Some(known) if *known.held.scope == scope => known.valid_until = valid_until,
             _ => {
                 let inputs = input_interest(&scope)?;
-                let keys = Arc::new(scope.keys()?);
-                self.known = Some(Known { held: Arc::new(HeldScope { scope: Arc::new(scope), keys }), inputs, valid_until });
+                let own_keys = scope.own_keys()?;
+                self.known = Some(Known { held: Arc::new(HeldScope { scope: Arc::new(scope), own_keys }), inputs, valid_until });
             }
         }
         Ok(self.known.as_ref().expect("known scope").held.clone())
@@ -350,10 +419,13 @@ impl Subscription {
         let (Body::Diff(diff), Some(known)) = (body, &self.known) else {
             return Ok(());
         };
+        if !diff.moves_views {
+            return Ok(());
+        }
         let spacing = known.held.scope.expedition.as_ref().map(|expedition| expedition.spacing);
         let mut moved = false;
         for row in &diff.set {
-            if moves_scope(&known.inputs, row, spacing)? {
+            if moves_scope(known, row, spacing)? {
                 moved = true;
                 break;
             }
@@ -366,16 +438,6 @@ impl Subscription {
         Ok(())
     }
 
-    fn scoped_models(&self, view: &View) -> Vec<usize> {
-        view.registry
-            .models
-            .iter()
-            .enumerate()
-            .filter(|(_, model)| scope::is_client_model(&model.name) && !is_shared(&model.name))
-            .map(|(index, _)| index)
-            .collect()
-    }
-
     fn replace_scope(&mut self, body: &Body, held: Arc<HeldScope>, view: &View) -> Result<Vec<Body>, String> {
         let from = self.published.clone();
         let (set, del) = match &from {
@@ -384,12 +446,12 @@ impl Subscription {
         };
         self.published = Some(held);
         self.track(&set, &del, view);
-        let (block, preconfirmed, transaction_hash) = match body {
-            Body::Diff(diff) => (diff.block, diff.preconfirmed, diff.transaction_hash.clone()),
-            Body::Head { block, preconfirmed, .. } => (Some(*block), *preconfirmed, None),
+        let (block, preconfirmed, transaction_hash, moves_views) = match body {
+            Body::Diff(diff) => (diff.block, diff.preconfirmed, diff.transaction_hash.clone(), diff.moves_views),
+            Body::Head { block, preconfirmed, .. } => (Some(*block), *preconfirmed, None, true),
             Body::Tx(_) => unreachable!("a transaction never replaces a scope"),
         };
-        let diff = Body::Diff(Diff { block, preconfirmed, transaction_hash, set, del });
+        let diff = Body::Diff(Diff { block, preconfirmed, transaction_hash, moves_views, set, del });
         Ok(match body {
             Body::Head { .. } => vec![diff, body.clone()],
             _ => vec![diff],
@@ -397,9 +459,8 @@ impl Subscription {
     }
 
     fn scope_change(&self, from: &HeldScope, to: &HeldScope, body: &Body, view: &View) -> Result<(Vec<SetRow>, Vec<DelRow>), String> {
-        let models = self.scoped_models(view);
-        let gained: HashSet<String> = to.keys.difference(&from.keys).cloned().collect();
-        let lost: HashSet<String> = from.keys.difference(&to.keys).cloned().collect();
+        let models = view.narrowed_models();
+        let (gained, lost) = (to.keys_beyond(from), from.keys_beyond(to));
         let mut set = Ordered::default();
         let mut del = OrderedDel::default();
         let mut gained_rows = view.scope_key_rows(self.game, &gained, &models)?;
@@ -410,15 +471,16 @@ impl Subscription {
             }
         }
         let mut lost_rows = view.scope_key_rows(self.game, &lost, &models)?;
+        lost_rows.extend(view.shown_key_rows(self.game, &lost, &models)?);
         lost_rows.extend(self.unwritten_ring(from, view)?);
         for row in lost_rows {
-            if self.visible.contains(&row.identity()) && !row_in_scope(&row.model, row.fact(), &to.scope, &to.keys)? {
+            if self.visible.contains(&row.identity()) && !view.shows(self.game, &row, to)? {
                 del.insert(row.identity());
             }
         }
         if let Body::Diff(diff) = body {
             for row in &diff.set {
-                if row_in_scope(&row.model, row.fact(), &to.scope, &to.keys)? {
+                if view.shows(self.game, row, to)? {
                     set.insert(row.clone());
                 } else if self.visible.contains(&row.identity()) {
                     del.insert(row.identity());
@@ -434,14 +496,14 @@ impl Subscription {
     }
 
     fn whole_scope(&self, held: &HeldScope, body: &Body, view: &View) -> Result<(Vec<SetRow>, Vec<DelRow>), String> {
-        let models = self.scoped_models(view);
+        let models = view.narrowed_models();
         let snapshot = self.scope_snapshot(held, Some(&models), true, view)?;
         let mut set: Vec<SetRow> = snapshot.into_iter().flat_map(|(_, rows)| rows).collect();
         let next: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
         let mut del: Vec<DelRow> = self.visible.iter().filter(|row| !is_shared(&row.model) && !next.contains(*row)).cloned().collect();
         if let Body::Diff(diff) = body {
             for row in &diff.set {
-                if is_shared(&row.model) || (!view.is_persistent(&row.model) && row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)?) {
+                if is_shared(&row.model) || (!view.is_persistent(&row.model) && view.shows(self.game, row, held)?) {
                     set.push(row.clone());
                 }
             }
@@ -458,7 +520,7 @@ impl Subscription {
         let mut snapshot = view.snapshot(self.game, &held.scope, only, preconfirmed)?;
         let mut ring = Vec::new();
         for row in view.ring.rows(self.game, &held.scope)? {
-            if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)? {
+            if view.shows(self.game, &row, held)? {
                 ring.push(row);
             }
         }
@@ -479,7 +541,7 @@ impl Subscription {
         let model = view.registry.model(RING_MODEL).ok_or("TileOpt is absent from the schema")?;
         let mut rows = Vec::new();
         for row in view.ring.rows(self.game, &held.scope)? {
-            if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)?
+            if view.shows(self.game, &row, held)?
                 && view.head.preconfirmed.fold.current(model, self.game, &row.row.key).is_none()
             {
                 rows.push(row);
@@ -502,6 +564,69 @@ impl Subscription {
         }
         for row in del {
             self.visible.remove(row);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    type Written = (&'static str, Option<Arc<Row>>, Option<Arc<Row>>);
+
+    fn row(key: &str, value: Value) -> Option<Arc<Row>> {
+        Some(Arc::new(Row::from_json_parts(Arc::from(key), 1, "{}", &value.to_string())))
+    }
+
+    fn moves(written: Vec<Written>) -> bool {
+        let (mut set, mut del, mut before) = (Vec::new(), Vec::new(), Vec::new());
+        for (model, previous, row) in written {
+            let of_model = |row: Arc<Row>| SetRow::new(Arc::from(model), row);
+            match (&previous, row) {
+                (_, Some(row)) => set.push(of_model(row)),
+                (Some(previous), None) => del.push(of_model(previous.clone()).identity()),
+                (None, None) => del.push(DelRow { model: Arc::from(model), key: Arc::from("7") }),
+            }
+            before.extend(previous.map(of_model));
+        }
+        moves_views(&set, &del, &before, Some(100)).unwrap()
+    }
+
+    fn army(owner: &str, count: &str) -> Option<Arc<Row>> {
+        row("7", json!({ "explorer_id": "7", "owner": owner, "troops": { "count": count, "stamina": "3" } }))
+    }
+
+    fn step(from: i64, to: i64) -> Vec<Written> {
+        let stands = |col: i64| row(&col.to_string(), json!({ "alt": false, "col": col, "row": 5, "entity_id": "7", "category": "15" }));
+        vec![("TileOccupancy", stands(from), None), ("TileOccupancy", None, stands(to))]
+    }
+
+    #[test]
+    fn only_a_change_of_what_a_view_reads_moves_the_views() {
+        let fought = |before, after| moves(vec![("ExplorerTroops", before, after)]);
+        assert!(!fought(army("1", "20"), army("1", "10")));
+        assert!(fought(army("1", "20"), army("1", "0")));
+        assert!(fought(army("1", "20"), army("2", "20")));
+        assert!(fought(None, army("1", "20")));
+        assert!(fought(army("1", "20"), None));
+        assert!(fought(None, None));
+        assert!(moves(step(99, 100)));
+        assert!(!moves(step(98, 99)));
+        let home = |owner: &str, realm: &str, category: &str, level: &str| {
+            row("1", json!({ "entity_id": "1", "owner": owner, "base": { "category": category, "level": level }, "metadata": { "realm_id": realm } }))
+        };
+        let became = |after| moves(vec![("Structure", home("5", "3", "1", "0"), after)]);
+        assert!(!became(home("5", "3", "1", "2")));
+        assert!(became(home("6", "3", "1", "0")));
+        assert!(became(home("5", "4", "1", "0")));
+        assert!(became(home("5", "3", "2", "0")));
+    }
+
+    #[test]
+    fn a_view_reads_every_kind_the_schema_calls_an_input() {
+        for model in TABLES.scope_input_models.iter() {
+            assert_eq!(view_facts(model).is_some(), !TABLES.scope_rule_models.contains(model), "{model}");
         }
     }
 }

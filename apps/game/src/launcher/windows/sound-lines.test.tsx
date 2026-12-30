@@ -1,0 +1,70 @@
+import { act } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { AudioManager } from "@/audio/core/AudioManager";
+import { FakeAudioContext } from "@/audio/core/media-doubles.test-fixture";
+import { AudioCategory } from "@/audio/types";
+import { openWindowInTestPage } from "@/testing/small-window";
+import { words } from "@/ui/design-system/kit/words";
+
+import { SettingsWindow } from "./settings-window";
+
+let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
+
+const open = async (inMatch: boolean) => {
+  page = await openWindowInTestPage(
+    <SettingsWindow match={inMatch ? { guide: "/", leave: () => {} } : undefined} onClose={() => {}} />,
+  );
+};
+const slider = (label: string) =>
+  page.dialog()!.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`)!;
+const slideTo = (label: string, value: string) =>
+  act(async () => {
+    slider(label).value = value;
+    slider(label).dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const switchNamed = (label: string) =>
+  page.dialog()!.querySelector<HTMLButtonElement>(`[role="switch"][aria-label="${label}"]`);
+
+beforeEach(() => {
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  const audio = AudioManager.getInstance();
+  vi.spyOn(audio, "play").mockResolvedValue(null);
+  audio.setCategoryVolume(AudioCategory.MUSIC, 0.2);
+});
+
+afterEach(async () => {
+  await page.close();
+  AudioManager.getInstance().dispose();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+it("moves each volume alone, Effects moving every sound but the music", async () => {
+  await open(true);
+  await slideTo(words.settings.master, "60");
+  await slideTo(words.settings.effects, "40");
+  const { [AudioCategory.MUSIC]: music, ...effects } = AudioManager.getInstance().getState().categoryVolumes;
+  expect(AudioManager.getInstance().getState().masterVolume).toBe(0.6);
+  expect(music).toBe(0.2);
+  expect(new Set(Object.values(effects))).toEqual(new Set([0.4]));
+  expect(slider(words.settings.effects).value).toBe("40");
+});
+
+it("mutes, and says so", async () => {
+  await open(true);
+  await page.click(switchNamed(words.settings.mute)!);
+  expect(AudioManager.getInstance().getState().muted).toBe(true);
+  expect(switchNamed(words.settings.mute)!.getAttribute("aria-checked")).toBe("true");
+});
+
+it("turns the music on or off at home alone, its volume waiting while it is off", async () => {
+  await open(false);
+  expect(slider(words.settings.music).disabled).toBe(true);
+  await page.click(switchNamed(words.settings.music)!);
+  expect(slider(words.settings.music).disabled).toBe(false);
+  await page.close();
+  await open(true);
+  expect(switchNamed(words.settings.music)).toBeNull();
+});

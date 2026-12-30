@@ -1,8 +1,19 @@
+import { useMemo } from "react";
+
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { pinsOrder } from "@/three/scenes/worldmap-order-request";
 import { FELT_CENTER } from "@/ui/config";
 import { ActionPaths } from "@bibliothecadao/eternum";
 import { getNeighborHexes } from "@bibliothecadao/types";
+
+import { useOrderAt } from "../hud/army-order";
+import { type MoveAction, moveActionOf } from "./move-action";
+
+export const useMoveOnto = ({ col, row }: { col: number; row: number }): MoveAction | null => {
+  const target = useMemo(() => ({ col: col - FELT_CENTER(), row: row - FELT_CENTER() }), [col, row]);
+  const order = useOrderAt(target);
+  return order && moveActionOf(order);
+};
 
 /**
  * The tile beside the site the selected army can explore or move to in the fewest steps, as a normalized tile for the

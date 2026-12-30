@@ -1,5 +1,6 @@
 import { resolveEndpoint } from "@realms-world/chain";
 
+import { readsSchema } from "../../../../contracts/l3/world-native/codec/readable-schemas";
 import type { NativeReleases, ShardManifest } from "../sync/herald-http-types";
 import { readHerald } from "../sync/herald-routes";
 
@@ -77,7 +78,7 @@ export async function openShard(
   const shard = listedManifest
     ? buildShard(resolveEndpoint(url, { name: "Shard URL" }), listedManifest)
     : await readShard(url);
-  if (!Object.values(shard.releases).some(({ schema }) => schema === schemaHash))
+  if (!Object.values(shard.releases).some(({ schema }) => readsSchema(schemaHash, schema)))
     throw new ShardReleaseMismatchError(shard.url, Object.keys(shard.releases).join(", "));
   validate?.(shard);
   return registerShard(shard);
@@ -86,7 +87,8 @@ export async function openShard(
 /** Re-read the release catalogue without replacing the shared shard registry or fetching decoder bytes. */
 export async function refreshShardRelease(url: string, releaseId: string, schemaHash: string): Promise<Shard> {
   const shard = await readShard(url);
-  if (shard.releases[releaseId]?.schema !== schemaHash) throw new ShardReleaseMismatchError(shard.url, releaseId);
+  if (!readsSchema(schemaHash, shard.releases[releaseId]?.schema))
+    throw new ShardReleaseMismatchError(shard.url, releaseId);
   return shard;
 }
 

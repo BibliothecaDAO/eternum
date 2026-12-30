@@ -8,7 +8,7 @@ import type {
 import type { GameSyncScheduler } from "./scheduler";
 
 type FactStep = { type: "facts"; facts: readonly GameSyncFact[]; retain?: GameSyncRetainedKeys; operationId: number };
-type EventStep = { type: "event"; event: GameSyncEvent; operationId: number };
+type EventStep = { type: "event"; event: GameSyncEvent | null; told: () => void; operationId: number };
 type SnapshotStep = { type: "snapshot"; state: GameSyncSnapshotState; operationId: number };
 type IngestStep = FactStep | EventStep | SnapshotStep;
 
@@ -78,9 +78,9 @@ export class FactIngestQueue {
     return this.waitForOperation(operationId);
   }
 
-  public enqueueEvent(event: GameSyncEvent): void {
+  public enqueueEvent(event: GameSyncEvent | null, told: () => void): void {
     if (this.disposed) return;
-    this.steps.push({ type: "event", event, operationId: this.nextOperationId++ });
+    this.steps.push({ type: "event", event, told, operationId: this.nextOperationId++ });
     this.scheduleFlush();
   }
 
@@ -150,8 +150,12 @@ export class FactIngestQueue {
       while (this.steps.length > 0) {
         const write = this.takeNextWrite();
         if (write.type === "event") {
-          await this.scheduler.runWrite(() => this.store.applyEvent(write.event));
-          eventCount += 1;
+          const { event, told } = write;
+          if (event) {
+            await this.scheduler.runWrite(() => this.store.applyEvent(event));
+            eventCount += 1;
+          }
+          told();
         } else if (write.type === "snapshot") {
           this.scheduler.runWrite(() => this.store.setSnapshot?.(write.state));
         } else {

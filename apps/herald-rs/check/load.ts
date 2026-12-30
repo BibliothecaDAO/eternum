@@ -101,6 +101,7 @@ export interface LoadAttempt {
   faults: string[];
   slow: string[];
   busy: boolean;
+  waited: string;
 }
 
 export async function judgeScenario(
@@ -111,8 +112,9 @@ export async function judgeScenario(
   const over: string[] = [];
   let sawBusy = false;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    const { faults, slow, busy } = await run(attempt);
-    if (slow.length > 0) over.push(`run ${attempt} ${slow.join(", ")}${busy ? " on a busy machine" : ""}`);
+    const { faults, slow, busy, waited } = await run(attempt);
+    if (slow.length > 0)
+      over.push(`run ${attempt} ${slow.join(", ")} on a ${busy ? "busy" : "calm"} machine (waits: ${waited})`);
     if (faults.length > 0)
       return { ...judged, differences: [...faults, ...over].map((fault) => `load ${name}: ${fault}`) };
     if (slow.length === 0)
@@ -124,6 +126,13 @@ export async function judgeScenario(
   }
   if (sawBusy) return { ...judged, unjudged: [`load ${name}: machine too busy to judge: ${over.join("; ")}`] };
   return { ...judged, differences: [`load ${name}: over budget in each of ${ATTEMPTS} runs: ${over.join("; ")}`] };
+}
+
+const COULD_NOT_RUN = 137;
+
+export function checkExitCode(differences: string[], unjudged: string[]): number {
+  if (differences.length > 0) return 1;
+  return unjudged.length > 0 ? COULD_NOT_RUN : 0;
 }
 
 export const LOAD_HEADS = 120;

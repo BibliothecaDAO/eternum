@@ -23,10 +23,9 @@ export function realmHeightScenario() {
   );
   if (plots.length < types.length) throw new Error("The height-check board cannot fit every building kind");
   const facts: LabFact[] = [
-    ...[...game.store.entries("Building")].map(([key]) => ({ model: "Building", key, value: null })),
     { model: "Structure", key: "0x7", value: wire({ ...realm, base: { ...realm.base, level: 3 } }) },
-    ...[BuildingType.ResourceLabor, ...types].map((category, index) => {
-      const plot = index === 0 ? { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] } : plots[index - 1];
+    ...types.map((category, index) => {
+      const plot = plots[index]!;
       return {
         model: "Building",
         key: `0x1ef${index.toString(16)}`,

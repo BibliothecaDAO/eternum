@@ -1,4 +1,5 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh } from "three";
+import { FLAT_EFFECT } from "../materials/effect-sides";
+import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   attribute,
@@ -31,7 +32,7 @@ export class RuinModel extends InstancedModel {
   private disposed = false;
 
   constructor(gltf: GLTF, capacity: number) {
-    super(gltf, capacity, false, "ruin", "cache");
+    super(gltf, capacity, false, "ruin");
     this.mist = createInstancedMeshWithSharedMatrices(mistGeometry(), mistMaterial(), this.instancedMeshes[0]);
     this.mist.name = "Ruin ground mist";
     this.mist.frustumCulled = false;
@@ -58,13 +59,7 @@ export class RuinModel extends InstancedModel {
 }
 
 function mistMaterial() {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    depthTest: true,
-    side: DoubleSide,
-    forceSinglePass: true,
-  });
+  const material = new MeshBasicNodeMaterial({ ...FLAT_EFFECT, depthTest: true });
   const kind = attribute<"float">("aMistKind", "float");
   const seed = attribute<"float">("aMistSeed", "float");
   const isWisp = kind.greaterThan(0.5);

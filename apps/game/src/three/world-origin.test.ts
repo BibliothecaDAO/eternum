@@ -79,6 +79,7 @@ describe("world origin", () => {
       })),
       NEUTRAL_BIOME_CLIMATE,
       "hexception:test",
+      { castle: slots[0]!, boardRadius: 1, built: [], paved: [], wild: [], paving: 0 },
     );
 
     for (const slot of slots) {
@@ -87,7 +88,7 @@ describe("world origin", () => {
         const building = localHexPosition(slot);
         return Math.abs(ground.x - building.x) < 1e-6 && Math.abs(ground.z - building.z) < 1e-6;
       });
-      expect(cell).toBeDefined();
+      expect(cell?.occupied).toBe(slot !== slots[2]);
     }
   });
 });

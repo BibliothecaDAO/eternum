@@ -23,7 +23,7 @@ const ALLOWLIST = new URL("./allowlist.json", import.meta.url);
  * (the kit), the labs (debug), the shell's doorway, which `shell:check` guards, or the end-of-game share cards, which
  * are exported images.
  */
-const SCOPE = ["ui", "three/map-plates", "three/scenes/context-menu", "three/scenes/worldmap-order-tip.tsx"].map(
+const SCOPE = ["ui", "three/map-plates", "three/scenes/context-menu", "three/scenes/worldmap-order-tip.ts"].map(
   (path) => `${APP}/${path}`,
 );
 const OUTSIDE = [

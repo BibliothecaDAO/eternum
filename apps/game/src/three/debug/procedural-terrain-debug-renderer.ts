@@ -19,13 +19,13 @@ import {
   Vector3,
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
+import { type PictureReader, readPicture } from "@/three/utils/read-picture";
 import { resolveWebGpuRendererActiveMode } from "@/three/webgpu-renderer-backend";
-import { WebGPURenderer } from "three/webgpu";
+import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { PreparedTerrainPage, TerrainPageRequest } from "@/three/terrain/terrain-types";
-import { TERRAIN_SHALLOW_WATER_DEPTH } from "@/three/terrain/terrain-water";
 import { measureTerrainEcologyTransects } from "@/three/terrain/verification/terrain-ecology-transects";
 import { TERRAIN_DEEP_FOG_COLOR, TERRAIN_DEEP_FOG_OPACITY } from "@/three/terrain/terrain-fog-style";
 import { configureGltfTextureSupport } from "@/three/utils/utils";
@@ -77,17 +77,11 @@ interface ProceduralTerrainDebugStats {
   triangles: number;
   textures: number;
   vertices: number;
-  waterDepthMax: number;
-  waterDepthMin: number;
-  waterFoamVertices: number;
   waterInteractionInstances: number;
   waterInteractionTriangles: number;
   waterWakeInstances: number;
   wetlandEdgeStrength: number;
   wetlandInteriorStrength: number;
-  waterShorelineVertices: number;
-  waterTriangles: number;
-  waterVertices: number;
 }
 
 /**
@@ -125,19 +119,12 @@ type MountProceduralTerrainDebugRendererInput = {
   | { stage: LabStage; mapSheet?: undefined }
 );
 
-interface TerrainDebugRendererSurface extends RendererSurfaceLike {
+interface TerrainDebugRendererSurface extends RendererSurfaceLike, PictureReader {
   init(): Promise<void>;
   setAnimationLoop(callback: ((time: number) => void) | null): void;
   setOutputRenderTarget(target: RenderTarget | null): void;
   /** WebGPU's device; absent on the WebGL2 backend. */
-  backend?: { device?: { lost: Promise<{ message: string }> } };
-  readRenderTargetPixelsAsync(
-    target: RenderTarget,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-  ): Promise<ArrayLike<number>>;
+  backend?: PictureReader["backend"] & { device?: { lost: Promise<{ message: string }> } };
   setClearColor(color: Color, alpha?: number): void;
   setSize(width: number, height: number, updateStyle?: boolean): void;
   /** three's renderer lets go of its GPU device asynchronously. */
@@ -304,7 +291,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   const propStats = terrain.getPropStats();
   const shroudStats = terrain.getShroudStats();
   const ecologyTransects = measureTerrainEcologyTransects(request);
-  const waterGeometry = measureWaterGeometry(prepared.waterBuffers);
   const movementInteractionStats = terrain.getMovementInteractionStats();
   terrain.object3d.userData.verification = {
     biomeCount: new Set(prepared.request.cells.map(({ biome }) => biome).filter(Boolean)).size,
@@ -337,7 +323,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     waterInteractionInstances: movementInteractionStats.water.instances,
     waterInteractionTriangles: movementInteractionStats.water.triangles,
     waterWakeInstances: movementInteractionStats.water.wakes,
-    ...waterGeometry,
     ...ecologyTransects,
   } satisfies Omit<
     ProceduralTerrainDebugStats,
@@ -351,8 +336,8 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     | "textures"
   >;
   scene.add(terrain.object3d);
-  const { atmosphere, sun } = createGameLighting(scene);
-  const weather = new WeatherLabRuntime(scene, sun, controls, (x, z) => terrain.sampleHeight(x, z));
+  const { atmosphere } = createGameLighting(scene);
+  const weather = new WeatherLabRuntime(scene, controls, (x, z) => terrain.sampleHeight(x, z));
   atmosphere.update(50, controls.target, { snap: true });
   if (input.stage) {
     const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera });
@@ -389,39 +374,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     scene,
     terrain,
     firstRenderMs,
-  };
-}
-
-function measureWaterGeometry(
-  buffers: PreparedTerrainPage["waterBuffers"],
-): Pick<
-  ProceduralTerrainDebugStats,
-  | "waterDepthMax"
-  | "waterDepthMin"
-  | "waterFoamVertices"
-  | "waterShorelineVertices"
-  | "waterTriangles"
-  | "waterVertices"
-> {
-  if (!buffers || buffers.waterDepth.length === 0) {
-    return {
-      waterDepthMax: 0,
-      waterDepthMin: 0,
-      waterFoamVertices: 0,
-      waterShorelineVertices: 0,
-      waterTriangles: 0,
-      waterVertices: 0,
-    };
-  }
-  return {
-    waterDepthMax: Math.max(...buffers.waterDepth),
-    waterDepthMin: Math.min(...buffers.waterDepth),
-    waterFoamVertices: Array.from(buffers.waterDepth).filter(
-      (depth, index) => depth <= TERRAIN_SHALLOW_WATER_DEPTH && buffers.shore[index] > 0.35,
-    ).length,
-    waterShorelineVertices: Array.from(buffers.waterDepth).filter((depth) => depth <= 0.002_001).length,
-    waterTriangles: buffers.indices.length / 3,
-    waterVertices: buffers.positions.length / 3,
   };
 }
 
@@ -543,9 +495,7 @@ async function captureDrawnFrame(
   const target = new RenderTarget(width, height);
   try {
     drawOnce(runtime, target);
-    const readback = await runtime.renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height);
-    const topRowFirst = resolveWebGpuRendererActiveMode(runtime.renderer) === "webgpu";
-    const pixels = packRows(readback, width, height, topRowFirst);
+    const pixels = await readPicture(runtime.renderer, target);
     return { png: encodePng(pixels, width, height), coverage: drawnShare(pixels) };
   } finally {
     target.dispose();
@@ -560,26 +510,6 @@ function drawOnce(runtime: TerrainDebugRuntime, target: RenderTarget): void {
   } finally {
     runtime.renderer.setOutputRenderTarget(null);
   }
-}
-
-/**
- * The readback as an image's rows, top first: WebGPU pads each row to 256 bytes and starts at the top, WebGL packs its
- * rows and starts at the bottom.
- */
-function packRows(
-  readback: ArrayLike<number>,
-  width: number,
-  height: number,
-  topRowFirst: boolean,
-): Uint8ClampedArray<ArrayBuffer> {
-  const rowBytes = width * 4;
-  const stride = height > 1 ? (readback.length - rowBytes) / (height - 1) : rowBytes;
-  const pixels = new Uint8ClampedArray(rowBytes * height);
-  for (let row = 0; row < height; row += 1) {
-    const source = (topRowFirst ? row : height - 1 - row) * stride;
-    for (let byte = 0; byte < rowBytes; byte += 1) pixels[row * rowBytes + byte] = readback[source + byte];
-  }
-  return pixels;
 }
 
 function encodePng(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): string {

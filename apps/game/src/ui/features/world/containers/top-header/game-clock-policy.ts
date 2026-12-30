@@ -1,4 +1,4 @@
-import { formatGameClock } from "@bibliothecadao/types";
+import { message, formatGameClock } from "@bibliothecadao/types";
 import { hasFiniteSeasonEnd } from "@/ui/features/world/utils/season-timing";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -27,8 +27,8 @@ export function resolveGameClock({
   if (now < startAt)
     return {
       phase: "before",
-      label: `Starts in ${formatGameClock(startAt - now)}`,
-      compactLabel: `Starts in ${formatGameClock(startAt - now, { compact: true })}`,
+      label: message("notice.startsIn", { time: formatGameClock(startAt - now) }),
+      compactLabel: message("notice.startsIn", { time: formatGameClock(startAt - now, { compact: true }) }),
       remainingRatio: null,
     } as const;
   if (!hasFiniteSeasonEnd(endAt))
@@ -41,8 +41,8 @@ export function resolveGameClock({
   if (gameOver)
     return {
       phase: "finished",
-      label: "Game finished",
-      compactLabel: "Game finished",
+      label: words.topBar.gameFinished,
+      compactLabel: words.topBar.gameFinished,
       remainingRatio: null,
     } as const;
   if (!Number.isFinite(armyTickSeconds) || armyTickSeconds <= 0) throw new Error("Army tick duration is unavailable");

@@ -1,43 +1,53 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BANNED_WORDS, VOICE_RULES } from "@bibliothecadao/types";
-import { AspectEmissaryDock } from "../tutorial/aspect-emissary-dock";
+import { drawFramePlaceInTestPage } from "@/testing/game-interface";
+import { OpeningNotice } from "./opening-notice";
 import { OpeningProvider, usePartShown } from "./opening-context";
 import { OPENING, OPENING_MOMENTS, partShown, type OpeningMoment } from "./opening";
 import { OPENING_RULES } from "./opening-fixtures";
+import { type LessonScreen, lineOn, saidWith } from "../tutorial/lesson-line";
 import { words as wordTable } from "@/ui/design-system/kit/words";
+
+const LESSON_SCREENS = ["desktop", "phone"] as const satisfies readonly LessonScreen[];
 
 let host: HTMLDivElement;
 let root: Root;
+let lesson: ReturnType<typeof drawFramePlaceInTestPage>;
 beforeEach(() => {
+  lesson = drawFramePlaceInTestPage("lesson", { phone: false });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
 });
 afterEach(() => {
   act(() => root.unmount());
+  lesson.close();
   host.remove();
 });
 
-const renderMoment = (moment: OpeningMoment, onDismiss = () => {}, onSkipAll?: () => void) => {
+const renderMoment = (moment: OpeningMoment) => {
   act(() =>
     root.render(
-      <AspectEmissaryDock moment={moment} rules={OPENING_RULES} onDismiss={onDismiss} onSkipAll={onSkipAll} />,
+      <OpeningNotice
+        lesson={{ moment, rules: OPENING_RULES, status: "showing", phone: false, onMap: true, dismiss: () => {} }}
+      />,
     ),
   );
-  return host.textContent ?? "";
+  act(() =>
+    lesson.surface.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.opening.showLesson}"]`)!.click(),
+  );
+  return lesson.surface.textContent ?? "";
 };
 
 describe("the interface that opens as you play", () => {
   it("shows no waiting part initially, and a part once its moment is reached", () => {
     const empty = new Set<OpeningMoment>();
     expect(partShown(empty, "building-list")).toBe(false);
-    expect(partShown(empty, "bane-row")).toBe(false);
     const barracks = new Set<OpeningMoment>(["barracks"]);
     expect(partShown(barracks, "building-list")).toBe(true);
     expect(partShown(barracks, "essence-store")).toBe(false);
-    expect(partShown(new Set<OpeningMoment>(["bane"]), "bane-row")).toBe(true);
   });
 
   it("keeps a part earned on an earlier day: only the moment counts, not what is held now", () => {
@@ -55,9 +65,19 @@ describe("the interface that opens as you play", () => {
   });
 
   it("keeps every contextual line within the word budget and free of banned or numeric depth jargon", () => {
-    const ruleVariants = [OPENING_RULES, { ...OPENING_RULES, dayLeftSeconds: undefined }];
+    const ruleVariants = [
+      OPENING_RULES,
+      { ...OPENING_RULES, dayLeftSeconds: undefined },
+      { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: 1 } },
+      { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: null } },
+      { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, isArmyPicked: true } },
+      { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "castle" as const } } },
+      { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "army" as const } } },
+    ];
     const completableMoments = OPENING_MOMENTS.filter(
-      (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
+      (moment) =>
+        !("toldOnMap" in OPENING[moment]) &&
+        ("completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment]),
     );
     expect(Object.keys(wordTable.opening.completed).sort()).toEqual([...completableMoments].sort());
     for (const moment of OPENING_MOMENTS) {
@@ -67,7 +87,8 @@ describe("the interface that opens as you play", () => {
       ]);
       if (moment in wordTable.opening.completed) {
         const { title, line } = wordTable.opening.completed[moment as keyof typeof wordTable.opening.completed];
-        texts.push(title, line);
+        const told = typeof line === "function" ? line(OPENING_RULES) : line;
+        texts.push(title, ...LESSON_SCREENS.map((screen) => saidWith(lineOn(told, screen), OPENING_RULES.day)));
       }
       for (const text of texts) {
         const words = text.trim().split(/\s+/).filter(Boolean);
@@ -87,15 +108,13 @@ describe("the interface that opens as you play", () => {
       "barracks",
       "deploy",
       "explore",
+      "attack",
       "oath",
       "shop",
       "relic",
       "city",
       "spire",
-      "deep",
       "day-end",
-      "bane",
-      "aspects",
       "daily-quest",
       "essence",
     ] as const;
@@ -123,25 +142,5 @@ describe("the interface that opens as you play", () => {
     expect(host.querySelector("[data-part]")).not.toBeNull();
     draw();
     expect(host.querySelector("[data-part]")).not.toBeNull();
-  });
-
-  it("dismisses a line with OK and skips all with Skip tutorial", () => {
-    const onDismiss = vi.fn();
-    const onSkipAll = vi.fn();
-    renderMoment("essence", onDismiss, onSkipAll);
-    act(() =>
-      [...host.querySelectorAll("button")].find((each) => each.getAttribute("aria-label") === wordTable.close)!.click(),
-    );
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    const pressSkip = () =>
-      act(() =>
-        [...host.querySelectorAll("button")]
-          .find((each) => each.textContent === wordTable.opening.skipTutorial)!
-          .click(),
-      );
-    pressSkip();
-    expect(onSkipAll).not.toHaveBeenCalled();
-    pressSkip();
-    expect(onSkipAll).toHaveBeenCalledTimes(1);
   });
 });

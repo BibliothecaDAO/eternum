@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onChainClock } from "@/testing/chain-clock";
 
+const command = vi.hoisted(() => vi.fn());
 vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
-  playUnitCommandSound: () => {},
+  playUnitCommandSound: command,
 }));
 /** The outcome of the action the card sent, settled by each test: applied unless it says otherwise. */
 const waitForAction = vi.fn();
@@ -21,24 +22,20 @@ import { inFlight, sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
-import { nativeStructureConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import {
-  catchUpLevel,
-  RealmLevels,
-  ResourcesIds,
-  sharedWords,
-  siteName,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { BEASTS, ResourcesIds, sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
-import { ARMY_LOST_MS, ArmyLostSheet } from "../army/army-lost";
 import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
+import { areFightFiguresHeld, useFightHoldStore } from "@/three/combat/fight-hold";
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -56,6 +53,8 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const unmount of mountedCards) unmount();
+  useFightHoldStore.setState({ presses: [] });
+  useFoeBlockStore.getState().fight(null);
   resetGameSyncStoryEvents();
   setBlockTimestampSource(null);
   useUIStore.getState().selectOnMap(null);
@@ -90,11 +89,6 @@ const actsOnTheSite = (selection: ReturnType<typeof useUIStore.getState>["mapSel
   selection.tile?.col === SITE_TILE.col &&
   selection.tile.row === SITE_TILE.row;
 
-/**
- * The card inside the HUD's arbitration, as frontier-hud.tsx wires it: the one panel (a new card puts the army's panel
- * away, a settled order gives it back), and the army's panel opening on selection (a desktop's). The army's panel
- * stands in as a marked section.
- */
 const InTheHud = ({
   desktop,
   realm,
@@ -102,11 +96,8 @@ const InTheHud = ({
 }: { desktop: boolean; realm: Parameters<typeof useArmyPanelOpens>[0] } & ComponentProps<typeof TileCard>) => {
   const onTheSite = useUIStore((state) => actsOnTheSite(state.mapSelection));
   const { surface, openSurface, showsCard } = useOnePanel(onTheSite ? "target" : null, !desktop);
-  const armyPanel = useArmyPanelOpens(realm, () => openSurface("army"), desktop);
-  useOrderSettledReturnsToTheArmy(onTheSite ? "target" : null, {
-    returnTo: armyPanel.returnTo,
-    showLoss: () => openSurface("army-lost"),
-  });
+  const { returnTo } = useArmyPanelOpens(realm, () => openSurface("army"));
+  useOrderSettledReturnsToTheArmy(onTheSite ? "target" : null, returnTo);
   return (
     <>
       <button type="button" onClick={() => openSurface("menu")}>
@@ -114,8 +105,7 @@ const InTheHud = ({
       </button>
       {surface === "menu" && <section aria-label="Menu page" />}
       {showsCard && <TileCard {...card} />}
-      {surface === "army" && <section aria-label="Army details" />}
-      {surface === "army-lost" && <ArmyLostSheet onClose={() => openSurface(null)} />}
+      {surface === "army" && <section aria-label={words.hud.armyDetails} />}
     </>
   );
 };
@@ -127,7 +117,7 @@ const InTheHud = ({
 const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
   const { store, site, structure } = campBeside();
   placeSite(store);
-  const standsAt = { game_id: 1, alt: false, col: 60, row: 12, entity_id: 201, category: 15, is_structure: false };
+  const standsAt = { game_id: 1, alt: false, col: 60, row: 2, entity_id: 201, category: 15, is_structure: false };
   if (army === "far")
     store.applyFacts([
       { model: "TileOccupancy", key: "0x75", value: null },
@@ -151,6 +141,7 @@ const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
         value={{ store, systemCalls: { attack_explorer_vs_guard: attack } } as unknown as GameClientSetup}
         account={{ address: "0x111" } as never}
       >
+        <DrawnSheet />
         {hud ? (
           <MemoryRouter>
             <InTheHud
@@ -166,36 +157,99 @@ const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
       </GameProvider>,
     ),
   );
-  const button = (word: string) =>
-    [...host.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(word));
+  const button = (word: string) => buttonSeen(host, word);
   return { host, store, attack, button, unmount };
 };
 
 /** Each side of the fight as the card reads it aloud: its troops now, and what this attack leaves it. */
 const fightSides = (host: HTMLElement) =>
-  [...host.querySelectorAll('[role="img"]')]
+  [...host.querySelectorAll("[data-fight-side]")]
     .map((side) => side.getAttribute("aria-label"))
     .filter((l) => l?.includes("→"));
+const toldLine = (host: HTMLElement) => host.querySelector('[role="status"]')?.textContent;
+const prediction = (host: HTMLElement) => host.querySelector("[data-fight-outcome]")?.textContent;
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
-const FORECAST = ["Army 1,498 → 1,041, −457 · 31% lost", "Golem 1,100 → 478, −622 · 57% lost"];
+const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.golem.name} 1,100 → 601, −499 · 45% lost`];
 
 describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
-    const { host, attack, button, unmount } = renderCard("beside");
+    const { host, store, attack, button, unmount } = renderCard("beside");
     try {
-      const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
+      const card = host.querySelector(`section[aria-label="${BEASTS.golem.name}"]`);
       expect(card).not.toBeNull();
-      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
-      expect(host.querySelector('header [aria-label="Golem 1,100"]')).not.toBeNull();
+      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100+825`);
+      expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.golem.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-      expect(card!.querySelectorAll('[data-icon="beast-golem"]')).toHaveLength(1);
+      expect(host.querySelector("[data-site-head]")).toBeNull();
+      expect(prediction(host)).toEqual(words.opening.winsIn(3));
+      expect(host.textContent).toContain(words.fight.forecast);
+      expect(
+        [...host.querySelectorAll('[data-fight-side] [role="meter"]')].map((meter) => [
+          meter.getAttribute("aria-valuenow"),
+          meter.getAttribute("aria-valuemax"),
+        ]),
+      ).toEqual([
+        ["1131", "1498"],
+        ["601", "1100"],
+      ]);
+      expect(fightSides(host)).toEqual(FORECAST);
       expect(button("Attack")?.disabled).toBe(false);
       await act(async () => button("Attack")!.click());
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
+      const acting = store.get("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+      expect(command).toHaveBeenLastCalledWith("attack", acting!.troops.category);
     } finally {
       unmount();
+    }
+  });
+
+  it.each(["Enter", "the key"])("readies the fight on the map for one attack sent by %s twice", async (way) => {
+    let answer: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { attack, button } = renderCard("beside");
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
+    const key = button("Attack")!;
+    const press = () =>
+      way === "Enter"
+        ? window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
+        : key.click();
+    await act(async () => {
+      press();
+      press();
+    });
+    expect(attack).toHaveBeenCalledTimes(1);
+    expect(useFoeBlockStore.getState().foughtId).toBe(SITE);
+    expect(useFightHoldStore.getState().presses.map(({ fighter }) => fighter)).toEqual(["201", `${SITE}`]);
+    await act(async () => answer(APPLIED));
+  });
+
+  it("lets both fighters' figures go when the game refuses the attack", async () => {
+    waitForAction.mockResolvedValue({ ...APPLIED, status: "REJECTED", revertReason: CHAIN_REASON });
+    const { attack, button } = renderCard("beside");
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
+    await act(async () => button("Attack")!.click());
+    expect(attack).toHaveBeenCalledTimes(1);
+    expect([201, SITE].map(areFightFiguresHeld)).toEqual([false, false]);
+  });
+
+  it("asks a player for an army, and shows a watcher the guard on no side's colour and asks for none", () => {
+    const sideOn = ({ host }: ReturnType<typeof renderCard>) =>
+      host.querySelector("[data-guard-token]")?.getAttribute("data-side");
+    const playing = renderCard("beside");
+    expect(sideOn(playing)).toBe("foe");
+    expect(playing.host.textContent).toContain(words.fight.pickArmy);
+    playing.unmount();
+    useUIStore.setState({ isSpectating: true });
+    const watching = renderCard("beside");
+    try {
+      expect(watching.host.querySelector("[data-site-head]")).not.toBeNull();
+      expect(watching.host.textContent).not.toContain(words.fight.pickArmy);
+      expect(sideOn(watching)).toBe("none");
+    } finally {
+      watching.unmount();
+      useUIStore.setState({ isSpectating: false });
     }
   });
 
@@ -205,10 +259,10 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
-      expect(card.textContent?.match(/North Watch/g)).toHaveLength(1);
-      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
-      expect(card.textContent?.match(/Golem/g)).toHaveLength(1);
-      expect(card.textContent).not.toMatch(/\bcamp\b/i);
+      expect(seenText(card).match(/North Watch/g)).toHaveLength(1);
+      expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.golem.name}+825`);
+      expect(seenText(card).match(new RegExp(BEASTS.golem.name, "g"))).toHaveLength(1);
+      expect(seenText(card)).not.toMatch(/\bcamp\b/i);
     } finally {
       unmount();
       localStorage.removeItem(`entity-name-${SITE}`);
@@ -218,21 +272,21 @@ describe("the tile card", () => {
   it("offers Move by the order that leads beside the site, never by a tile another army of the player holds", () => {
     const { host, button, unmount } = renderCard("far");
     const path = (col: number, row: number, actionType: ActionType) => [
-      { hex: { col: 60, row: 12 }, actionType: ActionType.Move },
+      { hex: { col: 60, row: 2 }, actionType: ActionType.Move },
       { hex: { col, row }, actionType },
     ];
     act(() => {
       useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null });
       useUIStore.getState().updateEntityActionActionPaths(
         new Map([
-          [ActionPaths.posKey({ col: 41, row: 12 }), path(41, 12, ActionType.Help)],
-          [ActionPaths.posKey({ col: 39, row: 12 }), path(39, 12, ActionType.Explore)],
+          [ActionPaths.posKey({ col: 41, row: 2 }), path(41, 2, ActionType.Help)],
+          [ActionPaths.posKey({ col: 39, row: 2 }), path(39, 2, ActionType.Explore)],
         ]),
       );
     });
     expect(button("Move")?.disabled).toBe(false);
     expect(button("Attack")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.golem.name));
     expect(fightSides(host)).toEqual(FORECAST);
     unmount();
   });
@@ -240,7 +294,7 @@ describe("the tile card", () => {
   it("forecasts the fight for an army out of reach with no order leading beside it, Attack held back as too far", () => {
     const beside = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-    expect(fightSides(beside.host)).toEqual(FORECAST);
+    expect(prediction(beside.host)).toEqual(words.opening.winsIn(3));
     beside.unmount();
 
     const { host, button, unmount } = renderCard("far");
@@ -248,11 +302,11 @@ describe("the tile card", () => {
     // Owner, 31 October 2026: "I should still have the projection even if I'm too far I think". The attack its army
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
-    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.holds);
-    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+1KPost");
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.opening.winsIn(3));
+    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.golem.name));
     unmount();
   });
 });
@@ -267,30 +321,31 @@ describe("an attack in flight on the tile card", () => {
     return { ...card, settle: (outcome: unknown) => act(async () => settle(outcome)) };
   };
 
-  it("keeps repeat presses on Attacking… until the action's own outcome arrives", async () => {
-    const { button, settle, unmount } = attackInFlight();
+  it("sends one attack for repeat presses and takes the key away until the action's own outcome arrives", async () => {
+    const { attack, button, settle, unmount } = attackInFlight();
     await act(async () => {
-      // Both presses land before the card draws again: the second finds the army taken.
-      button("Attack")!.click();
-      button("Attack")!.click();
+      const key = button("Attack")!;
+      key.click();
+      key.click();
     });
-    expect(button("Attacking…")?.disabled).toBe(true);
-    expect(inFlight("army", 201)).toEqual({ order: "attack" });
+    expect(attack).toHaveBeenCalledOnce();
+    expect(button("Attack")).toBeUndefined();
+    expect(inFlight("army", 201)).toEqual({ order: "attack", target: SITE });
     // The send returned long ago; only the outcome ends the wait.
     await act(async () => {});
-    expect(button("Attacking…")?.disabled).toBe(true);
+    expect(button("Attack")).toBeUndefined();
     await settle(APPLIED);
     expect(inFlight("army", 201)).toBeUndefined();
     expect(button("Attack")?.disabled).toBe(false);
     unmount();
   });
 
-  it("keeps reading Attacking… when the sheet is closed and opened again before the outcome", async () => {
+  it("keeps the key away when the sheet is closed and opened again before the outcome", async () => {
     const first = attackInFlight();
     await act(async () => first.button("Attack")!.click());
     first.unmount();
     const again = renderCard("beside");
-    expect(again.button("Attacking…")?.disabled).toBe(true);
+    expect(again.button("Attack")).toBeUndefined();
     await first.settle(APPLIED);
     expect(again.button("Attack")?.disabled).toBe(false);
     again.unmount();
@@ -300,15 +355,15 @@ describe("an attack in flight on the tile card", () => {
     const { host, button, settle, unmount } = attackInFlight();
     await act(async () => button("Attack")!.click());
     await settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
+    expect(toldLine(host)).toBe(sharedWords.revert.refused);
     expect(inFlight("army", 201)).toBeUndefined();
     expect(button("Attack")?.disabled).toBe(false);
     // The next attack takes the line away.
     let apply: (outcome: unknown) => void = () => {};
     waitForAction.mockReturnValue(new Promise((resolve) => (apply = resolve)));
     await act(async () => button("Attack")!.click());
-    expect(button("Attacking…")?.disabled).toBe(true);
-    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(button("Attack")).toBeUndefined();
+    expect(toldLine(host)).toBeUndefined();
     await act(async () => apply(APPLIED));
     unmount();
   });
@@ -317,7 +372,7 @@ describe("an attack in flight on the tile card", () => {
     const { host, attack, button, unmount } = attackInFlight();
     attack.mockRejectedValueOnce(new Error("The shard refused the request"));
     await act(async () => button("Attack")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("The shard refused the request");
+    expect(toldLine(host)).toBe("The shard refused the request");
     expect(button("Attack")?.disabled).toBe(false);
     unmount();
   });
@@ -328,9 +383,7 @@ describe("an attack in flight on the tile card", () => {
     act(
       () => void (moved = sendOnce("army", 201, { order: "move" }, () => Promise.resolve({ transaction_hash: "0x2" }))),
     );
-    expect(button("Sending…")?.disabled).toBe(true);
-    await act(async () => button("Sending…")!.click());
-    expect(button("Sending…")?.disabled).toBe(true);
+    expect(button("Attack")).toBeUndefined();
     await settle(APPLIED);
     expect(await moved).toBe("0x2");
     expect(button("Attack")?.disabled).toBe(false);
@@ -338,17 +391,16 @@ describe("an attack in flight on the tile card", () => {
   });
 });
 
-describe("after the player's attack (owner, 30 October 2026: 'I'd like the army panel to be opened after the fight ends')", () => {
+describe("after the player's attack, which the map tells: the army stays picked and no window opens", () => {
   const gone = (model: string, key: string) => ({ model, key, value: null });
   const ARMY_GONE = [gone("ExplorerTroops", "0x74"), gone("TileOccupancy", "0x75")];
   /** The army's selection, acting on the site's tile, as the site's card is opened for it. */
   const ON_THE_SITE = { kind: "army", entityId: 201, tile: SITE_TILE } as const;
   const selection = () => useUIStore.getState().mapSelection;
-  const selectedArmy = () => useUIStore.getState().entityActions.selectedEntityId;
-  /** No card of how the fight went: the Feed tells it (feed-line.test.tsx). */
+  const BACK_ON_ITS_TILE = { kind: "army", entityId: 201, tile: "own" } as const;
   const noResult = (host: HTMLElement) => expect(host.textContent).not.toMatch(/Victory|Army lost/);
-  const armyPanel = (host: HTMLElement) => host.querySelector('[aria-label="Army details"]');
-  const siteCard = (host: HTMLElement) => host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
+  const armyPanel = (host: HTMLElement) => host.querySelector(`[aria-label="${words.hud.armyDetails}"]`);
+  const forecastSheet = (host: HTMLElement) => host.querySelector("[data-fight-side]");
   const clears = () => battleArrives([1_498, 1_318], [1_100, 0]);
 
   /**
@@ -363,9 +415,9 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     waitForAction.mockReturnValue(new Promise((resolve) => (apply = resolve)));
     const card = renderCard("beside", hud);
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: "own" }));
-    expect(armyPanel(card.host) !== null).toBe(hud === "desktop");
-    act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
     expect(armyPanel(card.host)).toBeNull();
+    act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
+    expect(forecastSheet(card.host)).not.toBeNull();
     await act(async () => card.button("Attack")!.click());
     act(meanwhile);
     act(() => lands(card.store));
@@ -373,51 +425,54 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     return card;
   };
 
-  it("opens the still-selected army's panel on a desktop when the guard holds, the site's card put away", async () => {
-    const { host, unmount } = await attackThatLands(() => battleArrives([1_498, 1_400], [1_100, 600]));
-    expect(selectedArmy()).toBe(201);
-    expect(armyPanel(host)).not.toBeNull();
-    expect(siteCard(host)).toBeNull();
+  const HUDS = ["desktop", "phone"] as const;
+
+  it.each(HUDS)("gives a %s back its army when the guard holds, no card or window over the map", async (hud) => {
+    const { host, unmount } = await attackThatLands(() => battleArrives([1_498, 1_400], [1_100, 600]), { hud });
+    expect(selection()).toEqual(BACK_ON_ITS_TILE);
+    expect(armyPanel(host)).toBeNull();
+    expect(forecastSheet(host)).toBeNull();
     noResult(host);
     unmount();
   });
 
-  it("gives a phone back its army when the guard holds: its own tile for the action row, no card over the map", async () => {
-    const { host, unmount } = await attackThatLands(() => battleArrives([1_498, 1_400], [1_100, 600]), {
-      hud: "phone",
+  it("stands no Attack while a sheet is open, answers no Enter for it, and stands it again once the sheet closes", () => {
+    const { host, attack, button, unmount } = renderCard("beside", "desktop");
+    act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
+    expect(button("Attack")).toBeDefined();
+    const sheet = createRoot(document.createElement("div"));
+    const OpenSheet = () => {
+      useMarkFrameOpen("Season");
+      return null;
+    };
+    act(() => sheet.render(<OpenSheet />));
+    expect(forecastSheet(host)).toBeNull();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
-    expect(selection()).toEqual({ kind: "army", entityId: 201, tile: "own" });
-    expect(armyPanel(host)).toBeNull();
-    expect(siteCard(host)).toBeNull();
+    expect(attack).not.toHaveBeenCalled();
+    act(() => sheet.unmount());
+    expect(button("Attack")).toBeDefined();
     unmount();
   });
 
-  it("opens the army's panel on a desktop when the game refused the attack: the refusal is the army's to read", async () => {
+  it("gives a desktop back its army when the game refused the attack", async () => {
     waitForAction.mockResolvedValue({ hash: "0x1", block: 9, status: "REVERTED", revertReason: "Army is resting" });
     const card = renderCard("beside", "desktop");
-    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: "own" }));
+    act(() => useUIStore.getState().selectOnMap(BACK_ON_ITS_TILE));
     act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
     await act(async () => card.button("Attack")!.click());
-    expect(selectedArmy()).toBe(201);
-    expect(armyPanel(card.host)).not.toBeNull();
-    expect(siteCard(card.host)).toBeNull();
+    expect(selection()).toEqual(BACK_ON_ITS_TILE);
+    expect(armyPanel(card.host)).toBeNull();
+    expect(forecastSheet(card.host)).toBeNull();
     card.unmount();
   });
 
-  it("opens the still-selected army's panel again on a desktop after a clear, with no card of the fight", async () => {
-    const { host, unmount } = await attackThatLands(clears);
-    expect(selectedArmy()).toBe(201);
-    expect(armyPanel(host)).not.toBeNull();
-    expect(siteCard(host)).toBeNull();
-    noResult(host);
-    unmount();
-  });
-
-  it("gives a phone back its army after a clear: selected on its own tile for the action row, no panel over the map", async () => {
-    const { host, unmount } = await attackThatLands(clears, { hud: "phone" });
-    expect(selection()).toEqual({ kind: "army", entityId: 201, tile: "own" });
+  it.each(HUDS)("gives a %s back its army after a clear, no card or window over the map", async (hud) => {
+    const { host, unmount } = await attackThatLands(clears, { hud });
+    expect(selection()).toEqual(BACK_ON_ITS_TILE);
     expect(armyPanel(host)).toBeNull();
-    expect(siteCard(host)).toBeNull();
+    expect(forecastSheet(host)).toBeNull();
     noResult(host);
     unmount();
   });
@@ -434,19 +489,11 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     expect(selection()).toEqual({ kind: "army", entityId: 201, tile: null });
   };
 
-  it("opens the army's panel on a desktop after a clear whose site the map took away with its card", async () => {
-    const { host, unmount } = await attackThatLands(clearsAndTheSiteGoes);
-    expect(selectedArmy()).toBe(201);
-    expect(armyPanel(host)).not.toBeNull();
-    expect(siteCard(host)).toBeNull();
-    unmount();
-  });
-
-  it("gives a phone back its army after a clear whose site the map took away: its own tile for the action row", async () => {
-    const { host, unmount } = await attackThatLands(clearsAndTheSiteGoes, { hud: "phone" });
-    expect(selection()).toEqual({ kind: "army", entityId: 201, tile: "own" });
+  it.each(HUDS)("gives a %s back its army after a clear whose site the map took away with its card", async (hud) => {
+    const { host, unmount } = await attackThatLands(clearsAndTheSiteGoes, { hud });
+    expect(selection()).toEqual(BACK_ON_ITS_TILE);
     expect(armyPanel(host)).toBeNull();
-    expect(siteCard(host)).toBeNull();
+    expect(forecastSheet(host)).toBeNull();
     unmount();
   });
 
@@ -502,12 +549,11 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
         },
       ] as never),
     );
-    expect(selectedArmy()).toBe(201);
-    expect(armyPanel(host)).not.toBeNull();
+    expect(selection()).toEqual(BACK_ON_ITS_TILE);
+    expect(armyPanel(host)).toBeNull();
     unmount();
   });
 
-  const lossSheet = () => document.querySelector('[role="dialog"][aria-label="Your army is lost"]');
   const armyFalls = (store: ReturnType<typeof renderCard>["store"]) => {
     battleArrives([1_498, 0], [1_100, 1_028]);
     store.applyFacts(ARMY_GONE as never);
@@ -522,35 +568,19 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     expect(selection()).toBeNull();
   };
 
-  it.each([
-    { hud: "desktop", lands: armyFalls, case: "a desktop" },
-    { hud: "phone", lands: armyFalls, case: "a phone" },
-    { hud: "desktop", lands: armyFallsAndTheMapLetsGo, case: "a desktop, the map letting go of it first" },
-    { hud: "phone", lands: armyFallsAndTheMapLetsGo, case: "a phone, the map letting go of it first" },
-  ] as const)(
-    "shows a lost army's loss in the panel on $case, then closes it: no card of the target, no panel of a gone army",
-    async ({ hud, lands }) => {
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      try {
-        const { host, unmount } = await attackThatLands(lands, { hud });
-        expect(lossSheet()?.textContent).toContain(words.fight.armyLostNext);
-        // In the kit's one frame, as every surface the HUD opens (frontier-hud.test).
-        expect(lossSheet()?.hasAttribute("data-kit-frame")).toBe(true);
-        expect(siteCard(host)).toBeNull();
-        expect(armyPanel(host)).toBeNull();
-        act(() => vi.advanceTimersByTime(ARMY_LOST_MS));
-        expect(lossSheet()).toBeNull();
-        expect(siteCard(host)).toBeNull();
-        expect(armyPanel(host)).toBeNull();
-        unmount();
-      } finally {
-        vi.useRealTimers();
-      }
+  it.each(["desktop", "phone"] as const)(
+    "opens nothing on a %s once a lost army's map lets go: no card of the target, no panel of a gone army",
+    async (hud) => {
+      const { host, unmount } = await attackThatLands(armyFallsAndTheMapLetsGo, { hud });
+      expect(forecastSheet(host)).toBeNull();
+      expect(armyPanel(host)).toBeNull();
+      expect(document.querySelector("[data-kit-sheet]")).toBeNull();
+      unmount();
     },
   );
 
   it.each(["desktop", "phone"] as const)(
-    "keeps a %s player's newer choice when they open Menu after the map let go of the lost army: Menu stays, no loss",
+    "keeps a %s player's newer choice when they open Menu after the map let go of the lost army: Menu stays",
     async (hud) => {
       const menuPage = () => document.querySelector('[aria-label="Menu page"]');
       const { unmount } = await attackThatLands(
@@ -561,12 +591,11 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
         { hud },
       );
       expect(menuPage()).not.toBeNull();
-      expect(lossSheet()).toBeNull();
       unmount();
     },
   );
 
-  it("keeps the player's choice when they let go before the army fell and the map cleaned up: no loss over it", async () => {
+  it("keeps the player's choice when they let go before the army fell and the map cleaned up", async () => {
     const { unmount } = await attackThatLands(
       (store) => {
         armyFalls(store);
@@ -576,15 +605,13 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
       { meanwhile: () => useUIStore.getState().selectOnMap(null) },
     );
     expect(selection()).toBeNull();
-    expect(lossSheet()).toBeNull();
     unmount();
   });
 
-  it("keeps the player's newer choice when the army falls after they picked another army: no loss over it", async () => {
+  it("keeps the player's newer choice when the army falls after they picked another army", async () => {
     const other = { kind: "army", entityId: 202, tile: "own" } as const;
     const { unmount } = await attackThatLands(armyFalls, { meanwhile: () => useUIStore.getState().selectOnMap(other) });
     expect(selection()).toEqual(other);
-    expect(lossSheet()).toBeNull();
     unmount();
   });
 
@@ -593,7 +620,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     const { host, store, button, unmount } = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
     await act(async () => button("Attack")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
+    expect(toldLine(host)).toBe(sharedWords.revert.refused);
     act(() => store.applyFacts([...ARMY_GONE, gone("Guard", "0x73")] as never));
     expect(selection()).toEqual(ON_THE_SITE);
     noResult(host);
@@ -607,7 +634,10 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
     expect(fightSides(host)).toEqual(FORECAST);
     act(() => store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]));
-    expect(fightSides(host)).toEqual(["Army 1,498 → 1,064, −434 · 29% lost", "Golem 1,100 → 416, −684 · 62% lost"]);
+    expect(fightSides(host)).toEqual([
+      "Army 1,498 → 1,150, −348 · 23% lost",
+      `${BEASTS.golem.name} 1,100 → 551, −549 · 50% lost`,
+    ]);
   } finally {
     unmount();
   }
@@ -616,7 +646,7 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
 it("takes what the realm's production fills out of a camp's pay as the clock runs, no army picked and no fact changing", () => {
   const { host, store, unmount } = renderCard("beside");
   const labor = { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor };
-  const limit = BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]!);
+  const limit = BigInt(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap);
   const runTo = (timestamp: number) =>
     act(() => {
       onChainClock(timestamp);
@@ -630,7 +660,7 @@ it("takes what the realm's production fills out of a camp's pay as the clock run
         {
           model: "ResourceBalance",
           key: store.wireKeyOf("ResourceBalance", labor) ?? "0x7a1",
-          value: { ...labor, balance: String((limit - 900n) * RESOURCE_PRECISION_BIGINT) },
+          value: { ...labor, balance: String((limit - 700n) * RESOURCE_PRECISION_BIGINT) },
         },
         {
           model: "ResourceProduction",
@@ -646,9 +676,9 @@ it("takes what the realm's production fills out of a camp's pay as the clock run
         },
       ] as never),
     );
-    expect(host.textContent).toContain("+900");
+    expect(host.textContent).toContain("+700");
     runTo(360);
-    expect(host.textContent).toContain("+800");
+    expect(host.textContent).toContain("+600");
   } finally {
     unmount();
   }

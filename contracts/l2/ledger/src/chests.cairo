@@ -1,6 +1,13 @@
 use core::poseidon::poseidon_hash_span;
-use game_ledger::mmr::percentile_position;
 use game_ledger::types::ChestOdds;
+
+fn percentile_position(rank: u16, tie_count: u16, player_count: u16) -> (u128, u128) {
+    if player_count <= 1 {
+        (0, 1)
+    } else {
+        (2 * Into::<u16, u128>::into(rank) + tie_count.into() - 3, 2 * (player_count - 1).into())
+    }
+}
 
 pub fn rank_band(rank: u16, tie_count: u16, player_count: u16) -> u8 {
     let (position, total) = percentile_position(rank, tie_count, player_count);

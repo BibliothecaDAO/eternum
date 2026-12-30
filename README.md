@@ -100,9 +100,9 @@ source "$HOME/.local/share/eternum-native-tools/env"
 cd contracts/l3/world-native && scarb build
 ```
 
-Their tests need a patched `snforge` ([`TOOLCHAIN.md`](./contracts/l3/world-native/TOOLCHAIN.md)), and
-`bash contracts/l3/check-native.sh` is the full check before a contract change lands. Running a shard of your own
-(Madara, Herald and the RPC) is covered in [`deploy/shard`](./deploy/shard/README.md) and
+`bash contracts/l3/check-native.sh` is the full check before a contract change lands, and
+`bash contracts/l3/test-native.sh record_spatial_replay --ignored` records a test's fixtures. Running a shard of your
+own (Madara, Herald and the RPC) is covered in [`deploy/shard`](./deploy/shard/README.md) and
 [`deploy/athanor`](./deploy/athanor/README.md).
 
 ## License

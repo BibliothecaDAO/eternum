@@ -7,7 +7,7 @@ import { Vector3 } from "three";
  * a building's look came from its heading and its paint (owner, 28 October 2026: "weird lighting on the realm
  * buildings ?"). It stands 46° high, so a shadow is never longer than what casts it.
  */
-const STANDS_FROM_AIM = new Vector3(-7.9, 13, 9.7);
+export const KEY_LIGHT_STANDS_FROM_AIM = new Vector3(-7.9, 13, 9.7);
 
 /**
  * The key light's place around the camera's target, the same through the whole day and night: the day cycle colours
@@ -16,5 +16,5 @@ const STANDS_FROM_AIM = new Vector3(-7.9, 13, 9.7);
  */
 export function placeKeyLight(cameraTarget: Vector3, position: Vector3, aim: Vector3): void {
   aim.copy(cameraTarget);
-  position.copy(aim).add(STANDS_FROM_AIM);
+  position.copy(aim).add(KEY_LIGHT_STANDS_FROM_AIM);
 }

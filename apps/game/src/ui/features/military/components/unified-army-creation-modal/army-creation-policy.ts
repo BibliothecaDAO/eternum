@@ -1,5 +1,12 @@
-import { TROOP_RAISE_SHORT_REASON, type TroopRaiseCost } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, type ResourcesIds, formatWait, formatFigure, resourceName } from "@bibliothecadao/types";
+import { troopRaiseShortReason, type TroopRaiseCost } from "@bibliothecadao/eternum";
+import {
+  message,
+  RESOURCE_PRECISION,
+  type ResourcesIds,
+  formatWait,
+  formatFigure,
+  resourceName,
+} from "@bibliothecadao/types";
 
 import type { ResourcePrice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,7 +19,6 @@ export function resolveArmyTroopAvailability(available: number, capacityRemainin
 
 /** Where the selected troop comes from: the barracks on the realm board that trains it, and how fast it does now. */
 export interface TroopSupply {
-  /** The troop as the board names its barracks: "Knight T1". */
   name: string;
   /** Whole troops trained per hour now; unknown while the rate is not known, zero when no barracks trains it. */
   perHour: number | undefined;
@@ -41,25 +47,26 @@ interface ArmyCreationStatus extends TroopAvailabilityStatus {
 
 /** Why no troop can be chosen at all, in a few words: the troop count is disabled and the order's button says why. */
 export function resolveTroopAvailabilityReason(status: TroopAvailabilityStatus): string | null {
-  if (status.capacityRemaining === null) return "Army capacity is still loading.";
-  if (status.capacityRemaining <= 0) return "Troop cap reached.";
+  if (status.capacityRemaining === null) return message("notice.loadingCapacity");
+  if (status.capacityRemaining <= 0) return message("notice.troopCap");
   if (status.available < 1) return describeEmptyTroop(status.supply);
   return null;
 }
 
 export function resolveArmyCreationBlockedReason(status: ArmyCreationStatus): string | null {
-  if (!status.hasStructure) return "Structure is still loading.";
-  if (status.needsProvision) return "Structure not provisioned.";
-  if (status.isLoading) return "Deploying army.";
-  if (status.isExplorer && !status.canCreateExplorer) return "Field army cap reached.";
-  if (!status.isExplorer && !status.hasGuardSlot) return "No free guard slot.";
-  if (status.isExplorer && !status.hasFreeDirection) return "No free spawn hex.";
+  if (!status.hasStructure) return message("notice.loadingStructure");
+  if (status.needsProvision) return message("notice.unprovisioned");
+  if (status.isLoading) return message("notice.deploying");
+  if (status.isExplorer && !status.canCreateExplorer) return message("notice.armyCap");
+  if (!status.isExplorer && !status.hasGuardSlot) return message("notice.guardFull");
+  if (status.isExplorer && !status.hasFreeDirection) return message("notice.noSpawn");
   const availabilityReason = resolveTroopAvailabilityReason(status);
   if (availabilityReason) return availabilityReason;
-  if (status.capacityRemaining !== null && status.troopCount > status.capacityRemaining) return "Troop cap reached.";
-  if (status.troopCount > status.available) return "Not enough of this troop.";
-  if (status.troopCount <= 0) return "Choose a troop count.";
-  if (!status.canPayRaise) return TROOP_RAISE_SHORT_REASON;
+  if (status.capacityRemaining !== null && status.troopCount > status.capacityRemaining)
+    return message("notice.troopCap");
+  if (status.troopCount > status.available) return message("notice.shortTroops");
+  if (status.troopCount <= 0) return message("notice.selectCount");
+  if (!status.canPayRaise) return troopRaiseShortReason();
   return null;
 }
 
@@ -70,22 +77,18 @@ export function troopRaisePrices(costs: TroopRaiseCost[] | undefined): ResourceP
   return prices.length > 0 ? prices : undefined;
 }
 
-/**
- * Where a troop comes from, for a realm that has none: "Knight T1 are trained by a Knight T1 barracks on the realm
- * board, from 2 wheat each." The inputs are the troop's recipe, per troop: a unit price, as precise as it is read.
- */
 export function describeTroopSource(name: string, inputs: readonly { resource: ResourcesIds; perTroop: number }[]) {
   const from = inputs.length
     ? words.armyCreation.fromEach(
         inputs.map(
-          ({ resource, perTroop }) => `${formatFigure(perTroop)} ${resourceName(resource, false).toLowerCase()}`,
+          ({ resource, perTroop }) =>
+            `${formatFigure(perTroop)} ${resourceName(resource, false, perTroop).toLowerCase()}`,
         ),
       )
     : "";
   return words.armyCreation.trainedAt(name, from);
 }
 
-/** None on hand: "No Knight T1 on hand.", or while a barracks trains them, when a full army is ready. */
 function describeEmptyTroop(supply: TroopSupply): string {
   if (supply.perHour !== undefined && supply.perHour > 0 && supply.secondsToFullArmy !== null) {
     return words.armyCreation.noneYet(supply.name, formatWait(Math.ceil(supply.secondsToFullArmy)));

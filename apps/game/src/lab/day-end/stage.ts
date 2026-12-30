@@ -169,6 +169,7 @@ export class DayEndStage implements LabStage {
       blockNow: () => this.clock.block,
       reproject: () => this.reproject(),
       navigate: (position) => this.navigate(position),
+      isCalm: () => true,
     };
   }
 

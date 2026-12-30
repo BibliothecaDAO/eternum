@@ -1,4 +1,4 @@
-import type { Object3D, Object3DEventMap } from "three";
+import { type Object3D, type Object3DEventMap, SkinnedMesh } from "three";
 
 type DisposableObject3D = Object3D<Object3DEventMap & { dispose: object }>;
 
@@ -9,5 +9,8 @@ type DisposableObject3D = Object3D<Object3DEventMap & { dispose: object }>;
  * the session. Call it where a drawn object leaves the scene for good; its owner still disposes what it owns.
  */
 export function releaseDrawnObject(root: Object3D): void {
-  root.traverse((object) => (object as DisposableObject3D).dispatchEvent({ type: "dispose" }));
+  root.traverse((object) => {
+    if (object instanceof SkinnedMesh) object.skeleton.dispose();
+    (object as DisposableObject3D).dispatchEvent({ type: "dispose" });
+  });
 }

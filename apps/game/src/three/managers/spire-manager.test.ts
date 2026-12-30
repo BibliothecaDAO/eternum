@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { TileOccupier } from "@bibliothecadao/types";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { Group, Matrix4, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { words } from "@/ui/design-system/kit/words";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
-import { Token } from "../map-plates/map-plate-token";
-import { Plate } from "../map-plates/map-plates";
+import { tokenReading } from "@/ui/features/world/map-labels/token-reading";
+import { plateRows } from "../map-plates/map-plate-rows";
 import { getWorldPositionForHex } from "../utils";
 
 const { placed, placedByLayer, createSpireKit } = vi.hoisted(() => ({
@@ -72,6 +70,7 @@ const createPlateScope = () => {
       entries.set(Number(input.entityId), input);
     }),
     setPosition: vi.fn(),
+    setPlaceWithoutLabel: vi.fn(),
     removeLabel: vi.fn((entityId) => {
       entries.delete(Number(entityId));
     }),
@@ -106,16 +105,8 @@ describe("spires on the map", () => {
     expect([...plates.entries.keys()]).toEqual([801]);
 
     const entry = plates.entries.get(801)!;
-    const tokenHtml = renderToStaticMarkup(createElement(Token, { plate: entry.plate }));
-    const tokenRoot = document.createElement("div");
-    tokenRoot.innerHTML = tokenHtml;
-    expect(tokenRoot.textContent?.trim()).toBe("");
-    expect(tokenRoot.querySelector('img[data-icon="spire"]')).not.toBeNull();
-
-    const plateHtml = renderToStaticMarkup(createElement(Plate, { plate: entry.plate }));
-    const plateRoot = document.createElement("div");
-    plateRoot.innerHTML = plateHtml;
-    expect(plateRoot.textContent?.trim()).toBe(words.spire.title);
+    expect(tokenReading(entry.plate)).toMatchObject({ icon: "spire", strength: null });
+    expect(plateRows(entry.plate)).toEqual([[{ kind: "word", text: words.spire.title }]]);
 
     manager.hover({ col: 1, row: 0 });
     expect(plates.setHover).toHaveBeenLastCalledWith(801);
@@ -131,21 +122,6 @@ describe("spires on the map", () => {
     expect(plates.dispose).toHaveBeenCalledOnce();
   });
 
-  it("asks for no spire model in a game with no spire until its end nears, then loads it once", async () => {
-    createSpireKit.mockClear();
-    const projection = { getTiles: () => [tile(1, TileOccupier.None)], subscribeTiles: () => () => {} };
-    const manager = new SpireManager(new Scene(), projection as never);
-    await manager.prepare();
-    manager.advanceGameEnd(endgameFrame(null), 0.016, new PerspectiveCamera(), null);
-    expect(createSpireKit).not.toHaveBeenCalled();
-
-    manager.prepareGameEnd();
-    manager.prepareGameEnd();
-    await manager.prepare();
-    expect(createSpireKit).toHaveBeenCalledTimes(2);
-    manager.destroy();
-  });
-
   it("loads the veil's model when the game has ended, opened late or before its end neared", async () => {
     createSpireKit.mockClear();
     const projection = { getTiles: () => [], subscribeTiles: () => () => {} };
@@ -153,33 +129,6 @@ describe("spires on the map", () => {
     manager.advanceGameEnd(endgameFrame(9), 0, new PerspectiveCamera(), null);
     await manager.prepare();
     expect(createSpireKit).toHaveBeenCalledTimes(2);
-    manager.destroy();
-  });
-
-  it("compiles the main spire model through compilePipelines before attaching it to the scene", async () => {
-    createSpireKit.mockClear();
-    const projection = {
-      getTiles: () => [tile(1, TileOccupier.Spire)],
-      subscribeTiles: () => () => {},
-    };
-    const scene = new Scene();
-    const release: Array<() => void> = [];
-    const compilePipelines = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          release.push(resolve);
-        }),
-    );
-
-    const manager = new SpireManager(scene, projection as never, undefined, undefined, compilePipelines);
-    await vi.waitFor(() => expect(compilePipelines).toHaveBeenCalledOnce());
-    expect(scene.children).toHaveLength(0);
-
-    release.shift()!();
-    await vi.waitFor(() => expect(scene.children).toHaveLength(1));
-    await vi.waitFor(() => expect(release.length).toBeGreaterThanOrEqual(1));
-    release.splice(0).forEach((resolve) => resolve());
-    await manager.prepare();
     manager.destroy();
   });
 
@@ -198,8 +147,14 @@ describe("spires on the map", () => {
     };
     const scene = new Scene();
     const plates = createPlateScope();
-    const manager = new SpireManager(scene, projection as never, plates, undefined, undefined, ({ row }) =>
-      Math.floor(row / 10),
+    const manager = new SpireManager(
+      scene,
+      projection as never,
+      plates,
+      undefined,
+      undefined,
+      ({ row }) => Math.floor(row / 10),
+      ({ col }) => col === 2,
     );
     await manager.prepare();
     const requestedLayers = createSpireKit.mock.calls.map(([layer]) => layer);
@@ -222,69 +177,7 @@ describe("spires on the map", () => {
       placedByLayer.some((entry) => Math.abs(entry.x - deepWorld.x) < 1e-4 && Math.abs(entry.z - deepWorld.z) < 1e-4),
     ).toBe(false);
     expect([...plates.entries.keys()].sort()).toEqual([901, 902, 903]);
+    expect([901, 902].map((id) => plates.entries.get(id)!.plate.relation)).toEqual(["neutral", "own"]);
     manager.destroy();
-  });
-
-  it("keeps each endgame source spire on its own layer variant even across mixed depths", async () => {
-    createSpireKit.mockReset();
-    createSpireKit.mockImplementation((layer = "surface") => ({ layer }));
-    placedByLayer.length = 0;
-    const projection = {
-      getTiles: () => [
-        { hexCoords: { col: 1, row: 0 }, occupierId: 901, occupierType: TileOccupier.Spire },
-        { hexCoords: { col: 2, row: 10 }, occupierId: 902, occupierType: TileOccupier.Spire },
-      ],
-      subscribeTiles: () => () => {},
-    };
-    const manager = new SpireManager(new Scene(), projection as never, undefined, undefined, undefined, ({ row }) =>
-      Math.floor(row / 10),
-    );
-    await manager.prepare();
-    placedByLayer.length = 0;
-    manager.advanceGameEnd(endgameFrame(9), 0.016, new PerspectiveCamera(), null);
-    await manager.prepare();
-    placedByLayer.length = 0;
-    manager.advanceGameEnd(endgameFrame(9.1), 0.016, new PerspectiveCamera(), null);
-
-    const expectEndgamePlaced = (hex: { col: number; row: number }, expectedLayer: string) => {
-      const world = getWorldPositionForHex(hex);
-      const matches = placedByLayer.filter(
-        (entry) => Math.abs(entry.x - world.x) < 1e-4 && Math.abs(entry.z - world.z) < 1e-4,
-      );
-      expect(matches.length).toBeGreaterThanOrEqual(1);
-      expect(matches.every((entry) => entry.layer === expectedLayer)).toBe(true);
-    };
-    expectEndgamePlaced({ col: 1, row: 0 }, "surface");
-    expectEndgamePlaced({ col: 2, row: 10 }, "veil");
-    manager.destroy();
-  });
-
-  it("does not retry a failed endgame spire compile on later frames", async () => {
-    createSpireKit.mockReset();
-    createSpireKit.mockImplementation((layer = "surface") => ({ layer }));
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const projection = {
-        getTiles: () => [{ hexCoords: { col: 1, row: 0 }, occupierId: 901, occupierType: TileOccupier.Spire }],
-        subscribeTiles: () => () => {},
-      };
-      let calls = 0;
-      const compilePipelines = vi.fn(async () => {
-        calls += 1;
-        if (calls >= 2) throw new Error("compile failed");
-      });
-      const manager = new SpireManager(new Scene(), projection as never, undefined, undefined, compilePipelines);
-      await manager.prepare();
-      const afterFirstFail = compilePipelines.mock.calls.length;
-      manager.advanceGameEnd(endgameFrame(9), 0.016, new PerspectiveCamera(), null);
-      await manager.prepare();
-      manager.advanceGameEnd(endgameFrame(9.1), 0.016, new PerspectiveCamera(), null);
-      await manager.prepare();
-      expect(compilePipelines.mock.calls.length).toBe(afterFirstFail);
-      expect(errorSpy).toHaveBeenCalledTimes(1);
-      manager.destroy();
-    } finally {
-      errorSpy.mockRestore();
-    }
   });
 });

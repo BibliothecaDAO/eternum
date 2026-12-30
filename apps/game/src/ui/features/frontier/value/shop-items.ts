@@ -1,24 +1,27 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
+  currentSeasonIn,
   nativeFragmentConstants,
-  SHOP_ITEM_KINDS,
-  SHOP_PACK_CONTENTS,
+  shopItemKindsFor,
+  SHOP_PACKS,
   type NativeFactStore,
   type ShopItemKind,
-  type ShopPackId,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, formatExact, RealmLevels } from "@bibliothecadao/types";
+import { ASPECT_KNIGHT_SKINS, sharedWords, formatExact } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
 import { readSealHolder } from "@/hooks/use-seal-holder";
-import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
-import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { shopItemMeaning, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
+const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] =>
+  shopItemKindsFor(currentSeasonIn(store), gameId);
+
+export const ACCOUNT_ITEM_MODELS = ["AccountItem", "CurrentSeason", "GameRelease"] as const;
 
 export interface OfferItem {
   readonly icon: IconMeaning;
@@ -27,9 +30,7 @@ export interface OfferItem {
   readonly line: string;
 }
 
-type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId };
-
-const SEASON_ONE_REALM_SKINS = REALM_SKINS.filter((skin) => skin.family === "season-1");
+type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: PackForSale };
 
 const benefitItem = (icon: IconMeaning, figure: string, label: string): OfferItem => ({
   icon,
@@ -47,9 +48,9 @@ const benefitItems = (questBonusPercent: number | null, dailyFragments: number, 
     : []),
 ];
 
-const packItems = (packId: ShopPackId, questBonusPercent: number | null): readonly OfferItem[] => {
-  const content = SHOP_PACK_CONTENTS[packId];
-  const days = content.boostDays;
+const packItems = (packId: PackForSale, questBonusPercent: number | null): readonly OfferItem[] => {
+  const content = SHOP_PACKS[packId];
+  const days = content.questBoostDays;
   return [
     ...(content.fragments > 0 ? [fragmentsItem(content.fragments)] : []),
     ...content.items.map(({ kind, count }) => ({
@@ -58,18 +59,17 @@ const packItems = (packId: ShopPackId, questBonusPercent: number | null): readon
       label: words.shop.items[kind].name,
       line: words.shop.itemCount(kind, count),
     })),
-    ...(days > 0 ? benefitItems(questBonusPercent, content.dailyDripFragments, days) : []),
+    ...(days > 0
+      ? benefitItems(questBonusPercent, nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS, days)
+      : []),
   ];
 };
 
+const KNIGHT_SKINS = Object.values(ASPECT_KNIGHT_SKINS);
+
 const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
+  benefitItem(troopSkinMeaning(KNIGHT_SKINS[0]!), words.armySkins.knight, words.armySkins.matches),
   ...benefitItems(questBonusPercent, nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS, null),
-  {
-    icon: realmSkinIcon(SEASON_ONE_REALM_SKINS[0]!, RealmLevels.Kingdom),
-    figure: formatExact(SEASON_ONE_REALM_SKINS.length),
-    label: words.shop.aspectSkins,
-    line: words.shop.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
-  },
 ];
 
 export const fragmentsItem = (fragments: number): OfferItem => ({
@@ -81,12 +81,6 @@ export const fragmentsItem = (fragments: number): OfferItem => ({
 
 export const purchaseItems = (purchase: ShopPurchase, questBonusPercent: number | null): readonly OfferItem[] =>
   purchase.kind === "seal" ? sealItems(questBonusPercent) : packItems(purchase.packId, questBonusPercent);
-
-export const packHoldsSeveralKinds = (packId: ShopPackId): boolean =>
-  SHOP_PACK_CONTENTS[packId].items.length + (SHOP_PACK_CONTENTS[packId].fragments > 0 ? 1 : 0) > 1;
-
-export const packContents = (packId: ShopPackId): readonly { kind: ShopItemKind; count: number }[] =>
-  SHOP_PACK_CONTENTS[packId].items;
 
 const readAccountItemCount = (
   store: Pick<NativeFactStore, "get">,
@@ -103,6 +97,8 @@ export const readAccountItems = (
   StaminaRefill: readAccountItemCount(store, gameId, account, "StaminaRefill"),
   OathReroll: readAccountItemCount(store, gameId, account, "OathReroll"),
   FillRelics: readAccountItemCount(store, gameId, account, "FillRelics"),
+  Sword: readAccountItemCount(store, gameId, account, "Sword"),
+  Shield: readAccountItemCount(store, gameId, account, "Shield"),
 });
 
 export interface RealmBag {
@@ -113,7 +109,7 @@ export interface RealmBag {
 export const readRealmBag = (store: NativeFactStore, gameId: number, account: bigint): RealmBag => {
   const held = readAccountItems(store, gameId, account);
   return {
-    items: SHOP_ITEM_KINDS.map((kind) => ({ kind, count: held[kind] })),
+    items: shopItemKindsIn(store, gameId).map((kind) => ({ kind, count: held[kind] })),
     sealed: readSealHolder(store, gameId, account),
   };
 };
@@ -122,20 +118,8 @@ export const readPackClaimed = (
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   account: bigint,
-  packId: ShopPackId,
+  packId: PackForSale,
 ): boolean => store.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true;
-
-export const readGiftSealPurchaseCount = (
-  store: Pick<NativeFactStore, "rows">,
-  gameId: number,
-  buyer: bigint,
-): number => {
-  let count = 0;
-  for (const row of store.rows("GiftSealPurchase")) {
-    if (row.game_id === gameId && row.buyer === buyer) count += 1;
-  }
-  return count;
-};
 
 export const useAccountItemCount = (kind: ShopItemKind): number | undefined => {
   const address = useGame().account?.account?.address;

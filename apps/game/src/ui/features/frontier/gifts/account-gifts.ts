@@ -1,5 +1,5 @@
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
-import type { NativeFactStore, ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { isPackForSale, type NativeFactStore, type PackForSale } from "@bibliothecadao/eternum/game-client";
 import { creditKeyOf, giftLine, SEAL_CREDIT, sealGiftLine, type SentGift } from "@realms-world/identity";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -10,7 +10,7 @@ type GiftOf<Kind extends string, Fields = object> = { kind: Kind; line: string; 
 
 export type AccountGift =
   | GiftOf<"fragments", { amount: number }>
-  | GiftOf<"pack", { packId: ShopPackId }>
+  | GiftOf<"pack", { packId: PackForSale }>
   | GiftOf<"seal">
   | GiftOf<"bunker", { amount: number }>;
 
@@ -47,8 +47,10 @@ export const readAccountGifts = (
     else take(creditKeyOf(BigInt(row.id)), line, (reason) => ({ kind: "fragments", line, amount, reason }));
   }
   for (const row of ownRows(store.rows("PackCredit"), at)) {
+    const packId = row.pack_id;
+    if (!isPackForSale(packId)) continue;
     const line = giftLine(at.gameId, BigInt(row.id));
-    take(creditKeyOf(BigInt(row.id)), line, (reason) => ({ kind: "pack", line, packId: row.pack_id, reason }));
+    take(creditKeyOf(BigInt(row.id)), line, (reason) => ({ kind: "pack", line, packId, reason }));
   }
   if (store.get("Seal", { game_id: at.gameId, account: at.account })) {
     const line = sealGiftLine(at.gameId);
@@ -64,5 +66,15 @@ const isSentHere = (gift: SentGift, at: GiftAccount) =>
   (gift.gameId === null || gift.gameId === at.gameId) &&
   (gift.chainId === null || BigInt(gift.chainId) === BigInt(at.chainId));
 
-const reasonOf = ({ reason }: SentGift): string | null =>
-  reason === null ? null : reason.kind === "label" ? reason.label : words.gifts.friendReached(reason.friend);
+const reasonOf = ({ reason }: SentGift): string | null => {
+  switch (reason?.kind) {
+    case undefined:
+      return null;
+    case "label":
+      return reason.label;
+    case "friend":
+      return words.gifts.friendReached(reason.friend);
+    case "inviter":
+      return words.gifts.sharedWithInviter(reason.inviter);
+  }
+};

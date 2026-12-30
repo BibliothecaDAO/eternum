@@ -20,11 +20,13 @@ import {
   CHANNELS,
   launchUrlIn,
   presentAsChannel,
+  presentAsSmallPhone,
 } from "./client-playtest/channel.mjs";
 import { clickToResultTable } from "./client-playtest/click-latency.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
 import { sourceLocator } from "./client-playtest/source-locator.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
+import { DESKTOP_MIN_WIDTH, MAP_SHARE_EXPRESSION } from "./client-playtest/hud-layout.mjs";
 import {
   assertInTargetGame,
   buildLabGameUrl,
@@ -36,7 +38,6 @@ import {
   deriveBootMetrics,
   evaluatePlaytestSummary,
   failed,
-  hasEntryFinished,
   hasLabPageFinished,
   LAB_PAGE_READY_WATCH,
   RENDERER_MODES,
@@ -64,6 +65,7 @@ import { holdProfiles } from "./client-playtest/profile-lock.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { readUntil, watchFor } from "./client-playtest/wait.mjs";
+import { GAME_PLAYABLE } from "./proof-wait.mjs";
 import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 
 /**
@@ -189,7 +191,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd(), env = proce
     player,
     ally,
     otherDevice,
-    signedInOnly: argv.includes("--signed-in-only"),
+    signedInOnly: argv.includes("--signed-in-only") || Boolean(env.FLOW_JOB),
     allyStorageState: allyStorageState ? resolve(callerDir, allyStorageState) : null,
     storageState: storageState ? resolve(callerDir, storageState) : null,
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
@@ -230,7 +232,8 @@ export function buildRunUrl({ baseUrl, channel = "web", game, player, rendererMo
 function buildStepsUrl({ baseUrl, game, player, rendererMode, stepSet }) {
   const { devOverlays = false } = STEP_SETS[stepSet];
   if (game.page) return buildLabPageUrl({ baseUrl, path: game.page, rendererMode });
-  if (game.lab) return buildLabGameUrl({ baseUrl, scenario: game.lab, rendererMode, devOverlays });
+  if (game.lab)
+    return buildLabGameUrl({ baseUrl, scenario: game.lab, rendererMode, devOverlays, spectate: game.spectate });
   if (player || game.home) return buildPlayerHomeUrl({ baseUrl, rendererMode, devOverlays });
   return buildPlaytestUrl({ baseUrl, chainId: game.chainId, gameId: game.gameId, rendererMode, devOverlays });
 }
@@ -279,7 +282,7 @@ async function main(argv) {
     output.game = stepsGame.home
       ? { home: true }
       : stepsGame.lab
-        ? { chainId: stepsGame.chainId, gameId: stepsGame.gameId, mode: stepsGame.mode, lab: stepsGame.lab }
+        ? stepsGame
         : stepsGame.page
           ? { page: stepsGame.page }
           : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
@@ -314,7 +317,7 @@ async function main(argv) {
 
 /** The summary is written whatever happened: a failed start or a cancel leaves a structured reason beside the log. */
 export function finish({ options, output, owner, results, runDir }) {
-  const judged = options ? judgeRuns(results, options) : {};
+  const judged = options ? judgeRuns(results, options, output.game) : {};
   const gateFailures = judged.gateEvaluation?.failures ?? [];
   const failures = [...gateFailures, ...owner.releaseFailures.map((failure) => `release failed: ${failure}`)];
   if (output.failure) failures.unshift(`${output.failure.stage} failed: ${output.failure.error}`);
@@ -350,9 +353,12 @@ function describeSource() {
   return { commit: git("rev-parse", "HEAD"), branch: git("rev-parse", "--abbrev-ref", "HEAD"), changed };
 }
 
-function judgeRuns(results, options) {
+function judgeRuns(results, options, game) {
   const summary = summarizePlaytestResults(results);
-  const gateEvaluation = evaluatePlaytestSummary(summary, { entryReadyTimeoutMs: options.timeoutMs });
+  const gateEvaluation = evaluatePlaytestSummary(summary, {
+    entryReadyTimeoutMs: options.timeoutMs,
+    isLabGame: Boolean(game?.lab),
+  });
   return {
     byMode: summary.byMode,
     excluded: summary.excluded,
@@ -478,8 +484,7 @@ async function playRun(context) {
     if (profileBoot) await startCpuProfile(devTools);
     if (!player) browser.run(["open", record.url]);
     if (game.page) browser.run(["eval", LAB_PAGE_READY_WATCH]);
-    const entered =
-      player && !game.home ? await enterAsPlayer(browser, owner, timeoutMs, { card: stepsGame.card, game }) : null;
+    const entered = player && !game.home ? await enterAsPlayer(browser, owner, timeoutMs, game) : null;
     // A game entered from the home page is entered by the first step, which times that entry; the boot runs to after it.
     const entering = game.home ? steps : stepsGame.entersFromHome ? steps.slice(0, 1) : [];
     await playSteps(entering, 0);
@@ -495,7 +500,7 @@ async function playRun(context) {
         locate: context.locateSource,
       }),
     );
-    browser.screenshot(join(runDir, `${label}-00-boot.png`));
+    browser.screenshot(join(runDir, `${label}-00-boot.jpg`));
     if (context.channel === "app-store") assertAppStorePage(browser);
     record.walletInvitation = await continueWithoutWallet(browser, owner);
     if (player) record.daySummary = await continuePastTheDaySummary(browser, owner, ENTRY_DAY_SUMMARY_WAIT_MS);
@@ -507,7 +512,7 @@ async function playRun(context) {
     record.error = error.message;
     record.cancelled = error instanceof Cancelled;
     // What the page showed when the run stopped: a failure before the first step has no step screenshot.
-    record.failedScreenshot = readSafely(() => takeScreenshot(browser, join(runDir, `${label}-failed.png`)));
+    record.failedScreenshot = readSafely(() => takeScreenshot(browser, join(runDir, `${label}-failed.jpg`)));
   } finally {
     clearInterval(sampler);
     record.loadSamples.push(loadavg()[0]);
@@ -570,12 +575,12 @@ async function preparePage(context, page, storageState) {
   browser.openOwnTab();
   browser.run(["open", `about:blank#${label}-${process.pid}`]);
   const phone = Boolean(context.cdpUrl) && browser.read("navigator.maxTouchPoints") > 0;
-  if (storageState) browser.run(["state", "load", storageState]);
-  if (!phone) browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   page.devTools = await openPageDevTools(browser);
   releases.push(owner.adopt(`DevTools ${label}`, () => page.devTools.close()));
   await page.devTools.send("ServiceWorker.enable");
   await presentAsChannel(page.devTools, context.channel);
+  if (STEP_SETS[context.stepSet].phonesAreSmall && VIEWPORT.width < DESKTOP_MIN_WIDTH)
+    await presentAsSmallPhone(page.devTools);
   if (context.clientAtOrigin) {
     page.clientAtOrigin = await serveClientAtOrigin({
       cdpUrl: page.devTools.cdpUrl,
@@ -585,6 +590,8 @@ async function preparePage(context, page, storageState) {
     });
     releases.push(owner.adopt(`client at origin ${label}`, () => page.clientAtOrigin.stop()));
   }
+  if (storageState) browser.run(["state", "load", storageState]);
+  if (!phone) browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   if (phone) await playAsPhone(page);
   else await touchAtPhoneWidth(page.devTools, VIEWPORT.width);
   if (context.deviceScale !== 1) await emulateDeviceScale(page.devTools, context.deviceScale);
@@ -596,14 +603,14 @@ async function preparePage(context, page, storageState) {
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
 async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, locate, send, sessionMs }) {
-  const screenshot = `${base}.png`;
+  const screenshot = `${base}.jpg`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
   let probe = null;
   try {
     await devTools.send("HeapProfiler.collectGarbage");
     startedOn = JSON.parse(browser.eval(`window.__playtest.step(${JSON.stringify(step.name)})`));
-    const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.png`);
+    const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.jpg`);
     if (profiled) await startCpuProfile(devTools);
     attempt.played =
       (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, send, sessionMs })) ?? {};
@@ -617,7 +624,15 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     probe = JSON.parse(browser.eval(`window.__playtest.read(${sameDocument ? startedOn.t : 0})`));
     const window = { from: sameDocument ? startedOn.t : 0, to: probe.steps.at(-1)?.t ?? probe.now };
     const actionLatency = browser.read(ACTION_LATENCY_EXPRESSION);
-    const verdict = await step.verify({ seen, played: attempt.played, screenshot, probe, window, actionLatency });
+    const verdict = await step.verify({
+      seen,
+      played: attempt.played,
+      screenshot,
+      probe,
+      window,
+      actionLatency,
+      mapShare: () => browser.read(MAP_SHARE_EXPRESSION),
+    });
     return {
       probe,
       summary: {
@@ -674,7 +689,11 @@ function writeRunEvidence({ browser, context, record }) {
   const consoleOutput = browser.run(["console"], { allowFailure: true });
   writeFileSync(join(context.runDir, `${record.label}-console.log`), `${consoleOutput}\n`);
   const provokedErrors = record.steps.flatMap(({ summary }) => summary.played?.provokedErrors ?? []);
-  const errors = collectBrowserErrors(browser.run(["errors"], { allowFailure: true }), consoleOutput, provokedErrors);
+  const errors = collectBrowserErrors(
+    browser.run(["errors", "--json"], { allowFailure: true }),
+    consoleOutput,
+    provokedErrors,
+  );
   const boot = record.boot ?? {};
   const rpcSends = record.rpcSends?.() ?? [];
   const bootOk =
@@ -698,6 +717,7 @@ function writeRunEvidence({ browser, context, record }) {
     machine: {
       cpus: availableParallelism(),
       gpu: context.gpu,
+      attached: Boolean(context.cdpUrl),
       drewOnIntegratedGpu: context.integratedGpu ? drewOn(renderer, context.integratedGpu.gpu) : null,
       network: context.network ?? null,
       loadAverageMax: Math.max(...record.loadSamples),
@@ -827,7 +847,7 @@ function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
 }
 
 const hasBootFinished = (snapshot, game) =>
-  game.home || (game.page ? hasLabPageFinished(snapshot) : hasEntryFinished(snapshot));
+  game.home || (game.page ? hasLabPageFinished(snapshot) : snapshot.playable === true);
 
 const lastProbe = (record) => record.steps.findLast(({ probe }) => probe)?.probe ?? record.bootProbe;
 
@@ -898,6 +918,7 @@ const ENTRY_SNAPSHOT_EXPRESSION = `JSON.stringify((() => {
       ? null
       : Math.round(performance.now() - window.__eternumGameEntryStartMs),
     milestones: window.__eternumGameEntryTimeline ?? [],
+    playable: ${GAME_PLAYABLE},
     navigationTiming: navigation
       ? {
           domComplete: Math.round(navigation.domComplete),

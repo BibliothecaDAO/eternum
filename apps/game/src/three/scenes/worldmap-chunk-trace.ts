@@ -9,7 +9,6 @@ export type WorldmapChunkTraceEvent =
   | "mouse_chunk_leave"
   | "projection_tiles_synced"
   | "chunk_presentation_timeout"
-  | "chunk_transition_hard_timeout"
   | "terrain_shell_started"
   | "terrain_shell_committed"
   | "terrain_shell_replaced"

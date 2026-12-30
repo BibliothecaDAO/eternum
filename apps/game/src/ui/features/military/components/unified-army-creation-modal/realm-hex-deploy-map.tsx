@@ -3,7 +3,7 @@ import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { requireBiomeColor, resolveBiomeTypeFromId } from "@/three/managers/biome-colors";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { Direction } from "@bibliothecadao/types";
+import { message, Direction } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 /** One of the six tiles beside the structure, as spawnRing reads it, with the biome the map paints it in. */
@@ -91,7 +91,7 @@ export const RealmHexDeployMap = ({
   return (
     <div className="flex-1 rounded-xl border border-hud-line p-1.5">
       {!ring.some((tile) => tile.open) ? (
-        <HudNotice tone="bad" line="No adjacent tiles" />
+        <HudNotice tone="bad" line={message("notice.noAdjacent")} />
       ) : (
         <>
           <svg
@@ -156,7 +156,7 @@ export const RealmHexDeployMap = ({
               );
             })}
           </svg>
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-hud-label uppercase tracking-wider text-hud-cue">
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-hud-label tracking-wider text-hud-cue">
             <span className="inline-flex items-center gap-1">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-hud-good" />
               {words.armyCreation.free}

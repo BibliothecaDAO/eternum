@@ -5,23 +5,30 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { pinsOrder } from "@/three/scenes/worldmap-order-request";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
-import { realmWait, staminaWaitSeconds, type Wait } from "@/ui/design-system/kit/reasons";
+import { realmWait, staminaWaitSeconds, type Stock, type Wait } from "@/ui/design-system/kit/reasons";
+import { knownAmount } from "@/ui/utils/utils";
 import { orderFood } from "./order-tip";
 import {
   type ActionPath,
   ActionPaths,
   ActionType,
   configManager,
-  divideByPrecision,
+  FELT_CENTER,
   getBalance,
   ResourceManager,
   StaminaManager,
 } from "@bibliothecadao/eternum";
+import {
+  type AmbushingFoes,
+  ambushingFoesAt,
+  DARK_GROWTH_MODELS,
+  darkGrowthPercent,
+} from "@bibliothecadao/eternum/expeditions";
 import { resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { ResourcesIds, type Troops } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
+const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS, ...DARK_GROWTH_MODELS] as const;
 
 /** A cost the army or its realm pays, held against what it has, with the exact wait when it is short. */
 export type Cost = { cost: number; held: number | undefined; wait: Wait | undefined };
@@ -32,6 +39,8 @@ export type ArmyOrder = {
   target: { col: number; row: number };
   stamina: Cost;
   wheat: Cost;
+  guardGrowth?: number;
+  ambush?: AmbushingFoes;
 };
 
 /** Whether a cost is covered now; unknown is never covered. */
@@ -42,6 +51,15 @@ export const isCovered = ({ cost, held }: Cost): boolean => held !== undefined &
  * when that tile is one to explore or move to. Null otherwise.
  */
 export const useArmyOrder = (): ArmyOrder | null => useOrderAt(useUIStore((state) => state.entityActions.hoveredHex));
+
+export const useIsOrderOpen = (): boolean =>
+  useUIStore(({ entityActions: { selectedEntityId, actionPaths, hoveredHex, nextOrder } }) => {
+    if (selectedEntityId === null) return false;
+    return (
+      nextOrder?.entityId === selectedEntityId ||
+      (hoveredHex !== null && pinsOrder(actionPaths.get(ActionPaths.posKey(hoveredHex, true))))
+    );
+  });
 
 /** The selected army's order at a tile (normalized), when it can explore or move there; null otherwise. */
 export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrder | null => {
@@ -55,6 +73,11 @@ export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrd
   );
   return useTickSelection(ORDER_MODELS, select);
 };
+
+const contractHexOf = ({ col, row }: { col: number; row: number }) => ({
+  col: col + FELT_CENTER(),
+  row: row + FELT_CENTER(),
+});
 
 const readOrderAt = (
   store: NativeFactStore,
@@ -80,7 +103,7 @@ const readOrderAt = (
   const staminaHeld = Number(StaminaManager.getStamina(troops, tick).amount);
   // Frontier's preset charges no fish; the wheat is the order's whole food.
   const wheatCost = orderFood(path, troops).wheat;
-  const wheat = realmWheat(store, safeInteger(army.owner), tick);
+  const wheat = realmStock(store, safeInteger(army.owner), ResourcesIds.Wheat, tick);
 
   return {
     kind: explore ? "explore" : "move",
@@ -90,7 +113,9 @@ const readOrderAt = (
       held: staminaHeld,
       wait: staminaHeld < staminaCost ? staminaWaitFor(troops, staminaCost, tick) : undefined,
     },
-    wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat.held, wheatCost, wheat.perHour) },
+    wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat, wheatCost) },
+    guardGrowth: explore ? darkGrowthPercent(store, gameId, contractHexOf(target)) : undefined,
+    ambush: explore ? ambushingFoesAt(store, gameId, contractHexOf(target)) : undefined,
   };
 };
 
@@ -121,17 +146,16 @@ const readArmyStamina = (store: NativeFactStore, explorerId: number, need: numbe
 const staminaWaitFor = (troops: Troops, need: number, timestamp: number): number | undefined =>
   staminaWaitSeconds(StaminaManager.getStaminaWait(troops, need, timestamp));
 
-export const realmWheat = (
+export const realmStock = (
   store: Parameters<typeof getBalance>[3],
   realmId: number,
+  resource: ResourcesIds,
   tick: number,
-): { held: number | undefined; perHour: number | undefined } => {
-  const balance = getBalance(realmId, ResourcesIds.Wheat, tick, store).balance;
-  return {
-    held: balance === undefined ? undefined : divideByPrecision(balance, false),
-    perHour: new ResourceManager(store, realmId).wheatPerHour(tick),
-  };
-};
+): Stock => ({
+  held: knownAmount(getBalance(realmId, resource, tick, store).balance),
+  perHour: realmPerHour(store, realmId, resource, tick),
+  limit: knownAmount(new ResourceManager(store, realmId).storeLimit(resource)),
+});
 
 /** What the realm makes of a resource an hour at the rates running now; undefined where it holds none of it. */
 export const realmPerHour = (
@@ -139,7 +163,9 @@ export const realmPerHour = (
   realmId: number,
   resourceId: ResourcesIds,
   tick: number,
-): number | undefined => {
-  const production = new ResourceManager(store, realmId).productionData(resourceId, tick);
+): number | undefined => madePerHour(new ResourceManager(store, realmId), resourceId, tick);
+
+export const madePerHour = (manager: ResourceManager, resourceId: ResourcesIds, tick: number): number | undefined => {
+  const production = manager.productionData(resourceId, tick);
   return production && production.productionPerSecond * 3_600;
 };

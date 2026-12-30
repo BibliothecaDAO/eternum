@@ -14,7 +14,9 @@ import { PWA_PRECACHE_BUDGET_BYTES, PWA_PRECACHE_FILES } from "./build/pwa-asset
 import { createPwaReleasePlugin } from "./build/pwa-release";
 import { appIdentity, appIdentityHtml } from "./build/app-identity-html";
 import { STAGING_ORIGIN } from "./src/config/app-address";
+import { openingMist } from "./build/opening-mist";
 import { hashedModels } from "./build/hashed-models";
+import { makeLauncherGrounds, servedLauncherGrounds } from "./build/launcher-grounds";
 import { assetLinks } from "./build/asset-links";
 import { labArtwork } from "./build/lab-artwork";
 import { isDevEnvironment } from "./src/shell/frame/environment";
@@ -29,14 +31,17 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
   const identity = appIdentity(isDevEnvironment(appEnv.VITE_PUBLIC_ENVIRONMENT));
   const enableAnalyzer = process.env.ANALYZE === "true";
   const rendererViteAliases = resolveRendererViteAliases();
+  const apiOrigin = process.env.PLAYTEST_API_ORIGIN ?? STAGING_ORIGIN;
   const plugins = [
     llmTxtPlugin(),
     refuseRetiredVariables(),
     refuseStalePackages(resolve(__dirname, "../..")),
     labArtwork(isDevEnvironment(appEnv.VITE_PUBLIC_ENVIRONMENT)),
-    hashedModels(),
+    hashedModels(makeLauncherGrounds),
+    servedLauncherGrounds(),
     assetLinks(),
     appIdentityHtml(identity),
+    openingMist(),
     svgr({ dimensions: false, svgo: false, typescript: true }),
     react(),
   ];
@@ -83,7 +88,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
           id: "/",
           name: identity.name,
           short_name: identity.name,
-          description: "Fully onchain strategy: Frontier expeditions and Blitz battles",
+          description: identity.description,
           theme_color: SHELL_COLORS.ground,
           background_color: SHELL_COLORS.ground,
           display: "standalone",
@@ -127,11 +132,11 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
       // server so the browser still sees one origin; the Origin header is rewritten because the Worker trusts only its own.
       proxy: {
         "/api": {
-          target: STAGING_ORIGIN,
+          target: apiOrigin,
           changeOrigin: true,
           // Chat's room and inbox are sockets under the same /api.
           ws: true,
-          headers: { origin: STAGING_ORIGIN },
+          headers: { origin: apiOrigin },
           cookieDomainRewrite: "",
         },
       },
@@ -185,7 +190,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
             if (id.includes("vite/preload-helper")) return "react-vendor";
             if (!id.includes("node_modules")) return undefined;
             if (/node_modules\/three\//.test(id)) return "three";
-            if (/node_modules\/(starknet|@cartridge|@starknet-react|@scure|@noble)\//.test(id)) return "blockchain";
+            if (/node_modules\/(starknet|@starknet-react|@scure|@noble)\//.test(id)) return "blockchain";
             if (
               /node_modules\/(react|react-dom|react-router|react-router-dom|@tanstack\/react-query|zustand|scheduler)\//.test(
                 id,

@@ -7,43 +7,58 @@ jobs:
   workers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [realms, services]
     permissions:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build identity and notification contracts
-        run: |
-          pnpm run build:packages
+        run: pnpm run build:packages
       - name: Verify policy against the generated event inventory
+        if: matrix.part == 'services'
         run: pnpm --dir packages/notifications test
       - name: Verify authenticated preference transport
+        if: matrix.part == 'services'
         run: pnpm --dir packages/identity test
       - name: Test the identity Worker on D1
+        if: matrix.part == 'realms'
         run: pnpm --dir apps/realms test
+      - name: Test the guardian Worker
+        if: matrix.part == 'services'
+        run: pnpm --dir apps/guardian test
       - name: Test the launch Worker on D1
+        if: matrix.part == 'services'
         run: pnpm --dir apps/launch-service test
       - name: Test the admin Worker behind Access, on D1 and R2
+        if: matrix.part == 'services'
         run: pnpm --dir apps/admin test
       - name: Test value relay and independent payout checks
+        if: matrix.part == 'services'
         run: pnpm --dir apps/value-relay test
       - name: Test shared ledger readers
+        if: matrix.part == 'services'
         run: pnpm --dir packages/value-ledger test
       - name: Test independent status publication
+        if: matrix.part == 'services'
         run: pnpm --dir apps/status-monitor test
       - name: Typecheck services
+        if: matrix.part == 'services'
         run: |
           pnpm --dir apps/realms typecheck
           pnpm --dir apps/guardian typecheck

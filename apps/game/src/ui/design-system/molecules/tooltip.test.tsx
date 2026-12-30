@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
-import { showArmyDeploymentTooltip } from "@/three/scenes/worldmap-army-deployment";
 import { Tooltip, clampTooltipCoordinates } from "./tooltip";
 
 vi.mock("@/utils/can-issue-orders", () => ({
@@ -67,26 +66,6 @@ describe("Tooltip viewport clamping", () => {
       expect(tip).not.toBeNull();
       expect(tip?.style.left).toBe("162px");
       expect(tip?.style.top).toBe("360px");
-    } finally {
-      widthSpy.mockRestore();
-      heightSpy.mockRestore();
-    }
-  });
-
-  it("clamps army deployment tooltips using measured tip width instead of a caller-side width guess", () => {
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
-    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
-    const widthSpy = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(180);
-    const heightSpy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(36);
-    try {
-      act(() => {
-        showArmyDeploymentTooltip({ x: 250, y: 360 });
-        root.render(<Tooltip />);
-      });
-      const tip = document.getElementById("tooltip-root");
-      expect(tip).not.toBeNull();
-      expect(tip?.style.left).toBe("202px");
-      expect(tip?.style.top).toBe("318px");
     } finally {
       widthSpy.mockRestore();
       heightSpy.mockRestore();

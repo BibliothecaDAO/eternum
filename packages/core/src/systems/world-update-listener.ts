@@ -1,5 +1,5 @@
 import { safeInteger } from "../utils/safe-integer";
-import { BuildingType, type ID, type ResourcesIds } from "@bibliothecadao/types";
+import { type ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import type { GameClientSetup } from "../client/game-client";
 import { configManager } from "../managers/config-manager";
 import { isSharedChestStory } from "../sync/model-manifest";
@@ -8,11 +8,11 @@ import { siteKindOf } from "../utils/expeditions";
 import type {
   BattleEventSystemUpdate,
   BattleTroops,
-  BuildingSystemUpdate,
   ExplorerRewardSystemUpdate,
+  PlacedFighter,
   SitePayoutSystemUpdate,
 } from "./types";
-import { battleSidesOf } from "./battle-sides";
+import { battleSidesOf, fightSidesOf, isAmbush } from "./battle-sides";
 
 type Fields = Record<string, unknown>;
 const fields = (value: unknown): Fields | undefined =>
@@ -28,26 +28,6 @@ const integer = (value: unknown): number => {
 /** Current facts drive scene updates; deduplicated runtime events drive transient effects. */
 export class WorldUpdateListener {
   constructor(private readonly setup: GameClientSetup) {}
-
-  get Buildings() {
-    return {
-      onBuildingUpdate: (structureId: ID, callback: (value: BuildingSystemUpdate) => void): (() => void) =>
-        this.setup.store.subscribe((changes) => {
-          for (const change of changes) {
-            if (change.model !== "Building") continue;
-            const row = change.current ?? change.previous;
-            if (!row || row.game_id !== configManager.getActiveGameId() || row.structure_id !== BigInt(structureId))
-              continue;
-            callback({
-              buildingType: change.current?.category ?? BuildingType.None,
-              innerCol: row.inner_col,
-              innerRow: row.inner_row,
-              paused: change.current?.paused ?? false,
-            });
-          }
-        }),
-    };
-  }
 
   private onStory(name: string, callback: (payload: Fields, event: Fields) => void): () => void {
     return this.setup.store.subscribeEvents((event) => {
@@ -72,19 +52,33 @@ export class WorldUpdateListener {
           const transaction = transactionOf(value);
           const unpaired = waiting?.transaction !== transaction ? waiting : undefined;
           if (unpaired) waiting = undefined;
-          const payload = event.model === "StoryEvent" ? fields(fields(value.story)?.SitePayout) : undefined;
+          const story = event.model === "StoryEvent" ? fields(value.story) : undefined;
+          const payload = fields(story?.SitePayout);
+          const pet = fields(story?.PetFreed);
           if (payload) {
             const unanswered = waiting;
             waiting = undefined;
             waiting = { transaction, clear: paidSite(payload, value), shared: isSharedChestStory(value) };
             if (unanswered)
               throw new Error(`Site payout ${unanswered.clear.siteId} arrived without its winning battle`);
+          } else if (
+            pet &&
+            waiting &&
+            waiting.clear.siteId === integer(pet.site_id) &&
+            waiting.clear.explorerId === integer(pet.explorer_id)
+          ) {
+            waiting.clear.freedPet = {
+              home: integer(pet.structure_id),
+              id: BigInt(String(pet.pet_id)),
+              kind: integer(pet.kind),
+              looks: BigInt(String(pet.looks)),
+            };
           } else if (event.model === "BattleEvent" && waiting) {
             const payout = waiting;
             waiting = undefined;
-            if (payout.clear.siteId !== integer(value.defender_id))
+            if (payout.clear.siteId !== integer(fightSidesOf(value).guardId))
               throw new Error(`Site payout ${payout.clear.siteId} arrived without its winning battle`);
-            callback({ ...payout.clear, ...wonExchange(value) });
+            callback({ ...payout.clear, coord: siteTileOf(value) });
           }
           if (unpaired && !unpaired.shared)
             throw new Error(`Site payout ${unpaired.clear.siteId} arrived without its winning battle`);
@@ -149,6 +143,8 @@ export class WorldUpdateListener {
               defenderId,
               attackerOwner,
               defenderOwner,
+              ambush: isAmbush(battle),
+              placed: placedFighterOf(battle),
               ...rawTroopsOf(battle),
               maxReward,
               timestamp: integer(battle.timestamp),
@@ -158,6 +154,18 @@ export class WorldUpdateListener {
     };
   }
 }
+
+const placedFighterOf = (battle: Fields): PlacedFighter => {
+  const { attacker, defender } = battleSidesOf(battle);
+  const [entityId, side] = isAmbush(battle) ? [battle.attacker_id, attacker] : [battle.defender_id, defender];
+  const coord = fields(battle.coord);
+  if (!coord) throw new Error("Malformed battle");
+  return {
+    entityId: integer(entityId),
+    coord: { x: integer(coord.x), y: integer(coord.y) },
+    troops: side.category as TroopType,
+  };
+};
 
 const rawTroopsOf = (battle: Fields): { attacker: BattleTroops; defender: BattleTroops } => {
   const { attacker, defender } = battleSidesOf(battle);
@@ -174,7 +182,7 @@ const transactionOf = (event: Fields): string => {
   return hash;
 };
 
-type PaidSite = Omit<SitePayoutSystemUpdate, "coord" | "troopsLost">;
+type PaidSite = Omit<SitePayoutSystemUpdate, "coord">;
 
 /** What a SitePayout story says by itself: who cleared which site, and what it paid. */
 const paidSite = (payload: Fields, story: Fields): PaidSite => {
@@ -189,15 +197,10 @@ const paidSite = (payload: Fields, story: Fields): PaidSite => {
   };
 };
 
-/** What the winning battle adds: the site's tile and the whole troops the army lost taking it. */
-const wonExchange = (battle: Fields): Pick<SitePayoutSystemUpdate, "coord" | "troopsLost"> => {
-  const { attacker } = battleSidesOf(battle);
+const siteTileOf = (battle: Fields): SitePayoutSystemUpdate["coord"] => {
   const coord = fields(battle.coord);
   if (!coord) throw new Error("Malformed battle");
-  return {
-    coord: { x: integer(coord.x), y: integer(coord.y) },
-    troopsLost: divideByPrecision(Number(attacker.before - attacker.after)),
-  };
+  return { x: integer(coord.x), y: integer(coord.y) };
 };
 
 /** The receipt carries what was paid: a ruin's LORDS included, even when its chest expired and paid zero. */

@@ -11,10 +11,10 @@ export const clampCycleProgress = (progress: number): number => {
   return Math.min(Math.max(progress, MIN_CYCLE_PROGRESS), MAX_CYCLE_PROGRESS);
 };
 
-export function resolveDayCycleProgress(timestamp: number, armyTickSeconds: number): number {
-  if (!Number.isFinite(armyTickSeconds) || armyTickSeconds <= 0) throw new Error("Army tick duration is unavailable");
-  const daySeconds = armyTickSeconds * 6;
-  return ((timestamp % daySeconds) / daySeconds) * 100;
+const DAY_CYCLE_SECONDS = 360;
+
+export function resolveDayCycleProgress(timestamp: number): number {
+  return ((timestamp % DAY_CYCLE_SECONDS) / DAY_CYCLE_SECONDS) * 100;
 }
 
 export const DAY_PHASE_PROGRESS = {
@@ -59,7 +59,6 @@ export function groundLightStrength(onSurface: boolean, cycleProgress: number): 
   return hearthStrength(onSurface ? cycleProgress : DAY_PHASE_PROGRESS.afternoon);
 }
 
-/** The renderer's day: six phases, one per army tick, so a phase's length is the tick length. */
 const DAY_PHASES = [
   { name: "Night", start: 0 },
   { name: "Dawn", start: DAY_PHASE_PROGRESS.dawn },

@@ -6,6 +6,7 @@
   color: #dce3df;
   color-scheme: dark;
 }
+
 .lab-app[data-capture="true"] {
   --lab-viewport-height: 100dvh;
 }
@@ -89,4 +90,7 @@
 .lab-header button:focus-visible {
   outline: 2px solid #d4b986;
   outline-offset: 2px;
+}
+html[data-screen-holder="place"] .lab-app {
+  display: none;
 }

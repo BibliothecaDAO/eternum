@@ -42,7 +42,7 @@ describe("what the stores sell", () => {
     }
   });
 
-  it("prices direct Ancient Seal checkout at $9.99", () => {
+  it("prices direct Season Pass checkout at $9.99", () => {
     expect(SEAL_PRICE_CENTS).toBe(999);
   });
 

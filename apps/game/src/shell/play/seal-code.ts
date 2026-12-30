@@ -19,6 +19,8 @@ import { type DirectoryGame, useDirectory } from "../herald";
 import { invalidateOwnShares } from "../share/own-shares";
 import { seasonTitle } from "../season";
 
+export const prefilledCode = (search: string): string => new URLSearchParams(search).get("code")?.trim() ?? "";
+
 const sealCodeKey = (owner: string | null) => ["sealCode", owner] as const;
 
 export const useSealCode = (owner: string | null) =>

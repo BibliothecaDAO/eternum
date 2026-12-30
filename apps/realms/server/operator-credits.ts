@@ -91,7 +91,8 @@ export const recordOperatorCredit = (
       `INSERT INTO "operator_credits"
          ("id", "realms_id", "chain_id", "game_id", "kind", "amount", "pack_id", "code_kind", "label", "status", "created_at")
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
-       ON CONFLICT("id", "kind", "chain_id", "game_id") DO UPDATE SET "status" = CASE WHEN ?10 = 'done' THEN 'done' ELSE "status" END`,
+       ON CONFLICT("id", "kind", "chain_id", "game_id") DO UPDATE SET "status" = CASE WHEN ?10 = 'done' THEN 'done' ELSE "status" END,
+         "amount" = COALESCE(?6, "amount")`,
     )
     .bind(
       record.id,

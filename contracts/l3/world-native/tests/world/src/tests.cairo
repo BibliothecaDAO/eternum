@@ -35,21 +35,24 @@ fn row_set_member_and_deleted_have_exact_wire_shapes_and_zero_is_present() {
     fixture.update_troops(key, explorer.troops);
     fixture.destroy(key);
     let events = spy.get_events().emitted_by(deployment.games);
-    assert_eq!(events.events.len(), 4);
+    assert_eq!(events.events.len(), 5);
     let (_, member) = events.events.at(0);
-    let (_, occupancy_deleted) = events.events.at(1);
+    let (_, dark_closed) = events.events.at(1);
+    assert_eq!(dark_closed.keys.span(), array![selector!("MapEvent"), selector!("RowSet"), 1, 'TileOpt'].span());
+    assert_eq!(dark_closed.data.span(), array![4, 1, 0, acting_tile(key).col.into(), 34, 1, 0].span());
+    let (_, occupancy_deleted) = events.events.at(2);
     assert_eq!(
         occupancy_deleted.keys.span(),
         array![selector!("MapEvent"), selector!("RowDeleted"), 1, 'TileOccupancy'].span(),
     );
     assert_eq!(occupancy_deleted.data.span(), array![4, 1, 0, acting_tile(key).col.into(), 34].span());
-    let (_, discovery_deleted) = events.events.at(2);
+    let (_, discovery_deleted) = events.events.at(3);
     assert_eq!(
         discovery_deleted.keys.span(),
         array![selector!("TroopEvent"), selector!("RowDeleted"), 1, 'ArmyDiscovery'].span(),
     );
     assert_eq!(discovery_deleted.data.span(), array![2, 1, key.explorer_id.into()].span());
-    let (_, deleted) = events.events.at(3);
+    let (_, deleted) = events.events.at(4);
     assert_eq!(
         member.keys.span(),
         array![selector!("TroopEvent"), selector!("RowMemberSet"), 1, 'ExplorerTroops', 'troops'].span(),
@@ -73,39 +76,30 @@ fn player_address_matches_the_shared_identity_encoder() {
     let expected: ContractAddress = 0x407fc15527567765913410f7bd285549b7fc2cd7cd2ad7016d8a7f40ffd37e2
         .try_into()
         .unwrap();
-    assert_eq!(crate::games::player_account_address(456, 123.try_into().unwrap(), 789), expected);
+    assert_eq!(crate::games::player_account_address(456, 123.try_into().unwrap(), 789.try_into().unwrap()), expected);
 }
 
 #[test]
-fn initializer_refuses_zero_owner_launcher_class_and_guardian() {
+fn initializer_refuses_zero_owner_class_and_guardian() {
     let d = setup(true);
-    let authentication = IGamesAuthenticationDispatcher { contract_address: d.games }.authentication();
     let release = IReleasesDispatcher { contract_address: d.games }.release(1);
-    for field in 0_u32..4 {
+    for field in 0_u32..3 {
         let owner = if field == 0 {
             0
         } else {
             authority().into()
         };
-        let launcher = if field == 1 {
+        let mut args = array![owner];
+        args.append(if field == 1 {
             0
         } else {
-            authority().into()
-        };
-        let mut args = array![owner, launcher];
-        crate::games::Authentication {
-            account_class: if field == 2 {
-                0.try_into().unwrap()
-            } else {
-                authentication.account_class
-            },
-            guardian_public_key: if field == 3 {
-                0
-            } else {
-                authentication.guardian_public_key
-            },
-        }
-            .serialize(ref args);
+            declare_logic("RealmsAccount").into()
+        });
+        args.append(if field == 2 {
+            0
+        } else {
+            guardian().public_key
+        });
         args.append(1);
         release.serialize(ref args);
         IReleasesDispatcher { contract_address: d.games }.release_classes(1).serialize(ref args);
@@ -163,27 +157,22 @@ fn indirect_or_zero_caller_is_rejected_before_root() {
 
 #[test]
 #[feature("safe_dispatcher")]
-fn account_upgrade_and_non_account_are_rejected_before_identity_read() {
+fn a_contract_that_only_claims_a_realms_id_is_rejected() {
     let d = setup(true);
     let release = play_fixture::pins(d.games, 1);
-    fixtures::IAccountUpgradeDispatcherTrait::upgrade(
-        fixtures::IAccountUpgradeDispatcher { contract_address: d.actor }, declare_logic("AccountUpgradeFixture"),
-    );
-    play_fixture::caller(d.games, d.actor, 100);
-    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "unapproved account class");
-    let (non_account, _) = deploy("AccountUpgradeFixture", @array![]);
-    play_fixture::caller(d.games, non_account, 100);
-    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "unapproved account class");
+    let (impostor, _) = deploy("ImpostorFixture", @array![]);
+    play_fixture::caller(d.games, impostor, 100);
+    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "not a player account");
 }
 
 #[test]
 #[feature("safe_dispatcher")]
-fn foreign_guardian_is_rejected_before_root() {
+fn an_account_of_another_games_is_rejected_before_root() {
     let d = setup(true);
-    let (actor, _) = deploy_player(3, GUARDIAN + 1);
+    let actor = deploy_player(0x9a9e5.try_into().unwrap(), 3);
     let release = play_fixture::pins(d.games, 1);
     play_fixture::caller(d.games, actor, 100);
-    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "foreign guardian");
+    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "not a player account");
 }
 
 #[test]
@@ -308,11 +297,10 @@ fn post_root_failure_rolls_back_child_storage_and_emits_rejection_wire() {
 
 #[test]
 #[feature("safe_dispatcher")]
-fn only_owner_rotates_launcher_and_authentication_is_immutable() {
+fn only_the_owner_rotates_the_launcher() {
     let d = setup(true);
     let roles = IGamesRolesDispatcher { contract_address: d.games };
     let safe = IGamesRolesSafeDispatcher { contract_address: d.games };
-    let authentication = IGamesAuthenticationDispatcher { contract_address: d.games }.authentication();
     assert_eq!(roles.owner(), authority());
     assert_eq!(roles.launcher(), authority());
     start_cheat_caller_address(d.games, d.actor);
@@ -323,15 +311,6 @@ fn only_owner_rotates_launcher_and_authentication_is_immutable() {
     assert!(safe.set_launcher(0.try_into().unwrap()).is_err());
     assert_eq!(roles.launcher(), d.actor);
     assert_eq!(roles.owner(), authority());
-    let current = IGamesAuthenticationDispatcher { contract_address: d.games }.authentication();
-    assert_eq!(current.account_class, authentication.account_class);
-    assert_eq!(current.guardian_public_key, authentication.guardian_public_key);
-    assert!(
-        starknet::syscalls::call_contract_syscall(
-            d.games, selector!("set_authentication"), array![d.actor.into(), d.account_class.into()].span(),
-        )
-            .is_err(),
-    );
 }
 
 #[test]
@@ -343,12 +322,14 @@ fn games_reinitialization_is_rejected_without_changing_authentication_or_state()
     let entry = IGamesAuthenticationDispatcher { contract_address: d.games };
     let authentication = entry.authentication();
     let release = IReleasesDispatcher { contract_address: d.games }.release(1);
-    let mut calldata = array![d.actor.into(), d.actor.into()];
-    authentication.serialize(ref calldata);
+    let mut calldata = array![d.actor.into()];
+    append_accounts(ref calldata);
     calldata.append(1);
     release.serialize(ref calldata);
     IReleasesDispatcher { contract_address: d.games }.release_classes(1).serialize(ref calldata);
     append_vrf_configuration(ref calldata);
+    let (taken, _) = deploy("Games", @calldata);
+    assert_eq!(IGamesRolesDispatcher { contract_address: taken }.owner(), d.actor);
     start_cheat_caller_address(d.games, authority());
     for selector in array![selector!("constructor"), selector!("initializer")] {
         assert!(starknet::syscalls::call_contract_syscall(d.games, selector, calldata.span()).is_err());
@@ -368,7 +349,7 @@ fn an_identity_that_does_not_match_the_account_address_is_rejected() {
     snforge_std::store(d.actor, selector!("realms_id"), array![999].span());
     let release = play_fixture::pins(d.games, 1);
     play_fixture::caller(d.games, d.actor, 100);
-    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "foreign guardian");
+    assert_entry_refusal(d, 1, release, play_fixture::encode(action(d, 1).command), "not a player account");
 }
 
 #[test]
@@ -471,7 +452,7 @@ fn game_registry_wire_contains_only_game_configuration() {
 
 
 #[test]
-fn constructor_vrf_configuration_is_immutable_and_refuses_invalid_inputs() {
+fn the_constructor_sets_the_randomness_key_and_refuses_invalid_inputs() {
     let verifier = declare_logic("Verifier");
     assert_eq!(verifier, crate::vrf_class::VRF_VERIFIER_CLASS_HASH.try_into().unwrap());
     let d = setup_with_host(true, "MapLogic", "TroopFixture", "Games");
@@ -479,22 +460,10 @@ fn constructor_vrf_configuration_is_immutable_and_refuses_invalid_inputs() {
     let key = randomness.vrf_public_key();
     assert_eq!((key.x, key.y), (vrf_key().x, vrf_key().y));
     assert_eq!(randomness.l2_gas_bound(), TEST_L2_GAS_BOUND);
-    start_cheat_caller_address(d.games, authority());
-    assert!(
-        starknet::syscalls::call_contract_syscall(d.games, selector!("set_vrf_public_key"), array![0, 0].span())
-            .is_err(),
-    );
-    assert!(
-        starknet::syscalls::call_contract_syscall(d.games, selector!("set_l2_gas_bound"), array![1].span()).is_err(),
-    );
-    let after = randomness.vrf_public_key();
-    assert_eq!((after.x, after.y), (key.x, key.y));
-    assert_eq!(randomness.l2_gas_bound(), TEST_L2_GAS_BOUND);
-    let authentication = IGamesAuthenticationDispatcher { contract_address: d.games }.authentication();
     let release = IReleasesDispatcher { contract_address: d.games }.release(1);
     for invalid_key in array![true, false] {
-        let mut args = array![authority().into(), authority().into()];
-        authentication.serialize(ref args);
+        let mut args = array![authority().into()];
+        append_accounts(ref args);
         args.append(1);
         release.serialize(ref args);
         IReleasesDispatcher { contract_address: d.games }.release_classes(1).serialize(ref args);
@@ -512,22 +481,29 @@ fn constructor_vrf_configuration_is_immutable_and_refuses_invalid_inputs() {
         assert!(declare("Games").unwrap().contract_class().deploy(@args).is_err());
     }
 }
+mod accounts;
+mod administration;
 mod army_relics;
 mod days;
 mod entity_ids;
 mod fragments;
+mod glory;
+mod ground;
 
 mod lane_interfaces;
+mod layer_vectors;
 
 mod oaths;
 mod progression;
 mod race;
 mod rule_storage;
 mod shared_storage;
+mod skins;
 mod spires;
 mod stamina;
 mod structure_rules;
 mod structure_storage;
+mod surface_land;
 mod terrain;
 mod wire_ids;
 

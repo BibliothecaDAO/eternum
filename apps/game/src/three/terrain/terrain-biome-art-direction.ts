@@ -17,7 +17,6 @@ export interface TerrainBiomeArtDirection {
   family: TerrainBiomeFamily;
   material: {
     macroTintStrength: number;
-    shoreWetness: number;
   };
   motion: {
     windAmplitude: number;
@@ -36,43 +35,43 @@ const FAMILY_DEFAULTS: Record<TerrainBiomeFamily, Omit<TerrainBiomeArtDirection,
   marine: defineFamilyDefaults({
     atmosphere: { haze: 0.3, tint: "#9eb7bd" },
     ecology: { canopyCover: 0, clearingStrength: 0.12, clusterScale: 0.34, undergrowth: 0 },
-    material: { macroTintStrength: 0.04, shoreWetness: 0.8 },
+    material: { macroTintStrength: 0.04 },
     motion: { windAmplitude: 0.08 },
   }),
   coast: defineFamilyDefaults({
     atmosphere: { haze: 0.22, tint: "#d6c294" },
     ecology: { canopyCover: 0.2, clearingStrength: 0.36, clusterScale: 0.24, undergrowth: 0.16 },
-    material: { macroTintStrength: 0.16, shoreWetness: 1 },
+    material: { macroTintStrength: 0.16 },
     motion: { windAmplitude: 0.28 },
   }),
   arid: defineFamilyDefaults({
     atmosphere: { haze: 0.12, tint: "#cda26e" },
     ecology: { canopyCover: 0.04, clearingStrength: 0.32, clusterScale: 0.2, undergrowth: 0.12 },
-    material: { macroTintStrength: 0.2, shoreWetness: 0.2 },
+    material: { macroTintStrength: 0.2 },
     motion: { windAmplitude: 0.24 },
   }),
   open: defineFamilyDefaults({
     atmosphere: { haze: 0.16, tint: "#aab68a" },
     ecology: { canopyCover: 0.15, clearingStrength: 0.42, clusterScale: 0.18, undergrowth: 0.72 },
-    material: { macroTintStrength: 0.16, shoreWetness: 0.12 },
+    material: { macroTintStrength: 0.16 },
     motion: { windAmplitude: 0.52 },
   }),
   temperate: defineFamilyDefaults({
     atmosphere: { haze: 0.22, tint: "#819a82" },
     ecology: { canopyCover: 0.8, clearingStrength: 0.24, clusterScale: 0.13, undergrowth: 0.56 },
-    material: { macroTintStrength: 0.17, shoreWetness: 0.2 },
+    material: { macroTintStrength: 0.17 },
     motion: { windAmplitude: 0.42 },
   }),
   cold: defineFamilyDefaults({
     atmosphere: { haze: 0.32, tint: "#b8c4c1" },
     ecology: { canopyCover: 0.4, clearingStrength: 0.34, clusterScale: 0.16, undergrowth: 0.24 },
-    material: { macroTintStrength: 0.15, shoreWetness: 0.1 },
+    material: { macroTintStrength: 0.15 },
     motion: { windAmplitude: 0.32 },
   }),
   volcanic: defineFamilyDefaults({
     atmosphere: { haze: 0.26, tint: "#8a756d" },
     ecology: { canopyCover: 0.03, clearingStrength: 0.2, clusterScale: 0.11, undergrowth: 0.04 },
-    material: { macroTintStrength: 0.24, shoreWetness: 0.06 },
+    material: { macroTintStrength: 0.24 },
     motion: { windAmplitude: 0.12 },
   }),
 };
@@ -81,7 +80,7 @@ export const TERRAIN_BIOME_ART_DIRECTIONS: Readonly<Record<BiomeType, TerrainBio
   [BiomeType.Underground]: art("cold", { ecology: { canopyCover: 0, undergrowth: 0 }, motion: { windAmplitude: 0 } }),
   [BiomeType.None]: art("open", {
     ecology: { canopyCover: 0, clearingStrength: 1, undergrowth: 0 },
-    material: { macroTintStrength: 0, shoreWetness: 0 },
+    material: { macroTintStrength: 0 },
     motion: { windAmplitude: 0 },
   }),
   [BiomeType.DeepOcean]: art("marine"),

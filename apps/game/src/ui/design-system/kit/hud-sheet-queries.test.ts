@@ -34,8 +34,8 @@ const readsTheHudLane = (file: string) => readFileSync(file, "utf8").includes("@
 it("switches every class the HUD's layout draws by the HUD's variants, never by Tailwind's lg", () => {
   const frontier = filesUnder(join(__dirname, "../../features/frontier"), ".tsx");
   const laneReaders = filesUnder(APP_SOURCE, ".tsx").filter(readsTheHudLane);
-  const kitSheet = [join(__dirname, "sheet.tsx"), join(__dirname, "sheet-closes.tsx")];
-  const drawn = [...new Set([...frontier, ...laneReaders, ...kitSheet])].filter((file) => !file.endsWith(".test.tsx"));
+  const sheetCloses = join(__dirname, "sheet-closes.tsx");
+  const drawn = [...new Set([...frontier, ...laneReaders, sheetCloses])].filter((file) => !file.endsWith(".test.tsx"));
   const lg = drawn.filter((file) => /["'`\s](max-)?lg:[\w[-]/.test(readFileSync(file, "utf8")));
   expect(lg).toEqual([]);
 });

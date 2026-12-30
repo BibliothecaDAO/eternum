@@ -1,7 +1,8 @@
-import { deepMapSize, isOnDeepMap } from "../utils/deep-geometry";
+import { deepMapSize, isDeepTile, isOnDeepMap, isSpireOpen } from "../utils/deep-geometry";
 import { armyCombatRefusal } from "../utils/army-opponents";
 import { armyOaths, oathAttackStamina } from "../utils/oaths";
-import { armiesBlockTile, currentArmy } from "../utils/deep";
+import { currentArmy } from "../utils/deep";
+import { blitzMapBounds, insideBlitzMap } from "../utils/blitz-map";
 import { insideExpeditionRegion, readExpeditionRules } from "../utils/expeditions";
 import { safeInteger } from "../utils/safe-integer";
 import { entityMapPosition } from "../utils/tile";
@@ -22,7 +23,7 @@ import {
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { Account, AccountInterface } from "starknet";
 import { divideByPrecision, FELT_CENTER } from "../utils/utils";
-import { getTileAt } from "../utils/tile";
+import { activeTileOccupancy } from "../utils/ruins";
 import { type ActionPath, ActionPaths, ActionType, type OrderRefusal } from "../utils/action-paths";
 import { configManager } from "./config-manager";
 import { ResourceManager } from "./resource-manager";
@@ -42,10 +43,7 @@ export interface ArmyReach {
   canExplore: boolean;
 }
 
-interface WheatCosts {
-  explore: number;
-  step: number;
-}
+type FoodCost = ReturnType<typeof computeTravelFoodCosts>;
 
 export class ArmyActionManager {
   private readonly entityId: ID;
@@ -158,32 +156,12 @@ export class ArmyActionManager {
     };
   }
 
-  private isMapSiteHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return tile !== undefined && isTileOccupierMapSite(tile.occupier_type);
+  private canUseSite(occupier: number): boolean {
+    return isTileOccupierUsableSite(occupier) && configManager.isCommandEnabled("InteractSite");
   }
 
-  private isUsableSiteHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return (
-      tile !== undefined &&
-      isTileOccupierUsableSite(tile.occupier_type) &&
-      configManager.isCommandEnabled("InteractSite")
-    );
-  }
-
-  private heldTileRefusal(position: HexPosition): OrderRefusal {
-    return this.isUsableSiteHex(position) ? { reason: "too-far" } : { reason: "occupied" };
-  }
-
-  /**
-   * Something holds the tile, by the tile's own occupancy: the contract refuses a move or an explore onto any held
-   * tile, so no step enters or crosses it, whatever the indexes this plan was handed saw there (they leave out a
-   * reserved Hyperstructure site, for one).
-   */
-  private isOccupiedHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return tile !== undefined && tile.occupier_type !== TileOccupier.None;
+  private heldTileRefusal(occupier: number): OrderRefusal {
+    return this.canUseSite(occupier) ? { reason: "too-far" } : { reason: "occupied" };
   }
 
   /** Owned structures excluded by the game's targeting rule offer no attack order. */
@@ -206,21 +184,26 @@ export class ArmyActionManager {
   }
 
   /** Why the army cannot explore now: the explore's stamina, or else its owner's food for it (canExplore). */
-  private exploreRefusal(armyStamina: number, wheat: WheatCosts): OrderRefusal {
+  private exploreRefusal(armyStamina: number, currentDefaultTick: number): OrderRefusal {
     const need = this.exploreStaminaCost();
-    return armyStamina < need ? { reason: "stamina", need } : { reason: "food", need: wheat.explore };
+    return armyStamina < need
+      ? { reason: "stamina", need }
+      : this.foodRefusal(computeExploreFoodCosts(this.troopsNow(currentDefaultTick)), currentDefaultTick);
   }
 
-  private wheatCosts(currentDefaultTick: number): WheatCosts {
-    const troops = currentArmy(
+  private foodRefusal(cost: FoodCost, currentDefaultTick: number, steps = 1): OrderRefusal {
+    const fish = cost.fishPayAmount * steps;
+    return fish > (this.getFood(currentDefaultTick)?.fish ?? 0)
+      ? { reason: "food", of: "fish", need: fish }
+      : { reason: "food", of: "wheat", need: cost.wheatPayAmount * steps };
+  }
+
+  private troopsNow(currentDefaultTick: number) {
+    return currentArmy(
       this.store,
       this.store.require("ExplorerTroops", { game_id: configManager.getActiveGameId(), explorer_id: this.entityId }),
       currentDefaultTick,
     ).troops;
-    return {
-      explore: computeExploreFoodCosts(troops).wheatPayAmount,
-      step: computeTravelFoodCosts(troops).wheatPayAmount,
-    };
   }
 
   private armyTargetRefusal(target: HexEntityInfo | undefined): OrderRefusal | undefined {
@@ -327,7 +310,7 @@ export class ArmyActionManager {
     const { stamina: armyStamina, travelSteps: maxHex, canExplore } = this.reach(currentDefaultTick);
     // Fewer steps than the stamina pays for: the owner's food is what runs out.
     const foodBoundsSteps = maxHex < this.staminaSteps(armyStamina);
-    const wheat = this.wheatCosts(currentDefaultTick);
+    const stepFood = computeTravelFoodCosts(this.troopsNow(currentDefaultTick));
 
     const troopType = this._getTroopType();
     const alive =
@@ -343,15 +326,19 @@ export class ArmyActionManager {
     const actionPaths = new ActionPaths();
     const lowestStaminaUse = new Map<string, number>();
     const gameId = configManager.getActiveGameId();
-    const armiesBlock = armiesBlockTile(this.store, gameId, startPos);
-    const deep = armiesBlock ? undefined : this.store.require("DeepRules", { game_id: gameId });
-    const spacing = deep ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
+    const occupierAt = (col: number, row: number) =>
+      activeTileOccupancy(this.store, { game_id: gameId, alt: startPos.alt, col, row })?.category ?? TileOccupier.None;
+    const deepRules = this.store.get("DeepRules", { game_id: gameId });
+    const spacing = deepRules ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
+    const deep = deepRules && isDeepTile(spacing, deepRules, startPos) ? deepRules : undefined;
     const size = deep ? deepMapSize(this.store, gameId) : undefined;
     const region = deep ? null : readExpeditionRules(this.store, gameId);
+    const blitzMap = blitzMapBounds(this.store, gameId);
     const destinationExists = (col: number, row: number) =>
-      deep
+      (!blitzMap || insideBlitzMap(blitzMap, { col, row })) &&
+      (deep
         ? size !== undefined && isOnDeepMap(spacing, deep, size, { col, row, alt: startPos.alt })
-        : !region || insideExpeditionRegion(region, startPos, { col, row, alt: startPos.alt });
+        : !region || insideExpeditionRegion(region, startPos, { col, row, alt: startPos.alt }));
     const frontier = createFrontier();
     const start: FrontierStep = {
       position: startPos,
@@ -378,20 +365,8 @@ export class ArmyActionManager {
       );
       const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
       const key = ActionPaths.posKey({ col, row });
-      if (hasArmy && !armiesBlock && biome && maxHex > 0) {
-        const staminaCost = configManager.getTravelStaminaCost(biome, troopType);
-        if (staminaCost <= armyStamina)
-          frontier.push({
-            position: { col, row },
-            staminaUsed: staminaCost,
-            distance: 1,
-            through: true,
-            parent: start,
-            step: { hex: { col, row }, actionType: ActionType.Move, biomeType: biome, staminaCost },
-          });
-      }
-
-      if (alive && this.isUsableSiteHex({ col, row })) {
+      const occupier = occupierAt(col, row);
+      if (alive && this.canUseSite(occupier)) {
         actionPaths.set(key, [
           { hex: { col: startPos.col, row: startPos.row }, actionType: ActionType.Move },
           { hex: { col, row }, actionType: ActionType.UseSite, staminaCost: 0 },
@@ -400,10 +375,10 @@ export class ArmyActionManager {
       }
       // Each tile skipped here says why (ActionPaths.refuse), so the map can name the reason where no order leads.
       if (!isExplored && !canExplore) {
-        actionPaths.refuse(key, this.exploreRefusal(armyStamina, wheat));
+        actionPaths.refuse(key, this.exploreRefusal(armyStamina, currentDefaultTick));
         continue;
       }
-      if (this.isMapSiteHex({ col, row })) {
+      if (isTileOccupierMapSite(occupier)) {
         actionPaths.refuse(key, { reason: "occupied" });
         continue;
       }
@@ -442,7 +417,7 @@ export class ArmyActionManager {
         }
         actionType = ActionType.Attack;
         staminaCost = this.getAttackStaminaRequirement();
-      } else if (this.isOccupiedHex({ col, row })) {
+      } else if (occupier !== TileOccupier.None) {
         actionPaths.refuse(key, { reason: "occupied" });
         continue;
       } else if (biome) {
@@ -452,7 +427,9 @@ export class ArmyActionManager {
         if (maxHex === 0) {
           actionPaths.refuse(
             key,
-            staminaCost > armyStamina ? { reason: "stamina", need: staminaCost } : { reason: "food", need: wheat.step },
+            staminaCost > armyStamina
+              ? { reason: "stamina", need: staminaCost }
+              : this.foodRefusal(stepFood, currentDefaultTick),
           );
           continue;
         }
@@ -476,7 +453,7 @@ export class ArmyActionManager {
     }
 
     for (let reached = frontier.pop(); reached; reached = frontier.pop()) {
-      const { position: current, staminaUsed, distance, through } = reached;
+      const { position: current, staminaUsed, distance } = reached;
       const currentKey = ActionPaths.posKey(current);
 
       if (!lowestStaminaUse.has(currentKey) || staminaUsed < lowestStaminaUse.get(currentKey)!) {
@@ -487,10 +464,10 @@ export class ArmyActionManager {
         const hasStructure =
           structureHexes.get(current.col - this.FELT_CENTER)?.has(current.row - this.FELT_CENTER) || false;
 
-        if (!through) actionPaths.set(currentKey, pathTo(reached));
+        actionPaths.set(currentKey, pathTo(reached));
 
         // cannot go through these hexes so need to stop here
-        if (!isExplored || (hasArmy && armiesBlock) || hasStructure) continue;
+        if (!isExplored || hasArmy || hasStructure) continue;
 
         const neighbors = getLayerNeighborHexes(current.col, current.row, startPos.alt);
         for (const { col, row } of neighbors) {
@@ -504,10 +481,10 @@ export class ArmyActionManager {
           const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
 
           // A target ends a route where it stands: the attack paths or the distance decide it below.
-          if ((hasArmy && armiesBlock) || hasStructure) continue;
-          const passing = hasArmy;
-          if (!passing && this.isOccupiedHex({ col, row })) {
-            actionPaths.refuse(neighborKey, this.heldTileRefusal({ col, row }));
+          if (hasArmy || hasStructure) continue;
+          const occupier = occupierAt(col, row);
+          if (occupier !== TileOccupier.None) {
+            actionPaths.refuse(neighborKey, this.heldTileRefusal(occupier));
             continue;
           }
           if (!isExplored) continue;
@@ -516,18 +493,17 @@ export class ArmyActionManager {
           const nextStaminaUsed = staminaUsed + staminaCost;
 
           if (nextDistance > maxHex) {
-            if (!passing)
-              actionPaths.refuse(
-                neighborKey,
-                foodBoundsSteps
-                  ? { reason: "food", need: wheat.step * nextDistance }
-                  : { reason: "stamina", need: nextStaminaUsed },
-              );
+            actionPaths.refuse(
+              neighborKey,
+              foodBoundsSteps
+                ? this.foodRefusal(stepFood, currentDefaultTick, nextDistance)
+                : { reason: "stamina", need: nextStaminaUsed },
+            );
             continue;
           }
 
           if (nextStaminaUsed > armyStamina) {
-            if (!passing) actionPaths.refuse(neighborKey, { reason: "stamina", need: nextStaminaUsed });
+            actionPaths.refuse(neighborKey, { reason: "stamina", need: nextStaminaUsed });
             continue;
           }
 
@@ -536,7 +512,6 @@ export class ArmyActionManager {
               position: { col, row },
               staminaUsed: nextStaminaUsed,
               distance: nextDistance,
-              through: passing,
               parent: reached,
               step: {
                 hex: { col, row },
@@ -560,7 +535,7 @@ export class ArmyActionManager {
       playerAddress,
     );
 
-    this.refuseTargetsBeyondStep(actionPaths, startPos, [armyHexes, structureHexes]);
+    this.refuseTargetsBeyondStep(actionPaths, startPos, [armyHexes, structureHexes], occupierAt);
     this.addDepthEntry(actionPaths, startPos, currentDefaultTick);
     this.refuseSitesBeyondStep(actionPaths, startPos);
     return actionPaths;
@@ -574,7 +549,7 @@ export class ArmyActionManager {
   private addDepthEntry(actionPaths: ActionPaths, startPos: HexPosition, nowSeconds: number) {
     const gameId = configManager.getActiveGameId();
     const spire = armyRealmSpire(this.store, gameId, this.entityId, nowSeconds);
-    if (!spire || !configManager.isCommandEnabled("EnterDepth")) return;
+    if (!spire || !configManager.isCommandEnabled("EnterDepth") || !isSpireOpen(this.store, spire, nowSeconds)) return;
     const onSpire = spire.col === startPos.col && spire.row === startPos.row;
     if (onSpire || !isAtExpeditionSpire(spire, { x: startPos.col, y: startPos.row })) return;
     actionPaths.set(ActionPaths.posKey(spire), [
@@ -596,6 +571,7 @@ export class ArmyActionManager {
     actionPaths: ActionPaths,
     startPos: HexPosition,
     indexes: Map<number, Map<number, HexEntityInfo>>[],
+    occupierAt: (col: number, row: number) => number,
   ) {
     const startKey = ActionPaths.posKey(startPos);
     for (const index of indexes)
@@ -604,7 +580,11 @@ export class ArmyActionManager {
           const hex = { col: col + this.FELT_CENTER, row: row + this.FELT_CENTER };
           const key = ActionPaths.posKey(hex);
           if (key === startKey || actionPaths.decided(key)) continue;
-          actionPaths.refuse(key, this.isMapSiteHex(hex) ? this.heldTileRefusal(hex) : { reason: "too-far" });
+          const occupier = occupierAt(hex.col, hex.row);
+          actionPaths.refuse(
+            key,
+            isTileOccupierMapSite(occupier) ? this.heldTileRefusal(occupier) : { reason: "too-far" },
+          );
         }
   }
 
@@ -688,7 +668,6 @@ interface FrontierStep {
   position: HexPosition;
   staminaUsed: number;
   distance: number;
-  through?: boolean;
   step: ActionPath;
   parent: FrontierStep | null;
   order: number;

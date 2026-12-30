@@ -1,18 +1,29 @@
 import { readHerald, HeraldHttpError, type GameRef } from "@bibliothecadao/eternum/shard";
-import { ROSTER_PAGE_LIMIT, type HeraldAspectRace, type HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
+import {
+  readGameRows,
+  ROSTER_PAGE_LIMIT,
+  type HeraldAspectRace,
+  type HeraldAspectRoster,
+  type HeraldGameSnapshot,
+} from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { hashKey, type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, type QueryClient, skipToken, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useStandingPlace } from "@/launcher/standing";
 import { appQueryClient } from "@/runtime/query-client";
 
 import { fetchDirectory, fetchDirectoryHistory, type DirectoryEntry } from "@/runtime/world/directory";
 import { requireOpenShard } from "@/runtime/world/shards";
 import { fetchApi } from "@/runtime/app-api";
 
+import { seasonOnePlayersQuery } from "@/services/identity/season-one-players";
+
 import { archivedSeason } from "./season-tab/archive/archive";
+import { isSeasonOne, seasonOneOf, seasonOneRoster } from "./season-tab/archive/season-one";
+import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 
 /** A directory entry with the shard it came from, so the shell can address the game as (chain id, game id). */
 export interface DirectoryGame extends DirectoryEntry {
@@ -70,10 +81,7 @@ export const fetchDirectories = async (player: string | null): Promise<ShardDire
   return { games: shard.games.map((game) => ({ ...game, chainId })), confirmedBlock: shard.confirmedBlock };
 };
 
-interface GuardianIdentity {
-  publicKey: string;
-  accountClassHash: string;
-}
+type GuardianIdentity = { accountClassHash: string; approver: string } | { accountClassHash: null; approver: null };
 
 /** Our guardian's key and the account class: with the Realms id they place the player's account on every shard we run. */
 const fetchGuardian = async (): Promise<GuardianIdentity> => {
@@ -87,11 +95,11 @@ const fetchGuardian = async (): Promise<GuardianIdentity> => {
  * game is joined: the directory admits only shards whose accounts sit under this guardian and class.
  */
 export const realmsPlayerOf = (realmsId: string | undefined, guardian: GuardianIdentity | undefined): string | null => {
-  if (!realmsId || !guardian) return null;
-  const inputs = `${realmsId}:${guardian.accountClassHash}:${guardian.publicKey}`;
+  if (!realmsId || !guardian?.approver) return null;
+  const inputs = `${realmsId}:${guardian.accountClassHash}:${guardian.approver}`;
   let address = realmsPlayers.get(inputs);
   if (address === undefined) {
-    address = realmsAccountAddress(realmsId, guardian.accountClassHash, guardian.publicKey);
+    address = realmsAccountAddress(realmsId, guardian.accountClassHash, guardian.approver);
     realmsPlayers.set(inputs, address);
   }
   return address;
@@ -172,6 +180,7 @@ const keepGamesUntilSettled = async (
 };
 
 export const useDirectory = () => {
+  const opening = useStandingPlace(({ wanted, opened }) => wanted !== null && !opened);
   const identity = useIdentitySession();
   const client = useQueryClient();
   const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
@@ -187,7 +196,11 @@ export const useDirectory = () => {
       );
     },
     enabled: identity.status !== "loading",
-    refetchInterval: (query) => (isCatchingUp(query.state.data) ? DIRECTORY_CATCH_UP_MS : DIRECTORY_POLL_MS),
+    staleTime: opening ? Infinity : DIRECTORY_POLL_MS,
+    refetchInterval: (query) => {
+      if (isCatchingUp(query.state.data)) return DIRECTORY_CATCH_UP_MS;
+      return opening ? false : DIRECTORY_POLL_MS;
+    },
   });
 };
 
@@ -208,6 +221,27 @@ export const useRecentResults = (
     staleTime: 30_000,
   });
 
+const isOnChain = (game: DirectoryGame): boolean => !isSeasonOne(gameRefOf(game));
+
+const useSeasonOneRow = () => {
+  const identity = useIdentitySession();
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
+  const players = useQuery({ ...seasonOnePlayersQuery(realmsId), enabled: realmsId !== null });
+  const reading =
+    identity.status === "loading" || (realmsId !== null && players.isPending && players.errorUpdateCount === 0);
+  return { row: players.data?.own ?? null, reading };
+};
+
+export const useSeasonOne = (): DirectoryGame => {
+  const { row } = useSeasonOneRow();
+  return useMemo(() => seasonOneOf(row), [row]);
+};
+
+export const useOwnSeasonOne = (): DirectoryGame | undefined => {
+  const { row, reading } = useSeasonOneRow();
+  return useMemo(() => (reading ? undefined : seasonOneOf(row)), [row, reading]);
+};
+
 /** Every settled game on the shards we list, newest first, followed to its last page: where a season that ended lives. */
 export const useSettledGames = () => {
   const identity = useIdentitySession();
@@ -220,8 +254,12 @@ export const useSettledGames = () => {
     enabled: realmsId !== null,
     staleTime: 60_000,
   });
-  const data = useMemo(() => everyone.data && withOwnEntries(everyone.data, own.data ?? []), [everyone.data, own.data]);
-  return { ...everyone, data };
+  const seasonOne = useSeasonOne();
+  const data = useMemo(
+    () => everyone.data && [seasonOne, ...withOwnEntries(everyone.data, own.data ?? []).filter(isOnChain)],
+    [everyone.data, own.data, seasonOne],
+  );
+  return { ...everyone, data, isOwnRead: own.data !== undefined };
 };
 
 const HISTORY_PAGE = 100;
@@ -238,6 +276,11 @@ const readHistory = async (player: string | null) => {
   return games;
 };
 
+export const fetchGamesOf = async (player: string): Promise<DirectoryGame[]> => {
+  const [{ games }, settled] = await Promise.all([fetchDirectories(player), readHistory(player)]);
+  return [...games, ...gamesMissingFrom(games, settled)].filter(isOnChain);
+};
+
 const EVERY_SETTLED_GAME = {
   queryKey: [...HISTORY_QUERY_KEY, "all"],
   queryFn: () => readHistory(null),
@@ -250,10 +293,35 @@ const withOwnEntries = (everyone: readonly DirectoryGame[], own: readonly Direct
 const isAspectOnlyLeaderboard = (error: unknown): boolean =>
   error instanceof HeraldHttpError && error.status === 404 && error.code === "season_one_ranks_aspects";
 
-export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
-  const ref = game === null ? null : "game_id" in game ? (isAspectSeason(game) ? null : gameRefOf(game)) : game;
+const SEASON_MODELS = ["CurrentSeason"];
+
+const blitzSeasonOf = (snapshot: HeraldGameSnapshot): number | null => {
+  const rows = snapshot.models.find(({ model }) => model === "CurrentSeason")?.rows ?? [];
+  const blitz = rows.find(({ value }) => Number(value.family) === GAME_FAMILIES.blitz);
+  return blitz ? Number(blitz.value.season_game_id) : null;
+};
+
+export const useCurrentSeason = (ref: GameRef | null): number | null =>
+  useQuery({
+    queryKey: ["shell", "current-season", ref?.chainId, ref?.gameId],
+    queryFn: ref
+      ? async () =>
+          blitzSeasonOf(
+            await readGameRows((await requireOpenShard(ref.chainId)).url, { id: ref.gameId, models: SEASON_MODELS }),
+          )
+      : skipToken,
+    staleTime: 60_000,
+  }).data ?? null;
+
+const leaderboardRefOf = (game: GameRef | DirectoryGame | null): GameRef | null => {
+  if (game === null || !("game_id" in game)) return game;
+  return game.mode !== "frontier" || isAspectSeason(game) ? null : gameRefOf(game);
+};
+
+const leaderboardQueryOptions = (game: GameRef | DirectoryGame | null) => {
+  const ref = leaderboardRefOf(game);
   const archived = ref ? archivedSeason(ref)?.board : undefined;
-  return useQuery({
+  return {
     queryKey: ["shell", "leaderboard", ref?.chainId, ref?.gameId],
     queryFn: async () => {
       try {
@@ -264,12 +332,23 @@ export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
       }
     },
     initialData: archived,
-    enabled: ref !== null && archived === undefined,
+    enabled: ref !== null && archived === undefined && !isSeasonOne(ref),
     refetchInterval: 30_000,
-  });
+  };
+};
+
+export const useLeaderboard = (game: GameRef | DirectoryGame | null) => useQuery(leaderboardQueryOptions(game));
+
+export const useLeaderboards = (games: readonly DirectoryGame[]) =>
+  useQueries({ queries: games.map(leaderboardQueryOptions) });
+
+const savedAspectRoster = (ref: GameRef, aspect: AspectId): HeraldAspectRoster => {
+  const members = seasonOneRoster(aspect);
+  return { game_id: String(ref.gameId), aspect, total: members.length, offset: 0, limit: members.length, members };
 };
 
 export const fetchWholeAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRoster> => {
+  if (isSeasonOne(ref)) return savedAspectRoster(ref, aspect);
   const shard = await requireOpenShard(ref.chainId);
   const pageFrom = (offset: number) =>
     readHerald(shard.url, "aspectMembers", { id: ref.gameId, aspect_id: aspect, offset, limit: ROSTER_PAGE_LIMIT });
@@ -289,9 +368,7 @@ const aspectRosterQueryOptions = (ref: GameRef, aspect: AspectId) => ({
   refetchInterval: 30_000,
 });
 
-export const useAspectRoster = (ref: GameRef, aspect: AspectId) => useQuery(aspectRosterQueryOptions(ref, aspect));
-
-export const useAllAspectRosters = (ref: GameRef) =>
+export const useAllAspectRosters = (ref: GameRef | null) =>
   useQueries({
-    queries: aspects.map(({ id }) => aspectRosterQueryOptions(ref, id)),
+    queries: ref ? aspects.map(({ id }) => aspectRosterQueryOptions(ref, id)) : [],
   });

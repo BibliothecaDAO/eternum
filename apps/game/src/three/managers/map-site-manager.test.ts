@@ -12,6 +12,7 @@ import {
 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const DEEP_GUARD = 10_000n * RESOURCE_PRECISION_BIGINT;
 const { load, models, mode, beastTroops, clock, publish, viewer } = vi.hoisted(() => ({
   mode: { id: "frontier" },
   load: vi.fn(),
@@ -62,6 +63,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => {
           beastTroops: beastTroops.get(10 + index) ?? 0n,
           aspect: 0,
           garrisons: [],
+          rates: { guard: DEEP_GUARD },
         })),
       };
     },
@@ -101,7 +103,7 @@ import { setActiveGame } from "@/runtime/world";
 import { setOpenGameSeats } from "@/utils/entity-ownership";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import {
-  aspectName,
+  message,
   aspects,
   beastModel,
   DEEP_BEASTS,
@@ -111,7 +113,7 @@ import {
   TileOccupier,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
-import { configManager } from "@bibliothecadao/eternum";
+import { beastScale, configManager } from "@bibliothecadao/eternum";
 import { deepGateTiles, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { DeepLandmarkModel } from "../structures/deep-landmarks";
@@ -182,12 +184,12 @@ describe("the Deep's sites on the map", () => {
       noGates() as never,
     );
     await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(ALL_KIND_NAMES));
-    expect(models.map(({ count }) => count)).toEqual([1, 1, 1, 1]);
+    expect(models.map(({ count }) => count)).toEqual(deepSites.map(() => 1));
     expect(load).not.toHaveBeenCalled();
     manager.destroy();
   });
 
-  it("stands each kind's beast alone on its site while it guards it, the altar's Basilisk on its own model, and gives the site its building back once armies hold it", async () => {
+  it("stands each kind's beast alone on its site while it guards it, the altar's Lich on its own model, and gives the site its building back once armies hold it", async () => {
     mode.id = "frontier";
     clock.tick = 100;
     models.length = 0;
@@ -224,18 +226,15 @@ describe("the Deep's sites on the map", () => {
       plates as never,
       noGates() as never,
     );
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("core")));
     expect(load).toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path);
-    expect(load).not.toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.core)].path);
-    const basilisk = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
-    expect(basilisk.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
-    expect(basilisk.scale.x).toBeCloseTo(
-      riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale),
-    );
-    expect(models.map(({ name }) => name)).toEqual(["Essence core"]);
+    const lich = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
+    expect(lich.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
+    expect(lich.scale.x).toBeCloseTo(riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), beastScale(DEEP_GUARD)));
+    expect(models.map(({ name }) => name)).toEqual([message("deepSite.core")]);
     const altarPlate = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === altar)![0];
     expect(altarPlate.position.y).toBeCloseTo(
-      riggedBeastHeight(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale) + PLATE_CLEARANCE,
+      riggedBeastHeight(beastModel(DEEP_BEASTS.altar), beastScale(DEEP_GUARD)) + PLATE_CLEARANCE,
     );
     const published = publish.mock.lastCall![0];
     expect(published.drawnSites).toMatchObject({ "deep:altar": 1, "deep:core": 1 });
@@ -243,8 +242,10 @@ describe("the Deep's sites on the map", () => {
     beastTroops.set(altar, 0n);
     for (const listener of listeners)
       listener([{ model: "Guard", key: "altar", current: { structure_id: BigInt(altar) } }]);
-    expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation"));
-    await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", "Essence core"]));
+    expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("core", "altar"));
+    await vi.waitFor(() =>
+      expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", message("deepSite.core")]),
+    );
     manager.destroy();
   });
 
@@ -253,22 +254,23 @@ describe("the Deep's sites on the map", () => {
     expect(models).toEqual([]);
     expect(standingBeasts(scene)).toEqual([]);
     headAt(100);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut()));
     clock.tick = undefined;
     useChainTimeStore.setState({ nowMs: 0 });
-    expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core"));
+    expect(standingBeasts(scene)).toEqual(everyDeepBeastBut());
     manager.destroy();
   });
 
   it("counts a guarded Deep site as drawn only once its beast stands on it", async () => {
     const { manager, scene } = guardedSites(undefined);
+    const altars = deepSites.filter(({ family }) => family === "altar").map(({ key }) => key as string);
     const altarBeast = FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path;
     const drawModel = siteOrBeastModelOfHeight(2);
     load.mockImplementation((path: string) => (path === altarBeast ? new Promise(() => {}) : drawModel(path)));
     headAt(100);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut(...altars)));
     expect(publish.mock.lastCall![0].drawnSites).toEqual(
-      Object.fromEntries(deepSites.map(({ key }) => [`deep:${key}`, key === "altar" ? 0 : 1])),
+      Object.fromEntries(deepSites.map(({ key }) => [`deep:${key}`, altars.includes(key) ? 0 : 1])),
     );
     manager.destroy();
   });
@@ -276,12 +278,35 @@ describe("the Deep's sites on the map", () => {
   it("stands a beast beaten yesterday back on its site when the day turns, with no site fact arriving", async () => {
     const altar = 10 + deepSites.findIndex(({ key }) => key === "altar");
     const { manager, scene } = guardedSites(100, ["altar"]);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("altar")));
     beastTroops.set(altar, 5_000n);
     headAt(clock.day + 100);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut()));
     manager.destroy();
     clock.tick = 0;
+  });
+
+  it("draws the map again once for each beast that arrives, however often it was drawn while they loaded", async () => {
+    const { manager, scene, projection } = guardedSites(1);
+    for (let drawn = 0; drawn < 5; drawn += 1) manager.resetLayer();
+    projection.getTiles.mockClear();
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut()));
+    const species = new Set(everyDeepBeastBut());
+    expect(projection.getTiles).toHaveBeenCalledTimes(species.size);
+    manager.destroy();
+  });
+
+  it("walks the map's tiles once a refresh, however many kinds of site there are, and never for a hover", async () => {
+    const { manager, plates, projection } = guardedSites(1);
+    const walks = projection.getTiles;
+    walks.mockClear();
+    manager.resetLayer();
+    expect(walks).toHaveBeenCalledTimes(1);
+    const { hexCoords, occupierId } = walks.mock.results[0]!.value[0]!;
+    manager.hover(hexCoords);
+    expect(plates.setHover).toHaveBeenLastCalledWith(occupierId);
+    expect(walks).toHaveBeenCalledTimes(1);
+    manager.destroy();
   });
 
   it("draws each Aspect's gate on its tile as a portal wearing its Aspect's crest, named from the catalog, the viewer's own gate in their colour", () => {
@@ -463,8 +488,8 @@ describe("the Deep's sites on the map", () => {
         },
       ],
       DeepDay: [{ game_id: gameId, day: 0n, ...gateDay }],
-      RaceRules: [{ game_id: gameId }],
-      BaneRules: [{ game_id: gameId }],
+      RaceGoal: [{ game_id: gameId }],
+      BoonRules: [{ game_id: gameId }],
       DeepSite: ringKinds.map((kind, index) => ({
         game_id: gameId,
         entity_id: BigInt(10 + index),
@@ -548,49 +573,35 @@ describe("the Deep's sites on the map", () => {
       plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === entityId)![0].plate;
     const claimed = (entityId: number) => {
       const plate = plateOf(entityId);
-      return [plate.relation, plate.named, plate.owner, plate.name, plate.crest, plate.guards];
+      return [plate.relation, plate.named, plate.owner, plate.ownerAspect, plate.name, plate.guards];
     };
     const knights = (count: number) => ({ type: "knight", tier: null, count });
     expect(claimed(10)).toEqual([
       "ally",
       true,
-      words.ownerAndAspect(getPlayerDisplayName(0x222n), aspectName(2)),
-      ringKinds[0]!.name,
+      getPlayerDisplayName(0x222n),
       2,
+      ringKinds[0]!.name,
       [knights(1_000), knights(500)],
     ]);
-    expect(claimed(11)).toEqual([
-      "enemy",
-      true,
-      words.ownerAndAspect(getPlayerDisplayName(0x333n), aspectName(3)),
-      ringKinds[1]!.name,
-      3,
-      [knights(500)],
-    ]);
-    expect(claimed(12)).toEqual([
-      "own",
-      true,
-      words.ownerAndAspect(getPlayerDisplayName(0x111n), aspectName(2)),
-      ringKinds[2]!.name,
-      2,
-      [],
-    ]);
+    expect(claimed(11)).toEqual(["enemy", true, getPlayerDisplayName(0x333n), 3, ringKinds[1]!.name, [knights(500)]]);
+    expect(claimed(12)).toEqual(["own", true, getPlayerDisplayName(0x111n), 2, ringKinds[2]!.name, []]);
     const altar = plateOf(altarSite);
-    const basilisk = beastModel(DEEP_BEASTS.altar);
+    const lich = beastModel(DEEP_BEASTS.altar);
     expect([altar.relation, altar.named, altar.beast, altar.place, altar.icon, altar.reward, altar.guards]).toEqual([
       "neutral",
       false,
       undefined,
       ringKinds.find(({ key }) => key === "altar")!.name,
-      beastMeaning(basilisk),
+      beastMeaning(lich),
       words.deep.altarPlate,
-      [{ type: "archer", tier: null, count: 5_000, beast: basilisk }],
+      [{ type: "archer", tier: null, count: 5_000, beast: lich }],
     ]);
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
     ).toBe(words.deep.foundationPlate(3));
-    rows.BaneRules = [];
-    rows.RaceRules = [];
+    rows.BoonRules = [];
+    rows.RaceGoal = [];
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
     ).toBeUndefined();
@@ -604,8 +615,8 @@ describe("the Deep's sites on the map", () => {
     );
     expect(plateOf(altarSite).reward).toBeUndefined();
     noRulesManager.destroy();
-    rows.BaneRules = [{ game_id: gameId }];
-    rows.RaceRules = [{ game_id: gameId }];
+    rows.BoonRules = [{ game_id: gameId }];
+    rows.RaceGoal = [{ game_id: gameId }];
     heldSpy.mockClear();
     const watchedGame = { chainId: "WATCH_TEST", gameId, name: "WATCH_TEST" };
     setActiveGame(watchedGame);
@@ -791,7 +802,7 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
     beastTroops.set(10 + index, beaten.includes(key) ? 0n : 5_000n);
   });
   const tiles = deepSites.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
-  const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
+  const projection = { getTiles: vi.fn(() => tiles), subscribeTiles: () => () => {} };
   const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
   const site = (key: { entity_id: number }) => ({ kind: deepSites[Number(key.entity_id) - 10]!.id });
   const store = {
@@ -813,6 +824,7 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
       noGates() as never,
     ),
     plates,
+    projection,
     scene,
   };
 }
@@ -840,8 +852,11 @@ const speciesOfPath = (path: string) =>
 
 const beastsOn = (scene: Scene) => scene.getObjectByName("rigged-frontier-beasts")?.children ?? [];
 
-const deepBeastsOf = (...keys: (typeof deepSites)[number]["key"][]) =>
-  keys.map((key) => beastModel(DEEP_BEASTS[key])).toSorted();
+const everyDeepBeastBut = (...beaten: string[]) =>
+  deepSites
+    .filter(({ key }) => !beaten.includes(key))
+    .map(({ family }) => beastModel(DEEP_BEASTS[family]))
+    .toSorted();
 
 const standingBeasts = (scene: Scene) =>
   beastsOn(scene)
