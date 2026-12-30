@@ -101,6 +101,7 @@ import { LabReading, LabWindow } from "./lab-window";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
 import { PlaceNotices } from "@/launcher/place-notices";
+import { NEWEST_NOTE_LINE } from "../news/newest-note";
 import { type SeasonPrizes, seasonPrizesKey } from "../value/season-prizes";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -567,7 +568,10 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
   const held = labSeen.get(screen) ?? new Set<string>([...ACCOUNT_OPENING_MOMENTS, ...labSeenAchievements(screen)]);
-  if (screen === "wallet-migration" && !labSeen.has(screen)) held.delete("controller-migration");
+  if (screen === "wallet-migration" && !labSeen.has(screen)) {
+    held.add(NEWEST_NOTE_LINE);
+    held.delete("controller-migration");
+  }
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
   return { reached: screen === "wallet-migrated" ? ["controller-migration"] : [], seen: [...held] };

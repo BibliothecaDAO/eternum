@@ -20,7 +20,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
-import { ControllerDestination, controllerNotice, nftWarning } from "./controller-migration";
+import { ControllerDestination, openMigration } from "./controller-migration";
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
 import { windowBanner, smallWindow } from "./small-window";
@@ -45,6 +45,7 @@ type Stage =
   | { kind: "code"; change: WalletChange };
 
 interface PrizeWalletWindowProps {
+  replacing?: boolean;
   onLinked?: () => void;
   onClose: () => void;
 }
@@ -55,14 +56,20 @@ export const PrizeWalletWindow = (props: PrizeWalletWindowProps) => {
   return <PrizeWalletStages player={identity.session} {...props} />;
 };
 
-const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps & { player: SignedInPlayer }) => {
+const PrizeWalletStages = ({
+  player,
+  onLinked,
+  onClose,
+  replacing,
+}: PrizeWalletWindowProps & { player: SignedInPlayer }) => {
   const linked = payoutAddressOf(player.user);
   const controller = useControllerWallet(linked);
-  const returning = useAccountOpening()?.reached.has("controller-migration");
+  const reached = useAccountOpening()?.reached;
+  const returning = reached?.has("controller-migration") && !reached.has("controller-site");
   const migrating = !!controller || (!linked && !!returning);
-  const [stage, setStage] = useState<Stage>({ kind: linked === null ? "choose" : "wallet" });
+  const [stage, setStage] = useState<Stage>({ kind: replacing || linked === null ? "choose" : "wallet" });
   const code = (change: WalletChange) => setStage({ kind: "code", change });
-  const back = () => (linked === null ? onClose() : setStage({ kind: "wallet" }));
+  const back = () => (replacing || linked === null ? onClose() : setStage({ kind: "wallet" }));
   const finish = onLinked ?? onClose;
   const destination = (address: string) => setStage({ kind: "destination", address });
   const changed = (address?: string) => {
@@ -88,7 +95,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
           player={player}
           change={stage.change}
           onDone={changed}
-          onClose={() => setStage({ kind: linked === null ? "choose" : "wallet" })}
+          onClose={() => setStage({ kind: replacing || linked === null ? "choose" : "wallet" })}
         />
       );
     case "pick":
@@ -116,7 +123,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
       return (
         <LinkedWindow
           address={linked!}
-          controller={controller === true}
+          controller={controller}
           resume={returning && controller === false ? () => destination(linked!) : undefined}
           replace={() => setStage({ kind: "choose" })}
           unlink={() => code({ kind: "unlink" })}
@@ -188,8 +195,7 @@ const ChooseWindow = ({
       body: () => [
         text(words.wallet.prizesQuestion, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
         ...waiting,
-        migrating && nftWarning(),
-        migrating && text(words.wallet.controllerRealms, TYPE.label, TONE.muted),
+        migrating && text(words.wallet.controllerNFTs, TYPE.body, TONE.gold),
         failed && walletUnread(retry),
         ...(isRealmsLinked
           ? []
@@ -246,7 +252,7 @@ const LinkedWindow = ({
   onClose,
 }: {
   address: string;
-  controller: boolean;
+  controller: boolean | undefined;
   resume?: () => void;
   replace: () => void;
   unlink: () => void;
@@ -256,8 +262,12 @@ const LinkedWindow = ({
   const { wallet, failed, retry } = useDefaultWallet();
   const isRealms = isLinkedRealmsWallet(wallet, address);
   const hasAnotherChoice = !isRealms || opensThirdPartySignIn();
-  const title = isRealms ? words.wallet.realmsWallet : words.wallet.starknetWallet;
-  const linkedRow = useWalletRow(address, title);
+  const title = controller
+    ? words.wallet.controller
+    : isRealms
+      ? words.wallet.realmsWallet
+      : words.wallet.starknetWallet;
+  const linkedRow = useWalletRow(address, title, controller === false);
   const realmsRow = useWalletRow(wallet?.address ?? address, words.wallet.realmsWallet);
   const recoveryButton = useRecoveryButton(recovery);
   useSmallWindow(
@@ -268,18 +278,25 @@ const LinkedWindow = ({
       body: () => [
         failed && walletUnread(retry),
         ...linkedRow(),
-        text(words.wallet.prizesGoHere, TYPE.body, TONE.muted),
+        text(controller ? words.wallet.controllerPayout : words.wallet.prizesGoHere, TYPE.body, TONE.muted),
         resume && button(words.wallet.controllerAssets, resume, { iconUrl: iconUrl("backpack") }),
-        controller && controllerNotice(),
-        controller && text(words.wallet.checkPrizes, TYPE.label, TONE.muted),
-        ...(wallet && !isRealms ? realmsRow() : []),
+        ...(wallet && !isRealms && !controller ? realmsRow() : []),
         row(
           [
-            hasAnotherChoice && button(words.wallet.replace, replace, { iconUrl: iconUrl("refresh") }),
-            button(words.wallet.unlink, unlink, { kind: "danger", iconUrl: iconUrl("lock") }),
+            hasAnotherChoice &&
+              button(words.wallet.replace, replace, {
+                kind: controller ? "primary" : "secondary",
+                iconUrl: iconUrl("refresh"),
+              }),
+            button(words.wallet.unlink, unlink, {
+              kind: controller ? "secondary" : "danger",
+              iconUrl: iconUrl("lock"),
+            }),
           ],
           { gap: 8, wrap: true },
         ),
+        controller &&
+          button(words.wallet.migrationSite, openMigration, { kind: "quiet", iconUrl: iconUrl("external-link") }),
         recoveryButton(),
         row(
           [

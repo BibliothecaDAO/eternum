@@ -33,7 +33,7 @@ const NAMED_REFUSALS: Record<string, string> = {
   code_not_sent: words.signIn.codeNotSent([]),
   no_codes_today: words.signIn.noCodesToday([]),
   too_many_sign_ins: words.signIn.networkBusy,
-  WALLET_UNSUPPORTED: words.wallet.switchWallet,
+  WALLET_UNSUPPORTED: words.wallet.controllerRefused,
   WALLET_NOT_DEPLOYED: `Deploy this wallet on ${L2_CHAIN.label} first.`,
   WALLET_LINKED_ELSEWHERE: "Wallet is linked to another account. Use another.",
   email_not_verified: "Verify that account's email first, or sign in with an email code.",

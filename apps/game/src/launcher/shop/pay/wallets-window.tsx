@@ -12,7 +12,6 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
 
-import { controllerNotice } from "../../windows/controller-migration";
 import { failureText } from "../../windows/failure-text";
 import { walletUnread } from "../../windows/passkey-window";
 import { smallWindow } from "../../windows/small-window";
@@ -61,7 +60,7 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
         methods?.stripe &&
           walletRow("stripe", words.fragmentsPage.methods.stripe, "brand-card", () => pick({ rail: "stripe" })),
         takesStarknet && payer.pending && loadingRows(words.fragmentsPage.walletPending, 1),
-        takesStarknet && payer.controller && controllerNotice(),
+        takesStarknet && payer.controller && text(words.wallet.controllerShop, TYPE.body, TONE.muted),
         takesStarknet && payer.failed && walletUnread(payer.retry),
         ...(takesStarknet ? payer.sources : []).map((source) =>
           walletRow(

@@ -81,12 +81,13 @@ it("links a player's own Starknet wallet with its signature and the emailed code
 it("offers migration only to recognised accounts and leaves unlink under the player's control", async () => {
   const visit = vi.spyOn(window, "open").mockReturnValue(null);
   await open({ linked: OWN, classHash: LAB_CONTROLLER_CLASS });
-  await settled(() => expect(page.button(words.wallet.migrate)).toBeDefined());
+  await settled(() => expect(page.button(words.wallet.migrationSite)).toBeDefined());
   expect(visit).not.toHaveBeenCalled();
-  await page.press(words.wallet.migrate);
+  expect(page.button(words.wallet.copyAddress)).toBeUndefined();
+  await page.press(words.wallet.migrationSite);
   expect(visit).toHaveBeenCalledWith("https://controller.realms.party/", "_blank", "noopener,noreferrer");
   const unlink = vi.spyOn(identityClient, "unlinkWallet").mockRejectedValueOnce(WRONG_CODE).mockResolvedValue();
-  expect(page.title()).toBe(words.wallet.starknetWallet);
+  expect(page.title()).toBe(words.wallet.controller);
   expect(page.text()).toContain(shortAddress(OWN));
   await page.press(words.wallet.unlink);
   await typeCode("482913");
@@ -101,7 +102,7 @@ it("requires a code for a replacement and copies only the new payout address, al
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   await open({ linked: OWN, classHash: LAB_CONTROLLER_CLASS, hasWallet: false });
-  await settled(() => expect(page.button(words.wallet.migrate)).toBeDefined());
+  await settled(() => expect(page.button(words.wallet.migrationSite)).toBeDefined());
   await page.press(words.wallet.replace);
   await page.press(words.wallet.createWallet);
   expect(player.identity.create).not.toHaveBeenCalled();
@@ -113,15 +114,22 @@ it("requires a code for a replacement and copies only the new payout address, al
   await typeCode("123456");
   expect(player.identity.create).toHaveBeenCalledWith({ passkey: NEW_PASSKEY, code: "123456" });
   await settled(() => expect(page.title()).toBe(words.wallet.controllerAssets));
-  await page.press(words.wallet.copyNewAddress);
+  await page.press(words.wallet.copyAddress);
   expect(writeText).toHaveBeenCalledWith(REALMS_WALLET_ADDRESS);
   expect(page.button(words.wallet.migrate)).toBeDefined();
   await page.close();
   page = await openWindowInTestPage(<PrizeWalletWindow onClose={onClose} />);
   await settled(() => expect(page.button(words.wallet.controllerAssets)).toBeDefined());
   await page.press(words.wallet.controllerAssets);
-  await page.press(words.wallet.copyNewAddress);
+  await page.press(words.wallet.copyAddress);
   expect(writeText.mock.calls).toEqual([[REALMS_WALLET_ADDRESS], [REALMS_WALLET_ADDRESS]]);
+  const visit = vi.spyOn(window, "open").mockReturnValue(null);
+  await page.press(words.wallet.migrate);
+  expect(visit).toHaveBeenCalledWith("https://controller.realms.party/", "_blank", "noopener,noreferrer");
+  await page.close();
+  page = await openWindowInTestPage(<PrizeWalletWindow onClose={onClose} />);
+  await settled(() => expect(page.title()).toBe(words.wallet.realmsWallet));
+  expect(page.button(words.wallet.controllerAssets)).toBeUndefined();
 });
 
 it("names a linked Realms wallet by its one name, with its day's hold on a replacement", async () => {

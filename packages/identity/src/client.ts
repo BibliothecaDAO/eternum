@@ -177,7 +177,7 @@ export const STANDING_PROMPTS = [
   "partner-check",
   "backup-offer",
 ] as const;
-export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
+export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS, "controller-site"] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
 const ACHIEVEMENT_LINES = "achievement-";
 export const achievementLine = (name: string, step: number) =>

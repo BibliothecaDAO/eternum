@@ -739,12 +739,12 @@ it("pays Fragments as one transaction of two LORDS transfers, shows them deliver
   expect(kept()).toBeNull();
 });
 
-it("keeps a linked Controller out of checkout while offering migration and another way to pay", async () => {
+it("keeps a linked Controller out of checkout while offering other ways to pay", async () => {
   sessionWallet.address = "0xc011";
   paymentMethods.read.stripe = { publishableKey: "pk_test" };
   const { page } = await openShop();
   await buyFragments(page);
-  await settled(() => expect(page.textContent).toContain(words.wallet.controllerMove));
+  await settled(() => expect(page.textContent).toContain(words.wallet.controllerShop));
   expect(page.querySelector('[data-pay-wallet="payout"]')).toBeNull();
   expect(page.querySelector('[data-pay-wallet="stripe"]')).not.toBeNull();
 });
@@ -755,7 +755,7 @@ it("keeps a payout wallet available without a migration claim when its class can
   const { page } = await openShop();
   await buyFragments(page);
   await settled(() => expect(page.querySelector('[data-pay-wallet="payout"]')).not.toBeNull());
-  expect(page.textContent).not.toContain(words.wallet.controllerMove);
+  expect(page.textContent).not.toContain(words.wallet.controllerShop);
 });
 
 it("pays from the Realms wallet first, and lists each wallet once behind Switch wallet", async () => {
