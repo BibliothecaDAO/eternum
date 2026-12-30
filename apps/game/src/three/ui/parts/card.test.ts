@@ -61,7 +61,7 @@ it("is read under the name it is given, and stands its words and presses beside 
   const coloured = surface.querySelector("article")!;
   expect(coloured.getAttribute("aria-label")).toBe("Luminary: Build");
   expect(coloured.style.width).toBe("300px");
-  expect(coloured.textContent).toBe("LUMINARYBuildSkipA line");
+  expect(coloured.textContent).toBe("LuminaryBuildSkipA line");
   coloured.querySelector("button")!.click();
   expect(skip).toHaveBeenCalledTimes(1);
 

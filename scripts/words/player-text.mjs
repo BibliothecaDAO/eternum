@@ -60,6 +60,13 @@ export const isCodeString = (node, { checkCodeTokens = false } = {}) => {
   const isSimpleLiteral = ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
   if (isSimpleLiteral && !checkCodeTokens && CODE_TOKEN.test(node.text)) return true;
   if (isSimpleLiteral && isInsideCodeTemplate(node)) return true;
+  if (
+    ts.isCallExpression(parent) &&
+    parent.arguments[0] === node &&
+    /^(message|originalMessage|otherForms)$/.test(calleeName(parent)) &&
+    /^[\w-]+\./.test(ts.isTemplateExpression(node) ? node.head.text : node.text)
+  )
+    return true;
   if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent))
     return true;
   if (ts.isLiteralTypeNode(parent) || (ts.isPropertyAssignment(parent) && parent.name === node)) return true;

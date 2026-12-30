@@ -162,6 +162,13 @@ test("finds a realm's population written by hand, any way but the words module's
   ]);
 });
 
+test("checks catalog values and interpolated text without treating lookup keys as player copy", () => {
+  const source = 'message("table.VP", { label: "Level 2" });';
+  assert.deepEqual(scan(source), ["1 voice: A rank by its name"]);
+  const catalog = ["{", '  "table.VP": "Score",', '  "table.score": "250 VP"', "}"].join("\n");
+  assert.deepEqual(scan(catalog, "/repo/packages/types/src/words/locales/en.json"), ["3 voice: Points are points"]);
+});
+
 test("checks the voice only in what a player reads", () => {
   const source = [
     "export const Score = () => <p title='+250 VP'>Level 2</p>;", // 1
