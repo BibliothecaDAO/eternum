@@ -17,6 +17,12 @@ it("names a panel by its title, or by a label it does not draw, and lights the c
   );
 });
 
+it("lights a selected bare row with the chosen tab face", () => {
+  const selected = panel({ face: "bare", chosen: true, press: () => {}, body: [] });
+  expect(selected.paint).toEqual(APP_LOOK.surface.tab.chosen);
+  expect(selected.hover).toBeUndefined();
+});
+
 it("is a named section, a link or a button turned off, as it is told", () => {
   const press = () => {};
   const close = () => {};
