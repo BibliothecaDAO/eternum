@@ -2,7 +2,7 @@ import {
   buildingCostRise,
   getBuildingCosts,
   buildingTypeTier,
-  isStoreBuilding,
+  storeHolds,
   readPlaceRules,
   ResourceManager,
 } from "@bibliothecadao/eternum";
@@ -28,7 +28,7 @@ const isProduct = (resource: ResourcesIds | undefined): resource is Product => m
 export type BuildEffect =
   | { kind: "produces"; resource: Product; perHour: number | undefined }
   | { kind: "raises"; line: string }
-  | { kind: "stores"; adds: number | undefined }
+  | { kind: "stores"; holds: readonly Product[]; adds: number | undefined }
   | { kind: "none" };
 
 export type BuildGroup = "economy" | "army" | "places";
@@ -100,7 +100,8 @@ const readBuildingEffect = (
   category: BuildingType,
   tick: number,
 ): BuildEffect => {
-  if (isStoreBuilding(category)) return { kind: "stores", adds: storageAdded(store, realm, category) };
+  const held = storeHolds(category);
+  if (held) return { kind: "stores", holds: held.filter(isProduct), adds: storageAdded(store, realm, category) };
   if (storeMadeBy(category) === undefined) {
     const line = placeGainLine(readPlaceRules(store, realm.game_id), category);
     return line === undefined ? { kind: "none" } : { kind: "raises", line };

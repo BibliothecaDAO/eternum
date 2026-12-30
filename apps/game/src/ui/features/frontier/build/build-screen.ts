@@ -118,7 +118,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
     key,
     title: name,
     pictureUrl: iconUrl(icon, 64),
-    pictureSize: standing.prices.length > 1 ? 12 : 24,
+    pictureSize: 24,
     pictureAt: "compact",
     pictureWhole: true,
     corner: locked ? needsRank(standing.level, look) : typeof wait === "number" ? waitFor(wait, look) : undefined,

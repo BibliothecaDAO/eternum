@@ -15,22 +15,22 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import {
-  DEEP_PAYOUT_MODELS,
-  getRealmInfo,
-  raisedOn,
-  storeHolds,
-  readPlaceRules,
-  readRealmBoard,
-} from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getRealmInfo, raisedOn, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, formatAmount, formatRate, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  formatAmount,
+  formatRate,
+  formatShort,
+  getNeighborHexes,
+  type HexPosition,
+} from "@bibliothecadao/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
 
-import { FRONTIER_STORES, madeStore, madeStoreOf, storeMadeBy } from "../stores";
+import { FRONTIER_STORES, madeStore, storeMadeBy } from "../stores";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
@@ -157,9 +157,8 @@ export const BuildSheet = ({
   const board = readRealmBoard(facts.store, realm);
   const bonusOf = ({ category, effect }: BuildOption): Pick<BuildTile, "adds" | "targets"> => {
     if (effect.kind === "stores" && effect.adds !== undefined) {
-      const [held] = storeHolds(category) ?? [];
-      const store = madeStoreOf(held);
-      return { adds: words.storeAdds(effect.adds), targets: store ? [FRONTIER_STORES[store].icon] : [] };
+      const targets = effect.holds.map((resource) => FRONTIER_STORES[madeStore(resource)].icon);
+      return { adds: formatShort(effect.adds, { signed: true }), targets };
     }
     if (effect.kind !== "raises") return {};
     const raised = { col: plot.col, row: plot.row, category };
