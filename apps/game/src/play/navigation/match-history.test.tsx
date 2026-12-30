@@ -86,6 +86,19 @@ it("goes from the Map Home in one Back, whichever page the match was entered fro
   await backTo("/");
 });
 
+it("keeps the spectator link after reloading a stalled doorway and goes Home on the next Back", async () => {
+  const watching = `${MAP}&spectate=true`;
+  window.history.pushState({}, "", "/season");
+  window.history.pushState({}, "", watching);
+  window.history.pushState({ kitSheets: ["doorway"] }, "", watching);
+  root = createRoot(document.createElement("div"));
+  act(draw);
+  await settled();
+  expect(window.location.pathname + window.location.search).toBe(watching);
+  await backTo("/");
+  await backTo("/season");
+});
+
 it("goes from the Realm to the Map to Home after the view was changed six times and once more", async () => {
   await enterBy(MAP);
   for (let change = 0; change < 7; change++) await changeView();

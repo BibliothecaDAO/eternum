@@ -647,6 +647,9 @@ paintings (optional painting IDs export only those masters). `pnpm icons:measure
 comparison-atlas byte counts after the client build. `pnpm icons:review <new-dir> <baseline-evidence-dir>` makes contact
 sheets.
 
+From a Watch link, if the map stops loading for a minute, restore the connection and press **Try again**. The same match
+opens in spectator mode. Back returns to Home.
+
 Device-limit recovery: game entry on a ninth device says the account is on eight devices after a refused join and a
 chain-local device count, with a **Remove a device** link. The link opens `/profile#devices` in its own tab, on that
 same ninth device: **This device** reads "Not added yet" above the eight, each with **Remove**. Remove one, confirm,
@@ -853,9 +856,10 @@ green. Press Leave or Escape to return to the Realm. Set `FISHING_GAME` in `buil
 everyone.
 
 Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
-Meadow, then Clearing and a silhouette to find a missing pet. The Castle card and a freed pet's victory notice open the
-same Clearing before any Pasture stands. Return to the card or map, build a Pasture and press Fill best in its Meadow to
-move the strongest waiting pets into free rooms. Each tap uses the current joined Pastures.
+Meadow, then Clearing and a silhouette to find a missing pet. Press Clearing beside the Castle level headings or on a
+freed pet's victory notice to see the same collection before any Pasture stands. Return to the card or map, build a
+Pasture and press Fill best in its Meadow to move the strongest waiting pets into free rooms. Each tap uses the current
+joined Pastures.
 
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
