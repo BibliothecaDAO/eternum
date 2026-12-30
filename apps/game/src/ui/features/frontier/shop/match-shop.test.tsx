@@ -2,7 +2,8 @@ import { act } from "react";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
-  vi.stubEnv("VITE_PUBLIC_ENVIRONMENT", "production");
+  const build = { VITE_PUBLIC_ENVIRONMENT: "production" };
+  for (const [key, value] of Object.entries(build)) vi.stubEnv(key, value);
 });
 afterAll(() => {
   vi.unstubAllEnvs();
