@@ -53,21 +53,27 @@ export const TokensWindow = ({
   return null;
 };
 
-export const useWalletRow = (address: string, title: string) => {
+export const useWalletCopy = (address: string, label: string) => {
   const { copy, copied, failed } = useCopy<"address">();
   const done = copied("address");
+  return {
+    label: done ? words.shop.copied : label,
+    iconUrl: iconUrl(done ? "check" : "copy"),
+    press: () => copy("address", address),
+    failure: failureText(failed ? words.wallet.copyAddressFailed : null),
+  };
+};
+
+export const useWalletRow = (address: string, title: string) => {
+  const copy = useWalletCopy(address, words.wallet.copyAddress);
   return () => [
     listRow({
       key: "address",
       lead: [icon(iconUrl("backpack"), WALLET_ICON)],
       title,
       detail: shortAddress(address),
-      controls: [
-        iconButton(done ? words.shop.copied : words.wallet.copyAddress, iconUrl(done ? "check" : "copy"), () =>
-          copy("address", address),
-        ),
-      ],
+      controls: [iconButton(copy.label, copy.iconUrl, copy.press)],
     }) satisfies UiBox,
-    failureText(failed ? words.wallet.copyAddressFailed : null),
+    copy.failure,
   ];
 };

@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
 
-import { useCopy } from "@/hooks/use-copy";
 import { useControllerWallet } from "@/hooks/context/controller-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
@@ -11,7 +10,7 @@ import { button, notice, TYPE, TONE } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { failureText } from "./failure-text";
+import { useWalletCopy } from "./wallet-tokens-window";
 import { MessageCard } from "./message-card";
 import { smallWindow, windowBanner } from "./small-window";
 import { wholeAddress } from "./whole-address";
@@ -28,8 +27,7 @@ export const nftWarning = () =>
   text(words.wallet.controllerNFTs(words.wallet.ready, words.wallet.braavos), TYPE.body, TONE.gold);
 
 export const ControllerDestination = ({ address, close }: { address: string; close: () => void }) => {
-  const { copy, copied, failed } = useCopy<"address">();
-  const done = copied("address");
+  const copy = useWalletCopy(address, words.wallet.copyNewAddress);
   useSmallWindow(
     smallWindow({
       banner: windowBanner("season-citadel", "backpack"),
@@ -38,11 +36,8 @@ export const ControllerDestination = ({ address, close }: { address: string; clo
       body: () => [
         text(words.wallet.controllerDestination, TYPE.body, TONE.ink),
         wholeAddress(address),
-        button(done ? words.shop.copied : words.wallet.copyNewAddress, () => copy("address", address), {
-          kind: "primary",
-          iconUrl: iconUrl(done ? "check" : "copy"),
-        }),
-        failureText(failed ? words.wallet.copyAddressFailed : null),
+        button(copy.label, copy.press, { kind: "primary", iconUrl: copy.iconUrl }),
+        copy.failure,
         nftWarning(),
         text(words.wallet.controllerRealms, TYPE.body, TONE.muted),
         text(words.wallet.controllerTransfer, TYPE.body, TONE.ink),
