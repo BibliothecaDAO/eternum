@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, DodecahedronGeometry, OctahedronGeometry } from "three";
+import { BoxGeometry, CylinderGeometry, DodecahedronGeometry, Matrix4, OctahedronGeometry } from "three";
 import type { TerrainSurface } from "../terrain/terrain-surface";
 import { piece, type KitPart } from "./realm-kit-primitives";
 
@@ -63,19 +63,18 @@ function packDonkey(coat: string, blanket: string) {
   return parts;
 }
 
+export const GATE_PAIR = [
+  { offset: -0.94, depth: 0.83, yaw: -0.43, coat: "#a77859", blanket: "#ad3420" },
+  { offset: 0.94, depth: 1.07, yaw: Math.PI + 0.3, coat: "#83747b", blanket: "#14696b" },
+];
+
 export function waitingDonkeys(x: number, z: number, surface: TerrainSurface) {
-  return [-1, 1].flatMap((side) => {
-    const left = side < 0;
-    const parts = left ? packDonkey("#a77859", "#ad3420") : packDonkey("#83747b", "#14696b");
-    const at = x + side * 0.94;
-    const depth = z + (left ? 0.83 : 1.07);
-    const y = surface.sampleHeight(at, depth);
-    for (const { geometry } of parts) {
-      geometry
-        .scale(0.86, 0.86, 0.86)
-        .rotateY(left ? -0.43 : Math.PI + 0.3)
-        .translate(at, y, depth);
-    }
-    return parts;
+  return GATE_PAIR.map(({ offset, depth, yaw, coat, blanket }) => {
+    const pose = new Matrix4()
+      .makeRotationY(yaw)
+      .setPosition(x + offset, surface.sampleHeight(x + offset, z + depth), z + depth);
+    const parts = packDonkey(coat, blanket);
+    for (const { geometry } of parts) geometry.scale(0.86, 0.86, 0.86).applyMatrix4(pose);
+    return { parts, pose };
   });
 }

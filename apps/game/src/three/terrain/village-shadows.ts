@@ -1,3 +1,4 @@
+import { GATE_PAIR } from "../structures/pack-donkeys";
 import { builderOffset } from "../structures/villager";
 import { Matrix4, Vector3 } from "three";
 import { ArmyFootMarks } from "../managers/army-foot-marks";
@@ -9,7 +10,6 @@ export function villageShadows(
   realm: number,
   people: Matrix4[],
   pets: Matrix4[],
-
   carts: { wagon: Matrix4 }[],
   builder: Matrix4 | undefined,
   surface: TerrainSurface,
@@ -28,13 +28,26 @@ export function villageShadows(
     person(wagon, people.length + i, 0, 0.33);
   });
   if (builder) person(builder, people.length + carts.length, builderOffset.x, builderOffset.z);
-  const { mesh } = new ArmyFootMarks(shadows.length);
+  const { mesh } = new ArmyFootMarks(shadows.length + GATE_PAIR.length);
   mesh.count = shadows.length;
   mesh.instanceColor!.array.fill(0);
   mesh.addEventListener("dispose", () => mesh.material.dispose());
   mesh.name = "Village contact shadows";
   const foot = new Vector3();
   const matrix = new Matrix4();
+  function stamp(index: number) {
+    matrix.setPosition(foot.x, foot.y + 0.016, foot.z);
+    mesh.setMatrixAt(index, matrix);
+  }
+  function groundDonkeys(donkeys: readonly { pose: Matrix4 }[]) {
+    mesh.count = shadows.length + donkeys.length;
+    donkeys.forEach(({ pose }, index) => {
+      foot.setFromMatrixPosition(pose);
+      matrix.makeScale(1.2, 1, 0.74).premultiply(pose);
+      stamp(shadows.length + index);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
   function update() {
     for (let i = 0; i < shadows.length; i++) {
       const { pose, width, length, x, z, pet } = shadows[i]!;
@@ -43,10 +56,9 @@ export function villageShadows(
         foot.y = surface.sampleHeight(foot.x, foot.z);
         matrix.makeScale(width, 1, length);
       } else matrix.makeScale(width, 1, length).premultiply(pose);
-      matrix.setPosition(foot.x, foot.y + 0.016, foot.z);
-      mesh.setMatrixAt(i, matrix);
+      stamp(i);
     }
     mesh.instanceMatrix.needsUpdate = true;
   }
-  return { mesh, update };
+  return { mesh, update, groundDonkeys };
 }

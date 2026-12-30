@@ -174,7 +174,12 @@ function walkingMesh(places: Matrix4[], strides: number[], geometry: ReturnType<
   return mesh;
 }
 
-function waitingGoods({ gateDoor, bridges }: WalkableVillage, life: VillageLife, surface: TerrainSurface) {
+function waitingGoods(
+  { bridges }: WalkableVillage,
+  life: VillageLife,
+  surface: TerrainSurface,
+  donkeys: ReturnType<typeof waitingDonkeys>,
+) {
   const parts: KitPart[] = [];
   for (const [i, { from, to }] of bridges.entries()) {
     const x = (from.x + to.x) / 2,
@@ -190,7 +195,7 @@ function waitingGoods({ gateDoor, bridges }: WalkableVillage, life: VillageLife,
       ),
     );
   }
-  if (life.cart) parts.push(...waitingDonkeys(gateDoor.x, gateDoor.z, surface));
+  for (const donkey of donkeys) parts.push(...donkey.parts);
   for (const plot of life.plots) {
     if (!plot.full) continue;
     const centre = latticeToWorld(plot.col, plot.row);
@@ -257,9 +262,28 @@ export class VillageWalkers {
     this.reserveCartStops();
     this.updateCarts(previous);
     release(this.goods);
-    this.goods = waitingGoods(village, life, this.surface);
+    const donkeys = life.cart ? waitingDonkeys(village.gateDoor.x, village.gateDoor.z, this.surface) : [];
+    this.goods = waitingGoods(village, life, this.surface, donkeys);
     if (this.goods) this.scene.add(this.goods);
     this.placeWalkers(village, life, previousPets !== this.pets.poses, capacity, free);
+    const parent = this.mesh ?? (life.cart ? this.goods : undefined);
+    if (!parent) {
+      this.shadows?.mesh.removeFromParent();
+      return;
+    }
+    if (!this.shadows) {
+      this.shadows = villageShadows(
+        life.realmId,
+        this.places,
+        this.pets.poses,
+        this.carts,
+        free ? this.builder : undefined,
+        this.surface,
+      );
+      this.shadows.update();
+    }
+    if (parent !== this.shadows.mesh.parent) parent.add(this.shadows.mesh);
+    this.shadows.groundDonkeys(donkeys);
   }
 
   private updateCarts(previous: VillageTraffic["deliveries"]) {
@@ -349,16 +373,6 @@ export class VillageWalkers {
       const castAt = (close: boolean) => this.figures(life.realmId, close, deliveries, !!free);
       this.mesh = walkingMesh(places, this.strides, walkingGeometry([...castAt(false)]));
       this.preparing = { figures: castAt(true), ready: [] };
-      this.shadows = villageShadows(
-        life.realmId,
-        this.places,
-        this.pets.poses,
-
-        this.carts,
-        free ? this.builder : undefined,
-        this.surface,
-      );
-      this.mesh.add(this.shadows.mesh);
       this.scene.add(this.mesh);
     }
     this.poseDeliveries();

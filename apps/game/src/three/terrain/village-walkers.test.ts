@@ -274,8 +274,22 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   expect(scene.children).toHaveLength(2);
   const goods = scene.getObjectByName("Waiting goods") as Mesh;
   const loaded = trianglesOf(goods);
+  const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+  const count = shadows.count;
+  const gate = village.gateDoor;
+  const pose = new Matrix4();
+  for (const [index, side] of [-1, 1].entries()) {
+    shadows.getMatrixAt(count - 2 + index, pose);
+    const foot = new Vector3().setFromMatrixPosition(pose);
+    expect((foot.x - gate.x) * side).toBeCloseTo(0.94);
+    expect(foot.z - gate.z).toBeCloseTo(side < 0 ? 0.83 : 1.07);
+    expect(foot.y).toBeCloseTo(0.016);
+    expect(new Vector3().setFromMatrixScale(pose).x).toBeGreaterThan(1);
+  }
   expect(goods.geometry.groups).toEqual([]);
   people.update(village, { plots: full, ...identity, cart: false }, 4);
+  expect(scene.getObjectByName("Village contact shadows")).toBe(shadows);
+  expect(shadows.count).toBe(count - 2);
   const remaining = scene.getObjectByName("Waiting goods") as Mesh;
   expect(trianglesOf(remaining)).toBeLessThan(loaded);
   const crates = remaining.geometry.getAttribute("position");
@@ -928,7 +942,7 @@ it("grounds the townspeople and pasture pets in a single shared contact shadow b
   const shadows = batch.children[0] as InstancedMesh;
   expect(batch.children).toHaveLength(1);
   expect(shadows.material).toMatchObject({ name: "army-foot-marks" });
-  expect(shadows.instanceColor?.array).toEqual(new Float32Array(14 * 3));
+  expect(shadows.instanceColor?.array.slice(0, shadows.count * 3)).toEqual(new Float32Array(14 * 3));
   expect(shadows.geometry).toBe(getContactShadowResources().geometry);
   expect(shadows.count).toBe(14);
   const stamp = new Matrix4();
