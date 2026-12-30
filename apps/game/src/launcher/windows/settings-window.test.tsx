@@ -264,11 +264,41 @@ it("names the build it runs, and opens that build's own page", async () => {
   expect(open.mock.calls).toEqual([[build.address]]);
 });
 
+it.each([
+  [390, 844],
+  [1440, 900],
+])("keeps all language choices and settings legible at %ix%i", async (width, height) => {
+  visitor();
+  page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", width, false, height);
+  await page.press(words.settings.language);
+  try {
+    for (const code of nonEmpty(languages)) {
+      const name = LANGUAGE_NAMES[code];
+      expect(page.button(name)?.disabled).toBe(false);
+      await page.press(name);
+      await settled(() => expect(document.documentElement.lang).toBe(code));
+      expect(page.title()).toBe(words.profile.settings);
+      expect(page.text()).toContain(words.settings.language);
+      expect(page.text()).toContain(words.settings.sound);
+      expect(
+        Array.from(page.dialog()!.querySelectorAll("[data-cut-words]"), (node) => node.textContent),
+        code,
+      ).toEqual([]);
+      const bounds = stoodAt(page.button(name)!);
+      expect(bounds.left).toBeGreaterThanOrEqual(0);
+      expect(bounds.right).toBeLessThanOrEqual(width);
+    }
+  } finally {
+    await act(() => chooseLanguage("en"));
+    localStorage.removeItem("eternum-language");
+  }
+});
+
 it("changes the language of the open sheet and remembers it across visits", async () => {
   visitor();
   await openSettings();
   await page.press(words.settings.language);
-  for (const language of nonEmpty(languages)) expect(page.button(LANGUAGE_NAMES[language])?.disabled).toBe(false);
+
   const before = page.title();
   try {
     await page.press(LANGUAGE_NAMES.ja);
@@ -277,6 +307,11 @@ it("changes the language of the open sheet and remembers it across visits", asyn
     expect(document.documentElement.lang).toBe("ja");
     expect(page.text()).toContain(japanese["kit.SETTINGS.language"]);
     expect(page.text()).toContain(japanese["kit.SETTINGS.sound"]);
+    const choice = localStorage.getItem("eternum-language");
+    expect(choice).toBe("ja");
+    await act(() => chooseLanguage("en"));
+    expect(page.title()).toBe(before);
+    localStorage.setItem("eternum-language", choice!);
     await act(() => openLanguage().then(() => undefined));
     expect(page.title()).toBe(japanese["kit.PROFILE.settings"]);
   } finally {
