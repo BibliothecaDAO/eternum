@@ -75,7 +75,7 @@ import {
   type Translation,
 } from "@bibliothecadao/types";
 
-export type Tier = 1 | 2 | 3 | 4 | 5;
+type Tier = 1 | 2 | 3 | 4 | 5;
 export type Rank = 0 | Tier;
 
 export const tierNumeral = (tier: Rank): string => (tier === 0 ? "0" : rankNumeral(tier));
@@ -122,7 +122,7 @@ export interface OpeningRules {
 
 export type LessonDoor = (day: number | undefined) => string;
 
-export interface LessonPath {
+interface LessonPath {
   readonly path: readonly LessonDoor[];
   readonly says: (...names: string[]) => string;
 }
