@@ -58,12 +58,14 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
   const width = look.phone ? Math.min(PHONE_WIDTH, across - PHONE_MARGIN * 2) : across;
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
-    closing: {
-      label: words.close,
-      close: asking ? pick.stopAsking : replacing ? () => pick.setReplacing(false) : view.close,
-    },
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-    context: text(slotLine(view), look.type.strong, look.tone.gold),
+    context: row(
+      [
+        text(slotLine(view), look.type.strong, look.tone.gold, { shrink: true }),
+        kitOf(look).iconButton(words.close, iconUrl("close"), view.close, { kind: "close" }),
+      ],
+      { align: "center", justify: "between", gap: 6 },
+    ),
     width,
     maxHeight: height,
     attributes: {
@@ -348,7 +350,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
       "",
       button(words.oathPick.discard, () => void choose(null), {
         disabled: busy,
-        busy: pick.order === "use" ? words.sending : undefined,
+        busy: pick.tactic === "discard" ? words.sending : undefined,
       }),
     ),
     chosen !== undefined &&
@@ -358,7 +360,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
         button(words.oathPick.swear, swear, {
           kind: "primary",
           iconUrl: iconUrl(orderMeaning(chosen)),
-          busy: pick.order === "empower" ? words.sending : undefined,
+          busy: pick.tactic === "choose" ? words.sending : undefined,
           disabled: busy,
         }),
       ),

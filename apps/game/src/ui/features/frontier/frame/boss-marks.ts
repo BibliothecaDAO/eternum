@@ -43,7 +43,7 @@ export const powerBadge = (
       element: {
         tag: "section",
         label: power,
-        tip: [VEIL_BOSSES[kind].name, power, words.veilBoss.wins[kind](now.power, tickSeconds), left]
+        tip: [VEIL_BOSSES[kind].name, power, words.veilBoss.active(kind, now.power, tickSeconds), left]
           .filter(Boolean)
           .join(" · "),
         attributes: { "data-power-badge": "" },

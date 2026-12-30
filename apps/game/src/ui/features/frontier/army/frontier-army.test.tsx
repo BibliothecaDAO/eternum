@@ -185,7 +185,7 @@ it("draws each offered Oath with its Order crest, effect line and the army's slo
   expect(document.querySelector("[data-oath-pick]")?.textContent).toContain("Slot 2 of 2 · 1,500 Knights");
 });
 
-it("opens the earned pick once its army is picked and keeps it through Escape and outside presses", async () => {
+it("reopens the waiting pick after Escape when the player returns to the army", async () => {
   const { FrontierOathPick } = await import("./oath-pick");
   const { nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
   game.progress.oath_slots = 1;
@@ -196,12 +196,14 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => selectArmy(12));
   expect(document.querySelectorAll("[data-oath-id]")).toHaveLength(3);
-  expect(document.querySelector('[data-oath-pick] button[aria-label="Close"]')).toBeNull();
+  expect(document.querySelector(`[data-oath-pick] button[aria-label="${words.close}"]`)).not.toBeNull();
   act(() => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    document.querySelector<HTMLElement>("[data-oath-pick]")!.parentElement!.click();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   });
-  expect(document.querySelector("[data-oath-pick]")).not.toBeNull();
+  expect(document.querySelector("[data-oath-pick]")).toBeNull();
+  expect(game.chooseOath).not.toHaveBeenCalled();
+  act(() => selectArmy(12));
+  expect(document.querySelectorAll("[data-oath-id]")).toHaveLength(3);
   expect(document.querySelector<HTMLElement>("[data-oath-discard]")?.textContent).toBe(words.oathPick.discard);
   act(() => {
     game.progress.oath_pick = 0;

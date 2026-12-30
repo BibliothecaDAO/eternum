@@ -50,7 +50,7 @@ export const useOathPick = (
 ) => {
   const { setup, account } = useGame();
   const allowed = useUIStore(canIssueOrders);
-  const order = useInFlight("army", army.explorerId)?.order;
+  const order = useInFlight("army", army.explorerId);
   const sending = order !== undefined;
   const [chosenAt, setChosenAt] = useState(0);
   const [replacing, setReplacing] = useState(false);
@@ -71,14 +71,18 @@ export const useOathPick = (
   }, [progress.oath_pick]);
 
   const choose = (oath: number | null, replace: number | null = null) =>
-    sendOnce("army", army.explorerId, { order: oath === null ? "use" : "empower" }, () =>
-      setup.systemCalls.choose_oath({
-        signer: account.account as unknown as Account,
-        explorerId: army.explorerId,
-        expectedPick: progress.oath_pick,
-        oath,
-        replace,
-      }),
+    sendOnce(
+      "army",
+      army.explorerId,
+      oath === null ? { order: "use", tactic: "discard" } : { order: "empower", tactic: "choose" },
+      () =>
+        setup.systemCalls.choose_oath({
+          signer: account.account as unknown as Account,
+          explorerId: army.explorerId,
+          expectedPick: progress.oath_pick,
+          oath,
+          replace,
+        }),
     )
       .then(playOnApplied(oath === null ? "oath.discard" : "oath.sworn"))
       .catch((error: unknown) => toast.failed(error, words.oathPick.notChosen));
@@ -124,7 +128,7 @@ export const useOathPick = (
     full,
     busy,
     sending,
-    order,
+    tactic: order?.tactic,
     replacing,
     asking,
     offersReroll: canReroll && anyRerollable,

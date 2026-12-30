@@ -3644,7 +3644,11 @@ function makeWords() {
     siteOath: SITE_OATH,
     straggler: STRAGGLER_WORDS,
     supplyPost: SUPPLY_POST,
-    veilBoss: VEIL_BOSS_WORDS,
+    veilBoss: {
+      ...VEIL_BOSS_WORDS,
+      active: (kind: VeilBossKind, power: number, tickSeconds: number) =>
+        VEIL_BOSS_WORDS.wins[kind](power, tickSeconds).replace(/^[^:：]+[:：]\s*/u, ""),
+    },
     cart: CART,
     achievements: ACHIEVEMENTS,
     prizes: PRIZES,

@@ -1,3 +1,4 @@
+import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCount, formatPercent, formatShort, sharedWords } from "@bibliothecadao/types";
@@ -135,6 +136,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   pickArmy(null);
+  vi.unstubAllGlobals();
 });
 
 it("shows Enlightenment as its share of the game's regen, and Perfection's loss limit after an if", () => {
@@ -389,7 +391,8 @@ it("asks before a replace, naming the Oath lost and the Oath sworn; Cancel keeps
   });
 });
 
-it("leaves a tactic waiting until the army is selected again", () => {
+it.each([390, 1440])("leaves a tactic waiting until the army is selected again at %i px", (width) => {
+  setViewportWidth(width);
   draw();
   act(() => document.querySelector<HTMLButtonElement>(`[data-oath-pick] button[aria-label="${words.close}"]`)!.click());
   expect(cards()).toHaveLength(0);
@@ -413,6 +416,30 @@ it.each(["swear", "discard"])("shows sending only on the pending %s action", asy
     expect(button(action).getAttribute("aria-busy")).toBe("true");
     expect(button(action).textContent).toContain(words.sending);
     expect(button(action === "discard" ? "swear" : "discard").hasAttribute("aria-busy")).toBe(false);
+  } finally {
+    await act(async () => finish());
+  }
+});
+
+it("keeps Discard idle when a pending reroll confirmation closes", async () => {
+  let finish!: () => void;
+  state.rerollOath.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ transaction_hash: "0x9" });
+      }),
+  );
+  draw();
+  await swapCard(1);
+  await answer("verb");
+  try {
+    act(() =>
+      document.querySelector<HTMLButtonElement>(`[data-oath-pick] button[aria-label="${words.close}"]`)!.click(),
+    );
+    const discard = document.querySelector<HTMLButtonElement>("[data-oath-discard] button")!;
+    expect(discard.disabled).toBe(true);
+    expect(discard.textContent).toBe(words.oathPick.discard);
+    expect(discard.hasAttribute("aria-busy")).toBe(false);
   } finally {
     await act(async () => finish());
   }

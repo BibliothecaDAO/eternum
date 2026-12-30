@@ -629,16 +629,22 @@ export function oathPickSteps(full, layer = "Map") {
       play: async ({ browser }) => {
         const pick = await openTheWaitingOath(browser);
         const before = browser.read("window.__labChain.sent.length");
-        browser.press("Escape");
-        const outside = browser.read('Boolean(document.elementFromPoint(5, 5)?.closest("[data-game-layer=popup]"))');
-        if (!outside) throw new Error("The outside press must land on the Oath backdrop");
-        browser.tap([5 - VIEWPORT.width / 2, 5 - VIEWPORT.height / 2]);
-        browser.run(["back"]);
-        const locked = browser.read(`Boolean(document.querySelector('[data-oath-pick]')) &&
-          !document.querySelector('[data-oath-pick] button[aria-label="Close"]') && window.__labChain.sent.length === ${before}`);
+        const offered = browser.read("document.querySelector('[data-oath-pick]')?.dataset.oathPick");
+        for (const dismiss of [
+          () => browser.press("Escape"),
+          () => browser.tap([5 - VIEWPORT.width / 2, 5 - VIEWPORT.height / 2]),
+          () => browser.run(["back"]),
+        ]) {
+          dismiss();
+          const closed = await readUntil(() => !browser.read(elementAt(OATH_PICK)), Boolean, SHEET_WAIT_MS);
+          if (!closed || !(await openTheWaitingOath(browser)))
+            throw new Error("Could not close and reopen the waiting Tactic");
+          const reopened = browser.read("document.querySelector('[data-oath-pick]')?.dataset.oathPick");
+          if (!offered || reopened !== offered) throw new Error("Reopening changed the offered Tactics");
+        }
         return {
           pick,
-          locked,
+          unsent: browser.read("window.__labChain.sent.length") === before,
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
           sworn:
             browser.read(`JSON.stringify([...document.querySelectorAll('[data-sworn] [data-oath-id]')].map(card => ({
@@ -657,7 +663,7 @@ export function oathPickSteps(full, layer = "Map") {
       },
       verify: ({ played }) =>
         played.pick &&
-        played.locked &&
+        played.unsent &&
         played.cards === 3 &&
         played.visible &&
         (full

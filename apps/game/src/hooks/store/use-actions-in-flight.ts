@@ -11,10 +11,11 @@ import { create } from "zustand";
 export type OrderInFlight = "explore" | "move" | "attack" | "use" | "empower" | "enter";
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
-type ArmyOrderInFlight = { to?: { col: number; row: number }; keepCardOnFailure?: boolean } & (
-  | { order: "attack"; target: number }
-  | { order: Exclude<OrderInFlight, "attack">; target?: undefined }
-);
+type ArmyOrderInFlight = {
+  tactic?: "choose" | "discard";
+  to?: { col: number; row: number };
+  keepCardOnFailure?: boolean;
+} & ({ order: "attack"; target: number } | { order: Exclude<OrderInFlight, "attack">; target?: undefined });
 
 /**
  * What an action is sent for, and what the place that shows it needs to draw it while it is in flight. One action at

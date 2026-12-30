@@ -32,10 +32,11 @@ it("says the power a beaten boss left and the time it still lasts", () => {
     [
       VEIL_BOSSES.Hydra.name,
       words.veilBoss.powerOf.Hydra(18),
-      words.veilBoss.wins.Hydra(18, 15),
+      words.veilBoss.active("Hydra", 18, 15),
       words.dayLeftCompact(10_800),
     ].join(" · "),
   );
+  expect(badge.element?.tip).not.toContain(words.veilBoss.wins.Hydra(18, 15));
   const surface = draw(badge);
   expect(surface.textContent).toContain(words.veilBoss.powerOf.Hydra(18));
   expect(surface.textContent).toContain(words.dayLeftCompact(10_800));

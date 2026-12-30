@@ -795,12 +795,12 @@ An earned Oath offers three cards, drawn at random from the Oaths no army, kept 
 that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
 Victory burst at the fight) and opens when the army is picked. Choose a card and Swear it with the gold button; with
 full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
-pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll
-button with its price (an owned Oath Reroll is used before Fragments; none in the Deep): it asks first, then replaces
-that card with an Oath neither held nor shown, and marks only that card New while the others keep theirs. The banner
-names the army and slot. Owned Oath Rerolls appear above the cards. The question stands in place of the pick's buttons
-until its Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card
-marked New. The playtest rerolls the first card before it chooses.
+pick for no reward. Close, Escape, Back or an outside press returns to the map. Select the marked army to reopen its
+waiting pick. Each card has one Reroll button with its price (an owned Oath Reroll is used before Fragments; none in the
+Deep): it asks first, then replaces that card with an Oath neither held nor shown, and marks only that card New while
+the others keep theirs. The banner names the army and slot. Owned Oath Rerolls appear above the cards. The question
+stands in place of the pick's buttons until its Cancel, or its verb's answer is applied. An offer rerolled under Release
+33 reads as spent, with no card marked New. The playtest rerolls the first card before it chooses.
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
 replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
 `/lab/game?scenario=oath-pick` and `oath-replace`, recording the signed choice and resulting held Oath. Each path opens
