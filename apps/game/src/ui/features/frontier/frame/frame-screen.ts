@@ -368,12 +368,9 @@ const uprightFrame = (
     inner,
   );
   const topRoom = Math.max(footTop - standingAbove - GAP - barFoot - underNotice, least);
-  const between = tops.filter(inside);
-  const belowBar = (groups: readonly Standing[]) =>
-    column(bandOf(view, groups.map(openedWithin(topRoom)), inner, height), {
-      gap: UNDER_BAR_GAP,
-    });
-  const under = belowBar(between);
+  const under = column(bandOf(view, tops.filter(inside).map(openedWithin(topRoom)), inner, height), {
+    gap: UNDER_BAR_GAP,
+  });
   const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
   const limited = !typing && view.form === "phone" && view.partIn("sheet") && !view.partIn("page");
   const covered = Math.floor((height * (1 - HUD_MAP_LEAST_SHARE / 100) * width) / inner);

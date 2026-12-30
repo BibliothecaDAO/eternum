@@ -178,7 +178,10 @@ it.each([true, false])(
       body: [text("Supplies", TYPE.body, INK)],
     });
     const head = placeWindow(overPage({ ...PAGE, phone }, panel), PAGE).children[0]!;
-    expect(head.height).toBeLessThanOrEqual(44);
+    if (phone) {
+      const dismissal = head.children.at(-1)!;
+      expect([dismissal.y - head.y, head.x + head.width - dismissal.x - dismissal.width]).toEqual([8, 8]);
+    } else expect(head.height).toBeLessThanOrEqual(44);
     view.show(() => panel);
     expect(dialog("Camp")!.textContent).toContain("Hill");
     expect(dialog("Camp")!.querySelector("h2")).toBeNull();

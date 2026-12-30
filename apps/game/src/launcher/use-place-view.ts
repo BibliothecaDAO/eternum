@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
@@ -18,6 +18,8 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { hungUnder, overPage } from "@/three/ui/ui-window";
 
 import { placeMeasures, roomOnBar, underHead } from "./place-frame";
+import { useCountsAsOpen } from "./windows/open-windows";
+import { WindowSeat } from "./windows/window-seat";
 import { DOCKED_CHAT } from "./windows/chat-size";
 
 const placeStyle = () => ({ ...appViewStyle(), isStill: wantsLessMotion });
@@ -92,6 +94,7 @@ export const usePlaceWindow = (
   { hang, onPhoneBar = false }: WindowStand = {},
 ): void => {
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
+  useCountsAsOpen(useContext(WindowSeat) !== null);
   const keyboard = useKeyboardHeight();
   const drawn = useCallback<PageDrawing>(
     (page) => {

@@ -19,6 +19,7 @@ import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/s
 import { LabGame } from "@/testing/frontier/lab-game";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
+import { stoodAt } from "@/testing/stood-at";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import { aspectChatRoom, aspects, BUILDINGS_CENTER, layerName } from "@bibliothecadao/types";
@@ -159,6 +160,10 @@ it.each([390, 820, 1440])("opens Chat directly and restores the army dock at %i 
   await toggleChat();
   expect(armies()).toBe(width === 1440);
   expect(chatPane()).not.toBeNull();
+  if (width === 390) {
+    const day = host.querySelector<HTMLElement>(`[aria-label="${words.todayWord}"]`)!;
+    expect(stoodAt(chatPane() as HTMLElement).top).toBeGreaterThan(stoodAt(day).foot);
+  }
   expect(host.querySelector(`[aria-label="${words.events.feed}"]`)).toBeNull();
   await toggleChat();
   expect(chatPane()).toBeNull();

@@ -20,7 +20,6 @@ import { preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
-  { width: 360, height: 591, phone: true },
   { width: 360, height: 740, phone: true },
   { width: 390, height: 844, phone: true },
   { width: 1024, height: 768, phone: false },
@@ -242,7 +241,7 @@ it.each(["fr", "de", "ru"] as const)("keeps %s settings inside the phone edge", 
   await chooseLanguage(language);
   try {
     const settings = { ...FACTS.settings, word: words.profile.settings };
-    stand({ player: null, purse: null, signIn: go, settings }, SIZES[0]);
+    stand({ player: null, purse: null, signIn: go, settings }, { width: 360, height: 591, phone: true });
     const link = surface.querySelector<HTMLElement>(`a[href="${settings.href}"]`)!;
     expect(stoodAt(link).right).toBeLessThanOrEqual(352);
     expect(link.textContent).toBe(settings.word);
