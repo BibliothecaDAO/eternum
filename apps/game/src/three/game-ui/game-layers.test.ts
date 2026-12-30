@@ -240,9 +240,14 @@ it.each([false, true])(
     first.close();
     const next = openWindowOf(300, undefined, isStill);
     gameLayers.advance(0.2);
+    gameLayers.takeChanged();
     expect(drawn()).toEqual([390, 200]);
     isPictureComing = false;
+    expect(gameLayers.takeChanged()).toBe(true);
     expect(drawn()).toEqual([390, 300]);
+    gameLayers.advance(0.2);
+    gameLayers.takeChanged();
+    expect(gameLayers.takeChanged()).toBe(false);
     next.close();
     for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
   },

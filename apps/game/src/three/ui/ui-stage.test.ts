@@ -56,15 +56,17 @@ const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, rati
       return was;
     },
   };
+  const overlays: UiLayer[] = [];
   const stage = new UiStage({
     backend: { renderer, applyRenderVisuals: () => {}, renderFrame: () => {} } as never,
-    layers: () => [layer],
+    layers: () => [layer, ...overlays],
     size: { ...page, sceneRatio: 1, origin: [0, 0] },
     sceneSamples: 0,
     keepsDrawing,
   });
   return {
     stage,
+    overlays,
     refused,
     drawnIn: (frames: number) => {
       kept.length = 0;
@@ -116,6 +118,23 @@ it("draws again only the parts of a kept interface that changed", () => {
     [101, 21],
     [82, 22],
   ]);
+});
+
+it("keeps a still bar in place as map labels appear and disappear, until the stage changes", () => {
+  const { stage, overlays, change, drawnIn } = stageThat(true);
+  const bar = vi.fn((painter: UiPainter) => painter.plate(20, 80, 40, 10, { fill: [1, 1, 1, 1] }, PAGE));
+  overlays.push({ draw: bar, takeStale: () => false });
+  drawnIn(1);
+  change((painter) => painter.plate(0, 0, 50, 10, { fill: [1, 1, 1, 1] }, PAGE));
+  drawnIn(1);
+  change((painter) => painter.plate(0, 0, 50, 10, { fill: [1, 1, 1, 0.5] }, PAGE));
+  expect(drawnIn(1)).toEqual([[101, 21]]);
+  change(() => {});
+  drawnIn(1);
+  expect(bar).toHaveBeenCalledTimes(1);
+  stage.invalidate();
+  expect(drawnIn(1)).toEqual([]);
+  expect(bar).toHaveBeenCalledTimes(2);
 });
 
 it("keeps drawing while something waits with a turning ring, and rests once it is gone", () => {

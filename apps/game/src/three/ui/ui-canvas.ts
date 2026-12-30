@@ -50,6 +50,7 @@ import { STONE_PICTURE } from "../constants/kit-pictures";
 import { cutTile, tileBox, type TilePiece, type UiRendered } from "./ui-tile";
 import { drawTile, tileDrawnSize, tileMargin } from "./ui-tile-pen";
 import { letterSizeOf, textOverhang, textWidth, typeKeyOf } from "./ui-type";
+import type { UiLayer } from "./ui-stage";
 import type { UiClip, UiFade, UiPainter } from "./ui-view";
 
 export interface UiStageSize {
@@ -134,6 +135,7 @@ export class UiCanvas implements UiPainter {
   private hasTurningRing = false;
   private lacksPicture = false;
   private taken: Float32Array | null = null;
+  private readonly spans = new WeakMap<UiLayer, { start: number; end: number }>();
 
   constructor(
     renderer: UiAtlasRenderer,
@@ -171,10 +173,24 @@ export class UiCanvas implements UiPainter {
     this.markWritten();
   }
 
+  drawLayer(layer: UiLayer, stale: boolean): void {
+    const start = this.count * STRIDE;
+    const span = this.spans.get(layer);
+    if (!stale && span && this.taken) {
+      const marks = this.taken.subarray(span.start, span.end);
+      while (start + marks.length > this.data.length) this.grow();
+      this.data.set(marks, start);
+      this.count += marks.length / STRIDE;
+    } else {
+      layer.draw(this);
+    }
+    this.spans.set(layer, { start, end: this.count * STRIDE });
+  }
+
   takeChanged(): UiBounds[] {
     const { taken } = this;
     const written = this.data.slice(0, this.count * STRIDE);
-    this.taken = written;
+    this.taken = this.hasTurningRing ? null : written;
     if (!taken || this.hasTurningRing) return [this.wholePage()];
     const changed: UiBounds[] = [];
     for (let at = 0; at < Math.max(taken.length, written.length); at += STRIDE) {
