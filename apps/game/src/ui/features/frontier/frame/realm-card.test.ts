@@ -1,4 +1,4 @@
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtArt, dayMark } from "@/three/ui/ui-kit";
 import type { UiImage, UiNode } from "@/three/ui/ui-node";
 import { cutOf, drawPicture } from "@/three/ui/ui-pen";
@@ -236,26 +236,15 @@ it("marks the rate a bane cuts and says the bane after the store, and leaves a s
   expect(card.cell("essence").getAttribute("aria-label")).toBe(storeLine(FACTS.stores[0]!));
 });
 
-it.each([true, false])("keeps the selected store and its amount inside the highlighted row (phone %s)", (phone) => {
+it.each([true, false])("marks only the open store with a check (phone %s)", (phone) => {
   const style = hudLook("frontier", phone);
-  const facts = { ...FACTS, onStore: vi.fn(), openStore: "labor" as const };
-  const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
-  const card = realmCard(style, view, CARD_WIDTH, CARD_ROOM);
-  const layout = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => card,
-  );
-  const rows = (box: UiPlaced): UiPlaced[] =>
-    box.node.kind === "box" && box.node.element?.attributes?.["data-store"] === facts.openStore
-      ? [box]
-      : box.children.flatMap(rows);
-  const picked = rows(layout.place(card, 0, 0, CARD_WIDTH, CARD_ROOM))[0]!;
-  const contents = picked.children[0]!.children;
-  const amount = contents.at(-1)!;
-  expect(amount.lines).toEqual(["9.6K"]);
-  expect(contents[0]!.x - picked.x).toBe(8);
-  expect(picked.x + picked.width - amount.x - amount.width).toBe(8);
-  expect(picked.node.kind === "box" && picked.node.paint?.rendered?.tile.state).toBe("chosen");
+  const checks = (openStore?: RealmCardFacts["openStore"]) => {
+    const facts = { ...FACTS, onStore: vi.fn(), openStore };
+    const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
+    return picturesOf(realmCard(style, view, CARD_WIDTH, CARD_ROOM)).filter((url) => url === iconUrl("check"));
+  };
+  expect(checks()).toEqual([]);
+  expect(checks("labor")).toEqual([iconUrl("check")]);
 });
 
 it("leaves the picked store's rate to its lines below, and still speaks it", () => {
