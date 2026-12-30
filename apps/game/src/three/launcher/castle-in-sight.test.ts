@@ -1,3 +1,7 @@
+import { rankName } from "@bibliothecadao/types";
+import { REALM_RANKS } from "@/three/cosmetics/realm-skins";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { column } from "@/three/ui/ui-node";
 import { PerspectiveCamera, Vector3 } from "three";
 import { expect, it } from "vitest";
 
@@ -49,7 +53,7 @@ const viewWith = (action: SkinAction): SkinsView => ({
   cards: ["a", "b", "c", "d", "e", "f"].map((id) => ({ ...card(id), standing: "owned" as const })),
   armySkins: ["g", "h", "i", "j", "k"].map((id) => ({ ...card(id), held: true, inSeal: true })),
   shown: { code: 0, id: "a", aspect: null, rank: 0, soldiers: new Map() },
-  ranks: [0, 1, 2, 3].map((key) => ({ key, name: String(key), picked: key === 0, pick })),
+  ranks: REALM_RANKS.map((key) => ({ key, name: rankName(key), picked: key === 0, pick })),
   action,
 });
 
@@ -122,4 +126,38 @@ it.each(SCREENS)("writes how to get each army skin whole inside its own card at 
   const drawn = skinsScreen({ view, purse: null, ways: WAYS, hasLanded: true }, links, screen);
   const written = laidOutLines(drawn, screen.width).filter(({ value }) => value === seal);
   expect(written.map(({ lines }) => lines)).toEqual(army.map(() => [seal]));
+});
+
+it.each([
+  { width: 568, height: 320, phone: true },
+  { width: 844, height: 390, phone: true },
+])("keeps all wardrobe tabs and the shelf in reach at $width by $height", (screen) => {
+  giveTestPageAnInterfaceSurface();
+  const links = { linkWallet: pick, open: pick, keepClear: pick };
+  const layout = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  );
+  for (const action of [SIGN_IN, DEVICE_LIMIT]) {
+    const drawn = skinsScreen({ view: viewWith(action), purse: null, ways: WAYS, hasLanded: true }, links, screen);
+    const all = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(all)];
+    const parts = all(layout.place(drawn, 0, 0, screen.width, screen.height));
+    const controls = parts.filter(({ node }) => node.element?.attributes?.role === "tab");
+    const nav = parts.find(({ node }) => node.element?.attributes?.role === "navigation")!;
+    expect(controls).toHaveLength(2 + REALM_RANKS.length);
+    const shelf = parts.find(({ node }) => node.element?.attributes?.role === "group")!;
+    for (const box of [...controls, shelf]) {
+      expect(box.y).toBeGreaterThanOrEqual(placeMeasures(true).headHeight);
+      expect(box.y + box.height).toBeLessThan(nav.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(screen.width);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(
+        parts
+          .filter(({ node }) => node.kind === "box" && node.scroll && !node.scroll.across)
+          .some((parent) => all(parent).includes(box)),
+      ).toBe(false);
+    }
+    for (const tab of controls)
+      for (const { node, lines } of all(tab)) if (node.kind === "text") expect(lines).toEqual([node.text]);
+  }
 });

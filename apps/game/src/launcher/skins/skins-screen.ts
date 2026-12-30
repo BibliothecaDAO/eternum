@@ -5,7 +5,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { badge, button, COMPUTER_BAR, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { PLATE_LETTERS } from "@/three/ui/ui-look";
+import { FINGER_PRESS, PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -65,7 +65,7 @@ const LAYOUT = {
     card: { picture: 64, room: 10 },
     state: { letters: PLATE_LETTERS.phone.line, icon: 13, height: { castle: 18, army: 32 } },
     name: { height: 42, title: { size: 16, line: 20 }, line: PLATE_LETTERS.phone.line },
-    tabs: 164,
+    tabs: 112,
   },
   desktop: {
     width: COMPUTER_BAR.width,
@@ -78,6 +78,7 @@ const LAYOUT = {
   },
 } as const;
 
+const besideCastle = (screen: PlaceScreen) => screen.phone && screen.width > screen.height;
 const layoutOf = ({ phone }: PlaceScreen) => LAYOUT[phone ? "phone" : "desktop"];
 const stateOf = (worn: boolean, standing: keyof typeof STATES): string => (worn ? STATES.worn : STATES[standing]);
 
@@ -115,8 +116,9 @@ const stateLine = ({ worn, state, isHeld }: SkinFace, width: number, height: num
 const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: PlaceScreen): UiBox => {
   const { key, name, pictureUrl, isHeld, worn, picked, state, pick, attributes } = skin;
   const { card, state: line } = layoutOf(screen);
-  const { picture, room } = card;
-  const height = picture + room + line.height[section] + TYPE.labelStrong.line;
+  const compact = besideCastle(screen);
+  const picture = compact ? 38 : card.picture;
+  const height = compact ? FINGER_PRESS : picture + card.room + line.height[section] + TYPE.labelStrong.line;
   const painted = stack(
     [
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
@@ -128,19 +130,16 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
     ],
     { width: picture, height: picture },
   );
-  const inside = column(
+  const captionWidth = width - 8 - (compact ? picture : 0);
+  const caption = column(
     [
-      painted,
-      text(name, TYPE.labelStrong, TONE.ink, { lines: 1, align: "center", width: width - 8, shrink: true }),
-      stateLine(skin, width, line.height[section], screen),
+      text(name, TYPE.labelStrong, TONE.ink, { lines: 1, align: "center", width: captionWidth, shrink: true }),
+      stateLine(skin, captionWidth, compact ? FINGER_PRESS - TYPE.labelStrong.line : line.height[section], screen),
     ],
-    {
-      width,
-      height,
-      align: "center",
-      justify: "center",
-    },
+    { width: captionWidth, align: "center" },
   );
+  const arrange = compact ? row : column;
+  const inside = arrange([painted, caption], { width, height, align: "center", justify: "center" });
   return panel({
     key,
     face: picked ? "lit" : "well",
@@ -289,27 +288,27 @@ const wardrobe = (
   const layout = layoutOf(screen);
   const { action } = view;
   const width = Math.min(layout.width, screen.width - placeMeasures(screen.phone).side * 2);
-  const inside = insidePanel(width, layout.pad);
+  const beside = besideCastle(screen);
+  const pad = beside ? ([2, 4, 2, 4] as const) : layout.pad;
+  const inside = insidePanel(width, pad);
   const isCastle = view.section === "castle";
-  const choices = screen.phone
-    ? [row([sections(view, true)], { width: inside }), isCastle && row([ranks(view, true)], { width: inside })]
-    : [
-        row(
-          [
-            row([sections(view, false)], { width: layout.tabs }),
-            isCastle && row([ranks(view, false)], { width: inside - layout.tabs - 12 }),
-          ],
-          { width: inside, justify: "between", align: "center" },
-        ),
-      ];
-  const contents = [
-    placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
-    ...choices,
+  const choices =
+    screen.phone && !beside
+      ? [row([sections(view, true)], { width: inside }), isCastle && row([ranks(view, true)], { width: inside })]
+      : [
+          row(
+            [
+              row([sections(view, screen.phone)], { width: layout.tabs }),
+              isCastle &&
+                row([ranks(view, screen.phone)], { width: inside - layout.tabs - (beside ? layout.gap : 12) }),
+            ],
+            { width: inside, justify: "between", align: "center" },
+          ),
+        ];
+  const details =
     action.kind === "account"
       ? accountNotice(action.prompt, links.open, inside)
-      : nameLine(view, facts, links, inside, screen),
-  ];
-  const beside = screen.phone && screen.width > screen.height;
+      : nameLine(view, facts, links, inside, screen);
   const most = room.foot - room.top - (beside ? 0 : placeMeasures(screen.phone).leastInSight + OVER_PANEL);
   const cards = strip(view, inside, screen);
   const whole = panel({
@@ -318,10 +317,22 @@ const wardrobe = (
     label: words.launcherHome.skins,
     attributes: { "data-skins": view.shown.id },
     width,
-    pad: layout.pad,
+    pad,
     maxHeight: most,
     gap: layout.gap,
-    body: [column([...contents, beside && cards], { gap: layout.gap, scroll: {} }), !beside && cards],
+    body: beside
+      ? [...choices, column([details], { scroll: {} }), cards]
+      : [
+          column(
+            [
+              placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
+              ...choices,
+              details,
+            ],
+            { gap: layout.gap, scroll: {} },
+          ),
+          cards,
+        ],
   });
   const top = room.foot - heightWithin(whole, width);
   const right = beside ? width + placeMeasures(screen.phone).side : 0;
