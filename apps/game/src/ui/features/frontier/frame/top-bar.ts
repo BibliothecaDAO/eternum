@@ -2,12 +2,12 @@ import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { courtArt, kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DayClock } from "../hud/day-clock";
-import { HUD_PART, shownMark, toneColor } from "./frame-marks";
+import { HUD_PART, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { type CardCell, type RealmCardView } from "./realm-card";
 import { compactMarkUrl } from "./silhouettes";
@@ -222,12 +222,8 @@ export interface QuestView {
   label: string;
   open: boolean;
   standing: string;
-  color: UiColor;
-  running: boolean;
   waits: boolean;
-  ringShare: number | undefined;
   badge: { icon?: IconMeaning; value?: string } | null;
-  name?: string;
   objective?: string;
   press: () => void;
 }
@@ -239,56 +235,3 @@ export const questAttributes = (view: QuestView): Record<string, string> => ({
   "data-quest-standing": view.standing,
   ...(view.waits && { "data-waits": "" }),
 });
-
-const WHOLE_HEIGHT = 66;
-
-export const questPill = (look: HudLook, view: QuestView): UiBox => {
-  const { tone, type } = look;
-  const { color, running, badge, name, objective } = view;
-  const ink = running ? tone.ink : color;
-  return kitOf(look).chip("", {
-    pill: true,
-    height: WHOLE_HEIGHT,
-    label: view.label,
-    press: view.press,
-    expanded: view.open,
-    edge: running ? undefined : color,
-    start: shownMark(look, {
-      size: 32,
-      iconUrl: view.iconUrl,
-      label: view.label,
-      ring: { share: view.ringShare ?? 0, tint: running ? "gold" : color },
-      tint: view.open ? "gold" : running ? "lineStrong" : color,
-    }),
-    end: row(
-      [
-        column(
-          [
-            name && text(name, type.strong, ink, { lines: 1 }),
-            objective && text(objective, type.label, tone.muted, { shrink: true }),
-          ],
-          { grow: 1 },
-        ),
-        badge && questCount(look, badge, running, color),
-      ],
-      { gap: 8, align: "center", grow: 1 },
-    ),
-    attributes: questAttributes(view),
-  });
-};
-
-const questCount = (
-  look: HudLook,
-  { icon, value }: NonNullable<QuestView["badge"]>,
-  running: boolean,
-  color: UiColor,
-) =>
-  icon === undefined
-    ? text(value ?? "", look.type.labelStrong, running ? look.tone.ink : color)
-    : kitOf(look).badge({
-        word: value,
-        iconUrl: iconUrl(icon),
-        tint: color,
-        face: value === undefined ? "filled" : "outlined",
-        size: "large",
-      });

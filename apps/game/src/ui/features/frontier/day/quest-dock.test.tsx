@@ -19,7 +19,6 @@ import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { QuestDock } from "./quest-dock";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { hudLook } from "@/three/ui/hud-look";
 import type { QuestView } from "../frame/top-bar";
 import { useQuestView } from "../frame/use-quest-view";
 import { dayQuestFace } from "./day-quest-face";
@@ -73,10 +72,9 @@ function fixture() {
   return { store, draw, drawWith, realm, submit, finish: () => finish({ transaction_hash: "0x123" }), scenario };
 }
 
-const LOOK = hudLook("frontier", true);
 let orb: QuestView | null = null;
 const QuestOrb = ({ realm }: { realm: NativeRows["Structure"] }) => {
-  orb = useQuestView(realm, LOOK);
+  orb = useQuestView(realm);
   return null;
 };
 
@@ -153,7 +151,7 @@ describe("the quest's reward and orb", () => {
     expect(frame!.surface.querySelector('[data-reward="Essence"]')?.textContent).toBe("<1");
   });
 
-  it("shows the quest's target in the orb, counts it while running, turns green once completed and gold once collected", () => {
+  it("shows the quest's target in the orb, counts it while running, offers Claim once completed and checks off the receipt", () => {
     const game = fixture();
     const today = () => readDailyQuest(game.store, 1, safeInteger(game.realm().entity_id), NOW)!;
     game.drawWith(<QuestOrb realm={game.realm()} />);
@@ -161,7 +159,6 @@ describe("the quest's reward and orb", () => {
     expect(orb).toMatchObject({
       iconUrl: dayQuestFace(today().reading.known!.quest.id).iconUrl,
       standing: "completed",
-      color: LOOK.tone.good,
       waits: true,
       badge: { value: words.dayBanner.claim },
     });
@@ -193,7 +190,7 @@ describe("the quest's reward and orb", () => {
       ),
     );
     expect(today().reading.known!.state).toBe("collected");
-    expect(orb).toMatchObject({ standing: "collected", color: LOOK.tone.gold, waits: false, badge: { icon: "check" } });
+    expect(orb).toMatchObject({ standing: "collected", waits: false, badge: { icon: "check" } });
   });
 
   it.each([2, 3] as const)("puts the player's own Aspect (%i) on the daily quest", (aspect) => {

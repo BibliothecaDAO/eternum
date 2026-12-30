@@ -86,10 +86,7 @@ const QUEST: QuestView = {
   label: "Build 1 / 1",
   open: false,
   standing: "completed",
-  color: look.tone.good,
-  running: false,
   waits: true,
-  ringShare: 1,
   badge: null,
   press: () => {},
 };
@@ -109,7 +106,7 @@ it("names the day on a phone, opens Today, and counts 1 while a gift or the ques
   button.click();
   expect(press).toHaveBeenCalledOnce();
   expect(drawPlate(QUEST, true).mark).toEqual([words.gifts.one, "1"]);
-  const running = { ...QUEST, waits: false, running: true, standing: "running" };
+  const running = { ...QUEST, waits: false, standing: "running" };
   expect([null, running, QUEST, { ...QUEST, waits: false }].map((quest) => drawPlate(quest).mark)).toEqual([
     null,
     null,

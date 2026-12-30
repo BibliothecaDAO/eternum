@@ -62,7 +62,7 @@ import {
   inScene,
   oathPickSteps,
   onADesktop,
-  openDailyQuestIfChip,
+  openDailyQuest,
   openPlace,
   openTheArmyPanel,
   panInto,
@@ -628,7 +628,7 @@ export function raceBoardSteps() {
         await skipTheTutorial(context.browser);
         const back = await reloadOn("Deep", "map", "race")(context);
         await putAwayTheWalletStep(context.browser);
-        await openDailyQuestIfChip(context.browser);
+        await openDailyQuest(context.browser);
         const state = await readUntil(
           () => context.browser.read(OPENING_STATE),
           (read) => read.banner.length > 0,
