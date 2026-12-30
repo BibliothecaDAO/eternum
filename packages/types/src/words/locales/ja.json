@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "ウォレット変更",
   "unavailable.identity": "サインインは利用できません。",
   "notice.fullGuard": "枠{slot}は満員です：{limitText}兵",
-  "notice.guardLimit": "{guardName}は配置上限に達します（このティアの上限：{limitText}兵）。"
+  "notice.guardLimit": "{guardName}は配置上限に達します（このティアの上限：{limitText}兵）。",
+  "table.site": "拠点"
 }

@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "Cambiar billetera",
   "unavailable.identity": "Inicio de sesión no disponible.",
   "notice.fullGuard": "La ranura {slot} está llena: {limitText} tropas",
-  "notice.guardLimit": "{guardName} alcanzará su límite de despliegue ({limitText} tropas para este nivel)."
+  "notice.guardLimit": "{guardName} alcanzará su límite de despliegue ({limitText} tropas para este nivel).",
+  "table.site": "Sitio"
 }

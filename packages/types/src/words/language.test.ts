@@ -63,6 +63,7 @@ it.each(languages)("updates names, amounts, input and calendar together in %s", 
   const order = orderSlug(1);
   setLanguage(code, catalog);
   expect(aspectSlug(1)).toBe(slug);
+  expect(sharedWords.site).toBe(catalog["table.site"]);
   expect(orderSlug(1)).toBe(order);
   expect(aspectName(1)).toBe(catalog["aspects.aspects.0.name"]);
   expect(catalogOrder(1).orderName).toBe(catalog["orders.orders.1.orderName"]);

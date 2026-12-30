@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "Changer de portefeuille",
   "unavailable.identity": "Connexion indisponible.",
   "notice.fullGuard": "Empl. {slot} plein : {limitText} troupes",
-  "notice.guardLimit": "{guardName} atteindra sa limite de déploiement ({limitText} troupes pour ce palier)."
+  "notice.guardLimit": "{guardName} atteindra sa limite de déploiement ({limitText} troupes pour ce palier).",
+  "table.site": "Site"
 }

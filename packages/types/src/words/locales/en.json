@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "Change wallet",
   "unavailable.identity": "Sign-in unavailable.",
   "notice.fullGuard": "Slot {slot} is full: {limitText} troops",
-  "notice.guardLimit": "{guardName} will hit its deployment cap ({limitText} troops for this tier)."
+  "notice.guardLimit": "{guardName} will hit its deployment cap ({limitText} troops for this tier).",
+  "table.site": "Site"
 }

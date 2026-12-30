@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "Ganti dompet",
   "unavailable.identity": "Layanan masuk tidak tersedia.",
   "notice.fullGuard": "Slot {slot} penuh: {limitText} prajurit",
-  "notice.guardLimit": "{guardName} akan mencapai batas pengerahannya ({limitText} prajurit untuk tingkat ini)."
+  "notice.guardLimit": "{guardName} akan mencapai batas pengerahannya ({limitText} prajurit untuk tingkat ini).",
+  "table.site": "Situs"
 }

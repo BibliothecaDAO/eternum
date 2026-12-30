@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "更换钱包",
   "unavailable.identity": "登录不可用。",
   "notice.fullGuard": "槽位 {slot} 已满：{limitText} 兵力",
-  "notice.guardLimit": "{guardName}将达部署上限（此阶位最多 {limitText} 兵力）。"
+  "notice.guardLimit": "{guardName}将达部署上限（此阶位最多 {limitText} 兵力）。",
+  "table.site": "据点"
 }

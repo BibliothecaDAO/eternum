@@ -2950,5 +2950,6 @@
   "kit.WALLET.changePayout": "지갑 변경",
   "unavailable.identity": "로그인을 사용할 수 없습니다.",
   "notice.fullGuard": "슬롯 {slot} 가득 참: 병력 {limitText}",
-  "notice.guardLimit": "{guardName} 배치 한도에 도달합니다(이 티어 기준 병력 {limitText})."
+  "notice.guardLimit": "{guardName} 배치 한도에 도달합니다(이 티어 기준 병력 {limitText}).",
+  "table.site": "거점"
 }

@@ -3120,5 +3120,6 @@
   "kit.WALLET.changePayout": "Сменить кошелёк",
   "unavailable.identity": "Вход недоступен.",
   "notice.fullGuard": "Ячейка {slot} полна: {limitText} воинов",
-  "notice.guardLimit": "{guardName} достигнет лимита ({limitText} воинов для этого уровня)."
+  "notice.guardLimit": "{guardName} достигнет лимита ({limitText} воинов для этого уровня).",
+  "table.site": "Узел"
 }

@@ -585,6 +585,7 @@ function makeSharedWords() {
     amount: AMOUNT_WORDS,
     resourceNames: RESOURCE_NAMES,
     resourceTierNames: RESOURCE_TIER_NAMES,
+    site: message("table.site"),
     structureNames: STRUCTURE_NAMES,
     mineNames: MINE_NAMES,
     buildingNames: BUILDING_NAMES,
