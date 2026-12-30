@@ -7,7 +7,7 @@ import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
 import PHONE_GRAPHICS_BUDGET from "@/three/phone-graphics-budget.json";
-import { drawsOnAPhone, placesHeld, settledGraphics } from "@/three/render-profile";
+import { drawsOnAPhone, placesHeld } from "@/three/render-profile";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { pageOpenedAfter } from "@/utils/page-navigation";
@@ -491,7 +491,7 @@ export class Launcher {
     this.behind = null;
     this.overBudget = false;
     this.giveBackWhatGoes();
-    this.overBudget = settledGraphics()?.preferences.quality === "low" && this.graphicsBytes > this.matchBudgetBytes;
+    this.overBudget = this.graphicsBytes > this.matchBudgetBytes;
     if (this.overBudget) this.giveBackWhatGoes();
   }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
@@ -9,7 +9,7 @@ import {
   readGraphicsPreferences,
   writeGraphicsPreferences,
 } from "@/three/graphics-preferences";
-import { settledGraphics } from "@/three/render-profile";
+import { settledGraphics, subscribeGraphics } from "@/three/render-profile";
 import { button, paneLine, switchNode, tabs } from "@/three/ui/ui-kit";
 import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -60,9 +60,11 @@ export const useGraphicsLines = (): ((phone: boolean) => UiChildren) => {
 };
 
 const useGraphicsChoice = () => {
-  const graphics = settledGraphics();
-  const [opened] = useState(() => readGraphicsPreferences(localStorage, graphics?.device ?? NO_RENDERER_YET));
-  const [preferences, setPreferences] = useState(opened);
+  const graphics = useSyncExternalStore(subscribeGraphics, settledGraphics);
+  const device = graphics?.device ?? NO_RENDERER_YET;
+  const opened = useMemo(() => readGraphicsPreferences(localStorage, device), [device]);
+  const [chosen, setChosen] = useState<GraphicsPreferences>();
+  const preferences = chosen ?? opened;
   const applied = graphics?.preferences ?? opened;
   return {
     preferences,
@@ -70,7 +72,7 @@ const useGraphicsChoice = () => {
     change: (changed: Partial<GraphicsPreferences>) => {
       const next = { ...preferences, ...changed };
       writeGraphicsPreferences(localStorage, next);
-      setPreferences(next);
+      setChosen(next);
     },
   };
 };
