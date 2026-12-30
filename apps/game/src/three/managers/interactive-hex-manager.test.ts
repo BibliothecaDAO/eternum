@@ -7,9 +7,7 @@ import { InteractiveHexManager } from "./interactive-hex-manager";
 import { BiomeType } from "@bibliothecadao/types";
 import { setWorldOrigin } from "../world-origin";
 import { WORLD_HEX_SPACE } from "../utils/utils";
-import { plotLookOn } from "./worldmap-interaction-palette";
-
-const GRASS = plotLookOn(BiomeType.Grassland);
+import { requireBiomeColor } from "./biome-colors";
 
 const slopedGround = (rise: number): TerrainSurface => ({
   sampleSurface: (x, z) => ({ biome: null, height: rise * (x + 2 * z), normal: [0, 1, 0] as const }),
@@ -27,13 +25,32 @@ const bandOf = (scene: THREE.Scene) =>
 const drawnPlot = (ground: TerrainSurface) => {
   const scene = new THREE.Scene();
   const manager = new InteractiveHexManager(scene, ground, AT_ORIGIN as never);
-  manager.applyPlotLook(GRASS);
+  manager.applyPlotLook(BiomeType.Grassland);
   manager.addHex({ col: 0, row: 0 });
   manager.renderAllHexes();
   return { scene, manager };
 };
 
 describe("a buildable hex's band", () => {
+  it("draws a distinct edge against every ground tone", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const faint = [];
+    for (const biome of Object.values(BiomeType)) {
+      manager.applyPlotLook(biome);
+      manager.renderAllHexes();
+      const colors = bandOf(scene)!.getAttribute("color");
+      const edge = colors.count - 1;
+      const ground = new THREE.Color(requireBiomeColor(biome));
+      const rim = ground
+        .clone()
+        .lerp(new THREE.Color(colors.getX(edge), colors.getY(edge), colors.getZ(edge)), colors.getW(edge));
+      const luminance = ({ r, g, b }: THREE.Color) => r * 0.2126 + g * 0.7152 + b * 0.0722;
+      const contrast = (luminance(rim) + 0.05) / (luminance(ground) + 0.05);
+      if (Math.max(contrast, 1 / contrast) < 2) faint.push(biome);
+    }
+    expect(faint).toEqual([]);
+  });
+
   it("expands the same open plot mark to its boundary only while placing", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));
     const radius = () => {
@@ -42,15 +59,15 @@ describe("a buildable hex's band", () => {
       return band.boundingSphere!.radius;
     };
     const color = bandOf(scene)!.getAttribute("color");
-    expect(color.getW(0)).toBeCloseTo(0.42);
-    expect(color.getW(color.count - 1)).toBeCloseTo(0.85);
-    expect(radius()).toBeCloseTo(0.2);
-    manager.applyPlotLook(GRASS, true);
+    expect(color.getW(0)).toBeCloseTo(0.45);
+    expect(color.getW(color.count - 1)).toBeCloseTo(0.95);
+    expect(radius()).toBeCloseTo(0.32);
+    manager.applyPlotLook(BiomeType.Grassland, true);
     manager.renderAllHexes();
     expect(radius()).toBeCloseTo(0.965);
-    manager.applyPlotLook(GRASS);
+    manager.applyPlotLook(BiomeType.Grassland);
     manager.renderAllHexes();
-    expect(radius()).toBeCloseTo(0.2);
+    expect(radius()).toBeCloseTo(0.32);
   });
   it("leaves a plot a building stands on bare, still a plot to tap, and draws it again once the building goes", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));

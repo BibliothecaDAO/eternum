@@ -25,10 +25,7 @@ type InteractiveHexHoverVisualMode = HoverVisualMode;
 const plotBandShape = (look: PlotLook, placing = false): THREE.BufferGeometry =>
   (placing
     ? createFilledHexagonOverlayGeometry(HEX_SIZE * 0.965, HEX_SIZE * 0.905, look)
-    : createFilledHexagonOverlayGeometry(HEX_SIZE * 0.2, HEX_SIZE * 0.15, {
-        fill: [look.fill[0], look.fill[1], look.fill[2], 0.42],
-        rim: [look.rim[0], look.rim[1], look.rim[2], 0.85],
-      })
+    : createFilledHexagonOverlayGeometry(HEX_SIZE * 0.32, HEX_SIZE * 0.26, look)
   ).rotateX(-Math.PI / 2);
 
 export class InteractiveHexManager {
@@ -138,7 +135,8 @@ export class InteractiveHexManager {
     this.hoverHexManager.applyHoverPalette(palette);
   }
 
-  public applyPlotLook(look: PlotLook, placing = false): void {
+  public applyPlotLook(biome: BiomeType, placing = false): void {
+    const look = plotLookOn(biome, placing);
     this.bandShape.dispose();
     this.placing = placing;
     this.plotScale.value = 1;

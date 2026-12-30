@@ -49,7 +49,7 @@ const shade = (ground: Color, toward: number, amount: number): Color => {
   return new Color().setRGB(mix(r), mix(g), mix(b), SRGBColorSpace);
 };
 
-export function plotLookOn(biome: BiomeType): PlotLook {
+export function plotLookOn(biome: BiomeType, placing = false): PlotLook {
   const ground = new Color(requireBiomeColor(biome));
   const { r, g, b } = ground.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.65;
@@ -58,8 +58,8 @@ export function plotLookOn(biome: BiomeType): PlotLook {
   const rim = shade(ground, toward, light ? 0.45 : 0.65);
   const lit = shade(ground, toward, light ? 0.6 : 0.85);
   return {
-    fill: [fill.r, fill.g, fill.b, 0.08],
-    rim: [rim.r, rim.g, rim.b, 0.28],
+    fill: [fill.r, fill.g, fill.b, placing ? 0.08 : 0.45],
+    rim: placing ? [rim.r, rim.g, rim.b, 0.28] : [lit.r, lit.g, lit.b, 0.95],
     hover: { baseColor: rim.getHex(), rimColor: lit.getHex(), intensity: 0.55, visualMode: "fill" },
   };
 }

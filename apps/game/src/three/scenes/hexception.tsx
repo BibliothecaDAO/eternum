@@ -81,7 +81,6 @@ import { needsReframing } from "@/three/scenes/lesson-highlights";
 import { openMapArea } from "@/three/utils/labels/hud-clearance";
 import { projectPointToScreen } from "@/three/utils/project-hex-to-screen";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
-import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
@@ -1431,8 +1430,8 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private applyPlotLook(): void {
-    const look = plotLookOn(this.localBiome(this.centerColRow[0], this.centerColRow[1]));
-    this.interactiveHexManager.applyPlotLook(look, useUIStore.getState().previewBuilding !== null);
+    const biome = this.localBiome(this.centerColRow[0], this.centerColRow[1]);
+    this.interactiveHexManager.applyPlotLook(biome, useUIStore.getState().previewBuilding !== null);
   }
 
   /** The terrain page request for the laid-out cells: only a cell with a building gets the packed structure pad. */
