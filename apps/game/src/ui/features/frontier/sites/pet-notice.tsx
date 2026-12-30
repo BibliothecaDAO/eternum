@@ -74,7 +74,7 @@ export function PetNotice({ pet, dismiss }: { pet: NonNullable<SiteClear["freedP
   return (
     <PetVisit
       realm={realm}
-      from="map"
+      from={words.hud.map}
       leave={() => {
         dismiss();
         go(true);

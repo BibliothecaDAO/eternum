@@ -1,5 +1,11 @@
 import { useLayoutEffect, useState } from "react";
-import { joinedTo, readCollectionGain, readPlaceRules, readRealmBoard, waitingPets } from "@bibliothecadao/eternum";
+import {
+  type StandingPlot,
+  joinedTo,
+  readCollectionGain,
+  readPlaceRules,
+  readRealmBoard,
+} from "@bibliothecadao/eternum";
 import { Vector3 } from "three";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
@@ -8,7 +14,7 @@ import { useFramePart } from "@/hooks/use-frame-part";
 import { useLatest } from "@/hooks/use-latest";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { petPortrait } from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { buildingName } from "../build/building-names";
 import { words } from "@/ui/design-system/kit/words";
 import { mistPicture } from "@/three/ui/ui-mist-picture";
 import { kitOf, sceneTarget } from "@/three/ui/ui-kit";
@@ -17,32 +23,26 @@ import { visitRealm } from "@/three/scenes/realm-visit";
 import { localHexPosition } from "@/three/scenes/hexception-layout";
 import { clearingView, type ClearingLayout } from "@/three/scenes/clearing";
 import { formatBps } from "../build/place-gain";
-import { collectionCount, collectionPets, petHint } from "./pet-collection";
+import { readCollectionCount, collectionPets, petHint } from "./pet-collection";
 import type { PetVisitProps } from "./pet-visit";
 
 const say = words.clearing;
 
 export function Meadow({ realm, from, leave }: PetVisitProps) {
-  const [inside, enter] = useState(false);
-  if (typeof from === "string")
-    return <Clearing realm={realm} origin={from === "castle" ? words.castle : words.hud.map} leave={leave} />;
-  if (inside) return <Clearing realm={realm} origin={say.meadow} leave={() => enter(false)} />;
-  return <Paddock realm={realm} from={from} leave={leave} open={() => enter(true)} />;
+  return typeof from === "string" ? (
+    <Clearing realm={realm} origin={from} leave={leave} />
+  ) : (
+    <Paddock realm={realm} from={from} leave={leave} />
+  );
 }
 
-type PaddockProps = PetVisitProps & { from: Exclude<PetVisitProps["from"], string>; open: () => void };
-
-function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }: PaddockProps) {
+function Paddock({ realm, from: plot, leave }: PetVisitProps & { from: StandingPlot }) {
   const exit = useLatest(leave);
   useSheetCloses(leave);
   const plots = useNativeSelection(["Building"], (store) => {
     const board = readRealmBoard(store, realm);
     const joined = joinedTo(readPlaceRules(store, realm.game_id), board, plot);
     return joined.map(({ col, row }) => ({ col, row }));
-  });
-  const { waiting, count } = useNativeSelection(["Pet", "PetsFreed"], (store) => {
-    const freed = store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n;
-    return { waiting: waitingPets(readRealmBoard(store, realm)).length, count: collectionCount(freed) };
   });
   useLayoutEffect(() => {
     return visitRealm({
@@ -77,46 +77,13 @@ function Paddock({ realm, from: { plot, fill, strength, housing }, leave, open }
     });
   }, [plots, exit]);
   useFramePart("visit", {
-    build: ({ width, height, look }) => {
-      const { button, panel } = kitOf(look),
-        { type, tone } = look;
-      const bottom = panel({
-        face: "pane",
-        width: Math.min(width - 24, 400),
-        body: [
-          row(
-            [
-              image(iconUrl("pasture"), 44),
-              column(
-                [
-                  text(words.places.pets(fill), type.strong, tone.ink),
-                  text(say.waiting(waiting), type.label, tone.muted),
-                ],
-                { grow: 1 },
-              ),
-              text(formatBps(strength), type.value, tone.gold),
-            ],
-            { gap: 10, align: "center" },
-          ),
-          button(say.fill, housing?.house ?? null, {
-            kind: "primary",
-            disabled: !housing,
-            busy: housing?.busy ? words.places.housing : undefined,
-          }),
-        ],
-        gap: 8,
-        pad: [12, 16, 12, 16],
-      });
-      return column(
-        [
-          row([button(words.close, leave), button(say.name, open, { end: text(count, type.strong, tone.gold) })], {
-            justify: "between",
-          }),
-          row([bottom], { justify: "center" }),
-        ],
-        { justify: "between", width, height, pad: [12, 12, 24, 12], element: { tag: "section", label: say.meadow } },
-      );
-    },
+    build: ({ width, height, look }) =>
+      column([row([kitOf(look).button(buildingName(plot.category), leave)])], {
+        width,
+        height,
+        pad: [12, 12, 12, 12],
+        element: { tag: "section", label: say.meadow },
+      }),
   });
   return null;
 }
@@ -136,9 +103,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
   }, [layout, selected]);
   const now = useCurrentBlockTimestamp();
   const rules = store.require("PetRules", { game_id: realm.game_id });
-  const count = collectionCount(
-    store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n,
-  );
+  const count = readCollectionCount(store, realm);
   const summary = say.summary(count, formatBps(readCollectionGain(store, realm)));
   const pet = rows[selected - 1];
   const kin = rows.filter((r) => r.family === pet?.family);
