@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { ResourcesIds } from "../constants/resource-ids";
 import { dailyQuests } from "../constants/quests";
 import { resources } from "../constants/resources";
@@ -31,6 +32,7 @@ import {
   typedNumberText,
 } from "./amount";
 import { formatCount } from "./count";
+import { languages, type Language } from "./language";
 import { sharedWords } from "./table";
 import { ageLine } from "./modes";
 import {
@@ -384,7 +386,7 @@ describe("nouns", () => {
   });
 
   it("names a rank, a structure, a guard wall and an age", () => {
-    expect([0, 1, 2, 3, 9].map(rankName)).toEqual(["Settlement", "City", "Kingdom", "Empire", "—"]);
+    expect([0, 1, 2, 3, 9].map(rankName)).toEqual(["Settlement", "City", "Citadel", "Empire", "—"]);
     expect(structureName(StructureType.Camp)).toBe("Camp");
     expect(structureName(StructureType.Mine, 1)).toBe("Rift");
     expect(guardSlotName(GuardSlot.Gamma)).toBe("Castle Wall");
@@ -701,5 +703,81 @@ describe("troops", () => {
   it("numbers every tier by its place in the catalog, and refuses one it does not hold", () => {
     expect(TROOP_TIERS.map(troopTierIndex)).toEqual([0, 1, 2]);
     expect(() => troopTierIndex("T4" as never)).toThrow("Unknown troop tier T4");
+  });
+});
+
+describe("12-locale cross-category collision guard", () => {
+  const localesDir = new URL("./locales/", import.meta.url);
+  const loadLocale = (code: Language): Record<string, string> =>
+    JSON.parse(readFileSync(new URL(`${code}.json`, localesDir), "utf8"));
+  const normalize = (value: string) => value.trim().toLowerCase();
+
+  it.each(languages)("keeps distinct core terms separate in %s", (code) => {
+    const catalog = loadLocale(code);
+    const realm = normalize(catalog["table.STRUCTURE_NAMES.StructureType.Realm.one"]);
+    const ranks = [
+      "table.REALM_LEVEL_NAMES.RealmLevels.Settlement",
+      "table.REALM_LEVEL_NAMES.RealmLevels.City",
+      "table.REALM_LEVEL_NAMES.RealmLevels.Kingdom",
+      "table.REALM_LEVEL_NAMES.RealmLevels.Empire",
+    ].map((key) => normalize(catalog[key]));
+    expect(ranks).not.toContain(realm);
+    expect(new Set(ranks).size).toBe(ranks.length);
+
+    const elixirs = Object.entries(catalog)
+      .filter(([key]) => key.startsWith("table.ARMY_RELIC_KIND_NAMES."))
+      .map(([, value]) => normalize(value));
+    const orders = Object.entries(catalog)
+      .filter(([key]) => /^orders\.orders\.([1-9]|1[0-6])\.orderName$/.test(key))
+      .map(([, value]) => normalize(value));
+    for (const elixir of elixirs) expect(orders).not.toContain(elixir);
+
+    const achievements = Object.entries(catalog)
+      .filter(([key]) => key.startsWith("kit.ACHIEVEMENTS.names."))
+      .map(([, value]) => normalize(value));
+    expect(new Set(achievements).size).toBe(achievements.length);
+
+    const families = Object.entries(catalog)
+      .filter(([key]) => key.startsWith("table.BEAST_FAMILY_NAMES."))
+      .map(([, value]) => normalize(value));
+    const pets = Object.entries(catalog)
+      .filter(([key]) => key.startsWith("table.PET_NAMES."))
+      .map(([, value]) => normalize(value));
+    expect(new Set([...families, ...pets]).size).toBe(families.length + pets.length);
+  });
+
+  const legacyRelicKey = (key: string) =>
+    key === "table.RESOURCE_TIER_NAMES.relics" ||
+    key === "kit.relicShortName" ||
+    key === "kit.TROOP_TRANSFER.relics" ||
+    key === "kit.TROOP_TRANSFER.noRelics" ||
+    key === "kit.TROOP_TRANSFER.title" ||
+    (key.startsWith("table.RESOURCE_NAMES.") && key.includes("Relic")) ||
+    (key.startsWith("transaction.TROOP_") && key.includes("TRANSFER"));
+
+  const retiredPatterns: Record<Language, readonly RegExp[]> = {
+    en: [/\b(?:boons?|banes?|oaths?|oathsworn|oathkeeper|relics?|conscription|renown|kingdom)\b/i],
+    fr: [/\b(?:reliques?|serments?|faveurs?|fléaux?|conscriptions?|renommées?)\b/i, /assermenté/i],
+    es: [/\b(?:reliquias?|juramentos?|dádivas?|plagas?|azotes?|levas?|renombres?)\b/i, /juramentad/i],
+    "pt-BR": [/\b(?:relíquias?|juramentos?|dádivas?|pragas?|flagelos?|alistamentos?|renomes?)\b/i, /juramentad/i],
+    de: [/\b(?:relikt(?:e|en|es|s)?|schwur|schwüre|eid(?:e|es|en)?|gunst|plage|aushebung|wehrpflicht|königreich)\b/i],
+    ru: [/реликви|клятв|присяг|напаст|известност|королевств/i],
+    ja: [/遺物|レリック|誓約|誓い|恩恵|災厄|災い|徴兵|名声|王国/],
+    ko: [/유물|성물|서약|맹세|은혜|재앙|징병|명성|왕국/],
+    "zh-Hans": [/圣物|遗物|誓约|誓言|恩赐|灾厄|征兵|声望|王国/],
+    tr: [/\b(?:kalıntı|emanet|yemin|felaket|bela|şöhret|krallık|krallığ)/i],
+    vi: [/di vật|thánh tích|lời thề|thề ước|ân huệ|tai họa|danh vọng|vương quốc/i],
+    id: [/\b(?:relik|pusaka|sumpah|anugerah|ketenaran)\b/i],
+  };
+
+  it.each(languages)("leaves no retired Frontier vocabulary in %s", (code) => {
+    const catalog = loadLocale(code);
+    const hits: string[] = [];
+    for (const [key, value] of Object.entries(catalog)) {
+      if (legacyRelicKey(key) || key.startsWith("aspects.aspects.")) continue;
+      const text = value.replace(/\{\w+\}/g, "");
+      if (retiredPatterns[code].some((pattern) => pattern.test(text))) hits.push(`${key}: ${value}`);
+    }
+    expect(hits).toEqual([]);
   });
 });

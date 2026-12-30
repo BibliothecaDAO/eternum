@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { campFightScenario } from "@/lab/game/camp-fight-scenario";
 import { type ActionPath, ActionPaths, ActionType, configManager } from "@bibliothecadao/eternum";
-import { aspectName, aspects, sharedWords, structureName, StructureType } from "@bibliothecadao/types";
+import { aspectName, aspects, structureName, StructureType } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
@@ -329,9 +329,7 @@ describe("the tutorial's lesson", () => {
     const { dismiss, skipAll } = teach({ moment: "barracks" });
     press(words.opening.showLesson);
     expect(dock()!.dataset.tutorialAspect).toBe("2");
-    expect(dock()!.getAttribute("aria-label")).toBe(
-      `${sharedWords.aspectOf(aspectName(2))}: ${words.opening.titles.barracks()}`,
-    );
+    expect(dock()!.getAttribute("aria-label")).toBe(`${aspectName(2)}: ${words.opening.titles.barracks()}`);
     expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
     expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
     act(() => {
@@ -358,7 +356,7 @@ describe("the tutorial's lesson", () => {
     press(words.opening.showLesson);
     expect(dock()!.dataset.tutorialAspect).toBe(String(aspect));
     expect(dock()!.getAttribute("aria-label")).toBe(
-      `${sharedWords.aspectOf(aspectName(aspect))}: ${words.opening.titles[moment](OPENING_RULES)}`,
+      `${aspectName(aspect)}: ${words.opening.titles[moment](OPENING_RULES)}`,
     );
     const spec = OPENING[moment];
     const drawn = "picture" in spec ? spec.picture : ASPECT_EMISSARY_PORTRAITS[aspect];

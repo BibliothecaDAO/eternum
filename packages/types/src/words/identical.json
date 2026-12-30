@@ -1050,9 +1050,6 @@
   "kit.formatTravelBlockedSummary.requirements.0": [
     "id"
   ],
-  "kit.RESEARCH_TREE.names.conscription": [
-    "fr"
-  ],
   "kit.RESEARCH_TREE.names.stamina": [
     "id"
   ],
@@ -1161,7 +1158,7 @@
   "kit.OPENING.path.fight.title": [
     "fr"
   ],
-  "kit.OPENING.path.training.title": [
+  "deepSite.foundation": [
     "fr"
   ]
 }

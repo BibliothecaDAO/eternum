@@ -11,7 +11,7 @@ import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds }
 describe("the relic catalog", () => {
   it("names a relic by its tier and kind", () => {
     expect(relicName({ kind: "Blade", rank: 3 })).toBe("Rare Blade");
-    expect(relicName({ kind: "Ward", rank: 5 })).toBe("Legendary Ward");
+    expect(relicName({ kind: "Ward", rank: 5 })).toBe("Legendary Armor");
     expect(relicName({ kind: "Antidote", rank: 3 })).toBe("Rare Antidote");
   });
 

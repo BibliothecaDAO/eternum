@@ -553,7 +553,6 @@ function makeSharedWords() {
     ancientSeal: SEASON_PASS,
     trainingFocus: TRAINING_FOCUS,
     faction: FACTION,
-    aspectOf: (faction: string) => message("table.aspectOf", { faction }),
     tier: TIER_WORDS,
     shrineUsedLine: SHRINE_USED_LINE,
     petFreedLine: (beast: string) => message("table.petFreedLine", { beast }),

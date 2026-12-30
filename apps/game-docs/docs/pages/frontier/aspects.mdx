@@ -12,16 +12,15 @@ import { Shot, Video } from "@/components/Media";
 Every realm in Frontier belongs to one of {FRONTIER.aspectsCount} **Factions**. Together, a Faction's players race to
 raise their Faction's **hyperstructure** in [the Deep](/frontier/deep) and share LORDS rewards at the end of the season.
 
-Each Faction has a character who speaks for it: the **Aspect of {FRONTIER.aspects[0].name}**, the **Aspect of
-{FRONTIER.aspects[1].name}**, the **Aspect of {FRONTIER.aspects[2].name}**, and the **Aspect of
-{FRONTIER.aspects[3].name}**. Your Faction's character gives you the daily quest.
+Each Faction has a character who speaks for it: **{FRONTIER.aspects[0].name}**, **{FRONTIER.aspects[1].name}**,
+**{FRONTIER.aspects[2].name}**, and **{FRONTIER.aspects[3].name}**. Your Faction gives you the daily quest.
 
 ## The {FRONTIER.aspectsCount} Factions and their {FRONTIER.oaths.count} Orders
 
 If you create your realm with a **Realm NFT** (a Realms collection NFT held in your linked Starknet wallet), your
 Faction is fixed by that Realm NFT's Order. If you start with a free realm, you pick your Faction and an Order inside it
 when you enter. No Faction is ever closed, you cannot switch Factions mid-season, and all {FRONTIER.oaths.count} Orders
-grant their [Oaths](/frontier/oaths) to every army regardless of Faction.
+grant their [Tactics](/frontier/oaths) to every army regardless of Faction.
 
 | Faction                                                                     | Orders                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,9 +31,8 @@ grant their [Oaths](/frontier/oaths) to every army regardless of Faction.
 
 ## The hyperstructure race
 
-<GameIcon name="hyperstructure" /> Each Faction builds its own hyperstructure by holding **Hyperstructure archives** in
-the Deep. Hyperstructures are tracked as a race counter rather than a tile on the map, so they cannot be attacked
-directly.
+<GameIcon name="hyperstructure" /> Each Faction builds its own hyperstructure by holding **Archives** in the Deep.
+Hyperstructures are tracked as a race counter rather than a tile on the map, so they cannot be attacked directly.
 
 <Video
   name="frontier/hyperstructure-rise"
@@ -46,8 +44,8 @@ directly.
   the Mist wins (no Faction wins the season).
 
 Open the **Season** tab in the game to view the leaderboard: all four Factions' Progress, the Glory leaderboard across
-every Faction or filtered to one, your own standing (rank, Glory, today's Boons and Banes, Boon bar, and invite link),
-and the Deep jump button.
+every Faction or filtered to one, your own standing (rank, Glory, today's Blessings and Curses, Blessing bar, and invite
+link), and the Deep jump button.
 
 <Shot
   name="frontier/season"
@@ -59,11 +57,11 @@ and the Deep jump button.
 <GameIcon name="lords" /> When the season ends, up to {FRONTIER.race.pools.total} LORDS are shared across three prize
 pools:
 
-| Pool               | LORDS                              | Who shares it                                                  | If the Mist wins |
-| ------------------ | ---------------------------------- | -------------------------------------------------------------- | ---------------- |
-| **Glory pool**     | {FRONTIER.race.pools.glory}        | Realms that defeated at least one Veil Boss, by Glory × Renown | Paid             |
-| **Progress pool**  | {FRONTIER.race.pools.progress}     | Realms that earned Progress in the Deep, by Progress           | Paid             |
-| **Winners' bonus** | {FRONTIER.race.pools.winnersBonus} | Realms of the winning Faction, by Progress                     | Not paid         |
+| Pool               | LORDS                              | Who shares it                                                       | If the Mist wins |
+| ------------------ | ---------------------------------- | ------------------------------------------------------------------- | ---------------- |
+| **Glory pool**     | {FRONTIER.race.pools.glory}        | Realms that defeated at least one Veil Boss, by Glory × Glory Boost | Paid             |
+| **Progress pool**  | {FRONTIER.race.pools.progress}     | Realms that earned Progress in the Deep, by Progress                | Paid             |
+| **Winners' bonus** | {FRONTIER.race.pools.winnersBonus} | Realms of the winning Faction, by Progress                          | Not paid         |
 
 - You earn Glory from achievements; see [the Deep](/frontier/deep) for what each step pays.
 - Any Realm that qualifies for more than one pool receives one combined LORDS payout.

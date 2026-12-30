@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fg from "fast-glob";
-import { forbiddenModeMatches } from "./check-rendered-balance.mjs";
+import { forbiddenFrontierMatches, forbiddenModeMatches } from "./check-rendered-balance.mjs";
 
 const docsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const docsDir = join(docsRoot, "docs");
@@ -48,7 +48,8 @@ test("every docs page export omits Blitz, Devcon and Season 0, and Eternum outsi
   const violations = llm.split("\n\n---\n\n").flatMap((section) => {
     const file = section.match(/^file: (\S+)/)?.[1] ?? "llm.txt";
     const allowEternumName = file.startsWith("docs/pages/development/");
-    return forbiddenModeMatches(section, allowEternumName).map((reason) => `${file}: ${reason}`);
+    const retired = file.startsWith("docs/pages/frontier/") ? forbiddenFrontierMatches(section) : [];
+    return [...forbiddenModeMatches(section, allowEternumName), ...retired].map((reason) => `${file}: ${reason}`);
   });
   assert.deepEqual(violations, []);
 });
@@ -63,4 +64,9 @@ test("rendered page guard rejects Blitz, Devcon, Season 0, retired HUD terms, an
   assert.ok(forbiddenModeMatches("Build a War hall", false).length > 0);
   assert.ok(forbiddenModeMatches("What you can't do", false).length > 0);
   assert.deepEqual(forbiddenModeMatches("Eternum runs native Cairo domains on Madara", true), []);
+  assert.ok(forbiddenFrontierMatches("Oath pick (3 Oaths)").length > 0);
+  assert.ok(forbiddenFrontierMatches("Banes today").length > 0);
+  assert.ok(forbiddenFrontierMatches("Relic Wardens drop a Ward relic").length > 0);
+  assert.ok(forbiddenFrontierMatches("Upgrade to Kingdom for Renown").length > 0);
+  assert.deepEqual(forbiddenFrontierMatches("See [Tactics](/frontier/oaths) and [Elixirs](/frontier/relics)."), []);
 });

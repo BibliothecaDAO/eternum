@@ -244,7 +244,7 @@ describe("the Deep's sites on the map", () => {
       listener([{ model: "Guard", key: "altar", current: { structure_id: BigInt(altar) } }]);
     expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("core", "altar"));
     await vi.waitFor(() =>
-      expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", message("deepSite.core")]),
+      expect(models.map(({ name }) => name).toSorted()).toEqual([message("deepSite.altar"), message("deepSite.core")]),
     );
     manager.destroy();
   });

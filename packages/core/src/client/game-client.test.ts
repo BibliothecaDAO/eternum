@@ -944,7 +944,7 @@ for (const archived of [false, true]) {
         expect(await harness.settle(reading)).toEqual({
           conscription: 6,
           rations: 19,
-          titles: ["Player built a Rations Depot", "Player built a Conscription Camp"],
+          titles: ["Player built a Rations Depot", "Player built a Training Camp"],
         });
         (await creation).dispose();
       }

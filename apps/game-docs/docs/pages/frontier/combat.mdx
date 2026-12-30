@@ -27,11 +27,11 @@ only in [the Deep](/frontier/deep), and allies of the same Faction can never att
 
 ## The combat formula
 
-Each attack costs {FRONTIER.stamina.attack} stamina ({FRONTIER.oaths.angerAttack} with the Anger Oath). Extra stamina
+Each attack costs {FRONTIER.stamina.attack} stamina ({FRONTIER.oaths.angerAttack} with the Anger Tactic). Extra stamina
 above {FRONTIER.stamina.attack} adds no damage; defenders need {FRONTIER.stamina.defenseReq} stamina and take no
-low-stamina penalty. The only stamina-linked damage effect is the Skill Oath, which adds
+low-stamina penalty. The only stamina-linked damage effect is the Skill Tactic, which adds
 {FRONTIER.oaths.skillDamagePercent} damage when the attacking army has less than {FRONTIER.oaths.skillThreshold} stamina
-left after paying the attack cost ([Oaths](/frontier/oaths#how-key-oaths-work)).
+left after paying the attack cost ([Tactics](/frontier/oaths#how-key-tactics-work)).
 
 In each attack, each side kills this many enemy troops:
 
@@ -44,11 +44,11 @@ only that army's own losses.
 
 1. **Troop kind:** {FRONTIER.troops.archer} deal {FRONTIER.attributes.archerDamageReduction} less damage and
    {FRONTIER.troops.scout} deal {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}.
-2. **Active relics:** a Blade relic adds to damage dealt and a Ward relic lowers damage taken
-   ([Relics](/frontier/relics)).
-3. **Oaths:** combat Oaths (Power, Skill, Giants, Protection) multiply together; the Twins adds
+2. **Active elixirs:** a Blade elixir adds to damage dealt and an Armor elixir lowers damage taken
+   ([Elixirs](/frontier/relics)).
+3. **Tactics:** combat Tactics (Power, Skill, Giants, Protection) multiply together; the Twins adds
    {FRONTIER.oaths.twinsPercent} of the largest adjacent own army's damage against the target
-   ([Oaths](/frontier/oaths#how-key-oaths-work)).
+   ([Tactics](/frontier/oaths#how-key-tactics-work)).
 
 ## Melee vs ranged
 
@@ -76,12 +76,12 @@ damage; against ranged enemies they take the defender's first strike, and in a {
 still keep slightly more troops than {FRONTIER.troops.archer}. **{FRONTIER.troops.scout}** (melee) deal
 {FRONTIER.attributes.scoutDamageReduction} less damage with no first strike — use them to explore mist cheaply
 ({FRONTIER.stamina.scoutReveal} stamina), not for heavy fights. As a rule of thumb, bringing about
-{FRONTIER.combat.exampleRatio} the guard's troops clears a site cleanly with no Oaths or relics.
+{FRONTIER.combat.exampleRatio} the guard's troops clears a site cleanly with no Tactics or elixirs.
 
 ## Worked example
 
 Suppose you attack {FRONTIER.combat.exampleLabel} ({FRONTIER.combat.exampleGuard} melee troops) with a
-{FRONTIER.combat.exampleRatio} army ({FRONTIER.combat.exampleSent} troops) and no Oaths or relics:
+{FRONTIER.combat.exampleRatio} army ({FRONTIER.combat.exampleSent} troops) and no Tactics or elixirs:
 
 - **{FRONTIER.combat.exampleSent} {FRONTIER.troops.archer} (ranged vs melee):** they shoot first on each attack, clear
   them in {FRONTIER.combat.exampleArchersExchanges} attacks, lose {FRONTIER.combat.exampleArchersLost} troops, and keep
@@ -92,7 +92,7 @@ Suppose you attack {FRONTIER.combat.exampleLabel} ({FRONTIER.combat.exampleGuard
 
 ## Troop against mark
 
-Surviving troops when sending a {FRONTIER.combat.exampleRatio} army with no Oaths or relics:
+Surviving troops when sending a {FRONTIER.combat.exampleRatio} army with no Tactics or elixirs:
 
 | Guard (troops, mark)                 | Army sent                          | {FRONTIER.troops.knight} kept         | {FRONTIER.troops.archer} kept             | {FRONTIER.troops.scout} kept         |
 | ------------------------------------ | ---------------------------------- | ------------------------------------- | ----------------------------------------- | ------------------------------------ |
@@ -101,4 +101,4 @@ Surviving troops when sending a {FRONTIER.combat.exampleRatio} army with no Oath
 | {FRONTIER.combat.markRows[2].target} | {FRONTIER.combat.markRows[2].sent} | {FRONTIER.combat.markRows[2].knights} | **{FRONTIER.combat.markRows[2].archers}** | {FRONTIER.combat.markRows[2].scouts} |
 | {FRONTIER.combat.markRows[3].target} | {FRONTIER.combat.markRows[3].sent} | {FRONTIER.combat.markRows[3].knights} | {FRONTIER.combat.markRows[3].archers}     | {FRONTIER.combat.markRows[3].scouts} |
 
-Improve your armies further with [Oaths](/frontier/oaths) and [Relics](/frontier/relics).
+Improve your armies further with [Tactics](/frontier/oaths) and [Elixirs](/frontier/relics).

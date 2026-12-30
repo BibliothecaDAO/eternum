@@ -957,7 +957,6 @@ function makeWords() {
     reward: message("kit.SITE_CLEARED.reward"),
     cleared: (site: string) => message("kit.SITE_CLEARED.cleared", { site }),
   } as const;
-  const loreOf = (site: string) => message("kit.loreOf", { site });
   const ATTACK = message("kit.ATTACK");
   const ATTACKING = message("kit.ATTACKING");
   const ON_ITS_WAY = message("kit.ON_ITS_WAY");
@@ -1203,7 +1202,7 @@ function makeWords() {
     quest: message("kit.DAY_BANNER.quest"),
     questFrom: (aspect: AspectId) =>
       message("kit.DAY_BANNER.questFrom", {
-        value: sharedWords.aspectOf(aspectName(aspect)),
+        value: aspectName(aspect),
         DAY_BANNER_WORDS_quest: DAY_BANNER_WORDS.quest,
       }),
     reading: message("kit.DAY_BANNER.reading"),
@@ -1383,7 +1382,7 @@ function makeWords() {
         message("kit.OPENING.lines.season0-welcome", {
           FACTION_other: FACTION.other,
           DEEP,
-          value: sharedWords.aspectOf(ownAspectLabel(rules.ownAspect)),
+          value: ownAspectLabel(rules.ownAspect),
         }),
       oath: () => message("kit.OPENING.lines.oath", { sharedWords_beastNames_wraith: sharedWords.beastNames.wraith }),
       "day-end": () => message("kit.OPENING.lines.day-end"),
@@ -2982,6 +2981,11 @@ function makeWords() {
       well: (percent: string) => message("kit.RESEARCH_TREE.caption.well", { percent }),
       spire: message("kit.RESEARCH_TREE.caption.spire", { DEEP }),
     },
+    loreNames: {
+      well: message("kit.RESEARCH_TREE.loreNames.well"),
+      shrine: message("kit.RESEARCH_TREE.loreNames.shrine"),
+      spire: message("kit.RESEARCH_TREE.loreNames.spire"),
+    },
     loreEffects: {
       well: (percent: string) => message("kit.RESEARCH_TREE.loreEffects.well", { percent, STAMINA, WELL }),
       shrine: message("kit.RESEARCH_TREE.loreEffects.shrine"),
@@ -2993,7 +2997,6 @@ function makeWords() {
       shrine: message("kit.RESEARCH_TREE.loreDescriptions.shrine", { SHRINE, SHRINE2: SHRINE }),
       spire: message("kit.RESEARCH_TREE.loreDescriptions.spire", { SPIRE, SPIRE2: SPIRE, DEEP }),
     },
-    lore: loreOf,
     needsLevel: (level: string) => message("kit.RESEARCH_TREE.needsLevel", { level }),
     rankMet: (level: string) => message("kit.RESEARCH_TREE.rankMet", { level }),
     needsFirst: (what: string) => message("kit.RESEARCH_TREE.needsFirst", { what }),

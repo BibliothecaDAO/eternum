@@ -53,14 +53,14 @@ describe("the castle's tree as the contract rules it", () => {
       [`row-${research.DOCTRINE_RESEARCH}`, "locked"],
       [`row-${research.HOMECOMING_RESEARCH}`, "locked"],
     ]);
-    const { needsLevel, needsEssence, needsFirst, lore } = words.researchTree;
+    const { needsLevel, needsEssence, needsFirst, loreNames } = words.researchTree;
     expect(why(EARLY_REALM, `row-${research.FIELDS_RESEARCH}`)).toBe(needsEssence("1,000"));
     expect(why(EARLY_REALM, `row-${research.CONSCRIPTION_RESEARCH}`)).toBe(needsLevel(rankName(RealmLevels.City)));
     expect(why(EARLY_REALM, `row-${research.OATH_SLOTS_RESEARCH}`)).toBe(needsLevel(rankName(RealmLevels.City)));
     expect(why(EARLY_REALM, `row-${research.STAMINA_RESEARCH}`)).toBe(needsLevel(rankName(RealmLevels.Empire)));
     expect(why(EARLY_REALM, `row-${research.RATIONS_RESEARCH}`)).toBe(needsLevel(rankName(RealmLevels.Empire)));
-    expect(why(EARLY_REALM, "shrine")).toBe(needsFirst(lore(words.well)));
-    expect(why(EARLY_REALM, "spire")).toBe(needsFirst(lore(words.shrine)));
+    expect(why(EARLY_REALM, "shrine")).toBe(needsFirst(loreNames.well));
+    expect(why(EARLY_REALM, "spire")).toBe(needsFirst(loreNames.shrine));
     expect(why(at(EARLY_REALM, research.LORE_RESEARCH, 1), "shrine")).toBe(needsLevel(rankName(RealmLevels.City)));
     expect(why(MID_REALM, "spire")).toBe(needsLevel(rankName(RealmLevels.Kingdom)));
     expect(canResearchNow(readResearchTree(EARLY_REALM))).toBe(false);

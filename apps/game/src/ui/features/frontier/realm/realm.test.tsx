@@ -60,7 +60,7 @@ describe("the castle", () => {
     );
     const sheet = host.querySelector("section[aria-label='Castle']")!;
     expect(sheet.textContent).toContain("City");
-    expect(sheet.textContent).toContain("Kingdom");
+    expect(sheet.textContent).toContain("Citadel");
     // One table read across, each thing the level gives now → next, in the owner's words (no "troops a deploy").
     const rows = [...sheet.querySelectorAll("[data-compare-row]")].map((row) => [
       row.querySelector("[data-compare-word]")!.textContent,

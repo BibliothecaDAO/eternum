@@ -55,7 +55,7 @@ test("top-level sidebar follows Realms multi-game order: Global, Frontier, Data,
     );
     const armies = frontier.items.find((group) => group.text === "Armies");
     assert.ok(armies && !armies.collapsed);
-    assert.ok(armies.items.some((item) => item.text === "Oaths" && item.link === "/frontier/oaths"));
+    assert.ok(armies.items.some((item) => item.text === "Tactics" && item.link === "/frontier/oaths"));
 
     for (const link of collectAllLinks(sidebar)) {
       assert.ok(pageExists(link), `sidebar link ${link} has no matching .mdx page`);

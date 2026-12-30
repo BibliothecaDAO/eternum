@@ -249,7 +249,7 @@ export const doctrineMoveLine = (
 
 function loreNodes(realm: RealmResearchFacts): TreeNode[] {
   const wellPercent = formatExact(nativeRuleConstants.WELL_REFILL_PERCENT);
-  const { loreEffects, caption, loreDescriptions } = words.researchTree;
+  const { loreNames, loreEffects, caption, loreDescriptions } = words.researchTree;
   const ladder = [
     {
       key: "well",
@@ -293,7 +293,7 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
           {
             kind: "node",
             met: learned >= previous.level,
-            node: words.researchTree.lore(previous.site),
+            node: loreNames[previous.key],
             icon: previous.icon,
           },
         ]
@@ -305,7 +305,7 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
       caption: step.action,
       era: researchEraForLevel(rule.opensAt(step.level)),
       icon: step.icon,
-      name: words.researchTree.lore(step.site),
+      name: loreNames[step.key],
       level: done ? 1 : 0,
       lastLevel: 1,
       ...nextPurchase(realm, rule, done ? undefined : step.level, before),

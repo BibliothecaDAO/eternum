@@ -427,7 +427,7 @@ export const STEP_SETS = {
               !h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
               h.places.includes(HUD_WORDS.chat) !== h.docked &&
-              !h.places.includes("Relics") &&
+              !h.places.includes(wordAt("relic.title")) &&
               h.questChip &&
               hasStockStrip &&
               !h.places.some((name) => name.startsWith(wordAt("armies"))) &&

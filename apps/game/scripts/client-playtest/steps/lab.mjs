@@ -164,9 +164,14 @@ export const RELIC_FORECAST_STEPS = [
       const beforeText = browser.read(`JSON.stringify(document.querySelector('[data-kit-sheet]')?.textContent ?? '')`);
       browser.press("Escape");
       await openTheArmyPanel(browser);
-      for (const [index, name] of ["Uncommon Blade", "Common Ward"].entries()) {
+      const relics = [
+        `${sharedWords.tier[1]} ${sharedWords.armyRelicKindNames.Blade}`,
+        `${sharedWords.tier[0]} ${sharedWords.armyRelicKindNames.Ward}`,
+      ];
+      const activate = wordAt("relic.switchOn");
+      for (const [index, name] of relics.entries()) {
         browser.run(["find", "role", "tab", "click", "--name", name]);
-        browser.run(["find", "role", "button", "click", "--name", `Activate ${name}`]);
+        browser.run(["find", "role", "button", "click", "--name", `${activate} ${name}`]);
         await readUntil(
           () => browser.read(`window.__labChain?.sent.filter(row => row.command.kind === 'ApplyRelic').length ?? 0`),
           (count) => count === index + 1,

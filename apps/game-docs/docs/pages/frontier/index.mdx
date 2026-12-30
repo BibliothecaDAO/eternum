@@ -12,7 +12,7 @@ import { Shot, Video } from "@/components/Media";
 # Frontier
 
 Frontier is free to play at <PlayLink />. Each game day opens a fresh map around your realm: upgrade your town, deploy
-armies into the fog for Oaths and relics, and fight in the Deep to raise your Faction's hyperstructure for LORDS.
+armies into the fog for Tactics and elixirs, and fight in the Deep to raise your Faction's hyperstructure for LORDS.
 
 <Video
   name="frontier/realm-tiers"
@@ -47,7 +47,7 @@ Each day follows four steps:
    {FRONTIER.troops.knight}, {FRONTIER.troops.archer}, and {FRONTIER.troops.scout} on tiles beside your realm.
 2. **<GameIcon name="explore" /> Explore.** Explore hidden tiles on the {FRONTIER.layers.personalAnd}. On the
    {FRONTIER.depths[0].name}, an empty explore pays labor. An explore can uncover beasts, shrines, wells, or your Spire.
-3. **<GameIcon name="attack" /> Build today's armies.** Defeat Oathsworn and use shrines to swear Oaths, and finish
+3. **<GameIcon name="attack" /> Build today's armies.** Defeat Warbound and use shrines to choose Tactics, and finish
    today's daily quest.
 4. **<GameIcon name="hyperstructure" /> Enter the Deep.** Descend through your Spire into the shared Deep to hold sites,
    earn Glory, and raise your Faction's hyperstructure toward {FRONTIER.race.finishHeight} Progress.
@@ -55,11 +55,11 @@ Each day follows four steps:
 When a day ends, the map and every deployed army clear. Your realm appears again on the next day's map and keeps
 everything it owns.
 
-| Cleared at day's end                            | Kept for the season                                                    |
-| ----------------------------------------------- | ---------------------------------------------------------------------- |
-| The map and fog                                 | Your castle, buildings, research, and Oath slots                       |
-| Beasts, shrines, and wells                      | Troops, wheat, labor, and Essence at home                              |
-| Deployed armies, their Oaths, and active relics | Your Faction, Order, Glory, Fragments, and {FRONTIER.names.seasonPass} |
+| Cleared at day's end                               | Kept for the season                                                    |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| The map and fog                                    | Your castle, buildings, research, and Tactic slots                     |
+| Beasts, shrines, and wells                         | Troops, wheat, labor, and Essence at home                              |
+| Deployed armies, their Tactics, and active elixirs | Your Faction, Order, Glory, Fragments, and {FRONTIER.names.seasonPass} |
 
 <Shot
   name="frontier/day-recap"
@@ -72,7 +72,7 @@ Entry is free and stays open all season, so players who join later start with th
 with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting at home, {FRONTIER.realm.wheat} wheat, and
 {FRONTIER.realm.labor} labor. Your starting labor buys one of each starter building right away:
 {FRONTIER.realm.firstMinuteSummary}. Press **Realm** at the bottom left to open your town, or use the layer switch
-beside it to switch between {FRONTIER.layers.allAnd} (it shows **Surface** alone until Spire lore unlocks deeper
+beside it to switch between {FRONTIER.layers.allAnd} (it shows **Surface** alone until Unlock Spires opens deeper
 layers). To build, open **Realm**, tap an open plot, pick a building (a new player's opening lesson may highlight
 **Barracks** first), check its output and labor cost, and confirm. Then deploy your first army into the fog.
 
@@ -118,12 +118,12 @@ Follow the guides in the order you play:
 2. **Your realm:** [Realm and research](/frontier/realm), [Buildings](/frontier/buildings) (all
    {FRONTIER.buildingsCount} buildings and repeat copy prices), and [Daily quests](/frontier/quests).
 3. **Armies:** [Troops and stamina](/frontier/armies), [Combat](/frontier/combat) (formula, melee vs ranged, worked
-   examples), [Oaths](/frontier/oaths) (picks, slots, all {FRONTIER.oaths.count} Oaths, strong pairs), and
-   [Relics](/frontier/relics) (all {FRONTIER.relics.count} relic kinds).
+   examples), [Tactics](/frontier/oaths) (picks, slots, all {FRONTIER.oaths.count} Tactics, strong pairs), and
+   [Elixirs](/frontier/relics) (all {FRONTIER.relics.count} elixir kinds).
 4. **Exploring:** [The expedition](/frontier/expedition) (explore odds, Veil Boss, Outpost, Spires) and
    [Beasts](/frontier/beasts) (all {FRONTIER.beastFamiliesCount} beast families and guard sizes by layer).
 5. **The Deep:** [The Deep](/frontier/deep) (map growth, daily gates, {FRONTIER.deep.sitesCount} site kinds, guard
-   slots, PvP) and [Boons and Banes](/frontier/banes) (the Boon bar and its four kinds).
+   slots, PvP) and [Blessings and Curses](/frontier/banes) (the Blessing bar and its four kinds).
 6. **The season:** [Factions and rewards](/frontier/aspects) (the {FRONTIER.aspectsCount} Factions, hyperstructure race,
    Glory, and LORDS payouts).
 7. **Shop and friends:** [Shop and referrals](/frontier/shop-and-referrals) (Fragments, {FRONTIER.names.seasonPass},

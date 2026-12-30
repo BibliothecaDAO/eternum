@@ -60,7 +60,7 @@ reserve troops.
 A fight on the map says **You will win**, how many attacks it takes, **The guard will survive** or **You will lose this
 army**; Events say **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a site by its one
 name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84, guard 154 to 0",
-"Ashford cleared", "Ashford found"; its guard's species is the fight's forces ("507 T1 Knight vs 154 Oathsworn") and a
+"Ashford cleared", "Ashford found"; its guard's species is the fight's forces ("507 T1 Knight vs 154 Warbound") and a
 find's kind. A roaming beast's card is titled by its species. The Log shows recorded resource rewards and troop losses,
 even after the army is gone; a Log click returns to the recorded tile. Historical events remain readable. A Frontier
 founding line names the settler without its off-map settlement coordinate.
@@ -1025,7 +1025,7 @@ after a snapshot reload. Yesterday’s sites leave the current region with the n
 
 Standing sites share one species identity between model, plate, selected card and a fight's forces in history. Each
 site's beast is read from one table by family and layer (`BEASTS` in `packages/types/src/words/nouns.ts`): on the
-Surface, roaming Beasts show Grain Raiders for a herd and Oathsworn for a band (its guard's troops tell them apart:
+Surface, roaming Beasts show Grain Raiders for a herd and Warbound for a band (its guard's troops tell them apart:
 Archers are a band), Forge Brutes stand alone on their tile, a rift has Essence Weavers hovering above it and a ruin a
 Wyvern flying over its masonry; farther out, stronger ones take their place: at the camps in ring 2 and again in ring 3,
 for the band in ring 3, and for a herd, a band, a camp and a rift in the Dark (`SURFACE_RING_BEASTS`). Every beast of

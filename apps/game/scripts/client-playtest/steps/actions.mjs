@@ -525,7 +525,11 @@ async function researchWellLore({ browser }) {
   const shrine = browser.read(elementAt(SHRINE_LORE_NODE))?.state ?? null;
   if (!node || node.state !== "ready" || shrine !== "locked") return { node, shrine };
   browser.tap(node.offset);
-  const research = await readUntil(() => browser.read(buttonNamed("Upgrade Well lore")), Boolean, SHEET_WAIT_MS);
+  const research = await readUntil(
+    () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.loreNames.well")}`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
   if (!research) return { node, research };
   reportTheFirstFrame(browser, "researched", wellLoreResearched);
   browser.tap(research.offset);

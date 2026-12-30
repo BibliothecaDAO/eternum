@@ -28,8 +28,8 @@
         "items": [
           { "text": "Troops and stamina", "link": "/frontier/armies" },
           { "text": "Combat", "link": "/frontier/combat" },
-          { "text": "Oaths", "link": "/frontier/oaths" },
-          { "text": "Relics", "link": "/frontier/relics" }
+          { "text": "Tactics", "link": "/frontier/oaths" },
+          { "text": "Elixirs", "link": "/frontier/relics" }
         ]
       },
       {
@@ -43,7 +43,7 @@
         "text": "The Deep",
         "items": [
           { "text": "The Deep", "link": "/frontier/deep" },
-          { "text": "Boons and Banes", "link": "/frontier/banes" }
+          { "text": "Blessings and Curses", "link": "/frontier/banes" }
         ]
       },
       {
