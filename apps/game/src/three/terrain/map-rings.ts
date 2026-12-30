@@ -3,7 +3,7 @@ import { MAP_RING_EDGES } from "./ring-edges";
 import { FELT_CENTER } from "@bibliothecadao/eternum";
 import { expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
-import { LAYER_PLACES, type MapLayer } from "@bibliothecadao/types";
+import { LAYER_PLACES } from "@bibliothecadao/types";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, Vector2, Vector3 } from "three";
 import { If, max, uniform, vec2, vec3 } from "three/tsl";
 import type Node from "three/src/nodes/core/Node.js";
@@ -33,7 +33,7 @@ export function placeMapRings(rings: typeof MAP_RINGS, lines: Mesh, rules: Exped
   if (!rules) return;
   const origin = worldOrigin();
   const centre = expeditionCenter(rules, { col: origin.col + FELT_CENTER(), row: origin.row + FELT_CENTER() });
-  const place = LAYER_PLACES[expeditionDepth(rules, { y: centre.row }) as MapLayer] ?? "surface";
+  const place = LAYER_PLACES[expeditionDepth(rules, { y: centre.row })] ?? "surface";
   underworldLight.value = place === "surface" ? 0 : 1;
   if (place === "deep") return;
   const at = worldHexToWorld(centre.col - FELT_CENTER(), centre.row - FELT_CENTER());

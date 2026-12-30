@@ -16,6 +16,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { accountAddress } from "@/hooks/store/use-account-store";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { SIDE_HEX } from "@/tokens";
 import { FELT_CENTER } from "@/ui/config";
 import { Group, type Material, Mesh, Object3D, type Scene } from "three";
@@ -27,7 +28,7 @@ import { placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-
 import { getWorldPositionForHex } from "../utils";
 import { publishMapSelection } from "@/observability/map-selection";
 import type { PipelineCompiler } from "../pipeline-compiler";
-import { subscribeWorldOrigin } from "../world-origin";
+import { isWithinWorldOriginReach, subscribeWorldOrigin } from "../world-origin";
 
 export const DEEP_GATEWAY_HEIGHT = DEEP_GATE_HEIGHT + 0.25;
 
@@ -35,6 +36,7 @@ export class DeepArenaManager {
   private readonly group = new Group();
   private readonly ringLines = createRingLines();
   private readonly gates: Record<AspectId, Group>;
+  private warming?: Promise<void>;
   private readonly unsubscribeStore: () => void;
   private readonly unsubscribeOrigin: () => void;
   private destroyed = false;
@@ -52,7 +54,6 @@ export class DeepArenaManager {
     this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
     this.group.add(...Object.values(this.gates));
     scene.add(this.group, this.ringLines);
-    this.buildGates();
     this.unsubscribeStore = store.subscribe((changes) => {
       if (
         !changes.length ||
@@ -83,24 +84,37 @@ export class DeepArenaManager {
     disposeObjectTree(this.ringLines);
   }
 
-  private buildGates(): void {
-    const gates = createDeepGates();
-    const models = new Group().add(...gates.map(({ model }) => model));
-    void this.compilePipelines(models, this.scene)
-      .then(() => {
-        if (this.destroyed) {
-          disposeObjectTree(models);
-          return;
-        }
-        for (const { aspect, model } of gates) {
-          this.gates[aspect].add(model);
-          paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
-        }
-      })
-      .catch((error) => {
-        disposeObjectTree(models);
-        if (!this.destroyed) console.error("[DeepArenaManager] Failed to warm up gates", error);
-      });
+  get gatesReady(): Promise<void> | undefined {
+    return this.group.visible ? this.warming : undefined;
+  }
+
+  prepareGates(): Promise<void> {
+    this.warming ??= this.buildGates();
+    return this.warming;
+  }
+
+  private async buildGates(): Promise<void> {
+    const models = new Group();
+    const gates = [];
+    try {
+      if (!this.group.visible) await afterFrameIsDrawn();
+      for (const gate of createDeepGates()) {
+        models.add(gate.model);
+        gates.push(gate);
+        if (!this.group.visible) await afterFrameIsDrawn();
+        if (this.destroyed) return;
+      }
+      await this.compilePipelines(models, this.scene);
+      if (this.destroyed) return;
+      for (const { aspect, model } of gates) {
+        this.gates[aspect].add(model);
+        paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
+      }
+    } catch (error) {
+      if (!this.destroyed) console.error("[DeepArenaManager] Failed to warm up gates", error);
+    } finally {
+      disposeObjectTree(models);
+    }
   }
 
   private place(): void {
@@ -122,12 +136,13 @@ export class DeepArenaManager {
       return;
     }
     const { spacing } = active.calendar;
-    const center = this.worldAt(deepCenter(spacing));
+    const heart = normalized(deepCenter(spacing));
+    const center = getWorldPositionForHex(heart);
     placeDeepFloor(center, active.rules, active.size);
     const untilNextDay = (active.today.end - now) * 1000;
     if (untilNextDay > 0) this.dayTimer = setTimeout(() => this.place(), Math.min(2_147_483_647, untilNextDay));
     const day = deepDayAt(this.store, gameId, now);
-    this.group.visible = day !== undefined;
+    this.group.visible = day !== undefined && isWithinWorldOriginReach(heart);
     const gates = day ? deepGateTiles(active.rules, day, spacing) : [];
     publishMapSelection({
       deepGates: Object.fromEntries(gates.map(({ aspect, col, row }) => [aspect, { col, row }])),
@@ -140,21 +155,23 @@ export class DeepArenaManager {
         }),
       ),
     });
-    if (!day) return;
+    if (!this.group.visible) return;
+    void this.prepareGates();
     const own = viewerAspects(this.store, gameId, accountAddress() ?? null);
     this.ownAspects = own;
     for (const gate of gates) {
-      const behindTheArmy = this.worldAt(gate);
+      const behindTheArmy = getWorldPositionForHex(normalized(gate));
       behindTheArmy.z -= GATE_SET_BACK;
       this.gates[gate.aspect].position.copy(placePositionOnTerrain(behindTheArmy, this.terrain));
       paintDeepGateSide(this.gates[gate.aspect], own.has(gate.aspect) ? SIDE_HEX.own : null);
     }
   }
-
-  private worldAt(hex: { col: number; row: number }) {
-    return getWorldPositionForHex({ col: hex.col - FELT_CENTER(), row: hex.row - FELT_CENTER() });
-  }
 }
+
+const normalized = ({ col, row }: { col: number; row: number }) => ({
+  col: col - FELT_CENTER(),
+  row: row - FELT_CENTER(),
+});
 
 const GATE_SET_BACK = 0.6;
 

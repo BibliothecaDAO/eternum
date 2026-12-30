@@ -112,7 +112,7 @@ export const useMapLayers = (
     isMapView && camera
       ? deep && isDeepTile(rules.spacing, deep, { ...camera, alt: false })
         ? "deep"
-        : (expeditionDepth(rules, { y: camera.row }) as MapLayer)
+        : expeditionDepth(rules, { y: camera.row })
       : 0;
   useEffect(() => {
     if (isMapView && camera) looks.current.set(shown, camera);

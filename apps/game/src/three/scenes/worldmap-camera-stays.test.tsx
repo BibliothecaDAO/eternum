@@ -362,13 +362,13 @@ describe("a Spire's card opened on a phone", () => {
   });
 });
 
-it("holds the veil through the destination's first frame of ground and armies", async () => {
+it.each(["armies", "gates"])("holds the veil until the ground and %s are drawn", async (last) => {
   vi.useFakeTimers();
   try {
     const pages = ["arrival"];
-    let showArmies!: () => void;
-    const armies = new Promise<void>((resolve) => {
-      showArmies = resolve;
+    let showModels!: () => void;
+    const models = new Promise<void>((resolve) => {
+      showModels = resolve;
     });
     const labels = vi.fn();
     const scene = Object.assign(Object.create(WorldmapScene.prototype), {
@@ -377,9 +377,10 @@ it("holds the veil through the destination's first frame of ground and armies", 
       notifyControlsChanged: () => {},
       refreshVisualTerrainWindowFromCamera: async () => {},
       visualTerrainWindow: { centerPageKey: "arrival" },
+      deepArenaManager: { gatesReady: last === "gates" ? models : undefined },
       proceduralTerrain: { getPresentedPageKeys: () => pages },
       updateVisibleChunks: async () => {
-        await armies;
+        if (last === "armies") await models;
         return true;
       },
       mapPlates: { update: () => {}, setVisible: labels },
@@ -399,7 +400,7 @@ it("holds the veil through the destination's first frame of ground and armies", 
     await vi.runAllTimersAsync();
     expect(labels.mock.calls).toEqual([[false]]);
     scene.visualTerrainWindow = { centerPageKey: "panned" };
-    showArmies();
+    showModels();
     await vi.runAllTimersAsync();
     scene.onFrameRendered();
     pages.splice(0, 1, "panned");

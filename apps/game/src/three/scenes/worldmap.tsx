@@ -2606,6 +2606,7 @@ export default class WorldmapScene extends WarpTravel {
       crossing,
       useWorldAppearanceStore.getState().reducedMotion,
     );
+    if (expeditionDepth(rules, { y: to.row }) === DEEP_DEPTH) void this.deepArenaManager.prepareGates();
     const active = { dive, to };
     this.spireDive = active;
     try {
@@ -2635,7 +2636,7 @@ export default class WorldmapScene extends WarpTravel {
       };
       const arrival = { drawn, failed, ready: false };
       this.arrival = arrival;
-      void Promise.all([terrain, chunks]).then(() => {
+      void Promise.all([terrain, chunks, this.deepArenaManager.gatesReady]).then(() => {
         arrival.ready = true;
       }, failed);
     });

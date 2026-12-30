@@ -66,7 +66,9 @@ Frontier realm's about −1.4 billion), the page is never loaded again, and the 
 its structure or army). A Frontier story from a day that has closed is no link (`linkFrom`): the map is built again each
 day, so its place is not on today's map. Frontier's realms stand millions of hexes apart, past the floating origin's
 8,192-hex reach; the map then draws the world again around the new place in the same page. The spectator playtest
-presses a Feed story and visits the board's second and third realms in turn (`open-feed-event`, `visit-realm`).
+presses a Feed story and visits the board's second and third realms in turn (`open-feed-event`, `visit-realm`). A
+Frontier address or shared place below row zero keeps its coordinates and uses the Surface layer. The map can show fog
+at that position and stays open on reload.
 
 What a player can do and how they get there, so a report or a screenshot can be reproduced. Update it in the change that
 adds, moves or removes a feature. Local dev: `pnpm --dir apps/game dev --host 127.0.0.1 --port <port>`. The dev build's
