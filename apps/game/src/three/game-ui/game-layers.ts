@@ -112,7 +112,7 @@ export class GameLayers {
   takeChanged(): boolean {
     const { changed } = this;
     this.changed = false;
-    return changed;
+    return changed || (leavingWindows.size > 0 && windowsLeftJustNow(this).length > 0);
   }
 
   surfaceFor(name: GameLayerName): HTMLElement {

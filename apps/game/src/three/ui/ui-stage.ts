@@ -205,8 +205,9 @@ export class UiStage {
     const stale = layers.map((layer) => layer.takeStale());
     const isStale = this.stale || stale.includes(true);
     if (isStale) {
+      const redrawAll = this.stale;
       this.stale = false;
-      this.canvas.paint((painter) => layers.forEach((layer) => layer.draw(painter)));
+      this.canvas.paint(() => layers.forEach((layer, i) => this.canvas.drawLayer(layer, redrawAll || stale[i]!)));
     }
     if (this.kept && (isStale || this.canvas.turns))
       for (const area of this.canvas.takeChanged()) this.kept.draw(this.backend.renderer, this.camera, area);
