@@ -6,15 +6,15 @@ import {
   VILLAGE_GATE_ROAD,
   type StreetCorner,
   type VillageLife,
-  type VillagePlot,
   type WalkableVillage,
 } from "./village-lanes";
+
+export const VISIT_SECONDS = 4;
 
 interface Stop {
   corner: StreetCorner;
   weight: number;
   linger?: boolean;
-  plot?: VillagePlot;
   producer?: BuildingType;
 }
 
@@ -27,6 +27,7 @@ function stops({ doorAt, castleDoor, gateDoor }: WalkableVillage, { plots }: Vil
     if (plot.paused || plot.full || plot.affinity < 0) continue;
     const corner = doorAt(latticeToWorld(plot.col, plot.row));
     const linger =
+      plot.affinity > 0 ||
       plot.category === BuildingType.Pond ||
       plot.category === BuildingType.Garden ||
       plot.category === BuildingType.ResourceWheat;
@@ -35,7 +36,6 @@ function stops({ doorAt, castleDoor, gateDoor }: WalkableVillage, { plots }: Vil
       stop = { corner, weight: 1 };
       destinations.push(stop);
     }
-    if (!stop.plot || plot.affinity > stop.plot.affinity) stop.plot = plot;
     if (plot.producing) stop.producer ??= plot.category;
     stop.weight = Math.max(stop.weight, 1 + plot.boost / 10_000);
     stop.linger ||= linger;
@@ -271,7 +271,6 @@ function localRoutes(destinations: Stop[]) {
 export class VillageTraffic {
   deliveries: { path: StreetCorner[]; wheat: boolean }[] = [];
   walkers: Walker[] = [];
-  gatherings: VillagePlot[] = [];
   private village!: WalkableVillage;
   private time = 0;
   private occupied: Foot[][] = [];
@@ -330,21 +329,9 @@ export class VillageTraffic {
     const priorCurbs = new Map(this.curbs);
     this.markCartLanes();
     const capacity = radius * 6;
-    this.gatherings = destinations
-      .flatMap(({ plot }) => (plot && plot.affinity > 0 ? [plot] : []))
-      .sort((a, b) => b.affinity - a.affinity)
-      .slice(0, capacity / 2 - 1);
-    const count =
-      destinations.length < 2 ? 0 : Math.min(capacity - this.gatherings.length * 2, destinations.length * 2);
-    const visits = destinations
-      .filter((stop) => stop.linger && !this.gatherings.includes(stop.plot!))
-      .slice(0, Math.floor(count / 4));
-    const { load, opened, leaving } = this.keepJourneys(
-      destinations,
-      count,
-      capacity - this.gatherings.length * 2,
-      priorCurbs,
-    );
+    const count = destinations.length < 2 ? 0 : Math.min(capacity, destinations.length * 2);
+    const visits = destinations.filter((stop) => stop.linger).slice(0, Math.floor(count / 4));
+    const { load, opened, leaving } = this.keepJourneys(destinations, count, capacity, priorCurbs);
     const slots = Math.max(count, ...this.walkers.map((w) => w.slot + 1));
     const available = new Set(Array.from({ length: slots }, (_, i) => i));
     for (const w of this.walkers) available.delete(w.slot);
@@ -383,7 +370,8 @@ export class VillageTraffic {
         .map((p) => ({
           ...p,
           score:
-            (cost(p.from) + cost(p.to)) * (priority?.plot?.boost ? 1 + p.length / longest : 2 - p.length / longest) +
+            (cost(p.from) + cost(p.to)) *
+              (priority && priority.weight > 1 ? 1 + p.length / longest : 2 - p.length / longest) +
             (priority && p.to !== priority ? 100 : 0),
         }))
         .sort((a, b) => a.score - b.score);
@@ -422,7 +410,7 @@ export class VillageTraffic {
       ? destinations.filter((s) => s.weight > (this.demand.get(cornerKey(s.corner)) ?? 0))
       : [];
 
-    const load = new Map(destinations.map((s) => [s, this.gatherings.includes(s.plot!) ? 2 : 0]));
+    const load = new Map(destinations.map((s) => [s, 0]));
 
     const boosts = opened.filter((s) => this.demand.has(cornerKey(s.corner)));
     const keep = Math.max(
@@ -508,7 +496,7 @@ export class VillageTraffic {
     const spare = cycle - travel;
     if (spare < 0.6) return;
     const stay = round % 3 === 0 ? spare / 2 : round % 3 === 1 ? 0.5 : spare - 0.5;
-    const turn = out.seconds + (visiting ? Math.min(spare - 0.4, 4) : stay);
+    const turn = out.seconds + (visiting ? Math.min(spare - 0.4, VISIT_SECONDS) : stay);
     return {
       out,
       back,

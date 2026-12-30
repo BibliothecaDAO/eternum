@@ -60,7 +60,7 @@ it.each([
   people.update(village, { plots, ...identity, cart: false }, radius);
   expect(scene.children).toHaveLength(1);
   const mesh = scene.children[0] as Mesh;
-  expect(mesh.geometry.index?.count).toBe(count * 44 * 3);
+  expect(mesh.geometry.index?.count).toBe(count * 40 * 3);
   expect(mesh.geometry.groups).toEqual([]);
   people.dispose();
   expect(scene.children).toEqual([]);
@@ -302,20 +302,34 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   people.dispose();
 });
 
-it("seats company at a liked place and leaves an unpopular place empty within the same population", () => {
+it("walks every visible figure away from liked doors and streets within five seconds", () => {
   const { village, plots } = town(3);
-  const traffic = new VillageTraffic();
-  const liked = { ...plots[0]!, affinity: 2 };
-  const disliked = { ...plots[1]!, affinity: -1 };
-  const life = { plots: [liked, disliked, ...plots.slice(2)], ...identity, cart: false };
-  Array.from(traffic.update(village, life, 3));
-  expect(traffic.gatherings).toEqual([liked]);
-  expect(traffic.walkers).toHaveLength(16);
-  const scene = new Scene();
-  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  const life = { plots: plots.map((plot, i) => ({ ...plot, affinity: i === 1 ? -1 : 2 })), ...identity, cart: false };
+  const people = new VillageWalkers(new Scene(), FLAT_TERRAIN_SURFACE);
   people.update(village, life, 3);
-  expect(scene.children).toHaveLength(1);
-  expect((scene.children[0] as Mesh).geometry.index?.count).toBe(18 * 44 * 3);
+  const places = people["places"];
+  const last = places.map(() => new Vector3());
+  const stopped = places.map(() => 0);
+  const moved = new Set<number>();
+  const point = new Vector3();
+  let longest = 0;
+  for (let frame = 0; frame < 1200; frame++) {
+    people.step(0.1);
+    places.forEach((pose, slot) => {
+      point.setFromMatrixPosition(pose);
+      const prior = last[slot]!;
+      if (point.y < 0 || prior.y < 0 || point.distanceTo(prior) > 0.05) {
+        if (point.y >= 0 && prior.y >= 0 && frame > 0) moved.add(slot);
+        prior.copy(point);
+        stopped[slot] = 0;
+      } else {
+        stopped[slot] = stopped[slot]! + 1;
+        longest = Math.max(longest, stopped[slot]!);
+      }
+    });
+  }
+  expect(moved.size).toBe(18);
+  expect(longest).toBeLessThan(50);
   people.dispose();
 });
 
@@ -595,7 +609,6 @@ it("sends a delivery from the active producer sharing a stop with a liked neighb
     [producing, liked],
   ])) {
     Array.from(traffic.update({ ...village, doorAt: () => door }, { ...identity, plots, cart: false }, 2));
-    expect(traffic.gatherings).toEqual([liked]);
     expect(traffic.deliveries.map(({ path, wheat }) => [path[0] === door, wheat])).toEqual([[true, true]]);
   }
 });
@@ -724,14 +737,13 @@ it.each([4, 18])("swaps %i pet portraits in the same batch, including in reduced
   expect(scene.children).toEqual([]);
 });
 
-it("shares one pair of seats across a joined paddock and keeps passers moving past the gate", () => {
+it("keeps visitors moving through the shared gate of a liked paddock", () => {
   const { plots } = town(2);
   const wild = plots.filter((p) => p.row === castle.row + 2).map((plot, i) => ({ ...plot, affinity: i === 1 ? 2 : 0 }));
   const village = createHexceptionVillage({ castle, boardRadius: 2, built: [], paved: [castle], wild, paving: 1 });
   const crowd = new VillageTraffic();
   const life = { plots: wild, ...identity, cart: false };
   Array.from(crowd.update(village, life, 2));
-  expect(crowd.gatherings).toHaveLength(1);
   const gate = village.doorAt(latticeToWorld(wild[0]!.col, wild[0]!.row));
   expect(nonEmpty(wild).every((plot) => village.doorAt(latticeToWorld(plot.col, plot.row)) === gate)).toBe(true);
   const distances: number[] = [];
@@ -744,25 +756,23 @@ it("shares one pair of seats across a joined paddock and keeps passers moving pa
   });
   people.update(village, life, 2);
   for (let i = 0; i < 300; i++) people.step(0.1);
-  distances.length = 2;
+  distances.length = 0;
   people.step(0);
-  expect(distances).toHaveLength(2 + crowd.walkers.length);
-  const visitors = () =>
-    distances.filter((distance, j) => distance < 0.45 && (j < 2 || people["traffic"].walkers[j - 2]!.wait > 0)).length;
+  expect(distances).toHaveLength(crowd.walkers.length);
+  const visitors = () => distances.filter((distance) => distance < 0.45).length;
   let most = visitors();
   const arrived = new Set<number>(),
     departed = new Set<number>();
   for (let i = 0; i < 400; i++) {
-    distances.length = 2;
+    distances.length = 0;
     people.step(0.05);
     distances.forEach((distance, j) => {
-      if (j < 2) return;
       if (distance < 0.32) arrived.add(j);
       if (distance > 0.6 && arrived.has(j)) departed.add(j);
     });
     most = Math.max(most, visitors());
   }
-  expect(distances).toHaveLength(2 + crowd.walkers.length);
+  expect(distances).toHaveLength(crowd.walkers.length);
   expect(departed.size).toBeGreaterThan(0);
   expect(most).toBeLessThanOrEqual(3);
   people.dispose();
@@ -849,7 +859,7 @@ it("submits only the figures on screen when panning and changing detail with mot
   people.dispose();
 });
 
-it("keeps every wing, tool and load until the last vertex is a full stride beyond the screen", () => {
+it("keeps every wing and load until the last vertex is a full stride beyond the screen", () => {
   const { shops, plots } = openShops();
   const pets = PET_KINDS.map((kind, i) => ({ id: BigInt(i + 1), kind: petKindOf(kind), looks: 0xffffffffffffffffn }));
   const wild = [-1, 0, 1, 2].map((dx, i) => ({
@@ -908,7 +918,7 @@ it("keeps the same neighbours in one cached draw at both zooms in a Realm withou
   locals.update(village, { plots, ...identity, cart: false }, 2);
   const group = scene.getObjectByName("Townsfolk") as Mesh;
   const distant = group.geometry;
-  expect(trianglesOf(distant)).toBe(528);
+  expect(trianglesOf(distant)).toBe(480);
   for (let i = 0; i < 12; i++) locals.step(0, 100);
   expect(group.geometry).toBe(distant);
   locals.step(0, 100);
