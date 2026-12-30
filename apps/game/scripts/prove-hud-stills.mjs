@@ -228,7 +228,7 @@ const MATCH_WINDOWS = [
     shows: `${present(LONG_MESSAGE)} && !(${pressable('[role="tab"]', wordAt("events.feed"))})`,
   },
   { name: "chat-closed", until: TOGGLE_CHAT, shows: `!(${present(CHAT_PANE)})` },
-  { name: "chat-return", act: tab(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
+  { name: "chat-return", until: TOGGLE_CHAT, shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
     act: press(`${LONG_MESSAGE} button`),
