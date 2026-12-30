@@ -70,10 +70,9 @@ through `play/navigation/open-place.ts`: the address carries the normalized hex 
 Frontier realm's about −1.4 billion), the page is never loaded again, and the map selects what the link names (the tile,
 its structure or army). A Frontier story from a day that has closed is no link (`linkFrom`): the map is built again each
 day, so its place is not on today's map. Frontier's realms stand millions of hexes apart, past the floating origin's
-8,192-hex reach; the map then draws the world again around the new place in the same page. The spectator playtest
-presses a Feed story and visits the board's second and third realms in turn (`open-feed-event`, `visit-realm`). A
-Frontier address or shared place below row zero keeps its coordinates and uses the Surface layer. The map can show fog
-at that position and stays open on reload.
+8,192-hex reach; the map then draws the world again around the new place in the same page. The spectator playtest visits
+the board's second and third realms in turn (`visit-realm`). A Frontier address or shared place below row zero keeps its
+coordinates and uses the Surface layer. The map can show fog at that position and stays open on reload.
 
 What a player can do and how they get there, so a report or a screenshot can be reproduced. Update it in the change that
 adds, moves or removes a feature. Local dev: `pnpm --dir apps/game dev --host 127.0.0.1 --port <port>`. The dev build's
@@ -551,36 +550,31 @@ and in the Hollow. Drag it to pan, scroll to zoom, or press a sign to move there
 counts and stamina beside vacant Deploy diamonds. One press opens its details. Every page and action sheet
 (**Research**, **Season**, **Build**, **Castle**, a building's card, **Deploy**, **Army**, **Shop**, a map site's card)
 opens at the top right, 384 px wide or 440 for a wide one. **Chat** opens a panel at the bottom right, under whichever
-page is open; its bar or Escape closes it. On every screen size, open **Chat** and select **Feed**. The Chat badge
-counts unread messages and stories together. The **Feed** (`frontier/hud/frontier-feed.tsx`) lists stories by day with
-an icon for the action, its outcome and any reward. On phones the time shows how long ago it happened. Desktop shows the
-clock time. In a Faction race, select **All** (the default) or a Faction. A point spent reads "spent a point on Battle
-IV" (`/lab/game?scenario=point-spent`, **Feed**). The Feed tells only what the game writes as a story: a research
-purchase has none, so it has no row until the contracts write one. Whole-screen proofs for the Season race and in-game
-panels (Research, Feed, Chat, Settings) run as `lab-race` (`/lab/game?scenario=race`) and `lab-panels`
-(`/lab/game?scenario=panels`). **Settings** on a pennant or phone **Menu** holds Alerts and How to play. Frontier has no
-Next up (owner, 4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next up switch there.
-Leaving by **Leave game** or by Back frees the game's renderer and keeps its client: Back goes up one level at a time
-(an open window closes, the Realm goes to the Map, the Map goes Home), however often the view was changed and by link
-too (`play/navigation/match-history.ts`), a computer still has every launcher place standing there, and Games' **Enter**
-boots the map again, its labels and plates as they were (`/lab/game?scenario=from-home`,
-`playtest --steps lab-reenter`). A loading picture on the way to home says **Going home**. Orders go from the map as in
-Blitz: hover a tile for its order, right-click to give it. On a phone, the day and time left beside the stores open
-**Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat** and the crown marked **Menu**.
-Open **Menu** to replace the army slots with shortcuts. Press **Menu** again or tap outside to close it. Panels and
-orders also hide the army slots until closed. On a phone, tap your army on the map or in the roster to select it for
-orders. Tap the selected army again to open its card. The card offers **Show Spire** when away from the gate. **Menu**
-also reaches Research, Season and Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and
-Fragments above the home troops. Producing stores show their rates per minute on both screens. Press the strip to open
-the full Realm card. In the Realm, press a pulsing hexagon to choose a free plot. A sheet opens above the foot. Drag the
-top edge down to close it. Long lists scroll inside the sheet. Any screen held sideways below the desktop's width (a
-phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left, the rest in one column
-at the right, a sheet in that column. An upright tablet centers the day between stock and troops on one row, with the
-Tracker at the top left. Realm and the current layer sit at the bottom left, with Chat and Feed at bottom right. The
-map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, checked against the shared map minimum.
-Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the castle’s reach fits
-the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where
-its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a time, on both
+page is open; its bar or Escape closes it. The Chat badge counts unread messages. On phone and tablet, press **Chat**
+again to close it. Whole-screen proofs for the Season race and in-game panels (Research, Chat, Settings) run as
+`lab-race` (`/lab/game?scenario=race`) and `lab-panels` (`/lab/game?scenario=panels`). **Settings** on a pennant or
+phone **Menu** holds Alerts and How to play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed for
+frontier"), so Settings draws no Next up switch there. Leaving by **Leave game** or by Back frees the game's renderer
+and keeps its client: Back goes up one level at a time (an open window closes, the Realm goes to the Map, the Map goes
+Home), however often the view was changed and by link too (`play/navigation/match-history.ts`), a computer still has
+every launcher place standing there, and Games' **Enter** boots the map again, its labels and plates as they were
+(`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
+home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone, the day and
+time left beside the stores open **Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat**
+and the crown marked **Menu**. Open **Menu** to replace the army slots with shortcuts. Press **Menu** again or tap
+outside to close it. Panels and orders also hide the army slots until closed. On a phone, tap your army on the map or in
+the roster to select it for orders. Tap the selected army again to open its card. The card offers **Show Spire** when
+away from the gate. **Menu** also reaches Research, Season and Shop. On the map and in the Realm, the phone strip shows
+Essence, Labor, Wheat and Fragments above the home troops. Producing stores show their rates per minute on both screens.
+Press the strip to open the full Realm card. In the Realm, press a pulsing hexagon to choose a free plot. A sheet opens
+above the foot. Drag the top edge down to close it. Long lists scroll inside the sheet. Any screen held sideways below
+the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left,
+the rest in one column at the right, a sheet in that column. An upright tablet centers the day between stock and troops
+on one row, with the Tracker at the top left. Realm and the current layer sit at the bottom left, with Chat at bottom
+right. The map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, checked against the shared map
+minimum. Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the castle’s
+reach fits the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own
+only where its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a time, on both
 (`frontier/hud/one-panel.ts`): a page or sheet the HUD opens, the card of what the map selected, or the deploy order;
 the one opened last stands alone and puts the others away, so no panel opens over another. A detail opened from a page
 (a Research row's sheet, a realm on the Season's board) stands in the page's place, and its cross returns to the page.
@@ -607,7 +601,6 @@ centre of the map visible. Check Settings and Oath choices with
 | Build: every building a castle opens, in three groups (Economy, Army, Support), one tile size for all, each tile with what it makes or adds and its price (red where short) and dimmed while it cannot be built yet (short, or a rank to reach), still opening to say why; on a phone the groups stand side by side like Research and the picked one's gain shows in the foot with **Build**; a wait until it can be paid stands on its tile, and **no production** in the foot alone           | A lit plot on the Realm                                                                                                                 | Tap a lit plot, then a building. Dev: `/lab/game?scenario=realm-world`, `scenario=research`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | The map, your realm, depth layers, research, relics                                                                                                                                                                                                                                                                                                                                                                                                                                             | On phones use **Realm**, **Surface**, **Chat** and **Menu** at the bottom. On desktop use **Realm** and **Surface** at the bottom left. | Press **Realm** for your Realm board, or pick a layer from the **Surface ▾** dropdown beside it (closing any open page): **Surface** for the World map, and, once the realm has learned Spire lore, an unlocked depth (`Veil`, `Hollow`, `Deep`); the menu comes with Shrine lore, and a locked depth keeps its lock in it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Season 1 Leaderboard. The race names a clear leader above the standings. Factions appear in rank order with height bars, Altar charge and active effects. Below, filter the Glory board by Faction.                                                                                                                                                                                                                                                                                             | **Menu** → **Season** on phones or **Season** on desktop. The day summary also opens it.                                                | Tap a rival to visit their realm. **Go to Deep** at the foot switches layers when Deep is unlocked. Lab scenarios include `race`, `race-crowded`, `race-finished` and `race-expired`. Run `pnpm --dir apps/game prove:hud <base-url> <out> race,race-crowded` for screenshots.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| The Feed with **All** selected by default and Faction filters in a race                                                                                                                                                                                                                                                                                                                                                                                                                         | **Chat** → **Feed**                                                                                                                     | The count beside Feed shows unread stories. Select a linked story to visit its place. Close with Escape on desktop or × on phones. Run `pnpm --dir apps/game prove:hud <base-url> <out> point-spent` for Feed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Chat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | **Chat** in the bar at the foot                                                                                                         | Choose a room or **Messages** above the conversation. On desktop the panel opens above the chat bar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | The day's end: in its last hour the countdown turns red; Today says when the day ends and how long tomorrow lasts                                                                                                                                                                                                                                                                                                                                                                               | The sun banner                                                                                                                          | Tap the sun for Today. Your own realm only. Dev: `/lab/game?scenario=day-turn`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Menu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | **Menu** at the bottom right on phones                                                                                                  | The same shortcuts as the pennants open here. Choose **Season** for **Achievements** and **Settings** for **Guide** and **Leave game**. Select a shortcut in the row above the phone bar. Settings' What's new opens the app's What's new in a new tab. Guide opens the game's guide on docs.realms.party in a new tab (Frontier's /frontier/, Blitz's /blitz/; one table, `HOW_TO_PLAY_BY_MODE` in `shell/community.ts`). Dev: `/lab/game?scenario=hud-crowded`, `/lab/kit/windows/settings`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -956,8 +949,8 @@ open in the order of `STANDING_PROMPTS` (a gift reveal arriving under a banner o
 `shell/standing-prompts.ts`). News cards take the same turn. Every announcement is one card of the band under the top
 bar (`news-headlines/news-band.tsx`, drawn by `news-band-screen.ts`; icon, Faction mark where it has one, kicker, title,
 line, timer bar): a lost connection first, then a leaving account's alerts still on, the news, and the newest notice,
-its kicker by its kind (Blocked, Done, Warning, Notice; older notices stay in the Feed). In Frontier a fight at a Deep
-site of yours is a card: your guard under attack or fallen, your Faction's site under attack, one per site per 30 min
+its kicker by its kind (Blocked, Done, Warning, Notice). In Frontier a fight at a Deep site of yours is a card: your
+guard under attack or fallen, your Faction's site under attack, one per site per 30 min
 (`news-headlines/deep-attack-headlines.ts`). A line the map draws at a tile (an order, why none) stands under every HUD
 part (`HUD_LAYERS.map`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`,
 `day-end.tsx` and `day-end-screen.ts`.
@@ -1020,10 +1013,9 @@ window plays the phone); `pnpm --dir apps/game prove:day-end --out <fresh-dir>` 
 ## Cleared Frontier sites
 
 On the world map, win the adjacent fight at a guarded site. The structure leaves its tile, which shows its plain ground;
-select that tile to read the credited resource. If your army stands there, tapping it selects the army. Press the
-clear’s row in the Feed to select the tile itself and see the receipt with the resource reward. The tile carries no
-model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The receipt (in another army's card too)
-and the clear’s line in Events identify the guard or site kind. Frontier uses only player-given place names. Realm
+select that tile to read the credited resource. If your army stands there, tapping it selects the army. The tile carries
+no model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The receipt (in another army's card
+too) and the clear’s line in Events identify the guard or site kind. Frontier uses only player-given place names. Realm
 names, Wonders and Blitz site names stay intact. The normal Move order enters the cleared tile. The receipt remains
 after a snapshot reload. Yesterday’s sites leave the current region with the new day. Lab:
 `/lab/game?scenario=camp-fight`.
@@ -1050,14 +1042,14 @@ differ; clearing a site removes its guard and standing effects. All standing bea
 settlements' south-facing orientation, toward the fixed map camera at every hex and zoom. The idle motion remains in
 model-local coordinates.
 
-`/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared,
-with their fights in the Feed; `pnpm --dir apps/game playtest:landing lab-beasts` opens each card and reads the Feed on
-desktop and phone. `/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
-Art → **Motion** (`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast; its
-**Fight** mode (`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the fight player
-the world map plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a preset of
-the troops before and after, each beast at its reach by its look as the map plays it, again after each fight. Studio →
-**Set** (`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
+`/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared.
+`pnpm --dir apps/game playtest:landing lab-beasts` opens each card on desktop and phone. `/lab/biomes?beasts=1` shows
+every beast of the table, rigged and static, on each biome and layer. Art → **Motion**
+(`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast; its **Fight** mode
+(`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the fight player the world map
+plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a preset of the troops
+before and after, each beast at its reach by its look as the map plays it, again after each fight. Studio → **Set**
+(`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
 committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks
@@ -1214,13 +1206,13 @@ Boons and Banes: `/lab/game?scenario=bane-worker` (the Realm's production lowere
 site) each open on a day with one Bane; `race-crowded` shows every kind on the Season page.
 
 Site effects: `/lab/game?scenario=site-effects`; select the army and camp to read the guards the Warrior's Bane adds and
-the payout the Hunter's Boon raises. Canonical proof: `playtest --steps lab-site-effects`. Clear receipts and the Feed
-retain awarded resources after effects expire.
+the payout the Hunter's Boon raises. Canonical proof: `playtest --steps lab-site-effects`. Clear receipts retain awarded
+resources after effects expire.
 
 Season deadline: `/lab/game?scenario=race-expired` opens the final four heights and members after day50, with no
 finisher. Canonical proof: `playtest --steps lab-race-expired`.
 
-## Season 1 interface, feed and invites
+## Season 1 interface and invites
 
 - The interface opens as the player plays: a Season 1 HUD shows the day's quest and clock at launch, the stores of
   troops and Essence, the building list, an army's stamina, the research place and the Today week as each moment is

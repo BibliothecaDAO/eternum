@@ -53,11 +53,11 @@ it from here.
    `src/ui/features/frontier/hud/one-panel.ts:37`). A computer's chat is no panel: it stands under whichever is open
    until its own bar folds it, and on a phone it is a page like the others. The playtest's `hud-layout` step fails a HUD
    part drawn over another. A notice over the map stands long enough to read, then goes by itself. An army's loss has
-   none: the map shows it fall and its count reach 0, its place in the row turns to Deploy, and the Feed keeps it. Pages
-   outside a match, such as Results, are left by their own buttons (`placeUnderHead`, `src/launcher/place-frame.ts`).
-   Not yet: Frontier's day turn. A summary that is shown covers the map and takes every press until Continue, which Back
-   presses too (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`),
-   and the day's turn then brings the camera onto the realm's new site, with or without a summary
+   none: the map shows it fall and its count reach 0, and its place in the row turns to Deploy. Pages outside a match,
+   such as Results, are left by their own buttons (`placeUnderHead`, `src/launcher/place-frame.ts`). Not yet: Frontier's
+   day turn. A summary that is shown covers the map and takes every press until Continue, which Back presses too
+   (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`), and the day's
+   turn then brings the camera onto the realm's new site, with or without a summary
    (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's `lab-day-*` and
    `lab-season-opens` steps below require both, so a change to it changes the summary's input, its dismissal, the
    camera's move and those steps together.
@@ -140,10 +140,8 @@ families share (`shared.mjs`). The build needs no RPC key.
   not tested), at most seven parts in each region, and on a desktop the minimap.
 - **As a spectator** (default), from a fresh browser profile (cold cache): enter on the map (a Frontier session opens
   there), the HUD's layout, map idle, pan (WASD), zoom out and in, the season (its board drawn, then closed: from a
-  desktop's Season place, in the rail; from a phone's Menu), the Feed's first story that is a link (from Menu, put away
-  again if the story leaves it open; the map on its place, that tile selected, the page never loaded again), visits to
-  the board's second and third realms in turn (each by Visit, its realm, then the map on it, in the same page, that
-  realm selected and the camera on it), then a minute of watching.
+  desktop's Season pennant or a phone's Menu), visits to the board's second and third realms in turn (each by Visit, its
+  realm, then the map on it, in the same page, that realm selected and the camera on it), then a minute of watching.
 - **As a player** (`--player <email>`), entering through home's **Play** and the games' **Enter**, a link to its own
   game, with the browser's own clicks, and past a new day's summary (Continue): enter on the map (a realm with no
   Barracks yet must open on the Realm first, then the map is pressed), select the army with the most stamina, open and
@@ -313,9 +311,9 @@ and Home on WebGL2 (`lab-low-floor`), what the weakest phones draw with. Both ho
 `lab-translated` plays the actions game on a page translated from the map on: the translator of
 `translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
 text, so a text that differs from what the game last drew, that mark aside, is stale. The words are longer and the HUD's
-controls move: press them by name, never at a fixed point. It opens the feed, Research, Season, Today, the Shop and an
-army, enters and raises the realm, hovers every Build card and builds; the error screen or one stale text fails the
-step. `installTranslationResilience` (`src/main.tsx`, and `apps/web/src/router.tsx`) is what keeps those pages alive.
+controls move: press them by name, never at a fixed point. It opens Research, Season, Today, the Shop and an army,
+enters and raises the realm, hovers every Build card and builds; the error screen or one stale text fails the step.
+`installTranslationResilience` (`src/main.tsx`, and `apps/web/src/router.tsx`) is what keeps those pages alive.
 
 Options: `--channel web|play|app-store` (default web: the app the client is played in, launched as that app launches the
 site, `src/runtime/distribution-channel.ts`: `play` opens the run's page with `?channel=play`, `app-store` appends
@@ -431,33 +429,32 @@ device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=
 camp before its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first
 panned under where its card opens, tap the camp to frame both counts above the forecast. On desktop, right-click the
 camp without moving the camera. Press **Attack** to keep that view, the chain's BattleGuard answered, the camp gone, the
-army at its forecast; then the Feed, opened from its place, must tell the attack and the clear it won as one row, the
-clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected
-and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its
-own model, and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair`
-the same with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
-(`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at the edge of the revealed
-land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may explore on the fog's floor
-among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand on its own ground, never
-under it nor 0.06 over it), `--steps lab-day-turn`, `--steps lab-day-later`, `--steps lab-day-turn-slow` and
-`--steps lab-day-later-short` (the same game on Frontier's day 2 ending, `/lab/game?scenario=day-turn` in the session or
-`scenario=day-later` before it opened, over prod's recorded history of that day, the map opened where the realm stood on
-day 2: the summary's totals must be the recorded player's own day 2 (slow: history answers only after the moment went
-on, and the summary opens then; short: a page of stories late in day 2 leaves its start unread, and the card shows
-dashes and says why), and Continue must bring the camera onto the realm's day-3 site), `--steps lab-day-later-quiet` and
-`--steps lab-day-later-played-on` (day 2 not played, or the player already played on in day 3 on another device: no
-summary, and the day's end still brings the camera onto the day-3 site), `--steps lab-season-opens` (a player in the
-season 30 s before its first day, their realm founded but on no site yet: the map must draw with no error, then day 1's
-turn must play, with no summary, and leave the camera on the realm's first site), `--steps lab-day-turn-asleep` (the
-owner's phone, at `--viewport 390x844`: a minute before day 2 ends the tab's window is minimized and the page frozen,
-its WebGL context lost and Herald's stream silent with its socket open, then brought back past the end; on WebGL the
-page must boot again and the map draw, its middle band no more than half black past what it was, the loss's two error
-lines its outcome; on WebGPU, whose device this machine keeps, the silent stream must be dropped and resumed; then the
-summary and Continue as above), `--steps lab-realm-load` (the lab's built Kingdom,
-`/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of Realm, the
-realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports its
-downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled, bytes
-uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
+army at its forecast; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with
+nothing selected and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's token
+must stand over its own model, and the pointer on its model at its feet, middle and top must open its plate;
+`--steps lab-hover-zoom-pair` the same with the realm's two armies side by side, the merge game's),
+`--steps lab-high-ground` (`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at
+the edge of the revealed land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may
+explore on the fog's floor among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand
+on its own ground, never under it nor 0.06 over it), `--steps lab-day-turn`, `--steps lab-day-later`,
+`--steps lab-day-turn-slow` and `--steps lab-day-later-short` (the same game on Frontier's day 2 ending,
+`/lab/game?scenario=day-turn` in the session or `scenario=day-later` before it opened, over prod's recorded history of
+that day, the map opened where the realm stood on day 2: the summary's totals must be the recorded player's own day 2
+(slow: history answers only after the moment went on, and the summary opens then; short: a page of stories late in day 2
+leaves its start unread, and the card shows dashes and says why), and Continue must bring the camera onto the realm's
+day-3 site), `--steps lab-day-later-quiet` and `--steps lab-day-later-played-on` (day 2 not played, or the player
+already played on in day 3 on another device: no summary, and the day's end still brings the camera onto the day-3
+site), `--steps lab-season-opens` (a player in the season 30 s before its first day, their realm founded but on no site
+yet: the map must draw with no error, then day 1's turn must play, with no summary, and leave the camera on the realm's
+first site), `--steps lab-day-turn-asleep` (the owner's phone, at `--viewport 390x844`: a minute before day 2 ends the
+tab's window is minimized and the page frozen, its WebGL context lost and Herald's stream silent with its socket open,
+then brought back past the end; on WebGL the page must boot again and the map draw, its middle band no more than half
+black past what it was, the loss's two error lines its outcome; on WebGPU, whose device this machine keeps, the silent
+stream must be dropped and resumed; then the summary and Continue as above), `--steps lab-realm-load` (the lab's built
+Kingdom, `/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of
+Realm, the realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports
+its downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled,
+bytes uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
 `scene:<name>:presentable`; the boot reports the same as `bootWindow`), `--steps blitz-realm-load` (the same on the
 newest live Blitz game, the realm's address loaded again), `--steps entry` (the game entered from a fresh profile, then
 the same address loaded again from the HTTP cache, each followed by 10 s still on the map read for what keeps running:

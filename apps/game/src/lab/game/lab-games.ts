@@ -27,7 +27,7 @@ import { beastsScenario } from "./beasts-scenario";
 import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "./day-end-scenario";
 import { ambushScenario } from "./ambush-scenario";
-import { afterBattleScenario, fightLostScenario, fightScenario, pointSpentScenario } from "./after-battle-scenario";
+import { afterBattleScenario, fightLostScenario, fightScenario } from "./after-battle-scenario";
 import { achievementsScenario } from "./achievements-scenario";
 import { cartScenario } from "./cart-scenario";
 import { campScenario } from "./camp-scenario";
@@ -183,7 +183,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "map-sites": mapSitesScenario,
   beasts: beastsScenario,
   "after-battle": afterBattleScenario,
-  "point-spent": pointSpentScenario,
   "camp-fight": () => campFightScenario(),
   "camp-fight-archers": () => campFightScenario(TroopType.Archer),
   "camp-fight-paladins": () => campFightScenario(TroopType.Paladin),
