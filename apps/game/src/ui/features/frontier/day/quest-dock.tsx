@@ -42,18 +42,16 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   return props && <QuestDockView {...props} />;
 };
 
-export const useDailyQuest = (realm: NativeRows["Structure"] | null, onClose: () => void): QuestDockProps | null => {
+export const useDailyQuest = (realm: NativeRows["Structure"], onClose: () => void): QuestDockProps | null => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
   useNativeRevision(QUEST_DOCK_MODELS);
-  const home = realm && safeInteger(realm.entity_id);
+  const home = safeInteger(realm.entity_id);
   const levelUp = useRealmLevelUp(home);
-  const today = useAsBeforeTheBlow(
-    realm && home !== null ? readDailyQuest(setup.store, realm.game_id, home, now) : null,
-  );
-  const key = today && realm ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
+  const today = useAsBeforeTheBlow(readDailyQuest(setup.store, realm.game_id, home, now));
+  const key = today ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
   const collecting = useInFlight("quest", key) !== undefined;
-  if (!today || !realm || home === null) return null;
+  if (!today) return null;
   const reading = today.reading.known;
   const ownAspect = realmAspect(setup.store, realm);
   const overflow =

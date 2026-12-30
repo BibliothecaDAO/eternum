@@ -58,17 +58,28 @@ const useQuestFacts = (realm: NativeRows["Structure"] | null, today: number | un
   return useNativeSelection(DAILY_QUEST_MODELS, select);
 };
 
-export const FrontierToday = ({
-  rules,
-  realm,
-  own,
-  onClose,
-}: {
+interface TodayProps {
   rules: ExpeditionRules;
   realm: NativeRows["Structure"] | null;
   own?: boolean;
   onClose: () => void;
-}) => {
+}
+
+export const FrontierToday = (props: TodayProps) => {
+  const desktop = useHudNavForm() === "desktop";
+  return !desktop && props.own && props.realm ? (
+    <TodayWithQuest {...props} realm={props.realm} />
+  ) : (
+    <Today {...props} quest={null} />
+  );
+};
+
+const TodayWithQuest = (props: TodayProps & { realm: NativeRows["Structure"] }) => {
+  const quest = useQuestCard(useDailyQuest(props.realm, props.onClose));
+  return <Today {...props} quest={quest} />;
+};
+
+const Today = ({ rules, realm, own, onClose, quest }: TodayProps & { quest: TodayView["quest"] }) => {
   const now = useNowSeconds();
   const player = realm ? `0x${BigInt(realm.owner).toString(16)}` : null;
   const clock = dayClock(rules, now);
@@ -81,8 +92,6 @@ export const FrontierToday = ({
   const recap = useDayShare(realm, yesterday, playedYesterday);
   const glory = useGloryHeld(realm);
   const { week, questFragments } = useQuestFacts(mine, today, now);
-  const desktop = useHudNavForm() === "desktop";
-  const quest = useQuestCard(useDailyQuest(desktop ? null : mine, onClose));
   const boons = useBoonsToday(mine);
   const view: TodayView = {
     quest,
