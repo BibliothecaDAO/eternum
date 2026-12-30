@@ -283,12 +283,16 @@ const scriptFaces: Partial<Record<Language, string>> = {
   "zh-Hans": '"Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
   ja: '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, sans-serif',
   ko: '"Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif',
-  ru: 'system-ui, "Noto Sans", sans-serif',
-  vi: 'system-ui, "Noto Sans", sans-serif',
-  tr: 'system-ui, "Noto Sans", sans-serif',
+  ru: FONTS.body,
+  vi: FONTS.body,
 };
 
-export const languageFace = (language: Language, family: string) => scriptFaces[language] ?? family;
+export function languageFace(language: Language, family: string): string {
+  const title = family.includes(FONTS.game) || family === FONTS.display;
+  const useCinzel = title && language !== "en" && language !== "id";
+  const stack = scriptFaces[language] ?? (useCinzel ? FONTS.ui : family);
+  return stack.replace(/, (system-ui|serif|sans-serif)\b/, ', "Game Symbols", $1');
+}
 
 export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
 export const BIG_BUTTON_FACE = ['"Realms Plain R"', TITLE_FACE].join(", ");
@@ -299,6 +303,30 @@ export const LETTERS_OF_EVERY_FACE = "AaR0";
  * weight between them, so a bold line keeps its true letters and is never synthesised.
  */
 export const FONT_FACES = [
+  {
+    fontFamily: '"Noto Sans CJK SC"',
+    src: 'url("/fonts/noto-sans-sc.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Noto Sans CJK JP"',
+    src: 'url("/fonts/noto-sans-jp.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Noto Sans CJK KR"',
+    src: 'url("/fonts/noto-sans-kr.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Game Symbols"',
+    src: 'url("/fonts/symbols.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
   {
     fontFamily: '"Realms Titling"',
     src: 'url("/fonts/realms-titling-bold.woff2") format("woff2")',
@@ -742,8 +770,8 @@ export const hudVariables = (): Record<string, string> =>
       [`--hud-leading-${role}`, line],
       [`--hud-weight-${role}`, weight],
     ]),
-    ["--hud-font", FONTS.body],
-    ["--hud-font-display", FONTS.display],
+    ["--hud-font", "var(--font-body)"],
+    ["--hud-font-display", "var(--font-display)"],
   ]);
 
 /** CSS variables from their names and values, each name written once: two meanings never share a variable. */

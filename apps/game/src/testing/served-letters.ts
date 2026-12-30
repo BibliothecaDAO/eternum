@@ -41,9 +41,14 @@ const glyphReader = (cmap: Buffer) => {
   const segments = cmap.readUInt16BE(table + 6) / 2;
   const column = (index: number, segment: number) => table + 14 + (index * segments + segment) * 2 + (index && 2);
   return (code: number): number => {
-    const segment = Array.from({ length: segments }, (_, index) => index).find(
-      (index) => cmap.readUInt16BE(column(0, index)) >= code,
-    )!;
+    if (code > 0xffff) return 0;
+    let segment = 0;
+    let end = segments - 1;
+    while (segment < end) {
+      const middle = Math.floor((segment + end) / 2);
+      if (cmap.readUInt16BE(column(0, middle)) < code) segment = middle + 1;
+      else end = middle;
+    }
     const first = cmap.readUInt16BE(column(1, segment));
     if (code < first) return 0;
     const shift = cmap.readUInt16BE(column(2, segment));
@@ -54,12 +59,16 @@ const glyphReader = (cmap: Buffer) => {
   };
 };
 
-const letterWidths = (path: string) => {
+const lettersOf = (path: string) => {
   const { cmap, head, hhea, hmtx } = tablesOf(path);
   const glyphOf = glyphReader(cmap!);
   const unitsPerEm = head!.readUInt16BE(18);
   const lastWidth = hhea!.readUInt16BE(34) - 1;
-  return (letter: string) => hmtx!.readUInt16BE(Math.min(glyphOf(letter.codePointAt(0)!), lastWidth) * 4) / unitsPerEm;
+  return {
+    glyphOf,
+    widthOf: (letter: string) =>
+      hmtx!.readUInt16BE(Math.min(glyphOf(letter.codePointAt(0)!), lastWidth) * 4) / unitsPerEm,
+  };
 };
 
 type Face = (typeof FONT_FACES)[number];
@@ -73,12 +82,19 @@ const holdsLetter = (face: Face) => {
   return (code: number) => ranges.some(([first, last]) => code >= first && code <= last);
 };
 
-const servedFaces = () =>
-  FONT_FACES.map((face) => ({
-    name: face.fontFamily,
-    holds: holdsLetter(face),
-    widthOf: letterWidths(/url\("([^"]+)"\)/.exec(face.src)![1]!),
-  }));
+export const servedFaces = () =>
+  FONT_FACES.map((face) => {
+    const file = /url\("([^"]+)"\)/.exec(face.src)![1]!;
+    const { glyphOf, widthOf } = lettersOf(file);
+    const inRange = holdsLetter(face);
+    return {
+      file,
+      name: face.fontFamily,
+      restricted: "unicodeRange" in face,
+      holds: (code: number) => inRange(code) && glyphOf(code) !== 0,
+      widthOf,
+    };
+  });
 
 export const measureWithServedLetters = (): void => {
   const faces = servedFaces();
@@ -93,7 +109,7 @@ export const measureWithServedLetters = (): void => {
       const size = Number(/([\d.]+)px/.exec(this.font)![1]);
       const asked = facesOf(this.font);
       const widthOf = (letter: string) =>
-        asked.find(({ holds }) => holds(letter.codePointAt(0)!))!.widthOf(letter) * size;
+        (asked.find(({ holds }) => holds(letter.codePointAt(0)!)) ?? asked[0]!).widthOf(letter) * size;
       const width = [...line].reduce((sum, letter) => sum + widthOf(letter), 0);
       return { width, actualBoundingBoxLeft: 0, actualBoundingBoxRight: width };
     },

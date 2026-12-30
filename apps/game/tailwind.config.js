@@ -3,6 +3,7 @@ const plugin = require("tailwindcss/plugin");
 import {
   FONT_FACES,
   FONTS,
+  languageFace,
   GUTTERS,
   HUD_COLOR_CLASSES,
   ASPECT_HEX,
@@ -350,7 +351,9 @@ export default {
       addBase({
         ":root": {
           ...surfaceVariables(HUD_COLORS, HUD_FINISH),
-          ...Object.fromEntries(Object.entries(FONTS).map(([name, value]) => [`--font-${name}`, value])),
+          ...Object.fromEntries(
+            Object.entries(FONTS).map(([name, value]) => [`--font-${name}`, languageFace("en", value)]),
+          ),
           ...Object.fromEntries(Object.entries(RADII).map(([name, value]) => [`--radius-${name}`, value])),
         },
       });

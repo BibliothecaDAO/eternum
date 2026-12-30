@@ -4,8 +4,18 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { aspects } from "@bibliothecadao/types";
-import { ASPECT_HEX, FONT_FACES, FONTS, languageFace, HUD_COLORS, SHELL_COLORS } from "@/tokens";
+import { servedFaces } from "@/testing/served-letters";
+import { aspects, languages } from "@bibliothecadao/types";
+import {
+  ASPECT_HEX,
+  BIG_BUTTON_FACE,
+  TITLE_FACE,
+  FONT_FACES,
+  FONTS,
+  languageFace,
+  HUD_COLORS,
+  SHELL_COLORS,
+} from "@/tokens";
 import { AGE_LOCKUP, LANGUAGE_FLAGS, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
 import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
@@ -293,14 +303,40 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
   });
 });
 
-it("uses the regional Han font first and a full alphabet for translated type", () => {
+it("uses the regional Han font first", () => {
   for (const family of nonEmpty(Object.values(FONTS))) {
-    expect(languageFace("en", family)).toBe(family);
     expect(languageFace("zh-Hans", family).split(",")[0]).toBe('"Noto Sans CJK SC"');
     expect(languageFace("ja", family).split(",")[0]).toBe('"Noto Sans CJK JP"');
     expect(languageFace("ko", family).split(",")[0]).toBe('"Noto Sans CJK KR"');
-    for (const code of ["ru", "vi", "tr"] as const) expect(languageFace(code, family).split(",")[0]).toBe("system-ui");
   }
+});
+
+it("draws every catalog character and keeps each alphabet in its primary face at every weight", () => {
+  const faces = servedFaces();
+  const missing: string[] = [];
+  for (const language of languages) {
+    const catalog = JSON.parse(readFileSync(`${REPO}packages/types/src/words/locales/${language}.json`, "utf8"));
+    const letters = new Set(
+      Object.values(catalog)
+        .join("")
+        .replace(/\{\w+\}/g, ""),
+    );
+    const families = [...Object.values(FONTS), TITLE_FACE, BIG_BUTTON_FACE];
+    for (const stack of new Set(families.map((family) => languageFace(language, family)))) {
+      const drawn = stack.split(", ").flatMap((name) => faces.filter((face) => face.name === name));
+      const primary = drawn.find((face) => !face.restricted)!;
+      const fallback = drawn.filter((item) => item.name !== primary.name);
+      for (const face of drawn.filter((item) => item.name === primary.name)) {
+        const absent = [...letters].filter((letter) => {
+          const code = letter.codePointAt(0)!;
+          if (face.holds(code)) return false;
+          return /[\p{L}\p{M}]/u.test(letter) || !fallback.some((item) => item.holds(code));
+        });
+        if (absent.length) missing.push(`${language} ${face.file} ${absent.join("")}`);
+      }
+    }
+  }
+  expect(missing).toEqual([]);
 });
 
 it("preserves the case of translated text", () => {

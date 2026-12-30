@@ -452,10 +452,10 @@ const PRIVACY: readonly LegalSection[] = [
   { title: "Contact", blocks: [{ line: ["For privacy-related questions or requests, reach us through:"] }, CONTACT] },
 ];
 
-const typeface = (name: string, authors: string, licence: string): LegalLine => [
+const typeface = (name: string, authors: string, licence: string, label = "SIL Open Font License 1.1"): LegalLine => [
   { bold: name },
   `, ${authors}. `,
-  { link: "SIL Open Font License 1.1", href: `/fonts/${licence}` },
+  { link: label, href: `/fonts/${licence}` },
 ];
 
 const CREDITS: readonly LegalSection[] = [
@@ -479,6 +479,13 @@ const CREDITS: readonly LegalSection[] = [
             "realms-letterpress-sc-regular.OFL.txt",
           ),
           typeface("Exo 2", "The Exo 2 Project Authors", "exo-2.OFL.txt"),
+          typeface("Noto Sans CJK", "Adobe", "noto-sans-cjk.OFL.txt"),
+          typeface(
+            "DejaVu Sans symbols",
+            "Bitstream and the DejaVu contributors",
+            "dejavu.txt",
+            "Bitstream Vera licence",
+          ),
           typeface("Cinzel", "The Cinzel Project Authors", "cinzel.OFL.txt"),
         ],
       },
