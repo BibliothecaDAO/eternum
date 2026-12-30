@@ -200,7 +200,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
     try {
       setIsSubmitting(true);
 
-      playUnitCommandSound("attack");
+      playUnitCommandSound("attack", attackerTroops?.category);
       await sendMapAttack({
         attacker: { kind: attackerType === AttackerType.Structure ? "structure" : "army", id: attacker.id },
         targetId: resolvedTarget.id,

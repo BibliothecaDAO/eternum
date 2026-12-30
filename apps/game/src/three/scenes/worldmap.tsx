@@ -4156,6 +4156,7 @@ export default class WorldmapScene extends WarpTravel {
       systemCalls: this.game.systemCalls,
       signer: account,
       explorerId: safeInteger(selectedEntityId),
+      troop: this.selectedArmyRow()?.troops.category,
       site,
     });
   }

@@ -54,7 +54,7 @@ const TROOPS: Record<TroopType, TroopSounds> = {
   },
 };
 
-export function playUnitCommandSound(intent: Intent, troop?: TroopType) {
+export function playUnitCommandSound(intent: Intent, troop: TroopType | undefined) {
   const audio = AudioManager.getInstance();
   if (troop === undefined) return audio.play(COMMANDS[intent]);
   const sounds = TROOPS[troop];
