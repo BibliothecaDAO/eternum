@@ -1,5 +1,4 @@
-import { LANGUAGE, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
-import type { useLanguageChoice } from "@/language";
+import { LANGUAGE, LANGUAGE_NAMES, languages, type Language } from "@bibliothecadao/types";
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { button, card, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -41,8 +40,10 @@ export interface SettingsPlayer {
 
 export type SettingsAccount = SettingsPlayer | { retry: (() => void) | null } | null;
 
+export type LanguageChoice = { code: Language; status: "loading" | "failed" };
+
 interface SettingsSheet {
-  language: ReturnType<typeof useLanguageChoice>;
+  language: { choice: LanguageChoice | undefined; choose: (code: Language) => void };
   player: SettingsAccount;
   sound: UiChildren;
   graphics: (phone: boolean) => UiChildren;

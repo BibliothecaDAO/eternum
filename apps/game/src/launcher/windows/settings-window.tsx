@@ -1,4 +1,5 @@
-import { useLanguage, useLanguageChoice } from "@/language";
+import type { Language } from "@bibliothecadao/types";
+import { useLanguage, chooseLanguage } from "@/language";
 import type { Session } from "@realms-world/identity";
 import { useState } from "react";
 
@@ -19,7 +20,13 @@ import { removalQuestion } from "./devices-window";
 import { useGraphicsLines } from "./graphics-lines";
 import { useProfileForm } from "./profile-window";
 import { useReadingOver } from "./reading-over";
-import { settingsSheet, type SettingsAccount, type SettingsFold, type SettingsPlayer } from "./settings-sheet";
+import {
+  settingsSheet,
+  type LanguageChoice,
+  type SettingsAccount,
+  type SettingsFold,
+  type SettingsPlayer,
+} from "./settings-sheet";
 import { questionWindow, type SmallWindow } from "./small-window";
 import { useSoundLines } from "./sound-lines";
 import { useAccountDeletion } from "./use-account-deletion";
@@ -91,6 +98,21 @@ const PlayerSettings = ({ session, ...shown }: Shown & { session: Session }) => 
   if (asked !== null) return <Question asked={removalQuestion(asked, devices.remove, keep)} />;
   return <SettingsSheet {...shown} player={player} />;
 };
+
+function useLanguageChoice() {
+  const [choice, setChoice] = useState<LanguageChoice>();
+  const choose = async (code: Language) => {
+    setChoice({ code, status: "loading" });
+    try {
+      await chooseLanguage(code);
+      setChoice(undefined);
+    } catch (error) {
+      console.error("language_load_failed", error);
+      setChoice({ code, status: "failed" });
+    }
+  };
+  return { choice, choose };
+}
 
 const SettingsSheet = ({ player, open, toggle, match, onClose }: Shown & { player: SettingsAccount }) => {
   const { open: follow, reading } = useReadingOver();

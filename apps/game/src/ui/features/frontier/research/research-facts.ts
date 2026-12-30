@@ -4,13 +4,22 @@ import { knownAmount } from "@/ui/utils/utils";
 import {
   DEEP_PAYOUT_MODELS,
   doctrineTroopOf,
+  isPlace,
+  storeHolds,
+  outputResearchOf,
+  type PlaceRules,
   getBalance,
   readResearchRow,
   RESEARCH_ROWS,
   researchLevel,
   type ResearchRow,
 } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeResearchConstants as research,
+  safeInteger,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { useCallback } from "react";
@@ -30,6 +39,13 @@ export const RESEARCH_MODELS = [
   "ResourceBalance",
   "ResourceProduction",
 ] as const;
+
+export const buildingResearch = (category: BuildingType, rules: PlaceRules) => {
+  if (category === research.PASTURE) return undefined;
+  if (storeHolds(category)) return research.PACK_LOAD_RESEARCH;
+  if (isPlace(rules, category)) return research.ARCHITECTURE_RESEARCH;
+  return outputResearchOf(category);
+};
 
 export const useResearchTree = (realm: NativeRows["Structure"] | null): { nodes: TreeNode[] } | undefined => {
   const select = useCallback(

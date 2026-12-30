@@ -11,21 +11,14 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import {
   storeHolds,
   isPlace,
-  outputResearchOf,
   type PetMove,
-  type PlaceRules,
   petsToHouse,
   readPlaceRules,
   readRealmBoard,
   ResourceManager,
   waitingPets,
 } from "@bibliothecadao/eternum";
-import {
-  nativeResearchConstants as research,
-  safeInteger,
-  type NativeFactStore,
-  type NativeRows,
-} from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useMemo, useState } from "react";
 
 import { storageAdded } from "../build/build-options";
@@ -37,7 +30,7 @@ import { useBaneCut } from "../day/bane-mark";
 import { formatPercent, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { troopFigures } from "../deploy/troop-figures";
 import { useResearchActions } from "../research/research-actions";
-import { useResearchTree } from "../research/research-facts";
+import { buildingResearch, useResearchTree } from "../research/research-facts";
 import type { TappedBuilding } from "../research/selected-building";
 import { troopForBuilding } from "../troops/troop-buildings";
 import { useFrameSheet } from "../use-frame-sheet";
@@ -51,13 +44,6 @@ import {
   type CardMakes,
 } from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
-
-export const buildingResearch = (category: TappedBuilding["category"], rules: PlaceRules) => {
-  if (category === research.PASTURE) return undefined;
-  if (storeHolds(category)) return research.PACK_LOAD_RESEARCH;
-  if (isPlace(rules, category)) return research.ARCHITECTURE_RESEARCH;
-  return outputResearchOf(category);
-};
 
 export const BuildingCard = ({
   realm,

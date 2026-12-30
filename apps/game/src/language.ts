@@ -1,6 +1,6 @@
 import { FONTS, languageFace } from "./tokens";
 import { LANGUAGE, onLanguageChange, preferredLanguage, setLanguage, type Language } from "@bibliothecadao/types";
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 const storageKey = "eternum-language";
 const catalogs = import.meta.glob<Record<string, string>>("../../../packages/types/src/words/locales/*.json", {
@@ -18,21 +18,6 @@ export function openLanguage() {
     saved = null;
   }
   return applyLanguage(preferredLanguage([...(saved ? [saved] : []), ...navigator.languages]));
-}
-
-export function useLanguageChoice() {
-  const [choice, setChoice] = useState<{ code: Language; status: "loading" | "failed" }>();
-  const choose = async (code: Language) => {
-    setChoice({ code, status: "loading" });
-    try {
-      await chooseLanguage(code);
-      setChoice(undefined);
-    } catch (error) {
-      console.error("language_load_failed", error);
-      setChoice({ code, status: "failed" });
-    }
-  };
-  return { choice, choose };
 }
 
 export async function chooseLanguage(language: Language) {
