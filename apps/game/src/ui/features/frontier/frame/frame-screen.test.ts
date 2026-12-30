@@ -1010,7 +1010,7 @@ it("pans the map during a chat update without rebuilding the frame", async () =>
     drawInterfaceFrame();
     expect(page.querySelector('[aria-label="two"]')).not.toBeNull();
     expect(page.querySelector('[aria-label="pan2"]')).not.toBeNull();
-    expect(draw).not.toHaveBeenCalled();
+    expect(draw.mock.calls).toEqual([]);
   } finally {
     act(() => root.unmount());
     leave();

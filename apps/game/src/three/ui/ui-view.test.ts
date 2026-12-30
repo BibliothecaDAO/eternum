@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
@@ -830,7 +831,7 @@ it("prints the reading body and its links in dark ink while keeping the close an
   });
 });
 
-it("keeps a finger-sized target on both axes for small icons, close and amount controls", () => {
+it("keeps a finger-sized target on both axes for small icons, close and amount controls", async () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
   try {
     view.dispose();
@@ -846,16 +847,27 @@ it("keeps a finger-sized target on both axes for small icons, close and amount c
           words: { more: "up", fewer: "down", max: "all" },
           onSize: vi.fn(),
         }),
-        input({ value: "2", style: { ...TYPE.label, size: 12 }, color: INK, onType: vi.fn() }),
+        input({ value: "7", style: { ...TYPE.label, size: 12 }, color: INK, onType: vi.fn() }),
       ]),
     );
     const buttons = [...surface.querySelectorAll("button")];
     expect(buttons).toHaveLength(5);
-    for (const button of buttons) {
+    for (const button of nonEmpty(buttons)) {
       expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(44);
       expect(parseFloat(button.style.height)).toBeGreaterThanOrEqual(44);
     }
-    expect([...surface.querySelectorAll("input")].at(-1)!.style.fontSize).toBe("16px");
+    const field = [...surface.querySelectorAll("input")].at(-1)!;
+    expect(field.style.fontSize).toBe("16px");
+    await vi.waitFor(() => {
+      const sizes: number[] = [];
+      view.draw({
+        ...NOTHING_DRAWN,
+        line: (_x, _y, value, node) => {
+          if (value === "7") sizes.push(node.style.size);
+        },
+      });
+      expect(sizes).toEqual([parseFloat(field.style.fontSize)]);
+    });
   } finally {
     vi.unstubAllGlobals();
   }

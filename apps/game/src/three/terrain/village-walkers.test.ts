@@ -1080,3 +1080,21 @@ it("keeps waiting villagers clear of the last open plot on a busy road", () => {
   expect(nearest).toBeGreaterThan(0.3);
   people.dispose();
 });
+
+it("keeps every figure in a full village when the cast grows beyond 128", () => {
+  const { village, plots } = town(4);
+  const scene = new Scene();
+  const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+  people.update(village, { plots, ...identity, donkeys: 0 }, 4);
+  const batch = () => scene.getObjectByName("Townsfolk") as Mesh;
+  const before = batch();
+  const count = new Set(before.geometry.getAttribute("walker").array).size;
+  const occupied = plots.map((plot, i) => ({
+    ...plot,
+    pets: Array.from({ length: 4 }, (_, j) => ({ id: BigInt(i * 4 + j + 1), kind: 1, looks: 0n })),
+  }));
+  people.update(village, { plots: occupied, ...identity, donkeys: 0 }, 4);
+  expect(batch().material).toBe(before.material);
+  expect(new Set(batch().geometry.getAttribute("walker").array).size).toBe(count + plots.length * 4);
+  people.dispose();
+});

@@ -3,6 +3,9 @@ import {
   type BufferGeometry,
   CircleGeometry,
   CylinderGeometry,
+  DataTexture,
+  FloatType,
+  RGBAFormat,
   Float32BufferAttribute,
   Frustum,
   Sphere,
@@ -21,12 +24,13 @@ import {
   sign,
   smoothstep,
   transformNormal,
-  uniformArray,
+  textureLoad,
+  ivec2,
+  mat4,
   vec3,
   vec4,
 } from "three/tsl";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
-import type { Node } from "three/webgpu";
 import { SHARED_PROP_PALETTE } from "../structures/building-motion-material";
 import { waitingDonkeys } from "../structures/pack-donkeys";
 import { addCrateStack } from "../structures/realm-support-kit";
@@ -125,14 +129,15 @@ function walkingGeometry(figures: BufferGeometry[]) {
   return Object.assign(geometry, { showIn });
 }
 
-const WALKER_CAPACITY = 128;
-
-function walkingMaterial(places: Matrix4[], strides: number[]) {
+function walkingMaterial() {
+  const transforms = new DataTexture(new Float32Array(16), 4, 1, RGBAFormat, FloatType);
   const material = new MeshStandardNodeMaterial({ vertexColors: true });
-  const walker = attribute<"float">("walker", "float").toInt();
-  const place = uniformArray(places, "mat4").element(walker) as unknown as Node<"mat4">;
-  const stride = uniformArray(strides, "float").element(walker) as unknown as Node<"float">;
   material.positionNode = Fn(() => {
+    const walker = attribute<"float">("walker", "float").toInt();
+    const column = (index: number) => textureLoad(transforms, ivec2(index, walker));
+    const first = column(0).toVar();
+    const stride = first.w;
+    const place = mat4(vec4(first.xyz, 0), column(1), column(2), column(3));
     const body = smoothstep(0.01, 0.09, positionLocal.y);
     const foot = smoothstep(0.005, 0.01, positionLocal.y).mul(body.oneMinus());
     const swing = foot.mul(sign(positionLocal.x)).mul(stride);
@@ -140,14 +145,18 @@ function walkingMaterial(places: Matrix4[], strides: number[]) {
     normalLocal.assign(transformNormal(normalLocal, place));
     return place.mul(vec4(positionLocal.add(vec3(0, bob, swing.mul(0.04))), 1)).xyz;
   })();
-  return material;
+  return { material, transforms };
 }
 
 function walkingMesh(
   places: Matrix4[],
-  material: MeshStandardNodeMaterial,
+  strides: number[],
+  { material, transforms }: ReturnType<typeof walkingMaterial>,
   geometry: ReturnType<typeof walkingGeometry>,
 ) {
+  const data = new Float32Array(places.length * 16);
+  if (transforms.image.height !== places.length) transforms.dispose();
+  transforms.image = { data, width: 4, height: places.length };
   const mesh = new Mesh(geometry, material);
   mesh.name = "Townsfolk";
   mesh.frustumCulled = false;
@@ -157,6 +166,11 @@ function walkingMesh(
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
     view.setFromProjectionMatrix(projection, camera.coordinateSystem);
     mesh.geometry.showIn(view, places);
+    for (let i = 0; i < places.length; i++) {
+      places[i]!.toArray(data, i * 16);
+      data[i * 16 + 3] = strides[i]!;
+    }
+    transforms.needsUpdate = true;
   };
   return mesh;
 }
@@ -244,9 +258,8 @@ export class VillageWalkers {
     wait: number;
   }[] = [];
   private places: Matrix4[] = [];
-  private readonly transforms = Array.from({ length: WALKER_CAPACITY }, () => new Matrix4());
-  private readonly strides = this.transforms.map(() => 0);
-  private readonly walking = walkingMaterial(this.transforms, this.strides);
+  private strides: number[] = [];
+  private readonly walking = walkingMaterial();
   private readonly stationary = new MeshStandardNodeMaterial({ vertexColors: true });
   private goodsKey?: string;
   private donkeyPoses: { pose: Matrix4 }[] = [];
@@ -355,14 +368,10 @@ export class VillageWalkers {
       const deliveries = this.traffic.deliveries.map(({ wheat }) => wheat);
       for (const { wagon, goods } of this.carts) places.push(wagon, goods);
       if (!places.length) return;
-      if (places.length > WALKER_CAPACITY) throw new RangeError("Village exceeds walker capacity");
-      places.forEach((place, i) => {
-        this.transforms[i] = place;
-      });
-      this.strides.fill(0);
+      this.strides = places.map(() => 0);
       this.pets.detail(0);
       const castAt = (close: boolean) => this.figures(life.realmId, close, deliveries);
-      this.mesh = walkingMesh(places, this.walking, walkingGeometry([...castAt(false)]));
+      this.mesh = walkingMesh(places, this.strides, this.walking, walkingGeometry([...castAt(false)]));
       this.preparing = { figures: castAt(true), ready: [] };
       this.scene.add(this.mesh);
     }
@@ -498,7 +507,8 @@ export class VillageWalkers {
     this.traffic.walkers = [];
     this.places = [];
     this.goodsKey = undefined;
-    this.walking.dispose();
+    this.walking.transforms.dispose();
+    this.walking.material.dispose();
     this.stationary.dispose();
   }
 }
