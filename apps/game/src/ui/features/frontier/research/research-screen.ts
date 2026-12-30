@@ -57,10 +57,17 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
         element: { tag: "div", attributes: { "data-research-tree": "" } },
       })
     : text(words.researchTree.onItsWay, look.type.body, look.tone.muted);
-  return kitOf(look).frame({
+  const { frame, read } = kitOf(look);
+  return frame({
     title: words.research,
     context: nodes
-      ? text(words.researchTree.ready(readyResearchCount(nodes)), look.type.strong, look.tone.gold)
+      ? row(
+          [
+            !look.phone && read(words.research, "title"),
+            text(words.researchTree.ready(readyResearchCount(nodes)), look.type.strong, look.tone.gold),
+          ],
+          { gap: 12, align: "center" },
+        )
       : undefined,
     closing: { label: words.close, close: view.close },
     width,

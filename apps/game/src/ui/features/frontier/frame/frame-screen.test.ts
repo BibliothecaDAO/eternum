@@ -588,6 +588,25 @@ describe("the Veil boss on the frame", () => {
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
   });
 
+  it.each([768, 820])("gives the lesson and the boss separate tablet columns at %i", (width) => {
+    const named = drawnAt(
+      {
+        ...phoneView,
+        form: "tablet",
+        partIn: (name) =>
+          name === "lesson" ? { build: (space) => ({ ...standing("lesson", 220), width: space.width }) } : null,
+      },
+      width,
+      1100,
+    );
+    const lesson = stoodAt(named("lesson"));
+    const boss = stoodAt(named("boss"));
+    expect(lesson.right - lesson.left).toBeGreaterThanOrEqual(350);
+    expect(boss.right - boss.left).toBeGreaterThanOrEqual(350);
+    expect(lesson.right).toBeLessThan(boss.left);
+    expect(lesson.top).toBe(boss.top);
+  });
+
   it("takes the boss's bar off a phone while an army or a place is picked", () => {
     expect(drawnAt(phoneView, 360, 590)("boss")).not.toBeNull();
     for (const picked of ["army", "place"] as const)
@@ -783,7 +802,8 @@ it.each([
   const card = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="forecast"]')!);
   expect(card.top).toBeGreaterThan(height / 2);
   const lesson = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="lesson"]')!);
-  expect(card.foot - (form === "tablet" ? lesson.top : card.top)).toBeLessThanOrEqual(Math.round(height * 0.35) + 6);
+  expect(lesson.foot).toBeLessThanOrEqual(card.top);
+  expect(card.foot - card.top).toBeLessThanOrEqual(Math.round(height * 0.35) + 6);
   expect(card.foot - card.top).toBeGreaterThan(240);
 });
 
@@ -835,7 +855,7 @@ it.each([
   "ends a phone's tall sheet under what stands at the top, down to a sheet's usual height (%i, %i)",
   (height, tall, how) => {
     const parts = {
-      quest: () => standing("strip", tall),
+      lesson: () => standing("strip", tall),
       page: (space: { height: number }) => standing("tall", space.height),
     };
     const view: FrameView = {

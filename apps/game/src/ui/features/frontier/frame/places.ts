@@ -144,7 +144,7 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   });
   return stack(
     [
-      active && phone && { ...image(courtArt.FOOT_GLOW, width, { height: HEIGHT, fill: true }), untouched: true },
+      active && phone && image(courtArt.FOOT_GLOW, width, { height: HEIGHT, fill: true }),
       content,
       active && {
         ...kit.rule({ width: side, height: 2, tint: "gold" }),
@@ -224,7 +224,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
                   leastSize: 11,
                 }),
               ],
-              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 3, 0, 3] },
+              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 4, 0, 4] },
             ),
             count && { ...kit.badge({ word: count.value, label: count.label }), offset: [side - 20, 2] },
           ],

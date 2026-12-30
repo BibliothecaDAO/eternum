@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { act, useLayoutEffect, useRef } from "react";
 
 import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
@@ -7,6 +7,7 @@ import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { readSafeArea } from "@/ui/features/frontier/frame/safe-area";
 
+import { words } from "@/ui/design-system/kit/words";
 import { giveTestPageAnInterfaceSurface } from "../interface-surface";
 
 const LOOK = hudLook("frontier", true);
@@ -62,3 +63,17 @@ export const seenText = (element: Element): string => {
 
 export const buttonSeen = (within: ParentNode, word: string): HTMLButtonElement | undefined =>
   [...within.querySelectorAll("button")].find((button) => seenText(button).startsWith(word));
+
+export const pressChannel = (host: ParentNode, name: string) =>
+  act(async () => {
+    const tabs = host.querySelectorAll<HTMLButtonElement>(
+      '[data-chat-pane] [role="tab"], [data-feed-pane] [role="tab"]',
+    );
+    [...tabs].find((tab) => (tab.getAttribute("aria-label") ?? seenText(tab)) === name)!.click();
+  });
+
+export const openFeed = async (host: ParentNode) => {
+  const toggle = host.querySelector<HTMLButtonElement>('[data-chat-strip], [data-place-key="chat"]')!;
+  await act(async () => toggle.click());
+  await pressChannel(host, words.events.feed);
+};
