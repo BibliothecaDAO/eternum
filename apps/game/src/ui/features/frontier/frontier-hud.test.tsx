@@ -169,6 +169,7 @@ const openRealmCard = async () => {
 
 it.each([390, 820, 1440])("shares one toggle between Chat and Feed at %i px", async (width) => {
   viewport.set(width);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const panes = () =>
     [...host.querySelectorAll("[data-chat-pane], [data-feed-pane]")].map((node) =>
