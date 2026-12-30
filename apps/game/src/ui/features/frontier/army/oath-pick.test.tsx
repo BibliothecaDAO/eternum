@@ -397,3 +397,23 @@ it("leaves a tactic waiting until the army is selected again", () => {
   pickArmy(army.explorerId);
   expect(cards()).toHaveLength(3);
 });
+
+it.each(["swear", "discard"])("shows sending only on the pending %s action", async (action) => {
+  let finish!: () => void;
+  state.chooseOath.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ transaction_hash: "0x8" });
+      }),
+  );
+  draw();
+  const button = (key: string) => document.querySelector<HTMLButtonElement>(`[data-oath-${key}] button`)!;
+  await act(async () => button(action).click());
+  try {
+    expect(button(action).getAttribute("aria-busy")).toBe("true");
+    expect(button(action).textContent).toContain(words.sending);
+    expect(button(action === "discard" ? "swear" : "discard").hasAttribute("aria-busy")).toBe(false);
+  } finally {
+    await act(async () => finish());
+  }
+});

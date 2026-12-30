@@ -458,14 +458,8 @@ function siteRates(
   const { poison, pay } = site.rates;
   const pays = readDeepSitePays(store, game_id, site.kind);
   if (!pays) return null;
-  const holder =
-    site.aspect !== 0
-      ? site.aspect
-      : selected
-        ? homeAspect(store, game_id, selected.army.owner)
-        : viewer.aspects.size === 1
-          ? [...viewer.aspects][0]
-          : undefined;
+  const viewerAspect = viewer.aspects.size === 1 ? [...viewer.aspects][0] : undefined;
+  const holder = site.aspect || (selected ? homeAspect(store, game_id, selected.army.owner) : viewerAspect);
   let bar: DeepRates["bar"] = null;
   if (pays.includes("bar") && holder !== undefined) {
     const reading = readAltarBar(store, game_id, holder);

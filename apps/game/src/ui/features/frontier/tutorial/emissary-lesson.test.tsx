@@ -337,6 +337,7 @@ describe("the tutorial's lesson", () => {
         document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       });
     press(words.opening.skipTutorial);
+    expect(dock()!.textContent).toContain(words.opening.skipFinal);
     escape();
     expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
     escape();

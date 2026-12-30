@@ -9,11 +9,15 @@ import { VEIL_BOSSES, type VeilBossKind } from "@bibliothecadao/types";
 
 import type { DayClock } from "../hud/day-clock";
 
-export type StandingBoss = Pick<VeilBossStanding, "kind" | "now">;
+export type StandingBoss = Pick<VeilBossStanding, "kind" | "now" | "tickSeconds">;
 
 const bossFace = (kind: VeilBossKind): string => iconUrl(beastMeaning(VEIL_BOSSES[kind].model));
 
-export const powerBadge = ({ kind, now }: StandingBoss, secondsLeft: DayClock["secondsLeft"], look: HudLook): UiBox => {
+export const powerBadge = (
+  { kind, now, tickSeconds }: StandingBoss,
+  secondsLeft: DayClock["secondsLeft"],
+  look: HudLook,
+): UiBox => {
   const power = words.veilBoss.powerOf[kind](now.power);
   const left = words.dayLeftCompact(secondsLeft);
   return row(
@@ -39,7 +43,9 @@ export const powerBadge = ({ kind, now }: StandingBoss, secondsLeft: DayClock["s
       element: {
         tag: "section",
         label: power,
-        tip: [VEIL_BOSSES[kind].name, power, left].filter(Boolean).join(" · "),
+        tip: [VEIL_BOSSES[kind].name, power, words.veilBoss.wins[kind](now.power, tickSeconds), left]
+          .filter(Boolean)
+          .join(" · "),
         attributes: { "data-power-badge": "" },
       },
     },

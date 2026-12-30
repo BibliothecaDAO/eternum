@@ -70,8 +70,12 @@ export const closesAs = (moment: OpeningMoment, ctx: OpeningContext): string => 
   return "closesAs" in entry ? entry.closesAs(ctx) : moment;
 };
 
-const isClosed = (moment: OpeningMoment, ctx: OpeningContext, seen: ReadonlySet<string>): boolean =>
-  seen.has(moment) || seen.has(closesAs(moment, ctx));
+const shouldShow = (moment: OpeningMoment, ctx: OpeningContext, rules: OpeningRules, seen: ReadonlySet<string>) =>
+  !seen.has(moment) &&
+  !seen.has(closesAs(moment, ctx)) &&
+  !skipsVeteran(moment, ctx) &&
+  OPENING[moment].showsWhen(ctx) &&
+  isReady(moment, rules);
 
 export const activeOpeningMoment = (
   ctx: OpeningContext | null,
@@ -79,13 +83,7 @@ export const activeOpeningMoment = (
   seen: ReadonlySet<string>,
 ): OpeningMoment | null => {
   if (ctx === null || rules === null || seen.has(TUTORIAL_SKIPPED)) return null;
-  const due = OPENING_MOMENTS.filter(
-    (moment) =>
-      !isClosed(moment, ctx, seen) &&
-      !skipsVeteran(moment, ctx) &&
-      OPENING[moment].showsWhen(ctx) &&
-      isReady(moment, rules),
-  );
+  const due = OPENING_MOMENTS.filter((moment) => shouldShow(moment, ctx, rules, seen));
   return due.find((moment) => comesFirst(moment, ctx)) ?? due[0] ?? null;
 };
 
@@ -115,12 +113,7 @@ export function stepTutorialMachine(input: {
   }
   const nextShowing = activeOpeningMoment(ctx, rules, new Set([...seen, ...newlyCompleted]));
   const isInterrupted = nextShowing !== null && comesFirst(nextShowing, ctx);
-  const stillShows =
-    showing !== null &&
-    !skipsVeteran(showing, ctx) &&
-    !isClosed(showing, ctx, seen) &&
-    OPENING[showing].showsWhen(ctx) &&
-    isReady(showing, rules);
+  const stillShows = showing !== null && shouldShow(showing, ctx, rules, seen);
   if (stillShows && !isInterrupted) return { nextShowing: showing, confirmedMoment: null, newlyCompleted };
   return { nextShowing, confirmedMoment: null, newlyCompleted };
 }

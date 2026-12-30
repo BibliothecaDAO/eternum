@@ -83,14 +83,14 @@ interface Destination {
   arrow?: "▲" | "▾";
 }
 
-const layerPicture = (icon: IconMeaning) =>
-  icon === layerMark(0)
-    ? placeMarks.surface
-    : icon === layerMark(1)
-      ? placeMarks.veil
-      : icon === layerMark(2)
-        ? placeMarks.hollow
-        : placeMarks.deep;
+const layerPictures = new Map<IconMeaning, string>([
+  [layerMark(0), placeMarks.surface],
+  [layerMark(1), placeMarks.veil],
+  [layerMark(2), placeMarks.hollow],
+  [layerMark("deep"), placeMarks.deep],
+]);
+
+const layerPicture = (icon: IconMeaning) => layerPictures.get(icon) ?? iconUrl(icon);
 
 const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   {

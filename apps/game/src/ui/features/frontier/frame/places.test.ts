@@ -3,7 +3,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { picturesOf } from "@/testing/game-interface";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { languages } from "@bibliothecadao/types";
 import { chooseLanguage } from "@/language";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
@@ -23,7 +22,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { LIT_BUTTONS } from "../../../../../scripts/client-playtest/browser-session.mjs";
 import { DEEP_LAYER_TIERS, layerMark, layerWord } from "../hud/map-layers";
-import { footBar, placeDoors, placePlate, type PlaceSwitchView } from "./places";
+import { footBar, placeDoors, placeMarks, placePlate, type PlaceSwitchView } from "./places";
 import { usePlaceViews, type PlaceView } from "./use-place-views";
 
 const switcher: PlaceSwitchView = {
@@ -150,13 +149,14 @@ it.each(languages)("keeps every hovered and selected pennant whole in %s", async
   }
 });
 
-it.each(DEEP_LAYER_TIERS)("shows the dock's depth mark in the switch for layer %i", (depth) => {
+it.each(DEEP_LAYER_TIERS)("shows the gold depth mark in the switch for layer %i", (depth) => {
   const layer = { ...switcher.layer, icon: layerMark(depth), label: layerWord(depth) };
   const places = { ...switcher, layer };
   const phone = footBar(hudLook("frontier", true), { places: [], switcher: places }, { width: 390, upright: true });
   const desktop = placePlate(hudLook("frontier", false), places);
-  expect(picturesOf(phone)).toContain(iconUrl(layer.icon));
-  expect(picturesOf(desktop)).toContain(iconUrl(layer.icon));
+  const mark = [placeMarks.surface, placeMarks.veil, placeMarks.hollow, placeMarks.deep][depth];
+  expect(picturesOf(phone)).toContain(mark);
+  expect(picturesOf(desktop)).toContain(mark);
 });
 
 it.each([360, 390, 430])("opens Realm, Surface, Chat and Menu in order across %i px", (width) => {

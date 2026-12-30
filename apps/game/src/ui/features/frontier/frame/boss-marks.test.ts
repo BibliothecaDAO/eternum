@@ -11,6 +11,7 @@ import { powerBadge, type StandingBoss } from "./boss-marks";
 const look = hudLook("frontier", true);
 const bossOf = (points: number): StandingBoss => ({
   kind: "Hydra",
+  tickSeconds: 15,
   now: { points, troops: points * 1_000, fragments: points, power: points },
 });
 
@@ -28,7 +29,12 @@ const draw = (node: UiNode): HTMLElement => {
 it("says the power a beaten boss left and the time it still lasts", () => {
   const badge = powerBadge(bossOf(18), 10_800, look);
   expect(badge.element?.tip).toBe(
-    [VEIL_BOSSES.Hydra.name, words.veilBoss.powerOf.Hydra(18), words.dayLeftCompact(10_800)].join(" · "),
+    [
+      VEIL_BOSSES.Hydra.name,
+      words.veilBoss.powerOf.Hydra(18),
+      words.veilBoss.wins.Hydra(18, 15),
+      words.dayLeftCompact(10_800),
+    ].join(" · "),
   );
   const surface = draw(badge);
   expect(surface.textContent).toContain(words.veilBoss.powerOf.Hydra(18));
