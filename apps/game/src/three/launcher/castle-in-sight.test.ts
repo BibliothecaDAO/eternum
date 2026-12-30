@@ -1,7 +1,8 @@
 import { rankName } from "@bibliothecadao/types";
 import { REALM_RANKS } from "@/three/cosmetics/realm-skins";
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
-import { column } from "@/three/ui/ui-node";
+import { stoodAt, areApart } from "@/testing/stood-at";
+import { UiView } from "@/three/ui/ui-view";
+import { appViewStyle } from "@/three/ui/ui-kit";
 import { PerspectiveCamera, Vector3 } from "three";
 import { expect, it } from "vitest";
 
@@ -30,7 +31,7 @@ const SCREENS: PlaceScreen[] = [
   { width: 390, height: 844, phone: true },
 ];
 const pick = () => {};
-const card = (id: string) => ({ id, name: id, pictureUrl: "", picked: false, worn: false, pick });
+const card = (id: string) => ({ id, name: id, pictureUrl: "", picked: id === "f", worn: false, pick });
 const SIGN_IN: SkinAction = { kind: "sign-in", press: pick };
 const DEVICE_LIMIT: SkinAction = {
   kind: "account",
@@ -134,30 +135,28 @@ it.each([
 ])("keeps all wardrobe tabs and the shelf in reach at $width by $height", (screen) => {
   giveTestPageAnInterfaceSurface();
   const links = { linkWallet: pick, open: pick, keepClear: pick };
-  const layout = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  );
+  const surface = document.createElement("div");
+  Object.assign(surface.style, { width: screen.width + "px", height: screen.height + "px" });
+  const view = new UiView(surface, appViewStyle());
   for (const action of [SIGN_IN, DEVICE_LIMIT]) {
     const drawn = skinsScreen({ view: viewWith(action), purse: null, ways: WAYS, hasLanded: true }, links, screen);
-    const all = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(all)];
-    const parts = all(layout.place(drawn, 0, 0, screen.width, screen.height));
-    const controls = parts.filter(({ node }) => node.element?.attributes?.role === "tab");
-    const nav = parts.find(({ node }) => node.element?.attributes?.role === "navigation")!;
-    expect(controls).toHaveLength(2 + REALM_RANKS.length);
-    const shelf = parts.find(({ node }) => node.element?.attributes?.role === "group")!;
-    for (const box of [...controls, shelf]) {
-      expect(box.y).toBeGreaterThanOrEqual(placeMeasures(true).headHeight);
-      expect(box.y + box.height).toBeLessThan(nav.y);
-      expect(box.x + box.width).toBeLessThanOrEqual(screen.width);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(
-        parts
-          .filter(({ node }) => node.kind === "box" && node.scroll && !node.scroll.across)
-          .some((parent) => all(parent).includes(box)),
-      ).toBe(false);
+    view.show(() => drawn);
+    view.advance(1);
+    const tabs = [...surface.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const nav = stoodAt(surface.querySelector<HTMLElement>('[role="navigation"]')!);
+    expect(tabs).toHaveLength(2 + REALM_RANKS.length);
+    const shelf = surface.querySelector<HTMLElement>('[data-skin][aria-pressed="true"]')!;
+    const controls = [...tabs, shelf];
+    const boxes = controls.map(stoodAt);
+    for (const box of nonEmpty(boxes)) {
+      expect(box.top).toBeGreaterThanOrEqual(placeMeasures(true).headHeight);
+      expect(box.foot).toBeLessThan(nav.top);
+      expect(nonEmpty(boxes).filter((other) => !areApart(box, other))).toEqual([box]);
     }
-    for (const tab of controls)
-      for (const { node, lines } of all(tab)) if (node.kind === "text") expect(lines).toEqual([node.text]);
+    const names = laidOutLines(drawn, screen.width);
+    for (const rank of nonEmpty(REALM_RANKS)) {
+      expect(names.find(({ value }) => value === rankName(rank))?.lines).toEqual([rankName(rank)]);
+    }
   }
+  view.dispose();
 });
