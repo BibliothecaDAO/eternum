@@ -197,6 +197,19 @@ it("keeps a linked desktop chat beside Season when leaving Home", async () => {
   await settled(() => expect([isChatShown(), address()]).toEqual([true, "/season"]));
 });
 
+it("reaches Season when the same pointer press dismisses a linked desktop chat", async () => {
+  const { season, isChatShown, address } = await standAt(CHAT_PATH, 1440);
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, CHAT_PATH]));
+  const closed = new Promise((done) => window.addEventListener("popstate", done, { once: true }));
+  for (const type of ["pointerdown", "pointerup"])
+    act(() => {
+      season.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    });
+  act(() => season.click());
+  await act(() => closed);
+  await settled(() => expect([isChatShown(), address()]).toEqual([false, "/season"]));
+});
+
 it("opens the chat over Home from a /chat link on a phone", async () => {
   const { isChatShown, address } = await standAt("/chat");
   await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
