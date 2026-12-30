@@ -104,7 +104,6 @@ const answer = (button: "cancel" | "verb") =>
   );
 const shownIn = (mark: string) => cards().map((card) => card.querySelector(mark)?.textContent ?? null);
 const heroes = () => shownIn("[data-oath-hero]");
-const said = (unit: string) => `${unit.charAt(0).toUpperCase()}${unit.slice(1)}`;
 const isNew = () => cards().map((card) => card.hasAttribute("data-fresh"));
 const redraws = () => [...document.querySelectorAll<HTMLElement>("[data-reroll-oath]")];
 const pricesAsked = () => redraws().map((reroll) => reroll.textContent);
@@ -143,9 +142,9 @@ it("shows Enlightenment as its share of the game's regen, and Perfection's loss 
   draw();
   const regenShare = oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / state.pickBase.staminaPerSecond;
   expect(cards().map((card) => card.querySelector("[data-oath-figure]")?.textContent)).toEqual([
-    `${formatPercent(regenShare, { signed: true })}${said(words.pickEffect.oathStaminaRegen)}`,
-    `${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })}${said(words.pickEffect.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100)))}`,
-    `${formatPercent((oaths.RAGE_PAY_PERCENT - 100) / 100, { signed: true })}${said(words.pickEffect.siteRewards)}`,
+    `${formatPercent(regenShare, { signed: true })}${words.pickEffect.oathStaminaRegen}`,
+    `${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })}${words.pickEffect.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}`,
+    `${formatPercent((oaths.RAGE_PAY_PERCENT - 100) / 100, { signed: true })}${words.pickEffect.siteRewards}`,
   ]);
 });
 
@@ -191,9 +190,9 @@ it("waits on its army until the army is picked, then offers three compact cards 
   ]);
   expect(heroes()).toEqual(["+20%", "20 → 16", "+25%"]);
   expect(shownIn("[data-oath-figure]")).toEqual([
-    `+20%${said(words.pickEffect.battleDamageDealt)}`,
-    `20 → 16${said(words.pickEffect.revealTileStamina)}`,
-    `+25%${said(words.pickEffect.siteRewards)}`,
+    `+20%${words.pickEffect.battleDamageDealt}`,
+    `20 → 16${words.pickEffect.revealTileStamina}`,
+    `+25%${words.pickEffect.siteRewards}`,
   ]);
   expect(pricesAsked()).toEqual([PRICE, PRICE, PRICE]);
   expect(headChip()).toBeNull();

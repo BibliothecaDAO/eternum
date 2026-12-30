@@ -10,7 +10,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType, troopName } from "@bibliothecadao/types";
+import { message, sharedWords, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType, troopName } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { ArmyDeploymentPicker } from "./army-deployment-picker";
 
@@ -110,7 +110,7 @@ describe("the shared deployment picker", () => {
     // This fixture's realm has no map position, so no spawn hex: Deploy is shut and says so, once.
     expect(button(/^Deploy/).disabled).toBe(true);
     expect([...host.querySelectorAll('[role="status"]')].map((line) => line.textContent)).toEqual([
-      "No free spawn hex.",
+      message("notice.noSpawn"),
     ]);
 
     // The realm's last knights gone: nothing to send, so the field and Max shut, and still a single reason line.

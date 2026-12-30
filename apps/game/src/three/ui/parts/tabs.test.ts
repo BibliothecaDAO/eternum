@@ -1,3 +1,4 @@
+import { aspects } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -86,7 +87,7 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
 });
 
 it("gives a longer word the room it needs from its neighbours, all on one line", () => {
-  const words = ["Prowess", "Luminary", "Havoc", "Insight"];
+  const words = aspects.map(({ name }) => name);
   const line = tabs({
     label: "Boards",
     phone: true,
@@ -100,7 +101,7 @@ it("gives a longer word the room it needs from its neighbours, all on one line",
 });
 
 it("gives every word of a phone's row of pictures the same room beside it, a short one as much as a long one", () => {
-  const words = ["Prowess", "Luminary", "Havoc", "Insight"];
+  const words = aspects.map(({ name }) => name);
   const line = tabs({
     label: "Boards",
     phone: true,

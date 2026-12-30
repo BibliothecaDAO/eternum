@@ -23,7 +23,7 @@ const SEASON_ONE = "0x50524f44554354494f4e5f31386564363065633966633533656334";
 const UNLISTED = "0x1ab";
 const MATCH = "/g/lab/1/map";
 const VICTORY = `/results/${SEASON_ONE}-1?end`;
-const WON = `${aspectName(2).toUpperCase()}${words.recap.tookTheSeason}`;
+const WON = `${aspectName(2)}${words.recap.tookTheSeason}`;
 
 beforeEach(() => {
   appQueryClient.clear();

@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { extractErrorMessage } from "@bibliothecadao/provider";
 import { buildableRadius } from "../utils/castle-reach";
 import { realmShowsWonder } from "../utils/realm-skin";
@@ -32,7 +33,7 @@ const OCCUPIED_SPACE_REASON = "space is occupied";
 export class OccupiedSpaceError extends Error {
   readonly _tag = "OccupiedSpaceError";
   constructor() {
-    super("This tile is occupied. Try another.");
+    super(message("notice.tileOccupied"));
     this.name = "OccupiedSpaceError";
   }
 }

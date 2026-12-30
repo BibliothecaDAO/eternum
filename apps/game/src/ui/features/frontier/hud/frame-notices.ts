@@ -13,8 +13,6 @@ import { pageNavigation, type UnaskedReopen, unaskedReopen } from "@/utils/page-
 
 export const REOPENED_NOTICE_MS = 5_000;
 
-const REOPENED_LINES: Record<UnaskedReopen, string> = words.reopened;
-
 let told = false;
 
 export const FrameNotices = () => {
@@ -63,4 +61,4 @@ const sceneNotDrawn = (scene: PlayScene, look: HudLook): UiBox => {
 };
 
 const openedAgain = (cause: UnaskedReopen, look: HudLook): UiBox =>
-  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: iconUrl("refresh"), line: REOPENED_LINES[cause] });
+  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: iconUrl("refresh"), line: words.reopened[cause] });

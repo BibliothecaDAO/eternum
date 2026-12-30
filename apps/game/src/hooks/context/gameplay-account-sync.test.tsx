@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { IdentityRequestError } from "@realms-world/identity";
 import { act, useState } from "react";
 import { Account, RpcError, hash, num } from "starknet";
@@ -57,7 +58,7 @@ import { requireOpenShard } from "@/runtime/world/shards";
 
 import { isExplicitSpectateSession, resolveSpectateIntent } from "@/utils/spectator-session";
 
-import { GameplayAccountSync } from "./gameplay-account-sync";
+import { accountFailureLine, GameplayAccountSync } from "./gameplay-account-sync";
 import { GateHold } from "@/launcher/gate/gate-hold";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
@@ -120,13 +121,14 @@ it("clears the gameplay signer when the identity session is absent", async () =>
 
 it.each([
   ["device_revoked", words.profile.deviceRemovedLine],
-  ["account_not_secured", "Sign in with Discord or a code."],
-  ["not_your_account", "This game account is not yours."],
+  ["account_not_secured", message("notice.signIn")],
+  ["not_your_account", message("notice.accountMismatch")],
   ["device_limit", words.doorway.deviceLimit],
 ])("shows the recovery for guardian refusal %s", async (code, expected) => {
   provider.getClassHashAt.mockRejectedValueOnce({ code: 20 });
   approveDeviceChange.mockRejectedValueOnce(new IdentityRequestError(403, code));
-  await openAt("/g/0xa1/1", () => expect(useAccountStore.getState().provisioningError).toBe(expected));
+  await openAt("/g/0xa1/1", () => expect(useAccountStore.getState().provisioningError).toBe(code));
+  expect(accountFailureLine(code)).toBe(expected);
 });
 
 it("keeps asking by itself while the service is down, with no failure shown, until the player is in", async () => {

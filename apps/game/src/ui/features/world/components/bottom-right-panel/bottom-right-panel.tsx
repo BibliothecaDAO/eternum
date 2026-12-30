@@ -2,7 +2,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
-import { formatRate, resourceName, structureName } from "@bibliothecadao/types";
+import { message, formatRate, resourceName, structureName } from "@bibliothecadao/types";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -104,8 +104,8 @@ const LocalTilePanel = () => {
     if (hasBuilding) {
       return nameOfBuilding(buildingCategory, mode.id === "frontier");
     }
-    if (building) return "Empty Tile";
-    return "Local Tile";
+    if (building) return message("notice.emptyTile");
+    return message("notice.localTile");
   })();
 
   const producedResource = useMemo<ResourcesIds | undefined>(() => {

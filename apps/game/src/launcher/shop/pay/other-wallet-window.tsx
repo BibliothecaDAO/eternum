@@ -23,8 +23,6 @@ import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 import { payingFrom, tokenRow } from "./token-row";
 
-const said = words.fragmentsPage.walletPay;
-
 interface OtherWalletWindowProps {
   chain: "ethereum" | "solana";
   game: ShopGameRef;
@@ -75,7 +73,7 @@ const ConnectWindow = ({
       close: onClose,
       body: () => [
         button(words.fragmentsPage.chooseWallet, connect, { kind: "send", size: "large" }),
-        button(said.switchWallet, onSwitch, { size: "large" }),
+        button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { size: "large" }),
       ],
     }),
   );
@@ -100,9 +98,9 @@ const WalletPays = ({
     return (
       <RefusedWindow
         title={label}
-        line={said.declined}
+        line={words.fragmentsPage.walletPay.declined}
         again={pay.press}
-        other={{ word: said.pick, press: () => pay.choose(view.chosen) }}
+        other={{ word: words.fragmentsPage.walletPay.pick, press: () => pay.choose(view.chosen) }}
         onClose={onClose}
       />
     );
@@ -137,7 +135,7 @@ export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
   useSmallWindow(
     smallWindow({
       banner: shopBanner(),
-      title: said.pick,
+      title: words.fragmentsPage.walletPay.pick,
       close: onClose,
       body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],
       actions: view.kind === "pick" ? [payButton(props, view.sending)] : undefined,
@@ -158,11 +156,11 @@ const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTok
     case "reading":
       return [loadingRows(words.fragmentsPage.walletPending, 2)];
     case "readFailed":
-      return [failed(said.readFailed, onRetry)];
+      return [failed(words.fragmentsPage.walletPay.readFailed, onRetry)];
     case "nothing":
       return [
-        failureText(said.nothingPayable(cents)),
-        button(said.switchWallet, onSwitch, { kind: "send", size: "large" }),
+        failureText(words.fragmentsPage.walletPay.nothingPayable(cents)),
+        button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
       ];
     case "notice":
       return [notice({ tint: "warn", line: view.line, urgent: true })];
@@ -178,15 +176,17 @@ const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTok
   }
 };
 
-const chainOf = ({ network }: WalletPayOption): string => said.chains[network];
+const chainOf = ({ network }: WalletPayOption): string => words.fragmentsPage.walletPay.chains[network];
 
 const optionRow = (option: WalletPayOption, chosen: boolean, disabled: boolean, choose: () => void): UiNode =>
   tokenRow({
     key: option.key,
     icon: PAY_TOKEN_MARKS[option.token],
     chain: WALLET_PAY_CHAIN_MARKS[option.network],
-    title: said.token(option.token, chainOf(option)),
-    detail: [said.balance(option.held), option.gasless && said.noFee].filter(Boolean).join(" · "),
+    title: words.fragmentsPage.walletPay.token(option.token, chainOf(option)),
+    detail: [words.fragmentsPage.walletPay.balance(option.held), option.gasless && words.fragmentsPage.walletPay.noFee]
+      .filter(Boolean)
+      .join(" · "),
     chosen,
     disabled,
     choose,
@@ -198,13 +198,13 @@ const failed = (line: string, retry: () => void): UiNode =>
 const problemNode = (problem: WalletPayProblem, chain: string, retry: () => void): UiNode => {
   switch (problem.kind) {
     case "priceFailed":
-      return failed(said.priceFailed, retry);
+      return failed(words.fragmentsPage.walletPay.priceFailed, retry);
     case "walletFailed":
       return failed(words.fragmentsPage.checkoutFailed.wallet, retry);
     case "declined":
-      return notice({ tint: "warn", line: said.declined, urgent: true });
+      return notice({ tint: "warn", line: words.fragmentsPage.walletPay.declined, urgent: true });
     case "switchChain":
-      return notice({ tint: "warn", line: said.switchChain(chain), urgent: true });
+      return notice({ tint: "warn", line: words.fragmentsPage.walletPay.switchChain(chain), urgent: true });
     case "notice":
       return notice({ tint: "warn", line: problem.line, urgent: true });
   }

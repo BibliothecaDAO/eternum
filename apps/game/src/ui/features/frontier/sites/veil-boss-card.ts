@@ -74,15 +74,27 @@ export const bossWorths = (
 };
 
 const BOSS_FACTS: readonly { sign: IconMeaning; line: string }[] = [
-  { sign: "skull", line: words.veilBoss.against },
+  {
+    sign: "skull",
+    get line() {
+      return words.veilBoss.against;
+    },
+  },
   {
     sign: "beasts",
-    line: words.veilBoss.grows(
-      rules.VEIL_BOSS_TROOPS_PER_POINT,
-      (rules.VEIL_BOSS_TROOPS_PER_POINT * 100) / rules.VEIL_BOSS_FIRST_RING_PERCENT,
-    ),
+    get line() {
+      return words.veilBoss.grows(
+        rules.VEIL_BOSS_TROOPS_PER_POINT,
+        (rules.VEIL_BOSS_TROOPS_PER_POINT * 100) / rules.VEIL_BOSS_FIRST_RING_PERCENT,
+      );
+    },
   },
-  { sign: "flag", line: words.veilBoss.outpost },
+  {
+    sign: "flag",
+    get line() {
+      return words.veilBoss.outpost;
+    },
+  },
 ];
 
 const bossRules = (look: HudLook) =>

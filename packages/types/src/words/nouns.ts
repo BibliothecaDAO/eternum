@@ -17,6 +17,7 @@ import type { DeepSiteFamily } from "../constants/deep-sites";
 import { troopOfResource, type TroopTier, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
 import { formatCount, joinWords, nounFor, type PluralForms } from "./count";
+import { onLanguageChange } from "./language";
 import { sharedWords } from "./table";
 
 const TIER_NUMERALS = ["I", "II", "III", "IV", "V"] as const;
@@ -39,7 +40,10 @@ export const rankedText = (words: RankedWords | string): string =>
     : words.map((part) => (typeof part === "string" ? part : part.rank === 0 ? "0" : tierNumeral(part.rank))).join("");
 
 /** A realm's ranks, by level. */
-export const REALM_LEVELS: readonly string[] = Object.values(sharedWords.realmLevelNames);
+export let REALM_LEVELS: readonly string[] = Object.values(sharedWords.realmLevelNames);
+onLanguageChange(() => {
+  REALM_LEVELS = Object.values(sharedWords.realmLevelNames);
+});
 
 /** A realm's rank by its level: "City", never "Level 2". */
 export const rankName = (level: number | undefined): string =>
@@ -82,10 +86,8 @@ export const structureName = (type: StructureType, mineKind?: number): string =>
 export const structurePlural = (type: StructureType, mineKind?: number): string =>
   structureForms(type, mineKind)?.other ?? sharedWords.unknown;
 
-const FRONTIER_NAMED = sharedWords.frontierBuildingNames;
-
 export const frontierBuildingForms = (category: BuildingType | number): PluralForms | undefined =>
-  (FRONTIER_NAMED as Partial<Record<number, PluralForms>>)[category];
+  (sharedWords.frontierBuildingNames as Partial<Record<number, PluralForms>>)[category];
 
 export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = Object.values(BuildingType)
   .filter((category): category is BuildingType => typeof category === "number" && category !== BuildingType.None)
@@ -152,48 +154,210 @@ type BeastRow = {
 type DeepBeastRow = { name: string } & BeastLook;
 
 export const BEASTS = {
-  cyclops: { name: sharedWords.beastNames.cyclops, family: "herd", layer: 0, model: "cyclops" },
-  hydra: { name: sharedWords.beastNames.hydra, family: "herd", layer: 1, model: "hydra" },
-  tarrasque: { name: sharedWords.beastNames.tarrasque, family: "herd", layer: 2, model: "tarrasque" },
-  wraith: { name: sharedWords.beastNames.wraith, family: "band", layer: 0, model: "wraith" },
-  banshee: { name: sharedWords.beastNames.banshee, family: "band", layer: 1, model: "banshee" },
-  lich: { name: sharedWords.beastNames.lich, family: "band", layer: 2, model: "lich" },
-  troll: { name: sharedWords.beastNames.troll, family: "camp", layer: 0, model: "troll" },
-  golem: { name: sharedWords.beastNames.golem, family: "camp", layer: 1, model: "golem" },
-  ettin: { name: sharedWords.beastNames.ettin, family: "camp", layer: 2, model: "ettin" },
-  fairy: { name: sharedWords.beastNames.fairy, family: "rift", layer: 0, model: "dark-fey" },
-  kappa: { name: sharedWords.beastNames.kappa, family: "rift", layer: 1, model: "kappa" },
-  kitsune: { name: sharedWords.beastNames.kitsune, family: "rift", layer: 2, model: "kitsune" },
-  wyvern: { name: sharedWords.beastNames.wyvern, family: "ruin", layer: 0, model: "wyvern" },
-  ammit: { name: sharedWords.beastNames.ammit, family: "ruin", layer: 1, model: "ammit" },
-  minotaur: { name: sharedWords.beastNames.minotaur, family: "ruin", layer: 2, model: "minotaur" },
+  cyclops: {
+    get name() {
+      return sharedWords.beastNames.cyclops;
+    },
+    family: "herd",
+    layer: 0,
+    model: "cyclops",
+  },
+  hydra: {
+    get name() {
+      return sharedWords.beastNames.hydra;
+    },
+    family: "herd",
+    layer: 1,
+    model: "hydra",
+  },
+  tarrasque: {
+    get name() {
+      return sharedWords.beastNames.tarrasque;
+    },
+    family: "herd",
+    layer: 2,
+    model: "tarrasque",
+  },
+  wraith: {
+    get name() {
+      return sharedWords.beastNames.wraith;
+    },
+    family: "band",
+    layer: 0,
+    model: "wraith",
+  },
+  banshee: {
+    get name() {
+      return sharedWords.beastNames.banshee;
+    },
+    family: "band",
+    layer: 1,
+    model: "banshee",
+  },
+  lich: {
+    get name() {
+      return sharedWords.beastNames.lich;
+    },
+    family: "band",
+    layer: 2,
+    model: "lich",
+  },
+  troll: {
+    get name() {
+      return sharedWords.beastNames.troll;
+    },
+    family: "camp",
+    layer: 0,
+    model: "troll",
+  },
+  golem: {
+    get name() {
+      return sharedWords.beastNames.golem;
+    },
+    family: "camp",
+    layer: 1,
+    model: "golem",
+  },
+  ettin: {
+    get name() {
+      return sharedWords.beastNames.ettin;
+    },
+    family: "camp",
+    layer: 2,
+    model: "ettin",
+  },
+  fairy: {
+    get name() {
+      return sharedWords.beastNames.fairy;
+    },
+    family: "rift",
+    layer: 0,
+    model: "dark-fey",
+  },
+  kappa: {
+    get name() {
+      return sharedWords.beastNames.kappa;
+    },
+    family: "rift",
+    layer: 1,
+    model: "kappa",
+  },
+  kitsune: {
+    get name() {
+      return sharedWords.beastNames.kitsune;
+    },
+    family: "rift",
+    layer: 2,
+    model: "kitsune",
+  },
+  wyvern: {
+    get name() {
+      return sharedWords.beastNames.wyvern;
+    },
+    family: "ruin",
+    layer: 0,
+    model: "wyvern",
+  },
+  ammit: {
+    get name() {
+      return sharedWords.beastNames.ammit;
+    },
+    family: "ruin",
+    layer: 1,
+    model: "ammit",
+  },
+  minotaur: {
+    get name() {
+      return sharedWords.beastNames.minotaur;
+    },
+    family: "ruin",
+    layer: 2,
+    model: "minotaur",
+  },
 } as const satisfies Record<string, BeastRow>;
 
 export type VeilBossKind = "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk";
 export const VEIL_BOSSES = {
-  Hydra: { name: sharedWords.beastNames.hydra, model: "hydra" },
-  Wyvern: { name: sharedWords.beastNames.wyvern, model: "wyvern" },
-  Ammit: { name: sharedWords.beastNames.ammit, model: "ammit" },
-  Kappa: { name: sharedWords.beastNames.kappa, model: "kappa" },
-  Kitsune: { name: sharedWords.beastNames.kitsune, model: "kitsune" },
-  Basilisk: { name: sharedWords.beastNames.basilisk, model: "basilisk" },
+  Hydra: {
+    get name() {
+      return sharedWords.beastNames.hydra;
+    },
+    model: "hydra",
+  },
+  Wyvern: {
+    get name() {
+      return sharedWords.beastNames.wyvern;
+    },
+    model: "wyvern",
+  },
+  Ammit: {
+    get name() {
+      return sharedWords.beastNames.ammit;
+    },
+    model: "ammit",
+  },
+  Kappa: {
+    get name() {
+      return sharedWords.beastNames.kappa;
+    },
+    model: "kappa",
+  },
+  Kitsune: {
+    get name() {
+      return sharedWords.beastNames.kitsune;
+    },
+    model: "kitsune",
+  },
+  Basilisk: {
+    get name() {
+      return sharedWords.beastNames.basilisk;
+    },
+    model: "basilisk",
+  },
 } as const satisfies Record<VeilBossKind, DeepBeastRow>;
 
 export const DEEP_BEASTS = {
-  foundation: { name: sharedWords.deepBeastNames.foundation, model: "colossus" },
-  core: { name: sharedWords.deepBeastNames.core, model: "warlock" },
-  mine: { name: sharedWords.deepBeastNames.mine, model: "balrog" },
-  altar: { name: sharedWords.deepBeastNames.altar, model: "lich" },
+  foundation: {
+    get name() {
+      return sharedWords.deepBeastNames.foundation;
+    },
+    model: "colossus",
+  },
+  core: {
+    get name() {
+      return sharedWords.deepBeastNames.core;
+    },
+    model: "warlock",
+  },
+  mine: {
+    get name() {
+      return sharedWords.deepBeastNames.mine;
+    },
+    model: "balrog",
+  },
+  altar: {
+    get name() {
+      return sharedWords.deepBeastNames.altar;
+    },
+    model: "lich",
+  },
 } as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
 const BASILISK = {
-  name: sharedWords.beastNames.basilisk,
+  get name() {
+    return sharedWords.beastNames.basilisk;
+  },
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
 const beastKeys = Object.keys(BEASTS) as (keyof typeof BEASTS)[];
 export const PET_KINDS = [
-  ...beastKeys.map((key) => ({ ...BEASTS[key], name: sharedWords.petNames[key] })),
+  ...beastKeys.map((key) => ({
+    ...BEASTS[key],
+    get name() {
+      return sharedWords.petNames[key];
+    },
+  })),
   BASILISK,
 ] as const;
 export type PetModel = (typeof PET_KINDS)[number]["model"];
@@ -209,37 +373,72 @@ export const petKindOf = ({ model }: BeastLook): number => {
 };
 
 export const DEEP_SHADOW = {
-  name: sharedWords.structureNames[StructureType.DeepShadow].one,
+  get name() {
+    return sharedWords.structureNames[StructureType.DeepShadow].one;
+  },
   model: "lich",
 } as const satisfies DeepBeastRow;
 
 export type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
-  [TroopType.Paladin]: { name: sharedWords.stragglerNames[TroopType.Paladin].one, model: "scout" },
-  [TroopType.Knight]: { name: sharedWords.stragglerNames[TroopType.Knight].one, model: "knight" },
-  [TroopType.Archer]: { name: sharedWords.stragglerNames[TroopType.Archer].one, model: "archer" },
+  [TroopType.Paladin]: {
+    get name() {
+      return sharedWords.stragglerNames[TroopType.Paladin].one;
+    },
+    model: "scout",
+  },
+  [TroopType.Knight]: {
+    get name() {
+      return sharedWords.stragglerNames[TroopType.Knight].one;
+    },
+    model: "knight",
+  },
+  [TroopType.Archer]: {
+    get name() {
+      return sharedWords.stragglerNames[TroopType.Archer].one;
+    },
+    model: "archer",
+  },
 } as const satisfies Record<TroopType, DeepBeastRow & { model: StragglerModel }>;
+
+function beastAt(beast: BeastRow, layer: MapLayer, family = beast.family): BeastRow {
+  return {
+    model: beast.model,
+    family,
+    layer,
+    get name() {
+      return beast.name;
+    },
+  };
+}
 
 const DEEPLESS_FOURTH_LAYER = 3;
 export const DEEPLESS_FOURTH_LAYER_BEASTS = {
-  herd: { ...BEASTS.cyclops, layer: 3 },
-  band: { ...BEASTS.wraith, layer: 3 },
-  camp: { ...BEASTS.troll, layer: 3 },
-  rift: { ...BEASTS.fairy, name: sharedWords.beastNames.darkFey, layer: 3 },
-  ruin: { ...BEASTS.hydra, family: "ruin", layer: 3 },
+  herd: beastAt(BEASTS.cyclops, 3),
+  band: beastAt(BEASTS.wraith, 3),
+  camp: beastAt(BEASTS.troll, 3),
+  rift: {
+    model: BEASTS.fairy.model,
+    family: BEASTS.fairy.family,
+    get name() {
+      return sharedWords.beastNames.darkFey;
+    },
+    layer: 3,
+  },
+  ruin: beastAt(BEASTS.hydra, 3, "ruin"),
 } as const satisfies Record<BeastFamily, BeastRow>;
 
 const SURFACE_RING_BEASTS: Partial<Record<number, Partial<Record<BeastFamily, BeastRow>>>> = {
-  2: { camp: { ...BEASTS.golem, layer: 0 } },
+  2: { camp: beastAt(BEASTS.golem, 0) },
   3: {
-    band: { ...BEASTS.lich, layer: 0 },
-    camp: { ...BEASTS.minotaur, family: "camp", layer: 0 },
+    band: beastAt(BEASTS.lich, 0),
+    camp: beastAt(BEASTS.minotaur, 0, "camp"),
   },
   4: {
-    herd: { ...BEASTS.tarrasque, layer: 0 },
-    band: { ...BEASTS.lich, layer: 0 },
-    camp: { ...BEASTS.ettin, layer: 0 },
-    rift: { ...BEASTS.banshee, family: "rift", layer: 0 },
+    herd: beastAt(BEASTS.tarrasque, 0),
+    band: beastAt(BEASTS.lich, 0),
+    camp: beastAt(BEASTS.ettin, 0),
+    rift: beastAt(BEASTS.banshee, 0, "rift"),
   },
 };
 

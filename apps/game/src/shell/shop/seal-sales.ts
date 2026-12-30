@@ -4,8 +4,22 @@ import { words } from "@/ui/design-system/kit/words";
 import type { DirectPurchaseTarget } from "./fragments-route";
 
 export const SEAL_CALL_WORDS = {
-  buy_seal: { busy: words.shop.getting, failed: words.shop.passFailed },
-  buy_gift_seal: { busy: words.shop.gifting, failed: words.shop.giftFailed },
+  buy_seal: {
+    get busy() {
+      return words.shop.getting;
+    },
+    get failed() {
+      return words.shop.passFailed;
+    },
+  },
+  buy_gift_seal: {
+    get busy() {
+      return words.shop.gifting;
+    },
+    get failed() {
+      return words.shop.giftFailed;
+    },
+  },
 } satisfies Record<SealCall, { busy: string; failed: string }>;
 
 export type SealFor = "me" | "gift";

@@ -15,7 +15,6 @@ import { PasskeyWindow } from "./passkey-window";
 import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const said = words.wallet.backup;
 const ETHEREUM_ONLY = { ethereum: true, solana: false } as const;
 
 interface ProvenBackup {
@@ -43,12 +42,12 @@ const BackupSteps = ({ wallet, offered, onDone, onClose }: Omit<AddBackupProps, 
     return <ChooseBackup address={wallet.address} offered={offered} onProven={setProven} onClose={onClose} />;
   return (
     <PasskeyWindow
-      title={said.addTitle}
-      body={[read(said.confirmLine(shortAddress(proven.backup)))]}
+      title={words.wallet.backup.addTitle}
+      body={[read(words.wallet.backup.confirmLine(shortAddress(proven.backup)))]}
       calls={[callOf(backupAddCall(wallet.address, proven.backup))]}
       change={{ backupProof: proven.proof }}
       onLanded={() => {
-        onDone(said.added);
+        onDone(words.wallet.backup.added);
         void readWalletStandingAgain(wallet.address);
       }}
       onCancel={() => setProven(null)}
@@ -97,24 +96,26 @@ const ChooseBackup = ({
   const offer = (): UiChildren =>
     wallet
       ? [
-          read(said.offer(shortAddress(wallet.address))),
-          failureText(declined ? said.declined : null),
-          confirmUse(said.offerYes),
-          button(said.offerNo, onClose, { size: "large", disabled: asking }),
+          read(words.wallet.backup.offer(shortAddress(wallet.address))),
+          failureText(declined ? words.wallet.backup.declined : null),
+          confirmUse(words.wallet.backup.offerYes),
+          button(words.wallet.backup.offerNo, onClose, { size: "large", disabled: asking }),
         ]
-      : [loadingRows(said.title, 2)];
+      : [loadingRows(words.wallet.backup.title, 2)];
   const choice = (): UiChildren => [
-    read(said.why),
-    read(said.care),
-    wallet && read(said.connected(shortAddress(wallet.address))),
-    failureText(declined ? said.declined : null),
-    wallet ? confirmUse(said.use) : button(said.choose, pick, { kind: "primary", size: "large" }),
-    wallet && button(said.chooseAnother, pick, { size: "large", disabled: asking }),
+    read(words.wallet.backup.why),
+    read(words.wallet.backup.care),
+    wallet && read(words.wallet.backup.connected(shortAddress(wallet.address))),
+    failureText(declined ? words.wallet.backup.declined : null),
+    wallet
+      ? confirmUse(words.wallet.backup.use)
+      : button(words.wallet.backup.choose, pick, { kind: "primary", size: "large" }),
+    wallet && button(words.wallet.backup.chooseAnother, pick, { size: "large", disabled: asking }),
   ];
   useSmallWindow(
     smallWindow({
       banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
-      title: said.addTitle,
+      title: words.wallet.backup.addTitle,
       close: onClose,
       body: offered ? offer : choice,
     }),

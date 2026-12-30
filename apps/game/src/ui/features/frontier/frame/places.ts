@@ -65,7 +65,9 @@ const layerAttributes = ({ single, open }: PlaceSwitchView["layer"]): Record<str
 
 const NAVIGATION: UiElement = {
   tag: "div",
-  label: words.hud.places,
+  get label() {
+    return words.hud.places;
+  },
   attributes: { ...HUD_PART, role: "navigation" },
 };
 

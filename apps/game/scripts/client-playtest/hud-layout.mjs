@@ -1,3 +1,4 @@
+import english from "../../../../packages/types/src/words/locales/en.json" with { type: "json" };
 import { blocked, completed, failed } from "./evidence.mjs";
 import { outlineAcross } from "./outline-row.mjs";
 
@@ -14,7 +15,7 @@ import { outlineAcross } from "./outline-row.mjs";
  * must draw it. Each of the HUD's regions (issue 5067's top bar, holdings column, rail and commands) counts the parts
  * drawn in it.
  */
-export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
+export const hudLayoutExpression = (phrases) => `JSON.stringify((() => {
   const shown = (element) => {
     if (!element) return null;
     const style = getComputedStyle(element);
@@ -83,9 +84,9 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
   // scroll width by what spills out of it, and a scrolling box keeps its own overflow inside.
   const spilled = outermost.filter((element) => element.scrollWidth > element.clientWidth + 1).map(nameOf);
   const unread = [...document.querySelectorAll("[data-cut-words]")].map((words) => words.textContent.trim());
-  const minimap = shown(document.querySelector('section[aria-label="Minimap"]'));
+  const minimap = shown(document.querySelector('section[aria-label=${JSON.stringify(phrases["kit.HUD.minimap"])}]'));
   const REGIONS = {
-    "top bar": 'header[aria-label="Game controls"]',
+    "top bar": 'header[aria-label=${JSON.stringify(phrases["kit.HUD.gameControls"])}]',
     holdings: "[data-hud-column]:not([data-hud-rail])",
     rail: "[data-hud-rail]",
     commands: "[data-hud-foot]",
@@ -110,6 +111,7 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
 
 /** The desktop width the HUD lays out its left column from (DESKTOP_MIN_PX); narrower is a phone. */
 export const DESKTOP_MIN_WIDTH = 1024;
+export const HUD_LAYOUT_EXPRESSION = hudLayoutExpression(english);
 
 /** The most parts one region holds: the working limit of things a player keeps in mind at once. */
 const MOST_PARTS_IN_A_REGION = 7;

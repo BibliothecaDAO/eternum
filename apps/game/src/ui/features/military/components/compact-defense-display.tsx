@@ -163,12 +163,7 @@ const GuardStack = ({ guard, troopCount }: { guard: DefenseTroop; troopCount: nu
 const EmptySlot = ({ canAdd }: { canAdd: boolean }) => (
   <>
     {canAdd && <SemanticIcon name="plus" className="h-3.5 w-3.5 text-hud-accent" />}
-    <span
-      className={cn(
-        "text-hud-label text-hud-strong uppercase tracking-wide",
-        canAdd ? "text-hud-accent" : "text-hud-muted",
-      )}
-    >
+    <span className={cn("text-hud-label text-hud-strong tracking-wide", canAdd ? "text-hud-accent" : "text-hud-muted")}>
       {canAdd ? words.slotAdd : words.slotEmpty}
     </span>
   </>

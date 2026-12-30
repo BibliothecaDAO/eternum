@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { sharedWords } from "@bibliothecadao/types";
+import { message, sharedWords } from "@bibliothecadao/types";
 import { buildDeepAttackNotification, type DeepAttackAlert } from "./deep-attack";
 import { lifetimeOf } from "./notification-kinds";
 
@@ -35,8 +35,8 @@ it("counts merged attacks in a new alert under the same tag, so the phone replac
   expect(third.tag).toBe(first.tag);
   expect(third.id).not.toBe(first.id);
   expect([third.title, third.body]).toEqual([
-    pushes.guardAttacked("Labor mine", 3).title,
-    `Frontier: ${pushes.guardAttacked("Labor mine", 3).line}`,
+    pushes.guardAttacked(message("deepSite.mine"), 3).title,
+    `Frontier: ${pushes.guardAttacked(message("deepSite.mine"), 3).line}`,
   ]);
 });
 
@@ -46,16 +46,16 @@ it("words each Deep attack kind from the words table", () => {
     return [built.title, built.body];
   };
   expect(words("guard-fell")).toEqual([
-    pushes.guardFell("Labor mine").title,
-    `Frontier: ${pushes.guardFell("Labor mine").line}`,
+    pushes.guardFell(message("deepSite.mine")).title,
+    `Frontier: ${pushes.guardFell(message("deepSite.mine")).line}`,
   ]);
   expect(words("aspect-site-attacked")).toEqual([
-    pushes.aspectSiteAttacked("Labor mine").title,
-    `Frontier: ${pushes.aspectSiteAttacked("Labor mine").line}`,
+    pushes.aspectSiteAttacked(message("deepSite.mine")).title,
+    `Frontier: ${pushes.aspectSiteAttacked(message("deepSite.mine")).line}`,
   ]);
   expect(words("site-lost", "Havoc")).toEqual([
-    pushes.siteLost("Labor mine", "Havoc").title,
-    `Frontier: ${pushes.siteLost("Labor mine", "Havoc").line}`,
+    pushes.siteLost(message("deepSite.mine"), "Havoc").title,
+    `Frontier: ${pushes.siteLost(message("deepSite.mine"), "Havoc").line}`,
   ]);
   expect(() => words("site-lost")).toThrow("A lost site names the Aspect that took it");
 });

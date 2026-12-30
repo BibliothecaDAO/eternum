@@ -2,7 +2,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import type { PlayScene } from "@/play/navigation/play-route";
 
-import { DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
+import { accountFailureLine, DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 
 import type { GameEntryModalPhase } from "../game-entry-phase";
@@ -30,9 +30,15 @@ type DoorwayBlocker =
 
 export type GameRefusal = "release" | "older-numbers" | "graphics-blocked";
 export const REFUSAL_LINES: Record<GameRefusal, string> = {
-  release: words.doorway.gameRefused,
-  "older-numbers": words.doorway.gameOnOlderNumbers,
-  "graphics-blocked": words.doorway.graphicsBlocked,
+  get release() {
+    return words.doorway.gameRefused;
+  },
+  get "older-numbers"() {
+    return words.doorway.gameOnOlderNumbers;
+  },
+  get "graphics-blocked"() {
+    return words.doorway.graphicsBlocked;
+  },
 };
 
 export interface DoorwayView {
@@ -86,7 +92,12 @@ const tooLong = (step: DoorwayStep): DoorwayBlocker => ({
   line: words.doorway.tooLong(words.doorway[step]),
 });
 const isRunning = (place: Place): boolean => !place.done && place.blocker === null && place.spectating === null;
-const WORLD_DID_NOT_ANSWER: DoorwayBlocker = { kind: "retry", line: failureLine("world") };
+const WORLD_DID_NOT_ANSWER: DoorwayBlocker = {
+  kind: "retry",
+  get line() {
+    return failureLine("world");
+  },
+};
 
 /**
  * The doorway, drawn from the two machines an entry already runs, the entry's phases and then the play route's boot.
@@ -219,7 +230,9 @@ const mapNotDrawn = (realmCanOpen: boolean): DoorwayBlocker => ({
 const accountBlocker = (accountError: string | null | undefined): DoorwayBlocker => {
   if (!accountError) return SIGN_IN;
   if (isAccountStatePrompt(accountError)) return { kind: "removed" };
-  return accountError === DEVICE_LIMIT_REACHED ? { kind: "devices" } : { kind: "retry", line: accountError };
+  return accountError === DEVICE_LIMIT_REACHED
+    ? { kind: "devices" }
+    : { kind: "retry", line: accountFailureLine(accountError) };
 };
 
 /** Steps before the one the entry stands at are done, the one it stands at runs until it is done, the rest wait. */

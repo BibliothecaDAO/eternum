@@ -1,7 +1,7 @@
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { identityUsername, IDENTITY_POPOVER_ID, useIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
+import { accountFailureLine, isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
 import { AccountStatePrompt } from "@/shell/account-state";
 import { useRealmsPlayer } from "@/shell/herald";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
@@ -277,7 +277,7 @@ const IdentityChipPanelBody = ({
           {isAccountStatePrompt(state.error) ? (
             <AccountStatePrompt />
           ) : (
-            state.error && <span className="text-hud-label text-hud-bad">{state.error}</span>
+            state.error && <span className="text-hud-label text-hud-bad">{accountFailureLine(state.error)}</span>
           )}
         </div>
       );

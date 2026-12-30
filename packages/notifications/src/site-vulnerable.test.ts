@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { buildSiteVulnerableNotification } from "./site-vulnerable";
 import { notificationMatchesGame, parseNotificationPayload } from "./delivery";
 import { pushesKind } from "./preferences";
-import { sharedWords } from "@bibliothecadao/types";
+import { message, sharedWords } from "@bibliothecadao/types";
 
 it("opens the site's coordinate and gives it one identity per owner, site kind and day", () => {
   const input = {
@@ -19,7 +19,7 @@ it("opens the site's coordinate and gives it one identity per owner, site kind a
   };
   const alert = buildSiteVulnerableNotification(input)!;
   expect(alert.target).toBe("/g/0xa/1/map?col=-50&row=350");
-  expect(alert.title).toBe(sharedWords.alerts.pushes.siteVulnerable("Labor mine").title);
+  expect(alert.title).toBe(sharedWords.alerts.pushes.siteVulnerable(message("deepSite.mine")).title);
   expect(buildSiteVulnerableNotification({ ...input, col: 10, row: 10 })!.id).toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, kind: 1 })!.id).not.toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, now: 2000 })!.id).toBe(alert.id);

@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { Suspense, type ReactNode } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
@@ -69,7 +70,7 @@ const MatchRoute = ({ children }: { children: ReactNode }) => {
 
 const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback={<AppFallback />}>{children}</Suspense>;
 
-export const appRoutes = (
+export const appRoutes = () => (
   <Route element={<OverOneGatesPage />}>
     <Route element={<AppShell />}>
       <Route index element={<PlacePage name="home" />} />
@@ -126,7 +127,10 @@ export const appRoutes = (
  */
 export type AppShellModalKind = "sign-in";
 
-const AppPages = () => <Routes location={usePageBeneath()}>{appRoutes}</Routes>;
+const AppPages = () => {
+  useLanguage();
+  return <Routes location={usePageBeneath()}>{appRoutes()}</Routes>;
+};
 
 function App() {
   useKeyboardInset();

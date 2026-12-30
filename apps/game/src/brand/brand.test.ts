@@ -1,11 +1,22 @@
 // @vitest-environment node
+import { nonEmpty } from "@/testing/non-empty";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { aspects } from "@bibliothecadao/types";
-import { ASPECT_HEX, FONT_FACES, HUD_COLORS, SHELL_COLORS } from "@/tokens";
-import { AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { servedFaces } from "@/testing/served-letters";
+import { aspects, languages } from "@bibliothecadao/types";
+import {
+  ASPECT_HEX,
+  BIG_BUTTON_FACE,
+  TITLE_FACE,
+  FONT_FACES,
+  FONTS,
+  languageFace,
+  HUD_COLORS,
+  SHELL_COLORS,
+} from "@/tokens";
+import { AGE_LOCKUP, LANGUAGE_FLAGS, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
 import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
 import DISPLAY_FONT from "./display-font.gen.json";
@@ -149,9 +160,15 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
     expect(ASPECT_HEX).toEqual(byId);
   });
 
+  it("serves a distinct flag per language and the Union Jack for English", () => {
+    const flags = Object.values(LANGUAGE_FLAGS).map((url) => readFileSync(publicFile(url), "utf8"));
+    expect(new Set(flags).size).toBe(flags.length);
+    expect(readFileSync(publicFile(LANGUAGE_FLAGS.en), "utf8")).toContain('id="flag-icons-gb"');
+  });
+
   it("serves every face and mark it names", () => {
     const files = [...fontFiles(), ...Object.values(REALMS_MARK), ...Object.values(AGE_LOCKUP)];
-    expect(files.filter((file) => !existsSync(publicFile(file)))).toEqual([]);
+    expect(nonEmpty(files).filter((file) => !existsSync(publicFile(file)))).toEqual([]);
   });
 
   it("writes no kit colour out in the app's code: it reads the token file", () => {
@@ -284,4 +301,51 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
     });
     expect(hits).toEqual([]);
   });
+});
+
+it("uses the regional Han font first", () => {
+  for (const family of nonEmpty(Object.values(FONTS))) {
+    expect(languageFace("zh-Hans", family).split(",")[0]).toBe('"Noto Sans CJK SC"');
+    expect(languageFace("ja", family).split(",")[0]).toBe('"Noto Sans CJK JP"');
+    expect(languageFace("ko", family).split(",")[0]).toBe('"Noto Sans CJK KR"');
+  }
+});
+
+it("draws every catalog character and keeps each alphabet in its primary face at every weight", () => {
+  const faces = servedFaces();
+  const missing: string[] = [];
+  for (const language of languages) {
+    const catalog = JSON.parse(readFileSync(`${REPO}packages/types/src/words/locales/${language}.json`, "utf8"));
+    const letters = new Set(
+      Object.values(catalog)
+        .join("")
+        .replace(/\{\w+\}/g, ""),
+    );
+    const families = [...Object.values(FONTS), TITLE_FACE, BIG_BUTTON_FACE];
+    for (const stack of new Set(families.map((family) => languageFace(language, family)))) {
+      const drawn = stack.split(", ").flatMap((name) => faces.filter((face) => face.name === name));
+      const primary = drawn.find((face) => !face.restricted)!;
+      const fallback = drawn.filter((item) => item.name !== primary.name);
+      for (const face of drawn.filter((item) => item.name === primary.name)) {
+        const absent = [...letters].filter((letter) => {
+          const code = letter.codePointAt(0)!;
+          if (face.holds(code)) return false;
+          return /[\p{L}\p{M}]/u.test(letter) || !fallback.some((item) => item.holds(code));
+        });
+        if (absent.length) missing.push(`${language} ${face.file} ${absent.join("")}`);
+      }
+    }
+  }
+  expect(missing).toEqual([]);
+});
+
+it("preserves the case of translated text", () => {
+  const playerFiles = sourcesUnder(path("../")).filter(
+    (file) => !/(\.test\.tsx?$|\/(lab|debug|battle-lab|runtime)\/)/.test(file),
+  );
+  const forced = nonEmpty(playerFiles).filter((file) => {
+    const source = readFileSync(file, "utf8");
+    return /\.toUpperCase\(|\buppercase\b/.test(source);
+  });
+  expect(forced).toEqual([]);
 });

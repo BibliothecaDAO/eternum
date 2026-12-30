@@ -196,7 +196,7 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
   const tab = (key: string, label: string, count: number) => ({
     key,
     label,
-    badge: count > 0 ? { word: String(count), label: `${count} ${words.chat.unread}` } : undefined,
+    badge: count > 0 ? { word: String(count), label: words.unreadChatMessages(count) } : undefined,
   });
   return (phone) =>
     tabs({

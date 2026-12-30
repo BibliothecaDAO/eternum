@@ -1,3 +1,4 @@
+import { useLanguage } from "@/language";
 import { FrontierFrame } from "./frame/frontier-frame";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -108,6 +109,7 @@ function FrontierHudBodyView({
   onSurfaceChange: (surface: HudSurface | null) => void;
 }) {
   // Parts shared with the Blitz and Eternum HUD read upright, untracked and in sentence case here (index.css).
+  useLanguage();
   useDocumentClass("frontier-hud");
   useEffect(() => {
     preloadTroopPortraits();

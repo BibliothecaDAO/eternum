@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** The app the client runs in; the web unless a test says otherwise. */
@@ -46,9 +47,9 @@ describe("browser capabilities by channel", () => {
 
   it("asks an iPhone's browser to install for alerts, but never the iOS app, whose alerts are not the worker's", () => {
     phoneBrowser(IPHONE);
-    expect(localNotificationCapability()).toBe("Install the game to your Home Screen.");
+    expect(localNotificationCapability()).toBe(message("notice.installGame"));
     app.channel = "app-store";
-    expect(localNotificationCapability()).toBe("Device notifications are unavailable in this browser.");
+    expect(localNotificationCapability()).toBe(message("notice.notificationsUnsupported"));
   });
 });
 

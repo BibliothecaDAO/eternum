@@ -1,5 +1,5 @@
 import { FLAT_EFFECT } from "../materials/effect-sides";
-import { aspectName, aspects, type AspectId } from "@bibliothecadao/types";
+import { aspectSlug, aspects, type AspectId } from "@bibliothecadao/types";
 import {
   BufferGeometry,
   CircleGeometry,
@@ -94,7 +94,7 @@ function createDeepGate(
   const gem = ASPECT_HEX[aspect];
   const parts: GateParts = { stone: [], trim: [], portal: null, portalLook: { core: gem, rim: gem } };
   GATE_BUILDERS[aspect](parts, gem);
-  const slug = aspectName(aspect).toLowerCase();
+  const slug = aspectSlug(aspect);
   const root = new Group();
   root.name = `deep-gate-kit-${slug}`;
   root.add(finishedMesh(combineParts(parts.stone), materials.stone, `deep-gate-stone-${slug}`));

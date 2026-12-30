@@ -84,8 +84,8 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
-const VICTORY = words.fightResult.victory.toUpperCase();
-const BLITZ = sharedWords.gameModeNames.blitz.toUpperCase();
+const VICTORY = words.fightResult.victory;
+const BLITZ = sharedWords.gameModeNames.blitz;
 const unit = BigInt(VICTORY_POINTS_MULTIPLIER);
 
 const open = async (width?: number) => {

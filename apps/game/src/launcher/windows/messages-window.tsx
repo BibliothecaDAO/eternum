@@ -48,7 +48,7 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
           detail: text(last.content, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
           end: [
             unreadCount > 0
-              ? badge({ word: String(unreadCount), label: `${unreadCount} ${words.chat.unread}` })
+              ? badge({ word: String(unreadCount), label: words.unreadChatMessages(unreadCount) })
               : text(whenSent(last.createdAt), TYPE.label, TONE.muted),
           ],
           press: () => actions.openConversation(other),

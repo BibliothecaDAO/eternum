@@ -82,7 +82,14 @@ export const OPENING = {
     teacher: 2,
     parts: ["building-list"],
     doneOn: "realm",
-    asks: { sheet: words.build, line: words.opening.inSheet.barracks },
+    asks: {
+      get sheet() {
+        return words.build;
+      },
+      get line() {
+        return words.opening.inSheet.barracks;
+      },
+    },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasBarracks,
     showsWhen: (ctx) => ctx.hasRealm && !ctx.hasBarracks && !ctx.inDeep && !ctx.inEthereal,
@@ -92,7 +99,14 @@ export const OPENING = {
     icon: troopTypeMeaning(TroopType.Knight),
     teacher: 1,
     parts: [],
-    asks: { sheet: words.deployWord, line: words.opening.inSheet.deploy },
+    asks: {
+      get sheet() {
+        return words.deployWord;
+      },
+      get line() {
+        return words.opening.inSheet.deploy;
+      },
+    },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.deployedArmies > 0,
     showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && ctx.troopsAtHome > 0 && ctx.deployedArmies === 0,

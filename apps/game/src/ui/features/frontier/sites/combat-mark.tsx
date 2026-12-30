@@ -10,8 +10,18 @@ export interface CombatMarkLook {
 }
 
 const MARK_LOOKS = {
-  blade: { label: words.combatMark.blade, icon: "combat-blade" },
-  bow: { label: words.combatMark.bow, icon: "combat-bow" },
+  blade: {
+    get label() {
+      return words.combatMark.blade;
+    },
+    icon: "combat-blade",
+  },
+  bow: {
+    get label() {
+      return words.combatMark.bow;
+    },
+    icon: "combat-bow",
+  },
 } satisfies Record<CombatMark, CombatMarkLook>;
 
 export const combatMarkOf = (category: TroopType): CombatMarkLook => MARK_LOOKS[troopMark(category)];

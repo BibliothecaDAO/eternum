@@ -304,7 +304,7 @@ const inRows = (
 };
 
 const foot = ({ foot: height, footSize, lockup }: CutMeasures, width: number): UiBox => {
-  const said = (value: string) => posterLine(value.toUpperCase(), "foot", footSize);
+  const said = (value: string) => posterLine(value, "foot", footSize);
   return row(
     [
       image(AGE_LOCKUP.frontier, Math.round(lockup * LOCKUP_SHAPE), { height: lockup }),

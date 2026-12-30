@@ -2,13 +2,23 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseLanguage } from "@/language";
 import { onChainClock } from "@/testing/chain-clock";
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, getDefendingGuards, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  languages,
+  message,
+  formatExact,
+  DISPLAYED_SLOT_NUMBER_MAP,
+  GuardSlot,
+  sharedWords,
+  StructureType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
@@ -96,19 +106,20 @@ const reinforce = (
   );
   const button = (label: string) =>
     [...host.querySelectorAll("button")].find((element) => element.textContent?.includes(label));
+  const wall = (slotName: string) =>
+    [...host.querySelectorAll("button *")].find((label) => label.textContent === slotName)?.closest("button");
   return {
     store,
     systemCalls,
     text: () => host.textContent ?? "",
-    /** The form's refusals, said as alerts (a slot's own "Hit first" tag is part of its button, not a message). */
     errors: () =>
       [...host.querySelectorAll('[role="alert"]')]
         .filter((element) => !element.closest("button"))
         .map((element) => element.textContent),
     send: () => [...host.querySelectorAll("button")].at(-1)!,
     transfer: () => button(words.troopTransfer.troops),
-    wall: (slotName: string) => button(slotName)?.textContent,
-    choose: (slotName: string) => act(() => button(slotName)!.click()),
+    wall,
+    choose: (slotName: string) => act(() => wall(slotName)!.click()),
     sendMax: () => act(() => button("Max")!.click()),
     /** The troop count as it reads, after typing `text` into it as a player does. */
     typeCount: (text: string) => {
@@ -164,19 +175,31 @@ describe("reinforcing a structure from an adjacent army", () => {
     view.unmount();
   });
 
-  it("numbers the walls in the order an attack meets them", () => {
+  it.each(languages)("shows targets in the order an attack meets the walls in %s", async (language) => {
+    await act(() => chooseLanguage(language));
     const view = reinforce({ 0: troops(500n), 1: troops(500n), 2: troops(500n), 3: troops(500n) });
-    const structure = view.store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
-    const fought = getDefendingGuards(structure, view.store)!.map((guard) =>
-      view.wall(sharedWords.guardSlotNames[guard.slot as GuardSlot]),
-    );
-    expect(fought.map((wall) => /Hit \w+/.exec(wall!)?.[0])).toEqual([
-      "Hit first",
-      "Hit second",
-      "Hit third",
-      "Hit last",
-    ]);
-    view.unmount();
+    try {
+      const structure = view.store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
+      const fought = getDefendingGuards(structure, view.store)!.map((guard) =>
+        view.wall(sharedWords.guardSlotNames[guard.slot as GuardSlot]),
+      );
+      const targets = [
+        message("notice.firstTarget"),
+        message("notice.secondTarget"),
+        message("notice.thirdTarget"),
+        message("notice.lastTarget"),
+      ];
+      expect(
+        fought.map(
+          (wall) =>
+            [...wall!.querySelectorAll("*")].find((label) => targets.includes(label.textContent ?? ""))?.textContent,
+        ),
+      ).toEqual(targets);
+    } finally {
+      view.unmount();
+      await act(() => chooseLanguage("en"));
+      localStorage.removeItem("eternum-language");
+    }
   });
 
   it("refuses T1 knights into a slot holding T2 paladins, and names both types", () => {
@@ -203,7 +226,9 @@ describe("a destination already at its deployment cap", () => {
     const full = troops(cap());
     const view = reinforce({ 0: full, 1: full, 2: full, 3: full });
     expect(view.errors()).toEqual([]);
-    expect(view.text()).toContain("is full:");
+    expect(view.text()).toContain(
+      message("notice.fullGuard", { slot: DISPLAYED_SLOT_NUMBER_MAP[GuardSlot.Delta], limitText: formatExact(cap()) }),
+    );
     expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(true);
     view.unmount();
@@ -212,7 +237,7 @@ describe("a destination already at its deployment cap", () => {
   it("says calmly that a full army takes no more, before any amount or press", () => {
     const view = reinforce({}, troops(cap()));
     expect(view.errors()).toEqual([]);
-    expect(view.text()).toContain("The army is full");
+    expect(view.text()).toContain(message("notice.fullArmy", { limitText: formatExact(cap()) }));
     expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(true);
     view.unmount();
@@ -223,7 +248,12 @@ describe("a destination already at its deployment cap", () => {
     view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.errors()).toEqual([]);
-    expect(view.text()).toContain("will hit its deployment cap");
+    expect(view.text()).toContain(
+      message("notice.guardLimit", {
+        guardName: sharedWords.guardSlotNames[GuardSlot.Delta],
+        limitText: formatExact(cap()),
+      }),
+    );
     expect(view.send().disabled).toBe(false);
     view.unmount();
   });

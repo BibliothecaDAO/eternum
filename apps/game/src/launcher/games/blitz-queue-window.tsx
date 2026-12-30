@@ -12,8 +12,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { windowBanner, type SmallWindow, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
-const queueWords = words.blitzQueue;
-
 const seat = (index: number, taken: boolean): UiBox => {
   const troop = troopMeaning({ category: TROOP_TYPES[index % TROOP_TYPES.length]!, tier: "T1" });
   return mark({
@@ -29,7 +27,7 @@ const seats = (taken: number): UiBox =>
     {
       gap: 8,
       justify: "center",
-      element: { tag: "div", label: queueWords.finding(taken, BLITZ_SEATS), attributes: { role: "status" } },
+      element: { tag: "div", label: words.blitzQueue.finding(taken, BLITZ_SEATS), attributes: { role: "status" } },
     },
   );
 
@@ -37,25 +35,25 @@ const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWind
   if (match)
     return smallWindow({
       banner: windowBanner("brooding-plains", "flag"),
-      title: queueWords.matchFound,
-      body: () => [seats(BLITZ_SEATS), read(queueWords.startsWhenAllIn)],
+      title: words.blitzQueue.matchFound,
+      body: () => [seats(BLITZ_SEATS), read(words.blitzQueue.startsWhenAllIn)],
     });
   if (place?.noMatch)
     return smallWindow({
       banner: windowBanner("brooding-plains", "flag"),
-      title: queueWords.noMatch,
+      title: words.blitzQueue.noMatch,
       close: leave,
-      body: () => [read(queueWords.noMatchLine(BLITZ_SEATS))],
-      actions: [button(queueWords.close, leave)],
+      body: () => [read(words.blitzQueue.noMatchLine(BLITZ_SEATS))],
+      actions: [button(words.blitzQueue.close, leave)],
     });
   return (
     place &&
     smallWindow({
       banner: windowBanner("brooding-plains", "flag"),
-      title: queueWords.finding(place.found, BLITZ_SEATS),
+      title: words.blitzQueue.finding(place.found, BLITZ_SEATS),
       close: leave,
       body: () => [seats(place.found)],
-      actions: [button(queueWords.leave, leave)],
+      actions: [button(words.blitzQueue.leave, leave)],
     })
   );
 };

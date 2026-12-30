@@ -647,7 +647,7 @@ const jsxFormula = (node) => {
 
 /** Every hit in one file's source: { category, line, text }. */
 export function scanSource(source, fileName, { nouns, voiceRules }) {
-  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? 4 : 3);
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
   const hits = [];
   const hit = (category, node, text = node.getText(file)) =>
     hits.push({
@@ -741,7 +741,7 @@ export function scanSource(source, fileName, { nouns, voiceRules }) {
     if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && !isCodeString(node)) {
       if (nouns.has(node.text) && readsAsText(node)) hit("name.literal", node, node.text);
     }
-    const text = playerTextOf(node);
+    const text = playerTextOf(node, { checkCodeTokens: file.scriptKind === ts.ScriptKind.JSON });
     if (text !== null) {
       if (ts.isJsxText(node) && nouns.has(text)) hit("name.literal", node, text);
       visible(node, text);
@@ -786,7 +786,7 @@ async function inventory() {
       for (const each of found) if (kept(each)) hits.push({ root, file, ...each });
     }
   }
-  for (const path of sourceFiles(RULES)) {
+  for (const path of [...sourceFiles(RULES), join(RULES, "locales/en.json")]) {
     if (NOT_PLAYER_FILES.test(path) || path.endsWith("/voice.ts")) continue;
     const file = relative(join(REPO, "packages/types"), path);
     for (const each of scanSource(readFileSync(path, "utf8"), path, context))

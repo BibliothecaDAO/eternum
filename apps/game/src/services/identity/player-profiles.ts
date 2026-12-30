@@ -134,7 +134,6 @@ const readOwnProfile = (address: string | bigint): IdentityProfile | null => {
 
 /** What a name not known shows: waiting on identity, or identity's ask failed. */
 const NAME_WAITING_MARK = "…";
-const NAME_UNAVAILABLE_MARK = sharedWords.unknown;
 
 /**
  * How a player's name reads, decided in one place for every surface, drawn or imperative:
@@ -154,7 +153,7 @@ export const readPlayerName = (address: string | bigint): PlayerNameReading => {
   const { name } = readPlayerProfile(address);
   if (isPlayerProfileKnown(address)) return readKnownPlayerName(address, name);
   return identityProfiles.isUnavailable(address)
-    ? { state: "unavailable", text: NAME_UNAVAILABLE_MARK }
+    ? { state: "unavailable", text: sharedWords.unknown }
     : { state: "waiting", text: NAME_WAITING_MARK };
 };
 

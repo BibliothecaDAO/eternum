@@ -2,9 +2,15 @@ import { sharedWords } from "../words";
 
 type FightVerdict = "victory" | "army-lost" | "guard-holds";
 export const VERDICT_WORDS: Record<FightVerdict, string> = {
-  victory: sharedWords.victory,
-  "army-lost": sharedWords.armyLost,
-  "guard-holds": sharedWords.guardHolds,
+  get victory() {
+    return sharedWords.victory;
+  },
+  get "army-lost"() {
+    return sharedWords.armyLost;
+  },
+  get "guard-holds"() {
+    return sharedWords.guardHolds;
+  },
 };
 /** One exchange: a lost army takes precedence, then a cleared guard, then a standing guard. */
 export const fightVerdict = (after: { army: number | bigint; guard: number | bigint }): FightVerdict =>

@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import type { LocalNotificationPayload } from "@bibliothecadao/notifications";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -5,10 +6,10 @@ import { workerRequest, WorkerRequestError } from "./worker-request";
 import { isAppleMobile, isInstalledApp, runsServiceWorker } from "./browser-capabilities";
 
 export function localNotificationCapability(): string | null {
-  if (isAppleMobile() && !isInstalledApp()) return "Install the game to your Home Screen.";
+  if (isAppleMobile() && !isInstalledApp()) return message("notice.installGame");
   if (!window.isSecureContext || typeof Notification === "undefined" || !runsServiceWorker())
-    return "Device notifications are unavailable in this browser.";
-  if (Notification.permission === "denied") return "Notifications are blocked in this browser.";
+    return message("notice.notificationsUnsupported");
+  if (Notification.permission === "denied") return message("notice.notificationsBlocked");
   return null;
 }
 
@@ -74,14 +75,14 @@ export function notificationWorkerRequest<A extends keyof typeof replies>(
 
 function requestNotificationReply<A>(
   worker: ServiceWorker,
-  message: unknown,
+  request: unknown,
   value: Schema.Codec<A, unknown>,
 ): Effect.Effect<A, WorkerRequestError> {
   const reply = Schema.Union([
     Schema.Struct({ ok: Schema.Literal(true), value }),
     Schema.Struct({ ok: Schema.Literal(false), error: Schema.String }),
   ]);
-  return workerRequest(worker, message, reply, 5_000, "The game worker did not respond.").pipe(
+  return workerRequest(worker, request, reply, 5_000, message("notice.workerTimeout")).pipe(
     Effect.flatMap((response) =>
       response.ok
         ? Effect.succeed(response.value)

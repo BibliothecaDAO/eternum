@@ -5,7 +5,7 @@ import {
   wornRealmSkinFamily,
   type DrawnRealmSkin,
 } from "@bibliothecadao/eternum";
-import { type AspectId, aspectName, aspects, RealmLevels } from "@bibliothecadao/types";
+import { type AspectId, aspectName, aspectSlug, aspects, RealmLevels } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 type RealmSkinFamily = keyof typeof words.cosmetics.families;
@@ -40,31 +40,36 @@ export type RealmSkinStanding = "owned" | "season" | "event" | "wallet" | "wonde
 export const REALM_RANKS = Object.values(RealmLevels).filter((rank): rank is RealmLevels => typeof rank === "number");
 
 export const DEFAULT_PREVIEW_ASPECT: AspectId = aspects[0].id;
-const slugOf = (aspect: AspectId) => aspectName(aspect).toLowerCase();
 
 const BASE_REALM_SKIN: RealmSkin = {
   id: "base",
   family: "base",
   code: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
-  name: words.cosmetics.courtyardKeep,
+  get name() {
+    return words.cosmetics.courtyardKeep;
+  },
 };
 
 const REALM_SKINS: readonly RealmSkin[] = [
   ...aspects.map(
     ({ id }): RealmSkin => ({
-      id: `wonder-${slugOf(id)}`,
+      id: `wonder-${aspectSlug(id)}`,
       family: "wonder",
       code: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN,
-      name: aspectName(id),
+      get name() {
+        return aspectName(id);
+      },
       aspect: id,
     }),
   ),
   ...aspects.map(
     ({ id }): RealmSkin => ({
-      id: `season-1-${slugOf(id)}`,
+      id: `season-1-${aspectSlug(id)}`,
       family: "season-1",
       code: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN,
-      name: aspectName(id),
+      get name() {
+        return aspectName(id);
+      },
       aspect: id,
     }),
   ),
@@ -72,19 +77,25 @@ const REALM_SKINS: readonly RealmSkin[] = [
     id: "devcon",
     family: "devcon",
     code: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
-    name: words.cosmetics.devcon,
+    get name() {
+      return words.cosmetics.devcon;
+    },
   },
   {
     id: "devcon-golden",
     family: "devcon",
     code: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
-    name: words.cosmetics.goldenDevcon,
+    get name() {
+      return words.cosmetics.goldenDevcon;
+    },
   },
   {
     id: "starknet",
     family: "starknet",
     code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
-    name: words.cosmetics.starknetBunker,
+    get name() {
+      return words.cosmetics.starknetBunker;
+    },
   },
   BASE_REALM_SKIN,
 ];
@@ -93,49 +104,73 @@ const WARDROBE_FAMILY_BY_CODE = {
   [REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN,
     id: "season-1",
-    name: words.cosmetics.families["season-1"],
+    get name() {
+      return words.cosmetics.families["season-1"];
+    },
     aspectMatched: true,
-    subtitle: words.cosmetics.matchesYourAspect,
+    get subtitle() {
+      return words.cosmetics.matchesYourAspect;
+    },
     order: 0,
   },
   [REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
     id: "devcon-golden",
-    name: words.cosmetics.goldenDevcon,
+    get name() {
+      return words.cosmetics.goldenDevcon;
+    },
     aspectMatched: false,
-    subtitle: words.cosmetics.anyRealm,
+    get subtitle() {
+      return words.cosmetics.anyRealm;
+    },
     order: 1,
   },
   [REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
     id: "devcon",
-    name: words.cosmetics.devcon,
+    get name() {
+      return words.cosmetics.devcon;
+    },
     aspectMatched: false,
-    subtitle: words.cosmetics.anyRealm,
+    get subtitle() {
+      return words.cosmetics.anyRealm;
+    },
     order: 2,
   },
   [REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
     id: "starknet",
-    name: words.cosmetics.starknetBunker,
+    get name() {
+      return words.cosmetics.starknetBunker;
+    },
     aspectMatched: false,
-    subtitle: words.cosmetics.anyRealm,
+    get subtitle() {
+      return words.cosmetics.anyRealm;
+    },
     order: 3,
   },
   [REALM_SKIN_FAMILIES.BASE_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
     id: "base",
-    name: words.cosmetics.families.base,
+    get name() {
+      return words.cosmetics.families.base;
+    },
     aspectMatched: false,
-    subtitle: words.cosmetics.classicLook,
+    get subtitle() {
+      return words.cosmetics.classicLook;
+    },
     order: 4,
   },
   [REALM_SKIN_FAMILIES.WONDER_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN,
     id: "wonder",
-    name: words.cosmetics.families.wonder,
+    get name() {
+      return words.cosmetics.families.wonder;
+    },
     aspectMatched: true,
-    subtitle: words.cosmetics.wonderOnly,
+    get subtitle() {
+      return words.cosmetics.wonderOnly;
+    },
     order: 5,
   },
 } as const satisfies Record<DrawnRealmSkin, WardrobeSkinFamily>;

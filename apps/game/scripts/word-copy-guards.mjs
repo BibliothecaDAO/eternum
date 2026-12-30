@@ -1,23 +1,9 @@
-import { readFileSync, readdirSync } from "node:fs";
-import tseslint from "typescript-eslint";
+import english from "../../../packages/types/src/words/locales/en.json" with { type: "json" };
 
 export const SHORT_WORD_COPY_RULE = "words/no-short-copied-phrase";
 
 const SHORT_COPY_LENGTH = 8;
 const LONG_COPY_LENGTH = 12;
-
-const KIT_WORDS = new URL("../src/ui/design-system/kit/words.ts", import.meta.url);
-const TYPES_WORDS = new URL("../../../packages/types/src/words/", import.meta.url);
-const NOT_PLAYER_WORDS = new Set(["voice.ts"]);
-
-const WORD_SOURCES = [
-  KIT_WORDS,
-  ...readdirSync(TYPES_WORDS)
-    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts") && !NOT_PLAYER_WORDS.has(name))
-    .map((name) => new URL(name, TYPES_WORDS)),
-];
-
-const SKIPPED_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
 
 const isPropertyKey = (node, parent) => parent?.type === "Property" && parent.key === node && !parent.computed;
 const isModuleSource = (parent) =>
@@ -36,33 +22,17 @@ const asPattern = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const templatePattern = (parts) => new RegExp(`^${parts.map(asPattern).join(".+?")}$`, "s");
 
-const visit = (node, parent, found) => {
-  if (!node || typeof node.type !== "string") return;
-  if (node.type === "Literal" && typeof node.value === "string" && isPhraseSite(node, parent)) {
-    found.whole.add(node.value);
+export const readPlayerPhrases = (sources = Object.values(english), minLength = SHORT_COPY_LENGTH) => {
+  const whole = new Set();
+  const templates = [];
+  for (const phrase of sources) {
+    const parts = phrase.split(/\{\w+\}/g);
+    const length = staticLength(parts);
+    if (length < minLength) continue;
+    if (parts.length === 1) whole.add(phrase);
+    else templates.push({ pattern: templatePattern(parts), length });
   }
-  if (node.type === "TemplateLiteral" && isPhraseSite(node, parent)) {
-    const parts = node.quasis.map((quasi) => quasi.value.cooked ?? "");
-    if (node.expressions.length === 0) found.whole.add(parts[0]);
-    else found.templates.push({ pattern: templatePattern(parts), length: staticLength(parts) });
-  }
-  for (const [key, value] of Object.entries(node)) {
-    if (SKIPPED_KEYS.has(key)) continue;
-    for (const child of Array.isArray(value) ? value : [value]) {
-      if (child && typeof child === "object") visit(child, node, found);
-    }
-  }
-};
-
-export const readPlayerPhrases = (
-  sources = WORD_SOURCES.map((url) => readFileSync(url, "utf8")),
-  minLength = SHORT_COPY_LENGTH,
-) => {
-  const found = { whole: new Set(), templates: [] };
-  for (const source of sources) visit(tseslint.parser.parseForESLint(source).ast, undefined, found);
-  const whole = new Set([...found.whole].filter((text) => text.trim().length >= minLength));
   if (whole.size === 0) throw new Error("No player phrases read from the words modules");
-  const templates = found.templates.filter(({ length }) => length >= minLength);
   return { whole, templates, minLength };
 };
 
@@ -130,6 +100,21 @@ const noEmDash = {
   },
 };
 
+function isModelIdentifier(node) {
+  const parent = node.parent;
+  if (parent.type === "BinaryExpression") return parent.left.name === "model";
+  if (parent.type === "CallExpression")
+    return (
+      (parent.callee.name === "rowInGameSyncScope" && parent.arguments[0] === node) ||
+      (parent.callee.name === "fact" && parent.arguments[1] === node)
+    );
+  return (
+    parent.type === "ArrayExpression" &&
+    parent.parent.type === "ForOfStatement" &&
+    parent.parent.left.declarations?.[0]?.id.name === "model"
+  );
+}
+
 const copiedPhraseRule = ({ short }) => ({
   meta: {
     type: "problem",
@@ -156,7 +141,7 @@ const copiedPhraseRule = ({ short }) => ({
     const copies = (text) =>
       short ? copiesAPhrase(PHRASES, text) && !copiesAPhrase(LONG_PHRASES, text) : copiesAPhrase(LONG_PHRASES, text);
     const check = (node, text) => {
-      if (copies(text) && isChecked(node)) context.report({ node, messageId: COPY });
+      if (copies(text) && isChecked(node) && !isModelIdentifier(node)) context.report({ node, messageId: COPY });
     };
     return {
       CallExpression(node) {

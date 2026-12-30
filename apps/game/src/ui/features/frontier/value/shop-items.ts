@@ -67,14 +67,8 @@ const packItems = (packId: PackForSale, questBonusPercent: number | null): reado
 
 const KNIGHT_SKINS = Object.values(ASPECT_KNIGHT_SKINS);
 
-const knightSkinsItem: OfferItem = benefitItem(
-  troopSkinMeaning(KNIGHT_SKINS[0]!),
-  words.armySkins.knight,
-  words.armySkins.matches,
-);
-
 const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
-  knightSkinsItem,
+  benefitItem(troopSkinMeaning(KNIGHT_SKINS[0]!), words.armySkins.knight, words.armySkins.matches),
   ...benefitItems(questBonusPercent, nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS, null),
 ];
 

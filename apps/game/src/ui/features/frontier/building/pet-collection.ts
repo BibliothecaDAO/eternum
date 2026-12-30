@@ -12,12 +12,11 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { beastFamilyName, PET_KINDS, petHaunts, VEIL_BOSSES } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
-const say = words.clearing;
 type Realm = NativeRows["Structure"];
 
 export function readCollectionCount(store: NativeFactStore, { game_id, entity_id }: Realm) {
   const freed = store.get("PetsFreed", { game_id, entity_id })?.kinds ?? 0n;
-  return say.count(PET_KINDS.filter((_, index) => wasFreed(freed, index + 1)).length, PET_KINDS.length);
+  return words.clearing.count(PET_KINDS.filter((_, index) => wasFreed(freed, index + 1)).length, PET_KINDS.length);
 }
 
 export function collectionPets(store: NativeFactStore, realm: Realm) {
@@ -46,14 +45,14 @@ export function collectionPets(store: NativeFactStore, realm: Realm) {
 export type CollectionPet = ReturnType<typeof collectionPets>[number];
 
 export function petHint(store: NativeFactStore, realm: Realm, pet: CollectionPet, now: number) {
-  if (pet.freed) return say.freed;
+  if (pet.freed) return words.clearing.freed;
   return petHaunts(pet.kind, (ring) => store.require("RingRules", { game_id: realm.game_id, layer: 0, ring }).discovery)
     .map((h) => {
-      if (h.layer !== 1) return say.rings(h.layer === 2, h.rings);
+      if (h.layer !== 1) return words.clearing.rings(h.layer === 2, h.rings);
       const calendar = readExpeditionRules(store, realm.game_id);
       if (!calendar) throw new Error("Missing calendar for the Veil");
       const day = nextVeilDay(calendar, entityHomeNamespace(realm.entity_id), pet.model, now);
-      return day === undefined ? say.ended : say.next(pet.name, day);
+      return day === undefined ? words.clearing.ended : words.clearing.next(pet.name, day);
     })
     .join(" / ");
 }

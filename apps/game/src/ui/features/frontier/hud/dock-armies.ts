@@ -41,6 +41,7 @@ import {
   type AspectId,
   type ContractAddress,
   formatExact,
+  joinWords,
   frontierTroopName,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
@@ -108,8 +109,12 @@ const readArmySummary = (
     explorerId,
     number: options?.number ?? armyNumber(army) ?? 1,
     troopsFact: army.troops,
-    label: `${armyName(army.troops.category, troops)}${options?.mark ?? ""}`,
-    kind: `${frontierTroopName(army.troops.category) ?? words.troops}${options?.mark ?? ""}`,
+    get label() {
+      return `${armyName(army.troops.category, troops)}${options?.mark ?? ""}`;
+    },
+    get kind() {
+      return `${frontierTroopName(army.troops.category) ?? words.troops}${options?.mark ?? ""}`;
+    },
     art: readArmyMeaning(store, army),
     stamina,
     nextRefill,
@@ -244,4 +249,4 @@ const troopCount = (troops: NativeRows["ExplorerTroops"]["troops"]): number =>
   Number(troops.count / RESOURCE_PRECISION_BIGINT);
 
 export const armyName = (category: string, troops: number): string =>
-  `${formatExact(troops)} ${frontierTroopName(category, troops) ?? words.troops}`;
+  joinWords([formatExact(troops), frontierTroopName(category, troops) ?? words.troops]);

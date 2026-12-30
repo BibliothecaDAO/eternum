@@ -26,8 +26,6 @@ import { formatBps } from "../build/place-gain";
 import { readCollectionCount, collectionPets, petHint } from "./pet-collection";
 import type { PetVisitProps } from "./pet-visit";
 
-const say = words.clearing;
-
 export function Meadow({ realm, from, leave }: PetVisitProps) {
   return typeof from === "string" ? (
     <Clearing realm={realm} origin={from} leave={leave} />
@@ -82,7 +80,7 @@ function Paddock({ realm, from: plot, leave }: PetVisitProps & { from: StandingP
         width,
         height,
         pad: [12, 12, 12, 12],
-        element: { tag: "section", label: say.meadow },
+        element: { tag: "section", label: words.clearing.meadow },
       }),
   });
   return null;
@@ -104,11 +102,12 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
   const now = useCurrentBlockTimestamp();
   const rules = store.require("PetRules", { game_id: realm.game_id });
   const count = readCollectionCount(store, realm);
-  const summary = say.summary(count, formatBps(readCollectionGain(store, realm)));
+  const summary = words.clearing.summary(count, formatBps(readCollectionGain(store, realm)));
   const pet = rows[selected - 1];
   const kin = rows.filter((r) => r.family === pet?.family);
   const hint = pet && petHint(store, realm, pet, now);
-  const family = pet && kin.length > 1 ? say.complete(kin.length, pet.family, formatBps(rules.family_bps)) : "";
+  const family =
+    pet && kin.length > 1 ? words.clearing.complete(kin.length, pet.family, formatBps(rules.family_bps)) : "";
   useLayoutEffect(() => {
     const mount = () =>
       visitRealm({
@@ -142,7 +141,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
                   pet.freed && image(petPortrait(pet.model), 60),
                   column(
                     [
-                      text(say.strength(pet.name, formatBps(pet.strength)), type.strong, tone.gold),
+                      text(words.clearing.strength(pet.name, formatBps(pet.strength)), type.strong, tone.gold),
                       hint && text(hint, body, tone.ink),
                       family && text(family, type.label, tone.muted),
                     ],
@@ -152,7 +151,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
                 { gap: 10, align: "center" },
               ),
             ]
-          : [text(say.name, type.heading, tone.gold), text(summary, body, tone.ink)],
+          : [text(words.clearing.name, type.heading, tone.gold), text(summary, body, tone.ink)],
         align: pet ? "stretch" : "center",
         gap: 6,
         pad: [10, 16, 10, 16],
@@ -186,7 +185,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
             width,
             height,
             pad: [12, 12, 24, 12],
-            element: { tag: "section", label: say.name },
+            element: { tag: "section", label: words.clearing.name },
           }),
         ],
         { width, height, align: "start", justify: "start" },

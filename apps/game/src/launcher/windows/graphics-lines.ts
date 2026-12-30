@@ -11,13 +11,12 @@ import {
 } from "@/three/graphics-preferences";
 import { settledGraphics, subscribeGraphics } from "@/three/render-profile";
 import { button, paneLine, switchNode, tabs } from "@/three/ui/ui-kit";
-import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { pageNavigation } from "@/utils/page-navigation";
 
-const QUALITY_WIDTH = { phone: 185, computer: 250 } as const;
 const NO_RENDERER_YET: GraphicsDevice = {
   look: BACKEND_LOOKS.webgpu,
   compilesShadersSynchronously: false,
@@ -29,24 +28,16 @@ export const useGraphicsLines = (): ((phone: boolean) => UiChildren) => {
   const { reducedMotion, setReducedMotion, haptics, setHaptics } = useWorldAppearanceStore();
   const { settings } = words;
   return (phone) => [
-    paneLine({
-      lead: iconUrl("eye"),
-      title: settings.quality,
-      end: [
-        row(
-          [
-            tabs({
-              label: settings.quality,
-              phone,
-              choices: GRAPHICS_QUALITIES.map((key) => ({ key, label: settings.qualities[key] })),
-              chosen: preferences.quality,
-              choose: (quality) => change({ quality }),
-            }),
-          ],
-          { width: QUALITY_WIDTH[phone ? "phone" : "computer"] },
-        ),
-      ],
-    }),
+    column([
+      paneLine({ lead: iconUrl("eye"), title: settings.quality }),
+      tabs({
+        label: settings.quality,
+        phone,
+        choices: GRAPHICS_QUALITIES.map((key) => ({ key, label: settings.qualities[key] })),
+        chosen: preferences.quality,
+        choose: (quality) => change({ quality }),
+      }),
+    ]),
     switchLine("moon", settings.shadows, preferences.shadows, (shadows) => change({ shadows })),
     switchLine("waves", settings.reducedMotion, reducedMotion, setReducedMotion, settings.reducedMotionLine),
     canPlayHaptics() && switchLine("activity", settings.haptics, haptics, setHaptics),

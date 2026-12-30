@@ -59,7 +59,7 @@ import { BattleLab } from "./battle-lab";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { message, TroopTier, TroopType } from "@bibliothecadao/types";
 
 const EMPTY_GAME = new NativeFactStore();
 it.each([
@@ -107,7 +107,7 @@ it.each([
       root = createRoot(host);
     const opened = vi.spyOn(window, "open").mockReturnValue(null);
     const share = () => {
-      const button = [...host.querySelectorAll("button")].find((b) => b.textContent === "Share your Battle")!;
+      const button = [...host.querySelectorAll("button")].find((b) => b.textContent === message("notice.shareBattle"))!;
       expect(button).toBeDefined();
       act(() => button.click());
       return new URL(String(opened.mock.lastCall![0])).searchParams.get("text")!;

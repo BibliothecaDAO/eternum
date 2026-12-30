@@ -1,7 +1,7 @@
+import { catalogSource } from "./catalog-source.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import tseslint from "typescript-eslint";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIT_WORDS = resolve(HERE, "../src/ui/design-system/kit/words.ts");
@@ -19,15 +19,15 @@ const constantsOf = (source) => {
 
 const parseConstants = (source) =>
   new Map(
-    tseslint.parser
-      .parseForESLint(source)
-      .ast.body.flatMap((node) =>
+    catalogSource(source)
+      .body.flatMap((node) =>
         node.type === "ExportNamedDeclaration"
           ? (node.declaration?.declarations ?? [])
           : node.type === "VariableDeclaration"
             ? node.declarations
             : [],
       )
+      .filter((declaration) => declaration.id.name !== "FACTION" || declaration.init?.type !== "CallExpression")
       .map((declaration) => [declaration.id.name, bare(declaration.init)]),
   );
 

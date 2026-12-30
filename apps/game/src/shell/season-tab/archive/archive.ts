@@ -57,7 +57,9 @@ const ARCHIVES: readonly { file: SeasonArchive; board: HeraldFrontierLeaderboard
   {
     file: playtest as SeasonArchive,
     board: boardOf(playtest.leaderboard as ArchivedLeaderboard),
-    name: words.season.playtest,
+    get name() {
+      return words.season.playtest;
+    },
   },
   { file: seasonZero as SeasonArchive, board: boardOf(seasonZero.leaderboard as ArchivedLeaderboard) },
 ];

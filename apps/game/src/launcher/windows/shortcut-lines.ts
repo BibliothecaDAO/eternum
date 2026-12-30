@@ -11,8 +11,18 @@ const KEY_NAMES: Readonly<Record<string, string>> = { Escape: "Esc", " ": "Space
 type Shortcut = ReturnType<ReturnType<typeof getShortcutManager>["getShortcuts"]>[number];
 
 const VIEWS = [
-  { scene: SceneName.WorldMap, word: words.mapView },
-  { scene: SceneName.Hexception, word: words.realm },
+  {
+    scene: SceneName.WorldMap,
+    get word() {
+      return words.mapView;
+    },
+  },
+  {
+    scene: SceneName.Hexception,
+    get word() {
+      return words.realm;
+    },
+  },
 ];
 
 export const shortcutLines = (): UiBox[] => {
@@ -34,7 +44,7 @@ const keyNamed = (key: string, modifiers: Shortcut["modifiers"]): string =>
     modifiers?.alt && "Alt",
     modifiers?.meta && "Meta",
     modifiers?.shift && "Shift",
-    KEY_NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key),
+    KEY_NAMES[key] ?? (key.length === 1 ? key.toLocaleUpperCase("en-US") : key),
   ]
     .filter(Boolean)
     .join("+");

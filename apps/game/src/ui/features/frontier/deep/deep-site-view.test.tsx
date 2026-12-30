@@ -2,7 +2,7 @@ import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
-import { ActionRefusedError } from "@bibliothecadao/types";
+import { message, ActionRefusedError } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,7 +70,7 @@ const vitriolDrain = words.deep.slotDrain(VITRIOL_LOSS, "2m");
 describe("a Deep site's card", () => {
   it("names an unclaimed site and its ring, pays per army tick, and shows its beast with no empty places", () => {
     draw({ ...DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"], order: "pickArmy" });
-    expect(document.querySelector("[role=dialog]")?.getAttribute("aria-label")).toBe("Hyperstructure archive");
+    expect(document.querySelector("[role=dialog]")?.getAttribute("aria-label")).toBe(message("deepSite.foundation"));
     expect(text()).toContain(words.deep.tag.heart);
     expect(document.querySelector("[data-deep-holder]")).toBeNull();
     expect([...document.querySelectorAll("[data-rate]")].map((rate) => rate.getAttribute("data-rate"))).toEqual([

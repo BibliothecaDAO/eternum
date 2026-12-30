@@ -1,4 +1,4 @@
-import { formatCount, formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
+import { aspectName, formatCount, formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useLocation } from "react-router-dom";
@@ -163,7 +163,7 @@ it("unfolds what Season 1 paid into its four Factions, the most paid first", asy
   await press(page, words.seasonBoard.paid);
   const parts = [
     ["Havoc", 36, "198,842"],
-    ["Luminary", 33, "47,517"],
+    [aspectName(2), 33, "47,517"],
     ["Insight", 21, "34,519"],
     ["Prowess", 16, "10,770"],
   ] as const;
@@ -277,7 +277,7 @@ const Address = () => {
 it("opens the victory place at the address a season's match ends on", async () => {
   const { page } = await openLauncherPage({ "/results/:id": <ResultsPage /> }, { at: SEASON_ONE_END, land: false });
   await settled(() => expect(page.textContent).toContain(HAVOC_WON));
-  expect(page.querySelector("h1")?.textContent).toBe(words.seasonNamed(1).toUpperCase());
+  expect(page.querySelector("h1")?.textContent).toBe(words.seasonNamed(1));
   expect(page.querySelector("[data-roster]")).toBeNull();
 });
 
@@ -291,7 +291,7 @@ it("tells a player whose Aspect won their place, Glory and LORDS, and leads to t
     </>
   );
   const { page } = await openLauncherPage({ "/results/:id": ended }, { at: SEASON_ONE_END });
-  await settled(() => expect(page.querySelector("h1")?.textContent).toBe(words.fightResult.victory.toUpperCase()));
+  await settled(() => expect(page.querySelector("h1")?.textContent).toBe(words.fightResult.victory));
   expect(page.textContent).toContain(`${formatOrdinal(18)}${words.recap.ofAspectRealms("264", "Havoc")}`);
   expect(page.textContent).toContain(`5,228${sharedWords.lords}`);
   await press(page, words.app.results);

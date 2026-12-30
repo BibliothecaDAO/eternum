@@ -14,7 +14,7 @@
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
  */
 
-import type { ArmyRelicKind, AspectId } from "@bibliothecadao/types";
+import type { ArmyRelicKind, AspectId, Language } from "@bibliothecadao/types";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -279,6 +279,21 @@ export const FONTS = {
   body: '"Exo 2", system-ui, sans-serif',
 } as const;
 
+const scriptFaces: Partial<Record<Language, string>> = {
+  "zh-Hans": '"Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+  ja: '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, sans-serif',
+  ko: '"Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif',
+  ru: FONTS.body,
+  vi: FONTS.body,
+};
+
+export function languageFace(language: Language, family: string): string {
+  const title = family.includes(FONTS.game) || family === FONTS.display;
+  const useCinzel = title && language !== "en" && language !== "id";
+  const stack = scriptFaces[language] ?? (useCinzel ? FONTS.ui : family);
+  return stack.replace(/, (system-ui|serif|sans-serif)\b/, ', "Game Symbols", $1');
+}
+
 export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
 export const BIG_BUTTON_FACE = ['"Realms Plain R"', TITLE_FACE].join(", ");
 export const LETTERS_OF_EVERY_FACE = "AaR0";
@@ -288,6 +303,30 @@ export const LETTERS_OF_EVERY_FACE = "AaR0";
  * weight between them, so a bold line keeps its true letters and is never synthesised.
  */
 export const FONT_FACES = [
+  {
+    fontFamily: '"Noto Sans CJK SC"',
+    src: 'url("/fonts/noto-sans-sc.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Noto Sans CJK JP"',
+    src: 'url("/fonts/noto-sans-jp.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Noto Sans CJK KR"',
+    src: 'url("/fonts/noto-sans-kr.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Game Symbols"',
+    src: 'url("/fonts/symbols.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+  },
   {
     fontFamily: '"Realms Titling"',
     src: 'url("/fonts/realms-titling-bold.woff2") format("woff2")',
@@ -733,8 +772,8 @@ export const hudVariables = (): Record<string, string> =>
       [`--hud-leading-${role}`, line],
       [`--hud-weight-${role}`, weight],
     ]),
-    ["--hud-font", FONTS.body],
-    ["--hud-font-display", FONTS.display],
+    ["--hud-font", "var(--font-body)"],
+    ["--hud-font-display", "var(--font-display)"],
   ]);
 
 /** CSS variables from their names and values, each name written once: two meanings never share a variable. */

@@ -39,21 +39,20 @@ const CORE_STORY = "packages/core/src/systems/story-event-formatter.ts";
 const quoted = (text) => JSON.stringify(text);
 
 describe("the player phrases the guard reads", () => {
-  it("are the words modules' whole strings and templates, never keys, imports, developer errors or short words", () => {
+  it("matches complete catalog values and placeholders without matching their keys", () => {
     const phrases = readPlayerPhrases([
-      [
-        'import { x } from "a module path at length";',
-        'export const W = { "a long key that is no phrase": "A lantern waits by the gate", tiny: "Close", building: "Barracks" };',
-        "export const late = (n: number) => `Rain falls at ${n}% across the far hills`;",
-        'export const fail = () => { throw new Error("A developer message here"); };',
-      ].join("\n"),
+      "A lantern waits by the gate",
+      "Close",
+      "Rainfall",
+      "Rain falls at {rate}% across the far hills",
     ]);
-    expect([...phrases.whole]).toEqual(["A lantern waits by the gate", "Barracks"]);
+    expect(copiesAPhrase(readPlayerPhrases(), "kit.PROFILE.settings")).toBe(false);
+    expect([...phrases.whole]).toEqual(["A lantern waits by the gate", "Rainfall"]);
     expect(copiesAPhrase(phrases, "Rain falls at 50% across the far hills")).toBe(true);
     expect(copiesAPhrase(phrases, "Rain falls on the hills")).toBe(false);
     const mostlyFilledIn = "Rain falls at the gate while the army waits for its orders, then 50% across the far hills";
     expect(copiesAPhrase(phrases, mostlyFilledIn)).toBe(false);
-    expect(() => readPlayerPhrases(['export const W = { tiny: "Close" };'])).toThrow("No player phrases");
+    expect(() => readPlayerPhrases(["Close"])).toThrow("No player phrases");
   });
 });
 
@@ -115,11 +114,11 @@ describe("a playtest step's word", () => {
     expect(wordAt("noTroopsAtHome")).toBe(words.noTroopsAtHome);
     expect(wordAt("homeStep.found")).toBe(words.homeStep.found);
     expect(() => wordAt("fight.noSuchWord")).toThrow("No written phrase at fight.noSuchWord");
-    expect(wordTemplateAt("sharedLink.invitedTo", ["Linden", "Luminary"])).toBe(
-      words.sharedLink.invitedTo("Linden", "Luminary"),
+    expect(wordTemplateAt("sharedLink.invitedTo", ["Linden", "Lily"])).toBe(
+      words.sharedLink.invitedTo("Linden", "Lily"),
     );
     const eitherWay = "const LINES = { side: (name, side) => (name ? `${name} joined ${side}` : `Joined ${side}`) };";
-    expect(wordTemplateAt("LINES.side", ["Linden", "Luminary"], eitherWay)).toBe("Linden joined Luminary");
-    expect(wordTemplateAt("LINES.side", ["Luminary"], eitherWay)).toBe("Joined Luminary");
+    expect(wordTemplateAt("LINES.side", ["Linden", "Lily"], eitherWay)).toBe("Linden joined Lily");
+    expect(wordTemplateAt("LINES.side", ["Lily"], eitherWay)).toBe("Joined Lily");
   });
 });

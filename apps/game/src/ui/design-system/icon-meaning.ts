@@ -1,7 +1,7 @@
 import headers from "../../../asset-sources/hud-headers.json";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
-import type { AspectId, ResourcesIds } from "@bibliothecadao/types";
+import type { AspectId, Language, ResourcesIds } from "@bibliothecadao/types";
 
 /**
  * The brand's marks the app draws, each the Realms Brand Kit v3 drawing for the size it is shown at (the kit's README:
@@ -23,6 +23,21 @@ export const AGE_LOCKUP = {
   frontier: "/images/logos/frontier-lockup.webp",
   eternum: "/images/logos/eternum-lockup.webp",
 } as const;
+
+export const LANGUAGE_FLAGS = {
+  en: "/images/flags/gb.svg",
+  "zh-Hans": "/images/flags/cn.svg",
+  ja: "/images/flags/jp.svg",
+  ko: "/images/flags/kr.svg",
+  es: "/images/flags/es.svg",
+  "pt-BR": "/images/flags/br.svg",
+  fr: "/images/flags/fr.svg",
+  de: "/images/flags/de.svg",
+  ru: "/images/flags/ru.svg",
+  tr: "/images/flags/tr.svg",
+  vi: "/images/flags/vn.svg",
+  id: "/images/flags/id.svg",
+} satisfies Record<Language, string>;
 
 export const LINK_PREVIEW = "/images/covers/link-preview-54d58004.png";
 

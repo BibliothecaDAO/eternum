@@ -11,7 +11,7 @@ import {
   useStructureCategoryFilter,
 } from "@/ui/features/world/containers/left-facets/structure-category-filter";
 import { sortStructures } from "@/ui/features/world/containers/structure-list-utils";
-import { type ID, StructureType } from "@bibliothecadao/types";
+import { message, type ID, StructureType } from "@bibliothecadao/types";
 import { memo, useMemo } from "react";
 import type { StructureWithMetadata } from "./top-header/structure-picker/chip";
 import { words } from "@/ui/design-system/kit/words";
@@ -57,7 +57,7 @@ export const StructureSidebar = memo(
     onSelectStructure,
     attention,
     filter,
-    title = "Your realms",
+    title = message("notice.yourRealms"),
     statsVariant,
     enableCategoryFilter = false,
   }: StructureSidebarProps) => {

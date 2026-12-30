@@ -45,9 +45,15 @@ const WIDEST = 640;
 const NOTICE_WIDEST = 480;
 
 const CONNECTION_LINES: Record<LostConnection["state"], string> = {
-  reconnecting: words.offlineBanner.reconnecting,
-  lost: words.offlineBanner.connectionLost,
-  outdated: words.offlineBanner.newVersion,
+  get reconnecting() {
+    return words.offlineBanner.reconnecting;
+  },
+  get lost() {
+    return words.offlineBanner.connectionLost;
+  },
+  get outdated() {
+    return words.offlineBanner.newVersion;
+  },
 };
 
 const topOf = ({ phone, mode }: HudLook): number =>

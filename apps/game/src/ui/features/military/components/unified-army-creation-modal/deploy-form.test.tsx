@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { sharedWords, troopName, TroopTier, TroopType, getTroopResourceId } from "@bibliothecadao/types";
+import { message, sharedWords, troopName, TroopTier, TroopType, getTroopResourceId } from "@bibliothecadao/types";
 import { DeployTroops, DeployVerb } from "./deploy-form";
 import type { useArmyCreation } from "./use-army-creation";
 import { words } from "@/ui/design-system/kit/words";
@@ -96,7 +96,7 @@ describe("the deploy form on the sheet", () => {
 
   it("puts Deploy in the window's foot with its cost beside it, never on it, and its one reason there when it cannot go", () => {
     const ready = render(
-      <HudWindow title="Deploy field army" onClose={() => undefined}>
+      <HudWindow title={message("notice.deployArmy")} onClose={() => undefined}>
         <DeployVerb form={form()} />
       </HudWindow>,
     );
@@ -109,11 +109,11 @@ describe("the deploy form on the sheet", () => {
     expect(ready.querySelector('[role="status"]')?.textContent).toBe("");
 
     const blocked = render(
-      <HudWindow title="Deploy field army" onClose={() => undefined}>
+      <HudWindow title={message("notice.deployArmy")} onClose={() => undefined}>
         <DeployVerb form={form({ isActionDisabled: true, blockedReason: "No free spawn hex." })} />
       </HudWindow>,
     );
     expect(blocked.querySelector<HTMLButtonElement>(".ui-window__foot .ui-button")!.disabled).toBe(true);
-    expect(blocked.querySelector('.ui-window__foot [role="status"]')?.textContent).toBe("No free spawn hex.");
+    expect(blocked.querySelector('.ui-window__foot [role="status"]')?.textContent).toBe(message("notice.noSpawn"));
   });
 });

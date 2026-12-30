@@ -52,7 +52,7 @@ interface SkinFace {
 
 const { SEAL_FRAGMENTS } = nativeFragmentConstants;
 const SEAL_IN_SHOP = `${FRAGMENTS_PATH}?buy=seal`;
-const STATES = words.cosmetics.states;
+
 const UNHELD = 0.62;
 
 const ROW_GAP = 8;
@@ -79,7 +79,8 @@ const LAYOUT = {
 
 const besideCastle = (screen: PlaceScreen) => screen.phone && screen.width > screen.height;
 const layoutOf = ({ phone }: PlaceScreen) => LAYOUT[phone ? "phone" : "desktop"];
-const stateOf = (worn: boolean, standing: keyof typeof STATES): string => (worn ? STATES.worn : STATES[standing]);
+const stateOf = (worn: boolean, standing: keyof typeof words.cosmetics.states): string =>
+  worn ? words.cosmetics.states.worn : words.cosmetics.states[standing];
 
 const castleFace = ({ id, name, pictureUrl, standing, worn, picked, pick }: SkinCard): SkinFace => ({
   key: id,

@@ -22,8 +22,26 @@ export interface HeldItemView {
 }
 
 const ARMY_ITEMS = {
-  StaminaRefill: { order: "refill", sound: "army.refill", busy: words.refilling, failed: words.refillFailed },
-  FillRelics: { order: "relics", sound: "relic.chest", busy: words.relic.filling, failed: words.relic.fillFailed },
+  StaminaRefill: {
+    order: "refill",
+    sound: "army.refill",
+    get busy() {
+      return words.refilling;
+    },
+    get failed() {
+      return words.refillFailed;
+    },
+  },
+  FillRelics: {
+    order: "relics",
+    sound: "relic.chest",
+    get busy() {
+      return words.relic.filling;
+    },
+    get failed() {
+      return words.relic.fillFailed;
+    },
+  },
 } as const satisfies Record<ArmyItem, { order: string; sound: string; busy: string; failed: string }>;
 
 export const useHeldItemOnArmy = (

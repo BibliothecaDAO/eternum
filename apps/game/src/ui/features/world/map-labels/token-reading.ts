@@ -79,7 +79,7 @@ export const tokenWords = (plate: MapPlate, reading: TokenReading): string =>
         ]
           .filter(Boolean)
           .join(" "),
-    reading.stamina !== null && `Stamina ${formatPercent(reading.stamina.current / reading.stamina.max)}`,
+    reading.stamina !== null && words.staminaWithReading(formatPercent(reading.stamina.current / reading.stamina.max)),
     reading.distance !== null && words.deep.fromGate(reading.distance),
   ]
     .filter(Boolean)

@@ -24,7 +24,6 @@ import { rewardRows } from "../reward-rows";
 import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 
-const said = words.fragmentsPage;
 const CHECKING = { value: 1, max: 4 } as const;
 const ON_ITS_WAY = { value: 9, max: 10 } as const;
 
@@ -57,7 +56,7 @@ export const DeliveryWindow = ({
     return (
       <RefusedWindow
         title={label}
-        line={said.refused[refusal]}
+        line={words.fragmentsPage.refused[refusal]}
         again={check}
         other={{ word: words.fragmentsPage.walletPay.back, press: onAgain }}
         onClose={onClose}
@@ -67,12 +66,15 @@ export const DeliveryWindow = ({
     return (
       <RefusedWindow
         title={label}
-        line={said.refused[refusal]}
+        line={words.fragmentsPage.refused[refusal]}
         other={{ word: words.shop.done, press: onAgain }}
         onClose={onAgain}
       />
     );
-  if (isUnread) return <RefusedWindow title={label} line={said.checkoutFailed.check} again={check} onClose={onClose} />;
+  if (isUnread)
+    return (
+      <RefusedWindow title={label} line={words.fragmentsPage.checkoutFailed.check} again={check} onClose={onClose} />
+    );
   if (!isDelivered)
     return (
       <PaySeat order={order} questBonusPercent={null} stage="sent">
@@ -112,7 +114,7 @@ const OnItsWay = ({
       body: () => [
         text(line, TYPE.strong, TONE.ink, { align: "center", element: { tag: "p", attributes: { role: "status" } } }),
         row([bar({ label: line, value, max, tint: "gold", grow: 1 })]),
-        isSent && text(said.safeToClose, TYPE.label, TONE.muted, { align: "center" }),
+        isSent && text(words.fragmentsPage.safeToClose, TYPE.label, TONE.muted, { align: "center" }),
       ],
     }),
   );
@@ -126,7 +128,7 @@ const progressOf = (
   if (payment?.progress) {
     const { needed } = payment.progress;
     const value = Math.min(payment.progress.confirmations, needed);
-    return { line: said.confirmingBlocks(value, needed), value, max: needed, isSent: true };
+    return { line: words.fragmentsPage.confirmingBlocks(value, needed), value, max: needed, isSent: true };
   }
   if (isWalletAsked(inFlight)) return { line: words.wallet.checkWallet, ...CHECKING, isSent: false };
   if (payment?.state === "awaiting") return { line: words.value.onItsWay, ...CHECKING, isSent: true };
@@ -210,7 +212,7 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
             { gap: 10 },
           ),
         failureText(failed ? words.invite.copyFailed : null),
-        code === null && read(said.safeToClose, { align: "center" }),
+        code === null && read(words.fragmentsPage.safeToClose, { align: "center" }),
         button(words.shop.done, onDone, { size: "large" }),
       ],
     }),

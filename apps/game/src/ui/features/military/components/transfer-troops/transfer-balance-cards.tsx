@@ -30,7 +30,7 @@ export const TransferBalanceCards = ({ cards }: TransferBalanceCardsProps) => {
 
         return (
           <div key={label} className="rounded-lg border border-hud-line-strong bg-hud-well p-4 shadow-sm">
-            <div className="flex items-center justify-between text-hud-label uppercase tracking-wide text-hud-muted">
+            <div className="flex items-center justify-between text-hud-label tracking-wide text-hud-muted">
               <span>{label}</span>
               <span className={toneClass}>{changeLabel}</span>
             </div>

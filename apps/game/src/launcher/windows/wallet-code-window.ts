@@ -12,10 +12,18 @@ import { useSmallWindow } from "./window-slot";
 
 const WALLET_ICON = 32;
 const TITLES: Record<WalletChange["kind"], string> = {
-  link: words.wallet.linkOwnWallet,
-  unlink: words.wallet.unlinkTitle,
-  default: words.wallet.createWallet,
-  recover: words.wallet.recoverTitle,
+  get link() {
+    return words.wallet.linkOwnWallet;
+  },
+  get unlink() {
+    return words.wallet.unlinkTitle;
+  },
+  get default() {
+    return words.wallet.createWallet;
+  },
+  get recover() {
+    return words.wallet.recoverTitle;
+  },
 };
 
 export const WalletCodeWindow = ({

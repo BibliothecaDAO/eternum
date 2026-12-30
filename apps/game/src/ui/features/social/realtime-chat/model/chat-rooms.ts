@@ -8,7 +8,12 @@ export interface ChatRoom {
   label: string;
 }
 
-export const GLOBAL_ROOM: ChatRoom = { zoneId: GLOBAL_CHAT_CHANNEL_ID, label: words.chat.globalRoom };
+export const GLOBAL_ROOM: ChatRoom = {
+  zoneId: GLOBAL_CHAT_CHANNEL_ID,
+  get label() {
+    return words.chat.globalRoom;
+  },
+};
 
 /**
  * The modes whose games show their own room beside Global. None for now (owner, 28 October 2026: "we can cut the per

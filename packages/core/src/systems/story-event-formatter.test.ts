@@ -1,4 +1,9 @@
 import {
+  message,
+  setLanguage,
+  buildingName,
+  BuildingType,
+  rankName,
   sharedWords,
   aspectName,
   DEEP_BEASTS,
@@ -12,6 +17,8 @@ import {
   TroopType,
 } from "@bibliothecadao/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import english from "../../../types/src/words/locales/en.json";
+import french from "../../../types/src/words/locales/fr.json";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -322,7 +329,7 @@ it.each([
   ["army beats attacking guard", "Lord 0456 wins"],
   ["true draw", "Draw"],
   ["draw against a guard", "Draw"],
-  ["mutual destruction", "Both sides fall"],
+  ["mutual destruction", message("story.battleOutcome.6")],
 ] as const)("words the outcome of %s as the contract decided it: %s", (battle, expected) => {
   const { ids, owners, winner, players, after } = BATTLES[battle];
   const side = (index: 0 | 1) => ({
@@ -366,6 +373,39 @@ it.each([
     expect(result.title).toContain(label);
     expect(result.title).not.toContain(name);
     expect(result.title).not.toContain("undefined");
+  }
+});
+
+it("uses complete translated titles for levels, buildings, walls and archived skill ranks", () => {
+  const { store, setHeldRealm } = buildStore();
+  setHeldRealm(5, 1, 1);
+  const title = (kind: string, payload: Record<string, unknown>) =>
+    buildStoryEventPresentation(story(kind, payload, 5), store).title;
+  try {
+    setLanguage("fr", french);
+    const at = getStructureName(store.require("Structure", { game_id: 1, entity_id: 5 }), store).name;
+    expect(title("StructureLevelUpStory", { new_level: 1 })).toBe(
+      message("story.level.named", { realm: at, level: rankName(1) }),
+    );
+    const category = BuildingType.ResourceWheat;
+    const building = buildingName(category, false);
+    const built = message("story.building.Created.at", { building, at });
+    expect(title("BuildingPlacementStory", { category, change: "Created" })).toBe(built);
+    expect(title("BuildingPaymentStory", { category, cost: [] })).toBe(built);
+    expect(title("BuildingPlacementStory", { category: BuildingType[category], change: "Destroyed" })).toBe(
+      message("story.building.Destroyed.at", { building, at }),
+    );
+    expect(title("GuardAddStory", { structure_id: 5, slot: GuardSlot.Delta })).toBe(
+      message("story.formatters.GuardAddStory.title", { at, value: sharedWords.guardSlotNames[GuardSlot.Delta] }),
+    );
+    expect(title("TierBought", { attribute: "Logistics", tier: 3, price: 400 })).toBe(
+      message("story.skill.Logistics", { rankToken: "III" }),
+    );
+    expect(title("SkillPointSpent", { choice: "Battle", tier: 4, point_rank: 4, stamina: 0 })).toBe(
+      message("story.skill.Battle", { rankToken: "IV" }),
+    );
+  } finally {
+    setLanguage("en", english);
   }
 });
 
@@ -772,7 +812,9 @@ describe("a story's subject", () => {
     const title = (storyType: string, payload: Record<string, unknown>) =>
       buildStoryEventPresentation(story(storyType, payload, 5), undefined, resolve).title;
     const troops = { category: "Knight", tier: "T1", amount: "149000000000" };
-    expect(title("ExplorerCreateStory", { structure_id: 5, explorer_id: 7, ...troops })).toBe("djizus raised an army");
+    expect(title("ExplorerCreateStory", { structure_id: 5, explorer_id: 7, ...troops })).toBe(
+      message("story.formatters.ExplorerCreateStory.title.2", { event: "djizus" }),
+    );
     expect(
       title("TroopsTransferred", { source: { Explorer: 7 }, target: { Explorer: 8 }, amount: "149000000000" }),
     ).toBe("djizus moved 149 troops between armies");
@@ -787,11 +829,19 @@ describe("a story's subject", () => {
       /^djizus built an? \S/,
     );
     expect(title("GuardAddStory", { structure_id: 5, slot: 1, ...troops })).toBe("djizus reinforced the Castle Wall");
-    expect(title("ExplorerAddStory", { explorer_id: 7, ...troops })).toBe("djizus reinforced an army");
-    expect(title("ExplorerDeleteStory", { explorer_id: 7 })).toBe("djizus deleted an army");
+    expect(title("ExplorerAddStory", { explorer_id: 7, ...troops })).toBe(
+      message("story.formatters.ExplorerAddStory.title.2", { event: "djizus" }),
+    );
+    expect(title("ExplorerDeleteStory", { explorer_id: 7 })).toBe(
+      message("story.formatters.ExplorerDeleteStory.title.2", { event: "djizus" }),
+    );
     expect(title("StructureLevelUpStory", { new_level: 1 })).toBe("djizus's realm became a City");
-    expect(title("ResourceBurnStory", { resources: [] })).toBe("djizus spent resources");
-    expect(title("RealmCreatedStory", { coord: { x: 1, y: 1 } })).toBe("djizus created a Realm");
+    expect(title("ResourceBurnStory", { resources: [] })).toBe(
+      message("story.formatters.ResourceBurnStory.title.2", { event: "djizus" }),
+    );
+    expect(title("RealmCreatedStory", { coord: { x: 1, y: 1 } })).toBe(
+      message("story.formatters.RealmCreatedStory.title.2", { value: "djizus" }),
+    );
     expect(title("ResourceReceiveArrivalStory", { resources: [] })).toBe("Resources arrived at djizus's realm");
     for (const line of [
       title("ProductionStory", { received_resource_type: 35, received_amount: "1", cost: [] }),
@@ -834,7 +884,7 @@ describe("a resource transfer", () => {
     expect(sent(5, 7)).toMatchObject({ title: "Resources sent to Stolsli Knights", description: "from Stolsli" });
     expect(sent(7, 5)).toMatchObject({ title: "Resources sent to Stolsli", description: "from Stolsli Knights" });
     const gone = sent(98765, 43210);
-    expect(gone.title).toBe("Resources sent");
+    expect(gone.title).toBe(message("story.formatters.ResourceTransferStory.title.4"));
     expect(`${gone.title} ${gone.description ?? ""}`).not.toMatch(/\d{4,}|a structure/);
   });
 });
@@ -862,10 +912,10 @@ describe("a delivery's story", () => {
   };
 
   it("says when the goods land, by the chain's delivery tick, not how long the road is", () => {
-    expect(told(sentAt(2, 50, 57), 27)).toBe("lands at 02:54");
+    expect(told(sentAt(2, 50, 57), 27)).toBe(message("story.formatLanding", { value: "02:54" }));
     // A road ending a second before 02:51 lands at 02:51; one ending at 02:51:00 is filed in the next tick.
-    expect(told(sentAt(2, 50, 32), 27)).toBe("lands at 02:51");
-    expect(told(sentAt(2, 50, 33), 27)).toBe("lands at 02:54");
+    expect(told(sentAt(2, 50, 32), 27)).toBe(message("story.formatLanding", { value: "02:51" }));
+    expect(told(sentAt(2, 50, 33), 27)).toBe(message("story.formatLanding", { value: "02:54" }));
     // An instant transfer has no road and says nothing of one.
     expect(told(sentAt(2, 50, 33), 0)).toBeUndefined();
   });
@@ -933,7 +983,7 @@ it("writes a small army's find rounded, and one under a unit with no amount, as 
     undefined,
     (address) => (address === "0x123" ? "djizus" : null),
   ).title;
-  expect(tiny).toBe("djizus explored");
+  expect(tiny).toBe(message("story.formatters.ExplorationReward.title.4", { event: "djizus" }));
   expect(findGain(0.4)).toBeNull();
   expect(findGain(1)).toBe("+1");
   expect(findGain(undefined)).toBe("—");
@@ -966,7 +1016,7 @@ it("reports extension, replacement and loss from the relic receipt", () => {
     );
   expect(show("ExtendedActive", 2).ranked?.title).toEqual(["Blade ", { rank: 2 }, " extended"]);
   const replaced = show("ReplacedActive", 3);
-  expect(replaced.ranked?.title).toEqual(["Active ", "Blade ", { rank: 2 }, " ended"]);
+  expect(replaced.ranked?.title).toEqual(["Active Blade ", { rank: 2 }, " ended"]);
   expect(replaced.ranked?.description?.slice(-2)).toEqual([{ rank: 3 }, " carried unused"]);
   expect(replaced.icon).toBe("scroll");
   expect(show("DiscardedActive", 2, 1).ranked?.title).toEqual(["Blade ", { rank: 1 }, " lost"]);

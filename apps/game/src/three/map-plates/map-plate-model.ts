@@ -148,7 +148,7 @@ const ownerOf = (owner: { address: bigint; ownerName: string }) =>
 /** A watched side as the plate draws it: the seat's colour, and its player's initial where the seat and a name are known. */
 export const plateWatched = (side: SeatSide | null | undefined, owner: string): { watched?: PlateWatched } => {
   if (!side) return {};
-  const letter = owner.trim().charAt(0).toUpperCase();
+  const letter = owner.trim().charAt(0);
   return {
     watched: {
       seat: side.seat,

@@ -1,5 +1,5 @@
 import brandPalette from "@/brand/palette.json";
-import { aspectName, aspects, RealmLevels, type AspectId } from "@bibliothecadao/types";
+import { aspectSlug, aspects, RealmLevels, type AspectId } from "@bibliothecadao/types";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -271,7 +271,7 @@ function aspectKitBlueprint(
   const kit = emptyRealmKit();
   build(kit, palette);
   plantCastleStandard(kit.keep);
-  const name = `${family}-${aspectName(aspect).toLowerCase()}-${level}`;
+  const name = `${family}-${aspectSlug(aspect)}-${level}`;
   return {
     ...kit,
     perimeter: ASPECT_REALM_PERIMETER,

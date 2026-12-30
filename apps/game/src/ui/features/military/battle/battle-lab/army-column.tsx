@@ -9,8 +9,6 @@ import { TierChip } from "../../utils/tier-chip";
 
 const MAX_TROOPS_PER_ARMY = 500_000;
 
-const TYPES = TROOP_TYPES.map((type) => ({ value: type, label: sharedWords.troop[type].T1.other }));
-
 const tiersOf = (type: TroopType) => TROOP_TIERS.map((tier) => ({ value: tier, label: troopName(type, tier, false) }));
 
 interface ArmyColumnProps {
@@ -47,6 +45,7 @@ export const ArmyColumn = ({
   onSelectGuard,
   footer,
 }: ArmyColumnProps) => {
+  const types = TROOP_TYPES.map((type) => ({ value: type, label: sharedWords.troop[type].T1.other }));
   const accent = side === "attacker" ? "bg-hud-enemy" : "bg-hud-ally";
   // The army's own maximum where the chain gives it, else what its type and tier allow.
   const maxStamina = StaminaManager.getMaxStamina(army.troopType, army.tier, army.maxStamina);
@@ -107,7 +106,7 @@ export const ArmyColumn = ({
             <HudSelect
               label={words.deploy.troopType}
               value={army.troopType}
-              options={TYPES}
+              options={types}
               onChange={(troopType) => onChange({ troopType })}
             />
           </Field>

@@ -1,7 +1,7 @@
 import {
-  aspectName,
+  aspectSlug,
   aspects,
-  catalogOrder,
+  orderSlug,
   orderAspect,
   orders,
   troopSkinFor,
@@ -47,8 +47,8 @@ export const ARMY_FACES: readonly ArmyFace[] = Object.values(TroopType).flatMap(
 ]);
 
 const allegianceOf = (face: ArmyFace): string => {
-  if (bearsItsOrder(face)) return face.order === null ? "none" : catalogOrder(face.order).orderName;
-  return face.aspect === null ? "none" : aspectName(face.aspect);
+  if (bearsItsOrder(face)) return face.order === null ? "none" : orderSlug(face.order);
+  return face.aspect === null ? "none" : aspectSlug(face.aspect);
 };
 
 export const armyFaceName = (face: ArmyFace): string =>

@@ -8,8 +8,18 @@ import { words } from "@/ui/design-system/kit/words";
 export type { MapSiteKind } from "@/config/map-sites";
 
 const SITE_FACES: Record<MapSiteKind, { name: string; icon: IconMeaning }> = {
-  Shrine: { name: words.shrine, icon: "shrine" },
-  Well: { name: words.well, icon: "well" },
+  Shrine: {
+    get name() {
+      return words.shrine;
+    },
+    icon: "shrine",
+  },
+  Well: {
+    get name() {
+      return words.well;
+    },
+    icon: "well",
+  },
 };
 
 export const mapSiteKind = (occupierType: number | undefined): MapSiteKind | null =>

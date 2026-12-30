@@ -114,7 +114,7 @@ describe("the build sheet", () => {
     expect(useUIStore.getState().previewBuilding).toBeNull();
     expect(build()).toBeUndefined();
 
-    act(() => card("Barracks").click());
+    act(() => card(buildingName(BuildingType.ResourceKnightT1, true)).click());
     expect(useUIStore.getState().previewBuilding).toMatchObject({
       type: BuildingType.ResourceKnightT1,
       plots: [plot],
@@ -421,7 +421,7 @@ describe("the build sheet", () => {
     const pressedOn = (sheet: ReturnType<typeof open>) => namesIn(sheet.host, '[aria-pressed="true"]');
     useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
     const first = open(store, realm);
-    expect(pressedOn(first)).toEqual(["Barracks"]);
+    expect(pressedOn(first)).toEqual([buildingName(BuildingType.ResourceKnightT1, true)]);
     act(() => first.card("Farm").click());
     showList(first.host);
     expect(pressedOn(first)).toEqual(["Farm"]);
@@ -430,9 +430,9 @@ describe("the build sheet", () => {
     const later = open(store, realm);
     expect(pressedOn(later)).toEqual([]);
     expect(later.build()).toBeUndefined();
-    act(() => later.card("Workshop").click());
+    act(() => later.card(buildingName(BuildingType.ResourceLabor, true)).click());
     showList(later.host);
-    expect(pressedOn(later)).toEqual(["Workshop"]);
+    expect(pressedOn(later)).toEqual([buildingName(BuildingType.ResourceLabor, true)]);
     expect(later.build()?.disabled).toBe(false);
     later.close();
   });
@@ -512,11 +512,17 @@ describe("the build sheet", () => {
     expect(groups.flatMap(([, names]) => names)).toHaveLength(FRONTIER_BUILDING_TYPES.length);
     for (const category of FRONTIER_BUILDING_TYPES)
       expect(groups.find(([group]) => group === buildGroupOf(category))?.[1]).toContain(buildingName(category, true));
-    expect(groups[0]).toEqual(["economy", ["Workshop", "Farm"]]);
-    expect(groups[1]?.[1]).toEqual(expect.arrayContaining(["Barracks", "Range"]));
-    expect(groups[2]?.[1]).toEqual(expect.arrayContaining(["Labor store", "Pond"]));
-    expect(sheet.card("Range").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at City");
-    expect(sheet.card("Garden").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at Kingdom");
+    expect(groups[0]).toEqual(["economy", [buildingName(BuildingType.ResourceLabor, true), "Farm"]]);
+    expect(groups[1]?.[1]).toEqual(
+      expect.arrayContaining([buildingName(BuildingType.ResourceKnightT1, true), "Range"]),
+    );
+    expect(groups[2]?.[1]).toEqual(expect.arrayContaining([buildingName(BuildingType.LaborStore, true), "Pond"]));
+    expect(sheet.card("Range").querySelector("[data-build-needs]")?.textContent).toBe(
+      words.requiresRank(rankName(RealmLevels.City)),
+    );
+    expect(sheet.card("Garden").querySelector("[data-build-needs]")?.textContent).toBe(
+      words.requiresRank(rankName(RealmLevels.Kingdom)),
+    );
     act(() => sheet.card("Farm").click());
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
     expect(sheet.build()?.disabled).toBe(false);
@@ -525,7 +531,7 @@ describe("the build sheet", () => {
     act(() => sheet.card("Range").click());
     showList(sheet.host);
     expect(sheet.card("Range").getAttribute("aria-pressed")).toBe("true");
-    expect(refusalIn(sheet.host)).toBe("Unlocks at City");
+    expect(refusalIn(sheet.host)).toBe(words.requiresRank(rankName(RealmLevels.City)));
     expect(sheet.build()?.disabled).toBe(true);
     sheet.close();
   });
@@ -579,7 +585,7 @@ describe("the build sheet", () => {
     const rangeButton = sheet.card(buildingName(BuildingType.ResourceArcherT1, true));
     expect(rangeButton.querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => rangeButton.click());
-    expect(refusalIn(sheet.host)).toBe("Unlocks at City");
+    expect(refusalIn(sheet.host)).toBe(words.requiresRank(rankName(RealmLevels.City)));
     showList(sheet.host);
     expect(pickedPrice(sheet.host)).toBe(words.free);
     sheet.close();
@@ -600,7 +606,7 @@ describe("the build sheet", () => {
       }),
     ] as never);
     const sheet = open(store, realm);
-    act(() => sheet.card("Workshop").click());
+    act(() => sheet.card(buildingName(BuildingType.ResourceLabor, true)).click());
     expect(refusalIn(sheet.host)).toBeUndefined();
     expect(sheet.build()?.disabled).toBe(false);
     showList(sheet.host);

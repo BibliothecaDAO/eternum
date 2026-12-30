@@ -13,7 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import type { PickEffectBase } from "../pick-effect-format";
 import { heroText, oathName, oathRule, oathStatBadge } from "./oath-details";
-import { type Asking, type CardReroll, REDRAW_COST, REDRAW_PRICE, type useOathPick } from "./use-oath-pick";
+import { type Asking, type CardReroll, REDRAW_COST, redrawPrice, type useOathPick } from "./use-oath-pick";
 
 interface OathPickView {
   army: Pick<DockArmy, "art" | "label" | "troops"> & { troopsFact: Pick<DockArmy["troopsFact"], "category"> };
@@ -177,7 +177,7 @@ const rerollButton = (
   const byItem = rerollsHeld > 0;
   const label = byItem
     ? words.oathPick.rerollWithItem(name, rerollsHeld)
-    : words.oathPick.rerollFor(name, REDRAW_PRICE);
+    : words.oathPick.rerollFor(name, redrawPrice());
   const { type, tone } = look;
   const currency = byItem ? shopItemMeaning("OathReroll") : "fragment";
   const price = formatShort(byItem ? 1 : REDRAW_COST);
@@ -282,7 +282,7 @@ const oathEffect = (
           element: { tag: "span", attributes: { "data-oath-hero": "" } },
         },
       ),
-      column([text(`${unit.charAt(0).toUpperCase()}${unit.slice(1)}`, type.badge, ink, { align: "center" })], {
+      column([text(unit, type.badge, ink, { align: "center" })], {
         height: type.badge.line * 2,
       }),
     ],
@@ -307,7 +307,7 @@ const oathQuestion = (asking: Asking, { pick, rerollsHeld }: OathPickView, look:
     return kitOf(look).confirm({
       ...answer,
       title: words.oathPick.rerollQuestion(oathName(asking.id)),
-      lines: [rerollsHeld > 0 ? words.oathPick.rerollPaysItem : words.oathPick.rerollPays(REDRAW_PRICE)],
+      lines: [rerollsHeld > 0 ? words.oathPick.rerollPaysItem : words.oathPick.rerollPays(redrawPrice())],
       verb: words.oathPick.reroll,
       verbIcon: REROLL_ICON,
       kind: "primary",

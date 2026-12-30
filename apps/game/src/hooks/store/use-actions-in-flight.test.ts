@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
-import { sharedWords } from "@bibliothecadao/types";
+import { message, sharedWords } from "@bibliothecadao/types";
 
 const waitForAction = vi.fn();
 vi.mock("@/sync/active-game-client", async (importOriginal) => ({
@@ -132,7 +132,7 @@ describe("an action in flight", () => {
   });
 
   it("frees the subject, with the client's own message, when no answer came for the action", async () => {
-    const noAnswer = new Error("No answer yet. This action may still apply. You can try another action.");
+    const noAnswer = new Error(message("notice.noAnswer"));
     waitForAction.mockRejectedValueOnce(noAnswer);
     await expect(sendOnce("research", "7:3", true, send())).rejects.toBe(noAnswer);
     expect(inFlight("research", "7:3")).toBeUndefined();

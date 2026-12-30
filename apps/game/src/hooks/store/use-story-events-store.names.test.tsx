@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -84,7 +85,9 @@ it.each([
         { block: 35, preconfirmed: false },
       );
       await render();
-      await vi.waitFor(() => expect(host.textContent).toBe("… withdrew LORDS"));
+      await vi.waitFor(() =>
+        expect(host.textContent).toBe(message("story.formatters.LordsWithdrawn.title.2", { event: "…" })),
+      );
       await vi.waitFor(() => expect(pending.answer).toBeDefined());
       // The history read settles first: nothing about the game changes after identity answers.
       await readsSettled(client);

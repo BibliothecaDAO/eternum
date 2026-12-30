@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { chooseLanguage } from "@/language";
 import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
@@ -99,6 +100,23 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     page.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("relabels stationary troops when the player switches languages", async () => {
+    layer.dispose();
+    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
+    layer.createScope("army").setLabel({ entityId: 2, position: new Vector3(1, 1, 0), plate: army });
+    frame();
+    expect(label("army:2").textContent).toContain("1,321");
+    try {
+      await chooseLanguage("de");
+      frame();
+      expect(label("army:2").textContent).toContain("1.321");
+      expect(faceIn(label("army:2")).getAttribute("aria-label")).toContain(words.staminaWithReading("50%"));
+    } finally {
+      await chooseLanguage("en");
+      localStorage.removeItem("eternum-language");
+    }
   });
 
   it("shows troops at rest and opens their details on hover in Frontier", () => {

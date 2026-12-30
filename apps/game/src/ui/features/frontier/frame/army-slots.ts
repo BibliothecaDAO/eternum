@@ -105,7 +105,13 @@ const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): U
   });
 };
 
-const ARMIES = part({ tag: "div", label: words.armies, attributes: { role: "navigation" } });
+const ARMIES = part({
+  tag: "div",
+  get label() {
+    return words.armies;
+  },
+  attributes: { role: "navigation" },
+});
 
 const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
   row(

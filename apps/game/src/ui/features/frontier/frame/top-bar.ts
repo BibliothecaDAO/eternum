@@ -132,11 +132,6 @@ const stockChip = ({ tone, type, phone }: HudLook, cell: CardCell, compact: bool
   });
 };
 
-const timeLeftShort = ({ secondsLeft }: DayClock): string | undefined => {
-  const reading = words.dayLeftCompact(secondsLeft);
-  return reading === "" ? undefined : words.phraseText({ ...words.dayLeft(secondsLeft), reading });
-};
-
 const dayTip = (clock: DayClock): string =>
   [
     words.dayEnds(clock.endsAt),
@@ -148,7 +143,9 @@ const dayTip = (clock: DayClock): string =>
 
 const GIFT_ON_THE_SUN: BadgeOptions = {
   word: "1",
-  label: words.gifts.one,
+  get label() {
+    return words.gifts.one;
+  },
 };
 
 const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
@@ -157,7 +154,8 @@ const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions
 };
 
 export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox => {
-  const left = timeLeftShort(clock);
+  const reading = words.dayLeftCompact(clock.secondsLeft);
+  const left = look.phone || !reading ? reading : words.phraseText({ ...words.dayLeft(clock.secondsLeft), reading });
   const day = words.dayName(clock.day);
   const { panel, badge } = kitOf(look);
   const news = newsOfTheDay(giftWaits, quest);

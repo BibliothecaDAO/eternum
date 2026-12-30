@@ -134,9 +134,7 @@ export const DefenseSlotSelection = ({
         })}
       </div>
       {sortedSlots.length === 0 && (
-        <div className="mt-1 text-hud-label text-center text-hud-muted uppercase">
-          {words.armyCreation.upgradeToUnlock}
-        </div>
+        <div className="mt-1 text-hud-label text-center text-hud-muted">{words.armyCreation.upgradeToUnlock}</div>
       )}
       {defenseSlotInfoMessage && (
         <div className="mt-1">

@@ -14,8 +14,6 @@ import { counterBox } from "./pay-seat";
 import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
 import type { ShopTab, ShopView } from "./use-shop-view";
 
-const SHOP_TABS: Record<ShopTab, string> = words.shop.tabs;
-
 export interface ShopFrame {
   purse: Purse | null;
   ways: PlaceDoors;
@@ -56,7 +54,7 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean):
     phone,
     chosen: tab,
     choose: chooseTab,
-    choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
+    choices: (Object.keys(words.shop.tabs) as ShopTab[]).map((key) => ({ key, label: words.shop.tabs[key] })),
   });
 
 const waitingPayment = ({ title, line, show }: NonNullable<ShopView["waiting"]>): UiBox =>
@@ -92,7 +90,7 @@ const counterHead = ({ sellsInDollars, tab, chooseTab }: ShopView, askCode: () =
               phone,
               chosen: tab === "packs" ? "packs" : "fragments",
               choose: chooseTab,
-              choices: (["packs", "fragments"] as const).map((key) => ({ key, label: SHOP_TABS[key] })),
+              choices: (["packs", "fragments"] as const).map((key) => ({ key, label: words.shop.tabs[key] })),
             }),
           ],
           { width: phone ? 200 : 260 },

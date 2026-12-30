@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 /** The proxy can forward for 10 s. Give Herald that window plus 2 s before asking the node by hash. */
 const HERALD_WAIT_MS = 12_000;
 /** A failed connection must not hold a player's queue; this is a response budget, never proof of non-inclusion. */
@@ -6,7 +7,7 @@ export const ACTION_ANSWER_WINDOW_MS = HERALD_WAIT_MS + NODE_ANSWER_MS;
 
 export class TransactionNoAnswerError extends Error {
   constructor(readonly transactionHash: string) {
-    super("No answer yet. This action may still apply. You can try another action.");
+    super(message("notice.noAnswer"));
     this.name = "TransactionNoAnswerError";
   }
 }

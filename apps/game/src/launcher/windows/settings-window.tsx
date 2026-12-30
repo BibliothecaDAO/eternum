@@ -1,3 +1,4 @@
+import { useLanguage } from "@/language";
 import type { Session } from "@realms-world/identity";
 import { useState } from "react";
 
@@ -47,6 +48,7 @@ export const SettingsWindow = ({
   match?: SettingsMatch;
   onClose: () => void;
 }) => {
+  useLanguage();
   const [open, setOpen] = useState(opensAt);
   const identity = useIdentitySession();
   const player = identity.status === "signed-in" ? identity.session.user.id : null;

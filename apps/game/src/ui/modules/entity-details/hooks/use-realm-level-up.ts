@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -40,7 +41,8 @@ export type RealmLevelUp = LevelUpStep & {
  * included.
  */
 const resolveLevelUpStep = (upgrade: Upgrade, provision: Provision, closed: string | null): LevelUpStep => {
-  if (upgrade.isMaxLevel) return { mode: "max", word: "Fully upgraded", ready: false, loading: false, refusal: null };
+  if (upgrade.isMaxLevel)
+    return { mode: "max", word: message("notice.maxLevel"), ready: false, loading: false, refusal: null };
   const loading = upgrade.isUpgradeLocked;
   if (provision?.needsBootstrap) {
     const ready = !closed && !loading;
@@ -55,9 +57,9 @@ const resolveLevelUpStep = (upgrade: Upgrade, provision: Provision, closed: stri
 };
 
 const levelUpRefusal = (upgrade: Upgrade): string => {
-  if (!upgrade.isOwner) return "Not your realm";
-  if (!upgrade.hasRecipe) return "No recipe for the next level";
-  return "Need resources";
+  if (!upgrade.isOwner) return message("notice.wrongOwner");
+  if (!upgrade.hasRecipe) return message("notice.noRecipe");
+  return message("notice.needResources");
 };
 
 /** The realm's one level-up step. Every surface that offers it reads and sends it here. */

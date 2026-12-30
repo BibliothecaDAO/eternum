@@ -13,6 +13,7 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   deepSites,
   guardedSiteKind,
+  message,
   rankedText,
   ResourcesIds,
   sharedWords,
@@ -476,14 +477,14 @@ const named = () =>
 
 it("leads a story's own words with who did it where they name no one", async () => {
   const row = story(KRUMP, "BankLiquidity", { resource_type: 23, add: true });
-  expect(row.presentation.title).toBe("Liquidity added");
+  expect(row.presentation.title).toBe(message("story.archivedFormatters.BankLiquidity.title"));
   expect(await draw(row)).toEqual({ words: "Krump · Liquidity added", reward: null, gold: false });
   expect(named()).toEqual([["Krump", null]]);
 });
 
 it("names the player once where a story's own words already name them, in gold when they are the player's", async () => {
   const row = story(DJIZUS, "RealmCreatedStory", { coord: { x: 2147483650, y: 2147483652, alt: false } });
-  expect(row.presentation.title).toBe("djizus created a Realm");
+  expect(row.presentation.title).toBe(message("story.formatters.RealmCreatedStory.title.2", { value: "djizus" }));
   expect(await draw(row)).toEqual({ words: "djizus created a Realm", reward: null, gold: true });
   expect(named()).toEqual([["djizus", null]]);
 });

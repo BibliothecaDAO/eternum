@@ -16,7 +16,6 @@ import { PasskeyWindow, walletUnread } from "./passkey-window";
 import { windowBanner, smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const said = words.wallet.backup;
 const AddBackup = lazyComponent(() => import("./add-backup"), "AddBackup");
 
 interface BackupWindowProps {
@@ -33,7 +32,8 @@ export const WalletBackupWindow = ({ privyAppId, offered = false, onClose }: Bac
     return <LineWindow body={[notice({ tint: "good", iconUrl: iconUrl("check"), line: done })]} onClose={onClose} />;
   if (failed) return <LineWindow body={[walletUnread(retry)]} onClose={onClose} />;
   if (reading.failed) return <LineWindow body={[walletUnread(reading.retry)]} onClose={onClose} />;
-  if (!wallet || !reading.standing) return <LineWindow body={[loadingRows(said.title, 2)]} onClose={onClose} />;
+  if (!wallet || !reading.standing)
+    return <LineWindow body={[loadingRows(words.wallet.backup.title, 2)]} onClose={onClose} />;
   return (
     <BackupChange
       wallet={wallet}
@@ -50,7 +50,7 @@ const LineWindow = ({ body, onClose }: { body: UiChildren; onClose: () => void }
   useSmallWindow(
     smallWindow({
       banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
-      title: said.title,
+      title: words.wallet.backup.title,
       close: onClose,
       body: () => body,
     }),
@@ -70,13 +70,13 @@ const BackupChange = ({
   standing: WalletStanding;
   onDone: (line: string) => void;
 }) => {
-  if (standing.takenOver) return <LineWindow body={[read(said.takenOver)]} onClose={onClose} />;
+  if (standing.takenOver) return <LineWindow body={[read(words.wallet.backup.takenOver)]} onClose={onClose} />;
   if (standing.backup !== null)
     return <RemoveBackup wallet={wallet} backup={standing.backup} onDone={onDone} onClose={onClose} />;
   if (standing.backupPage === null || privyAppId === null)
-    return <LineWindow body={[read(said.closed)]} onClose={onClose} />;
+    return <LineWindow body={[read(words.wallet.backup.closed)]} onClose={onClose} />;
   return (
-    <Suspense fallback={<LineWindow body={[loadingRows(said.title, 2)]} onClose={onClose} />}>
+    <Suspense fallback={<LineWindow body={[loadingRows(words.wallet.backup.title, 2)]} onClose={onClose} />}>
       <AddBackup wallet={wallet} privyAppId={privyAppId} offered={offered} onDone={onDone} onClose={onClose} />
     </Suspense>
   );
@@ -94,14 +94,14 @@ const RemoveBackup = ({
   onClose: () => void;
 }) => (
   <PasskeyWindow
-    title={said.removeNow}
-    body={[read(said.removeLine(shortAddress(backup)))]}
+    title={words.wallet.backup.removeNow}
+    body={[read(words.wallet.backup.removeLine(shortAddress(backup)))]}
     calls={[callOf(backupRemoveCall(wallet.address, backup))]}
     change={{}}
-    verb={said.remove}
+    verb={words.wallet.backup.remove}
     kind="danger"
     onLanded={() => {
-      onDone(said.removed(shortAddress(backup)));
+      onDone(words.wallet.backup.removed(shortAddress(backup)));
       void readWalletStandingAgain(wallet.address);
     }}
     onClose={onClose}

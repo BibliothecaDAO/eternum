@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { HudButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import TwitterShareButton from "@/ui/design-system/molecules/twitter-share-button";
 
@@ -50,7 +51,7 @@ export const ActionFooter = ({
 
       {warning && <HudNotice tone="bad" line={warning} />}
 
-      {share && <TwitterShareButton text={share} callToActionText="Share your Battle" />}
+      {share && <TwitterShareButton text={share} callToActionText={message("notice.shareBattle")} />}
     </div>
   );
 };

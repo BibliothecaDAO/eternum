@@ -5,7 +5,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { divideByPrecision, ResourceManager } from "@bibliothecadao/eternum";
-import { getResourceTiers, ResourcesIds, resourceName, formatShort } from "@bibliothecadao/types";
+import { message, getResourceTiers, ResourcesIds, resourceName, formatShort } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 interface CompactEntityInventoryProps {
@@ -92,7 +92,7 @@ export const CompactEntityInventory = memo(
     resources,
     className,
     maxItems,
-    emptyMessage = "No inventory.",
+    emptyMessage = message("notice.noInventory"),
     showHiddenCount = true,
   }: CompactEntityInventoryProps) => {
     const currentDefaultTick = useCurrentDefaultTick();

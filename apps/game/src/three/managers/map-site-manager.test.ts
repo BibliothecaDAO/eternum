@@ -103,6 +103,7 @@ import { setActiveGame } from "@/runtime/world";
 import { setOpenGameSeats } from "@/utils/entity-ownership";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import {
+  message,
   aspects,
   beastModel,
   DEEP_BEASTS,
@@ -230,7 +231,7 @@ describe("the Deep's sites on the map", () => {
     const lich = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
     expect(lich.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
     expect(lich.scale.x).toBeCloseTo(riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), beastScale(DEEP_GUARD)));
-    expect(models.map(({ name }) => name)).toEqual(["Essence core"]);
+    expect(models.map(({ name }) => name)).toEqual([message("deepSite.core")]);
     const altarPlate = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === altar)![0];
     expect(altarPlate.position.y).toBeCloseTo(
       riggedBeastHeight(beastModel(DEEP_BEASTS.altar), beastScale(DEEP_GUARD)) + PLATE_CLEARANCE,
@@ -242,7 +243,9 @@ describe("the Deep's sites on the map", () => {
     for (const listener of listeners)
       listener([{ model: "Guard", key: "altar", current: { structure_id: BigInt(altar) } }]);
     expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("core", "altar"));
-    await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", "Essence core"]));
+    await vi.waitFor(() =>
+      expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", message("deepSite.core")]),
+    );
     manager.destroy();
   });
 

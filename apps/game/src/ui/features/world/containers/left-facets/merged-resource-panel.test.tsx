@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ResourcesIds } from "@bibliothecadao/types";
+import { formatDuration, ResourcesIds } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -37,7 +37,9 @@ it("reads each ring's full production in the structure details: a long time left
   );
   const ring = (name: string) => host.querySelector(`.ui-ring[data-tip="${name}"]`);
   expect(ring("Wheat")?.getAttribute("aria-label")).toBe(words.production.neverRunsOut("Wheat"));
-  expect(ring("Wood")?.getAttribute("aria-label")).toBe(words.production.timeLeft("Wood", "1000d"));
+  expect(ring("Wood")?.getAttribute("aria-label")).toBe(
+    words.production.timeLeft("Wood", formatDuration(1_000 * 86_400)),
+  );
   expect(ring("Coal")?.getAttribute("aria-label")).toBe(words.production.producingNow("Coal"));
   expect(ring("Wheat")?.querySelector('[data-at="timer"]')).toBeNull();
   expect(ring("Wood")?.querySelector('[data-at="timer"]')?.textContent).toBe("2y");

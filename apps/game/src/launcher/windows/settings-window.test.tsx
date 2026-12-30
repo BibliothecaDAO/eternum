@@ -1,3 +1,7 @@
+import { nonEmpty } from "@/testing/non-empty";
+import { languages, LANGUAGE_NAMES } from "@bibliothecadao/types";
+import { chooseLanguage, openLanguage } from "@/language";
+import japanese from "../../../../../packages/types/src/words/locales/ja.json";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -258,4 +262,65 @@ it("names the build it runs, and opens that build's own page", async () => {
   expect(page.text()).toContain(build.name);
   await page.press(words.settings.version);
   expect(open.mock.calls).toEqual([[build.address]]);
+});
+
+it.each([
+  [390, 844],
+  [1440, 900],
+])("keeps all language choices and settings legible at %ix%i", async (width, height) => {
+  visitor();
+  page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", width, false, height);
+  await page.press(words.settings.language);
+  try {
+    for (const code of nonEmpty([...languages.slice(1), languages[0]!])) {
+      const name = LANGUAGE_NAMES[code];
+      expect(page.button(name)?.disabled, name).toBe(false);
+      await page.press(name);
+      await settled(() => expect(document.documentElement.lang).toBe(code));
+      expect(page.title()).toBe(words.profile.settings);
+      expect(page.text()).toContain(words.settings.language);
+      expect(page.text()).toContain(words.settings.sound);
+      expect(
+        Array.from(page.dialog()!.querySelectorAll("[data-cut-words]"), (node) => node.textContent),
+        code,
+      ).toEqual([]);
+      const selected = page.button(name)!;
+      expect(selected.getAttribute("aria-label")).toBe(name);
+      expect(selected.getAttribute("aria-pressed")).toBe("true");
+      expect(selected.textContent).toBe("");
+      expect(page.dialog()!.querySelectorAll('button[aria-pressed="true"][lang]')).toHaveLength(1);
+      const bounds = stoodAt(selected);
+      expect(bounds.left).toBeGreaterThanOrEqual(0);
+      expect(bounds.right).toBeLessThanOrEqual(width);
+    }
+  } finally {
+    await act(() => chooseLanguage("en"));
+    localStorage.removeItem("eternum-language");
+  }
+});
+
+it("changes the language of the open sheet and remembers it across visits", async () => {
+  visitor();
+  await openSettings();
+  await page.press(words.settings.language);
+
+  const before = page.title();
+  try {
+    await page.press(LANGUAGE_NAMES.ja);
+    await settled(() => expect(page.title()).toBe(japanese["kit.PROFILE.settings"]));
+    expect(page.title()).not.toBe(before);
+    expect(document.documentElement.lang).toBe("ja");
+    expect(page.text()).toContain(japanese["kit.SETTINGS.language"]);
+    expect(page.text()).toContain(japanese["kit.SETTINGS.sound"]);
+    const choice = localStorage.getItem("eternum-language");
+    expect(choice).toBe("ja");
+    await act(() => chooseLanguage("en"));
+    expect(page.title()).toBe(before);
+    localStorage.setItem("eternum-language", choice!);
+    await act(() => openLanguage().then(() => undefined));
+    expect(page.title()).toBe(japanese["kit.PROFILE.settings"]);
+  } finally {
+    await act(() => chooseLanguage("en"));
+    localStorage.removeItem("eternum-language");
+  }
 });

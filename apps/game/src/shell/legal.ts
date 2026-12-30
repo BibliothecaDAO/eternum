@@ -1,3 +1,4 @@
+import { originalMessage } from "@bibliothecadao/types";
 import { APP_HOST, DOCS_ADDRESS } from "@/config/app-address";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLET_NAME_LIST } from "@/ui/modules/identity/starknet-wallets";
@@ -7,7 +8,7 @@ import { communityPlace } from "./community";
 import type { LegalPage } from "./legal-pages";
 import { ageOf } from "./play/ages";
 import { PREREGISTRATION } from "./play/preregistration-prizes";
-import { PREREGISTRATION_RULES } from "./play/preregistration-rules";
+import { preregistrationSections } from "./play/preregistration-rules";
 import { ACCOUNT_DELETION_PAGE, DELETE_ACCOUNT_PATH } from "./profile/settings-route";
 
 export type LegalLine = readonly (string | { bold: string } | { link: string; href: string })[];
@@ -403,7 +404,10 @@ const PRIVACY: readonly LegalSection[] = [
       {
         line: [
           "You can delete your Realms account yourself, in Settings. ",
-          { link: words.accountDeletion.page, href: ACCOUNT_DELETION_PAGE },
+          {
+            link: originalMessage("kit.ACCOUNT_DELETION.page"),
+            href: ACCOUNT_DELETION_PAGE,
+          },
           " says what is deleted and what stays.",
         ],
       },
@@ -448,10 +452,10 @@ const PRIVACY: readonly LegalSection[] = [
   { title: "Contact", blocks: [{ line: ["For privacy-related questions or requests, reach us through:"] }, CONTACT] },
 ];
 
-const typeface = (name: string, authors: string, licence: string): LegalLine => [
+const typeface = (name: string, authors: string, licence: string, label = "SIL Open Font License 1.1"): LegalLine => [
   { bold: name },
   `, ${authors}. `,
-  { link: "SIL Open Font License 1.1", href: `/fonts/${licence}` },
+  { link: label, href: `/fonts/${licence}` },
 ];
 
 const CREDITS: readonly LegalSection[] = [
@@ -475,6 +479,13 @@ const CREDITS: readonly LegalSection[] = [
             "realms-letterpress-sc-regular.OFL.txt",
           ),
           typeface("Exo 2", "The Exo 2 Project Authors", "exo-2.OFL.txt"),
+          typeface("Noto Sans CJK", "Adobe", "noto-sans-cjk.OFL.txt"),
+          typeface(
+            "DejaVu Sans symbols",
+            "Bitstream and the DejaVu contributors",
+            "dejavu.txt",
+            "Bitstream Vera licence",
+          ),
           typeface("Cinzel", "The Cinzel Project Authors", "cinzel.OFL.txt"),
         ],
       },
@@ -495,32 +506,94 @@ const CREDITS: readonly LegalSection[] = [
 
 const ACCOUNT_DELETION: readonly LegalSection[] = [
   {
-    title: words.accountDeletion.stepsTitle,
+    get title() {
+      return words.accountDeletion.stepsTitle;
+    },
     blocks: [
-      { line: [words.accountDeletion.intro] },
-      { steps: words.accountDeletion.steps.map((step) => [step]) },
-      { line: [{ link: words.accountDeletion.openSettings, href: DELETE_ACCOUNT_PATH }] },
-      { line: [words.accountDeletion.cannotSignIn] },
+      {
+        get line() {
+          return [words.accountDeletion.intro];
+        },
+      },
+      {
+        get steps() {
+          return words.accountDeletion.steps.map((step) => [step]);
+        },
+      },
+      {
+        line: [
+          {
+            get link() {
+              return words.accountDeletion.openSettings;
+            },
+            href: DELETE_ACCOUNT_PATH,
+          },
+        ],
+      },
+      {
+        get line() {
+          return [words.accountDeletion.cannotSignIn];
+        },
+      },
       CONTACT,
     ],
   },
-  { title: words.accountDeletion.goesTitle, blocks: [{ list: words.accountDeletion.goes.map((line) => [line]) }] },
-  { title: words.accountDeletion.staysTitle, blocks: [{ list: words.accountDeletion.stays.map((line) => [line]) }] },
+  {
+    get title() {
+      return words.accountDeletion.goesTitle;
+    },
+    blocks: [
+      {
+        get list() {
+          return words.accountDeletion.goes.map((line) => [line]);
+        },
+      },
+    ],
+  },
+  {
+    get title() {
+      return words.accountDeletion.staysTitle;
+    },
+    blocks: [
+      {
+        get list() {
+          return words.accountDeletion.stays.map((line) => [line]);
+        },
+      },
+    ],
+  },
 ];
 
-const PREREGISTRATION_SECTIONS: readonly LegalSection[] = PREREGISTRATION_RULES.map(({ title, line, list }) => ({
-  title,
-  blocks: [{ line }, ...(list ? [{ list }] : [])],
-}));
-
 export const LEGAL_TEXTS: Readonly<Record<LegalPage, LegalText>> = {
-  terms: { title: words.footer.terms, updated: "Nov 2026", sections: TERMS },
-  privacy: { title: words.footer.privacy, updated: "Dec 2026", sections: PRIVACY },
-  credits: { title: words.footer.credits, updated: "Dec 2026", sections: CREDITS },
-  "account-delete": { title: words.accountDeletion.page, updated: "Dec 2026", sections: ACCOUNT_DELETION },
-  "preregistration-rules": {
-    title: words.preseason.rulesTitle(PREREGISTRATION.season),
+  terms: {
+    title: originalMessage("kit.FOOTER.terms"),
+    updated: "Nov 2026",
+    sections: TERMS,
+  },
+  privacy: {
+    title: originalMessage("kit.FOOTER.privacy"),
     updated: "Dec 2026",
-    sections: PREREGISTRATION_SECTIONS,
+    sections: PRIVACY,
+  },
+  credits: {
+    title: originalMessage("kit.FOOTER.credits"),
+    updated: "Dec 2026",
+    sections: CREDITS,
+  },
+  "account-delete": {
+    get title() {
+      return words.accountDeletion.page;
+    },
+    updated: "Dec 2026",
+    sections: ACCOUNT_DELETION,
+  },
+  "preregistration-rules": {
+    get title() {
+      return words.preseason.rulesTitle(PREREGISTRATION.season);
+    },
+    updated: "Dec 2026",
+    get sections() {
+      return preregistrationSections();
+    },
   },
 };

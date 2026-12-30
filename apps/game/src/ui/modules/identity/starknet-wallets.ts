@@ -3,14 +3,28 @@ import { words } from "../../design-system/kit/words";
 
 const BRAMBLE = {
   id: "bramble",
-  name: words.wallet.bramble,
+  get name() {
+    return words.wallet.bramble;
+  },
   icon: "brand-bramble",
   site: "https://bramble.fi",
 } as const;
 
 export const STARKNET_WALLETS = [
-  { id: "argentX", name: words.wallet.ready, icon: "brand-ready" },
-  { id: "braavos", name: words.wallet.braavos, icon: "brand-braavos" },
+  {
+    id: "argentX",
+    get name() {
+      return words.wallet.ready;
+    },
+    icon: "brand-ready",
+  },
+  {
+    id: "braavos",
+    get name() {
+      return words.wallet.braavos;
+    },
+    icon: "brand-braavos",
+  },
   BRAMBLE,
 ] as const satisfies readonly {
   id: string;

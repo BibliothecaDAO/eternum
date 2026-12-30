@@ -60,12 +60,24 @@ export const orderTip = (order: TileOrder): OrderTip | null => {
 };
 
 const ORDERS: Partial<Record<ActionType, string>> = {
-  [ActionType.Explore]: words.explore,
-  [ActionType.Move]: words.move,
-  [ActionType.Attack]: words.attack,
-  [ActionType.CreateArmy]: words.deployWord,
-  [ActionType.EnterDepth]: words.spire.order,
-  [ActionType.UseSite]: words.use,
+  get [ActionType.Explore]() {
+    return words.explore;
+  },
+  get [ActionType.Move]() {
+    return words.move;
+  },
+  get [ActionType.Attack]() {
+    return words.attack;
+  },
+  get [ActionType.CreateArmy]() {
+    return words.deployWord;
+  },
+  get [ActionType.EnterDepth]() {
+    return words.spire.order;
+  },
+  get [ActionType.UseSite]() {
+    return words.use;
+  },
 };
 
 const orderOf = ({

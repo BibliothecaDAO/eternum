@@ -4,8 +4,12 @@ import type { PayerKey, PayerSource, usePayer } from "@/shell/value/use-payer";
 import { words } from "@/ui/design-system/kit/words";
 
 const PAYER_NAMES = {
-  realms: words.wallet.realmsWallet,
-  payout: words.wallet.starknetWallet,
+  get realms() {
+    return words.wallet.realmsWallet;
+  },
+  get payout() {
+    return words.wallet.starknetWallet;
+  },
 } as const satisfies Record<PayerKey, string>;
 
 export const starknetPayerOf = ({ key, address }: PayerSource): StarknetPayer => ({
