@@ -3057,11 +3057,14 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
+  private sayRefusalTo(armyId: ID | null, hexCoords: HexPosition, reasonNow: () => string | null): void {
+    this.pointerOrderTip.sayRefusal(hexCoords, () => (this.selectedArmyId() === armyId ? reasonNow() : null));
+  }
+
   private sayWhyRefused(hexCoords: HexPosition): void {
     const armyId = this.selectedArmyId();
     if (armyId === null) return;
-    this.pointerOrderTip.sayRefusal(hexCoords, () => {
-      if (this.selectedArmyId() !== armyId) return null;
+    this.sayRefusalTo(armyId, hexCoords, () => {
       const refusal = this.refusalOf(hexCoords);
       const why = refusal && this.nameOrderAt(hexCoords, refusal);
       return why ? rankedText(why.line) : null;
