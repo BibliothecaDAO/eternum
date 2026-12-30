@@ -4,8 +4,8 @@ import { cornerBadgeOf } from "./badge";
 import type { PlaceDoor } from "./place-bar";
 import { outlinedIn } from "./outlined";
 
-const PHONE = { width: 54, height: 58, icon: 23, iconTop: 4, letters: 12, wordFoot: 6 } as const;
-export const COMPUTER_CORNER = { ...PHONE, width: 74, height: 60, icon: 28, letters: 15 } as const;
+export const PHONE_CORNER = { width: 54, height: 58, icon: 23, iconTop: 4, letters: 12, wordFoot: 6 } as const;
+export const COMPUTER_CORNER = { ...PHONE_CORNER, width: 74, height: 60, icon: 28, letters: 15 } as const;
 
 export interface PlaceCornerOptions {
   corner: Pick<PlaceDoor, "word" | "iconUrl" | "href" | "count" | "isOpen"> & { press: () => void };
@@ -36,7 +36,7 @@ export const placeCornerOf =
         ],
         { key: word, width, height },
       );
-    const { width, height, icon, iconTop, letters, wordFoot } = phone ? PHONE : COMPUTER_CORNER;
+    const { width, height, icon, iconTop, letters, wordFoot } = phone ? PHONE_CORNER : COMPUTER_CORNER;
     const style = { ...type.labelStrong, size: letters, line: letters + 3 };
     const written = text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1 });
     const centred = (node: UiNode, top: number) => row([node], { width, justify: "center", offset: [0, top] });
