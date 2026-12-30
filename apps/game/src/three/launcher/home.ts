@@ -170,7 +170,7 @@ const homeLand = (
     ground: `home-${name}`,
     mood: name === "phone" ? "harbour-phone" : "harbour",
     stops: {
-      shop: { view: (screen) => ({ rest: beforeTheStall(screen) }) },
+      shop: { view: (screen) => ({ rest: beforeTheStall(shop, screen) }) },
       skins: { view: (screen) => ({ rest: stands().skins(screen) }) },
       hall: hall.stop,
       [SPIRE_STOP]: { view: () => intoTheSpire(name, spire) },

@@ -1,14 +1,11 @@
 import type { Pose } from "./camera-pose";
+import type { Spot } from "./grounds";
 import type { PlaceScreen } from "./place";
 
 const SHORT_PHONE = 700;
-const AT_THE_STALL = {
-  desktop: { target: [-5.6, 1.15, 4.7], distance: 13.5, tilt: 58, turn: 16, fov: 24 },
-  phone: { target: [-2.3, -3.45, 9.2], distance: 29, tilt: 70, turn: 14, fov: 24 },
-  shortPhone: { target: [-2.3, -2.7, 9.2], distance: 24, tilt: 70, turn: 14, fov: 24 },
-} as const satisfies Record<string, Pose>;
 
-export const beforeTheStall = ({ phone, height }: PlaceScreen): Pose => {
-  if (!phone) return AT_THE_STALL.desktop;
-  return height < SHORT_PHONE ? AT_THE_STALL.shortPhone : AT_THE_STALL.phone;
+export const beforeTheStall = ([x, z]: Spot, { phone, height }: PlaceScreen): Pose => {
+  if (!phone) return { target: [x + 3, 1.15, z + 0.1], distance: 13.5, tilt: 58, turn: 16, fov: 24 };
+  const short = height < SHORT_PHONE;
+  return { target: [x + 0.1, short ? -2.7 : -3.45, z], distance: short ? 24 : 29, tilt: 70, turn: 14, fov: 24 };
 };
