@@ -112,7 +112,7 @@ export class GameLayers {
   takeChanged(): boolean {
     const { changed } = this;
     this.changed = false;
-    return changed;
+    return changed || (leavingWindows.size > 0 && windowsLeftJustNow(this).length > 0);
   }
 
   surfaceFor(name: GameLayerName): HTMLElement {
@@ -192,7 +192,7 @@ const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) 
       const scaled = scaledPainter(painter, layers.scale);
       if (!next?.comesWhole(scaled)) view.draw(scaled);
     },
-    takeStale: () => view.takeStale() || next !== null,
+    takeStale: () => view.takeStale(),
     advance: (seconds) => view.advance(seconds),
     fit: () => layers.fitSurface(surface),
   });

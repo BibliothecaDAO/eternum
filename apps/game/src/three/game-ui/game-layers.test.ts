@@ -234,18 +234,20 @@ it.each([false, true])(
     gameLayers.resize({ width: 390, height: 844 });
     atDesktop(false);
     const first = openWindowOf(200, undefined, isStill);
-    const leaving = gameLayers.shown[0]!;
     expect(drawn()).toEqual([390, 200]);
     gameLayers.advance(1);
     isPictureComing = true;
     first.close();
     const next = openWindowOf(300, undefined, isStill);
     gameLayers.advance(0.2);
-    leaving.takeStale();
+    gameLayers.takeChanged();
     expect(drawn()).toEqual([390, 200]);
     isPictureComing = false;
-    expect(leaving.takeStale()).toBe(true);
+    expect(gameLayers.takeChanged()).toBe(true);
     expect(drawn()).toEqual([390, 300]);
+    gameLayers.advance(0.2);
+    gameLayers.takeChanged();
+    expect(gameLayers.takeChanged()).toBe(false);
     next.close();
     for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
   },
