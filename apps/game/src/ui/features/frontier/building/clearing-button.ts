@@ -1,7 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { text } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 export interface ClearingEntry {
@@ -21,15 +20,7 @@ export const clearingButton = ({ count, open }: ClearingEntry, look: HudLook) =>
     align: "center",
     justify: "center",
     body: [
-      row(
-        [
-          image(iconUrl("pasture"), 24),
-          column([
-            text(words.clearing.name, look.type.labelStrong, look.tone.ink),
-            text(count, look.type.label, look.tone.gold),
-          ]),
-        ],
-        { align: "center", gap: 6 },
-      ),
+      text(words.clearing.name, look.type.labelStrong, look.tone.ink),
+      text(count, look.type.label, look.tone.gold),
     ],
   });
