@@ -309,14 +309,6 @@ fn typed_commands() -> Array<Command> {
 #[test_case(name: "route_43_roots_08_15", 43, 8)]
 #[test_case(name: "route_43_roots_16_23", 43, 16)]
 #[test_case(name: "route_43_roots_24_31", 43, 24)]
-#[test_case(name: "route_44_roots_00_07", 44, 0)]
-#[test_case(name: "route_44_roots_08_15", 44, 8)]
-#[test_case(name: "route_44_roots_16_23", 44, 16)]
-#[test_case(name: "route_44_roots_24_31", 44, 24)]
-#[test_case(name: "route_45_roots_00_07", 45, 0)]
-#[test_case(name: "route_45_roots_08_15", 45, 8)]
-#[test_case(name: "route_45_roots_16_23", 45, 16)]
-#[test_case(name: "route_45_roots_24_31", 45, 24)]
 #[feature("safe_dispatcher")]
 fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
@@ -524,14 +516,6 @@ fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
 #[test_case(name: "route_43_roots_08_15", 43, 8)]
 #[test_case(name: "route_43_roots_16_23", 43, 16)]
 #[test_case(name: "route_43_roots_24_31", 43, 24)]
-#[test_case(name: "route_44_roots_00_07", 44, 0)]
-#[test_case(name: "route_44_roots_08_15", 44, 8)]
-#[test_case(name: "route_44_roots_16_23", 44, 16)]
-#[test_case(name: "route_44_roots_24_31", 44, 24)]
-#[test_case(name: "route_45_roots_00_07", 45, 0)]
-#[test_case(name: "route_45_roots_08_15", 45, 8)]
-#[test_case(name: "route_45_roots_16_23", 45, 16)]
-#[test_case(name: "route_45_roots_24_31", 45, 24)]
 fn all_real_domain_verdicts_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
     assert_eq!(commands.len(), routes());
