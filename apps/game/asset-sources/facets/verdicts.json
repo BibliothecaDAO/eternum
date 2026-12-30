@@ -787,6 +787,10 @@
     "officialSource": "https://github.com/BibliothecaDAO/account-portal/blob/e1b438f3da7f7573d2c754588d91fb315b77d520/apps/account-portal/src/components/icons/lords.svg",
     "sha256": "b76b505ed14093b21d5c686670789d3f7e581bc3695e07374a2e0e8c90ca921d"
   },
+  "faceted/merge-troops": {
+    "verdict": "beats shipped",
+    "reason": "Two paths join on one shield, distinct from the covered wagon for resources."
+  },
   "faceted/transfer": {
     "verdict": "beats shipped",
     "reason": "Send reads as a single flat sign on stone and paper."

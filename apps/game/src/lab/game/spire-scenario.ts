@@ -1,3 +1,4 @@
+import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { castleAtTheCentre } from "@/testing/frontier/starting-home-facts";
 import { placeRulesFacts } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { installLabGame } from "@/testing/frontier/fixture-game";
@@ -121,7 +122,10 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
     startsAt: SPIRE_DAY_NOW,
     player: "0x111",
     opensOn: site,
-    answer: (command, chain, now) => (command.kind === "EnterDepth" ? enterDepth(command, chain, now) : []),
+    answer: (command, chain, now) =>
+      command.kind === "EnterDepth"
+        ? enterDepth(command, chain, now)
+        : (answerTroopTransfer(command, chain, now) ?? []),
   };
 };
 

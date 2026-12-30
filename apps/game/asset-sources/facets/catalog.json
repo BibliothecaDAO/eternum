@@ -2394,6 +2394,15 @@
       "prompt": "prompts/map-realm-3.txt"
     },
     {
+      "id": "merge-troops",
+      "label": "Merge troops",
+      "family": "Actions",
+      "source": {
+        "kind": "glyph",
+        "sha256": "616500d3732a1e5908ca9a3b377a17e62c6a22ee703253e3ecfdd7566341bde8"
+      }
+    },
+    {
       "id": "transfer",
       "label": "Transfer",
       "family": "Actions",

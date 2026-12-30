@@ -466,13 +466,14 @@ it("merges in one click, with no notice, when the source holds no more Oath slot
   expect(swap).toHaveBeenCalledOnce();
 });
 
-it("keeps partial transfers free of a merge's losses", async () => {
-  const { swap } = render(transferArmies());
+it("shows the lower stamina on a partial merge without losing training", async () => {
+  const store = transferArmies();
+  const { swap } = render(store);
   slide(50);
   expect(amount()).toBe("50");
   expect(loss()).toBeNull();
   expect(confirmButton()).toBeUndefined();
-  expect(host.textContent).not.toContain("→7");
+  expect(host.textContent).toContain(`100/${knightBar(store, 0)}→7`);
   expect(sides()).toEqual([
     ["Knights", "550"],
     ["Knights", "550"],
