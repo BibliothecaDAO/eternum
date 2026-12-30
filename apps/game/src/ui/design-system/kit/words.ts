@@ -361,8 +361,8 @@ function makeWords() {
   const STAMINA = message("kit.STAMINA");
   const staminaReading = (current: number | undefined, max: number | undefined) =>
     message("kit.staminaReading", { current: formatExact(current), max: formatExact(max) });
-  const staminaLabel = (current: number, max: number) =>
-    message("kit.staminaLabel", { STAMINA_TITLE, current: staminaReading(current, max) });
+  const staminaWithReading = (current: string) => message("kit.staminaLabel", { STAMINA_TITLE, current });
+  const staminaLabel = (current: number, max: number) => staminaWithReading(staminaReading(current, max));
   const EMPIRE = message("kit.EMPIRE");
   const REALM = message("kit.REALM");
   const STARKNET_BUNKER = message("kit.STARKNET_BUNKER");
@@ -3542,6 +3542,7 @@ function makeWords() {
     troops: TROOPS,
     stamina: STAMINA,
     staminaReading: staminaReading,
+    staminaWithReading,
     staminaLabel: staminaLabel,
     empire: EMPIRE,
     realm: REALM,

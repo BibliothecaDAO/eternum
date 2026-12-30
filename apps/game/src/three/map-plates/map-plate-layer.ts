@@ -2,7 +2,7 @@ import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
-import type { ID } from "@bibliothecadao/types";
+import { onLanguageChange, type ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
 
 import { hasFallen, letAllFallenGo, letFallenGo, tellFallen } from "../combat/fallen-fighters";
@@ -171,6 +171,7 @@ export class MapPlateLayer {
   private isStillnessAwaited = false;
   private readonly keyShown: ReturnType<typeof openGameView>;
   private isKeyStanding = false;
+  private readonly stopFollowingLanguage: () => void;
   private readonly stopFollowingKey: () => void;
   private readonly stopFollowingFight: () => void;
   private readonly stopFollowingHolds: () => void;
@@ -178,6 +179,10 @@ export class MapPlateLayer {
   constructor(private readonly drawing: MapLabelDrawing) {
     this.shown = openGameView("labels", drawing.style);
     this.keyShown = openGameView("labels", drawing.style);
+    this.stopFollowingLanguage = onLanguageChange(() => {
+      this.forgetFaces();
+      this.contentDirty = true;
+    });
     this.stopFollowingKey = useArmyKeyStore.subscribe(() => this.invalidate());
     this.fight = useFoeBlockStore.getState().block;
     this.stopFollowingFight = useFoeBlockStore.subscribe(({ block }) => {
@@ -347,6 +352,7 @@ export class MapPlateLayer {
     this.placesWithoutLabel.clear();
     this.stopFollowingFight();
     this.stopFollowingHolds();
+    this.stopFollowingLanguage();
     this.stopFollowingKey();
     this.keyShown.close();
     this.shown.close();
