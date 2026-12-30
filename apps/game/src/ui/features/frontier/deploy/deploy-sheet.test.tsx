@@ -378,11 +378,16 @@ describe("the Deploy sheet", () => {
           home: row.entity_id,
           troops: { category, tier: TroopTier.T1 },
         }),
+        128,
       );
     const knight = faceOf(TroopType.Knight);
     const scout = faceOf(TroopType.Paladin);
-    const selectedFace = () =>
-      picturesInFramePlace("sheet", { phone: true }).find((url) => url === knight || url === scout);
+    const selectedFace = () => {
+      const choices = [...host.querySelectorAll("[data-deploy-troop]")];
+      const faces = picturesInFramePlace("sheet", { phone: true }).filter((url) => url === knight || url === scout);
+      expect(faces).toHaveLength(choices.length);
+      return faces[choices.findIndex((choice) => choice.getAttribute("aria-pressed") === "true")];
+    };
     const chosenPlace = () => [
       slotsOffered(host),
       startReading(host),

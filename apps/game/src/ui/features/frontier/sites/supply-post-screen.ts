@@ -2,13 +2,12 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
 import { troopChange } from "../army/army-parts";
 import { receiptLines, type ReceiptView } from "./site-receipt-screen";
-import { TARGET_MARKS } from "./site-marks";
 
 interface StockView {
   icon: IconMeaning;
@@ -37,7 +36,7 @@ const PORTRAIT = 40;
 export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: words.supplyPost.title,
-    banner: { eyebrow: view.site, artUrl: bannerIconUrl(TARGET_MARKS.VeilBoss.icon), painting: "frontier-mist" },
+    lead: text(view.site, look.type.labelStrong, look.tone.gold, { lines: 1, shrink: true }),
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,

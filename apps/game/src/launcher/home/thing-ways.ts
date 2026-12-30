@@ -13,18 +13,18 @@ interface ThingDoor extends Pick<PlaceDoor, "word" | "iconUrl" | "news"> {
 
 type ThingDoors = Record<keyof HomeIsles | "army", ThingDoor>;
 
-export const thingDoorsOf = ({ doors, follow, signIn }: HomeFacts): ThingDoors | null => {
+export const thingDoorsOf = ({ doors, follow, player }: HomeFacts): ThingDoors | null => {
   if (!doors) return null;
   const { skins, shop, season } = doors;
   const leadingTo = ({ word, iconUrl, href, news }: PlaceDoor): ThingDoor =>
-    signIn ? { word, iconUrl } : { word, iconUrl, href, news, press: () => follow(href) };
+    player ? { word, iconUrl, href, news, press: () => follow(href) } : { word, iconUrl };
   return {
     castle: leadingTo(skins),
     army: leadingTo({ ...skins, href: ARMY_SKINS_PATH }),
     spire: {
       word: words.launcherHome.games,
       iconUrl: placePicture("veil"),
-      press: signIn ? undefined : () => follow(GAMES_PATH),
+      press: player ? () => follow(GAMES_PATH) : undefined,
     },
     shop: leadingTo(shop),
     season: leadingTo(season),

@@ -9,6 +9,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { stoodAt } from "@/testing/stood-at";
 import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
@@ -64,8 +65,9 @@ const stand = (facts: Partial<HomeFacts>, screen: (typeof SIZES)[number] = SIZES
   view.show(() => homeScreen({ ...FACTS, ...facts }, screen));
 };
 const links = () => [...surface.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-const press = (word: string) =>
-  [...surface.querySelectorAll("button")].find((each) => each.textContent === word)!.click();
+const buttonsNamed = (word: string) =>
+  [...surface.querySelectorAll("button")].filter((each) => each.textContent === word);
+const press = (word: string) => buttonsNamed(word)[0].click();
 
 beforeEach(() => {
   giveTestPageAnInterfaceSurface();
@@ -178,12 +180,21 @@ it.each(SIZES)("offers one Sign in and disables the islands for a visitor at $wi
   stand({ player: null, purse: null, signIn }, screen);
   expect(surface.querySelectorAll("[data-island]:disabled")).toHaveLength(4);
   expect(surface.querySelectorAll('a[href="/play"]')).toHaveLength(0);
-  expect(
-    [...surface.querySelectorAll("button")].filter((button) => button.textContent === words.app.signIn),
-  ).toHaveLength(1);
+  expect(buttonsNamed(words.app.signIn)).toHaveLength(1);
   press(words.app.signIn);
   expect(signIn).toHaveBeenCalledOnce();
   expect(surface.textContent).not.toContain(formatExact(1_250));
+});
+
+it.each(SIZES)("keeps the islands locked and offers recovery while identity is unavailable at $width", (screen) => {
+  const retry = vi.fn();
+  stand({ player: null, purse: null, failure: { line: failureLine("identity"), retry } }, screen);
+  expect(surface.querySelectorAll("[data-island]:disabled")).toHaveLength(4);
+  expect(links()).not.toContain(FACTS.play.href);
+  expect(links()).not.toContain(DOORS.chat.href);
+  expect(buttonsNamed(words.app.signIn)).toHaveLength(0);
+  press(words.tryAgain);
+  expect(retry).toHaveBeenCalledOnce();
 });
 
 it("tells an attack on a held site, and leads to it", () => {

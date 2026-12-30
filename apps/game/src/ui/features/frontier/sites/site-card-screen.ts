@@ -142,11 +142,16 @@ export const siteCard = (
   const title = siteTitle(card);
   return kitOf(look).frame({
     title,
-    banner: {
-      eyebrow: low ? VEIL_BOSSES[low.boss.kind].name : title.includes(mark.word) ? words.mapView : mark.word,
-      artUrl: bannerIconUrl(mark.icon),
-      painting: card.boss ? "frontier-mist" : "brooding-plains",
-    },
+    lead: low
+      ? text(VEIL_BOSSES[low.boss.kind].name, look.type.labelStrong, look.tone.gold, { lines: 1, shrink: true })
+      : undefined,
+    banner: card.boss
+      ? undefined
+      : {
+          eyebrow: title.includes(mark.word) ? words.mapView : mark.word,
+          artUrl: bannerIconUrl(mark.icon),
+          painting: "brooding-plains",
+        },
     over: low ? [bossHelpButton(openHelp, look)] : undefined,
     closing: { label: words.close, close: card.onClose },
     width,
