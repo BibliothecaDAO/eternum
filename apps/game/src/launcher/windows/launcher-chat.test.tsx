@@ -146,11 +146,9 @@ const standAt = async (at: string, width = 390) => {
     { "*": <PlacesUnderWindows /> },
     { at, width, land: false, ownHistory: true },
   );
-  const [chat, season, link] = [...page.querySelectorAll("button")] as [
-    HTMLButtonElement,
-    HTMLButtonElement,
-    HTMLButtonElement,
-  ];
+  const chat = buttonSaying(page, words.placeBar.chat)!;
+  const season = buttonSaying(page, words.placeBar.season)!;
+  const link = buttonSaying(page, CHAT_PATH)!;
   const isChatShown = () => page.querySelector("[data-chat-pane]") !== null;
   const address = () => page.querySelector("output")!.textContent;
   return { page, chat, season, link, isChatShown, address };
