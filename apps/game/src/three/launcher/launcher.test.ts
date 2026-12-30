@@ -538,14 +538,14 @@ it("stops drawing behind the loading screen and resumes when the cover lifts", a
   try {
     await launcher.goTo(placeOf(() => {}));
     await launcher.waitInTheMist();
-    await vi.waitFor(() => expect(rendered).toHaveBeenCalled());
+    await vi.waitFor(() => expect(rendered).toHaveBeenCalledWith("launcher"));
     document.documentElement.dataset.bootCover = "opening";
     rendered.mockClear();
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
-    expect(rendered).not.toHaveBeenCalled();
+    expect(rendered.mock.calls).toEqual([]);
     delete document.documentElement.dataset.bootCover;
-    await vi.waitFor(() => expect(rendered).toHaveBeenCalled());
+    await vi.waitFor(() => expect(rendered).toHaveBeenCalledWith("launcher"));
   } finally {
     delete document.documentElement.dataset.bootCover;
     launcher.pause();
