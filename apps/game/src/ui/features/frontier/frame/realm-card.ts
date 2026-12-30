@@ -142,6 +142,7 @@ const cardCell = (look: HudLook, cell: CardCell): UiBox => {
     face: "bare",
     chosen: open,
     height: STORE_HEIGHT,
+    pad: [0, 8, 0, 8],
     justify: "center",
     label,
     tip: label,
@@ -161,6 +162,7 @@ const cardCell = (look: HudLook, cell: CardCell): UiBox => {
             cell.reading &&
             text(cell.reading.text, type.label, caption?.color ?? cell.reading.color, { lines: 1 }),
           !open && caption?.sign,
+          open && art("check", 16),
           value !== undefined && text(value, type.strong, valueColor ?? tone.ink, { lines: 1 }),
         ],
         { gap: 8, align: "center" },

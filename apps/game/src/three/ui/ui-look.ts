@@ -243,7 +243,7 @@ const skinLookOf = () => {
     bare: {
       rest: UNDRAWN,
       hover: { ...UNDRAWN, fill: hover },
-      chosen: faces.surface.tab.rest,
+      chosen: faces.surface.tab.chosen,
       off: UNDRAWN,
     },
     hover,
