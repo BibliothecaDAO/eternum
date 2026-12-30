@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sizeWithin } from "@/three/ui/ui-layout";
+import { nonEmpty } from "@/testing/non-empty";
 import { screen } from "@/testing/screen";
 import { measureWithServedLetters } from "@/testing/served-letters";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
@@ -104,6 +105,16 @@ const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["create
     scope.setLabel({ entityId: at + 1, position: getWorldPositionForHex(hex).setY(rise), plate });
   });
 
+const tilePicker =
+  (layer: MapPlateLayer, camera: PerspectiveCamera, width: number, height: number) => (x: number, y: number) => {
+    const caster = new Raycaster();
+    caster.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
+    const { origin, direction } = caster.ray;
+    const ground = origin.clone().addScaledVector(direction, -origin.y / direction.y);
+    const { col, row } = getHexForWorldPosition(layer.thingHitBy(caster.ray) ?? ground);
+    return `${col},${row}`;
+  };
+
 describe.each([
   [360, 740],
   [844, 390],
@@ -141,14 +152,7 @@ describe.each([
       scope.clear();
       stand(shown, scope);
       layer.update(camera, width, height);
-      const tileAt = (x: number, y: number) => {
-        const caster = new Raycaster();
-        caster.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
-        const { origin, direction } = caster.ray;
-        const ground = origin.clone().addScaledVector(direction, -origin.y / direction.y);
-        const { col, row } = getHexForWorldPosition(layer.thingHitBy(caster.ray) ?? ground);
-        return `${col},${row}`;
-      };
+      const tileAt = tilePicker(layer, camera, width, height);
       const say = (fault: string) => faults.push(`${distance.toFixed(1)}: ${fault}`);
       const plates = layer.platesOnScreen();
       const forms = plates.map(shapeOf);
@@ -191,7 +195,7 @@ describe.each([
   });
 });
 
-it("keeps a full count between two armies in front at the closest zoom", () => {
+it("keeps the rear count full at centre and readable on its own tile throughout a pan", () => {
   const width = 1440;
   const height = 900;
   const { layer } = layerOnAPage(width, height);
@@ -203,6 +207,18 @@ it("keeps a full count between two armies in front at the closest zoom", () => {
   const [among] = layer.platesOnScreen();
   const count = mapLabelDrawing("frontier").faceOf(rear.plate, "token", false);
   expect(among).toMatchObject(sizeWithin(count, Infinity));
+  const tileAt = tilePicker(layer, camera, width, height);
+  const pan = Array.from({ length: 33 }, (_, step) => step / 4 - 4);
+  for (const x of nonEmpty(pan)) {
+    camera.position.x = x;
+    camera.updateMatrixWorld();
+    layer.update(camera, width, height);
+    const [label] = nonEmpty(layer.platesOnScreen());
+    expect(label.height).toBeGreaterThanOrEqual(18);
+    for (const edge of [label.x + ROUNDED_CORNER, label.x + label.width - ROUNDED_CORNER]) {
+      expect(tileAt(edge, label.y + label.height / 2)).toBe(`${rear.hex.col},${rear.hex.row}`);
+    }
+  }
   layer.dispose();
   vi.unstubAllGlobals();
 });

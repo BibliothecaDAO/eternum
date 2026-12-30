@@ -674,19 +674,41 @@ export class MapPlateLayer {
     const reach = Math.max(TILE_SIDE_END, 1 - hexes / Math.sqrt(3));
     const top = Math.max(LEAST_TOP_WITH_A_FACE, position.y - OUTLINES[plate.kind].overTop);
     const ownFace = at(0, 0, top * FREE_FROM[plate.kind]);
-    const blocked = [-1, 1].some((side) => {
+    const halfTile = (HEX_SIZE * Math.sqrt(3)) / 2;
+    const space = (side: number) => {
+      const border = side * halfTile;
+      const tile = roomBeside(at(border, -TILE_SIDE_END), at(border, TILE_SIDE_END), middle, side, size.height);
       const kind = this.takenTiles.get(tileKeyOf(position, side, 1));
-      if (!kind) return false;
-      const inside = side * ((HEX_SIZE * Math.sqrt(3)) / 2 - OUTLINES[kind].halfWidth);
-      const gap = (rise: number) => side * (at(inside, NEXT_ROW, rise).x - middle.x);
-      return Math.min(gap(0), gap(ARMY_MODEL_TOP)) < size.width / 2 + ROOM_IN_TILE;
-    });
+      if (!kind) return tile;
+      const camera = this.drawn.matrixWorld.elements;
+      const dx = camera[12]! - position.x - border;
+      const dz = camera[14]! - position.z - HEX_SIZE * NEXT_ROW;
+      const { halfWidth } = OUTLINES[kind];
+      const tangent = Math.atan2(dx, dz) - side * Math.acos(Math.min(1, halfWidth / Math.hypot(dx, dz)));
+      const inside = border + halfWidth * Math.sin(tangent);
+      const depth = NEXT_ROW + (halfWidth * Math.cos(tangent)) / HEX_SIZE;
+      const unit = roomBeside(at(inside, depth, ARMY_MODEL_TOP), at(inside, depth), middle, side, size.height);
+      return { top: Math.min(tile.top, unit.top), bottom: Math.min(tile.bottom, unit.bottom) };
+    };
+    const left = space(-1);
+    const right = space(1);
+    const blocked = Math.min(left.top, right.top) < size.width / 2 + ROOM_IN_TILE;
     const lowest = blocked ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
     const edge = at(0, reach).y;
     const highest = Math.max(at(0, -reach).y, ownFace.y);
     const roomAcross = radius * Math.sqrt(3) - 2 * ROOM_IN_TILE;
     const roomAbove = Math.min(edge, lowest) - highest;
     const fit = Math.min(1, roomAbove / size.height, roomAcross / size.width);
+    if (blocked && plate.kind === "army") {
+      const across = left.bottom + right.bottom;
+      const narrowing = across - left.top - right.top;
+      const between = Math.min(1, across / (size.width + narrowing), (middle.y - highest) / size.height);
+      if (between > fit && between > 0) {
+        const half = (size.width * between) / 2;
+        const x = middle.x + Math.max(half - left.top, Math.min(0, right.top - half));
+        return { foot: { x, y: middle.y }, fit: between };
+      }
+    }
     const foot = { x: middle.x, y: Math.min(edge, lowest) };
     if (plate.kind === "army") foot.y = Math.max(foot.y, Math.ceil(highest) + size.height);
     return { foot, fit };
@@ -761,6 +783,21 @@ export class MapPlateLayer {
     return true;
   }
 }
+
+const roomBeside = (
+  head: { x: number; y: number },
+  base: { x: number; y: number },
+  middle: { x: number; y: number },
+  side: number,
+  height: number,
+) => {
+  const gap = (y: number) => {
+    const along = Math.min(1, Math.max(0, (y - head.y) / (base.y - head.y)));
+    return side * (head.x + along * (base.x - head.x) - middle.x);
+  };
+  const bottom = gap(middle.y);
+  return { bottom, top: Math.min(bottom, gap(middle.y - height)) };
+};
 
 const rectOf = ({ foot, halfWidth, above, below }: StandingUnit): Rect => ({
   x: foot.x - halfWidth,
