@@ -757,10 +757,10 @@ const TURN_BUILDING = "Turn the building";
 const places = {
   nearby: (percent: string) => `${percent} from places near it`,
   givesNone: "No building near it to help",
-  strength: "Strength now",
-  fill: (pets: number) => `Fill with ${formatCount(pets, { one: "pet", other: "pets" })}`,
-  housing: "Moving…",
-  notHoused: "The pet could not move in",
+  strength: "Boost",
+  fill: (pets: number) => `Add ${formatCount(pets, { one: "pet", other: "pets" })}`,
+  housing: "Adding…",
+  notHoused: "Could not add pet.",
   freePets: "Beat beasts on the map to free pets",
   pets: ({ taken, rooms }: { taken: number; rooms: number }) => `Pets: ${taken} of ${rooms}`,
   fish: ({ taken, rooms }: { taken: number; rooms: number }) => `Fish: ${taken} of ${rooms}`,
@@ -769,6 +769,15 @@ const places = {
   dislikes: (names: readonly string[]) => `Dislikes: ${names.join(", ")}`,
   castle: "Castle",
   outerWall: "Outer wall",
+};
+const clearingRings = (hollow: boolean, rings: readonly number[]) => {
+  const numbered = rings.filter((ring) => ring !== 4);
+  const listed = numbered.join(", ");
+  const parts = [
+    ...(numbered.length === 1 ? [`Ring ${listed}`] : numbered.length > 1 ? [`Rings ${listed}`] : []),
+    ...(rings.includes(4) ? ["The Dark"] : []),
+  ];
+  return `${layerName(hollow ? 2 : 0)} · ${parts.join(", ")}`;
 };
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
@@ -3540,19 +3549,17 @@ const en = {
   turn: TURN,
   turnBuilding: TURN_BUILDING,
   clearing: {
-    name: "Clearing",
-    title: "Clearing in the Mist",
-    meadow: "Meadow",
+    name: "Pet collection",
+    meadow: "View pets",
     freed: "Freed this season",
     next: (pet: string, day: number) => `Defeat ${pet} in the ${layerName(1)} on Day ${day}.`,
-    ended: `No more visits to this ${layerName(1)} this season.`,
-    rings: (hollow: boolean, rings: readonly number[]) =>
-      `${layerName(hollow ? 2 : 0)} · ${rings.map((r) => (r === 4 ? "Dark" : r)).join(", ")}`,
+    ended: `Does not appear in the ${layerName(1)} again this season.`,
+    rings: clearingRings,
     family: (name: string) => name.charAt(0).toUpperCase() + name.slice(1),
     complete: (count: number, family: string, gain: string) =>
       `Free all ${count} in ${family} for ${gain} to all buildings.`,
-    strength: (pet: string, gain: string) => `${pet}   ·   ${gain} Pasture strength`,
-    summary: (count: string, gain: string) => `${count}   ·   ${gain} to all buildings`,
+    strength: (pet: string, gain: string) => `${pet} · ${gain} Pasture boost`,
+    summary: (count: string, gain: string) => `${count} · ${gain} to all buildings`,
     waiting: (count: number) => `${count} waiting`,
     count: (count: number, total: number) => `${count} / ${total}`,
   },
