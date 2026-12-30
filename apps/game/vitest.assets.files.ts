@@ -3,7 +3,7 @@
  * out of the main suite (they were half of its time).
  */
 export const ASSET_CHECK_FILES = [
-  "src/audio/config/sound-files.test.ts",
+  "build/sound-files.test.ts",
   "src/three/terrain/terrain-prop-pool-capacity.test.ts",
   "src/three/characters/ships/ship-design.test.ts",
   "src/three/constants/army-plate-height.test.ts",
