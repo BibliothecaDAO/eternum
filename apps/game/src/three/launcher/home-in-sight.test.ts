@@ -1,4 +1,4 @@
-import { Group, Scene } from "three";
+import { Group, PerspectiveCamera, Scene, Vector3 } from "three";
 import { expect, it, vi } from "vitest";
 import { homeScreen } from "@/launcher/home/home-screen";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -8,8 +8,10 @@ import { areApart, stoodAt } from "@/testing/stood-at";
 import { appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
+import { TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
+import { setCameraToPose } from "./camera-pose";
 import { islandsFor } from "./grounds";
-import { type HomeIsles, homeStand } from "./home-isles";
+import { type HomeIsles, homeStand, RACE_ISLES } from "./home-isles";
 import { standThings } from "./things";
 
 it.each(
@@ -52,6 +54,17 @@ it.each(
   expect(signs.map((sign) => sign.dataset.island)).toEqual(["spire", "season", "castle", "shop"]);
   expect(surface.querySelectorAll("[data-island]:disabled")).toHaveLength(locked ? 4 : 0);
   const foot = stoodAt(surface.querySelector<HTMLElement>('[role="navigation"]')!);
+  if (width > height) {
+    const camera = new PerspectiveCamera(pose.fov, width / height);
+    setCameraToPose(camera, pose);
+    camera.updateMatrixWorld();
+    const groundRow = (x: number, z: number) =>
+      ((1 - new Vector3(x, TERRAIN_GROUND_HEIGHT, z).project(camera).y) * height) / 2;
+    const [shop, street, radius] = islands.isles.shop;
+    expect(groundRow(shop + radius, street)).toBeLessThan(foot.top);
+    const [race, far, shore, length] = RACE_ISLES.phone;
+    expect(groundRow(race - length - shore, far)).toBeGreaterThan(height);
+  }
   const boxes = signs.map(stoodAt);
   for (const box of nonEmpty(boxes)) {
     expect(box.foot - box.top).toBeCloseTo(44);

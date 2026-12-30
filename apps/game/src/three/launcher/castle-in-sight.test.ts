@@ -17,7 +17,7 @@ import type { SkinAction, SkinsView } from "@/launcher/skins/use-skins-view";
 
 const { castleStand, soldierStands, soldierSize, frame } = wardrobeStand("phone");
 const CASTLE = { width: 3.6, height: 6, z: castleStand.at[1] };
-const AS_NEAR_AS_IT_COMES = { castleHeight: 0, castleZ: CASTLE.z, keptClear: 300 };
+const AS_NEAR_AS_IT_COMES = { castleHeight: 0, castleZ: CASTLE.z, keptClear: 300, right: 0 };
 const HALF_A_SOLDIER = 0.26 * soldierSize;
 const SCREENS: PlaceScreen[] = [
   { width: 360, height: 590, phone: true },
@@ -64,7 +64,9 @@ const castleRows = (camera: PerspectiveCamera, { height }: PlaceScreen) => {
 
 const castleOver = (action: SkinAction, screen: PlaceScreen) => {
   let panel = 0;
-  const keepClear = (height: number) => {
+  let right = 0;
+  const keepClear = (height: number, width: number) => {
+    right = width;
     panel = height;
   };
   const links = { linkWallet: pick, open: pick, keepClear };
@@ -72,26 +74,31 @@ const castleOver = (action: SkinAction, screen: PlaceScreen) => {
   const pose = poseFraming(
     frame,
     "castle",
-    { castleHeight: CASTLE.height, castleZ: CASTLE.z, keptClear: panel },
+    { castleHeight: CASTLE.height, castleZ: CASTLE.z, keptClear: panel, right },
     screen,
   );
   const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 500);
   setCameraToPose(camera, pose);
   camera.updateMatrixWorld();
   const { spire, foot } = castleRows(camera, screen);
+  const edge = new Vector3(CASTLE.width / 2, 0, CASTLE.z).project(camera);
+  expect(((1 + edge.x) / 2) * screen.width).toBeLessThan(screen.width - right);
   return { spire, foot, panelTop: screen.height - panel, height: foot - spire };
 };
 
-it.each(SCREENS)("keeps the castle whole between the head and the panel at $width by $height", (screen) => {
-  giveTestPageAnInterfaceSurface();
-  const { top, headHeight } = placeMeasures(true);
-  for (const action of [SIGN_IN, DEVICE_LIMIT]) {
-    const { spire, foot, panelTop } = castleOver(action, screen);
-    expect(spire).toBeGreaterThan(top + headHeight);
-    expect(foot).toBeLessThan(panelTop);
-  }
-  expect(castleOver(SIGN_IN, screen).height).toBeGreaterThan(80);
-});
+it.each([...SCREENS, { width: 844, height: 390, phone: true }, { width: 568, height: 320, phone: true }])(
+  "keeps the castle whole between the head and the panel at $width by $height",
+  (screen) => {
+    giveTestPageAnInterfaceSurface();
+    const { top, headHeight } = placeMeasures(true);
+    for (const action of [SIGN_IN, DEVICE_LIMIT]) {
+      const { spire, foot, panelTop } = castleOver(action, screen);
+      expect(spire).toBeGreaterThan(top + headHeight);
+      expect(foot).toBeLessThan(panelTop);
+    }
+    expect(castleOver(SIGN_IN, screen).height).toBeGreaterThan(80);
+  },
+);
 
 it.each(SCREENS)("keeps all three soldiers on a page $width by $height when Skins opens on the army", (screen) => {
   const pose = poseFraming(frame, "army", AS_NEAR_AS_IT_COMES, screen);

@@ -34,7 +34,7 @@ interface SkinsFacts {
 
 interface SkinsLinks {
   linkWallet: () => void;
-  keepClear: (height: number) => void;
+  keepClear: (height: number, right: number) => void;
   open: (path: string) => void;
 }
 
@@ -309,7 +309,9 @@ const wardrobe = (
       ? accountNotice(action.prompt, links.open, inside)
       : nameLine(view, facts, links, inside, screen),
   ];
-  const most = room.foot - room.top - placeMeasures(screen.phone).leastInSight - OVER_PANEL;
+  const beside = screen.phone && screen.width > screen.height;
+  const most = room.foot - room.top - (beside ? 0 : placeMeasures(screen.phone).leastInSight + OVER_PANEL);
+  const cards = strip(view, inside, screen);
   const whole = panel({
     face: "pane",
     section: true,
@@ -319,11 +321,12 @@ const wardrobe = (
     pad: layout.pad,
     maxHeight: most,
     gap: layout.gap,
-    body: [column(contents, { gap: layout.gap, scroll: {} }), strip(view, inside, screen)],
+    body: [column([...contents, beside && cards], { gap: layout.gap, scroll: {} }), !beside && cards],
   });
   const top = room.foot - heightWithin(whole, width);
-  links.keepClear(screen.height - top + OVER_PANEL);
-  return { ...whole, offset: [(screen.width - width) / 2, top] };
+  const right = beside ? width + placeMeasures(screen.phone).side : 0;
+  links.keepClear(screen.height - (beside ? room.foot : top) + OVER_PANEL, right);
+  return { ...whole, offset: [beside ? screen.width - right : (screen.width - width) / 2, top] };
 };
 
 const atTheCastle = (facts: SkinsFacts, links: SkinsLinks, screen: PlaceScreen, room: PlaceRoom): UiChildren => {

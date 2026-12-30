@@ -37,7 +37,7 @@ export const SkinsView = () => {
       {
         linkWallet: () => ways.follow(WALLET_PATH),
         open: ways.follow,
-        keepClear: (height) => place?.keepClear(height + (screen.footInset ?? 0)),
+        keepClear: (height, right) => place?.keepClear(height + (screen.footInset ?? 0), right),
       },
       screen,
     ),
