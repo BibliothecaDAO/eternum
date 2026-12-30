@@ -2364,6 +2364,8 @@ const ACCOUNT_DELETION_WORDS = {
 } as const;
 
 const CONFIRM_ONCE = "Confirm once with your passkey. This moves no money.";
+export const CONTROLLER_MIGRATION_HOST = "controller.realms.party";
+
 const WALLET_WORDS = {
   holdings: "Holdings",
   convert: "Convert",
@@ -2385,11 +2387,11 @@ const WALLET_WORDS = {
   controllerShop: "Controller is no longer supported. Pay with another wallet.",
   controllerRefused: "Controller is no longer supported. Use another wallet.",
   controllerAssets: "Move from Controller",
-  controllerDestination: "Copy your new wallet address, then paste it on controller.realms.party.",
+  controllerDestination: `Copy your new wallet address, then paste it on ${CONTROLLER_MIGRATION_HOST}.`,
   controllerNFTs: "If you have NFTs, link a Starknet wallet. The Realms wallet cannot send NFTs out.",
   controllerTokens: "Send tokens only. The Realms wallet cannot send NFTs out.",
-  migrationSite: "controller.realms.party",
-  migrate: "Open controller.realms.party",
+  migrationSite: CONTROLLER_MIGRATION_HOST,
+  migrate: `Open ${CONTROLLER_MIGRATION_HOST}`,
   changePayout: "Change wallet",
   extension: "extension",
   getWallet: (name: string) => `Get ${name}`,

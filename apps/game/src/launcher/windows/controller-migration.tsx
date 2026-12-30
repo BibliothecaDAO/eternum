@@ -4,14 +4,15 @@ import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { text } from "@/three/ui/ui-node";
 import { button, TYPE, TONE } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { words } from "@/ui/design-system/kit/words";
+import { CONTROLLER_MIGRATION_HOST, words } from "@/ui/design-system/kit/words";
 
 import { useWalletCopy } from "./wallet-tokens-window";
 import { smallWindow, windowBanner } from "./small-window";
 import { wholeAddress } from "./whole-address";
 import { useSmallWindow } from "./window-slot";
 
-export const openMigration = () => window.open("https://controller.realms.party/", "_blank", "noopener,noreferrer");
+export const openMigration = () =>
+  window.open(`https://${CONTROLLER_MIGRATION_HOST}/`, "_blank", "noopener,noreferrer");
 
 const move = () => {
   openMigration();
