@@ -32,10 +32,9 @@ const LENS_GAP = 8;
 const OUTCOME_TINTS = { good: "good", bad: "bad", neutral: "muted" } as const;
 
 export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
-  const lenses = view.lens ? lensTabs(view.lens, space.look) : undefined;
-  const standing = feedFrame(view, space, [column([lenses, column([])], { gap: LENS_GAP })]);
-  const room = space.height - heightWithin(standing, space.width);
-  return feedFrame(view, space, [column([lenses, storiesOf(view, space.look, room)], { gap: LENS_GAP })]);
+  const standing = feedFrame(view, space, [column([])]);
+  const height = space.height - heightWithin(standing, space.width);
+  return feedFrame(view, space, [feedBody(view, { ...space, height })]);
 };
 
 export const feedBody = (view: FeedView, { width, height, look }: FrameSpace): UiBox => {

@@ -3,7 +3,7 @@ import { formatAmount } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import type { HudSurface } from "../hud/frontier-nav";
-import { useHudPlaces } from "../hud/hud-places";
+import { channelBadge, chatAndFeed, useHudPlaces } from "../hud/hud-places";
 import { achievementBadge } from "../achievements/new-steps";
 import { menuPage, type MenuTile } from "./menu-page";
 
@@ -73,17 +73,15 @@ export const usePlaceViews = (input: PlacesInput) => {
   const { tiles, chat, opens } = useEntries(input);
   const { surface, desktop, openSurface } = input;
   const expanded = surface === "chat" || surface === "feed";
-  const updates = (chat.count ?? 0) + input.feedUnread;
+  const badge = channelBadge(chat.count ?? 0, input.feedUnread);
   const chatView: PlaceView = {
     key: "chat",
-    label: chat.label,
+    label: chatAndFeed(),
     spoken: chat.ariaLabel,
     current: false,
     expanded,
     press: () => openSurface(expanded ? null : "chat"),
-    count: updates
-      ? { value: formatAmount(updates), label: input.feedUnread ? words.unreadUpdates(updates) : chat.countLabel }
-      : undefined,
+    count: badge && { value: badge.word, label: badge.label },
   };
   const places: PlaceView[] = [];
   if (desktop) {

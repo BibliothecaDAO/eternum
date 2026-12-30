@@ -33,8 +33,6 @@ export const FeedInChat = ({ onClose }: { onClose: () => void }) => {
         title: words.events.feed,
         close: onClose,
         feed: ({ width, height, phone }) => feedBody(view, { width, height, look: matchLook("frontier", phone) }),
-        list: () => [],
-        foot: () => [],
       }}
     />
   );
