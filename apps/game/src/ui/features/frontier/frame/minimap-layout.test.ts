@@ -39,7 +39,7 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   const [frame, ...tilesAfterFrame] = card.children;
   expect(frame?.kind === "box" && frame.paint?.hexagon).toBe(true);
   expect(tilesAfterFrame).toHaveLength(layout.terrain.length + 15);
-  for (const [index, badge] of tilesAfterFrame.slice(layout.terrain.length).entries()) {
+  for (const [index, badge] of nonEmpty(tilesAfterFrame.slice(layout.terrain.length).entries())) {
     const sign = layout.signs[index]!;
     const cell = layout.terrain.find(({ tile }) => tile === sign.tile)!;
     expect(sign.at).toEqual(cell.at);

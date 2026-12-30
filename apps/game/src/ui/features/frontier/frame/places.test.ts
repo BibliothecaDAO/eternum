@@ -7,6 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { languages } from "@bibliothecadao/types";
 import { chooseLanguage } from "@/language";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
+import { nonEmpty } from "@/testing/non-empty";
 import { PENNANT } from "@/three/game-ui/frame-places";
 import { cutOf, drawPicture } from "@/three/ui/ui-pen";
 import { UiView } from "@/three/ui/ui-view";
@@ -121,7 +122,7 @@ const checkPennants = (width: number) => {
   Object.defineProperty(surface, "clientWidth", { value: width });
   const view = new UiView(surface, kitOf(look).viewStyle);
   try {
-    for (const target of places) {
+    for (const target of nonEmpty(places)) {
       for (const selected of [false, true]) {
         const tools = places.map((place) => ({ ...place, current: selected && place === target }));
         view.show((available) => placeDoors(look, tools, available));
