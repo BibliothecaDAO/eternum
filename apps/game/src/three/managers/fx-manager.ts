@@ -2,15 +2,15 @@ import { formatExact, type ID } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
 import type { Rect } from "../map-plates/map-plate-layout";
-import type { HudLook } from "../ui/hud-look";
+import { lossTint, type HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
 import type { UiBox } from "../ui/ui-node";
-import { WorldWords } from "../world-words";
+import { type WordMotion, WorldWords } from "../world-words";
 
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
-const APPEARS_BY = 0.15;
-const CLIMB = 14;
+const IMPACT_SECONDS = 0.3;
+const HEAVY_LOSS = 2_000;
 
 export interface TroopNumberPlace {
   mine: boolean;
@@ -18,8 +18,11 @@ export interface TroopNumberPlace {
 }
 
 interface TroopChange extends TroopNumberPlace {
+  startingCounts: Map<number | undefined, number>;
   diff: number;
   age: number;
+  impact: number;
+  motion: WordMotion;
 }
 
 export interface FoughtTroops {
@@ -40,19 +43,35 @@ export interface FightLoss {
 
 const goneShare = (age: number): number => Math.max(age - RISES_FOR, 0) / FADES_FOR;
 
-const strengthAt = (age: number): number => Math.min(1, age / APPEARS_BY, 1 - goneShare(age));
+function moveNumber({ age, motion, impact }: TroopChange, still: boolean): void {
+  motion.strength = 1 - goneShare(age);
+  if (still) {
+    motion.lift = 0;
+    motion.scale = 1;
+    return;
+  }
+  const time = Math.min(1, age / RISES_FOR);
+  const strike = Math.min(1, age / IMPACT_SECONDS);
+  motion.lift = (14 + 20 * impact) * time * (2 - time);
+  motion.scale = 1 + (0.2 + 0.2 * impact) * (1 - strike) ** 2 * Math.cos(2 * Math.PI * strike);
+}
 
-const liftAt = (age: number): number => CLIMB * Math.min(age / RISES_FOR, 1);
-
-const tintOf = ({ diff, mine }: TroopChange) => (mine && diff > 0 ? "good" : "ink");
+function troopTint(look: HudLook, { diff, mine, startingCounts }: TroopChange) {
+  if (diff > 0) return mine ? look.tone.good : look.tone.ink;
+  let before = 0;
+  for (const count of startingCounts.values()) before += count;
+  return lossTint(-diff / before);
+}
 
 const troopChangeFace =
   (change: TroopChange) =>
   (look: HudLook): UiBox => {
-    const { diff, age } = change;
+    const { diff, impact } = change;
     const words = diff > 0 ? `+${formatExact(diff)}` : `-${formatExact(-diff)}`;
+    const tint = troopTint(look, change);
+    const size = Math.round(16 + impact * (look.phone ? 12 : 16));
     return {
-      ...kitOf(look).floating(words, tintOf(change), { strength: strengthAt(age) }),
+      ...kitOf(look).floating(words, tint, { size }),
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     };
   };
@@ -72,17 +91,26 @@ export class FXManager {
     if (!visible) this.words.clear();
   }
 
-  public update(deltaTime: number, camera: Camera): void {
+  public update(deltaTime: number, camera: Camera, reducedMotion: boolean): void {
     for (const [key, change] of this.changes) {
       change.age += deltaTime;
       if (goneShare(change.age) >= 1) this.end(key);
-      else if (this.visible) this.words.say(key, change.at, troopChangeFace(change), liftAt(change.age));
+      else if (this.visible) {
+        moveNumber(change, reducedMotion);
+        if (!this.words.has(key)) this.words.say(key, change.at, troopChangeFace(change), change.motion);
+      }
     }
     this.words.follow(camera);
   }
 
-  public playTroopDiffFx(entityId: ID, diff: number, place: TroopNumberPlace): void {
-    this.raise(entityId, diff + this.takeFromFights(entityId, -diff), place);
+  public playTroopDiffFx(
+    entityId: ID,
+    { before, after, slot }: FoughtTroops & { slot?: number },
+    place: TroopNumberPlace,
+  ): void {
+    const diff = after - before;
+    const told = this.takeFromFights(entityId, -diff);
+    this.raise(entityId, diff + told, before - told, place, slot);
   }
 
   public troopsBeforeBlow(entityId: ID): FoughtTroops | undefined {
@@ -102,7 +130,7 @@ export class FXManager {
     return {
       blow: (step) => {
         blowLanded();
-        this.raise(entityId, -loss, { ...place, at: place.at.clone().add(step) });
+        this.raise(entityId, -loss, troops.before, { ...place, at: place.at.clone().add(step) });
       },
       over: () => {
         blowLanded();
@@ -132,12 +160,25 @@ export class FXManager {
     return taken;
   }
 
-  private raise(entityId: ID, diff: number, { mine, at }: TroopNumberPlace): void {
+  private raise(entityId: ID, diff: number, before: number, { at, mine }: TroopNumberPlace, slot?: number): void {
     if (diff === 0) return;
     const key = `troops:${entityId}`;
     const shown = this.changes.get(key);
-    const sameMoment = shown?.age === 0 ? shown.diff : 0;
-    this.changes.set(key, { diff: sameMoment + diff, mine, at: at.clone(), age: 0 });
+    const sameMoment = shown?.age === 0 ? shown : undefined;
+    const total = (sameMoment?.diff ?? 0) + diff;
+    this.end(key);
+    if (!total) return;
+    const startingCounts = sameMoment?.startingCounts ?? new Map<number | undefined, number>();
+    if (!startingCounts.has(slot)) startingCounts.set(slot, before);
+    this.changes.set(key, {
+      diff: total,
+      startingCounts,
+      mine,
+      at: at.clone(),
+      age: 0,
+      impact: Math.sqrt(Math.min(1, Math.max(0, -total) / HEAVY_LOSS)),
+      motion: { lift: 0, scale: 1, strength: 1 },
+    });
   }
 
   private end(key: string): void {

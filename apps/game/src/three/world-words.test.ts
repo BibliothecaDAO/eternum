@@ -102,37 +102,82 @@ it("names the building under the pointer, as the playtest reads it", () => {
 });
 
 const HERE = new Vector3();
-const MINE = { mine: true, at: new Vector3() };
-const THEIRS = { mine: false, at: new Vector3() };
+const HOME = { mine: true, at: HERE };
+const FOE = { mine: false, at: HERE };
 
-it("writes a loss as strongly on either side, and the player's own gain in green", () => {
+it("colours the same loss from yellow to red by the fraction lost, keeping only friendly gains green", () => {
   const look = hudLook("frontier", false);
   const say = vi.spyOn(WorldWords.prototype, "say");
   const effects = new FXManager();
-  effects.playTroopDiffFx(1, -102, { mine: true, at: new Vector3() });
-  effects.playTroopDiffFx(2, -102, { mine: false, at: new Vector3() });
-  effects.playTroopDiffFx(3, 102, { mine: true, at: new Vector3() });
-  effects.update(0.5, camera);
+  effects.fightTells(1, { before: 1000, after: 900 }, HOME).blow(HERE);
+  effects.fightTells(2, { before: 200, after: 100 }, FOE).blow(HERE);
+  effects.playTroopDiffFx(3, { before: 100, after: 0 }, FOE);
+  effects.playTroopDiffFx(4, { before: 0, after: 100 }, HOME);
+  effects.playTroopDiffFx(5, { before: 500, after: 1000 }, FOE);
+  effects.update(0.5, camera, false);
   const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
   effects.destroy();
-  expect(tints).toEqual([look.tone.ink, look.tone.ink, look.tone.good]);
+  const channels = tints.slice(0, 3).map((color) => color.slice(0, 3).map((value) => Math.round(value * 255)));
+  expect(channels).toEqual([
+    [255, 225, 77],
+    [255, 154, 67],
+    [255, 64, 53],
+  ]);
+  expect(tints.slice(3)).toEqual([look.tone.good, look.tone.ink]);
 });
+
+it.each([
+  {
+    source: "two guard slots",
+    changes: [
+      { before: 40, after: 30, slot: 0 },
+      { before: 1000, after: 940, slot: 1 },
+      { before: 940, after: 900, slot: 1 },
+    ],
+    before: 1040,
+    after: 930,
+  },
+  {
+    source: "one army",
+    changes: [
+      { before: 1000, after: 500 },
+      { before: 500, after: 100 },
+    ],
+    before: 1000,
+    after: 100,
+  },
+])(
+  "counts each starting force once across consecutive losses from $source before a frame",
+  ({ changes, before, after }) => {
+    const effects = new FXManager();
+    const say = vi.spyOn(WorldWords.prototype, "say");
+    for (const change of changes) effects.playTroopDiffFx(1, change, HOME);
+    effects.fightTells(2, { before, after }, FOE).blow(HERE);
+    effects.update(0.1, camera, false);
+    const look = hudLook("frontier", false);
+    const losses = say.mock.calls.map(([, , face]) => face(look).children[0] as UiText);
+    effects.destroy();
+    const expected = String(after - before);
+    expect(losses.map((loss) => loss.text)).toEqual([expected, expected]);
+    expect(losses[0]!.color).toEqual(losses[1]!.color);
+  },
+);
 
 it("writes a loss in front of the plates, stepped aside from the one in its way, and lets it climb without another step", () => {
   const free = new FXManager();
   const shown = (effects: FXManager, seconds: number) => {
-    effects.update(seconds, camera);
+    effects.update(seconds, camera, false);
     drawInterfaceFrame();
     const { x, y } = placeOf("[data-troop-change]");
     return { x: x * gameLayers.scale, y: y * gameLayers.scale };
   };
-  free.playTroopDiffFx(1, -250, MINE);
-  const over = shown(free, 0.2);
+  free.playTroopDiffFx(1, { before: 2000, after: 1750 }, HOME);
+  const over = shown(free, 0.3);
   free.destroy();
   const plate = { x: over.x - 10, y: over.y, width: 64, height: 24 };
   const inItsWay = new FXManager(() => [plate]);
-  inItsWay.playTroopDiffFx(1, -250, MINE);
-  const beside = shown(inItsWay, 0.2);
+  inItsWay.playTroopDiffFx(1, { before: 2000, after: 1750 }, HOME);
+  const beside = shown(inItsWay, 0.3);
   const later = shown(inItsWay, 1);
   const depth = Number(said("[data-troop-change]")!.closest<HTMLElement>("[data-game-layer]")!.style.zIndex);
   inItsWay.destroy();
@@ -145,11 +190,11 @@ it("writes a loss in front of the plates, stepped aside from the one in its way,
 
 it("ends an army's last change of troops when its next one comes, and leaves another army's", () => {
   const effects = new FXManager();
-  effects.playTroopDiffFx(1, -325, MINE);
-  effects.playTroopDiffFx(2, -667, THEIRS);
-  effects.update(1, camera);
-  effects.playTroopDiffFx(1, -102, MINE);
-  effects.update(0.5, camera);
+  effects.playTroopDiffFx(1, { before: 2000, after: 1675 }, HOME);
+  effects.playTroopDiffFx(2, { before: 2000, after: 1333 }, HOME);
+  effects.update(1, camera, false);
+  effects.playTroopDiffFx(1, { before: 2000, after: 1898 }, HOME);
+  effects.update(0.5, camera, false);
   drawInterfaceFrame();
   const shown = [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
   effects.destroy();
@@ -159,18 +204,18 @@ it("ends an army's last change of troops when its next one comes, and leaves ano
 it("leaves a loss to the fight that tells it: said at the blow, never at the row's change, and once", () => {
   const effects = new FXManager();
   const shownAfter = (seconds: number) => {
-    effects.update(seconds, camera);
+    effects.update(seconds, camera, false);
     drawInterfaceFrame();
     return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
   };
-  const loss = effects.fightTells(1, { before: 1_700, after: 1_622 }, MINE);
-  effects.playTroopDiffFx(1, -78, MINE);
-  effects.playTroopDiffFx(2, -5, MINE);
+  const loss = effects.fightTells(1, { before: 1_700, after: 1_622 }, HOME);
+  effects.playTroopDiffFx(1, { before: 2000, after: 1922 }, HOME);
+  effects.playTroopDiffFx(2, { before: 2000, after: 1995 }, HOME);
   expect(shownAfter(0.2)).toEqual(["-5"]);
   loss.blow(HERE);
   expect(shownAfter(0.2).toSorted()).toEqual(["-5", "-78"]);
   loss.over();
-  effects.playTroopDiffFx(1, -3, MINE);
+  effects.playTroopDiffFx(1, { before: 2000, after: 1997 }, HOME);
   const after = shownAfter(0.2);
   effects.destroy();
   expect(after.toSorted()).toEqual(["-3", "-5"]);
@@ -179,11 +224,11 @@ it("leaves a loss to the fight that tells it: said at the blow, never at the row
 it("keeps a fallen one's loss up while it falls, and takes it off as its fight is over", () => {
   const effects = new FXManager();
   const shown = () => {
-    effects.update(0.2, camera);
+    effects.update(0.2, camera, false);
     drawInterfaceFrame();
     return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
   };
-  const loss = effects.fightTells(7, { before: 233, after: 0 }, THEIRS);
+  const loss = effects.fightTells(7, { before: 233, after: 0 }, FOE);
   loss.blow(HERE);
   expect(shown()).toEqual(["-233"]);
   loss.over();
@@ -193,13 +238,13 @@ it("keeps a fallen one's loss up while it falls, and takes it off as its fight i
 
 it("adds up what one place loses in one moment, and leaves to a fight only the loss it tells", () => {
   const effects = new FXManager();
-  const loss = effects.fightTells(7, { before: 233, after: 0 }, THEIRS);
-  effects.playTroopDiffFx(7, -40, THEIRS);
-  effects.playTroopDiffFx(7, -218, THEIRS);
-  effects.playTroopDiffFx(8, -40, THEIRS);
-  effects.playTroopDiffFx(8, -25, THEIRS);
+  const loss = effects.fightTells(7, { before: 233, after: 0 }, FOE);
+  effects.playTroopDiffFx(7, { before: 2000, after: 1960 }, FOE);
+  effects.playTroopDiffFx(7, { before: 2000, after: 1782 }, FOE);
+  effects.playTroopDiffFx(8, { before: 2000, after: 1960 }, HOME);
+  effects.playTroopDiffFx(8, { before: 2000, after: 1975 }, HOME);
   const shown = () => {
-    effects.update(0.2, camera);
+    effects.update(0.2, camera, false);
     drawInterfaceFrame();
     return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent).toSorted();
   };
@@ -213,10 +258,10 @@ it("adds up what one place loses in one moment, and leaves to a fight only the l
 it("tells a fight's loss as many steps from the place's own hex as its army has walked", () => {
   const effects = new FXManager();
   const toldAt = (step: Vector3) => {
-    const loss = effects.fightTells(1, { before: 1_700, after: 1_622 }, MINE);
+    const loss = effects.fightTells(1, { before: 1_700, after: 1_622 }, HOME);
     loss.blow(step);
     loss.over();
-    effects.update(0, camera);
+    effects.update(0.01, camera, false);
     drawInterfaceFrame();
     return placeOf("[data-troop-change]");
   };
@@ -227,30 +272,53 @@ it("tells a fight's loss as many steps from the place's own hex as its army has 
   expect(walkedUp.y).toBeCloseTo(atHome.y);
 });
 
-it("lets a change of troops climb a little from the figure it is told on", () => {
+it("sizes each loss by the troops lost with a smaller ceiling on a phone", () => {
   const effects = new FXManager();
-  effects.playTroopDiffFx(1, -108, MINE);
-  const heightAfter = (seconds: number) => {
-    effects.update(seconds, camera);
-    drawInterfaceFrame();
-    return placeOf("[data-troop-change]").y * gameLayers.scale;
-  };
-  const told = heightAfter(0);
-  const climbed = heightAfter(1.6);
+  const say = vi.spyOn(WorldWords.prototype, "say");
+  for (const count of [42, 307, 2000, 10000]) effects.playTroopDiffFx(count, { before: count, after: 0 }, HOME);
+  effects.update(0.5, camera, false);
+  const sizes = (phone: boolean) =>
+    say.mock.calls.map(([, , face]) => (face(hudLook("frontier", phone)).children[0] as UiText).style.size);
+  expect(sizes(false)).toEqual([18, 22, 32, 32]);
+  expect(sizes(true)).toEqual([18, 21, 28, 28]);
   effects.destroy();
-  expect(told - climbed).toBeCloseTo(14);
+});
+
+it.each([false, true])("draws the heavy blow once and respects reduced motion (%s)", (reducedMotion) => {
+  const effects = new FXManager();
+  const say = vi.spyOn(WorldWords.prototype, "say");
+  const loss = effects.fightTells(1, { before: 3000, after: 1000 }, HOME);
+  loss.blow(HERE);
+  const frame = (seconds: number) => {
+    effects.update(seconds, camera, reducedMotion);
+    drawInterfaceFrame();
+    const transform = said("[data-troop-change]")!.parentElement!.style.transform;
+    return {
+      scale: Number(/scale\(([^)]+)\)/.exec(transform)![1]) * gameLayers.scale,
+      y: placeOf("[data-troop-change]").y * gameLayers.scale,
+    };
+  };
+  const hit = frame(0);
+  const rebound = frame(0.15);
+  const settled = frame(0.15);
+  const end = frame(1.2);
+  expect([hit.scale, rebound.scale, settled.scale, end.scale]).toEqual(reducedMotion ? [1, 1, 1, 1] : [1.4, 0.9, 1, 1]);
+  expect(settled.y - end.y).toBeCloseTo(reducedMotion ? 0 : 22);
+  expect(say).toHaveBeenCalledOnce();
+  loss.over();
+  effects.destroy();
 });
 
 it("floats an army's change of troops up over it, then takes it off; none while the map hides its effects", () => {
   const change = "[data-troop-change]";
   const effects = new FXManager();
-  const frame = (seconds: number) => (effects.update(seconds, camera), drawInterfaceFrame());
-  effects.playTroopDiffFx(1, 0, MINE);
+  const frame = (seconds: number) => (effects.update(seconds, camera, false), drawInterfaceFrame());
+  effects.playTroopDiffFx(1, { before: 2000, after: 2000 }, HOME);
   frame(0.1);
   expect(said(change)).toBeNull();
 
-  effects.playTroopDiffFx(1, -1200, MINE);
-  frame(0.1);
+  effects.playTroopDiffFx(1, { before: 2000, after: 800 }, HOME);
+  frame(0.3);
   expect(said(change)!.textContent).toBe("-1,200");
   const first = placeOf(change);
   frame(0.9);
@@ -260,7 +328,7 @@ it("floats an army's change of troops up over it, then takes it off; none while 
   expect(said(change)).toBeNull();
 
   effects.setVisible(false);
-  effects.playTroopDiffFx(1, 40, MINE);
+  effects.playTroopDiffFx(1, { before: 2000, after: 2040 }, HOME);
   frame(0.5);
   expect(said(change)).toBeNull();
   effects.destroy();
@@ -268,8 +336,8 @@ it("floats an army's change of troops up over it, then takes it off; none while 
 
 it("tells the troops a place stood with until the blow of each of its fights lands, or the fight is broken off", () => {
   const effects = new FXManager();
-  const first = effects.fightTells(1, { before: 1_700, after: 1_622 }, MINE);
-  const second = effects.fightTells(1, { before: 1_622, after: 1_500 }, MINE);
+  const first = effects.fightTells(1, { before: 1_700, after: 1_622 }, HOME);
+  const second = effects.fightTells(1, { before: 1_622, after: 1_500 }, HOME);
   const told = () => effects.troopsBeforeBlow(1)?.before;
   expect(told()).toBe(1_700);
   first.blow(HERE);

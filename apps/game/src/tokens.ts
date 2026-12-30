@@ -528,6 +528,8 @@ export const HUD_SHEET = {
   good: "#66ddab",
   bad: "#ff7b6b",
   bane: "#ff7b6b",
+  lightLoss: "#fff350",
+  lethalLoss: "#ff4035",
   "standing-claimed": HUD_COLORS.gold,
   poison: "#9be64c",
   warn: "#f0b35a",

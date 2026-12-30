@@ -2201,7 +2201,11 @@ export class StructureManager {
         continue;
       }
 
-      this.fxManager.playTroopDiffFx(entityId, newGuard.count - oldGuard.count, place);
+      this.fxManager.playTroopDiffFx(
+        entityId,
+        { before: oldGuard.count, after: newGuard.count, slot: newGuard.slot },
+        place,
+      );
     }
   }
 

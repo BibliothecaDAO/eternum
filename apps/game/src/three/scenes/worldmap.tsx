@@ -1211,7 +1211,11 @@ export default class WorldmapScene extends WarpTravel {
         const testDiff = diff ?? (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 50 + 1);
         console.log(`[TestTroopDiffFx] Spawning FX at camera target with diff: ${testDiff}`);
         worldPos.y += 3;
-        this.fxManager.playTroopDiffFx(0, testDiff, { mine: true, at: worldPos });
+        this.fxManager.playTroopDiffFx(
+          0,
+          { before: Math.max(0, -testDiff), after: Math.max(0, testDiff) },
+          { mine: true, at: worldPos },
+        );
       },
     });
 
@@ -7738,7 +7742,7 @@ export default class WorldmapScene extends WarpTravel {
       this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight, this.drawSiteContacts);
       this.combatPresentationRuntime.update(deltaTime);
       this.armyManager.showAims(this.ownAttacks());
-      this.fxManager.update(deltaTime, this.camera);
+      this.fxManager.update(deltaTime, this.camera, useWorldAppearanceStore.getState().reducedMotion);
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
       this.highlightHexManager.updatePulse();

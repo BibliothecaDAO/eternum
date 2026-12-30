@@ -2886,7 +2886,11 @@ ${
     // Log troop count diff and play visual FX for battle damage/healing
     const previousCount = army.troopCount;
     if (previousCount !== troopCount) {
-      this.fxManager.playTroopDiffFx(entityId, troopCount - previousCount, this.troopNumberPlaceOf(army));
+      this.fxManager.playTroopDiffFx(
+        entityId,
+        { before: previousCount, after: troopCount },
+        this.troopNumberPlaceOf(army),
+      );
     }
 
     army.troopCount = troopCount;
