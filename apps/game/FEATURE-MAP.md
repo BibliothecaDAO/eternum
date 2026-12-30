@@ -873,19 +873,19 @@ URL. Press Realm, a Pond, then Fish. Hold to aim, release to cast and tap on the
 green. Press Leave or Escape to return to the Realm. Set `FISHING_GAME` in `building-card.tsx` to enable it for
 everyone.
 
-Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
-Clearing and a silhouette to find a missing pet. The same collection opens beside the Castle level headings and from a
-freed pet's victory notice. Return to the card or map. The Pasture shows the pets housed together and how many wait.
-Press Fill to move the strongest waiting pets into free rooms across the joined Pastures. Press Meadow to watch the pets
-up close and Pasture to return.
+Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. Open the collection beside
+the Castle level headings, on a freed pet's victory notice or below the Pasture figures. Press a silhouette to find a
+missing pet. Return to the card or map. In an occupied Pasture the button beside the collection shows the grazing pets
+up close. Press Pasture to return. The card shows how many pets live in the joined Pastures and how many wait. The gold
+button adds the strongest waiting pets to the free rooms.
 
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
 unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture:
-its card opens by itself when pets need housing, and one press of Fill moves the strongest in
-(`src/sync/waiting-pet.ts`). A Pond's card has one button, Fish: it casts, shows the fish that came and its share, and
-when the lake is full, lets you replace any fish in its connected Ponds. The card and jetty use the same list. Each
-press sends the selected fish’s Pond and room (`src/sync/pond-fishing.ts`). The contract's outputs are proven by
+its card opens by itself when pets need housing, and one press adds the strongest pets (`src/sync/waiting-pet.ts`). A
+Pond's card has one button, Fish: it casts, shows the fish that came and its share, and when the lake is full, lets you
+replace any fish in its connected Ponds. The card and jetty use the same list. Each press sends the selected fish’s Pond
+and room (`src/sync/pond-fishing.ts`). The contract's outputs are proven by
 `tests/resources/src/tests/nature_places.cairo`, on the vectors the client's test reads.
 
 ## Frontier day end
