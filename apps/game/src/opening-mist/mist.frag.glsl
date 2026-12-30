@@ -52,12 +52,13 @@ void main() {
   vec3 shade = mix(ink, vapor, cloud);
   shade += hot * mix(vec3(.29, .19, .56), vec3(.48, .16, .34), smoothstep(.42, .85, dense));
   float halo = band((radius - .32) / .19);
-  shade += vec3(.14, .08, .28) * halo * (.48 + glow * .65) * (.3 + fog);
+  float pulse = .07 * sin(seconds * 2.4);
+  shade += vec3(.14, .08, .28) * halo * (.48 + glow * .65 + pulse) * (.3 + fog);
   shade *= .52 + .48 * smoothstep(.04, .31, radius);
   shade *= 1. - .75 * smoothstep(.32, .83, length(uv - .5));
 
   float jagged = (fog - .5) * .49 + (noiseAt(p * 3. + seconds * .04) - .5) * .13;
-  float front = burst * length(size) / shortest * .7 - .16;
+  float front = mix(burst, smoothstep(0., 1., burst), .5) * length(size) / shortest * .7 - .16;
   float outside = radius + jagged - front;
   float rim = band((outside - .06) / .102) * smoothstep(0., .26, burst) * (1. - burst);
   shade += vec3(.68, .4, 1.) * rim * (.5 + hot) + vec3(.9, .6, .21) * pow(rim, 4.);

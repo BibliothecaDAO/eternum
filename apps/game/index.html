@@ -363,10 +363,16 @@
 
       #boot-shell[data-opens] :is(.boot-shell__seal, footer) {
         opacity: 0;
-        scale: 1.12;
+        scale: 1.08;
         transition:
-          opacity 160ms ease-out,
-          scale 160ms ease-out;
+          opacity 340ms ease-in-out,
+          scale 440ms ease-out;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-shell[data-opens] :is(.boot-shell__seal, footer) {
+          scale: 1;
+        }
       }
     </style>
   </head>
