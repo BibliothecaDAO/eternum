@@ -1151,5 +1151,17 @@
   ],
   "prereg.questions.heading": [
     "fr"
+  ],
+  "kit.OPENING.tutorial": [
+    "de",
+    "es",
+    "id",
+    "pt-BR"
+  ],
+  "kit.OPENING.path.fight.title": [
+    "fr"
+  ],
+  "kit.OPENING.path.training.title": [
+    "fr"
   ]
 }
