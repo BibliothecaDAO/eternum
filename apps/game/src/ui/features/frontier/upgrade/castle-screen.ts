@@ -69,25 +69,13 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
           laborMade(view.laborRate, look),
           compareTable(
             {
+              lead: view.clearing && clearingButton(view.clearing, look),
               now: levelHead(now, look, look.tone.gold),
               next: upgrade && levelHead(upgrade.next, look, look.tone.good),
               rows: castleRows(now, upgrade?.next),
             },
             look,
           ),
-          view.clearing &&
-            kitOf(look).button(words.clearing.name, view.clearing.open, {
-              inline: true,
-              size: "small",
-              iconUrl: iconUrl("pasture"),
-              end: row(
-                [
-                  text(view.clearing.count, look.type.strong, look.tone.gold),
-                  text("›", look.type.value, look.tone.ink),
-                ],
-                { gap: 10, align: "center" },
-              ),
-            }),
           lore.length > 0 && loreCards(view, width - left - right, look),
         ],
         { gap: GAP },
@@ -124,6 +112,31 @@ const laborMade = (rate: string, look: HudLook): UiBox =>
       align: "center",
     },
   );
+
+const clearingButton = ({ count, open }: NonNullable<CastleScreen["clearing"]>, look: HudLook) =>
+  kitOf(look).panel({
+    face: "button",
+    label: words.clearing.name,
+    attributes: { "aria-description": count },
+    press: open,
+    voice: "click",
+    grow: 1,
+    height: look.control,
+    align: "center",
+    justify: "center",
+    body: [
+      row(
+        [
+          image(iconUrl("pasture"), LEVEL_ART),
+          column([
+            text(words.clearing.name, look.type.labelStrong, look.tone.ink),
+            text(count, look.type.label, look.tone.gold),
+          ]),
+        ],
+        { align: "center", gap: 6 },
+      ),
+    ],
+  });
 
 const levelHead = ({ art, level }: CastleSide, { type }: HudLook, ink: UiColor): UiBox =>
   column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.labelStrong, ink, { lines: 1 })], {

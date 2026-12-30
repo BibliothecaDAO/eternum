@@ -2,7 +2,7 @@ import { beastOfPetKind, BuildingType, layerName, PET_KINDS, sharedWords } from 
 import { completed, failed } from "../evidence.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { buildOnAnOpenPlot, goTo, holdStill, inScene, onADesktop, wheelIntoView, zoomTheMap } from "./shared.mjs";
+import { SHEET_WAIT_MS, buildOnAnOpenPlot, goTo, holdStill, inScene, onADesktop, zoomTheMap } from "./shared.mjs";
 
 const clearing = wordAt("clearing.name");
 const meadow = wordAt("clearing.meadow");
@@ -37,18 +37,19 @@ const press =
     browser.click(word);
 const openRealm = { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3000, verify: inScene("hex") };
 
-async function openClearingFromCastle({ browser, extraScreenshot }) {
-  const selector = `[data-castle-card] button[aria-label="${clearing}"]`;
-  const button = await wheelIntoView(browser, selector);
-  if (!button) throw new Error("The castle has no collection button");
-  extraScreenshot("collection-button");
-  const reached = browser.read(`Boolean((() => {
-    const button = document.querySelector(${JSON.stringify(selector)});
-    const { left, top, width, height } = button.getBoundingClientRect();
-    return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
-  })())`);
-  if (!reached) throw new Error("The collection button is still covered after scrolling the castle card");
-  browser.tap(button.offset);
+const castleClearing = `JSON.stringify((() => {
+  const button = document.querySelector('[data-castle-card] button[aria-label="${clearing}"]');
+  if (!button || button.getAttribute("aria-description") !== ${JSON.stringify(count)}) return null;
+  const { left, top, width, height } = button.getBoundingClientRect();
+  const x = left + width / 2, y = top + height / 2;
+  if (!button.contains(document.elementFromPoint(x, y))) return null;
+  return [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)];
+})())`;
+
+async function visibleClearing(browser) {
+  const offset = await readUntil(() => browser.read(castleClearing), Boolean, SHEET_WAIT_MS);
+  if (!offset) throw new Error("The castle collection must be reachable without scrolling");
+  return offset;
 }
 
 const reward = (browser) =>
@@ -68,8 +69,15 @@ export const PET_WIN_STEPS = [
   { name: "back-on-map", play: press(map), watchMs: 3000, verify: inScene("map") },
   openRealm,
   ready("castle-card", ({ browser }) => browser.tap([0, 0]), [castle, clearing, count]),
-  ready("from-castle", openClearingFromCastle, [castle, count, missing]),
-  ready("back-at-castle", press(castle), [castle, wordAt("upgrade"), count]),
+  ready("from-castle", async ({ browser }) => browser.tap(await visibleClearing(browser)), [castle, count, missing]),
+  ready(
+    "back-at-castle",
+    async ({ browser }) => {
+      browser.click(castle);
+      await visibleClearing(browser);
+    },
+    [castle, wordAt("upgrade"), count],
+  ),
   ready("first-pasture", (ctx) => buildOnAnOpenPlot(ctx, pasture), [meadow, wordTemplateAt("places.pets", ["0", "4"])]),
   ready("first-meadow", press(meadow), [fill, wordTemplateAt("clearing.waiting", ["1"])]),
   {

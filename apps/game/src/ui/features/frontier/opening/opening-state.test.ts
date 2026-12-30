@@ -46,7 +46,6 @@ const EMPTY_OPENING_CONTEXT: OpeningContext = {
   hasRelic: false,
   canFillRelics: false,
   openedToday: false,
-  openedQuest: false,
   openedResearch: false,
   openedSeason: false,
   openedShop: false,
