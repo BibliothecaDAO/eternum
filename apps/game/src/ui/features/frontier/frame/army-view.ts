@@ -21,8 +21,7 @@ export interface ArmyView {
   label: string;
   number: number;
   name: string;
-  portrait: string;
-  icon: IconMeaning | undefined;
+  icon: IconMeaning;
   stamina: StaminaBar | undefined;
   troops: string;
   drain?: DrainView;

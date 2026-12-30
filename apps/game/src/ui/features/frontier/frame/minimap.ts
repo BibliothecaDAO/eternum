@@ -20,7 +20,7 @@ import { markerShape, markerSide } from "@/ui/design-system/marker-owner";
 import { HEX_SIZE } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import { HUD_PART } from "./frame-marks";
 import { type MinimapLayout, RADIUS as CENTER } from "./minimap-layout";
-import { minimapEmblem } from "./silhouettes";
+import { compactMarkUrl } from "./silhouettes";
 
 interface MinimapView {
   layout: MinimapLayout;
@@ -93,7 +93,7 @@ export const minimapCard = (look: HudLook, { layout, press, drag, wheel }: Minim
       key: tile.col + "," + tile.row,
       at: [CENTER + at.x, CENTER + at.y],
       radius,
-      iconUrl: minimapEmblem(marker.name),
+      iconUrl: compactMarkUrl(marker.name),
       emblem: { size: 22, y: -11 },
       tint: ownerTint(markerSide(marker.owner)),
       shape: markerShape(marker.owner),
