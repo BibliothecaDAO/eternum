@@ -2382,7 +2382,7 @@ const WALLET_WORDS = {
   controllerMove: "Controller is no longer supported. Replace your payout wallet first, then move your assets.",
   controllerAssets: "Move assets from Controller",
   copyNewAddress: "Copy new address",
-  controllerDestination: "Copy your new Starknet payout address below. Never send to your player ID.",
+  controllerDestination: "Copy your new Starknet payout address below.",
   controllerTransfer: "Open the transfer site and paste the address as the recipient.",
   controllerNFTs: (ready: string, braavos: string) =>
     `The Realms wallet cannot send NFTs on. For NFTs, use a Starknet wallet like ${ready} or ${braavos}.`,
