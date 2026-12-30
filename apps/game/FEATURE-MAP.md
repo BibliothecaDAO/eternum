@@ -1238,9 +1238,9 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   defeat a guard. Shortcuts switch between Realm and Surface, select a single army or locate a winnable target again.
   The player sends each order. Press **?** for details or **Skip tutorial** twice to stop. After skipping, expand
   **Tutorial** and press **Resume guide** to continue. Closing the tracker row alone preserves the lesson. **Quest**
-  expands in its place to show progress and rewards. Press **Claim** when complete. Later tips appear as their
-  conditions arise. Practice from the Realm in `/lab/game?scenario=first-win-1&scene=hex`. The playtest
-  `lab-first-win-1` enters the Realm from the map.
+  expands in its place to show progress and rewards. Press **Claim** when complete. In the Veil, expand **Tutorial**
+  when it says **Veil Boss** to read the advice for your army. Practice from the Realm in
+  `/lab/game?scenario=first-win-1&scene=hex`. The playtest `lab-first-win-1` enters the Realm from the map.
 - Open the day clock, then **Game guide**, to revisit Settlement, City and Kingdom advice. It starts at the current
   Castle level, with Kingdom also available to an Empire. After skipping, **Resume guide** restores the outstanding
   lessons on this device for this season. **Pause guide** silences them again. Unlocked controls stay available.

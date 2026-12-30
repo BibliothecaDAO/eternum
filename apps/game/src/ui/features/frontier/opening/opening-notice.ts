@@ -34,7 +34,7 @@ const LessonNotice = ({ lesson: shown, offer: made, resume }: OpeningNoticeProps
   const ask = lesson && lesson.form !== "reminder" ? undefined : offer;
   const quest = useQuestDockOpen();
   const [preference, setExpanded] = useState<boolean>();
-  const expanded = preference ?? (!lesson?.overview && !resume);
+  const expanded = preference ?? (!lesson?.overview && !resume && shown?.moment !== "spire");
   const toggle = () => {
     closeQuestDock();
     setExpanded(quest || !expanded);
