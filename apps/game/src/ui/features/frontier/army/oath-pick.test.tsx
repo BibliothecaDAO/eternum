@@ -107,7 +107,7 @@ const heroes = () => shownIn("[data-oath-hero]");
 const said = (unit: string) => `${unit.charAt(0).toUpperCase()}${unit.slice(1)}`;
 const isNew = () => cards().map((card) => card.hasAttribute("data-fresh"));
 const redraws = () => [...document.querySelectorAll<HTMLElement>("[data-reroll-oath]")];
-const pricesAsked = () => redraws().map((reroll) => reroll.textContent?.replace(words.oathPick.reroll, ""));
+const pricesAsked = () => redraws().map((reroll) => reroll.textContent);
 const headChip = () => document.querySelector("[data-reroll-cost]")?.textContent ?? null;
 const swapCard = (index: number) =>
   act(async () => document.querySelector<HTMLButtonElement>(`[data-reroll-oath="${index}"] button`)!.click());
@@ -308,6 +308,7 @@ it("enables Swap using held Oath Reroll items even with zero Fragments", async (
   const swaps = [...document.querySelectorAll<HTMLButtonElement>("[data-use-oath-reroll] button")];
   expect(swaps).toHaveLength(3);
   expect(swaps.every((button) => !button.disabled)).toBe(true);
+  expect(pricesAsked()).toEqual(["1", "1", "1"]);
   expect(headChip()).toBe(words.oathPick.rerollsHeld(3));
   expect(swaps[0]?.getAttribute("aria-label")).toBe(words.oathPick.rerollWithItem("Power", 3));
   await act(async () => swaps[0]!.click());
@@ -329,6 +330,9 @@ it("asks before a reroll spends: Cancel spends nothing, and the verb spends once
   draw();
   await swapCard(1);
   expect(question()?.getAttribute("aria-label")).toBe(words.oathPick.rerollQuestion(oathName(oaths.FOX)));
+  const confirm = question()!.querySelector("button:last-child")!;
+  expect(confirm.getAttribute("aria-label")).toBe(words.oathPick.reroll);
+  expect(confirm.textContent).toBe("");
   expect(question()?.textContent).toContain(
     words.oathPick.rerollPays(formatCount(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL, sharedWords.fragments)),
   );
