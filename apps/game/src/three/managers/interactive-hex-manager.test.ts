@@ -32,21 +32,25 @@ const drawnPlot = (ground: TerrainSurface) => {
 };
 
 describe("a buildable hex's band", () => {
-  it("draws a distinct edge against every ground tone", () => {
+  it("contrasts with every ground tone and keeps its shape across patches of snow", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));
+    const luminance = ({ r, g, b }: THREE.Color) => r * 0.2126 + g * 0.7152 + b * 0.0722 + 0.05;
+    const contrast = (one: THREE.Color, other: THREE.Color) => {
+      const ratio = luminance(one) / luminance(other);
+      return Math.max(ratio, 1 / ratio);
+    };
     const faint = [];
+    const snow = new THREE.Color(requireBiomeColor(BiomeType.Snow));
     for (const biome of Object.values(BiomeType)) {
       manager.applyPlotLook(biome);
       manager.renderAllHexes();
       const colors = bandOf(scene)!.getAttribute("color");
       const edge = colors.count - 1;
       const ground = new THREE.Color(requireBiomeColor(biome));
-      const rim = ground
-        .clone()
-        .lerp(new THREE.Color(colors.getX(edge), colors.getY(edge), colors.getZ(edge)), colors.getW(edge));
-      const luminance = ({ r, g, b }: THREE.Color) => r * 0.2126 + g * 0.7152 + b * 0.0722;
-      const contrast = (luminance(rim) + 0.05) / (luminance(ground) + 0.05);
-      if (Math.max(contrast, 1 / contrast) < 2) faint.push(biome);
+      const over = (base: THREE.Color, i: number) =>
+        base.clone().lerp(new THREE.Color(colors.getX(i), colors.getY(i), colors.getZ(i)), colors.getW(i));
+      if (contrast(over(ground, edge), ground) < 2 || contrast(over(snow, edge), over(snow, 0)) < 1.6)
+        faint.push(biome);
     }
     expect(faint).toEqual([]);
   });
@@ -59,7 +63,7 @@ describe("a buildable hex's band", () => {
       return band.boundingSphere!.radius;
     };
     const color = bandOf(scene)!.getAttribute("color");
-    expect(color.getW(0)).toBeCloseTo(0.45);
+    expect(color.getW(0)).toBeCloseTo(0.55);
     expect(color.getW(color.count - 1)).toBeCloseTo(0.95);
     expect(radius()).toBeCloseTo(0.32);
     manager.applyPlotLook(BiomeType.Grassland, true);
