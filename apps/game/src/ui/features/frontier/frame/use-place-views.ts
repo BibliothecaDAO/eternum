@@ -1,22 +1,19 @@
 import { formatAmount } from "@bibliothecadao/types";
-import { useNavigate } from "react-router-dom";
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
-import { guideLink, useHowToPlay } from "@/ui/modules/leave-game-links";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useHudPlaces } from "../hud/hud-places";
 import { menuPage, type MenuTile } from "./menu-page";
 
 export interface PlaceView {
-  key: MenuTile["key"] | "chat" | "menu" | "guide" | "leave";
+  key: MenuTile["key"] | "chat" | "menu";
   label: string;
   spoken: string;
   count?: { value: string; label?: string };
   current: boolean;
   expanded?: boolean;
   press?: () => void;
-  href?: string;
 }
 
 interface PlacesInput {
@@ -76,9 +73,6 @@ const useEntries = ({
 };
 
 export const usePlaceViews = (input: PlacesInput) => {
-  const navigate = useNavigate();
-  const guide = guideLink(useHowToPlay());
-  const leave = () => navigate("/");
   const { tiles, chat, opens } = useEntries(input);
   const { surface, desktop, openSurface } = input;
   const places: PlaceView[] = [];
@@ -95,10 +89,6 @@ export const usePlaceViews = (input: PlacesInput) => {
         count: badge && { value: badge.count, label: badge.label },
       });
     }
-    places.push(
-      { key: "guide", label: guide.title, spoken: guide.title, current: false, href: guide.href },
-      { key: "leave", label: words.settings.leaveGame, spoken: words.settings.leaveGame, current: false, press: leave },
-    );
   } else {
     const news = input.feedUnread + input.newSteps + (input.researchReady ? 1 : 0) + (input.remind ? 1 : 0);
     places.push(
@@ -123,6 +113,6 @@ export const usePlaceViews = (input: PlacesInput) => {
     );
   }
   const menu = (look: HudLook, width: number, height: number) =>
-    menuPage({ tiles, guide, leave, close: () => openSurface(null) }, look, { width, height });
+    menuPage({ tiles, close: () => openSurface(null) }, look, { width, height });
   return { places, menu };
 };

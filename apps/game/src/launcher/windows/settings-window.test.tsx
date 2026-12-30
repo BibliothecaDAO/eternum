@@ -144,7 +144,9 @@ it("leaves the links to About on a computer, and holds them there in a match, wh
     1440,
   );
   await page.press(words.settings.aboutRealms);
-  expect(page.text()).toContain(words.footer.guide.word);
+  expect(page.text()).not.toContain(words.settings.aboutLine);
+  expect(page.text()).toContain(words.profile.guide);
+  expect(page.text()).not.toContain(words.footer.guide.word);
 });
 
 it("asks before it signs a player out, and keeps them signed in when they stay", async () => {

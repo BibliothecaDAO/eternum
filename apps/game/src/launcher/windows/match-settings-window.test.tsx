@@ -95,8 +95,14 @@ it("offers Leave game and the keys in a match alone, the guide its own mode's", 
   const opened = vi.spyOn(window, "open").mockReturnValue(null);
   await openInMatch();
   expect(offered(MATCH_ONLY)).toEqual(MATCH_ONLY);
-  await page.press(words.settings.aboutRealms);
-  await page.press(words.footer.guide.word);
+  const guide = page.dialog()!.querySelector<HTMLAnchorElement>("a")!;
+  expect([guide.textContent, guide.getAttribute("href"), guide.target, guide.rel]).toEqual([
+    words.profile.guide,
+    HOW_TO_PLAY_BY_MODE.frontier,
+    "_blank",
+    "noopener noreferrer",
+  ]);
+  await page.click(guide);
   expect(opened.mock.calls[0]![0]).toBe(HOW_TO_PLAY_BY_MODE.frontier);
   await page.close();
   await openAtHome();

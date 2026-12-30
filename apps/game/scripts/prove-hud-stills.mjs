@@ -123,11 +123,7 @@ const MENU_STEP = {
   name: "menu",
   phoneOnly: true,
   act: OPEN_MENU,
-  shows: [
-    present(`${MENU} a[href][target="_blank"][rel~="noopener"][rel~="noreferrer"]`),
-    pressable(`${MENU} button`, wordAt("settings.leaveGame")),
-    `!(${present(`${MENU} button${DAY_CLOCK}`)})`,
-  ].join(" && "),
+  shows: [pressable(`${MENU} button`, SETTINGS), `!(${present(`${MENU} button${DAY_CLOCK}`)})`].join(" && "),
   whole: true,
 };
 
@@ -215,7 +211,11 @@ const MATCH_WINDOWS = [
     name: "settings",
     act: pressNamed("[data-place-key]", SETTINGS),
     or: [OPEN_MENU, inMenu(SETTINGS)],
-    shows: windowNamed(SETTINGS),
+    shows: [
+      windowNamed(SETTINGS),
+      present('[role="dialog"] a[href][target="_blank"][rel~="noopener"][rel~="noreferrer"]'),
+      pressable('[role="dialog"] button', wordAt("settings.leaveGame")),
+    ].join(" && "),
     side: `[role="dialog"][aria-label=${JSON.stringify(SETTINGS)}]`,
     above: "[data-chat-strip]",
   },

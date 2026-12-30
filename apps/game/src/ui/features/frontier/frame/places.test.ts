@@ -121,12 +121,12 @@ it("keeps all computer shortcuts in one column with their own actions and counts
     placesFor(true, (key) => pressed.push(key)),
     600,
   );
-  expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 352 });
+  expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 264 });
   expect(sizeWithin(placePlate(look, switcher), 220)).toEqual({ width: 200, height: 64 });
   const drawn = drawPart(look, doors);
   clear = drawn.clear;
   const buttons = [...drawn.surface.querySelectorAll("button")];
-  buttons.filter((button) => button.dataset.placeKey !== "leave").forEach((button) => button.click());
+  buttons.forEach((button) => button.click());
   expect(pressed).toEqual(["research", "season", "feed", "achievements", "shop", "settings"]);
   expect(drawn.surface.querySelector(`[role="img"][aria-label="${words.unreadFeedEvents(12)}"]`)?.textContent).toBe(
     "12",

@@ -153,7 +153,7 @@ it.each([
   [1920, 1080],
 ])("keeps desktop shortcuts clear of the minimap and badges at %ix%i", (width, height) => {
   const scale = hudScaleFor(width, height);
-  const keys = ["research", "season", "feed", "achievements", "shop", "settings", "guide", "leave"] as const;
+  const keys = ["research", "season", "feed", "achievements", "shop", "settings"] as const;
   const places = ({ room }: { room: number }) =>
     placeDoors(
       look,

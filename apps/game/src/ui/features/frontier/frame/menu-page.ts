@@ -4,7 +4,6 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { menuCompassUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { guideLink } from "@/ui/modules/leave-game-links";
 
 import { placeMarks } from "./places";
 
@@ -18,13 +17,9 @@ export interface MenuTile {
 export const menuPage = (
   {
     tiles,
-    guide,
-    leave,
     close,
   }: {
     tiles: readonly MenuTile[];
-    guide: ReturnType<typeof guideLink>;
-    leave: () => void;
     close: () => void;
   },
   look: HudLook,
@@ -51,13 +46,6 @@ export const menuPage = (
       ],
     }),
   );
-  const foot = (label: string, icon: string) =>
-    row([image(icon, 18), text(label, look.type.strong, look.tone.ink, { lines: 1, shrink: true })], {
-      height: 44,
-      gap: 6,
-      align: "center",
-      justify: "center",
-    });
   const [first, ...rest] = entries;
   return frame({
     title: words.menu,
@@ -67,27 +55,5 @@ export const menuPage = (
     maxHeight: height,
     layer: { modal: false, close, closesOutside: false },
     body: [first, ...ruled(rest)],
-    actions: [
-      row(
-        [
-          panel({
-            face: "quiet",
-            grow: 4,
-            label: guide.title,
-            href: guide.href,
-            attributes: { target: "_blank", rel: "noopener noreferrer" },
-            body: [foot(guide.title, placeMarks.guide)],
-          }),
-          panel({
-            face: "quiet",
-            grow: 5,
-            label: words.settings.leaveGame,
-            press: leave,
-            body: [foot(words.settings.leaveGame, placeMarks.leave)],
-          }),
-        ],
-        { gap: 8 },
-      ),
-    ],
   });
 };

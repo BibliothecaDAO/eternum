@@ -30,7 +30,6 @@ import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
 import { useHudMode } from "@/hooks/use-hud-mode";
-import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { MenuPage } from "@/ui/features/frontier/hud/menu-page";
 import { DrawnGround } from "./drawn-ground";
 import { useFeedSheet } from "@/ui/features/frontier/hud/frontier-feed";
@@ -632,8 +631,6 @@ export const HudLab = () => {
               onShop={noop}
               events={lab.offline ? 0 : 2}
               onSettings={noop}
-              guide={HOW_TO_PLAY_BY_MODE.frontier}
-              onExit={noop}
               onClose={noop}
               remind={lab.remind}
             />

@@ -69,10 +69,10 @@ const quietLine = (open: Open): UiBox =>
     { justify: "between" },
   );
 
-export const linkLines = (guide: string, open: Open): UiChildren => {
+export const linkLines = (guide: string | null, open: Open): UiChildren => {
   const { learn, talk, behind, guide: guideWords } = words.footer;
   return [
-    paneGroup(learn, [linkRow(iconUrl("book"), guideWords.word, guideWords.line, guide, open)]),
+    guide !== null && paneGroup(learn, [linkRow(iconUrl("book"), guideWords.word, guideWords.line, guide, open)]),
     paneGroup(talk, placeRows("talk", open)),
     paneGroup(behind, [
       ...placeRows("behind", open),

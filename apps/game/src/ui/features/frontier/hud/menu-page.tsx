@@ -3,7 +3,6 @@ import "./phone-hud.css";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudPage } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { GuideTile } from "@/ui/modules/leave-game-links";
 import { formatAmount } from "@bibliothecadao/types";
 
 import { feedInBar, FEED_PLACE, useHudNavForm } from "./hud-places";
@@ -13,8 +12,6 @@ export const MenuPage = ({
   onShop,
   onSettings,
   events = 0,
-  guide,
-  onExit,
   onClose,
   remind = false,
 }: {
@@ -22,8 +19,6 @@ export const MenuPage = ({
   onShop?: () => void;
   onSettings: () => void;
   events?: number;
-  guide: string;
-  onExit: () => void;
   onClose: () => void;
   remind?: boolean;
 }) => {
@@ -46,8 +41,6 @@ export const MenuPage = ({
           dot={remind ? words.alertSettings.reminder : undefined}
           onClick={onSettings}
         />
-        <GuideTile guide={guide} className="menu-tile" />
-        <MenuTile icon="exit" label={words.settings.leaveGame} onClick={onExit} />
       </nav>
     </HudPage>
   );
