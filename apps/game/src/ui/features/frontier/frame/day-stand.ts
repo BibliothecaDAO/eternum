@@ -5,8 +5,8 @@ import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import type { BoonToday } from "../day/boon-face";
 
 import { HUD_PART } from "./frame-marks";
-import { TOOL_FOOT } from "./places";
-import { CREST, type DayView, dayPlate } from "./top-bar";
+import { CREST, TOOL_FOOT } from "@/three/game-ui/frame-places";
+import { type DayView, dayPlate } from "./top-bar";
 
 const PICTURE = 40;
 const boonPiece = (look: HudLook, boon: BoonToday, day: DayView) => {

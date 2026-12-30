@@ -12,6 +12,15 @@ export const DESKTOP_RAIL = {
   tools: 64,
 } as const;
 
+export const CREST = { width: 114, height: 117 } as const;
+export const PENNANT = { width: 92, height: 86, gap: 4, daySpace: CREST.width + 36, top: 64 } as const;
+export const TOOL_FOOT = PENNANT.top + PENNANT.height;
+
+export const matchRailTop = (width: number) => {
+  const wing = PENNANT.daySpace / 2 + PENNANT.width * 2 + PENNANT.gap;
+  return width / 2 - wing > EDGE + DESKTOP_RAIL.wide ? DESKTOP_RAIL.top : TOOL_FOOT + 8;
+};
+
 export interface MatchPage {
   width: number;
   height: number;
@@ -20,8 +29,8 @@ export interface MatchPage {
 }
 
 export const matchWindow = (page: MatchPage, phone: boolean) => {
-  const { top, edge, wide, tools } = DESKTOP_RAIL;
-  const headInset = phone ? page.headInset : page.headInset + top - edge;
+  const { edge, wide, tools } = DESKTOP_RAIL;
+  const headInset = phone ? page.headInset : page.headInset + matchRailTop(page.width) - edge;
   const footInset = phone ? page.footInset : page.footInset + tools;
   return {
     page: { ...page, phone, headInset, footInset },

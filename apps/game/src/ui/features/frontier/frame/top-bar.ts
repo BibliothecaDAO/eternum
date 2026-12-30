@@ -1,3 +1,4 @@
+import { CREST } from "@/three/game-ui/frame-places";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
@@ -13,7 +14,6 @@ import { type CardCell, type RealmCardView } from "./realm-card";
 import { compactMarkUrl } from "./silhouettes";
 
 const BAR = { height: 98, plate: 86, gap: 0 } as const;
-export const CREST = { width: 114, height: 117 } as const;
 const crestSize = (look: HudLook) => (look.phone ? { width: 80, height: BAR.height } : CREST);
 
 export interface DayView {

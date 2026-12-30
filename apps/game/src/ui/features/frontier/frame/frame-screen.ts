@@ -1,5 +1,5 @@
 import { DOCKED_CHAT } from "@/launcher/windows/chat-size";
-import { DESKTOP_RAIL, type FramePart, type FramePlaceName } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, matchRailTop, type FramePart, type FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
@@ -25,7 +25,6 @@ import {
 import { LEAST_MARGIN } from "./safe-area";
 import { barAcross, type QuestView } from "./top-bar";
 import { tracker } from "./tracker";
-import { TOOL_FOOT } from "./places";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
@@ -490,7 +489,7 @@ const desktopFrame = (
   height: number,
 ): UiBox => {
   const inner = width - EDGE * 2;
-  const top = view.groups.places && width < 1440 ? TOOL_FOOT + UNDER_BAR_GAP : DESKTOP_RAIL.top;
+  const top = view.groups.places ? matchRailTop(width) : DESKTOP_RAIL.top;
   const railWidth = view.partIn("page")?.size === "wide" ? DESKTOP_RAIL.wide : RAIL;
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));

@@ -8,7 +8,7 @@ import { pageLeft, pageTop, stoodAt } from "@/testing/stood-at";
 import { hudLook } from "@/three/ui/hud-look";
 import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
-import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, matchWindow } from "@/three/game-ui/frame-places";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
 import { DESKTOP_MIN_PX, HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
@@ -177,6 +177,13 @@ it.each([
   const shortcuts = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
   expect(shortcuts.map((one) => one.dataset.placeKey)).toEqual(keys);
   const boxes = shortcuts.map((one) => stoodAt(one));
+  const page = { width: Math.floor(width / scale), height: Math.floor(height / scale), headInset: 0, footInset: 0 };
+  const dialog = matchWindow(page, false);
+  const settings = boxes[3]!;
+  expect(
+    settings.foot <= dialog.page.headInset + DESKTOP_RAIL.edge ||
+      settings.right <= page.width - DESKTOP_RAIL.edge - dialog.width,
+  ).toBe(true);
   expect(boxes[1]!.right).toBeLessThan(Math.floor(width / scale) / 2 - 57);
   expect(boxes[2]!.left).toBeGreaterThan(Math.floor(width / scale) / 2 + 57);
   const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;

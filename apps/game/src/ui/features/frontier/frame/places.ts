@@ -1,4 +1,4 @@
-import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, PENNANT } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
@@ -7,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
-import { CREST } from "./top-bar";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
@@ -188,12 +187,7 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
     { element: NAVIGATION },
   );
 
-const TOOL_WIDTH = 92;
-const TOOL_HEIGHT = 86;
-const TOOL_GAP = 4;
-const DAY_SPACE = CREST.width + 36;
-const BAND_HEIGHT = 64;
-export const TOOL_FOOT = BAND_HEIGHT + TOOL_HEIGHT;
+const { width: TOOL_WIDTH, height: TOOL_HEIGHT, gap: TOOL_GAP, daySpace: DAY_SPACE, top: BAND_HEIGHT } = PENNANT;
 
 export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: number): UiBox => {
   const kit = kitOf(look);
