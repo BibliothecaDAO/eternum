@@ -79,6 +79,16 @@ class FakeAudioContext {
     return new FakeGainNode() as unknown as GainNode;
   }
 
+  sampleRate = 48000;
+
+  createBuffer(numberOfChannels: number, length: number) {
+    return { numberOfChannels, getChannelData: () => new Float32Array(length) };
+  }
+
+  createBiquadFilter() {
+    return { frequency: { value: 0, setTargetAtTime() {} }, Q: { value: 0 }, connect() {} };
+  }
+
   createOscillator() {
     return { frequency: new FakeAudioParam(), connect() {}, start() {}, stop() {} };
   }
@@ -155,26 +165,44 @@ describe("AudioManager mixing", () => {
     vi.restoreAllMocks();
   });
 
-  it("swells into one opening strike and never queues a hidden, muted or late opening", async () => {
+  it("raises one wind with progress, fades on stalls and releases it as the chime sounds", async () => {
     const manager = AudioManager.getInstance();
     const voices = vi.spyOn(FakeAudioContext.prototype, "createOscillator");
+    const wind = vi.spyOn(FakeAudioBufferSourceNode.prototype, "start");
+    const stop = vi.spyOn(FakeAudioBufferSourceNode.prototype, "stop");
     const open = () => document.dispatchEvent(new Event("mist-opening"));
+    const load = () => manager.setOpeningProgress(0.25);
+    load();
     open();
     await manager.initialize();
     manager.setMuted(true);
+    load();
     open();
     manager.setMuted(false);
     Object.assign(document, { hidden: true });
+    load();
     open();
     Object.assign(document, { hidden: false });
+    expect(wind).not.toHaveBeenCalled();
+    expect(voices).not.toHaveBeenCalled();
+    const gains = vi.spyOn(FakeAudioContext.prototype, "createGain");
+    load();
+    const level = gains.mock.results[0].value.gain;
+    expect(level.schedule[1]).toEqual(["ramp", 0.309375, 0.45]);
+    manager.setOpeningProgress(1);
+    expect(level.schedule.slice(1)).toEqual([
+      ["ramp", 1.2, 0.45],
+      ["set", 1.2, 0.8],
+      ["exponential", 0.0001, 3],
+    ]);
+    expect(wind).toHaveBeenCalledTimes(1);
     expect(voices).not.toHaveBeenCalled();
     open();
+    expect(stop).toHaveBeenCalledWith(0.65);
     expect(voices.mock.results.map(({ value }) => value.frequency.schedule[0])).toEqual([
-      ["set", 180, 0],
-      ["set", 370, 0],
-      ["set", 660, 0.32],
-      ["set", 1324, 0.32],
-      ["set", 2050, 0.32],
+      ["set", 196, 0.08],
+      ["set", 392, 0.08],
+      ["set", 588, 0.28],
     ]);
     expect(fetch).not.toHaveBeenCalled();
   });

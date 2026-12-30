@@ -1,9 +1,9 @@
 # Feature map — game client
 
 Open / or a match link to see First light. The gold arc and percentage around Realms follow loading. The same dial
-returns for longer trips. Tap or press a key while the dial is up to hear the swell and chime as the mist clears. A
-visit without input stays silent. **Settings → Sound** controls the cue through Master, Effects and Mute. With 3D
-blocked, the mark stays above browser instructions.
+returns for longer trips. Tap or press a key while the dial is up to hear wind rise with the dial and a chime as the
+mist clears. A visit without input stays silent. **Settings → Sound** controls the cue through Master, Effects and Mute.
+With 3D blocked, the mark stays above browser instructions.
 
 Follow a Frontier army through the spire to see the Veil’s pollen wave, Hollow frost and heat rising through the Deep.
 The day and region set the local weather for everyone on that map.

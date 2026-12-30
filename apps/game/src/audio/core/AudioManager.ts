@@ -15,7 +15,7 @@ import {
 } from "../types";
 import { AudioPlaybackPolicy, type PlaybackCategory, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
-import { playOpeningSound } from "./opening-sound";
+import { playOpeningSound, startSwell } from "./opening-sound";
 import { getAllAssets, type SoundId } from "../config/registry";
 import { DEFAULT_VOLUMES, gainOf, previousVolumes, volumesOfGains } from "../config/volumes";
 
@@ -196,7 +196,24 @@ export class AudioManager {
     return this.state.muted || document.hidden;
   }
 
+  private swell?: ReturnType<typeof startSwell>;
+
+  setOpeningProgress(share: number | null): void {
+    if (share === null) return this.stopSwell();
+    if (this.isQuiet() || this.audioContext?.state !== "running") return;
+    const ui = this.categoryGainNodes.get(AudioCategory.UI);
+    if (!ui) return;
+    this.swell ??= startSwell(this.audioContext, ui);
+    this.swell(share);
+  }
+
+  private readonly stopSwell = (): void => {
+    this.swell?.(null);
+    this.swell = undefined;
+  };
+
   private readonly soundOpening = (): void => {
+    this.stopSwell();
     if (this.isQuiet() || this.audioContext?.state !== "running") return;
     const ui = this.categoryGainNodes.get(AudioCategory.UI);
     if (ui) playOpeningSound(this.audioContext, ui);
@@ -206,6 +223,7 @@ export class AudioManager {
     if (!this.audioContext) return;
     this.clockChanged();
     if (this.isQuiet()) {
+      this.stopSwell();
       void this.audioContext.suspend();
       this.musicElements.forEach((element) => element.pause());
       return;
@@ -741,6 +759,7 @@ export class AudioManager {
   }
 
   dispose(): void {
+    this.stopSwell();
     document.removeEventListener("mist-opening", this.soundOpening);
     document.removeEventListener("visibilitychange", this.applyQuiet);
     this.cues.clear();
