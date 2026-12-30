@@ -30,7 +30,10 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
     return l2.lords;
   },
   l2Provider: () => ({
-    getClassHashAt: async (address: string) => (address === "0xc011" ? LAB_CONTROLLER_CLASS : "0x456"),
+    getClassHashAt: async (address: string) => {
+      if (address === "0xfee") throw new Error("RPC unavailable");
+      return address === "0xc011" ? LAB_CONTROLLER_CLASS : "0x456";
+    },
     callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"],
   }),
 }));
@@ -742,6 +745,15 @@ it("keeps a linked Controller out of checkout while offering migration and anoth
   await settled(() => expect(page.textContent).toContain(words.wallet.controllerMove));
   expect(page.querySelector('[data-pay-wallet="payout"]')).toBeNull();
   expect(page.querySelector('[data-pay-wallet="stripe"]')).not.toBeNull();
+});
+
+it("keeps a payout wallet available without a migration claim when its class cannot be read", async () => {
+  sessionWallet.address = "0xfee";
+  paymentMethods.read.stripe = { publishableKey: "pk_test" };
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(page.querySelector('[data-pay-wallet="payout"]')).not.toBeNull());
+  expect(page.textContent).not.toContain(words.wallet.controllerMove);
 });
 
 it("pays from the Realms wallet first, and lists each wallet once behind Switch wallet", async () => {
@@ -1747,7 +1759,7 @@ it.each([
       await settled(() => expect(buttonSaying(page, words.fragmentsPage.walletPay.switchWallet)).toBeDefined());
       await press(page, words.fragmentsPage.walletPay.switchWallet);
     }
-    await settled(() => expect(page.querySelector('[data-pay-wallet="solana"]')).not.toBeNull());
+    await settled(() => expect(page.querySelector('[data-pay-wallet="payout"]')).not.toBeNull());
     const offered = [...page.querySelectorAll("[data-pay-wallet]")].map((row) => row.getAttribute("data-pay-wallet"));
     await leave();
     return offered;
