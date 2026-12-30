@@ -206,7 +206,11 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
       press,
       voice: "tab",
       tip: label,
-      attributes: { "data-place-key": key, ...(expanded !== undefined && { "aria-expanded": String(expanded) }) },
+      attributes: {
+        "data-place-key": key,
+        ...(current && { "aria-current": "page" }),
+        ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
+      },
       body: [
         stack(
           [
@@ -229,9 +233,14 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
       ],
     });
   const wing = (group: readonly PlaceView[], justify: "start" | "end") =>
-    row(group.map(door), { gap: TOOL_GAP, width: 2 * side + TOOL_GAP, justify });
+    row(group.map(door), {
+      gap: TOOL_GAP,
+      width: 2 * side + TOOL_GAP,
+      justify,
+      element: { tag: "div", attributes: HUD_PART },
+    });
   return row([wing(places.slice(0, 2), "end"), wing(places.slice(2), "start")], {
-    element: NAVIGATION,
+    element: { tag: "div", label: words.hud.places, attributes: { role: "navigation" } },
     gap: DAY_SPACE,
     pad: [BAND_HEIGHT, 0, 0, 0],
   });

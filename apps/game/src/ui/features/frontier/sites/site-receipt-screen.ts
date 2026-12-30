@@ -24,7 +24,7 @@ export const receiptSheet = (
 ): UiBox =>
   kitOf(look).frame({
     title: receiptTitle(receipt),
-    context: text(receiptTitle(receipt), look.type.strong, look.tone.gold),
+    context: receipt.name ? text(receipt.name, look.type.strong, look.tone.gold) : undefined,
     closing: { label: words.close, close },
     width,
     maxHeight: height,
