@@ -1,4 +1,3 @@
-import { L2_CHAIN } from "@/runtime/l2-rpc";
 import { message } from "@bibliothecadao/types";
 import { constants } from "starknet";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
