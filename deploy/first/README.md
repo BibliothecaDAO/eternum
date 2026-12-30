@@ -220,6 +220,9 @@ The command refuses code that no longer reads something the file records. The na
 whose storage is not exactly what every file records, and the box half refuses to deploy one, before it changes
 anything.
 
+What a chain stored for a feature that is gone stays stored: keep its fields, and move the functions that pack and read
+them to `contracts/l3/world-native/storage/src/retired.cairo`.
+
 The file also records what the chain registered. Before a deploy, land the record of the last release it leaves the
 chain at, which also adds the schema it brings to the chain's "Schemas run":
 
