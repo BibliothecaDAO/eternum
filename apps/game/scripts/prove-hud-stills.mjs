@@ -530,17 +530,23 @@ async function proveLanguages(b, devTools, baseUrl, out, records, size) {
     const record = { scenario: language, size: size.name, checks: [], presses: [], ready: false };
     records.push(record);
     b.run("open", `${baseUrl}/lab/app/first-visit/window/settings`, "--ignore-https-errors");
-    record.ready = await pressLanguage(b, language);
+    const visible = await waitFor(
+      b,
+      `!document.documentElement.dataset.bootCover && getComputedStyle(document.getElementById("boot-shell")).visibility === "hidden" && document.documentElement.dataset.bootState === "app-ready"`,
+      ENTRY_MS,
+    );
+    record.ready = visible && (await pressLanguage(b, language));
     await recordLanguage(b, devTools, out, record, "picker");
     if (!record.ready) continue;
     const phrases = catalogOf(language);
-    const dismissed = b.evaluate(inWindow(phrases["kit.CLOSE"]));
+    if (size.phone) b.evaluate(inWindow(phrases["kit.CLOSE"]));
+    else b.run("press", "Escape");
     const closed = await settle(
       b,
       `!(${present('[role="dialog"]')}) && document.querySelector("canvas")`,
       PRESS_WAIT_MS,
     );
-    record.checks.push({ check: "launcher", ok: dismissed && closed });
+    record.checks.push({ check: "launcher", ok: closed });
     await recordLanguage(b, devTools, out, record, "home");
     const entered = await enterScenario(b, baseUrl, "match-chat");
     record.checks.push({
@@ -551,6 +557,8 @@ async function proveLanguages(b, devTools, baseUrl, out, records, size) {
     await settle(b, PAGE_AT_REST, 15000);
     record.checks.push(layoutCheck(b, "match layout"));
     await recordLanguage(b, devTools, out, record, "match");
+    const lesson = `document.querySelector("[data-tutorial-dock]")?.textContent ?? ""`;
+    const initialLesson = b.evaluate(lesson);
     if (!b.evaluate(pressNamed("[data-place-key]", phrases["kit.SETTINGS"]))) {
       b.evaluate(OPEN_MENU);
       await settle(b, PAGE_AT_REST);
@@ -558,6 +566,8 @@ async function proveLanguages(b, devTools, baseUrl, out, records, size) {
     }
     const opened = (await pressLanguage(b, language === "en" ? "ja" : "en")) && (await pressLanguage(b, language));
     record.checks.push({ check: "in-match Settings", ok: opened });
+    if (!size.phone && initialLesson)
+      record.checks.push({ check: "tutorial returns to selected language", ok: b.evaluate(lesson) === initialLesson });
     await recordLanguage(b, devTools, out, record, "settings");
     b.run("open", "about:blank");
   }
