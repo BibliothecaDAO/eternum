@@ -7,6 +7,7 @@ import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
 import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
 import { isGroundLight } from "../structures/procgen-ground-light";
+import { setWorldOrigin, worldOrigin } from "../world-origin";
 import { DeepArenaManager } from "./deep-arena-manager";
 
 const { viewer } = vi.hoisted(() => ({
@@ -84,7 +85,7 @@ describe("the Deep arena", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("colours the viewer's own gate green and every other Aspect gate from the Aspect palette", async () => {
+  it("builds the gates once on reaching the Deep and colours them for the viewer", async ({ onTestFinished }) => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
     viewer.address = 42n;
     const rules = geometry;
@@ -106,8 +107,17 @@ describe("the Deep arena", () => {
       },
     };
     const scene = new Scene();
-    const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE);
+    const origin = worldOrigin();
+    const surface = { col: 1000000, row: 0 };
+    setWorldOrigin(surface);
+    onTestFinished(() => setWorldOrigin(origin));
+    const compile = vi.fn(async () => {});
+    const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE, compile);
     const arena = scene.getObjectByName("deep-arena")!;
+    expect(arena.visible).toBe(false);
+    expect(compile).not.toHaveBeenCalled();
+    setWorldOrigin(origin);
+    expect(arena.visible).toBe(true);
     const portalEdge = (aspect: number) => {
       let edge: Color | undefined;
       arena.getObjectByName(`deep-gateway-${aspect}`)!.traverse((node) => {
@@ -141,6 +151,11 @@ describe("the Deep arena", () => {
         new Color(gate.aspect === 4 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
       );
     }
+    setWorldOrigin(surface);
+    expect(arena.visible).toBe(false);
+    setWorldOrigin(origin);
+    expect(arena.visible).toBe(true);
+    expect(compile).toHaveBeenCalledTimes(1);
     manager.destroy();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
