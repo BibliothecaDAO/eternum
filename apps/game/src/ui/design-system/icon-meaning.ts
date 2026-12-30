@@ -1,6 +1,6 @@
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
-import type { AspectId, Language, ResourcesIds } from "@bibliothecadao/types";
+import type { AspectId, Language, ResourcesIds, TroopType } from "@bibliothecadao/types";
 
 /**
  * The brand's marks the app draws, each the Realms Brand Kit v3 drawing for the size it is shown at (the kit's README:
@@ -75,6 +75,12 @@ export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   if (definition.army) return `/images/armies/${definition.army}.webp`;
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
+
+export const mapPortraitUrl = {
+  Knight: "/images/hud/map-knight.webp",
+  Archer: "/images/hud/map-archer.webp",
+  Paladin: "/images/hud/map-scout.webp",
+} satisfies Record<TroopType, string>;
 
 export const golemPortraitUrl = "/images/hud/golem.webp";
 

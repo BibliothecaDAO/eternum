@@ -3,6 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { aspectOnSea } from "@/tokens";
 
 import { insideFrame } from "../ui-faces";
+import { mapFacesOf } from "./map-face";
 import { hexagon } from "./hexagon";
 import { outlinedIn } from "./outlined";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
@@ -35,12 +36,10 @@ const PLATE_RIM = 3;
 const WASH = { top: 0.6, foot: 0.45, radius: 4 } as const;
 const SIDE_BAR = 3;
 const BAR_GAP = 5;
-const COUNT_PLATE = { radius: 7, rim: 1.5, side: 6, height: 24 } as const;
 const SIDE_DOT = { size: 8, rim: 1 } as const;
 const RIM_SIDES = [-1, 0, 1].flatMap((x) =>
   [-1, 0, 1].filter((y) => x !== 0 || y !== 0).map((y) => [x * SIDE_DOT.rim, y * SIDE_DOT.rim] as const),
 );
-const CREST = { sign: 14, ring: 1.5 } as const;
 const REFUSAL = { fill: 0.88, width: 248, side: 12, radius: 13 } as const;
 const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
 const BAR_AT = 10;
@@ -73,12 +72,6 @@ interface MapTagOptions {
   height: number;
   plate?: "washed" | "dark";
   sidePad?: number;
-}
-
-interface MapCountOptions {
-  above?: UiNode | null;
-  tint: UiTint;
-  under?: UiNode | false | null;
 }
 
 interface MapPlateOptions {
@@ -179,19 +172,6 @@ export const mapLabelOf = (look: UiLook) => {
     });
   };
 
-  const count = (
-    figures: readonly (UiNode | false | null | undefined)[],
-    { tint, above, under }: MapCountOptions,
-  ): UiBox => {
-    const { radius, rim, side, height } = COUNT_PLATE;
-    return column([above, row(figures, { gap: 2, align: "center", justify: "center" }), under], {
-      height: under || above ? undefined : height,
-      justify: "center",
-      pad: under || above ? [2, side, 2, side] : [0, side, 0, side],
-      paint: { fill: tone.raised, fillTo: tone.well, border: tintOf(look, tint), borderWidth: rim, radius },
-    });
-  };
-
   const bareCount = (word: string, tint: UiTint): UiNode => {
     const rim = RIM_SIDES.map(([x, y]) => ({ color: tone.dark, radius: 0, x, y }));
     const number = text(word, { ...type.labelStrong, line: type.labelStrong.size, glow: rim }, tintOf(look, tint), {
@@ -220,15 +200,6 @@ export const mapLabelOf = (look: UiLook) => {
         glow: { color: tone.gold, radius: PICKED_GLOW.reach },
       },
     });
-
-  const crest = (iconUrl: string, colour: UiColor): UiBox => {
-    const size = CREST.sign + 2 * CREST.ring;
-    return stack([image(iconUrl, CREST.sign, { offset: [CREST.ring, CREST.ring] })], {
-      width: size,
-      height: size,
-      paint: { fill: colour, radius: size / 2 },
-    });
-  };
 
   const message = (children: readonly (UiNode | false | null | undefined)[]): UiBox =>
     row(children, {
@@ -309,12 +280,11 @@ export const mapLabelOf = (look: UiLook) => {
     seat,
     opened,
     name,
-    count,
+    ...mapFacesOf(look),
     bareCount,
     sideDot,
     message,
     refusal,
     pickedGlow,
-    crest,
   };
 };

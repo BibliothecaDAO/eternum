@@ -18,10 +18,12 @@ keeps the army's Oaths for the next one deployed there that day; the next day ev
 Select an army to see green movement tiles and blue exploration tiles, including during lessons. Brighter centres mark
 destinations. On a phone, tap a tile to see the cost, then tap it again or press its order button to send.
 
-In Frontier, army labels show strength and stamina at every zoom. Zoom in to see the owner and troop icon. Hover on
-desktop for details. On a phone, tap your army to mark attack targets and tap it again for details. Pick a rival to see
-the enemy owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or
-close it to return to the army.
+In Frontier, army labels show strength and stamina at every zoom. Zoom in for troop portraits and melee or ranged badges
+on armies and beasts. Green rings mark your units and sites, blue marks allies and red marks enemies. Enemy armies show
+a faction crest and enemy garrisons show the faction name. Each dot below the total stands for one guard. Hover on
+desktop for the owner and guard stacks in attack order. On a phone, tap your army to mark attack targets and tap it
+again for details. Pick a rival to see the enemy owner in red and compare both troop types and their expected survivors.
+Drag the map under the forecast or close it to return to the army.
 
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.

@@ -135,7 +135,7 @@ export type MapPlate = ArmyPlate | StructurePlate;
 export const standsAtFeet = (plate: MapPlate): boolean => {
   if (plate.watched) return false;
   if (plate.kind === "army") return plate.troops.tier === null;
-  return plate.beast !== undefined && plate.crest === undefined && plate.distance === undefined;
+  return plate.beast !== undefined || !!plate.guards?.[0]?.beast;
 };
 
 /**

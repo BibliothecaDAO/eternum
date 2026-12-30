@@ -1,4 +1,4 @@
-import { formatExact, formatPercent, sharedWords, type AspectId } from "@bibliothecadao/types";
+import { aspectName, formatExact, formatPercent, sharedWords, type AspectId } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -6,6 +6,7 @@ import { combatMarkOf, type CombatMarkLook } from "@/ui/features/frontier/sites/
 
 import {
   attackOrder,
+  standsAtFeet,
   plateTroopCategory,
   plateTroopMeaning,
   type MapPlate,
@@ -26,20 +27,22 @@ export interface TokenReading {
 }
 
 export const tokenReading = (plate: MapPlate): TokenReading => {
+  const stack = plate.kind === "army" ? plate.troops : attackOrder(plate.guards ?? [])[0];
+  const combat = stack ? combatOfStack(plate, stack) : null;
+  const crest = stack?.tier === null && !plate.watched && plate.relation !== "enemy" ? null : (plate.crest ?? null);
   if (plate.kind === "army")
     return {
       icon: plateTroopMeaning(plate.troops),
       strength: { tier: plate.troops.tier, count: plate.troops.count },
       beast: null,
       undefended: false,
-      combat: combatOfStack(plate.troops),
+      combat,
       stamina: plate.stamina ?? null,
       mark: plate.watched?.mark ?? null,
-      crest: plate.crest ?? null,
+      crest,
       distance: null,
     };
   const guards = plate.guards ?? [];
-  const firstMet = attackOrder(guards)[0];
   return {
     icon: plate.icon,
     strength:
@@ -53,15 +56,16 @@ export const tokenReading = (plate: MapPlate): TokenReading => {
           },
     beast: plate.beast ?? null,
     undefended: plate.guards !== null && guards.length === 0,
-    combat: firstMet ? combatOfStack(firstMet) : null,
+    combat,
     stamina: null,
     mark: plate.watched?.mark ?? null,
-    crest: plate.crest ?? null,
+    crest,
     distance: plate.distance ?? null,
   };
 };
 
-export const combatOfStack = (troops: PlateTroops): CombatMarkLook => combatMarkOf(plateTroopCategory(troops.type));
+export const combatOfStack = (plate: MapPlate, troops: PlateTroops): CombatMarkLook | null =>
+  troops.tier === null && !plate.watched && !standsAtFeet(plate) ? null : combatMarkOf(plateTroopCategory(troops.type));
 
 export const tokenWords = (plate: MapPlate, reading: TokenReading): string =>
   [
@@ -69,6 +73,7 @@ export const tokenWords = (plate: MapPlate, reading: TokenReading): string =>
     plate.kind === "army" &&
       plate.troops.tier === null &&
       sharedWords.frontierTroopNames[plateTroopCategory(plate.troops.type)].other,
+    reading.strength?.tier === null && reading.crest !== null && aspectName(reading.crest),
     reading.combat?.label,
     reading.undefended
       ? words.undefended

@@ -203,18 +203,18 @@ it("keeps the rear strength and stamina legible behind a camp and an army in lan
   const drawing = mapLabelDrawing("frontier");
   const rear = crowded.find(({ hex }) => hex.col === 0 && hex.row === -1)!;
   const bare = sizeWithin(drawing.faceOf(rear.plate, "number", false), Infinity);
-  const named = sizeWithin(drawing.faceOf(crowded[0]!.plate, "named", false), Infinity);
+  const compact = sizeWithin(drawing.faceOf(crowded[0]!.plate, "compact", false), Infinity);
   layer.update(cameraAt(minDistance, width, height), width, height);
   const plates = layer.platesOnScreen();
   const count = plates[crowded.indexOf(rear)]!;
   expect(count.width / count.height).toBeCloseTo(bare.width / bare.height);
   expect(count.height).toBeGreaterThanOrEqual(bare.height / 2);
-  expect(plates[0]!.height).toBeGreaterThanOrEqual(named.height * 0.8);
+  expect(plates[0]!.height).toBeGreaterThanOrEqual(compact.height * 0.8);
   layer.dispose();
   vi.unstubAllGlobals();
 });
 
-it("keeps the rear count full at centre and readable on its own tile throughout a pan", () => {
+it("keeps the rear portrait and count together at centre and readable on its own tile throughout a pan", () => {
   const width = 1440;
   const height = 900;
   const { layer } = layerOnAPage(width, height);
@@ -224,9 +224,12 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
   stand([rear, { hex: MIDDLE, plate: army(9850, "own") }, { hex: AROUND[1]!, plate: army(5300, "own") }], scope);
   layer.update(camera, width, height);
   const [among] = layer.platesOnScreen();
-  const count = mapLabelDrawing("frontier").faceOf(rear.plate, "named", false);
+  const drawing = mapLabelDrawing("frontier");
+  const count = drawing.faceOf(rear.plate, "token", false);
+  const compact = sizeWithin(drawing.faceOf(rear.plate, "compact", false), Infinity);
   const full = sizeWithin(count, Infinity);
-  expect(among).toMatchObject(full);
+  expect(among!.width / among!.height).toBeCloseTo(full.width / full.height);
+  expect(among!.height).toBeGreaterThanOrEqual(full.height * 0.75);
   const tileAt = tilePicker(layer, camera, width, height);
   const pan = Array.from({ length: 33 }, (_, step) => step / 4 - 4);
   for (const x of nonEmpty(pan)) {
@@ -234,7 +237,9 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
     camera.updateMatrixWorld();
     layer.update(camera, width, height);
     const [label] = nonEmpty(layer.platesOnScreen());
-    expect(label.height).toBeGreaterThanOrEqual(full.height / 2);
+    expect(label.height).toBeGreaterThanOrEqual(18);
+    const portraitRatios = [full, compact].map((size) => size.width / size.height);
+    expect(portraitRatios).toContainEqual(expect.closeTo(label.width / label.height));
     for (const edge of [label.x + ROUNDED_CORNER, label.x + label.width - ROUNDED_CORNER]) {
       for (const y of [label.y + ROUNDED_CORNER, label.y + label.height / 2, label.y + label.height - ROUNDED_CORNER]) {
         expect(tileAt(edge, y)).toBe(`${rear.hex.col},${rear.hex.row}`);

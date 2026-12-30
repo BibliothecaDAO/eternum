@@ -67,19 +67,25 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     const [, x, y] = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(movedPart(key).style.transform)!;
     return { x: Number(x), y: Number(y) };
   };
+  const scaleOf = (key: string) => Number(/scale\(([\d.]+)\)/.exec(movedPart(key).style.transform)![1]);
   const sizeOf = (key: string) => {
     const { width, height } = faceIn(label(key)).style;
-    return { width: parseFloat(width), height: parseFloat(height) };
+    const scale = scaleOf(key) * gameLayers.scale;
+    return { width: parseFloat(width) * scale, height: parseFloat(height) * scale };
   };
   const boxOf = (key: string): Box => ({ ...placeOf(key), ...sizeOf(key) });
   const numberOf = (key: string) => {
     const number = label(key).querySelector<HTMLElement>("[data-count]")!;
     const at = placeOf(key);
+    const scale = scaleOf(key) * gameLayers.scale;
     for (let each = number; each !== movedPart(key); each = each.parentElement!) {
-      at.x += parseFloat(each.style.left || "0");
-      at.y += parseFloat(each.style.top || "0");
+      at.x += scale * parseFloat(each.style.left || "0");
+      at.y += scale * parseFloat(each.style.top || "0");
     }
-    return { x: at.x + parseFloat(number.style.width) / 2, y: at.y + parseFloat(number.style.height) / 2 };
+    return {
+      x: at.x + (scale * parseFloat(number.style.width)) / 2,
+      y: at.y + (scale * parseFloat(number.style.height)) / 2,
+    };
   };
 
   beforeEach(() => {
@@ -332,6 +338,8 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   it.each([0.4, 0.5, 0.6, 0.75, 0.9, 1.1, 1.35, 1.7, 2.1, 2.5, 3.2, 4])(
     "picks a count's own tile where its number is pressed, a thumb's slip off its middle, at zoom %f",
     (zoom) => {
+      layer.dispose();
+      layer = new MapPlateLayer(mapLabelDrawing("frontier"));
       const seen = seenFrom(zoom);
       const hex = { col: 0, row: 0 };
       const armies = layer.createScope("army");
@@ -378,7 +386,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
         for (const id of [2, 3]) {
           const face = faceIn(label(`army:${id}`));
           const owner = id === 2 ? untiered.owner : "Maelis";
-          expect(face.textContent).toBe(zoom === 2 ? owner + "1,321" : "1,321");
+          expect(face.textContent).toBe("1,321");
           expect(face.getAttribute("aria-label")).toContain(owner);
           expect(Boolean(face.querySelector("[data-combat-mark]"))).toBe(zoom === 2);
         }
@@ -400,7 +408,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(counts()).toEqual(["1,321", "1,321", "1,321"]);
     const [unit] = nonEmpty(layer.unitsOnScreen());
     const marker = boxOf("army:2");
-    expect(Math.round(unit.y + unit.height)).toBe(marker.y + marker.height);
+    expect(Math.abs(unit.y + unit.height - marker.y - marker.height)).toBeLessThanOrEqual(0.5);
     useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3 });
     layer.setAttackTargets(new Set());
     layer.setSelected(null);

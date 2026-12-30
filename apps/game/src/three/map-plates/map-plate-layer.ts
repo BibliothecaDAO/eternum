@@ -52,7 +52,7 @@ export interface MapPlateScope {
   dispose(): void;
 }
 
-export type LabelView = "model" | "named" | "token" | "number" | "dot" | "open";
+export type LabelView = "model" | "token" | "compact" | "number" | "dot" | "open";
 
 export interface MapLabelDrawing {
   rest: "model" | "token";
@@ -91,8 +91,8 @@ const UNIT_REACH = 0.42;
 const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
 type CountView = Exclude<LabelView, "open" | "model">;
 const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
-  { view: "named", fromTileWidth: 90 },
-  { view: "token", fromTileWidth: 90 },
+  { view: "token", fromTileWidth: 140 },
+  { view: "compact", fromTileWidth: 70 },
   { view: "number", fromTileWidth: 50 },
   { view: "dot", fromTileWidth: 0 },
 ];
@@ -101,7 +101,7 @@ const NEXT_ROW = 1.5;
 const TILE_SIDE_END = 0.5;
 const ROOM_IN_TILE = 2;
 const MIN_COUNT_HEIGHT = 8;
-const MIN_TAG_SCALE = 0.5;
+const MIN_TAG_SCALE = 0.55;
 const ROOM_TO_COME_BACK = 4;
 const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
 const LEAST_TOP_WITH_A_FACE = 1;
@@ -451,14 +451,16 @@ export class MapPlateLayer {
   private restViewOf(entry: PlateEntry): LabelView {
     const { plate } = entry;
     if (plate.kind === "structure" && !plate.guards?.length) return this.drawing.rest;
-    return this.countViews.get(entry.key) ?? "token";
+    return this.countViews.get(entry.key) ?? (this.countView === "token" ? "token" : "compact");
   }
 
   private stepCountsBack(width: number, height: number): void {
     const eye = this.point.setFromMatrixPosition(this.drawn.matrixWorld);
     const landAway = eye.y / this.look.setFromMatrixColumn(this.drawn.matrixWorld, 2).y;
     const pixelsPerUnit = (this.drawn.projectionMatrix.elements[5]! * height) / 2 / landAway;
-    this.countView = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
+    const view = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
+    if (view !== this.countView) this.contentDirty = true;
+    this.countView = view;
     this.takenTiles.clear();
     for (const { position, plate } of this.entries.values()) this.takenTiles.set(tileKeyOf(position), plate.kind);
     for (const position of this.placesWithoutLabel.values()) this.takenTiles.set(tileKeyOf(position), "structure");
@@ -472,29 +474,23 @@ export class MapPlateLayer {
   }
 
   private countViewIn(entry: PlateEntry, width: number, height: number): CountView {
-    const restingArmy =
-      entry.plate.kind === "army" && entry.entityId !== this.selected && !this.attackTargets.has(entry.entityId);
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
     const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
     const fitting = COUNT_VIEWS.find(({ view }, at) => {
       if (at < from || view === "dot" || (entry.plate.kind === "army" && view === "number")) return false;
-      if (view === "named" && (entry.plate.kind !== "army" || !entry.plate.owner)) return false;
       const spare = at < current ? ROOM_TO_COME_BACK : 0;
-      if (restingArmy) {
-        if (view !== (entry.plate.owner ? "named" : "token")) return false;
-        return this.fitArmyCount(entry, view, width, height, spare);
-      }
-      return this.fitsItsTile(entry, view, spare, width, height);
+      if (view === "number") return this.fitsItsTile(entry, view, spare, width, height);
+      return this.fitCount(entry, view, width, height, spare);
     });
     if (fitting) return fitting.view;
     if (entry.plate.kind !== "army") return "dot";
-    this.fitArmyCount(entry, "number", width, height, 0);
+    this.fitCount(entry, "number", width, height, 0);
     return "number";
   }
 
-  private fitArmyCount(
+  private fitCount(
     entry: PlateEntry,
-    view: "named" | "token" | "number",
+    view: "token" | "compact" | "number",
     width: number,
     height: number,
     spare: number,
