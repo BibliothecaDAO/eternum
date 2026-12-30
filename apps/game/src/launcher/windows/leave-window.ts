@@ -8,12 +8,9 @@ export const useLeaveWindow = () => {
   const navigate = useNavigate();
   return () => {
     if (windowAt(window.location) === null) return;
-    if (hasStepBehind()) stepBack();
+    const { idx = 0, kitSheets = [] } = (window.history.state ?? {}) as { idx?: number; kitSheets?: string[] };
+    if (kitSheets.length) navigate(-1);
+    else if (idx > 0) stepBack();
     else navigate("/", { replace: true });
   };
-};
-
-const hasStepBehind = (): boolean => {
-  const { idx = 0, kitSheets = [] } = (window.history.state ?? {}) as { idx?: number; kitSheets?: string[] };
-  return idx > 0 || kitSheets.length > 0;
 };
