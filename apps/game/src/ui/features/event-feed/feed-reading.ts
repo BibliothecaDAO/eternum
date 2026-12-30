@@ -13,6 +13,7 @@ import {
   resourceName,
   type ResourcesIds,
   scaledToUnits,
+  type StructureType,
   VERDICT_WORDS,
 } from "@bibliothecadao/types";
 
@@ -78,7 +79,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return {
         actor,
         verb: "cleared",
-        object: siteObject(payload.site_id, store),
+        object: siteObject(payload.site_id, store, payload.category == null ? undefined : Number(payload.category)),
         reward: reward ? paid(reward.resource_type, reward.amount, formatGain) : undefined,
       };
     }
@@ -172,7 +173,7 @@ const siteAt = (coord: unknown, store: NativeFactStore) => {
 };
 
 /** A site by its one name; the line paints it by its guard (useSiteBeastMeaning). */
-const siteObject = (entityId: unknown, store: NativeFactStore): ToldReading["object"] => {
+const siteObject = (entityId: unknown, store: NativeFactStore, category?: StructureType): ToldReading["object"] => {
   const id = Number(entityId);
-  return { name: siteIdentity(id, store).name, site: id };
+  return { name: siteIdentity(id, store, category).name, site: id };
 };

@@ -448,6 +448,7 @@ const en = {
   amount: AMOUNT_WORDS,
   resourceNames: RESOURCE_NAMES,
   resourceTierNames: RESOURCE_TIER_NAMES,
+  site: "Site",
   structureNames: STRUCTURE_NAMES,
   mineNames: MINE_NAMES,
   buildingNames: BUILDING_NAMES,

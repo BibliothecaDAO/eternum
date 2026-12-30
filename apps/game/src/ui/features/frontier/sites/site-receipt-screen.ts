@@ -25,7 +25,7 @@ export const receiptSheet = (
   kitOf(look).frame({
     title: receiptTitle(receipt),
     banner: {
-      eyebrow: receipt.name ? words.siteCleared.reward : words.fightResult.victory,
+      eyebrow: receipt.name ? words.siteCleared.reward : words.mapView,
       artUrl: bannerIconUrl("flag"),
       painting: "brooding-plains",
     },

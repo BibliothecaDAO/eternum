@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { buildStoryEventPresentation, configManager, type SiteKind } from "@bibliothecadao/eternum";
-import { BEASTS, guardedSiteKind, StructureType } from "@bibliothecadao/types";
+import { BEASTS, guardedSiteKind, sharedWords, StructureType } from "@bibliothecadao/types";
 import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 
 vi.stubGlobal("localStorage", { getItem: () => null });
@@ -122,9 +122,9 @@ it("does not print a Frontier realm's off-map founding coordinates", () => {
   expect(presentation.description).toBe("Created by clientlane");
 });
 
-it("names an encounter outside the synced scope by its site's name, never a Vanguard or a beast guard", () => {
+it("leaves an encounter outside the synced scope generic until its kind is known", () => {
   const store = encounter("Camp");
   expect(buildStoryEventPresentation(battle(694, 572, 999), store, names).title).toBe(
-    `clientlane vs ${guardedSiteKind(StructureType.Beasts)} · Guard holds`,
+    `clientlane vs ${sharedWords.site} · Guard holds`,
   );
 });

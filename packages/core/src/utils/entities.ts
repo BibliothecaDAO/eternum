@@ -11,6 +11,7 @@ import {
   NEUTRAL_OWNER_NAME,
   UNCLAIMED_NAME,
   StructureType,
+  sharedWords,
   siteName,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -104,7 +105,8 @@ export const siteIdentity = (entityId: ID, store: NativeFactStore | undefined, c
   const gameId = configManager.getActiveGameId();
   const site = store?.get("ExpeditionSite", { game_id: gameId, entity_id: entityId });
   const beast = site && store && readFrontierBeast(store, gameId, entityId);
-  const kind = guardedSiteKind(site?.category ?? category ?? StructureType.Beasts, beast);
+  const type = site?.category ?? category;
+  const kind = type === undefined ? sharedWords.site : guardedSiteKind(type, beast);
   const originalName = store && readExpeditionRules(store, gameId) ? kind : siteName(entityId);
   return { name: givenEntityName(entityId) ?? originalName, originalName, kind };
 };

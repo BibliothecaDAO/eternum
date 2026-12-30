@@ -381,11 +381,11 @@ it("keeps a site's guard once the player's map lets the site go, as when their a
 });
 
 it("reads a clear's credited resources near or far without retired progression rewards", async () => {
-  const clear = (site: number, xp?: number) =>
+  const clear = (site: number, xp?: number, category = StructureType.Camp) =>
     story(DJIZUS, "SitePayout", {
       xp,
       site_id: site,
-      category: StructureType.Camp,
+      category,
       reward: { resource_type: ResourcesIds.Labor, amount: scaled(700) },
     });
   // The camp the map holds: 1,400 guards at the start pay floor(sqrt(25 × 1,400) / 2) = 93 base XP, scaled by Ethereal I to 139.
@@ -408,12 +408,14 @@ it("reads a clear's credited resources near or far without retired progression r
   await draw(clear(far, 129));
   expect(told.reward?.amountText).toBe("+700");
   // Neither holds it: what it paid alone, never a guessed XP.
-  await draw(clear(4_401));
+  const missing = await draw(clear(4_401, undefined, StructureType.Rift));
+  expect(missing.words).toBe(`djizus cleared ${guardedSiteKind(StructureType.Rift)}`);
   expect(told.reward?.amountText).toBe("+700");
 });
 
 it("draws no guard, never an old or guessed one, for a site neither the map nor Herald holds", async () => {
-  await draw(fightAt(4_300));
+  const missing = await draw(fightAt(4_300));
+  expect(missing.words).toBe(`Krump attacked ${sharedWords.site}`);
   expect(paintings()).toEqual([]);
 });
 
