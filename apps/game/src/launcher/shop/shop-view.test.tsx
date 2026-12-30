@@ -612,6 +612,7 @@ const lookIntoTheShop = async (moments: Partial<MomentRows>, pack: string) => {
 };
 
 it("marks the Shop from the moment a pack opens until the player has seen it there, each player apart", async () => {
+  player.account = "0xc3";
   const city = { castle: RealmLevels.City };
   expect(await isShopMarked({})).toBe(false);
   expect(await isShopMarked(city)).toBe(true);
@@ -1429,7 +1430,7 @@ it("sells nothing where the season takes no Fragments, and still takes a code", 
 
 const OPENS_AT = Date.UTC(2027, 0, 7, 17) / 1000;
 
-const calendarAnswers = (startsAt: number | null, season = FRONTIER_SEASON) => {
+const calendarAnswers = (startsAt: number | null, season: number = FRONTIER_SEASON) => {
   environment.isDev = false;
   const phases = startsAt === null ? [] : [{ phase: "frontier", season, startsAt: new Date(startsAt * 1000) }];
   vi.stubGlobal("fetch", async () => Response.json({ phases }));
@@ -1440,7 +1441,7 @@ it.each([null, FRONTIER_SEASON - 1])(
   async (season) => {
     calendarAnswers(season === null ? null : 1, season ?? FRONTIER_SEASON);
     const { page } = await openShop("/shop?buy=seal");
-    await settled(() => expect(page.textContent).toContain(words.shop.beforeRegistration));
+    await settled(() => expect(page.textContent).toContain(words.shop.untilOpening));
     expect(waresOn(page)).toHaveLength(0);
     expect(dialogIn(page)).toBeNull();
     await press(page, words.sealCode.haveCode);
@@ -1740,7 +1741,7 @@ it("keeps a visitor purchase link closed before pre-registration", async () => {
   calendarAnswers(null);
   asVisitor();
   const { page } = await openShop("/shop?buy=seal");
-  await settled(() => expect(page.textContent).toContain(words.shop.beforeRegistration));
+  await settled(() => expect(page.textContent).toContain(words.shop.untilOpening));
   expect(dialogIn(page)).toBeNull();
   expect(waresOn(page)).toHaveLength(0);
 });

@@ -187,7 +187,7 @@ const rowStandingOf = async (
 };
 
 export const shopAccessOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "ENVIRONMENT">,
   fetchShard: typeof fetch,
   now: () => number,
 ): ShopAccess => {
@@ -200,7 +200,10 @@ export const shopAccessOf = (
       accountOf(realmsId).then((account) => isEnrolled(shard.url, gameId, account)),
     ]);
     if (games.status === "rejected") throw games.reason;
-    if (!openSeasonGameIds(games.value, now()).includes(gameId)) return false;
+    const at = now();
+    const available =
+      env.ENVIRONMENT === "production" ? games.value.filter((game) => game.clock.start_main_at <= at) : games.value;
+    if (!openSeasonGameIds(available, at).includes(gameId)) return false;
     if (enrolled.status === "rejected") throw enrolled.reason;
     return enrolled.value;
   };

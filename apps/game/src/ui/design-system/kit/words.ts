@@ -1799,7 +1799,7 @@ const SHOP_WORDS = {
   benefit: (figure: string, label: string) => `${figure} ${label}`,
   tabs: { packs: "Packs", fragments: sharedWords.fragments.other, items: "Items" },
   giftsHeading: "Gifts",
-  beforeRegistration: "The Shop is closed until pre-registration opens.",
+  untilOpening: "The Shop is closed until the season opens.",
   opensOn: (startsAt: number) => `The Shop opens on ${formatDate(startsAt)}.`,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,

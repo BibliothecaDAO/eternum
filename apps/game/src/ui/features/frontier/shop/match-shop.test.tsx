@@ -1,6 +1,14 @@
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+const environment = vi.hoisted(() => ({ isDev: true }));
+vi.mock("@/shell/frame/environment", async (original) => ({
+  ...(await original<typeof import("@/shell/frame/environment")>()),
+  get IS_DEV_ENVIRONMENT() {
+    return environment.isDev;
+  },
+}));
+
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
   requireOpenShard: async () => ({ url: "https://herald.test" }),
@@ -137,6 +145,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await leaveLauncherPages();
+  environment.isDev = true;
   useInGameShopCheckoutStore.getState().close();
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   localStorage.clear();
@@ -153,6 +162,17 @@ it.each([words.shop.tabs.packs, words.shop.tabs.fragments, words.shop.tabs.items
     expect([...shelf(page).querySelectorAll("[data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
   },
 );
+
+it("keeps a production match closed for purchases before play opens", async () => {
+  environment.isDev = false;
+  const startMainAt = Math.floor(Date.now() / 1000) + 3600;
+  vi.spyOn(configManager, "getSeasonConfig").mockReturnValue({ startMainAt } as never);
+  const { page } = await openShop([held(HELD)]);
+  expect(shelf(page).textContent).toContain(words.shop.opensOn(startMainAt));
+  expect(shelf(page).querySelector("[data-ware]")).toBeNull();
+  expect(buttonSaying(shelf(page), words.sealCode.haveCode)?.disabled).toBe(false);
+  expect(askedOf()).toBeNull();
+});
 
 it("keeps the tabs above the list that scrolls", async () => {
   const { page } = await openShop();

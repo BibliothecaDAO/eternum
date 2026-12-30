@@ -5,6 +5,8 @@ import { useLocation } from "react-router-dom";
 
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
+import { useReadingAtBlockTime } from "@/hooks/helpers/use-block-timestamp";
+import { IS_DEV_ENVIRONMENT } from "@/shell/frame/environment";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useShopView } from "@/launcher/shop/use-shop-view";
 import { useReportedFailure } from "@/launcher/windows/service-failure";
@@ -26,6 +28,12 @@ import { useQuestBonusPercents } from "../value/use-quest-bonus-percents";
 
 const MATCH_MODELS = ["Seal", "PackClaimed", "AccountItem", "CurrentSeason"] as const;
 
+const openingLine = (now: number) => {
+  if (IS_DEV_ENVIRONMENT) return null;
+  const { startMainAt } = configManager.getSeasonConfig();
+  return now < startMainAt ? words.shop.opensOn(startMainAt) : null;
+};
+
 export const useMatchShop = () => {
   const { setup, account } = useGame();
   const identity = useIdentitySession();
@@ -34,6 +42,7 @@ export const useMatchShop = () => {
   const moments = useMomentOffers(game);
   const fragments = useFragmentsHeld();
   const isSelling = useFragmentsSold();
+  const opening = useReadingAtBlockTime(openingLine);
   const sold = useSoldForFragments();
   const hasPaid = useHasDelivered(player);
   const questBonusPercent = useQuestBonusPercents()?.full ?? null;
@@ -63,13 +72,13 @@ export const useMatchShop = () => {
       sold,
     },
     state: owned.seal === null || fragments === null ? "loading" : "ready",
-    closedLine: isSelling ? null : words.fragmentsPage.closedLine,
+    closedLine: isSelling ? opening : words.fragmentsPage.closedLine,
     notice: allowsWebCheckout() ? null : words.fragmentsPage.webCheckoutOnly,
     unread: null,
     season: owned.season,
     moments,
     questBonusPercent,
-    sellsNow: isSelling,
+    sellsNow: isSelling && opening === null,
     hasPaid,
     buy,
   });

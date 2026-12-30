@@ -25,7 +25,7 @@ export const useShopOpening = (): ShopOpening => {
       unread: calendar.isError ? { error: calendar.error, retry: () => void calendar.refetch() } : null,
     };
   const phases = calendar.data.phases.filter(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
-  if (!phases.length) return { ...OPEN, closedLine: words.shop.beforeRegistration };
+  if (!phases.length) return { ...OPEN, closedLine: words.shop.untilOpening };
   const opening = seasonOpening(phases, now);
   return opening ? { ...OPEN, closedLine: words.shop.opensOn(opening.startsAt) } : OPEN;
 };

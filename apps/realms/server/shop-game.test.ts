@@ -59,7 +59,11 @@ const envOn = async (games: unknown[], enrolled: string[] | Error) => {
     return enrolled;
   });
   const fetchShard = (async () => Response.json({ chain: CHAIN, games })) as typeof fetch;
-  const env = { DB: db, GUARDIAN: { devicePublicKey: async () => GUARDIAN_KEY } } as unknown as IdentityEnv;
+  const env = {
+    ENVIRONMENT: "staging",
+    DB: db,
+    GUARDIAN: { devicePublicKey: async () => GUARDIAN_KEY },
+  } as unknown as IdentityEnv;
   return { env, fetchShard };
 };
 
@@ -94,7 +98,17 @@ it("lists a Frontier game the account entered before its first day, and none tha
   expect(await enteredGamesOf(env, fetchShard, () => NOW)("0xa1")).toEqual([{ chainId: CHAIN, gameId: 5 }]);
 });
 
-it("seats an enrolled player of an open season game from before its first day until its end, and not after", async () => {
+it("opens production purchases for an enrolled player exactly at season start", async () => {
+  const { env, fetchShard } = await envOn([gameOf(1, "Registration")], [accountOf("0xa1")]);
+  const game = { chainId: CHAIN, gameId: 1 };
+  let now = START - 1;
+  const access = shopAccessOf({ ...env, ENVIRONMENT: "production" }, fetchShard, () => now);
+  expect(await access("0xa1", game)).toBe(false);
+  now = START;
+  expect(await access("0xa1", game)).toBe(true);
+});
+
+it("seats an enrolled player of an open season game on dev from before its first day until its end, and not after", async () => {
   const game = { chainId: CHAIN, gameId: 1 };
   for (const now of [START - UNIT, START, calendar.endAt - 1])
     expect(await (await shopOn([gameOf(1, "Registration")], [accountOf("0xa1")], now))("0xa1", game)).toBe(true);

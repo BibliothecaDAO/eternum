@@ -64,7 +64,6 @@ const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   useShopFrame((facts, screen) => shopScreen(view, { askCode, stall, stepsAside }, facts, screen));
   return (
     wanted &&
-    view.state === "ready" &&
     canRequest(view, wanted) && (
       <PaySeat order={null} questBonusPercent={null} stage="asking">
         <StrangerWindow visitor={visitor} wanted={wanted} questBonusPercent={view.questBonusPercent} onClose={forget} />
@@ -118,7 +117,8 @@ const PlayerShop = ({ account, owner, wanted, taken, take, putDown, forget }: Pl
   );
 };
 
-const canRequest = (view: Shelf, wanted: WantedPurchase) => view.closedLine === null || wanted.kind === "code";
+const canRequest = (view: Shelf, wanted: WantedPurchase) =>
+  wanted.kind === "code" || (view.state === "ready" && view.closedLine === null);
 
 const openWanted = (wanted: WantedPurchase, view: Shelf, stall: StallState, askCode: () => void): void => {
   if (!canRequest(view, wanted)) return;
