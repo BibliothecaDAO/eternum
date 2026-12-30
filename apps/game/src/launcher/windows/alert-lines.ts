@@ -7,10 +7,18 @@ import { ALERT_ICONS, type AlertSettings } from "@/shell/profile/alert-settings"
 import { serviceFailure } from "./service-failure";
 
 const NOTICE_LINES = {
-  blocked: words.profile.blockedLine,
-  install: words.alertSettings.installFirst,
-  "brave-push-off": words.profile.bravePushOff,
-  remind: words.alertSettings.reminder,
+  get blocked() {
+    return words.profile.blockedLine;
+  },
+  get install() {
+    return words.alertSettings.installFirst;
+  },
+  get "brave-push-off"() {
+    return words.profile.bravePushOff;
+  },
+  get remind() {
+    return words.alertSettings.reminder;
+  },
 };
 
 export const alertLines = (alerts: AlertSettings): UiChildren => [

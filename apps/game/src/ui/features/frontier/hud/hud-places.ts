@@ -34,12 +34,22 @@ interface HudPlacesState {
   chatOpen?: boolean;
 }
 
-export const FEED_PLACE = { key: "feed", label: words.events.feed, icon: "chronicles" } as const;
+export const FEED_PLACE = {
+  key: "feed",
+  get label() {
+    return words.events.feed;
+  },
+  icon: "chronicles",
+} as const;
 
-const BOARD_PLACE_WORDS = { frontier: words.seasonWord, blitz: words.standings } as const satisfies Record<
-  HudFrame,
-  string
->;
+const BOARD_PLACE_WORDS = {
+  get frontier() {
+    return words.seasonWord;
+  },
+  get blitz() {
+    return words.standings;
+  },
+} as const satisfies Record<HudFrame, string>;
 
 const hudPlaces = (frame: HudFrame) =>
   [

@@ -108,8 +108,12 @@ const DESKTOP_PLACE_ORDER = ["research", "feed", "season", "settings"] as const 
 
 const SETTINGS_PLACE = {
   key: "settings",
-  label: words.settingsWord,
-  ariaLabel: words.settingsWord,
+  get label() {
+    return words.settingsWord;
+  },
+  get ariaLabel() {
+    return words.settingsWord;
+  },
   icon: "settings",
 } as const;
 

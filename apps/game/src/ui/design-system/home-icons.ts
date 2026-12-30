@@ -26,11 +26,31 @@ export type HomeKind = "realm" | WonderHomeKind;
 
 const icons = paintings satisfies Record<HomeKind, Record<RealmLevels, string>>;
 export const HOME_KINDS = {
-  realm: { label: words.realm },
-  "wonder-prowess": { label: `${words.cosmetics.families.wonder} · ${aspectName(1)}` },
-  "wonder-luminary": { label: `${words.cosmetics.families.wonder} · ${aspectName(2)}` },
-  "wonder-havoc": { label: `${words.cosmetics.families.wonder} · ${aspectName(3)}` },
-  "wonder-insight": { label: `${words.cosmetics.families.wonder} · ${aspectName(4)}` },
+  realm: {
+    get label() {
+      return words.realm;
+    },
+  },
+  "wonder-prowess": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(1)}`;
+    },
+  },
+  "wonder-luminary": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(2)}`;
+    },
+  },
+  "wonder-havoc": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(3)}`;
+    },
+  },
+  "wonder-insight": {
+    get label() {
+      return `${words.cosmetics.families.wonder} · ${aspectName(4)}`;
+    },
+  },
 } satisfies Record<HomeKind, { label: string }>;
 
 const WONDER_PAINTING_SET = new Set<HomePaintingKind>(Object.values(ASPECT_WONDER_PAINTINGS));

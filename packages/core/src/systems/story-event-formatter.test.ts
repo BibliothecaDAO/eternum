@@ -966,7 +966,7 @@ it("reports extension, replacement and loss from the relic receipt", () => {
     );
   expect(show("ExtendedActive", 2).ranked?.title).toEqual(["Blade ", { rank: 2 }, " extended"]);
   const replaced = show("ReplacedActive", 3);
-  expect(replaced.ranked?.title).toEqual(["Active ", "Blade ", { rank: 2 }, " ended"]);
+  expect(replaced.ranked?.title).toEqual(["Active Blade ", { rank: 2 }, " ended"]);
   expect(replaced.ranked?.description?.slice(-2)).toEqual([{ rank: 3 }, " carried unused"]);
   expect(replaced.icon).toBe("scroll");
   expect(show("DiscardedActive", 2, 1).ranked?.title).toEqual(["Blade ", { rank: 1 }, " lost"]);

@@ -96,9 +96,15 @@ const useRecheckUnlisted = (unlisted: readonly string[], recheck: () => unknown)
 
 const BUNKER_SKIN: OfferItem = {
   icon: STARKNET_BUNKER_ICON,
-  figure: words.cosmetics.bunkerSkin.figure,
-  label: words.cosmetics.bunkerSkin.label,
-  line: words.cosmetics.starknetBunker,
+  get figure() {
+    return words.cosmetics.bunkerSkin.figure;
+  },
+  get label() {
+    return words.cosmetics.bunkerSkin.label;
+  },
+  get line() {
+    return words.cosmetics.starknetBunker;
+  },
 };
 
 const giftRewards = (gift: AccountGift, questBonusPercent: number | null): readonly OfferItem[] => {

@@ -17,10 +17,10 @@ export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: n
 type ArmyKey = Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">;
 type PercentRelicKind = Exclude<ArmyRelicKind, "Antidote">;
 
-const RELIC_KIND_NAMES: Record<ServedRelicKind, string> = sharedWords.armyRelicKindNames;
-
 export function armyRelicKindName(kind: string): string | undefined {
-  return Object.hasOwn(RELIC_KIND_NAMES, kind) ? RELIC_KIND_NAMES[kind as ServedRelicKind] : undefined;
+  return Object.hasOwn(sharedWords.armyRelicKindNames, kind)
+    ? sharedWords.armyRelicKindNames[kind as ServedRelicKind]
+    : undefined;
 }
 
 const BONUS_PER_RANK = {

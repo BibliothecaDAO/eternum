@@ -16,19 +16,25 @@ const AGES: readonly Age[] = [
   {
     mode: "blitz",
     numeral: "I",
-    name: sharedWords.gameModeNames.blitz,
+    get name() {
+      return sharedWords.gameModeNames.blitz;
+    },
     painting: "blitz-spires",
   },
   {
     mode: "frontier",
     numeral: "II",
-    name: sharedWords.gameModeNames.frontier,
+    get name() {
+      return sharedWords.gameModeNames.frontier;
+    },
     painting: "frontier-mist",
   },
   {
     mode: "eternum",
     numeral: "III",
-    name: sharedWords.gameModeNames.eternum,
+    get name() {
+      return sharedWords.gameModeNames.eternum;
+    },
     painting: "eternum-restoration",
   },
   {

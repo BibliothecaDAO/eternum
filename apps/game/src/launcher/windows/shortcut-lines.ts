@@ -11,8 +11,18 @@ const KEY_NAMES: Readonly<Record<string, string>> = { Escape: "Esc", " ": "Space
 type Shortcut = ReturnType<ReturnType<typeof getShortcutManager>["getShortcuts"]>[number];
 
 const VIEWS = [
-  { scene: SceneName.WorldMap, word: words.mapView },
-  { scene: SceneName.Hexception, word: words.realm },
+  {
+    scene: SceneName.WorldMap,
+    get word() {
+      return words.mapView;
+    },
+  },
+  {
+    scene: SceneName.Hexception,
+    get word() {
+      return words.realm;
+    },
+  },
 ];
 
 export const shortcutLines = (): UiBox[] => {

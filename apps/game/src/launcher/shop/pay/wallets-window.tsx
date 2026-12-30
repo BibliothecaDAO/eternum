@@ -21,8 +21,18 @@ import { starknetPayerOf, type useShopWallets } from "./first-step";
 
 const WALLET_ICON = 34;
 const CHAIN_MARKS = {
-  ethereum: { name: words.fragmentsPage.rails.evm, mark: "brand-eth" },
-  solana: { name: words.fragmentsPage.rails.solana, mark: "brand-sol" },
+  ethereum: {
+    get name() {
+      return words.fragmentsPage.rails.evm;
+    },
+    mark: "brand-eth",
+  },
+  solana: {
+    get name() {
+      return words.fragmentsPage.rails.solana;
+    },
+    mark: "brand-sol",
+  },
 } as const satisfies Record<string, { name: string; mark: IconMeaning }>;
 
 interface WalletsWindowProps {

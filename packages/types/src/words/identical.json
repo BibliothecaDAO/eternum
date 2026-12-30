@@ -1,0 +1,1155 @@
+{
+  "faction.FACTION.one": [
+    "fr"
+  ],
+  "faction.FACTION.other": [
+    "fr"
+  ],
+  "alerts.ALERT_GROUPS.chat": [
+    "de",
+    "es",
+    "pt-BR"
+  ],
+  "table.BRAND": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.LORDS": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.FRAGMENTS.one": [
+    "de",
+    "fr"
+  ],
+  "table.FRAGMENTS.other": [
+    "fr"
+  ],
+  "table.TIER.2": [
+    "fr"
+  ],
+  "table.POINTS.one": [
+    "fr"
+  ],
+  "table.POINTS.other": [
+    "fr"
+  ],
+  "table.TROOP.Archer.T1.one": [
+    "fr"
+  ],
+  "table.TROOP.Archer.T1.other": [
+    "fr"
+  ],
+  "table.LAYER_NAMES.0": [
+    "fr"
+  ],
+  "table.PET_NAMES.cyclops": [
+    "vi"
+  ],
+  "table.PET_NAMES.hydra": [
+    "de",
+    "vi"
+  ],
+  "table.PET_NAMES.tarrasque": [
+    "de",
+    "id",
+    "pt-BR",
+    "vi"
+  ],
+  "table.PET_NAMES.banshee": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "vi"
+  ],
+  "table.PET_NAMES.basilisk": [
+    "de",
+    "id",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.lich": [
+    "de",
+    "id",
+    "pt-BR",
+    "vi"
+  ],
+  "table.PET_NAMES.troll": [
+    "id",
+    "pt-BR",
+    "vi"
+  ],
+  "table.PET_NAMES.golem": [
+    "de",
+    "fr",
+    "id",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.ettin": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.kappa": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.kitsune": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.wyvern": [
+    "de",
+    "id",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.ammit": [
+    "de",
+    "es",
+    "id",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "table.PET_NAMES.minotaur": [
+    "id",
+    "vi"
+  ],
+  "table.DEEP_BEAST_NAMES.mine": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "table.ARMY_RELIC_KIND_NAMES.StaminaRegen": [
+    "id"
+  ],
+  "table.ARMY_RELIC_KIND_NAMES.Antidote": [
+    "fr"
+  ],
+  "table.AGES.blitz.game": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.AGES.frontier.game": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.AGES.eternum.game": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.TIME.seconds": [
+    "de",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "table.TIME.minutes": [
+    "de",
+    "fr",
+    "pt-BR"
+  ],
+  "table.TIME.hours": [
+    "de",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "table.TIME.days": [
+    "pt-BR"
+  ],
+  "table.TIME.pastYears": [
+    "tr"
+  ],
+  "table.AMOUNT.thousands": [
+    "es",
+    "ja",
+    "ko",
+    "pt-BR",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.AMOUNT.millions": [
+    "es",
+    "fr",
+    "ja",
+    "ko",
+    "pt-BR",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.AMOUNT.billions": [
+    "es",
+    "ja",
+    "ko",
+    "pt-BR",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.AMOUNT.trillions": [
+    "es",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.AMOUNT.perMinute": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.Obsidian": [
+    "de",
+    "id"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.Gold": [
+    "de"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.Mithral": [
+    "de",
+    "id",
+    "vi"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.Ignium": [
+    "de",
+    "fr",
+    "id"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.Adamantine": [
+    "fr"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.Essence": [
+    "fr"
+  ],
+  "table.RESOURCE_NAMES.ResourcesIds.SAT": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "table.RESOURCE_TIER_NAMES.essence": [
+    "fr"
+  ],
+  "table.RESOURCE_TIER_NAMES.transport": [
+    "de",
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Hyperstructure.one": [
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Hyperstructure.other": [
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Bank.one": [
+    "de",
+    "id"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Mine.one": [
+    "de",
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Mine.other": [
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Village.one": [
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Village.other": [
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Camp.one": [
+    "fr"
+  ],
+  "table.STRUCTURE_NAMES.StructureType.Camp.other": [
+    "fr"
+  ],
+  "table.BUILDING_NAMES.BuildingType.ResourceObsidian": [
+    "de",
+    "id"
+  ],
+  "table.BUILDING_NAMES.BuildingType.ResourceMithral": [
+    "de",
+    "id"
+  ],
+  "table.BUILDING_NAMES.BuildingType.ResourceIgnium": [
+    "de",
+    "fr",
+    "id"
+  ],
+  "table.REALM_LEVEL_NAMES.RealmLevels.Empire": [
+    "fr"
+  ],
+  "table.QUEST.quest.MAP.verb": [
+    "pt-BR"
+  ],
+  "kit.CLOCK.in": [
+    "de"
+  ],
+  "kit.formatUtcOpening": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi"
+  ],
+  "kit.COUNTDOWN.units.days": [
+    "es",
+    "pt-BR"
+  ],
+  "kit.COUNTDOWN.units.hours": [
+    "es",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.COUNTDOWN.units.minutes": [
+    "es",
+    "fr",
+    "pt-BR"
+  ],
+  "kit.COUNTDOWN.units.seconds": [
+    "es",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.PRESEASON.prize.realms-nft.one": [
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.MAX": [
+    "de",
+    "fr"
+  ],
+  "kit.OK": [
+    "de",
+    "fr",
+    "id",
+    "ja",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.STAMINA": [
+    "id"
+  ],
+  "kit.EMPIRE": [
+    "fr"
+  ],
+  "kit.STARKNET_BUNKER": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi"
+  ],
+  "kit.COSMETICS.families.devcon": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.COSMETICS.families.starknet": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.COSMETICS.families.base": [
+    "es",
+    "fr",
+    "pt-BR",
+    "ru"
+  ],
+  "kit.COSMETICS.devcon": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.COSMETICS.goldenDevcon": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi"
+  ],
+  "kit.COSMETICS.useAuto": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR"
+  ],
+  "kit.COSMETICS.states.event": [
+    "de"
+  ],
+  "kit.CHAT": [
+    "de",
+    "es",
+    "pt-BR"
+  ],
+  "kit.MENU": [
+    "fr",
+    "id",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.SITES": [
+    "fr"
+  ],
+  "kit.ACHIEVEMENTS.names.CHAMPION": [
+    "de",
+    "fr"
+  ],
+  "kit.PRIZES.pool": [
+    "de"
+  ],
+  "kit.VEIL_BOSS.most": [
+    "de",
+    "fr"
+  ],
+  "kit.VEIL_BOSS.powerOf.Wyvern": [
+    "de",
+    "pt-BR"
+  ],
+  "kit.VEIL_BOSS.powerOf.Kappa": [
+    "fr"
+  ],
+  "kit.EVENTS.feed": [
+    "de",
+    "pt-BR"
+  ],
+  "kit.EVENTS.lenses.important": [
+    "fr"
+  ],
+  "kit.EVENTS.vs": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.SETTINGS.haptics": [
+    "de",
+    "fr"
+  ],
+  "kit.SETTINGS.version": [
+    "de",
+    "fr"
+  ],
+  "kit.inTime": [
+    "de"
+  ],
+  "kit.places.fill.one": [
+    "id",
+    "pt-BR"
+  ],
+  "kit.places.fill.other": [
+    "pt-BR"
+  ],
+  "kit.clearingRings.parts.0.0": [
+    "de"
+  ],
+  "kit.wellRefillShare": [
+    "de",
+    "fr"
+  ],
+  "kit.VERSUS": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi"
+  ],
+  "kit.FIGHT.staminaCost": [
+    "id"
+  ],
+  "kit.FIGHT.versus": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.DEEP.tag.ring": [
+    "de"
+  ],
+  "kit.DEEP.side.rival": [
+    "es",
+    "fr",
+    "pt-BR"
+  ],
+  "kit.DAY_BANNER.quest": [
+    "de"
+  ],
+  "kit.DAY_BANNER.boonFigures.Worker": [
+    "fr"
+  ],
+  "kit.ASPECT_PAGE.race": [
+    "fr"
+  ],
+  "kit.altarCharge": [
+    "es",
+    "fr",
+    "pt-BR"
+  ],
+  "kit.MINIMUM": [
+    "de",
+    "fr",
+    "id",
+    "tr"
+  ],
+  "kit.MAXIMUM": [
+    "de",
+    "fr"
+  ],
+  "kit.DEPLOY.slot": [
+    "id"
+  ],
+  "kit.UNIT_DETAILS.staminaCost": [
+    "id"
+  ],
+  "kit.BUILD_GROUPS.places": [
+    "de"
+  ],
+  "kit.RESULT.points": [
+    "fr"
+  ],
+  "kit.DAY_SHARE.fileName": [
+    "de",
+    "id",
+    "ja",
+    "ko",
+    "ru",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.SHOP.title": [
+    "de"
+  ],
+  "kit.SHOP.tabs.packs": [
+    "fr"
+  ],
+  "kit.PAY_RAIL_NAMES.evm": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.PAY_RAIL_NAMES.solana": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_FAMILY_NAMES.evm": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_FAMILY_NAMES.solana": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.BASE_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.ARBITRUM_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.OPTIMISM_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.POLYGON_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.ETHEREUM_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.BSC_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.SOLANA_MAINNET": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET_PAY_CHAIN_NAMES.ETHEREUM_SEPOLIA": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.FRAGMENTS_PAGE.lordsCost": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.HOME_STEP.gameName": [
+    "id"
+  ],
+  "kit.WORDS.shop": [
+    "de"
+  ],
+  "kit.FOOTER.legal": [
+    "es",
+    "pt-BR"
+  ],
+  "kit.FOOTER.short.credits": [
+    "de"
+  ],
+  "kit.FOOTER.talk": [
+    "de"
+  ],
+  "kit.SIGN_IN_PROVIDER_NAMES.google": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.SIGN_IN_PROVIDER_NAMES.apple": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.SIGN_IN_PROVIDER_NAMES.discord": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.SIGN_IN_PROVIDER_NAMES.twitter": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.SIGN_IN.email": [
+    "id",
+    "vi"
+  ],
+  "kit.SIGN_IN.emailExample": [
+    "ja",
+    "ko",
+    "ru",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.SIGN_IN.portrait": [
+    "fr"
+  ],
+  "kit.PLAYERS.structures": [
+    "fr"
+  ],
+  "kit.CHAT.chat": [
+    "de",
+    "es",
+    "pt-BR"
+  ],
+  "kit.CHAT.message": [
+    "fr"
+  ],
+  "kit.CHAT.messages": [
+    "fr"
+  ],
+  "kit.CHAT.inGame": [
+    "de"
+  ],
+  "kit.CHAT.online": [
+    "de",
+    "pt-BR"
+  ],
+  "kit.CHAT.globalRoom": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "pt-BR"
+  ],
+  "kit.CHAT.gameRoom": [
+    "id"
+  ],
+  "kit.SEASON.playtest": [
+    "fr"
+  ],
+  "kit.HALL.tabs.wallet": [
+    "de"
+  ],
+  "kit.HALL.online": [
+    "de",
+    "pt-BR"
+  ],
+  "kit.PROFILE.walletTab": [
+    "de"
+  ],
+  "kit.PROFILE.guide": [
+    "fr"
+  ],
+  "kit.PROFILE.name": [
+    "de"
+  ],
+  "kit.WALLET.ready": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET.braavos": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET.bramble": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET.controller": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "ru",
+    "tr",
+    "vi",
+    "zh-Hans"
+  ],
+  "kit.WALLET.extension": [
+    "fr"
+  ],
+  "kit.REWARD.band.0": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.REWARD.band.1": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.REWARD.band.2": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.REWARD.band.3": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR",
+    "vi"
+  ],
+  "kit.NEWS.kinds.highlight": [
+    "de"
+  ],
+  "kit.NEWS.kinds.balance": [
+    "de",
+    "es"
+  ],
+  "kit.formatTravelBlockedSummary.requirements.0": [
+    "id"
+  ],
+  "kit.RESEARCH_TREE.names.conscription": [
+    "fr"
+  ],
+  "kit.RESEARCH_TREE.names.stamina": [
+    "id"
+  ],
+  "kit.RESEARCH_TREE.names.rations": [
+    "fr"
+  ],
+  "kit.RESEARCH_TREE.level": [
+    "id"
+  ],
+  "kit.QUICK_ATTACK.details": [
+    "de"
+  ],
+  "kit.STAMINA_TITLE": [
+    "id"
+  ],
+  "kit.TROOP_TRANSFER.gain": [
+    "fr"
+  ],
+  "kit.BATTLE_LAB.title": [
+    "fr"
+  ],
+  "kit.BATTLE_LAB.type": [
+    "fr"
+  ],
+  "kit.BATTLE_LAB.biome": [
+    "fr"
+  ],
+  "kit.BATTLE_LAB.slot": [
+    "id"
+  ],
+  "kit.TILE_PANEL.biome": [
+    "fr"
+  ],
+  "kit.TILE_PANEL.actions": [
+    "fr"
+  ],
+  "kit.ARMY_WARNING.staminaAtLeast": [
+    "id"
+  ],
+  "kit.HUD.log": [
+    "id"
+  ],
+  "kit.HUD.details": [
+    "de"
+  ],
+  "kit.HUD.minimap": [
+    "id"
+  ],
+  "kit.BLITZ_STANDINGS.points": [
+    "fr"
+  ],
+  "kit.LAUNCHER_HOME.skins": [
+    "de"
+  ],
+  "kit.LAUNCHER_VICTORY.place": [
+    "fr"
+  ],
+  "story.archivedFormatters.BankLiquidity.description": [
+    "pt-BR"
+  ],
+  "story.archivedFormatters.TierBought.0": [
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "pt-BR",
+    "tr",
+    "vi"
+  ],
+  "story.archivedFormatters.SkillPointSpent.0": [
+    "id"
+  ],
+  "story.formatters.BattleEvent.sides": [
+    "de",
+    "es",
+    "fr",
+    "id",
+    "ja",
+    "ko",
+    "pt-BR",
+    "vi"
+  ],
+  "story.describeLevel.2": [
+    "id"
+  ],
+  "orders.orders.2.orderName": [
+    "fr"
+  ],
+  "orders.orders.3.orderName": [
+    "fr"
+  ],
+  "orders.orders.11.orderName": [
+    "fr"
+  ],
+  "orders.orders.13.orderName": [
+    "fr"
+  ],
+  "orders.orders.14.orderName": [
+    "de",
+    "fr",
+    "id"
+  ]
+}

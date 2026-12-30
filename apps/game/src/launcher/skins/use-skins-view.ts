@@ -121,10 +121,18 @@ const NO_FACTS: CosmeticStanding = {
 };
 
 const LOCKED_LINES: Record<Exclude<RealmSkinStanding, "owned">, string> = {
-  wallet: words.cosmetics.connectStarknetWallet,
-  season: words.cosmetics.seasonOneHolders,
-  event: words.cosmetics.eventExclusive,
-  wonder: words.cosmetics.wonderOnly,
+  get wallet() {
+    return words.cosmetics.connectStarknetWallet;
+  },
+  get season() {
+    return words.cosmetics.seasonOneHolders;
+  },
+  get event() {
+    return words.cosmetics.eventExclusive;
+  },
+  get wonder() {
+    return words.cosmetics.wonderOnly;
+  },
 };
 
 const lockLineOf = (family: WardrobeSkinFamily, facts: RealmSkinFacts): string | null => {

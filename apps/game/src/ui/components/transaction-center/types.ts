@@ -37,7 +37,9 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.SEND]: "Resources sent",
   [TransactionType.ARRIVALS_OFFLOAD]: "Arrivals unloaded",
   [TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION]: "Resources turned into production",
-  [TransactionType.SET_REALM_SKIN]: words.cosmetics.equipped,
+  get [TransactionType.SET_REALM_SKIN]() {
+    return words.cosmetics.equipped;
+  },
   [TransactionType.HOUSE_PET]: "Pet moved",
   [TransactionType.SETTLE]: "Realm created",
   [TransactionType.INTERACT_SITE]: "Site visited",
@@ -46,8 +48,12 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.APPLY_RELIC]: "Relic used",
   [TransactionType.BUY_ITEM]: "Item bought",
   [TransactionType.USE_ITEM]: "Item used",
-  [TransactionType.BUY_GIFT_SEAL]: `Gift ${sharedWords.ancientSeal.one} bought`,
-  [TransactionType.BUY_SEAL]: `${sharedWords.ancientSeal.one} bought`,
+  get [TransactionType.BUY_GIFT_SEAL]() {
+    return `Gift ${sharedWords.ancientSeal.one} bought`;
+  },
+  get [TransactionType.BUY_SEAL]() {
+    return `${sharedWords.ancientSeal.one} bought`;
+  },
 };
 
 export const getTxMessage = (type: TransactionType): string => TX_MESSAGES[type];

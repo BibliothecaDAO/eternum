@@ -403,7 +403,12 @@ const PRIVACY: readonly LegalSection[] = [
       {
         line: [
           "You can delete your Realms account yourself, in Settings. ",
-          { link: words.accountDeletion.page, href: ACCOUNT_DELETION_PAGE },
+          {
+            get link() {
+              return words.accountDeletion.page;
+            },
+            href: ACCOUNT_DELETION_PAGE,
+          },
           " says what is deleted and what stays.",
         ],
       },
@@ -495,17 +500,62 @@ const CREDITS: readonly LegalSection[] = [
 
 const ACCOUNT_DELETION: readonly LegalSection[] = [
   {
-    title: words.accountDeletion.stepsTitle,
+    get title() {
+      return words.accountDeletion.stepsTitle;
+    },
     blocks: [
-      { line: [words.accountDeletion.intro] },
-      { steps: words.accountDeletion.steps.map((step) => [step]) },
-      { line: [{ link: words.accountDeletion.openSettings, href: DELETE_ACCOUNT_PATH }] },
-      { line: [words.accountDeletion.cannotSignIn] },
+      {
+        get line() {
+          return [words.accountDeletion.intro];
+        },
+      },
+      {
+        get steps() {
+          return words.accountDeletion.steps.map((step) => [step]);
+        },
+      },
+      {
+        line: [
+          {
+            get link() {
+              return words.accountDeletion.openSettings;
+            },
+            href: DELETE_ACCOUNT_PATH,
+          },
+        ],
+      },
+      {
+        get line() {
+          return [words.accountDeletion.cannotSignIn];
+        },
+      },
       CONTACT,
     ],
   },
-  { title: words.accountDeletion.goesTitle, blocks: [{ list: words.accountDeletion.goes.map((line) => [line]) }] },
-  { title: words.accountDeletion.staysTitle, blocks: [{ list: words.accountDeletion.stays.map((line) => [line]) }] },
+  {
+    get title() {
+      return words.accountDeletion.goesTitle;
+    },
+    blocks: [
+      {
+        get list() {
+          return words.accountDeletion.goes.map((line) => [line]);
+        },
+      },
+    ],
+  },
+  {
+    get title() {
+      return words.accountDeletion.staysTitle;
+    },
+    blocks: [
+      {
+        get list() {
+          return words.accountDeletion.stays.map((line) => [line]);
+        },
+      },
+    ],
+  },
 ];
 
 const PREREGISTRATION_SECTIONS: readonly LegalSection[] = PREREGISTRATION_RULES.map(({ title, line, list }) => ({
@@ -514,12 +564,38 @@ const PREREGISTRATION_SECTIONS: readonly LegalSection[] = PREREGISTRATION_RULES.
 }));
 
 export const LEGAL_TEXTS: Readonly<Record<LegalPage, LegalText>> = {
-  terms: { title: words.footer.terms, updated: "Nov 2026", sections: TERMS },
-  privacy: { title: words.footer.privacy, updated: "Dec 2026", sections: PRIVACY },
-  credits: { title: words.footer.credits, updated: "Dec 2026", sections: CREDITS },
-  "account-delete": { title: words.accountDeletion.page, updated: "Dec 2026", sections: ACCOUNT_DELETION },
+  terms: {
+    get title() {
+      return words.footer.terms;
+    },
+    updated: "Nov 2026",
+    sections: TERMS,
+  },
+  privacy: {
+    get title() {
+      return words.footer.privacy;
+    },
+    updated: "Dec 2026",
+    sections: PRIVACY,
+  },
+  credits: {
+    get title() {
+      return words.footer.credits;
+    },
+    updated: "Oct 2026",
+    sections: CREDITS,
+  },
+  "account-delete": {
+    get title() {
+      return words.accountDeletion.page;
+    },
+    updated: "Dec 2026",
+    sections: ACCOUNT_DELETION,
+  },
   "preregistration-rules": {
-    title: words.preseason.rulesTitle(PREREGISTRATION.season),
+    get title() {
+      return words.preseason.rulesTitle(PREREGISTRATION.season);
+    },
     updated: "Dec 2026",
     sections: PREREGISTRATION_SECTIONS,
   },

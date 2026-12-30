@@ -25,7 +25,14 @@ import { useComposer } from "./use-composer";
 import { useLinkQuestion } from "./use-link-question";
 import { useNewestLines } from "./use-newest-lines";
 
-const REFUSALS = { "rate-limited": words.chat.rateLimited, refused: words.chat.refused } as const;
+const REFUSALS = {
+  get "rate-limited"() {
+    return words.chat.rateLimited;
+  },
+  get refused() {
+    return words.chat.refused;
+  },
+} as const;
 
 export const RoomWindow = ({
   room,

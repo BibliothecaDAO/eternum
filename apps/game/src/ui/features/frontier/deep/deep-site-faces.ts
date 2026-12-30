@@ -7,10 +7,30 @@ import type { DeepSiteFamily } from "@bibliothecadao/types";
 export type DeepPay = keyof typeof words.deep.kinds;
 
 export const DEEP_SITE_FACES = {
-  foundation: { icon: DEEP_SITE_MEANINGS.foundation, purpose: words.deep.purpose.foundation },
-  core: { icon: DEEP_SITE_MEANINGS.core, purpose: words.deep.purpose.core },
-  mine: { icon: DEEP_SITE_MEANINGS.mine, purpose: words.deep.purpose.mine },
-  altar: { icon: DEEP_SITE_MEANINGS.altar, purpose: words.deep.purpose.altar },
+  foundation: {
+    icon: DEEP_SITE_MEANINGS.foundation,
+    get purpose() {
+      return words.deep.purpose.foundation;
+    },
+  },
+  core: {
+    icon: DEEP_SITE_MEANINGS.core,
+    get purpose() {
+      return words.deep.purpose.core;
+    },
+  },
+  mine: {
+    icon: DEEP_SITE_MEANINGS.mine,
+    get purpose() {
+      return words.deep.purpose.mine;
+    },
+  },
+  altar: {
+    icon: DEEP_SITE_MEANINGS.altar,
+    get purpose() {
+      return words.deep.purpose.altar;
+    },
+  },
 } as const satisfies Record<DeepSiteFamily, { icon: IconMeaning; purpose: string }>;
 
 export function readDeepSitePays(

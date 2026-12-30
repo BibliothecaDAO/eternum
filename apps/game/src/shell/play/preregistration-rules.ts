@@ -28,15 +28,22 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
     title: "Who can enter",
     line: [
       `Any player who pre-registers before ${SEASON} opens can enter, with an existing or new Realms account. You do not need to buy anything. The `,
-      { link: words.footer.terms, href: SHELL_ROUTE_PATHS.terms },
+      {
+        get link() {
+          return words.footer.terms;
+        },
+        href: SHELL_ROUTE_PATHS.terms,
+      },
       " apply: you must be at least 18. No country is excluded beyond what those terms say.",
     ],
   },
   {
     title: "How to pre-register",
-    line: [
-      `Sign in before ${SEASON} opens, then pick your ${sharedWords.faction.one}. You can change it until the season opens. A pick made after the season opens does not count for the draw.`,
-    ],
+    get line() {
+      return [
+        `Sign in before ${SEASON} opens, then pick your ${sharedWords.faction.one}. You can change it until the season opens. A pick made after the season opens does not count for the draw.`,
+      ];
+    },
   },
   {
     title: "How to earn a ticket",

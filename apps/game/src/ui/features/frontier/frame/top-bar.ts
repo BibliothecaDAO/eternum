@@ -148,7 +148,9 @@ const dayTip = (clock: DayClock): string =>
 
 const GIFT_ON_THE_SUN: BadgeOptions = {
   word: "1",
-  label: words.gifts.one,
+  get label() {
+    return words.gifts.one;
+  },
 };
 
 const newsOfTheDay = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {

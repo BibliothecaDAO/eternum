@@ -9,14 +9,60 @@ export type PriceKind = "essence" | "labor" | "wheat" | "fish" | "wood" | "troop
 
 /** Each price's word and painting, the words any element showing a price reads. */
 export const PRICE_FACES: Record<PriceKind, { word: string; icon?: IconMeaning; resource?: ResourcesIds }> = {
-  essence: { word: words.essence, icon: "essence", resource: FRONTIER_STORES.essence.resource },
-  labor: { word: words.labor, icon: "labor", resource: FRONTIER_STORES.labor.resource },
-  wheat: { word: words.wheat, icon: "wheat", resource: FRONTIER_STORES.wheat.resource },
-  fish: { word: words.fish, icon: resourceMeaning(ResourcesIds.Fish), resource: ResourcesIds.Fish },
-  wood: { word: words.wood, icon: resourceMeaning(ResourcesIds.Wood), resource: ResourcesIds.Wood },
-  troops: { word: words.troops, icon: "troops", resource: FRONTIER_STORES.troops.resource },
-  lords: { word: sharedWords.lords, icon: "lords" },
-  stamina: { word: words.stamina, icon: "stamina" },
+  essence: {
+    get word() {
+      return words.essence;
+    },
+    icon: "essence",
+    resource: FRONTIER_STORES.essence.resource,
+  },
+  labor: {
+    get word() {
+      return words.labor;
+    },
+    icon: "labor",
+    resource: FRONTIER_STORES.labor.resource,
+  },
+  wheat: {
+    get word() {
+      return words.wheat;
+    },
+    icon: "wheat",
+    resource: FRONTIER_STORES.wheat.resource,
+  },
+  fish: {
+    get word() {
+      return words.fish;
+    },
+    icon: resourceMeaning(ResourcesIds.Fish),
+    resource: ResourcesIds.Fish,
+  },
+  wood: {
+    get word() {
+      return words.wood;
+    },
+    icon: resourceMeaning(ResourcesIds.Wood),
+    resource: ResourcesIds.Wood,
+  },
+  troops: {
+    get word() {
+      return words.troops;
+    },
+    icon: "troops",
+    resource: FRONTIER_STORES.troops.resource,
+  },
+  lords: {
+    get word() {
+      return sharedWords.lords;
+    },
+    icon: "lords",
+  },
+  stamina: {
+    get word() {
+      return words.stamina;
+    },
+    icon: "stamina",
+  },
 };
 
 const PRICE_KINDS = Object.keys(PRICE_FACES) as PriceKind[];

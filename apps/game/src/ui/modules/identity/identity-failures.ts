@@ -27,13 +27,25 @@ export class WrongNetworkError extends Error {}
  */
 const NAMED_REFUSALS: Record<string, string> = {
   INVALID_OTP: "Wrong code. Check it and try again.",
-  OTP_EXPIRED: words.signIn.codeExpired,
+  get OTP_EXPIRED() {
+    return words.signIn.codeExpired;
+  },
   TOO_MANY_ATTEMPTS: "Too many tries. Request a new code.",
-  too_many_codes: words.signIn.tooManyCodes,
-  code_not_sent: words.signIn.codeNotSent([]),
-  no_codes_today: words.signIn.noCodesToday([]),
-  too_many_sign_ins: words.signIn.networkBusy,
-  WALLET_UNSUPPORTED: words.wallet.controllerRefused,
+  get too_many_codes() {
+    return words.signIn.tooManyCodes;
+  },
+  get code_not_sent() {
+    return words.signIn.codeNotSent([]);
+  },
+  get no_codes_today() {
+    return words.signIn.noCodesToday([]);
+  },
+  get too_many_sign_ins() {
+    return words.signIn.networkBusy;
+  },
+  get WALLET_UNSUPPORTED() {
+    return words.wallet.controllerRefused;
+  },
   WALLET_NOT_DEPLOYED: `Deploy this wallet on ${L2_CHAIN.label} first.`,
   WALLET_LINKED_ELSEWHERE: "Wallet is linked to another account. Use another.",
   email_not_verified: "Verify that account's email first, or sign in with an email code.",
@@ -59,11 +71,15 @@ const NAMED_REFUSALS: Record<string, string> = {
 };
 
 const WALLET_CHANGE_REFUSALS: Record<string, string> = {
-  BACKUP_UNAVAILABLE: words.wallet.backup.closed,
+  get BACKUP_UNAVAILABLE() {
+    return words.wallet.backup.closed;
+  },
   BACKUP_ALREADY_SET: "Your Realms wallet already has a backup. Remove it first.",
   BACKUP_NOT_PROVEN: "This wallet cannot be a backup. Choose another Ethereum wallet.",
   RECOVERY_UNDER_WAY: "Wallet recovery is in progress. Cancel it or wait for it to finish, then add a backup.",
-  SPONSOR_UNAVAILABLE: words.wallet.backup.closed,
+  get SPONSOR_UNAVAILABLE() {
+    return words.wallet.backup.closed;
+  },
   SPONSOR_CAP_REACHED: "You have used all wallet changes for today. Try again tomorrow.",
   PAYMASTER_REFUSED: "The change was refused. Nothing changed. Try again.",
   SEND_UNCERTAIN: "No network reply. The change may still finish. Check again in a minute.",

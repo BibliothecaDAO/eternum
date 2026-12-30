@@ -11,21 +11,21 @@ const STEP_ICON = 28;
 
 type Step = readonly [picture: IconMeaning, word: string];
 
-const PHONE_STEPS: readonly Step[] = [
-  ["share", words.appState.share],
-  ["download", words.appState.addToHomeScreen],
-  ["check", words.appState.add],
-];
-const MAC_STEPS: readonly Step[] = [
-  ["menu", words.appState.file],
-  ["download", words.appState.addToDock],
-];
-
 const close = () => useInstallState.setState({ steps: false });
 
 export const InstallCard = () => {
   const asked = useInstallState(({ steps }) => steps);
   if (!asked) return null;
+  const PHONE_STEPS: readonly Step[] = [
+    ["share", words.appState.share],
+    ["download", words.appState.addToHomeScreen],
+    ["check", words.appState.add],
+  ];
+  const MAC_STEPS: readonly Step[] = [
+    ["menu", words.appState.file],
+    ["download", words.appState.addToDock],
+  ];
+
   const onPhone = isAppleMobile();
   return (
     <MessageCard

@@ -1,5 +1,5 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
-import { aspectName, rankName, type AspectId, sharedWords } from "@bibliothecadao/types";
+import { aspectName, aspects, aspectSlug, rankName, type AspectId, sharedWords } from "@bibliothecadao/types";
 import { BASE_REALM_ASSETS } from "./base-realm-kit";
 import { DEVCON_REALM_ASSETS, type DevconRealmVariant } from "./devcon-realm-kit";
 import { SEASON_ONE_REALM_KIT_LEVELS, aspectWonderKitPath, seasonOneRealmKitPath } from "./realm-kit";
@@ -16,19 +16,14 @@ interface RealmAssetEntry {
   devcon?: DevconRealmVariant;
 }
 
-const ASPECT_SLUGS = {
-  1: "prowess",
-  2: "luminary",
-  3: "havoc",
-  4: "insight",
-} as const satisfies Record<AspectId, string>;
-
 const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
-  (Object.entries(ASPECT_SLUGS) as [string, string][]).map(([key, slug]) => {
-    const aspect = Number(key) as AspectId;
+  aspects.map(({ id: aspect }) => {
+    const slug = aspectSlug(aspect);
     return {
       id: `wonder-${slug}-${level}`,
-      label: `${sharedWords.faction.one} Wonder · ${aspectName(aspect)} · ${rankName(level)}`,
+      get label() {
+        return `${sharedWords.faction.one} Wonder · ${aspectName(aspect)} · ${rankName(level)}`;
+      },
       level,
       wonder: true,
       aspect,
@@ -38,11 +33,13 @@ const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KI
 );
 
 const SEASON_ONE_REALM_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
-  (Object.entries(ASPECT_SLUGS) as [string, string][]).map(([key, slug]) => {
-    const aspect = Number(key) as AspectId;
+  aspects.map(({ id: aspect }) => {
+    const slug = aspectSlug(aspect);
     return {
       id: `season-1-${slug}-${level}`,
-      label: `Season 1 · ${aspectName(aspect)} · ${rankName(level)}`,
+      get label() {
+        return `Season 1 · ${aspectName(aspect)} · ${rankName(level)}`;
+      },
       level,
       wonder: false,
       aspect,
@@ -90,7 +87,7 @@ export function realmModelIndex(
     return level;
   }
   if (aspect != null) {
-    const kitId = `wonder-${ASPECT_SLUGS[aspect]}-${level}`;
+    const kitId = `wonder-${aspectSlug(aspect)}-${level}`;
     const kitIndex = REALM_ASSETS.findIndex((asset) => asset.id === kitId);
     if (kitIndex < 0) throw new Error(`Missing aspect wonder kit ${kitId}`);
     return kitIndex;

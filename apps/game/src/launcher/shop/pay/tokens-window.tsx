@@ -27,8 +27,6 @@ import { shopBanner } from "../shop-banner";
 import { OwnerWindow } from "./owner-window";
 import { payingFrom, tokenRow } from "./token-row";
 
-const said = words.fragmentsPage;
-
 interface TokensWindowProps {
   from: StarknetPayer;
   order: ShopOrder;
@@ -82,7 +80,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
           refusal === null
             ? notice({
                 tint: "bad",
-                line: said.checkoutFailed.price,
+                line: words.fragmentsPage.checkoutFailed.price,
                 action: button(words.tryAgain, () => void price.refetch()),
                 urgent: true,
               })
@@ -99,13 +97,15 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
   ];
   const isShort = payment !== null && reading.payingHeld < payment.most;
   if (!quote || !paying || !payment || isShort)
-    return <PlainWindow title={said.walletPay.pick} onClose={onClose} body={[...body, ...standingNodes()]} />;
+    return (
+      <PlainWindow title={words.fragmentsPage.walletPay.pick} onClose={onClose} body={[...body, ...standingNodes()]} />
+    );
 
   const send = {
-    title: said.walletPay.pick,
+    title: words.fragmentsPage.walletPay.pick,
     body,
     calls: payment.calls satisfies Call[],
-    verb: said.payIn(cents, paying.symbol),
+    verb: words.fragmentsPage.payIn(cents, paying.symbol),
     onSent: (hash: string) => {
       isSent.current = true;
       onPaid(paymentOf(quote, hash));
@@ -143,15 +143,16 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
   function standingNodes(): UiChildren {
     if (reading.failure) return [];
     if (reading.paymentError) return [serviceFailure("market", reading.retry)];
-    if (reading.pending || (paying && !payment)) return [loadingRows(quote ? said.pricingTokens : said.pricing, 1)];
+    if (reading.pending || (paying && !payment))
+      return [loadingRows(quote ? words.fragmentsPage.pricingTokens : words.fragmentsPage.pricing, 1)];
     return [
       failureText(
-        said.tooLittle(
+        words.fragmentsPage.tooLittle(
           cents,
           (paying ? [paying] : tokens).map(({ symbol }) => symbol),
         ),
       ),
-      button(said.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
+      button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
     ];
   }
 };
@@ -173,7 +174,7 @@ const tokenRows = (
       key: token.key,
       icon: PAY_TOKEN_ICONS[token.key],
       title: token.symbol,
-      detail: held === undefined ? undefined : said.holds(unitsOf(held, token)),
+      detail: held === undefined ? undefined : words.fragmentsPage.holds(unitsOf(held, token)),
       price: estimate === null ? undefined : costOf(token, isChosen && payment ? payment.cost : estimate),
       chosen: isChosen,
       disabled: isHeld || !isAffordable(option),
@@ -182,8 +183,8 @@ const tokenRows = (
   });
 
 const priceRefusal = (error: unknown, isUnpriced: boolean): string | null => {
-  if (isUnpriced) return said.noPrice;
+  if (isUnpriced) return words.fragmentsPage.noPrice;
   const refusal = shopRefusalOf(error);
-  if (refusal) return said.refused[refusal];
-  return error instanceof IdentityRequestError && error.code === "daily_cap" ? said.dailyCap : null;
+  if (refusal) return words.fragmentsPage.refused[refusal];
+  return error instanceof IdentityRequestError && error.code === "daily_cap" ? words.fragmentsPage.dailyCap : null;
 };

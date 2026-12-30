@@ -19,12 +19,10 @@ import { onPodium, useBlitzStandings } from "./blitz-standings";
 import { StandingsWindow } from "./standings-window";
 import { type VictoryFacts, victoryScreen } from "./victory-screen";
 
-const BLITZ = sharedWords.gameModeNames.blitz;
-
 const isWon = (place: BlitzPlace): boolean => place.place === 1 && onPodium(place);
 
 const shareResult = (game: DirectoryGame, { place, points }: BlitzPlace): void => {
-  const line = `${BLITZ} · ${formatOrdinal(place)} · ${formatExact(points)} ${words.result.points}`;
+  const line = `${sharedWords.gameModeNames.blitz} · ${formatOrdinal(place)} · ${formatExact(points)} ${words.result.points}`;
   shareResults(gameRefOf(game), line);
 };
 
@@ -53,7 +51,7 @@ const BlitzVictory = ({ game }: { game: DirectoryGame }) => {
   const own = viewer ? BigInt(viewer) : null;
   const mine = standings.data?.find(({ player }) => player === own) ?? null;
   const facts: VictoryFacts = {
-    title: mine && isWon(mine) ? words.fightResult.victory : BLITZ,
+    title: mine && isWon(mine) ? words.fightResult.victory : sharedWords.gameModeNames.blitz,
     line: settled ? null : words.result.counting,
     figures: mine
       ? [

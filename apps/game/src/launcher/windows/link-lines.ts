@@ -24,9 +24,24 @@ const GROUP_OF = {
 const MARKS = Object.keys(GROUP_OF) as CommunityMark[];
 
 const QUIET_LINKS = [
-  { word: words.footer.short.terms, to: SHELL_ROUTE_PATHS.terms },
-  { word: words.footer.short.privacy, to: SHELL_ROUTE_PATHS.privacy },
-  { word: words.footer.short.credits, to: SHELL_ROUTE_PATHS.credits },
+  {
+    get word() {
+      return words.footer.short.terms;
+    },
+    to: SHELL_ROUTE_PATHS.terms,
+  },
+  {
+    get word() {
+      return words.footer.short.privacy;
+    },
+    to: SHELL_ROUTE_PATHS.privacy,
+  },
+  {
+    get word() {
+      return words.footer.short.credits;
+    },
+    to: SHELL_ROUTE_PATHS.credits,
+  },
 ];
 
 const linkRow = (lead: string, title: string, detail: string, to: string, open: Open): UiBox =>

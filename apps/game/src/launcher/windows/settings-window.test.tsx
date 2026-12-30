@@ -1,3 +1,6 @@
+import { languages, LANGUAGE_NAMES } from "@bibliothecadao/types";
+import { chooseLanguage, openLanguage } from "@/language";
+import japanese from "../../../../../packages/types/src/words/locales/ja.json";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -258,4 +261,25 @@ it("names the build it runs, and opens that build's own page", async () => {
   expect(page.text()).toContain(build.name);
   await page.press(words.settings.version);
   expect(open.mock.calls).toEqual([[build.address]]);
+});
+
+it("changes the language of the open sheet and remembers it across visits", async () => {
+  visitor();
+  await openSettings();
+  await page.press(words.settings.language);
+  for (const language of languages) expect(page.button(LANGUAGE_NAMES[language])?.disabled).toBe(false);
+  const before = page.title();
+  try {
+    await page.press(LANGUAGE_NAMES.ja);
+    await settled(() => expect(page.title()).toBe(japanese["kit.PROFILE.settings"]));
+    expect(page.title()).not.toBe(before);
+    expect(document.documentElement.lang).toBe("ja");
+    expect(page.text()).toContain(japanese["kit.SETTINGS.language"]);
+    expect(page.text()).toContain(japanese["kit.SETTINGS.sound"]);
+    await act(() => openLanguage().then(() => undefined));
+    expect(page.title()).toBe(japanese["kit.PROFILE.settings"]);
+  } finally {
+    await act(() => chooseLanguage("en"));
+    localStorage.removeItem("eternum-language");
+  }
 });

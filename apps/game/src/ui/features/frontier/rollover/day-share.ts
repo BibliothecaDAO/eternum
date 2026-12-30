@@ -111,8 +111,18 @@ type DayBestMoment = {
 };
 
 const PAID_LABELS: Record<"essence" | "labor", { icon: IconMeaning; name: string }> = {
-  essence: { icon: "essence", name: words.essence },
-  labor: { icon: "labor", name: words.labor },
+  essence: {
+    icon: "essence",
+    get name() {
+      return words.essence;
+    },
+  },
+  labor: {
+    icon: "labor",
+    get name() {
+      return words.labor;
+    },
+  },
 };
 
 export const dayBestMoment = (best: DayBest): DayBestMoment => {

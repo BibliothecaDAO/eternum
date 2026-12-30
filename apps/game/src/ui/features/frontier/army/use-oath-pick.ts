@@ -15,7 +15,7 @@ import { sharedWords, formatCount } from "@bibliothecadao/types";
 import { playOnApplied, playSound } from "@/audio/sound-cues";
 
 export const REDRAW_COST = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
-export const REDRAW_PRICE = formatCount(REDRAW_COST, sharedWords.fragments);
+export const redrawPrice = () => formatCount(REDRAW_COST, sharedWords.fragments);
 
 const useOathsHeldElsewhere = (army: NativeRows["ArmyProgress"]): number => {
   const { store } = useNativeFacts([
