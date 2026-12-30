@@ -7,23 +7,22 @@ import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-la
 import type { HudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { textLines } from "@/three/ui/ui-type";
 import type { UiTint } from "@/three/ui/ui-look";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, iconUrl, mapPortraitUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { rankedLine } from "@/ui/features/frontier/army/army-parts";
 import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 import { hudModeOf } from "@/ui/layouts/hud-for";
-import { formatAmount, formatExact } from "@bibliothecadao/types";
+import { aspectName, formatAmount, formatExact } from "@bibliothecadao/types";
 
 import {
   type MapPlate,
   plateTint,
-  standsAtFeet,
+  plateTroopCategory,
   plateTroopMeaning,
   type PlateTroops,
 } from "@/three/map-plates/map-plate-model";
@@ -42,7 +41,6 @@ const STAMINA_LEAST = 36;
 const ROW_HEIGHT = 24;
 const ROW_GAP = 6;
 const PAINTING = 20;
-const TAG_SIGN = 14;
 
 const plateSide = ({ relation, watched }: MapPlate): "own" | "ally" | "foe" | undefined => {
   if (watched) return undefined;
@@ -132,69 +130,60 @@ const countOf = (look: HudLook, count: number, style: "strong" | "labelStrong"):
     element: { tag: "span", attributes: { "data-count": "" } },
   });
 
+const distanceTag = (look: HudLook, distance: number | null, tint: UiColor): UiBox | null =>
+  distance === null
+    ? null
+    : {
+        ...kitOf(look).mapLabel.tag([text(formatExact(distance), look.type.label, look.tone.ink)], {
+          tint,
+          height: MARK,
+          sidePad: 6,
+        }),
+        offset: [-8, -8],
+        element: { tag: "span", attributes: { "data-distance": "" } },
+      };
+
 const tokenCorners = (look: HudLook, reading: TokenReading, tint: UiColor): readonly (UiNode | false | null)[] => {
   const { mapLabel } = kitOf(look);
   const { mark, combat, distance, crest } = reading;
   return [
     mark && { ...mapLabel.seat(mark.letter, tint, mark.ink), offset: [-6, -6] },
     combat && tokenCombat(look, combat),
-    distance !== null && {
-      ...mapLabel.tag([text(formatExact(distance), look.type.label, look.tone.ink)], {
-        tint,
-        height: MARK,
-        sidePad: 6,
-      }),
-      offset: [-8, -8],
-      element: { tag: "span", attributes: { "data-distance": "" } },
-    },
+    distanceTag(look, distance, tint),
     crest !== null && { ...image(iconUrl(aspectMeaning(crest)), MARK), offset: [DISC - MARK + 8, -8] },
   ];
 };
 
-const countTag = (
-  look: HudLook,
-  reading: TokenReading,
-  count: number,
-  side: UiColor,
-  selected: boolean,
-  attackable: boolean,
-  owner?: string,
-): UiBox => {
-  const { stamina, combat, crest } = reading;
-  const badge = crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), look.aspect[crest]);
-  const name =
-    owner &&
-    row([badge, text(textLines(owner, look.type.labelStrong, 60, 1)[0]!, look.type.labelStrong, side)], {
-      gap: 4,
-      align: "center",
-      justify: "center",
-    });
-  return kitOf(look).mapLabel.count(
-    [
-      owner ? image(iconUrl(reading.icon), TAG_SIGN) : badge,
-      attackable
-        ? kitOf(look).mapLabel.crest(iconUrl("attack"), side)
-        : combat &&
-          row([image(iconUrl(combat.icon), TAG_SIGN)], {
-            element: { tag: "span", attributes: { "data-combat-mark": combat.label } },
-          }),
-      countOf(look, count, "labelStrong"),
-    ],
-    {
-      tint: selected ? "bright" : side,
-      above: name || null,
-      under: stamina && staminaLine(look, stamina, look.tone.good),
-    },
-  );
-};
+const portraitOf = (troops: PlateTroops): string => mapPortraitUrl[plateTroopCategory(troops.type)];
 
-const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean, attackable = false, owner?: string): UiBox => {
+const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean, attackable = false, compact = false): UiBox => {
   const { mapLabel } = kitOf(look);
   const reading = tokenReading(plate);
-  if (standsAtFeet(plate) && reading.strength)
-    return countTag(look, reading, reading.strength.count, plateTint(plate), selected, attackable, owner);
-  const { icon, strength, stamina, undefended } = reading;
+  const { icon, strength, stamina, undefended, combat, crest } = reading;
   const tint = plateTint(plate);
+  if (look.mode === "frontier" && !plate.watched && strength?.tier === null) {
+    const disk = {
+      iconUrl: plate.kind === "army" ? portraitOf(plate.troops) : iconUrl(icon, 128),
+      total: formatExact(strength.count),
+      distance: distanceTag(look, reading.distance, tint),
+      tint,
+      compact,
+      highlighted: selected || attackable,
+    };
+    if (combat)
+      return mapLabel.unit({
+        ...disk,
+        combat: { iconUrl: iconUrl(combat.icon), label: combat.label },
+        crest: crest === null ? undefined : { iconUrl: iconUrl(aspectMeaning(crest)), aspect: crest },
+        meter: stamina && staminaLine(look, stamina, tint, undefined, compact ? 4 : 6),
+      });
+    if (plate.kind === "structure" && plate.guards)
+      return mapLabel.garrison({
+        ...disk,
+        guards: plate.guards.length,
+        faction: crest === null ? undefined : { name: aspectName(crest), aspect: crest },
+      });
+  }
   const side = plateSide(plate);
   const disc = mapLabel.disc({
     side,
@@ -231,7 +220,7 @@ const numberFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>
   return column(
     [
       kitOf(look).mapLabel.bareCount(formatAmount(strength.count), countTint(plate, selected)),
-      stamina && staminaLine(look, stamina, look.tone.good, undefined, 4),
+      stamina && staminaLine(look, stamina, plateTint(plate), undefined, 4),
     ],
     {},
   );
@@ -244,7 +233,7 @@ const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>
   const tint = plateTint(plate);
   const rows = plateRows(plate).map((segments) =>
     row(
-      segments.map((segment) => segmentNode(look, segment, tint)),
+      segments.map((segment) => segmentNode(look, segment, tint, plate)),
       {
         height: ROW_HEIGHT,
         gap: ROW_GAP,
@@ -256,7 +245,7 @@ const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>
   return kitOf(look).mapLabel.opened(rows, { tint, height: rows.length * ROW_HEIGHT, selected });
 };
 
-const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNode => {
+const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor, plate: MapPlate): UiNode => {
   const { type, tone } = look;
   const { mapLabel, rule } = kitOf(look);
   switch (segment.kind) {
@@ -294,16 +283,22 @@ const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNod
         },
       );
     case "troops":
-      return troopsNode(look, segment.troops, tint);
+      return troopsNode(look, segment.troops, tint, plate);
   }
 };
 
-const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox => {
-  const painting = iconUrl(troops.beast ? beastMeaning(troops.beast) : plateTroopMeaning(troops));
+const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor, plate: MapPlate): UiBox => {
+  const frontier = look.mode === "frontier" && !plate.watched && troops.tier === null;
+  const painting = troops.beast
+    ? iconUrl(beastMeaning(troops.beast))
+    : frontier
+      ? portraitOf(troops)
+      : iconUrl(plateTroopMeaning(troops));
+  const combat = combatOfStack(plate, troops);
   const { stamina } = troops;
   const reading = row(
     [
-      stack([image(painting, PAINTING), stackCombat(look, combatOfStack(troops), tint)], {
+      stack([image(painting, PAINTING), combat && stackCombat(look, combat, tint)], {
         width: PAINTING,
         height: PAINTING,
       }),
@@ -330,7 +325,7 @@ const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox =>
 
 const FACES: Record<LabelView, (look: HudLook, plate: MapPlate, selected: boolean, attackable: boolean) => UiBox> = {
   model: () => stack([], { width: 1, height: 1 }),
-  named: (look, plate, selected, attackable) => tokenFace(look, plate, selected, attackable, plate.owner),
+  compact: (look, plate, selected, attackable) => tokenFace(look, plate, selected, attackable, true),
   token: tokenFace,
   number: numberFace,
   dot: dotFace,

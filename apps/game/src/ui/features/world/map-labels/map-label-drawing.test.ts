@@ -1,4 +1,4 @@
-import { sharedWords } from "@bibliothecadao/types";
+import { aspectName, formatExact, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getGameModeConfig } from "@/config/game-modes";
 import { drawPart } from "@/testing/drawn-part";
@@ -8,12 +8,11 @@ import {
   type MapPlate,
   plateTint,
   plateTroopCategory,
-  plateTroopMeaning,
   type StructurePlate,
 } from "@/three/map-plates/map-plate-model";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, iconUrl, orderMeaning, mapPortraitUrl } from "@/ui/design-system/icon-meaning";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 
@@ -26,7 +25,7 @@ beforeAll(giveTestPageAnInterfaceSurface);
 const drawnLabels: (() => void)[] = [];
 afterEach(() => drawnLabels.splice(0).forEach((clear) => clear()));
 
-const drawnAs = (view: "token" | "named" | "open") => (plate: MapPlate) => {
+const drawnAs = (view: "token" | "compact" | "open") => (plate: MapPlate) => {
   const { surface, clear } = drawPart(look, faceOf(plate, view, false));
   drawnLabels.push(clear);
   return surface.querySelector<HTMLElement>("[data-label-face]")!;
@@ -132,6 +131,26 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     );
     expect(distanceOf(token({ ...rift, distance: 0 }))).toBe("0");
     expect(distanceOf(token(rift))).toBeUndefined();
+    const held: StructurePlate = {
+      ...realm,
+      crest: 2,
+      distance: 12,
+      guards: [{ type: "archer", tier: null, count: 900 }],
+    };
+    const wild: StructurePlate = {
+      ...rift,
+      distance: 12,
+      guards: [{ type: "knight", tier: null, count: 300, beast: "wyvern" }],
+      icon: "beast-wyvern",
+    };
+    for (const view of ["token", "compact"] as const) {
+      const garrison = drawnAs(view)(held);
+      const beast = drawnAs(view)(wild);
+      expect(distanceOf(garrison)).toBe("12");
+      expect(distanceOf(beast)).toBe("12");
+      expect(combatOf(garrison)).toEqual([]);
+      expect(combatOf(beast)).toEqual([wordTable.combatMark.blade]);
+    }
   });
 
   it("wears an army's Aspect as the crest on its disk, beside its count", () => {
@@ -171,12 +190,43 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     expect(token(scouts).getAttribute("aria-label")).toBe(
       `${scouts.owner}, ${sharedWords.frontierTroopNames[plateTroopCategory(scouts.troops.type)].other}, ${wordTable.combatMark.blade}, 505, Stamina 25%`,
     );
-    expect(wordsOf(drawnAs("named")(scouts))).toEqual([scouts.owner, "505"]);
-    const icons = (target: boolean) =>
-      nodesIn(faceOf(scouts, "named", false, target)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
-    expect(icons(false)).toEqual([iconUrl(plateTroopMeaning(scouts.troops)), iconUrl("combat-blade")]);
-    expect(icons(true)).toEqual([iconUrl(plateTroopMeaning(scouts.troops)), iconUrl("attack")]);
+    for (const view of ["token", "compact"] as const) {
+      expect(wordsOf(drawnAs(view)(scouts))).toEqual(["505"]);
+      for (const target of [false, true])
+        expect(
+          nodesIn(faceOf(scouts, view, false, target)).flatMap((node) => (node.kind === "image" ? [node.url] : [])),
+        ).toEqual([mapPortraitUrl.Paladin, iconUrl("combat-blade")]);
+    }
   });
+
+  it.each(["own", "ally", "enemy"] as const)(
+    "marks %s troops and garrisons with the side and only names enemy factions",
+    (relation) => {
+      const unit: ArmyPlate = { ...army, relation, crest: 2, troops: { type: "archer", tier: null, count: 500 } };
+      const icons = [mapPortraitUrl.Archer, iconUrl("combat-bow")];
+      expect(paintingsOf(unit)).toEqual(relation === "enemy" ? [...icons, iconUrl(aspectMeaning(2))] : icons);
+      const guards: NonNullable<StructurePlate["guards"]> = [];
+      for (const count of [100, 200, 300, 400]) {
+        guards.push({ type: "knight", tier: null, count });
+        const site: StructurePlate = { ...realm, relation, crest: 2, guards };
+        const closed = token(site);
+        const total = formatExact(guards.reduce((n, g) => n + g.count, 0));
+        expect(wordsOf(closed)).toEqual(relation === "enemy" ? [aspectName(2), total] : [total]);
+        const dots = nodesIn(faceOf(site, "token", false)).find(
+          (node) => node.element?.attributes?.["data-guards-held"],
+        );
+        expect(dots?.kind === "box" && dots.children.map((dot) => dot.kind === "box" && dot.paint?.fill)).toEqual(
+          guards.map(() => plateTint(site)),
+        );
+        expect(combatOf(closed)).toEqual([]);
+        const hover = opened(site);
+        expect(combatOf(hover)).toEqual([]);
+        expect([...hover.querySelectorAll("[data-count]")].map((node) => node.textContent)).toEqual(
+          guards.toReversed().map((g) => String(g.count)),
+        );
+      }
+    },
+  );
 
   it("says its reading in words: how it fights, strength, stamina; undefended", () => {
     const said = (plate: MapPlate) => token(plate).getAttribute("aria-label");

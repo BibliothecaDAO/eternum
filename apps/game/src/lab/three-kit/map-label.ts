@@ -1,3 +1,4 @@
+import { words } from "@/ui/design-system/kit/words";
 import { image, row, stack, text } from "@/three/ui/ui-node";
 import type { PartSamples } from "./gallery";
 
@@ -34,8 +35,14 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl, pictureUrl })
     kit.mapLabel.tag([count], { tint: "lineStrong", height: 24, plate: "dark", sidePad: 7 }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW, selected: true }),
-    kit.mapLabel.count([kit.mapLabel.crest(iconUrl, look.aspect[1]), count], { tint: "good" }),
-    kit.mapLabel.count([count], { tint: "bad" }),
+    kit.mapLabel.unit({
+      iconUrl,
+      tint: tone.bad,
+      total: "1,498",
+      combat: { iconUrl, label: words.combatMark.blade },
+      crest: { iconUrl, aspect: 1 },
+    }),
+    kit.mapLabel.garrison({ iconUrl, tint: tone.good, total: "1,498", guards: 4 }),
     ...([3, null] as const).map((aspect) =>
       kit.mapLabel.landmark({
         signUrl: iconUrl,
