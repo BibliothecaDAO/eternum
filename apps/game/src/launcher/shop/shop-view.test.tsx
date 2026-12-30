@@ -699,7 +699,9 @@ it("unfolds a moment's pack on what it holds, and its price opens the payment", 
   expect(dialogIn(page)).toBeNull();
   await buy(page, words.shop.packs.City);
   expect(dialogIn(page)).not.toBeNull();
-  expect(identityClient.priceFragments).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "City" });
+  await settled(() =>
+    expect(identityClient.priceFragments).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "City" }),
+  );
 });
 
 it.each([
