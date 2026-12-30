@@ -32,4 +32,4 @@ export const placeBarSamples: PartSamples = (stand) =>
         ...barOn(360, true, RACE.href, "Return")(stand),
         ...barOn(360, true, STORE.href, "Back")(stand),
       ]
-    : [...barOn(1024, false, null, "Back")(stand), ...barOn(1440, false, TALK.href, "Return")(stand)];
+    : [...barOn(1024, false, null, "Back")(stand), ...barOn(1440, false, null, "Return")(stand)];

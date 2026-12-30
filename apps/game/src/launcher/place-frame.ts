@@ -69,16 +69,6 @@ export const underHead = (phone: boolean): { side: number; top: number } => {
   return { side, top: top + headHeight + STACK_GAP };
 };
 
-const namesOnBar = (phone: boolean) => ({
-  before: PLACE_BAR.before,
-  after: PLACE_BAR.after[phone ? "phone" : "desktop"],
-});
-
-const hasOpenDoor = ({ doors, about }: PlaceDoors, phone: boolean): boolean => {
-  const { before, after } = namesOnBar(phone);
-  return (!phone && about.isOpen === true) || [...before, ...after].some((name) => doors[name].isOpen);
-};
-
 const litLeadsHome = (door: PlaceDoor, chosen: string | null): PlaceDoor =>
   door.href === chosen ? { ...door, href: HOME_PATH, isOpen: true } : door;
 
@@ -87,14 +77,13 @@ export const placeDoorsBar = (
   { middle, chosen = null }: { middle: BarMiddle; chosen?: string | null },
   screen: PlaceScreen,
 ): UiBox => {
-  const names = namesOnBar(screen.phone);
   const door = (name: PlaceDoorName) => litLeadsHome(doors[name], chosen);
   return placeBar(
     {
       label: words.app.play,
       middle,
-      before: names.before.map(door),
-      after: names.after.map(door),
+      before: PLACE_BAR.before.map(door),
+      after: PLACE_BAR.after.map(door),
       open: follow,
     },
     screen,
@@ -283,7 +272,7 @@ export const placeOnBar = (
   screen: PlaceScreen,
 ): UiBox => {
   const { width, height, phone } = screen;
-  const isPlaceLit = !hasOpenDoor(ways, phone);
+  const isPlaceLit = !(phone ? ways.doors.chat.isOpen : ways.about.isOpen);
   const head = { ...rest, ways, inHall: inHall && isPlaceLit };
   const bar = placeDoorsBar(ways, { middle: homeOf(ways.follow), chosen: isPlaceLit ? chosen : null }, screen);
   const room = roomOnBar(screen);

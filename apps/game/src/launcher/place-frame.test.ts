@@ -8,7 +8,7 @@ import { WAYS } from "@/testing/place-ways";
 import { stoodAt } from "@/testing/stood-at";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { stack } from "@/three/ui/ui-node";
-import { words } from "@/ui/design-system/kit/words";
+import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
 
 import { placeOnBar, STACK_GAP } from "./place-frame";
 import { HOME_PATH } from "./places-route";
@@ -18,6 +18,9 @@ beforeEach(giveTestPageAnInterfaceSurface);
 const SCREENS = [
   { width: 360, height: 740, phone: true },
   { width: 1440, height: 900, phone: false },
+  { width: 844, height: 390, phone: true },
+  { width: 820, height: 1100, phone: true },
+  { width: 1100, height: 820, phone: false },
 ];
 
 it.each(SCREENS)("leads home from the middle of the bar of every place, at $width wide", (screen) => {
@@ -26,7 +29,11 @@ it.each(SCREENS)("leads home from the middle of the bar of every place, at $widt
     placeOnBar({ ways: WAYS, purse: null, chosen: WAYS.doors.shop.href, body: () => [] }, screen),
   );
   const links = nonEmpty([...surface.querySelectorAll<HTMLElement>('[role="navigation"] a')]);
-  expect(links.map((link) => link.getAttribute("href"))).not.toContain(WAYS.about.href);
+  const ordered = links.sort((a, b) => stoodAt(a).left - stoodAt(b).left);
+  const expected = screen.phone ? PLACE_BAR.inOrder.map((name) => words.placeBar[name]) : [words.launcherVictory.home];
+  expect(ordered.map((link) => link.textContent)).toEqual(expected);
+  if (screen.phone)
+    expect(links.at(-1)?.getAttribute("aria-label")).toBe(`${words.placeBar.chat}, ${WAYS.doors.chat.count}`);
   if (!screen.phone) {
     const corners = [WAYS.inbox, WAYS.settings, WAYS.about].map(({ href }) =>
       stoodAt(surface.querySelector<HTMLElement>(`a[href="${href}"]`)!),
@@ -83,7 +90,9 @@ it.each([
   const links = nonEmpty([...surface.querySelectorAll<HTMLElement>("a")]);
   const lit = links.filter((link) => link.matches('[aria-current="page"],[aria-expanded="true"]'));
   expect(lit.map((link) => link.getAttribute("href"))).toEqual([door.href]);
-  expect(links.map((link) => link.getAttribute("href"))).toContain("chosen" in stands ? stands.chosen : PROFILE_PATH);
+  const hrefs = links.map((link) => link.getAttribute("href"));
+  if ("chosen" in stands && !screen.phone) expect(hrefs).not.toContain(stands.chosen);
+  else expect(hrefs).toContain("chosen" in stands ? stands.chosen : PROFILE_PATH);
   clear();
 });
 

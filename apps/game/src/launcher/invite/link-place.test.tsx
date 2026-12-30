@@ -11,6 +11,7 @@ import { ConnectFlow } from "@/shell/sign-in/connect-flow";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
+import { HOME_PATH } from "../places-route";
 import { LinkPlace } from "./link-place";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -253,10 +254,10 @@ it("drops a carried code identity refused, so the next account on the browser is
   expect(vi.mocked(identityClient.redeemSealCode).mock.calls).toEqual([["ABCD2345"]]);
 });
 
-it("hands a link opened by an account already signed in to that account at once, its places still beside Play", async () => {
+it("redeems an invitation for a signed-in player and offers a way home", async () => {
   signIn();
   const { page, says } = await follow("/s/ABCD2345");
   await says(INVITED);
   await settled(() => expect(vi.mocked(identityClient.redeemSealCode).mock.calls).toEqual([["ABCD2345"]]));
-  expect(buttonSaying(page, words.app.shop)?.getAttribute("href")).toMatch(/^\/shop/);
+  expect(buttonSaying(page, words.launcherVictory.home)?.getAttribute("href")).toBe(HOME_PATH);
 });

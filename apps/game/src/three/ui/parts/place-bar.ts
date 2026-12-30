@@ -35,12 +35,7 @@ interface PlaceBarScreen {
   phone: boolean;
 }
 
-const DESKTOP = {
-  width: 570,
-  rail: 68,
-  middle: { width: 202, height: 76, letters: 26, sidePad: 18 },
-  door: { icon: 28, letters: 16, gap: 4, inset: 5 },
-} as const;
+const DESKTOP = { width: 202, height: 76, letters: 26, sidePad: 18 } as const;
 const PHONE = {
   width: 374,
   rail: 66,
@@ -56,15 +51,10 @@ const MIDDLE_ROOM = 8;
 const NEWS_SIGN = "!";
 const BREAKS = /(?<=[-\s])/;
 
-const measuresAt = ({ width, phone }: PlaceBarScreen) => {
-  if (!phone) return DESKTOP;
-  return width < NARROW_UNDER ? NARROW_PHONE : PHONE;
-};
-type Measures = ReturnType<typeof measuresAt>;
+type Measures = typeof PHONE | typeof NARROW_PHONE;
+type MiddleTile = Measures["middle"] | typeof DESKTOP;
 
-type MiddleTile = Measures["middle"];
-
-export const COMPUTER_BAR = { width: DESKTOP.width, height: DESKTOP.middle.height };
+export const COMPUTER_BAR = DESKTOP;
 export const PHONE_BAR_HEIGHT = PHONE.middle.height;
 
 const doorElement = (
@@ -91,11 +81,18 @@ export const placeBarOf = (look: UiLook) => {
   function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
   function placeBar(options: PlaceBarOptions | PlaceCornerOptions, screen: PlaceBarScreen): UiBox {
     if ("corner" in options) return placeCorner(options, screen.phone);
-    return homeBar(options, screen);
+    if (!screen.phone) {
+      const { middle } = options;
+      return stack([middleTile(middle, DESKTOP, 0)], {
+        width: DESKTOP.width,
+        height: DESKTOP.height,
+        element: { tag: "div", label: middle.word, attributes: { role: "navigation" } },
+      });
+    }
+    return phoneBar(options, screen.width < NARROW_UNDER ? NARROW_PHONE : PHONE);
   }
 
-  const homeBar = ({ label, middle, before, after, open }: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
-    const measures = measuresAt(screen);
+  const phoneBar = ({ label, middle, before, after, open }: PlaceBarOptions, measures: Measures): UiBox => {
     const { width, middle: tile, rail } = measures;
     const across = tile.width;
     const top = (tile.height - rail) / 2;

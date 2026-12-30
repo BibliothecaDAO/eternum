@@ -3382,21 +3382,22 @@ const LAUNCHER_HOME_WORDS = {
   about: "About",
 } as const;
 
+const LAUNCHER_VICTORY_WORDS = {
+  playAgain: "Play again",
+  home: "Home",
+  place: "Place",
+} as const;
 const BAR_SIDES = {
   before: ["skins", "shop"],
-  after: { phone: ["season", "chat"], desktop: ["season"] },
+  after: ["season", "chat"],
 } as const;
-const barInOrder = (size: keyof typeof BAR_SIDES.after) =>
-  [...BAR_SIDES.before, "play", ...BAR_SIDES.after[size]] as const;
 export const PLACE_BAR = {
   ...BAR_SIDES,
-  inOrder: { phone: barInOrder("phone"), desktop: barInOrder("desktop") },
+  inOrder: [...BAR_SIDES.before, "home", ...BAR_SIDES.after],
 } as const;
-export type PlaceDoorName =
-  | (typeof BAR_SIDES.before)[number]
-  | (typeof BAR_SIDES.after)[keyof typeof BAR_SIDES.after][number];
-const PLACE_BAR_WORDS: Record<PlaceDoorName | "play" | "about", string> = {
-  play: WORDS.play,
+export type PlaceDoorName = (typeof BAR_SIDES)[keyof typeof BAR_SIDES][number];
+const PLACE_BAR_WORDS: Record<PlaceDoorName | "home" | "about", string> = {
+  home: LAUNCHER_VICTORY_WORDS.home,
   skins: LAUNCHER_HOME_WORDS.skins,
   season: WORDS.season,
   shop: WORDS.shop,
@@ -3413,11 +3414,6 @@ const LAUNCHER_FOUNDING_WORDS = {
   freeRealm: "Free Realm",
   change: "Change",
   all: "All",
-} as const;
-const LAUNCHER_VICTORY_WORDS = {
-  playAgain: "Play again",
-  home: "Home",
-  place: "Place",
 } as const;
 const en = {
   untrained: "Untrained",
