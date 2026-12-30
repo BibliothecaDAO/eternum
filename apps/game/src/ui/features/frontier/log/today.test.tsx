@@ -12,6 +12,7 @@ import type { UiNode } from "@/three/ui/ui-node";
 import { dailyQuests, formatAmount, formatGain } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
+import { QUEST_DOCK_CASES } from "../day/quest-dock-fixtures";
 import { dayQuestFace } from "../day/day-quest-face";
 import { type TodayView, todaySheet } from "./today-screen";
 import { words } from "@/ui/design-system/kit/words";
@@ -100,16 +101,13 @@ describe("Today", () => {
     const press = vi.fn();
     const sheet = drawToday({
       quest: {
-        iconUrl: quest(0).iconUrl,
-        label: "Build 0 / 1",
-        open: false,
-        standing: "running",
-        color: look.tone.gold,
-        running: true,
-        waits: false,
-        ringShare: 0,
-        badge: null,
-        press,
+        ...QUEST_DOCK_CASES["Quest done, Claim waits"],
+        rewards: [],
+        overflowLine: null,
+        confirming: false,
+        collect: press,
+        cancel: vi.fn(),
+        confirm: vi.fn(),
       },
       boons: [
         {
@@ -132,11 +130,19 @@ describe("Today", () => {
         },
       ],
     });
-    sheet.querySelector<HTMLElement>("[data-daily-quest-chip]")!.click();
+    expect(sheet.querySelector("[data-daily-quest-chip]")).toBeNull();
+    const card = sheet.querySelector<HTMLElement>("[data-daily-quest]")!;
+    const expected = QUEST_DOCK_CASES["Quest done, Claim waits"];
+    expect(card.textContent).toContain(expected.quest.name);
+    expect(card.textContent).toContain(words.dayBanner.questFrom(expected.speaker));
+    expect(card.querySelectorAll("button")).toHaveLength(1);
+    const claim = card.querySelector<HTMLButtonElement>("button")!;
+    expect(claim.textContent).toBe(words.dayBanner.claim);
+    claim.click();
     expect(press).toHaveBeenCalledOnce();
     expect(seenText(sheet)).toContain("Farms give 50% more");
     expect(seenText(sheet)).toContain("Rifts give 50% less");
-    expect(drawToday().querySelector("[data-daily-quest-chip]")).toBeNull();
+    expect(drawToday().querySelector("[data-daily-quest]")).toBeNull();
   });
 
   it("shows what the day earned, an unknown gain as a dash, and the Glory held", () => {

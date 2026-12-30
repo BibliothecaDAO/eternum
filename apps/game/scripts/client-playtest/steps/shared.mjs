@@ -845,22 +845,11 @@ export const buttonNamed = (name) => `JSON.stringify((() => {
 
 const QUEST_CHIP = "[data-daily-quest-chip]";
 
-async function showDailyQuestChip(browser) {
-  if (!onADesktop() && !browser.read(`Boolean(document.querySelector('${QUEST_CHIP}, [data-daily-quest]'))`))
-    browser.click(HUD_WORDS.today);
-}
-
-export async function openDailyQuestIfChip(browser) {
-  await showDailyQuestChip(browser);
-  const ready = await readUntil(
-    () =>
-      browser.read(
-        `JSON.stringify({ panel: Boolean(document.querySelector('[data-daily-quest]')), chip: Boolean(document.querySelector('[data-daily-quest-chip]')) })`,
-      ),
-    (value) => value.panel || value.chip,
-    PLAYABLE_WAIT_MS,
-  );
-  if (ready && !ready.panel && ready.chip) browser.run(["click", "[data-daily-quest-chip]"]);
+export async function openDailyQuest(browser) {
+  if (browser.read('Boolean(document.querySelector("[data-daily-quest]"))')) return;
+  if (!onADesktop()) browser.click(HUD_WORDS.today);
+  else browser.run(["click", QUEST_CHIP]);
+  await readUntil(() => browser.read('Boolean(document.querySelector("[data-daily-quest]"))'), Boolean, SHEET_WAIT_MS);
 }
 
 const QUEST_OBJECTIVE = `JSON.stringify(document.querySelector("[data-daily-quest] [data-quest-objective]")?.textContent ?? null)`;
@@ -868,13 +857,13 @@ const QUEST_OBJECTIVE = `JSON.stringify(document.querySelector("[data-daily-ques
 export function closeDailyQuest(browser) {
   if (!browser.read('Boolean(document.querySelector("[data-daily-quest]"))')) return;
   if (onADesktop()) browser.press("Escape");
-  else browser.run(["click", `[data-daily-quest] button[aria-label="${HUD_WORDS.close}"]`]);
+  else browser.run(["click", `[data-today] button[aria-label="${HUD_WORDS.close}"]`]);
 }
 
 export async function readTheQuestObjective(browser) {
-  await openDailyQuestIfChip(browser);
+  await openDailyQuest(browser);
   const objective = await readUntil(() => browser.read(QUEST_OBJECTIVE), Boolean, SHEET_WAIT_MS);
-  browser.run(["click", QUEST_CHIP]);
+  closeDailyQuest(browser);
   return objective;
 }
 
@@ -888,7 +877,7 @@ const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
 })())`;
 
 export async function claimTheDailyQuest({ browser, extraScreenshot }) {
-  await openDailyQuestIfChip(browser);
+  await openDailyQuest(browser);
   const readQuest = (isReady) => readUntil(() => browser.read(DAILY_QUEST_CLAIM), isReady, PLAYABLE_WAIT_MS);
   const ready = await readQuest(({ collect, collected }) => collect || collected);
   const before = extraScreenshot("quest-ready");
@@ -1717,13 +1706,7 @@ export const HUD_SHEETS = [
   ["season", (browser) => browser.tapPlace(HUD_WORDS.season)],
   ["menu", (browser) => browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu)],
   ["today", (browser) => browser.click(HUD_WORDS.today)],
-  [
-    "quest",
-    async (browser) => {
-      await showDailyQuestChip(browser);
-      browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`);
-    },
-  ],
+  ["quest", openDailyQuest],
 ];
 
 export const hudParts = (layout) => Object.keys(layout?.parts ?? {});

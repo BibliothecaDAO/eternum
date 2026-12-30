@@ -38,7 +38,7 @@ import { TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
 import type { HallThing } from "./hall-stands";
-import { HOME_ISLES, type HomeIsles } from "./home-isles";
+import { HOME_ISLES, type HomeIsles, looksAcross } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
 export type ThingName = keyof HomeIsles | "army" | HallThing | `tower-${AspectId}`;
@@ -289,10 +289,12 @@ export function standThings(
         edge = "above";
       } else {
         const [x, z, radius] = islands.isles[name];
-        if (screen.width > screen.height && islands.isles === HOME_ISLES.phone) {
-          const left = name === "spire" || name === "shop";
-          edge = left ? "left" : "right";
-          spot.set(x + (left ? -radius : radius), TERRAIN_GROUND_HEIGHT, z);
+        if (looksAcross(islands.isles, screen)) {
+          if (name === "castle") spot.set(x + radius, TERRAIN_GROUND_HEIGHT, z);
+          else {
+            edge = name === "shop" ? "left" : "right";
+            spot.set(x, TERRAIN_GROUND_HEIGHT, z + (edge === "left" ? radius : -radius));
+          }
         } else spot.set(x, TERRAIN_GROUND_HEIGHT, z + radius);
       }
       const { x, y } = spot.project(eye);

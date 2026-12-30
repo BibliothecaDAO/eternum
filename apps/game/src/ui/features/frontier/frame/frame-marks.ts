@@ -22,12 +22,6 @@ export const toneColor = ({ tone }: HudLook, name: DialTone): UiColor =>
 export const storeColor = ({ tone }: HudLook, name: Tone): UiColor =>
   ({ calm: tone.ink, amber: tone.warn, ember: tone.bad })[name];
 
-export const shownMark = (look: HudLook, options: MarkOptions): UiBox => ({
-  ...kitOf(look).mark(options),
-  element: undefined,
-  silent: true,
-});
-
 export const INFO_MARK = {
   sign: "i",
   size: 20,

@@ -16,9 +16,9 @@ import { nonEmpty } from "@/testing/non-empty";
 import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
 import { worldHexToWorld } from "@/three/world-origin";
 
-import type { Pose } from "./camera-pose";
+import { setCameraToPose } from "./camera-pose";
 import { groundRequest, islandsFor } from "./grounds";
-import { HOME_ISLES, type HomeIsles, outOfIsle, RACE_ISLES, outOfLongIsle } from "./home-isles";
+import { HOME_ISLES, type HomeIsles, homeStand, outOfIsle, RACE_ISLES, outOfLongIsle } from "./home-isles";
 import { standThings } from "./things";
 
 const soundPoint = vi.fn();
@@ -161,20 +161,26 @@ it.each(["desktop", "phone"] as const)(
       islandsFor(`home-${size}`),
     );
     for (const name of nonEmpty(names)) {
-      const [x, z, radius] = isles[name];
+      const [x, z] = isles[name];
       for (const screen of [
         { width: 820, height: 1100, phone: true },
         { width: 1100, height: 820, phone: false },
       ]) {
         const { width, height } = screen;
-        expect(things.at(width / 2, height / 2, { ...POSE, target: [x, 0, z] }, screen)).toBe(name);
+        const pose = homeStand(size)(screen);
+        const camera = new PerspectiveCamera(pose.fov, width / height);
+        setCameraToPose(camera, pose);
+        camera.updateMatrixWorld();
+        const shore = new Vector3(x, 0, z).project(camera);
+        const cx = ((1 + shore.x) * width) / 2;
+        const cy = ((1 - shore.y) * height) / 2;
+        expect(things.at(cx, cy, pose, screen)).toBe(name);
         if (name === "castle" && size === "desktop") continue;
-        const side = size === "phone" && !screen.phone;
-        const offset = name === "spire" || name === "shop" ? -radius : radius;
-        const pose: Pose = { ...POSE, tilt: 55, target: side ? [x + offset, 0, z] : [x, 0, z + radius] };
-        const [left, top] = things.signAt(name, pose, screen)!;
-        expect(left).toBeCloseTo(width / 2);
-        expect(top).toBeCloseTo(height / 2);
+        const [left, top, edge] = things.signAt(name, pose, screen)!;
+        if (edge === "left") expect(left).toBeLessThan(cx);
+        else if (edge === "right") expect(left).toBeGreaterThan(cx);
+        else expect(top).toBeGreaterThan(cy);
+        expect(things.at((left + cx) / 2, (top + cy) / 2, pose, screen)).toBe(name);
       }
     }
     things.dispose();

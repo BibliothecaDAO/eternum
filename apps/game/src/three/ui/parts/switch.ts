@@ -1,6 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { column, fainter, image, row, type UiBox, type UiColor } from "../ui-node";
-import { cssOf, drawnUrl } from "./drawn";
+import { cssOf } from "./drawn";
+import { drawnUrl } from "../../utils/drawn-url";
 
 export interface SwitchOptions {
   label: string;

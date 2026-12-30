@@ -1,6 +1,5 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
-import type { HudLook } from "@/three/ui/hud-look";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
@@ -10,7 +9,7 @@ import { useCallback } from "react";
 
 import { dayQuestFace } from "../day/day-quest-face";
 import { toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
-import { QUEST_STANDINGS, questStanding, type QuestStanding, standingColor } from "../day/quest-standing";
+import { QUEST_STANDINGS, questStanding, type QuestStanding } from "../day/quest-standing";
 import type { QuestView } from "./top-bar";
 
 const badgeOf = (badge: (typeof QUEST_STANDINGS)[QuestStanding]["badge"], count: string | null): QuestView["badge"] => {
@@ -19,7 +18,7 @@ const badgeOf = (badge: (typeof QUEST_STANDINGS)[QuestStanding]["badge"], count:
   return { icon: badge };
 };
 
-export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLook): QuestView | null => {
+export const useQuestView = (realm: NativeRows["Structure"] | null): QuestView | null => {
   const open = useQuestDockOpen();
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
@@ -35,19 +34,13 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
   const standing = reading ? questStanding(reading) : "running";
   const { badge, waits } = QUEST_STANDINGS[standing];
   const count = reading ? words.dayBanner.fraction(progress, target) : sharedWords.unknown;
-  const partDone = target > 0 ? Math.min(1, progress / target) : 0;
-  const share = standing === "running" ? partDone : 1;
   return {
     iconUrl: face?.iconUrl ?? iconUrl("hourglass"),
     label: face ? `${face.name} ${count}` : words.dayBanner.today,
     open,
     standing,
-    color: standingColor(look, standing),
-    running: standing === "running",
     waits,
-    ringShare: share,
     badge: badgeOf(badge, reading ? count : null),
-    name: face?.name,
     objective: face ? questLine(face, target) : undefined,
     press: toggleQuestDock,
   };

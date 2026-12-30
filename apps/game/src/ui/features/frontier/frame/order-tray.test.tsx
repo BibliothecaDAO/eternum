@@ -1,3 +1,5 @@
+import { picturesOf } from "@/testing/game-interface";
+import { orderPaths } from "@/three/order-marks";
 import { drawPart, spokenName } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -48,6 +50,12 @@ const draw = (order: Partial<ArmyOrder>, { refill = false } = {}) => {
     press: (name: string) => [...surface.querySelectorAll("button")].find((each) => spokenName(each) === name)!.click(),
   };
 };
+
+it.each(["move", "explore"] as const)("uses the map's %s shape on its confirmation", (kind) => {
+  const view = orderView({ ...ORDER, kind }, { go: vi.fn(), cancel: vi.fn() });
+  const urls = picturesOf(orderTray(look, view, TRAY_WIDTH));
+  expect(urls.map((url) => decodeURIComponent(url)).some((image) => image.includes(orderPaths[kind]))).toBe(true);
+});
 
 it("shows what an order leaves, its verb to send it and Cancel to drop it", () => {
   const tray = draw({});

@@ -11,8 +11,12 @@ const dark = lit(5, ActionType.Explore);
 const farDark = lit(6, ActionType.Explore);
 const seen = lit(2, ActionType.Move);
 
-it("lights only the dark tiles near home while the lesson asks to explore", () => {
-  expect(lessonHighlights([seen, dark, farDark], { kind: "explore" }, upToFive)).toEqual([dark]);
+it("suggests nearby fog without hiding distant exploration or movement", () => {
+  expect(lessonHighlights([seen, dark, farDark], { kind: "explore" }, upToFive)).toEqual([
+    seen,
+    { ...dark, suggested: true },
+    farDark,
+  ]);
 });
 
 it("lights every order again from an army with no dark tile near home, or once the lesson is over", () => {
