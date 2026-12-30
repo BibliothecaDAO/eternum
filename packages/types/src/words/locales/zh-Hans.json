@@ -2672,7 +2672,7 @@
   "story.formatCoord": "({normalized_x}, {normalized_y})",
   "story.troopCount": "若干部队",
   "story.resourceAmount": "{value} {value2}",
-  "story.formatLanding": "降落在{value}",
+  "story.formatLanding": "{value}抵达",
   "story.findLine": "{found}：{units} {value}",
   "story.lostArmyLine": "军队覆灭：{troops} {value}",
   "story.lostArmyLine.2": "兵力",

@@ -2672,7 +2672,7 @@
   "story.formatCoord": "({normalized_x}, {normalized_y})",
   "story.troopCount": "병력 일부",
   "story.resourceAmount": "{value} {value2}",
-  "story.formatLanding": "{value} 착륙",
+  "story.formatLanding": "{value} 도착",
   "story.findLine": "{found}: {units} {value}",
   "story.lostArmyLine": "군대 손실: {troops} {value}",
   "story.lostArmyLine.2": "병력",

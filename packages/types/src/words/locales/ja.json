@@ -2672,7 +2672,7 @@
   "story.formatCoord": "({normalized_x}, {normalized_y})",
   "story.troopCount": "一部の兵",
   "story.resourceAmount": "{value} {value2}",
-  "story.formatLanding": "{value}に上陸",
+  "story.formatLanding": "{value}に到着",
   "story.findLine": "{found}：{units} {value}",
   "story.lostArmyLine": "部隊壊滅：{troops} {value}",
   "story.lostArmyLine.2": "兵",

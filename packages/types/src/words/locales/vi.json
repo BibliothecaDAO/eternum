@@ -2672,7 +2672,7 @@
   "story.formatCoord": "({normalized_x}, {normalized_y})",
   "story.troopCount": "Một số quân",
   "story.resourceAmount": "{value} {value2}",
-  "story.formatLanding": "đáp tại {value}",
+  "story.formatLanding": "đến lúc {value}",
   "story.findLine": "{found}: {units} {value}",
   "story.lostArmyLine": "Mất quân: {troops} {value}",
   "story.lostArmyLine.2": "quân",

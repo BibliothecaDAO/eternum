@@ -2672,7 +2672,7 @@
   "story.formatCoord": "({normalized_x}, {normalized_y})",
   "story.troopCount": "Des troupes",
   "story.resourceAmount": "{value} {value2}",
-  "story.formatLanding": "atterrit à {value}",
+  "story.formatLanding": "arrivée à {value}",
   "story.findLine": "{found} : {units} {value}",
   "story.lostArmyLine": "Armée perdue : {troops} {value}",
   "story.lostArmyLine.2": "troupes",
