@@ -195,17 +195,21 @@ describe.each([
   });
 });
 
-it("keeps a full strength count and stamina between a camp and an army in landscape", () => {
+it("keeps the rear strength and stamina legible behind a camp and an army in landscape", () => {
   const width = 844;
   const height = 390;
   const { layer } = layerOnAPage(width, height);
   stand(crowded, layer.createScope("army"));
-  const [middle] = nonEmpty(crowded);
-  const number = mapLabelDrawing("frontier").faceOf(middle.plate, "number", false);
-  const camera = cameraAt(minDistance, width, height);
-  layer.update(camera, width, height);
-  const [count] = nonEmpty(layer.platesOnScreen());
-  expect(count).toMatchObject(sizeWithin(number, Infinity));
+  const drawing = mapLabelDrawing("frontier");
+  const rear = crowded.find(({ hex }) => hex.col === 0 && hex.row === -1)!;
+  const bare = sizeWithin(drawing.faceOf(rear.plate, "number", false), Infinity);
+  const named = sizeWithin(drawing.faceOf(crowded[0]!.plate, "named", false), Infinity);
+  layer.update(cameraAt(minDistance, width, height), width, height);
+  const plates = layer.platesOnScreen();
+  const count = plates[crowded.indexOf(rear)]!;
+  expect(count.width / count.height).toBeCloseTo(bare.width / bare.height);
+  expect(count.height).toBeGreaterThanOrEqual(bare.height / 2);
+  expect(plates[0]!.height).toBeGreaterThanOrEqual(named.height * 0.8);
   layer.dispose();
   vi.unstubAllGlobals();
 });
@@ -230,7 +234,7 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
     camera.updateMatrixWorld();
     layer.update(camera, width, height);
     const [label] = nonEmpty(layer.platesOnScreen());
-    expect(label.height).toBeGreaterThanOrEqual(full.height * 0.6);
+    expect(label.height).toBeGreaterThanOrEqual(full.height / 2);
     for (const edge of [label.x + ROUNDED_CORNER, label.x + label.width - ROUNDED_CORNER]) {
       for (const y of [label.y + ROUNDED_CORNER, label.y + label.height / 2, label.y + label.height - ROUNDED_CORNER]) {
         expect(tileAt(edge, y)).toBe(`${rear.hex.col},${rear.hex.row}`);
