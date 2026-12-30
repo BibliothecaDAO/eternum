@@ -137,6 +137,16 @@ const LayerSwitch = ({ rules, realm }: { rules: ExpeditionRules; realm: NativeRo
 };
 
 describe("the layer switch over the real layers", () => {
+  it("keeps Surface selected when the camera points below row zero", () => {
+    const { rules, realm } = researchedDay();
+    showMap(true);
+    useUIStore.setState({ cameraTargetHex: { col: 5, row: -1 } });
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
+    expect(tabNamed("Surface").getAttribute("aria-selected")).toBe("true");
+    pressTab("Surface");
+    expect(requestLayerView).not.toHaveBeenCalled();
+  });
+
   it("locks all depths before Veil and selects Realm on the realm board", () => {
     const { rules, realm } = researchedDay(0);
     showMap(true);

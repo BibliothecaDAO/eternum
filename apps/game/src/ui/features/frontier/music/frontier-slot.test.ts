@@ -1,3 +1,4 @@
+import { cameraLayer } from "@bibliothecadao/eternum";
 import { describe, expect, it } from "vitest";
 import { FRONTIER_STINGERS, type FrontierMoment, frontierSlot, stingersBetween } from "./frontier-slot";
 
@@ -32,6 +33,14 @@ describe("Frontier's music slot", () => {
     expect(frontierSlot(moment({ onMap: true, layer: 1 }))).toBe("frontier.veil");
     expect(frontierSlot(moment({ onMap: true, layer: 2 }))).toBe("frontier.hollow");
     expect(frontierSlot(moment({ onMap: true, layer: 3 }))).toBe("frontier.deep");
+  });
+
+  it("keeps the surface soundtrack when a shared position is below the map", () => {
+    const rules = { spacing: 10 };
+    for (const row of [-1, -4 * rules.spacing]) {
+      const layer = cameraLayer(rules, null, 7, { col: 5, row, alt: false });
+      expect(frontierSlot(moment({ onMap: true, layer }))).toBe("frontier.surface");
+    }
   });
 
   it("plays the layer below the Surface while the player looks below it from a spire", () => {

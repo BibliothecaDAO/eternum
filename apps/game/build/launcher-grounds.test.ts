@@ -28,9 +28,12 @@ export const makeGroundFiles = async () => new Map([["grounds/isle.land", new Te
   });
   onTestFinished(() => server.close());
   await server.listen();
-  const land = async () => {
-    const response = await fetch(`${server.resolvedUrls!.local[0]}models/grounds/isle.land`);
-    return response.ok ? response.text() : null;
+  const land = async (status = 200) => {
+    const response = await fetch(`${server.resolvedUrls!.local[0]}models/grounds/isle.land`, {
+      headers: { Connection: "close" },
+    });
+    expect(response.status).toBe(status);
+    return response.text();
   };
   return { land, shapeTheLand };
 }
@@ -47,7 +50,7 @@ it("serves the land of the code as it stands, made again only once that code cha
 
 it("serves the land again once code that could not be read is mended", async () => {
   const { land, shapeTheLand } = await serveGroundsMadeBy("export const shape = ;");
-  expect(await land()).toBeNull();
+  await land(500);
 
   await shapeTheLand('export const shape = "round";');
   expect(await land()).toMatch(/^round/);

@@ -129,8 +129,8 @@ export const mapDayIndexOf = (rules: Pick<ExpeditionRules, "spacing">, row: numb
   Math.floor(expeditionBand(rules, { y: row }) / 4);
 
 /** The depth a tile of the expedition map lies at, as the contract's depth_rules_at reads it. */
-export const expeditionDepth = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
-  expeditionBand(rules, coord) % 4;
+export const expeditionDepth = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): MapLayer =>
+  EXPEDITION_LAYERS[expeditionBand(rules, coord) % EXPEDITION_LAYERS.length] ?? 0;
 
 type ExpeditionTile = { col: number; row: number };
 
@@ -231,7 +231,7 @@ export const hasSharedDeep = (store: Pick<NativeFactStore, "get"> | null, gameId
   sharedDeepRules(store, gameId) !== undefined;
 
 export const cameraLayer = (
-  rules: ExpeditionRules | null,
+  rules: Pick<ExpeditionRules, "spacing"> | null,
   store: Pick<NativeFactStore, "get"> | null,
   gameId: number,
   hex: { col: number; row: number; alt: boolean } | null,
@@ -241,7 +241,7 @@ export const cameraLayer = (
   if (deep && isDeepTile(rules.spacing, deep, hex)) return 3;
   const depth = expeditionDepth(rules, { y: hex.row });
   if (depth === 3) return deep ? 3 : 2;
-  return depth as MapLayer;
+  return depth;
 };
 
 /**
