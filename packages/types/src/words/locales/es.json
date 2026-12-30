@@ -1440,7 +1440,7 @@
   "kit.SHOP.title": "Tienda",
   "kit.SHOP.fragments": "{sharedWords_fragments_other} {held}",
   "kit.SHOP.packCount": "×{count}",
-  "kit.SHOP.opened": "{name} abierto",
+  "kit.SHOP.opened": "Paquete abierto: {name}",
   "kit.SHOP.sealYours": "El {sharedWords_ancientSeal_one} es tuyo",
   "kit.SHOP.sealHolder": "Titular del {sharedWords_ancientSeal_one}",
   "kit.SHOP.fragmentsAdded": "Fragmentos añadidos",
