@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { placePicture, button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -39,9 +39,6 @@ interface ChatStanding {
 }
 
 export const ChatStand = createContext<ChatStanding>({ place: "launcher", docked: false, called: 0 });
-
-export const useChatSign = (): string =>
-  useContext(ChatStand).place === "match" ? iconUrl("chat") : placePicture("chat");
 
 interface ChatContent {
   title: string;

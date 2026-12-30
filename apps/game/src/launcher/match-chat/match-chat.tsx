@@ -5,7 +5,6 @@ import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiBox } from "@/three/ui/ui-node";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 import { useSheetSounds } from "@/ui/design-system/kit/front-sounds";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useGameChatRoom } from "@/ui/features/social/realtime-chat/game-chat";
 import { GameChatMap } from "@/ui/features/social/realtime-chat/hooks/game-chat-map";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -33,7 +32,7 @@ const ChatOnTheMap = ({ open, onOpenChange }: MatchChatProps) => {
   const { rooms, zoneId } = useGameChatRoom();
   const called = useChatKey(() => onOpenChange(true), isSignedIn);
   const close = () => onOpenChange(false);
-  const strip = useChatStrip({ zoneId, sign: iconUrl("chat"), isOpen: open, press: () => onOpenChange(!open) });
+  const strip = useChatStrip({ zoneId, isOpen: open, press: () => onOpenChange(!open) });
   useEffect(() => {
     setShellOpen(open);
     return () => setShellOpen(false);

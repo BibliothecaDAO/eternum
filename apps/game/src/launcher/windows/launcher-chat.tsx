@@ -1,4 +1,3 @@
-import { placePicture } from "@/three/ui/ui-kit";
 import { useEffect, useRef } from "react";
 
 import { onceOffClosedSheets } from "@/utils/page-layers";
@@ -51,7 +50,6 @@ const ChatAtLowerRight = () => {
   const [room] = useAppChatRooms();
   const strip = useChatStrip({
     zoneId: room!.zoneId,
-    sign: placePicture("chat"),
     isOpen: open,
     press: toggleChat,
   });

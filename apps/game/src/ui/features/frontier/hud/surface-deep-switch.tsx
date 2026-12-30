@@ -7,13 +7,7 @@ import { useHudLayout, useHudSideways } from "@/hooks/helpers/use-compact-hud";
 import { useHudFrame } from "@/ui/layouts/hud-for";
 import { usePartShown } from "../opening/opening-context";
 
-import {
-  layerEntries,
-  type LayerEntry,
-  type LayerKey,
-  type PlaceSwitchProps,
-  shownLayerKey,
-} from "../frame/use-switch-view";
+import { layerEntries, type LayerEntry, type PlaceSwitchProps, shownLayerKey } from "../frame/use-switch-view";
 import { useHudPopover } from "./hud-popover";
 
 const LayerMenuList = ({ entries, onClose }: { entries: readonly LayerEntry[]; onClose: () => void }) => (
@@ -45,14 +39,9 @@ const LayerMenuList = ({ entries, onClose }: { entries: readonly LayerEntry[]; o
   </div>
 );
 
-const usePlaceSwitchState = (
-  props: PlaceSwitchProps & { lines?: Partial<Record<LayerKey, string>> },
-  placement: "below" | "above" = "below",
-) => {
+const usePlaceSwitchState = (props: PlaceSwitchProps, placement: "below" | "above" = "below") => {
   const depthsShown = usePartShown("depth-tabs");
-  const entries = layerEntries(props, useHudFrame())
-    .filter((entry) => entry.depth === undefined || depthsShown)
-    .map((entry) => ({ ...entry, line: entry.locked ? entry.line : props.lines?.[entry.key] }));
+  const entries = layerEntries(props, useHudFrame()).filter((entry) => entry.depth === undefined || depthsShown);
   const shownKey = shownLayerKey(props.layers);
   const shown = entries.find((entry) => entry.key === shownKey) ?? entries[0]!;
   const inRealm = !props.isMapView;
@@ -71,15 +60,8 @@ const pillPress = ({
   triggerProps: ReturnType<typeof useHudPopover>["triggerProps"];
 }) => (single ? { onClick: shown.choose } : { ...triggerProps, "aria-haspopup": "true" as const });
 
-export const PlaceSwitch = ({
-  realm,
-  lines,
-  ...props
-}: PlaceSwitchProps & { realm?: { mark: IconMeaning }; lines?: Partial<Record<LayerKey, string>> }) => {
-  const { entries, shown, inRealm, open, close, triggerProps, popover, layout, single } = usePlaceSwitchState({
-    ...props,
-    lines,
-  });
+export const PlaceSwitch = ({ realm, ...props }: PlaceSwitchProps & { realm?: { mark: IconMeaning } }) => {
+  const { entries, shown, inRealm, open, close, triggerProps, popover, layout, single } = usePlaceSwitchState(props);
   return (
     <div
       role="group"
@@ -123,17 +105,15 @@ export const PlaceSwitch = ({
 
 export const PhonePlaceTabs = ({
   realm,
-  lines,
   surfaceOpen = false,
   ...props
 }: PlaceSwitchProps & {
   realm?: { mark: IconMeaning };
-  lines?: Partial<Record<LayerKey, string>>;
   surfaceOpen?: boolean;
 }) => {
   const sideways = useHudSideways();
   const { entries, shown, inRealm, open, close, triggerProps, popover, layout, single } = usePlaceSwitchState(
-    { ...props, lines },
+    props,
     sideways ? "below" : "above",
   );
   return (

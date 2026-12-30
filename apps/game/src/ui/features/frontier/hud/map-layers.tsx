@@ -43,10 +43,8 @@ const LAYER_MODELS = ["RealmResearch", "Structure", "DeepRules", "DeepDay", "Hom
 export const DEEP_LAYER_TIERS: readonly EtherealLayer[] = ETHEREAL_LAYERS;
 const DEEP_TIER: EtherealLayer = 3;
 
-export const layerLockLine = (tier: EtherealLayer) => words.spire.lockedAt(tier);
-
 export const deepLockLine = (store: Parameters<typeof reachableDepth>[0], realm: NativeRows["Structure"]) =>
-  (reachableDepth(store, realm.game_id, realm.entity_id) ?? 0) < DEEP_TIER ? layerLockLine(DEEP_TIER) : null;
+  (reachableDepth(store, realm.game_id, realm.entity_id) ?? 0) < DEEP_TIER ? words.spire.lockedAt(DEEP_TIER) : null;
 
 export const realmLayers = (
   store: Parameters<typeof reachableDepth>[0] & Parameters<typeof hasSharedDeep>[0],

@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MapLayers } from "./map-layers";
+import { layerWord, type MapLayers } from "./map-layers";
 import { words } from "@/ui/design-system/kit/words";
 import type { OpeningMoment } from "../opening/opening";
 import { OpeningProvider } from "../opening/opening-context";
@@ -87,7 +87,7 @@ describe("the place switch", () => {
     ]);
   });
 
-  it("lists each layer with what stands there, each locked one with what opens it, and closes on a choice", () => {
+  it("lists army counts only on unlocked layers and closes on a choice", () => {
     const go = vi.fn();
     const onSwitch = vi.fn();
     const layers: MapLayers = { layers: [0, 1], shown: 0, go };
@@ -97,7 +97,12 @@ describe("the place switch", () => {
           isMapView
           layers={layers}
           realm={{ mark: "realm-1" }}
-          lines={{ surface: "1 army", 1: "0 armies" }}
+          lines={{
+            surface: words.armiesHere(1),
+            1: words.armiesHere(0),
+            2: words.armiesHere(0),
+            3: words.armiesHere(0),
+          }}
           onGoRealm={vi.fn()}
           onGoSurface={vi.fn()}
           onSwitch={onSwitch}
@@ -109,10 +114,10 @@ describe("the place switch", () => {
     act(() => pill.click());
     const rows = [...document.querySelectorAll<HTMLButtonElement>('[data-surface-deep-switch] [role="tab"]')];
     expect(rows.map((row) => [row.textContent, row.getAttribute("aria-selected"), row.disabled])).toEqual([
-      ["Surface1 army", "true", false],
-      ["Veil0 armies", "false", false],
-      [`Hollow${words.spire.lockedAt(2)}`, "false", true],
-      [`Deep${words.spire.lockedAt(3)}`, "false", true],
+      [layerWord(0) + words.armiesHere(1), "true", false],
+      [layerWord(1) + words.armiesHere(0), "false", false],
+      [layerWord(2), "false", true],
+      [layerWord("deep"), "false", true],
     ]);
     act(() => rows[1]!.click());
     expect(go).toHaveBeenCalledWith(1);

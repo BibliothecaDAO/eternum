@@ -1,4 +1,4 @@
-import { badge, button, emptyState, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, emptyState, placePicture, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -9,13 +9,12 @@ import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-roo
 import { whenSent } from "@/ui/features/social/realtime-chat/model/message-grouping";
 
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
-import { chatLine, ChatPlace, useChatSign, useChatTabs } from "./chat-frame";
+import { chatLine, ChatPlace, useChatTabs } from "./chat-frame";
 import { playerName } from "./chat-lines";
 import { useChatPlayers } from "./use-chat-players";
 
 export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[]; onClose: () => void }) => {
   const actions = useRealtimeChatActions();
-  const sign = useChatSign();
   const playerOf = useChatPlayers();
   const { conversations, muted, known } = useConversations();
   const tabs = useChatTabs(rooms, MESSAGES_TAB);
@@ -40,7 +39,7 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
 
   const list = (phone: boolean): UiChildren => {
     if (!known) return [chatLine(words.chat.loading)];
-    if (isEmpty) return [emptyState(sign, words.chat.noMessages)];
+    if (isEmpty) return [emptyState(placePicture("chat"), words.chat.noMessages)];
     return [
       ...conversations.map(({ other, last, unreadCount }) =>
         listRow({

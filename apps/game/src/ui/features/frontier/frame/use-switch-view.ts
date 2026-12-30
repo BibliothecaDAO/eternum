@@ -10,7 +10,6 @@ import { FARM } from "../build/wheat-need";
 import { usePartShown } from "../opening/opening-context";
 import {
   DEEP_LAYER_TIERS,
-  layerLockLine,
   layerMark,
   layerWord,
   type MapLayer,
@@ -20,7 +19,7 @@ import {
 } from "../hud/map-layers";
 import type { LayerView, PlaceSwitchView } from "./places";
 
-export type LayerKey = "surface" | EtherealLayer;
+type LayerKey = "surface" | EtherealLayer;
 
 const MAP_PLACES = {
   frontier: {
@@ -41,6 +40,7 @@ export type PlaceSwitchProps = {
   isMapView: boolean;
   canOpenRealm?: boolean;
   layers: MapLayers | null;
+  lines?: Partial<Record<LayerKey, string>>;
   onGoRealm: () => void;
   onGoSurface: () => void;
   onSwitch?: () => void;
@@ -67,7 +67,7 @@ export const shownLayerKey = (layers: MapLayers | null): LayerKey =>
   !layers || layers.shown === 0 ? "surface" : layers.shown === "deep" ? 3 : layers.shown;
 
 export const layerEntries = (
-  { isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchProps,
+  { isMapView, layers, lines, onGoSurface, onSwitch }: PlaceSwitchProps,
   frame: HudFrame,
 ): LayerEntry[] => {
   const shownKey = shownLayerKey(layers);
@@ -91,7 +91,7 @@ export const layerEntries = (
       depth: tier,
       selected: isMapView && !locked && shownKey === tier,
       locked,
-      line: locked ? layerLockLine(tier) : undefined,
+      line: locked ? undefined : lines?.[tier],
       choose: () => {
         if (unlocked !== null) chooseDepth(unlocked);
       },
@@ -104,6 +104,7 @@ export const layerEntries = (
       mark: layerMark(0),
       selected: isMapView && shownKey === "surface",
       locked: false,
+      line: lines?.surface,
       choose: onGoSurface,
     },
     ...depths,
@@ -117,7 +118,6 @@ const pillMiddle = (): number => {
 
 interface SwitchInput extends PlaceSwitchProps {
   realmIcon: IconMeaning;
-  lines?: Partial<Record<LayerKey, string>>;
 }
 
 const useRealmCall = (): string | undefined =>
@@ -132,7 +132,7 @@ interface SwitchViews {
 }
 
 export const useSwitchView = (input: SwitchInput): SwitchViews => {
-  const { isMapView, canOpenRealm, layers, lines, realmIcon, onGoRealm } = input;
+  const { isMapView, canOpenRealm, layers, realmIcon, onGoRealm } = input;
   const [opened, setOpened] = useState<{ middle: number; onMap: boolean } | null>(null);
   const open = opened !== null && opened.onMap === isMapView;
   const depthsShown = usePartShown("depth-tabs");
@@ -179,7 +179,7 @@ export const useSwitchView = (input: SwitchInput): SwitchViews => {
             depth,
             selected,
             locked,
-            line: locked ? line : lines?.[key],
+            line,
             choose,
           })),
         }

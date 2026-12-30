@@ -1,6 +1,6 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { placePicture, icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -14,12 +14,11 @@ const ICON = 22;
 
 interface ChatStripProps {
   zoneId: string;
-  sign: string;
   isOpen: boolean;
   press: () => void;
 }
 
-export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripProps): ((width: number) => UiBox) => {
+export const useChatStrip = ({ zoneId, isOpen, press: toggle }: ChatStripProps): ((width: number) => UiBox) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -30,18 +29,17 @@ export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripP
     "signed-in": toggle,
   }[status];
   const press = isOpen ? toggle : open;
-  return (width) => chatStrip({ sign, isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
+  return (width) => chatStrip({ isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
 };
 
 interface StripView {
-  sign: string;
   isOpen: boolean;
   line: StripLine;
   unread: number;
   press?: () => void;
 }
 
-const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripView, width: number): UiBox =>
+const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, width: number): UiBox =>
   panel({
     face: "button",
     label: words.chatWord,
@@ -57,7 +55,7 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     body: [
       row(
         [
-          icon(sign, ICON),
+          icon(placePicture("chat"), ICON),
           text(words.chatWord, TYPE.strong, TONE.ink, { lines: 1, silent: true }),
           from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
