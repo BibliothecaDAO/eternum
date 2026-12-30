@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtArt, kitOf } from "@/three/ui/ui-kit";
+import { courtArt, courtMark, kitOf } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -43,6 +43,10 @@ const armyDoor = (slot: ArmyView): SlotFrame => ({
   },
 });
 
+const DEPLOY_RIM = courtMark("M16 3 29 16 16 29 3 16ZM16 5 27 16 16 27 5 16Z");
+
+const suggested = (slot: OpenSlotView) => slot.lit && slot.filling === undefined && !slot.expanded;
+
 const openDoor = (slot: OpenSlotView): SlotFrame => {
   const isOnItsWay = slot.filling !== undefined;
   return {
@@ -54,7 +58,7 @@ const openDoor = (slot: OpenSlotView): SlotFrame => {
     attributes: {
       ...keptOathsMark(slot),
       "aria-expanded": String(!!slot.expanded),
-      ...(slot.lit && { "data-lit": "" }),
+      ...(suggested(slot) && { "data-lit": "" }),
       ...(isOnItsWay && { "aria-busy": "true" }),
     },
   };
@@ -149,9 +153,11 @@ const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
 
 const vacancy = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   const size = Math.floor(width * 0.85);
+  const lit = suggested(slot);
   return stack(
     [
-      image(courtArt.DEPLOY, size, { opacity: slot.lit ? 1 : 0.85 }),
+      image(courtArt.DEPLOY, size, { opacity: lit ? 1 : 0.85 }),
+      lit && image(DEPLOY_RIM, size),
       slot.oaths.length > 0 && keptOaths(look, slot.oaths),
     ],
     { width, height: width, align: "center", justify: "center" },
@@ -160,7 +166,7 @@ const vacancy = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
 
 const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) => {
   const army = slot.kind === "army";
-  const selected = army ? slot.selected : slot.lit;
+  const selected = army && slot.selected;
   const top = head - (selected ? 14 : 0);
   const caption = army ? (width < 70 ? String(slot.number) : slot.name) : slot.filling ? "…" : words.deployWord;
   const height = head + width + 24;
@@ -202,9 +208,7 @@ export const armiesAtTheFoot = (look: HudLook, slots: readonly SlotView[], room:
   const width = Math.min(look.phone ? 86 : 88, Math.floor((room + gap) / Math.max(1, slots.length)) - gap);
   const head = Math.max(
     0,
-    ...slots.map((slot) =>
-      slot.kind === "army" ? (slot.selected ? 28 : 0) + (slot.drain ? DRAIN.height : 0) : slot.lit ? 28 : 0,
-    ),
+    ...slots.map((slot) => (slot.kind === "army" ? (slot.selected ? 28 : 0) + (slot.drain ? DRAIN.height : 0) : 0)),
   );
   const hand = row(
     slots.map((slot) => slotBanner(look, slot, width, head)),

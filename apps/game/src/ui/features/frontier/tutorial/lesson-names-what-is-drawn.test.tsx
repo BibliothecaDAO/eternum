@@ -9,6 +9,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { type LessonDoor, type LessonLine, type LessonLines, words } from "@/ui/design-system/kit/words";
 
 import { shownDayClock } from "../hud/day-clock";
+import { closeDeployOrder } from "../hud/one-panel";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { type LessonScreen, lineOn, saidWith } from "./lesson-line";
 
@@ -56,9 +57,15 @@ const openOn = async (screen: LessonScreen, view: "map" | "hex" = "map"): Promis
 };
 
 const pressThrough = async (path: readonly LessonDoor[], day: number): Promise<void> => {
-  for (const door of path) {
+  for (const door of nonEmpty(path)) {
     const name = door(day);
     await press(buttonDrawnWith(name), name);
+    if (door === doors.deploy) {
+      const sheet = host.querySelector(`[data-kit-sheet][aria-label="${name}"]`);
+      expect(sheet).not.toBeNull();
+      act(closeDeployOrder);
+      expect(useUIStore.getState().pendingMilitaryAction).toBeNull();
+    }
   }
 };
 

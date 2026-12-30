@@ -6,11 +6,19 @@ import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { questClose, questDone, questLine, questPanel } from "../day/quest-panel-screen";
+import { questClose, questDone } from "../day/quest-panel-screen";
 import { HUD_PART } from "../frame/frame-marks";
+import { OPENING } from "../opening/opening";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 
 export type EmissaryForm = "card" | "strip" | "reminder";
+
+type OpeningTopic = keyof typeof words.opening.overview;
+
+interface Overview {
+  finishHeight?: number;
+  start: () => void;
+}
 
 export interface EmissaryLesson {
   form: EmissaryForm;
@@ -22,154 +30,161 @@ export interface EmissaryLesson {
   sight: string | undefined;
   folded: readonly string[] | undefined;
   picture: IconMeaning | undefined;
-  action: { icon: IconMeaning; label: string } | null;
+  action: string | undefined;
   completed: boolean;
   givesRoom: boolean;
   saidOnCard: boolean;
   skipping: { asked: boolean; ask: () => void; keep: () => void; skip: () => void } | null;
   attributes: Readonly<Record<string, string>>;
-  show?: () => void;
+  overview?: Overview;
+  progress: { current: number; total: number } | null;
+  shortcut?: { label: string; spoken?: string; press: () => void };
   unfold: () => void;
   close: () => void;
 }
-
-const ACTION_ICON_SIZE = 16;
-const FOLD_PORTRAIT = 46;
-
-export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox =>
-  lesson.form === "card"
-    ? emissaryCard(lesson, look, width)
-    : foldedLesson(
-        lesson,
-        look,
-        lesson.form === "strip" ? stripParts(lesson, look) : reminderParts(lesson, look),
-        width,
-      );
-
-const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox => {
-  const { aspect, completed, action, sight, picture, line } = lesson;
-  const { type, tone } = look;
-  const skips = lesson.skipping && row(skipControls(lesson, look), { gap: 4, wrap: true });
-  const taught = [
-    line !== undefined && text(line, type.body, tone.ink, { shrink: true }),
-    sight !== undefined && sight !== line && text(sight, type.strong, tone.ink, { shrink: true }),
-    action && lessonAction(action, look),
-  ];
-  return questPanel(
-    {
-      tint: completed ? "good" : look.aspect[aspect],
-      mark: { url: iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 256), label: lesson.speaker },
-      title: lesson.shownTitle,
-      label: `${lesson.speaker}: ${lesson.title}`,
-      controls: [!look.phone && skips],
-      close: lesson.skipping?.asked ? undefined : lesson.close,
-      attributes: lesson.attributes,
-      body: [
-        questLine(
-          [look.phone ? column(taught, { grow: 1, gap: 4 }) : row(taught, { grow: 1, gap: 6, align: "center" })],
-          completed ? questDone(words.opening.completedLabel, look) : undefined,
-        ),
-        look.phone && skips,
-      ],
-    },
-    look,
-    width,
-  );
-};
-
-const lessonAction = ({ icon, label }: NonNullable<EmissaryLesson["action"]>, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl(icon), ACTION_ICON_SIZE), text(label, type.strong, tone.gold, { shrink: true })], {
-    gap: 6,
-    align: "center",
-    shrink: true,
-    element: { tag: "span", attributes: { "data-tutorial-action": "" } },
-  });
-
-const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiBox[], width: number): UiBox =>
-  kitOf(look).panel({
-    face: "strip",
-    section: true,
-    width,
-    pad: isOneLine(lesson, look) ? [8, 12, 8, 12] : look.phone ? [8, 6, 10, 8] : [8, 24, 8, 24],
-    label: `${lesson.speaker}: ${lesson.title}`,
-    attributes: { ...HUD_PART, ...lesson.attributes },
-    body: [row(parts, { gap: 8, align: "center" })],
-  });
-
-const isOneLine = ({ form, givesRoom, saidOnCard }: EmissaryLesson, look: HudLook): boolean =>
-  form === "reminder" && (look.phone ? givesRoom : saidOnCard);
-
-const titleAlone = ({ action, shownTitle }: EmissaryLesson, { type, tone }: HudLook): UiBox =>
-  row(
-    [
-      action && image(iconUrl(action.icon), ACTION_ICON_SIZE),
-      text(shownTitle, type.strong, tone.gold, { shrink: true }),
-    ],
-    { grow: 1, gap: 6, align: "center" },
-  );
-
-const titleOverSentence = ({ action, folded, shownTitle }: EmissaryLesson, look: HudLook): UiBox => {
-  const { type, tone } = look;
-  const sentence = folded === undefined ? action && lessonAction(action, look) : foldedLines(folded, look);
-  return column([text(shownTitle, type.labelStrong, tone.gold, { shrink: true }), sentence], { grow: 1 });
-};
-
-const foldedLines = (lines: readonly string[], { type, tone }: HudLook): UiBox =>
-  column(
-    lines.map((line) => text(line, type.labelStrong, tone.ink, { shrink: true })),
-    { shrink: true, element: { tag: "span", attributes: { "data-tutorial-sight": "" } } },
-  );
-
-const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
-  foldPortrait(lesson, look),
-  isOneLine(lesson, look) ? titleAlone(lesson, look) : titleOverSentence(lesson, look),
-  lesson.show
-    ? kitOf(look).button(words.opening.show, lesson.show, { size: "small", spoken: words.opening.showEnemy })
-    : kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, {
-        size: "small",
-        kind: "quiet",
-      }),
-  questClose(lesson.close, look),
-];
-
-const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
-  const { completed, shownTitle, line, close } = lesson;
-  const { type, tone } = look;
-  return [
-    foldPortrait(lesson, look),
-    column([text(shownTitle, type.labelStrong, tone.gold), line && text(line, type.badge, tone.ink)], { grow: 1 }),
-    ...(completed ? [questDone(words.opening.completedLabel, look)] : []),
-    ...skipControls(lesson, look),
-    ...(completed ? [questClose(close, look)] : []),
-  ];
-};
 
 export const lessonPictures = (aspect: AspectId): readonly string[] => [
   iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64),
   iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
 ];
 
-const foldPortrait = ({ aspect, picture }: EmissaryLesson, look: HudLook): UiBox =>
-  kitOf(look).panel({
-    face: "well",
-    edge: picture ? look.tone.gold : look.aspect[aspect],
+export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number, height?: number): UiBox => {
+  const kit = kitOf(look);
+  const { type, tone } = look;
+  const { progress, shortcut, overview, skipping } = lesson;
+  const expanded = lesson.form === "card";
+  const asking = skipping?.asked;
+  if (overview)
+    return kit.panel({
+      face: "panel",
+      section: true,
+      label: words.opening.overviewLabel,
+      attributes: { ...HUD_PART, ...lesson.attributes, "data-opening-overview": "" },
+      width,
+      maxHeight: height,
+      pad: [12, 12, 12, 12],
+      gap: 12,
+      body: [
+        raceGuide(overview.finishHeight, look),
+        kit.button(words.opening.start, overview.start, { kind: "primary" }),
+      ],
+    });
+  return kit.panel({
+    face: "panel",
+    section: true,
+    label: `${lesson.speaker}: ${lesson.title}`,
+    attributes: { ...HUD_PART, ...lesson.attributes },
+    width,
+    maxHeight: height,
+    pad: [8, 12, 10, 12],
+    gap: 6,
+    layer: expanded ? { modal: false, close: lesson.close, closesOutside: false } : undefined,
     body: [
-      row([image(iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 64), FOLD_PORTRAIT - 4)], {
-        width: FOLD_PORTRAIT,
-        height: FOLD_PORTRAIT,
-        align: "center",
-        justify: "center",
-      }),
+      lessonHeading(lesson, look),
+      progress &&
+        kit.bar({
+          label: words.opening.step(progress.current, progress.total),
+          max: progress.total,
+          value: lesson.completed ? progress.current : progress.current - 1,
+          gain: lesson.completed ? 0 : 1,
+          segment: progress.total,
+          height: 4,
+        }),
+      shortcut &&
+        kit.button(shortcut.label, shortcut.press, { size: "small", spoken: shortcut.spoken, kind: "primary" }),
+      expanded &&
+        column(
+          [
+            lesson.line && text(lesson.line, type.body, tone.ink),
+            !asking && lesson.sight && lesson.sight !== lesson.line && text(lesson.sight, type.strong, tone.ink),
+            skipping &&
+              row(
+                [
+                  kit.button(words.opening.skipTutorial, asking ? skipping.skip : skipping.ask, {
+                    kind: "quiet",
+                    size: "small",
+                  }),
+                  asking && kit.button(words.opening.keepTutorial, skipping.keep, { size: "small" }),
+                ],
+                { gap: 6, wrap: true, justify: "end" },
+              ),
+          ],
+          { key: "lesson-detail", gap: 6, scroll: {} },
+        ),
     ],
   });
+};
 
-const skipControls = ({ skipping }: EmissaryLesson, look: HudLook): UiBox[] => {
-  if (!skipping) return [];
-  const { asked, ask, keep, skip } = skipping;
-  const quiet = (label: string, press: () => void) =>
-    kitOf(look).button(label, press, { kind: "quiet", size: "small" });
-  return [
-    quiet(words.opening.skipTutorial, asked ? skip : ask),
-    ...(asked ? [quiet(words.opening.keepTutorial, keep)] : []),
-  ];
+const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  const { picture, aspect, shownTitle, completed, form, skipping } = lesson;
+  const expanded = form === "card";
+  const portrait = iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], expanded ? 256 : 64);
+  return row(
+    [
+      image(portrait, 44),
+      column([text(shownTitle, type.strong, completed ? tone.good : tone.gold), instruction(lesson, look)], {
+        grow: 1,
+        gap: 2,
+      }),
+      completed
+        ? questDone(words.opening.completedLabel, look)
+        : !skipping?.asked &&
+          kitOf(look).iconButton(
+            expanded ? words.opening.collapse : words.opening.showLesson,
+            iconUrl(expanded ? "chevron-up" : "help"),
+            lesson.unfold,
+            { kind: "quiet", size: "small" },
+          ),
+      !skipping?.asked && questClose(lesson.close, look),
+    ],
+    { gap: 6, align: "center" },
+  );
+};
+
+const instruction = (lesson: EmissaryLesson, { type, tone, phone }: HudLook): UiBox | null => {
+  const { form, folded, action, line } = lesson;
+  if (form === "strip") return line ? column([text(line, type.labelStrong, tone.ink)]) : null;
+  if (form === "reminder") {
+    if (phone ? lesson.givesRoom : lesson.saidOnCard) return null;
+    if (folded)
+      return column(
+        folded.map((part) => text(part, type.labelStrong, tone.ink)),
+        {
+          element: { tag: "span", attributes: { "data-tutorial-sight": "" } },
+        },
+      );
+  }
+  return action
+    ? column([text(action, type.labelStrong, tone.ink)], {
+        element: { tag: "span", attributes: { "data-tutorial-action": "" } },
+      })
+    : null;
+};
+
+const raceGuide = (finishHeight: number | undefined, { type, tone }: HudLook): UiBox => {
+  const topics = words.opening.overview;
+  return column(
+    [
+      finishHeight !== undefined &&
+        column(
+          [
+            text(words.seasonBoard.firstTo(finishHeight), type.strong, tone.gold),
+            text(words.seasonBoard.raise, type.body, tone.ink),
+          ],
+          { gap: 2 },
+        ),
+      ...(Object.keys(topics) as OpeningTopic[]).map((topic) => {
+        const { title, line } = topics[topic];
+        return row(
+          [
+            image(iconUrl(OPENING[topic].icon), 32),
+            column([text(title, type.labelStrong, tone.gold), text(line, type.label, tone.ink)], { grow: 1, gap: 2 }),
+          ],
+          { gap: 10, align: "center" },
+        );
+      }),
+    ],
+    { gap: 12, scroll: {} },
+  );
 };

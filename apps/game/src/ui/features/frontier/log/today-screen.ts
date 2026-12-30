@@ -5,7 +5,7 @@ import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
-import { formatAmount, formatGain } from "@bibliothecadao/types";
+import { formatAmount, formatGain, RealmLevels, sharedWords } from "@bibliothecadao/types";
 
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
@@ -14,7 +14,23 @@ import type { BoonToday } from "../day/boon-face";
 import { questDockScreen, type QuestCard } from "../day/quest-dock-screen";
 import type { WeekDay } from "./quest-week";
 
+const chapters = [
+  { key: RealmLevels.Settlement, entries: ["economy", "orders", "fight", "reset", "city"] },
+  { key: RealmLevels.City, entries: ["range", "scouts", "upgrade", "oath", "training", "kingdom"] },
+  { key: RealmLevels.Kingdom, entries: ["lore", "well", "supply", "relic"] },
+] as const satisfies readonly { key: RealmLevels; entries: readonly (keyof typeof words.opening.path)[] }[];
+
+export type GuideChapter = (typeof chapters)[number]["key"];
+
+interface GameGuide {
+  chapter: GuideChapter | null;
+  show: (chapter: GuideChapter | null) => void;
+  toggle?: { label: string; press: () => void };
+  level: number;
+}
+
 export interface TodayView {
+  guide?: GameGuide;
   day: number | undefined;
   lastDay?: number;
   clock: DayClock;
@@ -43,13 +59,20 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     body: [
       column(
         [
-          timeLeft(view.clock, look),
-          dayBar(view.clock, look),
-          look.phone && view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
-          look.phone && boonsOf(view.boons, look),
-          questsOf(view, look),
-          kitOf(look).rule(),
-          gainsOf(view.gains, look),
+          dayHeading(view, look),
+          view.guide && view.guide.chapter !== null
+            ? gameGuide(view.guide, look)
+            : column(
+                [
+                  dayBar(view.clock, look),
+                  look.phone && view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
+                  look.phone && boonsOf(view.boons, look),
+                  questsOf(view, look),
+                  kitOf(look).rule(),
+                  gainsOf(view.gains, look),
+                ],
+                { gap: look.phone ? 8 : 12 },
+              ),
         ],
         { gap: look.phone ? 8 : 12 },
       ),
@@ -58,6 +81,43 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
       kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: iconUrl("arrow-right") }),
     ],
   });
+
+const dayHeading = ({ clock, guide }: TodayView, look: HudLook): UiBox => {
+  const time = timeLeft(clock, look);
+  if (!guide) return time;
+  const reading = guide.chapter !== null;
+  const toggle = () => guide.show(reading ? null : currentChapter(guide.level));
+  const label = reading ? words.todayWord : words.opening.overviewLabel;
+  return row([time, kitOf(look).button(label, toggle, { kind: "quiet", size: "small" })], {
+    align: "center",
+    justify: "between",
+  });
+};
+
+const currentChapter = (level: number): GuideChapter =>
+  chapters.find(({ key }) => key >= level)?.key ?? RealmLevels.Kingdom;
+
+const gameGuide = ({ chapter, show, toggle }: GameGuide, look: HudLook): UiBox => {
+  const kit = kitOf(look);
+  const choices = chapters.map(({ key }) => ({ key, label: sharedWords.realmLevelNames[key] }));
+  const rows = chapters.find(({ key }) => key === chapter)!.entries;
+  return column(
+    [
+      row([
+        kit.tabs({ label: words.opening.overviewLabel, phone: look.phone, choices, chosen: chapter, choose: show }),
+      ]),
+      toggle && kit.button(toggle.label, toggle.press, { size: "small" }),
+      ...rows.map((key) => {
+        const { title, line } = words.opening.path[key];
+        return column([text(title, look.type.labelStrong, look.tone.gold), text(line, look.type.body, look.tone.ink)], {
+          key,
+          gap: 2,
+        });
+      }),
+    ],
+    { gap: 12, element: { tag: "section", label: words.opening.overviewLabel } },
+  );
+};
 
 const boonsOf = (boons: readonly BoonToday[], look: HudLook): UiNode | null => {
   if (!boons.length) return null;

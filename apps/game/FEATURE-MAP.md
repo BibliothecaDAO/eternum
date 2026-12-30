@@ -1230,6 +1230,18 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   lit for the first line; once the realm has a Barracks, entering opens the map at the realm. The Deploy line follows as
   soon as the Barracks has trained its first troops. Lab: `/lab/game?scenario=settle` (Play founds a realm with none)
   and `/lab/game?scenario=from-home` (a realm with its Barracks, Play then Enter opens the map).
+- The first Realm view shows the race target and how to earn Progress when the game has a race. Read about Wheat,
+  Research and the Veil Boss. Press **Start tutorial** to replace the briefing with the first order. Plots are live
+  immediately. The four introductory lessons follow the first Barracks, deployment, discovery of a guard and first
+  victory. The guide can switch between Realm and Surface, select the only deployed army and show a winnable target
+  again. Building, deploying, exploring blue mist tiles and confirming a fight are the player's actions. On a computer
+  the guide uses the same right rail as Build and sits below open orders. On a tablet it sits on the right. On a phone
+  it sits above the field controls, moving under the stock when a sheet opens. Press **?** for details and the season
+  skip. Later tips appear as their conditions arise. Practice from the Realm in
+  `/lab/game?scenario=first-win-1&scene=hex`. The playtest `lab-first-win-1` enters the Realm from the map.
+- Open the day clock, then **Game guide**, to revisit Settlement, City and Kingdom advice. It starts at the current
+  Castle level, with Kingdom also available to an Empire. After skipping, **Resume guide** restores the outstanding
+  lessons on this device for this season. **Pause guide** silences them again. Unlocked controls stay available.
 - Today and the quest card pause the lesson until closed. In the Veil, the lesson names the boss and tells a weaker army
   what it needs.
 - The first Deep line carries the offer **Alert me when a Deep site can be taken**; Turn on raises the notification

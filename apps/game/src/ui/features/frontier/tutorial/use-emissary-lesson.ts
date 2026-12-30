@@ -6,12 +6,12 @@ import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { type LessonLine, type LessonLines, words, type OpeningRules } from "@/ui/design-system/kit/words";
 
 import { useIsOrderOpen } from "../hud/army-order";
-import { OPENING, type OpeningMoment, screenOf, teacherAspectOf } from "../opening/opening";
+import { OPENING, type OpeningMoment, firstWinStep, screenOf, teacherAspectOf } from "../opening/opening";
 import type { TutorialDisplayStatus } from "../opening/opening-state";
 import type { EmissaryForm, EmissaryLesson } from "./emissary-screen";
 import { lineOn, saidWith } from "./lesson-line";
 
-const CONFIRM_MS = 6_000;
+const CONFIRM_MS = 3_000;
 
 export interface LessonShown {
   moment: OpeningMoment;
@@ -21,6 +21,10 @@ export interface LessonShown {
   onMap: boolean;
   dismiss: () => void;
   show?: () => void;
+  goRealm?: () => void;
+  goSurface?: () => void;
+  pickArmy?: (army: number) => void;
+  start?: () => void;
   skipAll?: () => void;
 }
 
@@ -31,10 +35,10 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const isOrderOpen = useIsOrderOpen();
   const mapNeedsRoom = shown?.phone === true && isOrderOpen;
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
-  const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
+
   useRetireConfirmed(shown);
   if (!shown) return null;
-  const { moment, rules, status, phone, onMap, dismiss, show, skipAll } = shown;
+  const { moment, rules, status, phone, onMap, dismiss, skipAll } = shown;
   const screen = phone ? "phone" : "desktop";
   const say = (line: LessonLine | LessonLines) => saidWith(lineOn(line, screen), rules.day);
   const foldedAt = `${moment}:${framesOpen}:${mapNeedsRoom}`;
@@ -57,13 +61,23 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const wayThere = way && say(way);
   const sight = completed || asked || wayThere !== undefined ? undefined : sightOf(moment, rules);
   const folded = completed ? undefined : foldedOf(moment);
-  const step = acts ? actionOf(moment) : undefined;
+  const step = acts ? actionOf(moment, rules) : undefined;
+  const progress = firstWinStep(moment);
+  const givesRoom = openFrames.length > 0 || mapNeedsRoom;
+  const overview =
+    shown.start && moment === "barracks" && !onMap && !givesRoom && form === "reminder"
+      ? { finishHeight: rules.finishHeight, start: shown.start }
+      : undefined;
+  const shortcut = acts && !givesRoom && !asked && form === "reminder" ? lessonShortcut(shown) : undefined;
   const action = wayThere ?? (step && say(step));
   const reason = words.opening.lines[moment](rules);
   const saysTheNextPress = wayThere !== undefined && reason === sightOf(moment, rules);
   const taught = form === "strip" ? asks?.line(rules) : saysTheNextPress ? undefined : reason;
   return {
     form,
+    progress,
+    overview,
+    shortcut,
     aspect,
     speaker: sharedWords.aspectOf(aspectName(aspect)),
     title,
@@ -72,9 +86,9 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     sight,
     folded: folded ?? (sight === undefined ? undefined : [sight]),
     picture: "picture" in spec ? spec.picture : undefined,
-    action: completed || asked || action === undefined ? null : { icon: spec.icon, label: action },
+    action: completed || asked ? undefined : action,
     completed,
-    givesRoom: openFrames.length > 0 || mapNeedsRoom,
+    givesRoom,
     saidOnCard: openFrames.some(({ says }) => says !== undefined && says === sight),
     skipping:
       skipAll && !completed
@@ -86,23 +100,35 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
       "data-tutorial-status": status,
       "data-tutorial-form": form,
     },
-    show:
-      show && enemySeenOn !== moment
-        ? () => {
-            show();
-            setEnemySeenOn(moment);
-          }
-        : undefined,
-    unfold: () => setExpandedAt(foldedAt),
+    unfold: () => {
+      setExpandedAt(form === "card" ? null : foldedAt);
+    },
     close: dismiss,
   };
+};
+
+const lessonShortcut = ({ moment, rules, onMap, goRealm, goSurface, pickArmy, show }: LessonShown) => {
+  const screen = screenOf(moment);
+  if (!onMap && screen === "map" && goSurface) return { label: words.opening.doors.surface(), press: goSurface };
+  if (onMap && screen === "realm" && goRealm) return { label: words.opening.doors.realm(), press: goRealm };
+  if (!onMap) return undefined;
+  const explorer = rules.explorer;
+  if (moment === "explore" && explorer && !explorer.picked && pickArmy) {
+    return { label: words.opening.pickArmy, press: () => pickArmy(explorer.army) };
+  }
+  if (moment === "attack" && show) return { label: words.opening.show, spoken: words.opening.showEnemy, press: show };
+  return undefined;
 };
 
 const foldedOf = (moment: OpeningMoment): readonly string[] | undefined =>
   moment in words.opening.folded ? words.opening.folded[moment as keyof typeof words.opening.folded] : undefined;
 
-const actionOf = (moment: OpeningMoment): LessonLine | LessonLines | undefined =>
-  moment in words.opening.actions ? words.opening.actions[moment as keyof typeof words.opening.actions] : undefined;
+const actionOf = (moment: OpeningMoment, rules: OpeningRules): LessonLine | LessonLines | undefined => {
+  if (moment === "explore" && rules.explorer?.picked) return words.opening.explorePicked;
+  return moment in words.opening.actions
+    ? words.opening.actions[moment as keyof typeof words.opening.actions]
+    : undefined;
+};
 
 const wayTo = (moment: OpeningMoment, onMap: boolean): LessonLine | undefined => {
   const screen = screenOf(moment);
@@ -130,8 +156,9 @@ const lessonForm = (lesson: {
   confirming: boolean;
   expanded: boolean;
 }): EmissaryForm => {
-  if (lesson.confirming || (lesson.asks !== undefined && lesson.openFrames.includes(lesson.asks))) return "strip";
-  return lesson.expanded ? "card" : "reminder";
+  if (lesson.confirming) return "strip";
+  if (lesson.expanded) return "card";
+  return lesson.asks !== undefined && lesson.openFrames.includes(lesson.asks) ? "strip" : "reminder";
 };
 
 const useRetireConfirmed = (shown: LessonShown | null): void => {

@@ -87,6 +87,76 @@ const press = (name: string) => act(() => button(name)!.click());
 const asksWhatToDo = () => drawn!.surface.querySelector("[data-tutorial-action]")?.textContent;
 
 describe("the tutorial's lesson", () => {
+  it.each([true, false])("separates the race briefing from the first instruction (phone %s)", (phone) => {
+    const finishHeight = 45678;
+    const start = vi.fn();
+    const { dismiss, skipAll } = teach({ moment: "barracks", phone, start, rules: { ...OPENING_RULES, finishHeight } });
+    const content = () => dock()!.textContent;
+    expect(content()).toContain(words.seasonBoard.firstTo(finishHeight));
+    expect(content()).toContain(words.seasonBoard.raise);
+    for (const topic of nonEmpty(Object.values(words.opening.overview))) expect(content()).toContain(topic.line);
+    expect(asksWhatToDo()).toBeUndefined();
+    expect(dock()!.querySelectorAll("button")).toHaveLength(1);
+    expect(dock()!.querySelector('[role="meter"]')).toBeNull();
+    press(words.opening.start);
+    expect(start).toHaveBeenCalledOnce();
+    teach({ moment: "barracks", phone });
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+    press(words.opening.showLesson);
+    expect(dock()!.querySelector("[data-opening-overview]")).toBeNull();
+    expect(content()).toContain(words.opening.lines.barracks(OPENING_RULES));
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(skipAll).not.toHaveBeenCalled();
+  });
+
+  it("follows the first win on the four real lessons, leaving later advice unnumbered", () => {
+    const order = ["barracks", "deploy", "explore", "attack"] as const;
+    for (const [index, moment] of nonEmpty(order.entries())) {
+      teach({ moment, phone: true });
+      const track = dock()!.querySelector('[role="meter"]');
+      expect(track?.getAttribute("aria-label")).toBe(words.opening.step(index + 1, order.length));
+      expect(track?.getAttribute("aria-valuenow")).toBe(String(index));
+      expect(track?.getAttribute("aria-valuemax")).toBe(String(order.length));
+      expect(dock()!.querySelector("[data-opening-overview]")).toBeNull();
+    }
+    teach({ moment: "attack", status: "completed" });
+    expect(dock()!.textContent).toContain(words.opening.completed.attack.title);
+    expect(dock()!.querySelector('[role="meter"]')?.getAttribute("aria-valuenow")).toBe(String(order.length));
+    teach({ moment: "daily-quest" });
+    expect(dock()!.querySelector('[role="meter"]')).toBeNull();
+  });
+
+  it.each([true, false])("takes the player to the right view without dismissing or ordering (phone %s)", (phone) => {
+    const goRealm = vi.fn();
+    const goSurface = vi.fn();
+    const pickArmy = vi.fn();
+    const controls = { phone, goRealm, goSurface, pickArmy };
+    const { dismiss } = teach({ ...controls, moment: "barracks", onMap: true });
+    press(words.opening.doors.realm());
+    expect(goRealm).toHaveBeenCalledOnce();
+    expect(dismiss).not.toHaveBeenCalled();
+    teach({ ...controls, moment: "deploy", onMap: false });
+    press(words.opening.doors.surface());
+    expect(goSurface).toHaveBeenCalledOnce();
+    teach({ ...controls, moment: "deploy", onMap: true });
+    expect(button(words.opening.doors.surface())).toBeUndefined();
+    expect(pickArmy).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("changes from picking the army to exploring once selected (phone %s)", (phone) => {
+    const pickArmy = vi.fn();
+    const explorer = { army: 201, picked: false };
+    const rules = { ...OPENING_RULES, explorer };
+    teach({ moment: "explore", phone, rules, pickArmy });
+    press(words.opening.pickArmy);
+    expect(pickArmy.mock.calls).toEqual([[explorer.army]]);
+    teach({ moment: "explore", phone, rules: { ...rules, explorer: { ...explorer, picked: true } }, pickArmy });
+    expect(button(words.opening.pickArmy)).toBeUndefined();
+    expect(asksWhatToDo()).toBe(lineSaid(words.opening.explorePicked, phone));
+    teach({ moment: "explore", phone, rules, pickArmy }, words.settingsWord);
+    expect(button(words.opening.pickArmy)).toBeUndefined();
+  });
+
   it("gives every Aspect its own shipped emissary portrait at each size it is drawn", () => {
     const portraits = aspects.map(({ id }) => ASPECT_EMISSARY_PORTRAITS[id]);
     expect(new Set(portraits).size).toBe(aspects.length);
@@ -178,13 +248,14 @@ describe("the tutorial's lesson", () => {
     expect(asksWhatToDo()).toBe(words.opening.actions["day-end"]);
   });
 
-  it("shows the enemy from its own button, then gives the arrow back so the lesson and Skip stay in reach", () => {
+  it("keeps the enemy shortcut repeatable and the explanation available before and after using it", () => {
     const show = vi.fn();
     teach({ moment: "attack", show, phone: true });
-    expect(button(words.opening.showLesson)).toBeUndefined();
+    expect(button(words.opening.showLesson)).toBeDefined();
     press(words.opening.showEnemy);
     expect(show).toHaveBeenCalledOnce();
-    expect(button(words.opening.showEnemy)).toBeUndefined();
+    press(words.opening.showEnemy);
+    expect(show).toHaveBeenCalledTimes(2);
     press(words.opening.showLesson);
     expect(asksWhatToDo()).toBe(words.opening.actions.attack.phone);
     press(words.opening.skipTutorial);
@@ -234,11 +305,24 @@ describe("the tutorial's lesson", () => {
     },
   );
 
-  it("says to tap a lit tile on a phone and to right-click it on a computer", () => {
+  it("names the army selection before teaching the input for a blue mist tile", () => {
     teach({ moment: "explore", phone: true });
     expect(asksWhatToDo()).toBe(words.opening.actions.explore.phone);
     teach({ moment: "explore", phone: false });
     expect(asksWhatToDo()).toBe(words.opening.actions.explore.desktop);
+  });
+
+  it("resumes the instruction without reopening the skip confirmation", () => {
+    const { skipAll } = teach({ moment: "barracks" });
+    press(words.opening.showLesson);
+    press(words.opening.skipTutorial);
+    press(words.opening.skipTutorial);
+    expect(skipAll).toHaveBeenCalledOnce();
+    act(() => root.render(<OpeningNotice lesson={null} />));
+    teach({ moment: "barracks" });
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+    expect(button(words.opening.showLesson)).toBeDefined();
+    expect(button(words.opening.keepTutorial)).toBeUndefined();
   });
 
   it("says who speaks, what to know and what to do, and asks twice before it skips all", () => {
@@ -298,14 +382,14 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).toContain(words.opening.titles["day-end"](rules));
   });
 
-  it("retires a confirmed lesson after 6 s, and never one still showing", () => {
+  it("retires a confirmed lesson after 3 s, and never one still showing", () => {
     vi.useFakeTimers();
     try {
       const showing = teach({ moment: "barracks" });
       act(() => vi.advanceTimersByTime(60_000));
       expect(showing.dismiss).not.toHaveBeenCalled();
       const confirmed = teach({ moment: "explore", status: "completed" });
-      act(() => vi.advanceTimersByTime(5_999));
+      act(() => vi.advanceTimersByTime(2_999));
       expect(confirmed.dismiss).not.toHaveBeenCalled();
       act(() => vi.advanceTimersByTime(1));
       expect(confirmed.dismiss).toHaveBeenCalledTimes(1);
@@ -314,7 +398,7 @@ describe("the tutorial's lesson", () => {
     }
   });
 
-  it("waits for a phone's keyboard to close before a confirmed lesson's 6 s begin", () => {
+  it("waits for a phone's keyboard to close before a confirmed lesson's 3 s begin", () => {
     vi.useFakeTimers();
     const visual = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
     vi.stubGlobal("visualViewport", visual);
@@ -336,7 +420,7 @@ describe("the tutorial's lesson", () => {
       act(() => vi.advanceTimersByTime(60_000));
       expect(confirmed.dismiss).not.toHaveBeenCalled();
       keyboardIs(0);
-      act(() => vi.advanceTimersByTime(5_999));
+      act(() => vi.advanceTimersByTime(2_999));
       expect(confirmed.dismiss).not.toHaveBeenCalled();
       act(() => vi.advanceTimersByTime(1));
       expect(confirmed.dismiss).toHaveBeenCalledTimes(1);
@@ -354,7 +438,9 @@ describe("the tutorial's lesson", () => {
     const { skipAll } = teach({ moment: "barracks", phone: true }, words.build);
     expect(dock()!.dataset.tutorialForm).toBe("strip");
     expect(dock()!.textContent).toContain(words.opening.inSheet.barracks(OPENING_RULES));
-    expect(button(words.close)).toBeUndefined();
+    expect(button(words.close)).toBeDefined();
+    expect(button(words.opening.skipTutorial)).toBeUndefined();
+    press(words.opening.showLesson);
     press(words.opening.skipTutorial);
     expect(dock()!.textContent).toContain(words.opening.skipFinal);
     expect(skipAll).not.toHaveBeenCalled();

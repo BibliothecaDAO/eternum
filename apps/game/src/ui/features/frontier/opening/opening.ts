@@ -49,10 +49,9 @@ interface OpeningEntry {
   readonly picture?: IconMeaning;
   readonly teacher: OpeningTeacher;
   readonly parts: readonly string[];
-  readonly toldOnMap?: true;
   readonly doneOn?: "realm" | "map";
   readonly asks?: { readonly sheet: string; readonly line: (rules: OpeningRules) => string };
-  readonly skipForVeteran?: boolean;
+  readonly firstWin?: true;
   readonly reachedWhen: (ctx: OpeningContext) => boolean;
   readonly showsWhen: (ctx: OpeningContext) => boolean;
   readonly completesWhen?: (ctx: OpeningContext) => boolean;
@@ -90,7 +89,7 @@ export const OPENING = {
         return words.opening.inSheet.barracks;
       },
     },
-    skipForVeteran: true,
+    firstWin: true,
     reachedWhen: (ctx) => ctx.hasBarracks,
     showsWhen: (ctx) => ctx.hasRealm && !ctx.hasBarracks && !ctx.inDeep && !ctx.inEthereal,
     completesWhen: (ctx) => ctx.hasBarracks,
@@ -99,6 +98,7 @@ export const OPENING = {
     icon: troopTypeMeaning(TroopType.Knight),
     teacher: 1,
     parts: [],
+    doneOn: "map",
     asks: {
       get sheet() {
         return words.deployWord;
@@ -107,7 +107,7 @@ export const OPENING = {
         return words.opening.inSheet.deploy;
       },
     },
-    skipForVeteran: true,
+    firstWin: true,
     reachedWhen: (ctx) => ctx.deployedArmies > 0,
     showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && ctx.troopsAtHome > 0 && ctx.deployedArmies === 0,
     completesWhen: (ctx) => ctx.deployedArmies > 0,
@@ -117,7 +117,7 @@ export const OPENING = {
     teacher: 4,
     parts: [],
     doneOn: "map",
-    skipForVeteran: true,
+    firstWin: true,
     reachedWhen: (ctx) => ctx.hasFoundEnemy,
     showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && !ctx.hasFoundEnemy && ctx.wheatNeed !== "out",
     completesWhen: (ctx) => ctx.hasFoundEnemy,
@@ -127,8 +127,7 @@ export const OPENING = {
     teacher: 1,
     parts: [],
     doneOn: "map",
-    skipForVeteran: true,
-    toldOnMap: true,
+    firstWin: true,
     reachedWhen: (ctx) => ctx.hasWonFight,
     showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && ctx.enemyStands && !ctx.hasWonFight,
     completesWhen: (ctx) => ctx.hasWonFight,
@@ -245,6 +244,13 @@ export type OpeningMoment = keyof typeof OPENING;
 export type OpeningPart = (typeof OPENING)[OpeningMoment]["parts"][number];
 
 export const OPENING_MOMENTS = Object.keys(OPENING) as OpeningMoment[];
+
+const firstWin = OPENING_MOMENTS.filter((moment) => "firstWin" in OPENING[moment]);
+
+export const firstWinStep = (moment: OpeningMoment) => {
+  const index = firstWin.indexOf(moment);
+  return index < 0 ? null : { current: index + 1, total: firstWin.length };
+};
 
 export const screenOf = (moment: OpeningMoment): "realm" | "map" | undefined => {
   const entry = OPENING[moment];

@@ -401,6 +401,7 @@ it.each([
       const armyButton = host.querySelector<HTMLButtonElement>('[aria-label="Armies"] button');
       expect(armyButton).not.toBeNull();
       await act(async () => armyButton!.click());
+      expect(asksWhatToDo()).toBe(wordTable.opening.explorePicked[layout]);
       if (layout === "desktop") {
         await act(async () => armyButton!.click());
         expect(document.querySelector('section[aria-label="100 Knights"]')).not.toBeNull();
@@ -443,6 +444,11 @@ it.each([
         shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
       );
       expect(lessonShownOnMap()).toBeNull();
+      const victory = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="attack"][data-tutorial-status="completed"]',
+      );
+      expect(victory?.textContent).toContain(wordTable.opening.completed.attack.title);
+      await act(async () => closeIn(victory!)!.click());
       expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {
@@ -549,6 +555,23 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     await shownIn('[data-tutorial-dock="barracks"]');
     const barracksDock = document.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
     expect(barracksDock).not.toBeNull();
+    const overview = () => document.querySelector("[data-opening-overview]")?.textContent;
+    expect(overview()).toContain(wordTable.opening.overview.wheat.line);
+    const game = { game_id: 1 };
+    const goal = shownStore!.get("RaceGoal", game);
+    if (!goal) expect(overview()).not.toContain(wordTable.seasonBoard.raise);
+    const { raceGoal } = await import("@/lab/game/race-scenario");
+    const height = 45000;
+    await act(async () =>
+      shownStore!.applyFacts([
+        {
+          model: "RaceGoal",
+          key: shownStore!.wireKeyOf("RaceGoal", game) ?? "0xa500",
+          value: wireRow({ ...raceGoal(), height }),
+        },
+      ] as never),
+    );
+    expect(overview()).toContain(wordTable.seasonBoard.firstTo(height));
     const expectedRate = formatRate(
       buildingOutput(
         shownStore!,
@@ -558,6 +581,10 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       ).total,
     );
     expect(expectedRate).not.toBe("0/min");
+    const start = barracksDock!.querySelector("button")!;
+    expect(start.textContent).toBe(wordTable.opening.start);
+    await act(async () => start.click());
+    expect(overview()).toBeUndefined();
     await openWhy("barracks");
     expect(document.querySelector('[data-tutorial-dock="barracks"]')?.textContent).toContain(`${expectedRate} Knights`);
 

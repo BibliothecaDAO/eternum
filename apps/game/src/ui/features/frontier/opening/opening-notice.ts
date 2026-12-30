@@ -1,5 +1,5 @@
 import type { AspectId } from "@bibliothecadao/types";
-import { useEffect } from "react";
+import { createElement, useEffect } from "react";
 
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useFramePart } from "@/hooks/use-frame-part";
@@ -13,13 +13,15 @@ import { emissaryScreen, lessonPictures } from "../tutorial/emissary-screen";
 import { type LessonShown, useEmissaryLesson } from "../tutorial/use-emissary-lesson";
 import type { SiteAlertOffer } from "./use-site-alert-offer";
 
-export const OpeningNotice = ({
-  lesson: shown,
-  offer: made,
-}: {
+interface OpeningNoticeProps {
   lesson: LessonShown | null;
   offer?: SiteAlertOffer;
-}) => {
+}
+
+export const OpeningNotice = (props: OpeningNoticeProps) =>
+  createElement(LessonNotice, { ...props, key: props.lesson?.moment ?? null });
+
+const LessonNotice = ({ lesson: shown, offer: made }: OpeningNoticeProps) => {
   const lesson = useEmissaryLesson(shown);
   usePicturesAhead(lesson?.aspect ?? null);
   const isOnAPhone = useHudLayout() === "phone";
@@ -30,7 +32,7 @@ export const OpeningNotice = ({
     "lesson",
     ask
       ? { build: ({ look, width }) => siteAlertOffer(ask, look, width) }
-      : lesson && { build: ({ look, width }) => emissaryScreen(lesson, look, width) },
+      : lesson && { build: ({ look, width, height }) => emissaryScreen(lesson, look, width, height) },
   );
   return null;
 };

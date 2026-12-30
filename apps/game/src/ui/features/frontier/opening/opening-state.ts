@@ -2,6 +2,7 @@ import type { OpeningRules } from "@/ui/design-system/kit/words";
 import {
   OPENING,
   OPENING_MOMENTS,
+  firstWinStep,
   type Milestone,
   type Opened,
   type OpeningContext,
@@ -56,8 +57,7 @@ const isReady = (moment: OpeningMoment, rules: OpeningRules): boolean => {
 };
 
 const skipsVeteran = (moment: OpeningMoment, ctx: OpeningContext): boolean => {
-  const entry = OPENING[moment];
-  return "skipForVeteran" in entry && entry.skipForVeteran && ctx.isSeasonZeroVeteran;
+  return ctx.isSeasonZeroVeteran && firstWinStep(moment) !== null;
 };
 
 const comesFirst = (moment: OpeningMoment, ctx: OpeningContext): boolean => {
@@ -107,7 +107,7 @@ export function stepTutorialMachine(input: {
     return { nextShowing: null, confirmedMoment: null, newlyCompleted: [] };
   }
   const newlyCompleted = completedOnContext(ctx, showing, seen);
-  if (showing !== null && newlyCompleted.includes(showing) && !("toldOnMap" in OPENING[showing])) {
+  if (showing !== null && newlyCompleted.includes(showing)) {
     return { nextShowing: null, confirmedMoment: showing, newlyCompleted };
   }
   if (confirmed !== null) {

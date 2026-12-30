@@ -16,6 +16,7 @@ interface OpeningStore extends Sets {
   showing: OpeningMoment | null;
   confirmed: OpeningMoment | null;
   onDevice: boolean;
+  resumed: boolean;
 }
 
 const none = (): Sets => ({ reached: new Set(), seen: new Set() });
@@ -30,6 +31,7 @@ export const useOpeningStore = create<OpeningStore>(() => ({
   showing: null,
   confirmed: null,
   onDevice: false,
+  resumed: false,
 }));
 
 export const openingCacheKey = (owner: string, season: string | null) =>
@@ -59,27 +61,32 @@ const sanitizeKeys = (items: Iterable<string>): ReadonlySet<string> => {
   return cleaned;
 };
 
-const kept = (owner: string | null, season: string | null): { sets: Sets; unsent: Sets; onDevice: boolean } => {
+const kept = (
+  owner: string | null,
+  season: string | null,
+): { sets: Sets; unsent: Sets; onDevice: boolean; resumed: boolean } => {
   try {
     const stored = JSON.parse(localStorage.getItem(openingCacheKey(storageOwnerOf(owner), season)) ?? "null") as {
       reached: string[];
       seen: string[];
       unsent: { reached: string[]; seen: string[] };
       complete?: boolean;
+      resumed?: boolean;
     } | null;
-    if (!stored) return { sets: none(), unsent: none(), onDevice: false };
+    if (!stored) return { sets: none(), unsent: none(), onDevice: false, resumed: false };
     return {
+      resumed: stored.resumed === true,
       onDevice: stored.complete === true,
       sets: { reached: sanitizeKeys(stored.reached ?? []), seen: sanitizeKeys(stored.seen ?? []) },
       unsent: { reached: sanitizeKeys(stored.unsent?.reached ?? []), seen: sanitizeKeys(stored.unsent?.seen ?? []) },
     };
   } catch {
-    return { sets: none(), unsent: none(), onDevice: false };
+    return { sets: none(), unsent: none(), onDevice: false, resumed: false };
   }
 };
 
 const keep = (): void => {
-  const { owner, season, reached, seen, unsent, status, onDevice } = useOpeningStore.getState();
+  const { owner, season, reached, seen, unsent, status, onDevice, resumed } = useOpeningStore.getState();
   try {
     localStorage.setItem(
       openingCacheKey(storageOwnerOf(owner), season),
@@ -87,6 +94,7 @@ const keep = (): void => {
         reached: [...reached],
         seen: [...seen],
         unsent: { reached: [...unsent.reached], seen: [...unsent.seen] },
+        resumed,
         complete: status === "ready" || onDevice,
       }),
     );
@@ -112,6 +120,7 @@ export const loadOpening = (rawOwner: string | null): Promise<void> => {
       loaded: true,
       status: "signed-out",
       ...device.sets,
+      resumed: device.resumed,
       unsent: none(),
       showing: null,
       confirmed: null,
@@ -125,6 +134,7 @@ export const loadOpening = (rawOwner: string | null): Promise<void> => {
     loaded: true,
     status: "loading",
     ...device.sets,
+    resumed: device.resumed,
     unsent: device.unsent,
     showing: null,
     confirmed: null,
@@ -172,8 +182,15 @@ export const clearConfirmedTutorial = (): void => {
   if (useOpeningStore.getState().confirmed !== null) useOpeningStore.setState({ confirmed: null });
 };
 
+export const resumeTutorial = (): void => {
+  useOpeningStore.setState({ resumed: true });
+  keep();
+};
+
 export const skipTutorial = (): Promise<void> => {
-  useOpeningStore.setState({ showing: null, confirmed: null });
+  const { resumed } = useOpeningStore.getState();
+  useOpeningStore.setState({ showing: null, confirmed: null, resumed: false });
+  if (resumed) keep();
   return record({ reached: [], seen: [TUTORIAL_SKIPPED] });
 };
 

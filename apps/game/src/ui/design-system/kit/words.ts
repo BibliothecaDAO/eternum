@@ -103,6 +103,8 @@ export interface WheatNeed {
 }
 
 export interface OpeningRules {
+  finishHeight?: number;
+  explorer?: { army: number; picked: boolean };
   ownAspect: AspectId | undefined;
   knightsPerSecond: number;
   troopsAtHome: number;
@@ -122,7 +124,7 @@ export interface OpeningRules {
 
 export type LessonDoor = (day: number | undefined) => string;
 
-interface LessonPath {
+export interface LessonPath {
   readonly path: readonly LessonDoor[];
   readonly says: (...names: string[]) => string;
 }
@@ -1296,7 +1298,9 @@ function makeWords() {
   const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
   const dayName = (day: number | string | undefined): string =>
     message("kit.dayName", { DAY, value: day ?? sharedWords.unknown });
+  const GAME_GUIDE = message("kit.OPENING.overviewLabel");
   const LESSON_DOORS = {
+    guide: () => GAME_GUIDE,
     day: dayName,
     quest: () => DAY_BANNER_WORDS.quest,
     realm: () => REALM,
@@ -1311,6 +1315,43 @@ function makeWords() {
   const PRESS_DEPLOY = throughDoors([LESSON_DOORS.deploy], (deploy) => message("kit.PRESS_DEPLOY", { deploy }));
   const SELECT_AN_ARMY_FOR_RELICS = message("kit.SELECT_AN_ARMY_FOR_RELICS");
   const OPENING_WORDS = {
+    tutorial: message("kit.OPENING.tutorial"),
+    overviewLabel: GAME_GUIDE,
+    start: message("kit.OPENING.start"),
+    collapse: message("kit.OPENING.collapse"),
+    resume: message("kit.OPENING.resume"),
+    pause: message("kit.OPENING.pause"),
+    step: DAY_BANNER_WORDS.fractionFull,
+    pickArmy: message("kit.OPENING.pickArmy"),
+    explorePicked: {
+      phone: message("kit.OPENING.explorePicked.phone"),
+      desktop: message("kit.OPENING.explorePicked.desktop"),
+    },
+    overview: {
+      wheat: { title: WHEAT, line: message("kit.OPENING.overview.wheat.line") },
+      essence: { title: RESEARCH, line: message("kit.OPENING.overview.essence.line") },
+      spire: { title: VEIL_BOSS, line: message("kit.OPENING.overview.spire.line") },
+    },
+    path: {
+      economy: { title: message("kit.OPENING.path.economy.title"), line: message("kit.OPENING.path.economy.line") },
+      orders: { title: message("kit.OPENING.path.orders.title"), line: message("kit.OPENING.path.orders.line") },
+      fight: { title: message("kit.OPENING.path.fight.title"), line: message("kit.OPENING.path.fight.line") },
+      reset: { title: message("kit.OPENING.path.reset.title"), line: message("kit.OPENING.path.reset.line") },
+      city: { title: message("kit.OPENING.path.city.title"), line: message("kit.OPENING.path.city.line") },
+      range: { title: message("kit.OPENING.path.range.title"), line: message("kit.OPENING.path.range.line") },
+      scouts: { title: message("kit.OPENING.path.scouts.title"), line: message("kit.OPENING.path.scouts.line") },
+      upgrade: { title: message("kit.OPENING.path.upgrade.title"), line: message("kit.OPENING.path.upgrade.line") },
+      oath: {
+        title: message("kit.OPENING.path.oath.title"),
+        line: message("kit.OPENING.path.oath.line", { wraith: sharedWords.beastNames.wraith }),
+      },
+      supply: { title: message("kit.OPENING.path.supply.title"), line: message("kit.OPENING.path.supply.line") },
+      training: { title: message("kit.OPENING.path.training.title"), line: message("kit.OPENING.path.training.line") },
+      well: { title: message("kit.OPENING.path.well.title"), line: message("kit.OPENING.path.well.line") },
+      relic: { title: message("kit.OPENING.path.relic.title"), line: message("kit.OPENING.path.relic.line") },
+      kingdom: { title: message("kit.OPENING.path.kingdom.title"), line: message("kit.OPENING.path.kingdom.line") },
+      lore: { title: message("kit.OPENING.path.lore.title"), line: message("kit.OPENING.path.lore.line") },
+    },
     titles: {
       "season0-welcome": () => message("kit.OPENING.titles.season0-welcome"),
       oath: () => message("kit.OPENING.titles.oath"),
@@ -1464,6 +1505,12 @@ function makeWords() {
         line: ({ firstFight }: OpeningRules) =>
           firstFight?.attacks === null ? firstFightLine(null) : message("kit.OPENING.completed.explore.line"),
       },
+      attack: {
+        title: message("kit.OPENING.completed.attack.title"),
+        line: throughDoors([LESSON_DOORS.day, LESSON_DOORS.guide], (day, guide) =>
+          message("kit.OPENING.completed.attack.line", { day, guide }),
+        ),
+      },
       oath: { title: message("kit.OPENING.completed.oath.title"), line: message("kit.OPENING.completed.oath.line") },
       "daily-quest": {
         title: message("kit.OPENING.completed.daily-quest.title"),
@@ -1503,7 +1550,7 @@ function makeWords() {
     showLesson: message("kit.OPENING.showLesson"),
     completedLabel: message("kit.OPENING.completedLabel"),
     skipTutorial: message("kit.OPENING.skipTutorial"),
-    skipFinal: message("kit.OPENING.skipFinal"),
+    skipFinal: message("kit.OPENING.skipFinal", { guide: GAME_GUIDE, today: TODAY }),
     keepTutorial: message("kit.OPENING.keepTutorial"),
     alertOffer: message("kit.OPENING.alertOffer", { DEEP }),
     alertOn: message("kit.OPENING.alertOn"),

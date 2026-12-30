@@ -1,7 +1,6 @@
-import { formatGain, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { BuildingType, formatGain, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import {
   BARRACKS,
-  BUILD_BARRACKS_STEP,
   HUD_WORDS,
   LAB_CHAIN_LENGTH,
   SHEET_NAME,
@@ -56,6 +55,10 @@ const reachesTheMap = (x, y) => `document.elementFromPoint(${x}, ${y})?.id === "
 const LIT_EXPLORES = `JSON.stringify((window.__eternumMapSelection?.litExplores?.() ?? []).filter(({ x, y }) => ${reachesTheMap("x", "y")}).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
 const isOnTheMap = (browser, [dx, dy]) =>
   browser.read(reachesTheMap(VIEWPORT.width / 2 + dx, VIEWPORT.height / 2 + dy));
+const BUILT_CATEGORIES = `JSON.stringify((window.__labChain?.sent ?? [])
+  .filter(({ command }) => command.kind === "CreateBuilding")
+  .flatMap(({ answered }) => answered.filter(({ model }) => model === "Building").map(({ value }) => value.category)))`;
+
 const FIRST_SITE = `JSON.stringify((() => {
   const rows = (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "ExpeditionSite" && value);
   return rows.at(-1)?.value ?? null;
@@ -279,6 +282,8 @@ const wonWithItsReward = ({ played }) =>
       );
 
 async function whatComesNext({ browser, extraScreenshot }) {
+  const victory = await lessonIs(browser, "attack", "completed");
+  extraScreenshot("first-victory");
   const next = await readUntil(
     () => browser.read(LESSON),
     (lesson) => lesson === null,
@@ -286,10 +291,12 @@ async function whatComesNext({ browser, extraScreenshot }) {
   );
   const later = await readUntil(() => browser.read(LESSON), Boolean, QUIET_MS);
   extraScreenshot("next-lesson");
-  return { next, later, seen: browser.read(LESSONS_SEEN), army: selectedArmy(browser), viewport: VIEWPORT };
+  return { victory, next, later, seen: browser.read(LESSONS_SEEN), army: selectedArmy(browser), viewport: VIEWPORT };
 }
 
 const tutorialRestsAfterTheWin = ({ played }) =>
+  played.victory?.moment === "attack" &&
+  played.victory.status === "completed" &&
   played.next === null &&
   played.later === null &&
   FIRST_LESSONS.every((moment) => played.seen.includes(moment)) &&
@@ -303,7 +310,7 @@ const tutorialRestsAfterTheWin = ({ played }) =>
 
 const FIRST_WIN_STEPS = [
   { name: "to-the-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
-  BUILD_BARRACKS_STEP,
+  { name: "build-barracks", play: buildAndWatchTheSheet, watchMs: 0, verify: barracksClosedItsSheet },
   { name: "to-the-map", play: goTo("Map", "map"), watchMs: 1_000, verify: inScene("map") },
   {
     name: "deploy",
@@ -335,17 +342,25 @@ const SPIRE_FOUND = `JSON.stringify((window.__labChain?.sent ?? []).some(({ answ
 const LESSON_SENTENCE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
 
 async function buildAndWatchTheSheet({ browser, extraScreenshot }) {
+  browser.click(wordAt("opening.start"));
+  await readUntil(() => browser.read('!!document.querySelector("[data-tutorial-action]")'), Boolean, LESSON_WAIT_MS);
+  extraScreenshot("instruction");
   const { offers: _, ...built } = await buildOnAnOpenPlot({ browser }, BARRACKS);
   const lesson = await lessonIs(browser, "barracks", "completed");
+  const buildings = browser.read(BUILT_CATEGORIES);
   const sheetAfter = await readUntil(() => browser.read(SHEET_NAME), Boolean, QUIET_MS);
   extraScreenshot("after-barracks");
-  return { ...built, lesson, sheetAfter };
+  return { ...built, buildings, lesson, sheetAfter };
 }
 
-const barracksClosedItsSheet = ({ played }) =>
-  played.lesson?.status === "completed" && played.sheetAfter === null
+function barracksClosedItsSheet({ played }) {
+  return played.buildings?.length === 1 &&
+    played.buildings[0] === BuildingType.ResourceKnightT1 &&
+    played.lesson?.status === "completed" &&
+    played.sheetAfter === null
     ? completed(played)
     : failed("the lesson must end with the Barracks built and no sheet left open", played);
+}
 
 async function readTheLesson({ browser, extraScreenshot }, moment, status) {
   const lesson = await lessonIs(browser, moment, status);
@@ -392,9 +407,7 @@ const sendsNobodyToTheBoss = ({ played }) =>
     : failed("the first castle's lesson must say what grows an army, and send none at the boss", played);
 
 const FIRST_TEN_STEPS = [
-  ...FIRST_WIN_STEPS.filter(({ name }) => name !== "next").map((step) =>
-    step === BUILD_BARRACKS_STEP ? { ...step, play: buildAndWatchTheSheet, verify: barracksClosedItsSheet } : step,
-  ),
+  ...FIRST_WIN_STEPS.filter(({ name }) => name !== "next"),
   { name: "claim-the-quest", play: claimTheQuestOfItsLesson, watchMs: 0, verify: questClaimed },
   { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: spireOnTheMap },
   { name: "way-down", play: readTheArmysWayDown, watchMs: 0, verify: armyOffers(VEIL) },

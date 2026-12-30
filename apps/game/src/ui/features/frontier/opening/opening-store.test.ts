@@ -26,6 +26,7 @@ import {
   reachMoments,
   seeLine,
   skipTutorial,
+  resumeTutorial,
   useOpeningStore,
 } from "./opening-store";
 import { SITE_ALERT_OFFER } from "./use-site-alert-offer";
@@ -233,6 +234,22 @@ it("does not take a cache of this device's own additions for the account's progr
   await settle();
   reload();
   expect(accountProgress("a", useOpeningStore.getState()).ownsParts).toBe(true);
+});
+
+it("resumes only on request, keeps the account skip for unlocked controls and remembers the choice per player", async () => {
+  useOpeningStore.setState({ loaded: false });
+  await loadOpening(null);
+  await seeLine("barracks");
+  await skipTutorial();
+  resumeTutorial();
+  useOpeningStore.setState({ loaded: false, resumed: false });
+  await loadOpening(null);
+  expect(useOpeningStore.getState().resumed).toBe(true);
+  expect(useOpeningStore.getState().seen).toEqual(new Set(["barracks", TUTORIAL_SKIPPED]));
+  await skipTutorial();
+  useOpeningStore.setState({ loaded: false, resumed: true });
+  await loadOpening(null);
+  expect(useOpeningStore.getState().resumed).toBe(false);
 });
 
 it("keeps a skip final: no reload, sign-in or later lesson brings the tutorial back", async () => {

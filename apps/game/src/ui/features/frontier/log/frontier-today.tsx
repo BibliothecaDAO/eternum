@@ -9,7 +9,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { words } from "@/ui/design-system/kit/words";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 
@@ -24,7 +24,9 @@ import { useFrameSheet } from "../use-frame-sheet";
 import { readQuestWeek, type WeekDay } from "./quest-week";
 import { useGloryHeld } from "./day-gains";
 import { usePlayerDay } from "./player-day";
-import { todaySheet, type TodayView } from "./today-screen";
+import { TUTORIAL_SKIPPED } from "../opening/opening-state";
+import { useOpeningStore, resumeTutorial, skipTutorial } from "../opening/opening-store";
+import { todaySheet, type TodayView, type GuideChapter } from "./today-screen";
 
 type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
 
@@ -93,7 +95,21 @@ const Today = ({ rules, realm, own, onClose, quest }: TodayProps & { quest: Toda
   const glory = useGloryHeld(realm);
   const { week, questFragments } = useQuestFacts(mine, today, now);
   const boons = useBoonsToday(mine);
+  const [chapter, show] = useState<GuideChapter | null>(null);
+  const skipped = useOpeningStore((state) => state.seen.has(TUTORIAL_SKIPPED));
+  const resumed = useOpeningStore((state) => state.resumed);
+  const toggle = skipped
+    ? {
+        label: resumed ? words.opening.pause : words.opening.resume,
+        press: () => {
+          if (resumed) void skipTutorial();
+          else resumeTutorial();
+          onClose();
+        },
+      }
+    : undefined;
   const view: TodayView = {
+    guide: mine ? { chapter, show, toggle, level: mine.base.level } : undefined,
     quest,
     boons,
     day: today,

@@ -19,7 +19,7 @@ export function raceScenario(finished = false): LabScenario {
   const rules = raceGoal();
   const heights = [52_000, finished ? rules.height : 64_000, 28_000, 9_000];
   const facts: GameSyncFact[] = [
-    { model: "RaceGoal", key: "0xa500", value: wire(rules) },
+    raceGoalFact(),
     {
       model: "AspectMembers",
       key: store.wireKeyOf("AspectMembers", { game_id: 1, aspect: 1 }) ?? "0xa501",
@@ -122,7 +122,7 @@ interface RacingHome {
 }
 
 export const raceBetween = (homes: readonly RacingHome[]): GameSyncFact[] => [
-  { model: "RaceGoal", key: "0xa500", value: wire(raceGoal()) },
+  raceGoalFact(),
   ...aspects.flatMap(({ id }): GameSyncFact[] => [
     { model: "AspectHyperstructure", key: `0xa51${id}`, value: { game_id: 1, aspect: id, height: 1_000 * id } },
     {
@@ -145,6 +145,8 @@ export const raceBetween = (homes: readonly RacingHome[]): GameSyncFact[] => [
     },
   ]),
 ];
+
+export const raceGoalFact = (): GameSyncFact => ({ model: "RaceGoal", key: "0xa500", value: wire(raceGoal()) });
 
 export const raceGoal = (): NativeRows["RaceGoal"] => ({
   game_id: 1,

@@ -503,8 +503,7 @@ it("runs every lesson through due -> showing -> completed or dismissed -> never 
         rules: OPENING_RULES,
         seen: persisted,
       });
-      const isToldOnMap = moment === "attack";
-      expect(finished.confirmedMoment, `${moment} on completion`).toBe(isToldOnMap ? null : moment);
+      expect(finished.confirmedMoment, `${moment} on completion`).toBe(moment);
       expect(finished.nextShowing).not.toBe(moment);
       expect(finished.newlyCompleted).toContain(moment);
       for (const done of finished.newlyCompleted) persisted.add(done);

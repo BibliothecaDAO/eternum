@@ -75,9 +75,7 @@ describe("the interface that opens as you play", () => {
       { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "army" as const } } },
     ];
     const completableMoments = OPENING_MOMENTS.filter(
-      (moment) =>
-        !("toldOnMap" in OPENING[moment]) &&
-        ("completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment]),
+      (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
     );
     expect(Object.keys(wordTable.opening.completed).sort()).toEqual([...completableMoments].sort());
     for (const moment of OPENING_MOMENTS) {
@@ -85,6 +83,10 @@ describe("the interface that opens as you play", () => {
         wordTable.opening.lines[moment](variant),
         wordTable.opening.titles[moment](variant),
       ]);
+      if (moment in wordTable.opening.overview) {
+        const { title, line } = wordTable.opening.overview[moment as keyof typeof wordTable.opening.overview];
+        texts.push(title, line);
+      }
       if (moment in wordTable.opening.completed) {
         const { title, line } = wordTable.opening.completed[moment as keyof typeof wordTable.opening.completed];
         const told = typeof line === "function" ? line(OPENING_RULES) : line;

@@ -9,7 +9,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
-import { dailyQuests, formatAmount, formatGain } from "@bibliothecadao/types";
+import { dailyQuests, formatAmount, formatGain, RealmLevels } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { QUEST_DOCK_CASES } from "../day/quest-dock-fixtures";
@@ -58,6 +58,33 @@ const buttonNamed = (sheet: HTMLElement, name: string) =>
   );
 
 describe("Today", () => {
+  it("opens the guide at the current Castle level and can resume a skipped guide", () => {
+    const show = vi.fn();
+    const press = vi.fn();
+    const guide = { level: RealmLevels.City, show, toggle: { label: words.opening.resume, press } };
+    const enter = drawToday({ guide: { ...guide, chapter: null } });
+    const button = (within: HTMLElement, label: string) =>
+      [...within.querySelectorAll("button")].find((el) => el.textContent === label || el.ariaLabel === label)!;
+    button(enter, words.opening.overviewLabel).click();
+    expect(show).toHaveBeenCalledWith(RealmLevels.City);
+    const covered: string[] = [];
+    for (const chapter of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom] as const) {
+      const page = drawToday({ guide: { ...guide, chapter } });
+      for (const row of nonEmpty(Object.values(words.opening.path)))
+        if (page.textContent?.includes(row.line)) covered.push(row.title);
+      if (chapter === RealmLevels.City) {
+        expect(page.textContent).toContain(words.opening.path.kingdom.line);
+        button(page, words.opening.resume).click();
+      }
+    }
+    expect(press).toHaveBeenCalledOnce();
+    expect(covered.sort()).toEqual(
+      Object.values(words.opening.path)
+        .map((row) => row.title)
+        .sort(),
+    );
+  });
+
   it("bounds any day of the season back from today, and none before the first or after today", () => {
     const calendar = {
       dayUnitSeconds: DAY / 4,

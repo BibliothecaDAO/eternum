@@ -34,7 +34,7 @@ import {
   type VeilBossStanding,
 } from "@bibliothecadao/eternum/game-client";
 import { catalogAspectId, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { sameValue, useKept } from "@/hooks/use-kept";
 
 import { useIsStandingPromptOpen, useOpeningOwner } from "@/shell/standing-prompts";
@@ -63,6 +63,7 @@ import {
   siteAlertOfferDue,
   openedParts,
   stepTutorialMachine,
+  TUTORIAL_SKIPPED,
   type TutorialDisplay,
   type TutorialTransition,
 } from "./opening-state";
@@ -79,6 +80,7 @@ import {
 import { playSound } from "@/audio/sound-cues";
 
 const CONTEXT_MODELS = [
+  "RaceGoal",
   "RealmResearch",
   ...ARMY_RELIC_MODELS,
   ...ACCOUNT_ITEM_MODELS,
@@ -111,10 +113,13 @@ export function useOpening(
   line: TutorialDisplay | null;
   dismiss: () => void;
   skipAll: () => void;
+  start: (() => void) | undefined;
   offerDue: boolean;
   lessonOwed: boolean;
 } {
   const owner = useOpeningOwner();
+  const [started, setStarted] = useState(false);
+  const start = useCallback(() => setStarted(true), []);
   const questOpen = useQuestDockOpen();
   const isPromptOpen = useIsStandingPromptOpen();
   useEffect(() => {
@@ -132,10 +137,16 @@ export function useOpening(
   const races = useRacesAspects();
   const storeState = useOpeningStore((state) => state);
   const progress = accountProgress(owner, storeState);
+  const lessonHistory = useMemo(() => {
+    if (!storeState.resumed) return progress.seen;
+    const history = new Set(progress.seen);
+    history.delete(TUTORIAL_SKIPPED);
+    return history;
+  }, [storeState.resumed, progress.seen]);
   const canEvaluate = Boolean(realm) && progress.known && storeState.loaded;
   const { onState, transition, activeLine, isRead } = useOpeningReading(rules, realm, openedSurface, {
     reached: progress.reached,
-    seen: progress.seen,
+    seen: lessonHistory,
     showing: storeState.showing,
     confirmed: storeState.confirmed,
     canEvaluate,
@@ -176,6 +187,7 @@ export function useOpening(
     line: isPromptOpen || questOpen || openedSurface === "today" ? null : line,
     dismiss,
     skipAll,
+    start: started || storeState.resumed ? undefined : start,
     offerDue:
       Boolean(realm) && races === true && siteAlertOfferDue(opened, progress.seen, progress.known, SITE_ALERT_OFFER),
     lessonOwed: !isRead || (line !== null && !isPromptOpen),
@@ -210,6 +222,7 @@ function readOpeningRules(
   const clock = shownDayClock(rules, now);
   return {
     ownAspect,
+    finishHeight: store.get("RaceGoal", { game_id: realm.game_id })?.height,
     knightsPerSecond,
     troopsAtHome: stores.troops.amount ?? 0,
     spireDepthFactor: veilTroops / surfaceTroops,
@@ -287,7 +300,10 @@ function useOpeningReading(
         wheat,
       });
       const lineRules = readOpeningRules(store, rules, realm, stores, now);
+      const explorer =
+        armies.find((army) => army.explorerId === pickedId) ?? (armies.length === 1 ? armies[0] : undefined);
       const fight = {
+        explorer: explorer && { army: explorer.explorerId, picked: explorer.explorerId === pickedId },
         firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, { pickedId, now }),
         wheat,
         veil: readVeilFight(store, realm, armies, { boss, pickedId, now }),

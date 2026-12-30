@@ -14,6 +14,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { deployLike, exploreTile, moveArmy, placeBuilding } from "./actions-scenario";
 import { siteAt } from "./after-battle-scenario";
 import { armyFought, clearTheSite } from "./camp-fight-scenario";
+import { raceGoalFact } from "./race-scenario";
 import { spireScenario } from "./spire-scenario";
 import { startingBalances } from "@/testing/frontier/starting-home-facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
@@ -72,6 +73,7 @@ const withoutTheOldRealm = (store: NativeFactStore, site: HexPosition): LabFact[
 };
 
 const aNewRealm = (store: NativeFactStore): LabFact[] => [
+  raceGoalFact(),
   ...[...store.rows("RealmResearch")].map((row) => ({
     model: "RealmResearch",
     key: store.wireKeyOf("RealmResearch", row)!,
