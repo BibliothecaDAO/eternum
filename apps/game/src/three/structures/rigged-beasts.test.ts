@@ -72,7 +72,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
   root.add(mesh);
 
   const clip = (name: string, duration: number) =>
-    new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[1]", [0, duration], [0, 0.1])]);
+    new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, duration], [0, 0.1])]);
   const fallingDeath = new AnimationClip("death", 3, [
     new VectorKeyframeTrack("mixamorigHips.position", [0, 1, 2, 3], [0, 1, 0, 0, 1, 0, 0, 0.05, 0, 0, 0, 0]),
   ]);
