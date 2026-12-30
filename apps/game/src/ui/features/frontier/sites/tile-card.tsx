@@ -150,8 +150,7 @@ export const TileCard = ({
       site={plan.kind}
       name={getStructureName(selected.structure, setup.store).name}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
-      army={picked && army}
-      besideArmy={(!picked && army) || undefined}
+      army={army}
       guard={plan.guard === undefined ? undefined : (plan.guard?.count ?? null)}
       defenderCategory={plan.guard?.type}
       figures={troopFigures(setup.store, configManager.getActiveGameId())}

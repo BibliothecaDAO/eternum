@@ -49,7 +49,7 @@ export interface FrameSpace {
 
 export interface FramePart {
   build: (space: FrameSpace) => UiNode;
-  size?: "wide" | "tall";
+  size?: "wide" | "tall" | "tray";
 }
 
 class FramePlaces {

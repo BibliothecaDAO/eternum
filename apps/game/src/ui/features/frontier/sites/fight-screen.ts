@@ -66,13 +66,19 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
   const own = side === "ours";
   const spoken = spokenFightSide(label, before, kept);
   const letters = look.phone ? type.strong : type.title;
+  const beside = look.phone && !("name" in view);
+  const loss =
+    figures.taken !== undefined &&
+    text(kept === 0 ? words.fight.defeated : figures.taken, type.labelStrong, own ? tone.bad : tone.good, {
+      align: "center",
+    });
   const heading =
     "name" in view
       ? text(view.name, type.labelStrong, own ? tone.own : tone.enemy, { align: "center", lines: 1, shrink: true })
       : row([fightPortrait(view, look.phone ? 40 : 56, look, own ? "own" : "foe")], { justify: "center" });
   return column(
     [
-      heading,
+      beside ? row([heading, loss], { gap: 6, align: "center", justify: "center", wrap: true }) : heading,
       row(
         [
           bane
@@ -91,10 +97,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
           max: before,
           tint: own ? tone.own : tone.enemy,
         }),
-      figures.taken !== undefined &&
-        text(kept === 0 ? words.fight.defeated : figures.taken, type.labelStrong, own ? tone.bad : tone.good, {
-          align: "center",
-        }),
+      !beside && loss,
     ],
     {
       grow: 1,

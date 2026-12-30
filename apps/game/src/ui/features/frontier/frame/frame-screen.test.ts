@@ -745,6 +745,29 @@ it.each([740, 832])("keeps the order above the keyboard and leaves map space on 
   expect(drawn.surface.querySelector('section[aria-label="slots"]')).toBeNull();
 });
 
+it.each([
+  ["phone", 360, 740],
+  ["phone", 390, 844],
+  ["tablet", 820, 1100],
+] as const)("keeps a tray-sized forecast below the centre of a %s at %i by %i", (form, width, height) => {
+  const view: FrameView = {
+    ...desktop,
+    form,
+    groups: { ...EMPTY, places: () => standing("places", 70) },
+    partIn: (name) => {
+      if (name === "lesson") return { build: () => standing("lesson", 60) };
+      return name === "sheet" ? { size: "tray", build: (space) => standing("forecast", space.height) } : null;
+    },
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, width, height));
+  clear = drawn.clear;
+  const card = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="forecast"]')!);
+  expect(card.top).toBeGreaterThan(height / 2);
+  const lesson = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="lesson"]')!);
+  expect(card.foot - (form === "tablet" ? lesson.top : card.top)).toBeLessThanOrEqual(Math.round(height * 0.35) + 6);
+  expect(card.foot - card.top).toBeGreaterThan(240);
+});
+
 it("leaves at least a quarter of a short phone for the map and returns the lesson when the sheet closes", () => {
   const height = 591;
   const draw = (open: boolean) => {
