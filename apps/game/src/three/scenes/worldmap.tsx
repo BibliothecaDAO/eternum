@@ -2953,7 +2953,7 @@ export default class WorldmapScene extends WarpTravel {
     const key = ActionPaths.posKey(hexCoords, true);
     const path = actionPaths.get(key);
     if (!path && !this.orderRefusals.has(key) && this.selectedArmyId() !== null && this.isBareGround(hexCoords)) {
-      this.clearEntitySelection();
+      if (!this.hasOrderInFlight(selectedEntityId)) this.clearEntitySelection();
       return true;
     }
     const { army, structure } = this.getHexagonEntity(hexCoords);

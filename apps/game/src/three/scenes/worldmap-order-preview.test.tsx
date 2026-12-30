@@ -21,7 +21,7 @@ vi.mock("@/utils/can-issue-orders", async (original) => ({
 const { ActionPaths, ActionType, configManager, Position, setBlockTimestampSource } =
   await import("@bibliothecadao/eternum");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
-const { sendOnce } = await import("@/hooks/store/use-actions-in-flight");
+const { holdOnce, sendOnce } = await import("@/hooks/store/use-actions-in-flight");
 const { ATTACK_SURFACES, usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { default: WorldmapScene } = await import("./worldmap");
@@ -95,7 +95,6 @@ const worldMap = (frontier: boolean) => {
         useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, actionPaths } })),
     },
     isFrontierHud: () => frontier,
-    queuesNextOrder: () => false,
     getHexagonEntity: () => ({}),
     armyManager: {
       setSelectedArmy: () => {},
@@ -662,6 +661,22 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     );
 
     expect([sent, cleared, dropped]).toEqual([[], [], []]);
+  });
+
+  it.each([
+    ["desktop", true, true],
+    ["Blitz phone", false, false],
+  ] as const)("keeps the army on a nearby %s press during exploration", async (_, desktop, frontier) => {
+    screen(desktop);
+    const { scene, sent, selections, cleared, said } = lowStaminaMap(frontier);
+    const nearby = { col: ARMY_HEX.col - 1, row: ARMY_HEX.row };
+
+    await holdOnce("army", ARMY, { order: "explore", to: BESIDE }, async () => {
+      if (desktop) scene.onHexagonRightClick(rightClick(), nearby);
+      else scene.onHexagonClick(nearby);
+    });
+
+    expect([drawnSurface(), said, sent, selections, cleared]).toEqual([null, [], [], [], []]);
   });
 
   describe.each([
