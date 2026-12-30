@@ -60,6 +60,7 @@ it("lists what waits at the gate and says it is lost when the day ends", () => {
   expect(picturesOf(chip)).not.toContain(iconUrl(donkey));
   expect(picturesInFramePlace("sheet", { phone: true })).toContain(iconUrl(resourceMeaning(ResourcesIds.Wheat)));
   const said = sheet()!.textContent!;
+  expect(said.startsWith(words.cart.title)).toBe(true);
   for (const [resource, amount] of [
     [ResourcesIds.Wheat, 1_200],
     [ResourcesIds.Labor, 300],

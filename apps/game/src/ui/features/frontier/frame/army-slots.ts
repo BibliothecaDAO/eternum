@@ -172,7 +172,7 @@ const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) 
   const height = head + width + 24;
   const figure = army ? company(look, slot, width) : vacancy(look, slot, width);
   const drain = army && slot.drain;
-  const bar = slot.stamina && staminaBar(slot.stamina, look, army && cannotExplore(slot) ? "bad" : "good", 5);
+  const bar = army && slot.stamina && staminaBar(slot.stamina, look, cannotExplore(slot) ? "bad" : "good", 5);
   return kitOf(look).panel({
     ...(army ? armyDoor(slot) : openDoor(slot)),
     face: "hung",
@@ -183,7 +183,7 @@ const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) 
       stack(
         [
           { ...figure, offset: [0, top] },
-          bar && row([{ ...bar, grow: 1 }], { width: width - 16, offset: [8, top + width - (army ? 10 : 2)] }),
+          bar && row([{ ...bar, grow: 1 }], { width: width - 16, offset: [8, top + width - 10] }),
           row(
             [
               text(caption, look.type.labelStrong, selected || !army ? look.tone.gold : look.tone.ink, {
@@ -191,7 +191,7 @@ const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) 
                 shrink: true,
               }),
             ],
-            { width, justify: "center", offset: [0, top + width + (army ? 2 : 5)] },
+            { width, justify: "center", offset: [0, top + width + 2] },
           ),
           drain && drainMark(look, drain, width, top - DRAIN.height),
           selected &&

@@ -715,7 +715,13 @@ it.each([1920, 390])(
         host.querySelector(`[aria-label="Places"] button[aria-label="${word}"], section button[aria-label="${word}"]`);
       if (!offered(wordTable.seasonWord)) await act(async () => menuPlace().click());
       expect([wordTable.seasonWord, wordTable.research].map((word) => offered(word) !== null)).toEqual([true, false]);
-      if (host.querySelector(`section[aria-label="${wordTable.menu}"]`)) await act(async () => menuPlace().click());
+      if (width === 390) {
+        await act(async () => (offered(wordTable.seasonWord) as HTMLButtonElement).click());
+        await shownIn(SEASON_PAGE);
+        expect(host.querySelector("[data-tracker]")).toBeNull();
+        await act(async () => closeIn(host.querySelector<HTMLElement>(SEASON_PAGE)!)!.click());
+        await shownIn("[data-tutorial-dock]");
+      }
 
       const told: string[] = [];
       for (let attempt = 0; attempt < 16; attempt += 1) {

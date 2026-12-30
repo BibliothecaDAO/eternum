@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { HOME_PATH } from "@/launcher/places-route";
 import { IDENTITY_POPOVER_ID } from "@/hooks/context/identity-session";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { playerNamePresentation, usePlayerAspect } from "@/hooks/use-player-aspect";
@@ -48,6 +50,7 @@ export const useViewerView = (
   season: { rank: string | null; expanded: boolean; open: () => void } | null,
 ): ViewerView => {
   const state = useIdentityChipState();
+  const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const panelOf = useViewerPanel();
   const open = usePopoverStore((popovers) => popovers.openId === IDENTITY_POPOVER_ID);
@@ -76,6 +79,7 @@ export const useViewerView = (
     label: words.topBar.account,
     open,
     press: () => toggle(IDENTITY_POPOVER_ID),
+    home: state.kind === "spectating" ? () => navigate(HOME_PATH) : undefined,
     panel: open ? panelOf(state) : null,
   };
 };

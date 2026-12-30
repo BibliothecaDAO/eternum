@@ -161,6 +161,7 @@ const ROUND_FOCUS_PX = 4;
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
+const bottomFade = (height: number) => clamp(Math.round(height / 20), FADE_PX.down.after, 36);
 const FADE_PX = { down: { before: 20, after: 12 }, across: { before: 32, after: 32 } } as const;
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
@@ -828,7 +829,7 @@ export class UiView {
     const inset = this.ink?.paper && placed.node.kind === "box" ? Math.min(...(placed.node.pad ?? [0])) : 0;
     const from = y + inset;
     const to = y + placed.height - inset;
-    const after = FADE_PX.down.after;
+    const after = bottomFade(placed.height);
     const fade = {
       from,
       before: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.down.before),
@@ -1275,7 +1276,7 @@ export class UiView {
       const from = part.from - moved[axis];
       const move = shortestMove(
         from - fade.before - seen.from,
-        from + part.long + fade.after - (seen.from + seen.long),
+        from + part.long + (axis === "down" ? bottomFade(seen.long) : fade.after) - (seen.from + seen.long),
       );
       const target = clamp(scroller.offset + move, 0, scrollRoom(scroller.placed));
       moved[axis] += target - scroller.offset;

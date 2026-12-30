@@ -16,7 +16,7 @@ const choose = vi.fn((index: number) => {
   chosen = index;
 });
 
-const show = (count: number) =>
+const show = (count: number, inSight = 6) =>
   view.show(() =>
     column([
       shelf({
@@ -24,7 +24,7 @@ const show = (count: number) =>
         label: "Skins",
         width: WIDTH,
         gap: 0,
-        inSight: 6,
+        inSight,
         count,
         chosen,
         cards: (cardWidth) =>
@@ -178,4 +178,19 @@ it("fades only the end that hides more cards", () => {
   expect(ends()).toEqual(["end"]);
   drag("touch", card(3), -250);
   expect(ends()).toEqual(["end", "start"]);
+});
+
+it("centres a middle choice between two visible neighbours on a narrow shelf", () => {
+  chosen = 2;
+  show(6, 3);
+  settle();
+  const edges: number[] = [];
+  view.draw({
+    ...NOTHING_DRAWN,
+    moved: ({ x }, draw) => {
+      edges.push(x);
+      draw();
+    },
+  });
+  expect(edges).toEqual([-300]);
 });

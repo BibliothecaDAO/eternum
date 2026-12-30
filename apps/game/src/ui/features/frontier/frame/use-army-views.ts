@@ -162,7 +162,6 @@ export const useArmySlots = (
       key: `slot-${slot.slot}`,
       filling: deploying === slot.slot ? words.deploying : undefined,
       tip: start?.words,
-      stamina: start?.bar,
       oaths: oathMarks(start?.oaths ?? 0),
       keptOaths: start?.oaths ?? 0,
       lit: asksToDeploy && place === 0,

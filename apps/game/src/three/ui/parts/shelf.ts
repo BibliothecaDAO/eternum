@@ -43,8 +43,7 @@ export const shelf = ({ key, label, width, gap, inSight, count, cards, chosen }:
       },
     }),
   );
-  const cutAtEachSide = (seen - Math.floor(seen) + 1) / 2;
-  const chosenInSight = (entry - 1) * (cardWidth + gap) - gap - cutAtEachSide * cardWidth;
+  const chosenInSight = entry * (cardWidth + gap) - (width - cardWidth) / 2;
   return row(standing, {
     key,
     width,

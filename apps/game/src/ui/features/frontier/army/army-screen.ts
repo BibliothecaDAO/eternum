@@ -222,7 +222,13 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
         [
           row(
             [
-              figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
+              row(
+                [
+                  image(iconUrl("stamina"), 16),
+                  figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
+                ],
+                { gap: 4, align: "center" },
+              ),
               fills && figure(view, look, `${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted),
             ],
             { gap: 6, align: "center", justify: "between" },

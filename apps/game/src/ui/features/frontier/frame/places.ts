@@ -7,6 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
+import type { MenuTile } from "./menu-page";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
@@ -136,6 +137,7 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   const icon = stack(
     [
       image(place.picture, side, { opacity: press ? 1 : 0.5 }),
+      !press && { ...image(placeMarks.lock, 14), offset: [side - 9, side - 12] },
       arrow && { ...kit.turnSign(arrow, tone.gold), offset: [side + 3, (side - 10) / 2] },
     ],
     { width: side, height: side },
@@ -239,14 +241,17 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
         ),
       ],
     });
-  const wing = (group: readonly PlaceView[], justify: "start" | "end") =>
-    row(group.map(door), {
+  const slot = (key: MenuTile["key"]) => {
+    const place = places.find((item) => item.key === key);
+    return place ? door(place) : row([], { width: side });
+  };
+  const wing = (left: MenuTile["key"], right: MenuTile["key"]) =>
+    row([slot(left), slot(right)], {
       gap: TOOL_GAP,
       width: 2 * side + TOOL_GAP,
-      justify,
       element: { tag: "div", attributes: HUD_PART },
     });
-  return row([wing(places.slice(0, 2), "end"), wing(places.slice(2), "start")], {
+  return row([wing("research", "season"), wing("shop", "settings")], {
     element: { tag: "div", label: words.hud.places, attributes: { role: "navigation" } },
     gap: DAY_SPACE,
     pad: [BAND_HEIGHT, 0, 0, 0],

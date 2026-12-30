@@ -3,7 +3,8 @@ import { formatExact } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
-import { badge, button, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { HOME_PATH } from "../places-route";
+import { badge, button, iconButton, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { FINGER_PRESS, PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -52,7 +53,7 @@ const OVER_PANEL = 16;
 const LAYOUT = {
   phone: {
     width: 374,
-    pad: [6, 6, 4, 6],
+    pad: [8, 12, 8, 12],
     gap: 4,
     card: { picture: 64, room: 10 },
     state: { letters: PLATE_LETTERS.phone.line, icon: 13, height: { castle: 18, army: 32 } },
@@ -129,7 +130,7 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
   const caption = column(
     [
       text(name, title, TONE.ink, { lines, align: "center", width: captionWidth, shrink: true }),
-      stateLine(skin, captionWidth, stateHeight, screen),
+      state !== name && stateLine(skin, captionWidth, stateHeight, screen),
     ],
     { width: captionWidth, align: "center" },
   );
@@ -143,7 +144,7 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
     height,
     press: pick,
     voice: "click",
-    label: [name, !isHeld && words.cosmetics.locked, state].filter(Boolean).join(", "),
+    label: [name, !isHeld && words.cosmetics.locked, state !== name && state].filter(Boolean).join(", "),
     attributes: { ...attributes, "aria-pressed": String(picked) },
     body: [inside],
   });
@@ -300,7 +301,13 @@ const wardrobe = (
           ),
         ]
       : [
-          row([sections(view, screen.phone)], { width: inside }),
+          row(
+            [
+              column([sections(view, screen.phone)], { grow: 1 }),
+              screen.phone && iconButton(words.close, iconUrl("close"), () => links.open(HOME_PATH), { kind: "close" }),
+            ],
+            { width: inside, gap: layout.gap, align: "center" },
+          ),
           isCastle && row([ranks(view, screen.phone)], { width: inside }),
         ];
   const details =

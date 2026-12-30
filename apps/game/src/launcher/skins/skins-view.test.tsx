@@ -108,6 +108,8 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { REALM_RANKS } from "@/three/cosmetics/realm-skins";
 import { words } from "@/ui/design-system/kit/words";
 
+import { HOME_PATH } from "../places-route";
+import { stoodAt } from "@/testing/stood-at";
 import { ARMY_SKINS_PATH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { DEVICES_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
@@ -299,6 +301,7 @@ describe("the skins at the castle", () => {
     directory.games = [];
     const container = await open();
     expect(stood(container)).toBe("base");
+    expect(container.querySelector('[data-skin="wonder"]')?.textContent).toBe(words.cosmetics.states.wonder);
     expect(worn(container)).toBeUndefined();
     expect(standings(container)).toEqual({
       base: "owned",
@@ -772,4 +775,15 @@ describe("the skins at the castle", () => {
       { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN },
     ]);
   });
+});
+
+it("insets the skin name and closes the phone wardrobe to Home", async () => {
+  directory.games = [];
+  shown = await openLauncherPage({ [COSMETICS_PATH]: <SkinsView /> }, { at: COSMETICS_PATH, width: 390, height: 844 });
+  const container = shown.page;
+  const panel = container.querySelector<HTMLElement>("[data-skins]")!;
+  expect(stoodAt(panel.querySelector("h2")!).left - stoodAt(panel).left).toBeGreaterThanOrEqual(10);
+  const close = panel.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!;
+  await act(async () => close.click());
+  expect(container.querySelector("[data-where]")?.textContent).toBe(HOME_PATH);
 });

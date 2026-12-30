@@ -37,7 +37,9 @@ const stats = (army: Partial<ArmyView>) => {
     oaths: null,
     close: () => {},
   } as const;
-  const drawn = drawPart(LOOK, armyPanel(view, { look: LOOK, width: 380, height: 700 }));
+  const panel = armyPanel(view, { look: LOOK, width: 380, height: 700 });
+  if (army.stamina) expect(picturesOf(panel)).toContain(iconUrl("stamina"));
+  const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
   return drawn.surface.querySelector('[data-army-step="stats"]')!;
 };

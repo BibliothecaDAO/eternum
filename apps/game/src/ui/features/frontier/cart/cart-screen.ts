@@ -30,6 +30,7 @@ export const cartSheet = (
 ): UiBox =>
   kitOf(look).frame({
     title: words.cart.title,
+    context: look.phone ? text(words.cart.title, look.type.strong, look.tone.gold) : undefined,
     closing: { label: words.close, close },
     width,
     maxHeight: height,

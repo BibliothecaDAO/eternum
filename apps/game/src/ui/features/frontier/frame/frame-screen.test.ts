@@ -9,7 +9,7 @@ import { FigureRoll } from "@/three/ui/figure-roll";
 import { useFrame } from "./use-frame";
 import { picturesOf } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { courtArt, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
@@ -211,24 +211,27 @@ const openSlot = (id: number): OpenSlotView => ({
   kind: "open",
   key: `slot-${id}`,
   tip: words.startsOn(`Army ${id}`, "7/150", false),
-  stamina: { current: 7, max: 150, perExplore: 30 },
   oaths: [],
   keptOaths: 0,
   lit: false,
   deploy: () => {},
 });
 
-it.each(["phone", "desktop"])("shows full and half stamina before deploying on %s", (form) => {
-  const slots = [150, 75].map((current, i) => ({
-    ...openSlot(i + 1),
-    stamina: { current, max: 150, perExplore: 30 },
-  }));
+it.each(["phone", "desktop"])("shows stamina only on deployed armies on %s", (form) => {
+  const slots = [
+    ...[150, 75].map((current, i) => ({
+      ...army(i + 1),
+      stamina: { current, max: 150, perExplore: 30 },
+    })),
+    openSlot(3),
+  ];
   const drawn =
     form === "phone"
       ? drawPart(phoneLook, armyRow(phoneLook, slots, 360))
       : drawPart(look, armiesAtTheFoot(look, slots, 720));
   clear = drawn.clear;
-  const bars = [...drawn.surface.querySelectorAll("button [aria-valuenow]")];
+  expect(drawn.surface.textContent).toContain(words.deployWord);
+  const bars = [...drawn.surface.querySelectorAll("[aria-valuenow]")];
   expect(bars.map((bar) => [bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")])).toEqual([
     ["150", "150"],
     ["75", "150"],
@@ -258,11 +261,6 @@ it.each([
     expect(first.x).toBeCloseTo(width - last.x - last.width);
     for (const token of nonEmpty(tokens)) {
       const parts = flat(token);
-      const diamond = parts.find(({ node }) => node.kind === "image" && node.url === courtArt.DEPLOY);
-      if (slotOf === openSlot) {
-        const bar = parts.find(({ node }) => node.element?.attributes?.["aria-valuenow"]);
-        expect(bar!.y).toBeGreaterThan(diamond!.y + diamond!.height);
-      }
       for (const part of nonEmpty(parts))
         expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
     }

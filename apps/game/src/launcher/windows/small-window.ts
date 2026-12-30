@@ -41,7 +41,7 @@ export const smallWindow = ({
   dialog: (size) => {
     const { phone, seated } = size;
     const width = seated ? size.width : widthIn(size, computerWidth);
-    const maxHeight = seated ? size.height : size.height - PAGE_HEIGHT_MARGIN;
+    const maxHeight = seated || !phone ? size.height : size.height - PAGE_HEIGHT_MARGIN;
     const inside = width - 2 * appLook().skin.window.inside;
     return frame({
       ...options,

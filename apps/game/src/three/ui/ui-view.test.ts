@@ -650,7 +650,6 @@ it("fades a list's own marks at each end that hides something, and at no other",
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
     image: (_x, _y, _node, { fade }) => {
-      if (fade) expect(fade.after).toBeLessThanOrEqual(12);
       if (fade) ends.push(`${fade.before > 0 ? "top" : ""}${fade.after > 0 ? "foot" : ""}`);
     },
   };
@@ -886,4 +885,15 @@ it("refreshes only the fixed map and its press targets", () => {
   surface.querySelector("button")!.click();
   expect(press.mock.calls).toEqual([["after"]]);
   expect(screen).toHaveBeenCalledOnce();
+});
+
+it.each([
+  [200, 12],
+  [600, 30],
+  [900, 36],
+])("fades the last row in a %ipx viewport", (height, expected) => {
+  view.show(() => column([image("/mark.png", 40), column([], { height: 1000 })], { width: 300, height, scroll: {} }));
+  const fades: number[] = [];
+  view.draw({ ...NOTHING_DRAWN, image: (_x, _y, _node, { fade }) => fades.push(fade!.after) });
+  expect(fades).toEqual([expected]);
 });

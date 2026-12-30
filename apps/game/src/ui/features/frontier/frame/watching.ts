@@ -20,6 +20,7 @@ export interface ViewerView {
   waiting?: boolean;
   open?: boolean;
   press?: () => void;
+  home?: () => void;
   panel: ViewerPanel | null;
 }
 
@@ -61,6 +62,11 @@ export const viewerChip = (look: HudLook, view: ViewerView): UiBox => {
             align: "center",
           }),
   });
+  if (view.home)
+    return row(
+      [chip, kitOf(look).button(words.launcherVictory.home, view.home, { iconUrl: iconUrl("exit"), size: "small" })],
+      { gap: 6, align: "center" },
+    );
   if (!waiting) return chip;
   return { ...chip, element: { ...chip.element!, attributes: { ...chip.element?.attributes, "aria-busy": "true" } } };
 };

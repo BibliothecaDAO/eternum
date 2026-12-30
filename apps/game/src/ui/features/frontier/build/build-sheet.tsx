@@ -163,7 +163,7 @@ export const BuildSheet = ({
       return { adds: formatShort(effect.adds, { signed: true }), targets };
     }
     if (effect.kind !== "raises") return {};
-    if (category === BuildingType.Pasture) return { adds: formatBps(rules.petBps) };
+    if (category === BuildingType.Pasture) return { adds: formatBps(rules.petBps), targets: "pets" };
     const raised = { col: plot.col, row: plot.row, category };
     const targets = rules.gains.flatMap(({ place, building }) => {
       const store = place === category && storeMadeBy(building);

@@ -391,6 +391,7 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
 });
 
 it("keeps Guide and Leave game inside Settings on desktop", async () => {
+  vi.stubGlobal("innerHeight", 900);
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -403,6 +404,11 @@ it("keeps Guide and Leave game inside Settings on desktop", async () => {
     ({ textContent }) => textContent,
   );
   expect(offered).toContain(wordTable.settings.leaveGame);
+  const settings = surfaceNamed(wordTable.settingsWord)!;
+  const shortcuts = [...settings.querySelectorAll("button")].find(
+    (button) => button.textContent === words.settings.shortcuts,
+  )!;
+  expect(stoodAt(shortcuts).foot).toBeLessThan(stoodAt(settings.querySelector("a")!).top);
   expect(surfaceNamed(wordTable.settingsWord)!.querySelector("a")?.textContent).toBe(words.profile.guide);
 });
 
@@ -511,6 +517,10 @@ it("tells a spectator on a phone that they are spectating, where a player's purs
     overrideSpectateIntent(true);
     await act(async () => useUIStore.setState({ isSpectating: true }));
     expect(spectatingChip()).not.toBeNull();
+    expect(host.querySelector<HTMLButtonElement>("[data-realm-mark]")?.disabled).toBe(true);
+    expect(
+      [...host.querySelectorAll("button")].some((button) => button.textContent === words.launcherVictory.home),
+    ).toBe(true);
   } finally {
     await chooseLanguage("en");
     overrideSpectateIntent(false);
