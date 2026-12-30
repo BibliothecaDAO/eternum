@@ -106,7 +106,7 @@ export const useTransferOrder = (
     if (amount > most) setAmount(most);
     if (confirmed !== null && confirmed.signature !== snapshot && !sending) {
       setConfirmed(null);
-      setRefusal(transferChange(confirmed.outcome, state, confirmed.sent, false));
+      setRefusal(transferChange(confirmed.outcome, state, confirmed.sent, false, words.transferTroops));
     }
   }, [amount, confirmed, most, sending, snapshot, state]);
 
@@ -115,7 +115,7 @@ export const useTransferOrder = (
     const fresh = read(getBlockTimestamp().currentDefaultTick);
     if (fresh.most < sent || snapshotOf(fresh) !== snapshot) {
       setConfirmed(null);
-      setRefusal(transferChange(outcome, fresh, sent, false));
+      setRefusal(transferChange(outcome, fresh, sent, false, words.transferTroops));
       return;
     }
     if (hasTransferLoadout(outcome.ends) && !isConfirming) {
@@ -145,12 +145,16 @@ export const useTransferOrder = (
       if (applied !== null) onClose();
     } catch (error) {
       setConfirmed(null);
-      const notice = isTransferOutcomeRefusal(error) ? transferRefusal(error, sent, false, tapped.label) : undefined;
+      const notice = isTransferOutcomeRefusal(error)
+        ? transferRefusal(error, sent, false, words.transferTroops, tapped.label)
+        : undefined;
       const latest = notice ? read(getBlockTimestamp().currentDefaultTick) : undefined;
       setRefusal(
-        latest && snapshotOf(latest) !== snapshot ? transferChange(outcome, latest, sent, false) : (notice ?? null),
+        latest && snapshotOf(latest) !== snapshot
+          ? transferChange(outcome, latest, sent, false, words.transferTroops)
+          : (notice ?? null),
       );
-      if (!notice) handleTransferFailure(error, words.transferTroops.failed, onClose);
+      if (!notice) handleTransferFailure(error, words.transferTroops.failed, words.transferTroops.noAnswer, onClose);
     }
   };
 

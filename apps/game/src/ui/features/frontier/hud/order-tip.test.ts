@@ -17,6 +17,7 @@ const tip = (
     short: Short;
     food: { wheat: number; fish: number };
     byRealm: boolean;
+    merges: boolean;
     guardGrowth: number;
     ambush: AmbushingFoes;
     site: Parameters<typeof orderTip>[0]["site"];
@@ -41,7 +42,8 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line([step(ActionType.Move), step(ActionType.Explore)])).toBe("Explore");
     expect(line([step(ActionType.Move), step(ActionType.Move, 1), step(ActionType.Move, 1)])).toBe("Move");
     expect(line([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("Attack");
-    expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(words.transferTroops.title);
+    expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(words.troopTransfer.send);
+    expect(line([step(ActionType.Move), step(ActionType.Help)], { merges: true })).toBe(words.transferTroops.title);
     expect(line([step(ActionType.Move), step(ActionType.EnterDepth)])).toBe(words.spire.order);
   });
 

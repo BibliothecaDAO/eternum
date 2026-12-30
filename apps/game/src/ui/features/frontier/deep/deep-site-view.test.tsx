@@ -411,12 +411,12 @@ describe("a Deep site's card", () => {
     expect(send).toHaveBeenCalledOnce();
     if (status === "unanswered") {
       expect(document.querySelector("[data-deep-transfer]")).toBeNull();
-      expect(warning).toHaveBeenCalledWith(words.transferTroops.noAnswer);
+      expect(warning).toHaveBeenCalledWith(words.deep.transfer.noAnswer);
     } else {
       expect(labels([words.deep.guardAmount(1)])[0]?.disabled).toBe(false);
     }
-    expect(text().includes(words.transferTroops.changed)).toBe(status === "outcome");
-    if (status === "source ends") expect(text()).toContain(words.transferTroops.sourceNowEnds(1));
+    expect(text().includes(words.deep.transfer.changed)).toBe(status === "outcome");
+    if (status === "source ends") expect(text()).toContain(words.deep.transfer.sourceNowEnds(1));
     if (status === "refused") expect(failed).toHaveBeenCalledWith(error, words.deep.orderFailed);
     else expect(failed).not.toHaveBeenCalled();
     failed.mockRestore();
@@ -438,7 +438,7 @@ describe("a Deep site's card", () => {
       act(() => labels([words.deep.addGuard])[0]!.click());
       await act(async () => labels([words.deep.guardAmount(1)])[0]!.click());
       expect(send).toHaveBeenCalledOnce();
-      expect(text()).toContain(refreshed ? words.deep.slotTaken : words.transferTroops.slotNowHeld);
+      expect(text()).toContain(refreshed ? words.deep.slotTaken : words.deep.transfer.slotNowHeld);
       expect(failed).not.toHaveBeenCalled();
     } finally {
       failed.mockRestore();
@@ -456,7 +456,7 @@ describe("a Deep site's card", () => {
     current = { ...current, target: { ...current.target, count: 300 } };
     await act(async () => press.click());
     expect(send).not.toHaveBeenCalled();
-    expect(text()).toContain(words.transferTroops.slotNowHeld);
+    expect(text()).toContain(words.deep.transfer.slotNowHeld);
     expect(labels([words.deep.reinforceAmount(1)])[0]?.disabled).toBe(false);
   });
 
@@ -481,7 +481,7 @@ describe("a Deep site's card", () => {
     });
     if (when === "press") loseTroops();
     await act(async () => labels([words.deep.guardAmount(1150)])[0]!.click());
-    expect(text()).toContain(words.transferTroops.sourceNowEnds(1100));
+    expect(text()).toContain(words.deep.transfer.sourceNowEnds(1100));
     expect(send).toHaveBeenCalledTimes(when === "press" ? 0 : 1);
   });
 
@@ -506,7 +506,7 @@ describe("a Deep site's card", () => {
     current = { ...current, target: { ...current.target, count: 0, loadout: emptyTransferLoadout } };
     draw(props);
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
-    expect(text()).toContain(words.transferTroops.slotNowEmpty);
+    expect(text()).toContain(words.deep.transfer.slotNowEmpty);
     expect(send).not.toHaveBeenCalled();
   });
 

@@ -131,15 +131,31 @@ export function guardTheTake(army: TransferBody) {
   return { guard, expectation: outcome.expectation };
 }
 
-export function transferRefusal(reason: unknown, count: number, withdraw = false, recipient?: string) {
+type TransferReviewWords = {
+  sourceNowEnds: (count: number) => string;
+  changed: string;
+  noAnswer: string;
+  noTroops: (body: string, refused: boolean) => string;
+  slotNowEmpty?: string;
+  slotNowHeld?: string;
+  slot?: string;
+};
+
+export function transferRefusal(
+  reason: unknown,
+  count: number,
+  withdraw: boolean,
+  copy: TransferReviewWords,
+  recipient?: string,
+) {
   const message = contractReasonOf(reason) ?? "";
-  if (!withdraw && message.includes("transfer source now ends")) return words.transferTroops.sourceNowEnds(count);
-  if (message.includes("transfer slot is now empty")) return words.transferTroops.slotNowEmpty;
+  if (!withdraw && message.includes("transfer source now ends")) return copy.sourceNowEnds(count);
+  if (message.includes("transfer slot is now empty")) return copy.slotNowEmpty ?? copy.changed;
   if (message.includes("transfer slot now holds troops") || message.includes("slot belongs to another player"))
-    return words.transferTroops.slotNowHeld;
-  if (recipient && message.includes("target explorer is dead")) return words.transferTroops.noTroops(recipient, true);
+    return copy.slotNowHeld ?? copy.changed;
+  if (recipient && message.includes("target explorer is dead")) return copy.noTroops(recipient, true);
   if (message.includes("transfer source has no troops"))
-    return words.transferTroops.noTroops(withdraw ? words.transferTroops.slot : words.transferTroops.army, true);
+    return copy.noTroops(withdraw ? (copy.slot ?? words.deep.transfer.slot) : words.transferTroops.army, true);
   if (
     message.includes("transfer source no longer ends") ||
     message.includes("transfer loadout changed") ||
@@ -147,16 +163,16 @@ export function transferRefusal(reason: unknown, count: number, withdraw = false
     message.includes("transfer source now ends") ||
     message.includes("target explorer is dead")
   )
-    return words.transferTroops.changed;
+    return copy.changed;
 }
 
-export function handleTransferFailure(error: unknown, failed: string, close: () => void) {
+export function handleTransferFailure(error: unknown, failed: string, noAnswer: string, close: () => void) {
   if (error instanceof ActionRefusedError || isDefinitelyNotApplied(error)) {
     toast.failed(error, failed);
     return;
   }
   close();
-  toast.warning(words.transferTroops.noAnswer);
+  toast.warning(noAnswer);
 }
 
 export const isTransferOutcomeRefusal = (error: unknown) =>
@@ -181,16 +197,16 @@ export function transferChange(
   fresh: TransferRead,
   sent: number,
   withdrawing: boolean,
+  copy: TransferReviewWords,
 ) {
   if (fresh.source.count === 0)
-    return words.transferTroops.noTroops(withdrawing ? words.transferTroops.slot : words.transferTroops.army, true);
-  if (fresh.target.kind === "army" && fresh.target.count === 0)
-    return words.transferTroops.noTroops(fresh.armyLabel, true);
+    return copy.noTroops(withdrawing ? (copy.slot ?? words.deep.transfer.slot) : words.transferTroops.army, true);
+  if (fresh.target.kind === "army" && fresh.target.count === 0) return copy.noTroops(fresh.armyLabel, true);
   const previous = reviewed.expectation;
   const next = troopTransferOutcome(fresh.source, fresh.target, Math.min(sent, fresh.most)).expectation;
   if (!withdrawing && !previous.expected_source_ends && next.expected_source_ends)
-    return words.transferTroops.sourceNowEnds(fresh.source.count);
+    return copy.sourceNowEnds(fresh.source.count);
   if (fresh.target.kind === "deep-slot" && previous.expected_target_empty !== next.expected_target_empty)
-    return next.expected_target_empty ? words.transferTroops.slotNowEmpty : words.transferTroops.slotNowHeld;
-  return words.transferTroops.changed;
+    return next.expected_target_empty ? (copy.slotNowEmpty ?? copy.changed) : (copy.slotNowHeld ?? copy.changed);
+  return copy.changed;
 }

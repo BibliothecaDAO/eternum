@@ -931,6 +931,20 @@ const DEEP_WORDS = {
   siteSettling: "Settling",
   syncing: `Loading the ${DEEP}…`,
   orderFailed: `Could not send ${DEEP} order.`,
+  transfer: {
+    sending: "Sending…",
+    slot: "your slot",
+    sourceNowEnds: (count: number) =>
+      `Not sent: the army now holds ${formatExact(count)}, so this would send them all.`,
+    slotNowEmpty: "Not sent: your slot is empty now.",
+    slotNowHeld: "Not sent: your slot holds troops now.",
+    changed: "Not sent: an army or guard changed. Check it again.",
+    noAnswer: "No answer yet. Check the army before sending again.",
+    noTroops: (body: string, refused: boolean) =>
+      refused
+        ? `Not sent: ${body} has no troops left.`
+        : `${body[0]?.toUpperCase()}${body.slice(1)} has no troops left.`,
+  },
   purpose: {
     foundation: `Raises ${FACTION.one} Progress while guarded.`,
     core: "Pays Essence by guards.",
@@ -1579,32 +1593,34 @@ const FREE = "Free";
 /** Default army names: "Army" and its place. */
 const ARMY = "Army";
 
+const MERGE_TROOPS = "Merge troops";
+
 const TRANSFER_TROOPS = {
-  title: "Send troops",
+  title: MERGE_TROOPS,
   waiting: "Loading army details…",
-  merge: "Send all",
-  mergeQuestion: (count: number, army: string) => `Send all ${formatExact(count)} to ${army}?`,
+  merge: MERGE_TROOPS,
+  mergeQuestion: (count: number, army: string) => `Merge all ${formatExact(count)} into ${army}?`,
   ends: "Not transferred",
   oaths: (names: string) => `Oaths: ${names}`,
   stamina: (level: number) => `Stamina level ${formatExact(level)}`,
   oathReady: "Oath ready on this army: swear it before troops join.",
-  sourceNowEnds: (count: number) => `Not sent: the army now holds ${formatExact(count)}, so this would send them all.`,
-  slotNowEmpty: "Not sent: your slot is empty now.",
-  slotNowHeld: "Not sent: your slot holds troops now.",
-  changed: "Not sent: an army or guard changed. Check it again.",
-  noAnswer: "No answer yet. Check the army before sending again.",
+  sourceNowEnds: (count: number) =>
+    `Not merged: the army now holds ${formatExact(count)}, so this would merge them all.`,
+  changed: "Not merged: an army changed. Check it again.",
+  noAnswer: "No answer yet. Check the army before merging again.",
   deepSite: "Use the site’s Guard or Withdraw order.",
   army: "this army",
-  slot: "your slot",
   noTroops: (body: string, refused: boolean) =>
-    refused ? `Not sent: ${body} has no troops left.` : `${body[0]?.toUpperCase()}${body.slice(1)} has no troops left.`,
-  amount: (from: string, to: string) => `Troops ${from} sends to ${to}`,
-  pick: "Pick how many to send",
-  move: (count: number) => `Send ${formatAmount(count)}`,
-  sending: "Sending…",
+    refused
+      ? `Not merged: ${body} has no troops left.`
+      : `${body[0]?.toUpperCase()}${body.slice(1)} has no troops left.`,
+  amount: (from: string, to: string) => `Troops ${from} merges into ${to}`,
+  pick: "Pick how many to merge",
+  move: (count: number) => `Merge ${formatAmount(count)}`,
+  sending: "Merging…",
   cap: (cap: number) => `An army holds at most ${formatAmount(cap)}.`,
   unalike: (picked: string, tapped: string) => `${picked} and ${tapped} hold different troops`,
-  failed: "Could not send troops.",
+  failed: "Could not merge troops.",
 } as const;
 /** Troops raised from the realm's stock into its army beside it (the realm selected, the army right-clicked). */
 const REINFORCE = {
@@ -3033,6 +3049,7 @@ const ASPECT_STEP_WORDS = {
 
 const TROOP_TRANSFER_WORDS = {
   title: "Transfer Troops & Relics",
+  send: "Send troops",
   troops: "Transfer Troops",
   relics: "Transfer Relics",
   failed: "The transfer failed.",

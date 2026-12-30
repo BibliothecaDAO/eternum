@@ -321,7 +321,7 @@ describe("a full modal opened from the map", () => {
     proveTask(
       liveMapBrowser({
         page: () =>
-          `<p>Right-click · ${wordAt("transferTroops.title")}</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
+          `<p>Right-click · ${wordAt("troopTransfer.send")}</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
       }),
       "blitz-transfer",
     );
