@@ -37,7 +37,7 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
   return feedFrame(view, space, [feedBody(view, { ...space, height })]);
 };
 
-export const feedBody = (view: FeedView, { width, height, look }: FrameSpace): UiBox => {
+const feedBody = (view: FeedView, { width, height, look }: FrameSpace): UiBox => {
   const lenses = view.lens && lensTabs(view.lens, look);
   const room = height - (lenses ? heightWithin(lenses, width) + LENS_GAP : 0);
   return column([lenses, storiesOf(view, look, room)], { gap: LENS_GAP });
