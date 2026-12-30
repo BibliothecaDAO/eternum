@@ -35,11 +35,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const EXPIRES_IN_MS = 20_000;
 
 /** The Worker over `storage`, kept from an earlier start when it has one. */
-const startOver = async (storage: string, clockOffset = 0) =>
+const startOver = async (storage: string, clockTime?: number) =>
   startWorker({
     bundle,
     storage,
-    clockOffset,
+    clockTime,
     vapid: await vapidKeys(),
     outbound: () => new Response(null, { status: 599 }),
   });
@@ -107,7 +107,7 @@ it("deletes a room's messages at thirty days without another message: on its nex
   ageMessages(file, [now - 31 * DAY_MS, now - CHAT_RETENTION_MS + EXPIRES_IN_MS, now - 7 * DAY_MS]);
 
   const clock = testClock([{ binding: "CHAT_ROOM", name: GLOBAL }]);
-  worker = await clock.start((clockOffset) => startOver(storage, clockOffset));
+  worker = await clock.start((clockTime) => startOver(storage, clockTime));
   try {
     const history = (await (
       await worker.mf.dispatchFetch(`${ORIGIN}/api/chat/world?zoneId=${encodeURIComponent(GLOBAL)}`, {
@@ -162,7 +162,7 @@ it("deletes an inbox's old messages inside a thread that goes on, recounts its u
   ]);
 
   const clock = testClock([reader, writer].map(({ realmsId }) => ({ binding: "CHAT_INBOX" as const, name: realmsId })));
-  worker = await clock.start((clockOffset) => startOver(storage, clockOffset));
+  worker = await clock.start((clockTime) => startOver(storage, clockTime));
   try {
     const namespace = await worker.mf.getDurableObjectNamespace("CHAT_INBOX");
     const readerInbox = namespace.get(namespace.idFromName(reader.realmsId)) as unknown as Pick<
@@ -270,7 +270,7 @@ it("gives chat written before retention existed its thirty days at the deploy's 
     { binding: "CHAT_ROOM", name: GLOBAL },
     ...[writer, reader].map(({ realmsId }) => ({ binding: "CHAT_INBOX" as const, name: realmsId })),
   ]);
-  worker = await clock.start((clockOffset) => startOver(storage, clockOffset));
+  worker = await clock.start((clockTime) => startOver(storage, clockTime));
   try {
     expect((await keepRetention(worker, "ChatRoom", [roomId], "not-the-operator")).status).toBe(401);
     expect((await keepRetention(worker, "ChatRoom", ["not-an-object"])).status).toBe(400);

@@ -35,7 +35,6 @@ import {
   migrationStatements,
   newStorage,
   ORIGIN,
-  pause,
   startWorker,
   testClock,
   vapidKeys,
@@ -389,7 +388,7 @@ const createHarness = async (level: "off" | "important" | "all") => {
     /** The Topic each push was kept under at the push service: a newer push of the Topic replaces a waiting one. */
     topics: [] as (string | null)[],
     bodies: [] as ArrayBuffer[],
-    stalledEndpoint: null as string | null,
+    respond: () => Promise.resolve(),
     /** Each push the phones received, opened: every test device shares the first one's keys. */
     notifications: async () =>
       (await Promise.all(push.bodies.map((body) => device.open(body)))).map(
@@ -404,10 +403,10 @@ const createHarness = async (level: "off" | "important" | "all") => {
   };
   const vapid = await vapidKeys();
   const { credentials } = await apnsKey();
-  const startOnTheClock = (clockOffset: number) =>
+  const startOnTheClock = (clockTime: number) =>
     startWorker({
       bundle,
-      clockOffset,
+      clockTime,
       storage,
       vapid,
       apns: credentials,
@@ -425,8 +424,7 @@ const createHarness = async (level: "off" | "important" | "all") => {
           push.times.push(clock.now());
           push.endpoints.push(url.href);
           push.topics.push(request.headers.get("topic"));
-          if (url.href === push.stalledEndpoint)
-            return pause(1500).then(() => new Response(null, { status: push.status }));
+          await push.respond();
           return new Response(null, { status: push.status });
         }
         if (url.href.startsWith(APNS_DEVICE)) {
@@ -881,8 +879,7 @@ describe.concurrent("shard notifications", () => {
       await worker.runCron();
       await clock.waitFor(() => push.received.length > 0, 15_000);
       expect(push.received).toEqual([201]);
-      expect(push.times[0]).toBeGreaterThanOrEqual(opensAt);
-      expect(push.times[0]).toBeLessThan(opensAt + 1000);
+      expect(push.times).toEqual([opensAt]);
       expect(await push.words()).toEqual([
         expect.stringMatching(/^Day 2 is open \/ Frontier: day ends at \d\d:\d\d UTC\.$/),
       ]);
@@ -1072,16 +1069,20 @@ describe.concurrent("shard notifications", () => {
     return players;
   };
 
-  it.sequential("Day open reaches 101 devices in seconds while one endpoint stalls", async () => {
+  it.sequential("Day open reaches 101 devices at opening while the first response is pending", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
     try {
       const players = await addDayOpenPlayers(worker, 100);
       herald.state.members.push(...players.map((player) => player.account));
-      push.stalledEndpoint = players[0]!.endpoint;
+      let releaseFirst: () => void;
+      push.respond = async () => {
+        if (push.endpoints.length === 1) await new Promise<void>((resolve) => (releaseFirst = resolve));
+        else if (push.endpoints.length === 101) releaseFirst();
+      };
       const opensAt = openSoon(herald, 15);
       await worker.runCron();
-      await clock.waitFor(() => push.endpoints.length === 101, 20_000);
-      expect(push.times.every((time) => time >= opensAt && time < opensAt + 5000)).toBe(true);
+      await clock.advance(opensAt - clock.now());
+      expect(push.times).toEqual(Array(101).fill(opensAt));
       await clock.advance(polls(3));
       expect(new Set(push.endpoints).size).toBe(101);
       expect(push.endpoints).toHaveLength(101);
@@ -1109,8 +1110,7 @@ describe.concurrent("shard notifications", () => {
         await clock.waitFor(() => push.endpoints.includes(late!.endpoint), 12_000);
         expect(push.endpoints.filter((endpoint) => endpoint === late!.endpoint)).toHaveLength(1);
         const attempt = push.endpoints.indexOf(late!.endpoint);
-        expect(push.times[attempt]).toBeGreaterThanOrEqual(nextOpensAt);
-        expect(push.times[attempt]).toBeLessThan(nextOpensAt + 1000);
+        expect(push.times[attempt]).toBe(nextOpensAt);
       } finally {
         await worker.dispose();
       }
