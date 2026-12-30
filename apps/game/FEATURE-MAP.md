@@ -41,11 +41,10 @@ opens Deploy on its slot and picks another troop.
 
 `--steps lab-actions` checks each Explore, Move, Upgrade and Build sends its command once and shows the result.
 
-Frontier's Veil boss: while the map shows the Veil, a bar under the top row says the boss's points of the day. Tap the
-boss to see the forecast for the selected army or the only one beside it. With neither, compare today's troops, power
-and Fragments to their maximum. Tap the boss name with "?" to expand the rules and comparison in the same card. Once
-beaten, a badge above the armies (between the armies and the minimap on a computer) names the power won and the time it
-lasts. `--steps lab-veil-boss` plays all of it.
+Frontier's Veil boss: tap the boss to see its points and the forecast for the selected army or the only one beside it.
+With neither, compare today's troops, power and Fragments to their maximum. Tap the boss name with "?" to expand the
+rules and comparison in the same card. Once beaten, a badge above the armies (between the armies and the minimap on a
+computer) names the power won and the time it lasts. `--steps lab-veil-boss` plays all of it.
 
 Frontier's donkeys carry wheat or labor that will not fit in storage. Tap the red donkey timer to see what waits and
 when it is lost. In **Realm**, pan south past the gate to see the loaded pair. They leave when nothing remains.
@@ -568,23 +567,24 @@ boots the map again, its labels and plates as they were (`/lab/game?scenario=fro
 `playtest --steps lab-reenter`). A loading picture on the way to home says **Going home**. Orders go from the map as in
 Blitz: hover a tile for its order, right-click to give it. On a phone, the day and time left beside the stores open
 **Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat** and the crown marked **Menu**.
-Opening Menu, a panel or an order hides the army slots until it closes. On a phone, tap your army on the map or in the
-roster to select it for orders. Tap the selected army again to open its card. The card offers **Show Spire** when away
-from the gate. **Menu** also reaches Research, Season and Shop. On the map and in the Realm, the phone strip shows
-Essence, Labor, Wheat and Fragments above the home troops. Producing stores show their rates per minute on both screens.
-Press the strip to open the full Realm card. In the Realm, press a pulsing hexagon to choose a free plot. A sheet opens
-above the foot. Drag the top edge down to close it. Long lists scroll inside the sheet. Any screen held sideways below
-the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left,
-the rest in one column at the right, a sheet in that column. An upright tablet centers the day between stock and troops
-on one row, with the Tracker at the top left. Realm and the current layer sit at the bottom left, with Chat and Feed at
-bottom right. The map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, checked against the
-shared map minimum. Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the
-castle’s reach fits the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a
-game's own only where its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a
-time, on both (`frontier/hud/one-panel.ts`): a page or sheet the HUD opens, the card of what the map selected, or the
-deploy order; the one opened last stands alone and puts the others away, so no panel opens over another. A detail opened
-from a page (a Research row's sheet, a realm on the Season's board) stands in the page's place, and its cross returns to
-the page. Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts it, its frame drawn by three.js
+Open **Menu** to replace the army slots with shortcuts. Press **Menu** again or tap outside to close it. Panels and
+orders also hide the army slots until closed. On a phone, tap your army on the map or in the roster to select it for
+orders. Tap the selected army again to open its card. The card offers **Show Spire** when away from the gate. **Menu**
+also reaches Research, Season and Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and
+Fragments above the home troops. Producing stores show their rates per minute on both screens. Press the strip to open
+the full Realm card. In the Realm, press a pulsing hexagon to choose a free plot. A sheet opens above the foot. Drag the
+top edge down to close it. Long lists scroll inside the sheet. Any screen held sideways below the desktop's width (a
+phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left, the rest in one column
+at the right, a sheet in that column. An upright tablet centers the day between stock and troops on one row, with the
+Tracker at the top left. Realm and the current layer sit at the bottom left, with Chat and Feed at bottom right. The
+map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, checked against the shared map minimum.
+Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the castle’s reach fits
+the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where
+its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a time, on both
+(`frontier/hud/one-panel.ts`): a page or sheet the HUD opens, the card of what the map selected, or the deploy order;
+the one opened last stands alone and puts the others away, so no panel opens over another. A detail opened from a page
+(a Research row's sheet, a realm on the Season's board) stands in the page's place, and its cross returns to the page.
+Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts it, its frame drawn by three.js
 (`/lab/kit/unified/frontier`, `frontier-army`), and Frontier's pages and sheets without the frame
 (`/lab/kit/hud/<state>`) on a desktop and a phone side by side.
 

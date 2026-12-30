@@ -1,6 +1,5 @@
 import { STORE_KINDS, isTroopStore } from "./stores";
 import { words } from "@/ui/design-system/kit/words";
-import { seenText, openFeed, pressChannel } from "@/testing/frontier/drawn-sheet";
 import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -134,28 +133,6 @@ it.each([1440, 390])("watches no page-wide change, at %i px, before and after Re
   expect(targets).not.toContain(document.body);
 });
 
-it("shows every aspect in the phone Feed opened from Chat and closes it with its own button", async () => {
-  viewport.set(390);
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  await renderHud();
-  await act(async () =>
-    shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
-  );
-  const page = () => document.querySelector('[data-kit-sheet][aria-label="Feed"]');
-  expect(page()).toBeNull();
-  await openFeed(host);
-  expect(page()).not.toBeNull();
-  const lenses = [...page()!.querySelectorAll('[aria-label="Show"] [role="tab"]')];
-  expect(
-    lenses.map((button) => [
-      button.getAttribute("aria-label") ?? seenText(button),
-      button.getAttribute("aria-selected"),
-    ]),
-  ).toEqual([[wordTable.events.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
-  await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-  expect(page()).toBeNull();
-});
-
 const openRealmCard = async () => {
   if (host.querySelector('[data-place-key="menu"]')) await pressPlace(wordTable.menu);
   const stores = host.querySelector<HTMLButtonElement>("[data-frame-realm]")!;
@@ -167,29 +144,23 @@ const openRealmCard = async () => {
   await act(async () => stores.click());
 };
 
-it.each([390, 820, 1440])("shares one toggle between Chat and Feed at %i px", async (width) => {
+const toggleChat = () =>
+  act(async () => host.querySelector<HTMLButtonElement>('[data-chat-strip], [data-place-key="chat"]')!.click());
+const chatPane = () => host.querySelector("[data-chat-pane]");
+
+it.each([390, 820, 1440])("opens Chat directly and restores the army dock at %i px", async (width) => {
   viewport.set(width);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  const panes = () =>
-    [...host.querySelectorAll("[data-chat-pane], [data-feed-pane]")].map((node) =>
-      node.hasAttribute("data-feed-pane") ? "feed" : "chat",
-    );
-  const toggle = () => host.querySelector<HTMLButtonElement>('[data-chat-strip], [data-place-key="chat"]')!;
   const armies = () => host.querySelector(`[role="navigation"][aria-label="${words.armies}"]`) !== null;
-  expect(panes()).toEqual([]);
+  expect(chatPane()).toBeNull();
   expect(armies()).toBe(true);
-  await openFeed(host);
+  await toggleChat();
   expect(armies()).toBe(width === 1440);
-  expect(panes()).toEqual(["feed"]);
-  expect(toggle().getAttribute("aria-expanded")).toBe("true");
-  await pressChannel(host, words.chatWord);
-  expect(panes()).toEqual(["chat"]);
-  expect(armies()).toBe(width === 1440);
-  await pressChannel(host, words.events.feed);
-  await act(async () => toggle().click());
-  expect(panes()).toEqual([]);
-  expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  expect(chatPane()).not.toBeNull();
+  expect(host.querySelector(`[aria-label="${words.events.feed}"]`)).toBeNull();
+  await toggleChat();
+  expect(chatPane()).toBeNull();
   expect(armies()).toBe(true);
 });
 
@@ -283,11 +254,11 @@ it("gives a phone Realm beside one layer menu under its pill, whose presses swit
   await act(async () => surface.click());
   expect(window.location.pathname).toMatch(/\/map$/);
   expect(host.querySelector('section[aria-label="Realm"]')).toBeNull();
-  await openFeed(host);
-  expect(surfaceNamed("Feed")).not.toBeNull();
+  await toggleChat();
+  expect(chatPane()).not.toBeNull();
   await act(async () => realmButton().click());
   expect(window.location.pathname).toMatch(/\/hex$/);
-  expect(surfaceNamed("Feed")).toBeNull();
+  expect(chatPane()).toBeNull();
 });
 
 it("keeps the place the player stands in lit on a phone's bar while a page is open, and shuts its list on a change of view", async () => {
@@ -380,7 +351,7 @@ it.each([
   expect(surfaceNamed(title)).toBeNull();
 });
 
-it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {
+it("opens the phone Menu without a header and closes it with Escape or Menu", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -388,9 +359,7 @@ it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Me
   await pressPlace("Menu");
   expect(page()).not.toBeNull();
   expect(document.querySelector(".ui-sheet")).toBeNull();
-  await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-  expect(page()).toBeNull();
-  await pressPlace("Menu");
+  expect(page()!.querySelector(`button[aria-label="${words.close}"]`)).toBeNull();
   await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   expect(page()).toBeNull();
   await pressPlace("Menu");
@@ -493,14 +462,13 @@ it("closes the Season opened from Menu with system back, and the next back leave
 
 it("keeps one entry while the places swap pages, and one back closes the last", async () => {
   await enterFromAnotherPage();
-  await openFeed(host);
-  await pressChannel(host, words.chatWord);
+  await toggleChat();
   await fromMenu("Research");
   await pressPlace("Menu");
   await historySettles();
   expect(surfaceNamed("Menu")).not.toBeNull();
   await systemBack();
-  expect(["Feed", "Chat", "Research", "Menu"].map(surfaceNamed)).toEqual([null, null, null, null]);
+  expect([chatPane(), surfaceNamed("Research"), surfaceNamed("Menu")]).toEqual([null, null, null]);
   expect(window.location.pathname).toBe("/g/0x1ab9/1/map");
   await systemBack();
   expect(window.location.pathname).toBe("/before-the-game");
@@ -514,8 +482,8 @@ it("leaves no entry behind however often pages open and close", async () => {
     await pressSun();
     await closeFrame("Today");
     await fromMenu("Season");
-    await openFeed(host);
-    await closeFrame("Feed");
+    await toggleChat();
+    await toggleChat();
     await historySettles();
   }
   await systemBack();
@@ -572,7 +540,7 @@ it("opens chat on Global over the game when a mention's alert is pressed, the ga
   }
 });
 
-it("lets signed-out players read the Feed without opening the sign-in flow", async () => {
+it("keeps Enter from opening Chat or sign-in while signed out", async () => {
   identity.status = "anonymous";
   const requested = vi.fn();
   signIn.request = requested;
@@ -581,8 +549,6 @@ it("lets signed-out players read the Feed without opening the sign-in flow", asy
     await renderHud();
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
     expect([chatOpen(), document.querySelector("[data-chat-pane]")]).toEqual([false, null]);
-    await openFeed(host);
-    expect(surfaceNamed(words.events.feed)).not.toBeNull();
     expect(requested).not.toHaveBeenCalled();
     expect(chatOpen()).toBe(false);
   } finally {

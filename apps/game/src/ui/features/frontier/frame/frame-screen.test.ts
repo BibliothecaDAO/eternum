@@ -57,7 +57,6 @@ const EMPTY: FrameGroups = {
   visitors: null,
   switch: null,
   places: null,
-  boss: null,
   watching: null,
   armies: null,
   tray: null,
@@ -578,7 +577,6 @@ describe("the Veil boss on the frame", () => {
       ...desktop.groups,
       switch: null,
       armies: ({ width }) => armyRow(phoneLook, [1, 2, 3, 4, 5, 6].map(army), width),
-      boss: ({ width }) => ({ ...standing("boss", 56), width }),
       power: () => standing("power", 46),
     },
   };
@@ -588,36 +586,10 @@ describe("the Veil boss on the frame", () => {
     return (label: string) => drawn.surface.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
   };
 
-  it("puts its bar at the top of a phone and the beaten boss's power right above the armies", () => {
+  it("puts the beaten boss's power right above the armies", () => {
     const named = drawnAt(phoneView, 390, 844);
-    expect(pageTop(named("boss"))).toBeLessThan(844 / 3);
     const powerFoot = pageTop(named("power")) + 46;
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
-  });
-
-  it.each([768, 820])("gives the lesson and the boss separate tablet columns at %i", (width) => {
-    const named = drawnAt(
-      {
-        ...phoneView,
-        form: "tablet",
-        partIn: (name) =>
-          name === "lesson" ? { build: (space) => ({ ...standing("lesson", 220), width: space.width }) } : null,
-      },
-      width,
-      1100,
-    );
-    const lesson = stoodAt(named("lesson"));
-    const boss = stoodAt(named("boss"));
-    expect(lesson.right - lesson.left).toBeGreaterThanOrEqual(350);
-    expect(boss.right - boss.left).toBeGreaterThanOrEqual(350);
-    expect(lesson.right).toBeLessThan(boss.left);
-    expect(lesson.top).toBe(boss.top);
-  });
-
-  it("takes the boss's bar off a phone while an army or a place is picked", () => {
-    expect(drawnAt(phoneView, 360, 590)("boss")).not.toBeNull();
-    for (const picked of ["army", "place"] as const)
-      expect(drawnAt({ ...phoneView, picked }, 360, 590)("boss")).toBeNull();
   });
 
   it("puts the beaten boss's power above the minimap and map controls on a computer", () => {
@@ -709,11 +681,11 @@ describe("a group's one line in the table of seats", () => {
       const line = form === "phone" ? 1 : 0;
       const seats: HudSeats = {
         ...HUD_SEATS,
-        ...seatedAs(form, "boss", { at: "top", line, when: "always" }),
+        ...seatedAs(form, "clock", { at: "top", line, when: "always" }),
         stock: { ...HUD_SEATS.stock, [SIDE[form]]: { at: "topRight", line, when: "always" } },
         watching: { ...HUD_SEATS.watching, [SIDE[form]]: { at: "topLeft", line, when: "always" } },
       };
-      const across = (["watching", "boss", "stock"] as const).map(
+      const across = (["watching", "clock", "stock"] as const).map(
         (group) => placeOf(everythingOn(form), group, seats)!.across,
       );
       expect(across).toEqual(across.toSorted((one, other) => one - other));
@@ -732,7 +704,6 @@ describe("a group's one line in the table of seats", () => {
         );
       expect(shown("always")).toEqual(["nothing", "place", "army"]);
       expect(shown("picked")).toEqual(["place", "army"]);
-      expect(shown("nothingPicked")).toEqual(["nothing"]);
       expect(shown("armyPicked")).toEqual(["army"]);
       expect(shown("noArmyPicked")).toEqual(["nothing", "place"]);
     });

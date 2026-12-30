@@ -47,7 +47,6 @@ const MARKS_BESIDE_A_PANEL = 2;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
 const FILLS: ReadonlySet<HudGroup> = new Set([
-  "boss",
   "watching",
   "places",
   "armies",
@@ -62,7 +61,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
   "today",
 ]);
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
-  boss: 620,
   notice: RAIL,
   chat: DOCKED_CHAT.match,
   today: 352,

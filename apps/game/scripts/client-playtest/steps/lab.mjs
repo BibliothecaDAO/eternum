@@ -2060,7 +2060,9 @@ async function openTheVeilBoss(context) {
 
 function veilBossShown({ played }) {
   if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
-  if (!played.bar) return failed("The Veil must show the boss's points over the map", played);
+  if (played.bar) return failed("The Veil boss's points must stay off the map", played);
+  if (!played.state.text.includes(sharedWords.points.other))
+    return failed("The Veil boss's card must show its points", played);
   return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
     ? completed(played)
     : failed("The Veil boss must show its troops", played);

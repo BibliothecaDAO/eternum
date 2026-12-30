@@ -25,11 +25,11 @@ import { useBoonsToday } from "../day/boon-face";
 import { useDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
-import type { MapLayer, MapLayers } from "../hud/map-layers";
+import type { MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { armiesAtTheFoot } from "./army-slots";
-import { bossBar, powerBadge } from "./boss-marks";
+import { powerBadge } from "./boss-marks";
 import { footBar, layerMenu, placeDoors, placePlate } from "./places";
 import { realmCardView } from "./realm-card-view";
 import { realmCard, realmCardInside } from "./realm-card";
@@ -50,8 +50,6 @@ import { useTrayView } from "./use-tray-view";
 import { useViewerView, useVisitView } from "./use-watching";
 import { usePicked } from "./use-picked";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot } from "./watching";
-
-const VEIL: MapLayer = 1;
 
 interface FrontierFrameProps {
   rules: ExpeditionRules;
@@ -118,7 +116,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const sealed = useSealHolder(shown?.owner);
   const cart = useRealmCart(own);
   const boss = useVeilBoss(own);
-  const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
   const power = boss?.beaten && isMapView ? boss : null;
   const shop = own ? toggle("shop") : undefined;
 
@@ -223,7 +220,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           places: wide
             ? ({ width }) => placeDoors(bandLook, places, width)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
-          boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,
           armies: armySlots ? ({ width }) => armiesAtTheFoot(look, armySlots, width) : null,
           tray: tray ? ({ width }) => tray(look, width) : null,

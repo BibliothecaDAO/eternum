@@ -4,7 +4,6 @@ export type Picked = "nothing" | "place" | "army" | "foe";
 const SHOWS = {
   always: () => true,
   picked: (picked: Picked) => picked !== "nothing",
-  nothingPicked: (picked: Picked) => picked === "nothing",
   armyPicked: (picked: Picked) => picked === "army",
   noFoePicked: (picked: Picked) => picked !== "foe",
   noArmyPicked: (picked: Picked) => picked !== "army",
@@ -30,7 +29,6 @@ export const HUD_SEATS = {
   switch: { phone: null, tablet: seat("bottom", 0), computer: seat("bottomLeft", 0) },
   visitors: { phone: seat("topLeft", 2), computer: seat("topLeft", 2) },
   places: { phone: seat("bottom", 0), tablet: seat("top", 0), computer: seat("top", 0) },
-  boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topRight", 1), computer: seat("top", 1) },
   watching: { phone: seat("top", 4), computer: seat("top", 2) },
   minimap: { phone: null, computer: seat("bottomLeft", 1) },
   armies: { phone: seat("bottom", 1), computer: seat("bottom", 0) },
