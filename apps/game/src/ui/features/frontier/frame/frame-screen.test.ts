@@ -261,7 +261,7 @@ it.each([
   [DESKTOP_MIN_PX, 768],
   [1280, 1024],
   [1440, 900],
-])("keeps the gate and chat clear of lessons at %ix%i", (pixels, tall) => {
+])("keeps the gate, chat and wide panels clear of lessons at %ix%i", (pixels, tall) => {
   const scale = hudScaleFor(pixels, tall);
   const width = Math.floor(pixels / scale);
   const height = Math.floor(tall / scale);
@@ -284,6 +284,7 @@ it.each([
       expect(lesson.right).toBeLessThan(width / 3);
     } else {
       expect(lesson.left).toBeGreaterThan(box(words.hud.minimap).right);
+      expect(lesson.right).toBeLessThan(width - DESKTOP_RAIL.edge - DESKTOP_RAIL.wide);
       expect(lesson.left + lesson.right).toBeCloseTo(width);
     }
     drawn.clear();

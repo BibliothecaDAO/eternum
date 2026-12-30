@@ -513,7 +513,8 @@ const desktopFrame = (
     if (group === "armies" || group === "stock") return inner;
     if (group !== "lesson") return ON_A_COMPUTER[group] ?? railWidth;
     if (sideOf(seat) !== "middle") return RAIL;
-    return Math.min(620, inner - 2 * (DOCKED_CHAT.match + COLUMN_GAP));
+    const sideRoom = Math.max(DOCKED_CHAT.match, DESKTOP_RAIL.wide);
+    return Math.min(620, inner - 2 * (sideRoom + COLUMN_GAP));
   };
   const spaceOf = (each: Standing): GroupSpace => ({
     width: widthOfGroup(each),
