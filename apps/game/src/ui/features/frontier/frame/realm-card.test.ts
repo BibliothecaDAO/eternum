@@ -1,4 +1,7 @@
-import { dayMark } from "@/three/ui/ui-kit";
+import { courtArt, dayMark } from "@/three/ui/ui-kit";
+import type { UiImage, UiNode } from "@/three/ui/ui-node";
+import { cutOf, drawPicture } from "@/three/ui/ui-pen";
+import { picturesOf } from "@/testing/game-interface";
 import { stoodAt } from "@/testing/stood-at";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -16,6 +19,7 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
+import { compactMarkUrl } from "./silhouettes";
 import { storeCard } from "./store-card";
 import { stockStrip } from "./top-bar";
 import { realmCard, realmCardInside } from "./realm-card";
@@ -76,13 +80,20 @@ it.each([true, false])("shows amounts alone on the strip and the rates and walle
   const stores = STORE_KINDS.map((kind) => store(kind, 100, 6000, kind === "labor" ? 600 : 0));
   const view = realmCardView({ ...FACTS, stores }, style, new FigureRoll(() => true), undefined);
   const press = vi.fn();
-  const plate = drawPart(style, stockStrip(style, view, phone ? 280 : 1200, press));
+  const strip = stockStrip(style, view, phone ? 280 : 1200, press);
+  const compact = picturesOf(strip);
+  const expanded = picturesOf(realmCard(style, view, CARD_WIDTH, CARD_ROOM));
+  const plate = drawPart(style, strip);
   try {
     expect(plate.surface.querySelector('[data-store="lords"]')).toBeNull();
     for (const cell of nonEmpty([...view.stores, ...view.troops].filter((cell) => cell.key !== "lords"))) {
       const shown = plate.surface.querySelector<HTMLElement>(`[data-store="${cell.key}"]`)!;
       expect(shown.getAttribute("aria-label")).toBe(cell.label);
       expect(seenText(shown)).toBe(cell.value);
+      const mark = compactMarkUrl(cell.icon);
+      expect(mark).toMatch(/^data:image\/svg/);
+      expect(compact).toContain(mark);
+      expect(expanded).toContain(mark);
     }
     for (const button of nonEmpty(plate.surface.querySelectorAll("button"))) button.click();
     expect(press).toHaveBeenCalledTimes(phone ? 1 : 2);
@@ -91,6 +102,36 @@ it.each([true, false])("shows amounts alone on the strip and the rates and walle
     expect(card.cell("lords").textContent).toContain(words.realmCard.noAnswer);
   } finally {
     plate.clear();
+  }
+});
+
+it.each([280, 440])("backs each row of stock down to its lower edge at %i px", (width) => {
+  const style = hudLook("frontier", true);
+  const stores = STORE_KINDS.map((kind) => store(kind, 100));
+  const view = realmCardView({ ...FACTS, stores }, style, new FigureRoll(() => true), undefined);
+  const strip = stockStrip(style, view, width, vi.fn());
+  const bands = (node: UiNode): UiImage[] => {
+    if (node.kind === "box") return node.children.flatMap(bands);
+    return node.kind === "image" && node.url === courtArt.BAND ? [node] : [];
+  };
+  const rows = bands(strip);
+  expect(rows).toHaveLength(2);
+  const svg = new DOMParser().parseFromString(
+    decodeURIComponent(courtArt.BAND.split(",")[1]!),
+    "image/svg+xml",
+  ).documentElement;
+  const picture = {
+    naturalWidth: Number(svg.getAttribute("width")),
+    naturalHeight: Number(svg.getAttribute("height")),
+  };
+  for (const band of nonEmpty(rows)) {
+    const drawImage = vi.fn();
+    drawPicture({ drawImage } as unknown as CanvasRenderingContext2D, picture as HTMLImageElement, cutOf(band, 1));
+    const [, x, y, w, h] = drawImage.mock.calls[0]!;
+    expect(x).toBeLessThanOrEqual(0);
+    expect(x + w).toBeGreaterThanOrEqual(width);
+    expect(y).toBeLessThanOrEqual(0);
+    expect(y + h).toBeCloseTo(band.height);
   }
 });
 
