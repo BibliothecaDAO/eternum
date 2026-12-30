@@ -1,13 +1,10 @@
-import { readFileSync } from "node:fs";
+import english from "../../../packages/types/src/words/locales/en.json" with { type: "json" };
 
 export const SHORT_WORD_COPY_RULE = "words/no-short-copied-phrase";
 
 const SHORT_COPY_LENGTH = 8;
 const LONG_COPY_LENGTH = 12;
 
-const english = JSON.parse(
-  readFileSync(new URL("../../../packages/types/src/words/locales/en.json", import.meta.url), "utf8"),
-);
 const isPropertyKey = (node, parent) => parent?.type === "Property" && parent.key === node && !parent.computed;
 const isModuleSource = (parent) =>
   parent?.type === "ImportDeclaration" ||

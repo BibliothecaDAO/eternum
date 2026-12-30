@@ -1,9 +1,5 @@
-import { readFileSync } from "node:fs";
+import english from "../../../packages/types/src/words/locales/en.json" with { type: "json" };
 import tseslint from "typescript-eslint";
-
-const english = JSON.parse(
-  readFileSync(new URL("../../../packages/types/src/words/locales/en.json", import.meta.url), "utf8"),
-);
 
 function phraseNode(call) {
   const [key, values] = call.arguments;
