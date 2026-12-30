@@ -65,7 +65,7 @@ const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   return (
     wanted &&
     canRequest(view, wanted) && (
-      <PaySeat order={null} questBonusPercent={null} stage="asking">
+      <PaySeat>
         <StrangerWindow visitor={visitor} wanted={wanted} questBonusPercent={view.questBonusPercent} onClose={forget} />
       </PaySeat>
     )
@@ -109,7 +109,7 @@ const PlayerShop = ({ account, owner, wanted, taken, take, putDown, forget }: Pl
     <>
       <PayWindow {...payment} />
       {askingCode && (
-        <PaySeat order={null} questBonusPercent={null} stage="asking">
+        <PaySeat>
           <CodeWindow owner={owner} onClose={closeCode} />
         </PaySeat>
       )}

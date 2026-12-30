@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { faceOf } from "@/launcher/season/player-face";
 import { emptyBoardWords } from "@/launcher/season/race-parts";
@@ -39,8 +38,8 @@ import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
 import { ASPECT_EFFECT_MODELS, type AspectEffects, readAspectEffects } from "./aspect-effects";
 import { altarFill, type AspectCardData } from "./aspect-status-model";
-import { useFrameSheet } from "../use-frame-sheet";
-import { type GoToDeep, seasonPage, type SeasonPageView, type UnnamedPlayers } from "./season-page-screen";
+import { SeasonFrame, type SeasonProps } from "./season-frame";
+import { type GoToDeep, type UnnamedPlayers } from "./season-page-screen";
 
 const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
   models: RACE_MODELS,
@@ -50,27 +49,26 @@ const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
 
 export const useAspectBoard = () => useFactView(raceBoardView);
 
-export function FrontierAspectPage({ onClose }: { onClose: () => void }) {
+export function FrontierAspectPage(props: SeasonProps) {
   const reading = useAspectBoard();
   const board = reading.known?.race;
-  if (!board) return <SeasonStandIn reading={reading} onClose={onClose} />;
+  if (!board) return <SeasonStandIn reading={reading} {...props} />;
   const { chainId, gameId } = requireActiveGame();
-  return <SeasonBoardPage board={board} game={{ chainId, gameId }} onClose={onClose} />;
+  return <SeasonBoardPage board={board} game={{ chainId, gameId }} {...props} />;
 }
 
 const isSnapshotLoading = (unknown: string) => /^INCOMPLETE_(?:ACTOR_)?SNAPSHOT\b/.test(unknown);
 
-function SeasonStandIn({ reading: { unknown }, onClose }: { reading: { unknown?: string }; onClose: () => void }) {
+function SeasonStandIn({ reading: { unknown }, ...props }: SeasonProps & { reading: { unknown?: string } }) {
   const failed = unknown !== undefined && !isSnapshotLoading(unknown);
   useEffect(() => {
     if (failed && import.meta.env.DEV) console.error(`Season board unreadable: ${unknown}`);
   }, [failed, unknown]);
-  return (
-    <SeasonFrame view={{ state: unknown === undefined ? "none" : failed ? "failed" : "loading" }} onClose={onClose} />
-  );
+  return <SeasonFrame view={{ state: unknown === undefined ? "none" : failed ? "failed" : "loading" }} {...props} />;
 }
 
-function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: GameRef; onClose: () => void }) {
+function SeasonBoardPage({ board, game, ...props }: SeasonProps & { board: RaceBoard; game: GameRef }) {
+  const { onClose } = props;
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
   const served = useAllAspectRosters(game);
@@ -103,28 +101,9 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
         goToDeep,
       }}
       chooseBoard={setShownBoard}
-      onClose={onClose}
+      {...props}
     />
   );
-}
-
-function SeasonFrame({
-  view,
-  chooseBoard = () => undefined,
-  onClose,
-}: {
-  view: SeasonPageView;
-  chooseBoard?: (aspect: AspectId | 0) => void;
-  onClose: () => void;
-}) {
-  useFrameSheet({
-    label: words.seasonBoard.title,
-    close: onClose,
-    build: (space) => seasonPage(view, { close: onClose, chooseBoard }, space),
-    place: "page",
-    size: useHudLayout() === "desktop" ? "wide" : "tall",
-  });
-  return null;
 }
 
 const rosterRow = (row: GloryRow, names: ReturnType<typeof usePlayerNames>, onClose: () => void): RosterRow => {

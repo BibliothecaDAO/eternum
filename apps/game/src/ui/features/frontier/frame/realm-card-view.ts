@@ -52,11 +52,10 @@ export const realmCardView = (
   cut: BaneCut | undefined,
 ): RealmCardView => {
   const { stores, bag, rankUp, onShop } = facts;
-  const { home, crest, aspect } = allegianceView(facts, look);
+  const { crest, aspect } = allegianceView(facts, look);
   return {
     name: facts.name,
     sealed: facts.sealed,
-    home,
     crest,
     aspect,
     rank: rankName(facts.level),
@@ -75,11 +74,10 @@ export const realmCardView = (
 const allegianceView = (
   { aspect, orderId, painting, kind, level }: RealmCardFacts,
   look: HudLook,
-): Pick<RealmCardView, "home" | "crest" | "aspect"> => {
+): Pick<RealmCardView, "crest" | "aspect"> => {
   const allegiance = realmAllegiance(orderId, aspect);
   const home = homeIcon(painting ?? kind, level);
   return {
-    home,
     crest: {
       icon: aspect === undefined ? home : aspectMeaning(aspect),
       color: aspect === undefined ? look.tone.accent : look.aspect[aspect],

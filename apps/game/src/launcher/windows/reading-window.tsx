@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 
 import { LEGAL_TEXTS } from "@/shell/legal";
 import { type LegalPage, legalPageAt } from "@/shell/legal-pages";
-import { tabs } from "@/three/ui/ui-kit";
+import { text } from "@/three/ui/ui-node";
+import { tabs, TYPE, TONE } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useIsMatchInFront } from "../use-place-view";
 import { openInNewTab } from "./link-lines";
 import { readingLines } from "./reading-lines";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { windowAt } from "./window-address";
 import { useSmallWindow } from "./window-slot";
 
@@ -45,13 +46,15 @@ const OpenPage = ({ page, turn, read, close }: Reading) => {
   const follow = useFollow(read);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("realms-atlas", "book", `${words.news.updated} ${updated}`),
       title,
       close,
       computerWidth: COMPUTER_WIDTH,
       reading: true,
       over: (phone) => FOOTER_PAGES.some((each) => each === page) && [footerTabs(page, turn, phone)],
-      body: () => readingLines(sections, follow),
+      body: (_width, _height, phone) => [
+        text(`${phone ? `${title} · ` : ""}${words.news.updated} ${updated}`, TYPE.label, TONE.muted),
+        ...readingLines(sections, follow),
+      ],
     }),
   );
   return null;

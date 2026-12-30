@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { questClose, questDone, questLine, questPanel } from "../day/quest-panel-screen";
@@ -58,9 +58,7 @@ const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiB
   return questPanel(
     {
       tint: completed ? "good" : look.aspect[aspect],
-      pictureUrl: iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 256),
-      mark: { url: iconUrl(aspectMeaning(aspect)), label: lesson.speaker },
-      kicker: lesson.speaker,
+      mark: { url: iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 256), label: lesson.speaker },
       title: lesson.shownTitle,
       label: `${lesson.speaker}: ${lesson.title}`,
       controls: [!look.phone && skips],

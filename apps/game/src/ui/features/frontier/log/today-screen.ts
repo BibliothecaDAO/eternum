@@ -34,9 +34,8 @@ const CLOCK_TINTS = { calm: undefined, amber: "warn", ember: "bad" } as const sa
 
 export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
-    title: titleOf(view),
-    label: words.todayWord,
-    banner: { eyebrow: words.todayWord, artUrl: iconUrl("calendar", 128), painting: "season-citadel" },
+    title: words.todayWord,
+    context: text(titleOf(view), look.type.strong, look.tone.gold),
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,

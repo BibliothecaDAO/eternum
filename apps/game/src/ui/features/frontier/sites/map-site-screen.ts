@@ -32,10 +32,10 @@ export interface MapSiteCardFacts {
 export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: FrameSpace): UiBox => {
   const { kind, gain, army, taker, action } = card;
   const { type, tone } = look;
-  const { name, icon } = mapSite(kind);
+  const { name } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
-    banner: { eyebrow: words.mapView, artUrl: iconUrl(icon, 128) },
+    context: text(name, look.type.strong, look.tone.gold),
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,

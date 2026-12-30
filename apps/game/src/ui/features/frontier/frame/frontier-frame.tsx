@@ -17,8 +17,6 @@ import { useEnterOnTheMap } from "../army/army-way-down";
 import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
 import { useFragmentsHeld } from "../value/fragments";
-import { newStepsOf, useSeenLines } from "../achievements/new-steps";
-import { useGloryStanding } from "../achievements/use-glory-standing";
 import { cartChip } from "../cart/cart-screen";
 import { useRealmCart } from "../cart/use-realm-cart";
 import { useVeilBoss } from "../use-veil-boss";
@@ -67,6 +65,7 @@ interface FrontierFrameProps {
   goSurface: () => void;
   openArmy: ((explorerId: number) => void) | undefined;
   pickArmy: ((explorerId: number) => void) | undefined;
+  newSteps: number;
   chatUnread: number;
   home: NativeRows["Structure"] | null;
   viewing: boolean;
@@ -115,9 +114,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const quest = useQuestView(own);
   const boons = useBoonsToday(own);
   const sealed = useSealHolder(shown?.owner);
-  const glory = useGloryStanding(own);
-  const seenLines = useSeenLines();
-  const newSteps = glory ? newStepsOf(glory, seenLines).length : 0;
   const cart = useRealmCart(own);
   const boss = useVeilBoss(own);
   const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
@@ -176,7 +172,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     lines: own && isMapView ? placeLines(armies) : undefined,
   });
   const { places, menu } = usePlaceViews({
-    achievements: glory !== null,
     desktop,
     surface,
     openSurface,
@@ -184,7 +179,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     feedUnread,
     chatUnread,
     shop: own !== null,
-    newSteps,
+    newSteps: props.newSteps,
     remind,
   });
   const pickedArmy = armies.find(({ explorerId }) => explorerId === selectedId) ?? null;
@@ -214,12 +209,12 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             if (!desktop) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
             return finished
               ? column([finishedPill(look, finished)], { pad: [32, 0, 0, 0] })
-              : dayStand(look, { day, boons, quest });
+              : dayStand(look, { day, boons });
           },
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
           places: desktop
-            ? ({ room }) => placeDoors(look, places, room)
+            ? ({ room }) => placeDoors(look, places, room, finished ? null : quest)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,

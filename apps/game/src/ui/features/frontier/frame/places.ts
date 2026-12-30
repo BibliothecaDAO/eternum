@@ -1,12 +1,13 @@
 import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
+import { courtArt, courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { bannerIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
+import { CREST, crest, questAttributes, type QuestView } from "./top-bar";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
@@ -22,9 +23,6 @@ export const placeMarks = {
   ),
   feed: courtMark(
     "M4 3h22q5 0 5 6v3h-5V8h-2v16q0 5-5 5H5q-4 0-4-5v-3h5V8Q6 5 4 3zM10 9v3h10V9zm0 6v3h8v-3zM5 24q0 2 2 2h11l-1-2z",
-  ),
-  achievements: courtMark(
-    "M7 3h18v2h6v4q0 7-9 9l-4 3v4h5l2 4H7l2-4h5v-4l-4-3Q1 16 1 9V5h6zM4 8q0 5 4 6L7 8zm24 0h-3l-1 6q4-1 4-6zM16 6l-2 4-4 1 3 2v4l3-2 3 2v-4l3-2-4-1z",
   ),
   settings: placePicture("settings"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface", string>;
@@ -186,11 +184,41 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
     { element: NAVIGATION },
   );
 
-export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: number): UiBox => {
+const questCrest = (look: HudLook, quest: QuestView) => {
+  const told = column(
+    [
+      image(quest.iconUrl, 36),
+      text(words.dayBanner.quest, look.type.day, look.tone.ink, { lines: 1 }),
+      quest.badge?.value && text(quest.badge.value, look.type.control, look.tone.gold, { lines: 1, shrink: true }),
+      quest.badge?.icon && image(iconUrl(quest.badge.icon), 20),
+    ],
+    { width: CREST.width, pad: [8, 4, 0, 4], align: "center" },
+  );
+  return kitOf(look).panel({
+    key: "quest",
+    face: "hung",
+    label: quest.label,
+    tip: quest.objective ?? quest.label,
+    press: quest.press,
+    voice: "tab",
+    attributes: { ...questAttributes(quest), "aria-expanded": String(quest.open) },
+    body: [crest(look, told, quest.waits ? { word: "1", label: quest.label } : undefined)],
+  });
+};
+
+export const placeDoors = (
+  look: HudLook,
+  places: readonly PlaceView[],
+  room: number,
+  quest: QuestView | null = null,
+): UiBox => {
   const least = 32;
-  const columns = places.length * least <= room ? 1 : 2;
+  const pad = 8;
+  const beside = quest && room < places.length * least + 2 * pad + CREST.height;
+  const available = room - 2 * pad - (quest && !beside ? CREST.height : 0);
+  const columns = places.length * least <= available ? 1 : 2;
   const rows = Math.ceil(places.length / columns);
-  const height = Math.max(least, Math.min(44, Math.floor(room / rows)));
+  const height = Math.max(least, Math.min(44, Math.floor(available / rows)));
   const kit = kitOf(look);
   const doors = places.map(({ key, label, spoken, press, current, count, expanded }) =>
     kit.panel({
@@ -208,7 +236,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: nu
         row(
           [
             image(placeMarks[key], 28),
-            text(label, kit.outlined(look.type.strong), current ? look.tone.gold : look.tone.ink, {
+            text(label, look.type.strong, current ? look.tone.gold : look.tone.ink, {
               lines: 1,
               shrink: true,
             }),
@@ -220,13 +248,27 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: nu
     }),
   );
   const groups = Array.from({ length: columns }, (_, i) =>
-    column(doors.slice(i * rows, (i + 1) * rows), { width: 190 }),
+    column(doors.slice(i * rows, (i + 1) * rows), { width: 174 }),
   );
-  return row(groups, { element: NAVIGATION });
+  const width = 174 * columns + 2 * pad;
+  const bandHeight = height * rows + 2 * pad;
+  const arrange = beside ? row : column;
+  return arrange(
+    [
+      stack(
+        [
+          image(courtArt.RAIL, width, { height: bandHeight, fill: true }),
+          row(groups, { element: NAVIGATION, pad: [pad, pad, pad, pad] }),
+        ],
+        { width, height: bandHeight },
+      ),
+      quest && questCrest(look, quest),
+    ],
+    { align: "center" },
+  );
 };
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {
-  const current = layers.find((layer) => layer.selected);
   const pad = look.phone ? 10 : 8;
   return kitOf(look).panel({
     face: "panel",
@@ -234,15 +276,12 @@ export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: nu
     layer: { modal: false, close, closesOutside: true },
     attributes: HUD_PART,
     body: [
-      kitOf(look).banner({
-        title: words.mapView,
-        eyebrow: current?.label ?? words.world,
-        painting: "frontier-mist",
-        artUrl: bannerIconUrl(current?.icon ?? layerMark(0)),
-        closing: { label: words.close, close },
-        width,
-        height: 80,
-      }),
+      look.phone &&
+        row([kitOf(look).iconButton(words.close, iconUrl("close"), close, { kind: "close" })], {
+          justify: "end",
+          pad: [4, 4, 0, 4],
+          element: { tag: "div", dragDown: close },
+        }),
       column(
         layers.map((layer) => layerRow(look, layer, close)),
         {

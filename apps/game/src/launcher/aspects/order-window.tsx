@@ -1,10 +1,10 @@
 import { aspectName, type AspectId, ordersOfAspect } from "@bibliothecadao/types";
 
 import { button, card, cardGrid, read } from "@/three/ui/ui-kit";
-import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { windowBanner, type SmallWindow, smallWindow } from "../windows/small-window";
+import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 const CREST = 56;
@@ -21,7 +21,6 @@ const orderWindow = ({ aspect, picked, pick, confirm, close }: OrderWindowFacts)
   const choices = ordersOfAspect(aspect);
   const chosen = choices.find(({ orderId }) => orderId === picked);
   return smallWindow({
-    banner: windowBanner("season-citadel", aspectMeaning(aspect), aspectName(aspect)),
     title: words.preseason.orderTitle,
     close,
     body: (width) => [

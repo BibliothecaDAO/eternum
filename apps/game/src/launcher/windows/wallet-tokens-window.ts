@@ -11,7 +11,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "./failure-text";
 import { holdingRow } from "./holding-row";
 import { walletUnread } from "./passkey-window";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const WALLET_ICON = 32;
@@ -34,7 +34,6 @@ export const TokensWindow = ({
   const wallet = useWalletRow(address, words.wallet.realmsWallet);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("shop-harbor", "backpack", words.profile.walletTab),
       title: words.wallet.holdings,
       close: onClose,
       body: () => [

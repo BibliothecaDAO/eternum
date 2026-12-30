@@ -35,7 +35,7 @@ const PORTRAIT = 40;
 export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: words.supplyPost.title,
-    lead: view.receipt.name
+    context: view.receipt.name
       ? text(view.receipt.name, look.type.labelStrong, look.tone.gold, { lines: 1, shrink: true })
       : undefined,
     closing: { label: words.close, close: view.close },

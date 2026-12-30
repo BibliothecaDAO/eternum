@@ -173,7 +173,13 @@ export const kitOf = (look: UiLook) => {
       }),
   };
 
-  const read = (value: string, options: Partial<UiText> = {}): UiText => text(value, TYPE.body, TONE.muted, options);
+  function read(value: string, options: "title"): UiBox;
+  function read(value: string, options?: Partial<UiText>): UiText;
+  function read(value: string, options: Partial<UiText> | "title" = {}): UiBox | UiText {
+    return options === "title"
+      ? column([text(value, TYPE.title, TONE.gold, { element: { tag: "h2" } })])
+      : text(value, TYPE.body, TONE.muted, options);
+  }
 
   const panel = (options: UiPanelOptions | UiInnerPanelOptions): UiBox =>
     options.face === undefined ? standingPanel(options) : innerPanel(options);
@@ -441,7 +447,7 @@ export const kitOf = (look: UiLook) => {
       },
     );
 
-  const windows = windowsOf(look);
+  const windows = windowsOf(look, (label) => read(label, "title"));
   return {
     viewStyle,
     read,
@@ -521,7 +527,6 @@ export const {
   price,
   placeBar,
   tip,
-  banner,
   frame,
   confirm,
   messageCard,

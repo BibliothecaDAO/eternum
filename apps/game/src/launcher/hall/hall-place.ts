@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { loadingRows, panel, tabs } from "@/three/ui/ui-kit";
+import { read, loadingRows, panel, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -7,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 import {
   inTheMiddle,
   type PlaceDoors,
-  placeBanner,
   placeMeasures,
   placeOnBar,
   type PlaceRoom,
@@ -38,23 +37,21 @@ export interface HallPane {
   foot?: UiNode | null;
 }
 
-const lightPane = ({ shown, title, rows, foot }: HallPane, width: number, tallest: number, phone: boolean): UiBox => ({
+const lightPane = (
+  { shown, title = words.hall.title, rows, foot }: HallPane,
+  width: number,
+  tallest: number,
+  phone: boolean,
+): UiBox => ({
   ...panel({
     face: "pane",
     key: `pane-${shown}`,
     section: true,
-    label: words.hall.title,
+    label: title,
     attributes: { role: "region", "data-hall": shown },
     width,
     body: [
-      placeBanner(
-        title ?? words.hall.title,
-        "winter-fortress",
-        "person",
-        width,
-        phone,
-        title ? words.hall.title : words.footer.realms,
-      ),
+      !phone && column([read(title, "title")], { pad: [INSIDE.end, INSIDE.side, 0, INSIDE.side] }),
       column(rows, { gap: ROW_GAP, pad: [INSIDE.end, INSIDE.side, foot ? 0 : INSIDE.end, INSIDE.side], scroll: {} }),
       foot && row([foot], { pad: [INSIDE.foot, INSIDE.side, INSIDE.end, INSIDE.side], justify: "center" }),
     ],

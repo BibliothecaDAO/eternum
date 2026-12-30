@@ -8,6 +8,7 @@ import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" 
 import {
   createBrowserSession,
   openPageDevTools,
+  openAchievements,
   setViewport,
   touchAt,
   touchAtPhoneWidth,
@@ -455,6 +456,11 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
   if (action === "open-realm") return openRealmSurface(browser);
+  if (action === "open-achievements") {
+    await closeOpenSurfaces(browser);
+    openAchievements(browser);
+    return waitForSelector(browser, selector, SHEET_WAIT_MS);
+  }
   if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
   if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
   if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);

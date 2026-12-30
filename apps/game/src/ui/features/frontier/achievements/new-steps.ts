@@ -1,4 +1,6 @@
 import type { AchievementStanding, GloryStanding } from "@bibliothecadao/eternum/game-client";
+import { formatAmount } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 import { achievementLine } from "@realms-world/identity";
 import { useEffect, useRef } from "react";
 
@@ -6,6 +8,9 @@ import { seeLine, useOpeningStore } from "../opening/opening-store";
 
 type StepsDone = Pick<AchievementStanding, "name" | "stepsDone" | "steps">;
 export type SeenLines = ReadonlySet<string> | null;
+
+export const achievementBadge = (steps: number) =>
+  steps > 0 ? { count: formatAmount(steps), label: words.achievements.newSteps(steps) } : undefined;
 
 export const lastStepLine = ({ name, stepsDone }: StepsDone): string => achievementLine(name, stepsDone);
 

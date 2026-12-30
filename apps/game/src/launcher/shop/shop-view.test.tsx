@@ -1,6 +1,5 @@
 import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season";
-import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -498,9 +497,10 @@ it("turns to the Fragments shelf by pressing the balance", async () => {
   expect(shown()).toBe(words.shop.tabs.fragments);
 });
 
-it.each([1440, 390, 360])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
+it.each([1440, 820, 390, 360])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
   const { page } = await openShop("/shop", width);
   expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true);
+  expect(page.querySelector("[data-shop-page] h2")?.textContent ?? null).toBe(width === 1440 ? words.app.shop : null);
   expect([...page.querySelectorAll("[data-shop-page] [data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
   const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
   expect(
@@ -770,6 +770,9 @@ it("pays from the Realms wallet first, and lists each wallet once behind Switch 
   const wallets = (root: Element) =>
     [...root.querySelectorAll("[data-pay-wallet]")].map((row) => row.getAttribute("data-pay-wallet"));
   await settled(() => expect(wallets(page)).toEqual(["realms", "payout"]));
+  expect(dialogIn(page)?.textContent).toContain(
+    words.shop.listed([words.fragmentsPage.pack(500), words.fragmentsPage.price(500)]),
+  );
   await leave();
 
   sessionWallet.address = REALMS_WALLET.address;
@@ -1225,10 +1228,11 @@ it("holds the Seal while the bank is still asked about a card whose window was c
   await act(async () => page.querySelector<HTMLElement>('[data-pay-wallet="stripe"]')!.click());
   const card = () => document.querySelector<HTMLFormElement>("[data-stripe-checkout]");
   await settled(() => expect(card()?.querySelector<HTMLButtonElement>('[type="submit"]')?.disabled).toBe(false));
-  const head = card()!.closest('[role="dialog"]')!.querySelector("header")!;
-  expect(head.textContent).toContain(words.shop.title);
-  expect(head.textContent).toContain(words.fragmentsPage.stripeHeading);
-  expect(head.querySelector("img")?.getAttribute("src")).toBe(SEAL_ART_URL);
+  const checkout = card()!.closest('[role="dialog"]')!;
+  expect(checkout.getAttribute("aria-label")).toBe(words.fragmentsPage.stripeHeading);
+  expect(checkout.querySelector("p")?.textContent).toBe(
+    words.fragmentsPage.sealCardTitle + words.fragmentsPage.price(SEAL_PRICE_CENTS),
+  );
   await act(async () => card()!.requestSubmit());
   expect(confirmPayment).toHaveBeenCalledOnce();
   expect(nonEmpty([...card()!.querySelectorAll("button")]).every(({ disabled }) => disabled)).toBe(true);

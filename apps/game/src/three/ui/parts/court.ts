@@ -43,12 +43,12 @@ const pennant = (width: number, height: number) =>
 <circle cx="57" cy="27" r="29" fill="url(#sun)"/></g>`,
   );
 
-const supply = (path: string, line: string) =>
+const supply = (path: string, line: string, width = 398, height = 64) =>
   drawnUrl(
-    398,
-    64,
+    width,
+    height,
     `<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="#081823" stop-opacity=".93"/><stop offset="1" stop-color="#0c212c" stop-opacity=".81"/></linearGradient></defs>
-<path d="${path}" fill="url(#ink)"/><path d="${line}" stroke="#e8c67a" stroke-opacity=".53"/>`,
+<path d="${path}" fill="url(#ink)"/><path d="${line}" fill="none" stroke="#e8c67a" stroke-opacity=".53"/>`,
   );
 
 export const courtArt = {
@@ -61,6 +61,7 @@ export const courtArt = {
   SUN,
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
+  RAIL: supply("M0 0H190V214L177 236H13L0 214Z", "M.5 .5H189.5V214L177 235.5H13L.5 214Z", 190, 236),
   STORES: supply("M0 0H398V64H36Z", "M36 63.5H398"),
   TROOPS: supply("M0 0H398L362 64H0Z", "M0 63.5H362"),
   BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),

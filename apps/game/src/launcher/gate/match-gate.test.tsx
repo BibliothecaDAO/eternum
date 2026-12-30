@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
 import * as standing from "../standing";
-import { smallWindow, windowBanner } from "../windows/small-window";
+import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 import { holdAtTheGate, letGoOfTheGate, openMatchGate, useCrossing } from "./crossing";
 import { MatchGate, useGateAsks } from "./match-gate";
@@ -80,7 +80,6 @@ it("stays until the meadow stands behind it, then leaves the page to who asks", 
 const Retry = () => {
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "realm"),
       title: words.tryAgain,
       close: () => {},
       body: () => [],

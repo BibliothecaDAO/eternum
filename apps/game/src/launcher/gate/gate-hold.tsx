@@ -13,7 +13,7 @@ import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view"
 
 import { HOME_PATH } from "../places-route";
 import { DevicesWindow } from "../windows/devices-window";
-import { windowBanner, type SmallWindow, smallWindow } from "../windows/small-window";
+import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useDevices } from "../windows/use-devices";
 import { useSmallWindow } from "../windows/window-slot";
 import { useIsHeldAtTheGate } from "./crossing";
@@ -57,10 +57,9 @@ const gateHold = (
 ): SmallWindow | null => {
   const hold = (title: string, line: string | null, ...actions: UiBox[]) =>
     smallWindow({
-      banner: blocker ? windowBanner("dawn-gate", "realm") : windowBanner("eternum-restoration", "victory"),
       title,
       close: ways.leave,
-      body: () => [line !== null && read(line)],
+      body: (_width, _height, phone) => [line !== null ? read(line) : phone && read(title)],
       actions,
     });
   const retry = (kind: "primary" | "secondary") => big(words.tryAgain, "refresh", ways.retry, kind);
@@ -137,7 +136,6 @@ export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => 
 export const AnotherRealm = ({ found, enter }: { found: () => void; enter: () => void }) => {
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "realm"),
       title: doorway.entering,
       close: enter,
       body: () => [],

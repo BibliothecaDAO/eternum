@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { PLACE_TITLES } from "./place-titles";
 import { PlaceWait } from "./place-wait";
 import * as standing from "./standing";
-import { smallWindow, windowBanner } from "./windows/small-window";
+import { smallWindow } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
 const GAMES = "/play";
@@ -101,7 +101,6 @@ const askAndWait = (order: "the wait first" | "the window first") => () => {
 const Ask = ({ close }: { close: () => void }) => {
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("sealed-dispatch", "mail"),
       title: words.aspectStep.title,
       close,
       body: () => [],
@@ -122,10 +121,10 @@ it.each([
     );
     await press(page, words.app.shop);
     await waitLong();
-    expect(page.textContent).toContain(words.aspectStep.title);
+    expect(page.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(words.aspectStep.title);
     expect(loadingPlace()).toBeUndefined();
     await pressEscape();
-    expect(page.textContent).not.toContain(words.aspectStep.title);
+    expect(page.querySelector('[role="dialog"]')).toBeNull();
     expect(loadingPlace()).toBe(PLACE_TITLES.founding);
     await pressEscape();
     expect(presses(page)).toEqual([words.app.shop]);

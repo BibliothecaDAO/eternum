@@ -45,28 +45,26 @@ export const usePartners = (owner: string | null) => {
 interface CardView {
   title: string;
   line: string;
-  medal: IconMeaning | "partner";
   action: string | null;
   dismiss: string;
 }
 
 const cardViewOf = (partner: Partner, step: PartnerCheckStep): CardView => {
   const say = words.partnerCheck;
-  const asking = { title: say.title(partner), medal: "partner" as const, dismiss: say.notNow };
+  const asking = { title: say.title(partner), dismiss: say.notNow };
   switch (step) {
     case "ask":
       return { ...asking, line: say.line(partner), action: say.check };
     case "connecting":
       return { ...asking, line: say.connecting, action: say.check, dismiss: say.cancel };
     case "signing":
-      return { ...asking, line: say.sign, medal: "edit", action: say.check, dismiss: say.cancel };
+      return { ...asking, line: say.sign, action: say.check, dismiss: say.cancel };
     case "checking":
-      return { ...asking, line: say.checking(partner), medal: "search", action: say.check, dismiss: say.cancel };
+      return { ...asking, line: say.checking(partner), action: say.check, dismiss: say.cancel };
     case "verified":
       return {
         title: say.verifiedTitle(partner),
         line: say.verifiedLine(partner),
-        medal: "check",
         action: null,
         dismiss: say.ok,
       };
@@ -74,7 +72,6 @@ const cardViewOf = (partner: Partner, step: PartnerCheckStep): CardView => {
       return {
         title: say.notListedTitle,
         line: say.notListedLine(partner),
-        medal: "warning",
         action: say.tryAnother,
         dismiss: say.close,
       };
@@ -82,7 +79,6 @@ const cardViewOf = (partner: Partner, step: PartnerCheckStep): CardView => {
       return {
         title: say.takenTitle,
         line: say.takenLine,
-        medal: "warning",
         action: say.tryAnother,
         dismiss: say.close,
       };
@@ -90,14 +86,13 @@ const cardViewOf = (partner: Partner, step: PartnerCheckStep): CardView => {
       return {
         title: say.unprovenTitle,
         line: say.unprovenLine,
-        medal: "warning",
         action: say.tryAnother,
         dismiss: say.close,
       };
     case "declined":
-      return { ...asking, line: say.declined, medal: "edit", action: say.tryAgain };
+      return { ...asking, line: say.declined, action: say.tryAgain };
     case "failed":
-      return { ...asking, line: say.failed, medal: "network-off", action: say.tryAgain };
+      return { ...asking, line: say.failed, action: say.tryAgain };
   }
 };
 
@@ -118,9 +113,6 @@ export const PartnerCheckCard = ({
     <MessageCard
       name="partner-check"
       title={view.title}
-      painting="season-citadel"
-      focus={[0.5, 0.3]}
-      medal={view.medal === "partner" ? PARTNER_MARKS[partner] : view.medal}
       close={onClose}
       dismiss={view.dismiss}
       lines={[{ text: view.line }]}

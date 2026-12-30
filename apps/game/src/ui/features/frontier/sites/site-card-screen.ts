@@ -6,7 +6,7 @@ import { column, image, row, text, type UiBox, type UiChildren, type UiNode } fr
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Price, PRICE_FACES } from "@/ui/design-system/kit/price-faces";
 import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -134,22 +134,21 @@ export const siteCard = (
   const title = siteTitle(card);
   return kitOf(look).frame({
     title,
-    lead:
-      boss &&
-      kitOf(look).chip(VEIL_BOSSES[boss.kind].name, {
-        label: mark.word,
-        iconUrl: iconUrl("help"),
-        tint: "gold",
-        expanded: help.expanded,
-        press: help.toggle,
-      }),
-    banner: card.boss
-      ? undefined
-      : {
-          eyebrow: title.includes(mark.word) ? words.mapView : mark.word,
-          artUrl: bannerIconUrl(mark.icon),
-          painting: "brooding-plains",
-        },
+    context: row(
+      [
+        boss
+          ? kitOf(look).chip(VEIL_BOSSES[boss.kind].name, {
+              label: mark.word,
+              iconUrl: iconUrl("help"),
+              tint: "gold",
+              expanded: help.expanded,
+              press: help.toggle,
+            })
+          : !title.includes(mark.word) && text(mark.word, look.type.label, look.tone.muted),
+        text(title, look.type.strong, look.tone.gold, { grow: 1 }),
+      ],
+      { gap: 8, align: "center" },
+    ),
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,
@@ -189,7 +188,7 @@ const ruleLine = (line: string, { type, tone }: HudLook): UiNode =>
 
 export const slotRestartLine = (look: HudLook): UiNode => ruleLine(words.fight.slotRestarts, look);
 
-export const guardIconOf = ({ beast, defenderCategory }: SiteCard): IconMeaning => {
+const guardIconOf = ({ beast, defenderCategory }: SiteCard): IconMeaning => {
   if (beast) return beastMeaning(beast.beast);
   return defenderCategory ? troopTypeMeaning(defenderCategory) : "troops";
 };

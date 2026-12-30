@@ -38,7 +38,7 @@ interface PicturedLineOptions extends PaneLineWords {
 }
 
 interface PaneGroupOptions {
-  heading?: UiBox;
+  heading?: UiBox | false;
   maxHeight?: number;
 }
 

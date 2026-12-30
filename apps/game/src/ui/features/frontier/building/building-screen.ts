@@ -81,11 +81,13 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
   const foot = orders && buildingFoot(next, orders, look, width);
   return kitOf(look).frame({
     title: name,
-    banner: {
-      eyebrow: words.buildingFigures.standing(view.standing),
-      artUrl: iconUrl(view.icon, 128),
-      painting: "rising-roofs",
-    },
+    context: row(
+      [
+        text(name, look.type.strong, look.tone.gold, { grow: 1 }),
+        text(words.buildingFigures.standing(view.standing), look.type.label, look.tone.muted),
+      ],
+      { gap: 8, align: "center" },
+    ),
     closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,

@@ -2,7 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { TroopSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, golemPortraitUrl, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { type AspectId, aspectName, formatCharge, type TroopType } from "@bibliothecadao/types";
 
@@ -42,7 +42,7 @@ export const fightPortrait = (
     },
   };
   return kitOf(look).portrait(
-    iconUrl(art, 128),
+    art === "beast-golem" ? golemPortraitUrl : iconUrl(art, 128),
     false,
     size,
     details ? { ...face, ...unitDetailsTip(details, look) } : face,

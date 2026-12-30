@@ -3,12 +3,6 @@ const LORE = [800, 1536] as const;
 const KIT = [800, 1600, 1920, 2688] as const;
 
 const WIDTHS = {
-  "sealed-dispatch": [800],
-  "realms-atlas": [800],
-  "dawn-gate": [800],
-  "shop-harbor": [800, 1600],
-  "research-desk": [800],
-  "rising-roofs": [800],
   "season-citadel": LORE,
   "blitz-spires": LORE,
   "frontier-mist": LORE,

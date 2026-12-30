@@ -24,7 +24,7 @@ type ConfirmOptions = {
   keep: () => void;
   act: () => void;
   busy?: string;
-  window?: Pick<Parameters<DrawWindow>[0], "width" | "maxHeight" | "banner" | "phone">;
+  window?: Pick<Parameters<DrawWindow>[0], "width" | "maxHeight" | "phone">;
 } & ({ kind: VerbKind; verbIcon?: never } | { kind: "primary"; verbIcon: string });
 
 const ASKS = { role: "alertdialog" };
@@ -41,14 +41,21 @@ export const confirmOf =
       button(keepWord, keep, { kind: "quiet", disabled: busy !== undefined, focusWhen: title }),
       verbIcon ? iconButton(verb, verbIcon, act, { kind, busy }) : button(verb, act, { kind, busy }),
     ];
-    if (window) return frame({ ...window, title, body: [column(said, { gap: 8 })], actions: verbs, attributes: ASKS });
-    const isLoss = kind === "danger";
-    return column(
-      [
-        text(title, look.windowTitle(0), isLoss ? tone.bad : tone.gold, { element: { tag: "h2" } }),
-        ...said,
-        row(verbs, { gap: 8, justify: "end", wrap: true, pad: [4, 0, 0, 0] }),
-      ],
-      { action: true, gap: 8, element: { tag: "section", label: title, attributes: ASKS } },
-    );
+    const question = text(title, look.windowTitle(0), kind === "danger" ? tone.bad : tone.gold, {
+      element: { tag: "h2" },
+    });
+    if (window)
+      return frame({
+        ...window,
+        title,
+        context: question,
+        body: [column(said, { gap: 8 })],
+        actions: verbs,
+        attributes: ASKS,
+      });
+    return column([question, ...said, row(verbs, { gap: 8, justify: "end", wrap: true, pad: [4, 0, 0, 0] })], {
+      action: true,
+      gap: 8,
+      element: { tag: "section", label: title, attributes: ASKS },
+    });
   };

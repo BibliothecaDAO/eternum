@@ -1,14 +1,12 @@
 import type { HallVisitor } from "@/launcher/hall/use-hall-visitor";
 import { button, loadingRows, read } from "@/three/ui/ui-kit";
 import { column, type UiChildren } from "@/three/ui/ui-node";
-import { fragmentsArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
-import { shopBanner } from "./shop-banner";
 import { rewardRows } from "./reward-rows";
 import type { WantedPurchase } from "./wanted-purchase";
 
@@ -19,20 +17,20 @@ interface StrangerWindowProps {
   onClose: () => void;
 }
 
-const askedFor = (wanted: WantedPurchase | null): { title: string; pictureUrl?: string } => {
+const askedFor = (wanted: WantedPurchase | null): string => {
   switch (wanted?.kind) {
     case "seal":
-      return { title: words.shop.pass, pictureUrl: SEAL_ART_URL };
+      return words.shop.pass;
     case "pack":
-      return { title: words.shop.packs[wanted.packId], pictureUrl: shopPackArt(wanted.packId) };
+      return words.shop.packs[wanted.packId];
     case "fragments":
-      return { title: words.fragmentsPage.pack(wanted.fragments), pictureUrl: fragmentsArt(wanted.fragments) };
+      return words.fragmentsPage.pack(wanted.fragments);
     case "item":
-      return { title: words.shop.items[wanted.item].name, pictureUrl: iconUrl(shopItemMeaning(wanted.item), 256) };
+      return words.shop.items[wanted.item].name;
     case "code":
-      return { title: words.sealCode.haveCode };
+      return words.sealCode.haveCode;
     case undefined:
-      return { title: words.app.shop };
+      return words.app.shop;
   }
 };
 
@@ -53,17 +51,20 @@ const contentsOf = (wanted: WantedPurchase | null, questBonusPercent: number | n
 };
 
 export const StrangerWindow = ({ visitor, wanted, questBonusPercent, onClose }: StrangerWindowProps) => {
-  const { title, pictureUrl } = askedFor(wanted);
+  const title = askedFor(wanted);
   const contents = contentsOf(wanted, questBonusPercent);
   useSmallWindow(
     smallWindow({
-      banner: shopBanner(pictureUrl),
       title,
       close: onClose,
-      body: () =>
+      body: (_width, _height, phone) =>
         visitor.state === "loading"
           ? [loadingRows(words.homeStep.loading, 1)]
-          : [contents.length > 0 && column(contents), visitor.line !== null && read(visitor.line)],
+          : [
+              phone && wanted && read(title),
+              contents.length > 0 && column(contents),
+              visitor.line !== null && read(visitor.line),
+            ],
       actions:
         visitor.state === "loading"
           ? undefined

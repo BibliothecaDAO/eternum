@@ -11,7 +11,7 @@ import { giftLines } from "./gift-lines";
 import { markGiftsRead, unreadGifts, useInboxCount, useInboxGifts, useReadGifts } from "./inbox-gifts";
 import { closeInbox, type InboxOpening, useInboxOpening } from "./place-dock";
 import { newsLines } from "./news-lines";
-import { windowBanner, type SmallWindow } from "./small-window";
+import { type SmallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const COMPUTER = { width: 424, most: 620 } as const;
@@ -98,7 +98,6 @@ const hungWindow = (
     const most = phone ? PHONE_HEIGHT : COMPUTER.most;
     return frame({
       phone,
-      banner: windowBanner("sealed-dispatch", "mail"),
       reading: true,
       title: words.inbox.title,
       over: [head(phone)],

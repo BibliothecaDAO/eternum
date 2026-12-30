@@ -150,7 +150,11 @@ it("offers every Aspect's stories beside all of them, and tells which was asked 
   const selected = aspects.at(-1)!;
   expect(choose).toHaveBeenCalledWith(selected.id);
   const filtered = feedSheet(viewOf({ lens: { chosen: selected.id, choose } }), PHONE);
-  expect(picturesOf(filtered)).toContain(iconUrl(aspectMeaning(selected.id), 256));
+  expect(picturesOf(filtered)).toContain(iconUrl(aspectMeaning(selected.id)));
+  show(viewOf({ lens: { chosen: selected.id, choose } }));
+  expect(surface.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(
+    selected.name + words.events.feedAspectTip(selected.name),
+  );
 });
 
 it("says so when nothing happened yet, and offers another try when the stories could not be read", () => {

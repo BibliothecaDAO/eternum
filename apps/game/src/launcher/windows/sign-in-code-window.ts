@@ -6,7 +6,7 @@ import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { useCodeBoxes } from "./use-code-boxes";
 import { useSmallWindow } from "./window-slot";
 
@@ -51,14 +51,13 @@ export const CodeWindow = ({
   };
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "mail", words.app.signIn),
       title: words.signIn.codeSent,
       close: onClose,
-      body: (width) => [
+      body: (width, _height, phone) => [
         listRow({
           key: "email",
           lead: [icon(iconUrl("mail"), 24)],
-          title: words.signIn.email,
+          title: phone ? words.signIn.codeSent : words.signIn.email,
           detail: email,
           wraps: true,
           end: [icon(iconUrl("edit"), 20)],

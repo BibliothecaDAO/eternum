@@ -1,4 +1,4 @@
-import { type AspectId, aspectName, questLine as questWordsOf, sharedWords } from "@bibliothecadao/types";
+import { type AspectId, questLine as questWordsOf } from "@bibliothecadao/types";
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -7,7 +7,6 @@ import { textWidth } from "@/three/ui/ui-type";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { ASPECT_EMISSARY_PORTRAITS } from "../tutorial/aspect-emissaries";
 import type { DayQuestFace, DayQuestReading } from "./quest-dock-view";
 import { questBodyWidth, questDone, questLine, questPanel } from "./quest-panel-screen";
 import { type QuestStanding, standingColor } from "./quest-standing";
@@ -49,9 +48,7 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
   return questPanel(
     {
       tint: tone,
-      pictureUrl: iconUrl(ASPECT_EMISSARY_PORTRAITS[speaker], 256),
-      mark: { url: iconUrl(aspectMeaning(speaker)), label: sharedWords.aspectOf(aspectName(speaker)) },
-      kicker: words.dayBanner.questFrom(speaker),
+      mark: { url: iconUrl(aspectMeaning(speaker)), label: words.dayBanner.questFrom(speaker) },
       title: name,
       label: `${kicker}: ${name}`,
       controls: [],

@@ -153,7 +153,6 @@ it("leaves a match page standing until the page that takes its place is whole", 
   const opened = openGameView("frame", VIEW_STYLE);
   const pageOf = (title: string, width: number) =>
     kitOf(hudLook("frontier", false)).frame({
-      banner: { eyebrow: "Realm", artUrl: "/mark.webp" },
       title,
       width: 300,
       maxHeight: 400,

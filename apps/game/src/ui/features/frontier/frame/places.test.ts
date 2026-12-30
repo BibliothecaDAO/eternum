@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { picturesOf } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtArt } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { InGame } from "@/testing/in-game";
 import { installLabGame } from "@/testing/frontier/fixture-game";
@@ -51,7 +52,6 @@ const navigation = (desktop: boolean, openSurface: (key: string | null) => void)
       surface: null,
       researchReady: false,
       shop: true,
-      achievements: true,
       feedUnread: 12,
       chatUnread: 3,
       newSteps: 0,
@@ -75,7 +75,8 @@ const placesFor = (desktop: boolean, openSurface: (key: string | null) => void) 
 it("shows the same shortcuts in Menu and the desktop rail", () => {
   const desktop = navigation(true, vi.fn());
   const phone = navigation(false, vi.fn());
-  const rail = picturesOf(placeDoors(hudLook("frontier", false), desktop.places, 600));
+  const [band, ...rail] = picturesOf(placeDoors(hudLook("frontier", false), desktop.places, 600));
+  expect(band).toBe(courtArt.RAIL);
   const menu = picturesOf(phone.menu(hudLook("frontier", true), 374, 700));
   expect(rail).toHaveLength(desktop.places.length);
   expect(rail.length).toBeGreaterThan(0);
@@ -121,13 +122,13 @@ it("keeps all computer shortcuts in one column with their own actions and counts
     placesFor(true, (key) => pressed.push(key)),
     600,
   );
-  expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 264 });
+  expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 236 });
   expect(sizeWithin(placePlate(look, switcher), 220)).toEqual({ width: 200, height: 64 });
   const drawn = drawPart(look, doors);
   clear = drawn.clear;
   const buttons = [...drawn.surface.querySelectorAll("button")];
   buttons.forEach((button) => button.click());
-  expect(pressed).toEqual(["research", "season", "feed", "achievements", "shop", "settings"]);
+  expect(pressed).toEqual(["research", "season", "feed", "shop", "settings"]);
   expect(drawn.surface.querySelector(`[role="img"][aria-label="${words.unreadFeedEvents(12)}"]`)?.textContent).toBe(
     "12",
   );

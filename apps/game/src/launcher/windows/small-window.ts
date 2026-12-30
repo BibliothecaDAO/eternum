@@ -1,23 +1,20 @@
 import type { WindowStand } from "../use-place-view";
-import type { Painting } from "@/three/constants/paintings";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { appLook, confirm, frame } from "@/three/ui/ui-kit";
-import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { type IconMeaning, bannerIconUrl } from "@/ui/design-system/icon-meaning";
+import { column, type UiBox, type UiNode, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 const WINDOW_WIDTH = 480;
 const PAGE_MARGIN = 16;
 const PAGE_HEIGHT_MARGIN = 32;
-const WINDOW_HEAD_AND_FOOT = 144;
+const WINDOW_FOOT = 64;
 
 export interface SmallWindow extends WindowStand {
-  dialog: (size: UiPageSize & { seated?: boolean; banner?: (title: string) => WindowOptions["banner"] }) => UiBox;
+  dialog: (size: UiPageSize & { seated?: boolean; context?: UiNode }) => UiBox;
   close?: () => void;
 }
 
 interface WindowOptions {
-  banner: NonNullable<Parameters<typeof frame>[0]["banner"]>;
   title: string;
   close?: () => void;
   over?: (phone: boolean) => UiChildren | false;
@@ -29,12 +26,6 @@ interface WindowOptions {
   reading?: boolean;
 }
 
-export const windowBanner = (painting: Painting, icon: IconMeaning, eyebrow: string = words.footer.realms) => ({
-  painting,
-  artUrl: bannerIconUrl(icon, 256),
-  eyebrow,
-});
-
 const widthIn = ({ width, phone }: UiPageSize, computerWidth = WINDOW_WIDTH): number =>
   phone ? width - PAGE_MARGIN : Math.min(computerWidth, width - PAGE_MARGIN);
 
@@ -42,7 +33,6 @@ export const smallWindow = ({
   close,
   body,
   over,
-  banner,
   computerWidth,
   gap = 12,
   ...options
@@ -56,10 +46,10 @@ export const smallWindow = ({
     return frame({
       ...options,
       phone,
-      banner: size.banner?.(options.title) ?? banner,
+      context: size.context,
       closing: close && { label: words.close, close },
       over: over?.(phone) || undefined,
-      body: [column(body(inside, maxHeight - WINDOW_HEAD_AND_FOOT, phone), { gap })],
+      body: [column(body(inside, maxHeight - WINDOW_FOOT - (phone && close ? 48 : 0), phone), { gap })],
       width,
       maxHeight,
     });
@@ -67,7 +57,6 @@ export const smallWindow = ({
 });
 
 interface Question {
-  banner: WindowOptions["banner"];
   title: string;
   line: string;
   verb: string;
@@ -78,7 +67,6 @@ interface Question {
 }
 
 export const questionWindow = ({
-  banner,
   title,
   line,
   verb,
@@ -97,6 +85,6 @@ export const questionWindow = ({
       kind,
       keep,
       act,
-      window: { phone: size.phone, banner, width: widthIn(size), maxHeight: size.height - PAGE_HEIGHT_MARGIN },
+      window: { phone: size.phone, width: widthIn(size), maxHeight: size.height - PAGE_HEIGHT_MARGIN },
     }),
 });

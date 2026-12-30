@@ -13,7 +13,8 @@ import { type CardCell, type RealmCardView } from "./realm-card";
 import { compactMarkUrl } from "./silhouettes";
 
 const BAR = { height: 98, plate: 86, gap: 0 } as const;
-const DAY_WIDTH = 114;
+export const CREST = { width: 114, height: 117 } as const;
+const crestSize = (look: HudLook) => (look.phone ? { width: 80, height: BAR.height } : CREST);
 
 export interface DayView {
   clock: DayClock;
@@ -53,7 +54,7 @@ export const stockStrip = (
 ): UiBox => {
   const { phone } = look;
   const stores = view.stores.filter((cell) => cell.key !== "lords");
-  const width = phone ? Math.min(room, 440) : Math.min((room - DAY_WIDTH) / 2, 398);
+  const width = phone ? Math.min(room, 440) : Math.min((room - CREST.width) / 2, 398);
   const band = (cells: readonly CardCell[], height: number, troops = false) => {
     const inset = phone ? 0 : 22;
     const art = phone ? courtArt.BAND : troops ? courtArt.TROOPS : courtArt.STORES;
@@ -84,7 +85,7 @@ export const stockStrip = (
     });
   if (!phone)
     return row([plate([band(stores, 64)]), view.troops.length > 0 && plate([band(view.troops, 64, true)], true)], {
-      gap: DAY_WIDTH,
+      gap: CREST.width,
     });
   if (!view.troops.length) return plate([band(stores, BAR.plate)]);
   return plate([band(stores, 44), band(view.troops, 42, true)]);
@@ -157,10 +158,9 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
   const reading = words.dayLeftCompact(clock.secondsLeft);
   const left = look.phone || !reading ? reading : words.phraseText({ ...words.dayLeft(clock.secondsLeft), reading });
   const day = words.dayName(clock.day);
-  const { panel, badge } = kitOf(look);
+  const { panel } = kitOf(look);
   const news = newsOfTheDay(giftWaits, quest);
-  const width = look.phone ? 80 : DAY_WIDTH;
-  const height = look.phone ? BAR.height : 117;
+  const { width, height } = crestSize(look);
   const told = column(
     [
       image(courtArt.SUN, look.phone ? 30 : 38),
@@ -198,21 +198,20 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
       "aria-expanded": String(open),
       ...(quest && { "data-quest-standing": quest.standing }),
     },
-    body: [
-      stack(
-        [
-          image(look.phone ? courtArt.PHONE_PENNANT : courtArt.PENNANT, width, { height }),
-          told,
-          news && { ...badge(news), offset: [width - 24, 3] },
-        ],
-        {
-          width,
-          height,
-          untouched: true,
-        },
-      ),
-    ],
+    body: [crest(look, told, news)],
   });
+};
+
+export const crest = (look: HudLook, told: UiBox, news?: BadgeOptions): UiBox => {
+  const { width, height } = crestSize(look);
+  return stack(
+    [
+      image(look.phone ? courtArt.PHONE_PENNANT : courtArt.PENNANT, width, { height }),
+      told,
+      news && { ...kitOf(look).badge(news), offset: [width - 24, 3] },
+    ],
+    { width, height, untouched: true },
+  );
 };
 
 export interface QuestView {

@@ -35,7 +35,7 @@ const drawMenuWith = (waiting: Waiting, owner = true) => {
   } as const;
   let drawn: ReturnType<typeof drawPart>;
   const Drawn = () => {
-    const { places } = usePlaceViews({ ...state, surface: null, achievements: owner, chatUnread: 0 });
+    const { places } = usePlaceViews({ ...state, surface: null, chatUnread: 0 });
     drawn ??= drawPart(LOOK, placeDoors(LOOK, places, 600));
     return null;
   };
@@ -65,7 +65,8 @@ it("keeps the unread Feed, new steps and reminder badges on their own controls",
   const { place, row, has } = drawMenuWith({ feedUnread: 2, newSteps: 3, remind: true });
   expect(has(place, words.menu)).toBe(false);
   expect(has(row(words.events.feed), words.unreadFeedEvents(2))).toBe(true);
-  expect(has(row(words.achievements.title), words.achievements.newSteps(3))).toBe(true);
+  expect(row(words.achievements.title)).toBeNull();
+  expect(has(row(words.seasonWord), words.achievements.newSteps(3))).toBe(true);
   expect(has(row(words.settingsWord), words.alertSettings.reminder)).toBe(true);
 });
 

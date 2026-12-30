@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { type DayClock, dayClock } from "../hud/day-clock";
 import { dayStand } from "./day-stand";
+import { placeDoors } from "./places";
 import { dayPlate, type QuestView } from "./top-bar";
 
 const look = hudLook("frontier", false);
@@ -29,10 +30,7 @@ afterEach(() => {
 });
 
 const drawDay = (clock: DayClock, press = () => {}, giftWaits = false) => {
-  const drawn = drawPart(
-    look,
-    dayStand(look, { day: { clock, giftWaits, open: false, press }, boons: [], quest: null }),
-  );
+  const drawn = drawPart(look, dayStand(look, { day: { clock, giftWaits, open: false, press }, boons: [] }));
   clear = drawn.clear;
   const timer = drawn.surface.querySelector<HTMLElement>('[role="timer"]')!;
   return { timer, button: drawn.surface.querySelector<HTMLElement>(`button[aria-label="${words.todayWord}"]`)! };
@@ -126,14 +124,21 @@ const labelled = (node: UiNode, label: string): UiBox | undefined =>
 
 it("counts a waiting quest and a waiting gift in the doors' own red badge", () => {
   const day = { clock: MORNING, giftWaits: true, open: false, press: () => {} };
-  const stand = dayStand(look, { day, boons: [], quest: QUEST });
+  const stand = dayStand(look, { day, boons: [] });
   const news = kitOf(look).badge({ word: "1" });
-  for (const label of [QUEST.label, words.gifts.one]) expect(labelled(stand, label)?.paint).toEqual(news.paint);
+  expect(labelled(stand, words.gifts.one)?.paint).toEqual(news.paint);
+  const press = vi.fn();
+  const doors = placeDoors(look, [], 600, { ...QUEST, press });
+  expect(labelled(doors, QUEST.label)?.paint).toEqual(news.paint);
+  const drawn = drawPart(look, doors);
+  clear = drawn.clear;
+  drawn.surface.querySelector<HTMLButtonElement>("[data-daily-quest-chip]")!.click();
+  expect(press).toHaveBeenCalledOnce();
 });
 
-it("draws no plate behind the dial or the quest under the pointer", () => {
+it("keeps only the dial under the pointer when the day has no effects", () => {
   const day = { clock: MORNING, giftWaits: false, open: false, press: () => {} };
-  const pieces = pressedPieces(dayStand(look, { day, boons: [], quest: QUEST }));
-  expect(pieces).toHaveLength(2);
+  const pieces = pressedPieces(dayStand(look, { day, boons: [] }));
+  expect(pieces).toHaveLength(1);
   for (const piece of nonEmpty(pieces)) expect(piece.hover?.fill?.[3] ?? 0).toBe(0);
 });

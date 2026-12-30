@@ -16,7 +16,6 @@ import { failureText } from "../../windows/failure-text";
 import { walletUnread } from "../../windows/passkey-window";
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
-import { shopBanner } from "../shop-banner";
 import { starknetPayerOf, type useShopWallets } from "./first-step";
 
 const WALLET_ICON = 34;
@@ -63,7 +62,6 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
   const isOpening = wallet.pending !== null && !wallet.signing;
   useSmallWindow(
     smallWindow({
-      banner: shopBanner(),
       title: words.fragmentsPage.payWithHeading,
       close: onClose,
       body: () => [

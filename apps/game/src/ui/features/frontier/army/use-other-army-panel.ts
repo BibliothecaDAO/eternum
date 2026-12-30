@@ -10,7 +10,6 @@ import { useWatchedSide } from "@/hooks/use-watched-side";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-import { bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { sharedWords } from "@bibliothecadao/types";
@@ -136,7 +135,6 @@ export const useEnemyFight = (inspected: InspectedOtherArmy, close: () => void):
           army,
           title: [words.armyInspect.relation.enemy, owner].filter(Boolean).join(" · "),
           defender: sharedWords.frontierTroopNames[inspected.army.troopsFact.category].other,
-          artUrl: bannerIconUrl(inspected.army.art),
           close,
         }
       : null,

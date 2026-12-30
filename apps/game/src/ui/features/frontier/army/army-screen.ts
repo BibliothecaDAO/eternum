@@ -15,7 +15,7 @@ import {
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import { type SeatSide, type Side } from "@/tokens";
-import { aspectMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { aspectName, type AspectId, formatDuration, formatExact, layerName } from "@bibliothecadao/types";
@@ -59,12 +59,14 @@ export interface ArmyPanelView {
 const NARROW_PHONE = 400;
 const STAMINA_HEIGHT = 6;
 
-const armyBanner = ({ army }: ArmyPanelView) =>
-  ({
-    eyebrow: layerName(army.ethereal ?? 0),
-    artUrl: bannerIconUrl(army.art),
-    painting: army.ethereal ? "frontier-mist" : "brooding-plains",
-  }) as const;
+const armyIdentity = ({ army, label }: ArmyPanelView, look: HudLook) =>
+  row(
+    [
+      image(iconUrl(army.art), 32),
+      text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold, { grow: 1 }),
+    ],
+    { gap: 8, align: "center" },
+  );
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -72,9 +74,8 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const combat = view.asking ? undefined : view.combat?.(space);
   const controls = view.asking ? undefined : view.foot?.(look);
   return kitOf(look).frame({
-    label: view.label,
-    title: view.asking ? view.label : (view.army.kind ?? view.label),
-    banner: armyBanner(view),
+    title: view.label,
+    context: armyIdentity(view, look),
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
@@ -89,7 +90,7 @@ const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => v
   const { look, width, height } = space;
   return kitOf(look).frame({
     title: view.label,
-    banner: armyBanner(view),
+    context: armyIdentity(view, look),
     over: [
       row(
         [

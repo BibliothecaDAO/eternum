@@ -2,7 +2,6 @@ import { useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
-import { STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
@@ -41,9 +40,6 @@ export const StarknetBunkerAskCard = ({ ask }: { ask: StarknetBunkerAsk }) => {
     <MessageCard
       name="starknet-bunker-ask"
       title={words.cosmetics.bunkerAsk.title}
-      painting="winter-fortress"
-      focus={[0.5, 0.4]}
-      medal={STARKNET_BUNKER_ICON}
       close={ask.close}
       lines={[{ text: words.cosmetics.bunkerAsk.line(nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS) }]}
       action={{

@@ -1,4 +1,3 @@
-import headers from "../../../asset-sources/hud-headers.json";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
 import type { AspectId, Language, ResourcesIds } from "@bibliothecadao/types";
@@ -77,15 +76,7 @@ export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
 
-export function bannerIconUrl(name: IconMeaning, pixels: IconPixels = 128): string {
-  const { art } = iconDefinition(name);
-  if (art && Object.hasOwn(headers, `${art}.webp`)) return `/images/hud/headers/${art}.webp`;
-  return iconUrl(name, pixels);
-}
-
 export const golemPortraitUrl = "/images/hud/golem.webp";
-
-export const menuCompassUrl = "/images/hud/menu-compass.webp";
 
 export const castlePictureUrl = (skin: string, rank: number): string => `/images/castles/${skin}-${rank}.webp`;
 

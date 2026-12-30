@@ -23,8 +23,6 @@ export const NewsCard = ({ close }: { close: () => void }) => {
     <MessageCard
       name="whats-new"
       title={words.app.whatsNew}
-      painting="sealed-dispatch"
-      medal="book"
       lines={[
         { text: words.news.newest(note.title, formatContentDay(note.date)), strong: true },
         { text: note.summary },

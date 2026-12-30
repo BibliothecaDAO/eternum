@@ -32,7 +32,7 @@ interface PayWindowProps {
 export const PayWindow = (props: PayWindowProps) => {
   const { inFlight, selection } = props.checkout;
   return (
-    <PaySeat order={inFlight ? orderOfPaid(inFlight) : selection} questBonusPercent={props.questBonusPercent}>
+    <PaySeat order={inFlight ? orderOfPaid(inFlight) : selection}>
       <PaySteps {...props} />
     </PaySeat>
   );

@@ -16,8 +16,6 @@ it.each([200, 460])("keeps the room, composer and dismissal reachable in %i pixe
   const pane = chatFrame({
     phone: true,
     label: "Camp",
-    artUrl: "/chat.webp",
-    eyebrow: "East",
     head: [button("West", choose)],
     closing: { label: "Back", close },
     width: 320,

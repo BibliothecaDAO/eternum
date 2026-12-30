@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 
@@ -44,7 +44,7 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
   const raises = order !== undefined && order.amount.most > 0;
   return kitOf(look).frame({
     title: view.title,
-    banner: { eyebrow: post?.name ?? words.army, artUrl: bannerIconUrl(order?.army.art ?? "troops") },
+    context: text(post?.name ?? view.title, look.type.strong, look.tone.gold),
     over: order && [armyGain(order, width, look)],
     closing: { label: words.close, close: view.onClose },
     width,

@@ -57,12 +57,11 @@ const HUD_SURFACE_SWEEP = {
   menu: "menu",
   today: "today",
   settings: "settings",
-  season: "season",
+  season: ["season", "achievements"],
   army: "army",
   shop: "shop",
   cart: "cart",
-  achievements: "achievements",
-} as const satisfies Record<HudSurface, PanelSweepId>;
+} as const satisfies Record<HudSurface, PanelSweepId | readonly PanelSweepId[]>;
 
 const SELECTION_CARD_SWEEP = {
   transfer: ["transfer"],
@@ -235,7 +234,7 @@ const routePrefixPattern = (routePath: string): RegExp => {
 describe("panel sweep registry", () => {
   it("covers every HUD surface, selection card, overlay sheet, and app shell page", () => {
     const referenced = new Set<string>([
-      ...Object.values(HUD_SURFACE_SWEEP),
+      ...Object.values(HUD_SURFACE_SWEEP).flat(),
       ...Object.values(SELECTION_CARD_SWEEP).flat(),
       ...Object.values(OVERLAY_SHEET_SWEEP),
       ...Object.values(SHOP_CONFIRM_SWEEP),

@@ -1,3 +1,4 @@
+import { text } from "@/three/ui/ui-node";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -15,8 +16,8 @@ export interface FinishedView {
 export const finishedPill = (look: HudLook, { open, press }: FinishedView): UiBox =>
   kitOf(look).chip(words.topBar.gameFinished, {
     pill: true,
-    iconUrl: iconUrl("victory"),
     label: words.topBar.gameFinished,
+    iconUrl: iconUrl("victory"),
     press,
     expanded: open,
     attributes: HUD_PART,
@@ -28,9 +29,8 @@ export const finishedCard = (
 ): UiBox => {
   const kit = kitOf(look);
   return kit.frame({
-    title: words.topBar.gameEnded,
-    label: words.topBar.gameFinished,
-    banner: { eyebrow: words.seasonWord, artUrl: iconUrl("victory", 128), painting: "season-citadel" },
+    title: words.topBar.gameFinished,
+    context: text(words.topBar.gameEnded, look.type.strong, look.tone.gold),
     width,
     maxHeight: height,
     attributes: HUD_PART,

@@ -139,7 +139,7 @@ it("lets the friend of a player with no Aspect pick their own, and opens Play on
   vi.mocked(identityClient.openShare).mockResolvedValue({ ...HAVOC, moment: null, members: null });
   const { page, says } = await follow("/s/ABCD2345", 390);
   await says(words.sharedLink.invites("Ysolde"));
-  await says(words.aspectStep.title);
+  await says(words.preseason.line);
   expect(buttonSaying(page, words.app.play)?.disabled).toBe(true);
   await press(page, aspectName(2));
   await settled(() => expect(buttonSaying(page, words.app.play)?.disabled).toBe(false));

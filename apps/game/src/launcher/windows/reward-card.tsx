@@ -1,8 +1,8 @@
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 
-import { purchaseShowcase, purchaseSummary } from "@/shell/shop/fragment-payment";
+import { purchaseShowcase } from "@/shell/shop/fragment-payment";
 import { icon, listRow } from "@/three/ui/ui-kit";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { OfferItem } from "@/ui/features/frontier/value/shop-items";
 
@@ -14,19 +14,16 @@ export type Reward = OfferItem & { readonly reason?: string };
 
 interface RewardCardProps {
   title: string;
-  medal: IconMeaning;
+
   reason?: string;
   rewards: readonly Reward[];
   onCollect: () => void;
 }
 
-export const RewardCard = ({ title, medal, reason, rewards, onCollect }: RewardCardProps) => (
+export const RewardCard = ({ title, reason, rewards, onCollect }: RewardCardProps) => (
   <MessageCard
     name="reward"
     title={title}
-    painting="season-citadel"
-    focus={[0.5, 0.3]}
-    medal={medal}
     lines={reason ? [{ text: reason }] : []}
     rows={rewards.map(rewardRow)}
     action={{ label: words.shop.collect, press: onCollect }}
@@ -56,7 +53,5 @@ export const RedeemedCard = ({
 }) => {
   const purchase = CODE_PURCHASES[granted];
   const { revealTitle, rewards } = purchaseShowcase(purchase, questBonusPercent);
-  return (
-    <RewardCard title={revealTitle} medal={purchaseSummary(purchase).icon} rewards={rewards} onCollect={onCollect} />
-  );
+  return <RewardCard title={revealTitle} rewards={rewards} onCollect={onCollect} />;
 };

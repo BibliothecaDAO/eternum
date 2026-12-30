@@ -4,6 +4,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useHudPlaces } from "../hud/hud-places";
+import { achievementBadge } from "../achievements/new-steps";
 import { menuPage, type MenuTile } from "./menu-page";
 
 export interface PlaceView {
@@ -24,7 +25,6 @@ interface PlacesInput {
   feedUnread: number;
   chatUnread: number;
   shop: boolean;
-  achievements: boolean;
   newSteps: number;
   remind: boolean;
 }
@@ -36,7 +36,6 @@ const useEntries = ({
   feedUnread,
   chatUnread,
   shop,
-  achievements,
   newSteps,
   remind,
 }: PlacesInput) => {
@@ -49,18 +48,16 @@ const useEntries = ({
           {
             key,
             label,
-            badge: count === undefined ? undefined : { count: formatAmount(count), label: countLabel },
+            badge:
+              key === "season"
+                ? achievementBadge(newSteps)
+                : count === undefined
+                  ? undefined
+                  : { count: formatAmount(count), label: countLabel },
             press: opens(key),
           },
         ],
   );
-  if (achievements)
-    tiles.push({
-      key: "achievements",
-      label: words.achievements.title,
-      badge: newSteps > 0 ? { count: formatAmount(newSteps), label: words.achievements.newSteps(newSteps) } : undefined,
-      press: opens("achievements"),
-    });
   if (shop) tiles.push({ key: "shop", label: words.shop.title, press: opens("shop") });
   tiles.push({
     key: "settings",

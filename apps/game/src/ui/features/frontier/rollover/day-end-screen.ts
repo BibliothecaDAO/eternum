@@ -4,7 +4,7 @@ import { cubicBezier } from "framer-motion";
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
+import { text, column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -89,7 +89,7 @@ const daySummary = (view: ShownSummary, look: HudLook, width: number, maxHeight:
   const { frame, button } = kitOf(look);
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
-    banner: { eyebrow: words.realm, artUrl: iconUrl("calendar", 128), painting: "season-citadel" },
+    context: text(`${words.day} ${endedDay} ${words.dayDoneWord}`, look.type.strong, look.tone.gold),
     width: Math.min(WIDEST, width - CLEAR_OF_THE_PAGE),
     maxHeight,
     body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],

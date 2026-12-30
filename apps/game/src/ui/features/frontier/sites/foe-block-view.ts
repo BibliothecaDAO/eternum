@@ -2,9 +2,8 @@ import { createElement, useEffect } from "react";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column } from "@/three/ui/ui-node";
+import { text, column } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
-import { golemPortraitUrl, bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { sharedWords } from "@bibliothecadao/types";
@@ -18,7 +17,6 @@ import {
   confirmedByEnter,
   fightOfCard,
   fightResult,
-  guardIconOf,
   isArmyLost,
   rewardOf,
   siteTitle,
@@ -35,7 +33,6 @@ export interface FoeDuel {
   site?: SiteCard;
   defender: string;
   title: string;
-  artUrl: string;
   close: () => void;
 }
 
@@ -54,7 +51,6 @@ export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
       (card.defenderCategory ? sharedWords.frontierTroopNames[card.defenderCategory].other : words.troops),
     title: siteTitle(card),
     close: card.onClose,
-    artUrl: beast?.beast === "golem" ? golemPortraitUrl : bannerIconUrl(guardIconOf(card)),
   };
 };
 
@@ -78,7 +74,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
 };
 
 const ForecastSheet = (drawn: FoeDuel) => {
-  const { facing, duel, site, title, artUrl, close, army } = drawn;
+  const { facing, duel, site, title, close, army } = drawn;
   const { ownId, foeId, stamina } = duel;
   useEffect(() => {
     const { stand } = useFoeBlockStore.getState();
@@ -104,9 +100,9 @@ const ForecastSheet = (drawn: FoeDuel) => {
         title,
         width,
         maxHeight: height,
-        banner: { eyebrow: words.fight.forecast, artUrl, titleTint: site ? undefined : look.tone.enemy },
+        context: text(title, look.type.strong, site ? look.tone.gold : look.tone.enemy),
         closing: { label: words.close, close },
-        attributes: { "data-kit-sheet": "" },
+        attributes: { "data-kit-sheet": "", "aria-description": words.fight.forecast },
         body: [exchange(drawn, look), foot.line],
         note: column(
           [

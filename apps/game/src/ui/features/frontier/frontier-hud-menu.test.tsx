@@ -49,9 +49,15 @@ const openMatch = async (seen: readonly string[]) => {
   });
 };
 
-const achievementPlace = () => host.querySelector<HTMLElement>('[data-place-key="achievements"]')!;
+const seasonPlace = () => host.querySelector<HTMLElement>('[data-place-key="season"]')!;
+const tab = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.startsWith(label))!;
+const achievements = () => document.querySelector("[data-season-achievements]");
+const openAchievements = async () => {
+  await press(seasonPlace());
+  await press(tab(words.achievements.title));
+};
 const marked = (label: string) => host.querySelector(`[aria-label="${label}"]`);
-const surfaceNamed = (label: string) => document.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
 const press = (element: Element) =>
   act(async () => {
     for (const type of ["pointerdown", "pointerup"])
@@ -66,11 +72,12 @@ const markedNew = () =>
 it("marks the new steps in Achievements, and counts them as seen once it is closed", async () => {
   await openMatch([BUILDER]);
   expect(marked(words.achievements.newSteps(1))).not.toBeNull();
-  await press(achievementPlace());
+  await openAchievements();
 
   expect(markedNew()).toEqual(["FIGHTER"]);
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(false);
-  await press(achievementPlace());
+  await press(tab(words.standings));
+  expect(document.querySelector("[data-season-board]")).not.toBeNull();
   expect(useOpeningStore.getState().seen.has(FIGHTER)).toBe(true);
   expect(marked(words.achievements.newSteps(1))).toBeNull();
 });
@@ -79,19 +86,19 @@ it("does not call a step new that the player saw in an earlier season, reached t
   const further = achievementLine("FIGHTER", stepsAt("FIGHTER", FIGHTS) + 1);
   await openMatch([BUILDER, further]);
   expect(marked(words.achievements.newSteps(1))).toBeNull();
-  await press(achievementPlace());
+  await openAchievements();
 
   expect(document.querySelector('[data-achievement="FIGHTER"]')).not.toBeNull();
   expect(markedNew()).toEqual([]);
 });
 
-it("closes Achievements by a press outside it, and by its own place", async () => {
+it("closes Achievements by a press outside it, and by the Season button", async () => {
   await openMatch([]);
-  await press(achievementPlace());
-  expect(surfaceNamed(words.achievements.title)).not.toBeNull();
-  await press(achievementPlace());
-  expect(surfaceNamed(words.achievements.title)).toBeNull();
-  await press(achievementPlace());
+  await openAchievements();
+  expect(achievements()).not.toBeNull();
+  await press(seasonPlace());
+  expect(achievements()).toBeNull();
+  await openAchievements();
   await press(document.body);
-  expect(surfaceNamed(words.achievements.title)).toBeNull();
+  expect(achievements()).toBeNull();
 });

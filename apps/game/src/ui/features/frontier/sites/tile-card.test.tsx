@@ -184,7 +184,7 @@ describe("the tile card", () => {
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
       expect(host.querySelector("[data-site-head]")).toBeNull();
       expect(prediction(host)).toEqual(words.opening.winsIn(3));
-      expect(host.textContent).toContain(words.fight.forecast);
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-description")).toBe(words.fight.forecast);
       expect(
         [...host.querySelectorAll('[data-fight-side] [role="meter"]')].map((meter) => [
           meter.getAttribute("aria-valuenow"),

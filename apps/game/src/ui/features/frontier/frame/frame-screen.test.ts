@@ -153,12 +153,21 @@ it.each([
   [1920, 1080],
 ])("keeps desktop shortcuts clear of the minimap and badges at %ix%i", (width, height) => {
   const scale = hudScaleFor(width, height);
-  const keys = ["research", "season", "feed", "achievements", "shop", "settings"] as const;
+  const keys = ["research", "season", "feed", "shop", "settings"] as const;
   const places = ({ room }: { room: number }) =>
     placeDoors(
       look,
       keys.map((key) => ({ key, label: key, spoken: key, current: false, press: vi.fn() })),
       room,
+      {
+        iconUrl: "quest",
+        label: "quest",
+        open: false,
+        standing: "running",
+        waits: false,
+        badge: { value: "0/5" },
+        press: vi.fn(),
+      },
     );
   const view: FrameView = {
     ...desktop,
@@ -176,10 +185,14 @@ it.each([
   clear = drawn.clear;
   const shortcuts = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
   expect(shortcuts.map((one) => one.dataset.placeKey)).toEqual(keys);
-  const boxes = shortcuts.map((one) => stoodAt(one));
-  if (height >= 600) expect(boxes[0]!.left).toBe(DESKTOP_RAIL.edge);
+  const quest = drawn.surface.querySelector<HTMLElement>("[data-daily-quest-chip]")!;
+  const boxes = [...shortcuts, quest].map((one) => stoodAt(one));
+  if (height >= 600) expect(boxes[0]!.left).toBe(DESKTOP_RAIL.edge + 8);
   const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
   const power = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="power"]')!);
+  const visitors = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="visitors"]')!);
+  expect(visitors.top).toBe(DESKTOP_RAIL.top);
+  expect(power.top).toBeGreaterThanOrEqual(visitors.foot);
   for (const box of nonEmpty(boxes)) {
     expect(box.top).toBeGreaterThanOrEqual(power.foot);
     expect(box.foot - box.top).toBeGreaterThanOrEqual(32);
@@ -364,8 +377,7 @@ it.each(sharedWords.layerNames)("keeps %s clear of the full day stand at the nar
     groups: {
       ...EMPTY,
       stock: (space) => stockStrip(look, bar, space.width, () => {}),
-      clock: () =>
-        row([dayStand(look, { day, boons: [], quest: null })], { element: { tag: "section", label: "dial" } }),
+      clock: () => row([dayStand(look, { day, boons: [] })], { element: { tag: "section", label: "dial" } }),
       switch: () =>
         placePlate(look, {
           realm: { icon: bar.crest.icon, current: false, open: () => {} },
@@ -881,7 +893,7 @@ it.each([
 });
 
 it.each(["primary", "secondary", "danger"] as const)(
-  "holds the title and %s action outside a long list on a 360 by 591 phone",
+  "holds the %s action outside a long list on a 360 by 591 phone",
   (kind) => {
     const press = vi.fn();
     const view: FrameView = {
@@ -894,7 +906,6 @@ it.each(["primary", "secondary", "danger"] as const)(
                 const kit = kitOf(look);
                 return kit.frame({
                   title: words.spire.leadsTo(layerName(3)),
-                  banner: { eyebrow: words.spire.title, artUrl: iconUrl("spire", 128) },
                   width,
                   maxHeight: height,
                   body: [
@@ -925,10 +936,8 @@ it.each(["primary", "secondary", "danger"] as const)(
       if (!button) throw new Error("Missing fixed action");
       const box = stoodAt(button);
       const bounds = stoodAt(sheet);
-      const title = stoodAt(sheet.querySelector("h2")!);
       const list = stoodAt(sheet.querySelector<HTMLElement>('[aria-label="list"]')!);
-      expect(title.top).toBeGreaterThanOrEqual(bounds.top);
-      expect(title.foot).toBeLessThanOrEqual(list.top);
+      expect(list.top).toBeGreaterThanOrEqual(bounds.top);
       expect(list.foot).toBeGreaterThan(bounds.foot);
       expect(box.top).toBeGreaterThan(list.top);
       expect(box.foot).toBeLessThanOrEqual(bounds.foot);

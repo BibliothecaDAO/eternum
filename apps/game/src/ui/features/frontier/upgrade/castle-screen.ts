@@ -59,7 +59,6 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.castle,
-    banner: { eyebrow: words.realm, artUrl: iconUrl(now.art, 128), painting: "season-citadel" },
     closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,

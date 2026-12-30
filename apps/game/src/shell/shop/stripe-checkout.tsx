@@ -1,10 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { StripePaymentIntent } from "@realms-world/identity";
 
-import { shopBanner } from "@/launcher/shop/shop-banner";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { identityClient } from "@/hooks/context/identity-session";
-import { paintingSources } from "@/three/constants/paintings";
 import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import { KIT_FACES } from "@/three/ui/ui-faces";
 import { UI_SKIN } from "@/three/ui/ui-skin";
@@ -14,8 +12,8 @@ import { FONTS, HUD_PHONE, HUD_TYPE } from "@/tokens";
 import { words } from "@/ui/design-system/kit/words";
 
 import {
-  purchaseShowcase,
   purchaseSummary,
+  purchaseTitle,
   shopRefusalOf,
   type ShopGameRef,
   cancelCheckoutLabel,
@@ -76,7 +74,6 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
 
   const { chainId, gameId } = game;
   const summary = purchaseSummary(order);
-  const banner = shopBanner(purchaseShowcase(order, null).art);
   const refusal = shopRefusalOf(loadFailure?.error);
 
   useEffect(() => {
@@ -154,54 +151,37 @@ const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel, onClose
       }}
     >
       <Face tile={KIT_FACES.surface.pane.rest.rendered!.tile} />
-      <header
-        className="flex shrink-0 items-center gap-2 pl-4 pr-2 py-2"
-        style={{
-          minHeight: phone ? 104 : 134,
-          borderBottom: "1px solid " + tone.line,
-          backgroundImage: `linear-gradient(90deg, ${tone.ground}, color-mix(in srgb, ${tone.ground} 78%, transparent) 62%, transparent), url("${paintingSources(banner.painting).src}")`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
-        <span
-          className="flex-1 text-balance leading-tight"
-          style={{ fontFamily: FONTS.ui, fontSize: HUD_TYPE.display.size, fontWeight: HUD_TYPE.display.weight }}
+      {!phone && (
+        <h2
+          className="shrink-0 px-4 pt-4"
+          style={{ color: tone.gold, fontSize: HUD_TYPE.title.size, fontWeight: HUD_TYPE.title.weight }}
         >
-          <small
-            className="block mb-1 tracking-wide"
-            style={{ fontFamily: FONTS.body, fontSize: HUD_TYPE.label.size, color: tone.gold }}
-          >
-            {banner.eyebrow}
-          </small>
           {words.fragmentsPage.stripeHeading}
-        </span>
-        <img src={banner.artUrl} alt="" className="size-20 shrink-0 object-contain" />
+        </h2>
+      )}
+      <p
+        className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 font-bold"
+        style={{ fontSize: HUD_TYPE.title.size }}
+      >
+        <span>{purchaseTitle(order)}</span>
+        <b style={{ color: tone.gold, fontSize: HUD_TYPE.display.size }}>{words.fragmentsPage.price(summary.cents)}</b>
         {phone && (
           <button
             type="button"
-            className="relative isolate size-10 shrink-0 self-start"
+            className="relative isolate size-11 shrink-0"
             aria-label={words.close}
             onClick={onClose}
           >
             <Face tile={KIT_FACES.close.rest.tile} />
           </button>
         )}
-      </header>
+      </p>
+
       <form
         className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4"
         data-stripe-checkout
         onSubmit={(event) => void submit(event)}
       >
-        <p
-          className="flex flex-wrap items-baseline justify-between gap-2 font-bold"
-          style={{ fontSize: HUD_TYPE.title.size }}
-        >
-          <span>{summary.label}</span>
-          <b style={{ color: tone.gold, fontSize: HUD_TYPE.display.size }}>
-            {words.fragmentsPage.price(summary.cents)}
-          </b>
-        </p>
         {!ready && !error && <p role="status">{words.fragmentsPage.stripeLoading}</p>}
         <div ref={mountRef} className="empty:hidden" data-stripe-element />
         {error && (

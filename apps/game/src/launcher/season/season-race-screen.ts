@@ -13,7 +13,7 @@ import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status
 
 import { placeMeasures, type PlaceRoom } from "../place-frame";
 import { launcherChatTop } from "../windows/chat-frame";
-import { linesAtRest, seasonBanner, seasonLines } from "./season-lines";
+import { linesAtRest, seasonLines } from "./season-lines";
 import type { SeasonEnd, SeasonRace } from "./season-screen";
 import { namesSpread, towersApart, TOWERS_FRAME, towersLayout, towersSides } from "./towers-frame";
 
@@ -215,14 +215,12 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
   const { pad } = phone ? PANE.phone : TOWERS_FRAME.desktop;
-  const banner = seasonBanner(race.title, paneWidth - pad[1] - pad[3], phone);
-  const headRoom = sizeWithin(banner, paneWidth).height;
   const paneWithin = (most: number, inner?: number) => {
     const lines = seasonLines(rest, doors, {
       width: paneWidth,
-      height: most - headRoom,
+      height: most,
       inner,
-      heading: banner,
+
       phone,
     });
     return panel({

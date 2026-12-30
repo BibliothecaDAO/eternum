@@ -1,3 +1,4 @@
+import { text } from "@/three/ui/ui-node";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
@@ -5,11 +6,8 @@ import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { TileOccupier, layerName } from "@bibliothecadao/types";
 import { useMemo } from "react";
 
-import { reachMark } from "../depth-art";
-
 import { useFrameSheet } from "../use-frame-sheet";
 import { kitOf } from "@/three/ui/ui-kit";
-import { bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 /** The selected loose map object; its card is mounted by Frontier on both HUD layouts. */
@@ -32,11 +30,7 @@ export const SpireCard = ({ onClose }: { onClose: () => void }) => {
     build: ({ look, width, height }) =>
       kitOf(look).frame({
         title: words.spireWord,
-        banner: {
-          eyebrow: layerName(mapLayer ? 1 : 0),
-          artUrl: bannerIconUrl(reachMark(1)),
-          painting: "frontier-mist",
-        },
+        context: text(layerName(mapLayer ? 1 : 0), look.type.strong, look.tone.gold),
         closing: { label: words.close, close: onClose },
         width,
         maxHeight: height,

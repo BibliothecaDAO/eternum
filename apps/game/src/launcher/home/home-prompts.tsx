@@ -39,8 +39,6 @@ const ControllerMigration = () => {
     <MessageCard
       name="controller-migration"
       title={words.wallet.switchWallet}
-      painting="season-citadel"
-      medal="backpack"
       close={close}
       lines={[{ text: words.wallet.controllerMove }]}
       action={{ label: words.wallet.changePayout, press: () => setChanging(true) }}

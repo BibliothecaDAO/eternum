@@ -1,5 +1,5 @@
 import type { UiLook } from "../ui-look";
-import { column, text, type UiBox, type UiClosing, type UiElement, type UiImage, type UiNode } from "../ui-node";
+import { column, text, type UiBox, type UiClosing, type UiElement, type UiNode } from "../ui-node";
 import type { UiPageSize } from "./page";
 import type { windowsOf } from "../ui-window";
 
@@ -16,11 +16,8 @@ interface MessageLine {
   strong?: boolean;
 }
 
-export interface MessageCardOptions extends Pick<UiImage, "focus"> {
+export interface MessageCardOptions {
   title: string;
-  eyebrow: string;
-  pictureUrl: string;
-  signUrl: string;
   lines: readonly MessageLine[];
   rows?: readonly UiNode[];
   action: { label: string; press: () => void; busy?: string };
@@ -54,12 +51,7 @@ export const messageCardOf = (look: UiLook, button: DrawButton, frame: DrawFrame
     return frame({
       title,
       phone: page.phone,
-      banner: {
-        eyebrow: options.eyebrow,
-        pictureUrl: options.pictureUrl,
-        artUrl: options.signUrl,
-        focus: options.focus,
-      },
+      context: text(title, page.phone ? type.strong : type.title, tone.gold, { element: { tag: "h2" } }),
       closing,
       width,
       maxHeight: page.seated ? page.height : page.height - PAGE_HEIGHT_EDGE,

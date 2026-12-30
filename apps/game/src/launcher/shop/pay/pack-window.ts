@@ -5,7 +5,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
-import { shopBanner } from "../shop-banner";
 import { rewardRows } from "../reward-rows";
 
 interface PackWindowProps {
@@ -16,11 +15,10 @@ interface PackWindowProps {
 }
 
 export const PackWindow = ({ order, questBonusPercent, pay, onClose }: PackWindowProps) => {
-  const { art, title, rewards } = purchaseShowcase(order, questBonusPercent);
+  const { title, rewards } = purchaseShowcase(order, questBonusPercent);
   useSmallWindow(
     smallWindow({
       title,
-      banner: shopBanner(art),
       close: onClose,
       body: () => [...rewardRows(rewards), order.gift && notice({ tint: "muted", line: words.shop.giftNote })],
       actions: [button(words.fragmentsPage.pay(purchaseSummary(order).cents), pay, { kind: "primary", size: "large" })],

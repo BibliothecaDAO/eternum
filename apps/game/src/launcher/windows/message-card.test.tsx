@@ -45,9 +45,6 @@ const openMessage = async (action?: { label: string; press: () => void }) => {
     <MessageCard
       name="invite-popup"
       title={words.invitePopupTitle}
-      painting="season-citadel"
-      focus={[0.5, 0.3]}
-      medal="fragment"
       lines={[{ text: words.referrals.reward }]}
       action={action}
       close={() => closed.push("closed")}

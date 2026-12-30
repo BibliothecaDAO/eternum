@@ -12,7 +12,7 @@ import { callOf } from "@/ui/modules/identity/wallet-send";
 
 import { failureText } from "./failure-text";
 import { PasskeyWindow } from "./passkey-window";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 const ETHEREUM_ONLY = { ethereum: true, solana: false } as const;
@@ -114,7 +114,6 @@ const ChooseBackup = ({
   ];
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title: words.wallet.backup.addTitle,
       close: onClose,
       body: offered ? offer : choice,

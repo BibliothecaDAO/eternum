@@ -786,14 +786,13 @@ it("keeps every key and press that comes before the next picture", async () => {
   }
 });
 
-it("prints the reading body and its links in dark ink while keeping the title, close and picture in colour", async () => {
+it("prints the reading body and its links in dark ink while keeping the close and picture in colour", async () => {
   const { tone, skin } = APP_LOOK;
   const paper = skin.letters.paper!;
   view.show(() =>
     column([
       frame({
         phone: true,
-        banner: { eyebrow: "Realm", artUrl: "/mark.webp", pictureUrl: "/paper.webp" },
         reading: true,
         title: "Ledger",
         closing: { label: "Shut", close: () => {} },
@@ -819,7 +818,7 @@ it("prints the reading body and its links in dark ink while keeping the title, c
       line: (_x, _y, line, node) => void words.set(line, node.color),
       image: (_x, _y, { url, grey, opacity }) => void pictures.push([url, grey ?? false, opacity ?? 1]),
     });
-    expect(words.get("Ledger")).toEqual(tone.ink);
+    expect(words.has("Ledger")).toBe(false);
     expect(words.get("Entry")).toEqual(colorOf(paper.muted));
     expect(words.get("Source")).toEqual(colorOf(paper.ink));
     expect(faces).toEqual([
@@ -827,10 +826,6 @@ it("prints the reading body and its links in dark ink while keeping the title, c
       APP_LOOK.close.rest.url,
       APP_LOOK.surface.paper.rest.rendered!.url,
     ]);
-    expect(pictures).toEqual([
-      ["/paper.webp", false, 1],
-      ["/mark.webp", false, 1],
-      ["/seal.webp", false, 1],
-    ]);
+    expect(pictures).toEqual([["/seal.webp", false, 1]]);
   });
 });

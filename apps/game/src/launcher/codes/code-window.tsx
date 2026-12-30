@@ -8,7 +8,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { serviceFailure } from "../windows/service-failure";
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
-import { shopBanner } from "../shop/shop-banner";
 import { codeEntry } from "./code-entry";
 import { giftRow } from "./gift-row";
 import { GrantedCard } from "./granted-card";
@@ -31,7 +30,6 @@ const CodeForm = ({ owner, onClose, reading }: CodeWindowProps & { reading: Code
   const copying = useCopy<string>();
   useSmallWindow(
     smallWindow({
-      banner: shopBanner(iconUrl("final-seal", 128)),
       title: words.sealCode.haveCode,
       close: onClose,
       body: () => [

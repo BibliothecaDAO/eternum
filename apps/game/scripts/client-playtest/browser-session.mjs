@@ -8,6 +8,11 @@ import { GAME_PLAYABLE } from "../proof-wait.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
 
+export function openAchievements(browser) {
+  browser.tapPlace(wordAt("seasonWord"));
+  browser.clickTab(wordAt("achievements.title"));
+}
+
 const AGENT_BROWSER_RETRIES = 2;
 const AGENT_BROWSER_RETRY_DELAY_MS = 2_000;
 const RETRYABLE_COMMANDS = new Set(["console", "errors", "eval", "screenshot"]);

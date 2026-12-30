@@ -12,8 +12,6 @@ it.each([true, false])("stands on a plate of its own over the map, on a phone (%
   const drawn = questPanel(
     {
       tint: "good",
-      pictureUrl: "/lion.webp",
-      kicker: "Quest",
       title: "Map",
       label: "Quest: Map",
       controls: [],

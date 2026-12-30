@@ -17,9 +17,6 @@ export const InvitePopupCard = ({ ask }: { ask: InvitePopupAsk }) => {
     <MessageCard
       name="invite-popup"
       title={words.invitePopupTitle}
-      painting="season-citadel"
-      focus={[0.5, 0.3]}
-      medal="fragment"
       close={ask.close}
       lines={[{ text: words.referrals.reward }]}
       action={{

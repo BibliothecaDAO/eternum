@@ -576,22 +576,17 @@ const desktopFrame = (
     if (atTop && side === "middle") {
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
-    let start = top;
-    let inset = EDGE;
-    if (at === "topLeft" && view.groups.places) {
-      const taken = heightWithin(held, inner);
-      if (top + taken > leftLimit) inset += lowerSize.width + COLUMN_GAP;
-      else start = Math.max(top, Math.min(leftLimit - taken, Math.round(height / 3 - taken / 2)));
-    }
+    const shifted = at === "topLeft" && view.groups.places && top + heightWithin(held, inner) > leftLimit;
+    const inset = shifted ? EDGE + lowerSize.width + COLUMN_GAP : EDGE;
     return stack([held], {
       width,
       height: atTop
-        ? height - start + BADGE_RISE
+        ? height - top + BADGE_RISE
         : at === "bottomLeft"
           ? lowerEdge
           : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
       clipped: atTop,
-      offset: [0, atTop ? start - BADGE_RISE : 0],
+      offset: [0, atTop ? top - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
       align: atTop ? "start" : "end",
       pad: [atTop ? BADGE_RISE : 0, EDGE, 0, inset],

@@ -1,8 +1,21 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import {
+  read,
+  appLook,
+  button,
+  iconButton,
+  frame,
+  loadingRows,
+  notice,
+  panel,
+  tabs,
+  TONE,
+  TYPE,
+} from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
@@ -93,7 +106,7 @@ const counterHead = ({ sellsInDollars, tab, chooseTab }: ShopView, askCode: () =
               choices: (["packs", "fragments"] as const).map((key) => ({ key, label: words.shop.tabs[key] })),
             }),
           ],
-          { width: phone ? 200 : 260 },
+          { width: phone ? 170 : 260 },
         ),
       codeLine(askCode),
     ],
@@ -110,16 +123,19 @@ const counter = (
   const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
-  const title = banner({
-    phone,
-    title: words.app.shop,
-    closing: { label: words.close, close: leave },
-    width: inside,
-  });
   const overShelf =
     view.closedLine === null
-      ? [title, counterHead(view, askCode, phone), ...newsOf(view)]
-      : [title, ...closedShop(view.closedLine, askCode)];
+      ? [counterHead(view, askCode, phone), ...newsOf(view)]
+      : closedShop(view.closedLine, askCode);
+  if (phone)
+    overShelf[0] = row(
+      [column([overShelf[0]], { grow: 1 }), iconButton(words.close, iconUrl("close"), leave, { kind: "close" })],
+      {
+        align: "center",
+        gap: 4,
+      },
+    );
+  else overShelf.unshift(read(words.app.shop, "title"));
   const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, inside).height + SHELF_GAP, 0);
   const shelfTall = height - taken - pad[0] - pad[2];
   const rowsIn = (shelf: number) =>

@@ -31,7 +31,7 @@ import { FrontierFeed } from "./hud/frontier-feed";
 import { type HudSurface } from "./hud/frontier-nav";
 import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
-import { AchievementsSheet } from "./achievements/achievements-sheet";
+import { useSeasonProgress } from "./achievements/use-season-progress";
 import { CartSheet } from "./cart/cart-sheet";
 import {
   useNewPastureOpensItsCard,
@@ -164,6 +164,7 @@ function FrontierHudBodyView({
   usePlaceChangeClosesSurface(isMapView, setSurface, isMapView && surface === "army");
   const unreadChat = useRealtimeChatSelector(chatUnread);
   const own = realm && !visit ? realm : null;
+  const progress = useSeasonProgress(own);
   const goToPlace = useGoToFrontierPlace(shown);
   const questOpen = useQuestDockOpen();
   const nothingOpen = !card && surface === null && !deploying && !questOpen;
@@ -190,7 +191,7 @@ function FrontierHudBodyView({
     else if (layers) selectLayer(layers, 0, close);
     else close();
   };
-  const widePage = surface === "research" || surface === "achievements" || surface === "season";
+  const widePage = surface === "research" || surface === "season";
   const showOpening = !(desktop && widePage);
   const questDock = own && questOpen && showOpening && <QuestDock realm={own} />;
   const { line: lesson } = opening;
@@ -229,9 +230,7 @@ function FrontierHudBodyView({
     surface === "army" && realm && !visit ? (
       <FrontierArmy realm={realm} onClose={close} />
     ) : surface === "season" ? (
-      <FrontierAspectPage onClose={close} />
-    ) : surface === "achievements" && own ? (
-      <AchievementsSheet realm={own} onClose={close} />
+      <FrontierAspectPage onClose={close} progress={progress} />
     ) : surface === "cart" && own ? (
       <CartSheet realm={own} onClose={close} />
     ) : surface === "shop" && own ? (
@@ -259,6 +258,7 @@ function FrontierHudBodyView({
 
   const frame = (
     <FrontierFrame
+      newSteps={progress?.fresh.length ?? 0}
       rules={rules}
       shown={shown}
       own={own}

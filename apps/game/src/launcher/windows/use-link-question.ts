@@ -3,7 +3,7 @@ import { useState } from "react";
 import { isRealmsSite } from "@/config/app-address";
 import { words } from "@/ui/design-system/kit/words";
 
-import { windowBanner, questionWindow, type SmallWindow } from "./small-window";
+import { questionWindow, type SmallWindow } from "./small-window";
 
 const openInNewTab = (url: URL) => void window.open(url.href, "_blank", "noopener,noreferrer");
 
@@ -15,7 +15,6 @@ export const useLinkQuestion = (): { open: (url: URL) => void; asked: SmallWindo
     asked:
       leavingFor &&
       questionWindow({
-        banner: windowBanner("realms-atlas", "external-link"),
         title: words.chat.leavingRealms,
         line: leavingFor.href,
         verb: words.chat.open,

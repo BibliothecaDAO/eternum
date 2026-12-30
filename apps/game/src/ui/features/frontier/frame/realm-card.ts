@@ -37,7 +37,6 @@ export interface RankUpView {
 export interface RealmCardView {
   name: string;
   sealed: boolean;
-  home: IconMeaning;
   crest: { icon: IconMeaning; color: UiColor };
   aspect?: { icon: IconMeaning; name: string; tip?: string };
   rank: string;
@@ -87,9 +86,8 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   const { frame, rule } = kitOf(look);
   const stores = [...view.stores, ...view.troops];
   return frame({
-    title: view.name,
-    banner: { eyebrow: words.realmCard.stores, artUrl: iconUrl(view.home, 128), painting: "season-citadel" },
-    label: words.realm,
+    title: words.realm,
+    context: text(view.name, look.type.strong, look.tone.gold),
     layer: view.close && { modal: false, close: view.close, closesOutside: !look.phone },
     closing: view.close && { label: words.close, close: view.close },
     width,

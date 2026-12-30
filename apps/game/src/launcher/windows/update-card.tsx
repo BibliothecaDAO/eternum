@@ -18,8 +18,6 @@ export const UpdateCard = () => {
     <MessageCard
       name="update"
       title={words.appState.updateReady}
-      painting="sealed-dispatch"
-      medal="download"
       lines={[]}
       action={{
         label: words.appState.update,

@@ -3,14 +3,12 @@ import { bundleForFragments, formatDollars } from "@bibliothecadao/types";
 
 import { button, read } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
-import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../windows/failure-text";
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
-import { shopBanner } from "./shop-banner";
 import { useItemPurchase } from "./use-item-purchase";
 import type { ShopView } from "./use-shop-view";
 
@@ -23,10 +21,11 @@ interface ItemWindowProps {
 export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
   const purchase = useItemPurchase(kind, view.buyItem);
   const isBought = purchase.outcome === "bought";
+  const title = isBought ? words.shop.itemBought(kind) : words.shop.items[kind].name;
   useSmallWindow(
     smallWindow({
-      title: isBought ? words.shop.itemBought(kind) : words.shop.items[kind].name,
-      banner: shopBanner(iconUrl(shopItemMeaning(kind), 256)),
+      title,
+      over: (phone) => phone && [read(title, { align: "center" })],
       close: onClose,
       body: () =>
         isBought

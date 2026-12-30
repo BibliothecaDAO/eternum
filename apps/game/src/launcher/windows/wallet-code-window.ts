@@ -6,7 +6,7 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
 import { emailCodeNodes } from "./email-code-nodes";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { changeRefusal, type SignedInPlayer, useSpendCode, type WalletChange } from "./use-wallet-change";
 import { useSmallWindow } from "./window-slot";
 
@@ -45,7 +45,6 @@ export const WalletCodeWindow = ({
   );
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "mail", words.profile.walletTab),
       title: TITLES[change.kind],
       close: onClose,
       gap: 16,

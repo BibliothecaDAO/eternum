@@ -10,7 +10,6 @@ import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store"
 import { type Reward, RewardCard } from "@/launcher/windows/reward-card";
 import { useOpeningOwner, useStandingPrompt } from "@/shell/standing-prompts";
 import { shopPackMeaning, STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 
@@ -67,7 +66,6 @@ export const GiftRevealCard = ({
   return (
     <RewardCard
       title={alone ? words.gifts.one : words.gifts.several}
-      medal={giftMedal(gifts)}
       reason={alone?.reason ?? undefined}
       rewards={alone ? giftRewards(alone, questBonusPercent) : gifts.flatMap(groupedRewards)}
       onCollect={onCollect}
@@ -140,11 +138,4 @@ const groupedRewards = (gift: AccountGift): readonly Reward[] => {
         { ...fragmentsItem(gift.amount), reason },
       ];
   }
-};
-
-const giftMedal = (gifts: readonly AccountGift[]): IconMeaning => {
-  const pack = gifts.find((gift): gift is Extract<AccountGift, { kind: "pack" }> => gift.kind === "pack");
-  if (pack) return shopPackMeaning(pack.packId);
-  if (gifts.some((gift) => gift.kind === "seal")) return "final-seal";
-  return gifts.some((gift) => gift.kind === "bunker") ? STARKNET_BUNKER_ICON : "fragment";
 };

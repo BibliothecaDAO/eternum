@@ -228,7 +228,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         .getState()
         .selectOnMap({ kind: "army", entityId: SPIRE_ARMY, tile: { col: rivalAt.col, row: rivalAt.row } }),
     );
-    expect(host.querySelector("[data-kit-sheet] h2")?.textContent).toContain(words.armyInspect.relation.enemy);
+    expect(host.querySelector("[data-kit-sheet]")?.textContent).toContain(words.armyInspect.relation.enemy);
     for (const [side, id] of [
       ["ours", SPIRE_ARMY],
       ["theirs", RIVAL_DEEP_ARMY],

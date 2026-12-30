@@ -7,7 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { holdingRow } from "./holding-row";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { type ConvertReview, useWalletConvert } from "./use-wallet-convert";
 import { useSmallWindow } from "./window-slot";
 
@@ -23,7 +23,6 @@ export const ConvertWindow = ({
   const convert = useWalletConvert(holdings);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("shop-harbor", "swap", words.profile.walletTab),
       title: words.wallet.convert,
       close: onClose,
       body: (_width, _height, phone) => [

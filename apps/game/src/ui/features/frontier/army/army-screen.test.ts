@@ -91,7 +91,7 @@ it("names the army and its layer above the exact troop count", () => {
   const kind = sharedWords.frontierTroopNames[TroopType.Knight].other;
   const strength = stats({ kind, troops: 1_498, ethereal: 2 });
   const panel = strength.closest("[data-kit-sheet]")!;
-  expect(panel.querySelector("h2")?.textContent).toBe(kind);
+  expect(panel.textContent).toContain(kind);
   expect(panel.textContent).toContain(layerName(2));
   expect(strength.textContent).toBe(`${words.troops}1,498`);
 });

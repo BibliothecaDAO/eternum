@@ -56,11 +56,11 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
   const inner = width - left - right;
   return kitOf(look).frame({
     title: deepSiteName(site),
-    banner: {
-      eyebrow: view.ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(view.ring),
-      artUrl: iconUrl(faceOf(site).icon, 128),
-      painting: "frontier-mist",
-    },
+    context: text(
+      `${deepSiteName(site)} · ${view.ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(view.ring)}`,
+      look.type.strong,
+      look.tone.gold,
+    ),
     closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,

@@ -8,7 +8,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
 import { checkingLine } from "./sign-in-code-window";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { useCodeBoxes } from "./use-code-boxes";
 import { useSmallWindow } from "./window-slot";
 
@@ -37,7 +37,6 @@ export const HandoffWindow = ({
   const mark = iconUrl(SIGN_IN_PROVIDER_MARKS[provider]);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", SIGN_IN_PROVIDER_MARKS[provider], words.app.signIn),
       title: words.signInProviderNames[provider],
       close: onClose,
       gap: 20,

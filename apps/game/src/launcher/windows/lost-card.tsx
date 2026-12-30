@@ -11,9 +11,6 @@ export const LostCard = () => {
     <MessageCard
       name="lost"
       title={words.appState.nothingHere}
-      painting="frontier-mist"
-      focus={[0.5, 0.62]}
-      medal="search"
       lines={[{ text: words.appState.nothingHereLine }]}
       action={{ label: words.app.play, press: goHome }}
       dismiss={words.close}

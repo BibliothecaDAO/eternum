@@ -734,8 +734,7 @@ it.each([
     expect(buttonSaying(wallet, words.seasonReward.linkAction)).toBeDefined();
     expect(buttonSaying(wallet, words.fragmentsPage.linkWallet)).toBeUndefined();
     const said = wallet.textContent!;
-    const banner = words.hall.title + words.hall.tabs.wallet;
-    expect(said.startsWith(banner + words.seasonReward.waiting("1,250"))).toBe(true);
+    expect(said.startsWith(words.hall.tabs.wallet + words.seasonReward.waiting("1,250"))).toBe(true);
     expect(said).toContain(until);
   },
 );

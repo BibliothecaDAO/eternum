@@ -1,12 +1,12 @@
 import type { PlaceScreen } from "@/three/launcher/place";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { bigButton, button, listRow, notice, tabs, TONE, TYPE, typingField, panel } from "@/three/ui/ui-kit";
+import { read, bigButton, button, listRow, notice, tabs, TONE, TYPE, typingField, panel } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { insidePanel, placeBanner, type PlaceDoors, placeUnderHead } from "../place-frame";
+import { insidePanel, type PlaceDoors, placeUnderHead } from "../place-frame";
 import { realmPicture } from "../realm-picture";
 import type { Purse } from "../use-purse";
 
@@ -123,7 +123,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
       width: inside,
       gap: 6,
       align: "center" as const,
-      body: [placeBanner(words.homeStep.title, "rising-roofs", "realm", sheetRoom, phone), ...rows],
+      body: [!phone && read(words.homeStep.title, "title"), ...rows],
     });
   const foot = column(
     [

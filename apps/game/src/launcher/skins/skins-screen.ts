@@ -11,15 +11,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import {
-  insidePanel,
-  inTheMiddle,
-  type PlaceDoors,
-  placeBanner,
-  placeMeasures,
-  placeOnBar,
-  type PlaceRoom,
-} from "../place-frame";
+import { insidePanel, inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { ArmySkinChoice, SkinAction, SkinCard, SkinsView } from "./use-skins-view";
 
@@ -328,14 +320,10 @@ const wardrobe = (
     body: beside
       ? [...choices, column([details], { scroll: {} }), cards]
       : [
-          column(
-            [
-              placeBanner(words.launcherHome.skins, "stormy", "realm", inside, screen.phone, facts.ways.player?.name),
-              ...choices,
-              details,
-            ],
-            { gap: layout.gap, scroll: {} },
-          ),
+          column([!screen.phone && read(words.launcherHome.skins, "title"), ...choices, details], {
+            gap: layout.gap,
+            scroll: {},
+          }),
           cards,
         ],
   });

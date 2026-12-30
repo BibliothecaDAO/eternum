@@ -51,23 +51,23 @@ type Group = GloryStanding["places"][number];
 
 export const achievementsPage = (
   standing: GloryStanding,
-  { close, openPrizes }: { close: () => void; openPrizes?: () => void },
+  { close, openPrizes, tabs }: { close: () => void; openPrizes?: () => void; tabs?: UiBox },
   { look, width, height }: FrameSpace,
   seen: SeenLines = null,
 ): UiBox => {
   const wide = width >= (LEAST_COLUMN + COLUMN_GAP) * (COLUMN_FOOTS.length + 1);
   const columns = wide ? splitAt(standing.places, COLUMN_FOOTS) : [standing.places];
   return kitOf(look).frame({
-    title: words.achievements.title,
-    banner: { eyebrow: words.aspectPage.glory, painting: "season-citadel", artUrl: iconUrl("star", 128) },
+    title: words.seasonBoard.phoneTitle,
     closing: { label: words.close, close },
     width,
     maxHeight: height,
-    attributes: { "data-kit-sheet": "" },
+    attributes: { "data-kit-sheet": "", "data-season-achievements": "" },
     actions: openPrizes && [
       kitOf(look).button(words.prizes.title, openPrizes, { iconUrl: iconUrl(resourceMeaning(ResourcesIds.Lords)) }),
     ],
     body: [
+      tabs,
       column(
         [
           gloryHead(standing, look),

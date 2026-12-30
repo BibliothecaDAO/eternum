@@ -88,7 +88,7 @@ it("brings the building picked into sight on a phone, between its heading and it
     const [card] = heightsOf(`adds ${index}`);
     expect(card).toBeGreaterThan(title);
     expect(card).toBeLessThan(heightsOf(`gives ${index}`)[0]!);
-    expect(document.querySelector("h2")?.textContent).toBe(TILES[index]!.name);
+    expect(heightsOf(`mill ${index}`)).toHaveLength(1);
     expect(document.querySelector("[data-build-chosen]")?.textContent).not.toContain(TILES[index]!.name);
   };
   choose("tile-0", 460, { plots: { used: 4, total: 9 } });
@@ -138,7 +138,7 @@ it("keeps the only offered plot in view without a button back to the same choice
   const onBuild = vi.fn();
   choose(tile.key, 320, { tiles: [tile], folded: true, onUnfold: vi.fn(), onBuild });
   const sheet = document.querySelector("[data-build-placing]")!;
-  expect(sheet.querySelector("h2")?.textContent).toBe(tile.name);
+  expect(sheet.textContent).toContain(tile.name);
   const controls = [...sheet.querySelectorAll("button")].filter((button) => button.textContent);
   expect(controls.map((button) => button.textContent)).toEqual([words.build]);
   controls[0]!.click();

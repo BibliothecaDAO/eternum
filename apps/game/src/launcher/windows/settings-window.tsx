@@ -20,7 +20,7 @@ import { useGraphicsLines } from "./graphics-lines";
 import { useProfileForm } from "./profile-window";
 import { useReadingOver } from "./reading-over";
 import { settingsSheet, type SettingsAccount, type SettingsFold, type SettingsPlayer } from "./settings-sheet";
-import { windowBanner, questionWindow, type SmallWindow } from "./small-window";
+import { questionWindow, type SmallWindow } from "./small-window";
 import { useSoundLines } from "./sound-lines";
 import { useAccountDeletion } from "./use-account-deletion";
 import { type DeviceView, useDevices } from "./use-devices";
@@ -125,7 +125,6 @@ const Question = ({ asked }: { asked: SmallWindow }) => {
 
 const signOutQuestion = (keep: () => void): SmallWindow =>
   questionWindow({
-    banner: windowBanner("dawn-gate", "person", words.profile.settings),
     title: words.profile.signOutAsk,
     line: words.profile.signOutCost,
     verb: words.profile.signOut,

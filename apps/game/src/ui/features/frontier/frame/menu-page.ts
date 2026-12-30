@@ -1,14 +1,12 @@
-import { sharedWords } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { menuCompassUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeMarks } from "./places";
 
 export interface MenuTile {
-  key: "research" | "season" | "shop" | "feed" | "achievements" | "settings";
+  key: "research" | "season" | "shop" | "feed" | "settings";
   label: string;
   badge?: { count: string; label: string };
   press: () => void;
@@ -49,7 +47,6 @@ export const menuPage = (
   const [first, ...rest] = entries;
   return frame({
     title: words.menu,
-    banner: { eyebrow: sharedWords.gameModeNames[look.mode], artUrl: menuCompassUrl },
     closing: { label: words.close, close },
     width,
     maxHeight: height,

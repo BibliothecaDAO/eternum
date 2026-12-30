@@ -162,8 +162,6 @@ const chatPanel = (
   return chatFrame({
     phone,
     label: title,
-    artUrl: iconUrl("chat", 256),
-    eyebrow: content.name ?? (content.talksTo ? words.chat.messages : words.footer.realms),
     head: [tabs && row([tabs(phone)], { grow: 1 }), inPlaceOfClose],
     closing,
     width,

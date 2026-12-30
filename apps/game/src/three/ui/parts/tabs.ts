@@ -127,9 +127,11 @@ export const tabsOf = (look: UiLook) => {
       const element: UiElement = {
         tag: "button",
         voice: "tab",
+        label: choice.badge && choice.label,
         tip,
         attributes: {
           role: "tab",
+          ...(choice.badge?.label && { "aria-description": choice.badge.label }),
           "aria-selected": String(lit),
           tabindex: choice === entry ? "0" : "-1",
           ...(disabled && { disabled: "" }),

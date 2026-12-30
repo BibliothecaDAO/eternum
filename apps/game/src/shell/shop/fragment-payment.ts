@@ -2,7 +2,7 @@ import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/ide
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
-import { fragmentsArt, SEAL_ART_URL, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 import { fragmentsItem, purchaseItems, type OfferItem } from "@/ui/features/frontier/value/shop-items";
@@ -45,27 +45,28 @@ export const purchaseSummary = (
   };
 };
 
+export const purchaseTitle = (order: ShopOrder): string => {
+  const { label } = purchaseSummary(order);
+  return typeof order !== "number" && order.gift ? words.shop.giftOf(label) : label;
+};
+
 interface PurchaseShowcase {
-  readonly art: string;
   readonly title: string;
   readonly revealTitle: string;
   readonly rewards: readonly OfferItem[];
 }
 
 export const purchaseShowcase = (target: ShopOrder, questBonusPercent: number | null): PurchaseShowcase => {
-  const title = purchaseSummary(target).label;
+  const title = purchaseTitle(target);
   if (typeof target === "number")
     return {
-      art: fragmentsArt(target),
       title,
       revealTitle: words.shop.fragmentsAdded,
       rewards: [fragmentsItem(target)],
     };
   const rewards = purchaseItems(target, questBonusPercent);
-  const art = target.kind === "seal" ? SEAL_ART_URL : shopPackArt(target.packId);
-  if (target.gift) return { art, title: words.shop.giftOf(title), revealTitle: words.shop.giftReady, rewards };
+  if (target.gift) return { title, revealTitle: words.shop.giftReady, rewards };
   return {
-    art,
     title,
     revealTitle: target.kind === "seal" ? words.shop.sealYours : words.shop.opened(title),
     rewards,

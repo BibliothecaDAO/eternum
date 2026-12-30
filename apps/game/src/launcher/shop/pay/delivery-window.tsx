@@ -21,7 +21,6 @@ import { WalletBackupWindow } from "../../windows/wallet-backup-window";
 import { useSmallWindow } from "../../windows/window-slot";
 import { PaySeat } from "../pay-seat";
 import { rewardRows } from "../reward-rows";
-import { shopBanner } from "../shop-banner";
 import { RefusedWindow } from "./refused-window";
 
 const CHECKING = { value: 1, max: 4 } as const;
@@ -77,18 +76,18 @@ export const DeliveryWindow = ({
     );
   if (!isDelivered)
     return (
-      <PaySeat order={order} questBonusPercent={null} stage="sent">
+      <PaySeat>
         <OnItsWay inFlight={inFlight} payment={payment} onClose={onClose} />
       </PaySeat>
     );
   if (inFlight.target?.gift)
     return (
-      <PaySeat order={order} questBonusPercent={null} stage="opened">
+      <PaySeat>
         <GiftWindow name={label} giftEventId={payment?.giftEventId ?? null} order={order} onDone={onDone} />
       </PaySeat>
     );
   return (
-    <PaySeat order={order} questBonusPercent={questBonusPercent} stage="opened">
+    <PaySeat>
       <DeliveredWindow order={order} questBonusPercent={questBonusPercent} onDone={collect} />
     </PaySeat>
   );
@@ -104,12 +103,12 @@ const OnItsWay = ({
   onClose: () => void;
 }) => {
   const order = orderOfPaid(inFlight);
-  const { art } = purchaseShowcase(order, null);
+  const label = purchaseSummary(order).label;
   const { line, value, max, isSent } = progressOf(inFlight, payment);
   useSmallWindow(
     smallWindow({
-      title: purchaseSummary(order).label,
-      banner: shopBanner(art),
+      title: label,
+      over: (phone) => phone && [text(label, TYPE.strong, TONE.gold)],
       close: onClose,
       body: () => [
         text(line, TYPE.strong, TONE.ink, { align: "center", element: { tag: "p", attributes: { role: "status" } } }),
@@ -145,11 +144,11 @@ const deliveredAs = (order: DeliveredWindowProps["order"]): string =>
   typeof order === "number" ? String(order) : order.kind;
 
 const DeliveredWindow = ({ order, questBonusPercent, onDone }: DeliveredWindowProps) => {
-  const { art, revealTitle, rewards } = purchaseShowcase(order, questBonusPercent);
+  const { revealTitle, rewards } = purchaseShowcase(order, questBonusPercent);
   useSmallWindow(
     smallWindow({
       title: revealTitle,
-      banner: shopBanner(art),
+      over: (phone) => phone && [text(revealTitle, TYPE.strong, TONE.gold)],
       close: onDone,
       body: () => [
         column(rewardRows(rewards), {
@@ -179,11 +178,11 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
   useEffect(() => {
     void invalidateGiftedSealCodes(queryClient, owner);
   }, [queryClient, owner]);
-  const { art, revealTitle } = purchaseShowcase(order, null);
+  const { revealTitle } = purchaseShowcase(order, null);
   useSmallWindow(
     smallWindow({
       title: revealTitle,
-      banner: shopBanner(art),
+      over: (phone) => phone && [text(revealTitle, TYPE.strong, TONE.gold)],
       close: onDone,
       body: () => [
         figure({

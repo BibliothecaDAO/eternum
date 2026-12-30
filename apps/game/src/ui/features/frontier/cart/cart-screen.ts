@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, text, type UiBox } from "@/three/ui/ui-node";
-import { bannerIconUrl, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { RealmCart } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/types";
@@ -30,7 +30,6 @@ export const cartSheet = (
 ): UiBox =>
   kitOf(look).frame({
     title: words.cart.title,
-    banner: { eyebrow: words.realmCard.stores, artUrl: bannerIconUrl(DONKEY), painting: "season-citadel" },
     closing: { label: words.close, close },
     width,
     maxHeight: height,

@@ -8,7 +8,7 @@ import { onChainClock } from "@/testing/chain-clock";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { picturesInFramePlace, picturesOf } from "@/testing/game-interface";
 import { hudLook } from "@/three/ui/hud-look";
-import { bannerIconUrl, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { dayOf, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -58,7 +58,7 @@ it("lists what waits at the gate and says it is lost when the day ends", () => {
   const chip = cartChip(3600, false, vi.fn(), hudLook("frontier", true));
   expect(picturesOf(chip)).toContain(compactMarkUrl(donkey));
   expect(picturesOf(chip)).not.toContain(iconUrl(donkey));
-  expect(picturesInFramePlace("sheet", { phone: true })).toContain(bannerIconUrl(donkey));
+  expect(picturesInFramePlace("sheet", { phone: true })).toContain(iconUrl(resourceMeaning(ResourcesIds.Wheat)));
   const said = sheet()!.textContent!;
   for (const [resource, amount] of [
     [ResourcesIds.Wheat, 1_200],

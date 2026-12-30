@@ -5,7 +5,6 @@ import { useEffect, useRef } from "react";
 import { button, notice, read, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
-import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { SealFor } from "@/shell/shop/seal-sales";
@@ -13,7 +12,6 @@ import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
-import { shopBanner } from "./shop-banner";
 import { rewardRows } from "./reward-rows";
 import type { ShopView } from "./use-shop-view";
 
@@ -50,10 +48,11 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
     await sale?.spend?.();
     if (shown.current === sealFor) onClose();
   };
+  const title = sealFor === "gift" ? words.shop.giftPass : words.shop.pass;
   useSmallWindow(
     smallWindow({
-      title: sealFor === "gift" ? words.shop.giftPass : words.shop.pass,
-      banner: shopBanner(SEAL_ART_URL),
+      title,
+      over: (phone) => phone && [read(title, { align: "center" })],
       close: onClose,
       body: (width, _height, phone) => [
         sales.me &&

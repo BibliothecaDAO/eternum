@@ -194,9 +194,7 @@ export const LabPay = () => {
     <>
       <PlacePage name="shop" />
       <BesideTheCounter>
-        <PaySeat order={state === "delivered-fragments" ? 1_000 : PACK} questBonusPercent={LAB_QUEST_BONUS.full}>
-          {shown}
-        </PaySeat>
+        <PaySeat order={state === "delivered-fragments" ? 1_000 : PACK}>{shown}</PaySeat>
       </BesideTheCounter>
     </>
   );

@@ -18,7 +18,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { WalletChangeProof, WalletFee } from "@/ui/modules/identity/wallet-send";
 
 import { failureText } from "./failure-text";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
 interface PasskeyQuestion {
@@ -46,7 +46,6 @@ export const PasskeyWindow = (question: PasskeyQuestion) => {
 const WaitingQuestion = ({ title, body, onClose, retry }: PasskeyQuestion & { retry: (() => void) | null }) => {
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title,
       close: onClose,
       body: () => [...body, retry ? walletUnread(retry) : loadingRows(words.wallet.pricing, 1)],
@@ -92,7 +91,6 @@ export const PendingSend = ({
   const { busy, error, again } = useSendAgain(uncertain, onLanded, onSent);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title,
       close: onClose,
       body: () => [
@@ -123,7 +121,6 @@ const ReadyQuestion = ({
   const send = usePasskeySend(asked);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title,
       close: onClose,
       body: () => [

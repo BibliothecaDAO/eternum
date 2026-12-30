@@ -1,11 +1,10 @@
-import { type AspectId, aspectName, sharedWords } from "@bibliothecadao/types";
+import { type AspectId, aspectName } from "@bibliothecadao/types";
 
 import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { leaderIn } from "@/three/race/race-towers";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { text, column, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -28,6 +27,7 @@ interface SeasonRacePage extends RaceBoard {
 export type SeasonPageView = { state: "loading" } | { state: "failed" } | { state: "none" } | SeasonRacePage;
 
 interface SeasonPageActions {
+  tabs?: UiBox;
   close: () => void;
   chooseBoard: (aspect: AspectId | 0) => void;
 }
@@ -43,16 +43,14 @@ export const seasonPage = (view: SeasonPageView, actions: SeasonPageActions, spa
   const foot = view.state === "race" && view.goToDeep ? deepFoot(view.goToDeep, space) : undefined;
   return frame({
     title: words.seasonBoard.phoneTitle,
-    banner: {
-      eyebrow: leader ? words.seasonBoard.leads(aspectName(leader.aspectId)) : sharedWords.gameModeNames[look.mode],
-      painting: "season-citadel",
-      artUrl: iconUrl(leader ? aspectMeaning(leader.aspectId) : "crown", 256),
-    },
+    context: leader
+      ? text(words.seasonBoard.leads(aspectName(leader.aspectId)), look.type.strong, look.tone.gold)
+      : undefined,
     closing: { label: words.close, close: actions.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-season-board": view.state },
-    body: view.state === "race" ? raceBody(view, actions, space) : [standIn(view.state, space)],
+    body: [actions.tabs, ...(view.state === "race" ? raceBody(view, actions, space) : [standIn(view.state, space)])],
     note: foot?.note,
     actions: foot?.actions,
   });

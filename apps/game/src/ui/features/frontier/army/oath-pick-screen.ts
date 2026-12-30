@@ -58,7 +58,7 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-    banner: { eyebrow: slotLine(view), artUrl: iconUrl("shrine", 128), painting: "frontier-mist" },
+    context: text(slotLine(view), look.type.strong, look.tone.gold),
     width,
     maxHeight: height,
     attributes: {

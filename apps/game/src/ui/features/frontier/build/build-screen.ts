@@ -76,13 +76,12 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
       ? button(words.places.allBuildings, view.onUnfold, { size: "small" })
       : undefined;
   return frame({
-    title: chosen?.name ?? words.build,
-    banner: {
-      eyebrow: plots ? words.plotsUsed(plots.used, plots.total) : words.buildingPanel.openPlot,
-      painting: "rising-roofs",
-      artUrl: iconUrl(chosen?.icon ?? "build", 128),
-    },
-    label: words.build,
+    title: words.build,
+    context: placing
+      ? text(chosen.name, look.type.strong, look.tone.gold)
+      : plots
+        ? text(words.plotsUsed(plots.used, plots.total), look.type.strong, look.tone.gold)
+        : undefined,
     closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,

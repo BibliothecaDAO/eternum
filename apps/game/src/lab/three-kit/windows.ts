@@ -8,7 +8,6 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width, phone }) => {
   const closing = { label: "Shut it", iconUrl, close: press };
   return [
     kit.frame({
-      banner: { eyebrow: "Browse", artUrl: iconUrl },
       phone,
       title: "A window",
       body: [kit.read(LINES[0]!)],
@@ -18,7 +17,6 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width, phone }) => {
     kit.frame({
       title: "A full window",
       phone,
-      banner: { eyebrow: "Orders", artUrl: iconUrl },
       over: [kit.chip("Cue")],
       closing,
       body: LINES.map((line) => kit.read(line)),
@@ -30,7 +28,7 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width, phone }) => {
   ];
 };
 
-export const confirmSamples: PartSamples = ({ kit, width, iconUrl }) => {
+export const confirmSamples: PartSamples = ({ kit, width }) => {
   const question = { title: "Do it?", lines: [LINES[0]!], verb: "Do it", keepWord: "Keep", keep: press, act: press };
   const inPanel = Math.min(width, 380);
   return [
@@ -40,18 +38,14 @@ export const confirmSamples: PartSamples = ({ kit, width, iconUrl }) => {
     kit.confirm({
       ...question,
       kind: "secondary",
-      window: { width, maxHeight: 320, banner: { eyebrow: "Confirm", artUrl: iconUrl } },
+      window: { width, maxHeight: 320 },
     }),
   ];
 };
 
-export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, phone }) => {
+export const messageCardSamples: PartSamples = ({ kit, width, phone, iconUrl }) => {
   const page = { width, height: 700, phone };
   const said = {
-    eyebrow: "Letters",
-    pictureUrl,
-    focus: [0.5, 0.3] as const,
-    signUrl: iconUrl,
     closing: { label: "Shut it", iconUrl, close: press },
   };
   return [
@@ -72,12 +66,10 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
   ];
 };
 
-export const chatFrameSamples: PartSamples = ({ kit, width, phone, iconUrl }) => [
+export const chatFrameSamples: PartSamples = ({ kit, width, phone }) => [
   kit.chatFrame({
     phone,
     label: "A chat panel",
-    artUrl: iconUrl,
-    eyebrow: "Room",
     head: [kit.read("Its head")],
     closing: { label: "Shut it", close: press },
     body: () => [kit.read(LINES[0]!)],

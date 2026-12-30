@@ -23,7 +23,6 @@ import { PasskeyWindow } from "../../windows/passkey-window";
 import { serviceFailure, useReportedFailure } from "../../windows/service-failure";
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
-import { shopBanner } from "../shop-banner";
 import { OwnerWindow } from "./owner-window";
 import { payingFrom, tokenRow } from "./token-row";
 
@@ -158,7 +157,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
 };
 
 const PlainWindow = ({ title, body, onClose }: { title: string; body: UiChildren; onClose: () => void }) => {
-  useSmallWindow(smallWindow({ banner: shopBanner(), title, close: onClose, body: () => body }));
+  useSmallWindow(smallWindow({ title, close: onClose, body: () => body }));
   return null;
 };
 

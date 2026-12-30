@@ -9,7 +9,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { windowBanner, type SmallWindow, smallWindow } from "../windows/small-window";
+import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 const seat = (index: number, taken: boolean): UiBox => {
@@ -34,13 +34,11 @@ const seats = (taken: number): UiBox =>
 const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWindow | null => {
   if (match)
     return smallWindow({
-      banner: windowBanner("brooding-plains", "flag"),
       title: words.blitzQueue.matchFound,
       body: () => [seats(BLITZ_SEATS), read(words.blitzQueue.startsWhenAllIn)],
     });
   if (place?.noMatch)
     return smallWindow({
-      banner: windowBanner("brooding-plains", "flag"),
       title: words.blitzQueue.noMatch,
       close: leave,
       body: () => [read(words.blitzQueue.noMatchLine(BLITZ_SEATS))],
@@ -49,10 +47,12 @@ const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWind
   return (
     place &&
     smallWindow({
-      banner: windowBanner("brooding-plains", "flag"),
       title: words.blitzQueue.finding(place.found, BLITZ_SEATS),
       close: leave,
-      body: () => [seats(place.found)],
+      body: (_width, _height, phone) => [
+        seats(place.found),
+        phone && read(words.blitzQueue.finding(place.found, BLITZ_SEATS), { align: "center" }),
+      ],
       actions: [button(words.blitzQueue.leave, leave)],
     })
   );

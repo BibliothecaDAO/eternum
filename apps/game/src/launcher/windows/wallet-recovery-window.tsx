@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
-import { windowBanner, smallWindow } from "./small-window";
+import { smallWindow } from "./small-window";
 import { type SignedInPlayer, useRecoveryPasskey } from "./use-wallet-change";
 import { WalletCodeWindow } from "./wallet-code-window";
 import { useSmallWindow } from "./window-slot";
@@ -25,7 +25,6 @@ export const WalletRecoveryWindow = ({ onClose }: { onClose: () => void }) => {
 const UnreadWallet = ({ retry, onClose }: { retry: (() => void) | null; onClose: () => void }) => {
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title: words.wallet.recoverTitle,
       close: onClose,
       body: () => [retry ? walletUnread(retry) : loadingRows(words.wallet.realmsWallet, 2)],
@@ -65,7 +64,6 @@ const NewPasskeyWindow = ({
   const { busy, error, make } = useRecoveryPasskey(player, wallet.credentialId, onPasskey);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("dawn-gate", "lock", words.profile.walletTab),
       title: words.wallet.recoverTitle,
       close: onClose,
       body: () => [

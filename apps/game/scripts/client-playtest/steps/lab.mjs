@@ -22,7 +22,7 @@ import PHONE_GRAPHICS_BUDGET from "../../../src/three/phone-graphics-budget.json
 import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { touchAt, VIEWPORT } from "../browser-session.mjs";
+import { openAchievements, touchAt, VIEWPORT } from "../browser-session.mjs";
 import { untilClicked } from "../wallet-sheet.mjs";
 import { inThePlace, ENTRY_BUTTON, findGameEntry, linkSaying } from "../player-entry.mjs";
 import { boxOfFace, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
@@ -1966,7 +1966,6 @@ function powerShown({ played }) {
 const CART = wordAt("cart.title");
 const CART_WAITING = [1_200, 300].map(formatExact);
 
-const ACHIEVEMENTS = wordAt("achievements.title");
 const ACHIEVEMENT_ROWS = `document.querySelectorAll("[data-achievement]").length`;
 
 const PRIZE_POOLS = `JSON.stringify([...document.querySelectorAll("[data-prize-pool]")].map((pool) => [pool.dataset.prizePool, pool.dataset.joined]))`;
@@ -1978,7 +1977,7 @@ export const LAB_ACHIEVEMENTS_STEPS = [
 ];
 
 async function openTheAchievements({ browser, extraScreenshot }) {
-  browser.tapPlace(ACHIEVEMENTS);
+  openAchievements(browser);
   const rows = await readUntil(() => browser.read(ACHIEVEMENT_ROWS), Boolean, SHEET_WAIT_MS);
   extraScreenshot("achievements");
   return { rows };

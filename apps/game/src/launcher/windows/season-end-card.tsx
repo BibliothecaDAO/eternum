@@ -11,7 +11,7 @@ import { awaitsWallet, rewardWindowProgress, type SeasonEnd } from "@/shell/valu
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import { bar, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
 import { text, type UiNode, type UiText } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type Message, MessageCard } from "./message-card";
@@ -30,9 +30,6 @@ export const SeasonEndCard = ({ end, dismiss }: { end: SeasonEnd; dismiss: () =>
     <MessageCard
       name="season-end"
       title={words.seasonReward.ended(seasonTitle(end.game))}
-      painting="season-citadel"
-      focus={[0.5, 0.04]}
-      medal={aspectMeaning(winner?.id ?? end.aspect)}
       lines={[
         { text: winner ? words.aspectPage.won(winner.name) : words.aspectPage.noFinisher, strong: true },
         { text: placeOf(end) },

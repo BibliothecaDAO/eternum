@@ -155,7 +155,7 @@ it("names the realm, its Aspect and its rank, and a word under every troop", () 
     level: 0,
     stores: STORE_KINDS.map((kind) => store(kind, 100, 6_000)),
   });
-  expect(surface.querySelector("h2")!.textContent).toBe("Duskbite");
+  expect(surface.textContent).toContain("Duskbite");
   expect(surface.textContent).toContain(`${aspectName(1)} · ${rankName(0)}`);
   for (const kind of nonEmpty(STORE_KINDS.filter(isTroopStore)))
     expect(cell(kind).textContent).toContain(FRONTIER_STORES[kind].word);

@@ -14,7 +14,7 @@ import { linkLines } from "./link-lines";
 import { profileForm, type ProfileForm } from "./profile-window";
 import { serviceFailure } from "./service-failure";
 import { shortcutLines } from "./shortcut-lines";
-import { windowBanner, smallWindow, type SmallWindow } from "./small-window";
+import { smallWindow, type SmallWindow } from "./small-window";
 import type { AccountDeletion } from "./use-account-deletion";
 import type { DevicesView, DeviceView } from "./use-devices";
 import type { SignInMethod } from "./use-sign-in-methods";
@@ -59,7 +59,6 @@ interface SettingsSheet {
 export const settingsSheet = (view: SettingsSheet): SmallWindow =>
   smallWindow({
     title: words.profile.settings,
-    banner: windowBanner("frontier-mist", "settings"),
     close: view.close,
     computerWidth: COMPUTER_WIDTH,
     actions: view.leaveGame && [

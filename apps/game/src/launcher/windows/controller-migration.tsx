@@ -7,7 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { CONTROLLER_MIGRATION_HOST, words } from "@/ui/design-system/kit/words";
 
 import { useWalletCopy } from "./wallet-tokens-window";
-import { smallWindow, windowBanner } from "./small-window";
+import { smallWindow } from "./small-window";
 import { wholeAddress } from "./whole-address";
 import { useSmallWindow } from "./window-slot";
 
@@ -25,7 +25,6 @@ export const ControllerDestination = ({ address, close }: { address: string; clo
   const copy = useWalletCopy(address);
   useSmallWindow(
     smallWindow({
-      banner: windowBanner("season-citadel", "backpack"),
       title: words.wallet.controllerAssets,
       close,
       body: () => [

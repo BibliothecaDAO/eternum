@@ -93,8 +93,8 @@ describe("Today", () => {
   });
 
   it("titles the day against the season's last day when it is known", () => {
-    expect(drawToday({ lastDay: 14 }).querySelector("h2")?.textContent).toBe(words.dayOfSeason("12", "14"));
-    expect(drawToday().querySelector("h2")?.textContent).toBe(`${words.day} 12`);
+    expect(drawToday({ lastDay: 14 }).textContent).toContain(words.dayOfSeason("12", "14"));
+    expect(drawToday().textContent).toContain(`${words.day} 12`);
   });
 
   it("holds the day's quest and its boons on a phone, whose top bar has no room for them", () => {
@@ -134,7 +134,7 @@ describe("Today", () => {
     const card = sheet.querySelector<HTMLElement>("[data-daily-quest]")!;
     const expected = QUEST_DOCK_CASES["Quest done, Claim waits"];
     expect(card.textContent).toContain(expected.quest.name);
-    expect(card.textContent).toContain(words.dayBanner.questFrom(expected.speaker));
+    expect(card.querySelector(`[aria-label="${words.dayBanner.questFrom(expected.speaker)}"]`)).not.toBeNull();
     expect(card.querySelectorAll("button")).toHaveLength(1);
     const claim = card.querySelector<HTMLButtonElement>("button")!;
     expect(claim.textContent).toBe(words.dayBanner.claim);

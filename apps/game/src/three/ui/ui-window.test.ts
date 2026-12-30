@@ -6,7 +6,7 @@ import { sheetsSteppedBack } from "@/testing/sheet-history";
 import { kitOf, button, TYPE, appViewStyle } from "./ui-kit";
 import { sizeWithin, UiLayout, type UiPlaced } from "./ui-layout";
 import { hudLook } from "./hud-look";
-import { APP_LOOK, type UiLook } from "./ui-look";
+import { APP_LOOK } from "./ui-look";
 import { column, stack, text, type UiNode } from "./ui-node";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
@@ -14,7 +14,6 @@ import { overPage } from "./ui-window";
 const PAGE = { width: 1000, height: 600, phone: false, headInset: 0, footInset: 0 };
 const INK = [1, 1, 1, 1] as const;
 const { frame } = kitOf(APP_LOOK);
-const BANNER = { eyebrow: "Realm", artUrl: "/mark.webp" };
 
 let view: UiView;
 let surface: HTMLElement;
@@ -35,7 +34,6 @@ const windowNamed = (name: string, bodyHeight = 100): UiNode =>
   overPage(
     PAGE,
     frame({
-      banner: BANNER,
       title: name,
       closing: { label: `Close ${name}`, close: () => close(name) },
       width: 400,
@@ -80,7 +78,7 @@ const placeWindow = (window: UiNode, page: typeof PAGE) =>
   ).place(window, 0, 0, page.width, page.height).children[0]!;
 
 it.each([true, false])("holds a desktop window clear of the game centre and the top inset (modal %s)", (modal) => {
-  const panel = frame({ banner: BANNER, title: "Orders", width: 400, maxHeight: 500, body: [] });
+  const panel = frame({ title: "Orders", width: 400, maxHeight: 500, body: [] });
   const window = overPage({ ...PAGE, headInset: 84 }, panel, undefined, modal);
   const placed = placeWindow(window, PAGE);
   expect([placed.x, placed.y, window.paint]).toEqual([584, 100, undefined]);
@@ -88,7 +86,7 @@ it.each([true, false])("holds a desktop window clear of the game centre and the 
 
 it("keeps the phone sheet centred above its bottom inset with the page dimmed", () => {
   const page = { ...PAGE, phone: true, width: 390, height: 844, footInset: 24 };
-  const window = overPage(page, frame({ banner: BANNER, title: "Orders", width: 330, maxHeight: 500, body: [] }));
+  const window = overPage(page, frame({ title: "Orders", width: 330, maxHeight: 500, body: [] }));
   const placed = placeWindow(window, page);
   expect([placed.x, placed.y + placed.height]).toEqual([30, 814]);
   expect(window.paint?.fill).toBeDefined();
@@ -166,31 +164,44 @@ it("closes only the question that stands over a window, then the window", () => 
   expect(open).toEqual([]);
 });
 
-it.each([true, false])("fits the place, title and touch dismissal in a single row (phone %s)", (phone) => {
-  const close = vi.fn();
-  const panel = frame({
-    title: "Camp",
-    lead: text("Hill", TYPE.labelStrong, INK),
-    phone,
-    closing: { label: "Leave", close },
-    width: 300,
-    maxHeight: 450,
-    body: [text("Supplies", TYPE.body, INK)],
-  });
-  const head = placeWindow(overPage({ ...PAGE, phone }, panel), PAGE).children[0]!;
-  expect(head.height).toBe(44);
-  view.show(() => panel);
-  expect(dialog("Camp")!.textContent).toContain("HillCamp");
-  expect(dialog("Camp")!.querySelector("h2")?.textContent).toBe("Camp");
-  const leave = buttonNamed("Leave");
-  expect(Boolean(leave)).toBe(phone);
-  leave?.click();
-  expect(close).toHaveBeenCalledTimes(phone ? 1 : 0);
-});
+it.each([true, false])(
+  "keeps context and touch dismissal together without repeating the dialog name (phone %s)",
+  (phone) => {
+    const close = vi.fn();
+    const panel = frame({
+      title: "Camp",
+      context: text("Hill", TYPE.labelStrong, INK),
+      phone,
+      closing: { label: "Leave", close },
+      width: 300,
+      maxHeight: 450,
+      body: [text("Supplies", TYPE.body, INK)],
+    });
+    const head = placeWindow(overPage({ ...PAGE, phone }, panel), PAGE).children[0]!;
+    expect(head.height).toBeLessThanOrEqual(44);
+    view.show(() => panel);
+    expect(dialog("Camp")!.textContent).toContain("Hill");
+    expect(dialog("Camp")!.querySelector("h2")).toBeNull();
+    const leave = buttonNamed("Leave");
+    expect(Boolean(leave)).toBe(phone);
+    leave?.click();
+    expect(close).toHaveBeenCalledTimes(phone ? 1 : 0);
+  },
+);
 
-it("closes on a drag down of its head by a finger, and not by a mouse", () => {
+it("closes on a drag down of its grip by a finger, and not by a mouse", () => {
   openWindow("Oath");
-  const head = dialog("Oath")!.querySelector("h2")!;
+  view.show(() =>
+    frame({
+      title: "Oath",
+      phone: true,
+      closing: { label: "Back", close: () => close("Oath") },
+      width: 320,
+      maxHeight: 400,
+      body: [text("Camp", TYPE.body, INK)],
+    }),
+  );
+  const head = buttonNamed("Back").parentElement!;
   const drag = (pointerType: string) => {
     const at = (type: string, clientY: number) =>
       head.dispatchEvent(
@@ -207,7 +218,7 @@ it("closes on a drag down of its head by a finger, and not by a mouse", () => {
   expect(open).toEqual([]);
 });
 
-it("keeps a long window's head and foot in view, and scrolls its body, not the page behind", () => {
+it("keeps a long window's foot in view, and scrolls its body, not the page behind", () => {
   openWindow("Oath", 2000);
   const box = dialog("Oath")!;
   expect(box.style.height).toBe("500px");
@@ -222,7 +233,6 @@ it("keeps a long window's head and foot in view, and scrolls its body, not the p
 
 it.each([false, true])("keeps the bottom inset inside the scroll only under pinned headings (%s)", (pinned) => {
   const long = frame({
-    banner: BANNER,
     title: "Rules",
     width: 330,
     maxHeight: 500,
@@ -240,9 +250,7 @@ it.each([false, true])("keeps the bottom inset inside the scroll only under pinn
 it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {
   const act = button("Act", () => {});
   const widthOfAct = (foot: { actions: UiNode[]; note?: UiNode }) => {
-    view.show(() =>
-      overPage(PAGE, frame({ banner: BANNER, title: "Order", width: 330, maxHeight: 500, body: [], ...foot })),
-    );
+    view.show(() => overPage(PAGE, frame({ title: "Order", width: 330, maxHeight: 500, body: [], ...foot })));
     return parseFloat(buttonNamed("Act").style.width);
   };
   const own = widthOfAct({ actions: [button("Back", () => {}), act] });
@@ -286,48 +294,40 @@ it("closes a list that asks for it on a press outside it, and leaves its opener'
 it("draws a window that opens before the page has a size", () => {
   view.show(() =>
     frame({
-      banner: BANNER,
       title: "Chat",
       body: [text("Hello", TYPE.body, INK)],
       width: -20,
       maxHeight: -32,
     }),
   );
-  expect(dialog("Chat")?.querySelector("h2")?.textContent).toBe("Chat");
+  expect(dialog("Chat")?.textContent).toBe("ChatHello");
+});
+
+it.each([true, false])("keeps the dialog name and skips redundant titles on touch (%s)", (phone) => {
+  view.show(() => frame({ title: "Chat", phone, width: 360, maxHeight: 500, body: [text("Hello", TYPE.body, INK)] }));
+  expect(dialog("Chat")?.textContent).toBe(phone ? "Hello" : "ChatHello");
+  view.show(() =>
+    frame({
+      title: "Chat",
+      phone,
+      width: 360,
+      maxHeight: 500,
+      context: text("Guild", TYPE.body, INK),
+      body: [text("Hello", TYPE.body, INK)],
+    }),
+  );
+  expect(dialog("Chat")?.textContent).toBe("GuildHello");
 });
 
 it("moves the buttons that do not fit to a second line, inside the window", () => {
   const names = ["Fill the relics", "Climb the tower", "Let the army go"];
   const actions = names.map((name) => button(name, () => {}));
-  view.show(() =>
-    overPage(PAGE, frame({ banner: BANNER, title: "Army", width: 330, maxHeight: 500, body: [], actions })),
-  );
+  view.show(() => overPage(PAGE, frame({ title: "Army", width: 330, maxHeight: 500, body: [], actions })));
   const pageLeft = (element: HTMLElement): number =>
     element === surface ? 0 : parseFloat(element.style.left || "0") + pageLeft(element.parentElement!);
   const rights = names.map((name) => pageLeft(buttonNamed(name)) + parseFloat(buttonNamed(name).style.width));
   expect(Math.max(...rights)).toBeLessThanOrEqual(pageLeft(dialog("Army")!) + 330);
   expect(new Set(names.map((name) => buttonNamed(name).style.top)).size).toBeGreaterThan(1);
-});
-
-const titleStyleIn = (look: UiLook, width: number) => {
-  const drawn = kitOf(look).frame({ banner: BANNER, title: "Menu", width, maxHeight: 500, body: [] });
-  const titleOf = (node: UiNode): UiNode | null => {
-    if (node.kind === "text" && node.element?.tag === "h2") return node;
-    if (node.kind !== "box") return null;
-    return node.children.reduce<UiNode | null>((found, child) => found ?? (child ? titleOf(child) : null), null);
-  };
-  const title = titleOf(drawn);
-  if (title?.kind !== "text") throw new Error("the window drew no title");
-  return title.style;
-};
-
-it("draws a window's title in its look's own title letters, which fit the line laid out for them", () => {
-  const match = hudLook("frontier", true);
-  expect(titleStyleIn(match, 390)).toEqual({ ...match.type.heading, size: 21, line: 25 });
-  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.heading, size: 24, line: 29 });
-  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.heading, size: 21, line: 25 });
-  for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
-    expect(style.size).toBeLessThan(style.line);
 });
 
 it("a button is named by its word alone, and what it shows after it is its description", () => {
@@ -341,51 +341,12 @@ it("a button is named by its word alone, and what it shows after it is its descr
   ]);
 });
 
-it("answers to another name than its title when it is given one", () => {
-  view.show(() =>
-    overPage(
-      PAGE,
-      frame({
-        banner: BANNER,
-        title: "Day 12 of 14",
-        label: "Today",
-        width: 400,
-        maxHeight: 500,
-        body: [],
-      }),
-    ),
-  );
-  expect(dialog("Today")!.querySelector("h2")!.textContent).toBe("Day 12 of 14");
-  expect(dialog("Day 12 of 14")).toBeNull();
-});
-
-it("writes a name too long for one line on two, never cut", () => {
-  const closing = { label: "Close", iconUrl: "/close.png", close: () => {} };
-  view.show(() =>
-    overPage(
-      PAGE,
-      frame({
-        banner: BANNER,
-        title: "Hyperstructure archive of the Deep",
-        closing,
-        width: 330,
-        maxHeight: 500,
-        body: [],
-      }),
-    ),
-  );
-  const title = surface.querySelector("h2")!;
-  expect(title.textContent).toBe("Hyperstructure archive of the Deep");
-  expect(surface.querySelector("[data-cut-words]")).toBeNull();
-});
-
 it("wraps a foot's note beside its button, never under it", () => {
   const line = "A note as long as two lines beside it";
   view.show(() =>
     overPage(
       PAGE,
       frame({
-        banner: BANNER,
         title: "Castle",
         width: 330,
         maxHeight: 500,
@@ -408,7 +369,6 @@ it("gives a note taller than its button room of its own, and leaves a short note
       overPage(
         PAGE,
         frame({
-          banner: BANNER,
           title: "Order",
           width: 330,
           maxHeight: 500,
@@ -426,31 +386,11 @@ it("gives a note taller than its button room of its own, and leaves a short note
   expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
 });
 
-it("says its line right above its title, from the same left edge", () => {
-  const drawn = frame({
-    banner: { ...BANNER, eyebrow: "Seven of them" },
-    title: "Boards",
-    width: 340,
-    maxHeight: 300,
-    body: [],
-  });
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(drawn, 0, 0, 340, 300);
-  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
-  const [title, line] = ["Boards", "Seven of them"].map(
-    (said) => every(placed).find(({ node }) => node.kind === "text" && node.text === said)!,
-  );
-  expect([title!.x, title!.y]).toEqual([line!.x, line!.y + line!.height]);
-});
-
 it.each([20, 60])("ends a foot's words %i high above the corner's bolt, beside a computer's button", (height) => {
   const desktop = kitOf(hudLook("frontier", false));
   const note = column([], { height });
   const actions = [desktop.button("Attack", () => {})];
   const drawn = desktop.frame({
-    banner: BANNER,
     title: "Camp",
     width: 340,
     maxHeight: 400,
@@ -472,7 +412,6 @@ it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(
   ({ actions }) => {
     const [row, note] = ["A row", "A note"].map((said) => text(said, TYPE.body, INK));
     const drawn = frame({
-      banner: BANNER,
       title: "Castle",
       width: 340,
       maxHeight: 300,
@@ -511,31 +450,8 @@ it.each([
   pointed.dispose();
 });
 
-it.each([true, false])("keeps a long title whole and clear of the top rim (phone %s)", (phone) => {
-  const kit = kitOf(hudLook("frontier", phone));
-  const node = kit.frame({
-    banner: BANNER,
-    title: "Hyperstructure Archive of the North",
-    closing: { label: "Close", close: () => {} },
-    width: 300,
-    maxHeight: 400,
-    body: [column([], { height: 40 })],
-  });
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(node, 0, 0, 300, 400);
-  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
-  const title = every(placed).find((each) => each.node.element?.tag === "h2")!;
-  const lineHeight = title.node.kind === "text" ? title.node.style.line : 0;
-  expect(title.lines.join(" ")).toBe("Hyperstructure Archive of the North");
-  expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
-  expect(title.y).toBeGreaterThanOrEqual(APP_LOOK.skin.window.rim + 10);
-});
-
 it("holds what stands over its body still, right above the list that scrolls", () => {
   const node = frame({
-    banner: BANNER,
     title: "Shop",
     width: 340,
     maxHeight: 300,
@@ -559,7 +475,6 @@ it("stands a foot's line beside its button, and above two that would leave it no
   const placed = (actions: string[]) => {
     const page = () =>
       frame({
-        banner: BANNER,
         title: "Foot",
         width: 348,
         maxHeight: 500,
@@ -585,7 +500,6 @@ it.each([
   { length: "longer than the page", height: 900 },
 ])("lays the parchment inside its panel, clear of the rim on every side, under a $length text", ({ height }) => {
   const panel = frame({
-    banner: BANNER,
     title: "Ledger",
     reading: true,
     width: 340,
@@ -598,7 +512,7 @@ it.each([
     () => column([]),
   ).place(panel, 0, 0, 340, tall);
   const paper = placed.children.find(({ node }) => node.kind === "box" && node.paint?.rendered?.tile.face === "paper")!;
-  expect(placed.children[0]).toMatchObject({ x: 0, width: placed.width });
+  expect(paper.y).toBe(placed.children[0]!.height);
   const { rim } = APP_LOOK.skin.window;
   expect(paper.x).toBeGreaterThan(rim);
   expect(340 - paper.x - paper.width).toBe(paper.x);
@@ -606,25 +520,23 @@ it.each([
   expect(tall).toBeLessThanOrEqual(400);
 });
 
-it.each([true, false])(
-  "keeps a painted banner's heading and close action above scrolling orders (phone %s)",
-  (phone) => {
-    const closeOrder = vi.fn();
-    const order = kitOf(hudLook("frontier", phone)).frame({
-      title: "North",
-      banner: { ...BANNER, eyebrow: "East" },
-      width: 330,
-      maxHeight: 350,
-      body: [column([], { height: 900 })],
-      closing: { label: "Back", close: closeOrder },
-    });
-    view.show(() => overPage(PAGE, order));
-    expect(dialog("North")!.querySelector("h2")!.textContent).toEqual("North");
-    expect(dialog("North")!.textContent).toContain("East");
-    expect(surface.querySelector("[data-cut-words]")).toBeNull();
-    const back = dialog("North")!.querySelector<HTMLButtonElement>('button[aria-label="Back"]');
-    expect(back !== null).toBe(phone);
-    back?.click();
-    expect(closeOrder).toHaveBeenCalledTimes(phone ? 1 : 0);
-  },
-);
+it.each([true, false])("keeps a title on desktop and a dismiss control on touch (phone %s)", (phone) => {
+  const closeOrder = vi.fn();
+  const order = kitOf(hudLook("frontier", phone)).frame({
+    title: "North",
+    width: 330,
+    maxHeight: 350,
+    body: [column([], { height: 900 })],
+    closing: { label: "Back", close: closeOrder },
+  });
+  view.show(() => overPage(PAGE, order));
+  expect(dialog("North")!.querySelector("h2")?.textContent).toBe(phone ? undefined : "North");
+  const sheet = placeWindow(overPage(PAGE, order), PAGE);
+  const scroller = sheet.children.find(({ node }) => node.kind === "box" && node.scroll)!;
+  expect(scroller.height).toBeGreaterThanOrEqual(phone ? 270 : 300);
+  expect(surface.querySelector("[data-cut-words]")).toBeNull();
+  const back = dialog("North")!.querySelector<HTMLButtonElement>('button[aria-label="Back"]');
+  expect(back !== null).toBe(phone);
+  back?.click();
+  expect(closeOrder).toHaveBeenCalledTimes(phone ? 1 : 0);
+});
