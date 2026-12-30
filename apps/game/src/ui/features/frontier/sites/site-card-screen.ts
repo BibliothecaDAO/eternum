@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -532,7 +533,7 @@ export const pricesOf = (
       const { word, icon } = PRICE_FACES[of];
       if (!icon) throw new Error(`A price in ${of} has no icon`);
       return {
-        iconUrl: iconUrl(icon),
+        iconUrl: compactMarkUrl(icon),
         value: formatCharge(amount),
         label: word,
         short: short ? words.researchTree.states.short : undefined,

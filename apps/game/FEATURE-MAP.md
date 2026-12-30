@@ -512,39 +512,41 @@ lore it reads **Surface** alone. The current view is underlined. The desktop rai
 **Research**, **Season**, **Feed**, **Achievements**, **Shop** and **Settings** directly. Press again to close.
 **Guide** opens in a new tab and **Leave game** returns Home. On phones, **Menu** includes **Research**, **Season** and
 **Shop**. The **Menu** badge counts unread Feed stories, new achievement steps and the alerts reminder on Settings.
-Bottom left, the small map follows the camera as it moves and zooms. Violet lines trace the same rings as the ground on
-the Surface, in the Veil and in the Hollow. Drag it to pan, scroll to zoom, or press a sign to move there. At the foot,
-army banners show troop counts and stamina beside vacant Deploy diamonds. One press opens its details. Every page and
-action sheet (**Feed**, **Research**, **Season**, **Build**, **Castle**, a building's card, **Deploy**, **Army**,
-**Shop**, a map site's card) opens at the top right, 384 px wide or 440 for a wide one. **Chat** opens a panel at the
-bottom right, under whichever page is open; its bar or Escape closes it. The **Feed** (`frontier/hud/frontier-feed.tsx`)
-lists stories by day with an icon for the action, its outcome and any reward. On phones the time shows how long ago it
-happened. Desktop shows the clock time. In a Faction race, select **All** (the default) or a Faction. Its crest and name
-appear in the banner. A point spent reads "spent a point on Battle IV" (`/lab/game?scenario=point-spent`, **Feed**). The
-Feed tells only what the game writes as a story: a research purchase has none, so it has no row until the contracts
-write one. Whole-screen proofs for the Season race and in-game panels (Research, Feed, Chat, Settings) run as `lab-race`
-(`/lab/game?scenario=race`) and `lab-panels` (`/lab/game?scenario=panels`). **Settings** on the desktop rail or phone
-**Menu** holds Alerts and How to play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed for
-frontier"), so Settings draws no Next up switch there. Leaving by **Leave game** or by Back frees the game's renderer
-and keeps its client: Back goes up one level at a time (an open window closes, the Realm goes to the Map, the Map goes
-Home), however often the view was changed and by link too (`play/navigation/match-history.ts`), a computer still has
-every launcher place standing there, and Games' **Enter** boots the map again, its labels and plates as they were
-(`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
-home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone, the day and
-time left beside the stores open **Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat**
-and **Menu**. Press your army on the map to open its card. From the phone roster, tap its portrait to select it and
-again to open its card. The card offers **Show Spire** when away from the gate. **Menu** also reaches Research, Season
-and Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and Fragments above the home troops.
-Producing stores show their rates per minute on both screens. Press the strip to open the full Realm card. In the Realm,
-press the gold ring to choose the nearest free plot, or press another open plot to build there. A sheet opens above the
-foot. Drag its heading down to close it. Long lists scroll inside the sheet. Any screen held sideways below the
-desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left, the
-rest in one column at the right, a sheet in that column. An upright tablet keeps the phone's bands, its sheets and the
-Oath pick in a rail at the right, the realm card and the lesson dock in the column left of it, the lesson dock at the
-foot. The map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, checked against the shared map
-minimum. Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the castle’s
-reach fits the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own
-only where its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a time, on both
+Match a deployed army’s stack of stones to the active depth. Follow the wheat symbol from stock to the Deploy balance
+and button price. Menu entries use the same symbols as the desktop rail. Bottom left, the small map follows the camera
+as it moves and zooms. Violet lines trace the same rings as the ground on the Surface, in the Veil and in the Hollow.
+Drag it to pan, scroll to zoom, or press a sign to move there. At the foot, army banners show troop counts and stamina
+beside vacant Deploy diamonds. One press opens its details. Every page and action sheet (**Feed**, **Research**,
+**Season**, **Build**, **Castle**, a building's card, **Deploy**, **Army**, **Shop**, a map site's card) opens at the
+top right, 384 px wide or 440 for a wide one. **Chat** opens a panel at the bottom right, under whichever page is open;
+its bar or Escape closes it. The **Feed** (`frontier/hud/frontier-feed.tsx`) lists stories by day with an icon for the
+action, its outcome and any reward. On phones the time shows how long ago it happened. Desktop shows the clock time. In
+a Faction race, select **All** (the default) or a Faction. Its crest and name appear in the banner. A point spent reads
+"spent a point on Battle IV" (`/lab/game?scenario=point-spent`, **Feed**). The Feed tells only what the game writes as a
+story: a research purchase has none, so it has no row until the contracts write one. Whole-screen proofs for the Season
+race and in-game panels (Research, Feed, Chat, Settings) run as `lab-race` (`/lab/game?scenario=race`) and `lab-panels`
+(`/lab/game?scenario=panels`). **Settings** on the desktop rail or phone **Menu** holds Alerts and How to play. Frontier
+has no Next up (owner, 4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next up switch
+there. Leaving by **Leave game** or by Back frees the game's renderer and keeps its client: Back goes up one level at a
+time (an open window closes, the Realm goes to the Map, the Map goes Home), however often the view was changed and by
+link too (`play/navigation/match-history.ts`), a computer still has every launcher place standing there, and Games'
+**Enter** boots the map again, its labels and plates as they were (`/lab/game?scenario=from-home`,
+`playtest --steps lab-reenter`). A loading picture on the way to home says **Going home**. Orders go from the map as in
+Blitz: hover a tile for its order, right-click to give it. On a phone, the day and time left beside the stores open
+**Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat** and **Menu**. Press your army on
+the map to open its card. From the phone roster, tap its portrait to select it and again to open its card. The card
+offers **Show Spire** when away from the gate. **Menu** also reaches Research, Season and Shop. On the map and in the
+Realm, the phone strip shows Essence, Labor, Wheat and Fragments above the home troops. Producing stores show their
+rates per minute on both screens. Press the strip to open the full Realm card. In the Realm, press the gold ring to
+choose the nearest free plot, or press another open plot to build there. A sheet opens above the foot. Drag its heading
+down to close it. Long lists scroll inside the sheet. Any screen held sideways below the desktop's width (a phone, a
+Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left, the rest in one column at the
+right, a sheet in that column. An upright tablet keeps the phone's bands, its sheets and the Oath pick in a rail at the
+right, the realm card and the lesson dock in the column left of it, the lesson dock at the foot. The map's share per
+device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, checked against the shared map minimum. Tapping a build
+plot keeps the realm camera still. The realm view zooms out until every plot of the castle’s reach fits the screen’s
+width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where its mode
+keeps one, none for now) and **Messages**, the private conversations. One panel at a time, on both
 (`frontier/hud/one-panel.ts`): a page or sheet the HUD opens, the card of what the map selected, or the deploy order;
 the one opened last stands alone and puts the others away, so no panel opens over another. A detail opened from a page
 (a Research row's sheet, a realm on the Season's board) stands in the page's place, and its cross returns to the page.
