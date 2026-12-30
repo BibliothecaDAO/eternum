@@ -128,8 +128,8 @@ it.each([280, 440])("backs each row of stock down to its lower edge at %i px", (
     const drawImage = vi.fn();
     drawPicture({ drawImage } as unknown as CanvasRenderingContext2D, picture as HTMLImageElement, cutOf(band, 1));
     const [, x, y, w, h] = drawImage.mock.calls[0]!;
-    expect(x).toBeLessThanOrEqual(0);
-    expect(x + w).toBeGreaterThanOrEqual(width);
+    expect(x).toBeCloseTo(0);
+    expect(x + w).toBeCloseTo(width);
     expect(y).toBeLessThanOrEqual(0);
     expect(y + h).toBeCloseTo(band.height);
   }
