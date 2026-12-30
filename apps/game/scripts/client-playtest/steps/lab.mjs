@@ -665,7 +665,7 @@ export const HUD_DEVICE_STEPS = [
     name: "menu",
     play: async ({ browser }) => {
       const before = hudParts(browser.hudLayout());
-      browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu);
+      browser.tapPlace(onADesktop() ? HUD_WORDS.settings : HUD_WORDS.menu);
       await hudWithANewPart(browser, before);
     },
     watchMs: 0,

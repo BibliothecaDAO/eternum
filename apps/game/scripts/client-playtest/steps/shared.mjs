@@ -124,8 +124,6 @@ export const HUD_WORDS = {
 
 const PHONE_PLACE_PRESSES = {
   [HUD_WORDS.research]: (browser) => browser.tapPlace(HUD_WORDS.research),
-  [HUD_WORDS.feed]: (browser) => browser.tapPlace(HUD_WORDS.feed),
-  [HUD_WORDS.chat]: (browser) => browser.tapPlace(HUD_WORDS.chat),
   [HUD_WORDS.season]: (browser) => browser.tapPlace(HUD_WORDS.season),
   [HUD_WORDS.settings]: async (browser) => {
     const tile = `section[aria-label="${HUD_WORDS.menu}"] button[aria-label="${HUD_WORDS.settings}"]`;
@@ -141,8 +139,22 @@ const CHAT_CLOSE = `[data-chat-pane] button[aria-label="${HUD_WORDS.close}"]`;
 export const chatFold = () => (onADesktop() ? CHAT_BAR : CHAT_CLOSE);
 
 export async function openPlace(browser, word) {
-  if (onADesktop() && word === HUD_WORDS.chat) browser.run(["click", CHAT_BAR]);
-  else if (onADesktop()) browser.tapPlace(word);
+  if (word === HUD_WORDS.feed || word === HUD_WORDS.chat) {
+    const feed = word === HUD_WORDS.feed;
+    const pane = feed ? "[data-feed-pane]" : "[data-chat-pane]";
+    if (browser.read(`Boolean(document.querySelector('${pane}'))`)) return;
+    if (!browser.read("Boolean(document.querySelector('[data-feed-pane], [data-chat-pane]'))")) {
+      if (onADesktop()) browser.run(["click", CHAT_BAR]);
+      else browser.tapPlace(HUD_WORDS.chat);
+      if (!feed) return;
+      await readUntil(
+        () => browser.read("Boolean(document.querySelector('[data-chat-pane]'))"),
+        Boolean,
+        SHEET_WAIT_MS,
+      );
+    }
+    browser.clickTab(word);
+  } else if (onADesktop()) browser.tapPlace(word);
   else await PHONE_PLACE_PRESSES[word](browser);
 }
 
@@ -1702,7 +1714,7 @@ export const LAB_SPIRE_STEPS = [
 export const HUD_SHEETS = [
   ["research", (browser) => browser.tapPlace(HUD_WORDS.research)],
   ["season", (browser) => browser.tapPlace(HUD_WORDS.season)],
-  ["menu", (browser) => browser.tapPlace(onADesktop() ? HUD_WORDS.feed : HUD_WORDS.menu)],
+  ["menu", (browser) => browser.tapPlace(onADesktop() ? HUD_WORDS.settings : HUD_WORDS.menu)],
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   ["quest", openDailyQuest],
 ];

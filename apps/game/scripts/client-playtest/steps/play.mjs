@@ -123,7 +123,7 @@ async function readTheSeason({ browser }) {
 async function openAFeedEvent({ browser }) {
   const before = browser.observe();
   const from = browser.read(ROUTE_HEX_EXPRESSION);
-  const feed = onADesktop() ? undefined : await openTheFeed(browser);
+  const feed = await openTheFeed(browser);
   if (feed === false) return { feed, row: null };
   const row = browser.read(
     `JSON.stringify(document.querySelector("button[data-feed-line]")?.textContent.trim() ?? null)`,
@@ -135,7 +135,7 @@ async function openAFeedEvent({ browser }) {
   const feedLeftOpen = feed
     ? !(await waitFor(browser, (seen) => !seen.panels.includes(HUD_WORDS.feed), FEED_CLOSES_MS))
     : undefined;
-  if (feedLeftOpen) await openTheFeed(browser);
+  if (feedLeftOpen) browser.press("Escape");
   return {
     feed,
     row,

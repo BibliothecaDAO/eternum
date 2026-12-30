@@ -423,7 +423,7 @@ export const STEP_SETS = {
               h.places.includes(HUD_WORDS.season) &&
               h.places.includes(wordAt("shop.title")) &&
               !h.places.includes(HUD_WORDS.menu) &&
-              h.places.includes(HUD_WORDS.feed) &&
+              !h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
@@ -672,10 +672,11 @@ export const STEP_SETS = {
           const entries = desktop ? played.places : played.rows;
           return played.open !== desktop &&
             played.places.includes(HUD_WORDS.menu) !== desktop &&
-            [HUD_WORDS.feed, HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
+            !entries.includes(HUD_WORDS.feed) &&
+            [HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
             played.places.includes(HUD_WORDS.chat) !== desktop
             ? completed(played)
-            : failed("Feed, Settings and Research must be on the desktop rail or the phone Menu", played);
+            : failed("Settings and Research belong in the tools and Feed belongs in Chat", played);
         },
       },
       {

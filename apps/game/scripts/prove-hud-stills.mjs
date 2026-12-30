@@ -220,6 +220,8 @@ const MATCH_WINDOWS = [
   },
   { name: "settings-closed", dismiss: true, shows: `!(${present('[role="dialog"]')})` },
   { name: "chat", act: OPEN_CHAT, shows: present(LONG_MESSAGE) },
+  { name: "feed", act: tab(wordAt("events.feed")), shows: present("[data-feed-pane]") },
+  { name: "chat-return", act: tab(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
     act: press(`${LONG_MESSAGE} button`),
@@ -233,11 +235,10 @@ const MATCH_WINDOWS = [
 const FLOWS = {
   "match-chat": MATCH_WINDOWS,
   "point-spent": [
-    MENU_STEP,
+    { name: "chat", act: OPEN_CHAT, shows: present(CHAT_PANE), whole: true },
     {
       name: "feed",
-      act: pressNamed("[data-place-key]", wordAt("events.feed")),
-      or: [inMenu(wordAt("events.feed"))],
+      act: tab(wordAt("events.feed")),
       shows: present('[data-feed-line][data-story="SkillPointSpent"]'),
       whole: true,
     },
