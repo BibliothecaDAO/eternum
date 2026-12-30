@@ -533,5 +533,5 @@ it("disconnects a finished opening voice and fades only the remaining voices", (
   expect(pans.mock.results[0]!.value.disconnect).toHaveBeenCalledOnce();
   expect(disconnected).toHaveBeenCalledOnce();
   expect(finished).not.toHaveBeenCalled();
-  expect(playing).toHaveBeenCalledExactlyOnceWith(clock.currentTime);
+  expect(playing.mock.calls).toEqual([[clock.currentTime]]);
 });

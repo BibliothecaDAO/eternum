@@ -272,7 +272,7 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   const loaded = trianglesOf(goods);
   people.update(
     { ...village, bridges: [...village.bridges] },
-    { plots: full.map((plot) => ({ ...plot, paused: true })), ...identity, donkeys: 2 },
+    { plots: full.map((plot) => ({ ...plot })), ...identity, donkeys: 2 },
     4,
   );
   expect(scene.getObjectByName("Waiting goods")).toBe(goods);

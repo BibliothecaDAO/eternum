@@ -855,9 +855,7 @@ it("keeps a finger-sized target on both axes for small icons, close and amount c
       expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(44);
       expect(parseFloat(button.style.height)).toBeGreaterThanOrEqual(44);
     }
-    expect(surface.querySelectorAll("input")[surface.querySelectorAll("input").length - 1]!.style.fontSize).toBe(
-      "16px",
-    );
+    expect([...surface.querySelectorAll("input")].at(-1)!.style.fontSize).toBe("16px");
   } finally {
     vi.unstubAllGlobals();
   }
@@ -870,9 +868,9 @@ it("refreshes only the fixed map and its press targets", () => {
   const screen = vi.fn(() => column([card("before")]));
   view.show(screen);
   view.takeStale();
-  view.refreshFixed("map", () => card("after"));
+  view.refreshFixed(card("after"));
   expect(view.takeStale()).toBe(true);
   surface.querySelector("button")!.click();
-  expect(press).toHaveBeenCalledExactlyOnceWith("after");
+  expect(press.mock.calls).toEqual([["after"]]);
   expect(screen).toHaveBeenCalledOnce();
 });

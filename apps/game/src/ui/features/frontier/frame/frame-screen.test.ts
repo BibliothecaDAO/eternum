@@ -1,3 +1,12 @@
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { useFramePart } from "@/hooks/use-frame-part";
+import { drawInterfaceFrame } from "@/testing/drawn-frame";
+import { screen } from "@/testing/screen";
+import { gameLayers } from "@/three/game-ui/game-layers";
+import { publishCameraView, forgetCameraView, readCameraView } from "@/three/scenes/worldmap-camera-view";
+import { FigureRoll } from "@/three/ui/figure-roll";
+import { useFrame } from "./use-frame";
 import { picturesOf } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -955,3 +964,55 @@ it.each(["primary", "secondary", "danger"] as const)(
     }
   },
 );
+
+it("pans the map during a chat update without rebuilding the frame", async () => {
+  screen(true);
+  const page = document.createElement("div");
+  document.body.append(page);
+  const leave = gameLayers.standIn(page);
+  gameLayers.resize({ width: 1440, height: 900 });
+  const root = createRoot(document.createElement("div"));
+  const roll = new FigureRoll(() => true);
+  const draw = vi.fn(() => ({ ...desktop, groups: EMPTY }));
+  const Frame = () => {
+    useFrame(look, draw, roll, false);
+    useFramePart("minimap", {
+      build: () =>
+        column([standing("pan" + readCameraView()?.target.x, 24)], {
+          key: "minimap",
+          width: 240,
+          height: 240,
+          element: { tag: "section" },
+        }),
+    });
+    return null;
+  };
+  const Chat = ({ line }: { line: string }) => {
+    useFramePart("chat", { build: () => standing(line, 40) });
+    return null;
+  };
+  const frame = createElement(Frame, { key: "frame" });
+  const show = async (line: string) =>
+    act(async () => root.render([frame, createElement(Chat, { line, key: "chat" })]));
+  try {
+    await show("one");
+    drawInterfaceFrame();
+    expect(page.querySelector('[aria-label="one"]')).not.toBeNull();
+    draw.mockClear();
+    publishCameraView({ x: 1, z: 0 }, 10);
+    drawInterfaceFrame();
+    expect(page.querySelector('[aria-label="pan1"]')).not.toBeNull();
+    await show("two");
+    publishCameraView({ x: 2, z: 0 }, 20);
+    drawInterfaceFrame();
+    expect(page.querySelector('[aria-label="two"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="pan2"]')).not.toBeNull();
+    expect(draw).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    leave();
+    page.remove();
+    forgetCameraView();
+    vi.unstubAllGlobals();
+  }
+});

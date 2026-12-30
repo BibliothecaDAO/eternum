@@ -8,6 +8,7 @@ import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { HudPage, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import appStyles from "@/index.css?raw";
 
+import phoneStyles from "./phone-hud.css?raw";
 import { HudBands } from "./hud-bands";
 
 // A phone held upright, 844 px tall, whose keyboard the visual viewport reports. jsdom lays nothing out: the phone's
@@ -122,6 +123,9 @@ it("stands an amount sheet on the keyboard while it is open, and on the place ba
   // The bar steps aside; the sheet stands on the keyboard, whole in the 508 px left.
   expect(document.documentElement.dataset.keyboard).toBe("open");
   expect(sheetBottom()).toBe(508);
+  const bands = host.querySelector<HTMLElement>("[style*='--hud-phone-foot']")!;
+  expect(bands.style.paddingBottom).toMatch(/^max\(0px,/);
+  expect(phoneStyles).toContain("var(--hud-notice-band, 0px)");
 
   await act(async () => {
     visual.height = SCREEN;
