@@ -278,7 +278,7 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   const count = shadows.count;
   const gate = village.gateDoor;
   const pose = new Matrix4();
-  for (const [index, side] of [-1, 1].entries()) {
+  for (const [index, side] of nonEmpty([-1, 1].entries())) {
     shadows.getMatrixAt(count - 2 + index, pose);
     const foot = new Vector3().setFromMatrixPosition(pose);
     expect((foot.x - gate.x) * side).toBeCloseTo(0.94);
