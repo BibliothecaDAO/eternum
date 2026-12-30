@@ -17,7 +17,7 @@ export interface SmallWindow extends WindowStand {
 }
 
 interface WindowOptions {
-  banner: Parameters<typeof frame>[0]["banner"];
+  banner: NonNullable<Parameters<typeof frame>[0]["banner"]>;
   title: string;
   close?: () => void;
   over?: (phone: boolean) => UiChildren | false;

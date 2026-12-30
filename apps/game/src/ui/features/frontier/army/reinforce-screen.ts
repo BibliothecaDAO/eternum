@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -105,7 +106,7 @@ const limitLine = ({ kind, line }: ReinforceLimit, look: HudLook): UiNode => {
   if (kind === "wheat-stop") return iconLine("wheat", line, look);
   return kitOf(look).notice({
     tint: kind === "cap" ? "warn" : "bad",
-    iconUrl: kind === "no-wheat" ? iconUrl("wheat") : undefined,
+    iconUrl: kind === "no-wheat" ? compactMarkUrl("wheat") : undefined,
     line,
   });
 };

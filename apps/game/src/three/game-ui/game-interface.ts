@@ -98,6 +98,10 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
     return this.stage.drawnWhole();
   }
 
+  get needsPaint(): boolean {
+    return this.stage.needsPaint;
+  }
+
   nextPaint(): Promise<void> {
     return this.stage.nextPaint();
   }

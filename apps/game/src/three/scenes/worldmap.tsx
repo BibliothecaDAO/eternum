@@ -2795,12 +2795,14 @@ export default class WorldmapScene extends WarpTravel {
       verboseLog("[Worldmap] Structure entity id clicked:", structure.id);
     }
 
+    const selectedArmy = this.selectedArmyId();
     this.handleHexSelection(hexCoords, clickPlan.isMine);
 
     if (clickPlan.selection.type === "army") {
       // The plan selects an army only for the viewer who owns it, so a viewer is present here.
-      this.onArmySelection(clickPlan.selection.entityId, viewer!);
-      tellArmyPickedOnMap(clickPlan.selection.entityId);
+      const { entityId } = clickPlan.selection;
+      this.onArmySelection(entityId, viewer!);
+      if (hudLayoutNow() !== "phone" || selectedArmy === entityId) tellArmyPickedOnMap(entityId);
       this.logInteractionDebug("army_selected_via_left_click", {
         entityId: clickPlan.selection.entityId,
         hexCoords,

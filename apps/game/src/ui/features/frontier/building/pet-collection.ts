@@ -15,7 +15,8 @@ import { words } from "@/ui/design-system/kit/words";
 const say = words.clearing;
 type Realm = NativeRows["Structure"];
 
-export function collectionCount(freed: bigint) {
+export function readCollectionCount(store: NativeFactStore, { game_id, entity_id }: Realm) {
+  const freed = store.get("PetsFreed", { game_id, entity_id })?.kinds ?? 0n;
   return say.count(PET_KINDS.filter((_, index) => wasFreed(freed, index + 1)).length, PET_KINDS.length);
 }
 

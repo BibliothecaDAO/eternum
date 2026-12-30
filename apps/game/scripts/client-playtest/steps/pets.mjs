@@ -1,4 +1,5 @@
 import { beastOfPetKind, BuildingType, layerName, PET_KINDS, sharedWords } from "@bibliothecadao/types";
+import { VIEWPORT } from "../browser-session.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
@@ -8,10 +9,13 @@ const clearing = wordAt("clearing.name");
 const meadow = wordAt("clearing.meadow");
 const castle = wordAt("castle");
 const map = wordAt("hud.map");
-const fill = wordAt("clearing.fill");
+const fill = (n) => wordTemplateAt("places.fill", [n === 1 ? "1 pet" : `${n} pets`]);
+const occupancy = (taken, rooms) => wordTemplateAt("places.pets", [String(taken), String(rooms)]);
+const waiting = (n) => wordTemplateAt("clearing.waiting", [String(n)]);
 const pasture = sharedWords.buildingNames[BuildingType.Pasture];
 const missing = sharedWords.beastNames.kappa;
-const count = wordTemplateAt("clearing.count", ["1", String(PET_KINDS.length)]);
+const collection = (n) => wordTemplateAt("clearing.count", [String(n), String(PET_KINDS.length)]);
+const count = collection(1);
 const shown = (browser) =>
   browser.read(
     "JSON.stringify([document.body.textContent,...Array.from(document.querySelectorAll('button'),b=>b.ariaLabel)].join(' '))",
@@ -56,10 +60,25 @@ const reward = (browser) =>
   browser.read(
     `JSON.stringify(window.__labChain.sent.find(row=>row.command.kind==="BattleGuard").answered.find(f=>f.model==="Pet").value)`,
   );
-const housed = ready("housed", press(fill), [
-  wordTemplateAt("places.pets", ["1", "4"]),
-  wordTemplateAt("clearing.waiting", ["0"]),
-]);
+const housePets = (number, expectedIds, expectedCard) => {
+  const step = ready("housed", press(fill(number)), expectedCard);
+  return {
+    ...step,
+    play: async (ctx) => {
+      const expected = expectedIds(ctx.browser).map(String);
+      const result = await step.play(ctx);
+      const moved = ctx.browser.read(
+        `JSON.stringify(window.__labChain.sent.filter(r=>r.command.kind==="HousePet").map(r=>String(r.answered.find(f=>f.model==="Pet").value.pet_id)))`,
+      );
+      return { ...result, expected, moved };
+    },
+    verify: ({ played }) =>
+      played?.moved?.length === number && played.expected.every((id, index) => played.moved[index] === id)
+        ? step.verify({ played })
+        : failed("expected each waiting pet to move exactly once in strength order", played),
+  };
+};
+
 export const PET_WIN_STEPS = [
   ready("pet-notice", () => {}, [clearing]),
   ready("from-map", press(clearing), [map, count, missing], 4000),
@@ -78,40 +97,40 @@ export const PET_WIN_STEPS = [
     },
     [castle, wordAt("upgrade"), count],
   ),
-  ready("first-pasture", (ctx) => buildOnAnOpenPlot(ctx, pasture), [meadow, wordTemplateAt("places.pets", ["0", "4"])]),
-  ready("first-meadow", press(meadow), [fill, wordTemplateAt("clearing.waiting", ["1"])]),
-  {
-    ...housed,
-    play: async (ctx) => {
-      const pet = reward(ctx.browser);
-      const result = await housed.play(ctx);
-      const moved = ctx.browser.read(
-        `JSON.stringify(window.__labChain.sent.filter(r=>r.command.kind==="HousePet").map(r=>r.answered.find(f=>f.model==="Pet").value.pet_id))`,
-      );
-      return { ...result, pet, moved };
-    },
-    verify: ({ played }) =>
-      played?.moved?.length === 1 && BigInt(played.moved[0]) === BigInt(played.pet.pet_id)
-        ? housed.verify({ played })
-        : failed("expected the freed pet to move exactly once", played),
-  },
+  ready("first-pasture", (ctx) => buildOnAnOpenPlot(ctx, pasture), [
+    fill(1),
+    occupancy(0, 4),
+    waiting(1),
+    clearing,
+    count,
+  ]),
+  housePets(1, (browser) => [reward(browser).pet_id], [occupancy(1, 4), waiting(0), wordAt("places.freePets"), meadow]),
+  ready("meadow", press(meadow), [pasture]),
+  ready("back-at-pasture", press(pasture), [occupancy(1, 4), waiting(0), clearing, count]),
 ];
+
+const joinedPasture = [occupancy(3, 8), waiting(15), fill(5), clearing, collection(9)];
 export const MEADOW_STEPS = [
   { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
   openRealm,
   ready(
     "pasture",
     async ({ browser }) => {
-      if (!onADesktop()) {
+      if (onADesktop()) return browser.tap([251, 343]);
+      const target = [235, 402];
+      if (target[0] >= VIEWPORT.width / 2) {
         await zoomTheMap(browser, 100, 14);
         await holdStill();
+        return browser.tap([102, 139]);
       }
-      browser.tap(onADesktop() ? [251, 343] : [102, 139]);
+      browser.tap(target);
     },
-    [meadow],
+    joinedPasture,
   ),
-  ready("meadow", press(meadow), [fill, clearing]),
-  ready("clearing", press(clearing), [meadow, missing], 4000),
+  ready("clearing", press(clearing), [pasture, missing, collection(9)], 4000),
   ready("in-the-mist", press(missing), [wordTemplateAt("clearing.next", [missing, layerName(1), "5"])]),
-  ready("back-in-meadow", press(meadow), [fill, clearing]),
+  ready("back-at-pasture", press(pasture), joinedPasture),
+  ready("ask-delete", press(wordAt("buildingPanel.delete")), [wordAt("buildingPanel.confirmDelete"), wordAt("cancel")]),
+  ready("keep-pasture", press(wordAt("cancel")), joinedPasture),
+  housePets(5, () => [7, 12, 16, 8, 9], [occupancy(8, 8), waiting(10), collection(9), meadow]),
 ];

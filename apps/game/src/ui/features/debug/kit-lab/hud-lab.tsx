@@ -735,7 +735,6 @@ const LabDeploySheet = ({
         onPick: noop,
         figures: troopFigures(setup.store, 1),
       }}
-      art={troopsAtHome === 0 ? undefined : ("knight-t1" as const)}
       troopsAtHome={troopsAtHome}
       count={count}
       amount={{ most, max: most }}

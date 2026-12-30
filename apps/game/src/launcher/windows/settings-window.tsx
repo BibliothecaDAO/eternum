@@ -18,7 +18,7 @@ import { removalQuestion } from "./devices-window";
 import { useGraphicsLines } from "./graphics-lines";
 import { useProfileForm } from "./profile-window";
 import { useReadingOver } from "./reading-over";
-import { settingsSheet, type SettingsFold, type SettingsPlayer } from "./settings-sheet";
+import { settingsSheet, type SettingsAccount, type SettingsFold, type SettingsPlayer } from "./settings-sheet";
 import { windowBanner, questionWindow, type SmallWindow } from "./small-window";
 import { useSoundLines } from "./sound-lines";
 import { useAccountDeletion } from "./use-account-deletion";
@@ -58,7 +58,12 @@ export const SettingsWindow = ({
   const toggle = (fold: SettingsFold) => setOpen((now) => (now === fold ? null : fold));
   const shown = { open, toggle, match, onClose };
   if (identity.status !== "signed-in")
-    return <SettingsSheet {...shown} player={identity.status === "loading" ? "unread" : null} />;
+    return (
+      <SettingsSheet
+        {...shown}
+        player={identity.status === "loading" ? { retry: identity.error ? identity.retry : null } : null}
+      />
+    );
   return <PlayerSettings key={identity.session.user.id} {...shown} session={identity.session} />;
 };
 
@@ -85,13 +90,7 @@ const PlayerSettings = ({ session, ...shown }: Shown & { session: Session }) => 
   return <SettingsSheet {...shown} player={player} />;
 };
 
-const SettingsSheet = ({
-  player,
-  open,
-  toggle,
-  match,
-  onClose,
-}: Shown & { player: SettingsPlayer | "unread" | null }) => {
+const SettingsSheet = ({ player, open, toggle, match, onClose }: Shown & { player: SettingsAccount }) => {
   const { open: follow, reading } = useReadingOver();
   const signIn = useRequestSignIn();
   const hasAbout = useHudNavForm() === "desktop";

@@ -2,7 +2,7 @@ import { DESKTOP_RAIL } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { bannerIconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { bannerIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { layerMark } from "../hud/map-layers";
@@ -10,7 +10,7 @@ import { art, HUD_PART } from "./frame-marks";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
-const MARKS = {
+export const placeMarks = {
   realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
   surface: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
   chat: placePicture("chat"),
@@ -20,13 +20,16 @@ const MARKS = {
   research: courtMark(
     "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
   ),
-  feed: bannerIconUrl("chronicles"),
-  achievements: bannerIconUrl("star"),
-  guide: bannerIconUrl("guide"),
-  leave: bannerIconUrl("exit"),
-  settings: bannerIconUrl("settings"),
-  depth: placePicture("veil"),
-} satisfies Record<PlaceView["key"] | "realm" | "surface" | "depth", string>;
+  feed: courtMark(
+    "M4 3h22q5 0 5 6v3h-5V8h-2v16q0 5-5 5H5q-4 0-4-5v-3h5V8Q6 5 4 3zM10 9v3h10V9zm0 6v3h8v-3zM5 24q0 2 2 2h11l-1-2z",
+  ),
+  achievements: courtMark(
+    "M7 3h18v2h6v4q0 7-9 9l-4 3v4h5l2 4H7l2-4h5v-4l-4-3Q1 16 1 9V5h6zM4 8q0 5 4 6L7 8zm24 0h-3l-1 6q4-1 4-6zM16 6l-2 4-4 1 3 2v4l3-2 3 2v-4l3-2-4-1z",
+  ),
+  guide: iconUrl("external-link"),
+  leave: iconUrl("exit"),
+  settings: placePicture("settings"),
+} satisfies Record<PlaceView["key"] | "realm" | "surface", string>;
 
 export interface LayerView {
   key: string;
@@ -69,7 +72,8 @@ const NAVIGATION: UiElement = {
 };
 
 interface Destination {
-  key: keyof typeof MARKS;
+  key: PlaceView["key"] | "realm" | "layer";
+  picture: string;
   label: string;
   spoken: string;
   press?: () => void;
@@ -79,9 +83,12 @@ interface Destination {
   arrow?: "▲" | "▾";
 }
 
+const layerPicture = (icon: IconMeaning) => (icon === layerMark(0) ? placeMarks.surface : iconUrl(icon));
+
 const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   {
     key: "realm",
+    picture: placeMarks.realm,
     label: words.realm,
     spoken: words.realm,
     current: realm.current,
@@ -90,7 +97,8 @@ const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
     attributes: realmAttributes(realm),
   },
   {
-    key: layer.icon === layerMark(0) ? "surface" : "depth",
+    key: "layer",
+    picture: layerPicture(layer.icon),
     label: layer.label,
     spoken: `${words.mapView}, ${layer.label}`,
     current: layer.current,
@@ -102,6 +110,7 @@ const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
 
 const tool = (place: PlaceView): Destination => ({
   ...place,
+  picture: placeMarks[place.key],
   attributes: {
     "data-place-key": place.key,
     ...(place.expanded !== undefined && { "aria-expanded": String(place.expanded) }),
@@ -118,7 +127,7 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   const news = count && kit.badge({ word: count.value, label: count.label });
   const icon = stack(
     [
-      image(MARKS[key], side, { opacity: press ? 1 : 0.5 }),
+      image(place.picture, side, { opacity: press ? 1 : 0.5 }),
       arrow && { ...kit.turnSign(arrow, tone.gold), offset: [side + 3, (side - 10) / 2] },
     ],
     { width: side, height: side },
@@ -200,7 +209,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: nu
       body: [
         row(
           [
-            image(MARKS[key], 28),
+            image(placeMarks[key], 28),
             text(label, kit.outlined(look.type.strong), current ? look.tone.gold : look.tone.ink, {
               lines: 1,
               shrink: true,
@@ -274,7 +283,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
     body: [
       row(
         [
-          art(locked ? "lock" : icon, phone ? 26 : 18, locked ? 0.6 : 1),
+          image(locked ? iconUrl("lock") : layerPicture(icon), phone ? 26 : 18, { opacity: locked ? 0.6 : 1 }),
           column(
             [
               text(label, phone ? type.heading : type.strong, locked ? tone.muted : tone.ink),

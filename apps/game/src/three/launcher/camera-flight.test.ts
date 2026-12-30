@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
+import { runRaceLoop } from "../race/race-backend";
 import { CameraFlight, type StopView, type Worn } from "./camera-flight";
 import type { Pose } from "./camera-pose";
 import { Travel } from "./travel";
@@ -166,3 +167,29 @@ it.each(["opens", "arrives"])(
     expect([pose(), travel.look.mist, travel.look.words]).toEqual([restOf("skins"), 0, 1]);
   },
 );
+
+it("flies at the same pace at ten frames per second without jumping past a door on a stall", () => {
+  const { go, travel, seen, pose, restOf } = landOfStops();
+  let tick: FrameRequestCallback;
+  const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((next) => {
+    tick = next;
+    return 1;
+  });
+  const stop = runRaceLoop((_, elapsed) => travel.advance(elapsed));
+  try {
+    go("home", "games");
+    for (let time = 100; time <= 1100; time += 100) tick!(time);
+    expect(pose().target[0]).toBeCloseTo(5);
+    tick!(3000);
+    expect(pose().target[0]).toBeGreaterThan(5);
+    expect(pose().target[0]).toBeLessThan(8);
+    for (let time = 3100; time <= 4000; time += 100) tick!(time);
+    expect(travel.rests).toBe(false);
+    tick!(4100);
+    expect(seen.stoodAt).toBe("games");
+    expect(pose()).toEqual(restOf("games"));
+  } finally {
+    stop();
+    frame.mockRestore();
+  }
+});
