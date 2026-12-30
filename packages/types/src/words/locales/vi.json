@@ -1245,7 +1245,7 @@
   "kit.HEADLINE.realmFalls": "Lãnh địa thất thủ",
   "kit.HEADLINE.aRealm": "Một Lãnh địa",
   "kit.HEADLINE.tierThreeTitle": "Đã dựng công trình Bậc 3",
-  "kit.HEADLINE.tierThreeLine": "{realm} đã dựng một {building} Bậc 3",
+  "kit.HEADLINE.tierThreeLine": "{realm} đã xây công trình Bậc 3: {building}",
   "kit.HEADLINE.gameBegun": "Trận đấu đã bắt đầu",
   "kit.DEEP_CAPTURE.eyebrow": "Chiếm {DEEP} · {aspect}",
   "kit.DEEP_CAPTURE.siteLost": "Chiếm {DEEP} · Mất cứ điểm",

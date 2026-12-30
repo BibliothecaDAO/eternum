@@ -1245,7 +1245,7 @@
   "kit.HEADLINE.realmFalls": "Diyar düştü",
   "kit.HEADLINE.aRealm": "Bir diyar",
   "kit.HEADLINE.tierThreeTitle": "3. Kademe bina yükseldi",
-  "kit.HEADLINE.tierThreeLine": "{realm} bir 3. Kademe {building} yükseltti",
+  "kit.HEADLINE.tierThreeLine": "{realm} 3. Kademe bir bina inşa etti: {building}",
   "kit.HEADLINE.gameBegun": "Oyun başladı",
   "kit.DEEP_CAPTURE.eyebrow": "{DEEP} Ele Geçirme · {aspect}",
   "kit.DEEP_CAPTURE.siteLost": "{DEEP} Ele Geçirme · Bölge Kaybedildi",
