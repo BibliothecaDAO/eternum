@@ -14,6 +14,28 @@ test("every concrete validation job runs through its workflow with the same sele
   expect(parityProblems(source, jobs, paths)).toEqual([]);
 });
 
+test("the client runs each Vitest shard once", () => {
+  const commands = jobs
+    .filter(({ area, matrix }) => area === "client" && matrix.part === "tests")
+    .flatMap(({ job, matrix }) =>
+      job.steps
+        .filter((step) => step["working-directory"] === "apps/game" && selectedStep(step, matrix))
+        .map((step) => interpolate(step.run!, { matrix })),
+    );
+  expect(commands.length).toBeGreaterThan(0);
+  const expected = commands.map((_, index) => `pnpm test --shard=${index + 1}/${commands.length}`);
+  expect(commands.sort()).toEqual(expected.sort());
+});
+
+test("each service test and typecheck step runs in one job", () => {
+  const workers = jobs.filter(({ area }) => area === "services");
+  const steps = workers[0]!.job.steps.filter((step) => step.run?.includes("pnpm --dir"));
+  expect(steps.length).toBeGreaterThan(0);
+  for (const step of steps) {
+    expect(workers.filter(({ matrix }) => selectedStep(step, matrix))).toHaveLength(1);
+  }
+});
+
 test.each(jobs)("refuses an omitted job: $id", (job) => {
   const kind = kindName(job);
   const missing = source.replace(`[kind.${kind}]`, `[kind.retired-${kind}]`);
@@ -68,7 +90,7 @@ test("matrix conditions and expressions preserve the workflow's actual command",
 });
 
 test("runtime setup follows the workflow rather than the host runtime", () => {
-  expect(runtimePin({ uses: "actions/setup-node@v4", with: { "node-version": "22" } })).toEqual({
+  expect(runtimePin({ uses: "actions/setup-node@v7", with: { "node-version": "22" } })).toEqual({
     name: "node",
     version: "22",
   });
@@ -77,7 +99,7 @@ test("runtime setup follows the workflow rather than the host runtime", () => {
     version: "1.4.0",
   });
   expect(runtimePin({ uses: "oven-sh/setup-bun@v2" })).toEqual({ name: "bun", version: "latest" });
-  expect(() => runtimePin({ uses: "actions/setup-node@v4" })).toThrow("requires node-version");
+  expect(() => runtimePin({ uses: "actions/setup-node@v7" })).toThrow("requires node-version");
   const pins = jobs.flatMap((job) => job.job.steps.flatMap((step) => runtimePin(step) ?? []));
   expect(pins).toContainEqual({ name: "node", version: "22" });
   expect(pins).toContainEqual({ name: "bun", version: "1.4.0" });

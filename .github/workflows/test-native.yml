@@ -20,11 +20,11 @@ jobs:
             tool-versions: contracts/l3/world-native/.tool-versions
             required: Verifier
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - uses: software-mansion/setup-scarb@v1
@@ -46,12 +46,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: pnpm
@@ -61,10 +61,9 @@ jobs:
         with:
           tool-versions: contracts/l2/ledger/.tool-versions
           scarb-lock: contracts/l2/ledger/Scarb.lock
-      - uses: foundry-rs/setup-snfoundry@v3
+      - uses: foundry-rs/setup-snfoundry@v6
         with:
           tool-versions: contracts/l2/ledger/.tool-versions
-      - uses: software-mansion/setup-universal-sierra-compiler@v1
       - name: Build, size, ABI and test the ledger
         working-directory: contracts/l2/ledger
         run: |
@@ -75,12 +74,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: pnpm
@@ -92,10 +91,9 @@ jobs:
         with:
           tool-versions: contracts/l3/player-account/.tool-versions
           scarb-lock: contracts/l3/player-account/Scarb.lock
-      - uses: foundry-rs/setup-snfoundry@v3
+      - uses: foundry-rs/setup-snfoundry@v6
         with:
           tool-versions: contracts/l3/player-account/.tool-versions
-      - uses: software-mansion/setup-universal-sierra-compiler@v1
       - name: Build, pin and test the player account
         working-directory: contracts/l3/player-account
         run: |
@@ -109,12 +107,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: pnpm
@@ -170,12 +168,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: pnpm
@@ -199,12 +197,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: pnpm

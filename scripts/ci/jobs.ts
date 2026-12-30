@@ -89,7 +89,7 @@ export function stepEnvironment(env: Environment = {}, context: Record<string, E
 
 /** Runtime pins belong to the workflow, including a numeric YAML Node major. */
 export function runtimePin(step: Step): { name: "node" | "bun"; version: string } | undefined {
-  if (step.uses === "actions/setup-node@v4") {
+  if (step.uses === "actions/setup-node@v7") {
     if (!step.with?.["node-version"]) throw new Error("Node setup requires node-version");
     return { name: "node", version: String(step.with["node-version"]) };
   }

@@ -32,7 +32,7 @@ jobs:
       docs: ${{ steps.paths.outputs.docs }}
     steps:
       # One shallow commit holding only the scripts: diff-base.sh fetches the history its measurement needs.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       # Every commit the pull request adds to next (and to main, for a pull request into main) is judged on every run,

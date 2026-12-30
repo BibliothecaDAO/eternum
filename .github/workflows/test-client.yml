@@ -9,7 +9,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests, checks, assets]
+        include:
+          - shard: 1/2
+            part: tests
+          - shard: 2/2
+            part: tests
+          - part: checks
+          - part: assets
     permissions:
       contents: read
     # Live deployment checks run in deploy/first: a PR gate must
@@ -19,9 +25,8 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           sparse-checkout: .github/actions
       # Only the media the icon check, the client's tests and the asset checks read, found by tracing every file the
       # job's steps open, stat or list. A step that starts reading anything else fails with ENOENT; add its path here.
@@ -61,10 +66,10 @@ jobs:
             scripts/icons/fixtures
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Use Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -102,18 +107,10 @@ jobs:
       - name: Build packages
         run: pnpm run build:packages
 
-      - name: Run the game client tests the head's own changes reach
+      - name: Run the game client tests
         if: matrix.part == 'tests'
         working-directory: apps/game
-        run: |
-          landing=$(git rev-list --first-parent --merges -n1 HEAD^)
-          pnpm exec vitest list --filesOnly --changed "$landing" | sort > "$RUNNER_TEMP/reached-tests"
-          pnpm exec vitest list --filesOnly | sort > "$RUNNER_TEMP/client-tests"
-          if [ -s "$RUNNER_TEMP/reached-tests" ] && ! cmp -s "$RUNNER_TEMP/reached-tests" "$RUNNER_TEMP/client-tests"; then
-            pnpm test $(cat "$RUNNER_TEMP/reached-tests")
-          else
-            : > "$RUNNER_TEMP/reached-tests"
-          fi
+        run: pnpm test --shard=${{ matrix.shard }}
 
       - name: Test shared coordinates, chain guards and market calculations
         if: matrix.part == 'checks'
@@ -137,13 +134,6 @@ jobs:
       - name: Hold the client and its packages to the lint guards
         if: matrix.part == 'checks'
         run: pnpm --dir ./apps/game lint:guards
-
-      - name: Run the rest of the game client tests
-        if: matrix.part == 'tests'
-        working-directory: apps/game
-        run: |
-          rest=$(comm -13 "$RUNNER_TEMP/reached-tests" "$RUNNER_TEMP/client-tests")
-          if [ -s "$RUNNER_TEMP/reached-tests" ]; then pnpm test $rest; else pnpm test; fi
 
       - name: Verify shipped assets and verification scripts
         if: matrix.part == 'assets'

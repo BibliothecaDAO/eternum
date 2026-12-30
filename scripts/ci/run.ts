@@ -17,11 +17,7 @@ import {
 const inherited = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
 );
-const setupActions = new Set([
-  "actions/checkout@v4",
-  "pnpm/action-setup@v4",
-  "software-mansion/setup-universal-sierra-compiler@v1",
-]);
+const setupActions = new Set(["actions/checkout@v7", "pnpm/action-setup@v6"]);
 
 function command(argv: string[], env: Environment, cwd = root, capture = false): string {
   const result = Bun.spawnSync(argv, { cwd, env, stdout: capture ? "pipe" : "inherit", stderr: "inherit" });
@@ -155,7 +151,7 @@ function performStep(step: Step, job: ValidationJob, env: Environment) {
       { ...env, ...stepEnvironment(step.env, context) },
       cwd,
     );
-  } else if (step.uses === "software-mansion/setup-scarb@v1" || step.uses === "foundry-rs/setup-snfoundry@v3") {
+  } else if (step.uses === "software-mansion/setup-scarb@v1" || step.uses === "foundry-rs/setup-snfoundry@v6") {
     installToolchain(step, context, env);
   } else if (step.uses === "./.github/actions/checkout-without-media") {
     command(["bash", ".github/actions/checkout-without-media/set-sparse-checkout.sh"], {
