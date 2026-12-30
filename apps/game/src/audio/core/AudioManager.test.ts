@@ -186,8 +186,12 @@ describe("AudioManager mixing", () => {
     const tones = () => voices.mock.results.map(({ value }) => value.frequency.value);
     expect(tones()).toEqual([233.08, 466.16, 698.46, 1396.92]);
     expect(voices.mock.results[0].value.stop).toHaveBeenCalledWith(3.7);
+    const gains = vi.spyOn(FakeAudioContext.prototype, "createGain");
     open();
-    expect(tones().slice(4)).toEqual([233.08, 349.23, 466.16, 698.46, 1047.69]);
+    expect(tones().slice(4)).toEqual([233.08, 349.23, 554.37, 932.33, 698.46]);
+    expect(gains.mock.results.map(({ value }) => value.gain.schedule[3][1])).toEqual(
+      [0.072, 0.132, 0.081, 0.059, 0.019].map((peak) => peak * 1.51),
+    );
     manager.setOpeningProgress(null);
     expect(voices).toHaveBeenCalledTimes(9);
     expect(fetch).not.toHaveBeenCalled();
