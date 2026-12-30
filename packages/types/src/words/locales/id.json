@@ -2526,7 +2526,7 @@
   "kit.untrained": "Belum dilatih",
   "kit.researchAvailable": "{RESEARCH} tersedia untuk dibeli",
   "kit.standings": "Klasemen",
-  "kit.guardsLarger": "menjaga {value}",
+  "kit.guardsLarger": "Penjaga {value}",
   "kit.ambush.every": "Musuh tersembunyi mungkin menyerang lebih dulu",
   "kit.ambush.ranged": "Musuh jarak jauh tersembunyi mungkin menyerang lebih dulu",
   "kit.clearing.name": "Koleksi pet",

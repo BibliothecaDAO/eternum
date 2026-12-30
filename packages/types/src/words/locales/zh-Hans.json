@@ -1107,7 +1107,7 @@
   "kit.OPENING.titles.attack": "赢得首战",
   "kit.OPENING.titles.wheat": "{WHEAT}已耗尽",
   "kit.OPENING.titles.wheat.2": "{WHEAT}不足",
-  "kit.OPENING.lines.season0-welcome": "欢迎回来。四大{FACTION_other}在{DEEP}展开竞逐，目前由{value}领先。",
+  "kit.OPENING.lines.season0-welcome": "欢迎回来。四大{FACTION_other}在{DEEP}展开竞逐，你的阵营由{value}带领。",
   "kit.OPENING.lines.oath": "在神龛或{sharedWords_beastNames_wraith}处立下誓约，效果持续至今日结束。",
   "kit.OPENING.lines.day-end": "今日结束时，地图、军队和驴队都会重置。",
   "kit.OPENING.lines.quest": "每天一个任务，完成可获劳力、精华以及 +{value}% 声望。",
