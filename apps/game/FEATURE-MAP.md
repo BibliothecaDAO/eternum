@@ -988,12 +988,12 @@ window plays the phone); `pnpm --dir apps/game prove:day-end --out <fresh-dir>` 
 ## Cleared Frontier sites
 
 On the world map, win the adjacent fight at a guarded site. The structure leaves its tile, which shows its plain ground;
-select that tile to read the credited resource. A tap on your own army standing there selects the army and shows its
-panel; the clear's row in the Feed, with the resource reward recorded by the receipt, selects the tile itself and shows
-the receipt. The tile carries no model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The
-receipt (in another army's card too) and the clear's line in Events both name the site by its map name. The normal Move
-order enters the cleared tile. The receipt remains after a snapshot reload. Yesterday’s sites leave the current region
-with the new day. Lab: `/lab/game?scenario=camp-fight`.
+select that tile to read the credited resource. If your army stands there, tapping it selects the army. Press the
+clear’s row in the Feed to select the tile itself and see the receipt with the resource reward. The tile carries no
+model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The receipt (in another army's card too)
+and the clear's line in Events both name the site by its map name. The normal Move order enters the cleared tile. The
+receipt remains after a snapshot reload. Yesterday’s sites leave the current region with the new day. Lab:
+`/lab/game?scenario=camp-fight`.
 
 ## Frontier beast guards
 
@@ -1036,17 +1036,16 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 
 ## Army stamina and relics
 
-A picked army shows its stamina under its token and in the dock; its panel, opened by the pick on a computer and by a
-second press on it in the dock on a phone, holds its relics. Each relic kind has room for one relic, carried or active.
-The relic slots sit below stamina. Activating a carried relic moves it into use. An expanding ring and rising rays mark
-the army when a relic, Well, Shrine, sworn Oath, Stamina Refill or Fill Relics takes effect. Reduced motion skips the
-pulse. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS refills, the LORDS purse,
-deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the Deep, a held **Stamina
-Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina, or on the order bar when an
-order is short. Each one gives 20% less than the last on that army that day; the panel and the order bar say what the
-next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills every empty non-active relic
-slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered
-Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
+A picked army shows its stamina under its token and in the dock. Its panel holds its relics. Each relic kind has room
+for one relic, carried or active. The relic slots sit below stamina. Activating a carried relic moves it into use. An
+expanding ring and rising rays mark the army when a relic, Well, Shrine, sworn Oath, Stamina Refill or Fill Relics takes
+effect. Reduced motion skips the pulse. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS
+refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the
+Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina, or
+on the order bar when an order is short. Each one gives 20% less than the last on that army that day; the panel and the
+order bar say what the next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills every
+empty non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40
+Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
 
 **Menu** → **Shop** on phones, **Shop** on the desktop rail, or the Realm card’s Fragments tile opens it once the "shop"
 moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the
