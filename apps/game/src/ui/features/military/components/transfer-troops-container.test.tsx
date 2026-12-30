@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseLanguage } from "@/language";
 import { onChainClock } from "@/testing/chain-clock";
 
 import { GameProvider } from "@/hooks/context/game-context";
@@ -9,6 +10,7 @@ import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, getDefendingGuards, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import {
+  languages,
   message,
   formatExact,
   DISPLAYED_SLOT_NUMBER_MAP,
@@ -108,7 +110,6 @@ const reinforce = (
     store,
     systemCalls,
     text: () => host.textContent ?? "",
-    /** The form's refusals, said as alerts (a slot's own "Hit first" tag is part of its button, not a message). */
     errors: () =>
       [...host.querySelectorAll('[role="alert"]')]
         .filter((element) => !element.closest("button"))
@@ -172,19 +173,28 @@ describe("reinforcing a structure from an adjacent army", () => {
     view.unmount();
   });
 
-  it("numbers the walls in the order an attack meets them", () => {
+  it.each(languages)("shows targets in the order an attack meets the walls in %s", async (language) => {
+    await act(() => chooseLanguage(language));
     const view = reinforce({ 0: troops(500n), 1: troops(500n), 2: troops(500n), 3: troops(500n) });
-    const structure = view.store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
-    const fought = getDefendingGuards(structure, view.store)!.map((guard) =>
-      view.wall(sharedWords.guardSlotNames[guard.slot as GuardSlot]),
-    );
-    expect(fought.map((wall) => /Hit \w+/.exec(wall!)?.[0])).toEqual([
-      message("notice.hitFirst"),
-      message("notice.hitSecond"),
-      message("notice.hitThird"),
-      message("notice.hitLast"),
-    ]);
-    view.unmount();
+    try {
+      const structure = view.store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
+      const fought = getDefendingGuards(structure, view.store)!.map((guard) =>
+        view.wall(sharedWords.guardSlotNames[guard.slot as GuardSlot]),
+      );
+      const targets = [
+        message("notice.firstTarget"),
+        message("notice.secondTarget"),
+        message("notice.thirdTarget"),
+        message("notice.lastTarget"),
+      ];
+      expect(fought.map((wall) => targets.filter((badge) => wall?.includes(badge)))).toEqual(
+        targets.map((badge) => [badge]),
+      );
+    } finally {
+      view.unmount();
+      await act(() => chooseLanguage("en"));
+      localStorage.removeItem("eternum-language");
+    }
   });
 
   it("refuses T1 knights into a slot holding T2 paladins, and names both types", () => {

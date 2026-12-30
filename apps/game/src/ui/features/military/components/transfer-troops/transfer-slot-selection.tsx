@@ -156,9 +156,9 @@ export const TransferSlotSelection = ({
           const isFrontline = orderIndex === 0;
           const orderBadgeTone = isFrontline ? "bad" : undefined;
           const orderBadgeText = (() => {
-            if (isFrontline) return message("notice.hitFirst");
-            if (orderIndex === attackOrder.length - 1) return message("notice.hitLast");
-            return orderIndex === 1 ? message("notice.hitSecond") : message("notice.hitThird");
+            if (isFrontline) return message("notice.firstTarget");
+            if (orderIndex === attackOrder.length - 1) return message("notice.lastTarget");
+            return orderIndex === 1 ? message("notice.secondTarget") : message("notice.thirdTarget");
           })();
 
           const cardClasses = clsx(
