@@ -10,14 +10,14 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { WAYS } from "@/testing/place-ways";
-import { RACE_ISLES } from "./home-isles";
+import { HOME_ISLES, RACE_ISLES } from "./home-isles";
 import { setCameraToPose } from "./camera-pose";
 import type { PlaceScreen } from "./place";
 import { poseFraming } from "./skins-stand";
 import { wardrobeStand } from "./wardrobe-stand";
 import { words } from "@/ui/design-system/kit/words";
 
-import { placeMeasures } from "@/launcher/place-frame";
+import { placeMeasures, roomOnBar } from "@/launcher/place-frame";
 import { skinsScreen } from "@/launcher/skins/skins-screen";
 import type { SkinAction, SkinsView } from "@/launcher/skins/use-skins-view";
 
@@ -90,6 +90,27 @@ const castleOver = (action: SkinAction, screen: PlaceScreen) => {
   const edge = new Vector3(-CASTLE.width / 2, 0, CASTLE.z).project(camera);
   expect(((1 + edge.x) / 2) * screen.width).toBeGreaterThan(leftInset);
   if (leftInset > 0) {
+    for (const sight of ["castle", "army"] as const) {
+      const pose = poseFraming(
+        frame,
+        sight,
+        { castleHeight: 0, castleZ: CASTLE.z, keptClear: panel, leftInset },
+        screen,
+      );
+      setCameraToPose(camera, pose);
+      camera.updateMatrixWorld();
+      for (const {
+        at: [x, z],
+      } of nonEmpty(soldierStands)) {
+        const left = new Vector3(x - HALF_A_SOLDIER, 0, z).project(camera);
+        const right = new Vector3(x + HALF_A_SOLDIER, soldierSize, z).project(camera);
+        expect(((1 + left.x) / 2) * screen.width).toBeGreaterThan(leftInset);
+        expect(right.x).toBeLessThan(1);
+      }
+      const [x, z] = HOME_ISLES.phone.shop;
+      const shop = new Vector3(x, 0, z).project(camera);
+      expect(((1 - shop.y) / 2) * screen.height).toBeLessThan(roomOnBar(screen).foot);
+    }
     const [x, z, radius, half] = RACE_ISLES.phone;
     expect(new Vector3(x - half - radius, 0, z).project(camera).x).toBeGreaterThan(1);
   }

@@ -1,4 +1,5 @@
 import type { Pose } from "./camera-pose";
+import { HOME_ISLES } from "./home-isles";
 import type { PlaceScreen } from "./place";
 
 export type SkinsSight = "castle" | "army";
@@ -61,5 +62,18 @@ export const poseFraming = (
   const distance = keepsCastleWhole ? Math.max(least, whole) : least;
   const below = (foot / height - 0.5) * seenAtOne;
   const x = across - (leftInset / 2 / height) * seenAtOne * distance;
-  return { target: [x, 0, farFeet - (below * distance) / (lean + below * rise)], distance, tilt, turn: 0, fov };
+  const z = farFeet - (below * distance) / (lean + below * rise);
+  if (!leftInset) return { target: [x, 0, z], distance, tilt, turn: 0, fov };
+  const [, centre] = HOME_ISLES.phone.castle;
+  const turn = 45;
+  const cosine = Math.cos(radians(turn));
+  const sine = Math.sin(radians(turn));
+  const offset = z - centre;
+  return {
+    target: [x * cosine + offset * sine, 0, centre + offset * cosine - x * sine],
+    distance,
+    tilt,
+    turn,
+    fov,
+  };
 };
