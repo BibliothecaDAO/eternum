@@ -140,7 +140,6 @@ function FrontierHudBodyView({
   });
   const navForm = useHudNavForm();
   const desktop = navForm === "desktop";
-  const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   const deploying = useUIStore((state) => state.leftNavigationView === LeftView.MilitaryView);
   const [chatBeside, setChatBeside] = useState(false);
@@ -192,7 +191,7 @@ function FrontierHudBodyView({
   const widePage = surface === "research" || surface === "achievements" || surface === "season";
   const showOpening = !(desktop && widePage);
   const questDock = own && questOpen && showOpening && <QuestDock realm={own} />;
-  const lesson = !(noticeAtFoot && questDock) && opening.line;
+  const { line: lesson } = opening;
   const openingNotice = showOpening &&
     !isPlacing &&
     !(navForm === "phone" && (surface === "today" || surface === "realm")) && (
