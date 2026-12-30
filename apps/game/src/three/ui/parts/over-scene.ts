@@ -43,7 +43,7 @@ interface LandTitlePlace {
   attributes?: UiElement["attributes"];
 }
 
-const BIG_BUTTON = { phone: 262, desktop: 320, height: 72, beside: 28, leastBeside: 14, edge: 8 };
+const BIG_BUTTON = { phone: 262, desktop: 320, height: 72, beside: 28, leastBeside: 24, edge: 8 };
 const BUSY_MARK = 24;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };

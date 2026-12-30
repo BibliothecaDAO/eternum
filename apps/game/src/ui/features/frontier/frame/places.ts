@@ -163,7 +163,7 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
         offset: [(width - side) / 2, HEIGHT - 2],
         untouched: true,
       },
-      news && { ...news, offset: [width - news.width! - 3, 1], untouched: true },
+      news && { ...news, offset: [width - news.width! - 6, 1], untouched: true },
     ],
     { key, width, height: HEIGHT },
   );

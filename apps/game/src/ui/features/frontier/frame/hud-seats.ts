@@ -88,6 +88,7 @@ export const seated = (
     at.line > 0 && covers.some((cover) => sharesRoom(form, cover, at) && at.line < cover.line);
   const replacesHand = form !== "desktop" && (covers.length > 0 || groups.some(({ group }) => group === "tray"));
   return groups.filter((one) => {
+    if (form !== "desktop" && covers.length > 0 && one.group === "lesson") return false;
     if (replacesHand && one.group === "armies") return false;
     return OPENED.has(one.group) ? opened.includes(one) : !isCovered(one.seat);
   });

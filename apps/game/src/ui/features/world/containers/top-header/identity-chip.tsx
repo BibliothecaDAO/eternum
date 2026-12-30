@@ -202,7 +202,7 @@ const stateReadings = (state: Exclude<IdentityChipState, { kind: "player" | "loa
       return [
         <span key="what" className="flex items-center gap-1.5">
           <SemanticIcon name="eye" className="h-3.5 w-3.5" aria-hidden="true" />
-          Spectating
+          {compactLabel("spectating")}
         </span>,
         ...(state.name
           ? [
@@ -251,7 +251,7 @@ export const playerReadings = (name: string) => [
 export const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player" | "loading">): string => {
   switch (kind) {
     case "spectating":
-      return "Spectating";
+      return words.topBar.spectatingLine.replace(/[.。]$/u, "");
     case "connecting":
       return words.topBar.connecting;
     case "unnamed":

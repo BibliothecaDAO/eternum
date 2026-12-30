@@ -47,7 +47,6 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
   const name = quest?.name ?? kicker;
   return questPanel(
     {
-      tint: tone,
       mark: { url: iconUrl(aspectMeaning(speaker)), label: words.dayBanner.questFrom(speaker) },
       title: name,
       label: `${kicker}: ${name}`,

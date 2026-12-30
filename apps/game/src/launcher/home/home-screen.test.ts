@@ -7,9 +7,11 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { stoodAt } from "@/testing/stood-at";
+import type { PlaceScreen } from "@/three/launcher/place";
 import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { chooseLanguage } from "@/language";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
@@ -61,7 +63,7 @@ const FACTS: HomeFacts = {
   follow,
 };
 
-const stand = (facts: Partial<HomeFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
+const stand = (facts: Partial<HomeFacts>, screen: PlaceScreen = SIZES[1]) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
   view.show(() => homeScreen({ ...FACTS, ...facts }, screen));
 };
@@ -234,4 +236,18 @@ it.each(SIZES.filter(({ phone }) => !phone))("keeps all four links clear of dock
   }
   surface.querySelector<HTMLElement>('[data-island="season"]')!.click();
   expect(follow).toHaveBeenLastCalledWith(DOORS.season.href);
+});
+
+it.each(["fr", "de", "ru"] as const)("keeps %s settings inside the phone edge", async (language) => {
+  await chooseLanguage(language);
+  try {
+    const settings = { ...FACTS.settings, word: words.profile.settings };
+    stand({ player: null, purse: null, signIn: go, settings }, { width: 360, height: 591, phone: true });
+    const link = surface.querySelector<HTMLElement>(`a[href="${settings.href}"]`)!;
+    expect(stoodAt(link).right).toBeLessThanOrEqual(352);
+    expect(link.textContent).toBe(settings.word);
+    expect(link.querySelector("[data-cut-words]")).toBeNull();
+  } finally {
+    await chooseLanguage("en");
+  }
 });

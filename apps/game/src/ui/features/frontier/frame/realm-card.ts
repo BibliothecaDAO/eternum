@@ -85,23 +85,25 @@ export const realmCardInside = (look: HudLook, width: number): number => {
 export const realmCard = (look: HudLook, view: RealmCardView, width: number, room: number): UiBox => {
   const { frame, rule } = kitOf(look);
   const stores = [...view.stores, ...view.troops];
+  const rank = row(
+    [
+      view.aspect && crestMark(look, view, 32),
+      text(standingOf(view), look.type.strong, look.tone.gold, { grow: 1, lines: 1 }),
+      view.sealed && art("final-seal", 22),
+    ],
+    { align: "center", gap: 8 },
+  );
+  const name = text(view.name, look.type.strong, look.tone.gold);
   return frame({
     title: words.realm,
-    context: text(view.name, look.type.strong, look.tone.gold),
+    context: look.phone ? column([name, rank]) : name,
     layer: view.close && { modal: false, close: view.close, closesOutside: !look.phone },
     closing: view.close && { label: words.close, close: view.close },
     width,
     maxHeight: room,
     attributes: HUD_PART,
     body: [
-      row(
-        [
-          view.aspect && crestMark(look, view, 32),
-          text(standingOf(view), look.type.strong, look.tone.gold, { grow: 1, lines: 1 }),
-          view.sealed && art("final-seal", 22),
-        ],
-        { align: "center", gap: 8 },
-      ),
+      !look.phone && rank,
       column(
         stores.flatMap((cell, index) => [index > 0 && rule(), cardCell(look, cell), cell.open && view.storeCard]),
         { element: { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } } },

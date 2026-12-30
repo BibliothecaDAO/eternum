@@ -1,3 +1,4 @@
+import { LEAST_MARGIN } from "./safe-area";
 import { CREST } from "@/three/game-ui/frame-places";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -13,8 +14,10 @@ import { FRAME_BAR_MARK } from "./frame-room";
 import { type CardCell, type RealmCardView } from "./realm-card";
 import { compactMarkUrl } from "./silhouettes";
 
-const BAR = { height: 98, plate: 86, gap: 0 } as const;
-const crestSize = (look: HudLook) => (look.phone ? { width: 80, height: BAR.height } : CREST);
+const PHONE_CREST = { width: 80, height: 98 } as const;
+export const belowPhoneBar = (inset: number) => Math.max(LEAST_MARGIN, inset) + PHONE_CREST.height;
+const BAR = { plate: 86, gap: 0 } as const;
+const crestSize = (look: HudLook) => (look.phone ? PHONE_CREST : CREST);
 
 export interface DayView {
   clock: DayClock;
@@ -37,7 +40,7 @@ export const barAcross = ({ left, middle, right }: BarSides, width: number): UiB
     {
       width,
       justify: "between",
-      height: BAR.height,
+      height: PHONE_CREST.height,
       align: "start",
       gap,
       element: { tag: "div", attributes: FRAME_BAR_MARK },
@@ -181,7 +184,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
           },
         ),
     ],
-    { width, pad: [look.phone ? 6 : 8, 0, 0, 0], align: "center" },
+    { width, pad: look.phone ? [6, 8, 0, 8] : [8, 0, 0, 0], align: "center" },
   );
   return panel({
     key: "day",
@@ -208,7 +211,7 @@ const crest = (look: HudLook, told: UiBox, news?: BadgeOptions): UiBox => {
     [
       image(look.phone ? courtArt.PHONE_PENNANT : courtArt.PENNANT, width, { height }),
       told,
-      news && { ...kitOf(look).badge(news), offset: [width - 24, 3] },
+      news && { ...kitOf(look).badge(news), offset: [width - (look.phone ? 27 : 24), 3] },
     ],
     { width, height, untouched: true },
   );

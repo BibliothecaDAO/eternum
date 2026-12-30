@@ -147,7 +147,7 @@ const headEnds = (
     purse && purseStrip([!phone && heldLords(purse, phone), heldFragments(purse, ways.follow, phone)], phone);
   const corner = (door: PlaceDoor) => placeShortcut(door, ways.follow, { width, phone });
   const atRight = row([held, isInboxShown && corner(ways.inbox), corner(ways.settings), !phone && corner(ways.about)], {
-    gap: BESIDE_GEAR,
+    gap: phone ? 2 : BESIDE_GEAR,
     align: "center",
   });
   const most = inside - sizeWithin(atRight, inside).width - gap;

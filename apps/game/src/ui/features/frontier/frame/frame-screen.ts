@@ -119,6 +119,7 @@ const drawOf = (look: HudLook, view: FrameView, group: HudGroup): DrawGroup | nu
     return stood && (({ width, room }) => stood.build({ width, height: room, look }));
   };
   if (group === "lesson") {
+    if (view.layers && view.form !== "desktop") return null;
     const lesson = view.partIn("lesson");
     if (!view.quest && !lesson?.tracker) return part("lesson");
     const style = view.form === "tablet" ? { ...look, phone: false } : look;
@@ -367,28 +368,20 @@ const uprightFrame = (
     inner,
   );
   const topRoom = Math.max(footTop - standingAbove - GAP - barFoot - underNotice, least);
-  const between = tops.filter(inside);
-  const belowBar = (groups: readonly Standing[]) =>
-    column(bandOf(view, groups.map(openedWithin(topRoom)), inner, height), {
-      gap: UNDER_BAR_GAP,
-    });
-  let under = belowBar(between);
+  const under = column(bandOf(view, tops.filter(inside).map(openedWithin(topRoom)), inner, height), {
+    gap: UNDER_BAR_GAP,
+  });
   const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
   const limited = !typing && view.form === "phone" && view.partIn("sheet") && !view.partIn("page");
   const covered = Math.floor((height * (1 - HUD_MAP_LEAST_SHARE / 100) * width) / inner);
   const room = covered - (height - footTop) - barFoot - underNotice + UNDER_BAR_GAP;
-  const withoutLesson =
-    limited && between.some(({ group }) => group === "lesson")
-      ? belowBar(between.filter(({ group }) => group !== "lesson"))
-      : under;
   const available = typing
     ? Math.max(0, height - keyboard - parseFloat(HUD_LAYOUT["keyboard-min-map"]))
-    : Math.max(footTop - topFoot, least);
+    : Math.max(0, footTop - topFoot);
   const tray = !view.partIn("page") && view.partIn("sheet")?.size === "tray";
-  const sheetRoom = limited ? room - heightWithin(withoutLesson, inner) - standingAbove - GAP : available;
+  const sheetRoom = limited ? room - heightWithin(under, inner) - standingAbove - GAP : available;
   const trayRoom = tray ? Math.round(height * TRAY_SHARE) - standingAbove : available;
   const above = aboveIn(Math.max(0, Math.min(available, sheetRoom, trayRoom)));
-  if (under !== withoutLesson && heightWithin(above, inner) + heightWithin(under, inner) > room) under = withoutLesson;
   const bands = atBothEnds(
     column(
       [

@@ -113,7 +113,6 @@
   "apps/game/src/ui/features/frontier/army/oath-pick.test.tsx": 1,
   "apps/game/src/ui/features/frontier/aspect/season-leaderboard.test.tsx": 2,
   "apps/game/src/ui/features/frontier/board/realm-marks.test.tsx": 2,
-  "apps/game/src/ui/features/frontier/build/build-sheet.test.tsx": 3,
   "apps/game/src/ui/features/frontier/build/building-names.test.ts": 1,
   "apps/game/src/ui/features/frontier/building/building-card.test.tsx": 2,
   "apps/game/src/ui/features/frontier/day/quest-dock-view.test.tsx": 1,

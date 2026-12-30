@@ -112,7 +112,7 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
       {
         align: "center",
         gap: 8,
-        pad: [close ? 4 : top, close ? 4 : INSIDE, 0, INSIDE],
+        pad: [close ? 8 : top, close ? 8 : INSIDE, 0, INSIDE],
         element: { tag: "div", dragDown: close?.close },
       },
     );
