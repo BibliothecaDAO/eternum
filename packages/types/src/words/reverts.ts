@@ -13,7 +13,6 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "this pasture is full": REVERT.pastureFull,
   "no pasture stands here": REVERT.noPasture,
   "no pond stands here": REVERT.noPond,
-  "the water is still settling": REVERT.waterSettling,
   "oath already held": REVERT.oathHeld,
   "outside expedition region": REVERT.mapEdge,
   "edge of the map": REVERT.mapEdge,

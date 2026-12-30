@@ -1,4 +1,3 @@
-import { drawnWithin, LOW_BUDGET } from "./low-budget.mjs";
 import {
   BuildingType,
   formatCharge,
@@ -11,7 +10,7 @@ import { nativeResearchConstants as researchRules } from "../../../../../contrac
 import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
-import { readUntil, watchFor } from "../wait.mjs";
+import { readUntil } from "../wait.mjs";
 import { shopButton } from "../../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
@@ -39,7 +38,6 @@ import {
   buttonLabelled,
   buttonNamed,
   cameraAtRest,
-  zoomTheMap,
   clickToResultStep,
   deployFromTheDock,
   elementAt,
@@ -706,88 +704,6 @@ const pondReadsItsStrength = {
       : failed("the Pond's card does not say its strength", played),
 };
 
-const FISH_WAIT_MS = 40_000;
-const CATCH = `JSON.stringify(document.querySelector("[data-catch]")?.textContent ?? null)`;
-const FISH_OFFERED = `JSON.stringify([...document.querySelectorAll("[data-building-card] button")].some(
-  (button) => button.textContent.trim() === ${JSON.stringify(wordAt("fishing.fish"))} && !button.disabled))`;
-const otherPondFish = (browser) =>
-  browser.read(`JSON.stringify((()=>{
-  const rooms = [...document.querySelectorAll("[data-fish-rooms] button")];
-  const reachable = rooms.every((button)=>{
-    const { left, top, width, height } = button.getBoundingClientRect();
-    return button.contains(document.elementFromPoint(left+width/2, top+height/2));
-  });
-  const pond = window.__labChain.sent.findLast(({command})=>command.kind==="CatchFish").command.span[3];
-  return rooms.length===8 && reachable ? rooms[Number(pond)===8 ? 4 : 0].getAttribute("aria-label") : null;
-})())`);
-
-const fishingOrders = (browser) =>
-  browser.read(
-    `JSON.stringify(window.__labChain.sent.filter(({command})=>["CatchFish","KeepFish"].includes(command.kind)))`,
-  );
-
-const keptAcrossLake = ([hook, swap] = []) => {
-  const caught = hook?.answered.find((row) => row.model === "FishLine")?.value;
-  const pond = swap?.answered.find((row) => row.model === "PondFish")?.value;
-  return (
-    caught?.waiting &&
-    swap?.command.kind === "KeepFish" &&
-    hook.command.span[3] !== swap.command.span[3] &&
-    pond &&
-    Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
-  );
-};
-
-async function castFromTheCard(browser) {
-  await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
-  browser.click(wordAt("fishing.fish"));
-  return readUntil(() => browser.read(CATCH), Boolean, PETS_WAIT_MS);
-}
-
-const pondGivesAFish = {
-  name: "pond-gives-a-fish",
-  play: async ({ browser }) => {
-    browser.tap(besideThePond()[0]);
-    const before = await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS);
-    const caught = await castFromTheCard(browser);
-    return { before, caught, place: browser.read(PLACE_CARD) };
-  },
-  watchMs: 1_000,
-  verify: ({ played }) =>
-    played.caught && played.place?.includes(wordTemplateAt("places.fish", ["1", "8"]))
-      ? completed(played)
-      : failed("one press on the Pond's card did not bring a fish and show it", played),
-};
-
-const theFullLake = () => (onADesktop() ? [-410, 340] : [-180, 312]);
-
-const fullLakeSwapsAFish = {
-  name: "full-lake-swaps-a-fish",
-  play: async ({ browser, extraScreenshot }) => {
-    browser.tap(theFullLake());
-    const before = await readUntil(() => browser.read(PLACE_CARD), Boolean, SHEET_WAIT_MS);
-    const asked = await castFromTheCard(browser);
-    const choice = extraScreenshot("asked");
-    const replaced = otherPondFish(browser);
-    if (!replaced) return { before, asked, choice };
-    browser.click(replaced);
-    const kept = await readUntil(
-      () => browser.read(CATCH),
-      (shown) => shown && !shown.includes(wordAt("fishing.replace")),
-      PETS_WAIT_MS,
-    );
-    return { before, asked, choice, answer: fishingOrders(browser).slice(-2), replaced, kept };
-  },
-  watchMs: 1_000,
-  verify: ({ played }) =>
-    keptAcrossLake(played.answer) &&
-    played.asked?.includes(wordAt("fishing.replace")) &&
-    played.kept &&
-    !played.kept.includes(wordAt("fishing.replace"))
-      ? completed(played)
-      : failed("the full Ponds did not offer all eight fish at once to replace and keep the new one", played),
-};
-
 const PASTURE = sharedWords.buildingNames[BuildingType.Pasture];
 const EMPTY_PASTURE = new RegExp(wordTemplateAt("places.pets", ["0", "(\\d+)"]));
 
@@ -841,7 +757,6 @@ export const NATURE_PLACES_STEPS = [
       lonePondRedrawn(builtBesideThePond),
     ),
     pondReadsItsStrength,
-    pondGivesAFish,
     farmReads("farm-beside-two-ponds", (rate) => rate > farmMakes["farm-before"]),
     clickToResultStep(
       "pond-parts",
@@ -851,7 +766,6 @@ export const NATURE_PLACES_STEPS = [
     ),
     farmReads("farm-as-before", (rate) => rate === farmMakes["farm-before"]),
     newPastureFills,
-    fullLakeSwapsAFish,
   ].map(fromTheCastle),
 ];
 
@@ -1141,148 +1055,4 @@ export const FRAME_CENSUS_STEPS = [
   { name: "map-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("map")) },
   OPEN_LAB_REALM,
   { name: "realm-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("hex")) },
-];
-
-const fishingPhase = `JSON.stringify(document.querySelector("[data-fishing]")?.getAttribute("data-fishing") ?? null)`;
-
-async function fishAtJetty({ browser, base, devTools }, full = false) {
-  browser.eval(
-    "(()=>{const url=new URL(location.href);url.searchParams.set('jetty','1');history.replaceState(history.state,'',url);return true})()",
-  );
-  if (!full && !onADesktop()) {
-    await zoomTheMap(browser, 100, 14);
-    await holdStill();
-  }
-  browser.tap(full ? theFullLake() : onADesktop() ? [-270, 0] : [-125, 0]);
-  const fish = await readUntil(() => browser.read(FISH_OFFERED), Boolean, FISH_WAIT_MS);
-  if (!fish) return { card: browser.read(BUILDING_CARD) };
-  browser.screenshot(`${base}-pond.jpg`);
-  browser.click(wordAt("fishing.fish"));
-  const seen = [];
-  const phase = async (expected, timeout = 3000) => {
-    const shown = await readUntil(
-      () => browser.read(fishingPhase),
-      (p) => p === expected,
-      timeout,
-      { everyMs: 50 },
-    );
-    seen.push(shown);
-    if (shown !== expected) return false;
-    browser.screenshot(`${base}-${expected}.jpg`);
-    return true;
-  };
-  if (!(await phase("ready"))) return { seen };
-  const x = Math.round(VIEWPORT.width / 2),
-    y = Math.round(VIEWPORT.height / 2);
-  const press = (down) =>
-    onADesktop()
-      ? devTools.send("Input.dispatchMouseEvent", {
-          type: down ? "mousePressed" : "mouseReleased",
-          x,
-          y,
-          button: "left",
-          clickCount: 1,
-        })
-      : devTools.send("Input.dispatchTouchEvent", {
-          type: down ? "touchStart" : "touchEnd",
-          touchPoints: down ? [{ x, y }] : [],
-        });
-  await press(true);
-  await watchFor(850);
-  if (!(await phase("aiming"))) {
-    await press(false);
-    return { seen };
-  }
-  await press(false);
-  if (!(await phase("waiting")) || !(await phase("nibble", 5000)) || !(await phase("bite", 6000))) return { seen };
-  browser.tap([0, 0]);
-  if (full) {
-    const hooked = await readUntil(
-      () => browser.read(fishingPhase),
-      (p) => p === "red" || p === "landed",
-      5000,
-      { everyMs: 50 },
-    );
-    if (hooked === "red") {
-      for (let tug = 0; tug < 2; tug++) {
-        if (!(await phase("green"))) return { seen };
-        await press(true);
-        await readUntil(
-          () => browser.read(fishingPhase),
-          (p) => p !== "green",
-          3000,
-          { everyMs: 50 },
-        );
-        await press(false);
-      }
-    }
-  }
-  if (!(await phase("landed", 5000))) return { seen };
-  if (full) {
-    const replaced = otherPondFish(browser);
-    if (!replaced) return { seen };
-    browser.click(replaced);
-  }
-  if (!(await phase("kept"))) return { seen };
-  const answer = fishingOrders(browser);
-  return { seen, answer };
-}
-
-export const FISHING_STEPS = [
-  ...NATURE_PLACES_STEPS.slice(0, 2),
-  {
-    name: "cast",
-    play: (context) => fishAtJetty(context),
-    watchMs: 1000,
-    verify: ({ played }) => {
-      const rows = played.answer?.[0]?.answered;
-      const caught = rows?.find((row) => row.model === "FishLine")?.value;
-      const pond = rows?.find((row) => row.model === "PondFish")?.value;
-      return played.answer?.length === 1 &&
-        caught?.fish &&
-        !caught.waiting &&
-        pond &&
-        Number(BigInt(pond.fish) & 65535n) === Number(caught.fish)
-        ? completed(played)
-        : failed("The hooked fish did not enter the Pond", played);
-    },
-  },
-  {
-    name: "jetty",
-    play: ({ browser }) => ({ phase: browser.read(fishingPhase) }),
-    watchMs: 4000,
-    verify: (context) => {
-      if (context.played.phase !== "ready") return failed("The line did not return to ready", context.played);
-      return onADesktop() ? completed(context.played) : drawnWithin(LOW_BUDGET.realm, context);
-    },
-  },
-  {
-    name: "leave-jetty",
-    play: async ({ browser }) => {
-      browser.press("Escape");
-      return {
-        phase: await readUntil(
-          () => browser.read(fishingPhase),
-          (p) => p === null,
-          SHEET_WAIT_MS,
-        ),
-      };
-    },
-    watchMs: 1000,
-    verify: ({ played }) => (played.phase === null ? completed(played) : failed("Still fishing", played)),
-  },
-];
-
-export const SWAP_STEPS = [
-  ...NATURE_PLACES_STEPS.slice(0, 2),
-  {
-    name: "swap",
-    play: (context) => fishAtJetty(context, true),
-    watchMs: 1000,
-    verify: ({ played }) => {
-      return played.answer?.length === 2 && keptAcrossLake(played.answer)
-        ? completed(played)
-        : failed("The chosen room missed its fish", played);
-    },
-  },
 ];

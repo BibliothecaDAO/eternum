@@ -3699,15 +3699,6 @@
       }
     },
     {
-      "id": "angler",
-      "label": "Angler",
-      "family": "Places",
-      "source": {
-        "kind": "painting",
-        "sha256": "b258b37acff8e99e4a712b3436c2fd9d2c81294072945c7da2f84815c7084b64"
-      }
-    },
-    {
       "id": "tavern",
       "label": "Tavern",
       "family": "Structures",

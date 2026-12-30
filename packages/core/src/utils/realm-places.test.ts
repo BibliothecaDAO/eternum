@@ -3,7 +3,7 @@ import release from "../../../../contracts/l3/world-native/schema/release-defini
 import { petsToHouse, type PlaceRules, type RealmBoard, waitingPets } from "./realm-places";
 
 const pet = (id: bigint, strengthBps: number, col = 0) => ({ id, kind: 1, looks: 0n, strengthBps, col, row: col });
-const board = (pets: RealmBoard["pets"]): RealmBoard => ({ radius: 3, plots: [], pets, fish: [] });
+const board = (pets: RealmBoard["pets"]): RealmBoard => ({ radius: 3, plots: [], pets });
 
 it("calls the strongest pet without a home first, and of two as strong the one freed first", () => {
   expect(waitingPets(board([pet(1n, 900, 11), pet(4n, 700), pet(3n, 700), pet(2n, 500)])).map((p) => p.id)).toEqual([
@@ -16,12 +16,11 @@ it("calls the strongest pet without a home first, and of two as strong the one f
 
 const PASTURE = 53;
 const FARM = 37;
-const { nature_rules, place_rules, pet_rules, fish_rules } = release.definition.structures;
+const { nature_rules, place_rules, pet_rules } = release.definition.structures;
 const rules: PlaceRules = {
   ...place_rules.Some,
   gains: nature_rules.Some.gains,
   pets: pet_rules.Some,
-  fishStrengths: fish_rules.Some.strengths_bps,
 };
 const FIRST = { col: 11, row: 13, category: PASTURE };
 const SECOND = { col: 12, row: 13, category: PASTURE };

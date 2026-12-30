@@ -1613,9 +1613,8 @@ export default class HexceptionScene extends HexagonScene {
       !this.cameraOwnedByFlight &&
       !this.isCameraTransitionInProgress()
     ) {
-      const ponds = this.buildings.filter((b) => b.category === BuildingType.Pond).map(plotOf);
       this.activeVisit = visiting;
-      this.visit = visiting.start(this.scene, this.getTerrainSurface(), ponds);
+      this.visit = visiting.start(this.scene, this.getTerrainSurface());
       this.enterVisit(this.visit, reduced);
     }
     if (this.visit) {

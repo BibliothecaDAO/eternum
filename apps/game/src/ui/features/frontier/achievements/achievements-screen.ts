@@ -27,7 +27,6 @@ const SIGNS = {
   GARDENER: "garden",
   KEEPER: "keeper",
   SHEPHERD: "shepherd",
-  ANGLER: "angler",
   FIGHTER: "attack",
   OATHKEEPER: "shrine",
   WELL_FINDER: "well",

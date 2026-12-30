@@ -2,7 +2,6 @@ import { BuildingType, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } fr
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { type Answer, placeBuilding } from "./actions-scenario";
 import { freedPets, housePet } from "./meadow-answers";
-import { catchFish, fullPond, keepFish, pondFact } from "./fishing-answers";
 import { laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
 import { demolish } from "./upkeep-scenario";
@@ -13,11 +12,7 @@ const ANSWERS: Partial<Record<string, Answer>> = {
   CreateBuilding: placeBuilding,
   DestroyBuilding: demolish,
   HousePet: housePet,
-  CatchFish: catchFish,
-  KeepFish: keepFish,
 };
-
-const LAKE_ROW = 13;
 
 const LABOR_HELD = 200_000n * RESOURCE_PRECISION_BIGINT;
 
@@ -70,8 +65,6 @@ export const naturePlacesScenario = (): LabScenario => {
   ];
   const meadow = placed.find(({ category }) => category === BuildingType.Pasture)!;
   facts.push(...freedPets(game.store, String(REALM.entity_id), meadow));
-  const lake = placed.filter(({ row, category }) => row === LAKE_ROW && category === BuildingType.Pond);
-  facts.push(...lake.map((pond, index) => pondFact(game.store, String(REALM.entity_id), pond, fullPond(index))));
   game.store.applyFacts(facts as never);
   return {
     ...game,

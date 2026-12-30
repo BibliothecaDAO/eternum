@@ -18,10 +18,7 @@ import {
   waitingPets,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { lazyComponent } from "@/utils/lazy-component";
-import { Suspense, useMemo, useState } from "react";
-import { IS_DEV_ENVIRONMENT } from "@/shell/frame/environment";
-import { anglerOf } from "@/sync/pond-fishing";
+import { useMemo, useState } from "react";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { readStanding } from "../build/plot-effect";
@@ -38,7 +35,6 @@ import { troopForBuilding } from "../troops/troop-buildings";
 import { useFrameSheet } from "../use-frame-sheet";
 import { readCollectionCount } from "./pet-collection";
 import { PetVisit } from "./pet-visit";
-import { useFishing } from "./use-fishing";
 import {
   type BuildingOrders,
   type BuildingScreen,
@@ -47,11 +43,6 @@ import {
   type CardMakes,
 } from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
-
-const FISHING_GAME = false;
-const Jetty = lazyComponent(() => import("./jetty"), "Jetty");
-const isFishingGameOn = () =>
-  FISHING_GAME || (IS_DEV_ENVIRONMENT && new URLSearchParams(window.location.search).get("jetty") === "1");
 
 export const BuildingCard = ({
   realm,
@@ -66,7 +57,7 @@ export const BuildingCard = ({
 }) => {
   const { setup } = useGame();
   const tick = useCurrentDefaultTick();
-  useNativeRevision(["Building", "PlaceRules", "RealmResearch", "Pet", "PetsFreed", "PondFish", "FishLine"]);
+  useNativeRevision(["Building", "PlaceRules", "RealmResearch", "Pet", "PetsFreed"]);
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
@@ -78,12 +69,11 @@ export const BuildingCard = ({
   const rules = readPlaceRules(setup.store, realm.game_id);
   const board = readRealmBoard(setup.store, realm);
   const moves = petsToHouse(rules, board, plot);
-  const [visit, openVisit] = useState<"meadow" | "clearing" | "jetty">();
-  const fishing = useFishing(setup.store, realm, plot, { rules, board });
+  const [visit, openVisit] = useState<"meadow" | "clearing">();
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
-  const pasture = fill?.of === "pets" && ordersAllowed;
+  const pasture = fill !== undefined && ordersAllowed;
   const housing = useHousing(realm, moves);
   const orders: BuildingOrders = {
     sending: node !== undefined && actions.sending(node),
@@ -96,24 +86,17 @@ export const BuildingCard = ({
           meadow: fill.taken > 0 ? () => openVisit("meadow") : undefined,
         }
       : undefined,
-    fishing: fishing && isFishingGameOn() ? { ...fishing, wait: 0, fish: () => openVisit("jetty") } : fishing,
     removal,
   };
   const tastes = placeTastes(rules, building.category);
-  const wantsPets = fill?.of === "pets" && fill.taken < fill.rooms && moves.length === 0;
-  if (pasture && (visit === "meadow" || visit === "clearing"))
+  const wantsPets = fill !== undefined && fill.taken < fill.rooms && moves.length === 0;
+  if (pasture && visit)
     return (
       <PetVisit
         realm={realm}
         from={visit === "meadow" ? plot : buildingName(plot.category)}
         leave={() => openVisit(undefined)}
       />
-    );
-  if (visit === "jetty" && ordersAllowed && fishing && fill?.of === "fish")
-    return (
-      <Suspense fallback={null}>
-        <Jetty angler={anglerOf(realm)} pond={plot} fill={fill} leave={onClose} />
-      </Suspense>
     );
   const troopCategory = troopForBuilding(building.category);
   const troop = troopCategory

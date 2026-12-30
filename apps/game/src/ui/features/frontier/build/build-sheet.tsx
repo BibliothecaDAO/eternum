@@ -52,7 +52,6 @@ const BUILD_MODELS = [
   "NatureRules",
   "PlaceRules",
   "Pet",
-  "PondFish",
 ] as const;
 
 export const BuildSheet = ({

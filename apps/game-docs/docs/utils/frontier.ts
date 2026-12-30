@@ -297,7 +297,6 @@ const placeRulesData = frontierPreset.placeRules!;
 const placeRules = {
   gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
   far_bps: placeRulesData.farBps,
-  copy_bps: placeRulesData.copyBps,
 };
 const placeNeighbourLabel = (neighbour: number): string =>
   neighbour === research.CASTLE_NEIGHBOUR

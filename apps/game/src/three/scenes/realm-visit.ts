@@ -1,4 +1,3 @@
-import type { HexPosition } from "@bibliothecadao/types";
 import type { PerspectiveCamera, Scene, Vector3 } from "three";
 import type { TerrainSurface } from "../terrain/terrain-surface";
 
@@ -10,7 +9,7 @@ export interface VisitView {
 }
 
 interface RealmVisit {
-  start(scene: Scene, surface: TerrainSurface, ponds: readonly HexPosition[]): VisitView;
+  start(scene: Scene, surface: TerrainSurface): VisitView;
   leave(): void;
 }
 
