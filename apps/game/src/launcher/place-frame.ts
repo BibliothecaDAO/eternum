@@ -37,8 +37,8 @@ export const placeBanner = (
   eyebrow: string = words.footer.realms,
 ) => banner({ title, ...windowBanner(painting, icon, eyebrow), width, height: phone ? 64 : 80 });
 
-export const insidePanel = (width: number, pad: UiInsets): number =>
-  width - sizeWithin(panel({ face: "panel", pad, body: [] }), Infinity).width;
+export const insidePanel = (width: number, frame: { face: "pane" | "panel"; pad: UiInsets }): number =>
+  width - sizeWithin(panel({ ...frame, body: [] }), Infinity).width;
 
 type Open = (path: string) => void;
 type BarMiddle = Parameters<typeof placeBar>[0]["middle"];

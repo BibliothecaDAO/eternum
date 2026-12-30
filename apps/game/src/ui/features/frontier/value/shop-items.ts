@@ -69,8 +69,8 @@ const KNIGHT_SKINS = Object.values(ASPECT_KNIGHT_SKINS);
 
 const knightSkinsItem: OfferItem = benefitItem(
   troopSkinMeaning(KNIGHT_SKINS[0]!),
-  words.armySkins.sealSkins(KNIGHT_SKINS.length),
-  words.armySkins.sealSkinsLine,
+  words.armySkins.knight,
+  words.armySkins.matches,
 );
 
 const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [

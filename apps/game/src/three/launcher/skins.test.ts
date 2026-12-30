@@ -57,3 +57,38 @@ it("stands the soldiers once their colours are known, never green first", async 
   expect(wornColours()).toEqual([ASPECT_HEX[HAVOC], SIDE_HEX.own]);
   vi.restoreAllMocks();
 });
+
+it("turns just the selected soldier and faces front again on changing cards or leaving", async () => {
+  vi.spyOn(ClipTroopArmyLayer.prototype, "prewarmTemplates").mockResolvedValue();
+  const drawn = vi.spyOn(ClipTroopArmyLayer.prototype, "sync").mockImplementation(() => {});
+  const wardrobe = await standOnBareLand([
+    { troop: TroopType.Knight, at: [0, 0], yaw: 0.1 },
+    { troop: TroopType.Archer, at: [1, 0], yaw: -0.3 },
+  ]);
+  const angles = () => {
+    wardrobe.advance(0.1, {} as never);
+    return drawn.mock.calls.at(-1)![0].map(({ rotation }) => rotation?.y);
+  };
+  wardrobe.fly(null);
+  wardrobe.look("army", true);
+  wardrobe.dress(new Map(), TroopType.Knight);
+  wardrobe.turn(100);
+  const turned = angles();
+  expect(turned[0]).toBeGreaterThan(0.1);
+  expect(turned[1]).toBe(-0.3);
+  wardrobe.dress(new Map(), TroopType.Knight);
+  expect(angles()).toEqual(turned);
+  wardrobe.dress(new Map(), TroopType.Archer);
+  expect(angles()).toEqual([0.1, -0.3]);
+  wardrobe.turn(-100);
+  const archer = angles();
+  expect(archer[0]).toBe(0.1);
+  expect(archer[1]).toBeLessThan(-0.3);
+  wardrobe.faceFront();
+  expect(angles()).toEqual([0.1, -0.3]);
+  wardrobe.look("castle", true);
+  wardrobe.turn(100);
+  expect(angles()).toEqual([0.1, -0.3]);
+  wardrobe.dispose();
+  vi.restoreAllMocks();
+});

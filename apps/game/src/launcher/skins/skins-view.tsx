@@ -12,7 +12,7 @@ import { usePurse } from "../use-purse";
 import { skinsScreen } from "./skins-screen";
 import { useSkinsView } from "./use-skins-view";
 import { useOwnColours, useShownCastle } from "./use-own-look";
-import { useTurnedCastle } from "./use-turned-castle";
+import { useTurnedPreview } from "./use-turned-preview";
 
 export const SkinsView = () => {
   const ways = usePlaceDoors();
@@ -23,14 +23,15 @@ export const SkinsView = () => {
   useShownCastle(place, view.state === "ready" ? view.shown : undefined, true);
   useOwnColours(place);
   const soldiers = view.state === "ready" ? view.shown.soldiers : NO_SKINS;
+  const selected = view.state === "ready" ? view.shown.soldier : undefined;
   const { section } = view;
   useEffect(() => {
-    place?.dress(soldiers);
-  }, [place, soldiers]);
+    place?.dress(soldiers, selected);
+  }, [place, soldiers, selected]);
   useEffect(() => {
     place?.look(section, wantsLessMotion() || !hasLanded);
   }, [place, section, hasLanded]);
-  useTurnedCastle(place, view.state === "ready" ? view.open : null, () => ways.follow(HOME_PATH));
+  useTurnedPreview(place, view.state === "ready" ? view.open : null, () => ways.follow(HOME_PATH));
   usePlaceView((screen) =>
     skinsScreen(
       { view, purse, ways, hasLanded },

@@ -4,7 +4,6 @@ import {
   ASPECT_KNIGHT_SKINS,
   GIFT_ARCHER_SKIN,
   sharedWords,
-  aspects,
   BEASTS,
   dailyQuests,
   formatExact,
@@ -130,7 +129,6 @@ import {
   exploreBesideArmy,
   meanViewChange,
   tileRegion,
-  wheelIntoView,
 } from "./shared.mjs";
 import { panToHex } from "./lab-deep.mjs";
 import { follow, goHome, openFromHome } from "./home-doors.mjs";
@@ -1122,15 +1120,8 @@ const equipFromHome =
   };
 
 const LAB_SEAL_HOLDERS_ASPECT = 3;
-const KNIGHTS = sharedWords.frontierTroopNames.Knight.other;
 const ARMY_SKIN_LINES = [
-  ...aspects.map(({ id, name }) => ({
-    paint: ASPECT_KNIGHT_SKINS[id].paint,
-    line:
-      id === LAB_SEAL_HOLDERS_ASPECT
-        ? wordTemplateAt("armySkins.wornBy", [KNIGHTS])
-        : wordTemplateAt("armySkins.wornWhenPlaying", [name]),
-  })),
+  { paint: ASPECT_KNIGHT_SKINS[LAB_SEAL_HOLDERS_ASPECT].paint, line: wordAt("armySkins.matches") },
   { paint: GIFT_ARCHER_SKIN.paint, line: wordAt("armySkins.withFirstPurchase") },
 ];
 
@@ -1142,7 +1133,6 @@ async function readTheArmySkins({ browser, extraScreenshot }) {
     const card = `[data-army-skin="${paint}"]`;
     const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
     if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
-    await wheelIntoView(browser, card);
     browser.run(["click", card]);
     const header = await readUntil(
       () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
