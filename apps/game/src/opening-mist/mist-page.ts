@@ -55,6 +55,7 @@ const follow = (): void => {
   if (opens === isLeaving()) return;
   if (opens) {
     shell.dataset.opens = "";
+    if (navigator.userActivation?.hasBeenActive) document.dispatchEvent(new Event("mist-opening"));
     if (isStill) stopMist();
   } else delete shell.dataset.opens;
   if (!opens && !mistCanvas.isConnected) delete shell.dataset.mist;

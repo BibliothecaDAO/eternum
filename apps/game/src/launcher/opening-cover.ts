@@ -1,4 +1,6 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+
+import { AudioManager } from "@/audio/core/AudioManager";
 
 import { PLACE_TITLES } from "./place-titles";
 import { type PlaceName, useStandingPlace } from "./standing";
@@ -47,6 +49,20 @@ const useProgress = (name: PlaceName, cover: string | null): void => {
 export const useOpeningCover = (name: PlaceName, entering = false): void => {
   const cover = useStandingPlace(({ trouble, opened }) => (opened && !entering ? null : (trouble ?? OPENING)));
   useProgress(name, cover);
+  useEffect(() => {
+    if (cover !== OPENING) return;
+    const wake = () => {
+      void AudioManager.getInstance()
+        .initialize()
+        .catch(() => undefined);
+    };
+    window.addEventListener("pointerup", wake, { once: true });
+    window.addEventListener("keydown", wake, { once: true });
+    return () => {
+      window.removeEventListener("pointerup", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, [cover]);
 };
 
 export const useTravelCover = (name: PlaceName, show: boolean): void => useProgress(name, show ? OPENING : null);

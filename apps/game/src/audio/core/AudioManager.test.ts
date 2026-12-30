@@ -19,6 +19,10 @@ class FakeAudioParam {
     this.schedule.push(["set", value, time]);
   }
 
+  exponentialRampToValueAtTime(value: number, time: number) {
+    this.schedule.push(["exponential", value, time]);
+  }
+
   linearRampToValueAtTime(value: number, time: number) {
     this.value = value;
     this.schedule.push(["ramp", value, time]);
@@ -73,6 +77,10 @@ class FakeAudioContext {
 
   createGain() {
     return new FakeGainNode() as unknown as GainNode;
+  }
+
+  createOscillator() {
+    return { frequency: new FakeAudioParam(), connect() {}, start() {}, stop() {} };
   }
 
   createBufferSource() {
@@ -145,6 +153,30 @@ describe("AudioManager mixing", () => {
     AudioManager.getInstance().dispose();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("swells into one opening strike and never queues a hidden, muted or late opening", async () => {
+    const manager = AudioManager.getInstance();
+    const voices = vi.spyOn(FakeAudioContext.prototype, "createOscillator");
+    const open = () => document.dispatchEvent(new Event("mist-opening"));
+    open();
+    await manager.initialize();
+    manager.setMuted(true);
+    open();
+    manager.setMuted(false);
+    Object.assign(document, { hidden: true });
+    open();
+    Object.assign(document, { hidden: false });
+    expect(voices).not.toHaveBeenCalled();
+    open();
+    expect(voices.mock.results.map(({ value }) => value.frequency.schedule[0])).toEqual([
+      ["set", 180, 0],
+      ["set", 370, 0],
+      ["set", 660, 0.32],
+      ["set", 1324, 0.32],
+      ["set", 2050, 0.32],
+    ]);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("pitches a play by its cents and plays the next one at the asset's own pitch", async () => {
