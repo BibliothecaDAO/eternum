@@ -53,7 +53,9 @@ const clickOn = (target: Tile) => {
     game: { store: { get: () => undefined } },
     worldSpatialProjection: { getArmy: () => ({}), getStructuresAtHex: () => [] },
     pointerOrderTip: { take: () => {}, refresh: () => {}, dropRefusal: () => {} },
-    interactionAdapter: { selectHex: () => {} },
+    interactionAdapter: {
+      selectHex: () => useUIStore.getState().selectOnMap({ kind: "hex", hex: contract(TARGET) }),
+    },
     state: {
       selectOnMap: (intent: unknown) => selections.push(intent),
       updateEntityActionHoveredHex: () => {},
@@ -149,8 +151,12 @@ describe.each([
     vi.restoreAllMocks();
   });
 
-  it("the selected army opens details while a different army follows the first press rule", () => {
+  it("the selected army opens details after its tile was dismissed", () => {
+    useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null });
     expect(clickOn({ army: { id: ARMY, owner: VIEWER } }).told).toEqual([ARMY]);
+  });
+
+  it("a different army follows the first press rule", () => {
     expect(clickOn({ army: { id: 9, owner: VIEWER } }).told).toEqual(desktop ? [9] : []);
   });
 
