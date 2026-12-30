@@ -1440,8 +1440,12 @@ it.each([null, FRONTIER_SEASON - 1])(
   "keeps a purchase link closed before this season is announced (%s)",
   async (season) => {
     calendarAnswers(season === null ? null : 1, season ?? FRONTIER_SEASON);
-    const { page } = await openShop("/shop?buy=seal");
+    const { page } = await openShop("/shop?buy=seal", 390);
     await settled(() => expect(page.textContent).toContain(words.shop.untilOpening));
+    const counter = stoodAt(page.querySelector<HTMLElement>("[data-shop-page]")!);
+    const code = stoodAt(buttonSaying(page, words.sealCode.haveCode)!);
+    expect(counter.foot).toBeGreaterThanOrEqual(code.foot);
+    expect(counter.foot - code.foot).toBeLessThan(code.foot - code.top);
     expect(waresOn(page)).toHaveLength(0);
     expect(dialogIn(page)).toBeNull();
     await press(page, words.sealCode.haveCode);

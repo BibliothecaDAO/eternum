@@ -129,7 +129,7 @@ const counter = (
   const whole = shelfHeight(rowsIn(inside), inside);
   const scrolls = whole > shelfTall;
   const rows = scrolls ? rowsIn(inside - SCROLL_ROOM) : rowsIn(inside);
-  const drawnTall = phone || scrolls ? height : height - shelfTall + whole;
+  const drawnTall = (phone && view.closedLine === null) || scrolls ? height : height - shelfTall + whole;
   return {
     ...panel({
       face: "pane",
