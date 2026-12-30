@@ -1,5 +1,9 @@
 import {
   message,
+  setLanguage,
+  buildingName,
+  BuildingType,
+  rankName,
   sharedWords,
   aspectName,
   DEEP_BEASTS,
@@ -13,6 +17,8 @@ import {
   TroopType,
 } from "@bibliothecadao/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import english from "../../../types/src/words/locales/en.json";
+import french from "../../../types/src/words/locales/fr.json";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -367,6 +373,39 @@ it.each([
     expect(result.title).toContain(label);
     expect(result.title).not.toContain(name);
     expect(result.title).not.toContain("undefined");
+  }
+});
+
+it("uses complete translated titles for levels, buildings, walls and archived skill ranks", () => {
+  const { store, setHeldRealm } = buildStore();
+  setHeldRealm(5, 1, 1);
+  const title = (kind: string, payload: Record<string, unknown>) =>
+    buildStoryEventPresentation(story(kind, payload, 5), store).title;
+  try {
+    setLanguage("fr", french);
+    const at = getStructureName(store.require("Structure", { game_id: 1, entity_id: 5 }), store).name;
+    expect(title("StructureLevelUpStory", { new_level: 1 })).toBe(
+      message("story.level.named", { realm: at, level: rankName(1) }),
+    );
+    const category = BuildingType.ResourceWheat;
+    const building = buildingName(category, false);
+    const built = message("story.building.Created.at", { building, at });
+    expect(title("BuildingPlacementStory", { category, change: "Created" })).toBe(built);
+    expect(title("BuildingPaymentStory", { category, cost: [] })).toBe(built);
+    expect(title("BuildingPlacementStory", { category: BuildingType[category], change: "Destroyed" })).toBe(
+      message("story.building.Destroyed.at", { building, at }),
+    );
+    expect(title("GuardAddStory", { structure_id: 5, slot: GuardSlot.Delta })).toBe(
+      message("story.formatters.GuardAddStory.title", { at, value: sharedWords.guardSlotNames[GuardSlot.Delta] }),
+    );
+    expect(title("TierBought", { attribute: "Logistics", tier: 3, price: 400 })).toBe(
+      message("story.skill.Logistics", { rankToken: "III" }),
+    );
+    expect(title("SkillPointSpent", { choice: "Battle", tier: 4, point_rank: 4, stamina: 0 })).toBe(
+      message("story.skill.Battle", { rankToken: "IV" }),
+    );
+  } finally {
+    setLanguage("en", english);
   }
 });
 

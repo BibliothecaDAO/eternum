@@ -15,6 +15,7 @@ import { armyRelicKindName } from "../utils/army-relics";
 import {
   beastOfPetKind,
   buildingName,
+  BuildingType,
   fightVerdict,
   formatCharge,
   formatClockTime,
@@ -113,6 +114,12 @@ const rankedStory = (
 /** What a story model other than StoryEvent's own variants reaches the feed as. */
 type StoryEventModel = "BattleEvent" | "RaidEvent";
 
+function skillTitle(skill: string, tier: { rank: number }): RankedWords {
+  if (skill !== "Battle" && skill !== "Logistics" && skill !== "Scouting" && skill !== "Homecoming")
+    throw new Error(`Unknown historical skill ${skill}`);
+  return rankedPhrase(message(`story.skill.${skill}`, { rankToken }), tier);
+}
+
 /** Historical stories remain readable after their commands retire from the current release. */
 const archivedFormatters = {
   TradeCreated: (_event, payload) => {
@@ -195,7 +202,7 @@ const archivedFormatters = {
     if (!attribute || !tier || price === null) throw new Error("Incomplete tier purchase story");
     const army = describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName));
     return rankedStory(
-      [`${attribute} `, tier],
+      skillTitle(attribute, tier),
       [message("story.archivedFormatters.TierBought.0", { army, price })],
       "scroll",
     );
@@ -212,7 +219,7 @@ const archivedFormatters = {
     return rankedStory(
       choice === "Stamina" || !tier
         ? [message("story.archivedFormatters.SkillPointSpent.0", { stamina })]
-        : [`${choice} `, tier],
+        : skillTitle(choice, tier),
       rankedPhrase(message("story.archivedFormatters.SkillPointSpent", { army, rankToken, stamina }), pointRank),
       "scroll",
     );
@@ -447,35 +454,14 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
       icon: "realm",
     };
   },
-  BuildingPlacementStory: (event, payload, components, resolvePlayerName) => {
-    const building =
-      formatBuildingCategory(payload.category, components) ??
-      message("story.formatters.BuildingPlacementStory.building");
-    const status = describeBuildingStatus(payload);
-    const at = describeEntity(event.entityId, components);
-    const player = playerOf(event, components, resolvePlayerName);
-    return {
-      title: at
-        ? message("story.formatters.BuildingPlacementStory.title", { building, status, at })
-        : formatEnum(payload.change) === "Created"
-          ? message("story.formatters.BuildingPlacementStory.title.2", { player, building: withArticle(building) })
-          : message("story.formatters.BuildingPlacementStory.title.3", { player, building, status }),
-      icon: "building",
-    };
-  },
-  // Paid in the same transaction as the building it pays for: the same action, told by the same title.
+  BuildingPlacementStory: (event, payload, components, resolvePlayerName) => ({
+    title: buildingTitle(event, payload.category, formatEnum(payload.change), components, resolvePlayerName),
+    icon: "building",
+  }),
   BuildingPaymentStory: (event, payload, components, resolvePlayerName) => {
     const cost = formatResourceList(payload.cost, isFrontier(components));
-    const building =
-      formatBuildingCategory(payload.category, components) ?? message("story.formatters.BuildingPaymentStory.building");
-    const at = describeEntity(event.entityId, components);
     return {
-      title: at
-        ? message("story.formatters.BuildingPaymentStory.title", { building, at })
-        : message("story.formatters.BuildingPaymentStory.title.2", {
-            event: playerOf(event, components, resolvePlayerName),
-            building: withArticle(building),
-          }),
+      title: buildingTitle(event, payload.category, "Created", components, resolvePlayerName),
       description: cost ? message("story.formatters.BuildingPaymentStory.description", { cost }) : undefined,
       icon: "building",
     };
@@ -515,10 +501,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
         event: playerOf(event, components, resolvePlayerName),
       });
     return {
-      title: message("story.formatters.StructureLevelUpStory.title", {
-        realm,
-        value: level !== null ? describeLevel(level) : message("story.formatters.StructureLevelUpStory.title.2"),
-      }),
+      title: levelTitle(realm, level),
       icon: "building",
     };
   },
@@ -777,30 +760,27 @@ function isOwner(address: unknown, owner: unknown): boolean {
 const isFrontier = (store: NativeFactStore | undefined): boolean =>
   store !== undefined && readExpeditionRules(store, configManager.getActiveGameId()) !== null;
 
-function formatBuildingCategory(value: unknown, store: NativeFactStore | undefined): string | undefined {
-  const numeric = toNumber(value);
-  if (numeric === null) {
-    const label = formatEnum(value);
-    return label ?? undefined;
-  }
-  return buildingName(numeric, isFrontier(store));
+function buildingTitle(
+  event: StoryEventSystemUpdate,
+  category: unknown,
+  change: string | undefined,
+  components?: NativeFactStore,
+  resolvePlayerName?: PlayerNameResolver,
+): string {
+  if (change !== "Created" && change !== "Destroyed" && change !== "Paused" && change !== "Resumed")
+    throw new Error("Incomplete building placement story");
+  const kind = toNumber(category) ?? BuildingType[formatEnum(category) as keyof typeof BuildingType];
+  const building =
+    typeof kind === "number"
+      ? buildingName(kind, isFrontier(components))
+      : message("story.formatters.BuildingPlacementStory.building");
+  const at = describeEntity(event.entityId, components);
+  if (at) return message(`story.building.${change}.at`, { building, at });
+  return message(`story.building.${change}.by`, {
+    player: playerOf(event, components, resolvePlayerName),
+    building: change === "Created" ? withArticle(building) : building,
+  });
 }
-
-/** What each change a placement story carries (the contract's BuildingChange) reads as. */
-const BUILDING_STATUS: Record<string, string> = {
-  get Created() {
-    return message("story.BUILDING_STATUS.Created");
-  },
-  get Destroyed() {
-    return message("story.BUILDING_STATUS.Destroyed");
-  },
-  get Paused() {
-    return message("story.BUILDING_STATUS.Paused");
-  },
-  get Resumed() {
-    return message("story.BUILDING_STATUS.Resumed");
-  },
-};
 
 /**
  * What a story is about, a structure or an army, as `describeEntity` names it; "a structure" once the store no longer
@@ -810,11 +790,11 @@ function subjectOf(structureId: unknown, components?: NativeFactStore): string {
   return describeEntity(structureId, components) ?? message("story.subjectOf");
 }
 
-/** A realm's level by its name ("a City"); a level past the realm ladder by its number. */
-function describeLevel(level: number): string {
+function levelTitle(realm: string, level: number | null): string {
+  if (level === null) return message("story.level.unknown", { realm });
   return level in RealmLevels
-    ? message("story.describeLevel", { level: rankName(level) })
-    : message("story.describeLevel.2", { level: formatExact(level) });
+    ? message("story.level.named", { realm, level: rankName(level) })
+    : message("story.level.numeric", { realm, level: formatExact(level) });
 }
 
 function describeTroops(payload: Record<string, unknown>, sign: "+" | "", frontier: boolean): string | undefined {
@@ -836,12 +816,6 @@ function describeTroopKind(
     frontier,
     scaled === null ? undefined : scaledToUnits(scaled),
   );
-}
-
-function describeBuildingStatus(payload: Record<string, unknown>) {
-  const status = BUILDING_STATUS[formatEnum(payload.change) ?? ""];
-  if (!status) throw new Error("Incomplete building placement story");
-  return status;
 }
 
 /** A troop transfer's side: its guard slot's word for a guard, and its name when this client can name it. */

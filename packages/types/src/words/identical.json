@@ -1,5 +1,7 @@
 {
-  "table.site": ["fr"],
+  "table.site": [
+    "fr"
+  ],
   "faction.FACTION.one": [
     "fr"
   ],
@@ -1132,9 +1134,6 @@
     "ko",
     "pt-BR",
     "vi"
-  ],
-  "story.describeLevel.2": [
-    "id"
   ],
   "orders.orders.2.orderName": [
     "fr"
