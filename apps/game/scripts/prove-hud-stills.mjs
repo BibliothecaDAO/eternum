@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, sharedWords } from "@bibliothecadao/types";
+import { formatDollars, sharedWords, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
 
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
@@ -482,6 +482,89 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   return record;
 };
 
+const languageSizes = [
+  { name: "phone", width: 390, height: 844, scale: 1, phone: true },
+  { name: "tablet", width: 820, height: 1180, scale: 1, phone: true },
+  PROOF_SIZES.desktop,
+];
+
+const catalogOf = (language) =>
+  JSON.parse(
+    readFileSync(new URL(`../../../packages/types/src/words/locales/${language}.json`, import.meta.url), "utf8"),
+  );
+const languageFold = (label) =>
+  `[...document.querySelectorAll('[role="dialog"] button[aria-expanded]')].find(button=>button.textContent.includes(${JSON.stringify(label)}))`;
+
+async function pressLanguage(b, language) {
+  const before = b.evaluate("document.documentElement.lang");
+  const fold = languageFold(catalogOf(before)["kit.SETTINGS.language"]);
+  if (!(await waitFor(b, fold, PRESS_WAIT_MS))) return false;
+  b.evaluate(
+    `(() => {const button=${fold}; if(button.getAttribute('aria-expanded')==='false')button.click(); return true;})()`,
+  );
+  const name = LANGUAGE_NAMES[language];
+  if (!(await waitFor(b, pressable('[role="dialog"] button', name), PRESS_WAIT_MS))) return false;
+  const start = b.evaluate("performance.timeOrigin");
+  if (!b.evaluate(inWindow(name))) return false;
+  const changed = `document.documentElement.lang === ${JSON.stringify(language)} && performance.timeOrigin === ${start} && (${languageFold(catalogOf(language)["kit.SETTINGS.language"])})`;
+  return settle(b, changed, PRESS_WAIT_MS);
+}
+
+async function recordLanguage(b, devTools, out, record, view) {
+  const cut = b.evaluate(CUT_WORDS);
+  const overflow = b.evaluate(
+    `document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('[role="dialog"] button')].some(button=>{const box=button.getBoundingClientRect();return box.left < -1 || box.right>innerWidth+1;})`,
+  );
+  record.checks.push({
+    check: view,
+    ok: !overflow && !cut.length,
+    cut,
+    overflow,
+    still: await shootPage(devTools, out, `${record.scenario}-${record.size}-${view}`),
+  });
+}
+
+async function proveLanguages(b, devTools, baseUrl, out, records, size) {
+  b.run("open", "about:blank");
+  await holdSize(devTools, size);
+  const targets = size.name === "tablet" ? ["en", "de", "ja", "ru"] : languages;
+  for (const language of targets) {
+    const record = { scenario: language, size: size.name, checks: [], presses: [], ready: false };
+    records.push(record);
+    b.run("open", `${baseUrl}/lab/app/first-visit/window/settings`, "--ignore-https-errors");
+    record.ready = await pressLanguage(b, language);
+    await recordLanguage(b, devTools, out, record, "picker");
+    if (!record.ready) break;
+    const phrases = catalogOf(language);
+    b.evaluate(inWindow(phrases["kit.CLOSE"]));
+    const closed = await settle(
+      b,
+      `!(${present('[role="dialog"]')}) && document.querySelector("canvas")`,
+      PRESS_WAIT_MS,
+    );
+    record.checks.push({ check: "launcher", ok: closed });
+    await recordLanguage(b, devTools, out, record, "home");
+    const entered = await enterScenario(b, baseUrl, "match-chat");
+    record.checks.push({
+      check: "match keeps the selected language",
+      ok: entered && b.evaluate("document.documentElement.lang") === language,
+    });
+    if (!entered) break;
+    await settle(b, PAGE_AT_REST, 15000);
+    record.checks.push(layoutCheck(b, "match layout"));
+    await recordLanguage(b, devTools, out, record, "match");
+    if (!b.evaluate(pressNamed("[data-place-key]", phrases["kit.SETTINGS"]))) {
+      b.evaluate(OPEN_MENU);
+      await settle(b, PAGE_AT_REST);
+      b.evaluate(pressNamed("button", phrases["kit.SETTINGS"]));
+    }
+    const opened = await pressLanguage(b, language);
+    record.checks.push({ check: "in-match Settings", ok: opened });
+    await recordLanguage(b, devTools, out, record, "settings");
+    b.run("open", "about:blank");
+  }
+}
+
 const [givenUrl, outDir, only] = process.argv.slice(2);
 if (!givenUrl || !outDir) {
   console.error("usage: prove:hud <base-url|build> <out-dir> [scenario,...]");
@@ -496,6 +579,10 @@ const proveHud = (baseUrl) =>
       b.run("open", `${baseUrl}/lab`, "--ignore-https-errors");
       const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
       try {
+        if (only === "languages") {
+          for (const size of languageSizes) await proveLanguages(b, devTools, baseUrl, out, records, size);
+          return;
+        }
         for (const scenario of scenarios)
           for (const size of SCENARIOS.includes(scenario) ? SIZES : FLOW_SIZES)
             records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));

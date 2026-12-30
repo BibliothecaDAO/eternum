@@ -849,3 +849,8 @@ keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amou
 its About Realms unfolded, then Chat with a 20-letter name, a mention, a reply and a shared place, presses a message,
 types with the keyboard up and fails when a step does not show what it opens, a word is cut short or the field stands
 under the keyboard.
+
+Language opens from the globe row at the top of Settings, at home and in a match. The browser's first supported language
+applies until the player chooses one. Run `pnpm --dir apps/game prove:hud build <out-dir> languages` to press the native
+language names in the launcher and open Settings on the match HUD, checking that the selection survives entry, the page
+stays live and words fit on phone and desktop. The tablet samples English, German, Japanese and Russian.
