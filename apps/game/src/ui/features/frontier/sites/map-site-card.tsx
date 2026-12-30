@@ -72,6 +72,7 @@ export const MapSiteCard = ({
       systemCalls: setup.systemCalls,
       signer: account.account,
       explorerId: userId,
+      troop: user?.army.troops.category,
       site: { kind: selected.kind, tile: siteTile },
     });
   };

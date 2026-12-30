@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { gainOf } from "../config/volumes";
 import { AudioCategory, type AudioAsset } from "../types";
 import { AudioManager } from "./AudioManager";
 
@@ -162,6 +163,22 @@ describe("AudioManager mixing", () => {
     expect(plain?.detune.value).toBe(0);
   });
 
+  it("keeps a saved music level at its previous gain across a settings change and reload", () => {
+    localStorage.setItem(
+      "REALMS_SOUND",
+      JSON.stringify({ categoryVolumes: { [AudioCategory.MUSIC]: 0.3, [AudioCategory.UI]: 0 } }),
+    );
+    const manager = AudioManager.getInstance();
+    manager.setMasterVolume(0.7);
+    manager.dispose();
+    const volumes = AudioManager.getInstance().getState().categoryVolumes;
+    expect(gainOf(AudioCategory.MUSIC, volumes[AudioCategory.MUSIC])).toBeCloseTo(
+      0.3 ** (Math.log(0.08) / Math.log(0.5)),
+      9,
+    );
+    expect(volumes[AudioCategory.UI]).toBe(0);
+  });
+
   it("opens a returning player's sound as loud as they had set it, and keeps it so", () => {
     localStorage.setItem(
       "ETERNUM_AUDIO_SETTINGS",
@@ -170,14 +187,14 @@ describe("AudioManager mixing", () => {
     (AudioManager as any).instance = undefined;
     const { masterVolume, muted, categoryVolumes } = AudioManager.getInstance().getState();
     expect([masterVolume, muted]).toEqual([0.8, true]);
-    expect(categoryVolumes[AudioCategory.UI]).toBeCloseTo(0.25, 9);
+    expect(gainOf(AudioCategory.UI, categoryVolumes[AudioCategory.UI])).toBeCloseTo(0.04, 9);
     expect(categoryVolumes[AudioCategory.MUSIC]).toBeCloseTo(0.5, 9);
 
     AudioManager.getInstance().setCategoryVolume(AudioCategory.MUSIC, 0.9);
     (AudioManager as any).instance = undefined;
     const again = AudioManager.getInstance().getState().categoryVolumes;
     expect(again[AudioCategory.MUSIC]).toBe(0.9);
-    expect(again[AudioCategory.UI]).toBeCloseTo(0.25, 9);
+    expect(gainOf(AudioCategory.UI, again[AudioCategory.UI])).toBeCloseTo(0.04, 9);
   });
 
   it("keeps the source gain at the asset volume when the category slider changes", async () => {
@@ -195,7 +212,7 @@ describe("AudioManager mixing", () => {
     const categoryGainNode = (manager as any).categoryGainNodes.get(AudioCategory.UI);
 
     expect(sourceGainNode.gain.value).toBe(TEST_ASSET.volume);
-    expect(categoryGainNode.gain.value).toBeCloseTo(0.2, 9);
+    expect(categoryGainNode.gain.value).toBeCloseTo(0.6, 9);
   });
 });
 
@@ -265,21 +282,25 @@ describe("AudioManager music streams", () => {
     vi.restoreAllMocks();
   });
 
-  it("starts a track the browser refused on the page's next tap", async () => {
+  it("reports a track the browser refused as unstarted, lets it go, and leaves the next tap to its caller", async () => {
     FakeAudio.starts = [refuseAutoplay];
     const onFailed = vi.fn();
+    const onRefused = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
+      onRefused,
     });
     await playsAnswered();
-    expect(FakeAudio.plays).toHaveLength(1);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(FakeAudio.last?.paused).toBe(true);
 
     window.dispatchEvent(new Event("pointerdown"));
     await playsAnswered();
-    expect(FakeAudio.plays).toHaveLength(2);
+    expect(FakeAudio.plays).toHaveLength(1);
     expect(onFailed).not.toHaveBeenCalled();
   });
 
@@ -293,6 +314,8 @@ describe("AudioManager music streams", () => {
     const onFailed = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
@@ -306,6 +329,8 @@ describe("AudioManager music streams", () => {
     const onFailed = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
@@ -320,6 +345,8 @@ describe("AudioManager music streams", () => {
     const onEnded = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded,
       onFailed: () => {},
@@ -367,7 +394,7 @@ describe("AudioManager music streams", () => {
     const manager = AudioManager.getInstance();
     manager.registerAsset({ ...TEST_ASSET, id: "ui.levelup" });
     await manager.playStinger("ui.levelup");
-    const music = 0.08;
+    const music = 0.44;
     const musicGain = (manager as any).categoryGainNodes.get(AudioCategory.MUSIC);
     expect(musicGain.gain.schedule.slice(1)).toEqual([
       ["ramp", expect.closeTo(music / 2, 9), 0.15],
@@ -379,6 +406,8 @@ describe("AudioManager music streams", () => {
   it("quiets the audio while the page is hidden, and brings the music back when it shows again", async () => {
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded: () => {},
       onFailed: () => {},

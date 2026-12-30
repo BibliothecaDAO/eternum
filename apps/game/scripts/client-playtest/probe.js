@@ -7,6 +7,7 @@
 (() => {
   if (window.__playtest) return;
 
+  window.__eternumAudioStarts = [];
   const MAX_ENTRIES = 200_000;
   const HEAP_SAMPLE_MS = 500;
   const state = {
@@ -785,6 +786,7 @@
         workers: after(state.workers, (entry) => entry.t),
         timeOrigin: performance.timeOrigin,
         timeline: window.__eternumGameEntryTimeline ?? [],
+        audioStarts: window.__eternumAudioStarts,
       });
     },
   };

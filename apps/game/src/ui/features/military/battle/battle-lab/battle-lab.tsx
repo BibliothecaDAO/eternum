@@ -198,7 +198,7 @@ export const BattleLab = ({
     if (mode !== "live" || !selected || !targetRef || !target || actionDisabled || !sides) return;
     try {
       setLoading(true);
-      playUnitCommandSound("attack");
+      playUnitCommandSound("attack", sides.attacker.troops.category);
 
       const { guardSlot } = sides.attacker;
       await sendMapAttack({

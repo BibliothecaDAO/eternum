@@ -32,9 +32,8 @@ export function useAudio() {
       // Swallow to keep hook resilient; consumers can retry via ensureReady
     });
 
-    return () => {
-      // Don't dispose here, let the manager persist across component unmounts
-    };
+    const manager = AudioManager.getInstance();
+    return manager.subscribeMute(() => setAudioState(manager.getState()));
   }, [ensureReady]);
 
   const play = useCallback(
@@ -97,8 +96,6 @@ export function useAudio() {
     }, []),
     setMuted: useCallback((muted: boolean) => {
       managerRef.current?.setMuted(muted);
-      // Trigger immediate state update
-      setAudioState(managerRef.current?.getState());
     }, []),
     streamMusic,
     getState,

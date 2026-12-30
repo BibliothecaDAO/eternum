@@ -141,17 +141,15 @@ Current implementation is good! Key principles:
 
 #### Playlists and streaming
 
-- `MusicRouter` (`src/audio/providers/music-router.tsx`) plays one playlist: the app's outside a match, the mode's
-  inside one. The lists live in `src/audio/config/playlists.ts`, one per mode and one for the app, and every registered
-  music track belongs to at least one (`playlists.test.ts`).
-- Music streams through a media element (`AudioManager.streamMusic`) and is never decoded whole; `AudioManager.play`
-  refuses a music track.
-- Every music file follows one encoding: MP3, 44.1 kHz, stereo, 160 kbps, -16 LUFS. `pnpm --dir apps/game music:encode`
-  applies it and keeps files that already meet it; `playlists.test.ts` fails a music entry that is not an MP3.
-- Frontier picks its list by place and mood (`src/ui/features/frontier/music/frontier-slot.ts`): the realm board by time
-  of day, last hour and bane, the map by the layer the camera is on, and the rollover. A change of place switches at
-  once over 3 s; a mood change waits for the track's end, at most 60 s, then fades over 4 s; a layer change counts after
-  8 s. Each track crossfades into the next over its last 3 s.
+- `src/audio/config/playlists.ts` holds the launcher, Blitz and Eternum playlists and Frontier's rotations.
+  `playlists.test.ts` checks that all registered tracks have a home and that each list points to music.
+- `AudioManager.streamMusic` streams the selected MP3 through a media element. Effects and ambience decode on demand.
+  `src/audio/config/frontier-sounds.ts` pairs each take with its playback gain. Keep the gain with its recording.
+- `src/ui/features/frontier/music/frontier-pool.ts` chooses music by day, hour and location. The Realm and Surface share
+  a rotation, as do the Veil and Hollow. The Deep has its own rotation. The recap quiets the music. A delayed recap can
+  pause the new day’s track, which resumes where it left off. Each numbered day starts fresh rotations.
+- Realm level and map layer set the ambient loop. Rain and storms follow the scene’s weather. The Effects control also
+  adjusts ambience and army voices. `audioStarts` in the playtest probe records effect IDs, files and start times.
 - Stingers (`AudioManager.playStinger`) dip the music by half for their length.
 - The audio context is suspended and music paused while the page is hidden or muted, and resumed when it shows again.
   The page keeps the browser's default audio mode, so the iPhone's silent switch mutes the game and a player's own music

@@ -348,7 +348,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
                       count: multiplyByPrecision(amount),
                       ...expectation,
                     }),
-                  "unit.march",
+                  "deep.withdraw",
                 ),
             }
           : undefined,

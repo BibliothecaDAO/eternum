@@ -141,7 +141,7 @@ export const useTransferOrder = (
           count: multiplyByPrecision(sent),
           ...outcome.expectation,
         }),
-      ).then(playOnApplied("army.transfer"));
+      ).then(playOnApplied("unit.drum"));
       if (applied !== null) onClose();
     } catch (error) {
       setConfirmed(null);
