@@ -143,7 +143,6 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const focusWhen = node.key === view.openedOn ? "opened" : undefined;
   return {
     ...card,
-    height: 138,
     element: {
       ...card.element!,
       tip: node.gives.line,
@@ -160,7 +159,13 @@ const researchFoot = (node: TreeNode, look: HudLook): UiBox => {
   const line = { gap: 2, align: "center", justify: "center" } as const;
   const after = next && words.researchTree.reaches(next);
   const effect = node.loreReward
-    ? row([image(compactMarkUrl(node.loreReward), 14), text(node.caption, type.labelStrong, tone.good, centered)], line)
+    ? row(
+        [
+          image(compactMarkUrl(node.loreReward), 14),
+          text(node.caption, type.labelStrong, tone.good, { ...centered, lines: 2 }),
+        ],
+        line,
+      )
     : text(node.caption, type.label, tone.ink, centered);
   return column(
     [
@@ -172,7 +177,7 @@ const researchFoot = (node: TreeNode, look: HudLook): UiBox => {
         line,
       ),
       effect,
-      column([cardStatus(node, look)], { height: 20, justify: "center", align: "center" }),
+      cardStatus(node, look),
     ],
     { align: "center", gap: 2 },
   );
@@ -188,7 +193,7 @@ const cardStatus = (node: TreeNode, look: HudLook): UiNode | undefined => {
     done ? words.researchTree.states.done : reason,
     look.type.label,
     done ? look.tone.good : look.tone.muted,
-    { lines: 1, align: "center", leastSize: 10 },
+    { lines: 2, align: "center", leastSize: 10 },
   );
 };
 

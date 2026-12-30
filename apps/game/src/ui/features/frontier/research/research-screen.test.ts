@@ -306,7 +306,7 @@ it("wraps French research names without cutting words on a narrow phone", async 
     for (const node of nonEmpty(nodes!)) {
       const tile = card(node.key);
       expect(seenText(tile)).toContain(node.name);
-      expect([...tile.querySelectorAll("[data-cut-words]")].map((part) => part.textContent)).not.toContain(node.name);
+      expect([...tile.querySelectorAll("[data-cut-words]")].map((part) => part.textContent)).toEqual([]);
     }
   } finally {
     await chooseLanguage("en");

@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { chooseLanguage } from "@/language";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
@@ -394,6 +395,7 @@ describe("the build sheet", () => {
     store: ReturnType<typeof realmBoard>["store"],
     realm: ReturnType<typeof realmBoard>["realm"],
     look = LIST_LOOK,
+    pageWidth?: number,
   ) => {
     const host = document.createElement("div");
     document.body.append(host);
@@ -401,7 +403,7 @@ describe("the build sheet", () => {
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet look={look} />
+          <DrawnSheet look={look} pageWidth={pageWidth} />
           <BuildSheet realm={realm} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
@@ -520,6 +522,23 @@ describe("the build sheet", () => {
     act(() => buttonSeen(sheet.host, words.places.allBuildings)!.click());
     expect(namesIn(sheet.host, '[aria-pressed="true"]')).toEqual(["Farm"]);
     sheet.close();
+  });
+
+  it("shows whole French building names in the phone grid", async () => {
+    await chooseLanguage("fr");
+    try {
+      const { store, realm } = realmBoard();
+      const sheet = open(store, realm, hudLook("frontier", true), 360);
+      for (const category of FRONTIER_BUILDING_TYPES) {
+        const name = buildingName(category, true);
+        const tile = sheet.card(name);
+        expect(seenText(tile)).toContain(name);
+        expect(tile.querySelector("[data-cut-words]")).toBeNull();
+      }
+      sheet.close();
+    } finally {
+      await chooseLanguage("en");
+    }
   });
 
   it("groups every building by what it makes, each locked one saying the rank it needs", () => {

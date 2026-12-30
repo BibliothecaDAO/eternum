@@ -63,7 +63,6 @@ export interface BuildScreen {
 
 const GROUPS = Object.keys(words.buildGroups) as BuildGroup[];
 const SMALL_ICON = 16;
-const CARD_HEIGHT = 112;
 const COLUMNS = 3;
 
 export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
@@ -146,7 +145,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
     ),
   });
   const showWhen = key === view.chosen ? key : undefined;
-  return { ...card, height: CARD_HEIGHT, element: { ...card.element!, tip: `${name}: ${rankedText(does)}`, showWhen } };
+  return { ...card, element: { ...card.element!, tip: `${name}: ${rankedText(does)}`, showWhen } };
 };
 
 const isOutOfReach = ({ standing, cap }: BuildTile): boolean =>

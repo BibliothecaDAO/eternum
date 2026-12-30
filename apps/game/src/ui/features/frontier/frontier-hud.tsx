@@ -1,4 +1,6 @@
 import { useLanguage } from "@/language";
+import { PhoneWindowHead } from "@/launcher/use-place-view";
+import { belowPhoneBar } from "./frame/top-bar";
 import { FrontierFrame } from "./frame/frontier-frame";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -284,8 +286,10 @@ function FrontierHudBodyView({
         {questDock}
         {todayCard}
         {openingNotice}
-        {sheets}
-        <MatchChat open={chatOpen} onOpenChange={turnChat} />
+        <PhoneWindowHead.Provider value={navForm === "phone" ? belowPhoneBar : null}>
+          {sheets}
+          <MatchChat open={chatOpen} onOpenChange={turnChat} />
+        </PhoneWindowHead.Provider>
       </ShopOpener.Provider>
     </BaneDayProvider>
   );
