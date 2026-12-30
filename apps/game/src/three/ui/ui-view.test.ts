@@ -892,7 +892,9 @@ it.each([
   [600, 30],
   [900, 36],
 ])("fades the last row in a %ipx viewport", (height, expected) => {
-  view.show(() => column([image("/mark.png", 40), column([], { height: 1000 })], { width: 300, height, scroll: {} }));
+  view.show(() =>
+    column([column([image("/mark.png", 40), column([], { height: 1000 })], { width: 300, height, scroll: {} })]),
+  );
   const fades: number[] = [];
   view.draw({ ...NOTHING_DRAWN, image: (_x, _y, _node, { fade }) => fades.push(fade!.after) });
   expect(fades).toEqual([expected]);

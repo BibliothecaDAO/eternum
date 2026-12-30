@@ -562,9 +562,9 @@ describe("the build sheet", () => {
       expect(needs?.textContent).toBe(rank);
       expect(needs?.getAttribute("aria-label")).toBe(words.requiresRank(rank));
     }
-    act(() => sheet.card("Farm").click());
     const pasture = sheet.card(buildingName(BuildingType.Pasture, true));
     expect(pasture.querySelector(`[role="img"][aria-label="${words.places.freePets}"]`)).not.toBeNull();
+    act(() => sheet.card("Farm").click());
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
     expect(sheet.build()?.disabled).toBe(false);
 
