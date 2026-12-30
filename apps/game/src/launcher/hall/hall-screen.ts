@@ -30,6 +30,7 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
+import { realmPicture } from "../realm-picture";
 import { giftRow } from "../codes/gift-row";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
@@ -371,7 +372,7 @@ const heldRealmLines = (realms: readonly HeldRealm[]): UiChildren => [
   ...realms.map(({ id, name: called, mapUrl, order, bonus }) =>
     hallRow({
       key: `realm-${id}`,
-      pictureUrl: mapUrl ?? iconUrl("realm"),
+      lead: [realmPicture(mapUrl)],
       title: called,
       detail: bonus ?? order?.orderName,
       end: order ? [icon(iconUrl(orderMeaning(order.orderId)), ORDER_ICON)] : undefined,

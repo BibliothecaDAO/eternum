@@ -1990,6 +1990,7 @@ const INVALID_REALM_NUMBER = "Enter a Realm number from 1–8,000.";
 /** The Realm step: its one job, the home the player founds, and what it offers to found it with. */
 const CREATE_YOUR_REALM = "Create your Realm";
 const HOME_STEP_WORDS = {
+  wonder: (name: string) => `${COSMETICS_WORDS.states.wonder}: ${name}`,
   gameName: (gameId: number) => `Game ${gameId}`,
   settleAnother: "Create another Realm",
   title: CREATE_YOUR_REALM,

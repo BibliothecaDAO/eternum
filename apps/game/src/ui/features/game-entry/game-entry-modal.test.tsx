@@ -328,6 +328,21 @@ describe("a season home's founding by a holder", () => {
     return relay(holdings);
   };
 
+  it.each([390, 820, 1440])("shows the named Wonder only for its Realm at %s wide", async (width) => {
+    holder(() => held(538, 3));
+    const { page, says, pickHome } = await openEntry({ width });
+    const wonder = words.homeStep.wonder(canonicalRealm(538)!.wonder!);
+    await says(wonder);
+    await press(page, freeRealm);
+    await says(freeIsFinal.wonder);
+    expect(page.textContent).not.toContain(wonder);
+    await press(page, myRealm);
+    await says(wonder);
+    await pickHome(name(3));
+    await says(name(3));
+    expect(page.textContent).not.toContain(wonder);
+  });
+
   it.each([1440, 390])("founds a free Realm while the Realms cannot be read at %s wide", async (width) => {
     const registered = holder(unreadable);
     const { page, says, createButton, found } = await openEntry({ width });

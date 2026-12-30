@@ -12,7 +12,6 @@ import { linkWalletHref } from "@/shell/profile/settings-route";
 import { returnPathOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
 import { useJoinedShare } from "@/shell/share/own-shares";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectOffer, aspectOfOrder, preselectedAspect } from "@/ui/features/game-entry/aspect-offer";
 import { isRealmElsewhere, seasonSide, sideAspect } from "@/ui/features/game-entry/season-side";
@@ -105,7 +104,11 @@ export const RealmFounding = (props: RealmFoundingProps) => {
 
   if (!stands) return null;
 
-  const registered = registeredRealmId === null ? null : heldHome({ realmId: registeredRealmId, map: null });
+  const registered =
+    registeredRealmId === null
+      ? null
+      : (homes.find(({ realmId }) => realmId === registeredRealmId) ??
+        heldHome({ realmId: registeredRealmId, map: null }));
   const home: HeldHome | null = !isFrontier || answer === "free" ? registered : (registered ?? chosen);
   const homesKnown = !isFrontier || registered !== null || answer === "free" || ready;
   const asksAspect = choosesAspect && homesKnown && home === null;
@@ -118,7 +121,10 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const asksSide =
     choosesAspect && registered === null && answer === null && isRealmElsewhere(side, home?.order ?? null);
   const bonuses = questBonusOf(entry);
-  const homeBonus = home && bonuses ? settledRealmBonus(bonuses, home.realmId) : 0;
+  const hasTabs = choosesAspect && registered === null && (chosen !== null || failedOnce) && !founding;
+  const preview = hasTabs ? chosen : home;
+  const offersFree = asksAspect || hasTabs;
+  const homeBonus = preview && bonuses ? settledRealmBonus(bonuses, preview.realmId) : 0;
   const devNumber = entry.mode === "eternum" && entry.dev_mode_on ? devRealm : null;
 
   const choose = (mode: FoundingMode, joins: AspectId | null = null) => {
@@ -162,8 +168,8 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     return chosenOrder === null ? words.preseason.orderTitle : catalogOrder(chosenOrder).fullOrderName;
   };
   const lineOf = (): string | null => {
-    if (!asksAspect) return null;
-    if (answer !== "free") return words.aspectStep.line;
+    if (!offersFree) return null;
+    if (!hasTabs && answer !== "free") return words.aspectStep.line;
     if (failedOnce) return words.homeStep.freeIsFinal.unread;
     if (!chosen) return bonuses?.full ? words.homeStep.playFreeNote(bonuses.full) : words.aspectStep.line;
     return chosen.wonder ? words.homeStep.freeIsFinal.wonder : words.homeStep.freeIsFinal.realm;
@@ -172,22 +178,20 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const facts: FoundingFacts = {
     purse,
     ways,
-    mode:
-      choosesAspect && registered === null && (homes.length > 0 || failedOnce) && !founding
-        ? { chosen: answer === "free" ? "free" : "realm", choose }
-        : null,
-    home: home && {
-      name: home.name,
+    mode: hasTabs ? { chosen: answer === "free" ? "free" : "realm", choose } : null,
+    home: preview && {
+      name: preview.name,
       line: choosesAspect
-        ? `${catalogOrder(home.order).orderName} · ${aspectName(aspectOfOrder(home.order))}`
+        ? `${catalogOrder(preview.order).orderName} · ${aspectName(aspectOfOrder(preview.order))}`
         : registered
           ? words.homeStep.registered
-          : (home.wonder ?? words.homeStep.realm(home.realmId)),
+          : words.homeStep.realm(preview.realmId),
+      wonder: preview.wonder,
       bonus: homeBonus > 0 ? words.homeStep.questBonus(homeBonus) : null,
-      pictureUrl: home.map ?? iconUrl("realm"),
+      map: preview.map,
       change: registered === null && homes.length > 1 && !founding ? () => setListing(true) : null,
     },
-    aspects: asksAspect ? { chosen: chosenAspect, offered, choose: founding || !known ? null : askOrder } : null,
+    aspects: offersFree ? { chosen: chosenAspect, offered, choose: founding || !known ? null : askOrder } : null,
     line: lineOf(),
     linkWallet: isFrontier && ready && !linked && registered === null ? () => navigate(linkWalletHref(here)) : null,
     failure: homesFailure ?? failure,

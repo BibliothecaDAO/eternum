@@ -5,6 +5,7 @@ import { icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { realmPicture } from "../realm-picture";
 import { windowBanner, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 import type { HeldHome } from "./held-homes";
@@ -20,7 +21,7 @@ const matches = (home: HeldHome, asked: string) =>
 const homeRow = (home: HeldHome, chosen: number | null, pick: (realmId: number) => void) =>
   listRow({
     key: `realm-${home.realmId}`,
-    pictureUrl: home.map ?? iconUrl("realm"),
+    lead: [realmPicture(home.map)],
     title: home.name,
     detail: home.taken ? words.homeStep.taken : (home.wonder ?? words.homeStep.realm(home.realmId)),
     chosen: home.realmId === chosen,
