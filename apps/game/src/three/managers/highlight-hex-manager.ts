@@ -3,7 +3,7 @@ import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
 import { HexGeometryPool } from "@/three/utils/hex-geometry-pool";
-import { orderAtlas } from "../ui/parts/order-marks";
+import { orderAtlas } from "../order-marks";
 import type { OrderHighlight } from "../scenes/lesson-highlights";
 import { ActionType } from "@bibliothecadao/eternum";
 import type { GhostEffect } from "@/three/managers/building-ghost";

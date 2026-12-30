@@ -1,6 +1,7 @@
-import { orderIcon } from "@/three/ui/parts/order-marks";
+import { orderPaths } from "@/three/order-marks";
+import { HUD_COLORS } from "@/tokens";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { courtMark, kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -30,7 +31,11 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
   const { kind, costs, risk, warning, refill, go, cancel } = view;
   const send =
     go &&
-    kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: orderIcon(kind), grow: warning ? 1 : undefined });
+    kitOf(look).button(words[kind], go, {
+      kind: "primary",
+      iconUrl: courtMark(orderPaths[kind], HUD_COLORS.ink),
+      grow: warning ? 1 : undefined,
+    });
   return kitOf(look).panel({
     face: "strip",
     section: true,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { orderAtlas } from "../ui/parts/order-marks";
+import { orderAtlas } from "../order-marks";
 import kitLook from "@/three/constants/kit/look.json";
 import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
