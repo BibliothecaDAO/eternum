@@ -78,7 +78,7 @@ it("drops three reserved decodes, giving the next game all three places and its 
   expect(await Promise.all(requested)).toEqual([null, null, null]);
   expect(await audio.play("ui.click")).not.toBeNull();
   now.mockReturnValue(100);
-  expect(await audio.play(audio.soundFor({ frontier: "ui.cancel", other: "ui.click" }))).toBeNull();
+  expect(await audio.play(audio.soundFor({ frontier: "ui.deselect", other: "ui.click" }))).toBeNull();
   now.mockReturnValue(150);
   expect(await audio.play("ui.click")).not.toBeNull();
   expect(await audio.play("ui.modal_open")).not.toBeNull();
