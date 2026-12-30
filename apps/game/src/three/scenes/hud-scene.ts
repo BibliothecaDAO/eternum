@@ -1,3 +1,5 @@
+import { frontierAmbience } from "@/ui/features/frontier/ambience/frontier-ambience";
+import { getGameModeId } from "@/config/game-modes";
 import type { WeatherPlace } from "../managers/weather-front";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { AmbienceManager } from "@/three/managers/ambience-manager";
@@ -20,6 +22,7 @@ export default class HUDScene {
   private GUIFolder: any | null = null;
   private ambientLight!: AmbientLight;
   private hemisphereLight!: HemisphereLight;
+  private heardStrike?: number;
   private weatherManager!: WeatherManager;
   private ambienceManager!: AmbienceManager;
   private cycleProgress: number = 0;
@@ -198,6 +201,15 @@ export default class HUDScene {
 
     // Get current weather state
     const weatherState = this.weatherManager.getState();
+    if (getGameModeId() === "frontier") {
+      frontierAmbience.update(deltaTime, weatherState);
+      const strike = weatherState.strike;
+      if (strike && strike.index !== this.heardStrike) {
+        this.heardStrike = strike.index;
+        frontierAmbience.thunder();
+      }
+      return;
+    }
     const currentWeatherType = weatherState.type;
 
     // Drive time-of-day and weather layer scheduling in a single pass.
@@ -222,6 +234,7 @@ export default class HUDScene {
 
   public destroy(): void {
     this.weatherManager.update(0);
+    frontierAmbience.stop();
     useUIStore.getState().setDebugCycleProgressOverride(null);
 
     // Clean up ambience manager

@@ -1,59 +1,68 @@
 import type { MapLayer } from "@bibliothecadao/types";
-import { FRONTIER_MAP_SLOTS, type FrontierSlot, PLAYLISTS } from "@/audio/config/playlists";
+import { FRONTIER_POOL_KEYS, FRONTIER_POOLS, type FrontierArea, type FrontierPoolKey } from "@/audio/config/playlists";
 import type { SoundId } from "@/audio/config/registry";
 import type { DayEndPhase } from "@/hooks/store/use-day-end-store";
+import type { DayHour } from "../hud/day-clock";
+
+import type { FrontierSoundPhase } from "@/audio/types";
 
 export interface FrontierMoment {
   onMap: boolean;
   layer: MapLayer | null;
   day: number | undefined;
-  shareLeft: number | undefined;
-  lastHour: boolean;
+  hour: DayHour | null;
   baneActive: boolean;
   questDone: boolean | null;
   questProgress: number | null;
   phase: DayEndPhase;
-  seasonOver: boolean;
+  sound: FrontierSoundPhase;
 }
-
-const ROLLOVER_PHASES: ReadonlySet<DayEndPhase> = new Set(["summary", "nightfall", "black"]);
 
 export const FRONTIER_STINGERS = {
   questProgress: "quest.progress",
   questDone: "ui.levelup",
+  baneBroken: "bane.broken",
   lastHour: "event.gong",
-  dayEnds: "day.ends",
   daySummary: "day.summary",
   newDay: "day.new",
   baneDay: "bane.begins",
-  seasonEnds: "day.ends",
 } as const satisfies Record<string, SoundId>;
 
-const realmTimeSlot = (shareLeft: number | undefined): FrontierSlot => {
-  if (shareLeft === undefined || shareLeft > 2 / 3) return "frontier.realm.morning";
-  return shareLeft > 1 / 3 ? "frontier.realm.day" : "frontier.realm.evening";
-};
+const FRONTIER_MAP_AREAS = {
+  0: "surface",
+  1: "veil",
+  2: "hollow",
+  3: "deep",
+} as const satisfies Record<MapLayer, FrontierArea>;
 
 const LAYER_BELOW_SURFACE: MapLayer = 1;
 
-const mapSlot = ({ layer, lastHour }: FrontierMoment): FrontierSlot => {
-  if (layer === null) return FRONTIER_MAP_SLOTS[LAYER_BELOW_SURFACE];
-  return layer === 0 && lastHour ? "frontier.surface.last-hour" : FRONTIER_MAP_SLOTS[layer];
+export const frontierArea = ({ onMap, layer }: FrontierMoment): FrontierArea =>
+  onMap ? FRONTIER_MAP_AREAS[layer ?? LAYER_BELOW_SURFACE] : "realm";
+
+const DEPTH = { realm: 0, surface: 0, veil: 1, hollow: 2, deep: 3 } satisfies Record<FrontierArea, number>;
+
+export const layerSound = (before: FrontierMoment, after: FrontierMoment) => {
+  const change = DEPTH[frontierArea(after)] - DEPTH[frontierArea(before)];
+  return change === 0 ? null : change > 0 ? "map.layer.down" : "map.layer.up";
 };
 
-const realmSlot = ({ lastHour, baneActive, shareLeft }: FrontierMoment): FrontierSlot => {
-  if (lastHour) return "frontier.realm.last-hour";
-  return baneActive ? "frontier.realm.bane" : realmTimeSlot(shareLeft);
+const playsIn = (key: FrontierPoolKey, area: FrontierArea, hour: DayHour | undefined) =>
+  FRONTIER_POOLS[key].areas.includes(area) && FRONTIER_POOLS[key].hour === hour;
+
+const poolAt = (area: FrontierArea, hour: DayHour | undefined): FrontierPoolKey | undefined => {
+  const pools = FRONTIER_POOL_KEYS.filter((key) => playsIn(key, area, hour));
+  return pools.find((key) => FRONTIER_POOLS[key].after !== undefined) ?? pools[0];
 };
 
-export const frontierSlot = (moment: FrontierMoment): FrontierSlot => {
-  if (ROLLOVER_PHASES.has(moment.phase)) return "frontier.rollover";
-  return moment.onMap ? mapSlot(moment) : realmSlot(moment);
+const missingPool = (area: FrontierArea): never => {
+  throw new Error(`No Frontier music pool plays in the ${area}`);
 };
 
-export const frontierScreen = (slot: FrontierSlot) => {
-  const { place } = PLAYLISTS[slot];
-  return place === "realm" || place === "rollover" ? place : "map";
+export const frontierPool = (moment: FrontierMoment): FrontierPoolKey => {
+  const area = frontierArea(moment);
+  const hourPool = moment.hour === null ? undefined : poolAt(area, moment.hour);
+  return hourPool ?? poolAt(area, undefined) ?? missingPool(area);
 };
 
 const isSameKnownDay = (before: FrontierMoment, after: FrontierMoment) =>
@@ -62,8 +71,11 @@ const isSameKnownDay = (before: FrontierMoment, after: FrontierMoment) =>
 const hasQuestFinished = (before: FrontierMoment, after: FrontierMoment) =>
   isSameKnownDay(before, after) && before.questDone === false && after.questDone === true;
 
+const hasBaneBroken = (before: FrontierMoment, after: FrontierMoment) =>
+  isSameKnownDay(before, after) && before.baneActive && !after.baneActive && after.phase === "day";
+
 const hasLastHourBegun = (before: FrontierMoment, after: FrontierMoment) =>
-  isSameKnownDay(before, after) && !before.lastHour && after.lastHour;
+  isSameKnownDay(before, after) && before.hour !== "last" && after.hour === "last";
 
 const hasQuestMoved = (before: FrontierMoment, after: FrontierMoment) =>
   isSameKnownDay(before, after) &&
@@ -79,10 +91,9 @@ export const stingersBetween = (before: FrontierMoment, after: FrontierMoment): 
   const stingers: SoundId[] = [];
   if (hasQuestMoved(before, after)) stingers.push(FRONTIER_STINGERS.questProgress);
   if (hasQuestFinished(before, after)) stingers.push(FRONTIER_STINGERS.questDone);
+  if (hasBaneBroken(before, after)) stingers.push(FRONTIER_STINGERS.baneBroken);
   if (hasLastHourBegun(before, after)) stingers.push(FRONTIER_STINGERS.lastHour);
-  if (hasEntered("veil", before, after)) stingers.push(FRONTIER_STINGERS.dayEnds);
   if (hasEntered("summary", before, after)) stingers.push(FRONTIER_STINGERS.daySummary);
-  if (!before.seasonOver && after.seasonOver) stingers.push(FRONTIER_STINGERS.seasonEnds);
   if (hasEntered("dawn", before, after))
     stingers.push(after.baneActive ? FRONTIER_STINGERS.baneDay : FRONTIER_STINGERS.newDay);
   return stingers;

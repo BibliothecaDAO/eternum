@@ -512,6 +512,12 @@ signed-out fixture count as a played match.
 
 ## Frontier in a match
 
+Open **Settings → Sound** to adjust Music and Effects or mute everything. In the Realm, tap the keep and a building. On
+the map, select your army and order a move, exploration or attack to hear the troop answer. Descend through the layer
+menu to hear the music and ambience change. Each day starts fresh rotations and the recap quiets the music. **About →
+Credits** names the contributor. The client playtests `lab-army-keys`, `lab-layers` and `lab-realm-world` record effect
+starts in the browser probe’s `audioStarts` list.
+
 On a desktop, every part of the frame has its seat in `src/ui/features/frontier/frame/hud-seats.ts` (`HUD_SEATS`),
 scaled by `hudScaleFor` (`src/three/game-ui/hud-scale.ts`). The sun at the top shows the day and time left. Press it to
 open **Today**. Stocks stand to its left and home troops to its right. Press either to open the Realm ledger. Boons,

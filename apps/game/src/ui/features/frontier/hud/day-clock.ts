@@ -4,7 +4,7 @@ import { dayOf, totalSeasonDays, type SeasonCalendar } from "@bibliothecadao/ete
 import { toShownMinute } from "./shown-minute";
 
 /** The last hour turns the dial and the clock line ember. */
-const LAST_HOUR_SECONDS = 3_600;
+const HOUR_SECONDS = 3_600;
 
 /** What the dial and the clock line show; every field is undefined outside the season. */
 export type DayClock = {
@@ -18,7 +18,15 @@ export type DayClock = {
 };
 
 /** The dial and the clock line turn ember in today's last hour. */
-export const dayTone = (secondsLeft: number): Tone => (secondsLeft <= LAST_HOUR_SECONDS ? "ember" : "calm");
+export const dayTone = (secondsLeft: number): Tone => (secondsLeft <= HOUR_SECONDS ? "ember" : "calm");
+
+export type DayHour = "first" | "last";
+export const dayHour = (calendar: SeasonCalendar, now: number): DayHour | null => {
+  const today = dayOf(calendar, now);
+  if (!today) return null;
+  if (today.end - now <= HOUR_SECONDS) return "last";
+  return now - today.start < HOUR_SECONDS ? "first" : null;
+};
 
 const OUTSIDE_THE_SEASON: DayClock = {
   day: undefined,

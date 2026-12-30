@@ -456,6 +456,10 @@ const typeface = (name: string, authors: string, licence: string): LegalLine => 
 
 const CREDITS: readonly LegalSection[] = [
   {
+    title: "Music and sound",
+    blocks: [{ line: ["Frontier music, ambience, voices and sound effects by KrumpyLumpkins."] }],
+  },
+  {
     title: "Typefaces",
     blocks: [
       {
@@ -512,7 +516,7 @@ const PREREGISTRATION_SECTIONS: readonly LegalSection[] = PREREGISTRATION_RULES.
 export const LEGAL_TEXTS: Readonly<Record<LegalPage, LegalText>> = {
   terms: { title: words.footer.terms, updated: "Nov 2026", sections: TERMS },
   privacy: { title: words.footer.privacy, updated: "Dec 2026", sections: PRIVACY },
-  credits: { title: words.footer.credits, updated: "Oct 2026", sections: CREDITS },
+  credits: { title: words.footer.credits, updated: "Dec 2026", sections: CREDITS },
   "account-delete": { title: words.accountDeletion.page, updated: "Dec 2026", sections: ACCOUNT_DELETION },
   "preregistration-rules": {
     title: words.preseason.rulesTitle(PREREGISTRATION.season),

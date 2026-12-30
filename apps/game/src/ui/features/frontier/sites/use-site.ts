@@ -60,7 +60,7 @@ export const sendSiteUse = async ({
       });
       if (site.kind === "Well") armWellRefill(explorerId);
       return sent;
-    }).then(playOnApplied("site.use"));
+    }).then(playOnApplied(site.kind === "Well" ? "site.use.well" : "site.use.shrine"));
   } catch (error) {
     toast.failed(error, siteUseRefusal(error));
   }

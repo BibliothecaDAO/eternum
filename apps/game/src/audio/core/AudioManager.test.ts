@@ -265,21 +265,25 @@ describe("AudioManager music streams", () => {
     vi.restoreAllMocks();
   });
 
-  it("starts a track the browser refused on the page's next tap", async () => {
+  it("reports a track the browser refused as unstarted, lets it go, and leaves the next tap to its caller", async () => {
     FakeAudio.starts = [refuseAutoplay];
     const onFailed = vi.fn();
+    const onRefused = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
+      onRefused,
     });
     await playsAnswered();
-    expect(FakeAudio.plays).toHaveLength(1);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(FakeAudio.last?.paused).toBe(true);
 
     window.dispatchEvent(new Event("pointerdown"));
     await playsAnswered();
-    expect(FakeAudio.plays).toHaveLength(2);
+    expect(FakeAudio.plays).toHaveLength(1);
     expect(onFailed).not.toHaveBeenCalled();
   });
 
@@ -293,6 +297,8 @@ describe("AudioManager music streams", () => {
     const onFailed = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
@@ -306,6 +312,8 @@ describe("AudioManager music streams", () => {
     const onFailed = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
@@ -320,6 +328,8 @@ describe("AudioManager music streams", () => {
     const onEnded = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded,
       onFailed: () => {},
@@ -379,6 +389,8 @@ describe("AudioManager music streams", () => {
   it("quiets the audio while the page is hidden, and brings the music back when it shows again", async () => {
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
+      onRefused: vi.fn(),
       endingMs: 3_000,
       onEnded: () => {},
       onFailed: () => {},
