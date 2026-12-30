@@ -28,7 +28,7 @@ import type { UnitDetailsSubject } from "../troops/unit-details";
 import { attackStamina, fightArena, fightPortrait, spoilsRow } from "./fight-screen";
 import type { SiteFight } from "./site-card-plan";
 import { attackTargetName, TARGET_MARKS } from "./site-marks";
-import { bossHelpButton, bossPowerLine, bossToday, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
+import { bossToday, bossWorths, type VeilBossWorths } from "./veil-boss-card";
 
 export type SiteVerb = SiteOrder | { kind: "pickArmy" };
 
@@ -60,7 +60,6 @@ export interface SiteCard {
   name?: string;
   beast: SiteBeast | undefined;
   army: AttackingArmy | null;
-  besideArmy?: AttackingArmy;
   guard: number | null | undefined;
   defenderCategory?: TroopType;
   figures?: TroopFigures;
@@ -103,8 +102,7 @@ export const facingOf = (
 ): Facing | undefined =>
   army && typeof guard === "number" && fight && !("refused" in fight) ? { army, guard, fight } : undefined;
 
-export const fightOfCard = (card: SiteCard): Facing | undefined =>
-  facingOf(card.army ?? card.besideArmy ?? null, card.guard, card.fight);
+export const fightOfCard = (card: SiteCard): Facing | undefined => facingOf(card.army, card.guard, card.fight);
 
 export const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
 export const isArmyLost = (facing: Facing | undefined): boolean => facing !== undefined && armyLeft(facing) === 0;
@@ -118,12 +116,11 @@ export const siteTitle = (card: SiteCard): string =>
 export const siteCard = (
   card: SiteCard,
   bane: BaneCut | null,
-  openHelp: () => void,
+  help: { expanded: boolean; toggle: () => void },
   { look, width, height }: FrameSpace,
 ): UiBox => {
   const facing = fightOfCard(card);
-  const low = lowBossFight(card, look);
-  const army = low?.army ?? card.army;
+  const { army, boss } = card;
   const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
   const foot = siteVerbFoot(card.verb, {
     site: siteWord(card),
@@ -131,20 +128,21 @@ export const siteCard = (
     onRealm: card.pay && isCutShort(card.pay) ? card.onRealm : undefined,
     look,
   });
-  const result =
-    facing || army
-      ? fightResult(facing, true, winningsOf(card, isShortOfClearing(facing), low?.boss, look), look)
-      : null;
-  const besideAttack = card.verb?.kind === "attack";
-  const wins = card.boss && bossWins(card.boss, look);
-  const winsBesideAttack = besideAttack && !army ? wins : undefined;
+  const result = army ? fightResult(facing, true, winningsOf(card, isShortOfClearing(facing), look), look) : null;
+  const attacking = card.verb?.kind === "attack";
   const mark = TARGET_MARKS[card.site];
   const title = siteTitle(card);
   return kitOf(look).frame({
     title,
-    lead: low
-      ? text(VEIL_BOSSES[low.boss.kind].name, look.type.labelStrong, look.tone.gold, { lines: 1, shrink: true })
-      : undefined,
+    lead:
+      boss &&
+      kitOf(look).chip(VEIL_BOSSES[boss.kind].name, {
+        label: mark.word,
+        iconUrl: iconUrl("help"),
+        tint: "gold",
+        expanded: help.expanded,
+        press: help.toggle,
+      }),
     banner: card.boss
       ? undefined
       : {
@@ -152,7 +150,6 @@ export const siteCard = (
           artUrl: bannerIconUrl(mark.icon),
           painting: "brooding-plains",
         },
-    over: low ? [bossHelpButton(openHelp, look)] : undefined,
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,
@@ -160,28 +157,23 @@ export const siteCard = (
     body: [
       column(
         [
-          !low && card.boss && army && bossPowerLine(card.boss, openHelp, look),
           army
-            ? forecastOf(card, army, facing, guarded, look, besideAttack ? null : result)
-            : standingHead(card, guarded, openHelp, look),
-          !army && isShortOfClearing(facing) && result,
-          low || winsBesideAttack ? undefined : wins,
+            ? forecastOf(card, army, facing, guarded, look, attacking ? null : result)
+            : !boss && guardHead(card, guarded, look),
           card.straggler && ruleLine(stragglerLine(card.straggler), look),
           guarded && cutLine(look, guarded),
           card.receipt?.(look),
           foot.line,
+          boss &&
+            (!army || help.expanded) &&
+            bossWorths(boss, { art: guardIconOf(card), troops: card.guard ?? boss.now.troops }, help.expanded, look),
         ],
         { gap: 12 },
       ),
     ],
-    note: winsBesideAttack ?? ((besideAttack && result) || foot.note),
+    note: (attacking && result) || foot.note,
     actions: foot.actions,
   });
-};
-
-const lowBossFight = ({ boss, army, besideArmy }: SiteCard, look: HudLook) => {
-  const fighter = army ?? besideArmy;
-  return look.phone && boss && fighter ? { boss, army: fighter } : undefined;
 };
 
 const pickArmyLine = ({ type, tone }: HudLook): UiNode =>
@@ -365,26 +357,10 @@ export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolea
   );
 };
 
-const winningsOf = (
-  card: SiteCard,
-  dimmed: boolean,
-  boss: VeilBossWorths | undefined,
-  look: HudLook,
-): readonly UiNode[] => {
+const winningsOf = (card: SiteCard, dimmed: boolean, look: HudLook): readonly UiNode[] => {
+  const { boss } = card;
   const reward = rewardOf(card, dimmed, look);
   return [...(reward ? [reward] : []), ...(boss ? bossToday(boss, dimmed, look) : [])];
-};
-
-const standingHead = (card: SiteCard, bane: BaneCut | undefined, openHelp: () => void, look: HudLook): UiBox =>
-  card.boss
-    ? bossWorths(card.boss, { art: guardIconOf(card), troops: card.guard ?? card.boss.now.troops }, openHelp, look)
-    : guardHead(card, bane, look);
-
-export const bossMovedToHelp = (card: SiteCard, look: HudLook): UiChildren => {
-  const boss = lowBossFight(card, look)?.boss;
-  if (!boss) return [];
-  const standing = { art: guardIconOf(card), troops: card.guard ?? boss.now.troops };
-  return [bossWorths(boss, standing, undefined, look), bossWins(boss, look)];
 };
 
 const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {

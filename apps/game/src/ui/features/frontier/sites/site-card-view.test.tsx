@@ -112,7 +112,10 @@ describe("the Veil boss's card", () => {
     expect(rows()[0]).toContain("30,000");
     expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
     expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
-    press(wordTable.close);
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    expect(dialog().querySelector('button[aria-expanded="true"]')).toBeTruthy();
+    press(TARGET_MARKS.VeilBoss.word);
+    expect(rows()).toEqual([]);
     expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
   };
 
@@ -127,21 +130,21 @@ describe("the Veil boss's card", () => {
     showsItsWorthBehindTheQuestionMark();
   });
 
-  it("forecasts and offers the attack of the army that stands beside it with none picked", () => {
+  it("keeps the forecast and attack on the same card while inspecting the rules", () => {
     const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
     const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
-    show({ name: "Stormfall", besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
+    show({ name: "Stormfall", army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
     expect(seenText(dialog()).startsWith(`${VEIL_BOSSES.Hydra.name}Stormfall`)).toBe(true);
     expect(outcome()).toBe(wordTable.fight.willWin);
     showsItsWorthBehindTheQuestionMark();
     act(() => buttons().at(-1)!.click());
     expect(attack.onAttack).toHaveBeenCalledOnce();
 
-    show({ besideArmy: army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
+    show({ army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
     expect(outcome()).toBe(wordTable.fight.willLoseArmy);
   });
 
-  it("returns from help on Escape and only confirms the attack while the forecast is visible", () => {
+  it("confirms an attack with the rules open and after Escape collapses them", () => {
     const onAttack = vi.fn();
     show({ army, fight: { troopsLost: 180, guardLeft: 0 }, verb: { kind: "attack", stamina: 30, onAttack } });
     press(TARGET_MARKS.VeilBoss.word);
@@ -150,12 +153,14 @@ describe("the Veil boss's card", () => {
         document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
       });
     };
-    key("Enter");
-    expect(onAttack).not.toHaveBeenCalled();
-    key("Escape");
-    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    expect(rows()).toHaveLength(3);
     key("Enter");
     expect(onAttack).toHaveBeenCalledOnce();
+    key("Escape");
+    expect(rows()).toHaveLength(0);
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    key("Enter");
+    expect(onAttack).toHaveBeenCalledTimes(2);
   });
 
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
@@ -164,7 +169,7 @@ describe("the Veil boss's card", () => {
     const told = dialog().textContent!.replace(/\s+/g, "");
     for (const line of [veilBoss.against, veilBoss.grows(1_000, 2_000), veilBoss.outpost])
       expect(told).toContain(line.replace(/\s+/g, ""));
-    press(wordTable.close);
+    press(TARGET_MARKS.VeilBoss.word);
     expect(rows()).toHaveLength(3);
   });
 });
@@ -735,8 +740,8 @@ it("heads the card with the site's kind, and offers the supply post its clear op
   expect(seenText(document.querySelector("[data-fight-reward]")!)).toBe(
     `+675${wordTable.siteOath.label}${wordTable.supplyPost.chip}`,
   );
-  expect(seenText(document.querySelector('[data-fight-side="ours"]')!)).toBe("2,005→1,680−325");
-  expect(seenText(document.querySelector('[data-fight-side="theirs"]')!)).toBe(`1,000→0${wordTable.fight.defeated}`);
+  expect(seenText(document.querySelector('[data-fight-side="ours"]')!)).toBe("−325" + "2,005→1,680");
+  expect(seenText(document.querySelector('[data-fight-side="theirs"]')!)).toBe(`${wordTable.fight.defeated}1,000→0`);
 });
 
 it("says what a straggler's site takes off the Deep Shadow, and only its relic odds once the Deep Shadow is beaten", () => {

@@ -376,11 +376,10 @@ const uprightFrame = (
   const available = typing
     ? Math.max(0, height - keyboard - parseFloat(HUD_LAYOUT["keyboard-min-map"]))
     : Math.max(footTop - topFoot, least);
-  const above = aboveIn(
-    limited
-      ? Math.min(available, Math.max(0, room - heightWithin(withoutLesson, inner) - standingAbove - GAP))
-      : available,
-  );
+  const tray = !view.partIn("page") && view.partIn("sheet")?.size === "tray";
+  const sheetRoom = limited ? room - heightWithin(withoutLesson, inner) - standingAbove - GAP : available;
+  const trayRoom = tray ? Math.round(height * TRAY_SHARE) - standingAbove : available;
+  const above = aboveIn(Math.max(0, Math.min(available, sheetRoom, trayRoom)));
   if (under !== withoutLesson && heightWithin(above, inner) + heightWithin(under, inner) > room) under = withoutLesson;
   const bands = atBothEnds(
     column(
