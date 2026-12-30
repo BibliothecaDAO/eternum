@@ -72,7 +72,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
   root.add(mesh);
 
   const clip = (name: string, duration: number) =>
-    new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[1]", [0, duration], [0, 0.1])]);
+    new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, duration], [0, 0.1])]);
   const fallingDeath = new AnimationClip("death", 3, [
     new VectorKeyframeTrack("mixamorigHips.position", [0, 1, 2, 3], [0, 1, 0, 0, 1, 0, 0, 0.05, 0, 0, 0, 0]),
   ]);
@@ -100,6 +100,36 @@ afterEach(() => {
 });
 
 describe("rigged Frontier beasts runtime", () => {
+  it("skips bone-only branches in the draw list while the skeleton still follows the animation", () => {
+    const actor = new RiggedBeastActor(makeRiggedGltf("balrog"), "balrog");
+    actor.update(1 / actor.spec.idleRate, null);
+    actor.root.updateMatrixWorld(true);
+    const mesh = actor.root.getObjectByProperty("isSkinnedMesh", true);
+    if (!(mesh instanceof SkinnedMesh)) throw new Error("Missing beast skin");
+    mesh.skeleton.update();
+    expect(mesh.skeleton.boneMatrices?.[13]).toBeCloseTo(0.05);
+    const projected: string[] = [];
+    actor.root.traverseVisible((node) => projected.push(node.type));
+    expect(projected).toEqual(["Group", "SkinnedMesh"]);
+    actor.dispose();
+  });
+
+  it("keeps a visible attachment on its animated bone", () => {
+    const beast = makeRiggedGltf("balrog");
+    const attachment = new Mesh();
+    attachment.name = "crown";
+    beast.scene.getObjectByName("mixamorigHips")!.add(attachment);
+    const actor = new RiggedBeastActor(beast, "balrog");
+    actor.update(1 / actor.spec.idleRate, null);
+    actor.root.updateMatrixWorld(true);
+    const heights: number[] = [];
+    actor.root.traverseVisible((node) => {
+      if (node.name === attachment.name) heights.push(node.matrixWorld.elements[13]);
+    });
+    expect(heights).toEqual([expect.closeTo(0.05)]);
+    actor.dispose();
+  });
+
   it("maps every catalogued beast to its rigged spec with positive scale and height", () => {
     const specs = Object.values(RIGGED_BEAST_SPECS);
     expect(specs.map((spec) => spec.species).sort()).toEqual([...FRONTIER_BEAST_SPECIES].sort());
