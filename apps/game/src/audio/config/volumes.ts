@@ -1,13 +1,13 @@
 import { AudioCategory } from "../types";
 
 const GAIN_AT_HALF: Record<AudioCategory, number> = {
-  [AudioCategory.MUSIC]: 0.08,
-  [AudioCategory.UI]: 0.2,
-  [AudioCategory.RESOURCE]: 0.25,
-  [AudioCategory.BUILDING]: 0.2,
-  [AudioCategory.COMBAT]: 0.1,
-  [AudioCategory.AMBIENT]: 0.15,
-  [AudioCategory.ENVIRONMENT]: 0.2,
+  [AudioCategory.MUSIC]: 0.44,
+  [AudioCategory.UI]: 0.6,
+  [AudioCategory.RESOURCE]: 0.64,
+  [AudioCategory.BUILDING]: 0.6,
+  [AudioCategory.COMBAT]: 0.48,
+  [AudioCategory.AMBIENT]: 0.54,
+  [AudioCategory.ENVIRONMENT]: 0.6,
 };
 
 const HALF = 0.5;

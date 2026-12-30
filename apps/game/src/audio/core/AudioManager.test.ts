@@ -195,7 +195,7 @@ describe("AudioManager mixing", () => {
     const categoryGainNode = (manager as any).categoryGainNodes.get(AudioCategory.UI);
 
     expect(sourceGainNode.gain.value).toBe(TEST_ASSET.volume);
-    expect(categoryGainNode.gain.value).toBeCloseTo(0.2, 9);
+    expect(categoryGainNode.gain.value).toBeCloseTo(0.6, 9);
   });
 });
 
@@ -377,7 +377,7 @@ describe("AudioManager music streams", () => {
     const manager = AudioManager.getInstance();
     manager.registerAsset({ ...TEST_ASSET, id: "ui.levelup" });
     await manager.playStinger("ui.levelup");
-    const music = 0.08;
+    const music = 0.44;
     const musicGain = (manager as any).categoryGainNodes.get(AudioCategory.MUSIC);
     expect(musicGain.gain.schedule.slice(1)).toEqual([
       ["ramp", expect.closeTo(music / 2, 9), 0.15],
