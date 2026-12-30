@@ -66,6 +66,16 @@ class FramePlaces {
   private readonly stood = new Map<FramePlaceName, readonly FramePart[]>();
   private readonly followers = new Set<() => void>();
   private telling = false;
+  private readonly updates = new Set<(name: FramePlaceName) => void>();
+
+  onUpdate(update: (name: FramePlaceName) => void) {
+    this.updates.add(update);
+    return () => void this.updates.delete(update);
+  }
+
+  update(name: FramePlaceName) {
+    for (const update of this.updates) update(name);
+  }
 
   stand(name: FramePlaceName, part: FramePart): () => void {
     this.change(name, [...(this.stood.get(name) ?? []), part]);

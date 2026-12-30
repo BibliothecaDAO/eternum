@@ -1,18 +1,30 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo } from "react";
 
 import { type FramePart, type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 
+import { useLatest } from "./use-latest";
+
 export const useFramePart = (place: FramePlaceName, part: FramePart | null): void => {
-  const leave = useRef<(() => void) | undefined>(undefined);
+  const latest = useLatest(part);
+  const present = !!part;
+  const standing = useMemo<FramePart>(
+    () => ({
+      get size() {
+        return latest.current?.size;
+      },
+      get tracker() {
+        return latest.current?.tracker;
+      },
+      build: (space) => latest.current!.build(space),
+    }),
+    [latest],
+  );
+
   useLayoutEffect(() => {
-    const previous = leave.current;
-    leave.current = part ? framePlaces.stand(place, part) : undefined;
-    previous?.();
-  }, [place, part]);
+    if (part && framePlaces.partIn(place) === standing) framePlaces.update(place);
+  }, [part, place, standing]);
+
   useLayoutEffect(() => {
-    return () => {
-      leave.current?.();
-      leave.current = undefined;
-    };
-  }, []);
+    if (present) return framePlaces.stand(place, standing);
+  }, [place, present, standing]);
 };

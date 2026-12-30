@@ -10,7 +10,7 @@ const SWELLS = [
 
 export const createOpeningSound = (context: AudioContext, output: GainNode) => {
   const room = openingRoom(context, output);
-  const levels: AudioParam[] = [];
+  const levels = new Set<AudioParam>();
   let next = 0;
 
   const tone = (hz: number, peak: number, attack: number, tail: number, delay: number, pan: number) => {
@@ -31,9 +31,15 @@ export const createOpeningSound = (context: AudioContext, output: GainNode) => {
     source.connect(envelope);
     envelope.connect(position);
     position.connect(room);
+    levels.add(level);
+    source.onended = () => {
+      levels.delete(level);
+      source.disconnect();
+      envelope.disconnect();
+      position.disconnect();
+    };
     source.start(start);
     source.stop(crest + tail);
-    levels.push(level);
   };
 
   const rise = (share: number) => {

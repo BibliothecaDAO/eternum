@@ -10,7 +10,8 @@ import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 const SAFE_AREA: CSSProperties = {
   paddingTop: "max(env(safe-area-inset-top), 0.5rem)",
   paddingRight: "max(env(safe-area-inset-right), 0.5rem)",
-  paddingBottom: "max(calc(env(safe-area-inset-bottom) - var(--keyboard, 0px)), calc(0.5rem - var(--keyboard, 0px)))",
+  paddingBottom:
+    "max(0px, calc(env(safe-area-inset-bottom) - var(--keyboard, 0px)), calc(0.5rem - var(--keyboard, 0px)))",
   paddingLeft: "max(env(safe-area-inset-left), 0.5rem)",
 };
 

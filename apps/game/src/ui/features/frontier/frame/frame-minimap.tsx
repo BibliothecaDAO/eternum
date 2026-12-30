@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DEEP_DEPTH, expeditionCenter, expeditionDepth, type ExpeditionRules } from "@bibliothecadao/eternum";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -7,10 +7,11 @@ import type { MapLayer as GroundLayer } from "@bibliothecadao/types";
 import type { MapLayer } from "../hud/map-layers";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useFactView } from "@/hooks/use-fact-view";
-import { type FramePart, framePlaces } from "@/three/game-ui/frame-places";
+import { useFramePart } from "@/hooks/use-frame-part";
+import type { FramePart } from "@/three/game-ui/frame-places";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
-import { readCameraView, subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
-import { useMinimapReading } from "@/ui/features/world/components/bottom-right-panel";
+import { readCameraView } from "@/three/scenes/worldmap-camera-view";
+import { useMinimapTiles } from "@/ui/features/world/components/bottom-right-panel";
 import { minimapMarkersView } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
 import {
   groundToPixel,
@@ -36,16 +37,14 @@ const useWindowScale = (): number => {
   return scale;
 };
 
-const useLayout = (tiles: readonly MinimapTile[], layer: GroundLayer, rules: Board["rules"]): MinimapLayout => {
+const useLayout = (tiles: readonly MinimapTile[], layer: GroundLayer, rules: Board["rules"]): (() => MinimapLayout) => {
   const markers = useFactView(minimapMarkersView);
   const deep = useFactView(deepBoardView);
   const mode = useGameModeConfig().id;
   const scale = useWindowScale();
-  const camera = useSyncExternalStore(subscribeCameraView, readCameraView);
-  return useMemo(
+  return useCallback(
     () =>
       minimapLayout({
-        camera,
         rules,
         deep,
         tiles,
@@ -53,7 +52,7 @@ const useLayout = (tiles: readonly MinimapTile[], layer: GroundLayer, rules: Boa
         layer,
         scale,
       }),
-    [camera, rules, deep, tiles, markers, mode, layer, scale],
+    [rules, deep, tiles, markers, mode, layer, scale],
   );
 };
 
@@ -63,7 +62,7 @@ interface Board {
 }
 
 export const FrameMinimap = ({ layer, rules }: Board) => {
-  const { tiles: all } = useMinimapReading();
+  const { tiles: all } = useMinimapTiles();
   const board = useUIStore(
     ({ cameraTargetHex }) => cameraTargetHex && hexKey(expeditionCenter(rules, cameraTargetHex)),
   );
@@ -77,10 +76,11 @@ export const FrameMinimap = ({ layer, rules }: Board) => {
       ),
     [all, board, depth, rules],
   );
-  const layout = useLayout(tiles, depth, rules);
+  const layoutAtCamera = useLayout(tiles, depth, rules);
   const build = useCallback<FramePart["build"]>(
-    ({ look }) =>
-      minimapCard(look, {
+    ({ look }) => {
+      const layout = layoutAtCamera();
+      return minimapCard(look, {
         layout,
         press: ({ target }) => moveCameraTo(target.x, target.y),
         drag: () => {
@@ -88,12 +88,11 @@ export const FrameMinimap = ({ layer, rules }: Board) => {
           return (across, down) => moveCameraTo(x - across / layout.zoom, y - down / layout.zoom);
         },
         wheel: zoomCameraBy,
-      }),
-    [layout],
+      });
+    },
+    [layoutAtCamera],
   );
-  const stands = tiles.length > 0;
-  useEffect(() => {
-    if (stands) return framePlaces.stand("minimap", { build });
-  }, [build, stands]);
+  const part = useMemo(() => (tiles.length ? { build } : null), [tiles, build]);
+  useFramePart("minimap", part);
   return null;
 };

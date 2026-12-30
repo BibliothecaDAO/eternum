@@ -235,11 +235,16 @@ export function assembleKitGltf(
   return dressKitGltf(name, { masonry: combineParts(parts.masonry), glow, anchors: parts.anchors }, rotateY);
 }
 
-export function dressKitGltf(name: string, geometry: KitGeometry, rotateY = 0): GLTF {
+export function dressKitGltf(
+  name: string,
+  geometry: KitGeometry,
+  rotateY = 0,
+  masonry = createProcgenMasonryMaterial(),
+): GLTF {
   const scene = new Group();
   scene.name = name;
   if (rotateY !== 0) geometry.masonry.rotateY(rotateY);
-  const masonryMesh = new Mesh(geometry.masonry, createProcgenMasonryMaterial());
+  const masonryMesh = new Mesh(geometry.masonry, masonry);
   masonryMesh.name = `${name}:masonry`;
   scene.add(masonryMesh);
   if (geometry.glow) {

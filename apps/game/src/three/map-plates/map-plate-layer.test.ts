@@ -108,6 +108,19 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     vi.restoreAllMocks();
   });
 
+  it("skips relayout for the same targets in another order and sees a changed member", () => {
+    vi.spyOn(performance, "now").mockReturnValue(100);
+    layer.setAttackTargets(new Set([2, 3]));
+    frame();
+    const copied = vi.spyOn(layer["drawn"].projectionMatrix, "copy");
+    layer.setAttackTargets(new Set([3, 2]));
+    frame();
+    expect(copied).not.toHaveBeenCalled();
+    layer.setAttackTargets(new Set([3, 4]));
+    frame();
+    expect(copied).toHaveBeenCalledOnce();
+  });
+
   it("relabels stationary troops when the player switches languages", async () => {
     layer.dispose();
     layer = new MapPlateLayer(mapLabelDrawing("frontier"));

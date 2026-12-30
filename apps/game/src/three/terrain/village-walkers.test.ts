@@ -270,6 +270,12 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   expect(scene.children).toHaveLength(2);
   const goods = scene.getObjectByName("Waiting goods") as Mesh;
   const loaded = trianglesOf(goods);
+  people.update(
+    { ...village, bridges: [...village.bridges] },
+    { plots: full.map((plot) => ({ ...plot, paused: true })), ...identity, donkeys: 2 },
+    4,
+  );
+  expect(scene.getObjectByName("Waiting goods")).toBe(goods);
   const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
   const count = shadows.count;
   const gate = village.gateDoor;
@@ -287,6 +293,7 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   expect(scene.getObjectByName("Village contact shadows")).toBe(shadows);
   expect(shadows.count).toBe(count - 2);
   const remaining = scene.getObjectByName("Waiting goods") as Mesh;
+  expect(remaining.material).toBe(goods.material);
   expect(trianglesOf(remaining)).toBeLessThan(loaded);
   const crates = remaining.geometry.getAttribute("position");
 
@@ -344,10 +351,12 @@ it("keeps all occupied Pastures in one batch and removes it when empty", () => {
   const batch = () => scene.getObjectByName("Townsfolk") as Mesh;
   const indices = () => new Set(batch().geometry.getAttribute("walker").array);
   people.update(village, { ...life, plots: plots.slice(0, 4) }, 2);
+  const material = batch().material;
   const walkers = indices();
   expect(walkers.size).toBeGreaterThan(0);
   people.update(village, life, 2);
   const pets = batch();
+  expect(pets.material).toBe(material);
   expect(scene.children).toHaveLength(1);
   expect(people.pets.poses).toHaveLength(16);
   expect(indices()).toEqual(new Set([...walkers, ...Array.from({ length: 16 }, (_, i) => walkers.size + i)]));

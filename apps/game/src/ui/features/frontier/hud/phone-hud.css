@@ -10,7 +10,7 @@
   gap: theme(spacing.2);
 }
 .frontier-phone-top > :not(:first-child) {
-  margin-top: calc(var(--hud-notice-band) + 36px);
+  margin-top: calc(var(--hud-notice-band, 0px) + 36px);
 }
 .frontier-bar {
   display: flex;

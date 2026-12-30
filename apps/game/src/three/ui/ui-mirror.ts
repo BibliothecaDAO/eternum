@@ -175,9 +175,12 @@ export class UiMirror {
   }
 
   private pressedIn(placed: UiPlaced): UiPlaced {
-    const { node, y, height } = placed;
+    const { node, x, y, width, height } = placed;
     const least = node.kind === "box" && this.byFinger ? (node.leastPress ?? 0) : 0;
-    return height < least ? { ...placed, y: y - (least - height) / 2, height: least } : placed;
+    if (width >= least && height >= least) return placed;
+    const across = Math.max(0, least - width);
+    const down = Math.max(0, least - height);
+    return { ...placed, x: x - across / 2, y: y - down / 2, width: width + across, height: height + down };
   }
 
   private write(element: HTMLElement, placed: UiPlaced, frame: Frame): void {
@@ -186,7 +189,7 @@ export class UiMirror {
     this.byId.set(placed.id, element);
     this.writeStyle(
       element,
-      `${styleOf(placed)};${borderOff(element)}left:${area.x - frame.x}px;top:${area.y - frame.y}px;width:${area.width}px;height:${area.height}px;${pressAreaOf(area)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
+      `${styleOf(placed, this.byFinger)};${borderOff(element)}left:${area.x - frame.x}px;top:${area.y - frame.y}px;width:${area.width}px;height:${area.height}px;${pressAreaOf(area)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
     );
     this.writeAttributes(element, attributesOf(element, placed));
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
@@ -357,9 +360,9 @@ const pressAreaOf = ({ node, width, height }: UiPlaced): string => {
   return `clip-path:polygon(${corners.map(([x, y]) => `${x}px ${y}px`).join(",")});`;
 };
 
-const styleOf = (placed: UiPlaced): string => {
+const styleOf = (placed: UiPlaced, byFinger: boolean): string => {
   const { node } = placed;
-  if (node.kind === "input") return inputCssOf(node);
+  if (node.kind === "input") return inputCssOf(node, byFinger);
   if (node.kind === "slider") return SLIDER_CSS;
   if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
   if (node.kind === "box" && node.pinned) return PINNED_CSS;
@@ -380,12 +383,12 @@ function writeSlid(element: HTMLInputElement, { value }: UiSlider): void {
   if (element.valueAsNumber !== value) element.value = String(value);
 }
 
-const inputCssOf = ({ style, pad = [0, 0, 0, 0], align = "start" }: UiInput): string =>
+const inputCssOf = ({ style, pad = [0, 0, 0, 0], align = "start" }: UiInput, byFinger: boolean): string =>
   cssOf({
     ...PLACED_STYLE,
     "box-sizing": "border-box",
     padding: `0 ${pad[1]}px 0 ${pad[3]}px`,
-    font: fontOf(style),
+    font: fontOf(byFinger ? { ...style, leastLetter: Math.max(16, style.leastLetter ?? 0) } : style),
     "letter-spacing": `${style.spacing ?? 0}px`,
     "text-align": align,
     "user-select": "text",

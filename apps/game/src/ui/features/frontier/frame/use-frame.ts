@@ -6,7 +6,9 @@ import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-
 import { useMatchLook } from "@/hooks/helpers/use-match-look";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
-import { framePlaces } from "@/three/game-ui/frame-places";
+import { column, type UiBox } from "@/three/ui/ui-node";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { framePlaces, type FramePlaceName } from "@/three/game-ui/frame-places";
 import { openGameView } from "@/three/game-ui/game-layers";
 import { subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -64,22 +66,61 @@ export const useFrame = (
   useLayoutEffect(() => {
     const { view, room, surface, safeAreaAt } = opened.current!;
     markHudCovered(surface, sheetOpen);
-    const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
-    const show = () =>
-      view.showWhenDrawn((width, height) => {
-        const safe = safeAreaAt(width, height);
-        const content = draw(roll);
-        return frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn }, width, height);
-      }, room.frameShown);
+    const updates = new Map<FramePlaceName, () => boolean>();
+    let screen: UiBox | undefined;
+    const partIn: FrameView["partIn"] = (name) => {
+      const part = framePlaces.partIn(name);
+      if (!part || (name !== "chat" && name !== "lesson")) return part;
+      const { tracker } = part;
+      return {
+        ...part,
+        build(space) {
+          const box = column([part.build(space)]);
+          const size = sizeWithin(box, space.width);
+          updates.set(name, () => {
+            if (part.tracker?.objective !== tracker?.objective || part.tracker?.open !== tracker?.open) return false;
+            box.children = [part.build(space)];
+            const next = sizeWithin(box, space.width);
+            return next.width === size.width && next.height === size.height;
+          });
+          return box;
+        },
+      };
+    };
+    const render = (width: number, height: number) => {
+      updates.clear();
+      const safe = safeAreaAt(width, height);
+      const content = draw(roll);
+      screen = frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn }, width, height);
+      return screen;
+    };
+    const show = () => {
+      screen = undefined;
+      view.showWhenDrawn(render, room.frameShown);
+    };
+    const refreshMap = () => {
+      const map = framePlaces.partIn("minimap");
+      if (map)
+        view.refreshFixed("minimap", () =>
+          map.build({ look, width: surface.clientWidth, height: surface.clientHeight }),
+        );
+    };
     show();
     const stopRolling = roll.follow(show);
     const stopPlaces = framePlaces.follow(show);
-    const stopCamera = subscribeCameraView(() => {
-      if (framePlaces.partIn("minimap")) view.invalidate();
+    const stopUpdates = framePlaces.onUpdate((name) => {
+      if (name === "minimap") return refreshMap();
+      if (!screen || !updates.get(name)?.()) return show();
+      view.showWhenDrawn(
+        (width, height) => (screen?.width === width && screen.height === height ? screen : render(width, height)),
+        room.frameShown,
+      );
     });
+    const stopCamera = subscribeCameraView(refreshMap);
     return () => {
       stopRolling();
       stopPlaces();
+      stopUpdates();
       stopCamera();
     };
   }, [style, look, draw, keyboard, noticeFoot, roll, sheetOpen]);

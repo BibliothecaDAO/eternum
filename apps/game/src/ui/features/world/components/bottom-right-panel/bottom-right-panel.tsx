@@ -207,27 +207,9 @@ const LocalTilePanel = () => {
  * mark. In the realm view both stay on the active realm, so the player keeps a stable reference while zoomed into one
  * keep; on the world map they follow the camera and the selection.
  */
-export const useMinimapReading = () => {
-  const {
-    setup: { store },
-  } = useGame();
+export const useMinimapTiles = () => {
   const [tiles, setTiles] = useState<MinimapTile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { isMapView } = useQuery();
-  const selectedHex = useUIStore((state) => state.selectedHex);
-  const cameraTargetHex = useUIStore((state) => state.cameraTargetHex);
-  const structureEntityId = useUIStore((state) => state.structureEntityId);
-  const playerStructures = useFactView(playerStructuresView);
-
-  const activeRealmHex = useMemo(() => {
-    if (isMapView) return null;
-    const active = playerStructures.find((entry) => entry.entityId === structureEntityId);
-    if (!active?.structure) return null;
-    const position = structureMapPosition(store, active.structure);
-    if (!position) return;
-    return { col: position.x, row: position.y };
-  }, [isMapView, playerStructures, store, structureEntityId]);
-
   const mapLayer = useUIStore((state) => state.mapLayer);
 
   useEffect(() => {
@@ -243,6 +225,29 @@ export const useMinimapReading = () => {
       setIsLoading(false);
     });
   }, [mapLayer]);
+
+  return { tiles, isLoading };
+};
+
+export const useMinimapReading = () => {
+  const {
+    setup: { store },
+  } = useGame();
+  const { tiles, isLoading } = useMinimapTiles();
+  const { isMapView } = useQuery();
+  const selectedHex = useUIStore((state) => state.selectedHex);
+  const cameraTargetHex = useUIStore((state) => state.cameraTargetHex);
+  const structureEntityId = useUIStore((state) => state.structureEntityId);
+  const playerStructures = useFactView(playerStructuresView);
+
+  const activeRealmHex = useMemo(() => {
+    if (isMapView) return null;
+    const active = playerStructures.find((entry) => entry.entityId === structureEntityId);
+    if (!active?.structure) return null;
+    const position = structureMapPosition(store, active.structure);
+    if (!position) return;
+    return { col: position.x, row: position.y };
+  }, [isMapView, playerStructures, store, structureEntityId]);
 
   return {
     tiles,

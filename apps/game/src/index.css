@@ -208,7 +208,6 @@ html[data-keyboard] [data-keyboard-hides] {
 html.scene-viewport,
 html.scene-viewport body {
   overflow: hidden;
-  touch-action: none;
 }
 html[data-screen-holder="place"] #world {
   visibility: hidden;
@@ -219,6 +218,7 @@ html[data-screen-holder="place"] #main-canvas {
 }
 /* A long press on the map is an order, not a request for the browser's callout or a text selection. */
 #main-canvas {
+  touch-action: none;
   -webkit-touch-callout: none;
   user-select: none;
 }
