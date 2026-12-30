@@ -14,12 +14,19 @@ const ICON = 22;
 
 interface ChatStripProps {
   zoneId: string;
+  feedUnread?: number;
   sign: string;
   isOpen: boolean;
   press: () => void;
 }
 
-export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripProps): ((width: number) => UiBox) => {
+export const useChatStrip = ({
+  zoneId,
+  sign,
+  isOpen,
+  press: toggle,
+  feedUnread,
+}: ChatStripProps): ((width: number) => UiBox) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -29,19 +36,24 @@ export const useChatStrip = ({ zoneId, sign, isOpen, press: toggle }: ChatStripP
     anonymous: () => signIn(),
     "signed-in": toggle,
   }[status];
-  const press = isOpen ? toggle : open;
-  return (width) => chatStrip({ sign, isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
+  const press = isOpen || feedUnread !== undefined ? toggle : open;
+  return (width) =>
+    chatStrip({ sign, isOpen, line, feedUnread, unread: status === "signed-in" ? unread : 0, press }, width);
 };
 
 interface StripView {
   sign: string;
   isOpen: boolean;
   line: StripLine;
+  feedUnread?: number;
   unread: number;
   press?: () => void;
 }
 
-const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripView, width: number): UiBox =>
+const chatStrip = (
+  { sign, isOpen, line: { from, said }, unread, feedUnread, press }: StripView,
+  width: number,
+): UiBox =>
   panel({
     face: "button",
     label: words.chatWord,
@@ -50,7 +62,11 @@ const chatStrip = ({ sign, isOpen, line: { from, said }, unread, press }: StripV
     justify: "center",
     pad: [0, 12, 0, 12],
     press,
-    badge: unread > 0 ? { word: String(unread), label: words.unreadChatMessages(unread) } : undefined,
+    badge: feedUnread
+      ? { word: String(unread + feedUnread), label: words.unreadUpdates(unread + feedUnread) }
+      : unread > 0
+        ? { word: String(unread), label: words.unreadChatMessages(unread) }
+        : undefined,
     disabled: press === undefined,
     folds: isOpen ? "down" : "up",
     attributes: { "data-chat-strip": "", "data-tip": "", "aria-expanded": String(isOpen) },

@@ -134,7 +134,7 @@ it.each([1440, 390])("watches no page-wide change, at %i px, before and after Re
   expect(targets).not.toContain(document.body);
 });
 
-it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the map, which its × closes", async () => {
+it("shows every aspect in the phone Feed opened from Chat and closes it with its own button", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -143,7 +143,7 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   );
   const page = () => document.querySelector('[data-kit-sheet][aria-label="Feed"]');
   expect(page()).toBeNull();
-  await fromMenu("Feed");
+  await openFeed();
   expect(page()).not.toBeNull();
   const lenses = [...page()!.querySelectorAll('[aria-label="Show"] [role="tab"]')];
   expect(
@@ -167,64 +167,38 @@ const openRealmCard = async () => {
   await act(async () => stores.click());
 };
 
-it("treats the desktop's Feed as any other panel: closed at start, lit on its rail, replaced and closed as the others", async () => {
-  // Owner, 30 October 2026: "the feed is opened by default … whereas it should be replaced by season, it works like that
-  // for season and research already", "no special rules for feed please".
-  viewport.set(1920);
-  const { selectedBuildingHex } = useUIStore.getState();
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  await renderHud();
-  const panel = () => host.querySelector("[data-right-page]");
-  const open = (name: string) => Boolean(host.querySelector(`section[aria-label="${name}"]`));
-  const place = (name: string) =>
-    host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${name}"]`)!;
-  const press = (name: string) => act(async () => place(name).click());
-  try {
-    expect(panel()).toBeNull();
-    expect(place(words.events.feed).hasAttribute("aria-current")).toBe(false);
-    await press(words.events.feed);
-    expect([
-      open("Feed"),
-      host.querySelector('[role="navigation"][aria-label="Armies"]') !== null,
-      place(words.events.feed).hasAttribute("aria-current"),
-    ]).toEqual([true, true, true]);
-    await press("Season");
-    expect([
-      open("Feed"),
-      host.querySelector(SEASON_PAGE) !== null,
-      place(words.events.feed).hasAttribute("aria-current"),
-    ]).toEqual([false, true, false]);
-    expect(host.querySelector('[role="navigation"][aria-label="Armies"]')).not.toBeNull();
-    await press("Season");
-    expect(host.querySelector(SEASON_PAGE)).toBeNull();
-    await press(words.events.feed);
-    await press(words.events.feed);
-    expect([open("Feed"), open(words.menu)]).toEqual([false, false]);
-    await press(words.events.feed);
-    await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    expect(open("Feed")).toBe(false);
-    await press(words.events.feed);
-    await historySettles();
-    window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
-    await act(async () =>
-      useUIStore.setState({
-        selectedBuildingHex: { structureId: 7, innerCol: BUILDINGS_CENTER[0] + 1, innerRow: BUILDINGS_CENTER[1] },
-      }),
+const pressChannel = (name: string) =>
+  act(async () => {
+    const tabs = host.querySelectorAll<HTMLButtonElement>(
+      '[data-chat-pane] [role="tab"], [data-feed-pane] [role="tab"]',
     );
-    expect([
-      open("Feed"),
-      open("Build"),
-      host.querySelector("[data-frame-realm]") !== null,
-      place(words.events.feed).hasAttribute("aria-current"),
-    ]).toEqual([false, true, true, false]);
-    await press(words.research);
-    expect(open(words.research)).toBe(true);
-    expect(host.querySelector('[data-frame-realm] [data-store="essence"]')).not.toBeNull();
-    await press(words.research);
-    expect(open(words.research)).toBe(false);
-  } finally {
-    await act(async () => useUIStore.setState({ selectedBuildingHex }));
-  }
+    [...tabs].find((tab) => (tab.getAttribute("aria-label") ?? seenText(tab)) === name)!.click();
+  });
+
+const openFeed = async () => {
+  const toggle = host.querySelector<HTMLButtonElement>('[data-chat-strip], [data-place-key="chat"]')!;
+  await act(async () => toggle.click());
+  await pressChannel(words.events.feed);
+};
+
+it.each([390, 820, 1440])("shares one toggle between Chat and Feed at %i px", async (width) => {
+  viewport.set(width);
+  await renderHud();
+  const panes = () =>
+    [...host.querySelectorAll("[data-chat-pane], [data-feed-pane]")].map((node) =>
+      node.hasAttribute("data-feed-pane") ? "feed" : "chat",
+    );
+  const toggle = () => host.querySelector<HTMLButtonElement>('[data-chat-strip], [data-place-key="chat"]')!;
+  expect(panes()).toEqual([]);
+  await openFeed();
+  expect(panes()).toEqual(["feed"]);
+  expect(toggle().getAttribute("aria-expanded")).toBe("true");
+  await pressChannel(words.chatWord);
+  expect(panes()).toEqual(["chat"]);
+  await pressChannel(words.events.feed);
+  await act(async () => toggle().click());
+  expect(panes()).toEqual([]);
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
 });
 
 it("keeps the desktop's places where they stand whichever panel opens beside them", async () => {
@@ -237,7 +211,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   const standing = () => places().map(({ style }) => [style.left, style.top, style.width]);
   const atRest = standing();
   expect(atRest.length).toBeGreaterThan(0);
-  const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE, Feed: 'section[aria-label="Feed"]' };
+  const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE };
   for (const [name, page] of Object.entries(pages)) {
     const place = places().find((button) => button.getAttribute("aria-label") === name)!;
     await act(async () => place.click());
@@ -317,7 +291,7 @@ it("gives a phone Realm beside one layer menu under its pill, whose presses swit
   await act(async () => surface.click());
   expect(window.location.pathname).toMatch(/\/map$/);
   expect(host.querySelector('section[aria-label="Realm"]')).toBeNull();
-  await fromMenu("Feed");
+  await openFeed();
   expect(surfaceNamed("Feed")).not.toBeNull();
   await act(async () => realmButton().click());
   expect(window.location.pathname).toMatch(/\/hex$/);
@@ -527,8 +501,8 @@ it("closes the Season opened from Menu with system back, and the next back leave
 
 it("keeps one entry while the places swap pages, and one back closes the last", async () => {
   await enterFromAnotherPage();
-  await fromMenu("Feed");
-  await pressPlace("Chat");
+  await openFeed();
+  await pressChannel(words.chatWord);
   await fromMenu("Research");
   await pressPlace("Menu");
   await historySettles();
@@ -548,7 +522,7 @@ it("leaves no entry behind however often pages open and close", async () => {
     await pressSun();
     await closeFrame("Today");
     await fromMenu("Season");
-    await fromMenu("Feed");
+    await openFeed();
     await closeFrame("Feed");
     await historySettles();
   }
@@ -606,7 +580,7 @@ it("opens chat on Global over the game when a mention's alert is pressed, the ga
   }
 });
 
-it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing and its bar asks for the sign in it needs", async () => {
+it("lets signed-out players read the Feed without opening the sign-in flow", async () => {
   identity.status = "anonymous";
   const requested = vi.fn();
   signIn.request = requested;
@@ -615,8 +589,9 @@ it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing an
     await renderHud();
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
     expect([chatOpen(), document.querySelector("[data-chat-pane]")]).toEqual([false, null]);
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-chat-strip]")!.click());
-    expect(requested).toHaveBeenCalledOnce();
+    await openFeed();
+    expect(surfaceNamed(words.events.feed)).not.toBeNull();
+    expect(requested).not.toHaveBeenCalled();
     expect(chatOpen()).toBe(false);
   } finally {
     identity.status = "signed-in";

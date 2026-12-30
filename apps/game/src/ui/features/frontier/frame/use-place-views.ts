@@ -65,22 +65,25 @@ const useEntries = ({
     badge: remind ? { count: formatAmount(1), label: words.alertSettings.reminder } : undefined,
     press: opens("settings"),
   });
-  const chat = places.find(({ key }) => key === "chat" || key === "feed")!;
+  const chat = places.find(({ key }) => key === "chat")!;
   return { tiles, chat, opens };
 };
 
 export const usePlaceViews = (input: PlacesInput) => {
   const { tiles, chat, opens } = useEntries(input);
   const { surface, desktop, openSurface } = input;
+  const expanded = surface === "chat" || surface === "feed";
   const updates = (chat.count ?? 0) + input.feedUnread;
   const chatView: PlaceView = {
     key: "chat",
     label: chat.label,
     spoken: chat.ariaLabel,
     current: false,
-    expanded: surface === "chat",
-    press: opens("chat"),
-    count: updates ? { value: formatAmount(updates), label: words.unreadUpdates(updates) } : undefined,
+    expanded,
+    press: () => openSurface(expanded ? null : "chat"),
+    count: updates
+      ? { value: formatAmount(updates), label: input.feedUnread ? words.unreadUpdates(updates) : chat.countLabel }
+      : undefined,
   };
   const places: PlaceView[] = [];
   if (desktop) {
