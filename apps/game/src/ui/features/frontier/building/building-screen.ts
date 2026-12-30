@@ -44,6 +44,7 @@ export interface CardFishing {
 
 export interface PastureOrders {
   clearing: ClearingEntry;
+  meadow?: () => void;
   housing?: { pets: number; busy: boolean; house: () => void };
 }
 
@@ -68,7 +69,6 @@ export interface PlaceNow {
   fill?: PlaceFill;
   waiting?: number;
   wantsPets?: boolean;
-  meadow?: () => void;
   tastes: PlaceTastes;
 }
 
@@ -125,6 +125,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
             troop && troopTraitsCard(troop.category, troop.figures, look),
             node && outputTable(node, next, orders !== undefined, look),
           ]),
+          orders?.pasture && !orders.removal.asking && pastureViews(orders.pasture, look),
         ],
         { gap: GAP },
       ),
@@ -219,17 +220,20 @@ const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: Hu
   };
 };
 
-const pastureFoot = ({ clearing, housing }: PastureOrders, removal: UiBox, look: HudLook): Foot => {
-  const actions = [clearingButton(clearing, look)];
-  if (housing)
-    actions.push(
-      kitOf(look).button(words.places.fill(housing.pets), housing.house, {
-        kind: "primary",
-        busy: housing.busy ? words.places.housing : undefined,
-      }),
-    );
-  return { note: row([removal]), actions };
+const pastureFoot = ({ housing }: PastureOrders, removal: UiBox, look: HudLook): Foot => {
+  if (!housing) return { inline: removal };
+  const fill = kitOf(look).button(words.places.fill(housing.pets), housing.house, {
+    kind: "primary",
+    busy: housing.busy ? words.places.housing : undefined,
+  });
+  return { note: row([removal]), actions: [fill] };
 };
+
+const pastureViews = ({ clearing, meadow }: PastureOrders, look: HudLook): UiBox =>
+  row([clearingButton(clearing, look), meadow && kitOf(look).button(words.clearing.meadow, meadow, { inline: true })], {
+    gap: 8,
+    align: "center",
+  });
 
 const fitsInTwoLines = (note: UiBox, width: number): boolean =>
   heightWithin(note, width) <= 2 * heightWithin(note, Infinity);
@@ -264,7 +268,7 @@ const refundLine = (
   );
 
 const placeCard = (
-  { strengthBps, fill, wantsPets, tastes, meadow, waiting }: PlaceNow,
+  { strengthBps, fill, wantsPets, tastes, waiting }: PlaceNow,
   look: HudLook,
   removal?: UiBox,
 ): UiBox => {
@@ -297,7 +301,6 @@ const placeCard = (
         ),
       wantsPets && text(words.places.freePets, type.label, tone.muted, { shrink: true }),
       row([column([tastesRow(tastes, look)], { grow: 1 }), removal], { align: "center", gap: 6 }),
-      meadow && kitOf(look).button(words.clearing.meadow, meadow, { size: "small", iconUrl: iconUrl("pasture") }),
     ],
   });
 };

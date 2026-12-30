@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
-import { column } from "@/three/ui/ui-node";
+import { column, row } from "@/three/ui/ui-node";
 import { formatCharge, PET_KINDS } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { MID_REALM } from "../research/progression-fixture";
@@ -102,7 +102,8 @@ it.each([true, false])("leaves room around the collection at its natural button 
     () => ({ first: 0, held: null }),
     () => column([]),
   );
-  const placed = layout.place(button, 0, 0, width, height);
+  const placed = layout.place(row([button]), 0, 0, 820, height).children[0]!;
+  expect(placed.width).toBe(width);
   expect(linesIn(placed)).toEqual([words.clearing.name, count]);
   const content = placed.children[0]!;
   expect(Math.min(content.x, width - content.x - content.width)).toBeGreaterThanOrEqual(8);

@@ -16,7 +16,6 @@ export const clearingButton = ({ count, open }: ClearingEntry, look: HudLook) =>
     attributes: { "aria-description": count },
     press: open,
     voice: "click",
-    grow: 1,
     height: look.control,
     pad: [0, 12, 0, 12],
     align: "center",
