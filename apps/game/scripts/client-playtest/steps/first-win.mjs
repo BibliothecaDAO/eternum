@@ -1,4 +1,4 @@
-import { BuildingType, formatGain, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { BuildingType, formatGain, RESOURCE_PRECISION, structureName, StructureType } from "@bibliothecadao/types";
 import {
   BARRACKS,
   HUD_WORDS,
@@ -404,7 +404,7 @@ async function readTheBossLesson({ browser, extraScreenshot }) {
       browser.read(
         `JSON.stringify(document.querySelector('[data-tracker-tutorial][aria-expanded="false"]')?.textContent ?? null)`,
       ),
-    (title) => title?.includes(wordAt("opening.overview.spire.title")),
+    (title) => title?.includes(structureName(StructureType.VeilBoss)),
     LESSON_WAIT_MS,
   );
   const before = browser.read(LESSON);
@@ -416,7 +416,7 @@ async function readTheBossLesson({ browser, extraScreenshot }) {
 }
 
 const sendsNobodyToTheBoss = ({ played }) =>
-  played.folded?.includes(wordAt("opening.overview.spire.title")) &&
+  played.folded?.includes(structureName(StructureType.VeilBoss)) &&
   !played.before &&
   played.lesson?.moment === "spire" &&
   played.said === wordAt("opening.veilNeeds.castle")
