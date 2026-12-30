@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { nonEmpty } from "@/testing/non-empty";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -151,7 +152,7 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
 
   it("serves every face and mark it names", () => {
     const files = [...fontFiles(), ...Object.values(REALMS_MARK), ...Object.values(AGE_LOCKUP)];
-    expect(files.filter((file) => !existsSync(publicFile(file)))).toEqual([]);
+    expect(nonEmpty(files).filter((file) => !existsSync(publicFile(file)))).toEqual([]);
   });
 
   it("writes no kit colour out in the app's code: it reads the token file", () => {
@@ -287,7 +288,7 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
 });
 
 it("uses the regional Han font first and a full alphabet for translated type", () => {
-  for (const family of Object.values(FONTS)) {
+  for (const family of nonEmpty(Object.values(FONTS))) {
     expect(languageFace("en", family)).toBe(family);
     expect(languageFace("zh-Hans", family).split(",")[0]).toBe('"Noto Sans CJK SC"');
     expect(languageFace("ja", family).split(",")[0]).toBe('"Noto Sans CJK JP"');
@@ -300,7 +301,7 @@ it("preserves the case of translated text", () => {
   const playerFiles = sourcesUnder(path("../")).filter(
     (file) => !/(\.test\.tsx?$|\/(lab|debug|battle-lab|runtime)\/)/.test(file),
   );
-  const forced = playerFiles.filter((file) => {
+  const forced = nonEmpty(playerFiles).filter((file) => {
     const source = readFileSync(file, "utf8");
     return /\.toUpperCase\(|\buppercase\b/.test(source);
   });
