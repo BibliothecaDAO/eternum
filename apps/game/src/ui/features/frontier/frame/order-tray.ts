@@ -1,12 +1,11 @@
-import { orderPaths } from "@/three/order-marks";
-import { HUD_COLORS } from "@/tokens";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtMark, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { compactMarkUrl } from "./silhouettes";
 import { art, closeButton, HUD_PART } from "./frame-marks";
 
 export interface OrderCostView {
@@ -33,7 +32,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
     go &&
     kitOf(look).button(words[kind], go, {
       kind: "primary",
-      iconUrl: courtMark(orderPaths[kind], HUD_COLORS.ink),
+      iconUrl: compactMarkUrl(kind),
       grow: warning ? 1 : undefined,
     });
   return kitOf(look).panel({
