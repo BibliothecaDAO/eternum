@@ -2459,7 +2459,7 @@
   "kit.ARMY_CREATION.reinforcing": "Подкрепление: {troops}",
   "kit.ARMY_CREATION.raiseFailed": "Не удалось собрать армию.",
   "kit.ARMY_CREATION.trainedAt": "Постройте {name} на доске Царства для обучения{from}.",
-  "kit.ARMY_CREATION.fromEach": ", по {value} с каждой",
+  "kit.ARMY_CREATION.fromEach": ". Стоимость обучения одного воина: {value}",
   "kit.ARMY_CREATION.fromEach.2": " и ",
   "kit.ARMY_CREATION.noneYet": "Пока нет: {name} · полная армия через {wait}",
   "kit.BATTLE_LAB.title": "Бой",

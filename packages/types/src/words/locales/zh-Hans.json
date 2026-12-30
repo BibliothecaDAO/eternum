@@ -2291,7 +2291,7 @@
   "kit.ARMY_CREATION.reinforcing": "正在增援 {troops}",
   "kit.ARMY_CREATION.raiseFailed": "无法组建军队。",
   "kit.ARMY_CREATION.trainedAt": "在领地板块上建造{name}以训练它们{from}。",
-  "kit.ARMY_CREATION.fromEach": "，每座耗费{value}",
+  "kit.ARMY_CREATION.fromEach": "，每训练一名士兵消耗{value}",
   "kit.ARMY_CREATION.fromEach.2": "和",
   "kit.ARMY_CREATION.noneYet": "暂无{name}：满编军队需等待 {wait}",
   "kit.BATTLE_LAB.title": "战斗模拟",

@@ -2291,7 +2291,7 @@
   "kit.ARMY_CREATION.reinforcing": "Takviye ediliyor: {troops}",
   "kit.ARMY_CREATION.raiseFailed": "Ordu kurulamadı.",
   "kit.ARMY_CREATION.trainedAt": "Eğitmek için diyar tahtasına {name} inşa et{from}.",
-  "kit.ARMY_CREATION.fromEach": ", her biri {value} üretir",
+  "kit.ARMY_CREATION.fromEach": ". Her askerin eğitim maliyeti: {value}",
   "kit.ARMY_CREATION.fromEach.2": " ve ",
   "kit.ARMY_CREATION.noneYet": "Henüz {name} yok: tam orduya {wait}",
   "kit.BATTLE_LAB.title": "Çatışma",
