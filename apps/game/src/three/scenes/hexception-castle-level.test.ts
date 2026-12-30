@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { realmDrawingRules } from "./realm-drawing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, RealmLevels } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { realmBuildingKitPath } from "../structures/realm-building-kit";
@@ -364,16 +364,24 @@ it("turns only the changed plot and updates its lane when facing arrives alone",
   expect(builds).toEqual([]);
 });
 
-it("celebrates a completed Farm even when a Castle upgrade opens a ring in the same write", () => {
+it("celebrates a completed Farm and sweeps the paving only when the new Kingdom grid appears", () => {
   const fixture = frontierDay();
   const { store } = fixture;
+  raiseCastle(fixture);
   view = realmView(fixture);
   const { scene } = view;
+  scene.updateCastleLevel();
   const realm = store.require("Structure", { game_id: 1, entity_id: REALM });
   const col = BUILDINGS_CENTER[0] + 1;
   const row = BUILDINGS_CENTER[1];
   scene.updateBuildingHighlight = vi.fn();
-  scene.applyRealmGround = vi.fn();
+  const paving: [number, boolean][] = [];
+  scene.proceduralTerrain.present = vi.fn();
+  scene.proceduralTerrain.writeVillage = (village: { paving: number }, animate: boolean) =>
+    paving.push([village.paving, animate]);
+  scene.peopleVillage = vi.fn();
+  scene.interactiveHexManager = { renderAllHexes: vi.fn() };
+  scene.renderPlotLights = vi.fn();
   scene.reconcileBuildingInstance = vi.fn(() => "create");
   scene.playBuildingCompleteBurst = vi.fn();
   store.applyFacts([
@@ -393,7 +401,17 @@ it("celebrates a completed Farm even when a Castle upgrade opens a ring in the s
     },
   ] as never);
   expect(scene.playBuildingCompleteBurst.mock.calls).toEqual([[{ col, row }]]);
-  expect(view.builds).toEqual([{ level: 1, raising: true }]);
+  expect(view.builds).toEqual([{ level: RealmLevels.Kingdom, raising: true }]);
+  scene.planVillage(scene.buildings);
+  scene.applyRealmGround();
+  scene.presentGrid({});
+  scene.presentGrid({});
+  expect(paving).toEqual([
+    [RealmLevels.City, false],
+    [RealmLevels.Kingdom, false],
+    [RealmLevels.Kingdom, true],
+    [RealmLevels.Kingdom, false],
+  ]);
 });
 
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {

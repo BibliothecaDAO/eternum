@@ -1480,12 +1480,11 @@ export default class HexceptionScene extends HexagonScene {
     };
   }
 
-  private applyRealmGround(): void {
+  private applyRealmGround(raisingCastle = false): void {
     this.paintVillage(
       useUIStore.getState().previewBuilding,
-      this.raisingCastle && !useWorldAppearanceStore.getState().reducedMotion,
+      raisingCastle && !useWorldAppearanceStore.getState().reducedMotion,
     );
-    this.raisingCastle = false;
     this.peopleVillage();
   }
 
@@ -1602,7 +1601,8 @@ export default class HexceptionScene extends HexagonScene {
   /** The prepared page, the buildings standing on its surface, the buildable hexes, then the realm is ready. */
   private presentGrid(page: PreparedTerrainPage, mainStructureType: StructureType | undefined): void {
     this.proceduralTerrain.present([page]);
-    this.applyRealmGround();
+    this.applyRealmGround(this.raisingCastle);
+    this.raisingCastle = false;
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
     if (!this.buildingPreview?.getPreviewBuilding()) this.renderPlotLights();
