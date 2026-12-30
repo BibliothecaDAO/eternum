@@ -1,4 +1,4 @@
-import { seenText } from "@/testing/frontier/drawn-sheet";
+import { openFeed } from "@/testing/frontier/drawn-sheet";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
@@ -88,10 +88,7 @@ const renderVisit = async (facts: unknown[] = []) => {
 it("shows the visited realm on the desktop top bar without duplicating the player's own identity", async () => {
   viewport.set(1440);
   const names = await renderVisit();
-  await act(async () => host.querySelector<HTMLButtonElement>("[data-chat-strip]")!.click());
-  const channels = host.querySelectorAll<HTMLButtonElement>('[data-chat-pane] [role="tab"]');
-  const feed = [...channels].find((tab) => (tab.getAttribute("aria-label") ?? seenText(tab)) === words.events.feed);
-  await act(async () => feed!.click());
+  await openFeed(host);
   expect(host.querySelector("[data-feed-pane]")).not.toBeNull();
   const card = host.querySelector(`button[data-frame-realm][aria-label="${names.visited}"]`)!;
   expect(names.visited).not.toBe(names.own);

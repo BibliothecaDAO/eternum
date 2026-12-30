@@ -193,7 +193,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     look,
     (rolling) => {
       const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
-      const armySlots = isMapView && slots ? slots.slots(rolling) : null;
+      const armySlots = isMapView && !isMapCovered && slots ? slots.slots(rolling) : null;
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
         viewer && viewerChip(look, viewer),
