@@ -6,7 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { placeMarks } from "./places";
 
 export interface MenuTile {
-  key: "research" | "season" | "shop" | "feed" | "settings";
+  key: "research" | "season" | "shop" | "settings";
   label: string;
   badge?: { count: string; label: string };
   press: () => void;
@@ -23,7 +23,7 @@ export const menuPage = (
   look: HudLook,
   { width, height }: { width: number; height: number },
 ): UiBox => {
-  const { frame, ruled, panel, badge, turnSign } = kitOf(look);
+  const { frame, panel } = kitOf(look);
   const entries = tiles.map(({ label, key, press, badge: news }) =>
     panel({
       face: "bare",
@@ -31,26 +31,23 @@ export const menuPage = (
       label,
       press,
       attributes: { "data-menu-tile": "" },
+      grow: 1,
+      width: 0,
+      align: "center",
+      gap: 4,
+      badge: news && { word: news.count, label: news.label },
       body: [
-        row(
-          [
-            image(placeMarks[key], 28),
-            text(label, look.type.strong, news ? look.tone.gold : look.tone.ink, { grow: 1, shrink: true, lines: 1 }),
-            news && badge({ word: news.count, label: news.label }),
-            turnSign("right", look.tone.gold),
-          ],
-          { height: 48, gap: 12, align: "center" },
-        ),
+        image(placeMarks[key], 28),
+        text(label, look.type.labelStrong, news ? look.tone.gold : look.tone.ink, { align: "center", lines: 2 }),
       ],
     }),
   );
-  const [first, ...rest] = entries;
   return frame({
     title: words.menu,
     closing: { label: words.close, close },
     width,
     maxHeight: height,
     layer: { modal: false, close, closesOutside: false },
-    body: [first, ...ruled(rest)],
+    body: [row(entries, { gap: 4 })],
   });
 };

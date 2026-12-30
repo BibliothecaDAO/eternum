@@ -38,6 +38,12 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
   return feedFrame(view, space, [column([lenses, storiesOf(view, space.look, room)], { gap: LENS_GAP })]);
 };
 
+export const feedBody = (view: FeedView, { width, height, look }: FrameSpace): UiBox => {
+  const lenses = view.lens && lensTabs(view.lens, look);
+  const room = height - (lenses ? heightWithin(lenses, width) + LENS_GAP : 0);
+  return column([lenses, storiesOf(view, look, room)], { gap: LENS_GAP });
+};
+
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox => {
   return kitOf(look).frame({
     title: words.events.feed,

@@ -35,6 +35,7 @@ interface ChatStanding {
   place: "launcher" | "match";
   docked: boolean;
   called: number;
+  channels?: (phone: boolean) => UiNode;
   strip?: (width: number) => UiBox;
 }
 
@@ -44,6 +45,8 @@ export const useChatSign = (): string =>
   useContext(ChatStand).place === "match" ? iconUrl("chat") : placePicture("chat");
 
 interface ChatContent {
+  feed?: (size: UiPageSize) => UiNode;
+  channels?: ChatStanding["channels"];
   title: string;
   name?: string;
   close: () => void;
@@ -55,8 +58,9 @@ interface ChatContent {
   foot: () => UiChildren;
 }
 
-export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
-  const { place, docked } = useContext(ChatStand);
+export const ChatPlace = ({ content: given, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
+  const { place, docked, channels } = useContext(ChatStand);
+  const content = { ...given, channels };
   if (!docked) return <StandingWindow window={asked ?? standingChat(content, place)} />;
   return (
     <>
@@ -157,7 +161,8 @@ const chatPanel = (
   { width, height, phone }: UiPageSize,
   { inPlaceOfClose }: { inPlaceOfClose?: UiNode | false } = {},
 ): UiBox => {
-  const { title, close, tabs } = content;
+  const { title, close, channels, feed } = content;
+  const tabs = channels ?? content.tabs;
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
   return chatFrame({
     phone,
@@ -166,15 +171,17 @@ const chatPanel = (
     closing,
     width,
     height,
-    attributes: { "data-chat-pane": "" },
-    body: (inside) => [chatBody(content, { ...inside, phone })],
+    attributes: feed ? { "data-feed-pane": "" } : { "data-chat-pane": "" },
+    body: (inside) => [feed ? feed({ ...inside, phone }) : chatBody(content, { ...inside, phone })],
   });
 };
 
 const chatBody = (
-  { title, name = title, talksTo, list, isEmpty = false, latest, foot }: ChatContent,
+  { title, name = title, talksTo, list, isEmpty = false, latest, foot, channels, tabs }: ChatContent,
   { width, height, phone }: UiPageSize,
 ): UiBox => {
+  const rooms = channels && tabs?.(phone);
+  if (rooms) height -= heightWithin(rooms, width) + GAP;
   const footMost = height - GAP - (talksTo ? heightWithin(talksTo, width) + GAP : 0);
   const lines = column(list(phone), {
     gap: GAP,
@@ -184,7 +191,7 @@ const chatBody = (
     element: { tag: "ul", label: name },
   });
   const below = column(foot(), { gap: GAP, maxHeight: footMost });
-  return column([talksTo, lines, below], { gap: GAP, maxHeight: height });
+  return column([rooms, column([talksTo, lines, below], { gap: GAP, maxHeight: height })], { gap: GAP });
 };
 
 export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): ((phone: boolean) => UiBox) => {
