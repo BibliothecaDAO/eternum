@@ -152,7 +152,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
                 { gap: 10, align: "center" },
               ),
             ]
-          : [text(say.title, type.heading, tone.gold), text(summary, body, tone.ink)],
+          : [text(say.name, type.heading, tone.gold), text(summary, body, tone.ink)],
         align: pet ? "stretch" : "center",
         gap: 6,
         pad: [10, 16, 10, 16],
@@ -186,7 +186,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
             width,
             height,
             pad: [12, 12, 24, 12],
-            element: { tag: "section", label: say.title },
+            element: { tag: "section", label: say.name },
           }),
         ],
         { width, height, align: "start", justify: "start" },
