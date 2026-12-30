@@ -205,8 +205,9 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
   stand([rear, { hex: MIDDLE, plate: army(9850, "own") }, { hex: AROUND[1]!, plate: army(5300, "own") }], scope);
   layer.update(camera, width, height);
   const [among] = layer.platesOnScreen();
-  const count = mapLabelDrawing("frontier").faceOf(rear.plate, "token", false);
-  expect(among).toMatchObject(sizeWithin(count, Infinity));
+  const count = mapLabelDrawing("frontier").faceOf(rear.plate, "named", false);
+  const full = sizeWithin(count, Infinity);
+  expect(among).toMatchObject(full);
   const tileAt = tilePicker(layer, camera, width, height);
   const pan = Array.from({ length: 33 }, (_, step) => step / 4 - 4);
   for (const x of nonEmpty(pan)) {
@@ -214,9 +215,11 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
     camera.updateMatrixWorld();
     layer.update(camera, width, height);
     const [label] = nonEmpty(layer.platesOnScreen());
-    expect(label.height).toBeGreaterThanOrEqual(18);
+    expect(label.height).toBeGreaterThanOrEqual(full.height / 2);
     for (const edge of [label.x + ROUNDED_CORNER, label.x + label.width - ROUNDED_CORNER]) {
-      expect(tileAt(edge, label.y + label.height / 2)).toBe(`${rear.hex.col},${rear.hex.row}`);
+      for (const y of [label.y + ROUNDED_CORNER, label.y + label.height / 2, label.y + label.height - ROUNDED_CORNER]) {
+        expect(tileAt(edge, y)).toBe(`${rear.hex.col},${rear.hex.row}`);
+      }
     }
   }
   layer.dispose();

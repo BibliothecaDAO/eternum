@@ -468,7 +468,7 @@ export class MapPlateLayer {
     if (entry.plate.kind === "army" && entry.entityId !== this.selected && !this.attackTargets.has(entry.entityId)) {
       if (this.countView === "number" || this.countView === "dot")
         return this.fitArmyCount(entry, "number", width, height);
-      return this.fitArmyCount(entry, "token", width, height);
+      return this.fitArmyCount(entry, entry.plate.owner ? "named" : "token", width, height);
     }
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
     const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
@@ -483,7 +483,12 @@ export class MapPlateLayer {
     return this.fitArmyCount(entry, "number", width, height);
   }
 
-  private fitArmyCount(entry: PlateEntry, view: "token" | "number", width: number, height: number): CountView {
+  private fitArmyCount(
+    entry: PlateEntry,
+    view: "named" | "token" | "number",
+    width: number,
+    height: number,
+  ): CountView {
     const count = this.faceOf(entry, view);
     const room = this.placeInItsTile(entry, count.face, width, height);
     const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
@@ -705,7 +710,8 @@ export class MapPlateLayer {
       const between = Math.min(1, across / (size.width + narrowing), (middle.y - highest) / size.height);
       if (between > fit && between > 0) {
         const half = (size.width * between) / 2;
-        const x = middle.x + Math.max(half - left.top, Math.min(0, right.top - half));
+        const inset = (side: typeof left) => side.bottom + (side.top - side.bottom) * between;
+        const x = middle.x + Math.max(half - inset(left), Math.min(0, inset(right) - half));
         return { foot: { x, y: middle.y }, fit: between };
       }
     }

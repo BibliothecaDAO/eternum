@@ -359,8 +359,9 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
         frame(seen);
         for (const id of [2, 3]) {
           const face = faceIn(label(`army:${id}`));
-          expect(face.textContent).toBe("1,321");
-          expect(face.getAttribute("aria-label")).toContain(id === 2 ? untiered.owner : "Maelis");
+          const owner = id === 2 ? untiered.owner : "Maelis";
+          expect(face.textContent).toBe(zoom === 2 ? owner + "1,321" : "1,321");
+          expect(face.getAttribute("aria-label")).toContain(owner);
           expect(Boolean(face.querySelector("[data-combat-mark]"))).toBe(zoom === 2);
         }
       }
