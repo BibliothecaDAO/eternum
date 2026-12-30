@@ -2077,7 +2077,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "Dönüş",
   "kit.RESEARCH_TREE.caption.slots": "Ordu başına yuva",
   "kit.RESEARCH_TREE.caption.rations": "Buğday / asker",
-  "kit.RESEARCH_TREE.caption.stamina": "Azami enerji",
+  "kit.RESEARCH_TREE.caption.stamina": "Maks. {STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "Yer · {site}",
   "kit.RESEARCH_TREE.caption.well": "%{percent} doldur",
   "kit.RESEARCH_TREE.caption.spire": "{DEEP} girişi",

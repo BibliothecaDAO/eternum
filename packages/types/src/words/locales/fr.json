@@ -2077,7 +2077,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "Retour",
   "kit.RESEARCH_TREE.caption.slots": "Places / armée",
   "kit.RESEARCH_TREE.caption.rations": "Blé / unité",
-  "kit.RESEARCH_TREE.caption.stamina": "Endurance max.",
+  "kit.RESEARCH_TREE.caption.stamina": "{STAMINA} max.",
   "kit.RESEARCH_TREE.caption.atSite": "Lieu · {site}",
   "kit.RESEARCH_TREE.caption.well": "Récup. {percent} %",
   "kit.RESEARCH_TREE.caption.spire": "Vers {DEEP}",

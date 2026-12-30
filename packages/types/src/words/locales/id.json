@@ -2077,7 +2077,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "Pulang",
   "kit.RESEARCH_TREE.caption.slots": "Slot / pasukan",
   "kit.RESEARCH_TREE.caption.rations": "Gandum / unit",
-  "kit.RESEARCH_TREE.caption.stamina": "Stamina maks.",
+  "kit.RESEARCH_TREE.caption.stamina": "{STAMINA} maks.",
   "kit.RESEARCH_TREE.caption.atSite": "Di {site}",
   "kit.RESEARCH_TREE.caption.well": "Isi {percent}%",
   "kit.RESEARCH_TREE.caption.spire": "Ke {DEEP}",

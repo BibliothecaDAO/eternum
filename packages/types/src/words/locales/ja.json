@@ -2077,7 +2077,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "帰還率",
   "kit.RESEARCH_TREE.caption.slots": "部隊ごとの枠",
   "kit.RESEARCH_TREE.caption.rations": "兵士ごとの小麦",
-  "kit.RESEARCH_TREE.caption.stamina": "最大スタミナ",
+  "kit.RESEARCH_TREE.caption.stamina": "最大{STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "{site}で",
   "kit.RESEARCH_TREE.caption.well": "{percent}%回復",
   "kit.RESEARCH_TREE.caption.spire": "{DEEP}へ",

@@ -2077,7 +2077,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "Rückkehr",
   "kit.RESEARCH_TREE.caption.slots": "Plätze/Armee",
   "kit.RESEARCH_TREE.caption.rations": "Weizen/Truppe",
-  "kit.RESEARCH_TREE.caption.stamina": "Max. Ausdauer",
+  "kit.RESEARCH_TREE.caption.stamina": "Max. {STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "Ort · {site}",
   "kit.RESEARCH_TREE.caption.well": "+{percent} %",
   "kit.RESEARCH_TREE.caption.spire": "Zur {DEEP}",

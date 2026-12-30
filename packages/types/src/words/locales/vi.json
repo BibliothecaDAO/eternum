@@ -2077,7 +2077,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "Trở về",
   "kit.RESEARCH_TREE.caption.slots": "Ô mỗi đội",
   "kit.RESEARCH_TREE.caption.rations": "Lúa / lính",
-  "kit.RESEARCH_TREE.caption.stamina": "Thể lực tối đa",
+  "kit.RESEARCH_TREE.caption.stamina": "{STAMINA} tối đa",
   "kit.RESEARCH_TREE.caption.atSite": "Tại {site}",
   "kit.RESEARCH_TREE.caption.well": "Hồi {percent}%",
   "kit.RESEARCH_TREE.caption.spire": "Vào {DEEP}",

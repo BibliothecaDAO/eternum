@@ -2237,7 +2237,7 @@
   "kit.RESEARCH_TREE.caption.homecoming": "Возврат",
   "kit.RESEARCH_TREE.caption.slots": "Ячеек на армию",
   "kit.RESEARCH_TREE.caption.rations": "Зерно на бойца",
-  "kit.RESEARCH_TREE.caption.stamina": "Макс. сил",
+  "kit.RESEARCH_TREE.caption.stamina": "Макс. {STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "Место · {site}",
   "kit.RESEARCH_TREE.caption.well": "Вернуть {percent}%",
   "kit.RESEARCH_TREE.caption.spire": "В {DEEP}",
