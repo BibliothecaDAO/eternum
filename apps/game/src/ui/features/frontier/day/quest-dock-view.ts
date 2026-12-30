@@ -47,11 +47,13 @@ export interface QuestDockProps {
 
 export const QuestDockView = (props: QuestDockProps) => {
   const card = useQuestCard(props);
-  useFramePart("quest", card && { build: ({ look, width }) => questDockScreen(card, look, width) });
+  useFramePart("quest", { build: ({ look, width }) => questDockScreen(card, look, width) });
   return null;
 };
 
-export const useQuestCard = (props: QuestDockProps | null): QuestCard | null => {
+export function useQuestCard(props: QuestDockProps): QuestCard;
+export function useQuestCard(props: QuestDockProps | null): QuestCard | null;
+export function useQuestCard(props: QuestDockProps | null): QuestCard | null {
   const [askedOver, setAskedOver] = useState<string | null>(null);
   if (!props) {
     if (askedOver !== null) setAskedOver(null);
@@ -79,7 +81,7 @@ export const useQuestCard = (props: QuestDockProps | null): QuestCard | null => 
     cancel: () => setAskedOver(null),
     close: onClose,
   };
-};
+}
 
 const lossLine = (overflow: QuestRewardOverflow, upgradeFirst: string | undefined): string =>
   upgradeFirst === undefined
