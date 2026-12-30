@@ -65,11 +65,11 @@ export const originalMessage = (key: keyof typeof english): string => english[ke
 
 export const message = (key: keyof typeof english, values?: ParametersByName): string => renderPhrase(key, values);
 
-export function otherForms(key: Extract<keyof typeof english, `${string}.other`>, values?: ParametersByName) {
-  const other = message(key, values);
+export function otherForms(key: Extract<keyof typeof english, `${string}.other`>) {
+  const other = message(key);
   if (LANGUAGE !== "ru") return { other };
   const prefix = key.slice(0, -5);
-  return { other, few: renderPhrase(prefix + "few", values), many: renderPhrase(prefix + "many", values) };
+  return { other, few: renderPhrase(prefix + "few"), many: renderPhrase(prefix + "many") };
 }
 
 export type Translation<T> = T extends string

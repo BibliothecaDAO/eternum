@@ -298,7 +298,7 @@ function makeWords() {
       "welcome-pack": (count: number) =>
         formatCount(count, {
           one: SHOP_PACK_WORDS.Welcome,
-          ...otherForms("kit.PRESEASON.prize.welcome-pack.other", { SHOP_PACK_WORDS_Welcome: SHOP_PACK_WORDS.Welcome }),
+          ...otherForms("kit.PRESEASON.prize.welcome-pack.other"),
         }),
       fragments: (count: number, amount: number) =>
         message("kit.PRESEASON.prize.fragments", {
