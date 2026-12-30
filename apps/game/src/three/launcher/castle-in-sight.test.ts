@@ -1,5 +1,5 @@
 import { rankName } from "@bibliothecadao/types";
-import { REALM_RANKS } from "@/three/cosmetics/realm-skins";
+import { REALM_RANKS, WARDROBE_SKIN_FAMILIES } from "@/three/cosmetics/realm-skins";
 import { stoodAt, areApart } from "@/testing/stood-at";
 import { UiView } from "@/three/ui/ui-view";
 import { appViewStyle } from "@/three/ui/ui-kit";
@@ -10,19 +10,20 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { WAYS } from "@/testing/place-ways";
+import { HOME_ISLES, RACE_ISLES } from "./home-isles";
 import { setCameraToPose } from "./camera-pose";
 import type { PlaceScreen } from "./place";
 import { poseFraming } from "./skins-stand";
 import { wardrobeStand } from "./wardrobe-stand";
 import { words } from "@/ui/design-system/kit/words";
 
-import { placeMeasures } from "@/launcher/place-frame";
+import { placeMeasures, roomOnBar } from "@/launcher/place-frame";
 import { skinsScreen } from "@/launcher/skins/skins-screen";
 import type { SkinAction, SkinsView } from "@/launcher/skins/use-skins-view";
 
 const { castleStand, soldierStands, soldierSize, frame } = wardrobeStand("phone");
 const CASTLE = { width: 3.6, height: 6, z: castleStand.at[1] };
-const AS_NEAR_AS_IT_COMES = { castleHeight: 0, castleZ: CASTLE.z, keptClear: 300, right: 0 };
+const AS_NEAR_AS_IT_COMES = { castleHeight: 0, castleZ: CASTLE.z, keptClear: 300, leftInset: 0 };
 const HALF_A_SOLDIER = 0.26 * soldierSize;
 const SCREENS: PlaceScreen[] = [
   { width: 360, height: 590, phone: true },
@@ -69,9 +70,9 @@ const castleRows = (camera: PerspectiveCamera, { height }: PlaceScreen) => {
 
 const castleOver = (action: SkinAction, screen: PlaceScreen) => {
   let panel = 0;
-  let right = 0;
+  let leftInset = 0;
   const keepClear = (height: number, width: number) => {
-    right = width;
+    leftInset = width;
     panel = height;
   };
   const links = { linkWallet: pick, open: pick, keepClear };
@@ -79,15 +80,40 @@ const castleOver = (action: SkinAction, screen: PlaceScreen) => {
   const pose = poseFraming(
     frame,
     "castle",
-    { castleHeight: CASTLE.height, castleZ: CASTLE.z, keptClear: panel, right },
+    { castleHeight: CASTLE.height, castleZ: CASTLE.z, keptClear: panel, leftInset },
     screen,
   );
   const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 500);
   setCameraToPose(camera, pose);
   camera.updateMatrixWorld();
   const { spire, foot } = castleRows(camera, screen);
-  const edge = new Vector3(CASTLE.width / 2, 0, CASTLE.z).project(camera);
-  expect(((1 + edge.x) / 2) * screen.width).toBeLessThan(screen.width - right);
+  const edge = new Vector3(-CASTLE.width / 2, 0, CASTLE.z).project(camera);
+  expect(((1 + edge.x) / 2) * screen.width).toBeGreaterThan(leftInset);
+  if (leftInset > 0) {
+    for (const sight of ["castle", "army"] as const) {
+      const pose = poseFraming(
+        frame,
+        sight,
+        { castleHeight: 0, castleZ: CASTLE.z, keptClear: panel, leftInset },
+        screen,
+      );
+      setCameraToPose(camera, pose);
+      camera.updateMatrixWorld();
+      for (const {
+        at: [x, z],
+      } of nonEmpty(soldierStands)) {
+        const left = new Vector3(x - HALF_A_SOLDIER, 0, z).project(camera);
+        const right = new Vector3(x + HALF_A_SOLDIER, soldierSize, z).project(camera);
+        expect(((1 + left.x) / 2) * screen.width).toBeGreaterThan(leftInset);
+        expect(right.x).toBeLessThan(1);
+      }
+      const [x, z] = HOME_ISLES.phone.shop;
+      const shop = new Vector3(x, 0, z).project(camera);
+      expect(((1 - shop.y) / 2) * screen.height).toBeLessThan(roomOnBar(screen).foot);
+    }
+    const [x, z, radius, half] = RACE_ISLES.phone;
+    expect(new Vector3(x - half - radius, 0, z).project(camera).x).toBeGreaterThan(1);
+  }
   return { spire, foot, panelTop: screen.height - panel, height: foot - spire };
 };
 
@@ -159,4 +185,26 @@ it.each([
     }
   }
   view.dispose();
+});
+
+it("shows complete castle and army names beside the landscape preview", () => {
+  giveTestPageAnInterfaceSurface();
+  const screen = { width: 568, height: 320, phone: true };
+  const links = { linkWallet: pick, open: pick, keepClear: pick };
+  const base = viewWith(SIGN_IN);
+  if (base.state !== "ready") throw new Error(base.state);
+  const cards = WARDROBE_SKIN_FAMILIES.map(({ name }) => ({ ...card(name), standing: "wallet" as const }));
+  const armySkins = [...Object.values(words.armySkins.knights), words.armySkins.archer].map((name) => ({
+    ...card(name),
+    held: false,
+    inSeal: true,
+  }));
+  for (const section of ["castle", "army"] as const) {
+    const view = { ...base, section, cards, armySkins };
+    const drawn = skinsScreen({ view, purse: null, ways: WAYS, hasLanded: true }, links, screen);
+    const written = laidOutLines(drawn, screen.width);
+    for (const name of nonEmpty((section === "castle" ? cards : armySkins).map((skin) => skin.name))) {
+      expect(written.find(({ value }) => value === name)?.lines.join(" ")).toEqual(name);
+    }
+  }
 });
