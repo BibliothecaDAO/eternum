@@ -12,12 +12,6 @@ export const partners = [
     url: "https://starkware.co",
   },
   {
-    id: 3,
-    name: "Cartridge",
-    logo: "/partners/Cartridge.svg",
-    url: "https://realms.world",
-  },
-  {
     id: 4,
     name: "Dojo",
     logo: "/partners/dojo-logo.svg",

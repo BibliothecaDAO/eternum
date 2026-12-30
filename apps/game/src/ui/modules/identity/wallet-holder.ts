@@ -5,11 +5,6 @@ import { readBrowserWallets } from "./browser-wallets";
 
 const OPENED_WALLETS = "realms.opened-wallets";
 
-/**
- * The connector that holds `owner`, so an action prompts that wallet and no other is offered: the extension already
- * sharing the address with this site, else the wallet this browser last opened it with (a locked extension, Ready by
- * email and Controller share nothing silently). Undefined when this browser has never opened the wallet.
- */
 export const connectorHolding = async (
   owner: string,
   connectors: readonly Connector[],

@@ -141,11 +141,6 @@ export const distributionChannel = (): DistributionChannel => readLaunch().chann
 
 export const firstTouch = (): string => readLaunch().firstTouch;
 
-/**
- * Whether a sign-in may leave for a third party: a social provider (Google, Apple, Discord, X) or a wallet (Controller,
- * Ready, Braavos). Not in the iOS app: its web view cannot run a wallet, and offering any social sign-in there needs
- * Sign in with Apple beside it (App Review Guideline 4.8), so v1 signs in with an emailed code only.
- */
 export const opensThirdPartySignIn = (): boolean => distributionChannel() !== "app-store";
 
 export const allowsWebCheckout = (): boolean => distributionChannel() === "web";

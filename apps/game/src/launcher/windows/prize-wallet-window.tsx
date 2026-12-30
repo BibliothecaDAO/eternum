@@ -4,11 +4,14 @@ import { isEscapeStanding, isRecoveryStanding } from "@realms-world/identity/wal
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { Suspense, useState } from "react";
 
+import { useControllerWallet } from "@/hooks/context/controller-wallet";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
+import { useAccountOpening } from "@/shell/standing-prompts";
+import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
 import { button, icon, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
@@ -17,6 +20,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
+import { ControllerDestination, openMigration } from "./controller-migration";
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
 import { windowBanner, smallWindow } from "./small-window";
@@ -33,6 +37,7 @@ const HOLD_HOURS = PAYOUT_WALLET_CHANGE_SECONDS / 3600;
 
 type Stage =
   | { kind: "wallet" }
+  | { kind: "destination"; address: string }
   | { kind: "choose" }
   | { kind: "pick" }
   | { kind: "recover" }
@@ -40,6 +45,7 @@ type Stage =
   | { kind: "code"; change: WalletChange };
 
 interface PrizeWalletWindowProps {
+  replacing?: boolean;
   onLinked?: () => void;
   onClose: () => void;
 }
@@ -50,20 +56,35 @@ export const PrizeWalletWindow = (props: PrizeWalletWindowProps) => {
   return <PrizeWalletStages player={identity.session} {...props} />;
 };
 
-const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps & { player: SignedInPlayer }) => {
+const PrizeWalletStages = ({
+  player,
+  onLinked,
+  onClose,
+  replacing,
+}: PrizeWalletWindowProps & { player: SignedInPlayer }) => {
   const linked = payoutAddressOf(player.user);
-  const [stage, setStage] = useState<Stage>({ kind: linked === null ? "choose" : "wallet" });
+  const controller = useControllerWallet(linked);
+  const reached = useAccountOpening()?.reached;
+  const returning = reached?.has("controller-migration") && !reached.has("controller-site");
+  const migrating = !!controller || (!linked && !!returning);
+  const [stage, setStage] = useState<Stage>({ kind: replacing || linked === null ? "choose" : "wallet" });
   const code = (change: WalletChange) => setStage({ kind: "code", change });
-  const back = () => (linked === null ? onClose() : setStage({ kind: "wallet" }));
-  const changed = () => {
+  const back = () => (replacing || linked === null ? onClose() : setStage({ kind: "wallet" }));
+  const finish = onLinked ?? onClose;
+  const destination = (address: string) => setStage({ kind: "destination", address });
+  const changed = (address?: string) => {
+    if (controller) void reachMoments(["controller-migration"]);
     void useIdentitySessionStore.getState().refresh();
-    (onLinked ?? onClose)();
+    if (address && migrating) return destination(address);
+    finish();
   };
   const recovery = {
     start: () => setStage({ kind: "recover" }),
     cancel: () => setStage({ kind: "cancel-recovery" }),
   };
   switch (stage.kind) {
+    case "destination":
+      return <ControllerDestination address={stage.address} close={finish} />;
     case "recover":
       return <WalletRecoveryWindow onClose={onClose} />;
     case "cancel-recovery":
@@ -74,7 +95,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
           player={player}
           change={stage.change}
           onDone={changed}
-          onClose={() => setStage({ kind: linked === null ? "choose" : "wallet" })}
+          onClose={() => setStage({ kind: replacing || linked === null ? "choose" : "wallet" })}
         />
       );
     case "pick":
@@ -90,6 +111,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
       return (
         <ChooseWindow
           player={player}
+          migrating={migrating}
           onCreated={changed}
           onCodeNeeded={(passkey) => code({ kind: "default", passkey })}
           pick={() => setStage({ kind: "pick" })}
@@ -101,6 +123,8 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
       return (
         <LinkedWindow
           address={linked!}
+          controller={controller}
+          resume={returning && controller === false ? () => destination(linked!) : undefined}
           replace={() => setStage({ kind: "choose" })}
           unlink={() => code({ kind: "unlink" })}
           recovery={recovery}
@@ -143,13 +167,15 @@ const useRecoveryButton = ({ start, cancel }: Recovery) => {
 const ChooseWindow = ({
   player,
   onCreated,
+  migrating,
   onCodeNeeded,
   pick,
   recovery,
   onClose,
 }: {
   player: SignedInPlayer;
-  onCreated: () => void;
+  onCreated: (address: string) => void;
+  migrating: boolean;
   onCodeNeeded: (passkey: NewPasskey | undefined) => void;
   pick: () => void;
   recovery: Recovery;
@@ -169,6 +195,7 @@ const ChooseWindow = ({
       body: () => [
         text(words.wallet.prizesQuestion, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
         ...waiting,
+        migrating && text(words.wallet.controllerNFTs, TYPE.body, TONE.gold),
         failed && walletUnread(retry),
         ...(isRealmsLinked
           ? []
@@ -217,12 +244,16 @@ const useWaitingPrize = (): UiChildren => {
 
 const LinkedWindow = ({
   address,
+  controller,
+  resume,
   replace,
   unlink,
   recovery,
   onClose,
 }: {
   address: string;
+  controller: boolean | undefined;
+  resume?: () => void;
   replace: () => void;
   unlink: () => void;
   recovery: Recovery;
@@ -231,8 +262,12 @@ const LinkedWindow = ({
   const { wallet, failed, retry } = useDefaultWallet();
   const isRealms = isLinkedRealmsWallet(wallet, address);
   const hasAnotherChoice = !isRealms || opensThirdPartySignIn();
-  const title = isRealms ? words.wallet.realmsWallet : words.wallet.starknetWallet;
-  const linkedRow = useWalletRow(address, title);
+  const title = controller
+    ? words.wallet.controller
+    : isRealms
+      ? words.wallet.realmsWallet
+      : words.wallet.starknetWallet;
+  const linkedRow = useWalletRow(address, title, controller === false);
   const realmsRow = useWalletRow(wallet?.address ?? address, words.wallet.realmsWallet);
   const recoveryButton = useRecoveryButton(recovery);
   useSmallWindow(
@@ -243,15 +278,25 @@ const LinkedWindow = ({
       body: () => [
         failed && walletUnread(retry),
         ...linkedRow(),
-        text(words.wallet.prizesGoHere, TYPE.body, TONE.muted),
-        ...(wallet && !isRealms ? realmsRow() : []),
+        text(controller ? words.wallet.controllerPayout : words.wallet.prizesGoHere, TYPE.body, TONE.muted),
+        resume && button(words.wallet.controllerAssets, resume, { iconUrl: iconUrl("backpack") }),
+        ...(wallet && !isRealms && !controller ? realmsRow() : []),
         row(
           [
-            hasAnotherChoice && button(words.wallet.replace, replace, { iconUrl: iconUrl("refresh") }),
-            button(words.wallet.unlink, unlink, { kind: "danger", iconUrl: iconUrl("lock") }),
+            hasAnotherChoice &&
+              button(words.wallet.replace, replace, {
+                kind: controller ? "primary" : "secondary",
+                iconUrl: iconUrl("refresh"),
+              }),
+            button(words.wallet.unlink, unlink, {
+              kind: controller ? "secondary" : "danger",
+              iconUrl: iconUrl("lock"),
+            }),
           ],
           { gap: 8, wrap: true },
         ),
+        controller &&
+          button(words.wallet.migrationSite, openMigration, { kind: "bare", iconUrl: iconUrl("external-link") }),
         recoveryButton(),
         row(
           [

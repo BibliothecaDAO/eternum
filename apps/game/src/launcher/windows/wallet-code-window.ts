@@ -26,16 +26,13 @@ export const WalletCodeWindow = ({
 }: {
   player: SignedInPlayer;
   change: WalletChange;
-  onDone: () => void;
+  onDone: (address?: string) => void;
   onClose: () => void;
 }) => {
   const spend = useSpendCode(player, change);
   const entry = useEmailCode(
     player.user.email,
-    async (code) => {
-      await spend(code);
-      onDone();
-    },
+    async (code) => onDone(await spend(code)),
     (cause) => changeRefusal(change, cause),
   );
   useSmallWindow(

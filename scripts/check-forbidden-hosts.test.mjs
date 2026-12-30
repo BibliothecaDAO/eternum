@@ -26,21 +26,12 @@ function checkFixture(files) {
   }
 }
 
-test("identity SDK patches share the existing dependency exception", () => {
-  const result = checkFixture({
-    [`patches/${vendorScope}__controller@0.13.16.patch`]: `+const host = "${vendorHost}";`,
-    "package.json": JSON.stringify({ dependencies: { [`${vendorScope}/controller`]: "0.13.16" } }),
-  });
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.violations, []);
-});
-
 test("first-party endpoints and unrelated patches/dependencies stay prohibited", () => {
   const result = checkFixture({
     "apps/game/src/identity.ts": `const host = "${vendorHost}";`,
     "patches/unrelated@1.0.0.patch": `+const host = "${vendorHost}";`,
-    [`patches/${vendorScope}__controller-extra@1.0.0.patch`]: `+const host = "${vendorHost}";`,
-    "package.json": JSON.stringify({ dependencies: { [`${vendorScope}/other-sdk`]: "1.0.0" } }),
+    [`patches/${vendorScope}__controller@1.0.0.patch`]: `+const host = "${vendorHost}";`,
+    "package.json": JSON.stringify({ dependencies: { [`${vendorScope}/controller`]: "1.0.0" } }),
   });
   assert.equal(result.ok, false);
   assert.deepEqual(
@@ -48,7 +39,7 @@ test("first-party endpoints and unrelated patches/dependencies stay prohibited",
     [
       { path: "apps/game/src/identity.ts", rule: "forbidden-host" },
       { path: "package.json", rule: "forbidden-dependency" },
-      { path: `patches/${vendorScope}__controller-extra@1.0.0.patch`, rule: "forbidden-host" },
+      { path: `patches/${vendorScope}__controller@1.0.0.patch`, rule: "forbidden-host" },
       { path: "patches/unrelated@1.0.0.patch", rule: "forbidden-host" },
     ].sort((a, b) => a.path.localeCompare(b.path)),
   );

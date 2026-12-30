@@ -1,3 +1,4 @@
+import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
@@ -28,7 +29,13 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   get L2_LORDS() {
     return l2.lords;
   },
-  l2Provider: () => ({ callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"] }),
+  l2Provider: () => ({
+    getClassHashAt: async (address: string) => {
+      if (address === "0xfee") throw new Error("RPC unavailable");
+      return address === "0xc011" ? LAB_CONTROLLER_CLASS : "0x456";
+    },
+    callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"],
+  }),
 }));
 vi.mock("@/hooks/context/starknet-provider", () => ({
   get StarknetProvider() {
@@ -692,7 +699,9 @@ it("unfolds a moment's pack on what it holds, and its price opens the payment", 
   expect(dialogIn(page)).toBeNull();
   await buy(page, words.shop.packs.City);
   expect(dialogIn(page)).not.toBeNull();
-  expect(identityClient.priceFragments).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "City" });
+  await settled(() =>
+    expect(identityClient.priceFragments).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "City" }),
+  );
 });
 
 it.each([
@@ -728,6 +737,25 @@ it("pays Fragments as one transaction of two LORDS transfers, shows them deliver
   await press(page, words.shop.collect);
   expect(dialogIn(page)).toBeNull();
   expect(kept()).toBeNull();
+});
+
+it("keeps a linked Controller out of checkout while offering other ways to pay", async () => {
+  sessionWallet.address = "0xc011";
+  paymentMethods.read.stripe = { publishableKey: "pk_test" };
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(page.textContent).toContain(words.wallet.controllerShop));
+  expect(page.querySelector('[data-pay-wallet="payout"]')).toBeNull();
+  expect(page.querySelector('[data-pay-wallet="stripe"]')).not.toBeNull();
+});
+
+it("keeps a payout wallet available without a migration claim when its class cannot be read", async () => {
+  sessionWallet.address = "0xfee";
+  paymentMethods.read.stripe = { publishableKey: "pk_test" };
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(page.querySelector('[data-pay-wallet="payout"]')).not.toBeNull());
+  expect(page.textContent).not.toContain(words.wallet.controllerShop);
 });
 
 it("pays from the Realms wallet first, and lists each wallet once behind Switch wallet", async () => {
@@ -1733,7 +1761,7 @@ it.each([
       await settled(() => expect(buttonSaying(page, words.fragmentsPage.walletPay.switchWallet)).toBeDefined());
       await press(page, words.fragmentsPage.walletPay.switchWallet);
     }
-    await settled(() => expect(page.querySelector('[data-pay-wallet="solana"]')).not.toBeNull());
+    await settled(() => expect(page.querySelector('[data-pay-wallet="payout"]')).not.toBeNull());
     const offered = [...page.querySelectorAll("[data-pay-wallet]")].map((row) => row.getAttribute("data-pay-wallet"));
     await leave();
     return offered;

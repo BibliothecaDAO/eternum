@@ -18,6 +18,7 @@ interface TestPlayer {
   linked?: string | null;
   hasWallet?: boolean;
   recovering?: boolean;
+  classHash?: string;
   holdsPasskey?: boolean;
   createdAt?: string;
 }
@@ -26,6 +27,7 @@ export const signInTestPlayer = ({
   linked = REALMS_WALLET_ADDRESS,
   hasWallet = true,
   recovering = false,
+  classHash,
   holdsPasskey = true,
   createdAt,
 }: TestPlayer = {}) => {
@@ -59,7 +61,7 @@ export const signInTestPlayer = ({
   if (hasWallet) noteDefaultWallet(realmsId, wallet);
   const signIn = () => useIdentitySessionStore.setState({ status: "signed-in", session, error: null });
   signIn();
-  const restoreReads = answerWalletReads(recovering);
+  const restoreReads = answerWalletReads(recovering, classHash);
   const leave = () => {
     restoreReads();
     useIdentitySessionStore.setState({ status: "loading", session: null, error: null });

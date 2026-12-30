@@ -53,6 +53,7 @@ it("refuses a provider on another chain before any Realm or wallet read", async 
 });
 it("accepts mainnet SIWS and refuses another proof chain without a signature or deployment read", async () => {
   vi.spyOn(RpcProvider.prototype, "getChainId").mockResolvedValue("0x534e5f4d41494e");
+  vi.spyOn(RpcProvider.prototype, "getClassHashAt").mockResolvedValue("0x456");
   const calls = vi.spyOn(RpcProvider.prototype, "callContract").mockResolvedValue(["0x1"]);
   const { buildSiwsMessage } = await import("@realms-world/identity");
   const message = buildSiwsMessage({

@@ -5,9 +5,9 @@ the [current renderer guide](../../apps/game/src/three/README.md) and [feature m
 describe the shipping client.
 
 Written 2026-09-10 from a read of `apps/game`, `packages/*`, `apps/herald-rs`, `apps/realms`, the git history of the two
-earlier mobile attempts, and current platform facts (WKWebView, Android WebView, three.js r185/r186, Cartridge native
-docs, store policy). Every claim below cites the file or source it came from. Nothing here has been run on a phone yet;
-the first phase exists to change that.
+earlier mobile attempts, and current platform facts (WKWebView, Android WebView, three.js r185/r186, store policy).
+Every claim below cites the file or source it came from. Nothing here has been run on a phone yet; the first phase
+exists to change that.
 
 Motto: **KISS, always. Systemic fixes over point patches. Success of systemic work is deletion.**
 
@@ -32,21 +32,20 @@ made.
 layout"). A Vite + React + wouter + shadcn web client, Feature-Sliced Design, 8 routes, ~1.0 MB of source. It was "87.5%
 text-based" with its own lighter three.js worldmap (~8 k lines under `src/shared/lib/three`, plain `WebGLRenderer`,
 `pixelRatio = min(dpr, 2)`, OrbitControls, chunked loading). It synced **directly from Torii**
-(`@dojoengine/torii-wasm`, `@bibliothecadao/torii`, `src/app/dojo/sync.ts`) and carried its own copy of Controller login
-and session policies. The phase-1 migration deleted it because it duplicated the login work and could not compile once
-`GameChain` replaced `Chain`. Both of its foundations are gone: Torii-direct sync was replaced by Herald, and Controller
-session policies were replaced by the gameplay account. The historical phase-2 proposal parked its revival as
-`apps/mobile`. **Do not revive it**; its worldmap scene is the only reusable idea (a small purpose-built scene) and even
-that is superseded by the content ladder in the main client.
+(`@dojoengine/torii-wasm`, `@bibliothecadao/torii`, `src/app/dojo/sync.ts`) and carried its own copy of login and
+session policies. The phase-1 migration deleted it because it duplicated the login work and could not compile once
+`GameChain` replaced `Chain`. Herald replaced Torii-direct sync, and wallet session policies were replaced by the
+gameplay account. The historical phase-2 proposal parked its revival as `apps/mobile`. **Do not revive it**; its
+worldmap scene is the only reusable idea (a small purpose-built scene) and even that is superseded by the content ladder
+in the main client.
 
 **`client/apps/game-native`** (branch `ponderingdemocritus/rn-webgpu-mobile`, 2026-02-24, seven commits in one day,
 never merged). Despite the branch name it contains **no WebGPU** — it is a bare React Native 0.84 text-first app
 following `eternum-mobile/SCOPE.md` ("Text-First React Native Mobile Client", 4+1 bottom tabs: Command / Realms / Armies
-/ Trade / More). Phase 0 declared "GO" after shimming `torii-wasm`, `controller-wasm` and `account-wasm` to empty
-modules; the next commit (`48870b935c2`) replaced `DojoProvider` with a mock "to avoid crypto module crash" because
-`@bibliothecadao/react` and `@bibliothecadao/dojo` pulled Node `crypto` under Hermes. **It never connected to live
-data.** Its `SCOPE.md` UX thinking (thumb zone, action feed, neighbourhood view) is worth keeping for §6; its code is a
-scaffold over mocks.
+/ Trade / More). Phase 0 declared "GO" after shimming the sync and wallet modules to empty modules; the next commit
+(`48870b935c2`) replaced `DojoProvider` with a mock "to avoid crypto module crash" because `@bibliothecadao/react` and
+`@bibliothecadao/dojo` pulled Node `crypto` under Hermes. **It never connected to live data.** Its `SCOPE.md` UX
+thinking (thumb zone, action feed, neighbourhood view) is worth keeping for §6; its code is a scaffold over mocks.
 
 Other branches (`loaf-mobile`, `mobile-cleanup`, `push-mobile`, `origin/mobile-blitz-merge`, `origin/leet/mobile-dev`)
 are iterations of `eternum-mobile` and inherit the same dead data layer.
@@ -70,7 +69,6 @@ Native, because the sync runtime is now pure TypeScript that runs anywhere.
 | Android WebView: no hard memory cap, LMK kills on spikes; **WebGPU in WebView is unverified** (sources conflict; Compatibility Mode from Chrome 146 claims WebView). Must be tested with `navigator.gpu` on target devices.                                                                                              | developer.android.com, blink-dev                                           |
 | Capacitor 8 (2025-12): iOS 15+, Android minSdk 24, WKWebView / System WebView. Tauri 2 mobile is the same webview with a Rust host.                                                                                                                                                                                      | ionic.io/blog/announcing-capacitor-8                                       |
 | `@react-three/native` says "DO NOT USE YET". `react-native-wgpu` runs three `three/webgpu` on Dawn but is WebGPU-only, RN ≥ 0.81 new-arch, no DOM.                                                                                                                                                                       | github.com/pmndrs/native, wcandillon                                       |
-| Cartridge documents **Capacitor** as the path for wrapping an existing web app: `SessionProvider` + system browser (`SFSafariViewController`) + deep-link return. React Native guide needs a native Rust module; `controller.c` is early (39 commits).                                                                   | docs.cartridge.gg/controller/native/capacitor                              |
 | App Store 3.1.1: "NFT ownership does not unlock features or functionality within the app". Google Play requires the blockchain declaration and forbids paid chances at NFTs of unknown value. Blob Arena (Dojo, Unity client) is live on both stores; no store presence for any Starknet web-tech game found.            | developer.apple.com guidelines, android-developers.googleblog 2023-07      |
 
 Consequences: the mobile lane is **WebGL2-first**, single-threaded Wasm, DPR ≤ 1.0–1.5, and must survive both a
@@ -154,15 +152,10 @@ package `src/` trees there are **three** browser hits, all guarded or trivial (`
 `chain/endpoints.ts:20`, `identity/client.ts:32`). No Web Worker, IndexedDB or service worker on the sync path. No
 package imports `three`.
 
-**Transactions never open a wallet.** The client is a two-account split
-(`apps/game/src/hooks/context/starknet-provider.tsx:16-27`, comment: "No session policies, no paymaster, no
-game-transaction signing"): Controller / Ready / Braavos sign **one SIWS message on mainnet**; a locally generated stark
-keypair (`packages/core/src/account/gameplay-account.ts:174-243`) is deployed as a player account, bound by the identity
-server's binding authority, and signs every gameplay call via plain `Account.execute`
-(`apps/game/src/account/gameplay-account-submit.ts:53-71`). Confirmation comes back on Herald's `tx` channel
-(`game-sync-runtime.ts:95-120`). **This means Cartridge's `SessionProvider` / onchain session policies are not needed on
-mobile at all** — the app only needs the SIWS sign-in once, in a system browser, and a way to hand the identity session
-back to the WebView.
+**Gameplay transactions never open a wallet.** Players sign in with their Realms account. Linking an external payout
+wallet requires a SIWS signature (`apps/game/src/ui/modules/identity/wallet-proof.ts`). A locally generated Stark
+keypair (`packages/core/src/account/gameplay-account.ts`) signs gameplay calls
+(`apps/game/src/account/gameplay-account-submit.ts`). Herald confirms the transactions.
 
 **Identity session is HTTP + cookie** (`packages/identity/src/client.ts:29-90`) with a Bearer fallback currently
 restricted to loopback origins (`:31-32`). A native shell needs that Bearer path opened for the app's origin, because a
@@ -210,15 +203,15 @@ the `generate-pwa-assets` script (its generator is not installed), the self-dest
 
 Three candidates were compared (research memo §"Three viable architectures"):
 
-- **A. Capacitor 8 around `apps/game`** with a mobile lane inside the client. One codebase, Cartridge's documented
-  native path, stores accept it, WebGPU arrives on iOS 26 for free. The crashes reproduce unless §3 is fixed — but §3
-  must be fixed for mobile Safari anyway, and every item is inside code we own.
+- **A. Capacitor 8 around `apps/game`** with a mobile lane inside the client. One codebase, WebGPU arrives on iOS 26 for
+  free. The crashes reproduce unless §3 is fixed — but §3 must be fixed for mobile Safari anyway, and every item is
+  inside code we own.
 - **B. React Native + `react-native-wgpu`.** Native memory budget and 120 Hz, but WebGPU-only rendering (no WebGL
   fallback on Android), full UI rewrite in RN primitives, and the shared React hooks would need a second host. This is a
   second client; the Feb 2026 attempt shows the cost curve. Not a port.
 - **C. Tauri 2** (same WebView, Rust host for sync + signing). Only pays off if the WebContent-process JS heap is the
   binding constraint after measurement, because it moves RECS ingestion out of the WebView at the cost of an IPC bridge
-  we would write ourselves. Cartridge does not document it.
+  we would write ourselves.
 
 **Chosen: A, with C as the named escalation** if Phase 0 shows WebContent memory (not GPU memory) is what kills the
 process on target devices. B is out unless a WebGPU-first renderer migration is independently on the roadmap.
@@ -315,8 +308,8 @@ once and stay signed in across restarts, and receive one push for "army under at
 
 **Do:** app bundle ships no game art (all from the CDN; `public` is 527 MB); Blitz-only listing (free to enter, no
 in-app token purchase, no NFT-gated feature visible — the Eternum season-pass gate is exactly Apple 3.1.1's "NFT
-ownership unlocks functionality"); Google Play financial-features declaration; the Cartridge preset authorised for the
-app's custom scheme if Controller is used for sign-in; delete the self-destroying PWA block.
+ownership unlocks functionality"). Complete the Google Play financial-features declaration and delete the
+self-destroying PWA block.
 
 **Gate:** approved on both stores.
 
@@ -325,7 +318,6 @@ app's custom scheme if Controller is used for sign-in; delete the self-destroyin
 ## 8. Non-goals and explicit deletions
 
 - No second client, no React Native, no revival of `eternum-mobile` or `game-native`. Their branches stay as history.
-- No Cartridge `SessionProvider` / onchain session policies on mobile — the gameplay account already is the session.
 - No PWA install path as a substitute for the store apps (the PWA is self-destroying and has no icons); if a PWA is
   wanted later it is a manifest fix, not a project.
 - No WebGPU dependency on mobile until a device-lab measurement shows it beating WebGL2 on iOS 26.

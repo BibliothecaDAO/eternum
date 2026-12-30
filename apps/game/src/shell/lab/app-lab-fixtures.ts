@@ -444,6 +444,8 @@ export const LAB_SCREENS = {
   "no-season-out": { signedIn: false, games: [liveBlitz(false), eternum] },
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "wallet-migration": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "wallet-migrated": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "dome-unlocked": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], {
     fragments: LAB_WALLET_CREDIT.amount,
@@ -531,6 +533,8 @@ export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string
   "rank-legend": LAB_WALLET,
   "guard-attacked": LAB_WALLET,
   "wallet-ready": LAB_WALLET,
+  "wallet-migration": "0x023b00000000000000000000000000000000000000000000000000000000f710",
+  "wallet-migrated": LAB_REALMS_WALLET.address,
   "wallet-realms": LAB_WALLET,
   "dome-unlocked": LAB_WALLET,
   fragments: LAB_WALLET,

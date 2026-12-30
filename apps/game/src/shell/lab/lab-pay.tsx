@@ -7,6 +7,7 @@ import { useParams } from "react-router-dom";
 import { DeliveryWindow } from "@/launcher/shop/pay/delivery-window";
 import { OtherTokensWindow, type OtherTokensWindowProps } from "@/launcher/shop/pay/other-wallet-window";
 import { RefusedWindow } from "@/launcher/shop/pay/refused-window";
+import { useShopWallets } from "@/launcher/shop/pay/first-step";
 import { WalletsWindow } from "@/launcher/shop/pay/wallets-window";
 import { BesideTheCounter, PaySeat } from "@/launcher/shop/pay-seat";
 import { PlacePage } from "@/launcher/place-page";
@@ -158,7 +159,9 @@ const LabPick = ({ wallet, view }: Pick<OtherTokensWindowProps, "wallet" | "view
   );
 };
 
-const LabWallets = () => <WalletsWindow methods={LAB_PAYMENT_METHODS} payer={usePayer()} pick={noop} onClose={noop} />;
+const LabWallets = () => (
+  <WalletsWindow methods={LAB_PAYMENT_METHODS} payer={useShopWallets(usePayer())} pick={noop} onClose={noop} />
+);
 
 const LabDeclined = () => (
   <RefusedWindow

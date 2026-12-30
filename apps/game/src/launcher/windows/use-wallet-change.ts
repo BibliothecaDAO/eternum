@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
 import { identityClient, identityUsername, type useIdentitySession } from "@/hooks/context/identity-session";
+import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { readWalletEscapeAgain } from "@/hooks/context/wallet-escape";
 import { l2Provider } from "@/runtime/l2-rpc";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
@@ -43,7 +44,7 @@ const usePasskeyStep = (failure: "wallet" | "recover") => {
 
 export const useWalletCreation = (
   player: SignedInPlayer,
-  onCreated: () => void,
+  onCreated: (address: string) => void,
   onCodeNeeded: (passkey: NewPasskey | undefined) => void,
 ) => {
   const { wallet } = useDefaultWallet();
@@ -51,13 +52,15 @@ export const useWalletCreation = (
   const create = () =>
     run(async () => {
       const passkey = wallet ? undefined : await makePasskey(player);
+      if (payoutAddressOf(player.user)) return onCodeNeeded(passkey);
       try {
-        noteDefaultWallet(player.user.realmsId, await identityClient.createDefaultWallet({ passkey }));
+        const made = await identityClient.createDefaultWallet({ passkey });
+        noteDefaultWallet(player.user.realmsId, made);
+        onCreated(made.address);
       } catch (cause) {
         if (cause instanceof IdentityRequestError && cause.code === "CODE_REQUIRED") return onCodeNeeded(passkey);
         throw cause;
       }
-      onCreated();
     });
   return { busy, error, unknown: wallet === undefined, create: () => void create() };
 };
@@ -81,13 +84,16 @@ export const useSpendCode = (player: SignedInPlayer, change: WalletChange) => {
       if (wallet) await readWalletEscapeAgain(wallet.address);
       return;
     }
-    if (change.kind === "link") await identityClient.linkWallet({ ...change.proof, code });
+    let address: string | undefined;
+    if (change.kind === "link") address = await identityClient.linkWallet({ ...change.proof, code });
     else if (change.kind === "unlink") await identityClient.unlinkWallet(code);
     else {
       const made = await identityClient.createDefaultWallet({ passkey: change.passkey, code });
       noteDefaultWallet(player.user.realmsId, made);
+      address = made.address;
     }
     void invalidateWalletBalances(queryClient);
+    return address;
   };
 };
 
