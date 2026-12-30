@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { campFightScenario } from "@/lab/game/camp-fight-scenario";
 import { type ActionPath, ActionPaths, ActionType, configManager } from "@bibliothecadao/eternum";
-import { aspectName, aspects, sharedWords } from "@bibliothecadao/types";
+import { aspectName, aspects, sharedWords, structureName, StructureType } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
@@ -207,6 +207,7 @@ describe("the tutorial's lesson", () => {
     expect(asksWhatToDo()).toBeUndefined();
     const veil = { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "castle" as const } } };
     teach({ moment: "spire", rules: veil });
+    expect(dock()!.textContent).toContain(structureName(StructureType.VeilBoss));
     press(words.opening.showLesson);
     expect(dock()!.textContent).toContain(words.opening.sights.spire(veil));
     expect(asksWhatToDo()).toBeUndefined();

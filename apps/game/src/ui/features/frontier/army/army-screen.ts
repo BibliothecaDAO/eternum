@@ -15,7 +15,7 @@ import {
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import { type SeatSide, type Side } from "@/tokens";
-import { aspectMeaning, hudPortraitUrl, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { aspectName, type AspectId, formatDuration, formatExact, layerName } from "@bibliothecadao/types";
@@ -62,7 +62,7 @@ const STAMINA_HEIGHT = 6;
 const armyBanner = ({ army }: ArmyPanelView) =>
   ({
     eyebrow: layerName(army.ethereal ?? 0),
-    artUrl: army.category ? hudPortraitUrl(army.category) : bannerIconUrl(army.art),
+    artUrl: bannerIconUrl(army.art),
     painting: army.ethereal ? "frontier-mist" : "brooding-plains",
   }) as const;
 

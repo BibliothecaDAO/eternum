@@ -1,3 +1,5 @@
+import { createStore } from "zustand/vanilla";
+
 import {
   readGraphicsPreferences,
   type GraphicsDevice,
@@ -82,11 +84,14 @@ interface SettledGraphics {
   profile: RenderProfile;
 }
 
-let settled: SettledGraphics | null = null;
+const graphics = createStore<SettledGraphics | null>(() => null);
+export const settledGraphics = graphics.getState;
+export const subscribeGraphics = graphics.subscribe;
 
 export function settleGraphics(device: GraphicsDevice): SettledGraphics {
   const preferences = readGraphicsPreferences(browserStorage, device);
-  settled = { device, preferences, profile: createRenderProfile(preferences.quality, preferences.shadows) };
+  const settled = { device, preferences, profile: createRenderProfile(preferences.quality, preferences.shadows) };
+  graphics.setState(settled, true);
   return settled;
 }
 
@@ -97,13 +102,13 @@ export function placesHeld(): number {
 }
 
 export function drawsOnAPhone(): boolean {
+  const settled = settledGraphics();
   if (!settled) throw new Error("The device is asked what it holds before the renderer chose its backend");
   return settled.device.isPhone;
 }
 
-export const settledGraphics = (): SettledGraphics | null => settled;
-
 export function settledRenderProfile(): RenderProfile {
+  const settled = settledGraphics();
   if (!settled) throw new Error("The render profile is read before the renderer chose its backend");
   return settled.profile;
 }
