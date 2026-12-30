@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { CairoOption, CairoOptionVariant, CallData, RpcProvider, shortString } from "starknet";
+import { CairoOption, CairoOptionVariant, CallData, shortString } from "starknet";
 import { seasonGameName } from "@bibliothecadao/types";
 import { Effect } from "effect";
 import { nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
@@ -243,12 +243,16 @@ it("lists the linked wallet's Realms for the settle picker, none without a walle
 it("refuses registration to a seller the marketplace index still credits, and registers the buyer", async () => {
   const seller = "0x456";
   const buyer = "0x789";
-  vi.stubGlobal("fetch", async () => Response.json({ data: { tokenId: "711", owner: seller } }));
-  vi.spyOn(RpcProvider.prototype, "getChainId").mockResolvedValue("0x534e5f4d41494e");
-  vi.spyOn(RpcProvider.prototype, "callContract").mockResolvedValue([buyer]);
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!init?.body) return Response.json({ data: { tokenId: "711", owner: seller } });
+    const { id, method } = JSON.parse(String(init.body));
+    const answer = (result: unknown) => Response.json({ jsonrpc: "2.0", id, result });
+    if (method === "starknet_chainId") return answer(shortString.encodeShortString("SN_MAIN"));
+    if (method === "starknet_call") return answer([buyer]);
+    throw new Error(`Unexpected request to ${input}: ${method}`);
+  });
   onTestFinished(() => {
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
   const identityEnv = {
     ENVIRONMENT: "staging" as const,
