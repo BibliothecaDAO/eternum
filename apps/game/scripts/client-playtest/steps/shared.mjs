@@ -1258,7 +1258,7 @@ function recordedStill(onMap) {
   };
 }
 
-export const ROUTE_HEX_EXPRESSION = `JSON.stringify((() => {
+const ROUTE_HEX_EXPRESSION = `JSON.stringify((() => {
   const query = new URLSearchParams(location.search);
   return query.has("col") && query.has("row") ? { col: Number(query.get("col")), row: Number(query.get("row")) } : null;
 })())`;
