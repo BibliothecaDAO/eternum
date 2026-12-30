@@ -25,7 +25,7 @@ export interface RealmColours {
 export interface HomePlace extends Place {
   fly(realm: RealmColours | null): void;
   wear(castle: ShownCastle | null, isTried?: boolean): Promise<void>;
-  dress(skins: SoldierSkins): void;
+  dress(skins: SoldierSkins, selected?: TroopType): void;
   look(sight: SkinsSight, isStill: boolean): void;
   skinsPose(screen: PlaceScreen): Pose;
   turn(across: number): void;
@@ -161,9 +161,12 @@ export async function standWardrobe(
       framed.keptClear = height;
     },
     turn(across) {
-      turnWanted += across * TURN_PER_PIXEL;
+      const angle = across * TURN_PER_PIXEL;
+      if (sight === "army") troops.turn(angle);
+      else turnWanted += angle;
     },
     faceFront() {
+      troops.faceFront();
       turnWanted = 0;
     },
     under(x, y, page) {
@@ -208,11 +211,21 @@ async function standSoldiers(
   const feet = soldierStands.map(({ at: [x, z] }) => new Vector3(x, heightAt(x, z) + 0.02, z));
   let skins: SoldierSkins = new Map();
   let drawn: readonly Object3D[] = [];
+  let selected: TroopType | undefined;
+  let angle = 0;
   return {
-    dress: (next: SoldierSkins) => {
+    dress: (next: SoldierSkins, preview?: TroopType) => {
+      if (preview !== selected) angle = 0;
+      selected = preview;
       skins = next;
     },
     troops: {
+      turn(by: number) {
+        angle += by;
+      },
+      faceFront() {
+        angle = 0;
+      },
       standing: () => drawn,
       boxes: feet.map((foot) => boxOver(foot, size)),
       advance: (seconds: number, colours: RealmColours | null): boolean => {
@@ -230,7 +243,7 @@ async function standSoldiers(
             groundSpeed: 0,
             position: feet[index]!.clone().divideScalar(size),
             skin: skins.get(troop),
-            rotation: new Euler(0, yaw, 0),
+            rotation: new Euler(0, troop === selected ? yaw + angle : yaw, 0),
             color: clothColor,
             shieldEmblem,
           })),

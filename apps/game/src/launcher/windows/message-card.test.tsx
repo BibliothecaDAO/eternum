@@ -128,7 +128,7 @@ it("tells an unknown address there is nothing here, and both its ways out lead h
   }
 });
 
-const KNIGHT_SKINS = `${words.armySkins.sealSkins(4)}${words.armySkins.sealSkinsLine}`;
+const KNIGHT_SKINS = `${words.armySkins.knight}${words.armySkins.matches}`;
 it.each([
   [
     50,

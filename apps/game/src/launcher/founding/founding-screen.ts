@@ -25,7 +25,7 @@ export interface FoundingFacts {
 }
 
 const FOOT = 10;
-const SHEET_ROOM = [6, 6, 6, 6] as const;
+const SHEET = { face: "panel", pad: [6, 6, 6, 6] } as const;
 const CLEAR_OF_BOLTS = 12;
 const LINE_SIDES = [0, 8, 0, 8] as const;
 const WIDTH = 440;
@@ -46,7 +46,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   const { width, height, phone } = screen;
   const { mode, home, aspects, line, linkWallet, failure, refusal, realmNumber, create } = facts;
   const inside = Math.min(WIDTH, width - MARGIN);
-  const sheetRoom = insidePanel(inside, SHEET_ROOM);
+  const sheetRoom = insidePanel(inside, SHEET);
   const plate = failure && failurePlate(failure);
   const rows = [
     mode &&
@@ -89,12 +89,11 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   const sheet =
     rows.some(Boolean) &&
     panel({
-      face: "panel",
+      ...SHEET,
       label: words.homeStep.title,
       width: inside,
       gap: 6,
-      pad: SHEET_ROOM,
-      align: "center",
+      align: "center" as const,
       body: [placeBanner(words.homeStep.title, "rising-roofs", "realm", sheetRoom, phone), ...rows],
     });
   const foot = column(

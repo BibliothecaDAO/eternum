@@ -9,9 +9,8 @@ import { isOnLand } from "../use-pressed-things";
 import { useIsWindowOpen } from "../windows/open-windows";
 
 const FINGER_SLIPS = 6;
-const CURSORS = { castle: "grab", army: "pointer" } as const satisfies Record<SkinsSight, string>;
 
-export const useTurnedCastle = (
+export const useTurnedPreview = (
   place: HomePlace | null,
   open: ((section: SkinsSight) => void) | null,
   onGround: () => void,
@@ -31,7 +30,7 @@ export const useTurnedCastle = (
     const show = (sight: SkinsSight | null, isPointed = false) => {
       if (isPointed) place.point(sight);
       else place.light(sight);
-      document.documentElement.style.cursor = held ? "grabbing" : sight === null ? "" : CURSORS[sight];
+      document.documentElement.style.cursor = held ? "grabbing" : sight === null ? "" : "grab";
     };
     const heard = {
       pointerdown: (event: PointerEvent) => {

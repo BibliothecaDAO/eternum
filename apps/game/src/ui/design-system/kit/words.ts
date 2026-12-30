@@ -329,24 +329,17 @@ const KNIGHTS = sharedWords.frontierTroopNames.Knight;
 const GIFT_ARCHER_NAME = "Gilded Bone";
 const WITH_FIRST_PAYMENT = "with first purchase";
 const ARMY_SKIN_WORDS = {
-  knights: {
-    1: "Sunforged Brass",
-    2: "Alabaster Choir",
-    3: "Vitriol Scorch",
-    4: "Astral Compass",
-  } as const satisfies Record<AspectId, string>,
   archer: GIFT_ARCHER_NAME,
-  wornBy: (troops: string) => `Equipped on your ${troops}`,
-  wornWhenPlaying: (aspect: string) => `Used when playing ${aspect}`,
-  withTheSeal: (count: number) => `The ${sharedWords.ancientSeal.one} opens all ${formatExact(count)}`,
+  knight: `${FACTION.one} ${KNIGHTS.other}`,
+  matches: `Matches your ${FACTION.one} automatically.`,
+  equipped: `Equipped on your ${sharedWords.frontierTroopNames.Archer.other}`,
+  withTheSeal: `Unlocked with the ${sharedWords.ancientSeal.one}.`,
   withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
   army: "Army",
   sealShort: (missing: number) => `You need ${formatExact(missing)} more ${sharedWords.fragments.other}`,
   sealFor: (fragments: number) =>
     `${sharedWords.ancientSeal.one}, ${formatExact(fragments)} ${sharedWords.fragments.other}`,
   openShop: "Open Shop",
-  sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
-  sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your ${FACTION.one}`,
 } as const;
 const MAP_VIEW = "Map";
 const WORLD = "World";

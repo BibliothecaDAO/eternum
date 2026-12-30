@@ -1142,13 +1142,15 @@ the bane day's start and last hour, `-deep` in the Deep beside a baned rival, `-
 Faction under a Bane too) enters the map, zooms all the way in, then all the way out, with a screenshot each;
 `lab-map-signs-new` and `lab-map-signs-deep-new` play the same steps for a new player, with no relic and no Bane.
 
-Army skins: a Knight wears its Realm's Faction skin once its owner holds it (the Season Pass gives the four), an Archer
-the gift of the first payment, on every map and for every player's armies; at the far zoom armies are icons and at sea
-ships. `pnpm playtest --steps lab-army-skins-deep` (own armies beside three rivals' of the other Factions), `-day` and
-`-dusk` (own armies on the Surface) reads which skin each army is drawn in, then zooms in and out, with the frame's
-draws and GPU memory at each stop; the same names ending in `-none` play the same armies with no skin held. The Skins
-page lists the five under the castle: a press names one and says which armies wear it, or how to get it. The dock, the
-army panel, Deploy, a place shared in the chat and the Deep's fights and garrisons show an army in the same skin.
+The Season Pass unlocks one Knight skin that automatically matches the Realm's Faction. The first purchase unlocks an
+Archer skin. These appearances apply to every player's armies on every map. Armies appear as icons at far zoom and as
+ships at sea. `pnpm playtest --steps lab-army-skins-deep` (own armies beside three rivals' of the other Factions),
+`-day` and `-dusk` (own armies on the Surface) reads which skin each army is drawn in, then zooms in and out, with the
+frame's draws and GPU memory at each stop; the same names ending in `-none` play the same armies with no skin held. The
+Skins page groups skins by troop under **Army**. Choose **Faction Knights** to see your Realm's colours or **Gilded
+Bone** to see the Archer. Drag the scene to turn the selected soldier in place. Switch to **Castle** to turn the Realm.
+The dock, the army panel, Deploy, a place shared in the chat and the Deep's fights and garrisons show an army in the
+same skin.
 
 ## Season 1 Faction founding
 
