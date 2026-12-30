@@ -13,7 +13,8 @@ import {
 } from "./platform";
 import { verifyAdvertisedPaymentMethods } from "./payment-methods";
 import { appleSignInKeyOf } from "./apple-sign-in";
-import { clientSite, shardInputs, type PagesSite } from "./settings";
+import { clientSite, environments, root, shardInputs, type PagesSite } from "./settings";
+import { keepPreviousClientFiles } from "./previous-client";
 import { readReleaseIdentity } from "./release-identity";
 import { heraldUrl } from "../../packages/core/src/sync/herald-routes";
 import type { ApplyReleaseRequest, ReleaseIdentity, ReleaseReport } from "../../apps/launch-service/src/operator-api";
@@ -324,7 +325,10 @@ export async function publishClient(platform: Platform, revision: string) {
     argv: ["node", "apps/game/scripts/ensure-pwa-cache-rule.mjs", platform.target.origin, platform.target.zone],
     env: cloudflare,
   });
-  await publishSite(platform, clientSite(platform.target), "apps/game/dist", revision);
+  const site = clientSite(platform.target);
+  if (platform.target === environments.dev)
+    await keepPreviousClientFiles(platform, site, join(root, "apps/game/dist"), revision);
+  await publishSite(platform, site, "apps/game/dist", revision);
   await verifyPublishedClient(platform);
 }
 /**

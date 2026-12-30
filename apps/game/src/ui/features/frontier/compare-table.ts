@@ -13,6 +13,7 @@ interface CompareRow {
 }
 
 interface Compare {
+  lead?: UiNode;
   now?: UiNode;
   next?: UiNode;
   rows: readonly CompareRow[];
@@ -22,10 +23,10 @@ const FIGURE = 64;
 const ARROW = 14;
 const ICON = 20;
 
-export const compareTable = ({ now, next, rows }: Compare, look: HudLook): UiBox =>
+export const compareTable = ({ lead, now, next, rows }: Compare, look: HudLook): UiBox =>
   column(
     [
-      now && acrossRow(undefined, now, next && { arrow: undefined, figure: next }, { "data-compare-head": "" }),
+      now && acrossRow(lead, now, next && { arrow: undefined, figure: next }, { "data-compare-head": "" }),
       ...rows.flatMap((each, index) => [
         (now !== undefined || index > 0) && kitOf(look).rule(),
         compareRow(each, next !== undefined || each.next !== undefined, look),
