@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { formatDollars, sharedWords, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
 
-import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
+import { hudLayoutExpression, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { startClient } from "./client-playtest/client-server.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
@@ -24,8 +24,7 @@ const SHOP = wordAt("shop.title");
 const ENTRY_MS = 90_000;
 const PRESS_WAIT_MS = 10_000;
 const SKIP_PRESSES = 2;
-const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
-const SHOW_LESSON = `[data-tutorial-dock] button[aria-label="${wordAt("opening.showLesson")}"]`;
+const tutorial = "[data-tutorial-dock] button";
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
 const AMOUNT_FIELD = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 const KEYBOARD_PX = 336;
@@ -33,13 +32,6 @@ const DAY_CLOCK = `[aria-label=${JSON.stringify(wordAt("todayWord"))}]`;
 const KEYBOARD_MIN_MAP = Number(
   readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8").match(/"keyboard-min-map": "(\d+)px"/)[1],
 );
-
-const pressSkipTutorial = `(() => {
-  const skip = [...document.querySelectorAll("[data-tutorial-dock] button")]
-    .find((button) => button.textContent.trim() === ${JSON.stringify(SKIP_TUTORIAL)});
-  skip?.click();
-  return Boolean(skip);
-})()`;
 
 const TOP_BAR = `(() => {
   const day = document.querySelector(${JSON.stringify(DAY_CLOCK)});
@@ -294,7 +286,9 @@ const FLOWS = {
 
 const DAY_END_MS = 30_000;
 const layoutCheck = (b, check) => {
-  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
+  const { status, reason } = judgeHudLayout(
+    JSON.parse(b.evaluate(hudLayoutExpression(catalogOf(b.evaluate("document.documentElement.lang"))))),
+  );
   return { check, ok: status === "completed", reason };
 };
 
@@ -433,8 +427,11 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
 const enterScenario = async (b, baseUrl, scenario) => {
   b.run("open", `${baseUrl}/lab/game?scenario=${scenario}`, "--ignore-https-errors");
   const entered = await waitFor(b, GAME_PLAYABLE, ENTRY_MS);
-  if (entered) b.evaluate(press(SHOW_LESSON));
-  for (let presses = 0; entered && presses < SKIP_PRESSES && b.evaluate(pressSkipTutorial); presses += 1)
+  if (!entered) return false;
+  const phrases = catalogOf(b.evaluate("document.documentElement.lang"));
+  b.evaluate(pressNamed(tutorial, phrases["kit.OPENING.showLesson"]));
+  const pressSkipTutorial = pressNamed(tutorial, phrases["kit.OPENING.skipTutorial"]);
+  for (let presses = 0; presses < SKIP_PRESSES && b.evaluate(pressSkipTutorial); presses += 1)
     await settle(b, PAGE_AT_REST, 10_000);
   return entered;
 };
@@ -496,6 +493,7 @@ const languageFold = (label) =>
   `[...document.querySelectorAll('[role="dialog"] button[aria-expanded]')].find(button=>button.textContent.includes(${JSON.stringify(label)}))`;
 
 async function pressLanguage(b, language) {
+  if (!(await waitFor(b, present('[role="dialog"] button[aria-expanded]'), PRESS_WAIT_MS))) return false;
   const before = b.evaluate("document.documentElement.lang");
   const fold = languageFold(catalogOf(before)["kit.SETTINGS.language"]);
   if (!(await waitFor(b, fold, PRESS_WAIT_MS))) return false;
@@ -534,22 +532,22 @@ async function proveLanguages(b, devTools, baseUrl, out, records, size) {
     b.run("open", `${baseUrl}/lab/app/first-visit/window/settings`, "--ignore-https-errors");
     record.ready = await pressLanguage(b, language);
     await recordLanguage(b, devTools, out, record, "picker");
-    if (!record.ready) break;
+    if (!record.ready) continue;
     const phrases = catalogOf(language);
-    b.evaluate(inWindow(phrases["kit.CLOSE"]));
+    const dismissed = b.evaluate(inWindow(phrases["kit.CLOSE"]));
     const closed = await settle(
       b,
       `!(${present('[role="dialog"]')}) && document.querySelector("canvas")`,
       PRESS_WAIT_MS,
     );
-    record.checks.push({ check: "launcher", ok: closed });
+    record.checks.push({ check: "launcher", ok: dismissed && closed });
     await recordLanguage(b, devTools, out, record, "home");
     const entered = await enterScenario(b, baseUrl, "match-chat");
     record.checks.push({
       check: "match keeps the selected language",
       ok: entered && b.evaluate("document.documentElement.lang") === language,
     });
-    if (!entered) break;
+    if (!entered) continue;
     await settle(b, PAGE_AT_REST, 15000);
     record.checks.push(layoutCheck(b, "match layout"));
     await recordLanguage(b, devTools, out, record, "match");
@@ -558,7 +556,7 @@ async function proveLanguages(b, devTools, baseUrl, out, records, size) {
       await settle(b, PAGE_AT_REST);
       b.evaluate(pressNamed("button", phrases["kit.SETTINGS"]));
     }
-    const opened = await pressLanguage(b, language);
+    const opened = (await pressLanguage(b, language === "en" ? "ja" : "en")) && (await pressLanguage(b, language));
     record.checks.push({ check: "in-match Settings", ok: opened });
     await recordLanguage(b, devTools, out, record, "settings");
     b.run("open", "about:blank");

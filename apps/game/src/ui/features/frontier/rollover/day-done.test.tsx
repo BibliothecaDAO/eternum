@@ -382,8 +382,8 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
     resourceName(ResourcesIds.Labor, true),
     expect.stringMatching(/^\+/),
     words.essence,
-    words.dayShare.playFree.toUpperCase(),
-    window.location.host.toUpperCase(),
+    words.dayShare.playFree,
+    window.location.host,
   ]);
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 

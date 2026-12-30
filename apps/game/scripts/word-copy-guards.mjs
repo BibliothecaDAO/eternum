@@ -1,4 +1,3 @@
-import { nativeFactModels } from "../../../contracts/l3/world-native/schema/client.gen.ts";
 import { readFileSync } from "node:fs";
 
 export const SHORT_WORD_COPY_RULE = "words/no-short-copied-phrase";
@@ -104,11 +103,14 @@ const noEmDash = {
   },
 };
 
-function isModelIdentifier(node, text) {
-  if (!Object.hasOwn(nativeFactModels, text)) return false;
+function isModelIdentifier(node) {
   const parent = node.parent;
   if (parent.type === "BinaryExpression") return parent.left.name === "model";
-  if (parent.type === "CallExpression") return ["rowInGameSyncScope", "fact"].includes(parent.callee.name);
+  if (parent.type === "CallExpression")
+    return (
+      (parent.callee.name === "rowInGameSyncScope" && parent.arguments[0] === node) ||
+      (parent.callee.name === "fact" && parent.arguments[1] === node)
+    );
   return (
     parent.type === "ArrayExpression" &&
     parent.parent.type === "ForOfStatement" &&
@@ -142,7 +144,7 @@ const copiedPhraseRule = ({ short }) => ({
     const copies = (text) =>
       short ? copiesAPhrase(PHRASES, text) && !copiesAPhrase(LONG_PHRASES, text) : copiesAPhrase(LONG_PHRASES, text);
     const check = (node, text) => {
-      if (copies(text) && isChecked(node) && !isModelIdentifier(node, text)) context.report({ node, messageId: COPY });
+      if (copies(text) && isChecked(node) && !isModelIdentifier(node)) context.report({ node, messageId: COPY });
     };
     return {
       CallExpression(node) {

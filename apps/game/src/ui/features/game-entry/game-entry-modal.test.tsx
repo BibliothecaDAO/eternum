@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { canonicalRealm, getBlockTimestamp } from "@bibliothecadao/eternum";
 import { IdentityRequestError } from "@realms-world/identity";
-import { aspectName, aspects, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { stoodAt } from "@/testing/stood-at";
+import { message, aspectName, aspects, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 
 vi.setConfig({ testTimeout: 30_000 });

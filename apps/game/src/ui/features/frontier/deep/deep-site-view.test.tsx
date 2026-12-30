@@ -2,7 +2,7 @@ import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
-import { ActionRefusedError } from "@bibliothecadao/types";
+import { message, ActionRefusedError } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
