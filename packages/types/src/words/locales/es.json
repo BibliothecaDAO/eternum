@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Si crees que eliminamos una cuenta por error, escríbenos:",
   "prereg.data.heading": "Datos que guardamos",
   "prereg.data.body": "Para revisar las participaciones usamos la fecha de prerregistro, tus misiones diarias, los amigos que entraron por tu enlace y tu correo, navegador y dispositivo.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "La Tienda está cerrada hasta que abra la temporada.",
+  "kit.WALLET.switchWallet": "Cambiar desde Controller",
+  "kit.WALLET.controllerMove": "Controller ya no es compatible. Elige una nueva billetera y mueve tus tokens y NFT.",
+  "kit.WALLET.controllerPayout": "Controller ya no es compatible. Los premios seguirán llegando aquí hasta que la reemplaces.",
+  "kit.WALLET.controllerShop": "Controller ya no es compatible. Paga con otra billetera.",
+  "kit.WALLET.controllerRefused": "Controller ya no es compatible. Usa otra billetera.",
+  "kit.WALLET.controllerAssets": "Mover desde Controller",
+  "kit.WALLET.controllerDestination": "Copia la dirección de tu nueva billetera y pégala en {host}.",
+  "kit.WALLET.controllerNFTs": "Si tienes NFT, vincula una billetera Starknet. La billetera Realms no puede enviar NFT.",
+  "kit.WALLET.controllerTokens": "Envía solo tokens. La billetera Realms no puede enviar NFT.",
+  "kit.WALLET.migrate": "Abrir {host}",
+  "kit.WALLET.changePayout": "Cambiar billetera"
 }

@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Jika kamu merasa akunmu dihapus karena kesalahan, hubungi kami:",
   "prereg.data.heading": "Data yang kami simpan",
   "prereg.data.body": "Untuk memeriksa peserta, kami menggunakan waktu pra-daftarmu, misi harianmu, teman yang bergabung lewat tautanmu, serta alamat email, browser, dan perangkatmu.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "Toko ditutup hingga musim dibuka.",
+  "kit.WALLET.switchWallet": "Beralih dari Controller",
+  "kit.WALLET.controllerMove": "Controller tidak lagi didukung. Pilih dompet baru, lalu pindahkan token dan NFT milikmu.",
+  "kit.WALLET.controllerPayout": "Controller tidak lagi didukung. Hadiah tetap dikirim ke sini hingga kamu menggantinya.",
+  "kit.WALLET.controllerShop": "Controller tidak lagi didukung. Bayar dengan dompet lain.",
+  "kit.WALLET.controllerRefused": "Controller tidak lagi didukung. Gunakan dompet lain.",
+  "kit.WALLET.controllerAssets": "Pindah dari Controller",
+  "kit.WALLET.controllerDestination": "Salin alamat dompet barumu, lalu tempel di {host}.",
+  "kit.WALLET.controllerNFTs": "Jika kamu punya NFT, tautkan dompet Starknet. Dompet Realms tidak bisa mengirim NFT keluar.",
+  "kit.WALLET.controllerTokens": "Kirim token saja. Dompet Realms tidak bisa mengirim NFT keluar.",
+  "kit.WALLET.migrate": "Buka {host}",
+  "kit.WALLET.changePayout": "Ganti dompet"
 }

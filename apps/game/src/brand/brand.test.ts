@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { aspects } from "@bibliothecadao/types";
 import { ASPECT_HEX, FONT_FACES, FONTS, languageFace, HUD_COLORS, SHELL_COLORS } from "@/tokens";
-import { AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { AGE_LOCKUP, LANGUAGE_FLAGS, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
 import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
 import DISPLAY_FONT from "./display-font.gen.json";
@@ -148,6 +148,12 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
       ]),
     );
     expect(ASPECT_HEX).toEqual(byId);
+  });
+
+  it("serves a distinct flag per language and the Union Jack for English", () => {
+    const flags = Object.values(LANGUAGE_FLAGS).map((url) => readFileSync(publicFile(url), "utf8"));
+    expect(new Set(flags).size).toBe(flags.length);
+    expect(readFileSync(publicFile(LANGUAGE_FLAGS.en), "utf8")).toContain('id="flag-icons-gb"');
   });
 
   it("serves every face and mark it names", () => {

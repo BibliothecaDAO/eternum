@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Bir hesabın yanlışlıkla silindiğini düşünüyorsan bize yaz:",
   "prereg.data.heading": "Sakladığımız veriler",
   "prereg.data.body": "Katılımları kontrol etmek için ön kayıt zamanını, günlük görevlerini, bağlantınla katılan arkadaşları ve e-posta adresini, tarayıcını ve cihazını kullanırız.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "Mağaza, sezon açılana kadar kapalıdır.",
+  "kit.WALLET.switchWallet": "Controller'dan geçiş yap",
+  "kit.WALLET.controllerMove": "Controller artık desteklenmiyor. Yeni bir cüzdan seç, ardından tokenlerini ve NFT'lerini taşı.",
+  "kit.WALLET.controllerPayout": "Controller artık desteklenmiyor. Değiştirene kadar ödüller buraya gelmeye devam eder.",
+  "kit.WALLET.controllerShop": "Controller artık desteklenmiyor. Başka bir cüzdanla öde.",
+  "kit.WALLET.controllerRefused": "Controller artık desteklenmiyor. Başka bir cüzdan kullan.",
+  "kit.WALLET.controllerAssets": "Controller'dan taşı",
+  "kit.WALLET.controllerDestination": "Yeni cüzdan adresini kopyala, ardından {host} adresine yapıştır.",
+  "kit.WALLET.controllerNFTs": "NFT'lerin varsa bir Starknet cüzdanı bağla. Realms cüzdanı NFT gönderemez.",
+  "kit.WALLET.controllerTokens": "Yalnızca token gönder. Realms cüzdanı NFT gönderemez.",
+  "kit.WALLET.migrate": "{host} aç",
+  "kit.WALLET.changePayout": "Cüzdan değiştir"
 }

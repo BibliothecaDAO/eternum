@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "계정이 잘못 제외되었다고 생각하시면 아래로 문의하세요:",
   "prereg.data.heading": "보관하는 정보",
   "prereg.data.body": "응모 자격 확인을 위해 사전 등록 시각, 일일 퀘스트 기록, 내 링크로 합류한 친구 정보, 이메일 주소, 브라우저 및 기기 정보를 사용합니다.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "시즌이 열릴 때까지 상점이 닫혀 있습니다.",
+  "kit.WALLET.switchWallet": "Controller에서 전환",
+  "kit.WALLET.controllerMove": "Controller는 더 이상 지원되지 않습니다. 새 지갑을 선택한 뒤 토큰과 NFT를 옮기세요.",
+  "kit.WALLET.controllerPayout": "Controller는 더 이상 지원되지 않습니다. 교체 전까지 보상은 계속 이 지갑으로 지급됩니다.",
+  "kit.WALLET.controllerShop": "Controller는 더 이상 지원되지 않습니다. 다른 지갑으로 결제하세요.",
+  "kit.WALLET.controllerRefused": "Controller는 더 이상 지원되지 않습니다. 다른 지갑을 사용하세요.",
+  "kit.WALLET.controllerAssets": "Controller에서 자산 이전",
+  "kit.WALLET.controllerDestination": "새 지갑 주소를 복사한 뒤 {host}에 붙여넣으세요.",
+  "kit.WALLET.controllerNFTs": "NFT를 보유 중이라면 Starknet 지갑을 연결하세요. Realms 지갑에서는 NFT를 전송할 수 없습니다.",
+  "kit.WALLET.controllerTokens": "토큰만 전송하세요. Realms 지갑에서는 NFT를 전송할 수 없습니다.",
+  "kit.WALLET.migrate": "{host} 열기",
+  "kit.WALLET.changePayout": "지갑 변경"
 }

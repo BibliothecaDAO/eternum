@@ -25,7 +25,7 @@ export const AGE_LOCKUP = {
 } as const;
 
 export const LANGUAGE_FLAGS = {
-  en: "/images/flags/us.svg",
+  en: "/images/flags/gb.svg",
   "zh-Hans": "/images/flags/cn.svg",
   ja: "/images/flags/jp.svg",
   ko: "/images/flags/kr.svg",

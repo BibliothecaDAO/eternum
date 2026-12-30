@@ -3104,5 +3104,18 @@
   "prereg.questions.body": "Если считаете, что аккаунт удалён по ошибке, напишите нам:",
   "prereg.data.heading": "Какие данные мы храним",
   "prereg.data.body": "Для проверки заявок мы используем время предрегистрации, выполненные ежедневные задания, друзей, пришедших по вашей ссылке, а также адрес почты, браузер и устройство.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "Магазин закрыт до открытия сезона.",
+  "kit.WALLET.switchWallet": "Перейти с Controller",
+  "kit.WALLET.controllerMove": "Controller больше не поддерживается. Выберите новый кошелёк, затем перенесите токены и NFT.",
+  "kit.WALLET.controllerPayout": "Controller больше не поддерживается. Призы продолжат приходить сюда, пока вы не замените кошелёк.",
+  "kit.WALLET.controllerShop": "Controller больше не поддерживается. Оплатите другим кошельком.",
+  "kit.WALLET.controllerRefused": "Controller больше не поддерживается. Используйте другой кошелёк.",
+  "kit.WALLET.controllerAssets": "Перенести с Controller",
+  "kit.WALLET.controllerDestination": "Скопируйте адрес нового кошелька и вставьте его на {host}.",
+  "kit.WALLET.controllerNFTs": "Если у вас есть NFT, привяжите кошелёк Starknet. Кошелёк Realms не может отправлять NFT.",
+  "kit.WALLET.controllerTokens": "Отправляйте только токены. Кошелёк Realms не может отправлять NFT.",
+  "kit.WALLET.migrate": "Открыть {host}",
+  "kit.WALLET.changePayout": "Сменить кошелёк"
 }

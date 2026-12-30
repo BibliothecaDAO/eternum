@@ -570,7 +570,7 @@ export const LEGAL_TEXTS: Readonly<Record<LegalPage, LegalText>> = {
   },
   credits: {
     title: originalMessage("kit.FOOTER.credits"),
-    updated: "Oct 2026",
+    updated: "Dec 2026",
     sections: CREDITS,
   },
   "account-delete": {

@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "If you think we removed an account by mistake, write to us:",
   "prereg.data.heading": "Data we keep",
   "prereg.data.body": "To check entries we use the time you pre-registered, your daily quests, the friends who joined through your link, and your email address, browser and device.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "The Shop is closed until the season opens.",
+  "kit.WALLET.switchWallet": "Switch from Controller",
+  "kit.WALLET.controllerMove": "Controller is no longer supported. Choose a new wallet, then move your tokens and NFTs.",
+  "kit.WALLET.controllerPayout": "Controller is no longer supported. Prizes still go here until you replace it.",
+  "kit.WALLET.controllerShop": "Controller is no longer supported. Pay with another wallet.",
+  "kit.WALLET.controllerRefused": "Controller is no longer supported. Use another wallet.",
+  "kit.WALLET.controllerAssets": "Move from Controller",
+  "kit.WALLET.controllerDestination": "Copy your new wallet address, then paste it on {host}.",
+  "kit.WALLET.controllerNFTs": "If you have NFTs, link a Starknet wallet. The Realms wallet cannot send NFTs out.",
+  "kit.WALLET.controllerTokens": "Send tokens only. The Realms wallet cannot send NFTs out.",
+  "kit.WALLET.migrate": "Open {host}",
+  "kit.WALLET.changePayout": "Change wallet"
 }

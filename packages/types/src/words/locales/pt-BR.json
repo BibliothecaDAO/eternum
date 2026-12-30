@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Se achar que removemos uma conta por engano, escreva para nós:",
   "prereg.data.heading": "Dados que guardamos",
   "prereg.data.body": "Para conferir as inscrições, usamos o horário do seu pré-registro, suas missões diárias, os amigos que entraram pelo seu link, e seu e-mail, navegador e dispositivo.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "A Loja fica fechada até a temporada abrir.",
+  "kit.WALLET.switchWallet": "Sair do Controller",
+  "kit.WALLET.controllerMove": "O Controller não é mais suportado. Escolha uma nova carteira e transfira seus tokens e NFTs.",
+  "kit.WALLET.controllerPayout": "O Controller não é mais suportado. Os prêmios ainda vão para cá até você trocá-lo.",
+  "kit.WALLET.controllerShop": "O Controller não é mais suportado. Pague com outra carteira.",
+  "kit.WALLET.controllerRefused": "O Controller não é mais suportado. Use outra carteira.",
+  "kit.WALLET.controllerAssets": "Mover do Controller",
+  "kit.WALLET.controllerDestination": "Copie o endereço da nova carteira e cole em {host}.",
+  "kit.WALLET.controllerNFTs": "Se você tem NFTs, vincule uma carteira Starknet. A carteira Realms não envia NFTs.",
+  "kit.WALLET.controllerTokens": "Envie apenas tokens. A carteira Realms não envia NFTs.",
+  "kit.WALLET.migrate": "Abrir {host}",
+  "kit.WALLET.changePayout": "Trocar carteira"
 }

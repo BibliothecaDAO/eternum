@@ -172,6 +172,8 @@ export const PLACE_BAR = {
   inOrder: [...BAR_SIDES.before, "home", ...BAR_SIDES.after],
 } as const;
 export type PlaceDoorName = (typeof BAR_SIDES)[keyof typeof BAR_SIDES][number];
+export const CONTROLLER_MIGRATION_HOST = "controller.realms.party";
+
 function makeWords() {
   const COUNT_WORDS = {
     army: { one: message("kit.COUNT.army.one"), ...otherForms("kit.COUNT.army.other") },
@@ -1935,6 +1937,7 @@ function makeWords() {
       items: message("kit.SHOP.tabs.items"),
     },
     giftsHeading: message("kit.SHOP.giftsHeading"),
+    untilOpening: message("kit.SHOP.untilOpening"),
     opensOn: (startsAt: number) => message("kit.SHOP.opensOn", { startsAt: formatDate(startsAt) }),
     saveBadge: (percent: number) => message("kit.SHOP.saveBadge", { percent: formatExact(percent) }),
     items: SHOP_ITEM_WORDS,
@@ -2162,6 +2165,7 @@ function makeWords() {
   const INVALID_REALM_NUMBER = message("kit.INVALID_REALM_NUMBER");
   const CREATE_YOUR_REALM = message("kit.CREATE_YOUR_REALM");
   const HOME_STEP_WORDS = {
+    wonder: (name: string) => message("kit.HOME_STEP.wonder", { wonder: COSMETICS_WORDS.states.wonder, name }),
     gameName: (gameId: number) => message("kit.HOME_STEP.gameName", { gameId }),
     settleAnother: message("kit.HOME_STEP.settleAnother"),
     title: CREATE_YOUR_REALM,
@@ -2512,6 +2516,18 @@ function makeWords() {
     braavos: message("kit.WALLET.braavos"),
     bramble: message("kit.WALLET.bramble"),
     controller: message("kit.WALLET.controller"),
+    migrationSite: CONTROLLER_MIGRATION_HOST,
+    switchWallet: message("kit.WALLET.switchWallet"),
+    controllerMove: message("kit.WALLET.controllerMove"),
+    controllerPayout: message("kit.WALLET.controllerPayout"),
+    controllerShop: message("kit.WALLET.controllerShop"),
+    controllerRefused: message("kit.WALLET.controllerRefused"),
+    controllerAssets: message("kit.WALLET.controllerAssets"),
+    controllerDestination: message("kit.WALLET.controllerDestination", { host: CONTROLLER_MIGRATION_HOST }),
+    controllerNFTs: message("kit.WALLET.controllerNFTs"),
+    controllerTokens: message("kit.WALLET.controllerTokens"),
+    migrate: message("kit.WALLET.migrate", { host: CONTROLLER_MIGRATION_HOST }),
+    changePayout: message("kit.WALLET.changePayout"),
     extension: message("kit.WALLET.extension"),
     getWallet: (name: string) => message("kit.WALLET.getWallet", { name }),
     brambleLine: message("kit.WALLET.brambleLine"),

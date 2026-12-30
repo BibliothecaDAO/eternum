@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Nếu bạn cho rằng chúng tôi xóa nhầm tài khoản, hãy liên hệ:",
   "prereg.data.heading": "Dữ liệu lưu giữ",
   "prereg.data.body": "Để kiểm tra lượt tham gia, chúng tôi dùng thời điểm bạn đăng ký sớm, nhiệm vụ hằng ngày, danh sách bạn bè tham gia qua liên kết của bạn, cùng địa chỉ email, trình duyệt và thiết bị.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "Cửa hàng đóng cho đến khi mùa mở.",
+  "kit.WALLET.switchWallet": "Chuyển khỏi Controller",
+  "kit.WALLET.controllerMove": "Controller không còn được hỗ trợ. Chọn ví mới rồi chuyển token và NFT của bạn sang.",
+  "kit.WALLET.controllerPayout": "Controller không còn được hỗ trợ. Phần thưởng vẫn gửi về đây cho đến khi bạn thay ví.",
+  "kit.WALLET.controllerShop": "Controller không còn được hỗ trợ. Hãy thanh toán bằng ví khác.",
+  "kit.WALLET.controllerRefused": "Controller không còn được hỗ trợ. Hãy dùng ví khác.",
+  "kit.WALLET.controllerAssets": "Chuyển từ Controller",
+  "kit.WALLET.controllerDestination": "Chép địa chỉ ví mới, rồi dán vào {host}.",
+  "kit.WALLET.controllerNFTs": "Nếu bạn có NFT, hãy liên kết Ví Starknet. Ví Realms không thể gửi NFT đi.",
+  "kit.WALLET.controllerTokens": "Chỉ gửi token. Ví Realms không thể gửi NFT đi.",
+  "kit.WALLET.migrate": "Mở {host}",
+  "kit.WALLET.changePayout": "Đổi ví"
 }

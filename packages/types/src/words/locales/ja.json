@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "アカウントが誤って除外されたとお考えの場合は、こちらまでご連絡ください：",
   "prereg.data.heading": "保持するデータ",
   "prereg.data.body": "応募確認のため、事前登録日時、デイリークエスト達成状況、招待リンク経由で参加した友達、メールアドレス、ブラウザ、端末情報を使用します。",
-  "prereg.prizeLevel": "{level}：{prizes}"
+  "prereg.prizeLevel": "{level}：{prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}：{name}",
+  "kit.SHOP.untilOpening": "ショップはシーズン開始まで閉鎖中です。",
+  "kit.WALLET.switchWallet": "Controller から切替",
+  "kit.WALLET.controllerMove": "Controller はサポートを終了しました。新しいウォレットを選び、トークンと NFT を移動してください。",
+  "kit.WALLET.controllerPayout": "Controller はサポートを終了しました。変更するまで賞金はこのウォレットに届きます。",
+  "kit.WALLET.controllerShop": "Controller はサポートを終了しました。別のウォレットでお支払いください。",
+  "kit.WALLET.controllerRefused": "Controller はサポートを終了しました。別のウォレットを使用してください。",
+  "kit.WALLET.controllerAssets": "Controller から移動",
+  "kit.WALLET.controllerDestination": "新しいウォレットアドレスをコピーし、{host} に貼り付けてください。",
+  "kit.WALLET.controllerNFTs": "NFT をお持ちの場合は Starknet ウォレットを連携してください。Realms ウォレットからは NFT を送出できません。",
+  "kit.WALLET.controllerTokens": "トークンのみ送信してください。Realms ウォレットからは NFT を送出できません。",
+  "kit.WALLET.migrate": "{host} を開く",
+  "kit.WALLET.changePayout": "ウォレット変更"
 }

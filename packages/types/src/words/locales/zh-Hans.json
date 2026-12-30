@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "如果你认为账号被误删，请联系我们：",
   "prereg.data.heading": "我们保留的数据",
   "prereg.data.body": "为核验参与资格，我们会记录你的预注册时间、每日任务完成情况、通过你链接加入的好友，以及你的邮箱地址、浏览器和设备信息。",
-  "prereg.prizeLevel": "{level}：{prizes}"
+  "prereg.prizeLevel": "{level}：{prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}：{name}",
+  "kit.SHOP.untilOpening": "商店在赛季开启前暂未开放。",
+  "kit.WALLET.switchWallet": "从 Controller 切换",
+  "kit.WALLET.controllerMove": "Controller 已不再支持。请选择新钱包，并转出你的代币和 NFT。",
+  "kit.WALLET.controllerPayout": "Controller 已不再支持。在你更换之前，奖品仍会发放至此。",
+  "kit.WALLET.controllerShop": "Controller 已不再支持。请使用其他钱包支付。",
+  "kit.WALLET.controllerRefused": "Controller 已不再支持。请使用其他钱包。",
+  "kit.WALLET.controllerAssets": "从 Controller 转出",
+  "kit.WALLET.controllerDestination": "复制你的新钱包地址，然后粘贴到 {host}。",
+  "kit.WALLET.controllerNFTs": "如果你持有 NFT，请绑定 Starknet 钱包。Realms 钱包无法转出 NFT。",
+  "kit.WALLET.controllerTokens": "仅限发送代币。Realms 钱包无法转出 NFT。",
+  "kit.WALLET.migrate": "打开 {host}",
+  "kit.WALLET.changePayout": "更换钱包"
 }

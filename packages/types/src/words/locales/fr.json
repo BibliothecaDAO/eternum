@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Si vous pensez que nous avons retiré un compte par erreur, écrivez-nous :",
   "prereg.data.heading": "Données conservées",
   "prereg.data.body": "Pour vérifier les participations, nous utilisons la date de préinscription, vos quêtes quotidiennes, les amis ayant rejoint via votre lien, ainsi que votre adresse e-mail, votre navigateur et votre appareil.",
-  "prereg.prizeLevel": "{level} : {prizes}"
+  "prereg.prizeLevel": "{level} : {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder} : {name}",
+  "kit.SHOP.untilOpening": "La boutique est fermée jusqu'à l'ouverture de la saison.",
+  "kit.WALLET.switchWallet": "Quitter Controller",
+  "kit.WALLET.controllerMove": "Controller n'est plus pris en charge. Choisissez un nouveau portefeuille, puis transférez vos jetons et NFT.",
+  "kit.WALLET.controllerPayout": "Controller n'est plus pris en charge. Les prix arrivent encore ici tant que vous ne le remplacez pas.",
+  "kit.WALLET.controllerShop": "Controller n'est plus pris en charge. Payez avec un autre portefeuille.",
+  "kit.WALLET.controllerRefused": "Controller n'est plus pris en charge. Utilisez un autre portefeuille.",
+  "kit.WALLET.controllerAssets": "Transférer depuis Controller",
+  "kit.WALLET.controllerDestination": "Copiez l'adresse de votre nouveau portefeuille, puis collez-la sur {host}.",
+  "kit.WALLET.controllerNFTs": "Si vous possédez des NFT, liez un portefeuille Starknet. Le portefeuille Realms ne peut pas envoyer de NFT.",
+  "kit.WALLET.controllerTokens": "Envoyez des jetons uniquement. Le portefeuille Realms ne peut pas envoyer de NFT.",
+  "kit.WALLET.migrate": "Ouvrir {host}",
+  "kit.WALLET.changePayout": "Changer de portefeuille"
 }

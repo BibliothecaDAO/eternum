@@ -2934,5 +2934,18 @@
   "prereg.questions.body": "Wenn du glaubst, ein Konto wurde irrtümlich entfernt, schreib uns:",
   "prereg.data.heading": "Gespeicherte Daten",
   "prereg.data.body": "Zur Prüfung der Teilnahmen nutzen wir den Zeitpunkt deiner Voranmeldung, deine Tagesquests, die über deinen Link beigetretenen Freunde sowie deine E-Mail-Adresse, deinen Browser und dein Gerät.",
-  "prereg.prizeLevel": "{level}: {prizes}"
+  "prereg.prizeLevel": "{level}: {prizes}",
+  "kit.HOME_STEP.wonder": "{wonder}: {name}",
+  "kit.SHOP.untilOpening": "Der Shop bleibt bis zum Saisonstart geschlossen.",
+  "kit.WALLET.switchWallet": "Von Controller wechseln",
+  "kit.WALLET.controllerMove": "Controller wird nicht mehr unterstützt. Wähle ein neues Wallet und verschiebe dann deine Token und NFTs.",
+  "kit.WALLET.controllerPayout": "Controller wird nicht mehr unterstützt. Preise gehen weiter hierhin, bis du es ersetzt.",
+  "kit.WALLET.controllerShop": "Controller wird nicht mehr unterstützt. Zahle mit einem anderen Wallet.",
+  "kit.WALLET.controllerRefused": "Controller wird nicht mehr unterstützt. Nutze ein anderes Wallet.",
+  "kit.WALLET.controllerAssets": "Von Controller verschieben",
+  "kit.WALLET.controllerDestination": "Kopiere deine neue Wallet-Adresse und füge sie auf {host} ein.",
+  "kit.WALLET.controllerNFTs": "Wenn du NFTs hast, verknüpfe ein Starknet-Wallet. Das Realms-Wallet kann keine NFTs versenden.",
+  "kit.WALLET.controllerTokens": "Sende nur Token. Das Realms-Wallet kann keine NFTs versenden.",
+  "kit.WALLET.migrate": "{host} öffnen",
+  "kit.WALLET.changePayout": "Wallet wechseln"
 }
