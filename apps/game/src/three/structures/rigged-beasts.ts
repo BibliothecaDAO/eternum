@@ -4,6 +4,7 @@ import type { VillagePet } from "../terrain/village-lanes";
 import { beastOfModel, type StructureType, TroopType, type ID } from "@bibliothecadao/types";
 import {
   AnimationMixer,
+  Bone,
   Group,
   LoopOnce,
   LoopRepeat,
@@ -356,16 +357,21 @@ function boundEveryPose(unplacedRoot: Object3D, reach: Readonly<Sphere>): void {
   });
 }
 
-function prepareRiggedBeastRoot(root: Object3D, castShadow: boolean): void {
-  root.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
+function prepareBeastBranch(node: Object3D, castShadow: boolean): boolean {
+  let bonesOnly = node instanceof Bone;
+  for (const child of node.children) {
+    if (!prepareBeastBranch(child, castShadow)) bonesOnly = false;
+  }
+  if (bonesOnly) node.visible = false;
+  if (node instanceof Mesh) {
     node.castShadow = castShadow;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials as Material[]) {
       material.transparent = false;
       material.depthWrite = true;
     }
-  });
+  }
+  return bonesOnly;
 }
 
 function resolveLayerMaterials(template: GLTF, layer: BeastLayer): Map<Material, Material> {
@@ -447,7 +453,7 @@ export class RiggedBeastActor {
     this.spec = RIGGED_BEAST_SPECS[species];
     this.root = SkeletonUtils.clone(template.scene);
     this.motion = new FightMotion(this.root);
-    prepareRiggedBeastRoot(this.root, options.castShadow ?? false);
+    prepareBeastBranch(this.root, options.castShadow ?? false);
     boundEveryPose(this.root, riggedBeastReach(this.spec));
     this.root.traverse((node) => {
       if (node instanceof Mesh) this.baseMaterials.set(node, node.material);
@@ -816,7 +822,7 @@ export class RiggedBeastLayer {
         const template = cached ?? { gltf, ready: new Set<ReturnType<typeof beastProgram>>() };
         if (!cached) {
           this.attackEffects();
-          prepareRiggedBeastRoot(gltf.scene, false);
+          prepareBeastBranch(gltf.scene, false);
           this.templates.set(species, template);
         }
         await this.compileTemplateLayer(gltf, depth);
