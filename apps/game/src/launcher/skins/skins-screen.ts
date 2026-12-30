@@ -34,7 +34,7 @@ interface SkinsFacts {
 
 interface SkinsLinks {
   linkWallet: () => void;
-  keepClear: (height: number, right: number) => void;
+  keepClear: (height: number, leftInset: number) => void;
   open: (path: string) => void;
 }
 
@@ -124,17 +124,19 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
       worn && { ...column([image(iconUrl("check"), line.icon + 2)]), offset: [picture - line.icon - 4, 0] as const },
       !isHeld && {
-        ...badge({ iconUrl: iconUrl("lock"), size: "large", face: "outlined" }),
-        offset: [picture - 22, 0] as const,
+        ...badge({ iconUrl: iconUrl("lock"), size: compact ? "regular" : "large", face: "outlined" }),
+        offset: [picture - (compact ? 18 : 24), 0] as const,
       },
     ],
     { width: picture, height: picture },
   );
   const captionWidth = width - 8 - (compact ? picture : 0);
+  const title = compact ? { ...TYPE.labelStrong, size: 12, line: 14 } : TYPE.labelStrong;
+  const lines = compact ? 2 : 1;
   const caption = column(
     [
-      text(name, TYPE.labelStrong, TONE.ink, { lines: 1, align: "center", width: captionWidth, shrink: true }),
-      stateLine(skin, captionWidth, compact ? FINGER_PRESS - TYPE.labelStrong.line : line.height[section], screen),
+      text(name, title, TONE.ink, { lines, align: "center", width: captionWidth, shrink: true }),
+      stateLine(skin, captionWidth, compact ? height - title.line * lines : line.height[section], screen),
     ],
     { width: captionWidth, align: "center" },
   );
@@ -335,9 +337,9 @@ const wardrobe = (
         ],
   });
   const top = room.foot - heightWithin(whole, width);
-  const right = beside ? width + placeMeasures(screen.phone).side : 0;
-  links.keepClear(screen.height - (beside ? room.foot : top) + OVER_PANEL, right);
-  return { ...whole, offset: [beside ? screen.width - right : (screen.width - width) / 2, top] };
+  const leftInset = beside ? width + placeMeasures(screen.phone).side : 0;
+  links.keepClear(screen.height - (beside ? room.foot : top) + OVER_PANEL, leftInset);
+  return { ...whole, offset: [beside ? placeMeasures(screen.phone).side : (screen.width - width) / 2, top] };
 };
 
 const atTheCastle = (facts: SkinsFacts, links: SkinsLinks, screen: PlaceScreen, room: PlaceRoom): UiChildren => {

@@ -30,7 +30,7 @@ export interface HomePlace extends Place {
   skinsPose(screen: PlaceScreen): Pose;
   turn(across: number): void;
   faceFront(): void;
-  keepClear(height: number, right: number): void;
+  keepClear(height: number, leftInset: number): void;
   under(x: number, y: number, screen: PlaceScreen): SkinsSight | null;
   light(sight: SkinsSight | null): void;
   point(sight: SkinsSight | null): void;
@@ -59,7 +59,7 @@ export async function standWardrobe(
   const { castle: castleGround, frame, heightAt } = stand;
   const { at: castleAt, size: castleSize, orderWithoutRealm } = stand.castleStand;
   type Castle = ReturnType<typeof createStructureModel>;
-  const framed = { castleHeight: 0, castleZ: castleAt[1], keptClear: 0, right: 0 };
+  const framed = { castleHeight: 0, castleZ: castleAt[1], keptClear: 0, leftInset: 0 };
   const shownFrame = { ...framed };
   const { troops, dress } = await standSoldiers(compile, stand);
   let standing: Castle | null = null;
@@ -155,9 +155,9 @@ export async function standWardrobe(
       walk = isUnseen || isStill ? null : { from, since: performance.now() };
       sight = next;
     },
-    keepClear(height, right) {
-      if (framed.keptClear === 0 || isUnseen || right !== shownFrame.right) shownFrame.keptClear = height;
-      shownFrame.right = right;
+    keepClear(height, leftInset) {
+      if (framed.keptClear === 0 || isUnseen || leftInset !== shownFrame.leftInset) shownFrame.keptClear = height;
+      shownFrame.leftInset = leftInset;
       framed.keptClear = height;
     },
     turn(across) {
