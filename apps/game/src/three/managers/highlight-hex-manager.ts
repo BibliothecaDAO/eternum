@@ -3,13 +3,12 @@ import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
 import { HexGeometryPool } from "@/three/utils/hex-geometry-pool";
-import { orderAtlas } from "../order-marks";
-import type { OrderHighlight } from "../scenes/lesson-highlights";
-import { ActionType } from "@bibliothecadao/eternum";
+import { CameraView } from "../scenes/camera-view";
+import { type ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
 import type { GhostEffect } from "@/three/managers/building-ghost";
 import type { HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Scene, TextureLoader, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
 import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
@@ -18,6 +17,33 @@ import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
 import { PlotEdgeLayer } from "./plot-edge-layer";
 import { ReachEdgeLayer, type PlotMark, type ReachMark } from "./reach-edge-layer";
 
+const ORDER_LIGHT = {
+  [CameraView.Close]: {
+    reach: 0.88,
+    endpoint: 0.52,
+    frontier: 0.7,
+    routeOpacity: 0.18,
+    endpointOpacity: 0.21,
+    frontierOpacity: 0.28,
+  },
+  [CameraView.Medium]: {
+    reach: 0.92,
+    endpoint: 0.56,
+    frontier: 0.74,
+    routeOpacity: 0.2,
+    endpointOpacity: 0.24,
+    frontierOpacity: 0.32,
+  },
+  [CameraView.Far]: {
+    reach: 0.98,
+    endpoint: 0.62,
+    frontier: 0.84,
+    routeOpacity: 0.26,
+    endpointOpacity: 0.3,
+    frontierOpacity: 0.4,
+  },
+} satisfies Record<CameraView, object>;
+const WHITE = new Color(0xffffff);
 const LESSON_LIGHT = { opacity: 0.6, scale: 0.88 };
 const ROLLED_IN_TILES = 120;
 const ROLL_IN_SECONDS = 0.35;
@@ -28,19 +54,17 @@ interface PlateCopy {
   z: number;
   scale: number;
   color: Color;
-  mark?: number;
 }
 
 interface HighlightRenderLayer {
   mesh: Mesh;
   material: MeshBasicMaterial;
-  targetScale: number;
   /** How far above its hex's ground the layer lies. */
   lift: number;
   copies: PlateCopy[];
 }
 
-type IsEntering = (descriptor: OrderHighlight) => boolean;
+type IsEntering = (descriptor: ActionHighlightDescriptor) => boolean;
 
 const sameOptionalHex = (
   left: { col: number; row: number } | null,
@@ -48,18 +72,15 @@ const sameOptionalHex = (
 ): boolean => left === right || (left !== null && right !== null && left.col === right.col && left.row === right.row);
 
 /** Whether a drawn hex would be drawn the same way: same layers, colour and scale. */
-const looksTheSame = (drawn: OrderHighlight | undefined, next: OrderHighlight): boolean =>
-  drawn !== undefined && drawn.actionType === next.actionType && drawn.suggested === next.suggested;
+const looksTheSame = (drawn: ActionHighlightDescriptor | undefined, next: ActionHighlightDescriptor): boolean =>
+  drawn !== undefined && drawn.actionType === next.actionType && drawn.via === next.via;
 
-const fillsTile = ({ actionType }: OrderHighlight): boolean => actionType !== ActionType.Help;
+const fillsTile = ({ actionType }: ActionHighlightDescriptor): boolean => actionType !== ActionType.Help;
 
-const orderMark = (action: ActionType) => {
-  if (action === ActionType.Move) return orderAtlas.move;
-  if (action === ActionType.Explore) return orderAtlas.explore;
-  return orderAtlas.fill;
-};
-
-const isAlreadyDrawn = (descriptors: OrderHighlight[], drawn: ReadonlyMap<string, OrderHighlight>): boolean =>
+const isAlreadyDrawn = (
+  descriptors: ActionHighlightDescriptor[],
+  drawn: ReadonlyMap<string, ActionHighlightDescriptor>,
+): boolean =>
   descriptors.length === drawn.size &&
   descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor.hex)), descriptor));
 
@@ -72,32 +93,28 @@ const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, rende
   return mesh;
 };
 
-const paintCopies = (geometry: BufferGeometry, copies: readonly PlateCopy[], plate: BufferGeometry): void => {
-  const shape = plate.getAttribute("position");
-  const colors = new Float32Array(copies.length * shape.count * 3);
-  const uv = new Float32Array(copies.length * shape.count * 2);
-  copies.forEach(({ color, mark = orderAtlas.fill }, copy) => {
-    for (let vertex = 0; vertex < shape.count; vertex++) {
-      const index = copy * shape.count + vertex;
-      color.toArray(colors, index * 3);
-      uv[index * 2] = (mark + (1 + shape.getX(vertex)) / 2) / orderAtlas.columns;
-      uv[index * 2 + 1] = (1 + shape.getY(vertex)) / 2;
-    }
+const paintCopies = (geometry: BufferGeometry, copies: readonly PlateCopy[], verticesPerCopy: number): void => {
+  const colors = new Float32Array(copies.length * verticesPerCopy * 3);
+  copies.forEach(({ color }, copy) => {
+    for (let vertex = 0; vertex < verticesPerCopy; vertex++)
+      color.toArray(colors, (copy * verticesPerCopy + vertex) * 3);
   });
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
-  geometry.setAttribute("uv", new BufferAttribute(uv, 2));
 };
 
 export class HighlightHexManager {
   private readonly plate: BufferGeometry;
-  private reachLayer: HighlightRenderLayer;
+  private light = ORDER_LIGHT[CameraView.Medium];
+  private readonly reachLayer: HighlightRenderLayer;
+  private readonly endpointLayer: HighlightRenderLayer;
+  private readonly frontierLayer: HighlightRenderLayer;
   private teachLayer: HighlightRenderLayer;
   private readonly reachEdges: ReachEdgeLayer;
   private readonly landEdges: LandEdgeLayer;
   private readonly plotEdges: PlotEdgeLayer;
   private hexGeometryPool: HexGeometryPool;
   private highlightTimeline: gsap.core.Timeline | null = null;
-  private drawnDescriptors: OrderHighlight[] = [];
+  private drawnDescriptors: ActionHighlightDescriptor[] = [];
   private helpedPlots: readonly HexPosition[] = [];
   private teachHex: HexPosition | null = null;
   private markedPlots: { hexes: readonly HexPosition[]; mark: PlotMark } = { hexes: [], mark: "free_plot" };
@@ -120,21 +137,13 @@ export class HighlightHexManager {
     this.plate = this.hexGeometryPool.getGeometry("highlight");
     hexGeometryDebugger.trackSharedGeometryUsage();
 
-    this.reachLayer = this.createLayer({
-      color: 0xffffff,
-      opacity: 1,
-      renderOrder: 5,
-      targetScale: 0.98,
-      lift: 0.03,
-    });
-    this.reachLayer.material.map = new TextureLoader().load(orderAtlas.url);
+    this.reachLayer = this.createLayer({ opacity: this.light.routeOpacity, renderOrder: 5, lift: 0.03 });
+    this.endpointLayer = this.createLayer({ opacity: this.light.endpointOpacity, renderOrder: 6, lift: 0.04 });
+    this.frontierLayer = this.createLayer({ opacity: this.light.frontierOpacity, renderOrder: 7, lift: 0.05 });
     this.teachLayer = this.createLayer({
-      color: 0xffffff,
       opacity: LESSON_LIGHT.opacity,
       renderOrder: 8,
-      targetScale: LESSON_LIGHT.scale,
       lift: 0.035,
-      toneMapped: false,
     });
 
     this.reachEdges = new ReachEdgeLayer(scene, terrain);
@@ -142,19 +151,11 @@ export class HighlightHexManager {
     this.plotEdges = new PlotEdgeLayer(scene, terrain);
   }
 
-  private createLayer(config: {
-    color: number;
-    opacity: number;
-    renderOrder: number;
-    targetScale: number;
-    lift: number;
-    toneMapped?: boolean;
-  }): HighlightRenderLayer {
+  private createLayer(config: { opacity: number; renderOrder: number; lift: number }): HighlightRenderLayer {
     const material = new MeshBasicMaterial({
       ...FLAT_EFFECT,
-      color: config.color,
       opacity: config.opacity,
-      toneMapped: config.toneMapped ?? false,
+      toneMapped: false,
       vertexColors: true,
     });
     hexGeometryDebugger.trackMaterialClone();
@@ -165,7 +166,6 @@ export class HighlightHexManager {
     return {
       mesh,
       material,
-      targetScale: config.targetScale,
       lift: config.lift,
       copies: [],
     };
@@ -175,7 +175,7 @@ export class HighlightHexManager {
    * Draws the given hexes. Hexes already drawn stay where they are and only new ones roll in, so republishing an
    * unchanged set (a new block, a zoom band) changes nothing on screen.
    */
-  highlightHexes(descriptors: OrderHighlight[], landEdges: readonly LandEdgeHex[] = []) {
+  highlightHexes(descriptors: ActionHighlightDescriptor[], landEdges: readonly LandEdgeHex[] = []) {
     this.landEdges.draw(landEdges);
     const next = descriptors;
     const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor.hex), descriptor]));
@@ -217,7 +217,7 @@ export class HighlightHexManager {
     }
     const { x, z } = this.space.positionForHex(lit);
     const color = new Color(HIGHLIGHT_LAYER_PALETTES.lesson_plot.routeColor);
-    this.drapeLayer(this.teachLayer, [{ x, z, scale: this.teachLayer.targetScale, color }]);
+    this.drapeLayer(this.teachLayer, [{ x, z, scale: LESSON_LIGHT.scale, color }]);
   }
 
   private litTeachHex(): HexPosition | null {
@@ -230,8 +230,8 @@ export class HighlightHexManager {
     const marked = (hexes: readonly HexPosition[], mark: ReachMark) =>
       hexes.map((hex) => ({ ...this.space.positionForHex(hex), mark }));
     this.reachEdges.draw([
-      ...this.drawnDescriptors.flatMap(({ hex, actionType, suggested }) =>
-        suggested || orderMark(actionType) === orderAtlas.fill ? marked([hex], actionType) : [],
+      ...this.drawnDescriptors.flatMap(({ hex, actionType }) =>
+        actionType === ActionType.Move || actionType === ActionType.Explore ? [] : marked([hex], actionType),
       ),
       ...marked(this.helpedPlots, "helped_plot"),
       ...marked(this.markedPlots.hexes, this.markedPlots.mark),
@@ -239,40 +239,65 @@ export class HighlightHexManager {
     ]);
   }
 
-  private drawLayers(descriptors: OrderHighlight[], isEntering: IsEntering): void {
+  setCameraView(view: CameraView): void {
+    const light = ORDER_LIGHT[view];
+    if (this.light === light) return;
+    this.light = light;
+    if (this.drawnDescriptors.length) this.drawLayers(this.drawnDescriptors, () => false);
+  }
+
+  updatePulse(): void {
+    if (!this.reachLayer.copies.length) return;
+    const pulse = Math.abs(Math.sin(performance.now() / 500)) / 16;
+    this.reachLayer.material.opacity = this.light.routeOpacity + pulse * 1.25;
+    this.endpointLayer.material.opacity = this.light.endpointOpacity + pulse * 1.5;
+    this.frontierLayer.material.opacity = this.light.frontierOpacity + pulse * 1.8;
+  }
+
+  private drawLayers(descriptors: ActionHighlightDescriptor[], isEntering: IsEntering): void {
     this.drawnDescriptors = descriptors;
     this.highlightTimeline?.kill();
     this.highlightTimeline = null;
-    this.resetLayer(this.reachLayer);
     this.renderTeachHex();
 
     const filled = descriptors.filter(fillsTile);
-    if (filled.length === 0) {
-      return;
-    }
-
+    const moves = filled.filter(({ actionType, via }) => actionType === ActionType.Move && !via);
+    const explores = filled.filter(({ actionType, via }) => actionType === ActionType.Explore && !via);
     const timeline = gsap.timeline();
     this.populateLayer(this.reachLayer, filled, timeline, isEntering, {
-      getColor: ({ actionType }) => {
-        const palette = resolveHighlightLayerPalette(actionType);
-        return new Color(orderMark(actionType) === orderAtlas.fill ? palette.routeColor : palette.endpointColor);
-      },
-      getScale: () => this.reachLayer.targetScale,
+      getColor: ({ actionType, via }) =>
+        new Color(resolveHighlightLayerPalette(actionType).routeColor).multiplyScalar(
+          via === "shared" ? 0.55 : via ? 0.62 : 0.78,
+        ),
+      getScale: ({ via }) => this.light.reach + (via === "shared" ? -0.04 : via ? 0 : 0.06),
     });
+    this.populateLayer(this.endpointLayer, moves, timeline, isEntering, {
+      getColor: () => new Color(HIGHLIGHT_LAYER_PALETTES.move.endpointColor).lerp(WHITE, 0.12),
+      getScale: () => this.light.endpoint,
+    });
+    this.populateLayer(this.frontierLayer, explores, timeline, isEntering, {
+      getColor: () => new Color(HIGHLIGHT_LAYER_PALETTES.explore.endpointColor),
+      getScale: () => this.light.frontier,
+    });
+    this.updatePulse();
     this.highlightTimeline = timeline;
   }
 
   /** Writes a layer's instances: a hex already drawn sits at its full scale, a new one rolls in after the new ones before it. */
   private populateLayer(
     layer: HighlightRenderLayer,
-    descriptors: OrderHighlight[],
+    descriptors: ActionHighlightDescriptor[],
     timeline: gsap.core.Timeline,
     isEntering: IsEntering,
     style: {
-      getColor: (descriptor: OrderHighlight) => Color;
-      getScale: (descriptor: OrderHighlight) => number;
+      getColor: (descriptor: ActionHighlightDescriptor) => Color;
+      getScale: (descriptor: ActionHighlightDescriptor) => number;
     },
   ): void {
+    if (!descriptors.length) {
+      this.resetLayer(layer);
+      return;
+    }
     let rolling = 0;
     const rollsIn = descriptors.map((descriptor) => {
       const rolls = isEntering(descriptor) && rolling < ROLLED_IN_TILES;
@@ -283,7 +308,7 @@ export class HighlightHexManager {
     const copies = descriptors.map((descriptor, index) => {
       const { x, z } = this.space.positionForHex(descriptor.hex);
       const scale = rollsIn[index] ? this.rolloutConfig.initialScale : style.getScale(descriptor);
-      return { x, z, scale, color: style.getColor(descriptor), mark: orderMark(descriptor.actionType) };
+      return { x, z, scale, color: style.getColor(descriptor) };
     });
     this.drapeLayer(layer, copies);
 
@@ -308,7 +333,7 @@ export class HighlightHexManager {
 
   private buildLayerGeometry(copies: readonly PlateCopy[], lift: number): BufferGeometry {
     const geometry = layOnGround(this.plate, copies, this.terrain, lift);
-    paintCopies(geometry, copies, this.plate);
+    paintCopies(geometry, copies, this.plate.getAttribute("position").count);
     return geometry;
   }
 
@@ -327,6 +352,8 @@ export class HighlightHexManager {
   getDebugState() {
     const layers = {
       reach: this.reachLayer,
+      endpoint: this.endpointLayer,
+      frontier: this.frontierLayer,
       teach: this.teachLayer,
     };
     return {
@@ -378,11 +405,10 @@ export class HighlightHexManager {
     this.highlightTimeline?.kill();
     this.highlightTimeline = null;
     this.reachEdges.dispose();
-    [this.reachLayer, this.teachLayer].forEach((layer) => {
+    [this.reachLayer, this.endpointLayer, this.frontierLayer, this.teachLayer].forEach((layer) => {
       if (layer.mesh.parent) {
         layer.mesh.parent.remove(layer.mesh);
       }
-      layer.material.map?.dispose();
       layer.material.dispose();
       layer.mesh.geometry.dispose();
     });

@@ -24,8 +24,8 @@ const drawn = (tiles: ReachTile[]) => {
 
 it("edges a reach round its outside alone: two tiles side by side share no line between them", () => {
   const { layer, points } = drawn([
-    { x: 0, z: 0, mark: ActionType.Move },
-    { x: EAST, z: 0, mark: ActionType.Move },
+    { x: 0, z: 0, mark: ActionType.Attack },
+    { x: EAST, z: 0, mark: ActionType.Attack },
   ]);
   expect(layer.sideCount()).toBe(10);
   expect(nonEmpty(points).filter(({ x, z }) => Math.abs(x - EAST / 2) < 0.1 && Math.abs(z) < 0.3)).toEqual([]);
@@ -33,12 +33,9 @@ it("edges a reach round its outside alone: two tiles side by side share no line 
   expect(layer.sideCount()).toBe(0);
 });
 
-it("keeps an attack apart from the tiles to walk on with its own colour all round it", () => {
-  const { layer, points } = drawn([
-    { x: 0, z: 0, mark: ActionType.Move },
-    { x: EAST, z: 0, mark: ActionType.Attack },
-  ]);
-  expect(layer.sideCount()).toBe(11);
+it("draws six red sides around a single attack", () => {
+  const { layer, points } = drawn([{ x: EAST, z: 0, mark: ActionType.Attack }]);
+  expect(layer.sideCount()).toBe(6);
   const red = points.filter(({ colour }) => colour === HIGHLIGHT_LAYER_PALETTES.attack.routeColor);
   expect(red).toHaveLength(24);
   expect(nonEmpty(red).filter(({ x }) => x < EAST / 2)).toEqual([]);

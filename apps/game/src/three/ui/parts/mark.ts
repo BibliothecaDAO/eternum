@@ -20,8 +20,7 @@ import {
 } from "../ui-node";
 import { tileOutline } from "../ui-tile-pen";
 import { badgeOf, type BadgeOptions } from "./badge";
-import { cssOf } from "./drawn";
-import { drawnUrl } from "../../utils/drawn-url";
+import { cssOf, drawnUrl } from "./drawn";
 import { hexagon } from "./hexagon";
 import { overSceneOf } from "./over-scene";
 

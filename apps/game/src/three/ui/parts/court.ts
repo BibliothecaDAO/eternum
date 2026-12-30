@@ -1,4 +1,4 @@
-import { drawnUrl } from "../../utils/drawn-url";
+import { drawnUrl } from "./drawn";
 
 const banner = (top: string, edge: string, rim: number) =>
   drawnUrl(

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { orderAtlas } from "../order-marks";
+import { CameraView } from "../scenes/camera-view";
 import kitLook from "@/three/constants/kit/look.json";
 import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
@@ -128,23 +128,25 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.98"]);
   });
 
-  it("marks every destination and outlines only the suggested Explore and the supported army", () => {
-    const near = { ...step(1, 0), suggested: true };
-    const far = step(3, 0);
+  it("lights travel destinations inside their routes and outlines only the supported army", () => {
     const move = step(4, 0, "Move");
     const help = step(9, 0, "Help");
-    const { scene, manager } = select([near, far, move, help]);
+    const { manager } = select([step(1, 0), step(3, 0), move, help]);
     expect(drawnHexes(manager)).toEqual(["1,0@0.98", "3,0@0.98", "4,0@0.98"]);
-    expect(manager.getDebugState().reachEdgeSides).toBe(12);
-    const mesh = scene.children.find(
-      (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.renderOrder === 5,
-    )!;
-    const uv = mesh.geometry.getAttribute("uv");
-    const columns = [0, 1, 2].map((at) => Math.floor(uv.getX((at * uv.count) / 3) * orderAtlas.columns));
-    expect(columns).toEqual([orderAtlas.explore, orderAtlas.explore, orderAtlas.move]);
-    manager.highlightHexes([step(1, 0), far, move, help] as never);
+    expect(drawnHexes(manager, "frontier")).toEqual(["1,0@0.74", "3,0@0.74"]);
+    expect(drawnHexes(manager, "endpoint")).toEqual(["4,0@0.56"]);
     expect(manager.getDebugState().reachEdgeSides).toBe(6);
-    expect(drawnHexes(manager)).toEqual(["1,0@0.98", "3,0@0.98", "4,0@0.98"]);
+    manager.setCameraView(CameraView.Close);
+    expect(drawnHexes(manager, "frontier")).toEqual(["1,0@0.70", "3,0@0.70"]);
+    expect(drawnHexes(manager, "endpoint")).toEqual(["4,0@0.52"]);
+    manager.setCameraView(CameraView.Far);
+    expect(drawnHexes(manager, "frontier")).toEqual(["1,0@0.84", "3,0@0.84"]);
+    expect(drawnHexes(manager, "endpoint")).toEqual(["4,0@0.62"]);
+    manager.highlightHexes([{ ...move, via: "shared" }] as never);
+    expect(drawnHexes(manager)).toEqual(["4,0@0.94"]);
+    expect(drawnHexes(manager, "endpoint")).toEqual([]);
+    expect(drawnHexes(manager, "frontier")).toEqual([]);
+    expect(manager.getDebugState().reachEdgeSides).toBe(0);
   });
 
   it("clears every hex when the selection ends", () => {

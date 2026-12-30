@@ -334,7 +334,7 @@ import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import { type OrderTip, orderFood, orderTip, type Short } from "@/ui/features/frontier/hud/order-tip";
 import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
-import { lessonHighlights, needsReframing } from "./lesson-highlights";
+import { lessonGuidance, needsReframing } from "./lesson-highlights";
 import { followLessonOnMap, lessonShownOnMap, type MapLesson } from "./worldmap-lesson-request";
 import { openMapArea } from "@/three/utils/labels/hud-clearance";
 import { lineSizeOnPage, type PlacedLine, PointerOrderTip } from "./worldmap-order-tip";
@@ -1651,6 +1651,7 @@ export default class WorldmapScene extends WarpTravel {
     this.addCameraViewListener((view: CameraView) => {
       runWithFrameWorkOwner("zoom:interaction-overlays", () => {
         this.interactiveHexManager.setCameraView(view);
+        this.highlightHexManager.setCameraView(view);
       });
       runWithFrameWorkOwner("zoom:worldmap-shadows", () => {
         this.configureWorldmapShadows();
@@ -3999,15 +4000,14 @@ export default class WorldmapScene extends WarpTravel {
     });
 
     const paths = actionPaths.getPaths();
-    const highlightedHexes = lessonHighlights(actionPaths.getHighlightDescriptors(), lessonShownOnMap(), (hex) =>
+    const highlightedHexes = actionPaths.getHighlightDescriptors();
+    const guidance = lessonGuidance(highlightedHexes, lessonShownOnMap(), (hex) =>
       isNearHome(
         this.game.store.require("SettlementRules", { game_id: configManager.getActiveGameId() }),
         contractHexOf(hex),
       ),
     );
 
-    const suggestions = highlightedHexes.filter((order) => order.suggested);
-    const guidance = suggestions.length ? suggestions : highlightedHexes;
     this.litHexes = guidance.map(({ hex }) => hex);
     publishMapSelection({
       litExplores: () =>
@@ -7736,6 +7736,7 @@ export default class WorldmapScene extends WarpTravel {
       this.fxManager.update(deltaTime, this.camera);
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
+      this.highlightHexManager.updatePulse();
     }
     if (!this.cameraOwnedByFlight) this.updateCameraTargetHexThrottled?.();
     this.runPendingHoverLabelRecoveryFrame();

@@ -3,18 +3,14 @@ import type { HexPosition } from "@bibliothecadao/types";
 import type { MapLesson } from "./worldmap-lesson-request";
 import type { ScreenArea } from "@/three/utils/labels/hud-clearance";
 
-export type OrderHighlight = ActionHighlightDescriptor & { suggested?: true };
-
-export const lessonHighlights = (
+export const lessonGuidance = (
   descriptors: ActionHighlightDescriptor[],
   lesson: MapLesson | null,
   isNearHome: (hex: HexPosition) => boolean,
-): OrderHighlight[] => {
+): ActionHighlightDescriptor[] => {
   if (lesson?.kind !== "explore") return descriptors;
-  return descriptors.map((order) => {
-    if (order.actionType === ActionType.Explore && isNearHome(order.hex)) return { ...order, suggested: true };
-    return order;
-  });
+  const nearHome = descriptors.filter(({ actionType, hex }) => actionType === ActionType.Explore && isNearHome(hex));
+  return nearHome.length > 0 ? nearHome : descriptors;
 };
 
 export const needsReframing = (lit: { x: number; y: number }[], open: ScreenArea): boolean =>

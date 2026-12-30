@@ -2,8 +2,7 @@ import { MARKER_SHAPES } from "@/tokens";
 
 import type { UiLook } from "../ui-look";
 import { image, stack, type UiBox, type UiColor } from "../ui-node";
-import { cssOf } from "./drawn";
-import { drawnUrl } from "../../utils/drawn-url";
+import { cssOf, drawnUrl } from "./drawn";
 import { hexagon } from "./hexagon";
 
 const DRAWN_AT = 15;

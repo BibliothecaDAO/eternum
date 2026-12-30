@@ -2,12 +2,12 @@ import { FLAT_EFFECT } from "../materials/effect-sides";
 import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
-import { ActionType } from "@bibliothecadao/eternum";
+import type { ActionType } from "@bibliothecadao/eternum";
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, type Scene } from "three";
 import { resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
 
 export type PlotMark = "free_plot" | "helped_plot" | "picked_plot" | "lesson_plot";
-export type ReachMark = ActionType | PlotMark;
+export type ReachMark = Exclude<ActionType, ActionType.Move | ActionType.Explore> | PlotMark;
 
 export interface ReachTile {
   x: number;
@@ -58,7 +58,7 @@ const edgedSidesOf = (tile: ReachTile, reach: ReadonlyMap<string, ReachMark>): b
     const beside = reach.get(placeKey(tile.x + x, tile.z + z));
     if (beside === undefined) return true;
     if (isPlot(tile.mark) && isPlot(beside)) return drawsSharedLine(tile.mark, beside, side);
-    return tile.mark !== ActionType.Move && beside !== tile.mark;
+    return beside !== tile.mark;
   });
 
 const innerCorner = (sides: readonly boolean[], corner: number, otherSide: number, inward: number): Corner =>

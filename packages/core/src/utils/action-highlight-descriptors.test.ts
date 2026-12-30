@@ -50,6 +50,16 @@ describe("resolveActionHighlightDescriptors", () => {
       { hex: beside, actionType: ActionType.Move },
       { hex: beyond, actionType: ActionType.Move },
     ];
+    expect(resolveActionHighlightDescriptors([through], 100)).toEqual([
+      { hex: { col: 1, row: 0 }, actionType: ActionType.Move, via: "single" },
+      { hex: { col: 2, row: 0 }, actionType: ActionType.Move },
+    ]);
+    const fork = [...through.slice(0, 2), { hex: { col: 101, row: 101 }, actionType: ActionType.Explore }];
+    expect(resolveActionHighlightDescriptors([through, fork], 100)).toEqual([
+      { hex: { col: 1, row: 0 }, actionType: ActionType.Move, via: "shared" },
+      { hex: { col: 2, row: 0 }, actionType: ActionType.Move },
+      { hex: { col: 1, row: 1 }, actionType: ActionType.Explore },
+    ]);
     const attack = [
       { hex: origin, actionType: ActionType.Move },
       { hex: beside, actionType: ActionType.Attack },

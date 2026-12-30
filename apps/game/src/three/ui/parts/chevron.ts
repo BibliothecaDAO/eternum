@@ -1,7 +1,6 @@
 import type { UiLook } from "../ui-look";
 import { image, type UiColor, type UiImage } from "../ui-node";
-import { cssOf } from "./drawn";
-import { drawnUrl } from "../../utils/drawn-url";
+import { cssOf, drawnUrl } from "./drawn";
 
 export const CHEVRON_SIDE = 22;
 const POINTS = {

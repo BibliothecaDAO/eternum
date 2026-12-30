@@ -456,7 +456,7 @@ export const siteVerbFoot = (
     actions: [
       onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: iconUrl("realm") }),
       verb.kind === "move"
-        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: compactMarkUrl("move") })
+        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: iconUrl("move") })
         : attackButton(verb, look, lost),
     ],
   };

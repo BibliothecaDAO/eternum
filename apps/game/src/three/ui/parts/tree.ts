@@ -1,8 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { heightWithin } from "../ui-layout";
 import { column, image, stack, type UiBox, type UiColor, type UiNode, type UiPaint, withAlpha } from "../ui-node";
-import { cssOf } from "./drawn";
-import { drawnUrl } from "../../utils/drawn-url";
+import { cssOf, drawnUrl } from "./drawn";
 
 type LinkState = "done" | "ready" | "locked";
 
