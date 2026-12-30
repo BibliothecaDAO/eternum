@@ -1,4 +1,3 @@
-import { nearestPlot } from "@bibliothecadao/eternum";
 import { paddocks } from "../structures/paddock";
 import { onSide, rims } from "../structures/plot-rim";
 import { latticeToWorld } from "../utils/hex-lattice";
@@ -115,9 +114,6 @@ function walkableGround(
       for (let j = 1; j < 8; j++) stamp(mix(a, b, j / 8), water ? 0.72 : 0.81, water ? WATER : 0);
     }
   }
-  const occupied = new Set([...buildings, ...wild].map((cell) => index(point(cell))));
-  const timber = nearestPlot(board.filter((cell) => !occupied.has(index(point(cell)))));
-  if (timber) stamp(point(timber), 0.7, 0);
   for (const cell of [...buildings, ...wild]) stamp(point(cell), 0.8, 0);
   for (const plot of wild) {
     if (plot.category !== BuildingType.Garden) continue;

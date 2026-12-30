@@ -89,16 +89,13 @@ export class WorldWords {
     this.shown.view.invalidate();
   }
 
-  follow(camera: Camera, moving = false, pulsing = false): void {
+  follow(camera: Camera, moving = false): void {
     const refresh = this.changed || (this.moving && !moving);
     this.moving = moving;
     if (this.changed) this.show();
     if (this.words.size === 0) return;
     camera.updateMatrixWorld();
-    if (!this.moveAnchors(camera) && !refresh) {
-      if (pulsing) this.shown.view.invalidate();
-      return;
-    }
+    if (!this.moveAnchors(camera) && !refresh) return;
     if (refresh || !moving) this.obstacles = undefined;
     this.columns = hudRectsLabelsClear();
     this.shown.view.invalidate();

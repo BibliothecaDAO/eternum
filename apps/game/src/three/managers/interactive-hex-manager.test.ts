@@ -7,9 +7,7 @@ import { InteractiveHexManager } from "./interactive-hex-manager";
 import { BiomeType } from "@bibliothecadao/types";
 import { setWorldOrigin } from "../world-origin";
 import { WORLD_HEX_SPACE } from "../utils/utils";
-import { plotLookOn } from "./worldmap-interaction-palette";
-
-const GRASS = plotLookOn(BiomeType.Grassland);
+import { requireBiomeColor } from "./biome-colors";
 
 const slopedGround = (rise: number): TerrainSurface => ({
   sampleSurface: (x, z) => ({ biome: null, height: rise * (x + 2 * z), normal: [0, 1, 0] as const }),
@@ -27,13 +25,36 @@ const bandOf = (scene: THREE.Scene) =>
 const drawnPlot = (ground: TerrainSurface) => {
   const scene = new THREE.Scene();
   const manager = new InteractiveHexManager(scene, ground, AT_ORIGIN as never);
-  manager.applyPlotLook(GRASS);
+  manager.applyPlotLook(BiomeType.Grassland);
   manager.addHex({ col: 0, row: 0 });
   manager.renderAllHexes();
   return { scene, manager };
 };
 
 describe("a buildable hex's band", () => {
+  it("contrasts with every ground tone and keeps its shape across patches of snow", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const luminance = ({ r, g, b }: THREE.Color) => r * 0.2126 + g * 0.7152 + b * 0.0722 + 0.05;
+    const contrast = (one: THREE.Color, other: THREE.Color) => {
+      const ratio = luminance(one) / luminance(other);
+      return Math.max(ratio, 1 / ratio);
+    };
+    const faint = [];
+    const snow = new THREE.Color(requireBiomeColor(BiomeType.Snow));
+    for (const biome of Object.values(BiomeType)) {
+      manager.applyPlotLook(biome);
+      manager.renderAllHexes();
+      const colors = bandOf(scene)!.getAttribute("color");
+      const edge = colors.count - 1;
+      const ground = new THREE.Color(requireBiomeColor(biome));
+      const over = (base: THREE.Color, i: number) =>
+        base.clone().lerp(new THREE.Color(colors.getX(i), colors.getY(i), colors.getZ(i)), colors.getW(i));
+      if (contrast(over(ground, edge), ground) < 2 || contrast(over(snow, edge), over(snow, 0)) < 1.6)
+        faint.push(biome);
+    }
+    expect(faint).toEqual([]);
+  });
+
   it("expands the same open plot mark to its boundary only while placing", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));
     const radius = () => {
@@ -41,13 +62,16 @@ describe("a buildable hex's band", () => {
       band.computeBoundingSphere();
       return band.boundingSphere!.radius;
     };
-    expect(radius()).toBeCloseTo(0.17);
-    manager.applyPlotLook(GRASS, true);
+    const color = bandOf(scene)!.getAttribute("color");
+    expect(color.getW(0)).toBeCloseTo(0.55);
+    expect(color.getW(color.count - 1)).toBeCloseTo(0.95);
+    expect(radius()).toBeCloseTo(0.32);
+    manager.applyPlotLook(BiomeType.Grassland, true);
     manager.renderAllHexes();
     expect(radius()).toBeCloseTo(0.965);
-    manager.applyPlotLook(GRASS);
+    manager.applyPlotLook(BiomeType.Grassland);
     manager.renderAllHexes();
-    expect(radius()).toBeCloseTo(0.17);
+    expect(radius()).toBeCloseTo(0.32);
   });
   it("leaves a plot a building stands on bare, still a plot to tap, and draws it again once the building goes", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));

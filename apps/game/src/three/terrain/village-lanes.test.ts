@@ -6,7 +6,8 @@ import { VillageWalkers } from "./village-walkers";
 import { FLAT_TERRAIN_SURFACE } from "./terrain-surface";
 import { seededRandom } from "../utils/seeded-random";
 import { nonEmpty } from "@/testing/non-empty";
-import { BuildingType, RealmLevels } from "@bibliothecadao/types";
+import { buildableRadius } from "@bibliothecadao/eternum";
+import { BuildingType, RealmLevels, REALM_LEVELS } from "@bibliothecadao/types";
 import gsap from "gsap";
 import { expect, it, vi } from "vitest";
 import { createHexceptionVillage, getLocalHexDisk } from "../scenes/hexception-terrain";
@@ -14,6 +15,49 @@ import { TERRAIN_HEX_CORNER_OFFSETS } from "./terrain-coordinates";
 import { TerrainVillageMap } from "./terrain-village-map";
 import { cornerKey, FOOT_WIDTH } from "./village-lanes";
 import { latticeToWorld } from "../utils/hex-lattice";
+
+it.each([...REALM_LEVELS.keys()])(
+  "leaves every open plot centre clear of stationary villagers at Castle level %i",
+  (level) => {
+    const castle = { col: 0, row: 0 };
+    const boardRadius = buildableRadius(level);
+    const village = createHexceptionVillage({
+      castle,
+      boardRadius,
+      built: [],
+      paved: [castle],
+      wild: [],
+      paving: level,
+    });
+    const scene = new Scene();
+    const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+    people.update(village, { realmId: 7, cart: false, plots: [] }, boardRadius);
+    const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+    const pose = new Matrix4();
+    const plots = getLocalHexDisk(castle, boardRadius)
+      .slice(1)
+      .map(({ col, row }) => latticeToWorld(col, row));
+    let visible = 0;
+    const occupied = new Set<{ x: number; z: number }>();
+    for (let i = 0; i < 50; i++) {
+      people.step(0.2);
+      people.setReducedMotion(true);
+      for (let slot = 0; slot < shadows.count; slot++) {
+        shadows.getMatrixAt(slot, pose);
+        if (pose.elements[13] < 0) continue;
+        visible++;
+        for (const at of plots) {
+          if (Math.hypot(pose.elements[12] - at.x, pose.elements[14] - at.z) < 0.3) occupied.add(at);
+        }
+      }
+      people.setReducedMotion(false);
+    }
+    people.dispose();
+    expect([...occupied]).toEqual([]);
+    expect(visible).toBeGreaterThan(0);
+    expect(village.gateDoor.links.length).toBeGreaterThan(0);
+  },
+);
 
 it("connects the gate and each door once without circling the plots", () => {
   const castle = { col: 0, row: 0 };

@@ -24,7 +24,6 @@ const board = () => {
     highlights: [FAR, NEAR, MIDDLE],
     pinnedPlots: [],
     storeUnsubscribes: [],
-    newRingRadius: null,
     isEntered: false,
     buildings: [],
     structureStage: 0,

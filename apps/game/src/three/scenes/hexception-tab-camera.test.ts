@@ -160,7 +160,7 @@ it("restores Build on returning to the same Realm and opens its plot", async () 
   }
 });
 
-it("keeps the ring on the front plot when an equally close side plot is off the phone", async () => {
+it("keeps the Build target on the front plot when an equally close side plot is off the phone", async () => {
   const { openMatchPage } = await import("@/testing/match-page");
   const { drawInterfaceFrame } = await import("@/testing/drawn-frame");
   const { WorldWords } = await import("../world-words");

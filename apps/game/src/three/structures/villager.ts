@@ -2,8 +2,6 @@ import { BoxGeometry, CylinderGeometry, OctahedronGeometry, SphereGeometry, Tetr
 import { appearance } from "../utils/appearance";
 import { combineParts, piece, type KitPart } from "./realm-kit-primitives";
 
-export const builderOffset = { x: -0.3, z: 0.08 } as const;
-
 const leather = "#603424",
   oak = "#8d4a22",
   straw = "#f5b247",
@@ -13,12 +11,7 @@ const leather = "#603424",
 type Person = ReturnType<typeof appearance>;
 type Tool = Person["tool"] | "cart";
 
-export function villager(
-  realm: number,
-  index: number,
-  close: boolean,
-  task: "sit" | "cart" | "hammer" | "walk" = "walk",
-) {
+export function villager(realm: number, index: number, close: boolean, task: "sit" | "cart" | "walk" = "walk") {
   const person = appearance(realm, index);
   const seated = task === "sit";
   const tool = task === "walk" ? person.tool : task === "sit" ? "rod" : task;

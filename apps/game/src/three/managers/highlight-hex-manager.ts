@@ -15,7 +15,7 @@ import { layOnGround, layCopyOnGround } from "./hex-ring";
 import { HIGHLIGHT_LAYER_PALETTES, resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
 import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
 import { PlotEdgeLayer } from "./plot-edge-layer";
-import { ReachEdgeLayer, type PlotMark, type ReachMark } from "./reach-edge-layer";
+import { ReachEdgeLayer, type ReachMark } from "./reach-edge-layer";
 
 const ORDER_LIGHT = {
   [CameraView.Close]: {
@@ -117,7 +117,7 @@ export class HighlightHexManager {
   private drawnDescriptors: ActionHighlightDescriptor[] = [];
   private helpedPlots: readonly HexPosition[] = [];
   private teachHex: HexPosition | null = null;
-  private markedPlots: { hexes: readonly HexPosition[]; mark: PlotMark } = { hexes: [], mark: "free_plot" };
+  private markedPlots: readonly HexPosition[] = [];
   private readonly rolloutConfig = {
     stepDelay: 0.018,
     entryDuration: 0.18,
@@ -193,8 +193,8 @@ export class HighlightHexManager {
     this.renderTeachHex();
   }
 
-  markPlots(hexes: readonly HexPosition[], mark: PlotMark): void {
-    this.markedPlots = { hexes, mark };
+  markPlots(hexes: readonly HexPosition[]): void {
+    this.markedPlots = hexes;
     this.drawEdges();
   }
 
@@ -234,7 +234,7 @@ export class HighlightHexManager {
         actionType === ActionType.Move || actionType === ActionType.Explore ? [] : marked([hex], actionType),
       ),
       ...marked(this.helpedPlots, "helped_plot"),
-      ...marked(this.markedPlots.hexes, this.markedPlots.mark),
+      ...marked(this.markedPlots, "picked_plot"),
       ...marked(lit ? [lit] : [], "lesson_plot"),
     ]);
   }

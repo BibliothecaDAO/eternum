@@ -30,11 +30,6 @@ const TAKE_BESIDE: HighlightLayerPalette = {
   endpointColor: 0xffe49a,
 };
 
-const FREE_PLOT: HighlightLayerPalette = {
-  routeColor: 0xfff5d6,
-  endpointColor: 0xfffdf5,
-};
-
 const HELPED = new Color(LAND_EDGE_HEX.strong).getHex();
 const HELPED_PLOT: HighlightLayerPalette = { routeColor: HELPED, endpointColor: HELPED };
 
@@ -54,17 +49,17 @@ const shade = (ground: Color, toward: number, amount: number): Color => {
   return new Color().setRGB(mix(r), mix(g), mix(b), SRGBColorSpace);
 };
 
-export function plotLookOn(biome: BiomeType): PlotLook {
+export function plotLookOn(biome: BiomeType, placing = false): PlotLook {
   const ground = new Color(requireBiomeColor(biome));
   const { r, g, b } = ground.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.65;
   const toward = light ? 0 : 1;
-  const fill = shade(ground, toward, 0.3);
+  const fill = placing ? shade(ground, toward, 0.3) : shade(ground, 1 - toward, 0.65);
   const rim = shade(ground, toward, light ? 0.45 : 0.65);
   const lit = shade(ground, toward, light ? 0.6 : 0.85);
   return {
-    fill: [fill.r, fill.g, fill.b, 0.08],
-    rim: [rim.r, rim.g, rim.b, 0.28],
+    fill: [fill.r, fill.g, fill.b, placing ? 0.08 : 0.55],
+    rim: placing ? [rim.r, rim.g, rim.b, 0.28] : [lit.r, lit.g, lit.b, 0.95],
     hover: { baseColor: rim.getHex(), rimColor: lit.getHex(), intensity: 0.55, visualMode: "fill" },
   };
 }
@@ -88,7 +83,6 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     endpointColor: 0xf7bbff,
   },
   use_site: TAKE_BESIDE,
-  free_plot: FREE_PLOT,
   helped_plot: HELPED_PLOT,
   picked_plot: TAKE_BESIDE,
   create_army: {

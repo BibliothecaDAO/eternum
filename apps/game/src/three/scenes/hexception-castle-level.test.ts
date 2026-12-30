@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { realmDrawingRules } from "./realm-drawing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, RealmLevels } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { realmBuildingKitPath } from "../structures/realm-building-kit";
@@ -30,7 +30,7 @@ type Fixture = ReturnType<typeof frontierDay>;
  * castle level it was laid out for instead of drawn.
  */
 const realmView = ({ store }: Fixture) => {
-  const builds: { level: number; ringToLight: number | null }[] = [];
+  const builds: { level: number; raising: boolean }[] = [];
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store },
     state: { structureEntityId: REALM, setSelectedBuildingHex: () => {} },
@@ -40,7 +40,7 @@ const realmView = ({ store }: Fixture) => {
     activeRealmGeneration: 0,
     buildings: [],
     structureStage: 0,
-    newRingRadius: null,
+    raisingCastle: false,
     isEntered: true,
     isInitialized: true,
     destroyed: false,
@@ -61,7 +61,7 @@ const realmView = ({ store }: Fixture) => {
     inputManager: { activate: () => {} },
     tileManager: TileManager.forStructure(store, {} as never, REALM),
     gridBuilds: {
-      start: () => builds.push({ level: scene.structureStage, ringToLight: scene.newRingRadius }),
+      start: () => builds.push({ level: scene.structureStage, raising: scene.raisingCastle }),
     },
     // Entering the realm view again: the route names the realm, and the scene's presentation is already prepared.
     proceduralTerrain: { groundLights: { set: vi.fn() }, tintWhatStandsOnIt: () => {} },
@@ -133,11 +133,11 @@ it("prepares the selected realm ahead of its first press: realm 7 at its map sit
   expect(modelsFor).toEqual(pagesFor);
 });
 
-it("redraws an open realm view for a castle raised to City: its grid laid out at City, the new second ring lit", () => {
+it("redraws an open realm view for a castle raised to City: its grid laid out at City", () => {
   const fixture = frontierDay();
   view = realmView(fixture);
   raiseCastle(fixture);
-  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+  expect(view.builds).toEqual([{ level: 1, raising: true }]);
   // City's second ring fits on the phone: the camera may now pull back that far.
   expect(view.scene.controls.maxDistance).toBe(
     localCameraMaxDistance({ plotRadius: 2, aspect: 390 / 844, fovDegrees: 45 }),
@@ -151,7 +151,7 @@ it("shows a castle raised while the player was on the map once they come back to
   raiseCastle(fixture);
   expect(view.builds).toEqual([]);
   await view.scene.setup();
-  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+  expect(view.builds).toEqual([{ level: 1, raising: true }]);
 });
 
 it("leaves the grid alone when the realm's row changes but its level does not", () => {
@@ -364,16 +364,24 @@ it("turns only the changed plot and updates its lane when facing arrives alone",
   expect(builds).toEqual([]);
 });
 
-it("celebrates a completed Farm even when a Castle upgrade opens a ring in the same write", () => {
+it("celebrates a completed Farm and sweeps the paving only when the new Kingdom grid appears", () => {
   const fixture = frontierDay();
   const { store } = fixture;
+  raiseCastle(fixture);
   view = realmView(fixture);
   const { scene } = view;
+  scene.updateCastleLevel();
   const realm = store.require("Structure", { game_id: 1, entity_id: REALM });
   const col = BUILDINGS_CENTER[0] + 1;
   const row = BUILDINGS_CENTER[1];
   scene.updateBuildingHighlight = vi.fn();
-  scene.applyRealmGround = vi.fn();
+  const paving: [number, boolean][] = [];
+  scene.proceduralTerrain.present = vi.fn();
+  scene.proceduralTerrain.writeVillage = (village: { paving: number }, animate: boolean) =>
+    paving.push([village.paving, animate]);
+  scene.peopleVillage = vi.fn();
+  scene.interactiveHexManager = { renderAllHexes: vi.fn() };
+  scene.renderPlotLights = vi.fn();
   scene.reconcileBuildingInstance = vi.fn(() => "create");
   scene.playBuildingCompleteBurst = vi.fn();
   store.applyFacts([
@@ -393,7 +401,17 @@ it("celebrates a completed Farm even when a Castle upgrade opens a ring in the s
     },
   ] as never);
   expect(scene.playBuildingCompleteBurst.mock.calls).toEqual([[{ col, row }]]);
-  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+  expect(view.builds).toEqual([{ level: RealmLevels.Kingdom, raising: true }]);
+  scene.planVillage(scene.buildings);
+  scene.applyRealmGround();
+  scene.presentGrid({});
+  scene.presentGrid({});
+  expect(paving).toEqual([
+    [RealmLevels.City, false],
+    [RealmLevels.Kingdom, false],
+    [RealmLevels.Kingdom, true],
+    [RealmLevels.Kingdom, false],
+  ]);
 });
 
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {

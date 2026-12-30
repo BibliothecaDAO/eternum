@@ -82,7 +82,7 @@ const pickedPrice = (host: HTMLElement) => {
 };
 
 describe("the build sheet", () => {
-  it("stands the chosen building on the plot as a ghost, builds it there and takes the ghost away", async () => {
+  it("moves the turned preview to a second free plot and builds only there", async () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
     selectPlot(plot);
@@ -98,14 +98,16 @@ describe("the build sheet", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    act(() =>
-      root.render(
-        <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-          <DrawnSheet look={LIST_LOOK} />
-          <BuildSheet realm={realm} plot={plot} onClose={onClose} />
-        </GameProvider>,
-      ),
-    );
+    const draw = (plot: { col: number; row: number }) =>
+      act(() =>
+        root.render(
+          <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+            <DrawnSheet look={LIST_LOOK} />
+            <BuildSheet realm={realm} plot={plot} onClose={onClose} />
+          </GameProvider>,
+        ),
+      );
+    draw(plot);
     const card = (name: string) => cardIn(host, name);
     const build = () => buildButton(host);
     expect(namesIn(host, '[aria-pressed="true"]')).toEqual([]);
@@ -122,9 +124,25 @@ describe("the build sheet", () => {
     act(() => card("Farm").click());
     expect(build()).toBeDefined();
 
+    act(() => buttonSeen(host, words.turn)!.click());
+    const next = { col: 10, row: 11 };
+    act(() => {
+      for (const press of ["pointerdown", "pointerup"])
+        document.body.dispatchEvent(new MouseEvent(press, { bubbles: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => selectPlot(next));
+    draw(next);
+    expect(host.querySelector("[data-build-placing]")).not.toBeNull();
+    expect(useUIStore.getState().previewBuilding).toMatchObject({
+      type: BuildingType.ResourceWheat,
+      plots: [next],
+      facing: 1,
+    });
+    expect(placeBuildings).not.toHaveBeenCalled();
     await act(async () => build()!.click());
     expect(placeBuildings).toHaveBeenCalledWith(
-      expect.objectContaining({ structureId: 7, buildingType: BuildingType.ResourceWheat, hexes: [plot] }),
+      expect.objectContaining({ structureId: 7, buildingType: BuildingType.ResourceWheat, hexes: [next], facing: 1 }),
     );
     expect(onClose).toHaveBeenCalledOnce();
     act(() => root.unmount());
