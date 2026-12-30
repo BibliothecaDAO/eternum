@@ -602,7 +602,7 @@
   "kit.SEAL_CODE.placeholder": "{PRINTED_CODE_LENGTH} letras y dígitos",
   "kit.SEAL_CODE.redeem": "Aplicar",
   "kit.SEAL_CODE.redeeming": "Aplicando…",
-  "kit.SEAL_CODE.heldLine": "Tuyo por una temporada: el primero que ingreses.",
+  "kit.SEAL_CODE.heldLine": "Tuyo por una temporada: la primera en la que entres.",
   "kit.SEAL_CODE.boundLine": "Tuyo por esta temporada.",
   "kit.SEAL_CODE.usedFor": "Tu {sharedWords_ancientSeal_one} de {season}",
   "kit.SEAL_CODE.refused.invalid_code": "El código tiene {PRINTED_CODE_LENGTH} letras y dígitos.",

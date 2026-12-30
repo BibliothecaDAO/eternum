@@ -2664,7 +2664,7 @@
   "story.playerOf": "Quelqu'un",
   "story.describeExplorer": "Armée ({player})",
   "story.describeExplorer.2": "Armée",
-  "story.nameArmy": "{home} {value}",
+  "story.nameArmy": "{value} ({home})",
   "story.nameArmy.2": "armée",
   "story.formatResourceList": "{id} ×{formatted}",
   "story.formatCoord": "({normalized_x}, {normalized_y})",
