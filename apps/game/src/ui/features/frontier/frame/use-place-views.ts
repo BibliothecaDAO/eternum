@@ -8,11 +8,8 @@ import type { HudSurface } from "../hud/frontier-nav";
 import { useHudPlaces } from "../hud/hud-places";
 import { menuPage, type MenuTile } from "./menu-page";
 
-type Door = "research" | "season" | "shop" | "feed" | "achievements" | "settings";
-type Entry = MenuTile & { key: Door };
-
 export interface PlaceView {
-  key: Door | "chat" | "menu" | "guide" | "leave";
+  key: MenuTile["key"] | "chat" | "menu" | "guide" | "leave";
   label: string;
   spoken: string;
   count?: { value: string; label?: string };
@@ -48,32 +45,28 @@ const useEntries = ({
 }: PlacesInput) => {
   const places = useHudPlaces({ researchReady, feedUnread, chatUnread, chatOpen: surface === "chat" });
   const opens = (key: HudSurface) => () => openSurface(surface === key ? null : key);
-  const shortcuts = places.flatMap(({ key, icon, label, count, countLabel = label }): Entry[] =>
+  const tiles = places.flatMap(({ key, label, count, countLabel = label }): MenuTile[] =>
     key === "chat"
       ? []
       : [
           {
             key,
-            icon,
             label,
             badge: count === undefined ? undefined : { count: formatAmount(count), label: countLabel },
             press: opens(key),
           },
         ],
   );
-  const tiles: Entry[] = [...shortcuts];
   if (achievements)
     tiles.push({
       key: "achievements",
-      icon: "star",
       label: words.achievements.title,
       badge: newSteps > 0 ? { count: formatAmount(newSteps), label: words.achievements.newSteps(newSteps) } : undefined,
       press: opens("achievements"),
     });
-  if (shop) tiles.push({ key: "shop", icon: "shop", label: words.shop.title, press: opens("shop") });
+  if (shop) tiles.push({ key: "shop", label: words.shop.title, press: opens("shop") });
   tiles.push({
     key: "settings",
-    icon: "settings",
     label: words.settingsWord,
     badge: remind ? { count: formatAmount(1), label: words.alertSettings.reminder } : undefined,
     press: opens("settings"),

@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -107,7 +108,7 @@ const deployButton = (
 const wheatSpent = ({ now, after, paysNextTile }: WheatChange, look: HudLook): UiBox =>
   row(
     [
-      image(iconUrl("wheat"), WHEAT_SIGN),
+      image(compactMarkUrl("wheat"), WHEAT_SIGN),
       amountChange(
         {
           now,
@@ -309,7 +310,7 @@ const deployRefusal = (view: DeployScreen, look: HudLook): UiBox | undefined => 
   return notice({
     tint: "bad",
     face: "plain",
-    iconUrl: iconUrl("wheat"),
+    iconUrl: compactMarkUrl("wheat"),
     line: shortfallLine({ kind: "short", of: "wheat", held, need: perTroop, wait }),
     action: kitOf(look).button(words.getWheat, view.onGoToRealm, { size: "small" }),
   });

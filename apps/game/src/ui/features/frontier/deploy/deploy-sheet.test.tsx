@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -562,6 +563,9 @@ describe("the Deploy sheet", () => {
     typeCount(host, 30);
     expect([wheatLine(host), foot(host)]).toEqual([null, ["60 Wheat", "Deploy 30"]]);
     expect(wheatChange(host)).toEqual(["108→48", "pays"]);
+    expect(
+      picturesInFramePlace("sheet", { phone: true }).filter((url) => url === compactMarkUrl("wheat")),
+    ).toHaveLength(2);
     typeCount(host, 300);
     expect(count(host)).toBe("54");
     expect(wheatLine(host)).toEqual({ line: "Wheat for only 54 of 420 troops" });

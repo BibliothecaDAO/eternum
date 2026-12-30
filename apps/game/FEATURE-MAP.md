@@ -552,6 +552,9 @@ Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts
 (`/lab/kit/unified/frontier`, `frontier-army`), and Frontier's pages and sheets without the frame
 (`/lab/kit/hud/<state>`) on a desktop and a phone side by side.
 
+Match a deployed army’s stack of stones to the active depth. Follow the wheat symbol from stock to the Deploy balance
+and button price. Menu entries use the same symbols as the desktop rail.
+
 On a tablet in portrait, tap the stock strip beside the day banner to open **Stores**. The backing spans the resource
 and troop rows, including the first mark and last amount. Check both rows over grass with `--steps lab-stores`.
 
