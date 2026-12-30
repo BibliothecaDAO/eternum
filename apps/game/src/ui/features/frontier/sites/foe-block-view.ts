@@ -4,7 +4,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
-import { hudPortraitUrl, bannerIconUrl } from "@/ui/design-system/icon-meaning";
+import { golemPortraitUrl, bannerIconUrl } from "@/ui/design-system/icon-meaning";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { sharedWords } from "@bibliothecadao/types";
@@ -54,7 +54,7 @@ export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
       (card.defenderCategory ? sharedWords.frontierTroopNames[card.defenderCategory].other : words.troops),
     title: siteTitle(card),
     close: card.onClose,
-    artUrl: beast?.beast === "golem" ? hudPortraitUrl("golem") : bannerIconUrl(guardIconOf(card)),
+    artUrl: beast?.beast === "golem" ? golemPortraitUrl : bannerIconUrl(guardIconOf(card)),
   };
 };
 

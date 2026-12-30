@@ -9,7 +9,7 @@ import { useFallenStore } from "@/three/combat/fallen-fighters";
 import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
-import { hudPortraitUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
@@ -106,8 +106,7 @@ const armyView = (
     label: army.label,
     number: army.number,
     name: army.kind,
-    portrait: hudPortraitUrl(army.troopsFact.category),
-    icon: army.skin ? army.art : undefined,
+    icon: army.art,
     stamina,
     troops: formatAmount(army.troops),
     drain: army.drain && drainView(army.drain),

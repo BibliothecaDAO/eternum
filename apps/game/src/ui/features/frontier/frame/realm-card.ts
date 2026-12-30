@@ -1,10 +1,11 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART, storeColor } from "./frame-marks";
+import { compactMarkUrl } from "./silhouettes";
 import type { StoreFigure } from "./store-figures";
 
 const STORE_HEIGHT = 44;
@@ -154,7 +155,7 @@ const cardCell = (look: HudLook, cell: CardCell): UiBox => {
     body: [
       row(
         [
-          art(icon, 24),
+          image(compactMarkUrl(icon), 24),
           text(name, type.body, open ? tone.gold : tone.ink, { grow: 1, lines: 1, shrink: true }),
           !open &&
             cell.reading &&
@@ -190,7 +191,7 @@ const lockedRank = (look: HudLook, { need, lockedLine }: RankUpView): UiBox => {
     iconUrl: iconUrl("lock"),
     label: lockedLine,
     tip: lockedLine,
-    end: need?.icon && art(need.icon, 18),
+    end: need?.icon && image(compactMarkUrl(need.icon), 18),
   });
   return {
     ...locked,

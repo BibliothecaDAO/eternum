@@ -7,10 +7,10 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DayClock } from "../hud/day-clock";
-import { art, HUD_PART, toneColor } from "./frame-marks";
+import { HUD_PART, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { type CardCell, type RealmCardView } from "./realm-card";
-import { stockMarks } from "./silhouettes";
+import { compactMarkUrl } from "./silhouettes";
 
 const BAR = { height: 98, plate: 86, gap: 0 } as const;
 const DAY_WIDTH = 114;
@@ -61,7 +61,7 @@ export const stockStrip = (
     const compact = (width - inset) / cells.length < (phone ? 70 : 88);
     return stack(
       [
-        image(art, width, { height }),
+        image(art, width, { height, focus: phone ? [0.5, 1] : undefined }),
         row([space(), ...cells.flatMap((cell) => [stockChip(look, cell, compact), space()])], {
           width,
           height,
@@ -92,13 +92,12 @@ export const stockStrip = (
 
 const JOLT_REACH = 0.34;
 
-const joltedSign = ({ key, icon, jolt = 1, flyTarget }: CardCell, size: number): UiBox => {
-  const url = stockMarks.get(key);
+const joltedSign = ({ icon, jolt = 1, flyTarget }: CardCell, size: number): UiBox => {
   const scale = 1 + JOLT_REACH * Math.sin(Math.PI * Math.min(1, jolt)) * (1 - jolt / 2);
   const shift = (-(scale - 1) * size) / 2;
   return stack(
     [
-      stack([url ? image(url, size) : art(icon, size)], {
+      stack([image(compactMarkUrl(icon), size)], {
         width: size,
         height: size,
         view: () => ({ x: shift, y: shift, scale }),
