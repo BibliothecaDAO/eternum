@@ -392,7 +392,7 @@ export const kitOf = (look: UiLook) => {
       ...(kind !== "quiet" && !lit && !locked && { hover: disc.hover }),
       element: locked
         ? { tag: "button", label, attributes: { disabled: "", ...(busy && { "aria-busy": "true" }) } }
-        : { tag: "button", label, press },
+        : { tag: "button", label, press, voice: kind === "primary" ? "click" : undefined },
     });
   };
 

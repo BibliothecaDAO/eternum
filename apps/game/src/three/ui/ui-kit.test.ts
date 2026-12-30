@@ -34,6 +34,12 @@ it("is a named section, a link or a button turned off, as it is told", () => {
   expect(waiting.paint!.borderWidth).toBe(2);
 });
 
+it("plays the same click for a primary action with or without a visible word", () => {
+  const press = () => {};
+  const round = iconButton("Reroll", "/refresh.png", press, { kind: "primary" });
+  expect(round.element).toMatchObject({ label: "Reroll", press, voice: "click" });
+});
+
 it("takes no press on a round button turned off, and shows it off", () => {
   const { element, hover, children } = iconButton("Reroll", "/refresh.png", () => {}, { disabled: true });
   expect([element, hover]).toEqual([{ tag: "button", label: "Reroll", attributes: { disabled: "" } }, undefined]);
