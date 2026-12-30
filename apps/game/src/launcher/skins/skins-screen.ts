@@ -118,7 +118,10 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
   const { card, state: line } = layoutOf(screen);
   const compact = besideCastle(screen);
   const picture = compact ? 38 : card.picture;
-  const height = compact ? FINGER_PRESS : picture + card.room + line.height[section] + TYPE.labelStrong.line;
+  const title = compact ? line.letters : TYPE.labelStrong;
+  const lines = compact ? 2 : 1;
+  const stateHeight = compact ? line.letters.line : line.height[section];
+  const height = Math.max(FINGER_PRESS, title.line * lines + stateHeight + (compact ? 0 : picture + card.room));
   const painted = stack(
     [
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
@@ -131,12 +134,10 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
     { width: picture, height: picture },
   );
   const captionWidth = width - 8 - (compact ? picture : 0);
-  const title = compact ? { ...TYPE.labelStrong, size: 12, line: 14 } : TYPE.labelStrong;
-  const lines = compact ? 2 : 1;
   const caption = column(
     [
       text(name, title, TONE.ink, { lines, align: "center", width: captionWidth, shrink: true }),
-      stateLine(skin, captionWidth, compact ? height - title.line * lines : line.height[section], screen),
+      stateLine(skin, captionWidth, stateHeight, screen),
     ],
     { width: captionWidth, align: "center" },
   );
