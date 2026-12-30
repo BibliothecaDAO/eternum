@@ -78,6 +78,16 @@ const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, rati
   };
 };
 
+it("requires a frame until every waiting screen can lift", async () => {
+  const { stage } = stageThat(true);
+  const frames = [stage.nextPaint(), stage.nextPaint()];
+  expect(stage.needsPaint).toBe(true);
+  stage.present(place.sceneName);
+  await Promise.all(frames);
+  expect(stage.needsPaint).toBe(false);
+  stage.dispose();
+});
+
 it("draws a still interface once at the screen's own size, and again only when it changes", () => {
   const { drawnIn, change } = stageThat(true);
   expect(drawnIn(5)).toEqual([[200, 200]]);

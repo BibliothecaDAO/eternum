@@ -690,6 +690,13 @@ export class Launcher {
     const { standing, screen, travel } = this;
     if (screen.isLost) return;
     travel.advance(elapsed);
+    if (
+      this.hasOpened &&
+      (travel.isCovered || travel.rests) &&
+      document.documentElement.dataset.bootCover &&
+      !screen.interface.needsPaint
+    )
+      return;
     screen.interface.showTravel(travel.look);
     screen.interface.advance(seconds);
     if (travel.isCovered || !standing) this.drawCovered();

@@ -530,6 +530,28 @@ it("keeps the first place covered until everything it shows is drawn, and waits 
   launcher.leaveLand();
 });
 
+it("stops drawing behind the loading screen and resumes when the cover lifts", async () => {
+  settleOn("phone");
+  const screen = appScreen([]);
+  const launcher = new Launcher(screen, "/emblem.png");
+  const rendered = vi.spyOn(screen.interface, "renderCovered");
+  try {
+    await launcher.goTo(placeOf(() => {}));
+    await launcher.waitInTheMist();
+    await vi.waitFor(() => expect(rendered).toHaveBeenCalled());
+    document.documentElement.dataset.bootCover = "opening";
+    rendered.mockClear();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    expect(rendered).not.toHaveBeenCalled();
+    delete document.documentElement.dataset.bootCover;
+    await vi.waitFor(() => expect(rendered).toHaveBeenCalled());
+  } finally {
+    delete document.documentElement.dataset.bootCover;
+    launcher.pause();
+  }
+});
+
 it("draws the mist before the first screen lifts onto it", async () => {
   settleOn("phone");
   const screen = appScreen([]);
