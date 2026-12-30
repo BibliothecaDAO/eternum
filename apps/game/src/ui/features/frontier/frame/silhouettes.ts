@@ -1,4 +1,4 @@
-import { STOCK_HEX } from "@/tokens";
+import { HUD_SHEET, STOCK_HEX, VEIL_GOLD } from "@/tokens";
 import { courtMark } from "@/three/ui/ui-kit";
 import homes from "@/ui/design-system/home-icons.json";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -28,15 +28,15 @@ const keeps = [
 const emblems = {
   "item-stamina-refill": courtMark(
     "M10 1h12v4H10zM12 7h8v3a11 11 0 1 1-8 0zM16 12l-6 10h5l-1 7 9-12h-6l3-5z",
-    "#ffbf57",
+    VEIL_GOLD,
   ),
   "item-oath-reroll": courtMark(
     "M12 0l9 5-9 5V7Q2 12 7 23Q-4 12 12 3zM20 32l-9-5 9-5v3q10-5 5-16 11 11-5 20zM16 9l6 6-6 8-6-8z",
-    "#dcabff",
+    STOCK_HEX.fragments,
   ),
   "item-fill-relics": courtMark(
     "M16 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM3 8h4l4 4H5v5h22v-5h-6l4-4h4l2 4v5h-2v13H3V17H1v-5zM3 18h26v2H3zM12 20h8v5h-8z",
-    "#66e5c4",
+    HUD_SHEET.good,
   ),
   strength: courtMark("M30 2l-2 8-12 12 4 4-3 3-5-5-6 6-4-4 6-6-5-5 3-3 4 4L22 4z"),
   stamina: courtMark("M15 2h13L18 13h10L7 31l6-12H3z"),
