@@ -116,15 +116,17 @@ pill. `/lab/kit/hud/research` Frontier's Research tree on the Frontier preset's 
 and shows **Applies after reload** with **Reload** under them, in game as here; a game loads the address's
 `rendererMode`, else the build's WebGPU with its own WebGL2 fallback; Haptics only on a phone that vibrates, the keys
 only where there is a keyboard); `pnpm --dir apps/game prove:windows <base-url> <out-dir> settings` measures it against
-a 1080 px screen, its keys unfolded, with no Back among them; every window it draws must keep each tab strip inside its
-panel. `/lab/kit/windows/army-transfer` Blitz's Transfer Troops & Relics between an army out beside the lab realm and
-the realm (**Swap** for realm → army). `/lab/kit/windows/army-to-army` shows the receiving army’s relic load.
-`/lab/kit/area-d` the rings, players, tribes, Military picker and window body and Combat as the game draws them, on the
-deploy fixture's realm; capture them with `pnpm hud:capture <dir> <base-url> --page /lab/kit/area-d [surface ...]`.
-`/lab/kit/words` the words sheet: every voice, number, time, noun and name rule of the words module (the rules in
-`packages/types/src/words`, shared with core's story text; the client's phrases in `src/ui/design-system/kit/words.ts`)
-on sample inputs. `pnpm words:check` fails on any number, time or name written outside it where a player reads it, and
-on any string that breaks a voice rule; `node scripts/words/check.mjs` counts them by kind.
+a 1080 px screen, its keys unfolded, with no Back among them. On a fresh visit to
+`/lab/app/wallet-ready/window/settings`, the selected quality follows the renderer once ready. Reloading without a
+change leaves no reload prompt. In the window checks, every window it draws must keep each tab strip inside its panel.
+`/lab/kit/windows/army-transfer` Blitz's Transfer Troops & Relics between an army out beside the lab realm and the realm
+(**Swap** for realm → army). `/lab/kit/windows/army-to-army` shows the receiving army’s relic load. `/lab/kit/area-d`
+the rings, players, tribes, Military picker and window body and Combat as the game draws them, on the deploy fixture's
+realm; capture them with `pnpm hud:capture <dir> <base-url> --page /lab/kit/area-d [surface ...]`. `/lab/kit/words` the
+words sheet: every voice, number, time, noun and name rule of the words module (the rules in `packages/types/src/words`,
+shared with core's story text; the client's phrases in `src/ui/design-system/kit/words.ts`) on sample inputs.
+`pnpm words:check` fails on any number, time or name written outside it where a player reads it, and on any string that
+breaks a voice rule; `node scripts/words/check.mjs` counts them by kind.
 
 A Blitz game's players (`/lab/kit/standings?mode=blitz`) have one tab, Players, shown all the same: a player opens their
 card beside the list on a desktop and in its place on a phone, and the lit Players tab steps back to the list.
