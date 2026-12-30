@@ -2076,7 +2076,7 @@
   "kit.RESEARCH_TREE.effects.homecoming": "{percent} 部队归队",
   "kit.RESEARCH_TREE.caption.homecoming": "返回家园",
   "kit.RESEARCH_TREE.caption.slots": "每军槽位",
-  "kit.RESEARCH_TREE.caption.rations": "每兵小麦",
+  "kit.RESEARCH_TREE.caption.rations": "每兵{WHEAT}",
   "kit.RESEARCH_TREE.caption.stamina": "{STAMINA}上限",
   "kit.RESEARCH_TREE.caption.atSite": "在{site}",
   "kit.RESEARCH_TREE.caption.well": "恢复 {percent}%",

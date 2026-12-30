@@ -2076,7 +2076,7 @@
   "kit.RESEARCH_TREE.effects.homecoming": "birliklerin {percent} kadarı eve döner",
   "kit.RESEARCH_TREE.caption.homecoming": "Dönüş",
   "kit.RESEARCH_TREE.caption.slots": "Ordu başına yuva",
-  "kit.RESEARCH_TREE.caption.rations": "Buğday / asker",
+  "kit.RESEARCH_TREE.caption.rations": "{WHEAT} / asker",
   "kit.RESEARCH_TREE.caption.stamina": "Maks. {STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "Yer · {site}",
   "kit.RESEARCH_TREE.caption.well": "%{percent} doldur",

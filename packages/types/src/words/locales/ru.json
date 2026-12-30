@@ -2236,7 +2236,7 @@
   "kit.RESEARCH_TREE.effects.homecoming": "{percent} войск возвращаются домой",
   "kit.RESEARCH_TREE.caption.homecoming": "Возврат",
   "kit.RESEARCH_TREE.caption.slots": "Ячеек на армию",
-  "kit.RESEARCH_TREE.caption.rations": "Зерно на бойца",
+  "kit.RESEARCH_TREE.caption.rations": "{WHEAT} / воин",
   "kit.RESEARCH_TREE.caption.stamina": "Макс. {STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "Место · {site}",
   "kit.RESEARCH_TREE.caption.well": "Вернуть {percent}%",

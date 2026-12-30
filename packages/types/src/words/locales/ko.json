@@ -2076,7 +2076,7 @@
   "kit.RESEARCH_TREE.effects.homecoming": "병력 {percent} 복귀",
   "kit.RESEARCH_TREE.caption.homecoming": "귀환율",
   "kit.RESEARCH_TREE.caption.slots": "군대당 슬롯",
-  "kit.RESEARCH_TREE.caption.rations": "병력당 밀",
+  "kit.RESEARCH_TREE.caption.rations": "병력당 {WHEAT}",
   "kit.RESEARCH_TREE.caption.stamina": "최대 {STAMINA}",
   "kit.RESEARCH_TREE.caption.atSite": "{site}에서",
   "kit.RESEARCH_TREE.caption.well": "{percent}% 회복",

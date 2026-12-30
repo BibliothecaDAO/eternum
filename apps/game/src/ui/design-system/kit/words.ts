@@ -2976,7 +2976,7 @@ function makeWords() {
     caption: {
       homecoming: message("kit.RESEARCH_TREE.caption.homecoming"),
       slots: message("kit.RESEARCH_TREE.caption.slots"),
-      rations: message("kit.RESEARCH_TREE.caption.rations"),
+      rations: message("kit.RESEARCH_TREE.caption.rations", { WHEAT }),
       stamina: message("kit.RESEARCH_TREE.caption.stamina", { STAMINA }),
       atSite: (site: string) => message("kit.RESEARCH_TREE.caption.atSite", { site }),
       well: (percent: string) => message("kit.RESEARCH_TREE.caption.well", { percent }),
