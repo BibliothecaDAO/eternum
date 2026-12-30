@@ -564,7 +564,7 @@ Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts
 Match a deployed army’s stack of stones to the active depth. Follow the wheat symbol from stock to the Deploy balance
 and button price. Menu entries use the same symbols as the desktop rail.
 
-On a tablet in portrait, tap the stock strip beside the day banner to open **Stores**. The backing spans the resource
+On a tablet in portrait, tap the stock strip beside the day banner to open **Resources**. The backing spans the resource
 and troop rows, including the first mark and last amount. Check both rows over grass with `--steps lab-stores`.
 
 On desktop, **Settings**, the army's Oath choices, the day summary and its share card open on the right, keeping the

@@ -169,7 +169,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
                 pad: [4, 12, 4, 12],
               }),
             ],
-            { width: 128, justify: "center", offset: [x * width - 64, y * height - 16] },
+            { width: 180, justify: "center", offset: [x * width - 90, y * height - 16] },
           ),
         ) ?? [];
       const size = mobile ? Math.max(40, width / 9) : Math.min(80, width / 20);

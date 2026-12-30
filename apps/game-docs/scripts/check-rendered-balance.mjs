@@ -77,20 +77,23 @@ export const frontierGuardPhrases = (preset) => [
 const RING_NAMES = ["Ring 1", "Ring 2", "Ring 3", "the Dark"];
 
 export const frontierFindPhrases = (preset) => {
-  const [surface] = preset.rings.layers;
+  const [surface, veil] = preset.rings.layers;
   return [
     ...surface.guardPayPercents.map(
       (percent, ring) =>
         `${sharedWords.layerNames[0]}, ${RING_NAMES[ring]} ${surface.emptyTilePayPercent}% of army in labor ${percent}%`,
     ),
-    ...[0, 1].flatMap((layer) =>
-      preset.rings.layers[layer].findPercents.map((find, ring) => {
-        const odds = [find.herd, find.camp, find.rift, find.band, find.shrine, find.well];
-        const nothing = 100 - odds.reduce((sum, percent) => sum + percent, 0);
-        return `${sharedWords.layerNames[layer]}, ${RING_NAMES[ring]} ${[...odds, nothing].map((percent) => `${percent}%`).join(" ")}`;
-      }),
-    ),
-    `After ${n(preset.rings.emptyRevealLimit)} empty reveals in a row`,
+    ...surface.findPercents.map((find, ring) => {
+      const odds = [find.herd, find.camp, find.rift, find.band, find.shrine, find.well];
+      const nothing = 100 - odds.reduce((sum, percent) => sum + percent, 0);
+      return `${sharedWords.layerNames[0]}, ${RING_NAMES[ring]} ${[...odds, nothing].map((percent) => `${percent}%`).join(" ")}`;
+    }),
+    ...veil.findPercents.map((find, ring) => {
+      const odds = [find.herd, find.shrine, find.well];
+      const nothing = 100 - odds.reduce((sum, percent) => sum + percent, 0);
+      return `${sharedWords.layerNames[1]}, ${RING_NAMES[ring]} ${[...odds, nothing].map((percent) => `${percent}%`).join(" ")}`;
+    }),
+    `After ${n(preset.rings.emptyRevealLimit)} empty explores in a row`,
   ];
 };
 
@@ -297,12 +300,12 @@ export const frontierPhrases = (
         `${sharedWords.frontierTroopNames[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE) + 1} (${rankName(buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE))})) ${sharedWords.combatClass.blade}`,
         `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
-        `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
+        `Exploring a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `Your realm leads ${n(limit.settlementArmies)} armies at ${castleLevel(0)}, and one army more for each castle level: ${n(limit.cityArmies)} at ${castleLevel(1)}, ${n(limit.kingdomArmies)} at ${castleLevel(2)} and ${n(limit.empireArmies)} at ${castleLevel(3)}, of every troop kind together. Once they are all out, Deploy says so ("${sharedWords.revert.armyLimit}").`,
         `You can send troops between two adjacent armies of the same troop kind. It moves troops only.`,
-        `beside your ${sharedWords.layerNames[1]} Outpost (opened by beating today's Veil Boss)`,
+        `beside your ${sharedWords.layerNames[1]} Outpost (opened by defeating today's Veil Boss)`,
         `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum (${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
         staminaRule,
       ],
@@ -321,7 +324,7 @@ export const frontierPhrases = (
       page: "frontier/expedition",
       phrases: [
         ...frontierFindPhrases(preset),
-        `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
+        `Each personal layer has a fixed map edge around your realm: armies are not offered moves or explores past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
         `Stands on the tile until an adjacent army presses Use, opening an Oath pick of ${n(contract.oathDrawCount)} Oaths and removing the shrine.`,
       ],
     },
@@ -388,7 +391,7 @@ export const frontierPhrases = (
         ...aspectOrders.map((order) => order.orderName),
         `${n(finishHeight)} Progress wins the season immediately.`,
         `up to ${poolLords(Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n))} LORDS are shared`,
-        `Glory pool ${poolLords(RACE_POOL_LORDS.glory)} Realms that beat at least one Veil Boss`,
+        `Glory pool ${poolLords(RACE_POOL_LORDS.glory)} Realms that defeated at least one Veil Boss`,
         `Progress pool ${poolLords(RACE_POOL_LORDS.progress)} Realms that earned Progress`,
         `Winners' bonus ${poolLords(RACE_POOL_LORDS.winnersBonus)} Realms of the winning Faction`,
       ],
@@ -478,7 +481,7 @@ export const frontierPhrases = (
       page: "frontier/relics",
       phrases: [
         `All ${relicKinds.length} relic kinds`,
-        `These are the only ${relicKinds.length} relic kinds. No relic or Oath reveals more than 1 tile at a time.`,
+        `These are the only ${relicKinds.length} relic kinds. No relic or Oath explores more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,
@@ -542,7 +545,7 @@ export const frontierPhrases = (
         fillRelicsRule,
         ...packPhrases(preset, nativeFragments, shopWords, listAnd),
         `Nothing sold adds Glory:`,
-        `beats their first Veil Boss, you both get ${n(FRIEND_FRAGMENTS)} Fragments, once ever per friend, with no cap.`,
+        `defeats their first Veil Boss, you both get ${n(FRIEND_FRAGMENTS)} Fragments, once ever per friend, with no cap.`,
       ],
     },
     {

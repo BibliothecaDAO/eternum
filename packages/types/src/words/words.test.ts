@@ -35,6 +35,7 @@ import { sharedWords } from "./table";
 import { ageLine } from "./modes";
 import {
   asRanked,
+  beastFamilyName,
   buildingName,
   FRONTIER_BUILDING_TYPES,
   frontierBuildingForms,
@@ -388,6 +389,19 @@ describe("nouns", () => {
     expect(structureName(StructureType.Mine, 1)).toBe("Rift");
     expect(guardSlotName(GuardSlot.Gamma)).toBe("Castle Wall");
     expect(ageLine("frontier")).toBe("Frontier · Age II");
+  });
+
+  it("names every beast family from the shared table and keeps single pets distinct from family names", () => {
+    const families = ["herd", "band", "camp", "rift", "ruin"].map(beastFamilyName);
+    expect(families).toEqual([
+      sharedWords.beastFamilyNames.herd,
+      sharedWords.beastFamilyNames.band,
+      sharedWords.beastFamilyNames.camp,
+      sharedWords.beastFamilyNames.rift,
+      sharedWords.beastFamilyNames.ruin,
+    ]);
+    const familySet = new Set(families);
+    for (const pet of Object.values(sharedWords.petNames)) expect(familySet.has(pet)).toBe(false);
   });
 
   it("names a building as its game does, one name for each", () => {

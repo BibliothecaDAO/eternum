@@ -142,6 +142,7 @@ export type BeastModel =
   | "minotaur"
   | StragglerModel;
 export type BeastFamily = "herd" | "band" | "camp" | "rift" | "ruin";
+export const beastFamilyName = (family: BeastFamily): string => sharedWords.beastFamilyNames[family];
 type BeastLook = { model: BeastModel };
 type BeastRow = {
   name: string;

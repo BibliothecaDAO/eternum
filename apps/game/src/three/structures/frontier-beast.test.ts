@@ -126,7 +126,7 @@ describe("Frontier guard identity", () => {
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Rift), 1, 9)).toEqual({
       beast: "dark-fey",
-      name: "Dark fey",
+      name: sharedWords.beastNames.darkFey,
       scale: beastScale(scaled(1_000)),
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Ruin), 1, 9)).toEqual({

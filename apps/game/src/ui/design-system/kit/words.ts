@@ -3552,9 +3552,8 @@ const en = {
     next: (pet: string, day: number) => `Defeat ${pet} in the ${layerName(1)} on Day ${day}.`,
     ended: `Does not appear in the ${layerName(1)} again this season.`,
     rings: clearingRings,
-    family: (name: string) => name.charAt(0).toUpperCase() + name.slice(1),
     complete: (count: number, family: string, gain: string) =>
-      `Free all ${count} in ${family} for ${gain} to all buildings.`,
+      `Free all ${count} pets in ${family} for ${gain} to all buildings.`,
     strength: (pet: string, gain: string) => `${pet} · ${gain} Pasture boost`,
     summary: (count: string, gain: string) => `${count} · ${gain} to all buildings`,
     waiting: (count: number) => `${count} waiting`,
