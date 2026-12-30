@@ -3,7 +3,7 @@ import { formatExact } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
-import { badge, button, COMPUTER_BAR, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, loadingRows, panel, read, shelf, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { FINGER_PRESS, PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -68,7 +68,7 @@ const LAYOUT = {
     tabs: 112,
   },
   desktop: {
-    width: COMPUTER_BAR.width,
+    width: 570,
     pad: [12, 14, 12, 14],
     gap: 6,
     card: { picture: 72, room: 12 },

@@ -6,7 +6,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { stoodAt } from "@/testing/stood-at";
 import { BIG_BUTTON_FACE } from "@/tokens";
 
-import { kitOf } from "../ui-kit";
+import { COMPUTER_BAR, kitOf } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import type { UiBox, UiNode } from "../ui-node";
 
@@ -42,7 +42,7 @@ it.each(SCREENS)("keeps every word and sign inside its own piece at $width wide"
   clear();
 });
 
-it.each(SCREENS)("keeps every count on the screen at $width wide", (screen) => {
+it.each(SCREENS.filter(({ phone }) => phone))("keeps every count on the screen at $width wide", (screen) => {
   const { bar, clear } = drawBar(screen);
   const boxes = bar.children.filter((child): child is UiBox => Boolean(child) && (child as UiBox).kind === "box");
   const signs = boxes.filter(({ key }) => key?.startsWith("mark-"));
@@ -78,22 +78,35 @@ const lettersOf = (bar: UiBox, word: string) =>
   partsOf(bar).flatMap((part) => (part.kind === "text" && part.text === word ? [part.style] : []))[0]!;
 const picturesIn = (bar: UiBox) => partsOf(bar).filter(({ kind }) => kind === "image");
 
-it.each(SCREENS)("centres the way home between the four destinations at $width wide", (screen) => {
-  const { bar, press, surface, clear, links } = drawBar(screen);
+it.each(SCREENS.filter(({ phone }) => phone))(
+  "centres the way home between the four destinations at $width wide",
+  (screen) => {
+    const { bar, press, surface, clear, links } = drawBar(screen);
+    const tile = surface.querySelector("button")!;
+    tile.click();
+    expect(press).toHaveBeenCalledOnce();
+    expect(picturesIn(bar)).toHaveLength(BEFORE.length + AFTER.length);
+    const { left, right } = stoodAt(tile);
+    expect(stoodAt(links[1]!).right).toBe(left);
+    expect(stoodAt(links[2]!).left).toBe(right);
+    expect((left + right) / 2).toBe(bar.width! / 2);
+    clear();
+  },
+);
+
+it.each(SCREENS.filter(({ phone }) => !phone))("reserves only the return button on desktop at $width", (screen) => {
+  const { surface, links, press, clear } = drawBar(screen, LIT);
+  expect(links).toHaveLength(0);
   const tile = surface.querySelector("button")!;
+  expect(stoodAt(tile).right - stoodAt(tile).left).toBe(COMPUTER_BAR.width);
   tile.click();
   expect(press).toHaveBeenCalledOnce();
-  expect(picturesIn(bar)).toHaveLength(BEFORE.length + AFTER.length);
-  const { left, right } = stoodAt(tile);
-  expect(stoodAt(links[1]!).right).toBe(left);
-  expect(stoodAt(links[2]!).left).toBe(right);
-  expect((left + right) / 2).toBe(bar.width! / 2);
   clear();
 });
 
 it("marks the place the player stands in, and none at Home", () => {
   const standing = (after?: typeof LIT) => {
-    const { links, clear } = drawBar(SCREENS[3]!, after);
+    const { links, clear } = drawBar(SCREENS[1]!, after);
     const marked = links
       .filter((link) => link.getAttribute("aria-current") === "page")
       .map((link) => link.getAttribute("href"));

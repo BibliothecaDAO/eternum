@@ -216,7 +216,7 @@ export const frontierPhrases = (
   );
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
-  const [phonePlacesAnd, computerPlacesAnd] = [barPlaces.phone, barPlaces.desktop].map(listAnd);
+  const phonePlacesAnd = listAnd(barPlaces.phone);
   const staminaRule = `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(nativeFragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
@@ -285,7 +285,7 @@ export const frontierPhrases = (
         `switch between ${allLayersAnd}`,
         `graphics quality (${settingsQualitiesOr})`,
         `If an order gets no answer within ${n(ACTION_ANSWER_WINDOW_MS / 1000)} seconds, the pending marker clears and a notice tells you on both desktop and phone ("${new TransactionNoAnswerError("").message}")`,
-        `Outside a match, one bar at the bottom holds ${phonePlacesAnd} on a phone, and ${computerPlacesAnd} on a computer, where ${barPlaces.chat} is at the lower right and ${barPlaces.about} holds this guide, our socials and the policies. Your name at the top left opens the ${hallWords.title}, and ${profileWords.settings} is at the top right.`,
+        `Outside a match, open a place from the islands. On phones and portrait tablets the bottom bar holds ${phonePlacesAnd}. On desktop the bar shows ${barPlaces.home} alone, with ${barPlaces.chat} at the lower right. ${barPlaces.about} holds this guide, our socials and the policies. Your name at the top left opens the ${hallWords.title}, and ${profileWords.settings} is at the top right.`,
       ],
     },
     {
@@ -520,6 +520,8 @@ export const frontierPhrases = (
       page: "frontier/shop-and-referrals",
       phrases: [
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
+        `on ${barPlaces.home}, press the ${barPlaces.shop} sign.`,
+        `On ${barPlaces.home}, press the ${barPlaces.skins} sign to view your Realm skins and preview every castle rank.`,
         `three tabs (${shopTabsAnd})`,
         `Once you own one of these, buying it again gives you a gift code: ${giftOffersAnd}.`,
         `Your first payment also gives you ${shopWords.firstPurchase.line}, once per account.`,
@@ -699,12 +701,9 @@ export const loadBalanceSources = async () => {
       },
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
     const wordsOf = (places) => places.map((place) => placeBarWords[place]);
-    const { phone, desktop } = placeBar.inOrder;
     const barPlaces = {
-      phone: wordsOf(phone),
-      desktop: wordsOf(desktop),
-      chat: placeBarWords.chat,
-      about: placeBarWords.about,
+      phone: wordsOf(placeBar.inOrder),
+      ...placeBarWords,
     };
     const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),

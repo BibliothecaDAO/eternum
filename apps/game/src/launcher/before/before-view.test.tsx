@@ -191,8 +191,8 @@ it.each([1440, 390, 360])("opens every prize level over the button that pre-regi
   expect(address()).toBe(PREREGISTRATION_RULES_PATH);
 });
 
-it("leads to the Season page, where the past seasons are, from the bar", async () => {
-  const { page, says } = await stand();
+it("leads to the Season page from the phone bar", async () => {
+  const { page, says } = await stand(390);
   await says(words.preseason.line);
   expect(buttonSaying(page, words.placeBar.season)?.getAttribute("href")).toBe("/season");
 });
