@@ -14,9 +14,10 @@ import { useCallback } from "react";
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 
 import { useDayShare } from "../rollover/day-share-sheet";
-import { useMatchLook } from "@/hooks/helpers/use-match-look";
+import { useDailyQuest } from "../day/quest-dock";
 import { useBoonsToday } from "../day/boon-face";
-import { useQuestView } from "../frame/use-quest-view";
+import { useQuestCard } from "../day/quest-dock-view";
+import { useHudNavForm } from "../hud/hud-places";
 import { usePartShown } from "../opening/opening-context";
 import { questStanding, type QuestStanding } from "../day/quest-standing";
 import { useFrameSheet } from "../use-frame-sheet";
@@ -57,17 +58,28 @@ const useQuestFacts = (realm: NativeRows["Structure"] | null, today: number | un
   return useNativeSelection(DAILY_QUEST_MODELS, select);
 };
 
-export const FrontierToday = ({
-  rules,
-  realm,
-  own,
-  onClose,
-}: {
+interface TodayProps {
   rules: ExpeditionRules;
   realm: NativeRows["Structure"] | null;
   own?: boolean;
   onClose: () => void;
-}) => {
+}
+
+export const FrontierToday = (props: TodayProps) => {
+  const desktop = useHudNavForm() === "desktop";
+  return !desktop && props.own && props.realm ? (
+    <TodayWithQuest {...props} realm={props.realm} />
+  ) : (
+    <Today {...props} quest={null} />
+  );
+};
+
+const TodayWithQuest = (props: TodayProps & { realm: NativeRows["Structure"] }) => {
+  const quest = useQuestCard(useDailyQuest(props.realm));
+  return <Today {...props} quest={quest} />;
+};
+
+const Today = ({ rules, realm, own, onClose, quest }: TodayProps & { quest: TodayView["quest"] }) => {
   const now = useNowSeconds();
   const player = realm ? `0x${BigInt(realm.owner).toString(16)}` : null;
   const clock = dayClock(rules, now);
@@ -80,14 +92,9 @@ export const FrontierToday = ({
   const recap = useDayShare(realm, yesterday, playedYesterday);
   const glory = useGloryHeld(realm);
   const { week, questFragments } = useQuestFacts(mine, today, now);
-  const quest = useQuestView(mine, useMatchLook("frontier", true));
   const boons = useBoonsToday(mine);
-  const openQuest = () => {
-    onClose();
-    quest?.press();
-  };
   const view: TodayView = {
-    quest: quest && { ...quest, press: openQuest },
+    quest,
     boons,
     day: today,
     lastDay: season?.lastDay,

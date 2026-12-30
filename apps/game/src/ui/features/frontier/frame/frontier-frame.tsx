@@ -112,7 +112,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
 
   const day = useDayView(rules, surface === "today", toggle("today"));
   const finished = useGameFinishedView();
-  const quest = useQuestView(own, look);
+  const quest = useQuestView(own);
   const boons = useBoonsToday(own);
   const sealed = useSealHolder(shown?.owner);
   const glory = useGloryStanding(own);

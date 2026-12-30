@@ -42,7 +42,7 @@ export interface QuestDockProps {
   standing: QuestStanding;
   collecting: boolean;
   onCollect: () => void;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
 export const QuestDockView = (props: QuestDockProps) => {
@@ -51,19 +51,18 @@ export const QuestDockView = (props: QuestDockProps) => {
   return null;
 };
 
-export const useQuestCard = ({
-  speaker,
-  quest,
-  reading,
-  standing,
-  collecting,
-  onCollect,
-  onClose,
-}: QuestDockProps): QuestCard => {
+export function useQuestCard(props: QuestDockProps): QuestCard;
+export function useQuestCard(props: QuestDockProps | null): QuestCard | null;
+export function useQuestCard(props: QuestDockProps | null): QuestCard | null {
+  const [askedOver, setAskedOver] = useState<string | null>(null);
+  if (!props) {
+    if (askedOver !== null) setAskedOver(null);
+    return null;
+  }
+  const { speaker, quest, reading, standing, collecting, onCollect, onClose } = props;
   const collectable = reading?.state === "done";
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
   const overflowLine = overflow && lossLine(overflow, reading?.upgradeFirst);
-  const [askedOver, setAskedOver] = useState<string | null>(null);
   if (askedOver !== null && (askedOver !== overflowLine || collecting)) setAskedOver(null);
   return {
     speaker,
@@ -82,7 +81,7 @@ export const useQuestCard = ({
     cancel: () => setAskedOver(null),
     close: onClose,
   };
-};
+}
 
 const lossLine = (overflow: QuestRewardOverflow, upgradeFirst: string | undefined): string =>
   upgradeFirst === undefined
