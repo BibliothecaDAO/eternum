@@ -296,7 +296,6 @@ const REVERT_WORDS = {
   notOneAccount: "Ask for one account's rating.",
   pastureFull: "This Pasture is full. Pick another, or move a pet out first.",
   noPasture: "No Pasture stands there. Pick a Pasture.",
-  noPond: "No Pond stands there. Pick a Pond.",
 } as const;
 
 const MINE_NAMES = {
