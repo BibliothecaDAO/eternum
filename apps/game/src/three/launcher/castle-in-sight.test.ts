@@ -187,6 +187,24 @@ it.each([
   view.dispose();
 });
 
+it("separates the wardrobe sections from ranks and gives both rows equal margins on desktop", () => {
+  giveTestPageAnInterfaceSurface();
+  const screen = { width: 1440, height: 900, phone: false };
+  const links = { linkWallet: pick, open: pick, keepClear: pick };
+  const surface = document.createElement("div");
+  Object.assign(surface.style, { width: "1440px", height: "900px" });
+  const view = new UiView(surface, appViewStyle());
+  const drawn = skinsScreen({ view: viewWith(SIGN_IN), purse: null, ways: WAYS, hasLanded: true }, links, screen);
+  view.show(() => drawn);
+  view.advance(1);
+  const panel = stoodAt(surface.querySelector<HTMLElement>("[data-skins]")!);
+  const rows = [...surface.querySelectorAll<HTMLElement>('[data-skins] [role="tablist"]')].map(stoodAt);
+  expect(rows).toHaveLength(2);
+  expect(rows[0]!.foot).toBeLessThan(rows[1]!.top);
+  for (const row of nonEmpty(rows)) expect(row.left - panel.left).toBeCloseTo(panel.right - row.right);
+  view.dispose();
+});
+
 it("shows complete castle and army names beside the landscape preview", () => {
   giveTestPageAnInterfaceSurface();
   const screen = { width: 568, height: 320, phone: true };
@@ -194,7 +212,7 @@ it("shows complete castle and army names beside the landscape preview", () => {
   const base = viewWith(SIGN_IN);
   if (base.state !== "ready") throw new Error(base.state);
   const cards = WARDROBE_SKIN_FAMILIES.map(({ name }) => ({ ...card(name), standing: "wallet" as const }));
-  const armySkins = [...Object.values(words.armySkins.knights), words.armySkins.archer].map((name) => ({
+  const armySkins = [words.armySkins.knight, words.armySkins.archer].map((name) => ({
     ...card(name),
     held: false,
     inSeal: true,

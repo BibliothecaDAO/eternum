@@ -10,10 +10,8 @@ import {
   GIFT_ARCHER_SKIN,
   rankName,
   seasonGameName,
-  sharedWords,
   StructureType,
   TROOP_SKINS,
-  TroopType,
 } from "@bibliothecadao/types";
 
 const directory = vi.hoisted(() => ({ games: [] as unknown[] | null, confirmedBlock: 10 }));
@@ -228,18 +226,9 @@ describe("the army skins beside the castle's", () => {
   const lineOf = async (container: HTMLElement, paint: string) => {
     const button = armySkin(container, paint);
     await act(async () => (button.closest("button") ?? button.querySelector("button") ?? button).click());
-    return [WITH_THE_SEAL, words.armySkins.withFirstPurchase, ...LINES].filter((line) =>
-      container.textContent!.includes(line),
-    );
+    const { withTheSeal, withFirstPurchase, matches, equipped } = words.armySkins;
+    return [withTheSeal, withFirstPurchase, matches, equipped].filter((line) => container.textContent!.includes(line));
   };
-  const KNIGHTS = sharedWords.frontierTroopNames[TroopType.Knight].other;
-  const ARCHERS = sharedWords.frontierTroopNames[TroopType.Archer].other;
-  const WITH_THE_SEAL = words.armySkins.withTheSeal(4);
-  const LINES = [
-    words.armySkins.wornBy(KNIGHTS),
-    words.armySkins.wornBy(ARCHERS),
-    ...aspects.map(({ name }) => words.armySkins.wornWhenPlaying(name)),
-  ];
 
   it("opens on the side its address names, the castle's or the army's, and turns to the other by its tab", async () => {
     directory.games = [season([realm({ aspect: 3 })], [])];
@@ -251,20 +240,20 @@ describe("the army skins beside the castle's", () => {
     await leave();
     const container = await open(ARMY_SKINS_PATH);
     expect(lit(container)).toEqual([words.armySkins.army]);
-    expect(armySkin(container, ASPECT_KNIGHT_SKINS[1].paint)).not.toBeNull();
+    expect(armySkin(container, ASPECT_KNIGHT_SKINS[3].paint)).not.toBeNull();
     await act(async () => tabNamed(container, words.cosmetics.castle)!.click());
     expect(lit(container)).toEqual([words.cosmetics.castle]);
   });
 
-  it("shows every skin, says how to get each one, and none as worn, to a player who holds none", async () => {
+  it("offers one Knight and one Archer skin with their unlocks to a player who holds neither", async () => {
     directory.games = [season([realm({ aspect: 3 })], [])];
     const container = await openArmy();
     const shownSkins = [...container.querySelectorAll<HTMLElement>("[data-army-skin]")];
     expect(shownSkins.map(({ dataset }) => [dataset.armySkin, dataset.held])).toEqual(
-      TROOP_SKINS.map(({ paint }) => [paint, "false"]),
+      [ASPECT_KNIGHT_SKINS[3], GIFT_ARCHER_SKIN].map(({ paint }) => [paint, "false"]),
     );
     expect(worn(container)).toEqual([]);
-    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([WITH_THE_SEAL]);
+    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.withTheSeal]);
     expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.withFirstPurchase]);
   });
 
@@ -287,20 +276,21 @@ describe("the army skins beside the castle's", () => {
     ]);
   });
 
-  it("marks the Knight of the Realm's Aspect and the Archer as worn, and says when another Knight is", async () => {
+  it.each(aspects)("shows only the Realm's $name Knight and the Archer without a Faction picker", async ({ id }) => {
     directory.games = [
       season(
-        [realm({ aspect: 3 })],
+        [realm({ aspect: id })],
         TROOP_SKINS.map(({ skin }) => skin),
       ),
     ];
     const container = await openArmy();
-    expect(worn(container)).toEqual([ASPECT_KNIGHT_SKINS[3].paint, GIFT_ARCHER_SKIN.paint]);
-    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.wornBy(KNIGHTS)]);
-    expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.wornBy(ARCHERS)]);
-    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[1].paint)).toEqual([
-      words.armySkins.wornWhenPlaying(aspects.find(({ id }) => id === 1)!.name),
-    ]);
+    const knight = ASPECT_KNIGHT_SKINS[id].paint;
+    expect(worn(container)).toEqual([knight, GIFT_ARCHER_SKIN.paint]);
+    expect(container.querySelectorAll("[data-army-skin]")).toHaveLength(2);
+    expect(container.querySelectorAll('[data-skins] [role="tab"]')).toHaveLength(2);
+    expect(armySkin(container, knight).getAttribute("aria-pressed")).toBe("true");
+    expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.equipped]);
+    expect(await lineOf(container, knight)).toEqual([words.armySkins.matches]);
   });
 });
 
@@ -330,7 +320,7 @@ describe("the skins at the castle", () => {
     directory.games = [];
     const signedOut = await open();
     expect(lockedCastles(signedOut).toSorted()).toEqual(["devcon", "devcon-golden", "season-1", "starknet", "wonder"]);
-    expect(await lockedSoldiers(signedOut)).toHaveLength(aspects.length + 1);
+    expect(await lockedSoldiers(signedOut)).toHaveLength(2);
 
     await leave();
     player.signedIn = true;
@@ -338,7 +328,7 @@ describe("the skins at the castle", () => {
     const holder = await open();
     expect(lockedCastles(holder).toSorted()).toEqual(["devcon", "devcon-golden", "season-1", "wonder"]);
     const soldiers = await lockedSoldiers(holder);
-    expect(soldiers).toHaveLength(aspects.length);
+    expect(soldiers).toEqual([ASPECT_KNIGHT_SKINS[2].paint]);
     expect(soldiers).not.toContain(GIFT_ARCHER_SKIN.paint);
   });
 

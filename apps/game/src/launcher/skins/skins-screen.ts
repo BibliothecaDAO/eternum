@@ -74,7 +74,6 @@ const LAYOUT = {
     card: { picture: 72, room: 12 },
     state: { letters: PLATE_LETTERS.desktop.line, icon: 16, height: { castle: 20, army: 20 } },
     name: { height: 44, title: { size: 20, line: 24 }, line: PLATE_LETTERS.desktop.line },
-    tabs: 190,
   },
 } as const;
 
@@ -165,7 +164,7 @@ const strip = (view: Wardrobe, width: number, screen: PlaceScreen): UiBox => {
     label: view.section === "army" ? words.armySkins.army : words.cosmetics.castle,
     width,
     gap,
-    inSight: screen.phone ? 3 : 4,
+    inSight: Math.min(skins.length, screen.phone ? 3 : 4),
     count: skins.length,
     chosen: skins.findIndex(({ picked }) => picked),
     cards: (cardWidth) => skins.map((skin) => skinCard(skin, view.section, cardWidth, screen)),
@@ -293,20 +292,23 @@ const wardrobe = (
   const width = Math.min(layout.width, screen.width - placeMeasures(screen.phone).side * 2);
   const beside = besideCastle(screen);
   const pad = beside ? ([2, 4, 2, 4] as const) : layout.pad;
-  const inside = insidePanel(width, pad);
+  const frame = { face: "pane", pad } as const;
+  const inside = insidePanel(width, frame);
   const isCastle = view.section === "castle";
   const choices =
-    screen.phone && !beside
-      ? [row([sections(view, true)], { width: inside }), isCastle && row([ranks(view, true)], { width: inside })]
-      : [
+    beside && isCastle
+      ? [
           row(
             [
-              row([sections(view, screen.phone)], { width: layout.tabs }),
-              isCastle &&
-                row([ranks(view, screen.phone)], { width: inside - layout.tabs - (beside ? layout.gap : 12) }),
+              row([sections(view, true)], { width: LAYOUT.phone.tabs }),
+              row([ranks(view, true)], { width: inside - LAYOUT.phone.tabs - layout.gap }),
             ],
-            { width: inside, justify: "between", align: "center" },
+            { width: inside, gap: layout.gap },
           ),
+        ]
+      : [
+          row([sections(view, screen.phone)], { width: inside }),
+          isCastle && row([ranks(view, screen.phone)], { width: inside }),
         ];
   const details =
     action.kind === "account"
@@ -315,12 +317,11 @@ const wardrobe = (
   const most = room.foot - room.top - (beside ? 0 : placeMeasures(screen.phone).leastInSight + OVER_PANEL);
   const cards = strip(view, inside, screen);
   const whole = panel({
-    face: "pane",
+    ...frame,
     section: true,
     label: words.launcherHome.skins,
     attributes: { "data-skins": view.shown.id },
     width,
-    pad,
     maxHeight: most,
     gap: layout.gap,
     body: beside
