@@ -39,7 +39,10 @@ export async function startRaceBackend(
   return backend;
 }
 
-export function runRaceLoop(draw: (seconds: number) => void, onError?: (error: unknown) => void): () => void {
+export function runRaceLoop(
+  draw: (step: number, elapsed: number) => void,
+  onError?: (error: unknown) => void,
+): () => void {
   let timing = { lastTime: 0, lastFrameTime: 0 };
   let frame = requestAnimationFrame(function tick(time) {
     frame = requestAnimationFrame(tick);
@@ -47,7 +50,7 @@ export function runRaceLoop(draw: (seconds: number) => void, onError?: (error: u
     timing = state;
     if (state.shouldSkipFrame) return;
     try {
-      draw(Math.min(MAX_FRAME_DELTA_SECONDS, state.deltaTime));
+      draw(Math.min(MAX_FRAME_DELTA_SECONDS, state.deltaTime), state.deltaTime);
     } catch (error) {
       cancelAnimationFrame(frame);
       onError?.(error);
