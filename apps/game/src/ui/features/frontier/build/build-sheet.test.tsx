@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { chooseLanguage } from "@/language";
+import { nonEmpty } from "@/testing/non-empty";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
@@ -529,7 +530,7 @@ describe("the build sheet", () => {
     try {
       const { store, realm } = realmBoard();
       const sheet = open(store, realm, hudLook("frontier", true), 360);
-      for (const category of FRONTIER_BUILDING_TYPES) {
+      for (const category of nonEmpty(FRONTIER_BUILDING_TYPES)) {
         const name = buildingName(category, true);
         const tile = sheet.card(name);
         expect(seenText(tile)).toContain(name);
@@ -550,7 +551,7 @@ describe("the build sheet", () => {
         FRONTIER_BUILDING_TYPES.filter((category) => buildGroupOf(category) === group).map(() => group),
       ),
     );
-    for (const category of FRONTIER_BUILDING_TYPES) {
+    for (const category of nonEmpty(FRONTIER_BUILDING_TYPES)) {
       const tile = sheet.card(buildingName(category, true));
       expect(tile.dataset.buildGroup).toBe(buildGroupOf(category));
       expect(tile.querySelector("[data-cut-words]")).toBeNull();
@@ -578,7 +579,6 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
     const lockedCategories = FRONTIER_BUILDING_TYPES.filter((category) => buildingOpensAtLevel(category) > 0);
-    expect(lockedCategories.length).toBeGreaterThan(0);
 
     const rulePricesOf = (category: BuildingType): Price[] => {
       const rule = release.definition.structures.buildings.find((entry) => entry.category === category)!.rule;
@@ -588,12 +588,11 @@ describe("the build sheet", () => {
       });
     };
 
-    for (const category of lockedCategories) {
+    for (const category of nonEmpty(lockedCategories)) {
       const expected = rulePricesOf(category);
-      expect(expected.length).toBeGreaterThan(0);
       const lockedButton = sheet.card(buildingName(category, true));
       expect(lockedButton).toBeDefined();
-      for (const { of, amount } of expected) {
+      for (const { of, amount } of nonEmpty(expected)) {
         const label = `${formatCharge(amount)} ${PRICE_FACES[of].word}`;
         const priceEl = lockedButton.querySelector(`[aria-label="${label}"]`);
         expect(priceEl?.textContent).toBe(formatCharge(amount));
