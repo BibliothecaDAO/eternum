@@ -25,7 +25,7 @@ import { dayStand } from "./day-stand";
 import { placeDoors, placePlate } from "./places";
 import { RADIUS } from "./minimap-layout";
 import { dayPlate, stockStrip } from "./top-bar";
-import { HUD_SEATS, REALM_HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
+import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
 const PLATE = "plate";
@@ -102,17 +102,17 @@ const armyRow = (look: typeof phoneLook, slots: Parameters<typeof armiesAtTheFoo
 
 const HEAD_HALF = 0.17;
 
-it.each([REALM_HUD_SEATS, HUD_SEATS])("keeps the depth list above its desktop switch", (seats) => {
+it.each([true, false])("keeps the depth list above its desktop switch, on map %s", (onMap) => {
   const view: FrameView = {
     ...desktop,
     groups: {
       ...desktop.groups,
-      armies: seats === REALM_HUD_SEATS ? null : desktop.groups.armies,
+      armies: onMap ? desktop.groups.armies : null,
       switch: () => standing(PLATE, DESKTOP_RAIL.tools),
     },
     layers: { middle: 160, draw: (width) => ({ ...standing(words.mapView, 240), width }) },
   };
-  const drawn = drawPart(look, frameScreen(look, view, 1024, 600, seats));
+  const drawn = drawPart(look, frameScreen(look, view, 1024, 600));
   clear = drawn.clear;
   const box = (name: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${name}"]`)!);
   expect(box(words.mapView).foot).toBeLessThan(box(PLATE).top);
@@ -153,21 +153,12 @@ it.each([
   [1920, 1080],
 ])("keeps desktop shortcuts clear of the minimap and badges at %ix%i", (width, height) => {
   const scale = hudScaleFor(width, height);
-  const keys = ["research", "season", "feed", "shop", "settings"] as const;
-  const places = ({ room }: { room: number }) =>
+  const keys = ["research", "season", "shop", "settings"] as const;
+  const places = ({ width }: { width: number }) =>
     placeDoors(
       look,
       keys.map((key) => ({ key, label: key, spoken: key, current: false, press: vi.fn() })),
-      room,
-      {
-        iconUrl: "quest",
-        label: "quest",
-        open: false,
-        standing: "running",
-        waits: false,
-        badge: { value: "0/5" },
-        press: vi.fn(),
-      },
+      width,
     );
   const view: FrameView = {
     ...desktop,
@@ -185,16 +176,16 @@ it.each([
   clear = drawn.clear;
   const shortcuts = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
   expect(shortcuts.map((one) => one.dataset.placeKey)).toEqual(keys);
-  const quest = drawn.surface.querySelector<HTMLElement>("[data-daily-quest-chip]")!;
-  const boxes = [...shortcuts, quest].map((one) => stoodAt(one));
-  if (height >= 600) expect(boxes[0]!.left).toBe(DESKTOP_RAIL.edge + 8);
+  const boxes = shortcuts.map((one) => stoodAt(one));
+  expect(boxes[1]!.right).toBeLessThan(Math.floor(width / scale) / 2 - 57);
+  expect(boxes[2]!.left).toBeGreaterThan(Math.floor(width / scale) / 2 + 57);
   const map = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
   const power = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="power"]')!);
   const visitors = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="visitors"]')!);
-  expect(visitors.top).toBe(DESKTOP_RAIL.top);
+  expect(visitors.top).toBeGreaterThanOrEqual(DESKTOP_RAIL.top);
   expect(power.top).toBeGreaterThanOrEqual(visitors.foot);
   for (const box of nonEmpty(boxes)) {
-    expect(box.top).toBeGreaterThanOrEqual(power.foot);
+    expect(box.top).toBe(64);
     expect(box.foot - box.top).toBeGreaterThanOrEqual(32);
     expect(box.foot <= stoodAt(map).top || box.left >= stoodAt(map).right).toBe(true);
     expect(box.foot).toBeLessThanOrEqual(Math.floor(height / scale));
@@ -278,28 +269,23 @@ it.each([
   const scale = hudScaleFor(pixels, tall);
   const width = Math.floor(pixels / scale);
   const height = Math.floor(tall / scale);
-  for (const seats of [REALM_HUD_SEATS, HUD_SEATS]) {
+  for (const onMap of [false, true]) {
     const view: FrameView = {
       ...desktop,
-      groups: seats === HUD_SEATS ? desktop.groups : EMPTY,
+      groups: onMap ? desktop.groups : EMPTY,
       partIn: (name) => {
         if (name === "chat" || name === "lesson") return { build: ({ width }) => ({ ...standing(name, 160), width }) };
-        return seats === HUD_SEATS ? desktop.partIn(name) : null;
+        return onMap ? desktop.partIn(name) : null;
       },
     };
-    const drawn = drawPart(look, frameScreen(look, view, width, height, seats));
+    const drawn = drawPart(look, frameScreen(look, view, width, height));
     const box = (label: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
     const lesson = box("lesson");
     expect(lesson.right).toBeLessThan(box("chat").left);
-    if (seats === REALM_HUD_SEATS) {
-      expect(lesson.left).toBe(DESKTOP_RAIL.edge);
-      expect(lesson.foot).toBe(height - DESKTOP_RAIL.edge);
-      expect(lesson.right).toBeLessThan(width / 3);
-    } else {
-      expect(lesson.left).toBeGreaterThan(box(words.hud.minimap).right);
-      expect(lesson.right).toBeLessThan(width - DESKTOP_RAIL.edge - DESKTOP_RAIL.wide);
-      expect(lesson.left + lesson.right).toBeCloseTo(width);
-    }
+    expect(lesson.left).toBe(DESKTOP_RAIL.edge);
+    expect(lesson.top).toBe(DESKTOP_RAIL.top);
+    expect(lesson.right).toBeLessThan(width - DESKTOP_RAIL.edge - DESKTOP_RAIL.wide);
+    if (onMap) expect(lesson.foot).toBeLessThan(box(words.hud.minimap).top);
     drawn.clear();
   }
 });
@@ -646,7 +632,6 @@ describe("a group's one line in the table of seats", () => {
     const parts = {
       lesson: "lesson",
       notice: "notice",
-      quest: "questCard",
       minimap: "minimap",
       chat: "chat",
     } as const;
@@ -724,6 +709,26 @@ describe("a group's one line in the table of seats", () => {
       expect(shown("armyPicked")).toEqual(["army"]);
       expect(shown("noArmyPicked")).toEqual(["nothing", "place"]);
     });
+  });
+
+  it.each(["menu", "realmCard", "sheet", "today"] as const)("returns the phone dock after closing %s", (key) => {
+    const base: FrameView = {
+      ...desktop,
+      form: "phone",
+      groups: { ...EMPTY, armies: () => standing("armies", 90) },
+      partIn: () => null,
+    };
+    const open: FrameView = {
+      ...base,
+      groups: { ...base.groups, [key]: () => standing(key, 150) },
+      partIn: (name) =>
+        name === (key === "today" ? "underBar" : "sheet") && (key === "sheet" || key === "today")
+          ? { build: () => standing(key, 150) }
+          : null,
+    };
+    expect(placeOf(open, key)).not.toBeNull();
+    expect(placeOf(open, "armies")).toBeNull();
+    expect(placeOf(base, "armies")).not.toBeNull();
   });
 
   it("hides what stands between an open sheet and the edge, and keeps the bar at the edge and the notice", () => {

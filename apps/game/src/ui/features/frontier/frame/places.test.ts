@@ -72,11 +72,12 @@ const navigation = (desktop: boolean, openSurface: (key: string | null) => void)
 const placesFor = (desktop: boolean, openSurface: (key: string | null) => void) =>
   navigation(desktop, openSurface).places;
 
-it("shows the same shortcuts in Menu and the desktop rail", () => {
+it("shows the same shortcuts in Menu and the pennants", () => {
   const desktop = navigation(true, vi.fn());
   const phone = navigation(false, vi.fn());
-  const [band, ...rail] = picturesOf(placeDoors(hudLook("frontier", false), desktop.places, 600));
-  expect(band).toBe(courtArt.RAIL);
+  const pictures = picturesOf(placeDoors(hudLook("frontier", false), desktop.places, 600));
+  const rail = pictures.filter((url) => url !== courtArt.TOOL);
+  expect(pictures.length - rail.length).toBe(4);
   const menu = picturesOf(phone.menu(hudLook("frontier", true), 374, 700));
   expect(rail).toHaveLength(desktop.places.length);
   expect(rail.length).toBeGreaterThan(0);
@@ -111,10 +112,10 @@ it.each([360, 390, 430])("opens Realm, Surface, Chat and Menu in order across %i
   buttons.forEach((button) => button.click());
   expect(pressed).toEqual(["realm", "layer", "chat", "menu"]);
   expect(drawn.surface.querySelector("[data-place-pill]")?.getAttribute("aria-expanded")).toBe("false");
-  expect(drawn.surface.querySelector(`[aria-label="${words.unreadChatMessages(3)}"]`)?.textContent).toBe("3");
+  expect(drawn.surface.querySelector(`[aria-label="${words.unreadUpdates(15)}"]`)?.textContent).toBe("15");
 });
 
-it("keeps all computer shortcuts in one column with their own actions and counts", () => {
+it("keeps all computer shortcuts in two pairs around Day", () => {
   const look = hudLook("frontier", false);
   const pressed: (string | null)[] = [];
   const doors = placeDoors(
@@ -122,16 +123,14 @@ it("keeps all computer shortcuts in one column with their own actions and counts
     placesFor(true, (key) => pressed.push(key)),
     600,
   );
-  expect(sizeWithin(doors, 340)).toEqual({ width: 190, height: 236 });
+  expect(sizeWithin(doors, 600)).toEqual({ width: 526, height: 150 });
   expect(sizeWithin(placePlate(look, switcher), 220)).toEqual({ width: 200, height: 64 });
   const drawn = drawPart(look, doors);
   clear = drawn.clear;
   const buttons = [...drawn.surface.querySelectorAll("button")];
   buttons.forEach((button) => button.click());
-  expect(pressed).toEqual(["research", "season", "feed", "shop", "settings"]);
-  expect(drawn.surface.querySelector(`[role="img"][aria-label="${words.unreadFeedEvents(12)}"]`)?.textContent).toBe(
-    "12",
-  );
+  expect(pressed).toEqual(["research", "season", "shop", "settings"]);
+  expect(drawn.surface.querySelector("[data-place-key=feed]")).toBeNull();
 });
 
 it("lights the place a computer's player is in, and opens the other", () => {
@@ -153,10 +152,13 @@ it.each([
     "a phone's bar",
     (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, { width: 390, upright: true }),
   ],
-  ["feed", "a computer's doors", (look: HudLook, places: PlaceView[]) => placeDoors(look, places, 600)],
+  ["season", "a computer's doors", (look: HudLook, places: PlaceView[]) => placeDoors(look, places, 600)],
 ])("shows the playtest that %s is lit in %s", (lit, _, build) => {
   const look = hudLook("frontier", lit === "chat");
-  const places = placesFor(lit === "feed", () => undefined).map((place) => ({ ...place, current: place.key === lit }));
+  const places = placesFor(lit === "season", () => undefined).map((place) => ({
+    ...place,
+    current: place.key === lit,
+  }));
   const drawn = drawPart(look, build(look, places));
   clear = drawn.clear;
   const read = [...drawn.surface.querySelectorAll(LIT_BUTTONS)].map((button) => button.getAttribute("data-place-key"));

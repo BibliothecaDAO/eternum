@@ -9,7 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { type DayClock, dayClock } from "../hud/day-clock";
 import { dayStand } from "./day-stand";
-import { placeDoors } from "./places";
+import { tracker } from "./tracker";
 import { dayPlate, type QuestView } from "./top-bar";
 
 const look = hudLook("frontier", false);
@@ -122,14 +122,13 @@ const labelled = (node: UiNode, label: string): UiBox | undefined =>
       ? node
       : node.children.map((child) => labelled(child, label)).find(Boolean);
 
-it("counts a waiting quest and a waiting gift in the doors' own red badge", () => {
+it("keeps the waiting gift on Day and the quest on its tracker", () => {
   const day = { clock: MORNING, giftWaits: true, open: false, press: () => {} };
   const stand = dayStand(look, { day, boons: [] });
   const news = kitOf(look).badge({ word: "1" });
   expect(labelled(stand, words.gifts.one)?.paint).toEqual(news.paint);
   const press = vi.fn();
-  const doors = placeDoors(look, [], 600, { ...QUEST, press });
-  expect(labelled(doors, QUEST.label)?.paint).toEqual(news.paint);
+  const doors = tracker(look, 402, 600, null, { ...QUEST, press }, null);
   const drawn = drawPart(look, doors);
   clear = drawn.clear;
   drawn.surface.querySelector<HTMLButtonElement>("[data-daily-quest-chip]")!.click();

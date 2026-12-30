@@ -61,10 +61,10 @@ const drawMenuWith = (waiting: Waiting, owner = true) => {
   return { surface, place, row, has, figure, opened };
 };
 
-it("keeps the unread Feed, new steps and reminder badges on their own controls", () => {
+it("leaves Feed with Chat and shows new steps and reminder badges on the pennants", () => {
   const { place, row, has } = drawMenuWith({ feedUnread: 2, newSteps: 3, remind: true });
   expect(has(place, words.menu)).toBe(false);
-  expect(has(row(words.events.feed), words.unreadFeedEvents(2))).toBe(true);
+  expect(row(words.events.feed)).toBeNull();
   expect(row(words.achievements.title)).toBeNull();
   expect(has(row(words.seasonWord), words.achievements.newSteps(3))).toBe(true);
   expect(has(row(words.settingsWord), words.alertSettings.reminder)).toBe(true);
@@ -87,7 +87,6 @@ it("keeps Settings as the last spectator shortcut", () => {
   const { surface } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false }, false);
   expect([...surface.querySelectorAll("[data-place-key]")].map((tile) => tile.getAttribute("aria-label"))).toEqual([
     words.seasonWord,
-    words.events.feed,
     words.settingsWord,
   ]);
 });
