@@ -61,7 +61,7 @@ const useEntries = ({ surface, openSurface, researchReady, chatUnread, shop, new
 
 export const usePlaceViews = (input: PlacesInput) => {
   const { tiles, chat, opens } = useEntries(input);
-  const { surface, desktop } = input;
+  const { surface, desktop, openSurface } = input;
   const chatView: PlaceView = {
     key: "chat",
     label: chat.label,
