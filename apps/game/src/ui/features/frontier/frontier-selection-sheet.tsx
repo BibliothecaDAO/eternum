@@ -5,7 +5,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { RealmSpireSheet, useSelectedSpire } from "./spire-card";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useOpenPlot } from "@/ui/features/settlement/construction/plots";
 import { BuildSheet } from "./build/build-sheet";
@@ -77,7 +77,10 @@ export const useSelectionCard = ({
   }, [selectedHex?.col, selectedHex?.row]);
   const receipt = cleared ? (look: HudLook) => receiptSection(receiptOf(cleared), look) : undefined;
   const at = `${selectedHex?.col},${selectedHex?.row}:${selectedBuildingHex?.innerCol},${selectedBuildingHex?.innerRow}`;
-  const card = (kind: SelectionCardKind, sheet: ReactNode) => ({ key: `${kind}@${at}`, sheet });
+  const card = (kind: SelectionCardKind, sheet: ReactNode) => {
+    const key = `${kind}@${at}`;
+    return { key, sheet: <Fragment key={key}>{sheet}</Fragment> };
+  };
   if (realm && transfer) return card("transfer", <TransferTroopsSheet realm={realm} pair={transfer} onClose={close} />);
   if (realm && reinforcing)
     return card(

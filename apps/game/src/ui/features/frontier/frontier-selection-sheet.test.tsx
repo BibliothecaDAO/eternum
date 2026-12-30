@@ -486,6 +486,12 @@ it("opens a building tapped on the realm's board as its own card, never the Rese
     String(BuildingType.ResourceWheat),
   );
   expect(onResearch).not.toHaveBeenCalled();
+  const first = host.querySelector("[data-building-card]");
+  act(() => useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: 12, innerRow: 10 }));
+  const next = host.querySelector("[data-building-card]");
+  expect(next?.getAttribute("data-building-card")).toBe(String(BuildingType.ResourceWheat));
+  expect(next).not.toBe(first);
   act(() => root.unmount());
+  useUIStore.getState().setSelectedBuildingHex(null);
   tapped.current = null;
 });

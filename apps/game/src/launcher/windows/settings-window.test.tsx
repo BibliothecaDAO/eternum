@@ -300,6 +300,32 @@ it.each([
   }
 });
 
+it("keeps the previous language when a locale fails and lets the player retry", async () => {
+  visitor();
+  await openSettings();
+  await page.press(words.settings.language);
+  const title = page.title();
+  const failure = new Error("offline");
+  const report = vi.spyOn(console, "error").mockImplementation(() => {});
+  const language = vi.spyOn(document.documentElement, "lang", "set").mockImplementationOnce(() => {
+    throw failure;
+  });
+  try {
+    await page.press(LANGUAGE_NAMES.ja);
+    const retry = words.tryAgain + " · " + LANGUAGE_NAMES.ja;
+    await settled(() => expect(page.button(retry)).toBeDefined());
+    expect(page.title()).toBe(title);
+    expect(report).toHaveBeenCalledWith("language_load_failed", failure);
+    await page.press(retry);
+    await settled(() => expect(page.title()).toBe(japanese["kit.PROFILE.settings"]));
+  } finally {
+    language.mockRestore();
+    report.mockRestore();
+    await act(() => chooseLanguage("en"));
+    localStorage.removeItem("eternum-language");
+  }
+});
+
 it("changes the language of the open sheet and remembers it across visits", async () => {
   visitor();
   await openSettings();

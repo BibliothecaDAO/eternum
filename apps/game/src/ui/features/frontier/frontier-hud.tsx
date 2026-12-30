@@ -12,7 +12,7 @@ import { MatchChat } from "@/launcher/match-chat/match-chat";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 import { MatchSettingsWindow } from "@/launcher/windows/match-settings-window";
-import { type ComponentType, Fragment, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
 import { FrontierAspectPage } from "./aspect/aspect-page";
 import { useSpectatorWatch } from "./board/spectator-watch";
@@ -247,7 +247,7 @@ function FrontierHudBodyView({
   const sheets = (
     <>
       <FrontierSurfaces realm={realm} rules={rules} />
-      {showsCard && card && <Fragment key={card.key}>{card.sheet}</Fragment>}
+      {showsCard && card?.sheet}
       {railSheet}
       {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} lessonOwed={opening.lessonOwed} />}
       <BuildingsInFlight />

@@ -13,6 +13,7 @@ import {
   isPlace,
   outputResearchOf,
   type PetMove,
+  type PlaceRules,
   petsToHouse,
   readPlaceRules,
   readRealmBoard,
@@ -51,6 +52,13 @@ import {
 } from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
 
+export const buildingResearch = (category: TappedBuilding["category"], rules: PlaceRules) => {
+  if (category === research.PASTURE) return undefined;
+  if (storeHolds(category)) return research.PACK_LOAD_RESEARCH;
+  if (isPlace(rules, category)) return research.ARCHITECTURE_RESEARCH;
+  return outputResearchOf(category);
+};
+
 export const BuildingCard = ({
   realm,
   building,
@@ -79,14 +87,7 @@ export const BuildingCard = ({
   const [visit, openVisit] = useState<"meadow" | "clearing">();
   const stable = storeHolds(building.category);
   const added = storageAdded(setup.store, realm, building.category);
-  const row =
-    building.category === research.PASTURE
-      ? undefined
-      : stable
-        ? research.PACK_LOAD_RESEARCH
-        : rules.gains.some((gain) => gain.place === building.category)
-          ? research.ARCHITECTURE_RESEARCH
-          : outputResearchOf(building.category);
+  const row = buildingResearch(building.category, rules);
   const node = tree?.nodes.find((each) => each.row === row);
   const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot);
   const pasture = fill !== undefined && ordersAllowed;

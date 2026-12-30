@@ -19,7 +19,7 @@ import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { troopTraits } from "../deploy/troop-figures";
 import { EARLY_REALM, MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
-import { BuildingCardView } from "./building-card";
+import { BuildingCardView, buildingResearch } from "./building-card";
 import type { CardMakes } from "./building-screen";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
@@ -140,6 +140,16 @@ it("shows the short price next to the disabled upgrade and keeps deletion availa
   expect(onResearch).not.toHaveBeenCalled();
   expect(buttonSeen(host, words.buildingPanel.delete)!.disabled).toBe(false);
   expect(card().textContent).not.toContain(words.noProduction);
+});
+
+it("reserves Architecture previews for adjacency buildings", () => {
+  const rules = {
+    rooms: 4,
+    petBps: 100,
+    gains: [{ place: BuildingType.Pond, building: BuildingType.ResourceWheat, gain_bps: 2000 }],
+  };
+  expect(buildingResearch(BuildingType.Pond, rules)).toBe(research.ARCHITECTURE_RESEARCH);
+  expect(buildingResearch(BuildingType.Pasture, rules)).toBeUndefined();
 });
 
 it.each([

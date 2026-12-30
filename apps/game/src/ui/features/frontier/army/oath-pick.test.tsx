@@ -300,6 +300,14 @@ it("keeps a long arrow figure whole, and says the chosen card alone is picked", 
   expect(heroes()[1]).toMatch(/^2,000 → [\d,]+$/);
 });
 
+it("explains the exact Fragment shortfall on an unavailable reroll", () => {
+  state.fragments = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL - 1;
+  draw();
+  const swap = redraws()[0]!;
+  expect(swap.querySelector("button")?.disabled).toBe(true);
+  expect(swap.querySelector('[role="tooltip"]')?.textContent).toBe(words.armySkins.sealShort(1));
+});
+
 it("enables Swap using held Oath Reroll items even with zero Fragments", async () => {
   state.fragments = 0;
   state.rerollsHeld = 3;

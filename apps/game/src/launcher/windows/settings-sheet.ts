@@ -109,7 +109,7 @@ const languageChoices = ({ choice, choose }: SettingsSheet["language"]): UiChild
     grow: 1,
   }));
   return [
-    loading && loadingRows(words.homeStep.loading + " · " + LANGUAGE_NAMES[choice.code], 1),
+    loading && loadingRows(words.homeStep.loading + " · " + LANGUAGE_NAMES[choice.code], "ring"),
     choice?.status === "failed" &&
       button(words.tryAgain + " · " + LANGUAGE_NAMES[choice.code], () => void choose(choice.code)),
     ...Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
