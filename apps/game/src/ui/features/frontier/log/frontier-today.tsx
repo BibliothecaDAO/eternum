@@ -75,7 +75,7 @@ export const FrontierToday = (props: TodayProps) => {
 };
 
 const TodayWithQuest = (props: TodayProps & { realm: NativeRows["Structure"] }) => {
-  const quest = useQuestCard(useDailyQuest(props.realm, props.onClose));
+  const quest = useQuestCard(useDailyQuest(props.realm));
   return <Today {...props} quest={quest} />;
 };
 

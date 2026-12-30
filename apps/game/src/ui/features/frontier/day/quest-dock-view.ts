@@ -42,7 +42,7 @@ export interface QuestDockProps {
   standing: QuestStanding;
   collecting: boolean;
   onCollect: () => void;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
 export const QuestDockView = (props: QuestDockProps) => {

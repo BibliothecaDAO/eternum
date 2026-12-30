@@ -11,7 +11,7 @@ import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
 import type { BoonToday } from "../day/boon-face";
 
-import { questInToday, type QuestCard } from "../day/quest-dock-screen";
+import { questDockScreen, type QuestCard } from "../day/quest-dock-screen";
 import type { WeekDay } from "./quest-week";
 
 export interface TodayView {
@@ -46,7 +46,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
         [
           timeLeft(view.clock, look),
           dayBar(view.clock, look),
-          look.phone && view.quest && questInToday(view.quest, look, width),
+          look.phone && view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
           look.phone && boonsOf(view.boons, look),
           questsOf(view, look),
           kitOf(look).rule(),

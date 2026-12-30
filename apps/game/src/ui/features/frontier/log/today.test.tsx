@@ -106,7 +106,6 @@ describe("Today", () => {
         overflowLine: null,
         confirming: false,
         collect: press,
-        close: vi.fn(),
         cancel: vi.fn(),
         confirm: vi.fn(),
       },
@@ -132,7 +131,12 @@ describe("Today", () => {
       ],
     });
     expect(sheet.querySelector("[data-daily-quest-chip]")).toBeNull();
-    const claim = sheet.querySelector<HTMLButtonElement>("[data-daily-quest] button")!;
+    const card = sheet.querySelector<HTMLElement>("[data-daily-quest]")!;
+    const expected = QUEST_DOCK_CASES["Quest done, Claim waits"];
+    expect(card.textContent).toContain(expected.quest.name);
+    expect(card.textContent).toContain(words.dayBanner.questFrom(expected.speaker));
+    expect(card.querySelectorAll("button")).toHaveLength(1);
+    const claim = card.querySelector<HTMLButtonElement>("button")!;
     expect(claim.textContent).toBe(words.dayBanner.claim);
     claim.click();
     expect(press).toHaveBeenCalledOnce();

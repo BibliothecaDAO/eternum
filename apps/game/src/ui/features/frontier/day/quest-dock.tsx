@@ -42,7 +42,7 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   return props && <QuestDockView {...props} />;
 };
 
-export const useDailyQuest = (realm: NativeRows["Structure"], onClose: () => void): QuestDockProps | null => {
+export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => void): QuestDockProps | null => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
   useNativeRevision(QUEST_DOCK_MODELS);

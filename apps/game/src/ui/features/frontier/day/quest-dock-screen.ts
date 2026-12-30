@@ -2,7 +2,7 @@ import { type AspectId, aspectName, questLine as questWordsOf, sharedWords } fro
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -34,7 +34,7 @@ export interface QuestCard {
   collect: () => void;
   confirm: () => void;
   cancel: () => void;
-  close: () => void;
+  close?: () => void;
 }
 
 const REWARD_ICON_SIZE = 18;
@@ -56,25 +56,17 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
       label: `${kicker}: ${name}`,
       controls: [],
       close: card.close,
-      attributes: questAttributes(card, look),
+      attributes: {
+        "data-daily-quest": "",
+        "data-quest-layout": look.phone ? "phone" : "desktop",
+        "data-standing": card.standing,
+      },
       body: questBody(card, tone, look, width),
     },
     look,
     width,
   );
 };
-
-const questAttributes = (card: QuestCard, look: HudLook) => ({
-  "data-daily-quest": "",
-  "data-quest-layout": look.phone ? "phone" : "desktop",
-  "data-standing": card.standing,
-});
-
-export const questInToday = (card: QuestCard, look: HudLook, width: number): UiBox =>
-  column(questBody(card, standingColor(look, card.standing), look, width), {
-    gap: 4,
-    element: { tag: "div", label: words.dayBanner.quest, attributes: questAttributes(card, look) },
-  });
 
 const questBody = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiNode[] => {
   const { quest, reading } = card;
