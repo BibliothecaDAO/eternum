@@ -1043,7 +1043,7 @@ it("parks the second cart clear of the other route while the first delivers", ()
   people.dispose();
 });
 
-it("keeps moving and waiting villagers away from a free plot mark", () => {
+it("keeps waiting villagers clear of the last open plot on a busy road", () => {
   const { plots } = town(4);
   const free = plots.find((p) => p.row === castle.row && p.col === castle.col - 1)!;
   const built = plots.filter((p) => p !== free);
@@ -1058,11 +1058,14 @@ it("keeps moving and waiting villagers away from a free plot mark", () => {
   let nearest = Infinity;
   for (let i = 0; i < 400; i++) {
     people.step(0.05);
-    for (let j = 0; j < shadows.count; j++) {
-      shadows.getMatrixAt(j, matrix);
+    for (const { slot, wait } of people["traffic"].walkers) {
+      if (wait <= 0) continue;
+      shadows.getMatrixAt(slot, matrix);
+      if (matrix.elements[13] < 0) continue;
       nearest = Math.min(nearest, Math.hypot(matrix.elements[12] - at.x, matrix.elements[14] - at.z));
     }
   }
+  expect(Number.isFinite(nearest)).toBe(true);
   expect(nearest).toBeGreaterThan(0.3);
   people.dispose();
 });

@@ -41,6 +41,9 @@ describe("a buildable hex's band", () => {
       band.computeBoundingSphere();
       return band.boundingSphere!.radius;
     };
+    const color = bandOf(scene)!.getAttribute("color");
+    expect(color.getW(0)).toBeCloseTo(0.42);
+    expect(color.getW(color.count - 1)).toBeCloseTo(0.85);
     expect(radius()).toBeCloseTo(0.2);
     manager.applyPlotLook(GRASS, true);
     manager.renderAllHexes();

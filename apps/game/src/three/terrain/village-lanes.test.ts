@@ -38,6 +38,7 @@ it.each([...REALM_LEVELS.keys()])(
       .slice(1)
       .map(({ col, row }) => latticeToWorld(col, row));
     let visible = 0;
+    const occupied = new Set<{ x: number; z: number }>();
     for (let i = 0; i < 50; i++) {
       people.step(0.2);
       people.setReducedMotion(true);
@@ -46,13 +47,13 @@ it.each([...REALM_LEVELS.keys()])(
         if (pose.elements[13] < 0) continue;
         visible++;
         for (const at of plots) {
-          if (Math.hypot(pose.elements[12] - at.x, pose.elements[14] - at.z) < 0.3)
-            throw new Error("Occupied free plot");
+          if (Math.hypot(pose.elements[12] - at.x, pose.elements[14] - at.z) < 0.3) occupied.add(at);
         }
       }
       people.setReducedMotion(false);
     }
     people.dispose();
+    expect([...occupied]).toEqual([]);
     expect(visible).toBeGreaterThan(0);
     expect(village.gateDoor.links.length).toBeGreaterThan(0);
   },
