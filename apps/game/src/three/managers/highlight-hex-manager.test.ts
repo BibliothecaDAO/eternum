@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { orderAtlas } from "../order-marks";
 import kitLook from "@/three/constants/kit/look.json";
 import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
@@ -127,13 +128,23 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.98", "3,0@0.98"]);
   });
 
-  it("leaves movement and support clear inside their edges while exploration keeps its fill", () => {
-    const alone = select([step(1, 0)]).manager.getDebugState().reachEdgeSides;
-    const { manager } = select([step(1, 0), step(9, 0, "Help"), step(16, 0, "Move")]);
-
-    expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);
-    expect(alone).toBeGreaterThan(0);
-    expect(manager.getDebugState().reachEdgeSides).toBe(alone * 3);
+  it("marks every destination and outlines only the suggested Explore and the supported army", () => {
+    const near = { ...step(1, 0), suggested: true };
+    const far = step(3, 0);
+    const move = step(4, 0, "Move");
+    const help = step(9, 0, "Help");
+    const { scene, manager } = select([near, far, move, help]);
+    expect(drawnHexes(manager)).toEqual(["1,0@0.98", "3,0@0.98", "4,0@0.98"]);
+    expect(manager.getDebugState().reachEdgeSides).toBe(12);
+    const mesh = scene.children.find(
+      (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.renderOrder === 5,
+    )!;
+    const uv = mesh.geometry.getAttribute("uv");
+    const columns = [0, 1, 2].map((at) => Math.floor(uv.getX((at * uv.count) / 3) * orderAtlas.columns));
+    expect(columns).toEqual([orderAtlas.explore, orderAtlas.explore, orderAtlas.move]);
+    manager.highlightHexes([step(1, 0), far, move, help] as never);
+    expect(manager.getDebugState().reachEdgeSides).toBe(6);
+    expect(drawnHexes(manager)).toEqual(["1,0@0.98", "3,0@0.98", "4,0@0.98"]);
   });
 
   it("clears every hex when the selection ends", () => {

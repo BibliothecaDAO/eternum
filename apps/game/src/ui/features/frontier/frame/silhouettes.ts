@@ -1,4 +1,5 @@
-import { STOCK_HEX } from "@/tokens";
+import { orderPaths } from "@/three/order-marks";
+import { HUD_COLORS, STOCK_HEX } from "@/tokens";
 import { courtMark } from "@/three/ui/ui-kit";
 import homes from "@/ui/design-system/home-icons.json";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -26,6 +27,8 @@ const keeps = [
 ] as const satisfies Record<RealmLevels, string>;
 
 const emblems = {
+  move: courtMark(orderPaths.move, HUD_COLORS.ink),
+  explore: courtMark(orderPaths.explore, HUD_COLORS.ink),
   "map-army": courtMark("M4 20V13a12 11 0 0 1 24 0v7l-8 7 2-10 5-4-9 2-2 14-2-14-9-2 5 4 2 10z"),
   "map-village": courtMark("M2 16l8-8 4 4 6-8 10 12h-3v9h-5v-6h-4v6H6v-9z"),
   "hyperstructure-sign": courtMark("M5 18Q-2 27 14 22T27 8Q39 18 17 26T5 18M16 5a7 7 0 1 0 .01 0"),
