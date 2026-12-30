@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "05a30ce0d00bb190e03b4074cde5cfc5c0d45b3b8f9cae31c94655b1d43ecf97";
+export const nativeFactSchemaIdentity = "91b68ded01530487d222b7e597690370f1b77ce57bddd1a802e09a18967a7d16";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -72,8 +72,7 @@ export const nativeIdentifiers = {
     "DUELIST": 21,
     "WARLORD": 22,
     "KEEPER": 23,
-    "SHEPHERD": 24,
-    "ANGLER": 25
+    "SHEPHERD": 24
   },
   "arrival": {
     "SLOTS_PER_DAY": 48
@@ -167,22 +166,6 @@ export const nativeIdentifiers = {
       700,
       500,
       700
-    ],
-    "FISH_STRENGTHS": [
-      500,
-      700,
-      900
-    ],
-    "FISH_CHANCES": [
-      10000,
-      0,
-      0,
-      7000,
-      3000,
-      0,
-      5000,
-      3500,
-      1500
     ]
   },
   "realmSkin": {

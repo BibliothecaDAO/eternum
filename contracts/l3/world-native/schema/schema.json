@@ -66,8 +66,7 @@
       "DUELIST": 21,
       "WARLORD": 22,
       "KEEPER": 23,
-      "SHEPHERD": 24,
-      "ANGLER": 25
+      "SHEPHERD": 24
     },
     "arrival": {
       "SLOTS_PER_DAY": 48
@@ -161,22 +160,6 @@
         700,
         500,
         700
-      ],
-      "FISH_STRENGTHS": [
-        500,
-        700,
-        900
-      ],
-      "FISH_CHANCES": [
-        10000,
-        0,
-        0,
-        7000,
-        3000,
-        0,
-        5000,
-        3500,
-        1500
       ]
     },
     "realmSkin": {
@@ -9973,16 +9956,6 @@
           "wireId": 90
         },
         {
-          "name": "CatchFish",
-          "type": "world_native::fishing::CatchFish",
-          "wireId": 91
-        },
-        {
-          "name": "KeepFish",
-          "type": "world_native::fishing::KeepFish",
-          "wireId": 92
-        },
-        {
           "name": "SeatBlitzRoster",
           "type": "()",
           "wireId": 77
@@ -10734,20 +10707,6 @@
         }
       ]
     },
-    "world_native::fishing::CatchFish": {
-      "type": "struct",
-      "name": "world_native::fishing::CatchFish",
-      "members": [
-        {
-          "name": "structure_id",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "pond",
-          "type": "world_native::troops::Coord"
-        }
-      ]
-    },
     "world_native::fishing::FishLine": {
       "type": "struct",
       "name": "world_native::fishing::FishLine",
@@ -10789,24 +10748,6 @@
         {
           "name": "chances_bps",
           "type": "core::array::Span::<core::integer::u16>"
-        }
-      ]
-    },
-    "world_native::fishing::KeepFish": {
-      "type": "struct",
-      "name": "world_native::fishing::KeepFish",
-      "members": [
-        {
-          "name": "structure_id",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "pond",
-          "type": "world_native::troops::Coord"
-        },
-        {
-          "name": "room",
-          "type": "core::integer::u8"
         }
       ]
     },
@@ -14115,5 +14056,5 @@
       ]
     }
   },
-  "identity": "05a30ce0d00bb190e03b4074cde5cfc5c0d45b3b8f9cae31c94655b1d43ecf97"
+  "identity": "91b68ded01530487d222b7e597690370f1b77ce57bddd1a802e09a18967a7d16"
 }

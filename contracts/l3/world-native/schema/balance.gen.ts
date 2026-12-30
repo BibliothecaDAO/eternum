@@ -96,7 +96,6 @@ export const nativeAchievementConstants = {
   "WARLORD": 22,
   "KEEPER": 23,
   "SHEPHERD": 24,
-  "ANGLER": 25,
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
   "GARDEN_PLACE_KINDS": 2,
@@ -231,12 +230,7 @@ export const nativeAchievementConstants = {
     2,
     3,
     4,
-    5,
-    1,
-    3,
-    6,
-    9,
-    12
+    5
   ]
 } as const;
 export const nativeArrivalConstants = {
@@ -417,22 +411,6 @@ export const nativeStructureConstants = {
     700,
     500,
     700
-  ],
-  "FISH_STRENGTHS": [
-    500,
-    700,
-    900
-  ],
-  "FISH_CHANCES": [
-    10000,
-    0,
-    0,
-    7000,
-    3000,
-    0,
-    5000,
-    3500,
-    1500
   ]
 } as const;
 export const nativeRealmSkinConstants = {
@@ -992,4 +970,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "2d28fa9e0632e3c47bea84a9eab1e43a7886a6694164abfd3b38f3dfa4c54ffa";
+export const nativeBalanceIdentity = "6f75ce34ce0d040785a50cb62e437dc87b60ee3896fed35f8cd3c5c08a677b87";
