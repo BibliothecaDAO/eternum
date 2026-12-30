@@ -4,7 +4,7 @@ import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 import * as soundCues from "@/audio/sound-cues";
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buttonSaying, openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import type { Place } from "@/three/launcher/place";
@@ -40,10 +40,12 @@ it("stands the closed chat once at the foot of a computer, and never on a phone,
 
 it("offers the closed chat only after identity is known", async () => {
   player = signInTestPlayer();
-  useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
+  const failure = new Error("503");
+  vi.spyOn(identityClient, "getSession").mockRejectedValue(failure);
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: failure });
   const page = await stand(1440);
   expect(strips(page)).toHaveLength(0);
-  act(() => useIdentitySessionStore.setState({ status: "anonymous", error: null }));
+  act(() => useIdentitySessionStore.getState().applySession(null));
   await settled(() => expect(strips(page).map(({ textContent }) => textContent)).toEqual([words.chat.signInToChat]));
 });
 
@@ -148,25 +150,23 @@ it.each([390, 1440])("gives the corner to the last of Chat and Inbox pressed at 
   await check(true);
 });
 
-const standOnPhone = async (at: string) => {
+const standAt = async (at: string, width = 390) => {
   player = signInTestPlayer();
   window.history.replaceState(null, "", at);
   const { page } = await openLauncherPage(
     { "*": <PlacesUnderWindows /> },
-    { at, width: 390, land: false, ownHistory: true },
+    { at, width, land: false, ownHistory: true },
   );
-  const [chat, season, link] = [...page.querySelectorAll("button")] as [
-    HTMLButtonElement,
-    HTMLButtonElement,
-    HTMLButtonElement,
-  ];
+  const chat = buttonSaying(page, words.placeBar.chat)!;
+  const season = buttonSaying(page, words.placeBar.season)!;
+  const link = buttonSaying(page, CHAT_PATH)!;
   const isChatShown = () => page.querySelector("[data-chat-pane]") !== null;
   const address = () => page.querySelector("output")!.textContent;
   return { page, chat, season, link, isChatShown, address };
 };
 
 it("draws a phone's chat in the press itself, over the place it was pressed on, and a second press closes it", async () => {
-  const { chat, isChatShown, address } = await standOnPhone("/season");
+  const { chat, isChatShown, address } = await standAt("/season");
   expect(isChatShown()).toBe(false);
   for (const open of [true, false, true, false]) {
     act(() => chat.click());
@@ -176,20 +176,61 @@ it("draws a phone's chat in the press itself, over the place it was pressed on, 
 });
 
 it.each(["/season", "/"])("closes a phone's chat when Season is pressed under it, from %s", async (from) => {
-  const { chat, season, isChatShown, address } = await standOnPhone(from);
+  const { chat, season, isChatShown, address } = await standAt(from);
   act(() => chat.click());
   expect(isChatShown()).toBe(true);
   act(() => season.click());
   await settled(() => expect([isChatShown(), address()]).toEqual([false, "/season"]));
 });
 
+it("keeps a desktop Chat link reloadable until the strip closes it", async () => {
+  const { page, isChatShown, address } = await standAt(CHAT_PATH, 1440);
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, CHAT_PATH]));
+  act(() => strips(page)[0]!.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([false, "/"]));
+  act(() => strips(page)[0]!.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
+});
+
+it("keeps a linked desktop chat beside Season when leaving Home", async () => {
+  const { season, isChatShown, address } = await standAt(CHAT_PATH, 1440);
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, CHAT_PATH]));
+  act(() => season.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, "/season"]));
+});
+
+it.each([CHAT_PATH, "/cosmetics"])(
+  "reaches Season when the same press dismisses a linked desktop chat from %s",
+  async (from) => {
+    const { season, link, isChatShown, address } = await standAt(from, 1440);
+    if (from !== CHAT_PATH) act(() => link.click());
+    await settled(() => expect([isChatShown(), address()]).toEqual([true, CHAT_PATH]));
+    const closed = new Promise<void>((done) => {
+      const back = () => {
+        if (window.location.pathname !== from) return;
+        window.removeEventListener("popstate", back);
+        done();
+      };
+      window.addEventListener("popstate", back);
+      onTestFinished(() => window.removeEventListener("popstate", back));
+    });
+    for (const type of ["pointerdown", "pointerup"])
+      act(() => {
+        season.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      });
+    act(() => season.click());
+    await act(() => closed);
+    await settled(() => expect([isChatShown(), address()]).toEqual([false, "/season"]));
+  },
+);
+
 it("opens the chat over Home from a /chat link on a phone", async () => {
-  const { isChatShown, address } = await standOnPhone("/chat");
+  const { isChatShown, address } = await standAt("/chat");
   await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
 });
 
 it.each(["/p/0xa1", "/referrals"])("keeps open on a phone the chat a link asked for over %s", async (from) => {
-  const { link, isChatShown, address } = await standOnPhone(from);
+  const { link, isChatShown, address } = await standAt(from);
   const linkLeft = new Promise((left) => window.addEventListener("popstate", left, { once: true }));
   act(() => link.click());
   await act(() => linkLeft);
@@ -200,7 +241,7 @@ it.each(["/p/0xa1", "/referrals"])("keeps open on a phone the chat a link asked 
 });
 
 it("leaves the phone's bar within reach while the chat is open, and Escape closes the chat", async () => {
-  const { page, chat, isChatShown } = await standOnPhone("/");
+  const { page, chat, isChatShown } = await standAt("/");
   act(() => chat.click());
   expect(isChatShown()).toBe(true);
   expect(chat.closest("[inert]")).toBeNull();

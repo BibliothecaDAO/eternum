@@ -1,6 +1,7 @@
 import { placePicture } from "@/three/ui/ui-kit";
 import { useEffect, useRef } from "react";
 
+import { onceOffClosedSheets } from "@/utils/page-layers";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -73,10 +74,20 @@ const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
 };
 
 export const OpensChat = ({ leave }: { leave: () => void }) => {
+  const docked = useDocksChat();
+  const open = useIsChatOpen();
+  const wasOpen = useRef(false);
   const leaveOnce = useRef(leave);
   useEffect(() => {
-    leaveOnce.current();
-    return openChat;
-  }, []);
+    if (!docked) {
+      leaveOnce.current();
+      return openChat;
+    }
+    openChat();
+  }, [docked]);
+  useEffect(() => {
+    if (docked && wasOpen.current && !open) onceOffClosedSheets(leaveOnce.current);
+    wasOpen.current = open;
+  }, [docked, open]);
   return null;
 };

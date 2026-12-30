@@ -43,7 +43,7 @@ type SheetHistoryState = { kitSheets?: string[] } | null;
 
 const openSheets = (): string[] => (window.history.state as SheetHistoryState)?.kitSheets ?? [];
 const standing = new Set<string>();
-const steppingBack = new Set<string>();
+let steppingBack: { sheet?: string } | null = null;
 
 let ground: string | null = null;
 let openAboveGround: string[] | null = null;
@@ -58,33 +58,38 @@ const closedSheetToStepOff = () => {
 
 export const stepBackOffClosedSheets = () => {
   const left = closedSheetToStepOff();
-  if (steppingBack.size > 0 || left === undefined) return;
+  if (steppingBack || left === undefined) return;
   if (left === ground) openAboveGround = openSheets().filter((id) => id !== left);
-  steppingBack.add(left);
+  stepBack(left);
+};
+
+export function stepBack(sheet?: string): void {
+  if (steppingBack) return;
+  steppingBack = { sheet };
   window.addEventListener(
     "popstate",
     () => {
-      steppingBack.delete(left);
+      steppingBack = null;
       setTimeout(stepBackOffClosedSheets);
     },
     { once: true },
   );
   window.history.back();
-};
+}
 
 const topSheetLeft = () => {
   const top = openSheets().at(-1);
-  return top !== undefined && !standing.has(top) && !steppingBack.has(top);
+  return top !== undefined && !standing.has(top) && steppingBack?.sheet !== top;
 };
 
 const onceNoStepBackIsUnderWay = (run: () => void) => {
-  if (steppingBack.size === 0) run();
+  if (!steppingBack) run();
   else window.addEventListener("popstate", () => setTimeout(() => onceNoStepBackIsUnderWay(run)), { once: true });
 };
 
 export const onceOffClosedSheets = (run: () => void): void => {
   stepBackOffClosedSheets();
-  if (steppingBack.size === 0) run();
+  if (!steppingBack) run();
   else onceNoStepBackIsUnderWay(() => onceOffClosedSheets(run));
 };
 

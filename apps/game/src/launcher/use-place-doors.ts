@@ -17,6 +17,7 @@ import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { onceOffClosedSheets } from "@/utils/page-layers";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import type { PlaceDoors } from "./place-frame";
@@ -84,7 +85,7 @@ export const usePlaceDoors = (): PlaceDoors => {
       if (href === INBOX_PATH) return toggleInbox(waiting.gifts === 0 && waiting.news > 0 ? "news" : "gifts");
       if (href === CHAT_PATH) return toggleChat();
       if (!isChatBeside || href.startsWith(FRAGMENTS_PATH)) closeChat();
-      navigate(href);
+      onceOffClosedSheets(() => navigate(href));
     },
   };
 };
