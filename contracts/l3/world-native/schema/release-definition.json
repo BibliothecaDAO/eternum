@@ -1,5 +1,5 @@
 {
-  "release": 62,
+  "release": 64,
   "definition": {
     "rules": {
       "battle_config": {
@@ -102,7 +102,7 @@
       },
       "map_center_offset": 2147483646,
       "spire_travel_essence_cost": "0",
-      "command_mask": "8682010237406492735723013199",
+      "command_mask": "1254370001694211086328267855",
       "day_unit_seconds": 14400,
       "mode_rules": 262305,
       "entry_rule": 1,
@@ -1173,7 +1173,7 @@
       "place_rules": {
         "Some": {
           "far_bps": 5000,
-          "copy_bps": 5000,
+          "copy_bps": 10000,
           "joined_bps": 200,
           "rooms": 4,
           "growing": [
@@ -1293,28 +1293,6 @@
             700,
             500,
             700
-          ]
-        }
-      },
-      "fish_rules": {
-        "Some": {
-          "wait_seconds": 15,
-          "shimmer_bps": 500,
-          "strengths_bps": [
-            500,
-            700,
-            900
-          ],
-          "chances_bps": [
-            10000,
-            0,
-            0,
-            7000,
-            3000,
-            0,
-            5000,
-            3500,
-            1500
           ]
         }
       },
@@ -2804,12 +2782,7 @@
             "2",
             "3",
             "4",
-            "5",
-            "1",
-            "3",
-            "6",
-            "9",
-            "12"
+            "5"
           ]
         }
       },

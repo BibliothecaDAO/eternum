@@ -1,5 +1,4 @@
 pub mod building_output;
-pub mod fishing;
 pub mod pets;
 
 fn opens_at(category: u8) -> u8 {
@@ -152,8 +151,6 @@ pub mod ConstructionLogic {
             self.settle_before_store_change(key, building.category, context);
             if building.category == crate::research::PASTURE {
                 super::pets::empty_pasture(key, coord);
-            } else if building.category == crate::research::POND {
-                super::fishing::empty_pond(key, coord);
             }
             self.buildings.remove(location, building);
             let board = crate::logic::buildings::board();
@@ -222,47 +219,6 @@ pub mod ConstructionLogic {
                 self.refresh_board(home, base, context);
             }
         }
-    }
-
-    #[abi(embed_v0)]
-    impl Fishing of crate::fishing::IFishing<ContractState> {
-        fn catch_fish(
-            ref self: ContractState,
-            game_id: u32,
-            actor: ContractAddress,
-            command: crate::fishing::CatchFish,
-            context: crate::commands::ActionContext,
-        ) {
-            let context = crate::commands::execution_context(game_id, context);
-            let key = ResourceKey { game_id, entity_id: command.structure_id };
-            let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
-            let coord = pond_at(key, command.pond);
-            let mut raw_root = context.raw_root;
-            let seed = crate::random::game_root(ref raw_root, game_id);
-            let tiles = super::building_output::joined_tiles(key, base.level, coord);
-            if super::fishing::catch_fish(key, coord, tiles, seed, context.timestamp) {
-                self.refresh_board(key, base, context);
-            }
-        }
-        fn keep_fish(
-            ref self: ContractState,
-            game_id: u32,
-            actor: ContractAddress,
-            command: crate::fishing::KeepFish,
-            context: crate::commands::ActionContext,
-        ) {
-            let context = crate::commands::execution_context(game_id, context);
-            let key = ResourceKey { game_id, entity_id: command.structure_id };
-            let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
-            super::fishing::keep_fish(key, pond_at(key, command.pond), command.room);
-            self.refresh_board(key, base, context);
-        }
-    }
-
-    fn pond_at(key: ResourceKey, coord: Coord) -> Coord {
-        let coord = Coord { alt: false, ..coord };
-        assert!(super::building_output::category_at(key, coord) == crate::research::POND, "no pond stands here");
-        coord
     }
 
     #[abi(embed_v0)]

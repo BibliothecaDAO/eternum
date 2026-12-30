@@ -8,8 +8,8 @@ use world_test_support::tests::registrar::{
 };
 use world_test_support::tests::resource_commands::{grant, set_explorer_fixture};
 use crate::achievements::{
-    ALTAR_GUARD, ANGLER, ARCHIVIST, AchievementKey, BREAKER, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER,
-    GARDENER, KEEPER, MINER, OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SEEKER, SLAYER, WELL_FINDER,
+    ALTAR_GUARD, ARCHIVIST, AchievementKey, BREAKER, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER,
+    GARDENER, KEEPER, MINER, OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SEEKER, SHEPHERD, SLAYER, WELL_FINDER,
 };
 use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERCENT, RENOWN_QUEST_LIMIT};
 use crate::commands::Command;
@@ -69,7 +69,7 @@ fn counts(d: Deployment, home: ResourceKey) -> Span<u128> {
         d.games,
         || {
             let mut counts = array![];
-            for achievement in CROWN..=ANGLER {
+            for achievement in CROWN..=SHEPHERD {
                 counts
                     .append(
                         recorder::count(
@@ -83,12 +83,12 @@ fn counts(d: Deployment, home: ResourceKey) -> Span<u128> {
 }
 
 fn assert_only(d: Deployment, home: ResourceKey, expected: Span<(u8, u128)>) {
-    assert_gained(d, home, [0_u128; 25].span(), expected);
+    assert_gained(d, home, [0_u128; 24].span(), expected);
 }
 
 fn assert_gained(d: Deployment, home: ResourceKey, before: Span<u128>, expected: Span<(u8, u128)>) {
     let counts = counts(d, home);
-    for achievement in CROWN..=ANGLER {
+    for achievement in CROWN..=SHEPHERD {
         let mut count = 0;
         for (filled, value) in expected {
             if *filled == achievement {

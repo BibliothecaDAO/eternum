@@ -53,38 +53,14 @@ pub fn strength_now(place: Place, building: u8) -> u16 {
 }
 
 fn gain_of(places: PlacesAround) -> u128 {
-    let reach = crate::balance::structures::PLACE_NUMBERS;
-    let mut copy = WHOLE_BPS;
     let mut gain = 0;
-    for strength in best_first(places.near) {
-        gain += share((*strength).into(), copy);
-        copy = share(copy, reach.copy_bps.into());
+    for strength in places.near {
+        gain += (*strength).into();
     }
-    for strength in best_first(places.far) {
-        gain += share((*strength).into(), share(copy, reach.far_bps.into()));
-        copy = share(copy, reach.copy_bps.into());
+    for strength in places.far {
+        gain += share((*strength).into(), crate::balance::structures::PLACE_NUMBERS.far_bps.into());
     }
     gain
-}
-
-fn best_first(strengths: Span<u16>) -> Span<u16> {
-    let mut sorted = array![].span();
-    for strength in strengths {
-        let mut next = array![];
-        let mut placed = false;
-        for held in sorted {
-            if !placed && *strength > *held {
-                next.append(*strength);
-                placed = true;
-            }
-            next.append(*held);
-        }
-        if !placed {
-            next.append(*strength);
-        }
-        sorted = next.span();
-    }
-    sorted
 }
 
 fn base_rate(base: StructureBase, category: u8, resource_type: u8, board: BoardRules) -> u64 {
@@ -131,18 +107,6 @@ pub fn read_board(key: ResourceKey, level: u8) -> Board {
         places: standing_places(key, plots, radius.into()),
         collection_bps: crate::logic::construction::pets::collection_bps(key),
     }
-}
-
-pub fn joined_tiles(key: ResourceKey, level: u8, coord: Coord) -> u32 {
-    let first = Plot { category: category_at(key, coord), coord };
-    let mut others = array![];
-    for plot in standing_plots(key, Into::<u8, u32>::into(level) + 1) {
-        if *plot.coord != coord {
-            others.append(*plot);
-        }
-    }
-    let (joined, _) = join(first, others.span());
-    joined.len()
 }
 
 fn standing_places(key: ResourceKey, plots: Span<Plot>, board_radius: u128) -> Span<Place> {
@@ -243,8 +207,6 @@ fn standing_plots(key: ResourceKey, board_radius: u32) -> Span<Plot> {
 fn fill_of(key: ResourceKey, place: Plot) -> u16 {
     if place.category == crate::research::PASTURE {
         crate::logic::construction::pets::fill_bps(key, place.coord)
-    } else if place.category == crate::research::POND {
-        crate::logic::construction::fishing::fill_bps(key, place.coord)
     } else {
         0
     }

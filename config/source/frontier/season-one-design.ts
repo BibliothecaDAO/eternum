@@ -111,7 +111,6 @@ const likings: Record<Place, Liking> = {
 const placeRules = {
   likings,
   farPercent: 50,
-  copyPercent: 50,
   joinedPercent: 2,
   roomsPerTile: 4,
   growing: [BuildingType.Pond, BuildingType.Pasture, BuildingType.Tavern],
@@ -168,16 +167,6 @@ export const seasonOneDesign = {
     percentPerKindFreed: 1,
     percentPerFamilyFreed: 2,
     strengthPercent: petStrengthPercent,
-  },
-  fishing: {
-    secondsBetweenCatches: 15,
-    strengthPercentBySize: { small: 5, deep: 7, rare: 9 },
-    chancePercentByLake: [
-      { small: 100, deep: 0, rare: 0 },
-      { small: 70, deep: 30, rare: 0 },
-      { small: 50, deep: 35, rare: 15 },
-    ],
-    shimmerPercent: 5,
   },
   ratesPerHour: {
     farmWheat: 240,
@@ -380,7 +369,6 @@ export const seasonOneDesign = {
       warlord: { amounts: [1_000, 5_000, 15_000, 30_000, 75_000] },
       keeper: { times: [1, 4, 8, 12, 16] },
       shepherd: { times: [1, 2, 3, 4, 5] },
-      angler: { times: [1, 3, 6, 9, 12] },
     },
   },
 };

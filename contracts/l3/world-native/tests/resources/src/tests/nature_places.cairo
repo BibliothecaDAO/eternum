@@ -173,7 +173,7 @@ pub fn part(category: u8, bps: u64) -> u64 {
 }
 
 #[test]
-fn a_pond_helps_a_farm_whole_beside_it_half_one_tile_further_and_a_second_pond_counts_half() {
+fn a_pond_helps_a_farm_whole_beside_it_half_one_tile_further_and_every_pond_near_it_counts_whole() {
     let (d, home) = research_world();
     let farm = array![0_u8].span();
     let beside = array![0_u8, 0].span();
@@ -188,9 +188,9 @@ fn a_pond_helps_a_farm_whole_beside_it_half_one_tile_further_and_a_second_pond_c
     build(d, home, POND, further, NOW);
     assert_eq!(rate(d, home, WHEAT), base + part(FARM, 250));
     build(d, home, POND, beside, NOW);
-    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 625));
+    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 750));
     build(d, home, POND, second, NOW);
-    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 900 + 450 + 62));
+    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 900 + 900 + 250));
     demolish(d, home, coord_of(beside), NOW);
     demolish(d, home, coord_of(second), NOW);
     assert_eq!(rate(d, home, WHEAT), base + part(FARM, 250));
@@ -208,7 +208,7 @@ fn a_place_gains_by_each_neighbour_it_likes_loses_by_one_it_dislikes_and_never_f
     build(d, home, WORKSHOP, array![0_u8, 0, 0].span(), NOW);
     assert_eq!(rate(d, home, WHEAT), base + part(FARM, 500));
     build(d, home, POND, array![0_u8, 0, 0, 2].span(), NOW);
-    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 700 + 175));
+    assert_eq!(rate(d, home, WHEAT), base + part(FARM, 700 + 350));
 }
 
 #[test]
@@ -458,28 +458,6 @@ fn tiles_joined(ref board: Felt252Dict<u8>, coord: Coord, place: u8) -> u64 {
     joined.len().into()
 }
 
-fn strongest(
-    strengths: Span<Standing>, place: u8, coord: Coord, tiles: u128, ref taken: Felt252Dict<bool>,
-) -> Option<u64> {
-    let mut best: Option<(u64, felt252)> = None;
-    for (kind, at, strength) in strengths {
-        let slot = plot_key(*at);
-        if *kind != place || taken.get(slot) || crate::geometry::distance(*at, coord) != tiles {
-            continue;
-        }
-        let stronger = match best {
-            Some((held, _)) => *strength > held,
-            None => true,
-        };
-        if stronger {
-            best = Some((*strength, slot));
-        }
-    }
-    let (strength, slot) = best?;
-    taken.insert(slot, true);
-    Some(strength)
-}
-
 fn gains_around(strengths: Span<Standing>, coord: Coord, category: u8) -> u64 {
     let mut gains = 0;
     for place in array![POND, GARDEN, PASTURE, TAVERN] {
@@ -487,19 +465,18 @@ fn gains_around(strengths: Span<Standing>, coord: Coord, category: u8) -> u64 {
         if gain == 0 {
             continue;
         }
-        let mut taken: Felt252Dict<bool> = Default::default();
         let mut sum = 0;
-        let mut copy: u64 = 10000;
-        for tiles in 1_u128..3 {
-            while let Some(strength) = strongest(strengths, place, coord, tiles, ref taken) {
-                let weight = if tiles == 1 {
-                    copy
-                } else {
-                    copy * PLACE_NUMBERS.far_bps.into() / 10000
-                };
-                sum += (gain + strength) * weight / 10000;
-                copy = copy * PLACE_NUMBERS.copy_bps.into() / 10000;
+        for (kind, at, strength) in strengths {
+            let tiles = crate::geometry::distance(*at, coord);
+            if *kind != place || tiles > 2 {
+                continue;
             }
+            let whole = gain + *strength;
+            sum += if tiles == 1 {
+                whole
+            } else {
+                whole * PLACE_NUMBERS.far_bps.into() / 10000
+            };
         }
         gains += base_of(category) * sum / 10000;
     }
