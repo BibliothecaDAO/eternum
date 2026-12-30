@@ -10,6 +10,8 @@ import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/ide
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
+import { useAccountOpening } from "@/shell/standing-prompts";
+import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
 import { button, icon, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
@@ -18,7 +20,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
-import { controllerNotice } from "./controller-migration";
+import { ControllerDestination, controllerNotice, nftWarning } from "./controller-migration";
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
 import { windowBanner, smallWindow } from "./small-window";
@@ -35,6 +37,7 @@ const HOLD_HOURS = PAYOUT_WALLET_CHANGE_SECONDS / 3600;
 
 type Stage =
   | { kind: "wallet" }
+  | { kind: "destination"; address: string }
   | { kind: "choose" }
   | { kind: "pick" }
   | { kind: "recover" }
@@ -54,18 +57,27 @@ export const PrizeWalletWindow = (props: PrizeWalletWindowProps) => {
 
 const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps & { player: SignedInPlayer }) => {
   const linked = payoutAddressOf(player.user);
+  const controller = useControllerWallet(linked);
+  const returning = useAccountOpening()?.reached.has("controller-migration");
+  const migrating = !!controller || (!linked && !!returning);
   const [stage, setStage] = useState<Stage>({ kind: linked === null ? "choose" : "wallet" });
   const code = (change: WalletChange) => setStage({ kind: "code", change });
   const back = () => (linked === null ? onClose() : setStage({ kind: "wallet" }));
-  const changed = () => {
+  const finish = onLinked ?? onClose;
+  const destination = (address: string) => setStage({ kind: "destination", address });
+  const changed = (address?: string) => {
+    if (controller) void reachMoments(["controller-migration"]);
     void useIdentitySessionStore.getState().refresh();
-    (onLinked ?? onClose)();
+    if (address && migrating) return destination(address);
+    finish();
   };
   const recovery = {
     start: () => setStage({ kind: "recover" }),
     cancel: () => setStage({ kind: "cancel-recovery" }),
   };
   switch (stage.kind) {
+    case "destination":
+      return <ControllerDestination address={stage.address} close={finish} />;
     case "recover":
       return <WalletRecoveryWindow onClose={onClose} />;
     case "cancel-recovery":
@@ -92,6 +104,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
       return (
         <ChooseWindow
           player={player}
+          migrating={migrating}
           onCreated={changed}
           onCodeNeeded={(passkey) => code({ kind: "default", passkey })}
           pick={() => setStage({ kind: "pick" })}
@@ -103,6 +116,8 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
       return (
         <LinkedWindow
           address={linked!}
+          controller={controller === true}
+          resume={returning && controller === false ? () => destination(linked!) : undefined}
           replace={() => setStage({ kind: "choose" })}
           unlink={() => code({ kind: "unlink" })}
           recovery={recovery}
@@ -145,13 +160,15 @@ const useRecoveryButton = ({ start, cancel }: Recovery) => {
 const ChooseWindow = ({
   player,
   onCreated,
+  migrating,
   onCodeNeeded,
   pick,
   recovery,
   onClose,
 }: {
   player: SignedInPlayer;
-  onCreated: () => void;
+  onCreated: (address: string) => void;
+  migrating: boolean;
   onCodeNeeded: (passkey: NewPasskey | undefined) => void;
   pick: () => void;
   recovery: Recovery;
@@ -171,6 +188,8 @@ const ChooseWindow = ({
       body: () => [
         text(words.wallet.prizesQuestion, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
         ...waiting,
+        migrating && nftWarning(),
+        migrating && text(words.wallet.controllerRealms, TYPE.label, TONE.muted),
         failed && walletUnread(retry),
         ...(isRealmsLinked
           ? []
@@ -219,12 +238,16 @@ const useWaitingPrize = (): UiChildren => {
 
 const LinkedWindow = ({
   address,
+  controller,
+  resume,
   replace,
   unlink,
   recovery,
   onClose,
 }: {
   address: string;
+  controller: boolean;
+  resume?: () => void;
   replace: () => void;
   unlink: () => void;
   recovery: Recovery;
@@ -232,7 +255,6 @@ const LinkedWindow = ({
 }) => {
   const { wallet, failed, retry } = useDefaultWallet();
   const isRealms = isLinkedRealmsWallet(wallet, address);
-  const controller = useControllerWallet(isRealms ? null : address);
   const hasAnotherChoice = !isRealms || opensThirdPartySignIn();
   const title = isRealms ? words.wallet.realmsWallet : words.wallet.starknetWallet;
   const linkedRow = useWalletRow(address, title);
@@ -247,6 +269,7 @@ const LinkedWindow = ({
         failed && walletUnread(retry),
         ...linkedRow(),
         text(words.wallet.prizesGoHere, TYPE.body, TONE.muted),
+        resume && button(words.wallet.controllerAssets, resume, { iconUrl: iconUrl("backpack") }),
         controller && controllerNotice(),
         controller && text(words.wallet.checkPrizes, TYPE.label, TONE.muted),
         ...(wallet && !isRealms ? realmsRow() : []),

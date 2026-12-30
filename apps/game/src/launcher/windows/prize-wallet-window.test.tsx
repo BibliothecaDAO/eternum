@@ -8,7 +8,8 @@ vi.mock("@/hooks/context/starknet-provider", () => ({
     return StandInStarknetProvider;
   },
 }));
-import { identityClient } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { accountAnswers } from "@/shell/standing-prompts-fixture";
 import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { linkWalletHref } from "@/shell/profile/settings-route";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -31,6 +32,7 @@ let player: ReturnType<typeof signInTestPlayer>;
 const onClose = vi.fn();
 const open = async (as: Parameters<typeof signInTestPlayer>[0]) => {
   player = signInTestPlayer(as);
+  vi.spyOn(identityClient, "addOpeningProgress").mockImplementation(accountAnswers().add);
   page = await openWindowInTestPage(<PrizeWalletWindow onClose={onClose} />);
 };
 const typeCode = (code: string) => page.type(words.wallet.stepCode, code);
@@ -38,6 +40,7 @@ const typeCode = (code: string) => page.type(words.wallet.stepCode, code);
 afterEach(async () => {
   await page.close();
   player.leave();
+  Reflect.deleteProperty(navigator, "clipboard");
   onClose.mockClear();
 });
 
@@ -92,6 +95,33 @@ it("offers migration only to recognised accounts and leaves unlink under the pla
   await typeCode("111111");
   expect(unlink).toHaveBeenLastCalledWith("111111");
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("requires a code for a replacement and copies only the new payout address, also after reopening", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  await open({ linked: OWN, classHash: LAB_CONTROLLER_CLASS, hasWallet: false });
+  await settled(() => expect(page.button(words.wallet.migrate)).toBeDefined());
+  await page.press(words.wallet.replace);
+  await page.press(words.wallet.createWallet);
+  expect(player.identity.create).not.toHaveBeenCalled();
+  const session = useIdentitySessionStore.getState().session!;
+  vi.mocked(identityClient.getSession).mockResolvedValue({
+    ...session,
+    user: { ...session.user, address: REALMS_WALLET_ADDRESS },
+  });
+  await typeCode("123456");
+  expect(player.identity.create).toHaveBeenCalledWith({ passkey: NEW_PASSKEY, code: "123456" });
+  await settled(() => expect(page.title()).toBe(words.wallet.controllerAssets));
+  await page.press(words.wallet.copyNewAddress);
+  expect(writeText).toHaveBeenCalledWith(REALMS_WALLET_ADDRESS);
+  expect(page.button(words.wallet.migrate)).toBeDefined();
+  await page.close();
+  page = await openWindowInTestPage(<PrizeWalletWindow onClose={onClose} />);
+  await settled(() => expect(page.button(words.wallet.controllerAssets)).toBeDefined());
+  await page.press(words.wallet.controllerAssets);
+  await page.press(words.wallet.copyNewAddress);
+  expect(writeText.mock.calls).toEqual([[REALMS_WALLET_ADDRESS], [REALMS_WALLET_ADDRESS]]);
 });
 
 it("names a linked Realms wallet by its one name, with its day's hold on a replacement", async () => {

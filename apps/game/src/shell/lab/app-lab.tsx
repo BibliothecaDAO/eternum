@@ -556,10 +556,10 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
     getSession: async () => useIdentitySessionStore.getState().session,
-    ...labWalletAnswers(screen === "wallet-realms", spend),
+    ...labWalletAnswers(screen === "wallet-realms" || screen === "wallet-migrated", spend),
     addOpeningProgress: async (additions) => labOpening(screen, additions.seen ?? []),
     unlinkWallet: spend,
-    linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),
+    linkWallet: async ({ code, address }) => spend(code).then(() => address),
     deleteAccount: spend,
   });
 };
@@ -570,7 +570,7 @@ const labOpening = (screen: LabScreen, seen: readonly string[]) => {
   if (screen === "wallet-migration" && !labSeen.has(screen)) held.delete("controller-migration");
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
-  return { reached: [], seen: [...held] };
+  return { reached: screen === "wallet-migrated" ? ["controller-migration"] : [], seen: [...held] };
 };
 
 /** The screen's player by name: the one their session carries and the one identity answers for them. */

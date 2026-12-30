@@ -266,10 +266,12 @@ right-click submenu opens beside its menu. `lint:guards` fails on a new Back lin
   `ui/modules/identity/starknet-wallets.ts`), each extension only where the browser has it, then asks for the emailed
   code; it is not offered in the iOS app. With a wallet, the window names it and unlinks it with the emailed code. What
   needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked. With a
-  linked Controller, Home shows **Switch from Controller** once. The payout window keeps the link to
-  [transfer tokens and NFTs](https://controller.realms.party/). Check pending prizes before changing the payout wallet.
-  Compare `/lab/app/wallet-migration` and `/lab/app/wallet-ready`, then open the payout window on each. The client and
-  sign-in service recognise the six
+  linked Controller, Home shows **Switch from Controller** once. Check pending prizes, press **Replace**, create or link
+  the new Starknet wallet and confirm by email. **Copy new address** copies the new payout address for the
+  [transfer site](https://controller.realms.party/). To return, choose **Move assets from Controller** in the payout
+  window. The Realms wallet cannot send NFTs on. Only Realm NFTs held by the linked wallet count in the game. Compare
+  `/lab/app/wallet-migration`, `/lab/app/wallet-migrated/window/prizes` and `/lab/app/wallet-ready/window/prizes`. The
+  client and sign-in service recognise the six
   [account classes published by Cartridge](https://github.com/cartridge-gg/controller-rs/blob/7c55c3a08d1947d347f1b32262544528b64b6577/account_sdk/src/artifacts.rs#L46-L124).
   New links to those classes are refused. Existing links stay until the player replaces or unlinks them.
 - **Messages** (`launcher/windows/message-card.ts`, the kit's `messageCard`): one card for each, a painting, a round

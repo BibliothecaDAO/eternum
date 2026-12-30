@@ -109,7 +109,7 @@ export const answerWalletReads = (waiting: boolean, classHash = "0x456") => {
   Object.assign(provider, {
     callContract: async (...[request, block]: Parameters<typeof call>) =>
       request.entrypoint === "get_escape_and_status" ? escapeAnswer() : call(request, block),
-    getClassHashAt: async () => classHash,
+    getClassHashAt: async (address: string) => (address === LAB_REALMS_WALLET.address ? "0x456" : classHash),
     waitForTransaction: async () => ({ isReverted: () => false }),
   });
   return () => {
