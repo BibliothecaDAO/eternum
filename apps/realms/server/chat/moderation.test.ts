@@ -52,11 +52,11 @@ const herald = (request: Request) => {
   });
 };
 
-const start = async (storage: string, clockOffset = 0) =>
+const start = async (storage: string, clockTime?: number) =>
   startWorker({
     bundle,
     storage,
-    clockOffset,
+    clockTime,
     vapid: await vapidKeys(),
     outbound: herald,
     launchDirectory: () =>
@@ -253,7 +253,7 @@ it("ends a timeout by itself, for the player and on the operators' list", async 
     { binding: "CHAT_ROOM", name: GLOBAL },
     { binding: "CHAT_INBOX", name: writer.realmsId },
   ]);
-  running = await clock.start((clockOffset) => start(storage, clockOffset));
+  running = await clock.start((clockTime) => start(storage, clockTime));
   expect((await running.chatModeration.timedOut()).map((player) => player.until)).toEqual([until]);
   await clock.advance(until - clock.now() + 1_000);
   const room = await openRoom(running, writer, GLOBAL);

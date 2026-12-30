@@ -455,7 +455,30 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
           return null;
         })
       : new Set<string>();
-    for (const [key, entry] of due) {
+    const byOwner = new Map<string, typeof due>();
+    for (const item of due) {
+      const owner = item[1].owner;
+      const entries = byOwner.get(owner);
+      if (entries) entries.push(item);
+      else byOwner.set(owner, [item]);
+    }
+    await Effect.runPromise(
+      Effect.forEach(
+        byOwner.values(),
+        (entries) => Effect.promise(() => this.deliverForOwner(env, shard, entries, running, now)),
+        { concurrency: 6, discard: true },
+      ),
+    );
+  }
+
+  private async deliverForOwner(
+    env: IdentityEnv,
+    shard: WatchedShard,
+    entries: [string, OutboxEntry][],
+    running: Set<string> | null,
+    now: number,
+  ): Promise<void> {
+    for (const [key, entry] of entries) {
       if (!isDayOpen(entry) && !entry.siteWatch) await this.deliverEntry(env, key, entry);
       else if (!running) await this.ctx.storage.put(key, { ...entry, dueAt: now + POLL_MS });
       else {
