@@ -53,9 +53,9 @@ export const tracker = (
       content: quest.open ? card : null,
     });
   const narrow = look.phone;
-  const head = narrow ? 50 : 64;
+  const head = narrow ? 64 : 72;
   const room = Math.max(0, height - tasks.length * (head + GAP));
-  const span = notice || tasks.some((task) => task.content) ? width : Math.min(width, narrow ? 154 : 232);
+  const span = notice || tasks.some((task) => task.content) ? width : Math.min(width, narrow ? 196 : 232);
   return column([notice, ...tasks.map((task) => taskRow(look, task, span, head, room))], {
     width: span,
     gap: GAP,
@@ -69,7 +69,7 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
   const { type, tone } = look;
   const kit = kitOf(look);
   const open = task.content !== null;
-  const compact = height === 50;
+  const compact = look.phone;
   const heading = kit.panel({
     face: "panel",
     width,
@@ -86,7 +86,7 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
           column(
             [
               text(task.title, compact ? type.labelStrong : type.strong, tone.ink, { lines: 1, shrink: true }),
-              !open && text(task.objective, type.label, tone.gold, { lines: 1, shrink: true }),
+              !open && text(task.objective, type.label, tone.gold, { lines: 2, shrink: true }),
             ],
             { grow: 1 },
           ),
