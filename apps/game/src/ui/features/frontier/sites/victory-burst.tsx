@@ -13,15 +13,14 @@ import type { Rect, Size } from "@/three/map-plates/map-plate-layout";
 import { followOpenMapArea, PAGE_INSET, type ScreenArea } from "@/three/utils/labels/hud-clearance";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { configManager, isSupplyPost, givenEntityName } from "@bibliothecadao/eternum";
-import { formatGain, resourceName, sharedWords } from "@bibliothecadao/types";
+import { configManager, isSupplyPost, siteIdentity } from "@bibliothecadao/eternum";
+import { formatGain, resourceName, sharedWords, StructureType } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 
 import { useFrontierRealm } from "../frontier-home";
 import { useVeilBoss } from "../use-veil-boss";
 import { PetNotice } from "./pet-notice";
-import { attackTargetName } from "./site-marks";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
@@ -91,6 +90,8 @@ const BURST = "victory-burst";
 
 const BurstAtFight = ({ burst }: { burst: Burst }) => {
   const { clear } = burst;
+  const { setup } = useGame();
+  const { name } = siteIdentity(Number(clear.siteId), setup.store, StructureType[clear.kind]);
   const opensPost = useClearOpenedPost(clear.siteId);
   const won = useWon(clear);
   const open = useOpenMapArea();
@@ -111,7 +112,7 @@ const BurstAtFight = ({ burst }: { burst: Burst }) => {
     "frontier",
     (look, page) => {
       const passedMs = () => performance.now() - startedAt;
-      const facts = { clear, won, opensPost, pageWidth: page.width, passedMs };
+      const facts = { name, won, opensPost, pageWidth: page.width, passedMs };
       return stack([open && standingInOpenMap(look, facts, burst, open)], {
         ...page,
         untouched: true,
@@ -136,18 +137,14 @@ interface Won {
 }
 
 interface BurstFacts {
-  clear: SiteClear;
+  name: string;
   won: Won | null;
   opensPost: boolean;
   pageWidth: number;
   passedMs: () => number;
 }
 
-const burstOf = (
-  look: HudLook,
-  { clear, won, opensPost, pageWidth, passedMs }: BurstFacts,
-  wordless = false,
-): UiBox => {
+const burstOf = (look: HudLook, { name, won, opensPost, pageWidth, passedMs }: BurstFacts, wordless = false): UiBox => {
   const { bigTitle, chip, floating } = kitOf(look);
   const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
   const reward = won !== null && floating(formatGain(won.amount), "gold", { of: won.of });
@@ -164,7 +161,7 @@ const burstOf = (
     }),
     element: {
       tag: "div",
-      label: `${words.fightResult.victory}: ${givenEntityName(Number(clear.siteId)) ?? attackTargetName(clear.kind)} ${words.fightResult.cleared}`,
+      label: `${words.fightResult.victory}: ${name} ${words.fightResult.cleared}`,
       attributes: { role: "status", "data-victory-burst": "" },
     },
   };
