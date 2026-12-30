@@ -21,6 +21,8 @@ return to the army.
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
 
+Choose a troop in **Deploy**. Its hood and gear follow the army from the choice to the dock and army details.
+
 On every map layer the army slots show stamina, even when full. They leave the screen in the Realm. On a computer,
 select an army to open its panel. On a phone, tap the model or press the selected army again in the roster. **Delete**
 asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps
