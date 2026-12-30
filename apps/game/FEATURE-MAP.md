@@ -1170,6 +1170,9 @@ season founds in that Order's Faction (its Orders offered, the other Factions sh
 than the one pressed on an invite, the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the
 quest bonus) or **Join <Faction> for free** (a free home in that Faction, no Realm sent).
 
+A linked wallet's **My Realm** shows the map (the Realm crest while unavailable) and names any Wonder. Switching to
+**Free Realm** keeps the panel height. Try `/lab/app/realm-vault/doorway/founding`.
+
 Presentation: `/lab/app/wallet-ready/doorway/founding` mounts the production picker. The full founding flow is
 `/lab/game?scenario=aspect-settle`; the canonical playtest's `--steps lab-aspect-settle` opens Play, verifies no
 automatic founding, taps a Faction and checks the command plus resulting membership facts, no army, and the starting

@@ -1,4 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, listRow, notice, tabs, TONE, TYPE, typingField, panel } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -6,6 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { insidePanel, placeBanner, type PlaceDoors, placeUnderHead } from "../place-frame";
+import { realmPicture } from "../realm-picture";
 import type { Purse } from "../use-purse";
 
 export type FoundingMode = "realm" | "free";
@@ -14,7 +16,14 @@ export interface FoundingFacts {
   purse: Purse | null;
   ways: PlaceDoors;
   mode: { chosen: FoundingMode; choose: (mode: FoundingMode) => void } | null;
-  home: { name: string; line: string; bonus: string | null; pictureUrl: string; change: (() => void) | null } | null;
+  home: {
+    name: string;
+    line: string;
+    bonus: string | null;
+    map: string | null;
+    wonder: string | null;
+    change: (() => void) | null;
+  } | null;
   aspects: AspectChoice | null;
   line: string | null;
   linkWallet: (() => void) | null;
@@ -31,12 +40,16 @@ const LINE_SIDES = [0, 8, 0, 8] as const;
 const WIDTH = 440;
 const MARGIN = 16;
 
-const homeRows = ({ name, line, bonus, pictureUrl, change }: NonNullable<FoundingFacts["home"]>): UiChildren => [
+const homeRows = ({ name, line, bonus, map, wonder, change }: NonNullable<FoundingFacts["home"]>): UiChildren => [
   listRow({
     key: "home",
-    pictureUrl,
+    ...realmPicture(map),
+    pictureSize: 72,
     title: name,
-    detail: line,
+    detail: column(
+      [text(line, TYPE.label, TONE.muted), wonder && text(words.homeStep.wonder(wonder), TYPE.label, TONE.gold)],
+      { gap: 4 },
+    ),
     end: change ? [button(words.launcherFounding.change, change)] : undefined,
   }),
   bonus && text(bonus, TYPE.strong, TONE.gold, { align: "center" }),
@@ -48,6 +61,33 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   const inside = Math.min(WIDTH, width - MARGIN);
   const sheetRoom = insidePanel(inside, SHEET);
   const plate = failure && failurePlate(failure);
+  const body = { width: sheetRoom, gap: 6, align: "center" } as const;
+  const owned = column(home ? homeRows(home) : [], body);
+  const free = column(
+    [
+      aspects && aspectRow(aspects, phone, sheetRoom),
+      line !== null &&
+        column(
+          [
+            text(line, TYPE.label, TONE.ink, {
+              align: "center",
+              element: { tag: "p", attributes: { role: "status" } },
+            }),
+          ],
+          { pad: LINE_SIDES },
+        ),
+    ],
+    body,
+  );
+  const choice = mode
+    ? column([mode.chosen === "realm" ? owned : free], {
+        width: sheetRoom,
+        height: Math.max(heightWithin(owned, sheetRoom), heightWithin(free, sheetRoom)),
+        justify: "center",
+      })
+    : home
+      ? owned
+      : aspects && free;
   const rows = [
     mode &&
       tabs({
@@ -61,8 +101,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
         choose: mode.choose,
       }),
     create === null && plate,
-    ...(home ? homeRows(home) : []),
-    aspects && aspectRow(aspects, phone, sheetRoom),
+    choice,
     realmNumber &&
       column(
         [
@@ -70,16 +109,6 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           text(realmNumber.line, TYPE.label, TONE.muted),
         ],
         { gap: 4 },
-      ),
-    line !== null &&
-      column(
-        [
-          text(line, TYPE.label, TONE.ink, {
-            align: "center",
-            element: { tag: "p", attributes: { role: "status" } },
-          }),
-        ],
-        { pad: LINE_SIDES },
       ),
     linkWallet && {
       ...button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),

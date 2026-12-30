@@ -6,6 +6,7 @@ import {
   image,
   row,
   rowsOf,
+  stack,
   text,
   type UiBox,
   type UiChildren,
@@ -23,6 +24,8 @@ interface RowOptions {
   key: string;
   time?: string;
   pictureUrl?: string;
+  pictureSize?: number;
+  pictureBackdrop?: string;
   lead?: UiChildren;
   title: string | UiNode;
   detail?: string | UiNode;
@@ -130,9 +133,19 @@ export const listOf = (look: UiLook) => {
   const amountCell = ({ value, column: values }: NonNullable<RowOptions["amount"]>): UiBox =>
     row([text(value, type.strong, tone.ink)], { width: widestShape(values, type.strong), justify: "end" });
 
+  const pictureOf = ({ pictureUrl, pictureSize, pictureBackdrop, bare, disabled }: RowOptions) => {
+    if (!pictureUrl) return null;
+    const size = pictureSize ?? (bare ? PICTURE.bare : PICTURE.plated);
+    const style = { radius: radius.chip, opacity: disabled ? FAINT : 1 };
+    const picture = image(pictureUrl, size, style);
+    return pictureBackdrop
+      ? stack([image(pictureBackdrop, size, style), picture], { width: size, height: size })
+      : picture;
+  };
+
   const face = (options: RowOptions, room: RowRoom, figures: UiChildren = []): UiBox => {
     const { gap, left, right, height } = room;
-    const { time, pictureUrl, lead, end, amount, controls, disabled } = options;
+    const { time, lead, end, amount, controls, disabled } = options;
     const lit = options.chosen === true || options.own === true;
     const opens = !disabled && (options.press !== undefined || options.href !== undefined);
     const { rest, chosen, off, hover } = options.bare
@@ -145,11 +158,7 @@ export const listOf = (look: UiLook) => {
         row(
           [
             time !== undefined && text(time, type.label, tone.muted),
-            pictureUrl !== undefined &&
-              image(pictureUrl, options.bare ? PICTURE.bare : PICTURE.plated, {
-                radius: radius.chip,
-                opacity: disabled ? FAINT : 1,
-              }),
+            pictureOf(options),
             lead && row(lead, { gap: 8, align: "center" }),
             wordsOf(options),
             ...figures,

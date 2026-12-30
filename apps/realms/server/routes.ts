@@ -91,6 +91,8 @@ import {
   claimShareCode,
   shareWorldOf,
 } from "./shares";
+import { REALM_MAPS } from "./realm-map-path";
+import { realmMap } from "./realm-maps";
 import { identityProvider } from "./l2";
 import { readWalletEscape } from "./wallet-recovery";
 import {
@@ -122,6 +124,7 @@ export const routeIdentityRequest = async (
   platform: WorkerPlatform,
 ) => {
   const { pathname } = new URL(request.url);
+  if (pathname.startsWith(REALM_MAPS)) return realmMap(request, env, platform.cache);
   if (pathname.startsWith(`${SHARE_PATH}/`) && request.method === "GET")
     return handleSharedPage(request, { db: env.DB, cards: env.SHARE_CARDS, origin: env.BASE_URL }, platform.fetchPage);
   if (pathname.startsWith("/api/auth/")) {

@@ -208,6 +208,7 @@ AREAS = {
         "apps/value-relay/src/**",
         # The relay's Realm-entry test runs the identity Worker's holdings reader, as the IDENTITY binding serves it.
         "apps/realms/server/realm-holdings.ts",
+        "apps/realms/server/realm-map-path.ts",
         "apps/realms/server/l2.ts",
         "apps/realms/server/news-email-link.ts",
         "apps/realms/server/mailbox.ts",

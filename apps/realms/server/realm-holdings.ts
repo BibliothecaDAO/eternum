@@ -2,17 +2,15 @@ import { environmentL2, valuePlaneAddress } from "@realms-world/chain";
 import type { HeldRealm } from "@realms-world/identity";
 import { RpcError } from "starknet";
 import { identityProvider, verifyIdentityChain } from "./l2";
+import { realmMapPath, type MapSource } from "./realm-map-path";
 
 /**
  * The one reader of Realm NFT holdings. Whether a wallet holds a Realm, which grants it, is the chain's live `owner_of`
  * only: an index that has not seen a sale would credit the seller. The marketplace index lists a wallet's Realms for the
  * picker, where a stale entry costs nothing because the grant is checked again.
  */
-interface HoldingsEnvironment {
-  ENVIRONMENT: import("@realms-world/chain").ValueEnvironment;
+interface HoldingsEnvironment extends MapSource {
   L2_RPC_URL: string;
-  /** The marketplace API's base, up to (not including) `/v1`. */
-  MARKETPLACE_API_URL: string;
 }
 
 /** A holdings answer could not be had from either source; the player can retry. */
@@ -64,7 +62,7 @@ interface IndexedToken {
 
 const heldRealm = (env: HoldingsEnvironment, token: IndexedToken): HeldRealm => ({
   realmId: Number(token.tokenId),
-  map: token.image ? new URL(token.image, env.MARKETPLACE_API_URL).href : null,
+  map: realmMapPath(env, token.image),
 });
 interface HoldingsPage {
   items: IndexedToken[];
