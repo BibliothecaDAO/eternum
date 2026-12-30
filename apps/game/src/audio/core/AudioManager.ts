@@ -1,3 +1,4 @@
+import { MIST_OPENING } from "@/opening-mist/events";
 import { publishAudioStart } from "@/observability/audio-starts";
 import { loudnessOf } from "./loudness";
 import { FRONTIER_SOUNDS } from "../config/frontier-sounds";
@@ -15,6 +16,7 @@ import {
 } from "../types";
 import { AudioPlaybackPolicy, type PlaybackCategory, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
+import { createOpeningSound } from "./opening-sound";
 import { getAllAssets, type SoundId } from "../config/registry";
 import { DEFAULT_VOLUMES, gainOf, previousVolumes, volumesOfGains } from "../config/volumes";
 
@@ -158,7 +160,7 @@ export class AudioManager {
   }
 
   async initialize(): Promise<void> {
-    if (this.audioContext) return;
+    if (this.audioContext) return this.resumeContext();
 
     try {
       this.audioContext = new AudioContext();
@@ -167,6 +169,7 @@ export class AudioManager {
       getAllAssets().forEach((asset) => this.registerAsset(asset));
       this.audioContext.onstatechange = this.clockChanged;
       this.clockChanged();
+      document.addEventListener(MIST_OPENING, this.soundOpening);
       document.addEventListener("visibilitychange", this.applyQuiet);
       await this.resumeContext();
     } catch (error) {
@@ -194,10 +197,37 @@ export class AudioManager {
     return this.state.muted || document.hidden;
   }
 
+  private swell?: ReturnType<typeof createOpeningSound>;
+
+  private openingSound() {
+    if (this.isQuiet() || this.audioContext?.state !== "running") return;
+    const ui = this.categoryGainNodes.get(AudioCategory.UI);
+    if (!ui) return;
+    this.swell ??= createOpeningSound(this.audioContext, ui);
+    return this.swell;
+  }
+
+  setOpeningProgress(share: number | null): void {
+    if (share === null) this.stopSwell();
+    else this.openingSound()?.rise(share);
+  }
+
+  private stopSwell(): void {
+    this.swell?.release();
+    this.swell = undefined;
+  }
+
+  private readonly soundOpening = (): void => {
+    const sound = this.openingSound();
+    this.stopSwell();
+    sound?.chime();
+  };
+
   private readonly applyQuiet = (): void => {
     if (!this.audioContext) return;
     this.clockChanged();
     if (this.isQuiet()) {
+      this.stopSwell();
       void this.audioContext.suspend();
       this.musicElements.forEach((element) => element.pause());
       return;
@@ -733,6 +763,8 @@ export class AudioManager {
   }
 
   dispose(): void {
+    this.stopSwell();
+    document.removeEventListener(MIST_OPENING, this.soundOpening);
     document.removeEventListener("visibilitychange", this.applyQuiet);
     this.cues.clear();
     this.stopAll();

@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { type Plugin, transformWithEsbuild } from "vite";
 
+import { MIST_OPENING } from "../src/opening-mist/events";
+
 const FOLDER = resolve(__dirname, "../src/opening-mist");
 
 const scriptOf = async (name: string, define: Record<string, string> = {}): Promise<string> => {
@@ -28,6 +30,7 @@ const mistWorker = async (): Promise<string> =>
 export const openingMistScript = async (): Promise<string> =>
   scriptOf("mist-page.ts", {
     MIST_WORKER: JSON.stringify(await mistWorker()),
+    MIST_OPENING: JSON.stringify(MIST_OPENING),
   });
 
 export const openingMist = () =>

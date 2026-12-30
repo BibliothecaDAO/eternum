@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MIST_OPENING } from "@/opening-mist/events";
 import { gainOf } from "../config/volumes";
 import { AudioCategory, type AudioAsset } from "../types";
 import { AudioManager } from "./AudioManager";
@@ -17,6 +18,10 @@ class FakeAudioParam {
   setValueAtTime(value: number, time: number) {
     this.value = value;
     this.schedule.push(["set", value, time]);
+  }
+
+  exponentialRampToValueAtTime(value: number, time: number) {
+    this.schedule.push(["exponential", value, time]);
   }
 
   linearRampToValueAtTime(value: number, time: number) {
@@ -73,6 +78,18 @@ class FakeAudioContext {
 
   createGain() {
     return new FakeGainNode() as unknown as GainNode;
+  }
+
+  createDelay() {
+    return { delayTime: new FakeAudioParam(), connect() {} };
+  }
+
+  createStereoPanner() {
+    return { pan: new FakeAudioParam(), connect() {} };
+  }
+
+  createOscillator() {
+    return { frequency: new FakeAudioParam(), connect() {}, start: vi.fn(), stop: vi.fn() };
   }
 
   createBufferSource() {
@@ -145,6 +162,63 @@ describe("AudioManager mixing", () => {
     AudioManager.getInstance().dispose();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("resumes a suspended match context on the first press so the dial and reveal both sound", async () => {
+    const clock = new FakeAudioContext();
+    clock.state = "suspended";
+    vi.stubGlobal(
+      "AudioContext",
+      vi.fn(() => clock),
+    );
+    const voices = vi.spyOn(clock, "createOscillator");
+    const manager = AudioManager.getInstance();
+    const waiting = Promise.withResolvers<void>();
+    vi.spyOn(clock, "resume").mockReturnValueOnce(waiting.promise);
+    const loading = manager.initialize();
+    manager.setOpeningProgress(0.1);
+    expect(voices).not.toHaveBeenCalled();
+    await manager.initialize();
+    waiting.resolve();
+    await loading;
+    manager.setOpeningProgress(0.1);
+    expect(voices).toHaveBeenCalledTimes(2);
+    document.dispatchEvent(new Event(MIST_OPENING));
+    expect(voices).toHaveBeenCalledTimes(7);
+  });
+
+  it("sounds only the latest swell on a jump and a single chime on opening, never while quiet", async () => {
+    const manager = AudioManager.getInstance();
+    const voices = vi.spyOn(FakeAudioContext.prototype, "createOscillator");
+    const open = () => document.dispatchEvent(new Event(MIST_OPENING));
+    const load = () => manager.setOpeningProgress(0.25);
+    load();
+    open();
+    await manager.initialize();
+    manager.setMuted(true);
+    load();
+    open();
+    manager.setMuted(false);
+    Object.assign(document, { hidden: true });
+    load();
+    open();
+    Object.assign(document, { hidden: false });
+    expect(voices).not.toHaveBeenCalled();
+    load();
+    load();
+    manager.setOpeningProgress(1);
+    const tones = () => voices.mock.results.map(({ value }) => value.frequency.value);
+    expect(tones()).toEqual([233.08, 466.16, 698.46, 1396.92]);
+    expect(voices.mock.results[0].value.stop).toHaveBeenCalledWith(3.7);
+    const gains = vi.spyOn(FakeAudioContext.prototype, "createGain");
+    open();
+    expect(tones().slice(4)).toEqual([233.08, 349.23, 554.37, 932.33, 698.46]);
+    expect(gains.mock.results.map(({ value }) => value.gain.schedule[3][1])).toEqual(
+      [0.072, 0.132, 0.081, 0.059, 0.019].map((peak) => peak * 1.51),
+    );
+    manager.setOpeningProgress(null);
+    expect(voices).toHaveBeenCalledTimes(9);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("pitches a play by its cents and plays the next one at the asset's own pitch", async () => {
