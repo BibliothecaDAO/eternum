@@ -696,7 +696,7 @@
   "kit.ACHIEVEMENTS.lines.FIGHTER": "Đánh bại đội gác trên {value}",
   "kit.ACHIEVEMENTS.lines.OATHKEEPER": "Tuyên thệ tại đền hoặc {sharedWords_beastNames_wraith}",
   "kit.ACHIEVEMENTS.lines.WELL_FINDER": "Dùng giếng trên bản đồ",
-  "kit.ACHIEVEMENTS.lines.TACTICIAN": "Hạ địch yếu hơn nửa, tổn thất thấp",
+  "kit.ACHIEVEMENTS.lines.TACTICIAN": "Hạ địch có quân số bằng nửa quân ta với tổn thất thấp",
   "kit.ACHIEVEMENTS.lines.EXPLORER": "Khám phá các ô trong Bóng tối",
   "kit.ACHIEVEMENTS.lines.CHAMPION": "Đội gác lớn nhất đã hạ (theo quân)",
   "kit.ACHIEVEMENTS.lines.SLAYER": "Đánh bại {sharedWords_structureNames_StructureType_VeilBoss_other}",

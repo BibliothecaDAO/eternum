@@ -696,7 +696,7 @@
   "kit.ACHIEVEMENTS.lines.FIGHTER": "{value} 수비대 격파",
   "kit.ACHIEVEMENTS.lines.OATHKEEPER": "성소 또는 {sharedWords_beastNames_wraith} 처치로 서약 맺기",
   "kit.ACHIEVEMENTS.lines.WELL_FINDER": "지도에서 샘 사용",
-  "kit.ACHIEVEMENTS.lines.TACTICIAN": "절반 규모 병력으로 적은 손실로 적 격파",
+  "kit.ACHIEVEMENTS.lines.TACTICIAN": "적은 손실로 아군 절반 규모의 적 병력 격파",
   "kit.ACHIEVEMENTS.lines.EXPLORER": "어둠 속 타일 탐험",
   "kit.ACHIEVEMENTS.lines.CHAMPION": "격파한 최대 수비대 규모 (병력 수)",
   "kit.ACHIEVEMENTS.lines.SLAYER": "{sharedWords_structureNames_StructureType_VeilBoss_other} 격파",
