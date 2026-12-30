@@ -15,6 +15,7 @@ import {
   readPlaceRules,
   readRealmBoard,
   ResourceManager,
+  waitingPets,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { lazyComponent } from "@/utils/lazy-component";
@@ -35,9 +36,16 @@ import { useResearchTree } from "../research/research-facts";
 import type { TappedBuilding } from "../research/selected-building";
 import { troopForBuilding } from "../troops/troop-buildings";
 import { useFrameSheet } from "../use-frame-sheet";
+import { readCollectionCount } from "./pet-collection";
 import { PetVisit } from "./pet-visit";
 import { useFishing } from "./use-fishing";
-import { type BuildingOrders, type BuildingScreen, buildingScreen, type CardMakes } from "./building-screen";
+import {
+  type BuildingOrders,
+  type BuildingScreen,
+  type PastureOrders,
+  buildingScreen,
+  type CardMakes,
+} from "./building-screen";
 import { playSound } from "@/audio/sound-cues";
 
 const FISHING_GAME = false;
@@ -70,32 +78,34 @@ export const BuildingCard = ({
   const rules = readPlaceRules(setup.store, realm.game_id);
   const board = readRealmBoard(setup.store, realm);
   const moves = petsToHouse(rules, board, plot);
-  const [atMeadow, openMeadow] = useState(false);
-  const [visiting, openFishing] = useState(false);
+  const [visit, openVisit] = useState<"meadow" | "clearing" | "jetty">();
   const fishing = useFishing(setup.store, realm, plot, { rules, board });
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
+  const pasture = fill?.of === "pets" && ordersAllowed;
+  const housing = useHousing(realm, moves);
   const orders: BuildingOrders = {
     sending: node !== undefined && actions.sending(node),
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
     onResearch: () => node && actions.research(node, null),
-    housing: useHousing(realm, moves),
-    fishing: fishing && isFishingGameOn() ? { ...fishing, wait: 0, fish: () => openFishing(true) } : fishing,
+    pasture: pasture
+      ? { housing, clearing: { count: readCollectionCount(setup.store, realm), open: () => openVisit("clearing") } }
+      : undefined,
+    fishing: fishing && isFishingGameOn() ? { ...fishing, wait: 0, fish: () => openVisit("jetty") } : fishing,
     removal,
   };
   const tastes = placeTastes(rules, building.category);
   const wantsPets = fill?.of === "pets" && fill.taken < fill.rooms && moves.length === 0;
-  const pasture = fill?.of === "pets" && ordersAllowed;
-  if (atMeadow && pasture)
+  if (pasture && (visit === "meadow" || visit === "clearing"))
     return (
       <PetVisit
         realm={realm}
-        from={{ plot, fill, strength: strengthBps, housing: orders.housing }}
-        leave={() => openMeadow(false)}
+        from={visit === "meadow" ? plot : buildingName(plot.category)}
+        leave={() => openVisit(undefined)}
       />
     );
-  if (visiting && ordersAllowed && fishing && fill?.of === "fish")
+  if (visit === "jetty" && ordersAllowed && fishing && fill?.of === "fish")
     return (
       <Suspense fallback={null}>
         <Jetty angler={anglerOf(realm)} pond={plot} fill={fill} leave={onClose} />
@@ -112,7 +122,16 @@ export const BuildingCard = ({
       standing={standingBuildings(setup.store, safeInteger(realm.entity_id), building.category)}
       makes={cardMakes(buildingsMake(setup.store, realm, building.category, tick))}
       nearby={placesShare > 0 ? formatPercent(placesShare, { signed: true }) : undefined}
-      place={tastes && { strengthBps, fill, wantsPets, tastes, meadow: pasture ? () => openMeadow(true) : undefined }}
+      place={
+        tastes && {
+          strengthBps,
+          fill,
+          wantsPets,
+          tastes,
+          waiting: pasture ? waitingPets(board).length : undefined,
+          meadow: pasture && fill.taken > 0 ? () => openVisit("meadow") : undefined,
+        }
+      }
       troop={troop}
       node={node}
       orders={ordersAllowed ? orders : undefined}
@@ -142,7 +161,7 @@ const removalRefund = (
   return refund && { ...refund, back: Number(refund.back / RESOURCE_PRECISION_BIGINT) };
 };
 
-const useHousing = (realm: NativeRows["Structure"], moves: readonly PetMove[]): BuildingOrders["housing"] => {
+const useHousing = (realm: NativeRows["Structure"], moves: readonly PetMove[]): PastureOrders["housing"] => {
   const moving = useAllInFlight("pet");
   if (moves.length === 0) return undefined;
   return {

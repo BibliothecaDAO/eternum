@@ -16,16 +16,15 @@ import { petPortrait } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { ringRulesFacts } from "../sites/ring-rules-fixture";
 import { realmBoard } from "../build/build-fixture";
-import { collectionCount, collectionPets, petHint } from "./pet-collection";
+import { readCollectionCount, collectionPets, petHint } from "./pet-collection";
 
 it("shows every kind, counts a pair just once and uses the freed pet's looks and rule strength", () => {
   const { store, realm } = realmBoard();
-  const keys = { game_id: realm.game_id, entity_id: realm.entity_id };
   expect(nonEmpty(collectionPets(store, realm)).filter((p) => p.freed)).toEqual([]);
   store.applyFacts(freedPets(store, String(realm.entity_id), { col: 8, row: 10 }) as never);
   const rows = collectionPets(store, realm);
   expect(rows.map((p) => p.model)).toEqual(PET_KINDS.map((b) => b.model));
-  expect(collectionCount(store.require("PetsFreed", keys).kinds)).toBe(words.clearing.count(9, PET_KINDS.length));
+  expect(readCollectionCount(store, realm)).toBe(words.clearing.count(9, PET_KINDS.length));
   expect(rows.filter((p) => p.freed)).toHaveLength(9);
   for (const row of nonEmpty(rows)) {
     expect(row.strength).toBe(store.require("PetRules", { game_id: realm.game_id }).kind_strengths_bps[row.kind - 1]);
