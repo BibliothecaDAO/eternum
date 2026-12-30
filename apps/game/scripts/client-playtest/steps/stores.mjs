@@ -115,7 +115,14 @@ const openTheCastle = async (browser) => {
   return browser.read(SHEET_TEXT);
 };
 
-const STORE_PLOTS = [...[-230, -210, -190, -170, -150, -130].map((dy) => [0, dy]), [-60, -90], [60, -90]];
+const STORE_PLOTS = [
+  ...[-230, -210, -190, -170, -150, -130].flatMap((dy) => [
+    [0, -dy],
+    [0, dy],
+  ]),
+  [-60, -90],
+  [60, -90],
+];
 
 const buildTheLaborStore = async ({ browser, extraScreenshot }) => {
   await faceBoard(browser);
