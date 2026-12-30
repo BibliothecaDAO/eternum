@@ -266,15 +266,11 @@ it("combines crates and waiting donkeys in one extra draw only while they are pr
   const scene = new Scene();
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
   const full = plots.map((plot, i) => ({ ...plot, full: i < 3 }));
-  people.update(village, { plots: full, ...identity, donkeys: 2 }, 4);
+  people.update({ ...village, bridges: [...village.bridges] }, { plots: full, ...identity, donkeys: 2 }, 4);
   expect(scene.children).toHaveLength(2);
   const goods = scene.getObjectByName("Waiting goods") as Mesh;
   const loaded = trianglesOf(goods);
-  people.update(
-    { ...village, bridges: [...village.bridges] },
-    { plots: full.map((plot) => ({ ...plot })), ...identity, donkeys: 2 },
-    4,
-  );
+  people.update(village, { plots: full.map((plot) => ({ ...plot })), ...identity, donkeys: 2 }, 4);
   expect(scene.getObjectByName("Waiting goods")).toBe(goods);
   const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
   const count = shadows.count;

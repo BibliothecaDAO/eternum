@@ -226,15 +226,6 @@ class KitGlowNodeMaterial extends MeshStandardNodeMaterial {
   }
 }
 
-export function assembleKitGltf(
-  name: string,
-  parts: { readonly masonry: KitPart[]; readonly glow: KitPart[]; readonly anchors?: FlagAnchor[] },
-  rotateY = 0,
-): GLTF {
-  const glow = parts.glow.length > 0 ? combineParts(parts.glow) : null;
-  return dressKitGltf(name, { masonry: combineParts(parts.masonry), glow, anchors: parts.anchors }, rotateY);
-}
-
 export function dressKitGltf(
   name: string,
   geometry: KitGeometry,

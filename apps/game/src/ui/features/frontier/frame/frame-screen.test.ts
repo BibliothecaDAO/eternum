@@ -996,14 +996,17 @@ it("pans the map during a chat update without rebuilding the frame", async () =>
     act(async () => root.render([frame, createElement(Chat, { line, key: "chat" })]));
   try {
     await show("one");
+    gameLayers.advance(0);
     drawInterfaceFrame();
     expect(page.querySelector('[aria-label="one"]')).not.toBeNull();
     draw.mockClear();
     publishCameraView({ x: 1, z: 0 }, 10);
+    gameLayers.advance(0);
     drawInterfaceFrame();
     expect(page.querySelector('[aria-label="pan1"]')).not.toBeNull();
     await show("two");
     publishCameraView({ x: 2, z: 0 }, 20);
+    gameLayers.advance(0);
     drawInterfaceFrame();
     expect(page.querySelector('[aria-label="two"]')).not.toBeNull();
     expect(page.querySelector('[aria-label="pan2"]')).not.toBeNull();
