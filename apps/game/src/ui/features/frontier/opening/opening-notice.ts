@@ -35,7 +35,8 @@ const LessonNotice = ({ lesson: shown, offer: made }: OpeningNoticeProps) => {
   const ask = lesson && lesson.form !== "reminder" ? undefined : offer;
   const paused = useOpeningStore((state) => state.loaded && !state.resumed && state.seen.has(TUTORIAL_SKIPPED));
   const quest = useQuestDockOpen();
-  const [expanded, setExpanded] = useState(!lesson?.overview && !paused);
+  const [preference, setExpanded] = useState<boolean>();
+  const expanded = preference ?? (!lesson?.overview && !paused);
   const toggle = () => {
     closeQuestDock();
     setExpanded(quest || !expanded);
