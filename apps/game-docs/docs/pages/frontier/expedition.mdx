@@ -1,6 +1,6 @@
 ---
 title: The expedition
-description: Surface, Veil, and Hollow maps, reveal pay, reveal odds, the Veil Boss, Outpost, and Spires
+description: Surface, Veil, and Hollow maps, explore pay, explore odds, the Veil Boss, Outpost, and Spires
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -12,26 +12,26 @@ import { Shot, Video } from "@/components/Media";
 ## Today's map
 
 Every game day starts with a new hidden map. Your realm appears with its six neighboring tiles already explored. Each
-reveal opens exactly 1 tile — the tile your army moves into; no relic or Oath reveals multiple tiles at once. Walking
+explore opens exactly 1 tile — the tile your army moves into; no relic or Oath explores multiple tiles at once. Walking
 over explored tiles costs {FRONTIER.stamina.step} stamina per step and finds nothing. Each personal layer has a fixed
-map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused
+map edge around your realm: armies are not offered moves or explores past that edge, and an order past it is refused
 ("{FRONTIER.mapEdgeRefusal}").
 
 <Video
   name="frontier/explore"
-  caption="An army moves into hidden tiles, revealing each tile's terrain and reward as it goes."
+  caption="An army moves into hidden tiles, exploring each tile's terrain and reward as it goes."
 />
 
-## What a reveal pays
+## What an explore pays
 
-On the {FRONTIER.depths[0].name}, an empty reveal pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor
+On the {FRONTIER.depths[0].name}, an empty explore pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor
 with no cap (in the Dark too; for example, {FRONTIER.surfacePay.exampleTroops} troops pay
-{FRONTIER.surfacePay.exampleLabor} labor). A guarded tile pays nothing on reveal, then pays a share of its starting
-guard when cleared (wheat for herds, labor for {FRONTIER.beastFamilies[2].name}, Essence for rifts), multiplied by
-Oaths, relics, and the race bonus; the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} pay no resources for
-tiles or guards.
+{FRONTIER.surfacePay.exampleLabor} labor). A guarded tile pays nothing on explore, then pays a share of its starting
+guard when cleared (wheat for {FRONTIER.beastFamilies[0].name}, labor for {FRONTIER.beastFamilies[2].name}, Essence for
+{FRONTIER.beastFamilies[3].name}), multiplied by Oaths, relics, and the race bonus; the {FRONTIER.depths[1].name} and
+{FRONTIER.depths[2].name} pay no resources for tiles or guards.
 
-| Where                                                   | Empty reveal                                     | Cleared guard (of starting guard)    |
+| Where                                                   | Empty explore                                    | Cleared guard (of starting guard)    |
 | ------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
 | {FRONTIER.surfacePay.rings[0].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[0].guard} |
 | {FRONTIER.surfacePay.rings[1].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[1].guard} |
@@ -39,34 +39,42 @@ tiles or guards.
 | {FRONTIER.surfacePay.rings[3].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[3].guard} |
 | {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} | None                                             | None                                 |
 
-## What a reveal can find
+## What an explore can find
 
-In ring 3 of the {FRONTIER.depths[0].name}, a fresh reveal checks for your Spire first once you know Spire lore. If no
-Spire appears, the layer and ring set the odds below (with the needed lore, before Clear Mist or a sure find). See
-[Beasts](/frontier/beasts) for guard sizes by layer and ring.
+In ring 3 of the {FRONTIER.depths[0].name}, a fresh explore checks for your Spire first once you know Spire lore. If no
+Spire appears, the layer and ring set the odds below (with the needed lore, before Clear Mist or a sure find). On the
+{FRONTIER.depths[0].name}, each beast column is a family — see [Beasts](/frontier/beasts) for which creature of each
+family appears in each ring and in the Dark, and for guard sizes.
 
-| Layer and ring                     | Herd                              | {FRONTIER.beastFamilies[2].name}  | Rift                              | Oathsworn                         | Shrine                              | Well                              | Nothing found                        |
-| ---------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | ----------------------------------- | --------------------------------- | ------------------------------------ |
-| {FRONTIER.discovery.odds[0].where} | {FRONTIER.discovery.odds[0].herd} | {FRONTIER.discovery.odds[0].camp} | {FRONTIER.discovery.odds[0].rift} | {FRONTIER.discovery.odds[0].band} | {FRONTIER.discovery.odds[0].shrine} | {FRONTIER.discovery.odds[0].well} | {FRONTIER.discovery.odds[0].nothing} |
-| {FRONTIER.discovery.odds[1].where} | {FRONTIER.discovery.odds[1].herd} | {FRONTIER.discovery.odds[1].camp} | {FRONTIER.discovery.odds[1].rift} | {FRONTIER.discovery.odds[1].band} | {FRONTIER.discovery.odds[1].shrine} | {FRONTIER.discovery.odds[1].well} | {FRONTIER.discovery.odds[1].nothing} |
-| {FRONTIER.discovery.odds[2].where} | {FRONTIER.discovery.odds[2].herd} | {FRONTIER.discovery.odds[2].camp} | {FRONTIER.discovery.odds[2].rift} | {FRONTIER.discovery.odds[2].band} | {FRONTIER.discovery.odds[2].shrine} | {FRONTIER.discovery.odds[2].well} | {FRONTIER.discovery.odds[2].nothing} |
-| {FRONTIER.discovery.odds[3].where} | {FRONTIER.discovery.odds[3].herd} | {FRONTIER.discovery.odds[3].camp} | {FRONTIER.discovery.odds[3].rift} | {FRONTIER.discovery.odds[3].band} | {FRONTIER.discovery.odds[3].shrine} | {FRONTIER.discovery.odds[3].well} | {FRONTIER.discovery.odds[3].nothing} |
-| {FRONTIER.discovery.odds[4].where} | {FRONTIER.discovery.odds[4].herd} | {FRONTIER.discovery.odds[4].camp} | {FRONTIER.discovery.odds[4].rift} | {FRONTIER.discovery.odds[4].band} | {FRONTIER.discovery.odds[4].shrine} | {FRONTIER.discovery.odds[4].well} | {FRONTIER.discovery.odds[4].nothing} |
-| {FRONTIER.discovery.odds[5].where} | {FRONTIER.discovery.odds[5].herd} | {FRONTIER.discovery.odds[5].camp} | {FRONTIER.discovery.odds[5].rift} | {FRONTIER.discovery.odds[5].band} | {FRONTIER.discovery.odds[5].shrine} | {FRONTIER.discovery.odds[5].well} | {FRONTIER.discovery.odds[5].nothing} |
-| {FRONTIER.discovery.odds[6].where} | {FRONTIER.discovery.odds[6].herd} | {FRONTIER.discovery.odds[6].camp} | {FRONTIER.discovery.odds[6].rift} | {FRONTIER.discovery.odds[6].band} | {FRONTIER.discovery.odds[6].shrine} | {FRONTIER.discovery.odds[6].well} | {FRONTIER.discovery.odds[6].nothing} |
-| {FRONTIER.discovery.odds[7].where} | {FRONTIER.discovery.odds[7].herd} | {FRONTIER.discovery.odds[7].camp} | {FRONTIER.discovery.odds[7].rift} | {FRONTIER.discovery.odds[7].band} | {FRONTIER.discovery.odds[7].shrine} | {FRONTIER.discovery.odds[7].well} | {FRONTIER.discovery.odds[7].nothing} |
+| Layer and ring                            | {FRONTIER.beastFamilies[0].name}         | {FRONTIER.beastFamilies[2].name}         | {FRONTIER.beastFamilies[3].name}         | {FRONTIER.beastFamilies[1].name}         | Shrine                                     | Well                                     | Nothing found                               |
+| ----------------------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- | ------------------------------------------ | ---------------------------------------- | ------------------------------------------- |
+| {FRONTIER.discovery.surfaceOdds[0].where} | {FRONTIER.discovery.surfaceOdds[0].herd} | {FRONTIER.discovery.surfaceOdds[0].camp} | {FRONTIER.discovery.surfaceOdds[0].rift} | {FRONTIER.discovery.surfaceOdds[0].band} | {FRONTIER.discovery.surfaceOdds[0].shrine} | {FRONTIER.discovery.surfaceOdds[0].well} | {FRONTIER.discovery.surfaceOdds[0].nothing} |
+| {FRONTIER.discovery.surfaceOdds[1].where} | {FRONTIER.discovery.surfaceOdds[1].herd} | {FRONTIER.discovery.surfaceOdds[1].camp} | {FRONTIER.discovery.surfaceOdds[1].rift} | {FRONTIER.discovery.surfaceOdds[1].band} | {FRONTIER.discovery.surfaceOdds[1].shrine} | {FRONTIER.discovery.surfaceOdds[1].well} | {FRONTIER.discovery.surfaceOdds[1].nothing} |
+| {FRONTIER.discovery.surfaceOdds[2].where} | {FRONTIER.discovery.surfaceOdds[2].herd} | {FRONTIER.discovery.surfaceOdds[2].camp} | {FRONTIER.discovery.surfaceOdds[2].rift} | {FRONTIER.discovery.surfaceOdds[2].band} | {FRONTIER.discovery.surfaceOdds[2].shrine} | {FRONTIER.discovery.surfaceOdds[2].well} | {FRONTIER.discovery.surfaceOdds[2].nothing} |
+| {FRONTIER.discovery.surfaceOdds[3].where} | {FRONTIER.discovery.surfaceOdds[3].herd} | {FRONTIER.discovery.surfaceOdds[3].camp} | {FRONTIER.discovery.surfaceOdds[3].rift} | {FRONTIER.discovery.surfaceOdds[3].band} | {FRONTIER.discovery.surfaceOdds[3].shrine} | {FRONTIER.discovery.surfaceOdds[3].well} | {FRONTIER.discovery.surfaceOdds[3].nothing} |
 
-| Find                                                                                | What happens                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> Herd                             | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays wheat equal to the ring's share of its starting guard; in the {FRONTIER.depths[1].name} it pays no resources.                                                             |
-| <GameIcon name={FRONTIER.beastFamilies[2].icon} /> {FRONTIER.beastFamilies[2].name} | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays labor equal to the ring's share of its starting guard.                                                                                                                    |
-| <GameIcon name="rift" /> Rift                                                       | Ranged guard. Clearing it on the {FRONTIER.depths[0].name} pays Essence equal to the ring's share of its starting guard.                                                                                                                 |
-| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> Oathsworn                        | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                             |
-| <GameIcon name="shrine" /> Shrine                                                   | Needs Shrine lore (opens at {FRONTIER.research.lore[1].opensAt}). Stands on the tile until an adjacent army presses Use, opening an Oath pick of {FRONTIER.oaths.drawCount} Oaths and removing the shrine.                               |
-| <GameIcon name="well" /> Well                                                       | Needs Well lore (opens at {FRONTIER.research.lore[0].opensAt}). Stands on the tile until an adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the well.        |
-| Nothing found                                                                       | Empty tile. On the {FRONTIER.depths[0].name} (including the Dark), the reveal still pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor; in the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} it pays nothing. |
+In the {FRONTIER.depths[1].name}, every beast found matches today's Veil Boss kind (melee or ranged) and pays no
+resources:
 
-After {FRONTIER.discovery.emptyRevealLimit} empty reveals in a row, an army's next new tile always holds something. The
+| Layer and ring                         | Veil beasts                             | Shrine                                  | Well                                  | Nothing found                            |
+| -------------------------------------- | --------------------------------------- | --------------------------------------- | ------------------------------------- | ---------------------------------------- |
+| {FRONTIER.discovery.veilOdds[0].where} | {FRONTIER.discovery.veilOdds[0].beasts} | {FRONTIER.discovery.veilOdds[0].shrine} | {FRONTIER.discovery.veilOdds[0].well} | {FRONTIER.discovery.veilOdds[0].nothing} |
+| {FRONTIER.discovery.veilOdds[1].where} | {FRONTIER.discovery.veilOdds[1].beasts} | {FRONTIER.discovery.veilOdds[1].shrine} | {FRONTIER.discovery.veilOdds[1].well} | {FRONTIER.discovery.veilOdds[1].nothing} |
+| {FRONTIER.discovery.veilOdds[2].where} | {FRONTIER.discovery.veilOdds[2].beasts} | {FRONTIER.discovery.veilOdds[2].shrine} | {FRONTIER.discovery.veilOdds[2].well} | {FRONTIER.discovery.veilOdds[2].nothing} |
+| {FRONTIER.discovery.veilOdds[3].where} | {FRONTIER.discovery.veilOdds[3].beasts} | {FRONTIER.discovery.veilOdds[3].shrine} | {FRONTIER.discovery.veilOdds[3].well} | {FRONTIER.discovery.veilOdds[3].nothing} |
+
+| Find                                                                                | What happens                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> {FRONTIER.beastFamilies[0].name} | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays wheat equal to the ring's share of its starting guard.                                                                                                                     |
+| <GameIcon name={FRONTIER.beastFamilies[2].icon} /> {FRONTIER.beastFamilies[2].name} | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays labor equal to the ring's share of its starting guard.                                                                                                                     |
+| <GameIcon name={FRONTIER.beastFamilies[3].icon} /> {FRONTIER.beastFamilies[3].name} | Ranged guard. Clearing it on the {FRONTIER.depths[0].name} pays Essence equal to the ring's share of its starting guard.                                                                                                                  |
+| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> {FRONTIER.beastFamilies[1].name} | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                              |
+| Veil beasts                                                                         | Match today's Veil Boss kind (melee or ranged). Defeating them adds their troops toward the Veil Boss's next point and pays no resources.                                                                                                 |
+| <GameIcon name="shrine" /> Shrine                                                   | Needs Shrine lore (opens at {FRONTIER.research.lore[1].opensAt}). Stands on the tile until an adjacent army presses Use, opening an Oath pick of {FRONTIER.oaths.drawCount} Oaths and removing the shrine.                                |
+| <GameIcon name="well" /> Well                                                       | Needs Well lore (opens at {FRONTIER.research.lore[0].opensAt}). Stands on the tile until an adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the well.         |
+| Nothing found                                                                       | Empty tile. On the {FRONTIER.depths[0].name} (including the Dark), the explore still pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor; in the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} it pays nothing. |
+
+After {FRONTIER.discovery.emptyRevealLimit} empty explores in a row, an army's next new tile always holds something. The
 Detection Oath lowers that limit to {FRONTIER.oaths.detectionLimit}. The count carries down when the army descends and
 resets as soon as it finds something.
 
@@ -77,13 +85,14 @@ resets as soon as it finds something.
 
 ### In the {FRONTIER.depths[2].name}
 
-The {FRONTIER.depths[2].name} has no herds, {FRONTIER.beastFamilies[2].name}, rifts, Oathsworn, shrines, wells, or
-ruins. Every reveal finds a corrupted straggler or nothing (after {FRONTIER.discovery.emptyRevealLimit} empty reveals in
-a row, the next new tile always holds one). Starting troops vary by {FRONTIER.rings.spread} more or less.
-{FRONTIER.discovery.hollow.scouts} and {FRONTIER.discovery.hollow.archers} deal {FRONTIER.discovery.hollow.damage}
-damage, and {FRONTIER.discovery.hollow.archers} are ranged and attack you when you uncover them. Stragglers pay no
-resources and open no Oath pick; 1 in {FRONTIER.discovery.hollow.dropEvery} beaten drops a relic to the army that lands
-the last hit ([Relics](/frontier/relics)).
+The {FRONTIER.depths[2].name} has no {FRONTIER.beastFamilies[0].name}, {FRONTIER.beastFamilies[2].name},
+{FRONTIER.beastFamilies[3].name}, {FRONTIER.beastFamilies[1].name}, shrines, or wells. Every explore finds a corrupted
+straggler or nothing (after {FRONTIER.discovery.emptyRevealLimit} empty explores in a row, the next new tile always
+holds one). Starting troops vary by {FRONTIER.rings.spread} more or less. {FRONTIER.discovery.hollow.scouts} and
+{FRONTIER.discovery.hollow.archers} deal {FRONTIER.discovery.hollow.damage} damage, and
+{FRONTIER.discovery.hollow.archers} are ranged and attack you when you uncover them. Stragglers pay no resources and
+open no Oath pick; 1 in {FRONTIER.discovery.hollow.dropEvery} defeated drops a relic to the army that lands the last hit
+([Relics](/frontier/relics)).
 
 | Where                                     | Straggler                                      | Chance                                     | Starting troops                            |
 | ----------------------------------------- | ---------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
@@ -99,20 +108,20 @@ lands there. Every beast in your {FRONTIER.depths[1].name} that day fights with 
 ranged).
 
 The boss starts at {FRONTIER.veilBoss.firstPoints} points and stops growing at {FRONTIER.veilBoss.lastPoints} points,
-with {FRONTIER.veilBoss.troopsPerPoint} troops per point. Each {FRONTIER.depths[1].name} beast you beat adds its troops
-toward the boss's next point ({FRONTIER.veilBoss.firstRingCount} in ring 1), and any progress below a full point is kept
-for later fights.
+with {FRONTIER.veilBoss.troopsPerPoint} troops per point. Each {FRONTIER.depths[1].name} beast you defeat adds its
+troops toward the boss's next point ({FRONTIER.veilBoss.firstRingCount} in ring 1), and any progress below a full point
+is kept for later fights.
 
-Damage to the boss stays between fights, and the boss never ambushes. Beating it pays 1 Fragment per point, pays no
+Damage to the boss stays between fights, and the boss never ambushes. Defeating it pays 1 Fragment per point, pays no
 resources, and turns its tile into your realm's Outpost until day end. If your army and the boss fall together, your
 realm still gets the win and rewards, while the army stays lost.
 
 ## Outpost
 
-When you beat today's Veil Boss, its tile becomes your realm's **Outpost** until day end. There is one Outpost per day,
-in the {FRONTIER.depths[1].name} only. Select the Outpost to see your home troop stock, time left, and every army beside
-it. Pick an army in the panel (or right-click a lit army on the map on desktop, or hold it on a phone) to reinforce it
-with troops from home at the same wheat cost as deploying at home.
+When you defeat today's Veil Boss, its tile becomes your realm's **Outpost** until day end. There is one Outpost per
+day, in the {FRONTIER.depths[1].name} only. Select the Outpost to see your home troop stock, time left, and every army
+beside it. Pick an army in the panel (or right-click a lit army on the map on desktop, or hold it on a phone) to
+reinforce it with troops from home at the same wheat cost as deploying at home.
 
 <Shot
   name="frontier/supply-post"
@@ -123,17 +132,17 @@ with troops from home at the same wheat cost as deploying at home.
 
 Spire lore (opens at {FRONTIER.research.lore[2].opensAt}; [Realm and research](/frontier/realm#castle-lore)) lets you
 find one Spire each day in ring 3 of the {FRONTIER.depths[0].name}, in a new place every day. The chance starts at
-{FRONTIER.discovery.spireStep} on your realm’s first reveal in ring 3 that day and rises by
-{FRONTIER.discovery.spireStep} with each ring 3 reveal, until it is certain on reveal
-{FRONTIER.discovery.spireRevealLimit}. Reveals in rings 1 and 2 or in the Dark do not count.
+{FRONTIER.discovery.spireStep} on your realm’s first explore in ring 3 that day and rises by
+{FRONTIER.discovery.spireStep} with each ring 3 explore, until it is certain on explore
+{FRONTIER.discovery.spireRevealLimit}. Explores in rings 1 and 2 or in the Dark do not count.
 
 Each Spire leads one layer down ({FRONTIER.depths[0].name} to {FRONTIER.depths[1].name}, {FRONTIER.depths[1].name} to
 {FRONTIER.depths[2].name}, and {FRONTIER.depths[2].name} to [the {FRONTIER.names.deep}](/frontier/deep)). Move an army
 beside your Spire and tap **Enter**. Descending costs 0 stamina, and the army stays on that layer for the rest of the
 day. In the {FRONTIER.depths[1].name}, the Spire stands where your army lands, so you can go down again at once without
 searching. In the {FRONTIER.depths[2].name}, the Spire stands at the centre of the map and leads to
-[the {FRONTIER.names.deep}](/frontier/deep), but the way stays closed until your Faction beats today’s Deep Shadow. Send
-{FRONTIER.troops.scout} into ring 3 of the {FRONTIER.depths[0].name} to find today’s Spire cheaply, then move your
+[the {FRONTIER.names.deep}](/frontier/deep), but the way stays closed until your Faction defeats today’s Deep Shadow.
+Send {FRONTIER.troops.scout} into ring 3 of the {FRONTIER.depths[0].name} to find today’s Spire cheaply, then move your
 fighting armies through it.
 
 <Shot
@@ -152,7 +161,7 @@ Its starting troops equal that day's Deep guards ({FRONTIER.deep.firstGuards} on
 Faction lost the day before to Deep poison or at day end in the Deep. Troops killed in fights in the Deep and troops
 returned by {FRONTIER.names.troopRecovery} are not counted.
 
-The Deep Shadow is melee, never attacks first, and pays no resources. Each straggler beaten in the
+The Deep Shadow is melee, never attacks first, and pays no resources. Each straggler defeated in the
 {FRONTIER.depths[2].name} removes half of that straggler's starting troops from the Deep Shadow. While it stands, the
 way into [the {FRONTIER.names.deep}](/frontier/deep) is closed; once it falls, the way opens for every realm of your
 Faction until day end.

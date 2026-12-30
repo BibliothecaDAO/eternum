@@ -83,7 +83,7 @@ test("a table's cells carry their column's name, also when the page reads that n
   const cell = (tagName, ...children) => ({ type: "element", tagName, children });
   const text = (value) => ({ type: "text", value });
   const readName = { type: "mdxTextExpression", value: "FRONTIER.depths[0].name" };
-  const body = [cell("td", text("Herd")), cell("td", text("Grain Raiders"))];
+  const body = [cell("td", text("Grain Raiders")), cell("td", text("Hydra"))];
   const page = cell(
     "div",
     cell("table", cell("tr", cell("th", text("Family")), cell("th", readName)), cell("tr", ...body)),
@@ -93,5 +93,5 @@ test("a table's cells carry their column's name, also when the page reads that n
 
   assert.equal(body[0].properties.dataLabel, "Family");
   assert.deepEqual(body[1].children[0].children, [readName]);
-  assert.deepEqual(body[1].children[1], text("Grain Raiders"));
+  assert.deepEqual(body[1].children[1], text("Hydra"));
 });

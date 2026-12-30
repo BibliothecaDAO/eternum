@@ -9,7 +9,7 @@ import {
   type ExpeditionRules,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { PET_KINDS, petHaunts, VEIL_BOSSES } from "@bibliothecadao/types";
+import { beastFamilyName, PET_KINDS, petHaunts, VEIL_BOSSES } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 const say = words.clearing;
@@ -38,7 +38,7 @@ export function collectionPets(store: NativeFactStore, realm: Realm) {
       strength,
       model: beast.model,
       name: beast.name,
-      family: "family" in beast ? say.family(beast.family) : beast.name,
+      family: "family" in beast ? beastFamilyName(beast.family) : beast.name,
     };
   });
 }

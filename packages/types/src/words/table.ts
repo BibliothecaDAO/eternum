@@ -16,6 +16,7 @@ import {
 import { GuardSlot } from "../constants/troops";
 import type { TroopResource, TroopTier, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
+import type { BeastFamily } from "./nouns";
 import { LANGUAGE, type Language, type Translation } from "./language";
 import { ALERT_WORDS } from "./alerts";
 import { FACTION } from "./faction";
@@ -88,18 +89,26 @@ const FRONTIER_BUILDING_NAMES = {
 const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
 const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], "Ethereal Layer"] as const;
 
+const BEAST_FAMILY_NAMES = {
+  herd: "Grain Raiders",
+  band: "Oathsworn",
+  camp: "Forge Brutes",
+  rift: "Essence Weavers",
+  ruin: "Relic Wardens",
+} as const satisfies Record<BeastFamily, string>;
+
 const PET_NAMES = {
-  cyclops: "Grain Raider",
+  cyclops: "Cyclops",
   hydra: "Hydra",
   tarrasque: "Tarrasque",
-  wraith: "Oathsworn",
+  wraith: "Wraith",
   banshee: "Banshee",
   basilisk: "Basilisk",
   lich: "Lich",
-  troll: "Forge Brute",
+  troll: "Orc",
   golem: "Golem",
   ettin: "Ettin",
-  fairy: "Essence Weaver",
+  fairy: "Dark Fey",
   kappa: "Kappa",
   kitsune: "Kitsune",
   wyvern: "Wyvern",
@@ -109,10 +118,11 @@ const PET_NAMES = {
 
 const BEAST_NAMES = {
   ...PET_NAMES,
-  cyclops: `${PET_NAMES.cyclops}s`,
-  troll: `${PET_NAMES.troll}s`,
-  fairy: `${PET_NAMES.fairy}s`,
-  darkFey: "Dark fey",
+  cyclops: BEAST_FAMILY_NAMES.herd,
+  wraith: BEAST_FAMILY_NAMES.band,
+  troll: BEAST_FAMILY_NAMES.camp,
+  fairy: BEAST_FAMILY_NAMES.rift,
+  darkFey: PET_NAMES.fairy,
 } as const;
 
 const STRAGGLER_NAMES = {
@@ -439,6 +449,7 @@ const en = {
   eternumMapNames: ETERNUM_MAP_NAMES,
   petNames: PET_NAMES,
   beastNames: BEAST_NAMES,
+  beastFamilyNames: BEAST_FAMILY_NAMES,
   fishNames: FISH_NAMES,
   deepBeastNames: DEEP_BEAST_NAMES,
   stragglerNames: STRAGGLER_NAMES,

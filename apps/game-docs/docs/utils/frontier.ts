@@ -65,6 +65,7 @@ import {
   TroopType,
   aspectName,
   aspects,
+  beastFamilyName,
   beastOf,
   siteBeastOf,
   buildingName,
@@ -496,19 +497,31 @@ if (
 const surfacePays = surfaceRings!.guardPayPercents.map((percent) => `${percent}%`);
 const surfaceGuardPay = `${surfacePays[0]} to ${surfacePays.at(-1)} of starting guard, ${sharedWords.layerNames[0]} only`;
 const EMPTY_TILE_EXAMPLE_TROOPS = 10_000;
-const siteOdds = [0, 1].flatMap((layer) =>
-  frontierRings.layers[layer]!.findPercents.map(({ herd, band, camp, rift, shrine, well }, ring) => {
-    const nothing = 100 - herd - band - camp - rift - shrine - well;
-    const odds = { herd, camp, rift, band, shrine, well, nothing };
-    return {
-      where: `${sharedWords.layerNames[layer]}, ${RING_NAMES[ring]}`,
-      ...(Object.fromEntries(Object.entries(odds).map(([kind, percent]) => [kind, `${percent}%`])) as Record<
-        keyof typeof odds,
-        string
-      >),
-    };
-  }),
-);
+const surfaceOdds = frontierRings.layers[0]!.findPercents.map(({ herd, band, camp, rift, shrine, well }, ring) => {
+  const nothing = 100 - herd - band - camp - rift - shrine - well;
+  const odds = { herd, camp, rift, band, shrine, well, nothing };
+  return {
+    where: `${sharedWords.layerNames[0]}, ${RING_NAMES[ring]}`,
+    ...(Object.fromEntries(Object.entries(odds).map(([kind, percent]) => [kind, `${percent}%`])) as Record<
+      keyof typeof odds,
+      string
+    >),
+  };
+});
+const veilRings = frontierRings.layers[1]!;
+if (veilRings.findPercents.some(({ band, camp, rift }) => band || camp || rift))
+  throw new Error("The Veil holds non-boss beast families; update what a Veil explore can find");
+const veilOdds = veilRings.findPercents.map(({ herd, shrine, well }, ring) => {
+  const nothing = 100 - herd - shrine - well;
+  const odds = { beasts: herd, shrine, well, nothing };
+  return {
+    where: `${sharedWords.layerNames[1]}, ${RING_NAMES[ring]}`,
+    ...(Object.fromEntries(Object.entries(odds).map(([kind, percent]) => [kind, `${percent}%`])) as Record<
+      keyof typeof odds,
+      string
+    >),
+  };
+});
 
 const hollowRings = frontierRings.layers[2]!;
 if (hollowRings.findPercents.some(({ herd, ...others }) => !herd || Object.values(others).some(Boolean)))
@@ -655,7 +668,7 @@ const surfaceBeasts = (family: "herd" | "band" | "camp" | "rift") =>
 
 const beastFamilies = [
   {
-    name: "Herd",
+    name: beastFamilyName("herd"),
     icon: beastMeaning(beastOf("herd", 0).model),
     weapon: `${guardMark(false).weapon} (matches boss in ${sharedWords.layerNames[1]})`,
     bring: `${guardMark(false).bring} (or ${sharedWords.frontierTroopNames[TroopType.Knight].other} if ${sharedWords.layerNames[1]} boss is ranged)`,
@@ -663,21 +676,21 @@ const beastFamilies = [
     surface: surfaceBeasts("herd"),
   },
   {
-    name: beastOf("band", 0).name,
+    name: beastFamilyName("band"),
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
     surface: surfaceBeasts("band"),
   },
   {
-    name: beastOf("camp", 0).name,
+    name: beastFamilyName("camp"),
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
     pays: `Labor (${surfaceGuardPay})`,
     surface: surfaceBeasts("camp"),
   },
   {
-    name: "Rift",
+    name: beastFamilyName("rift"),
     icon: beastMeaning(beastOf("rift", 0).model),
     ...guardMark(true),
     pays: `Essence (${surfaceGuardPay})`,
@@ -769,7 +782,8 @@ export const FRONTIER = {
     markRows: matchupGuardSizes.flatMap((size) => [markRow(size, false), markRow(size, true)]),
   },
   discovery: {
-    odds: siteOdds,
+    surfaceOdds,
+    veilOdds,
     hollow,
     emptyRevealLimit: n(frontierRings.emptyRevealLimit),
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),

@@ -17,10 +17,11 @@ Faction can be offered any of the {FRONTIER.oaths.count} Oaths. All Oaths reset 
 There are two ways an army opens an Oath pick:
 
 1. **<GameIcon name="shrine" /> Use a shrine.** Research **Shrine lore** at your castle (opens at
-   {FRONTIER.research.lore[1].opensAt}) so reveals can uncover shrines in rings 2 and 3 of the {FRONTIER.depths[0].name}
-   and the {FRONTIER.depths[1].name} ([odds by layer and ring](/frontier/expedition)). Move any army beside a standing
-   shrine and press **Use** to open an Oath pick of {FRONTIER.oaths.drawCount} Oaths and remove the shrine.
-2. **<GameIcon name={FRONTIER.beastFamilies[1].icon} /> Beat an Oathsworn.** Oathsworn appear in rings 2 and 3 of the
+   {FRONTIER.research.lore[1].opensAt}) so explores can uncover shrines in rings 2 and 3 of the
+   {FRONTIER.depths[0].name} and the {FRONTIER.depths[1].name} ([odds by layer and ring](/frontier/expedition)). Move
+   any army beside a standing shrine and press **Use** to open an Oath pick of {FRONTIER.oaths.drawCount} Oaths and
+   remove the shrine.
+2. **<GameIcon name={FRONTIER.beastFamilies[1].icon} /> Defeat an Oathsworn.** Oathsworn appear in rings 2 and 3 of the
    {FRONTIER.depths[0].name} only ([odds by layer and ring](/frontier/expedition)). Clearing one opens an Oath pick of
    {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.
 
@@ -35,7 +36,7 @@ There are two ways an army opens an Oath pick:
   {FRONTIER.oaths.count} Oaths your Realm does not hold. Any Oath held by another army of your Realm, kept on an empty
   army slot, or held by one of your guards in the Deep is not offered again until the day ends.
 - **One pick at a time:** while an Oath pick is open on an army, that army must choose an Oath, replace an existing one,
-  or discard it before it can move, reveal, attack, or enter a Spire.
+  or discard it before it can move, explore, attack, or enter a Spire.
 - **Full slots:** when an army's Oath slots are full, picking a new Oath replaces an Oath you choose.
 - **Discard:** discarding skips the offered Oaths with no reward.
 - **Reroll:** {FRONTIER.oaths.rerollNote} The replacement Oath is always an Oath your Realm does not hold and that is
@@ -67,7 +68,7 @@ and apply to armies deployed after the research (armies already out keep their c
 ## All {FRONTIER.oaths.count} Oaths
 
 Each Oath is named after one of the {FRONTIER.oaths.count} Orders and changes one rule for today. In the game, each Oath
-card adapts its figures and combat icon to the army taking it (for example, Fox shows a lower reveal cost for
+card adapts its figures and combat icon to the army taking it (for example, Fox shows a lower explore cost for
 {FRONTIER.troops.scout} than for {FRONTIER.troops.knight} and {FRONTIER.troops.archer}):
 
 | Oath (Order)                                                                        | Faction                          | Effect for today                 | How it works                   |
@@ -89,7 +90,7 @@ card adapts its figures and combat icon to the army taking it (for example, Fox 
 | <GameIcon name={FRONTIER.oaths.rows[14].icon} /> **{FRONTIER.oaths.rows[14].name}** | {FRONTIER.oaths.rows[14].aspect} | {FRONTIER.oaths.rows[14].effect} | {FRONTIER.oaths.rows[14].rule} |
 | <GameIcon name={FRONTIER.oaths.rows[15].icon} /> **{FRONTIER.oaths.rows[15].name}** | {FRONTIER.oaths.rows[15].aspect} | {FRONTIER.oaths.rows[15].effect} | {FRONTIER.oaths.rows[15].rule} |
 
-The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty reveals to
+The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty explores to
 {FRONTIER.oaths.detectionLimit}. Other armies keep their own streaks and limits.
 
 ### How key Oaths work

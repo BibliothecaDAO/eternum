@@ -8,7 +8,7 @@ import {
   veilBossOfDay,
   VEIL_BOSS_KINDS,
 } from "@bibliothecadao/eternum";
-import { PET_KINDS, petHaunts, siteBeastOf, VEIL_BOSSES } from "@bibliothecadao/types";
+import { beastFamilyName, PET_KINDS, petHaunts, siteBeastOf, VEIL_BOSSES } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { spireScenario } from "@/lab/game/spire-scenario";
 import { freedPets } from "@/lab/game/meadow-answers";
@@ -24,6 +24,7 @@ it("shows every kind, counts a pair just once and uses the freed pet's looks and
   store.applyFacts(freedPets(store, String(realm.entity_id), { col: 8, row: 10 }) as never);
   const rows = collectionPets(store, realm);
   expect(rows.map((p) => p.model)).toEqual(PET_KINDS.map((b) => b.model));
+  expect(rows.map((p) => p.family)).toEqual(PET_KINDS.map((b) => ("family" in b ? beastFamilyName(b.family) : b.name)));
   expect(readCollectionCount(store, realm)).toBe(words.clearing.count(9, PET_KINDS.length));
   expect(rows.filter((p) => p.freed)).toHaveLength(9);
   for (const row of nonEmpty(rows)) {
