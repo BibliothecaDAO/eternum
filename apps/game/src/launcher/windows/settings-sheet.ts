@@ -174,7 +174,11 @@ const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsShe
   foldLine(
     view,
     "about",
-    { lead: iconUrl("info"), title: words.settings.aboutRealms, detail: words.settings.aboutLine },
+    {
+      lead: iconUrl("info"),
+      title: words.settings.aboutRealms,
+      detail: view.leaveGame ? undefined : words.settings.aboutLine,
+    },
     () => linkLines(view.leaveGame ? null : guide, open),
   );
 
