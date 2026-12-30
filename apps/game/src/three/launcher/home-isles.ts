@@ -15,10 +15,17 @@ const VIEWS = {
   phone: { pose: { target: [0.1, 0.4, -0.5], distance: 70, tilt: 53, turn: 0, fov: 24 }, seenWhole: 0.44 },
 } as const;
 
+const ACROSS: Pose = { target: [-1.5, 0.4, -0.5], distance: 55, tilt: 50, turn: 90, fov: 24 };
+
+export const looksAcross = (isles: HomeIsles, screen: PlaceScreen) =>
+  isles === HOME_ISLES.phone && screen.width > screen.height;
+
 export const homeStand =
   (name: keyof typeof HOME_ISLES) =>
   (screen: PlaceScreen): Pose =>
-    wideEnough(VIEWS[name].pose, VIEWS[name].seenWhole, screen);
+    looksAcross(HOME_ISLES[name], screen)
+      ? wideEnough(ACROSS, 1.1, screen)
+      : wideEnough(VIEWS[name].pose, VIEWS[name].seenWhole, screen);
 
 export const spotOf = ([x, z]: readonly [number, number, number]): Spot => [x, z];
 

@@ -40,6 +40,7 @@ interface Framed {
   castleHeight: number;
   castleZ: number;
   keptClear: number;
+  right: number;
 }
 
 const PERSPECTIVE_ROOM = 1.05;
@@ -48,7 +49,7 @@ const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 export const poseFraming = (
   { head, farFeet, sights }: SkinsFrame,
   sight: SkinsSight,
-  { castleHeight, castleZ, keptClear }: Framed,
+  { castleHeight, castleZ, keptClear, right }: Framed,
   { height }: PlaceScreen,
 ): Pose => {
   const { tilt, fov, least, across, keepsCastleWhole } = sights[sight];
@@ -59,5 +60,6 @@ export const poseFraming = (
   const whole = (tall * PERSPECTIVE_ROOM * height) / (foot - head) / seenAtOne;
   const distance = keepsCastleWhole ? Math.max(least, whole) : least;
   const below = (foot / height - 0.5) * seenAtOne;
-  return { target: [across, 0, farFeet - (below * distance) / (lean + below * rise)], distance, tilt, turn: 0, fov };
+  const x = across + (right / 2 / height) * seenAtOne * distance;
+  return { target: [x, 0, farFeet - (below * distance) / (lean + below * rise)], distance, tilt, turn: 0, fov };
 };
