@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 import { sharedWords } from "@bibliothecadao/types";
 
-import { wordAt } from "./words-table.mjs";
 import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
 import {
   createBrowserSession,
@@ -209,11 +208,6 @@ async function openRealmSurface(browser) {
 }
 
 async function openPlaceSurface(browser, target, viewportKey, selector) {
-  if (target === wordAt("events.feed")) {
-    if (!(await openPlaceSurface(browser, wordAt("chatWord"), viewportKey, "[data-chat-pane]"))) return false;
-    browser.clickTab(target);
-    return waitForSelector(browser, selector, SHEET_WAIT_MS);
-  }
   await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
     const clicked = clickElementByExpression(

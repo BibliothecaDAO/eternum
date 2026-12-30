@@ -133,23 +133,9 @@ const hasChatBar = (browser) => browser.read(`Boolean(document.querySelector('${
 
 export const chatFold = (browser) => (hasChatBar(browser) ? CHAT_BAR : CHAT_CLOSE);
 
-export async function openPlace(browser, word) {
-  if (word === HUD_WORDS.feed || word === HUD_WORDS.chat) {
-    const feed = word === HUD_WORDS.feed;
-    const pane = feed ? "[data-feed-pane]" : "[data-chat-pane]";
-    if (browser.read(`Boolean(document.querySelector('${pane}'))`)) return;
-    if (!browser.read("Boolean(document.querySelector('[data-feed-pane], [data-chat-pane]'))")) {
-      if (hasChatBar(browser)) browser.run(["click", CHAT_BAR]);
-      else browser.tapPlace(HUD_WORDS.chat);
-      if (!feed) return;
-      await readUntil(
-        () => browser.read("Boolean(document.querySelector('[data-chat-pane]'))"),
-        Boolean,
-        SHEET_WAIT_MS,
-      );
-    }
-    browser.clickTab(word);
-  } else browser.tapPlace(word);
+export function openPlace(browser, word) {
+  if (word === HUD_WORDS.chat && hasChatBar(browser)) browser.run(["click", CHAT_BAR]);
+  else browser.tapPlace(word);
 }
 
 export const FRONTIER = { mode: "frontier" };
@@ -1982,11 +1968,6 @@ export async function panInto(browser, axis, band, keys, readPoint) {
     if (now && (ahead ? now[axis] < last[axis] : now[axis] > last[axis])) [forward, back] = [back, forward];
     last = now;
   }
-}
-
-export async function openTheFeed(browser) {
-  await openPlace(browser, HUD_WORDS.feed);
-  return readUntil(() => browser.observe().panels.includes(HUD_WORDS.feed), Boolean, SHEET_WAIT_MS);
 }
 
 export const MERGE_STATE = `JSON.stringify({

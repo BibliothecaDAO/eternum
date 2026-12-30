@@ -1,15 +1,14 @@
-import { sharedWords } from "@bibliothecadao/types";
 import { completed, failed } from "../evidence.mjs";
 import { labelCount } from "../map-labels.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { exploreBesideArmy, HUD_WORDS, inScene, openTheFeed, PICKED_ARMY } from "./shared.mjs";
+import { exploreBesideArmy, inScene, PICKED_ARMY } from "./shared.mjs";
 import { RECORDED_DAY_2, readTheDaySummary, summaryShows } from "./day-turn.mjs";
 
 const ENDS = [
-  { name: "survived", armyFalls: false, foeFalls: false, feed: ["BattleEvent", sharedWords.guardHolds] },
-  { name: "won", armyFalls: false, foeFalls: true, feed: ["SitePayout", "+4,800"] },
-  { name: "lost", armyFalls: true, foeFalls: false, feed: ["BattleEvent", sharedWords.armyLost] },
+  { name: "survived", armyFalls: false, foeFalls: false },
+  { name: "won", armyFalls: false, foeFalls: true },
+  { name: "lost", armyFalls: true, foeFalls: false },
 ];
 
 const REPLAY_FRAMES = 18;
@@ -87,11 +86,6 @@ const AMBUSH_STATE = `JSON.stringify({
   armyToken: document.querySelector('${labelCount(`army:${PICKED_ARMY}`)}')?.dataset.strength ?? null,
 })`;
 
-const FEED_LINES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => ({
-  story: row.dataset.story,
-  text: row.textContent.replace(/\\s+/g, " ").trim(),
-})))`;
-
 async function exploreIntoTheAmbush(context, nth) {
   const { browser, extraScreenshot } = context;
   const recording = browser.read(RECORD_THE_REPLAYS);
@@ -132,23 +126,6 @@ function ambushTold({ armyFalls, foeFalls }, nth) {
   };
 }
 
-async function readTheAmbushesInTheFeed({ browser }) {
-  const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
-  const lines = await readUntilStill(() => browser.read(FEED_LINES), SHEET_WAIT_MS);
-  return { opened, lines };
-}
-
-const FOUND = "ExplorationReward";
-
-function everyAmbushIsTold({ played }) {
-  const told = played.lines.filter(({ story }) => story !== FOUND);
-  const expected = ENDS.map(({ feed }) => feed).reverse();
-  const matches =
-    told.length === expected.length &&
-    expected.every(([story, verdict], index) => told[index].story === story && told[index].text.includes(verdict));
-  return matches ? completed(played) : failed("the feed does not tell the three ambushes as they ended", played);
-}
-
 export const LAB_AMBUSH_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   ...ENDS.map((end, index) => ({
@@ -157,7 +134,6 @@ export const LAB_AMBUSH_STEPS = [
     watchMs: 2_000,
     verify: ambushTold(end, index + 1),
   })),
-  { name: "feed", play: readTheAmbushesInTheFeed, watchMs: 0, verify: everyAmbushIsTold },
 ];
 
 const SHARE_SHEET = `[role="dialog"][aria-label="${wordAt("dayShare.share")}"]`;

@@ -222,8 +222,12 @@ const MATCH_WINDOWS = [
     shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
   },
   { name: "settings-closed", dismiss: true, shows: `!(${present('[role="dialog"]')})` },
-  { name: "chat", act: TOGGLE_CHAT, shows: present(LONG_MESSAGE) },
-  { name: "feed", act: tab(wordAt("events.feed")), shows: present("[data-feed-pane]") },
+  {
+    name: "chat",
+    act: TOGGLE_CHAT,
+    shows: `${present(LONG_MESSAGE)} && !(${pressable('[role="tab"]', wordAt("events.feed"))})`,
+  },
+  { name: "chat-closed", act: TOGGLE_CHAT, shows: `!(${present(CHAT_PANE)})` },
   { name: "chat-return", act: tab(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
@@ -237,21 +241,6 @@ const MATCH_WINDOWS = [
 
 const FLOWS = {
   "match-chat": MATCH_WINDOWS,
-  "point-spent": [
-    { name: "chat", act: TOGGLE_CHAT, shows: present(CHAT_PANE), whole: true },
-    {
-      name: "feed",
-      act: tab(wordAt("events.feed")),
-      shows: present('[data-feed-line][data-story="SkillPointSpent"]'),
-      whole: true,
-    },
-    {
-      name: "feed-closed",
-      act: TOGGLE_CHAT,
-      shows: `!(${present("[data-feed-pane], [data-chat-pane]")})`,
-      whole: true,
-    },
-  ],
   "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"] button') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,
@@ -599,7 +588,7 @@ const proveHud = (baseUrl) =>
           return;
         }
         for (const scenario of scenarios) {
-          const chat = scenario === "match-chat" || scenario === "point-spent";
+          const chat = scenario === "match-chat";
           const sizes = SCENARIOS.includes(scenario) ? SIZES : chat ? [...FLOW_SIZES, tablet] : FLOW_SIZES;
           for (const size of sizes) records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
         }

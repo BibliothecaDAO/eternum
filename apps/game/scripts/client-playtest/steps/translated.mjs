@@ -28,7 +28,6 @@ const SHOWN_TIP = `JSON.stringify((() => {
 })())`;
 
 const PANELS = [
-  ["feed", (browser) => openPlace(browser, HUD_WORDS.feed)],
   ["research", (browser) => openPlace(browser, HUD_WORDS.research)],
   ["season", (browser) => openPlace(browser, HUD_WORDS.season)],
   ["today", (browser) => browser.click(HUD_WORDS.today)],
