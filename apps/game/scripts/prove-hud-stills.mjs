@@ -480,11 +480,8 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   return record;
 };
 
-const languageSizes = [
-  { name: "phone", width: 390, height: 844, scale: 1, phone: true },
-  { name: "tablet", width: 820, height: 1180, scale: 1, phone: true },
-  PROOF_SIZES.desktop,
-];
+const tablet = { name: "tablet", width: 820, height: 1180, scale: 1, phone: true };
+const deviceSizes = [{ name: "phone", width: 390, height: 844, scale: 1, phone: true }, tablet, PROOF_SIZES.desktop];
 
 const catalogOf = (language) =>
   JSON.parse(
@@ -589,12 +586,14 @@ const proveHud = (baseUrl) =>
       const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
       try {
         if (only === "languages") {
-          for (const size of languageSizes) await proveLanguages(b, devTools, baseUrl, out, records, size);
+          for (const size of deviceSizes) await proveLanguages(b, devTools, baseUrl, out, records, size);
           return;
         }
-        for (const scenario of scenarios)
-          for (const size of SCENARIOS.includes(scenario) ? SIZES : FLOW_SIZES)
-            records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
+        for (const scenario of scenarios) {
+          const chat = scenario === "match-chat" || scenario === "point-spent";
+          const sizes = SCENARIOS.includes(scenario) ? SIZES : chat ? [...FLOW_SIZES, tablet] : FLOW_SIZES;
+          for (const size of sizes) records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
+        }
       } finally {
         devTools.close();
       }
