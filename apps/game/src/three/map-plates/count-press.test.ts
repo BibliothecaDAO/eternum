@@ -93,9 +93,9 @@ const layerOnAPage = (width: number, height: number) => {
   vi.stubGlobal("innerWidth", width);
   vi.stubGlobal("innerHeight", height);
   const drawing = mapLabelDrawing("frontier");
-  const tagHeight = sizeWithin(drawing.faceOf(camp(999), "token", false), Infinity).height;
+  const bareHeight = sizeWithin(drawing.faceOf(army(999, "own"), "number", false), Infinity).height;
   const shapeOf = ({ width, height }: { width: number; height: number }) =>
-    width === height ? "dot" : height < tagHeight ? "bare number" : "tag";
+    width === height ? "dot" : height <= bareHeight ? "bare number" : "tag";
   return { layer: new MapPlateLayer(drawing), shapeOf };
 };
 
@@ -245,11 +245,11 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
   vi.unstubAllGlobals();
 });
 
-it("changes a count at the edge once while the map is dragged, and back only with clear room", () => {
+it.each([minDistance, 15])("changes a count back only with clear room when dragging at distance %i", (distance) => {
   const [width, height, step] = [844, 390, 0.02];
   const { layer, shapeOf } = layerOnAPage(width, height);
   stand(crowded, layer.createScope("army"));
-  const camera = cameraAt(15, width, height);
+  const camera = cameraAt(distance, width, height);
   const formsAfter = (moved: number) => {
     camera.position.z += moved;
     camera.updateMatrixWorld();

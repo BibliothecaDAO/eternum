@@ -466,22 +466,24 @@ export class MapPlateLayer {
   }
 
   private countViewIn(entry: PlateEntry, width: number, height: number): CountView {
-    if (entry.plate.kind === "army" && entry.entityId !== this.selected && !this.attackTargets.has(entry.entityId)) {
-      if (this.countView === "number" || this.countView === "dot")
-        return this.fitArmyCount(entry, "number", width, height);
-      return this.fitArmyCount(entry, entry.plate.owner ? "named" : "token", width, height);
-    }
+    const restingArmy =
+      entry.plate.kind === "army" && entry.entityId !== this.selected && !this.attackTargets.has(entry.entityId);
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
     const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
     const fitting = COUNT_VIEWS.find(({ view }, at) => {
-      if (view === "dot" || (entry.plate.kind === "army" && view === "number")) return false;
+      if (at < from || view === "dot" || (entry.plate.kind === "army" && view === "number")) return false;
       if (view === "named" && (entry.plate.kind !== "army" || !entry.plate.owner)) return false;
       const spare = at < current ? ROOM_TO_COME_BACK : 0;
-      return at >= from && this.fitsItsTile(entry, view, spare, width, height);
+      if (restingArmy) {
+        if (view !== (entry.plate.owner ? "named" : "token")) return false;
+        return this.fitArmyCount(entry, view, width, height, spare);
+      }
+      return this.fitsItsTile(entry, view, spare, width, height);
     });
     if (fitting) return fitting.view;
     if (entry.plate.kind !== "army") return "dot";
-    return this.fitArmyCount(entry, "number", width, height);
+    this.fitArmyCount(entry, "number", width, height, 0);
+    return "number";
   }
 
   private fitArmyCount(
@@ -489,13 +491,14 @@ export class MapPlateLayer {
     view: "named" | "token" | "number",
     width: number,
     height: number,
-  ): CountView {
+    spare: number,
+  ): boolean {
     const count = this.faceOf(entry, view);
     const room = this.placeInItsTile(entry, count.face, width, height);
-    if (view !== "number" && room.fit < MIN_TAG_SCALE) return this.fitArmyCount(entry, "number", width, height);
+    if (view !== "number" && (room.fit - MIN_TAG_SCALE) * count.face.height < spare) return false;
     const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
     count.size = { width: count.face.width * fit, height: count.face.height * fit };
-    return view;
+    return true;
   }
 
   private isInTheFight(id: ID): boolean {
