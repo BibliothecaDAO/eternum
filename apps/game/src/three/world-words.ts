@@ -16,10 +16,16 @@ interface ScreenPoint {
   y: number;
 }
 
+export interface WordMotion {
+  lift: number;
+  scale: number;
+  strength: number;
+}
+
 interface WorldWord {
   at: Vector3;
   face: WordsFace;
-  lift: number;
+  motion?: WordMotion;
   anchor: ScreenPoint | null;
   aside: number | null;
 }
@@ -63,12 +69,12 @@ export class WorldWords {
     return this.words.has(key);
   }
 
-  say(key: string, at: Vector3, face: WordsFace, lift = 0): void {
+  say(key: string, at: Vector3, face: WordsFace, motion?: WordMotion): void {
     const said = this.words.get(key);
     this.words.set(key, {
       at: at.clone(),
       face,
-      lift,
+      motion,
       anchor: said?.anchor ?? null,
       aside: said?.aside ?? null,
     });
@@ -111,7 +117,7 @@ export class WorldWords {
     let moved = false;
     for (const word of this.words.values()) {
       const anchor = this.anchorOf(word.at, camera);
-      if (isSamePoint(anchor, word.anchor)) continue;
+      if (isSamePoint(anchor, word.anchor) && !word.motion) continue;
       word.anchor = anchor;
       moved = true;
     }
@@ -148,7 +154,6 @@ export class WorldWords {
         if (!word.anchor) return null;
         const { scale } = gameLayers;
         const { width, height } = gameLayers.pageSize;
-        const top = word.anchor.y - word.lift - size.height / 2;
         if (pressable) {
           const { x, y } = word.anchor;
           if (this.obstacles === undefined) this.obstacles = signObstacles();
@@ -164,15 +169,17 @@ export class WorldWords {
             return null;
           return { x: rect.x / scale, y: rect.y / scale, scale: 1 / scale };
         }
-        const left = centreBesideHud(word.anchor, size.width, width, this.columns) - size.width / 2;
-        word.aside ??= stepAside(
-          { x: left, y: top - size.height, width: size.width, height: size.height * 2 },
-          this.platesOnScreen(),
-        );
+        const zoom = word.motion?.scale ?? 1;
+        const wide = size.width * zoom;
+        const tall = size.height * zoom;
+        const left = centreBesideHud(word.anchor, wide, width, this.columns) - wide / 2;
+        const top = word.anchor.y - (word.motion?.lift ?? 0) - tall / 2;
+        word.aside ??= stepAside({ x: left, y: top - tall, width: wide, height: tall * 2 }, this.platesOnScreen());
         return {
           x: Math.round(left + word.aside) / scale,
           y: Math.round(top) / scale,
-          scale: 1 / scale,
+          scale: zoom / scale,
+          strength: word.motion?.strength,
         };
       },
     });

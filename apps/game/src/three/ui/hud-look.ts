@@ -10,7 +10,7 @@ import {
   type UiLook,
   underTitle,
 } from "./ui-look";
-import { colorOf, type UiColor, type UiTextStyle, withAlpha } from "./ui-node";
+import { blend, colorOf, type UiColor, type UiTextStyle, withAlpha } from "./ui-node";
 
 type HudRole = keyof typeof HUD_TYPE;
 
@@ -52,6 +52,10 @@ const typeOf = (phone: boolean, leastLetter: number) => {
 };
 
 const SKIN_TONES = SKIN_LOOK.tone;
+const lightLoss = colorOf(HUD_SHEET.lightLoss);
+const lethalLoss = colorOf(HUD_SHEET.lethalLoss);
+
+export const lossTint = (share: number): UiColor => blend(lightLoss, lethalLoss, Math.min(1, share));
 
 const tone = {
   ...SKIN_TONES,
