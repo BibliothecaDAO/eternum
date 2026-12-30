@@ -1,5 +1,9 @@
+import { encodeNativeCommand } from "@bibliothecadao/provider";
+import { nativeBindings } from "@/runtime/world/native-bindings";
+import { guardTheTake, readArmyTransferLoadout } from "@/ui/features/frontier/troop-transfer-review";
+import { HELD_SITE, siteId } from "./deep-scenario";
 import { nonEmpty } from "@/testing/non-empty";
-import { BUILDINGS_CENTER, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, RESOURCE_PRECISION, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
 import { isInTheDark, readExpeditionRules, TileManager } from "@bibliothecadao/eternum";
@@ -8,7 +12,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { layerArrivals } from "./ethereal-depths-scenario";
-import { chainOf } from "@/testing/frontier/facts";
+import { chainOf, wire } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 
@@ -101,4 +105,39 @@ it("reveals occupied tiles in the Dark in the layer sites view", () => {
     .map(([, row]) => row)
     .filter((at) => !at.alt && isInTheDark(rules, at));
   for (const tile of nonEmpty(occupied)) expect(chain.require("TileOpt", tile).data).not.toBe(0n);
+});
+
+it("leaves no Oaths on the army slot after the whole army swears them to an empty guard", () => {
+  const game = LAB_SCENARIOS["deep-take"]!();
+  const chain = chainOf(game);
+  const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
+  const slot = chain.require("RealmSlot", { game_id: 1, structure_id: army.owner, slot: 0 });
+  expect(slot.explorer_id).toBe(army.explorer_id);
+  chain.applyFacts([
+    {
+      model: "ExplorerTroops",
+      key: chain.wireKeyOf("ExplorerTroops", army)!,
+      value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: slot.slot } } }),
+    },
+  ] as never);
+  const { loadout } = readArmyTransferLoadout(chain, 1, SPIRE_ARMY, game.startsAt)!;
+  expect(loadout.oaths).toBeGreaterThan(0);
+  const amount = army.troops.count;
+  const { expectation } = guardTheTake({ kind: "army", count: Number(amount) / RESOURCE_PRECISION, loadout });
+  const guard = { structure_id: siteId(HELD_SITE), slot: 0 };
+  const span = encodeNativeCommand(nativeBindings.commandAbi, {
+    kind: "ManageTroops",
+    value: {
+      kind: "Transfer",
+      value: {
+        source: { kind: "Explorer", value: army.explorer_id },
+        target: { kind: "Guard", value: guard },
+        amount,
+        ...expectation,
+      },
+    },
+  });
+  chain.applyFacts(game.answer({ kind: "ManageTroops", fields: {}, span }, chain, game.startsAt) as never);
+  expect(chain.require("Guard", { game_id: 1, ...guard }).oaths).toBe(loadout.oaths);
+  expect(chain.require("RealmSlot", slot)).toMatchObject({ explorer_id: 0n, oaths: 0 });
 });

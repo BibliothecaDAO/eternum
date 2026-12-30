@@ -49,7 +49,7 @@ export const answerTroopTransfer = (command: LabCommand, chain: NativeFactStore,
   if (!expectationHolds(transfer, outcome.expectation)) throw new Error("Transfer outcome changed");
   const sourceTroops = troopsAt(chain, source)!;
   return [
-    ...takenFrom(chain, source, sourceTroops.count - amount, now),
+    ...takenFrom(chain, source, sourceTroops.count - amount, outcome.ends.oaths, now),
     ...sentTo(chain, transfer, outcome.enters, now),
   ].map(keyedAsHeldOnChain);
 };
@@ -96,7 +96,7 @@ const homeOf = (chain: NativeFactStore, end: TroopEnd): bigint | undefined =>
     ? chain.require("ExplorerTroops", { game_id: 1, explorer_id: end.value }).owner
     : chain.get("GarrisonSlot", guardKey(end))?.home;
 
-const takenFrom = (chain: NativeFactStore, end: TroopEnd, left: bigint, now: number): LabFact[] => {
+const takenFrom = (chain: NativeFactStore, end: TroopEnd, left: bigint, oaths: number, now: number): LabFact[] => {
   if (end.kind === "Guard") {
     const guard = chain.require("Guard", guardKey(end));
     if (left > 0n)
@@ -111,7 +111,7 @@ const takenFrom = (chain: NativeFactStore, end: TroopEnd, left: bigint, now: num
     return [{ model: "ExplorerTroops", key: "0x0", value: wire({ ...army, troops: { ...army.troops, count: left } }) }];
   const tile = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === end.value);
   return [
-    ...vacateSlot(chain, army, now),
+    ...vacateSlot(chain, army, oaths, now),
     ...(tile ? [{ model: "TileOccupancy", key: tile[0], value: null }] : []),
     ...(["ExplorerTroops", "ArmyDay", "DeepArmy", "ArmyCombat", "ArmyProgress", "ArmyStamina"] as const).flatMap(
       (model) => {
@@ -124,11 +124,10 @@ const takenFrom = (chain: NativeFactStore, end: TroopEnd, left: bigint, now: num
 
 type Army = NativeRows["ExplorerTroops"];
 
-const vacateSlot = (chain: NativeFactStore, army: Army, now: number): LabFact[] => {
+const vacateSlot = (chain: NativeFactStore, army: Army, oaths: number, now: number): LabFact[] => {
   const { stamina } = army.troops;
   if (!("Slot" in stamina)) return [];
   const slot = chain.require("RealmSlot", realmSlotKey(army, stamina.Slot));
-  const { oaths } = chain.require("ArmyProgress", army);
   return [
     {
       model: "RealmSlot",
