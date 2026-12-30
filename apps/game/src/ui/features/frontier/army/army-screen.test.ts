@@ -2,6 +2,9 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { formatDuration, layerName, sharedWords, TroopType } from "@bibliothecadao/types";
 
+import { picturesOf } from "@/testing/game-interface";
+import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -54,17 +57,20 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
 
 it("heads an enemy's fight with its name and stamina, its portrait left to the fight", () => {
   const forecast = column([], { height: 160, element: { tag: "div", attributes: { "data-forecast": "" } } });
+  const face = ARMY_FACES.find(({ troop, skin }) => troop === TroopType.Knight && skin)!;
+  const art = armyFaceMeaning(face);
   const panel = armyPanel(
     {
       label: "Army",
       side: "enemy",
-      army: { ...VETERAN_ARMY, category: TroopType.Knight },
+      army: { ...VETERAN_ARMY, category: face.troop, art },
       oaths: null,
       combat: () => [forecast],
       close: () => {},
     },
     { look: LOOK, width: 380, height: 700 },
   );
+  expect(picturesOf(panel)).toContain(iconUrl(art));
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
   const head = drawn.surface.querySelector('[data-army-step="stats"]')!;

@@ -30,6 +30,9 @@ vi.mock("@/hooks/helpers/use-block-timestamp", async (original) => ({
   useNowSeconds: () => 350,
 }));
 
+import { picturesInFramePlace } from "@/testing/game-interface";
+import { readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { wire } from "@/testing/frontier/facts";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -367,6 +370,18 @@ describe("the Deploy sheet", () => {
     ] as never);
     openArmyDeployment({ structureId: 7, isExplorer: true, slot: 2 });
     const { host, root } = render(store, row);
+    const faceOf = (category: TroopType) =>
+      iconUrl(
+        readTroopMeaning(store, {
+          game_id: row.game_id,
+          home: row.entity_id,
+          troops: { category, tier: TroopTier.T1 },
+        }),
+      );
+    const knight = faceOf(TroopType.Knight);
+    const scout = faceOf(TroopType.Paladin);
+    const selectedFace = () =>
+      picturesInFramePlace("sheet", { phone: true }).find((url) => url === knight || url === scout);
     const chosenPlace = () => [
       slotsOffered(host),
       startReading(host),
@@ -384,8 +399,10 @@ describe("the Deploy sheet", () => {
         words.deploy.keptOaths(1),
       ];
       expect(chosenPlace()).toEqual(chosen);
+      expect(selectedFace()).toBe(knight);
       click(host.querySelector(`button[aria-label="${sharedWords.frontierTroopNames[TroopType.Paladin].other}"]`)!);
       expect(chosenPlace()).toEqual(chosen);
+      expect(selectedFace()).toBe(scout);
       act(() => slotButton(host, "Army 2").click());
       expect(host.querySelector("[data-deploy-kept-oaths]")).toBeNull();
       expect(field(host)).not.toBeNull();
