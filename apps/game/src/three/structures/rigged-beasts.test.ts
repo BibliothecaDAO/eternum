@@ -102,9 +102,10 @@ afterEach(() => {
 describe("rigged Frontier beasts runtime", () => {
   it("skips bone-only branches in the draw list while the skeleton still follows the animation", () => {
     const actor = new RiggedBeastActor(makeRiggedGltf("balrog"), "balrog");
-    actor.update(1, null);
+    actor.update(1 / actor.spec.idleRate, null);
     actor.root.updateMatrixWorld(true);
-    const mesh = actor.root.getObjectByProperty("isSkinnedMesh", true) as SkinnedMesh;
+    const mesh = actor.root.getObjectByProperty("isSkinnedMesh", true);
+    if (!(mesh instanceof SkinnedMesh)) throw new Error("Missing beast skin");
     mesh.skeleton.update();
     expect(mesh.skeleton.boneMatrices[13]).toBeCloseTo(0.05);
     const projected: string[] = [];
@@ -119,7 +120,7 @@ describe("rigged Frontier beasts runtime", () => {
     attachment.name = "crown";
     beast.scene.getObjectByName("mixamorigHips")!.add(attachment);
     const actor = new RiggedBeastActor(beast, "balrog");
-    actor.update(1, null);
+    actor.update(1 / actor.spec.idleRate, null);
     actor.root.updateMatrixWorld(true);
     const heights: number[] = [];
     actor.root.traverseVisible((node) => {
