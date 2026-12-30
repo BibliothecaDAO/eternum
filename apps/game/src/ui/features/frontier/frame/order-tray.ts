@@ -5,6 +5,7 @@ import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { compactMarkUrl } from "./silhouettes";
 import { art, closeButton, HUD_PART } from "./frame-marks";
 
 export interface OrderCostView {
@@ -29,7 +30,11 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
   const { kind, costs, risk, warning, refill, go, cancel } = view;
   const send =
     go &&
-    kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: iconUrl(kind), grow: warning ? 1 : undefined });
+    kitOf(look).button(words[kind], go, {
+      kind: "primary",
+      iconUrl: compactMarkUrl(kind),
+      grow: warning ? 1 : undefined,
+    });
   return kitOf(look).panel({
     face: "strip",
     section: true,

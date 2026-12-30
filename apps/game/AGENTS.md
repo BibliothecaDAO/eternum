@@ -542,12 +542,12 @@ only keeps a loaded run's timings out of the summary's medians. A step blocked i
 offers every step; blocked in a live game it is a warning, and so is a page reload during a step, with its cost.
 
 Walk away from the Realm on the Surface or toward the centre on the Veil and Hollow. The light cools, growth bends and
-the wind rises through three rings. Select an army to see its reach outlined over the land and blue exploration tiles.
-On Low the ground and growth carry the change alone. On higher settings a gust sweeps past the army on entering greater
-danger. The release sets the ring width. Only the minimap draws the inner lines. In `src/three/terrain/`, `map-rings.ts`
-draws the moving outer edge, `terrain-fog-field.ts` and `terrain-mist-node.ts` shade the Dark, and `terrain-material.ts`
-lights the revealed ground. `src/three/structures/beast-layer-material.ts` blends the feet of discovered beasts into the
-mist. `/lab/game?scenario=rings-surface`, `rings-veil` and `rings-hollow` stand an army and beasts in the Dark:
+the wind rises through three rings. Select an army and check the destination marks in `FEATURE-MAP.md`. On Low the
+ground and growth carry the change alone. On higher settings a gust sweeps past the army on entering greater danger. The
+release sets the ring width. Only the minimap draws the inner lines. In `src/three/terrain/`, `map-rings.ts` draws the
+moving outer edge, `terrain-fog-field.ts` and `terrain-mist-node.ts` shade the Dark, and `terrain-material.ts` lights
+the revealed ground. `src/three/structures/beast-layer-material.ts` blends the feet of discovered beasts into the mist.
+`/lab/game?scenario=rings-surface`, `rings-veil` and `rings-hollow` stand an army and beasts in the Dark:
 `pnpm --dir apps/game playtest:landing lab-rings-surface lab-rings-veil lab-rings-hollow` explores twice there, checks
 that the tile left behind closes and that the second order says how much larger the guards are, then zooms out.
 
@@ -698,7 +698,8 @@ Use `Icon` with an `IconMeaning`, `SvgIcon` inside SVG, and `iconUrl` only for t
 Order and building inputs resolve through the central meaning helpers. Action buttons derive their icon from the action
 ID. Do not choose an unrelated action's art: Transfer is the Ivory pack donkey (`transfer`), distinct from the Donkey
 resource (`donkey`); Move is the boot, Production the anvil, and Settings the wheel. Do not add icon paths or
-independent icon components.
+independent icon components. Frontier uses `compactMarkUrl` for field order buttons so their silhouettes match the
+destination marks on the map.
 
 Construction card artwork uses `BuildingThumbnail`: a render of the current building GLB, not a semantic icon. Its
 source and image hashes live in `asset-sources/building-thumbnails.json`; regenerate after a model changes with

@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { ratePeriod } from "./rate-period";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -609,7 +610,7 @@ const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   if (order.kind === "move")
     return {
       note: pricesOf(order.prices, look),
-      actions: [button(words.move, order.onMove, { kind: "primary", iconUrl: iconUrl("move") })],
+      actions: [button(words.move, order.onMove, { kind: "primary", iconUrl: compactMarkUrl("move") })],
     };
   if (order.kind === "short")
     return {
