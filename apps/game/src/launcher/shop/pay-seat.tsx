@@ -23,7 +23,7 @@ interface CounterBox {
 }
 
 const COUNTER = {
-  phone: { stallInSight: 156, least: 330 },
+  phone: { stallInSight: 156, least: 410 },
   desktop: { width: 572, gap: 8 },
 } as const;
 
