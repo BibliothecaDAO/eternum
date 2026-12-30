@@ -4,7 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { picturesOf } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { courtArt } from "@/three/ui/ui-kit";
+import { languages } from "@bibliothecadao/types";
+import { chooseLanguage } from "@/language";
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
+import { PENNANT } from "@/three/game-ui/frame-places";
+import { cutOf, drawPicture } from "@/three/ui/ui-pen";
+import { UiView } from "@/three/ui/ui-view";
+import { courtArt, kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { InGame } from "@/testing/in-game";
 import { installLabGame } from "@/testing/frontier/fixture-game";
@@ -82,6 +88,65 @@ it("shows the same shortcuts in Menu and the pennants", () => {
   expect(rail.length).toBeGreaterThan(0);
   expect(new Set(rail).size).toBe(rail.length);
   expect(menu.filter((picture) => rail.includes(picture))).toEqual(rail);
+});
+
+const paintedPennants = (view: UiView) => {
+  const painted: string[] = [];
+  view.draw({
+    ...NOTHING_DRAWN,
+    image: (_x, y, node, clip) => {
+      if (node.height !== PENNANT.height) return;
+      painted.push(node.url);
+      expect(y + node.height).toBeLessThanOrEqual(clip.bottom);
+      const svg = new DOMParser().parseFromString(
+        decodeURIComponent(node.url.split(",")[1]!),
+        "image/svg+xml",
+      ).documentElement;
+      const picture = {
+        naturalWidth: Number(svg.getAttribute("width")),
+        naturalHeight: Number(svg.getAttribute("height")),
+      };
+      const drawImage = vi.fn();
+      drawPicture({ drawImage } as unknown as CanvasRenderingContext2D, picture as HTMLImageElement, cutOf(node, 1));
+      expect(drawImage).toHaveBeenCalledWith(picture, 0, 0, node.width, node.height);
+    },
+  });
+  return painted;
+};
+
+const checkPennants = (width: number) => {
+  const look = hudLook("frontier", false);
+  const places = placesFor(true, vi.fn());
+  const surface = document.createElement("div");
+  Object.defineProperty(surface, "clientWidth", { value: width });
+  const view = new UiView(surface, kitOf(look).viewStyle);
+  try {
+    for (const target of places) {
+      for (const selected of [false, true]) {
+        const tools = places.map((place) => ({ ...place, current: selected && place === target }));
+        view.show((available) => placeDoors(look, tools, available));
+        const button = surface.querySelector<HTMLElement>(`[data-place-key="${target.key}"]`)!;
+        button.dispatchEvent(
+          Object.assign(new MouseEvent("pointermove", { bubbles: true }), { pointerId: 1, pointerType: "mouse" }),
+        );
+        expect(paintedPennants(view)).toEqual(
+          tools.map((place) => (place.current ? courtArt.ACTIVE_TOOL : courtArt.TOOL)),
+        );
+      }
+    }
+  } finally {
+    view.dispose();
+  }
+};
+
+it.each(languages)("keeps every hovered and selected pennant whole in %s", async (language) => {
+  await chooseLanguage(language);
+  try {
+    checkPennants(820);
+    checkPennants(1440);
+  } finally {
+    await chooseLanguage("en");
+  }
 });
 
 it.each(DEEP_LAYER_TIERS)("shows the dock's depth mark in the switch for layer %i", (depth) => {
