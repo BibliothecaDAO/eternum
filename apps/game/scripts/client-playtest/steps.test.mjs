@@ -423,42 +423,6 @@ describe("reading the season", () => {
   });
 });
 
-describe("a story opened from the Feed", () => {
-  const verify = verifyOf("open-feed-event");
-  const to = { col: -1446133336, row: -1596959636 };
-  // The selected tile is a contract hex: the address's, one map centre (1,596,960,486) out on both axes.
-  const tile = { col: 150827150, row: 850 };
-  const selected = { ...onTheMap, selection: { hex: tile, camera: tile } };
-  const played = { row: "12:31 A fight · Guard holds", to, reloaded: false };
-
-  it("completes on the map at the story's place, selected, in the same page", () => {
-    expect(verify({ seen: selected, played }).status).toBe("completed");
-  });
-
-  it("fails a phone whose Feed never opened, and is blocked only when an opened Feed holds no story", () => {
-    expect(verify({ seen: selected, played: { feed: false, row: null } }).reason).toBe("the Feed did not open");
-    expect(verify({ seen: selected, played: { feed: true, row: null } }).status).toBe("blocked");
-    expect(verify({ seen: selected, played: { ...played, feed: true } }).status).toBe("completed");
-  });
-
-  it("fails a page that loaded again, a place not selected, another tile selected, or the camera elsewhere", () => {
-    expect(verify({ seen: selected, played: { ...played, reloaded: true } }).reason).toBe(
-      "the page loaded again to open the story",
-    );
-    expect(verify({ seen: onTheMap, played }).reason).toBe("the story's place: nothing was selected");
-    const elsewhere = { ...onTheMap, selection: { hex: { col: 150827151, row: 850 }, camera: tile } };
-    expect(verify({ seen: elsewhere, played }).status).toBe("failed");
-    const lookingAway = { ...onTheMap, selection: { hex: tile, camera: { col: 150826822, row: 850 } } };
-    expect(verify({ seen: lookingAway, played }).reason).toBe(
-      'the story\'s place: the camera looks at {"col":150826822,"row":850}, not the selected tile {"col":150827150,"row":850}',
-    );
-  });
-
-  it("is blocked when the Feed shows no story", () => {
-    expect(verify({ seen: onTheMap, played: { row: null } }).status).toBe("blocked");
-  });
-});
-
 describe("visiting other realms", () => {
   const verify = verifyOf("visit-realm");
   const site = { col: -1446133336, row: -1596959636 };

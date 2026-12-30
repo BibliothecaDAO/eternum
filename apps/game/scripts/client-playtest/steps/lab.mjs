@@ -49,6 +49,7 @@ import {
   HUD_SHEETS,
   HUD_WORDS,
   chatFold,
+  hasPlaceMenu,
   openTools,
   LAB_CHAIN_LENGTH,
   LAB_SPIRE_STEPS,
@@ -104,7 +105,6 @@ import {
   openTheBuildSheet,
   openPlace,
   openTheArmyPanel,
-  openTheFeed,
   openTheMerge,
   opensAPartBeyond,
   panInto,
@@ -676,7 +676,8 @@ export const HUD_DEVICE_STEPS = [
   {
     name: "taps-after-closing",
     play: async (context) => {
-      context.browser.press("Escape");
+      if (hasPlaceMenu(context.browser)) context.browser.tapPlace(HUD_WORDS.menu);
+      else context.browser.press("Escape");
       await hudPartsAtRest(context.browser);
       return tapTheCornersAndTheMiddle(context);
     },
@@ -1626,7 +1627,6 @@ export const LAB_BEASTS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
   { name: "beast-cards", play: openEveryCardBesideTheArmy, watchMs: 0, verify: herdAndBandToldApart },
-  { name: "beast-feed", play: readTheBeastsInTheFeed, watchMs: 0, verify: feedPicturesHerdAndBand },
 ];
 
 const BEASTS_BESIDE = [
@@ -1637,8 +1637,6 @@ const BEASTS_BESIDE = [
 ];
 
 const PHONE_TILE_SCALE = 0.75;
-
-const beastPicture = ({ model }) => `beast-${model}`;
 
 async function openEveryCardBesideTheArmy({ browser, extraScreenshot }) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
@@ -1681,29 +1679,6 @@ function herdAndBandToldApart({ played }) {
   return missing.length === 0
     ? completed(played)
     : failed(`not on exactly one card: ${JSON.stringify(missing)}`, played);
-}
-
-async function readTheBeastsInTheFeed({ browser }) {
-  const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
-  const rows = await readUntil(
-    () => browser.read(FEED_PICTURES),
-    (lines) => lines.length >= BEASTS_BESIDE.length,
-    MERGE_WAIT_MS,
-  );
-  return { opened, rows };
-}
-
-const FEED_PICTURES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => ({
-  text: row.textContent,
-  pictures: [...row.querySelectorAll("[data-icon]")].map((icon) => icon.dataset.icon),
-})))`;
-
-function feedPicturesHerdAndBand({ played }) {
-  const pictures = [BEASTS.cyclops, BEASTS.wraith].map(beastPicture);
-  const shown = (picture) => played.rows.filter((row) => row.pictures.includes(picture)).length;
-  return pictures.every((picture) => shown(picture) === 2)
-    ? completed(played)
-    : failed(`the Feed must picture each of ${pictures.join(" and ")} in two fights`, played);
 }
 
 const interactSiteAnswer = (before) => `JSON.stringify((() => {
@@ -2249,7 +2224,6 @@ export const LAB_CAMP_FIGHT_STEPS = [
     verify: fightCardFramesBothSides,
   },
   { name: "attack", play: attackTheCamp, watchMs: 0, verify: campClearedCameraStill },
-  { name: "feed-after-the-clear", play: readTheFeedAfterTheClear, watchMs: 0, verify: theClearIsOneRow },
 ];
 
 export const LAB_CAMP_FAR_STEPS = [
@@ -2385,27 +2359,6 @@ async function attackTheCamp({ browser, extraScreenshot }) {
   extraScreenshot("cleared-camp");
   await watchFor(CAMERA_REPORT_MS);
   return { attack, left, before, after, settled: browser.read(FIGHT_STATE) };
-}
-
-async function readTheFeedAfterTheClear({ browser }) {
-  const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
-  const rows = await readUntil(
-    () => browser.read(FEED_ROW_STORIES),
-    (stories) => stories.includes("SitePayout"),
-    MERGE_WAIT_MS,
-  );
-  return { opened, rows };
-}
-
-const FEED_ROW_STORIES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => row.dataset.story))`;
-
-function theClearIsOneRow({ played }) {
-  if (!played.opened) return failed(`the ${HUD_WORDS.feed} did not open`, played);
-  const clears = played.rows.filter((story) => story === "SitePayout").length;
-  if (clears !== 1) return failed(`the Feed shows ${clears} rows for the camp's clear`, played);
-  if (played.rows.includes("BattleEvent"))
-    return failed("the attack that cleared the camp has a row of its own", played);
-  return completed(played);
 }
 
 function campClearedCameraStill({ played }) {

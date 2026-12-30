@@ -18,7 +18,6 @@ import {
   NO_SELECTION_REPORT,
   ORDER_OUTCOME_WAIT_MS,
   ORDER_SEND_WAIT_MS,
-  ROUTE_HEX_EXPRESSION,
   SCENE_WAIT_MS,
   SHEET_WAIT_MS,
   SKIN_WAIT_MS,
@@ -41,7 +40,6 @@ import {
   linesLoggedDuring,
   onADesktop,
   openPlace,
-  openTheFeed,
   orderBesideArmy,
   orderVerb,
   ordersPlanned,
@@ -63,7 +61,6 @@ export const SPECTATOR_STEPS = [
   { name: "pan", play: panTheMap, watchMs: 1_000, verify: panned(inScene("map")) },
   { name: "zoom", play: zoomOutAndIn, watchMs: 1_000, verify: zoomedOutAndIn(inScene("map")) },
   { name: "season", play: readTheSeason, watchMs: 1_000, verify: seasonReadAndClosed },
-  { name: "open-feed-event", play: openAFeedEvent, watchMs: 3_000, verify: openedInThePage },
   { name: "visit-realm", play: visitOtherRealms, watchMs: 0, verify: visitedInThePage },
   { name: "steady", watchMs: 60_000, verify: inScene("map") },
 ];
@@ -118,46 +115,6 @@ async function readTheSeason({ browser }) {
     SHEET_WAIT_MS,
   );
   return { desktop: onADesktop(), opened, closed };
-}
-
-async function openAFeedEvent({ browser }) {
-  const before = browser.observe();
-  const from = browser.read(ROUTE_HEX_EXPRESSION);
-  const feed = await openTheFeed(browser);
-  if (feed === false) return { feed, row: null };
-  const row = browser.read(
-    `JSON.stringify(document.querySelector("button[data-feed-line]")?.textContent.trim() ?? null)`,
-  );
-  if (!row) return { feed, row: null };
-  browser.run(["click", "button[data-feed-line]"]);
-  await waitFor(browser, (seen) => seen.playable && seen.scene === "map", SCENE_WAIT_MS);
-  const to = browser.read(ROUTE_HEX_EXPRESSION);
-  const feedLeftOpen = feed
-    ? !(await waitFor(browser, (seen) => !seen.panels.includes(HUD_WORDS.feed), FEED_CLOSES_MS))
-    : undefined;
-  if (feedLeftOpen) browser.press("Escape");
-  return {
-    feed,
-    row,
-    from,
-    to,
-    apart: hexesApart(from, to),
-    feedLeftOpen,
-    reloaded: browser.observe().timeOrigin !== before.timeOrigin,
-  };
-}
-
-const FEED_CLOSES_MS = 3_000;
-
-function openedInThePage({ seen, played }) {
-  if (played.feed === false) return failed(`the ${HUD_WORDS.feed} did not open`, played);
-  if (!played.row) return blocked("the Feed showed no story that opens a place", played);
-  if (played.reloaded) return failed("the page loaded again to open the story", played);
-  if (!played.to) return failed("the story's address names no hex", played);
-  const scene = inScene("map")({ seen });
-  if (scene.status !== "completed") return scene;
-  const missed = placeMissed(seen, played.to);
-  return missed ? failed(`the story's place: ${missed}`, played) : completed(played);
 }
 
 function placeMissed(seen, address) {

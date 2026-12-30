@@ -604,27 +604,6 @@ export const STEP_SETS = {
             : failed("Research drawer must open with its rows visible", played),
       },
       {
-        name: "panel-feed",
-        watchMs: 0,
-        play: async ({ browser, extraScreenshot }) => {
-          await openPlace(browser, HUD_WORDS.feed);
-          const ready = await readUntil(
-            () =>
-              browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('[data-kit-sheet][aria-label="${HUD_WORDS.feed}"]')),
-                rows: document.querySelectorAll('section[aria-label="${HUD_WORDS.feed}"] [data-feed-line]').length,
-              })`),
-            (state) => state.open && state.rows > 0,
-            SHEET_WAIT_MS,
-          );
-          return { ...ready, shot: extraScreenshot("feed") };
-        },
-        verify: ({ played }) =>
-          played.open && played.rows > 0
-            ? completed(played)
-            : failed("Feed drawer must open with stories visible", played),
-      },
-      {
         name: "panel-chat",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
@@ -633,6 +612,7 @@ export const STEP_SETS = {
             () =>
               browser.read(`JSON.stringify({
                 open: Boolean(document.querySelector('[data-chat-pane]')),
+                feed: Boolean(document.querySelector('[data-place-key="feed"], [role="tab"][aria-label="${HUD_WORDS.feed}"]')),
               })`),
             (state) => state.open,
             SHEET_WAIT_MS,
@@ -647,7 +627,7 @@ export const STEP_SETS = {
           return { ...ready, closed, shot };
         },
         verify: ({ played }) =>
-          played.open && played.closed
+          played.open && !played.feed && played.closed
             ? completed(played)
             : failed("Chat must open from its place and close by its own control", played),
       },
@@ -668,7 +648,9 @@ export const STEP_SETS = {
             (state) => (menu ? state.open && state.rows.length > 0 : state.places.includes(HUD_WORDS.settings)),
             SHEET_WAIT_MS,
           );
-          return { ...ready, shot: extraScreenshot("menu") };
+          const shot = extraScreenshot("menu");
+          if (menu) browser.tapPlace(HUD_WORDS.menu);
+          return { ...ready, shot };
         },
         verify: ({ played }) => {
           const menu = played.places.includes(HUD_WORDS.menu);
@@ -678,7 +660,7 @@ export const STEP_SETS = {
             [HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
             played.places.includes(HUD_WORDS.chat) !== played.docked
             ? completed(played)
-            : failed("Settings and Research belong in the tools and Feed belongs in Chat", played);
+            : failed("The tools must include Settings and Research and omit Feed", played);
         },
       },
       {
