@@ -10,7 +10,9 @@ const BEGINS: readonly ClockPrefix[] = ["starts", "opens", "entryOpens"];
 const isWithinADay = (at: number, now: number) => at >= now && at - now < DAY;
 
 const countdown = (prefix: ClockPrefix, seconds: number) =>
-  BEGINS.includes(prefix) ? `${words.clock.in} ${formatDuration(seconds)}` : `${formatDuration(seconds)} ${words.left}`;
+  BEGINS.includes(prefix)
+    ? `${words.clock.in} ${formatDuration(seconds)}`
+    : words.topBar.timeLeft(formatDuration(seconds));
 
 /**
  * The app's one time line (the kit's clock and duration underneath). A moment within a day reads as its local clock
