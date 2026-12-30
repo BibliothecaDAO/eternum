@@ -6,7 +6,9 @@ import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-
 import { useMatchLook } from "@/hooks/helpers/use-match-look";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
-import { framePlaces } from "@/three/game-ui/frame-places";
+import { column, type UiBox } from "@/three/ui/ui-node";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { framePlaces, type FramePlaceName } from "@/three/game-ui/frame-places";
 import { openGameView } from "@/three/game-ui/game-layers";
 import { subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -64,23 +66,83 @@ export const useFrame = (
   useLayoutEffect(() => {
     const { view, room, surface, safeAreaAt } = opened.current!;
     markHudCovered(surface, sheetOpen);
-    const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
-    const show = () =>
-      view.showWhenDrawn((width, height) => {
-        const safe = safeAreaAt(width, height);
-        const content = draw(roll);
-        return frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn }, width, height);
-      }, room.frameShown);
+    const parts = liveParts(view);
+    let screen: UiBox | undefined;
+    const render = (width: number, height: number) => {
+      parts.clear();
+      const safe = safeAreaAt(width, height);
+      const content = draw(roll);
+      screen = frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn: parts.partIn }, width, height);
+      return screen;
+    };
+    const show = () => {
+      screen = undefined;
+      view.showWhenDrawn(render, room.frameShown);
+    };
     show();
     const stopRolling = roll.follow(show);
-    const stopPlaces = framePlaces.follow(show);
-    const stopCamera = subscribeCameraView(() => {
-      if (framePlaces.partIn("minimap")) view.invalidate();
+    const stopPlaces = framePlaces.follow((name) => {
+      if (!name) return show();
+      if (name === "minimap") return parts.refreshMap();
+      if (!screen || !parts.refresh(name)) return show();
+      view.showWhenDrawn(
+        (width, height) => (screen?.width === width && screen.height === height ? screen : render(width, height)),
+        room.frameShown,
+      );
     });
+    const stopCamera = subscribeCameraView(parts.refreshMap);
     return () => {
       stopRolling();
       stopPlaces();
       stopCamera();
     };
   }, [style, look, draw, keyboard, noticeFoot, roll, sheetOpen]);
+};
+
+const liveParts = (view: OpenedFrame["view"]) => {
+  const updates = new Map<FramePlaceName, () => boolean>();
+  let refreshMap: (() => void) | undefined;
+  const partIn: FrameView["partIn"] = (name) => {
+    const part = framePlaces.partIn(name);
+    if (!part) return null;
+    if (name === "minimap")
+      return {
+        build(space) {
+          const card = part.build(space);
+          refreshMap = () => {
+            if (framePlaces.partIn(name) !== part) return;
+            Object.assign(card, part.build(space));
+            view.refreshFixed(card);
+          };
+          return card;
+        },
+      };
+    if (name !== "chat" && name !== "lesson") return part;
+    const { tracker } = part;
+    const unchanged = () => part.tracker?.objective === tracker?.objective && part.tracker?.open === tracker?.open;
+    if (tracker) updates.set(name, unchanged);
+    return {
+      tracker: tracker && { ...tracker, toggle: () => part.tracker?.toggle() },
+      build(space) {
+        const box = column([part.build(space)]);
+        const size = sizeWithin(box, space.width);
+        updates.set(name, () => {
+          if (!unchanged()) return false;
+          box.children = [part.build(space)];
+          const next = sizeWithin(box, space.width);
+          return next.width === size.width && next.height === size.height;
+        });
+        return box;
+      },
+    };
+  };
+  return {
+    partIn,
+    refresh: (name: FramePlaceName) => updates.get(name)?.(),
+    refreshMap: () => refreshMap?.(),
+    clear() {
+      updates.clear();
+      refreshMap = undefined;
+    },
+  };
 };

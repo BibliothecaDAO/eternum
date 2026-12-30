@@ -1,3 +1,4 @@
+import { isCoarsePointer } from "@/utils/pointer";
 import type { UiRendered } from "./ui-tile";
 
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
@@ -256,7 +257,11 @@ export const image = (url: string, size: number, options: Partial<Omit<UiImage, 
   ...options,
 });
 
-export const input = (options: Omit<UiInput, "kind">): UiInput => ({ kind: "input", ...options });
+export const input = ({ style, ...options }: Omit<UiInput, "kind">): UiInput => ({
+  kind: "input",
+  ...options,
+  style: isCoarsePointer() && style.size < 16 ? { ...style, size: 16 } : style,
+});
 
 export interface UiStanding {
   at: number;

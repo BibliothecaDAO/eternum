@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MIST_OPENING } from "@/opening-mist/events";
 import { gainOf } from "../config/volumes";
 import { AudioCategory, type AudioAsset } from "../types";
+import { createOpeningSound } from "./opening-sound";
 import { AudioManager } from "./AudioManager";
 
 class FakeAudioParam {
@@ -85,11 +86,18 @@ class FakeAudioContext {
   }
 
   createStereoPanner() {
-    return { pan: new FakeAudioParam(), connect() {} };
+    return { pan: new FakeAudioParam(), connect() {}, disconnect: vi.fn() };
   }
 
   createOscillator() {
-    return { frequency: new FakeAudioParam(), connect() {}, start: vi.fn(), stop: vi.fn() };
+    return {
+      frequency: new FakeAudioParam(),
+      onended: null as (() => void) | null,
+      disconnect: vi.fn(),
+      connect() {},
+      start: vi.fn(),
+      stop: vi.fn(),
+    };
   }
 
   createBufferSource() {
@@ -505,4 +513,25 @@ describe("AudioManager music streams", () => {
   it("refuses to play a music track as a sound effect", async () => {
     await expect(AudioManager.getInstance().play(MUSIC_ASSET.id)).rejects.toThrow("stream it with streamMusic");
   });
+});
+
+it("disconnects a finished opening voice and fades only the remaining voices", () => {
+  const clock = new FakeAudioContext();
+  const sound = createOpeningSound(clock as unknown as AudioContext, clock.createGain());
+  const voices = vi.spyOn(clock, "createOscillator");
+  const levels = vi.spyOn(clock, "createGain");
+  const pans = vi.spyOn(clock, "createStereoPanner");
+  sound.rise(0.2);
+  const first = voices.mock.results[0]!.value;
+  const envelope = levels.mock.results[0]!.value as GainNode;
+  const disconnected = vi.spyOn(envelope, "disconnect");
+  const finished = vi.spyOn(envelope.gain, "cancelScheduledValues");
+  const playing = vi.spyOn(levels.mock.results[1]!.value.gain, "cancelScheduledValues");
+  first.onended();
+  sound.release();
+  expect(first.disconnect).toHaveBeenCalledOnce();
+  expect(pans.mock.results[0]!.value.disconnect).toHaveBeenCalledOnce();
+  expect(disconnected).toHaveBeenCalledOnce();
+  expect(finished).not.toHaveBeenCalled();
+  expect(playing.mock.calls).toEqual([[clock.currentTime]]);
 });

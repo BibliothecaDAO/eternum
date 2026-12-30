@@ -1,6 +1,6 @@
 import { nonEmpty } from "@/testing/non-empty";
 import { type InstancedMesh, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createWorldFxRuntime } from "./world-fx-runtime";
 
@@ -18,6 +18,18 @@ describe("WorldFxRuntime", () => {
 
     runtime.sync([]);
     expect(runtime.getStats().activeEmitters).toBe(0);
+    runtime.dispose();
+  });
+
+  it("skips idle billboards and wakes the pools on the first impact", () => {
+    const camera = new PerspectiveCamera();
+    const runtime = createWorldFxRuntime({ camera, scene: new Scene() });
+    const align = vi.spyOn(camera, "getWorldQuaternion");
+    runtime.update(1 / 60);
+    expect(align).not.toHaveBeenCalled();
+    runtime.emit({ kind: "impact", normal: new Vector3(0, 1, 0), position: new Vector3(), seed: 91 });
+    expect(align).toHaveBeenCalledTimes(2);
+    expect(runtime.getStats().activeRings).toBe(1);
     runtime.dispose();
   });
 

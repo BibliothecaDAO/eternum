@@ -295,6 +295,23 @@ export class UiView {
     this.stale = true;
   }
 
+  refreshFixed(node: UiNode): void {
+    if (!node.key || !this.root || this.awaitsDrawing) return;
+    const find = (placed: UiPlaced): UiPlaced | undefined => {
+      if (placed.node.key === node.key) return placed;
+      for (const child of placed.children) {
+        const match = find(child);
+        if (match) return match;
+      }
+    };
+    const placed = find(this.root);
+    if (!placed) return;
+    const { x, y, width, height, id } = placed;
+    Object.assign(placed, this.layout().place(node, x, y, width, height, id));
+    this.mirror.showInside(placed);
+    this.invalidate();
+  }
+
   invalidate(): void {
     this.stale = true;
   }

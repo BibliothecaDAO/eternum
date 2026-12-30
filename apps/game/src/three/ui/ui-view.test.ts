@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { button, frame, paragraph, list, panel, price, TYPE, appViewStyle } from "./ui-kit";
+import { iconButton, sizeRow, button, frame, paragraph, list, panel, price, TYPE, appViewStyle } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import {
@@ -828,4 +829,60 @@ it("prints the reading body and its links in dark ink while keeping the close an
     ]);
     expect(pictures).toEqual([["/seal.webp", false, 1]]);
   });
+});
+
+it("keeps a finger-sized target on both axes for small icons, close and amount controls", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
+  try {
+    view.dispose();
+    view = new UiView(surface, appViewStyle());
+    view.show(() =>
+      column([
+        iconButton("one", "", vi.fn(), { size: "small" }),
+        iconButton("two", "", vi.fn(), { kind: "close" }),
+        sizeRow({
+          label: "units",
+          value: 2,
+          most: 4,
+          words: { more: "up", fewer: "down", max: "all" },
+          onSize: vi.fn(),
+        }),
+        input({ value: "7", style: { ...TYPE.label, size: 12 }, color: INK, onType: vi.fn() }),
+      ]),
+    );
+    const buttons = [...surface.querySelectorAll("button")];
+    expect(buttons).toHaveLength(5);
+    for (const button of nonEmpty(buttons)) {
+      expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(button.style.height)).toBeGreaterThanOrEqual(44);
+    }
+    const field = [...surface.querySelectorAll("input")].at(-1)!;
+    expect(field.style.fontSize).toBe("16px");
+    await vi.waitFor(() => {
+      const sizes: number[] = [];
+      view.draw({
+        ...NOTHING_DRAWN,
+        line: (_x, _y, value, node) => {
+          if (value === "7") sizes.push(node.style.size);
+        },
+      });
+      expect(sizes).toEqual([parseFloat(field.style.fontSize)]);
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("refreshes only the fixed map and its press targets", () => {
+  const press = vi.fn();
+  const card = (name: string) =>
+    column([button(name, () => press(name))], { key: "map", width: 240, height: 240, element: { tag: "section" } });
+  const screen = vi.fn(() => column([card("before")]));
+  view.show(screen);
+  view.takeStale();
+  view.refreshFixed(card("after"));
+  expect(view.takeStale()).toBe(true);
+  surface.querySelector("button")!.click();
+  expect(press.mock.calls).toEqual([["after"]]);
+  expect(screen).toHaveBeenCalledOnce();
 });

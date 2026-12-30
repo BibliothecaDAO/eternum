@@ -2,7 +2,7 @@ import { formatTypedNumber } from "@bibliothecadao/types";
 
 import { readTypedAmount } from "@/utils/typed-amount";
 
-import type { UiLook } from "./ui-look";
+import { FINGER_PRESS, type UiLook } from "./ui-look";
 import {
   column,
   image,
@@ -235,6 +235,7 @@ export const fieldsOf = (look: UiLook) => {
     return row([text(words, letters, withAlpha(tone.ink, press ? 1 : DISABLED_STRENGTH))], {
       width,
       height: look.control,
+      leastPress: FINGER_PRESS,
       pad: width === undefined ? [0, 14, 0, 14] : undefined,
       align: "center",
       justify: "center",

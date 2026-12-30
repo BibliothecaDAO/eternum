@@ -175,9 +175,12 @@ export class UiMirror {
   }
 
   private pressedIn(placed: UiPlaced): UiPlaced {
-    const { node, y, height } = placed;
+    const { node, x, y, width, height } = placed;
     const least = node.kind === "box" && this.byFinger ? (node.leastPress ?? 0) : 0;
-    return height < least ? { ...placed, y: y - (least - height) / 2, height: least } : placed;
+    if (width >= least && height >= least) return placed;
+    const across = Math.max(0, least - width);
+    const down = Math.max(0, least - height);
+    return { ...placed, x: x - across / 2, y: y - down / 2, width: width + across, height: height + down };
   }
 
   private write(element: HTMLElement, placed: UiPlaced, frame: Frame): void {

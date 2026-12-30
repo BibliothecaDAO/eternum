@@ -1,6 +1,6 @@
 import { BoxGeometry, CylinderGeometry, DodecahedronGeometry, Matrix4, OctahedronGeometry } from "three";
 import type { TerrainSurface } from "../terrain/terrain-surface";
-import { piece, type KitPart } from "./realm-kit-primitives";
+import { combineParts, piece, type KitPart } from "./realm-kit-primitives";
 
 const leather = "#60301f";
 const mane = "#35212a";
@@ -76,13 +76,18 @@ export const GATE_QUEUE = [
   { offset: 0.98, depth: 2.27, yaw: Math.PI - 0.62, coat: "#a77859" },
 ];
 
+const prototypes = new Map<string, ReturnType<typeof combineParts>>();
+
 export function waitingDonkeys(x: number, z: number, surface: TerrainSurface, count: number) {
   return GATE_QUEUE.slice(0, count).map(({ offset, depth, yaw, coat }) => {
     const pose = new Matrix4()
       .makeRotationY(yaw)
       .setPosition(x + offset, surface.sampleHeight(x + offset, z + depth), z + depth);
-    const parts = packDonkey(coat);
-    for (const { geometry } of parts) geometry.scale(0.86, 0.86, 0.86).applyMatrix4(pose);
-    return { parts, pose };
+    let prototype = prototypes.get(coat);
+    if (!prototype) {
+      prototype = combineParts(packDonkey(coat)).scale(0.86, 0.86, 0.86);
+      prototypes.set(coat, prototype);
+    }
+    return { geometry: prototype.clone().applyMatrix4(pose), pose };
   });
 }

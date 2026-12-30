@@ -3,6 +3,9 @@ import {
   type BufferGeometry,
   CircleGeometry,
   CylinderGeometry,
+  DataTexture,
+  FloatType,
+  RGBAFormat,
   Float32BufferAttribute,
   Frustum,
   Sphere,
@@ -21,12 +24,13 @@ import {
   sign,
   smoothstep,
   transformNormal,
-  uniformArray,
+  textureLoad,
+  ivec2,
+  mat4,
   vec3,
   vec4,
 } from "three/tsl";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
-import type { Node } from "three/webgpu";
 import { SHARED_PROP_PALETTE } from "../structures/building-motion-material";
 import { waitingDonkeys } from "../structures/pack-donkeys";
 import { addCrateStack } from "../structures/realm-support-kit";
@@ -125,12 +129,15 @@ function walkingGeometry(figures: BufferGeometry[]) {
   return Object.assign(geometry, { showIn });
 }
 
-function walkingMesh(places: Matrix4[], strides: number[], geometry: ReturnType<typeof walkingGeometry>) {
+function walkingMaterial() {
+  const transforms = new DataTexture(new Float32Array(16), 4, 1, RGBAFormat, FloatType);
   const material = new MeshStandardNodeMaterial({ vertexColors: true });
-  const walker = attribute<"float">("walker", "float").toInt();
-  const place = uniformArray(places, "mat4").element(walker) as unknown as Node<"mat4">;
-  const stride = uniformArray(strides, "float").element(walker) as unknown as Node<"float">;
   material.positionNode = Fn(() => {
+    const walker = attribute<"float">("walker", "float").toInt();
+    const column = (index: number) => textureLoad(transforms, ivec2(index, walker));
+    const first = column(0).toVar();
+    const stride = first.w;
+    const place = mat4(vec4(first.xyz, 0), column(1), column(2), column(3));
     const body = smoothstep(0.01, 0.09, positionLocal.y);
     const foot = smoothstep(0.005, 0.01, positionLocal.y).mul(body.oneMinus());
     const swing = foot.mul(sign(positionLocal.x)).mul(stride);
@@ -138,6 +145,18 @@ function walkingMesh(places: Matrix4[], strides: number[], geometry: ReturnType<
     normalLocal.assign(transformNormal(normalLocal, place));
     return place.mul(vec4(positionLocal.add(vec3(0, bob, swing.mul(0.04))), 1)).xyz;
   })();
+  return { material, transforms };
+}
+
+function walkingMesh(
+  places: Matrix4[],
+  strides: number[],
+  { material, transforms }: ReturnType<typeof walkingMaterial>,
+  geometry: ReturnType<typeof walkingGeometry>,
+) {
+  const data = new Float32Array(places.length * 16);
+  if (transforms.image.height !== places.length) transforms.dispose();
+  transforms.image = { data, width: 4, height: places.length };
   const mesh = new Mesh(geometry, material);
   mesh.name = "Townsfolk";
   mesh.frustumCulled = false;
@@ -147,11 +166,27 @@ function walkingMesh(places: Matrix4[], strides: number[], geometry: ReturnType<
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
     view.setFromProjectionMatrix(projection, camera.coordinateSystem);
     mesh.geometry.showIn(view, places);
+    for (let i = 0; i < places.length; i++) {
+      places[i]!.toArray(data, i * 16);
+      data[i * 16 + 3] = strides[i]!;
+    }
+    transforms.needsUpdate = true;
   };
   return mesh;
 }
 
+function goodsKey({ bridges, gateDoor }: WalkableVillage, life: VillageLife) {
+  return JSON.stringify([
+    life.donkeys,
+    gateDoor.x,
+    gateDoor.z,
+    bridges.map(({ from, to }) => [from.x, from.z, to.x, to.z]),
+    life.plots.filter((plot) => plot.full).map(({ col, row, facing }) => [col, row, facing]),
+  ]);
+}
+
 function waitingGoods(
+  material: MeshStandardNodeMaterial,
   { bridges }: WalkableVillage,
   life: VillageLife,
   surface: TerrainSurface,
@@ -172,7 +207,6 @@ function waitingGoods(
       ),
     );
   }
-  for (const donkey of donkeys) parts.push(...donkey.parts);
   for (const plot of life.plots) {
     if (!plot.full) continue;
     const centre = latticeToWorld(plot.col, plot.row);
@@ -181,8 +215,12 @@ function waitingGoods(
     const z = centre.z + direction.z * 0.5 - 0.02;
     addCrateStack(parts, x, surface.sampleHeight(x, z), z);
   }
-  if (!parts.length) return;
-  const mesh = new Mesh(combineParts(parts), new MeshStandardNodeMaterial({ vertexColors: true }));
+  const pieces = donkeys.map(({ geometry }) => geometry);
+  if (parts.length) pieces.push(combineParts(parts));
+  if (!pieces.length) return;
+  const geometry = mergeGeometries(pieces)!;
+  for (const piece of pieces) piece.dispose();
+  const mesh = new Mesh(geometry, material);
   mesh.name = "Waiting goods";
   return mesh;
 }
@@ -191,7 +229,6 @@ function release(mesh?: Mesh<BufferGeometry, MeshStandardNodeMaterial>) {
   if (!mesh) return;
   mesh.removeFromParent();
   mesh.geometry.dispose();
-  mesh.material.dispose();
 }
 
 function onPlotMark(x: number, z: number) {
@@ -222,6 +259,10 @@ export class VillageWalkers {
   }[] = [];
   private places: Matrix4[] = [];
   private strides: number[] = [];
+  private readonly walking = walkingMaterial();
+  private readonly stationary = new MeshStandardNodeMaterial({ vertexColors: true });
+  private goodsKey?: string;
+  private donkeyPoses: { pose: Matrix4 }[] = [];
   private reducedMotion = false;
 
   constructor(
@@ -241,10 +282,7 @@ export class VillageWalkers {
     if (!capacity) this.planning = undefined;
     this.reserveCartStops();
     this.updateCarts(previous);
-    release(this.goods);
-    const donkeys = waitingDonkeys(village.gateDoor.x, village.gateDoor.z, this.surface, life.donkeys);
-    this.goods = waitingGoods(village, life, this.surface, donkeys);
-    if (this.goods) this.scene.add(this.goods);
+    this.updateGoods(village, life);
     this.placeWalkers(life, previousPets !== this.pets.poses, capacity);
     const parent = this.mesh ?? (life.donkeys ? this.goods : undefined);
     if (!parent) {
@@ -256,7 +294,19 @@ export class VillageWalkers {
       this.shadows.update();
     }
     if (parent !== this.shadows.mesh.parent) parent.add(this.shadows.mesh);
-    this.shadows.groundDonkeys(donkeys);
+    this.shadows.groundDonkeys(this.donkeyPoses);
+  }
+
+  private updateGoods(village: WalkableVillage, life: VillageLife) {
+    const key = goodsKey(village, life);
+    if (key === this.goodsKey) return;
+    const { x, z } = village.gateDoor;
+    const donkeys = waitingDonkeys(x, z, this.surface, life.donkeys);
+    release(this.goods);
+    this.goods = waitingGoods(this.stationary, village, life, this.surface, donkeys);
+    this.donkeyPoses = donkeys.map(({ pose }) => ({ pose }));
+    if (this.goods) this.scene.add(this.goods);
+    this.goodsKey = key;
   }
 
   private updateCarts(previous: VillageTraffic["deliveries"]) {
@@ -321,7 +371,7 @@ export class VillageWalkers {
       this.strides = places.map(() => 0);
       this.pets.detail(0);
       const castAt = (close: boolean) => this.figures(life.realmId, close, deliveries);
-      this.mesh = walkingMesh(places, this.strides, walkingGeometry([...castAt(false)]));
+      this.mesh = walkingMesh(places, this.strides, this.walking, walkingGeometry([...castAt(false)]));
       this.preparing = { figures: castAt(true), ready: [] };
       this.scene.add(this.mesh);
     }
@@ -456,6 +506,9 @@ export class VillageWalkers {
     this.traffic.deliveries = [];
     this.traffic.walkers = [];
     this.places = [];
-    this.strides = [];
+    this.goodsKey = undefined;
+    this.walking.transforms.dispose();
+    this.walking.material.dispose();
+    this.stationary.dispose();
   }
 }

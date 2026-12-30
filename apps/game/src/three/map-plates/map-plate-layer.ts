@@ -259,7 +259,8 @@ export class MapPlateLayer {
   }
 
   public setAttackTargets(targets: Set<ID>): void {
-    this.attackTargets = targets;
+    if (targets.size === this.attackTargets.size && [...targets].every((id) => this.attackTargets.has(id))) return;
+    this.attackTargets = new Set(targets);
     this.invalidate();
   }
 

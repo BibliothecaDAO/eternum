@@ -64,8 +64,12 @@ export interface FramePart {
 
 class FramePlaces {
   private readonly stood = new Map<FramePlaceName, readonly FramePart[]>();
-  private readonly followers = new Set<() => void>();
+  private readonly followers = new Set<(name?: FramePlaceName) => void>();
   private telling = false;
+
+  update(name: FramePlaceName) {
+    for (const changed of this.followers) changed(name);
+  }
 
   stand(name: FramePlaceName, part: FramePart): () => void {
     this.change(name, [...(this.stood.get(name) ?? []), part]);
@@ -80,7 +84,7 @@ class FramePlaces {
     return this.stood.get(name)?.at(-1) ?? null;
   }
 
-  follow(changed: () => void): () => void {
+  follow(changed: (name?: FramePlaceName) => void): () => void {
     this.followers.add(changed);
     return () => void this.followers.delete(changed);
   }

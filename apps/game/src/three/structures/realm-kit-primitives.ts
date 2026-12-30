@@ -226,20 +226,16 @@ class KitGlowNodeMaterial extends MeshStandardNodeMaterial {
   }
 }
 
-export function assembleKitGltf(
+export function dressKitGltf(
   name: string,
-  parts: { readonly masonry: KitPart[]; readonly glow: KitPart[]; readonly anchors?: FlagAnchor[] },
+  geometry: KitGeometry,
   rotateY = 0,
+  masonry = createProcgenMasonryMaterial(),
 ): GLTF {
-  const glow = parts.glow.length > 0 ? combineParts(parts.glow) : null;
-  return dressKitGltf(name, { masonry: combineParts(parts.masonry), glow, anchors: parts.anchors }, rotateY);
-}
-
-export function dressKitGltf(name: string, geometry: KitGeometry, rotateY = 0): GLTF {
   const scene = new Group();
   scene.name = name;
   if (rotateY !== 0) geometry.masonry.rotateY(rotateY);
-  const masonryMesh = new Mesh(geometry.masonry, createProcgenMasonryMaterial());
+  const masonryMesh = new Mesh(geometry.masonry, masonry);
   masonryMesh.name = `${name}:masonry`;
   scene.add(masonryMesh);
   if (geometry.glow) {

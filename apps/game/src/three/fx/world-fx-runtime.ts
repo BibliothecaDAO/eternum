@@ -131,6 +131,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
   private readonly emitters = new Map<string, FlameEmitterState>();
   private readonly effects = new Map<number, TransientEffectState>();
   private readonly normal = new Vector3();
+  private readonly towardCamera = new Vector3();
   private readonly tangent = new Vector3();
   private readonly bitangent = new Vector3();
   private syncGeneration = 0;
@@ -419,7 +420,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
   }
 
   private inFrontOfBodies(place: Readonly<Vector3>): Vector3 {
-    const towardCamera = this.options.camera.getWorldPosition(new Vector3()).sub(place);
+    const towardCamera = this.options.camera.getWorldPosition(this.towardCamera).sub(place);
     return towardCamera.setLength(BLOW_STANDS_PROUD).add(place);
   }
 

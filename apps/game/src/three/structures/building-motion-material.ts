@@ -39,7 +39,7 @@ import { mapAnimationTime } from "../effects/endgame/state";
 import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import type { RealmBuildingTier } from "./realm-building-kit";
-import { assembleKitGltf, asProceduralGltf, combineParts, type KitPart, piece } from "./realm-kit-primitives";
+import { dressKitGltf, asProceduralGltf, combineParts, type KitPart, piece } from "./realm-kit-primitives";
 
 const ANIMATED_MASONRY_KEY = "eternum-procgen-building-motion-v1";
 const TAU = 6.2831853;
@@ -446,16 +446,7 @@ export function assembleAnimatedHearthBuildingGltf(name: string, parts: Animated
 }
 
 export function assembleAnimatedSupportBuildingGltf(name: string, parts: AnimatedKitParts, rotateY: number): GLTF {
-  const gltf = assembleKitGltf(
-    name,
-    { masonry: stampMotionAttribute(parts.masonry, rotateY), glow: parts.glow },
-    rotateY,
-  );
-  const masonryMesh = gltf.scene.getObjectByName(`${name}:masonry`);
-  if (masonryMesh instanceof Mesh) {
-    const previous = Array.isArray(masonryMesh.material) ? masonryMesh.material : [masonryMesh.material];
-    for (const material of previous) material.dispose();
-    masonryMesh.material = createAnimatedBuildingMasonryMaterial();
-  }
-  return gltf;
+  const masonry = combineParts(stampMotionAttribute(parts.masonry, rotateY));
+  const glow = parts.glow.length ? combineParts(parts.glow) : null;
+  return dressKitGltf(name, { masonry, glow }, rotateY, createAnimatedBuildingMasonryMaterial());
 }

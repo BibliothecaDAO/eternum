@@ -105,6 +105,7 @@ export class WorldFxParticlePool {
 
   spawn(input: WorldFxParticleSpawn): void {
     const slot = this.acquireSlot();
+    if (!slot.active) this.activeCount++;
     slot.active = true;
     slot.ageSeconds = 0;
     slot.effectId = input.effectId;
@@ -124,6 +125,7 @@ export class WorldFxParticlePool {
   }
 
   update(deltaSeconds: number, camera: Camera): void {
+    if (!this.activeCount) return;
     camera.getWorldQuaternion(this.billboardQuaternion);
     let renderIndex = 0;
     for (const slot of this.slots) {
@@ -133,11 +135,9 @@ export class WorldFxParticlePool {
       this.writeParticle(slot, renderIndex);
       renderIndex += 1;
     }
-    const wasEmpty = this.activeCount === 0;
     this.activeCount = renderIndex;
     this.mesh.count = renderIndex;
     this.mesh.visible = renderIndex > 0;
-    if (wasEmpty && renderIndex === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.particleAttribute.needsUpdate = true;
   }
@@ -241,6 +241,7 @@ export class WorldFxRingPool {
 
   spawn(input: WorldFxRingSpawn): void {
     const slot = this.acquireSlot();
+    if (!slot.active) this.activeCount++;
     slot.active = true;
     slot.ageSeconds = 0;
     slot.effectId = input.effectId;
@@ -257,6 +258,7 @@ export class WorldFxRingPool {
   }
 
   update(deltaSeconds: number): void {
+    if (!this.activeCount) return;
     let renderIndex = 0;
     for (const slot of this.slots) {
       if (!slot.active) continue;
@@ -268,11 +270,9 @@ export class WorldFxRingPool {
       this.writeRing(slot, renderIndex);
       renderIndex += 1;
     }
-    const wasEmpty = this.activeCount === 0;
     this.activeCount = renderIndex;
     this.mesh.count = renderIndex;
     this.mesh.visible = renderIndex > 0;
-    if (wasEmpty && renderIndex === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.particleAttribute.needsUpdate = true;
   }
