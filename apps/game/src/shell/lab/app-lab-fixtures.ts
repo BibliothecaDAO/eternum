@@ -533,7 +533,7 @@ export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string
   "rank-legend": LAB_WALLET,
   "guard-attacked": LAB_WALLET,
   "wallet-ready": LAB_WALLET,
-  "wallet-migration": "0x04a1000000000000000000000000000000000000000000000000000000009c2e",
+  "wallet-migration": "0x023b00000000000000000000000000000000000000000000000000000000f710",
   "wallet-migrated": LAB_REALMS_WALLET.address,
   "wallet-realms": LAB_WALLET,
   "dome-unlocked": LAB_WALLET,

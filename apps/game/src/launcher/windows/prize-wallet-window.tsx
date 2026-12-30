@@ -296,7 +296,7 @@ const LinkedWindow = ({
           { gap: 8, wrap: true },
         ),
         controller &&
-          button(words.wallet.migrationSite, openMigration, { kind: "quiet", iconUrl: iconUrl("external-link") }),
+          button(words.wallet.migrationSite, openMigration, { kind: "bare", iconUrl: iconUrl("external-link") }),
         recoveryButton(),
         row(
           [
