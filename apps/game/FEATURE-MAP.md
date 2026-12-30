@@ -1222,7 +1222,7 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - The interface opens as the player plays: a Season 1 HUD shows the day's quest and clock at launch, the stores of
   troops and Essence, the building list, an army's stamina, the research place and the Today week as each moment is
   reached (Barracks built, a guard found, Essence held). The Season page's Glory board shows from the start. One line
-  says each moment, once per season. The speaker bar's **Skip tutorial** ends the lines and turns every part on for that
+  says each moment, once per season. The lesson's **Skip tutorial** ends the lines and turns every part on for that
   season. Reached moments and told lines are kept on the identity account for each season
   (`/api/opening?season=<chain>:<game>`), so a new season starts its lines again; the account's own prompts (the invite
   popup among them) and its game opens are kept across seasons.
@@ -1230,15 +1230,14 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   lit for the first line; once the realm has a Barracks, entering opens the map at the realm. The Deploy line follows as
   soon as the Barracks has trained its first troops. Lab: `/lab/game?scenario=settle` (Play founds a realm with none)
   and `/lab/game?scenario=from-home` (a realm with its Barracks, Play then Enter opens the map).
-- The first Realm view shows the race target and how to earn Progress when the game has a race. Read about Wheat,
-  Research and the Veil Boss. Press **Start tutorial** to replace the briefing with the first order. Plots are live
-  immediately. The four introductory lessons follow the first Barracks, deployment, discovery of a guard and first
-  victory. The guide can switch between Realm and Surface, select the only deployed army and show a winnable target
-  again. Building, deploying, exploring blue mist tiles and confirming a fight are the player's actions. On a computer
-  the guide uses the same right rail as Build and sits below open orders. On a tablet it sits on the right. On a phone
-  it sits above the field controls, moving under the stock when a sheet opens. Press **?** for details and the season
-  skip. Later tips appear as their conditions arise. Practice from the Realm in
-  `/lab/game?scenario=first-win-1&scene=hex`. The playtest `lab-first-win-1` enters the Realm from the map.
+- Expand **Tutorial** in the tracker to read the race target, Wheat, Research and Veil Boss briefing. **Start tutorial**
+  replaces it with the first instruction. Select a free plot, build a Barracks, deploy an army, explore blue mist and
+  defeat a guard. Shortcuts switch between Realm and Surface, select a single army or locate a winnable target again.
+  The player sends each order. Press **?** for details or **Skip tutorial** twice to stop. After skipping, expand
+  **Tutorial** and press **Resume guide** to continue. Closing the tracker row alone preserves the lesson. **Quest**
+  expands in its place to show progress and rewards. Press **Claim** when complete. Later tips appear as their
+  conditions arise. Practice from the Realm in `/lab/game?scenario=first-win-1&scene=hex`. The playtest
+  `lab-first-win-1` enters the Realm from the map.
 - Open the day clock, then **Game guide**, to revisit Settlement, City and Kingdom advice. It starts at the current
   Castle level, with Kingdom also available to an Empire. After skipping, **Resume guide** restores the outstanding
   lessons on this device for this season. **Pause guide** silences them again. Unlocked controls stay available.

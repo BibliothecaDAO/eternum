@@ -1926,6 +1926,22 @@ export async function putAwayTheWalletStep(browser) {
 }
 
 export async function skipTheTutorial(browser) {
+  if (browser.read(`Boolean(document.querySelector('[data-tracker-tutorial][aria-expanded="false"]'))`)) {
+    browser.run(["click", "[data-tracker-tutorial]"]);
+    await readUntil(
+      () => browser.read('Boolean(document.querySelector("[data-tutorial-dock]"))'),
+      Boolean,
+      SHEET_WAIT_MS,
+    );
+  }
+  if (browser.read('Boolean(document.querySelector("[data-opening-overview]"))')) {
+    browser.click(wordAt("opening.start"));
+    await readUntil(
+      () => browser.read('Boolean(document.querySelector("[data-tutorial-action]"))'),
+      Boolean,
+      SHEET_WAIT_MS,
+    );
+  }
   browser.read(UNFOLD_TUTORIAL);
   let presses = 0;
   const pressSkip = () => {

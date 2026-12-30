@@ -552,6 +552,10 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
     resetMemory();
     await mountWithDayUnit(3_600);
+    await shownIn("[data-tracker-tutorial]");
+    const heading = document.querySelector<HTMLButtonElement>("[data-tracker-tutorial]")!;
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => heading.click());
     await shownIn('[data-tutorial-dock="barracks"]');
     const barracksDock = document.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
     expect(barracksDock).not.toBeNull();
