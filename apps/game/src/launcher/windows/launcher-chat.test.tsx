@@ -4,7 +4,7 @@ import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 import * as soundCues from "@/audio/sound-cues";
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buttonSaying, openLauncherPage, leaveLauncherPages, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import type { Place } from "@/three/launcher/place";
@@ -40,10 +40,12 @@ it("stands the closed chat once at the foot of a computer, and never on a phone,
 
 it("offers the closed chat only after identity is known", async () => {
   player = signInTestPlayer();
-  useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
+  const failure = new Error("503");
+  vi.spyOn(identityClient, "getSession").mockRejectedValue(failure);
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: failure });
   const page = await stand(1440);
   expect(strips(page)).toHaveLength(0);
-  act(() => useIdentitySessionStore.setState({ status: "anonymous", error: null }));
+  act(() => useIdentitySessionStore.getState().applySession(null));
   await settled(() => expect(strips(page).map(({ textContent }) => textContent)).toEqual([words.chat.signInToChat]));
 });
 
