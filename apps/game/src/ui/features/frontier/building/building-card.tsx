@@ -90,7 +90,11 @@ export const BuildingCard = ({
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
     onResearch: () => node && actions.research(node, null),
     pasture: pasture
-      ? { housing, clearing: { count: readCollectionCount(setup.store, realm), open: () => openVisit("clearing") } }
+      ? {
+          housing,
+          clearing: { count: readCollectionCount(setup.store, realm), open: () => openVisit("clearing") },
+          meadow: fill.taken > 0 ? () => openVisit("meadow") : undefined,
+        }
       : undefined,
     fishing: fishing && isFishingGameOn() ? { ...fishing, wait: 0, fish: () => openVisit("jetty") } : fishing,
     removal,
@@ -129,7 +133,6 @@ export const BuildingCard = ({
           wantsPets,
           tastes,
           waiting: pasture ? waitingPets(board).length : undefined,
-          meadow: pasture && fill.taken > 0 ? () => openVisit("meadow") : undefined,
         }
       }
       troop={troop}

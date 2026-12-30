@@ -163,6 +163,7 @@ it.each([
   "keeps the collection available with $taken housed and $waiting waiting when none can move",
   ({ taken, waiting }) => {
     const open = vi.fn();
+    const meadow = vi.fn();
     const fill = { of: "pets" as const, taken, rooms: 4 };
     const count = words.clearing.count(1, PET_KINDS.length);
     act(() =>
@@ -178,7 +179,7 @@ it.each([
             sending: false,
             fix: () => undefined,
             onResearch: vi.fn(),
-            pasture: { clearing: { count, open } },
+            pasture: { clearing: { count, open }, meadow },
             removal: { asking: false, busy: false, refund: undefined, ask: vi.fn(), keep: vi.fn(), remove: vi.fn() },
           }}
           onClose={vi.fn()}
@@ -189,6 +190,10 @@ it.each([
     expect(card().textContent).toContain(words.clearing.waiting(waiting));
     const collection = buttonSeen(host, words.clearing.name)!;
     expect(collection.textContent).toContain(count);
+    const view = buttonSeen(host, words.clearing.meadow)!;
+    act(() => view.click());
+    expect(meadow).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
     expect([...card().querySelectorAll("button")].map(seenText)).not.toContain(words.places.fill(0));
     act(() => collection.click());
     expect(open).toHaveBeenCalledOnce();
