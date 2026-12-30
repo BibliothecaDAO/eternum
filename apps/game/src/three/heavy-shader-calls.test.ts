@@ -134,7 +134,7 @@ const SWEPT = {
   "structures/procgen-masonry-material.ts": () => [onPlane(createProcgenMasonryMaterial())],
   "structures/hyperstructure-power.ts": () => [onPlane(createHyperstructurePower(2).material)],
   "structures/well-shrine-kit.ts": () => [...meshesOf(createWellKit().scene), ...meshesOf(createShrineKit().scene)],
-  "structures/deep-gate-kit.ts": () => createDeepGates().flatMap(({ model }) => meshesOf(model)),
+  "structures/deep-gate-kit.ts": () => [...createDeepGates()].flatMap(({ model }) => meshesOf(model)),
   "structures/rift-kit.ts": () => [
     ...meshesOf(createEssenceRiftKit().scene),
     ...meshesOf(createEssenceRiftTileKit().scene),

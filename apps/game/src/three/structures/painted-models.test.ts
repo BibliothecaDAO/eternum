@@ -17,7 +17,7 @@ import { TerrainBiomeMap } from "../terrain/terrain-biome-map";
 
 function sceneFor(model: string) {
   if (model === "procedural:hyperstructure") return createHyperstructureKit().scene;
-  if (model.startsWith("gate:")) return createDeepGates().find(({ aspect }) => model === `gate:${aspect}`)?.model;
+  if (model.startsWith("gate:")) return [...createDeepGates()].find(({ aspect }) => model === `gate:${aspect}`)?.model;
   return resolveProceduralModel(model)?.scene;
 }
 

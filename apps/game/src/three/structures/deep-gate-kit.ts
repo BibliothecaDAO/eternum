@@ -72,14 +72,14 @@ const GATE_BUILDERS = {
   4: buildInsightGate,
 } as const satisfies Record<AspectId, (parts: GateParts, gem: string) => void>;
 
-export function createDeepGates() {
+export function* createDeepGates() {
   const materials = {
     light: createGateLights(GROUND_LIGHT_REACH),
     stone: createStoneMaterial(),
     trim: createTrimMaterial(),
     portal: createPortalMaterial(),
   };
-  return aspects.map(({ id }) => ({ aspect: id, model: createDeepGate(id, materials) }));
+  for (const { id } of aspects) yield { aspect: id, model: createDeepGate(id, materials) };
 }
 
 function createDeepGate(

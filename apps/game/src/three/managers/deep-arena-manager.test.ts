@@ -117,6 +117,11 @@ describe("the Deep arena", () => {
     expect(arena.visible).toBe(false);
     expect(compile).not.toHaveBeenCalled();
     expect(manager.gatesReady).toBeUndefined();
+    const warming = manager.prepareGates();
+    expect(compile).not.toHaveBeenCalled();
+    await warming;
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(arena.visible).toBe(false);
     setWorldOrigin(origin);
     expect(arena.visible).toBe(true);
     const portalEdge = (aspect: number) => {

@@ -35,7 +35,7 @@ const models: [string, () => Object3D | undefined][] = [
     path,
     () => resolveProceduralModel(path)?.scene,
   ]),
-  ...createDeepGates().map(({ model }): [string, () => Object3D] => [model.name, () => model]),
+  ...[...createDeepGates()].map(({ model }): [string, () => Object3D] => [model.name, () => model]),
   ["the Altar", () => createDeepAltarKit().scene],
   ["the Archive", () => createDeepArchiveKit().scene],
   ["the Core", () => createDeepCoreKit().scene],

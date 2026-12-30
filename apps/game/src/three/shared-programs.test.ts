@@ -52,7 +52,7 @@ const poolOf = (colour: string, poolStrength: number) =>
 describe("materials that differ only by their look", () => {
   it("show both faces of each flat light in one pass and keep both passes on volumes", () => {
     const lights = [
-      ...createDeepGates().map(({ model }) => portalOf(model)),
+      ...[...createDeepGates()].map(({ model }) => portalOf(model)),
       createGroundLight(WARM.body, 1.2),
       new GroundGlow(WARM).mesh,
       poolOf(COLD.body, 1),
@@ -73,7 +73,7 @@ describe("materials that differ only by their look", () => {
   });
 
   it("share the material for each part across gates within one arena only", () => {
-    const gates = nonEmpty(createDeepGates());
+    const gates = nonEmpty([...createDeepGates()]);
     const materials = (root: Object3D) =>
       new Set(
         nonEmpty(root.children).map((child) => {
@@ -86,7 +86,8 @@ describe("materials that differ only by their look", () => {
       expect(materials(model).size).toBe(first.size);
       for (const material of nonEmpty(materials(model))) expect(first.has(material)).toBe(true);
     }
-    for (const material of nonEmpty(materials(createDeepGates()[0]!.model))) expect(first.has(material)).toBe(false);
+    for (const material of nonEmpty(materials([...createDeepGates()][0]!.model)))
+      expect(first.has(material)).toBe(false);
     expect(new Set(gates.map(({ model }) => programOf(portalOf(model)))).size).toBe(1);
   });
 

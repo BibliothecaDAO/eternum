@@ -16,6 +16,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { accountAddress } from "@/hooks/store/use-account-store";
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
 import { SIDE_HEX } from "@/tokens";
 import { FELT_CENTER } from "@/ui/config";
 import { Group, type Material, Mesh, Object3D, type Scene } from "three";
@@ -87,24 +88,33 @@ export class DeepArenaManager {
     return this.group.visible ? this.warming : undefined;
   }
 
-  private buildGates(): Promise<void> {
-    const gates = createDeepGates();
-    const models = new Group().add(...gates.map(({ model }) => model));
-    return this.compilePipelines(models, this.scene)
-      .then(() => {
-        if (this.destroyed) {
-          disposeObjectTree(models);
-          return;
-        }
-        for (const { aspect, model } of gates) {
-          this.gates[aspect].add(model);
-          paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
-        }
-      })
-      .catch((error) => {
-        disposeObjectTree(models);
-        if (!this.destroyed) console.error("[DeepArenaManager] Failed to warm up gates", error);
-      });
+  prepareGates(): Promise<void> {
+    this.warming ??= this.buildGates();
+    return this.warming;
+  }
+
+  private async buildGates(): Promise<void> {
+    const models = new Group();
+    const gates = [];
+    try {
+      if (!this.group.visible) await afterFrameIsDrawn();
+      for (const gate of createDeepGates()) {
+        models.add(gate.model);
+        gates.push(gate);
+        if (!this.group.visible) await afterFrameIsDrawn();
+        if (this.destroyed) return;
+      }
+      await this.compilePipelines(models, this.scene);
+      if (this.destroyed) return;
+      for (const { aspect, model } of gates) {
+        this.gates[aspect].add(model);
+        paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
+      }
+    } catch (error) {
+      if (!this.destroyed) console.error("[DeepArenaManager] Failed to warm up gates", error);
+    } finally {
+      disposeObjectTree(models);
+    }
   }
 
   private place(): void {
@@ -146,7 +156,7 @@ export class DeepArenaManager {
       ),
     });
     if (!this.group.visible) return;
-    this.warming ??= this.buildGates();
+    void this.prepareGates();
     const own = viewerAspects(this.store, gameId, accountAddress() ?? null);
     this.ownAspects = own;
     for (const gate of gates) {
