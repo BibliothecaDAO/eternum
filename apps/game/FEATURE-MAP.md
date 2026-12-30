@@ -14,9 +14,9 @@ army of any troop kind. When its army falls, is deleted or moves all its troops 
 keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.
 
 In Frontier, army labels show strength and stamina at every zoom. Zoom in for combat marks on resting armies. Hover on
-desktop or inspect an army on a phone for the owner and troop details. Select an army to mark attack targets. Pick a
-rival to see the enemy owner in red and compare both troop types and their expected survivors. Drag the map under the
-forecast or close it to return to the army.
+desktop for details. On a phone, tap your army to mark attack targets and tap it again for details. Pick a rival to see
+the enemy owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or
+close it to return to the army.
 
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
@@ -24,7 +24,7 @@ appears at the army with the warning that it cannot return.
 Choose a troop in **Deploy**. Its hood and gear follow the army from the choice to the dock and army details.
 
 On every map layer the army slots show stamina, even when full. They leave the screen in the Realm. On a computer,
-select an army to open its panel. On a phone, tap the model or press the selected army again in the roster. **Delete**
+select an army to open its panel. On a phone, press the selected army again on the map or in the army roster. **Delete**
 asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps
 its Oaths, shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and right-click its adjacent
 army (hold on a phone). Choose the troop count, check the wheat price, then send. `--steps army-management` deploys ten
@@ -532,9 +532,9 @@ every launcher place standing there, and Games' **Enter** boots the map again, i
 (`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
 home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone, the day and
 time left beside the stores open **Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat**
-and **Menu**. Press your army on the map to open its card. From the phone roster, tap its portrait to select it and
-again to open its card. The card offers **Show Spire** when away from the gate. **Menu** also reaches Research, Season
-and Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and Fragments above the home troops.
+and **Menu**. On a phone, tap your army on the map or in the roster to select it for orders. Tap the selected army again
+to open its card. The card offers **Show Spire** when away from the gate. **Menu** also reaches Research, Season and
+Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and Fragments above the home troops.
 Producing stores show their rates per minute on both screens. Press the strip to open the full Realm card. In the Realm,
 press the gold ring to choose the nearest free plot, or press another open plot to build there. A sheet opens above the
 foot. Drag its heading down to close it. Long lists scroll inside the sheet. Any screen held sideways below the
