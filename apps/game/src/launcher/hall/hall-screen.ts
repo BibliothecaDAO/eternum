@@ -372,7 +372,7 @@ const heldRealmLines = (realms: readonly HeldRealm[]): UiChildren => [
   ...realms.map(({ id, name: called, mapUrl, order, bonus }) =>
     hallRow({
       key: `realm-${id}`,
-      lead: [realmPicture(mapUrl)],
+      ...realmPicture(mapUrl),
       title: called,
       detail: bonus ?? order?.orderName,
       end: order ? [icon(iconUrl(orderMeaning(order.orderId)), ORDER_ICON)] : undefined,

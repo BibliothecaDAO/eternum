@@ -21,7 +21,7 @@ const matches = (home: HeldHome, asked: string) =>
 const homeRow = (home: HeldHome, chosen: number | null, pick: (realmId: number) => void) =>
   listRow({
     key: `realm-${home.realmId}`,
-    lead: [realmPicture(home.map)],
+    ...realmPicture(home.map),
     title: home.name,
     detail: home.taken ? words.homeStep.taken : (home.wonder ?? words.homeStep.realm(home.realmId)),
     chosen: home.realmId === chosen,

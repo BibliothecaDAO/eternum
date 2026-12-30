@@ -43,7 +43,8 @@ const MARGIN = 16;
 const homeRows = ({ name, line, bonus, map, wonder, change }: NonNullable<FoundingFacts["home"]>): UiChildren => [
   listRow({
     key: "home",
-    lead: [realmPicture(map, 72)],
+    ...realmPicture(map),
+    pictureSize: 72,
     title: name,
     detail: column(
       [text(line, TYPE.label, TONE.muted), wonder && text(words.homeStep.wonder(wonder), TYPE.label, TONE.gold)],
