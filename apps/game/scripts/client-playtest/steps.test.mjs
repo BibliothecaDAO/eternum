@@ -15,7 +15,13 @@ import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { OPEN_PLACE } from "./player-entry.mjs";
 import { STEP_SETS } from "./steps.mjs";
-import { armyOffers, CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, wheelIntoView } from "./steps/shared.mjs";
+import {
+  armyOffers,
+  LAB_SPIRE,
+  CLOSEST_CAMERA_DISTANCE,
+  FARTHEST_CAMERA_DISTANCE,
+  wheelIntoView,
+} from "./steps/shared.mjs";
 import {
   faultAsTheScreenLifted,
   faultInWhatAPhoneHolds,
@@ -187,6 +193,27 @@ describe("the pan step", () => {
     await refused;
     vi.useRealTimers();
   });
+});
+
+it("requires the race winner and both actions on the result for this match", () => {
+  const result = STEP_SETS["lab-race-finished"].steps.at(-1);
+  const expired = STEP_SETS["lab-race-expired"].steps.at(-1);
+  const path = `/results/${LAB_SPIRE.chainId}-${LAB_SPIRE.gameId}?end`;
+  const buttons = [wordAt("launcherVictory.playAgain"), wordAt("app.results")];
+  const played = { path, buttons, outcome: aspects[1].name };
+  const withoutWinner = { ...played, outcome: wordAt("aspectPage.noFinisher") };
+  expect(result.verify({ played }).status).toBe("completed");
+  expect(expired.verify({ played: withoutWinner }).status).toBe("completed");
+  expect(expired.verify({ played }).status).toBe("failed");
+  expect(result.verify({ played: withoutWinner }).status).toBe("failed");
+  for (const change of [
+    { path: "/" },
+    { buttons: buttons.slice(1) },
+    { buttons: buttons.slice(0, 1) },
+    { outcome: aspects[0].name },
+  ]) {
+    expect(result.verify({ played: { ...played, ...change } }).status).toBe("failed");
+  }
 });
 
 describe("the Blitz spectator's zoom", () => {
