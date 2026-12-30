@@ -87,7 +87,7 @@ const StockChips = ({ stores, realmName, realmOwner, realmOpen = false, onOpenRe
       {chips}
     </button>
   ) : (
-    <div role="group" aria-label="Stores" className="frontier-stock-chips">
+    <div role="group" aria-label={words.realmCard.stores} className="frontier-stock-chips">
       {chips}
     </div>
   );

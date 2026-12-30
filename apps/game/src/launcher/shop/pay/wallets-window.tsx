@@ -55,7 +55,7 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
   useSmallWindow(
     smallWindow({
       banner: shopBanner(),
-      title: words.fragmentsPage.connectWalletHeading,
+      title: words.fragmentsPage.payWithHeading,
       close: onClose,
       body: () => [
         methods?.stripe &&

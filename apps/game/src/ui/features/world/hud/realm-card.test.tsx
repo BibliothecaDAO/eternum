@@ -28,6 +28,7 @@ vi.mock("@bibliothecadao/eternum", () => ({
 }));
 
 import { GAME_TASKS } from "../../../../../scripts/game-tasks.mjs";
+import { words } from "@/ui/design-system/kit/words";
 import { formatUsedBuildingTilesLabel } from "@/ui/features/world/containers/structure-status";
 import { RealmCard } from "./realm-card";
 
@@ -101,6 +102,6 @@ describe("the line under the card's header", () => {
     card.balances = [{ resourceId: ResourcesIds.Essence, amount: 280 * 1e9 }];
     act(() => root.render(<RealmCard holding={holding(StructureType.Mine)} />));
 
-    expect(firstUnderHeader()?.getAttribute("aria-label")).toBe("Resources");
+    expect(firstUnderHeader()?.getAttribute("aria-label")).toBe(words.realmCard.stores);
   });
 });

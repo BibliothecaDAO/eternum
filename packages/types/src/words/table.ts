@@ -280,7 +280,7 @@ const REVERT_WORDS = {
   insufficientResources: "You do not have enough resources for this.",
   tileOccupied: "That tile is taken. Pick another.",
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
-  deepClosed: `The ${LAYER_NAMES[3]} is closed. Beat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
+  deepClosed: `The ${LAYER_NAMES[3]} is closed. Defeat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
   oathHeld: "Your Realm already holds that Oath today.",
   refillsSpent:
     "Another Stamina Refill would add 0 stamina to this army today. You keep it, and refills give a full bar again next game day.",
@@ -398,8 +398,8 @@ const GUARD_SLOT_NAMES = {
 
 const QUEST_WORDS = {
   [quest.DEPLOY]: { name: "Deploy", verb: "Deploy", unit: { one: "army", other: "armies" } },
-  [quest.MAP]: { name: "Map", verb: "Open", unit: { one: "new tile", other: "new tiles" } },
-  [quest.HUNT]: { name: "Hunt", verb: "Beat", unit: { one: "guard", other: "guards" } },
+  [quest.MAP]: { name: "Explore", verb: "Explore", unit: { one: "new tile", other: "new tiles" } },
+  [quest.HUNT]: { name: "Hunt", verb: "Defeat", unit: { one: "guard", other: "guards" } },
   [quest.UPGRADE]: {
     name: "Upgrade",
     verb: "Add",

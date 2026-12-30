@@ -676,9 +676,9 @@ it("offers the four layers, the Realm a place beside them, from a computer's map
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-  const views = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
-    (view) => view.getAttribute("aria-label"),
-  );
+  const views = [
+    ...document.querySelectorAll(`[aria-label="${wordTable.mapView}"] :is([role="tab"], [aria-pressed])`),
+  ].map((view) => view.getAttribute("aria-label"));
   expect(views).toEqual(["Surface", "Veil", "Hollow", "Deep"]);
   expect(host.querySelector(`[aria-label="Places"] button[aria-label="${wordTable.realm}"]`)).not.toBeNull();
 });

@@ -151,7 +151,7 @@ export const ROOMS: LabRoom[] = [
             lazyComponent(() => import("../ui/features/debug/kit-lab/icon-lab"), "IconLab"),
           ),
           view(
-            "Resources",
+            "Resource icons",
             "/lab/kit/resource-icons",
             "kit/resource-icons",
             lazyComponent(() => import("../ui/features/debug/kit-lab/resource-icons-lab"), "ResourceIconsLab"),
