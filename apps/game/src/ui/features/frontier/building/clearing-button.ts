@@ -18,6 +18,7 @@ export const clearingButton = ({ count, open }: ClearingEntry, look: HudLook) =>
     voice: "click",
     grow: 1,
     height: look.control,
+    pad: [0, 12, 0, 12],
     align: "center",
     justify: "center",
     body: [
