@@ -1,7 +1,7 @@
 import { AudioManager } from "@/audio/core/AudioManager";
 import type { FrontierSoundPhase } from "@/audio/types";
 import { useDayEndStore } from "@/hooks/store/use-day-end-store";
-import { frontierAmbience } from "../ambience/frontier-ambience";
+import { frontierAmbience } from "@/audio/ambience/frontier-ambience";
 
 interface Reading {
   head: number;

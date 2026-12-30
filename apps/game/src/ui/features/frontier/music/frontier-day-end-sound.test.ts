@@ -4,7 +4,7 @@ import { AudioManager } from "@/audio/core/AudioManager";
 import { FakeAudio, FakeAudioContext } from "@/audio/core/media-doubles.test-fixture";
 import { getAllAssets } from "@/audio/config/registry";
 import { useDayEndStore } from "@/hooks/store/use-day-end-store";
-import { frontierAmbience } from "../ambience/frontier-ambience";
+import { frontierAmbience } from "@/audio/ambience/frontier-ambience";
 import { FrontierDayEndSound } from "./frontier-day-end-sound";
 
 let audio: AudioManager;

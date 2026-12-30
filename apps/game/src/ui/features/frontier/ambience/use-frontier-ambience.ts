@@ -5,7 +5,7 @@ import { useNativeRow } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import { type FrontierMoment, frontierArea } from "../music/frontier-pool";
-import { frontierAmbience } from "./frontier-ambience";
+import { frontierAmbience } from "@/audio/ambience/frontier-ambience";
 
 const useRealmLevelOnBoard = (onBoard: boolean): RealmLevels | null => {
   const shown = useUIStore((state) => state.structureEntityId);

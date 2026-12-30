@@ -3,7 +3,7 @@ import { getAllAssets } from "../config/registry";
 import { gainOf } from "../config/volumes";
 import { FRONTIER_SOUNDS } from "../config/frontier-sounds";
 import { AudioCategory } from "../types";
-import { frontierAmbience } from "@/ui/features/frontier/ambience/frontier-ambience";
+import { frontierAmbience } from "@/audio/ambience/frontier-ambience";
 import { nonEmpty } from "@/testing/non-empty";
 import { AudioManager } from "./AudioManager";
 import { createStorage, FakeAudioContext } from "./media-doubles.test-fixture";

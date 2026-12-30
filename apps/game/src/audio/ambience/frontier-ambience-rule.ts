@@ -4,7 +4,7 @@ import type { SoundId } from "@/audio/config/registry";
 import { TRACK_FADE_MS } from "@/audio/providers/music-router-state";
 import type { WeatherState } from "@/three/managers/weather-manager";
 
-import type { DayHour } from "../hud/day-clock";
+import type { DayHour } from "@/ui/features/frontier/hud/day-clock";
 
 export interface AmbiencePlace {
   area: FrontierArea;

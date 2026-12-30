@@ -1,4 +1,4 @@
-import { frontierAmbience } from "@/ui/features/frontier/ambience/frontier-ambience";
+import { frontierAmbience } from "@/audio/ambience/frontier-ambience";
 import { getGameModeId } from "@/config/game-modes";
 import type { WeatherPlace } from "../managers/weather-front";
 import { useUIStore } from "@/hooks/store/use-ui-store";
