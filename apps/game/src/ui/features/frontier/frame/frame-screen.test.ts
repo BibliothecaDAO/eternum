@@ -512,7 +512,7 @@ it.each([
   [360, 590],
   [360, 740],
   [390, 844],
-])("ends a card opened from a phone's top above the armies, however much it holds (%ix%i)", (width, height) => {
+])("replaces the army dock with the open Realm card on a phone (%ix%i)", (width, height) => {
   const phone: FrameView = {
     ...desktop,
     form: "phone",
@@ -529,7 +529,8 @@ it.each([
   clear = drawn.clear;
   const box = (label: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
   expect(box("card").top).toBeGreaterThanOrEqual(box("stock").foot);
-  expect(box("card").foot).toBeLessThanOrEqual(box("armies").top);
+  expect(drawn.surface.querySelector('section[aria-label="armies"]')).toBeNull();
+  expect(box("card").foot).toBeLessThanOrEqual(box("places").top);
   expect(box("card").foot - box("card").top).toBeGreaterThan(height / 2);
 });
 
