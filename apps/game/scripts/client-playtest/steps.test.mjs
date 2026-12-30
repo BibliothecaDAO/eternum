@@ -1204,8 +1204,10 @@ describe("lab-hud-devices", () => {
     expect(menu({ played: {}, mapShare: () => ({ canvas: false, map: 0 }) }).status).toBe("blocked");
   });
 
-  const chatPage = (presses) => {
-    const { document } = new JSDOM(`<main><button data-chat-strip></button></main>`).window;
+  const chatPage = (presses, docked = false, menu = true) => {
+    const { document } = new JSDOM(
+      `<main>${docked ? "<button data-chat-strip></button>" : ""}${menu ? '<button data-place-key="menu"></button>' : ""}</main>`,
+    ).window;
     const pane = () => document.querySelector("[data-chat-pane]");
     const open = () => {
       document.body.insertAdjacentHTML(
@@ -1216,7 +1218,7 @@ describe("lab-hud-devices", () => {
         .querySelector("button")
         .addEventListener("click", () => pane().remove());
     };
-    document.querySelector("[data-chat-strip]").addEventListener("click", () => (pane() ? pane().remove() : open()));
+    document.querySelector("[data-chat-strip]")?.addEventListener("click", () => (pane() ? pane().remove() : open()));
     return {
       read: (expression) => {
         const value = runInNewContext(expression, { document });
@@ -1259,10 +1261,10 @@ describe("lab-hud-devices", () => {
     }
   });
 
-  const pressesOf = async (viewport, chatLeavesMap) => {
+  const pressesOf = async (viewport, chatLeavesMap, menu = !chatLeavesMap) => {
     const presses = [];
     const browser = {
-      ...chatPage(presses),
+      ...chatPage(presses, chatLeavesMap, menu),
       press: () => undefined,
       hudLayout: () => ({ parts: Object.fromEntries(presses.map((press) => [press.join(" "), {}])) }),
     };
@@ -1288,6 +1290,10 @@ describe("lab-hud-devices", () => {
   it("opens a desktop's Chat and Settings directly, and a phone's Chat and Menu, by their places", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 }, true)).toEqual([
       ["click", "[data-chat-strip]"],
+      ["place", words.settingsWord],
+    ]);
+    expect(await pressesOf({ width: 820, height: 1180 }, false, false)).toEqual([
+      ["place", words.chatWord],
       ["place", words.settingsWord],
     ]);
     expect(await pressesOf({ width: 390, height: 844 }, false)).toEqual([

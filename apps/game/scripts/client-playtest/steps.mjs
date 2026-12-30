@@ -169,6 +169,7 @@ import {
   deployOnTheKeptPlaceStep,
   oathPickSteps,
   chatFold,
+  hasPlaceMenu,
   onADesktop,
   openPlace,
   openTheArmyPanel,
@@ -401,6 +402,7 @@ export const STEP_SETS = {
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
             places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
+            docked: Boolean(document.querySelector("[data-chat-strip]")),
             questChip: Boolean(document.querySelector('[data-quest-standing]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] [role="tab"]')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
@@ -418,14 +420,13 @@ export const STEP_SETS = {
           const PHONE_BAR = [realm, `${wordAt("mapView")}, ${layerName(3)}`, HUD_WORDS.chat, HUD_WORDS.menu];
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const hasStockStrip = h.stocks.includes("fragments") && !h.stocks.includes("lords") && h.stocks.length > 2;
-          const ok = onADesktop()
+          const ok = !h.places.includes(HUD_WORDS.menu)
             ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
               h.places.includes(wordAt("shop.title")) &&
-              !h.places.includes(HUD_WORDS.menu) &&
               !h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
-              !h.places.includes(HUD_WORDS.chat) &&
+              h.places.includes(HUD_WORDS.chat) !== h.docked &&
               !h.places.includes("Relics") &&
               h.questChip &&
               hasStockStrip &&
@@ -637,7 +638,7 @@ export const STEP_SETS = {
             SHEET_WAIT_MS,
           );
           const shot = extraScreenshot("chat");
-          await untilClicked(browser, chatFold());
+          await untilClicked(browser, chatFold(browser));
           const closed = await readUntil(
             () => browser.read(`document.querySelector('[data-chat-pane]') === null`),
             Boolean,
@@ -654,27 +655,28 @@ export const STEP_SETS = {
         name: "panel-menu",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          if (!onADesktop()) browser.tapPlace(HUD_WORDS.menu);
+          const menu = hasPlaceMenu(browser);
+          if (menu) browser.tapPlace(HUD_WORDS.menu);
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('[aria-label="${HUD_WORDS.menu}"]:not(button)')),
+                open: Boolean(document.querySelector('section[aria-label="${HUD_WORDS.menu}"]')),
+                docked: Boolean(document.querySelector("[data-chat-strip]")),
                 rows: [...document.querySelectorAll('section[aria-label="Menu"] button[aria-label]')].map((row) => row.getAttribute('aria-label')),
                 places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
               })`),
-            (state) => (onADesktop() ? state.places.includes(HUD_WORDS.settings) : state.open && state.rows.length > 0),
+            (state) => (menu ? state.open && state.rows.length > 0 : state.places.includes(HUD_WORDS.settings)),
             SHEET_WAIT_MS,
           );
           return { ...ready, shot: extraScreenshot("menu") };
         },
         verify: ({ played }) => {
-          const desktop = onADesktop();
-          const entries = desktop ? played.places : played.rows;
-          return played.open !== desktop &&
-            played.places.includes(HUD_WORDS.menu) !== desktop &&
+          const menu = played.places.includes(HUD_WORDS.menu);
+          const entries = menu ? played.rows : played.places;
+          return played.open === menu &&
             !entries.includes(HUD_WORDS.feed) &&
             [HUD_WORDS.settings, HUD_WORDS.research].every((word) => entries.includes(word)) &&
-            played.places.includes(HUD_WORDS.chat) !== desktop
+            played.places.includes(HUD_WORDS.chat) !== played.docked
             ? completed(played)
             : failed("Settings and Research belong in the tools and Feed belongs in Chat", played);
         },

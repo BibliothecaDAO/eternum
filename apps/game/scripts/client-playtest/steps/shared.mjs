@@ -122,21 +122,16 @@ export const HUD_WORDS = {
   showEnemy: wordAt("opening.showEnemy"),
 };
 
-const PHONE_PLACE_PRESSES = {
-  [HUD_WORDS.research]: (browser) => browser.tapPlace(HUD_WORDS.research),
-  [HUD_WORDS.season]: (browser) => browser.tapPlace(HUD_WORDS.season),
-  [HUD_WORDS.settings]: async (browser) => {
-    const tile = `section[aria-label="${HUD_WORDS.menu}"] button[aria-label="${HUD_WORDS.settings}"]`;
-    if (!browser.read(`Boolean(document.querySelector('${tile}'))`)) browser.tapPlace(HUD_WORDS.menu);
-    await readUntil(() => browser.read(`Boolean(document.querySelector('${tile}'))`), Boolean, SHEET_WAIT_MS);
-    browser.run(["click", tile]);
-  },
-};
+export const hasPlaceMenu = (browser) => browser.read(`Boolean(document.querySelector('[data-place-key="menu"]'))`);
+
+export const openTools = (browser) => browser.tapPlace(hasPlaceMenu(browser) ? HUD_WORDS.menu : HUD_WORDS.settings);
 
 const CHAT_BAR = "[data-chat-strip]";
 const CHAT_CLOSE = `[data-chat-pane] button[aria-label="${HUD_WORDS.close}"]`;
 
-export const chatFold = () => (onADesktop() ? CHAT_BAR : CHAT_CLOSE);
+const hasChatBar = (browser) => browser.read(`Boolean(document.querySelector('${CHAT_BAR}'))`);
+
+export const chatFold = (browser) => (hasChatBar(browser) ? CHAT_BAR : CHAT_CLOSE);
 
 export async function openPlace(browser, word) {
   if (word === HUD_WORDS.feed || word === HUD_WORDS.chat) {
@@ -144,7 +139,7 @@ export async function openPlace(browser, word) {
     const pane = feed ? "[data-feed-pane]" : "[data-chat-pane]";
     if (browser.read(`Boolean(document.querySelector('${pane}'))`)) return;
     if (!browser.read("Boolean(document.querySelector('[data-feed-pane], [data-chat-pane]'))")) {
-      if (onADesktop()) browser.run(["click", CHAT_BAR]);
+      if (hasChatBar(browser)) browser.run(["click", CHAT_BAR]);
       else browser.tapPlace(HUD_WORDS.chat);
       if (!feed) return;
       await readUntil(
@@ -154,8 +149,7 @@ export async function openPlace(browser, word) {
       );
     }
     browser.clickTab(word);
-  } else if (onADesktop()) browser.tapPlace(word);
-  else await PHONE_PLACE_PRESSES[word](browser);
+  } else browser.tapPlace(word);
 }
 
 export const FRONTIER = { mode: "frontier" };
@@ -1714,7 +1708,7 @@ export const LAB_SPIRE_STEPS = [
 export const HUD_SHEETS = [
   ["research", (browser) => browser.tapPlace(HUD_WORDS.research)],
   ["season", (browser) => browser.tapPlace(HUD_WORDS.season)],
-  ["menu", (browser) => browser.tapPlace(onADesktop() ? HUD_WORDS.settings : HUD_WORDS.menu)],
+  ["menu", openTools],
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   ["quest", openDailyQuest],
 ];

@@ -48,6 +48,7 @@ import {
   HUD_SHEETS,
   HUD_WORDS,
   chatFold,
+  openTools,
   LAB_CHAIN_LENGTH,
   LAB_SPIRE_STEPS,
   MERGE_CONFIRM_BUTTON,
@@ -665,7 +666,7 @@ export const HUD_DEVICE_STEPS = [
     name: "menu",
     play: async ({ browser }) => {
       const before = hudParts(browser.hudLayout());
-      browser.tapPlace(onADesktop() ? HUD_WORDS.settings : HUD_WORDS.menu);
+      openTools(browser);
       await hudWithANewPart(browser, before);
     },
     watchMs: 0,
@@ -755,7 +756,7 @@ async function writeInChat({ browser }) {
 }
 
 async function closeChat({ browser }) {
-  await untilClicked(browser, chatFold());
+  await untilClicked(browser, chatFold(browser));
   const closed = await readUntil(
     () => browser.read(`document.querySelector('${CHAT_FIELD}') === null`),
     Boolean,

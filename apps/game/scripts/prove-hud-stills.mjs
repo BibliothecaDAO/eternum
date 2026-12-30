@@ -473,7 +473,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.checks.push(layoutCheck(b, "the HUD's layout holds"));
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
-  record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
+  record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone && size !== tablet));
   if (!size.phone && scenario === "hud-crowded") await checkDayHovers(b, devTools, out, record);
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record, size);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
