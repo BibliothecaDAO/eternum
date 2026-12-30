@@ -32,6 +32,7 @@ import { realmsPlayerOf } from "@/shell/herald";
 import { momentSnapshot, type MomentRows } from "@/shell/lab/lab-moment-rows";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import * as activeGame from "@/sync/active-game-client";
+import { framePlaces } from "@/three/game-ui/frame-places";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
@@ -282,6 +283,7 @@ it("returns to the selected desktop shelf when checkout closes", async () => {
   await act(async () => offer.click());
   expect(askedOf()?.selection).toBe(amount);
   expect(shelf(page)).toBeNull();
+  expect(framePlaces.partIn("sheet")).toBeFalsy();
   await act(async () => useInGameShopCheckoutStore.getState().close());
   expect(bundle()?.dataset.fragmentBundle).toBe(String(amount));
 });

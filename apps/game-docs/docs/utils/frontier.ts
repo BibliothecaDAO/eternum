@@ -865,6 +865,16 @@ export const FRONTIER = {
     .map(({ name, makes, opens, price }) => [name, makes, opens, price].join(" | "))
     .join("\n"),
   places: {
+    supportTable: [...new Set(placeRules.gains.map(({ place }) => place))]
+      .map((place) => {
+        const targets = placeRules.gains.filter((gain) => gain.place === place);
+        return [
+          buildingName(place, true),
+          targets.map(({ building }) => buildingName(building, true)).join(" / "),
+          "+" + pct(targets[0]!.gain_bps),
+        ].join(" | ");
+      })
+      .join("\n"),
     rooms: n(placeRules.rooms),
     limit: n(research.MAX_PASTURES),
     step: pct(research.ARCHITECTURE_STEP_BPS),

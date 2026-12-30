@@ -18,6 +18,7 @@ import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
 
 export interface BuildTile {
+  cap?: number;
   key: string;
   group: BuildGroup;
   opensAt: number;
@@ -119,7 +120,14 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
     pictureSize: 24,
     pictureAt: "compact",
     pictureWhole: true,
-    corner: locked ? needsRank(standing.level, look) : typeof wait === "number" ? waitFor(wait, look) : undefined,
+    corner:
+      tile.cap !== undefined
+        ? text(`${tile.cap}/${tile.cap}`, look.type.labelStrong, look.tone.gold)
+        : locked
+          ? needsRank(standing.level, look)
+          : typeof wait === "number"
+            ? waitFor(wait, look)
+            : undefined,
     chosen: key === view.chosen,
     state: isOutOfReach(tile) ? "locked" : "plain",
     press: () => view.onChoose(key),
@@ -141,7 +149,8 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
   return { ...card, height: CARD_HEIGHT, element: { ...card.element!, tip: `${name}: ${rankedText(does)}`, showWhen } };
 };
 
-const isOutOfReach = ({ standing }: BuildTile): boolean => standing.kind === "level" || standing.short !== undefined;
+const isOutOfReach = ({ standing, cap }: BuildTile): boolean =>
+  cap !== undefined || standing.kind === "level" || standing.short !== undefined;
 
 const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
   row(

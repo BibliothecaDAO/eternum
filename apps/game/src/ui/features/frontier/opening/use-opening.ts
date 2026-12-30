@@ -174,13 +174,14 @@ export function useOpening(
     sameValue,
   );
   const line = useKept(activeLine, sameValue);
+  const lineMoment = line?.moment;
   const lineCloses = line?.closesAs ?? null;
   const lineStatus = line?.status ?? null;
   const dismiss = useCallback(() => {
-    if (lineCloses === null) return;
+    if (!lineMoment || lineCloses === null) return;
     if (lineStatus === "completed") clearConfirmedTutorial();
-    else void seeLine(lineCloses);
-  }, [lineCloses, lineStatus]);
+    else void seeLine(lineMoment, lineCloses);
+  }, [lineMoment, lineCloses, lineStatus]);
 
   const visible = !isPromptOpen && openedSurface !== "today";
   return {

@@ -116,7 +116,11 @@ export function stepTutorialMachine(input: {
   const nextShowing = activeOpeningMoment(ctx, rules, new Set([...seen, ...newlyCompleted]));
   const isInterrupted = nextShowing !== null && comesFirst(nextShowing, ctx);
   const stillShows =
-    showing !== null && !isClosed(showing, ctx, seen) && OPENING[showing].showsWhen(ctx) && isReady(showing, rules);
+    showing !== null &&
+    !skipsVeteran(showing, ctx) &&
+    !isClosed(showing, ctx, seen) &&
+    OPENING[showing].showsWhen(ctx) &&
+    isReady(showing, rules);
   if (stillShows && !isInterrupted) return { nextShowing: showing, confirmedMoment: null, newlyCompleted };
   return { nextShowing, confirmedMoment: null, newlyCompleted };
 }

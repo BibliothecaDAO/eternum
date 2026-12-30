@@ -7,7 +7,8 @@ import { shopSheet } from "@/launcher/shop/shop-screen";
 import { useShopWindows } from "@/launcher/shop/use-shop-windows";
 import { useIsWindowOpen } from "@/launcher/windows/open-windows";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
-import { column } from "@/three/ui/ui-node";
+import type { ShopLinks } from "@/launcher/shop/shop-shelf";
+import type { ShopView } from "@/launcher/shop/use-shop-view";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useFrameSheet } from "../use-frame-sheet";
@@ -23,23 +24,42 @@ export const MatchShop = ({ onClose }: { onClose: () => void }) => {
   const { askSeal, askItem, windows } = useShopWindows(view);
   const [isAskingCode, askCode] = useState(false);
   const enterCode = () => (visitor.state === "stranger" ? visitor.signIn() : askCode(true));
-  useFrameSheet({
-    label: words.shop.title,
-    place: isDesktop ? "sheet" : "page",
-    size: "tall",
-    openSound: "shop.open",
-    close: onClose,
-    build: ({ width, height }) =>
-      stepAside
-        ? column([])
-        : shopSheet(view, { askSeal, askItem, askCode: enterCode }, onClose, { width, height, phone: !isDesktop }),
-  });
   return (
     <>
+      {!stepAside && (
+        <ShopSheet
+          view={view}
+          links={{ askSeal, askItem, askCode: enterCode }}
+          isDesktop={isDesktop}
+          onClose={onClose}
+        />
+      )}
       {windows}
       {isAskingCode && visitor.state === "player" && (
         <CodeWindow owner={visitor.owner} onClose={() => askCode(false)} />
       )}
     </>
   );
+};
+
+const ShopSheet = ({
+  view,
+  links,
+  isDesktop,
+  onClose,
+}: {
+  view: ShopView;
+  links: ShopLinks;
+  isDesktop: boolean;
+  onClose: () => void;
+}) => {
+  useFrameSheet({
+    label: words.shop.title,
+    place: isDesktop ? "sheet" : "page",
+    size: "tall",
+    openSound: "shop.open",
+    close: onClose,
+    build: ({ width, height }) => shopSheet(view, links, onClose, { width, height, phone: !isDesktop }),
+  });
+  return null;
 };

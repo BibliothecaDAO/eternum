@@ -51,7 +51,8 @@ export const readRealmStore = (
   const rawLimit = manager.storeLimit(stock);
   const limit = rawLimit === undefined ? undefined : Number(rawLimit / RESOURCE_PRECISION_BIGINT);
   const full = limit !== undefined && isFull;
-  const filled = full ? limit : sumKnown(sharing.map((shared) => wholeUnits(shared.balance)));
+  const total = wholeUnits(sumKnown(sharing.map((shared) => shared.balance)));
+  const filled = full ? limit : total === undefined ? undefined : Math.min(total, limit ?? total);
   const fillPerHour = sumKnown(sharing.map((shared) => shared.perHour));
   const fullIn = secondsUntilFull(filled, limit, fillPerHour);
   const nextIn = secondsUntilNextUnit(balance, { perHour, limit });

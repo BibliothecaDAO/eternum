@@ -360,7 +360,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     <DeepSiteView
       site={catalog.key}
       ring={site.ring}
-      rates={siteRates(setup.store, game_id, site, selected)}
+      rates={siteRates(setup.store, game_id, site, selected, viewer)}
       guard={guard}
       fight={
         !dayBlock && !guards && selected && defended(site)
@@ -448,12 +448,24 @@ function readArmyBody(store: NativeFactStore, game_id: number, explorer_id: numb
   return { ...plainTransferBody("army", count), ...read, known: read !== null };
 }
 
-function siteRates(store: NativeFactStore, game_id: number, site: Site, selected: Selected): DeepRates | null {
+function siteRates(
+  store: NativeFactStore,
+  game_id: number,
+  site: Site,
+  selected: Selected,
+  viewer: Viewer,
+): DeepRates | null {
   const { poison, pay } = site.rates;
   const pays = readDeepSitePays(store, game_id, site.kind);
   if (!pays) return null;
   const holder =
-    site.aspect !== 0 ? site.aspect : selected ? homeAspect(store, game_id, selected.army.owner) : undefined;
+    site.aspect !== 0
+      ? site.aspect
+      : selected
+        ? homeAspect(store, game_id, selected.army.owner)
+        : viewer.aspects.size === 1
+          ? [...viewer.aspects][0]
+          : undefined;
   let bar: DeepRates["bar"] = null;
   if (pays.includes("bar") && holder !== undefined) {
     const reading = readAltarBar(store, game_id, holder);

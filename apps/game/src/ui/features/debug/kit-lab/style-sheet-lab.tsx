@@ -762,7 +762,7 @@ const AgesSection = () => (
               {AGE_NAMES[mode]}
             </span>
             <HudPanel title="Structure Tile" cue="3/4">
-              <HudRow title="Egonal" detail="Kingdom · 1,455 guarding" selected />
+              <HudRow title="Egonal" detail="Citadel · 1,455 guarding" selected />
             </HudPanel>
             <HudTabs
               tabs={[
@@ -1171,7 +1171,7 @@ const RowsSection = () => (
       <div className="flex w-80 flex-col gap-1">
         <HudRow title="Egonal" detail="Settlement · 1,000 guarding" selected />
         <HudRow title="Noykkuynoyk" detail="City · Undefended" state="hover" />
-        <HudRow title="'oak Leukue" detail="Kingdom · 1,455 guarding" />
+        <HudRow title="'oak Leukue" detail="Citadel · 1,455 guarding" />
         <HudRow
           title={buildingName(BuildingType.ResourceWheat, true)}
           detail="Uncommon · 4,000 Essence, 3,000 labor"

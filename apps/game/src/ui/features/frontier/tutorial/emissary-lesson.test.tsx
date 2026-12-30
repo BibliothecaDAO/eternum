@@ -332,10 +332,17 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.getAttribute("aria-label")).toBe(`${aspectName(2)}: ${words.opening.titles.barracks()}`);
     expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
     expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
-    act(() => {
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-    expect(dismiss).toHaveBeenCalledTimes(1);
+    const escape = () =>
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      });
+    press(words.opening.skipTutorial);
+    escape();
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+    escape();
+    expect(button(words.opening.showLesson)).toBeDefined();
+    expect(dismiss).not.toHaveBeenCalled();
+    press(words.opening.showLesson);
 
     press(words.opening.skipTutorial);
     expect(skipAll).not.toHaveBeenCalled();

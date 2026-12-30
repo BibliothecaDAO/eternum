@@ -108,7 +108,7 @@
   },
   "camp": {
     "art": "camp",
-    "label": "Conscription Camp",
+    "label": "Training Camp",
     "family": "Structures"
   },
   "hyperstructure": {
@@ -905,7 +905,7 @@
   },
   "relics": {
     "art": "relics",
-    "label": "Relics",
+    "label": "Elixirs",
     "family": "Statuses"
   },
   "health": {
@@ -1145,7 +1145,7 @@
   },
   "realm-2": {
     "art": "realm-2",
-    "label": "Kingdom",
+    "label": "Citadel",
     "family": "Structures"
   },
   "army": {
@@ -1671,7 +1671,7 @@
   },
   "bane-world": {
     "art": "bane-world",
-    "label": "World Bane",
+    "label": "World Curse",
     "family": "Banes"
   },
   "bane-blood-moon": {
@@ -1861,7 +1861,7 @@
   },
   "relic-antidote": {
     "art": "relic-antidote",
-    "label": "Antidote Relic",
+    "label": "Antidote Elixir",
     "family": "Relics"
   },
   "item-stamina-refill": {
@@ -1871,12 +1871,12 @@
   },
   "item-oath-reroll": {
     "art": "item-oath-reroll",
-    "label": "Oath Reroll",
+    "label": "Tactic Reroll",
     "family": "Shop"
   },
   "item-fill-relics": {
     "art": "item-fill-relics",
-    "label": "Fill Relics",
+    "label": "Fill Elixirs",
     "family": "Shop"
   },
   "pack-welcome": {
@@ -1896,12 +1896,12 @@
   },
   "pack-rerolls-10": {
     "art": "item-oath-reroll",
-    "label": "10x Oath Rerolls",
+    "label": "10x Tactic Rerolls",
     "family": "Shop"
   },
   "pack-fill-relics-10": {
     "art": "item-fill-relics",
-    "label": "10x Fill Relics",
+    "label": "10x Fill Elixirs",
     "family": "Shop"
   },
   "shop": {
@@ -2076,7 +2076,7 @@
   },
   "army-knight-plain-none": {
     "army": "knight-plain-none",
-    "label": "Knight, no Aspect",
+    "label": "Knight, no Faction",
     "family": "Armies"
   },
   "army-knight-plain-giants": {
@@ -2181,7 +2181,7 @@
   },
   "army-paladin-plain-none": {
     "army": "paladin-plain-none",
-    "label": "Paladin, no Aspect",
+    "label": "Paladin, no Faction",
     "family": "Armies"
   },
   "army-paladin-plain-prowess": {
@@ -2206,7 +2206,7 @@
   },
   "army-archer-plain-none": {
     "army": "archer-plain-none",
-    "label": "Archer, no Aspect",
+    "label": "Archer, no Faction",
     "family": "Armies"
   },
   "army-archer-plain-prowess": {
@@ -2231,7 +2231,7 @@
   },
   "army-archer-gilded-bone-none": {
     "army": "archer-gilded-bone-none",
-    "label": "Archer, gilded-bone, no Aspect",
+    "label": "Archer, gilded-bone, no Faction",
     "family": "Armies"
   },
   "army-archer-gilded-bone-prowess": {
@@ -2271,7 +2271,7 @@
   },
   "pack-boon": {
     "art": "pack-boon",
-    "label": "Boon Pack",
+    "label": "Blessing Pack",
     "family": "Shop"
   },
   "pack-boss": {

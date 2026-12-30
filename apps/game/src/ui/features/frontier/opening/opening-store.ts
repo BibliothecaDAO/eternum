@@ -145,7 +145,7 @@ export const loadOpening = (rawOwner: string | null): Promise<void> => {
 
 export const reachMoments = (moments: readonly string[]): Promise<void> => record({ reached: moments, seen: [] });
 
-export const seeLine = (moment: string): Promise<void> => {
+export const seeLine = (moment: string, closesAs = moment): Promise<void> => {
   const state = useOpeningStore.getState();
   if (state.showing === moment || state.confirmed === moment) {
     useOpeningStore.setState({
@@ -153,7 +153,7 @@ export const seeLine = (moment: string): Promise<void> => {
       confirmed: state.confirmed === moment ? null : state.confirmed,
     });
   }
-  return record({ reached: [], seen: [moment] });
+  return record({ reached: [], seen: [closesAs] });
 };
 
 export const commitTutorialStep = (step: {

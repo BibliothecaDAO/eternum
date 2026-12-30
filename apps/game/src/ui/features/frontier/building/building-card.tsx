@@ -79,11 +79,14 @@ export const BuildingCard = ({
   const [visit, openVisit] = useState<"meadow" | "clearing">();
   const stable = storeHolds(building.category);
   const added = storageAdded(setup.store, realm, building.category);
-  const row = stable
-    ? research.PACK_LOAD_RESEARCH
-    : rules.gains.some((gain) => gain.place === building.category)
-      ? research.ARCHITECTURE_RESEARCH
-      : outputResearchOf(building.category);
+  const row =
+    building.category === research.PASTURE
+      ? undefined
+      : stable
+        ? research.PACK_LOAD_RESEARCH
+        : rules.gains.some((gain) => gain.place === building.category)
+          ? research.ARCHITECTURE_RESEARCH
+          : outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot);
   const pasture = fill !== undefined && ordersAllowed;

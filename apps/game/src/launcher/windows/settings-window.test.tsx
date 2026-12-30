@@ -243,6 +243,7 @@ it("names the build it runs, and opens that build's own page", async () => {
   const Sheet = () => {
     useSmallWindow(
       settingsSheet({
+        language: { choice: undefined, choose: vi.fn() },
         player: null,
         sound: [],
         graphics: () => [],

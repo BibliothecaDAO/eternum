@@ -153,7 +153,7 @@ export const PhonePlaceTabs = ({
         </span>
         <span className="frontier-tab__label frontier-tab__label--layer">
           <span>{shown.label}</span>
-          {!single && <Icon name={open ? "chevron-up" : "chevron-down"} size={11} />}
+          {!single && <Icon name={open ? "chevron-up" : "chevron-down"} size={12} />}
         </span>
       </button>
       {popover(<LayerMenuList entries={entries} onClose={close} />, {

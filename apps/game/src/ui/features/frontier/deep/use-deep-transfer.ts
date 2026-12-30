@@ -22,7 +22,6 @@ interface Picking {
   want: DeepWant;
   slot: number;
   troops: GuardOrder["troops"];
-  transfer: DeepTransfer;
 }
 interface Told {
   line: string;
@@ -68,7 +67,7 @@ export const useDeepTransfer = (
   const [picking, setPicking] = useState<Picking | null>(null);
   const [choice, setChoice] = useState<Choice>(NOTHING_CHOSEN);
   const change = (next: Partial<Choice>) => setChoice((held) => ({ ...held, ...next }));
-  const transfer = picking && !paused ? (orders?.[picking.want] ?? picking.transfer) : undefined;
+  const transfer = picking && !paused ? orders?.[picking.want] : undefined;
   const plan = picking && transfer ? planOf(picking, transfer, choice) : undefined;
 
   const outdated = plan && outdatedBy(plan, choice);
@@ -80,7 +79,7 @@ export const useDeepTransfer = (
     const chosen = orders?.[want] ? want : want === "guard" ? "withdraw" : "guard";
     const available = orders?.[chosen];
     if (!orders || !available) return;
-    setPicking({ want: chosen, slot: available.slot, troops: orders.troops, transfer: available });
+    setPicking({ want: chosen, slot: available.slot, troops: orders.troops });
     setChoice({ ...NOTHING_CHOSEN, amount: available.most > 0 ? 1 : 0 });
   };
   const leave = () => setPicking(null);

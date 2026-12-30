@@ -36,6 +36,7 @@ export type Asking = { kind: "reroll"; index: number; id: number } | { kind: "re
 export type CardReroll = {
   index: number;
   disabled: boolean;
+  missing: number;
   asked: boolean;
   rerollsHeld: number;
   onReroll: () => void;
@@ -49,7 +50,8 @@ export const useOathPick = (
 ) => {
   const { setup, account } = useGame();
   const allowed = useUIStore(canIssueOrders);
-  const sending = useInFlight("army", army.explorerId) !== undefined;
+  const order = useInFlight("army", army.explorerId)?.order;
+  const sending = order !== undefined;
   const [chosenAt, setChosenAt] = useState(0);
   const [replacing, setReplacing] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -104,11 +106,13 @@ export const useOathPick = (
   const rerollOf = (id: number): CardReroll | undefined => {
     const index = rerollIndexOf(id);
     if (index === null || !canReroll) return undefined;
+    const missing = rerollsHeld > 0 ? 0 : Math.max(0, REDRAW_COST - (fragments ?? 0));
     return {
       index,
       rerollsHeld,
       asked: asking?.kind === "reroll" && asking.index === index,
-      disabled: busy || (rerollsHeld < 1 && (fragments ?? 0) < REDRAW_COST),
+      missing,
+      disabled: busy || missing > 0,
       onReroll: () => setAsking({ kind: "reroll", index, id }),
     };
   };
@@ -120,6 +124,7 @@ export const useOathPick = (
     full,
     busy,
     sending,
+    order,
     replacing,
     asking,
     offersReroll: canReroll && anyRerollable,

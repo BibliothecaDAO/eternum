@@ -372,3 +372,14 @@ it("reads and sends each season's progress under that season, so a new season st
   expect([...useOpeningStore.getState().seen]).toEqual([]);
   expect(identity.add.mock.calls.map(([, season]) => season)).toEqual(["0x1:1", "0x1:2"]);
 });
+
+it("closes the wheat reminder immediately while recording only the low warning", async () => {
+  await loadOpening(null);
+  await commitTutorialStep({ showing: "wheat", confirmed: null, completed: [] });
+  expect(useOpeningStore.getState().showing).toBe("wheat");
+  const saved = seeLine("wheat", "wheat-low");
+  expect(useOpeningStore.getState().showing).toBeNull();
+  await saved;
+  expect(useOpeningStore.getState().seen.has("wheat-low")).toBe(true);
+  expect(useOpeningStore.getState().seen.has("wheat")).toBe(false);
+});

@@ -33,6 +33,15 @@ export const powerBadge = ({ kind, now }: StandingBoss, secondsLeft: DayClock["s
         ),
       }),
     ],
-    { gap: 6, align: "center", element: { tag: "section", label: power, attributes: { "data-power-badge": "" } } },
+    {
+      gap: 6,
+      align: "center",
+      element: {
+        tag: "section",
+        label: power,
+        tip: [VEIL_BOSSES[kind].name, power, left].filter(Boolean).join(" · "),
+        attributes: { "data-power-badge": "" },
+      },
+    },
   );
 };

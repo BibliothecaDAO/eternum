@@ -1,4 +1,4 @@
-import { useLanguage } from "@/language";
+import { useLanguage, useLanguageChoice } from "@/language";
 import type { Session } from "@realms-world/identity";
 import { useState } from "react";
 
@@ -99,11 +99,13 @@ const SettingsSheet = ({ player, open, toggle, match, onClose }: Shown & { playe
   const { offered, install } = useInstall();
   const sound = useSoundLines(match !== undefined);
   const graphics = useGraphicsLines();
+  const language = useLanguageChoice();
   useSmallWindow(
     settingsSheet({
       player,
       sound,
       graphics,
+      language,
       links: match || !hasAbout ? { guide: match?.guide ?? HOW_TO_PLAY_BY_MODE.frontier, open: follow } : null,
       build: RUNNING_BUILD && { ...RUNNING_BUILD, open: follow },
       hasShortcuts: match !== undefined && !isCoarsePointer(),

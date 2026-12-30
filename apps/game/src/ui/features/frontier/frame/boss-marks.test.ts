@@ -1,3 +1,4 @@
+import { VEIL_BOSSES } from "@bibliothecadao/types";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
@@ -25,7 +26,11 @@ const draw = (node: UiNode): HTMLElement => {
 };
 
 it("says the power a beaten boss left and the time it still lasts", () => {
-  const surface = draw(powerBadge(bossOf(18), 10_800, look));
+  const badge = powerBadge(bossOf(18), 10_800, look);
+  expect(badge.element?.tip).toBe(
+    [VEIL_BOSSES.Hydra.name, words.veilBoss.powerOf.Hydra(18), words.dayLeftCompact(10_800)].join(" · "),
+  );
+  const surface = draw(badge);
   expect(surface.textContent).toContain(words.veilBoss.powerOf.Hydra(18));
   expect(surface.textContent).toContain(words.dayLeftCompact(10_800));
 });

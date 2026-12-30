@@ -214,6 +214,15 @@ it("auto-skips early basics for Season 0 veterans and welcomes them once", () =>
   const veteran = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, isSeasonZeroVeteran: true };
   expect(activeOpeningMoment(veteran, OPENING_RULES, new Set())).toBe("season0-welcome");
   expect(activeOpeningMoment(veteran, OPENING_RULES, new Set(["season0-welcome"]))).toBeNull();
+  expect(
+    stepTutorialMachine({
+      showing: "barracks",
+      confirmed: null,
+      ctx: veteran,
+      rules: OPENING_RULES,
+      seen: new Set(["season0-welcome"]),
+    }).nextShowing,
+  ).toBeNull();
 });
 
 it("shows no lesson again once the tutorial is skipped, whatever the realm's state", () => {

@@ -57,7 +57,7 @@ describe("the realm's stores", () => {
         {
           model: "ResourceBalance",
           key: store.wireKeyOf("ResourceBalance", keys) ?? `0x7b${resource}`,
-          value: { ...keys, balance: String(BigInt(amount) * RESOURCE_PRECISION_BIGINT) },
+          value: { ...keys, balance: String(amount * RESOURCE_PRECISION) },
         },
         {
           model: "ResourceProduction",
@@ -75,6 +75,11 @@ describe("the realm's stores", () => {
     };
     const read = (kind: "troops" | "archers" | "scouts", now = clock.now) =>
       readRealmStore(store, row, rules, kind, { now });
+
+    hold(ResourcesIds.Knight, 1.5);
+    hold(ResourcesIds.Archer, 2.5);
+    hold(ResourcesIds.Paladin, 0);
+    expect(read("troops").filled).toBe(4);
 
     hold(ResourcesIds.Knight, limit * 0.5, 2);
     hold(ResourcesIds.Archer, limit * 0.35, 1);

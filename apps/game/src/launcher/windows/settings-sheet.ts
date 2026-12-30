@@ -1,5 +1,5 @@
 import { LANGUAGE, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
-import { chooseLanguage } from "@/language";
+import type { useLanguageChoice } from "@/language";
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { button, card, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -42,6 +42,7 @@ export interface SettingsPlayer {
 export type SettingsAccount = SettingsPlayer | { retry: (() => void) | null } | null;
 
 interface SettingsSheet {
+  language: ReturnType<typeof useLanguageChoice>;
   player: SettingsAccount;
   sound: UiChildren;
   graphics: (phone: boolean) => UiChildren;
@@ -82,7 +83,7 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
       title: words.settings.language,
       mark: image(LANGUAGE_FLAGS[LANGUAGE], 32, { height: 24 }),
     },
-    languageChoices,
+    () => languageChoices(view.language),
   ),
   paneGroup(words.settings.sound, view.sound),
   paneGroup(words.settings.graphics, [
@@ -92,7 +93,8 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
   ]),
 ];
 
-const languageChoices = (): UiChildren => {
+const languageChoices = ({ choice, choose }: SettingsSheet["language"]): UiChildren => {
+  const loading = choice?.status === "loading";
   const columns = 4;
   const choices = languages.map((code) => ({
     ...card({
@@ -102,13 +104,18 @@ const languageChoices = (): UiChildren => {
       pictureSize: 40,
       chosen: code === LANGUAGE,
       attributes: { lang: code },
-      press: () => chooseLanguage(code),
+      press: loading ? undefined : () => void choose(code),
     }),
     grow: 1,
   }));
-  return Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
-    row(choices.slice(index * columns, (index + 1) * columns), { gap: 6 }),
-  );
+  return [
+    loading && loadingRows(words.homeStep.loading + " · " + LANGUAGE_NAMES[choice.code], 1),
+    choice?.status === "failed" &&
+      button(words.tryAgain + " · " + LANGUAGE_NAMES[choice.code], () => void choose(choice.code)),
+    ...Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
+      row(choices.slice(index * columns, (index + 1) * columns), { gap: 6 }),
+    ),
+  ];
 };
 
 const playerGroups = (view: SettingsSheet, width: number): UiChildren => {

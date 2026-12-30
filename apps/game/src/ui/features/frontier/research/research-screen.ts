@@ -207,7 +207,7 @@ const NEED_ICONS = { essence: "essence", castle: "realm" } as const satisfies Re
 const openNeed = (need: Need, reason: string, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(iconUrl(need.kind === "node" ? need.icon : NEED_ICONS[need.kind]), SMALL_ICON),
+      image(need.kind === "node" ? compactMarkUrl(need.icon) : iconUrl(NEED_ICONS[need.kind]), SMALL_ICON),
       text(reason, type.label, tone.bad, { shrink: true }),
     ],
     { gap: 4, align: "center", shrink: true, element: { tag: "span", attributes: { "data-lock-reason": "" } } },
@@ -235,7 +235,7 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
   return [
     row(
       [
-        image(iconUrl(node.icon), 40),
+        image(compactMarkUrl(node.icon), 40),
         column(
           [
             text(summary, type.strong, tone.gold, {

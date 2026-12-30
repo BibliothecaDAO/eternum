@@ -75,10 +75,11 @@ const ArmyOathPick = ({
   rerollsHeld: number;
 }) => {
   const pick = useOathPick(army, progress, fragments, rerollsHeld);
+  const select = useUIStore((state) => state.selectOnMap);
   const baseFor = usePickEffectBase(army.explorerId);
   usePlaceWindow((page) =>
     oathPickScreen(
-      { army, progress, pick, baseFor, rerollsHeld },
+      { army, progress, pick, baseFor, rerollsHeld, close: () => select(null) },
       { ...page, look: matchLook("frontier", page.phone) },
     ),
   );

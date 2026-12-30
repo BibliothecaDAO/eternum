@@ -164,6 +164,18 @@ const drawWithUnpaidTick = () => {
 };
 
 describe("the Deep site's live native binding", () => {
+  it("closes a guard transfer when the army no longer offers the order", () => {
+    const hud = draw();
+    try {
+      hud.typeTransfer(words.deep.guardShort, 25);
+      expect(hud.button(words.deep.guardAmount(25))).toBeDefined();
+      act(() => useUIStore.getState().selectOnMap(null));
+      expect(hud.host.querySelector("[data-deep-transfer]")).toBeNull();
+    } finally {
+      hud.unmount();
+    }
+  });
+
   it("keeps the selected card mounted while the next Deep day arrives before the clock", () => {
     const hud = draw();
     const originalUrl = window.location.href;
@@ -273,6 +285,7 @@ describe("the Deep site's live native binding", () => {
       const perTick = (amount: bigint) => Number(amount / RESOURCE_PRECISION_BIGINT);
       const rate = (kind: string) => hud.seen(`[data-rate='${kind}']`)?.match(/^\+[\d,]+/)?.[0];
       const sites = deepSitesInLab(hud.store, scenario.startsAt, 1);
+      act(() => useUIStore.getState().selectOnMap(null));
       for (const site of sites) {
         hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
         expect(hud.host.querySelector("[data-deep-pay]")?.textContent).toContain(

@@ -16,6 +16,7 @@ import { heroText, oathName, oathRule, oathStatBadge } from "./oath-details";
 import { type Asking, type CardReroll, REDRAW_COST, redrawPrice, type useOathPick } from "./use-oath-pick";
 
 interface OathPickView {
+  close: () => void;
   army: Pick<DockArmy, "art" | "label" | "troops"> & { troopsFact: Pick<DockArmy["troopsFact"], "category"> };
   progress: Pick<NativeRows["ArmyProgress"], "oath_pick" | "oaths" | "oath_slots">;
   pick: ReturnType<typeof useOathPick>;
@@ -57,6 +58,10 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
   const width = look.phone ? Math.min(PHONE_WIDTH, across - PHONE_MARGIN * 2) : across;
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
+    closing: {
+      label: words.close,
+      close: asking ? pick.stopAsking : replacing ? () => pick.setReplacing(false) : view.close,
+    },
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
     context: text(slotLine(view), look.type.strong, look.tone.gold),
     width,
@@ -170,7 +175,7 @@ const cardBar = ({ id, fresh, reroll }: { id: number; fresh: boolean; reroll?: C
 
 const rerollButton = (
   id: number,
-  { index, disabled, asked, rerollsHeld, onReroll }: CardReroll,
+  { index, disabled, missing, asked, rerollsHeld, onReroll }: CardReroll,
   look: HudLook,
 ): UiBox => {
   const name = oathName(id);
@@ -188,13 +193,21 @@ const rerollButton = (
     align: "center",
     justify: "center",
     label,
+    tip: missing ? words.armySkins.sealShort(missing) : undefined,
     press: onReroll,
     disabled,
     body: [
-      row([image(REROLL_ICON, 22), image(iconUrl(currency), PRICE_ICON), text(price, type.labelStrong, tone.ink)], {
-        gap: 4,
-        align: "center",
-      }),
+      row(
+        [
+          image(REROLL_ICON, 22),
+          image(iconUrl(currency), PRICE_ICON),
+          text(price, type.labelStrong, missing ? tone.bad : tone.ink),
+        ],
+        {
+          gap: 4,
+          align: "center",
+        },
+      ),
     ],
   });
   return row([button], {
@@ -333,7 +346,10 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
     marked(
       "data-oath-discard",
       "",
-      button(words.oathPick.discard, () => void choose(null), { disabled: busy }),
+      button(words.oathPick.discard, () => void choose(null), {
+        disabled: busy,
+        busy: pick.order === "use" ? words.sending : undefined,
+      }),
     ),
     chosen !== undefined &&
       marked(
@@ -342,6 +358,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
         button(words.oathPick.swear, swear, {
           kind: "primary",
           iconUrl: iconUrl(orderMeaning(chosen)),
+          busy: pick.order === "empower" ? words.sending : undefined,
           disabled: busy,
         }),
       ),

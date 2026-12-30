@@ -380,3 +380,12 @@ it("asks before a replace, naming the Oath lost and the Oath sworn; Cancel keeps
     replace: oaths.SKILL,
   });
 });
+
+it("leaves a tactic waiting until the army is selected again", () => {
+  draw();
+  act(() => document.querySelector<HTMLButtonElement>(`[data-oath-pick] button[aria-label="${words.close}"]`)!.click());
+  expect(cards()).toHaveLength(0);
+  expect(state.chooseOath).not.toHaveBeenCalled();
+  pickArmy(army.explorerId);
+  expect(cards()).toHaveLength(3);
+});

@@ -26,6 +26,9 @@ const keeps = [
 ] as const satisfies Record<RealmLevels, string>;
 
 const emblems = {
+  "pack-load": courtMark("M10 8V5q0-3 3-3h6q3 0 3 3v3h5l3 9h-11v-3h-6v3H2l3-9zm3 0h6V5h-6zM3 19h10v3h6v-3h10v10H3z"),
+  architecture: courtMark("M1 11l15-10 15 10zM4 13h5v12H4zm10 0h4v12h-4zm9 0h5v12h-5zM2 27h28v3H2z"),
+  "troop-capacity": courtMark("M2 5h5v5h5V5h8v5h5V5h5v11l-3 3v10h-8v-7a3 3 0 0 0-6 0v7H5V19l-3-3z"),
   "item-stamina-refill": courtMark(
     "M10 1h12v4H10zM12 7h8v3a11 11 0 1 1-8 0zM16 12l-6 10h5l-1 7 9-12h-6l3-5z",
     VEIL_GOLD,

@@ -78,7 +78,7 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
     maxHeight: height,
     pad: [8, 12, 10, 12],
     gap: 6,
-    layer: expanded ? { modal: false, close: lesson.close, closesOutside: false } : undefined,
+    layer: expanded ? { modal: false, close: asking ? skipping.keep : lesson.unfold, closesOutside: false } : undefined,
     body: [
       lessonHeading(lesson, look),
       progress &&
