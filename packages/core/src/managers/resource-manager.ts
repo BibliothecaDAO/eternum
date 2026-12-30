@@ -77,8 +77,6 @@ export const hasCastleLimit = (resourceId: ResourcesIds): boolean => storeRowOf(
 export const storeHolds = (category: number): readonly ResourcesIds[] | undefined =>
   STORE_ROWS.find(({ building }) => building === category)?.holds;
 
-export const isStoreBuilding = (category: number): boolean => storeHolds(category) !== undefined;
-
 export const sharingStore = (resourceId: ResourcesIds): readonly ResourcesIds[] =>
   storeRowOf(resourceId)?.holds ?? [resourceId];
 
@@ -297,7 +295,7 @@ export class ResourceManager {
 
   public storageOfOneMore(building: number, level: number): bigint | undefined {
     const board = this.store.get("BoardRules", { game_id: this.gameId });
-    if (!board || !isStoreBuilding(building)) return undefined;
+    if (!board || !storeHolds(building)) return undefined;
     const standing = this.buildingCount(building);
     return storesHold(board, level, standing + 1) - storesHold(board, level, standing);
   }
