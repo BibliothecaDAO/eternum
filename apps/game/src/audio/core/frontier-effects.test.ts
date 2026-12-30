@@ -116,17 +116,17 @@ it("keeps the player’s effect gains on entering and leaving Frontier", async (
   expect(levels()).toEqual(expected);
 });
 
-it.each(["strike", "roll"])("ends a Deep %s on exit and leaves only the next game's click", async (part) => {
+it.each(["strike", "roll"])("ends a surface %s on exit and leaves only the next game's click", async (part) => {
   const leave = audio.mountFrontier();
   const requests = vi.spyOn(audio, "play");
-  frontierAmbience.setPlace({ area: "deep", hour: null, realmLevel: null });
+  frontierAmbience.setPlace({ area: "surface", hour: null, realmLevel: null });
   frontierAmbience.thunder();
   await requests.mock.results[0].value;
   if (part === "roll") {
     clock.advance(2);
     await requests.mock.results[1].value;
   }
-  expect(starts.at(-1)?.id).toBe("weather.thunder.deep_" + part);
+  expect(starts.at(-1)?.id).toBe("weather.thunder." + part);
   const outgoing = clock.sources.at(-1)!;
   expect(outgoing.ended).toBe(false);
   const disconnected = vi.spyOn(outgoing.gain!, "disconnect");
@@ -141,14 +141,14 @@ it.each(["strike", "roll"])("ends a Deep %s on exit and leaves only the next gam
   expect(disconnected).toHaveBeenCalledOnce();
   clock.advance(2);
   expect(requests.mock.calls.map(([id]) => id)).toEqual([
-    "weather.thunder.deep_strike",
-    ...(part === "roll" ? ["weather.thunder.deep_roll"] : []),
+    "weather.thunder.strike",
+    ...(part === "roll" ? ["weather.thunder.roll"] : []),
     "ui.click",
   ]);
 });
 
 it.each(["strike", "roll"])(
-  "drops a Deep %s still loading at exit without disturbing shared playback",
+  "drops a surface %s still loading at exit without disturbing shared playback",
   async (part) => {
     const leave = audio.mountFrontier();
     const pending = Promise.withResolvers<typeof response>();
@@ -157,7 +157,7 @@ it.each(["strike", "roll"])(
     if (part === "roll") fetches.mockResolvedValueOnce(response);
     fetches.mockImplementationOnce(() => pending.promise);
     vi.stubGlobal("fetch", fetches);
-    frontierAmbience.setPlace({ area: "deep", hour: null, realmLevel: null });
+    frontierAmbience.setPlace({ area: "surface", hour: null, realmLevel: null });
     frontierAmbience.thunder();
     if (part === "roll") {
       await requests.mock.results[0].value;
@@ -173,9 +173,7 @@ it.each(["strike", "roll"])(
     pending.resolve(response);
     expect(await late).toBeNull();
     expect(audio.getMetrics().activeInstances).toBe(1);
-    expect(starts.map((s) => s.id)).toEqual(
-      part === "roll" ? ["weather.thunder.deep_strike", "ui.click"] : ["ui.click"],
-    );
+    expect(starts.map((s) => s.id)).toEqual(part === "roll" ? ["weather.thunder.strike", "ui.click"] : ["ui.click"]);
     expect(await audio.play("ui.tab")).not.toBeNull();
     expect(await audio.play("ui.modal_open")).not.toBeNull();
     expect(await audio.play("ui.modal_close")).toBeNull();

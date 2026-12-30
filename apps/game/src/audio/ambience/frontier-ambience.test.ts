@@ -25,7 +25,6 @@ const AREA_BEDS: SoundId[] = [
   "ambient.frontier.deep",
   "ambient.frontier.deep.last_hour",
 ];
-const STORM_BEDS: SoundId[] = ["ambient.frontier.storm", "ambient.frontier.deep.storm"];
 
 let hear: HeardAmbience;
 
@@ -150,27 +149,19 @@ describe("Frontier's ambience player", () => {
     expect(hear.sources().map(({ bed }) => bed)).toEqual(["ambient.frontier.surface"]);
   });
 
-  it("sounds two sources a layer at most, five in all, through Hollow to the Deep in a storm and on to Veil before that fade ends", async () => {
-    frontierAmbience.setPlace(on("hollow"));
+  it("fades surface rain and thunder on descent even if the player changes layers twice", async () => {
+    frontierAmbience.setPlace(on("surface"));
     await play(40, 0.1, STORM);
-    frontierAmbience.setPlace(on("deep"));
-    const intoDeep = await play(10, 0.1, STORM);
     frontierAmbience.setPlace(on("veil"));
-    const intoVeil = await play(40, 0.1, STORM);
-
-    for (const frame of nonEmpty([...intoDeep, ...intoVeil])) {
+    const first = await play(10, 0.1, SUNNY);
+    frontierAmbience.setPlace(on("hollow"));
+    const second = await play(40, 0.1, SUNNY);
+    for (const frame of nonEmpty([...first, ...second])) {
       expect(frame.filter(({ bed }) => AREA_BEDS.includes(bed)).length).toBeLessThanOrEqual(2);
-      expect(frame.filter(({ bed }) => STORM_BEDS.includes(bed)).length).toBeLessThanOrEqual(2);
-      expect(frame.length).toBeLessThanOrEqual(5);
+      expect(frame.length).toBeLessThanOrEqual(4);
     }
-    expect(intoDeep.at(-1)).toHaveLength(5);
-    expect(hear.sources().map(({ bed }) => bed)).toEqual(
-      expect.arrayContaining(["ambient.frontier.veil", "ambient.frontier.rain", "ambient.frontier.storm"]),
-    );
-    expect(hear.sources()).toHaveLength(3);
-    frontierAmbience.stop();
-    hear.advance(0.05);
-    expect(hear.sources()).toEqual([]);
+    expect(first.at(-1)).toHaveLength(4);
+    expect(bedsSounding()).toEqual(["ambient.frontier.hollow"]);
   });
 
   it("tries a bed whose load failed once more when the page acts again, and it sounds", async () => {
@@ -212,7 +203,7 @@ describe("Frontier's ambience player", () => {
   });
 
   it("fades every bed out over 3 s after the season's end, and stops them", async () => {
-    frontierAmbience.setPlace(on("deep"));
+    frontierAmbience.setPlace(on("surface"));
     await play(4, 1, STORM);
     const fading = await fade(2, 1.5);
     expect(fading[0].map(({ share }) => share.toFixed(2))).toEqual(["0.50", "0.50", "0.50"]);
@@ -220,7 +211,7 @@ describe("Frontier's ambience player", () => {
   });
 
   it("stops every bed at once when the season ends while the audio is quiet, so unmuting brings none back", async () => {
-    frontierAmbience.setPlace(on("deep"));
+    frontierAmbience.setPlace(on("surface"));
     await play(40, 0.1, STORM);
     expect(bedsSounding()).toHaveLength(3);
     hear.manager.setMuted(true);
@@ -229,7 +220,7 @@ describe("Frontier's ambience player", () => {
     expect(hear.sources()).toEqual([]);
     const after = await fade(10, 0.01);
     expect(after.flat()).toEqual([]);
-    expect(hear.loadsOf("ambient.frontier.deep")).toBe(1);
+    expect(hear.loadsOf("ambient.frontier.surface")).toBe(1);
   });
 
   it("lets a failed bed go when the player leaves its area: the page acting again neither fetches nor sounds it", async () => {

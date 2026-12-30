@@ -60,31 +60,26 @@ describe("Frontier's beds, by weather", () => {
     expect([...frontierBeds(on("surface"), CLOUDY).keys()]).toEqual(["ambient.frontier.surface"]);
   });
 
-  it("rain plays at its level on every layer, the Deep and the Realm board included", () => {
-    for (const place of [realm(RealmLevels.City), on("surface"), on("veil"), on("hollow"), on("deep")]) {
+  it("rain plays on the surface and Realm board", () => {
+    for (const place of [realm(RealmLevels.City), on("surface")]) {
       expect(frontierBeds(place, RAIN).get("ambient.frontier.rain")).toBe(1);
       expect(frontierBeds(place, RAIN).size).toBe(2);
     }
   });
 
-  it("a storm layers its own bed over the rain everywhere but the Deep, which has its own storm", () => {
-    for (const place of [realm(RealmLevels.Empire), on("surface"), on("veil"), on("hollow")]) {
+  it("a storm layers its own bed over rain on the surface and Realm board", () => {
+    for (const place of [realm(RealmLevels.Empire), on("surface")]) {
       expect(asObject(frontierBeds(place, STORM))).toMatchObject({
         "ambient.frontier.rain": 1,
         "ambient.frontier.storm": 1,
       });
       expect(frontierBeds(place, STORM).size).toBe(3);
     }
-    expect(asObject(frontierBeds(on("deep", "last"), STORM))).toEqual({
-      "ambient.frontier.deep.last_hour": 1,
-      "ambient.frontier.rain": 1,
-      "ambient.frontier.deep.storm": 1,
-    });
   });
 
   it("rain rises with the rain to its level at the rain state's strength, and holds it through a storm", () => {
     const rainAt = (rainIntensity: number) =>
-      frontierBeds(on("veil"), { rainIntensity, stormIntensity: 0 }).get("ambient.frontier.rain");
+      frontierBeds(on("surface"), { rainIntensity, stormIntensity: 0 }).get("ambient.frontier.rain");
     expect(rainAt(0)).toBeUndefined();
     expect(rainAt(0.35)).toBeCloseTo(0.5, 10);
     expect(rainAt(0.7)).toBe(1);
@@ -93,7 +88,7 @@ describe("Frontier's beds, by weather", () => {
 
   it("the storm layer follows the storm's strength to its level at full strength", () => {
     const stormAt = (stormIntensity: number) =>
-      frontierBeds(on("hollow"), { rainIntensity: 1, stormIntensity }).get("ambient.frontier.storm");
+      frontierBeds(on("surface"), { rainIntensity: 1, stormIntensity }).get("ambient.frontier.storm");
     expect(stormAt(0)).toBeUndefined();
     expect(stormAt(0.25)).toBe(0.25);
     expect(stormAt(1)).toBe(1);
@@ -145,7 +140,7 @@ const AREA_BEDS = [
   "ambient.frontier.deep",
   "ambient.frontier.deep.last_hour",
 ];
-const STORM_BEDS = ["ambient.frontier.storm", "ambient.frontier.deep.storm"];
+const STORM_BEDS = ["ambient.frontier.storm"];
 const layerCounts = (levels: BedLevels) => {
   const beds = [...levels.keys()];
   return {
@@ -157,31 +152,19 @@ const layerCounts = (levels: BedLevels) => {
 
 describe("Frontier's beds, two a layer at most", () => {
   const walk = (levels: BedLevels, place: AmbiencePlace, steps: number, seconds: number) =>
-    Array.from({ length: steps }, () => (levels = stepBedLevels(levels, frontierBeds(place, STORM), seconds)));
+    Array.from({ length: steps }, () => (levels = stepBedLevels(levels, frontierBeds(place, SUNNY), seconds)));
 
-  it("Hollow to the Deep in a storm crossfades both layers, five beds at most, then Veil before it ends drops the quieter", () => {
-    const settled = stepBedLevels(new Map(), frontierBeds(on("hollow"), STORM), 10);
-    const intoDeep = walk(settled, on("deep"), 10, 0.1);
-    const intoVeil = walk(intoDeep.at(-1)!, on("veil"), 40, 0.1);
-
-    for (const levels of nonEmpty([...intoDeep, ...intoVeil])) {
+  it("fades surface weather during descent and keeps only the louder area on a second turn", () => {
+    const settled = stepBedLevels(new Map(), frontierBeds(on("surface"), STORM), 10);
+    const intoVeil = walk(settled, on("veil"), 10, 0.1);
+    const intoHollow = walk(intoVeil.at(-1)!, on("hollow"), 40, 0.1);
+    for (const levels of nonEmpty([...intoVeil, ...intoHollow])) {
       expect(layerCounts(levels).area).toBeLessThanOrEqual(2);
-      expect(layerCounts(levels).storm).toBeLessThanOrEqual(2);
-      expect(layerCounts(levels).all).toBeLessThanOrEqual(5);
+      expect(levels.size).toBeLessThanOrEqual(4);
     }
-    expect(layerCounts(intoDeep.at(-1)!)).toEqual({ area: 2, storm: 2, all: 5 });
-
-    expect(intoDeep.at(-1)!.get("ambient.frontier.hollow")).toBeCloseTo(2 / 3, 10);
-    expect([...intoVeil[0].keys()].filter((bed) => AREA_BEDS.includes(bed))).toEqual([
-      "ambient.frontier.hollow",
-      "ambient.frontier.veil",
-    ]);
-    expect(intoVeil[0].get("ambient.frontier.hollow")).toBeCloseTo(2 / 3 - 1 / 30, 10);
-    expect(asObject(intoVeil.at(-1)!)).toEqual({
-      "ambient.frontier.veil": 1,
-      "ambient.frontier.rain": 1,
-      "ambient.frontier.storm": 1,
-    });
+    expect(layerCounts(intoVeil.at(-1)!)).toEqual({ area: 2, storm: 1, all: 4 });
+    expect(intoHollow[0].get("ambient.frontier.surface")).toBeCloseTo(2 / 3 - 1 / 30, 10);
+    expect(asObject(intoHollow.at(-1)!)).toEqual({ "ambient.frontier.hollow": 1 });
   });
 
   it("past the crossfade's middle the bed it was heading for is the louder, and the one it left leaves at once", () => {

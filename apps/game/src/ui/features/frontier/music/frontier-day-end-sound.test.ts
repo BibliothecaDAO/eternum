@@ -57,7 +57,7 @@ beforeEach(async () => {
   );
   vi.spyOn(clock, "decodeAudioData").mockImplementation(
     async (bytes?: ArrayBuffer) =>
-      ({ duration: new TextDecoder().decode(bytes).includes("day/ending") ? 29.1427 : 2 }) as AudioBuffer,
+      ({ duration: new TextDecoder().decode(bytes).includes("day/ending") ? 28 : 2 }) as AudioBuffer,
   );
   audio = AudioManager.getInstance();
   await audio.initialize();
@@ -80,15 +80,15 @@ afterEach(() => {
 it("joins the two recordings on the audio clock through skipped and drifting whole heads and three busy UI sounds", async () => {
   head(60);
   await advance();
-  expect(clock.sources[0].startTime).toBeCloseTo(10.8573, 5);
+  expect(clock.sources[0].startTime).toBeCloseTo(12, 5);
   expect(clock.sources[1].startTime).toBe(40);
   await advance(5.05);
   head(65);
   await advance();
   expect(clock.sources).toHaveLength(2);
-  await advance(5.8073);
+  await advance(6.95);
   expect(live()).toEqual([clock.sources[0]]);
-  await advance(19.1427);
+  await advance(18);
   head(90);
   await advance(7.001);
   expect(lastPhase()).toBe("closing");
@@ -127,7 +127,7 @@ it.each([2, 10.5])("decodes %s seconds late and skips elapsed samples", async (d
   pending.resolve();
   await advance();
   if (delay < 10) {
-    expect(clock.sources[0].offset).toBeCloseTo(21.1427);
+    expect(clock.sources[0].offset).toBeCloseTo(20);
     expect(clock.sources[1].startTime).toBe(10);
   } else {
     expect(starts.map((s) => s.id)).toEqual(["day.ended"]);
@@ -150,7 +150,7 @@ it.each(["muted", "hidden"])("reanchors after %s and never catches up a missed b
   expect(live()).toHaveLength(0);
   quiet(false);
   await advance();
-  expect(clock.sources[2].offset).toBeCloseTo(19.1427);
+  expect(clock.sources[2].offset).toBeCloseTo(18);
   quiet(true);
   head(101);
   await advance(11);

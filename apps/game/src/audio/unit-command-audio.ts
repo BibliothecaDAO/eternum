@@ -50,7 +50,7 @@ const TROOPS: Record<TroopType, TroopSounds> = {
     },
     move: "unit.movement.scout.move",
     attack: "unit.movement.scout.attack",
-    cry: { id: "unit.movement.scout.battlecry", delay: 0.25, gain: 10 ** (-7 / 20) },
+    cry: { id: "unit.movement.knight.battlecry", delay: 0.25, gain: 10 ** (-7 / 20) },
   },
 };
 

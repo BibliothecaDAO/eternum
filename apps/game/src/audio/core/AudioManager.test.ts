@@ -163,6 +163,22 @@ describe("AudioManager mixing", () => {
     expect(plain?.detune.value).toBe(0);
   });
 
+  it("keeps a saved music level at its previous gain across a settings change and reload", () => {
+    localStorage.setItem(
+      "REALMS_SOUND",
+      JSON.stringify({ categoryVolumes: { [AudioCategory.MUSIC]: 0.3, [AudioCategory.UI]: 0 } }),
+    );
+    const manager = AudioManager.getInstance();
+    manager.setMasterVolume(0.7);
+    manager.dispose();
+    const volumes = AudioManager.getInstance().getState().categoryVolumes;
+    expect(gainOf(AudioCategory.MUSIC, volumes[AudioCategory.MUSIC])).toBeCloseTo(
+      0.3 ** (Math.log(0.08) / Math.log(0.5)),
+      9,
+    );
+    expect(volumes[AudioCategory.UI]).toBe(0);
+  });
+
   it("opens a returning player's sound as loud as they had set it, and keeps it so", () => {
     localStorage.setItem(
       "ETERNUM_AUDIO_SETTINGS",

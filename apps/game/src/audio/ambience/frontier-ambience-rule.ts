@@ -37,7 +37,6 @@ const MAP_BEDS = {
 const DEEP_LAST_HOUR_BED: SoundId = "ambient.frontier.deep.last_hour";
 const RAIN_BED: SoundId = "ambient.frontier.rain";
 const STORM_BED: SoundId = "ambient.frontier.storm";
-const DEEP_STORM_BED: SoundId = "ambient.frontier.deep.storm";
 
 type BedLayer = "area" | "rain" | "storm";
 
@@ -48,7 +47,6 @@ const LAYER_OF = new Map<SoundId, BedLayer>([
   ]),
   [RAIN_BED, "rain"],
   [STORM_BED, "storm"],
-  [DEEP_STORM_BED, "storm"],
 ]);
 
 const layerOf = (bed: SoundId): BedLayer => {
@@ -75,7 +73,7 @@ export const frontierBeds = (place: AmbiencePlace | null, weather: AmbienceWeath
   const rain = rainLevel(weather);
   if (rain > 0) beds.set(RAIN_BED, rain);
   const storm = stormLevel(weather);
-  if (storm > 0) beds.set(place.area === "deep" ? DEEP_STORM_BED : STORM_BED, storm);
+  if (storm > 0) beds.set(STORM_BED, storm);
   return beds;
 };
 

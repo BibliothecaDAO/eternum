@@ -117,10 +117,6 @@ export const FRONTIER_SOUNDS = {
     files: [{ url: "/sound/frontier/research/unlock-1.mp3", volume: 0.89 }],
   },
   "spire.enter": { category: AudioCategory.UI, files: [{ url: "/sound/frontier/spire/enter-1.mp3", volume: 0.62 }] },
-  "army.transfer": {
-    category: AudioCategory.COMBAT,
-    files: [{ url: "/sound/frontier/unit/drum-1.mp3", volume: 1.221 }],
-  },
   "army.refill": { category: AudioCategory.UI, files: [{ url: "/sound/frontier/army/refill-1.mp3", volume: 0.665 }] },
   "army.delete": { category: AudioCategory.UI, files: [{ url: "/sound/frontier/army/delete-1.mp3", volume: 0.594 }] },
   "deep.guard": { category: AudioCategory.UI, files: [{ url: "/sound/frontier/deep/guard-1.mp3", volume: 0.81 }] },
@@ -202,30 +198,6 @@ export const FRONTIER_SOUNDS = {
       { url: "/sound/frontier/weather/thunder-roll-1.mp3", volume: 0.397 },
       { url: "/sound/frontier/weather/thunder-roll-2.mp3", volume: 0.398 },
       { url: "/sound/frontier/weather/thunder-roll-3.mp3", volume: 0.397 },
-    ],
-  },
-  "weather.thunder.deep_strike": {
-    category: "weather",
-    files: [
-      { url: "/sound/frontier/weather/thunder-deep-strike-1.mp3", volume: 0.745 },
-      { url: "/sound/frontier/weather/thunder-deep-strike-2.mp3", volume: 0.74 },
-      { url: "/sound/frontier/weather/thunder-deep-strike-3.mp3", volume: 0.744 },
-    ],
-  },
-  "weather.thunder.deep_roll": {
-    category: "weather",
-    files: [
-      { url: "/sound/frontier/weather/thunder-deep-roll-1.mp3", volume: 0.397 },
-      { url: "/sound/frontier/weather/thunder-deep-roll-2.mp3", volume: 0.417 },
-      { url: "/sound/frontier/weather/thunder-deep-roll-3.mp3", volume: 0.418 },
-      { url: "/sound/frontier/weather/thunder-deep-roll-4.mp3", volume: 0.418 },
-    ],
-  },
-  "unit.movement.scout.battlecry": {
-    category: AudioCategory.COMBAT,
-    files: [
-      { url: "/sound/frontier/unit/movement-knight-battlecry-1.mp3", volume: 0.499 },
-      { url: "/sound/frontier/unit/movement-knight-battlecry-2.mp3", volume: 0.503 },
     ],
   },
   "season.victory": {

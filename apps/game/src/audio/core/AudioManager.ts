@@ -16,7 +16,7 @@ import {
 import { AudioPlaybackPolicy, type PlaybackCategory, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
 import { getAllAssets, type SoundId } from "../config/registry";
-import { DEFAULT_VOLUMES, gainOf, volumesOfGains } from "../config/volumes";
+import { DEFAULT_VOLUMES, gainOf, previousVolumes, volumesOfGains } from "../config/volumes";
 
 type FrontierId = keyof typeof FRONTIER_SOUNDS;
 type CueSlot = "army" | "boundary";
@@ -101,7 +101,7 @@ export class AudioManager {
   private playbackPolicy = new AudioPlaybackPolicy();
   private state: AudioState;
   private readonly muteListeners = new Set<() => void>();
-  private static readonly STORAGE_KEY = "REALMS_SOUND";
+  private static readonly STORAGE_KEY = "REALMS_SOUND_V2";
   private static readonly GAINS_STORAGE_KEY = "ETERNUM_AUDIO_SETTINGS";
 
   private lastPlayedVariation: Map<string, number> = new Map();
@@ -133,6 +133,11 @@ export class AudioManager {
     try {
       const stored = localStorage.getItem(AudioManager.STORAGE_KEY);
       if (stored) return { ...this.getDefaultState(), ...JSON.parse(stored) };
+      const previous = localStorage.getItem("REALMS_SOUND");
+      if (previous) {
+        const { categoryVolumes = {}, ...kept } = JSON.parse(previous);
+        return { ...this.getDefaultState(), ...kept, categoryVolumes: previousVolumes(categoryVolumes) };
+      }
       const storedAsGains = localStorage.getItem(AudioManager.GAINS_STORAGE_KEY);
       if (storedAsGains) {
         const { categoryVolumes = {}, ...kept } = JSON.parse(storedAsGains);
@@ -444,6 +449,12 @@ export class AudioManager {
       cue.sources.set(source, when);
       publishAudioStart(layer.id, layer.url, when);
     }
+  }
+
+  cueStarted(slot: CueSlot): boolean {
+    const cue = this.cues.get(slot);
+    const now = this.audioTime;
+    return !!cue && now !== null && [...cue.sources.values()].some((when) => when <= now);
   }
 
   stopCue(slot: CueSlot): void {

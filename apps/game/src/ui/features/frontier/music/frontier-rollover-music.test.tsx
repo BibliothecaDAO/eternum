@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => ({ arrayBuffer: async () => new TextEncoder().encode(url).buffer }));
   vi.spyOn(clock, "decodeAudioData").mockImplementation(
     async (bytes?: ArrayBuffer) =>
-      ({ duration: new TextDecoder().decode(bytes).includes("day/ending") ? 29.1427 : 2 }) as AudioBuffer,
+      ({ duration: new TextDecoder().decode(bytes).includes("day/ending") ? 29 : 2 }) as AudioBuffer,
   );
   starts.length = 0;
   Object.assign(window, { __eternumAudioStarts: starts });

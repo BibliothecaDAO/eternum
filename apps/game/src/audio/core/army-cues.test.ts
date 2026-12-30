@@ -56,7 +56,7 @@ it.each(troops)("plays each order in the voice of %s with its movement and cry",
     await playUnitCommandSound(intent, troop);
     const ids = ["voice." + name + "." + intent];
     if (intent === "move" || intent === "attack") ids.push("unit.movement." + name + "." + intent);
-    if (intent === "attack" && delay) ids.push("unit.movement." + name + ".battlecry");
+    if (intent === "attack" && delay) ids.push("unit.movement.knight.battlecry");
     expect(starts.map((s) => s.id)).toEqual(ids);
     for (const [index, start] of nonEmpty(starts.entries())) {
       expect(start.time).toBe(base + (index === 2 ? delay : 0));

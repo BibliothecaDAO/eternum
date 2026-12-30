@@ -21,7 +21,6 @@ interface Boundary {
   scheduled: boolean;
 }
 
-const WINDOW = 29.1427;
 const PRELOAD = 40;
 const CLOSING = 3;
 const WAIT_FOR_VEIL = 5;
@@ -143,7 +142,8 @@ export class FrontierDayEndSound {
       return;
     const at = now + (end - reading.head);
     const current = this.boundary;
-    if (current && current.end === end && (Math.abs(current.at - at) <= 0.1 || now >= current.at - WINDOW)) return;
+    if (current && current.end === end && (Math.abs(current.at - at) <= 0.1 || this.audio.cueStarted("boundary")))
+      return;
     clearTimeout(this.timer);
     if (current?.scheduled && at - now > PRELOAD) this.audio.stopCue("boundary");
     this.boundary = {

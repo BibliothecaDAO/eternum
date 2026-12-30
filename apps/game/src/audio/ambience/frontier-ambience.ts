@@ -41,11 +41,10 @@ class FrontierAmbience {
 
   thunder(): void {
     if (!this.place || (this.phase !== "day" && this.phase !== "closing")) return;
-    const deep = this.place.area === "deep";
     const audio = AudioManager.getInstance();
-    void audio.play(deep ? "weather.thunder.deep_strike" : "weather.thunder.strike", {
+    void audio.play("weather.thunder.strike", {
       onComplete: () => {
-        void audio.play(deep ? "weather.thunder.deep_roll" : "weather.thunder.roll");
+        void audio.play("weather.thunder.roll");
       },
     });
   }

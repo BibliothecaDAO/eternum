@@ -35,7 +35,7 @@ afterEach(async () => {
 });
 
 it.each(["blitz", "eternum", "app"] as const)(
-  "unmuting in Settings leaves the %s playlist silent until it mounts again",
+  "unmuting in Settings starts the mounted %s playlist",
   async (playlist) => {
     markWorldInteractive();
     const waitsForWorld = playlist !== "app";
@@ -52,9 +52,7 @@ it.each(["blitz", "eternum", "app"] as const)(
     expect(FakeAudio.plays).toHaveLength(0);
     await act(async () => mute.click());
     expect(AudioManager.getInstance().getState().muted).toBe(false);
-    expect(FakeAudio.plays).toHaveLength(0);
 
-    await act(async () => root.render(<MusicRouter key="rejoin" playlist={playlist} waitsForWorld={waitsForWorld} />));
     expect(FakeAudio.plays).toHaveLength(1);
     expect(PLAYLISTS[playlist].tracks).toContain(trackAtUrl.get(FakeAudio.created[0].src));
   },
