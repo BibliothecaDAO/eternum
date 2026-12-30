@@ -240,6 +240,12 @@ that changed and exits 1 when a change is outside `GameRelease.release_id` and t
 between the two snapshots show up there too. It refuses (exit 2) a game already on the commit's release. A rollback is
 the same command on a commit that restores the previous numbers under the next release id.
 
+If you also roll the identity Worker back to a version before migration 0100, delete the matching receipt from the
+private deployment directory before the next publish. Use `device-history-0100-staging.json` for dev or
+`device-history-0100-production.json` for production. The next successful publish then repeats the account cleanup after
+the client and docs are verified. Keep the receipt on ordinary releases so players who have since removed a device stay
+signed in on the browser they used to remove it.
+
 ## Season
 
 ```sh

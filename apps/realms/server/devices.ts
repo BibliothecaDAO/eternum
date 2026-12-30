@@ -73,11 +73,11 @@ const approveDeviceChange = (
     }
     const signature = yield* signListedDeviceChange(db, guardian, change);
     if (change.action === "ADD") {
-      yield* Effect.promise(() => recordApprovedAccount(db, ownAccount, realmsId));
       yield* recordDeviceSession(db, realmsId, change.deviceKey, session.session.id);
+      yield* Effect.promise(() => recordApprovedAccount(db, ownAccount, realmsId));
     }
     if (change.action === "REVOKE") {
-      yield* recordRemovedDevice(db, realmsId, change.deviceKey, session.session.id);
+      yield* recordRemovedDevice(db, session.user, change.deviceKey, session.session.id);
       yield* removeDeviceOnShard(relay, change, signature);
     }
     return { ...change, signature: [signature.r, signature.s] };
@@ -166,32 +166,35 @@ const isRevokedDevice = (db: D1Database, realmsId: string, deviceKey: string) =>
 
 /** The session that asked for a key's approval is that device's session: removing the key ends it. */
 const recordDeviceSession = (db: D1Database, realmsId: string, deviceKey: string, sessionId: string) =>
-  Effect.promise(() =>
-    db
-      .prepare(
-        'INSERT INTO "device_sessions" ("realmsId", "deviceKey", "sessionId") VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
-      )
-      .bind(realmsId, canonicalFelt(deviceKey), sessionId)
-      .run(),
-  );
+  Effect.gen(function* () {
+    const linked = yield* Effect.promise(() =>
+      db
+        .prepare(
+          `INSERT OR REPLACE INTO "device_sessions" ("realmsId", "deviceKey", "sessionId")
+           SELECT ?1, ?2, ?3 FROM "session" WHERE "id" = ?3
+             AND NOT EXISTS (SELECT 1 FROM "revoked_devices" WHERE "realmsId" = ?1 AND "deviceKey" = ?2)
+           RETURNING "sessionId"`,
+        )
+        .bind(realmsId, canonicalFelt(deviceKey), sessionId)
+        .first(),
+    );
+    if (!linked) return yield* new DeviceRequestError({ code: "unauthorized", status: 401 });
+  });
 
-/**
- * Revokes the key for the whole Realms account and signs out every session that obtained an approval for it, in one
- * write. A removed browser keeps its cookie, and a live session could mint a new key and ask for its approval.
- */
-const recordRemovedDevice = (db: D1Database, realmsId: string, deviceKey: string, removedBy: string) =>
+const recordRemovedDevice = (
+  db: D1Database,
+  user: { id: string; realmsId: string },
+  deviceKey: string,
+  removedBy: string,
+) =>
   Effect.promise(() =>
     db.batch([
       db
         .prepare(
           'INSERT INTO "revoked_devices" ("realmsId", "deviceKey", "revokedAt") VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
         )
-        .bind(realmsId, canonicalFelt(deviceKey), Date.now()),
-      db
-        .prepare(
-          'DELETE FROM "session" WHERE "id" <> ? AND "id" IN (SELECT "sessionId" FROM "device_sessions" WHERE "realmsId" = ? AND "deviceKey" = ?)',
-        )
-        .bind(removedBy, realmsId, canonicalFelt(deviceKey)),
+        .bind(user.realmsId, canonicalFelt(deviceKey), Date.now()),
+      db.prepare('DELETE FROM "session" WHERE "userId" = ? AND "id" <> ?').bind(user.id, removedBy),
     ]),
   );
 

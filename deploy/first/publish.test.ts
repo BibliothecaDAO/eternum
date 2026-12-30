@@ -21,6 +21,7 @@ import { PrivateStore } from "./private-store";
 import { environments, shardInputs, type Inputs } from "./settings";
 import { releaseLine } from "../../packages/core/src/test-support/releases";
 
+const historyRun = "identity:d1 execute DB --remote --file migrations/0100_device_history.sql --yes";
 const revision = "a".repeat(40);
 const input = {
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
@@ -383,6 +384,35 @@ test.each([
   expect(calls.some((call) => call.argv.includes("wrangler"))).toBe(false);
 });
 
+test("finishes device history once after the sites are verified, retrying an interrupted publish", async () => {
+  const value = platform();
+  value.chatObjects = async () => [];
+  const { order } = releaseRoute(value, () => Response.json(REPORT), { rows: [boxOf(value)] });
+  spyOn(console, "log").mockImplementation(() => {});
+  let publishes = 0;
+  let attempts = 0;
+  spyOn(processTools, "command").mockImplementation(async ({ argv }) => {
+    if (argv.includes("apps/game-docs/scripts/verify-docs-deployment.mjs")) {
+      if (++publishes === 1) throw new Error("docs unavailable");
+      order.push("docs verified");
+    }
+    return "";
+  });
+  workerDeploys(value, order, (id, args) => {
+    if (id !== "identity" || args[1] !== "execute") return false;
+    expect(order.at(-1)).toBe("docs verified");
+    return ++attempts === 1;
+  });
+  await expect(publishCloudflare(value, revision)).rejects.toThrow("docs unavailable");
+  expect(attempts).toBe(0);
+  await expect(publishCloudflare(value, revision)).rejects.toThrow("wrangler connection reset");
+  await publishCloudflare(value, revision);
+  expect(order.at(-1)).toBe(historyRun);
+  await publishCloudflare(value, revision);
+  expect(attempts).toBe(2);
+  expect(order.filter((step) => step === historyRun)).toHaveLength(1);
+});
+
 test("on the listed chain the launch Worker and the client's build come before the release step; every game reader goes live after it", async () => {
   const value = platform();
   const order = deployOrder(value);
@@ -483,6 +513,7 @@ test.each([
     ...published(["launch"]),
     "release",
     ...published(readerIds),
+    historyRun,
   ]);
 });
 
@@ -494,7 +525,7 @@ test("on the listed chain no row is written and identity goes live after the rel
   workerDeploys(value, order);
   spyOn(console, "log").mockImplementation(() => {});
   await publishCloudflare(value, revision);
-  expect(order).toEqual([...published(["launch"]), "release", ...published(["identity", ...readerIds])]);
+  expect(order).toEqual([...published(["launch"]), "release", ...published(["identity", ...readerIds]), historyRun]);
   expect(directory.puts).toEqual([]);
 });
 

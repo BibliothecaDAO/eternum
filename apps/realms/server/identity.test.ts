@@ -1323,6 +1323,129 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/devices", { body: fresh })).status).toBe(200);
   });
 
+  it.each(["ordinary", "shared key", "second key", "already removed"])(
+    "keeps only the managing browser on the account after removal with %s",
+    async (scenario) => {
+      const email = scenario.replaceAll(" ", "-") + "-devices@realms.test";
+      const removed = createBrowser();
+      const manager = createBrowser();
+      const unrelated = createBrowser();
+      const other = createBrowser();
+      expect((await signInWithCode(removed, email)).status).toBe(200);
+      const id = (await removed.session())!.user.realmsId;
+      const original = deviceChangeFor(id);
+      const kept = { ...original, deviceKey: "0x41", counter: 2 };
+      const next = { ...original, deviceKey: "0x42", counter: 3 };
+      const change = async (browser: typeof removed, body: object) =>
+        (await browser.request("/api/devices", { body })).status;
+      expect(await change(removed, original)).toBe(200);
+      expect((await signInWithCode(manager, email)).status).toBe(200);
+      expect(await change(manager, kept)).toBe(200);
+      expect((await signInWithCode(other, email)).status).toBe(200);
+      expect((await signInWithCode(unrelated, "other-" + email)).status).toBe(200);
+      if (scenario === "second key") {
+        expect(await change(removed, next)).toBe(200);
+      } else {
+        expect((await removed.request("/api/auth/sign-out", { body: {} })).status).toBe(200);
+        codesRequested.delete(`sign-in:${email}`);
+        expect((await signInWithCode(removed, email)).status).toBe(200);
+        if (scenario === "shared key") expect(await change(removed, { ...kept, counter: 3 })).toBe(200);
+        if (scenario === "already removed")
+          await env.DB.prepare('INSERT INTO revoked_devices ("realmsId","deviceKey","revokedAt") VALUES (?, ?, ?)')
+            .bind(id, normalizeStarknetAddress(original.deviceKey), Date.now())
+            .run();
+      }
+      expect(await change(manager, { ...original, action: "REVOKE", counter: 4 })).toBe(200);
+      expect((await manager.session())?.user.realmsId).toBe(id);
+      expect(await unrelated.session()).not.toBeNull();
+      const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange");
+      onTestFinished(() => signing.mockRestore());
+      relay.mockClear();
+      const fresh = { ...original, deviceKey: "0x43", counter: 5 };
+      expect(await change(removed, fresh)).toBe(401);
+      expect(await change(other, original)).toBe(401);
+      expect(await change(other, fresh)).toBe(401);
+      expect(signing).not.toHaveBeenCalled();
+      expect(relay).not.toHaveBeenCalled();
+      expect(await removed.session()).toBeNull();
+      expect(await other.session()).toBeNull();
+    },
+  );
+
+  it("checks the browser again if a device changes during approval", async () => {
+    const player = createBrowser();
+    const manager = createBrowser();
+    for (const browser of [player, manager]) await signInWithCode(browser, "change@realms.test");
+    const id = (await player.session())!.user.realmsId;
+    const first = deviceChangeFor(id);
+    expect((await manager.request("/api/devices", { body: first })).status).toBe(200);
+    const sign = env.GUARDIAN.signDeviceChange.bind(env.GUARDIAN);
+    const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange").mockImplementationOnce(async (change) => {
+      const removal = await manager.request("/api/devices", { body: { ...first, action: "REVOKE", counter: 2 } });
+      expect(removal.status).toBe(200);
+      return sign(change);
+    });
+    onTestFinished(() => signing.mockRestore());
+    relay.mockClear();
+    const reply = await player.request("/api/devices", { body: { ...first, deviceKey: "0x44", counter: 2 } });
+    expect([reply.status, await reply.json()]).toEqual([401, { error: "unauthorized" }]);
+    expect(relay.mock.calls.map(([action]) => action)).toEqual(["removeDevice"]);
+    const recorded = await env.DB.prepare('SELECT 1 FROM "device_sessions" WHERE "realmsId" = ? AND "deviceKey" = ?')
+      .bind(id, normalizeStarknetAddress("0x44"))
+      .first();
+    expect(recorded).toBeNull();
+    expect(await player.session()).toBeNull();
+    expect(await manager.session()).not.toBeNull();
+  });
+
+  it("applies device history again after a removal during deployment", async () => {
+    const db = createTestD1();
+    await applyPendingMigrations(db, "0091_wallet_recovery_finished.sql");
+    const at = Date.parse("2026-12-01T10:00:00.123Z");
+    const user = (id: string) =>
+      db
+        .prepare(
+          `INSERT INTO "user" ("id","name","email","emailVerified","createdAt","updatedAt","realmsId") VALUES (?1,?1,?1 || '@realms.test',1,1,1,?1)`,
+        )
+        .bind(id);
+    const browser = (id: string, offset: number, owner = "one") =>
+      db
+        .prepare(
+          `INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES (?1,?2,?1,?3,?3,?4)`,
+        )
+        .bind(id, owner, new Date(at + offset).toISOString(), new Date(at + 86400000).toISOString());
+    await db.batch([
+      user("one"),
+      user("two"),
+      browser("earlier", -1),
+      browser("same", 0),
+      browser("later", 1),
+      browser("kept", -1),
+      browser("other", -1, "two"),
+      browser("lost", -1),
+      db.prepare(`INSERT INTO revoked_devices VALUES ('one','0x1',?)`).bind(at),
+      db.prepare(`INSERT INTO device_sessions VALUES ('one','0x2','kept'),('one','0x1','lost')`),
+    ]);
+    await applyPendingMigrations(db, "0100_device_history.sql");
+    expect((await db.prepare('SELECT id FROM "session" ORDER BY id').all()).results).toEqual([
+      { id: "later" },
+      { id: "other" },
+    ]);
+    await db.batch([
+      browser("during", 2),
+      browser("after", 4),
+      db.prepare("INSERT INTO revoked_devices VALUES ('one','0x3',?)").bind(at + 3),
+    ]);
+    const cleanup = migrationStatementsOf("0100_device_history.sql").map((sql) => db.prepare(sql));
+    for (let run = 0; run < 2; run++) {
+      await db.batch(cleanup);
+      expect((await db.prepare('SELECT id FROM "session" ORDER BY id').all()).results).toEqual([
+        { id: "after" },
+        { id: "other" },
+      ]);
+    }
+  });
+
   it("approves only a bot's first device, only for the operator and only on the account its label places", async () => {
     const guardianPublicKey = ec.starkCurve.getStarkKey(GUARDIAN_KEY);
     const botAccount = realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, guardianPublicKey);

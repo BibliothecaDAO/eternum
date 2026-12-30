@@ -8,6 +8,7 @@ import {
   databaseWorkers,
   identityInputSecrets,
   workers,
+  workerById,
   type Secrets,
   type Worker,
 } from "./platform";
@@ -64,6 +65,22 @@ async function verifyPaymentMethods(platform: Platform) {
     );
   verifyAdvertisedPaymentMethods(platform.target, await response.json().catch(() => null));
 }
+
+const finishDeviceHistory = async (platform: Platform, revision: string) => {
+  const receipt = `device-history-0100-${platform.target.worker}.json`;
+  if (platform.store.read(receipt)) return;
+  await platform.wrangler(workerById("identity"), [
+    "d1",
+    "execute",
+    "DB",
+    "--remote",
+    "--file",
+    "migrations/0100_device_history.sql",
+    "--yes",
+  ]);
+  platform.store.write(receipt, { revision });
+};
+
 export async function deployWorkers(platform: Platform, revision: string, selected: readonly Worker[]) {
   if (!platform.apply) throw new PublicError("Dry run cannot deploy Workers");
   for (const worker of selected) {
@@ -99,6 +116,7 @@ export async function publishCloudflare(platform: Platform, revision: string) {
   await keepChatRetention(platform);
   await publishClient(platform, revision);
   await deployDocs(platform, revision);
+  await finishDeviceHistory(platform, revision);
 }
 
 /**
