@@ -19,6 +19,9 @@ export function collectionCount(freed: bigint) {
   return say.count(PET_KINDS.filter((_, index) => wasFreed(freed, index + 1)).length, PET_KINDS.length);
 }
 
+export const readCollectionCount = (store: NativeFactStore, { game_id, entity_id }: Realm) =>
+  collectionCount(store.get("PetsFreed", { game_id, entity_id })?.kinds ?? 0n);
+
 export function collectionPets(store: NativeFactStore, realm: Realm) {
   const keys = { game_id: realm.game_id, entity_id: realm.entity_id };
   const freed = store.get("PetsFreed", keys)?.kinds ?? 0n;
