@@ -1,3 +1,4 @@
+import { catalogSource } from "./catalog-source.mjs";
 // One source per fact (AGENTS.md): every list, name, icon or number shown to players comes from one source. A list of
 // a catalog's members, or a map that holds only some of them, decides which items exist; written outside the catalog's
 // own modules it is a copy that misses whatever the game adds (the build order maker's eight goals had no T2 or T3
@@ -106,9 +107,9 @@ const propertyText = (element, key) => {
   return writtenText(prop?.value);
 };
 export const readLayerNames = (source = readFileSync(LAYER_CATALOG, "utf8")) => {
-  const declarations = tseslint.parser
-    .parseForESLint(source)
-    .ast.body.flatMap((node) => node.declaration?.declarations ?? node.declarations ?? []);
+  const declarations = catalogSource(source).body.flatMap(
+    (node) => node.declaration?.declarations ?? node.declarations ?? [],
+  );
   const eternumNames = tupleElements(declarations, "ETERNUM_MAP_NAMES").filter((node) => !readsLayerName(node));
   return [
     ...writtenNames("LAYER_NAMES", tupleElements(declarations, "LAYER_NAMES")),

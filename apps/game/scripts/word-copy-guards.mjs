@@ -1,5 +1,5 @@
+import { catalogSource } from "./catalog-source.mjs";
 import { readFileSync, readdirSync } from "node:fs";
-import tseslint from "typescript-eslint";
 
 export const SHORT_WORD_COPY_RULE = "words/no-short-copied-phrase";
 
@@ -59,7 +59,7 @@ export const readPlayerPhrases = (
   minLength = SHORT_COPY_LENGTH,
 ) => {
   const found = { whole: new Set(), templates: [] };
-  for (const source of sources) visit(tseslint.parser.parseForESLint(source).ast, undefined, found);
+  for (const source of sources) visit(catalogSource(source), undefined, found);
   const whole = new Set([...found.whole].filter((text) => text.trim().length >= minLength));
   if (whole.size === 0) throw new Error("No player phrases read from the words modules");
   const templates = found.templates.filter(({ length }) => length >= minLength);
