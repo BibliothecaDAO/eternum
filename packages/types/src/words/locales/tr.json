@@ -1075,7 +1075,7 @@
   "kit.DAY_BANNER.storageOverflow": "Depo dolu: kayıp {lost}",
   "kit.DAY_BANNER.upgradeBeforeClaim": "Önce {level}, yoksa kayıp: {lost}.",
   "kit.firstFightLine": "Bu ordu burada kazanamaz. Daha zayıf bir düşman bul veya daha fazla birlik getir.",
-  "kit.firstFightLine.2": "Ordun {attacks} saldırıda kazanır.",
+  "kit.firstFightLine.2": "Ordunun kazanması için gereken: {attacks}.",
   "kit.FIRST_FIGHT_PRESS.army": "Ordunu seç.",
   "kit.FIRST_FIGHT_PRESS.enemy": "Şimdi parlayan düşmana dokun.",
   "kit.VEIL_NEEDS.castle": "Şimdilik çok güçlü. Daha büyük ordular için Kaleyi yükselt.",
