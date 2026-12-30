@@ -107,6 +107,9 @@ const besideHomesBar = (page: UiPageSize): { width: number; above: number } => {
   return { width: Math.min(most, room), above: 0 };
 };
 
+export const launcherChatLeft = (page: UiPageSize): number =>
+  page.width - IN_LAUNCHER.right - besideHomesBar(page).width;
+
 export const launcherChatTop = (page: UiPageSize, isOpen: boolean): number => {
   const foot = page.height - placeMeasures(false).foot - besideHomesBar(page).above;
   const strip = foot - DOCKED_CHAT.strip;
@@ -115,7 +118,7 @@ export const launcherChatTop = (page: UiPageSize, isOpen: boolean): number => {
 
 export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void =>
   usePlaceNotice((page) => {
-    const { right, head } = IN_LAUNCHER;
+    const { head } = IN_LAUNCHER;
     const { width, above } = besideHomesBar(page);
     const height = page.height - placeMeasures(false).foot - above;
     return stack(
@@ -124,7 +127,7 @@ export const useAtLowerRight = (draw: (width: number, height: number) => UiBox):
           height,
           width,
           justify: "end",
-          offset: [page.width - right - width, 0],
+          offset: [launcherChatLeft(page), 0],
         }),
       ],
       page,
