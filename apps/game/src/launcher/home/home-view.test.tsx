@@ -5,6 +5,8 @@ import { GAME_OPENS } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { l2Provider } from "@/runtime/l2-rpc";
+import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { appQueryClient } from "@/runtime/query-client";
 import { LAB_GUARDIAN, LAB_PLAYER, LAB_SCREENS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
@@ -100,6 +102,18 @@ it("restores the directory retry after the Inbox closes", async () => {
   await pressEscape();
   await settled(() => expect(page.textContent).toContain(unavailable));
   expect(page.textContent).toContain(words.tryAgain);
+});
+
+it("shows migration once for a linked Controller and lets the player dismiss it", async () => {
+  const account = tell(GAME_OPENS);
+  for (const line of [NEWEST_NOTE_LINE, "invite-popup", "partner-check", "starknet-bunker-ask"]) account.seen.add(line);
+  vi.spyOn(l2Provider(), "getClassHashAt").mockResolvedValue(LAB_CONTROLLER_CLASS);
+  useIdentitySessionStore.setState({ session: { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: "0x123" } } });
+  await stand();
+  await settled(() => expect(cardsShown()).toEqual([words.wallet.switchWallet]));
+  await press(document.body, words.notNow);
+  await settled(() => expect(cardsShown()).toEqual([]));
+  expect(account.seen.has("controller-migration")).toBe(true);
 });
 
 it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {

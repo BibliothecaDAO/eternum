@@ -50,7 +50,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
               key: choice.id,
               lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
               title: choice.name,
-              detail: choice.note || undefined,
+              detail: words.wallet.extension,
               wraps: true,
               end: [wallet.pending === choice.id && text(words.wallet.opening, TYPE.label, TONE.muted)],
               press: () => void wallet.open(connector),

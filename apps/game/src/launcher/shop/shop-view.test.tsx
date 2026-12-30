@@ -1,3 +1,4 @@
+import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
@@ -28,7 +29,10 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   get L2_LORDS() {
     return l2.lords;
   },
-  l2Provider: () => ({ callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"] }),
+  l2Provider: () => ({
+    getClassHashAt: async (address: string) => (address === "0xc011" ? LAB_CONTROLLER_CLASS : "0x456"),
+    callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"],
+  }),
 }));
 vi.mock("@/hooks/context/starknet-provider", () => ({
   get StarknetProvider() {
@@ -728,6 +732,16 @@ it("pays Fragments as one transaction of two LORDS transfers, shows them deliver
   await press(page, words.shop.collect);
   expect(dialogIn(page)).toBeNull();
   expect(kept()).toBeNull();
+});
+
+it("keeps a linked Controller out of checkout while offering migration and another way to pay", async () => {
+  sessionWallet.address = "0xc011";
+  paymentMethods.read.stripe = { publishableKey: "pk_test" };
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(page.textContent).toContain(words.wallet.controllerMove));
+  expect(page.querySelector('[data-pay-wallet="payout"]')).toBeNull();
+  expect(page.querySelector('[data-pay-wallet="stripe"]')).not.toBeNull();
 });
 
 it("pays from the Realms wallet first, and lists each wallet once behind Switch wallet", async () => {

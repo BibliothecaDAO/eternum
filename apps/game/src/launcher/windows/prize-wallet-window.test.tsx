@@ -107,7 +107,7 @@ it("offers only another wallet to replace a linked Realms wallet, and the Realms
   expect(page.text()).not.toContain(words.wallet.createWallet);
   await page.close();
   player.leave();
-  await open({ linked: OWN });
+  await open({ linked: OWN, classHash: LAB_CONTROLLER_CLASS });
   await page.press(words.wallet.replace);
   await settled(() => expect(page.button(words.wallet.createWallet)?.disabled).toBe(false));
 });

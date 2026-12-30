@@ -4,7 +4,6 @@ import { useConnect } from "@starknet-react/core";
 import { StarknetProvider } from "@/hooks/context/starknet-provider";
 import { otherWalletChainsOf } from "@/shell/shop/fragment-payment";
 import type { Paying } from "@/shell/shop/use-shop-checkout";
-import type { usePayer } from "@/shell/value/use-payer";
 import { useWalletAction } from "@/shell/value/use-wallet-action";
 import { icon, loadingRows, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
@@ -19,7 +18,7 @@ import { walletUnread } from "../../windows/passkey-window";
 import { smallWindow } from "../../windows/small-window";
 import { useSmallWindow } from "../../windows/window-slot";
 import { shopBanner } from "../shop-banner";
-import { starknetPayerOf } from "./first-step";
+import { starknetPayerOf, type useShopWallets } from "./first-step";
 
 const WALLET_ICON = 34;
 const CHAIN_MARKS = {
@@ -28,9 +27,8 @@ const CHAIN_MARKS = {
 } as const satisfies Record<string, { name: string; mark: IconMeaning }>;
 
 interface WalletsWindowProps {
-  controller?: boolean;
   methods: ShopPaymentMethods | undefined;
-  payer: ReturnType<typeof usePayer>;
+  payer: ReturnType<typeof useShopWallets>;
   pick: (paying: Paying) => void;
   onClose: () => void;
 }
@@ -41,7 +39,7 @@ export const WalletsWindow = (props: WalletsWindowProps) => (
   </StarknetProvider>
 );
 
-const Wallets = ({ methods, payer, pick, onClose, controller }: WalletsWindowProps) => {
+const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
   const { connectors } = useConnect();
   const wallet = useWalletAction("link", async ({ address }, connectorId) => {
     const { name } = STARKNET_WALLETS.find(({ id }) => id === connectorId)!;
@@ -62,11 +60,8 @@ const Wallets = ({ methods, payer, pick, onClose, controller }: WalletsWindowPro
       body: () => [
         methods?.stripe &&
           walletRow("stripe", words.fragmentsPage.methods.stripe, "brand-card", () => pick({ rail: "stripe" })),
-        takesStarknet &&
-          payer.payer === undefined &&
-          !payer.failed &&
-          loadingRows(words.fragmentsPage.walletPending, 1),
-        takesStarknet && controller && controllerNotice(),
+        takesStarknet && payer.pending && loadingRows(words.fragmentsPage.walletPending, 1),
+        takesStarknet && payer.controller && controllerNotice(),
         takesStarknet && payer.failed && walletUnread(payer.retry),
         ...(takesStarknet ? payer.sources : []).map((source) =>
           walletRow(

@@ -38,7 +38,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "v
 import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";
 import { createIdentityAuth } from "./auth";
-import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
+import { ControllerLinkError, WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
 import type { IdentityEnv } from "./env";
 import { PaymasterRefusedError, type Paymaster, type WalletFee } from "./paymaster";
 import { finishRecoveries, readAttemptState } from "./wallet-recovery";
@@ -2229,6 +2229,21 @@ describe("identity Worker", () => {
     expect((await browser.session())!.user.address).toBeNull();
     expect((await proveWallet(browser, address, "link")).status).toBe(200);
     expect(verifyAsWallet.mock.calls.at(-1)![0].domain.chainId).toBe("SN_MAIN");
+  });
+
+  it("refuses a Controller replacement, preserves the existing payout and still allows unlink by email", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "keep-payout@realms.test");
+    const wallet = createWallet();
+    expect((await proveWallet(browser, wallet, "link")).status).toBe(200);
+    verifyAsWallet.mockRejectedValueOnce(new ControllerLinkError());
+    const refused = await proveWallet(browser, createWallet(), "link");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ code: "WALLET_UNSUPPORTED" });
+    expect(BigInt((await browser.session())!.user.address ?? 0)).toBe(BigInt(wallet));
+    const unlink = await browser.request("/api/auth/siws/unlink", { body: { otp: await walletCode(browser) } });
+    expect(unlink.status).toBe(200);
+    expect((await browser.session())!.user.address).toBeNull();
   });
 
   it("names an undeployed wallet without linking it or consuming its nonce", async () => {
