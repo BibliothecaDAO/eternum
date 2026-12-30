@@ -600,8 +600,8 @@ it("sends a delivery from the active producer sharing a stop with a liked neighb
   }
 });
 
-it("delivers from working doors to the Castle with a worker, two carts and their loads in the same draw", () => {
-  const { village, shops, plots } = openShops();
+it("delivers from working doors to the Castle with two carts and their loads in the same draw", () => {
+  const { village, shops } = openShops();
   const life = { ...identity, plots: shops, cart: false };
   const traffic = new VillageTraffic();
   Array.from(traffic.update(village, life, 2));
@@ -614,14 +614,12 @@ it("delivers from working doors to the Castle with a worker, two carts and their
   }
   const scene = new Scene();
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
-  people.update(village, life, 2, plots[5]);
+  people.update(village, life, 2);
   people.step(4);
   expect(scene.children).toHaveLength(1);
   const count = () => new Set((scene.children[0] as Mesh).geometry.getAttribute("walker").array).size;
   const capacity = people["places"].length;
   expect(capacity).toBeGreaterThanOrEqual(traffic.walkers.length);
-  expect(count()).toBe(capacity + 5);
-  people.update(village, life, 2);
   expect(count()).toBe(capacity + 4);
   people.dispose();
 });

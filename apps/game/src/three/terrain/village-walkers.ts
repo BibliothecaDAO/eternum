@@ -40,7 +40,7 @@ import {
   type VillageLife,
   type WalkableVillage,
 } from "./village-lanes";
-import { latticeToWorld } from "../utils/hex-lattice";
+import { latticeHexAt, latticeToWorld } from "../utils/hex-lattice";
 import { villager } from "../structures/villager";
 import { villageShadows } from "./village-shadows";
 import { PasturePets } from "./pasture-pets";
@@ -199,6 +199,12 @@ function release(mesh?: Mesh<BufferGeometry, MeshStandardNodeMaterial>) {
   mesh.removeFromParent();
   mesh.geometry.dispose();
   mesh.material.dispose();
+}
+
+function onPlotMark(x: number, z: number) {
+  const { col, row } = latticeHexAt(x, z);
+  const centre = latticeToWorld(col, row);
+  return Math.hypot(x - centre.x, z - centre.z) < 0.35;
 }
 
 export class VillageWalkers {
@@ -363,6 +369,7 @@ export class VillageWalkers {
     const seats: { x: number; z: number; yaw: number }[] = [];
     const street = Array.from(village.streets.values());
     const offStreet = ({ x, z }: { x: number; z: number }) =>
+      !onPlotMark(x, z) &&
       village.allows({ x, z }, 0.06) &&
       seats.every((p) => Math.hypot(p.x - x, p.z - z) > 0.26) &&
       street.every((p) => Math.hypot(p.x - x, p.z - z) > p.halfWidth + FOOT_WIDTH / 2);
@@ -465,6 +472,7 @@ export class VillageWalkers {
       if (walker.inside) return;
       const index = this.resting + slot;
       const { x, z, yaw } = along(line, distance);
+      if ((this.reducedMotion || wait > 0) && onPlotMark(x, z)) return;
       const y = this.surface.sampleHeight(x, z);
       const glance = wait > 0 && !this.reducedMotion ? Math.sin(this.time * 2 + index) * 0.6 : 0;
       this.places[index]!.makeRotationY(yaw + glance).setPosition(x, y, z);

@@ -114,11 +114,6 @@ function walkableGround(
       for (let j = 1; j < 8; j++) stamp(mix(a, b, j / 8), water ? 0.72 : 0.81, water ? WATER : 0);
     }
   }
-  const occupied = new Set([...buildings, ...wild].map((cell) => index(point(cell))));
-  for (const cell of board) {
-    const centre = point(cell);
-    if (!occupied.has(index(centre))) stamp(centre, 0.55, 0);
-  }
   for (const cell of [...buildings, ...wild]) stamp(point(cell), 0.8, 0);
   for (const plot of wild) {
     if (plot.category !== BuildingType.Garden) continue;

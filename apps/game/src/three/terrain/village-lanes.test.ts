@@ -16,15 +16,47 @@ import { TerrainVillageMap } from "./terrain-village-map";
 import { cornerKey, FOOT_WIDTH } from "./village-lanes";
 import { latticeToWorld } from "../utils/hex-lattice";
 
-it.each([...REALM_LEVELS.keys()])("leaves every open plot centre clear of traffic at Castle level %i", (level) => {
-  const castle = { col: 0, row: 0 };
-  const boardRadius = buildableRadius(level);
-  const village = createHexceptionVillage({ castle, boardRadius, built: [], paved: [castle], wild: [], paving: level });
-  for (const { col, row } of nonEmpty(getLocalHexDisk(castle, boardRadius).slice(1))) {
-    expect(village.allows(latticeToWorld(col, row))).toBe(false);
-  }
-  expect(village.gateDoor.links.length).toBeGreaterThan(0);
-});
+it.each([...REALM_LEVELS.keys()])(
+  "leaves every open plot centre clear of stationary villagers at Castle level %i",
+  (level) => {
+    const castle = { col: 0, row: 0 };
+    const boardRadius = buildableRadius(level);
+    const village = createHexceptionVillage({
+      castle,
+      boardRadius,
+      built: [],
+      paved: [castle],
+      wild: [],
+      paving: level,
+    });
+    const scene = new Scene();
+    const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
+    people.update(village, { realmId: 7, cart: false, plots: [] }, boardRadius);
+    const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
+    const pose = new Matrix4();
+    const plots = getLocalHexDisk(castle, boardRadius)
+      .slice(1)
+      .map(({ col, row }) => latticeToWorld(col, row));
+    let visible = 0;
+    for (let i = 0; i < 50; i++) {
+      people.step(0.2);
+      people.setReducedMotion(true);
+      for (let slot = 0; slot < shadows.count; slot++) {
+        shadows.getMatrixAt(slot, pose);
+        if (pose.elements[13] < 0) continue;
+        visible++;
+        for (const at of plots) {
+          if (Math.hypot(pose.elements[12] - at.x, pose.elements[14] - at.z) < 0.3)
+            throw new Error("Occupied free plot");
+        }
+      }
+      people.setReducedMotion(false);
+    }
+    people.dispose();
+    expect(visible).toBeGreaterThan(0);
+    expect(village.gateDoor.links.length).toBeGreaterThan(0);
+  },
+);
 
 it("connects the gate and each door once without circling the plots", () => {
   const castle = { col: 0, row: 0 };
