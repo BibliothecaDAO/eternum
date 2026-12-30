@@ -26,8 +26,6 @@ export const placeMarks = {
   achievements: courtMark(
     "M7 3h18v2h6v4q0 7-9 9l-4 3v4h5l2 4H7l2-4h5v-4l-4-3Q1 16 1 9V5h6zM4 8q0 5 4 6L7 8zm24 0h-3l-1 6q4-1 4-6zM16 6l-2 4-4 1 3 2v4l3-2 3 2v-4l3-2-4-1z",
   ),
-  guide: iconUrl("external-link"),
-  leave: iconUrl("exit"),
   settings: placePicture("settings"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface", string>;
 
@@ -192,19 +190,17 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], room: nu
   const rows = Math.ceil(places.length / columns);
   const height = Math.max(least, Math.min(44, Math.floor(room / rows)));
   const kit = kitOf(look);
-  const doors = places.map(({ key, label, spoken, press, href, current, count, expanded }) =>
+  const doors = places.map(({ key, label, spoken, press, current, count, expanded }) =>
     kit.panel({
       key,
       face: "bare",
       label: spoken,
-      href,
       press,
       voice: "tab",
       attributes: {
         "data-place-key": key,
         ...(current && { "aria-current": "page" }),
         ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
-        ...(href && { target: "_blank", rel: "noopener noreferrer" }),
       },
       body: [
         row(

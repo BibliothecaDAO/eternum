@@ -28,7 +28,7 @@ import { useSmallWindow } from "./window-slot";
 
 interface SettingsMatch {
   guide: string;
-  leave?: () => void;
+  leave: () => void;
 }
 
 interface Shown {

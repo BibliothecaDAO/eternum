@@ -41,14 +41,12 @@ import { HudMinimap } from "@/ui/features/world/hud/minimap";
 import { OutOfGameLine } from "@/ui/features/world/hud/out-of-game";
 import { RealmCard as HoldingCard } from "@/ui/features/world/hud/realm-card";
 import { HudFrameContext } from "@/ui/layouts/hud-for";
-import { useHowToPlay } from "@/ui/modules/leave-game-links";
 import { MatchSettingsWindow } from "@/launcher/windows/match-settings-window";
 import { knownAmount } from "@/ui/utils/utils";
 import { isWatching } from "@/utils/can-issue-orders";
 import { configManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { BlitzMatchEnd } from "./blitz-match-end";
 import { BlitzStandings } from "./blitz-standings";
@@ -80,8 +78,6 @@ const BlitzHudBody = () => {
   const navigation = useTopBarNavigation();
   const stores = useRealmStores(realm);
   const realmName = useRealmName(realm);
-  const guide = useHowToPlay();
-  const navigate = useNavigate();
   const finished = useGameFinished();
   if (showBlankOverlay) return null;
   const close = () => setSurface(null);
@@ -107,8 +103,6 @@ const BlitzHudBody = () => {
         onFeed={() => setSurface("feed")}
         onSettings={() => setSurface("settings")}
         events={feedUnread}
-        guide={guide}
-        onExit={() => navigate("/")}
         onClose={close}
       />
     ) : undefined;

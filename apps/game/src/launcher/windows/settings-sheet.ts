@@ -60,11 +60,17 @@ export const settingsSheet = (view: SettingsSheet): SmallWindow =>
     banner: windowBanner("frontier-mist", "settings"),
     close: view.close,
     computerWidth: COMPUTER_WIDTH,
-    actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
+    actions: view.leaveGame && [
+      view.links && guideAction(view.links),
+      button(words.settings.leaveGame, view.leaveGame, { grow: 1, iconUrl: iconUrl("exit") }),
+    ],
     body: (width, _height, phone) => [
       column([...playGroups(view, phone), ...playerGroups(view, width)], { gap: GROUPS_GAP }),
     ],
   });
+
+const guideAction = ({ guide, open }: NonNullable<SettingsSheet["links"]>) =>
+  button(words.profile.guide, () => open(guide), { grow: 1, iconUrl: iconUrl("guide"), href: guide });
 
 const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
   paneGroup(words.settings.sound, view.sound),
@@ -169,7 +175,7 @@ const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsShe
     view,
     "about",
     { lead: iconUrl("info"), title: words.settings.aboutRealms, detail: words.settings.aboutLine },
-    () => linkLines(guide, open),
+    () => linkLines(view.leaveGame ? null : guide, open),
   );
 
 const buildLine = ({ name, address, open }: NonNullable<SettingsSheet["build"]>): UiBox =>

@@ -449,19 +449,20 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-it("opens Settings directly and leaves from the desktop rail", async () => {
+it("keeps Guide and Leave game inside Settings on desktop", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   expect(host.querySelector('[data-place-key="menu"]')).toBeNull();
-  expect(host.querySelector('[data-place-key="leave"]')?.textContent).toBe(words.settings.leaveGame);
+  expect(host.querySelector('[data-place-key="leave"], [data-place-key="guide"]')).toBeNull();
   await pressPlace(wordTable.settingsWord);
   await vi.waitFor(() => expect(surfaceNamed(wordTable.settingsWord)).not.toBeNull());
   expect(surfaceNamed("Menu")).toBeNull();
   const offered = [...surfaceNamed(wordTable.settingsWord)!.querySelectorAll("button")].map(
     ({ textContent }) => textContent,
   );
-  expect(offered).not.toContain(wordTable.settings.leaveGame);
+  expect(offered).toContain(wordTable.settings.leaveGame);
+  expect(surfaceNamed(wordTable.settingsWord)!.querySelector("a")?.textContent).toBe(words.profile.guide);
 });
 
 it("opens the launcher's Settings over the match from the Menu, with Leave game, and closes it", async () => {

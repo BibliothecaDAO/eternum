@@ -125,7 +125,6 @@
   "apps/game/src/ui/features/world/hud/realm-card.tsx": 6,
   "apps/game/src/ui/layouts/world.tsx": 1,
   "apps/game/src/ui/modules/entity-details/realm/realm-details.tsx": 10,
-  "apps/game/src/ui/modules/leave-game-links.tsx": 2,
   "apps/game/src/ui/motion/tick-number.tsx": 1,
   "apps/game/src/ui/shared/components/production-status-badge.tsx": 2,
   "apps/game/src/utils/card-image.ts": 1

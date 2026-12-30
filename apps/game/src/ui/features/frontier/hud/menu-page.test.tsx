@@ -24,16 +24,7 @@ it("opens named menu actions independently of their badges, with their own seman
     onSettings = vi.fn();
   try {
     await act(async () =>
-      root.render(
-        <MenuPage
-          onFeed={onFeed}
-          onShop={onShop}
-          onSettings={onSettings}
-          guide="https://docs.realms.party/frontier/"
-          onExit={() => {}}
-          onClose={() => {}}
-        />,
-      ),
+      root.render(<MenuPage onFeed={onFeed} onShop={onShop} onSettings={onSettings} onClose={() => {}} />),
     );
     for (const [label, name, callback] of [
       [words.events.feed, "chronicles", onFeed],
@@ -50,36 +41,8 @@ it("opens named menu actions independently of their badges, with their own seman
       await act(async () => button.click());
       expect(callback).toHaveBeenCalledTimes(1);
     }
-    for (const gone of ["Production", words.todayWord])
+    for (const gone of ["Production", words.todayWord, words.profile.guide, words.settings.leaveGame])
       expect([...host.querySelectorAll("nav button")].some((button) => button.textContent?.includes(gone))).toBe(false);
-  } finally {
-    await act(async () => root.unmount());
-    host.remove();
-  }
-});
-
-it("opens the Guide, the game's guide on the docs site, in a new tab with the guide's mark", async () => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  try {
-    await act(async () =>
-      root.render(
-        <MenuPage
-          onFeed={() => {}}
-          onSettings={() => {}}
-          guide="https://docs.realms.party/frontier/"
-          onExit={() => {}}
-          onClose={() => {}}
-        />,
-      ),
-    );
-    const link = [...host.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Guide"))!;
-    expect(link.href).toBe("https://docs.realms.party/frontier/");
-    expect(link.target).toBe("_blank");
-    expect(link.rel).toBe("noopener noreferrer");
-    expect(link.textContent).toBe("Guide");
-    expect(link.querySelector("img")?.getAttribute("src")).toBe(iconUrl("guide", 128));
   } finally {
     await act(async () => root.unmount());
     host.remove();
@@ -99,14 +62,7 @@ it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable o
       root.render(
         <div key={key}>
           <PhoneTabBar surface={null} onSurface={() => {}} feedUnread={2} chatUnread={0} />
-          <MenuPage
-            onFeed={() => {}}
-            onSettings={() => {}}
-            events={2}
-            guide="https://docs.realms.party/frontier/"
-            onExit={() => {}}
-            onClose={() => {}}
-          />
+          <MenuPage onFeed={() => {}} onSettings={() => {}} events={2} onClose={() => {}} />
         </div>,
       ),
     );
