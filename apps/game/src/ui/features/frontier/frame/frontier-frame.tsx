@@ -64,7 +64,6 @@ interface FrontierFrameProps {
   pickArmy: ((explorerId: number) => void) | undefined;
   newSteps: number;
   chatUnread: number;
-  feedUnread: number;
   home: NativeRows["Structure"] | null;
   viewing: boolean;
 }
@@ -92,7 +91,7 @@ const WatchedFrame = (props: FrontierFrameProps) => {
 };
 
 const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) => {
-  const { rules, shown, own, surface, openSurface, layers, chatUnread, feedUnread, viewer } = props;
+  const { rules, shown, own, surface, openSurface, layers, chatUnread, viewer } = props;
   const { isMapView } = useQuery();
   const realm = useRealmCardFacts(shown, own);
   const fragments = useFragmentsHeld();
@@ -175,7 +174,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     surface,
     openSurface,
     researchReady: own ? researchReady : undefined,
-    feedUnread,
     chatUnread,
     shop: own !== null,
     newSteps: props.newSteps,

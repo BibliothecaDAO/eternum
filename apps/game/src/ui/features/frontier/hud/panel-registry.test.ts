@@ -52,7 +52,6 @@ const PANEL_SWEEP_REGISTRY = rawRegistry satisfies Record<PanelSweepId, PanelSwe
 const HUD_SURFACE_SWEEP = {
   realm: "realm",
   research: "research",
-  feed: "feed",
   chat: "chat",
   menu: "menu",
   today: "today",
@@ -61,7 +60,7 @@ const HUD_SURFACE_SWEEP = {
   army: "army",
   shop: "shop",
   cart: "cart",
-} as const satisfies Record<HudSurface, PanelSweepId | readonly PanelSweepId[]>;
+} as const satisfies Record<Exclude<HudSurface, "feed">, PanelSweepId | readonly PanelSweepId[]>;
 
 const SELECTION_CARD_SWEEP = {
   transfer: ["transfer"],

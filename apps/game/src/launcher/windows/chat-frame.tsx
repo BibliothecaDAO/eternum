@@ -35,7 +35,6 @@ interface ChatStanding {
   place: "launcher" | "match";
   docked: boolean;
   called: number;
-  channels?: (phone: boolean) => UiNode;
   strip?: (width: number) => UiBox;
 }
 
@@ -44,29 +43,21 @@ export const ChatStand = createContext<ChatStanding>({ place: "launcher", docked
 export const useChatSign = (): string =>
   useContext(ChatStand).place === "match" ? iconUrl("chat") : placePicture("chat");
 
-interface ChatPanel {
-  channels?: ChatStanding["channels"];
+interface ChatContent {
   title: string;
+  name?: string;
   close: () => void;
   tabs?: (phone: boolean) => UiNode;
   talksTo?: UiNode;
-}
-
-interface Conversation extends ChatPanel {
-  feed?: never;
-  name?: string;
   list: (phone: boolean) => UiChildren;
   isEmpty?: boolean;
   latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
   foot: () => UiChildren;
 }
 
-type ChatContent = Conversation | (ChatPanel & { feed: (size: UiPageSize) => UiNode });
-
-export const ChatPlace = ({ content: given, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
-  const { place, docked, channels } = useContext(ChatStand);
-  const content = { ...given, channels };
-  if (!docked) return <StandingWindow window={asked ?? standingChat(content, place)} />;
+export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
+  const { place, docked } = useContext(ChatStand);
+  if (!docked) return <StandingWindow window={asked ?? standingChat(content)} />;
   return (
     <>
       {place === "match" ? <MatchDockedChat content={content} /> : <LauncherDockedChat content={content} />}
@@ -150,16 +141,13 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   return null;
 };
 
-const standingChat = (content: ChatContent, place: ChatStanding["place"]): SmallWindow => ({
+const standingChat = (content: ChatContent): SmallWindow => ({
   close: content.close,
-  onPhoneBar: place === "launcher" || Boolean(content.channels),
+  onPhoneBar: true,
   dialog: ({ width, height, phone }) =>
     chatPanel(content, {
       width: width - AT_THE_FOOT.width,
-      height: Math.min(
-        place === "launcher" || content.channels ? AT_THE_FOOT.most : Infinity,
-        height - AT_THE_FOOT.height,
-      ),
+      height: Math.min(AT_THE_FOOT.most, height - AT_THE_FOOT.height),
       phone,
     }),
 });
@@ -169,8 +157,7 @@ const chatPanel = (
   { width, height, phone }: UiPageSize,
   { inPlaceOfClose }: { inPlaceOfClose?: UiNode | false } = {},
 ): UiBox => {
-  const { title, close, channels, feed } = content;
-  const tabs = channels ?? content.tabs;
+  const { title, close, tabs } = content;
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
   return chatFrame({
     phone,
@@ -179,17 +166,15 @@ const chatPanel = (
     closing,
     width,
     height,
-    attributes: feed ? { "data-feed-pane": "" } : { "data-chat-pane": "" },
-    body: (inside) => [feed ? feed({ ...inside, phone }) : chatBody(content, { ...inside, phone })],
+    attributes: { "data-chat-pane": "" },
+    body: (inside) => [chatBody(content, { ...inside, phone })],
   });
 };
 
 const chatBody = (
-  { title, name = title, talksTo, list, isEmpty = false, latest, foot, channels, tabs }: Conversation,
+  { title, name = title, talksTo, list, isEmpty = false, latest, foot }: ChatContent,
   { width, height, phone }: UiPageSize,
 ): UiBox => {
-  const rooms = channels && tabs?.(phone);
-  if (rooms) height -= heightWithin(rooms, width) + GAP;
   const footMost = height - GAP - (talksTo ? heightWithin(talksTo, width) + GAP : 0);
   const lines = column(list(phone), {
     gap: GAP,
@@ -199,7 +184,7 @@ const chatBody = (
     element: { tag: "ul", label: name },
   });
   const below = column(foot(), { gap: GAP, maxHeight: footMost });
-  return column([rooms, column([talksTo, lines, below], { gap: GAP, maxHeight: height })], { gap: GAP });
+  return column([talksTo, lines, below], { gap: GAP, maxHeight: height });
 };
 
 export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): ((phone: boolean) => UiBox) => {

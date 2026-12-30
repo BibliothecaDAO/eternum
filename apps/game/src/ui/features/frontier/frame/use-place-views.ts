@@ -3,7 +3,7 @@ import { formatAmount } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import type { HudSurface } from "../hud/frontier-nav";
-import { channelBadge, chatAndFeed, useHudPlaces } from "../hud/hud-places";
+import { useHudPlaces } from "../hud/hud-places";
 import { achievementBadge } from "../achievements/new-steps";
 import { menuPage, type MenuTile } from "./menu-page";
 
@@ -22,24 +22,14 @@ interface PlacesInput {
   surface: HudSurface | null;
   openSurface: (surface: HudSurface | null) => void;
   researchReady?: boolean;
-  feedUnread: number;
   chatUnread: number;
   shop: boolean;
   newSteps: number;
   remind: boolean;
 }
 
-const useEntries = ({
-  surface,
-  openSurface,
-  researchReady,
-  feedUnread,
-  chatUnread,
-  shop,
-  newSteps,
-  remind,
-}: PlacesInput) => {
-  const places = useHudPlaces({ researchReady, feedUnread, chatUnread, chatOpen: surface === "chat" });
+const useEntries = ({ surface, openSurface, researchReady, chatUnread, shop, newSteps, remind }: PlacesInput) => {
+  const places = useHudPlaces({ researchReady, chatUnread, chatOpen: surface === "chat" });
   const opens = (key: HudSurface) => () => openSurface(surface === key ? null : key);
   const tiles = places.flatMap(({ key, label, count, countLabel = label }): MenuTile[] =>
     key === "chat" || key === "feed"
@@ -71,17 +61,15 @@ const useEntries = ({
 
 export const usePlaceViews = (input: PlacesInput) => {
   const { tiles, chat, opens } = useEntries(input);
-  const { surface, desktop, openSurface } = input;
-  const expanded = surface === "chat" || surface === "feed";
-  const badge = channelBadge(chat.count ?? 0, input.feedUnread);
+  const { surface, desktop } = input;
   const chatView: PlaceView = {
     key: "chat",
-    label: chatAndFeed(),
+    label: chat.label,
     spoken: chat.ariaLabel,
     current: false,
-    expanded,
-    press: () => openSurface(expanded ? null : "chat"),
-    count: badge && { value: badge.word, label: badge.label },
+    expanded: surface === "chat",
+    press: opens("chat"),
+    count: chat.count === undefined ? undefined : { value: formatAmount(chat.count), label: chat.countLabel },
   };
   const places: PlaceView[] = [];
   if (desktop) {

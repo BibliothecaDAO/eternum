@@ -27,7 +27,6 @@ import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
-import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { type HudSurface } from "./hud/frontier-nav";
 import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
@@ -144,10 +143,9 @@ function FrontierHudBodyView({
   const desktop = navForm === "desktop";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   const deploying = useUIStore((state) => state.leftNavigationView === LeftView.MilitaryView);
-  const [chatBeside, setChatBeside] = useState<"chat" | "feed" | null>(null);
-  const channel = desktop ? chatBeside : surface === "chat" || surface === "feed" ? surface : null;
-  const chooseChannel = desktop ? setChatBeside : setSurface;
-  const feedUnread = useUnreadImportantCount(channel === "feed");
+  const [chatBeside, setChatBeside] = useState(false);
+  const chatOpen = desktop ? chatBeside : surface === "chat";
+  const turnChat = (open: boolean) => (desktop ? setChatBeside(open) : setSurface(open ? "chat" : null));
   const setDetailsOpen = useUIStore((state) => state.setDetailsOpen);
   const detailsOpen = (desktop || isRealmView) && (surface !== null || showsCard);
   useEffect(() => {
@@ -274,7 +272,6 @@ function FrontierHudBodyView({
       openArmy={visit ? undefined : armyPanel.open}
       pickArmy={pickArmy}
       chatUnread={unreadChat}
-      feedUnread={feedUnread}
       home={realm}
       viewing={spectating && !isPlayingVisitor}
     />
@@ -288,11 +285,7 @@ function FrontierHudBodyView({
         {todayCard}
         {openingNotice}
         {sheets}
-        <MatchChat
-          open={channel !== null}
-          onOpenChange={(open) => chooseChannel(open ? "chat" : null)}
-          feed={{ showing: channel === "feed", unread: feedUnread, chatUnread: unreadChat, choose: chooseChannel }}
-        />
+        <MatchChat open={chatOpen} onOpenChange={turnChat} />
       </ShopOpener.Provider>
     </BaneDayProvider>
   );

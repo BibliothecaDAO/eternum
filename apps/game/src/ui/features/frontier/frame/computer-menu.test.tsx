@@ -14,7 +14,6 @@ import { placeDoors } from "./places";
 import { usePlaceViews } from "./use-place-views";
 
 interface Waiting {
-  feedUnread: number;
   newSteps: number;
   remind: boolean;
 }
@@ -61,8 +60,8 @@ const drawMenuWith = (waiting: Waiting, owner = true) => {
   return { surface, place, row, has, figure, opened };
 };
 
-it("leaves Feed with Chat and shows new steps and reminder badges on the pennants", () => {
-  const { place, row, has } = drawMenuWith({ feedUnread: 2, newSteps: 3, remind: true });
+it("omits Feed and shows new steps and reminder badges on the pennants", () => {
+  const { place, row, has } = drawMenuWith({ newSteps: 3, remind: true });
   expect(has(place, words.menu)).toBe(false);
   expect(row(words.events.feed)).toBeNull();
   expect(row(words.achievements.title)).toBeNull();
@@ -71,20 +70,20 @@ it("leaves Feed with Chat and shows new steps and reminder badges on the pennant
 });
 
 it.each([true, false])("counts one on Settings for the reminder alone: %s", (remind) => {
-  const { row, figure } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind });
+  const { row, figure } = drawMenuWith({ newSteps: 0, remind });
 
   expect(figure(row(words.settingsWord), words.alertSettings.reminder)).toBe(remind ? "1" : undefined);
 });
 
 it("opens the Season from its own button and leaves it out of Menu", () => {
-  const { place, opened } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false });
+  const { place, opened } = drawMenuWith({ newSteps: 0, remind: false });
   expect(place.querySelectorAll('[data-place-key="season"]')).toHaveLength(1);
   place.querySelector<HTMLButtonElement>('[data-place-key="season"]')!.click();
   expect(opened).toEqual(["season"]);
 });
 
 it("keeps Settings as the last spectator shortcut", () => {
-  const { surface } = drawMenuWith({ feedUnread: 0, newSteps: 0, remind: false }, false);
+  const { surface } = drawMenuWith({ newSteps: 0, remind: false }, false);
   expect([...surface.querySelectorAll("[data-place-key]")].map((tile) => tile.getAttribute("aria-label"))).toEqual([
     words.seasonWord,
     words.settingsWord,

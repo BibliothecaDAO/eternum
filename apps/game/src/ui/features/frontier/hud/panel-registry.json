@@ -260,14 +260,6 @@
       "target": "Menu"
     }
   },
-  "feed": {
-    "label": "Feed",
-    "category": "hud-surface",
-    "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet][aria-label='Feed']",
-    "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Feed" },
-    "dev": { "action": "open-place", "target": "Feed" }
-  },
   "today": {
     "label": "Today",
     "category": "hud-surface",

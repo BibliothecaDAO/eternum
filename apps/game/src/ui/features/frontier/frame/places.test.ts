@@ -52,7 +52,6 @@ const navigation = (desktop: boolean, openSurface: (key: string | null) => void)
       surface: null,
       researchReady: false,
       shop: true,
-      feedUnread: 12,
       chatUnread: 3,
       newSteps: 0,
       remind: false,
@@ -112,7 +111,7 @@ it.each([360, 390, 430])("opens Realm, Surface, Chat and Menu in order across %i
   buttons.forEach((button) => button.click());
   expect(pressed).toEqual(["realm", "layer", "chat", "menu"]);
   expect(drawn.surface.querySelector("[data-place-pill]")?.getAttribute("aria-expanded")).toBe("false");
-  expect(drawn.surface.querySelector(`[aria-label="${words.unreadUpdates(15)}"]`)?.textContent).toBe("15");
+  expect(drawn.surface.querySelector(`[aria-label="${words.unreadChatMessages(3)}"]`)?.textContent).toBe("3");
 });
 
 it("keeps all computer shortcuts in two pairs around Day", () => {

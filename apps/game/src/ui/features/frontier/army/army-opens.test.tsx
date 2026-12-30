@@ -7,7 +7,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { loadOpening, skipTutorial } from "../opening/opening-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
-import { openFeed } from "@/testing/frontier/drawn-sheet";
 import { openMatchPage, sizeMatchPage } from "@/testing/match-page";
 import { words } from "@/ui/design-system/kit/words";
 import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
@@ -241,11 +240,6 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
       [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')].find(
         (button) => button.getAttribute("aria-label") === name || button.textContent?.endsWith(name),
       );
-    if (word === words.events.feed) {
-      await openFeed(host);
-      expect(host.querySelector("[data-feed-pane]")).not.toBeNull();
-      return;
-    }
     const direct = placeNamed(word);
     await act(async () => (direct ?? placeNamed(words.menu)!).click());
     if (direct) return;
@@ -256,7 +250,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
   const openPage = () => host.querySelector("[data-page], [data-kit-sheet]");
   const openSheet = () => host.querySelector("[data-kit-sheet]");
 
-  it.each([words.research, words.events.feed, words.chatWord])(
+  it.each([words.research, words.chatWord])(
     "puts %s's page away for an army picked on the map behind it, so the action row answers the pick",
     async (word) => {
       await renderHud();
