@@ -8,6 +8,7 @@ import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
 import { MID_REALM } from "../research/progression-fixture";
 import { readResearchTree } from "../research/research-tree";
+import { collectionCount } from "../building/pet-collection";
 import { CastleView } from "./castle-view";
 
 const side = { level: 1, art: "realm-1", plots: 18, wheatStore: 1, laborStore: 1, slots: 4, maxArmySize: 1 } as const;
@@ -41,11 +42,12 @@ it("names each of the castle's lore cards on the card itself, and opens the one 
   host.remove();
 });
 
-it("explains when a full store would still fall short", () => {
+it("opens the collection beside the levels even when a full store would fall short", () => {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   const amount = 3000;
+  const clearing = { count: collectionCount(1n), open: vi.fn() };
 
   act(() =>
     root.render(
@@ -53,6 +55,7 @@ it("explains when a full store would still fall short", () => {
         <DrawnSheet />
         <CastleView
           now={side}
+          clearing={clearing}
           laborRate="+1/min"
           lore={[]}
           onLore={vi.fn()}
@@ -68,6 +71,13 @@ it("explains when a full store would still fall short", () => {
       </>,
     ),
   );
+  const collection = host.querySelector<HTMLButtonElement>(
+    `[data-compare-head] button[aria-label="${words.clearing.name}"]`,
+  )!;
+  expect(collection.getAttribute("aria-description")).toBe(clearing.count);
+  expect(collection.textContent).toContain(clearing.count);
+  act(() => collection.click());
+  expect(clearing.open).toHaveBeenCalledOnce();
   expect(host.textContent).toContain(words.needsOverLimit(formatCharge(amount), words.labor, "1"));
   act(() => root.unmount());
   host.remove();
