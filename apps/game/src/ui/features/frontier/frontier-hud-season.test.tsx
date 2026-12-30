@@ -592,6 +592,23 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     await openWhy("barracks");
     expect(document.querySelector('[data-tutorial-dock="barracks"]')?.textContent).toContain(`${expectedRate} Knights`);
 
+    const pressInTracker = async (label: string) => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>("[data-tracker] button")].find(
+        (candidate) => candidate.textContent === label,
+      );
+      expect(button).toBeDefined();
+      await act(async () => button!.click());
+    };
+    await pressInTracker(wordTable.opening.skipTutorial);
+    await pressInTracker(wordTable.opening.skipTutorial);
+    expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+    const paused = document.querySelector<HTMLButtonElement>('[data-tracker-tutorial][aria-expanded="false"]')!;
+    expect(paused.textContent).toContain(wordTable.opening.resume);
+    await act(async () => paused.click());
+    await pressInTracker(wordTable.opening.resume);
+    await shownIn('[data-tutorial-dock="barracks"] [data-tutorial-action]');
+    expect(overview()).toBeUndefined();
+
     resetMemory();
     localStorage.clear();
     await act(async () => {

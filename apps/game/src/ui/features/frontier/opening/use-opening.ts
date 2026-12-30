@@ -72,6 +72,7 @@ import {
   commitTutorialStep,
   flush,
   reachMoments,
+  resumeTutorial,
   seeLine,
   skipTutorial,
   useOpeningStore,
@@ -113,6 +114,7 @@ export function useOpening(
   dismiss: () => void;
   skipAll: () => void;
   start: (() => void) | undefined;
+  resume: (() => void) | undefined;
   offerDue: boolean;
   lessonOwed: boolean;
 } {
@@ -180,9 +182,11 @@ export function useOpening(
     else void seeLine(lineCloses);
   }, [lineCloses, lineStatus]);
 
+  const visible = !isPromptOpen && openedSurface !== "today";
   return {
     opened: parts,
-    line: isPromptOpen || openedSurface === "today" ? null : line,
+    line: visible ? line : null,
+    resume: visible && canEvaluate && lessonHistory.has(TUTORIAL_SKIPPED) ? resumeTutorial : undefined,
     dismiss,
     skipAll,
     start: started || storeState.resumed ? undefined : start,

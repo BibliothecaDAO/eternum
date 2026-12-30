@@ -77,7 +77,7 @@ export const FrontierHud = (props: FrontierHudProps) => {
   const visit = useRealmVisit();
   const watching = useUIStore(isWatching);
   const [openedSurface, setOpenedSurface] = useState<HudSurface | null>(null);
-  const { opened, line, dismiss, skipAll, start, offerDue, lessonOwed } = useOpening(
+  const { opened, line, dismiss, skipAll, start, resume, offerDue, lessonOwed } = useOpening(
     props.rules,
     visit || watching ? null : realm,
     openedSurface,
@@ -85,8 +85,8 @@ export const FrontierHud = (props: FrontierHudProps) => {
   useMarkMapLesson(line);
   const offer = useSiteAlertOffer(offerDue);
   const opening = useMemo(
-    () => ({ line, offer, dismiss, skipAll, start, lessonOwed }),
-    [line, offer, dismiss, skipAll, start, lessonOwed],
+    () => ({ line, offer, dismiss, skipAll, start, resume, lessonOwed }),
+    [line, offer, dismiss, skipAll, start, resume, lessonOwed],
   );
   return (
     <OpeningProvider opened={opened}>
@@ -103,7 +103,7 @@ function FrontierHudBodyView({
   opening,
   onSurfaceChange,
 }: FrontierHudProps & {
-  opening: Pick<ReturnType<typeof useOpening>, "line" | "dismiss" | "skipAll" | "start" | "lessonOwed"> & {
+  opening: Pick<ReturnType<typeof useOpening>, "line" | "dismiss" | "skipAll" | "start" | "resume" | "lessonOwed"> & {
     offer: ReturnType<typeof useSiteAlertOffer>;
   };
   onSurfaceChange: (surface: HudSurface | null) => void;
@@ -200,6 +200,7 @@ function FrontierHudBodyView({
     !isPlacing &&
     !(navForm === "phone" && (surface === "today" || surface === "realm")) && (
       <OpeningNotice
+        resume={opening.resume}
         lesson={
           lesson
             ? {
