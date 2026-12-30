@@ -125,18 +125,6 @@
       }
       /* brand: end */
 
-      @property --boot-shown {
-        syntax: "<number>";
-        inherits: true;
-        initial-value: 0;
-      }
-
-      @property --boot-percent {
-        syntax: "<integer>";
-        inherits: true;
-        initial-value: 0;
-      }
-
       body {
         --mist-sky:
           radial-gradient(ellipse at 50% 50%, var(--boot-dusk) 8%, transparent 52%),
@@ -165,8 +153,6 @@
       }
 
       .boot-shell__seal {
-        --boot-shown: var(--boot-share);
-        transition: --boot-shown 250ms ease-out;
         width: min(46dvh, 77vw, 500px);
         aspect-ratio: 1;
         position: absolute;
@@ -234,11 +220,11 @@
         );
       }
       #boot-progress {
-        stroke-dashoffset: calc(100 - 100 * var(--boot-shown));
+        stroke-dashoffset: calc(100 - 100 * var(--boot-share));
         filter: drop-shadow(0 0 4px var(--boot-glow));
       }
       #boot-spark {
-        transform: rotate(calc(-155deg + 310deg * var(--boot-shown)));
+        transform: rotate(calc(-155deg + 310deg * var(--boot-share)));
         filter: drop-shadow(0 0 3px var(--boot-spark)) drop-shadow(0 0 9px var(--boot-fire));
       }
       .boot-shell__count {
@@ -278,9 +264,7 @@
       }
 
       .boot-shell__count::after {
-        --boot-percent: calc(var(--boot-shown) * 100);
-        counter-reset: percent var(--boot-percent);
-        content: counter(percent) "%";
+        content: attr(aria-valuenow) "%";
       }
 
       @media (max-height: 500px) {
@@ -302,11 +286,6 @@
           100% {
             transform: translateX(0);
           }
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .boot-shell__seal {
-          transition: none;
         }
       }
       #boot-shell p {
