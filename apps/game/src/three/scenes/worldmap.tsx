@@ -2944,6 +2944,10 @@ export default class WorldmapScene extends WarpTravel {
     if (this.queuesNextOrder(selectedEntityId, hexCoords)) return true;
     const key = ActionPaths.posKey(hexCoords, true);
     const path = actionPaths.get(key);
+    if (!path && !this.orderRefusals.has(key) && this.selectedArmyId() !== null && this.isBareGround(hexCoords)) {
+      this.clearEntitySelection();
+      return true;
+    }
     const { army, structure } = this.getHexagonEntity(hexCoords);
     const otherArmy = this.isFrontierHud() && army !== undefined && !isAddressEqualToAccount(army.owner);
     const pinned = getLiveWorldmapEntityActions().hoveredHex;
@@ -2961,7 +2965,7 @@ export default class WorldmapScene extends WarpTravel {
       hud: this.hudCarriesOrderVerb()
         ? {
             pinned: pinned?.col === hexCoords.col && pinned.row === hexCoords.row,
-            refused: this.orderRefusals.has(key) || this.isDarkBeyondReach(hexCoords),
+            refused: this.orderRefusals.has(key),
           }
         : undefined,
     });
@@ -2969,8 +2973,6 @@ export default class WorldmapScene extends WarpTravel {
       this.actAtHex(hexCoords);
     } else if (order === "why") {
       this.showTileFacts(hexCoords);
-      if (this.isDarkBeyondReach(hexCoords))
-        this.sayRefusalTo(this.selectedArmyId(), hexCoords, () => words.orderRefusal[BEYOND_REACH.reason]);
       return true;
     } else if (order === "pin" && !this.hudCarriesOrderVerb()) {
       this.openOrderPreview(hexCoords);
@@ -3019,13 +3021,6 @@ export default class WorldmapScene extends WarpTravel {
     return BEYOND_REACH;
   }
 
-  private isDarkBeyondReach(hexCoords: HexPosition): boolean {
-    const { army, structure } = this.getHexagonEntity(hexCoords);
-    if (army || structure) return false;
-    const isExplored = this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true;
-    return !isExplored && this.refusalOf(hexCoords) === BEYOND_REACH;
-  }
-
   /** The attack the rules refused for stamina, as they would have drawn it: from the army's tile to the target's. */
   private attackPathTo(hexCoords: HexPosition, armyId: ID): ActionPath[] | undefined {
     const from = this.worldSpatialProjection.getArmy(armyId)?.hexCoords;
@@ -3054,14 +3049,11 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private sayRefusalTo(armyId: ID | null, hexCoords: HexPosition, reasonNow: () => string | null): void {
-    this.pointerOrderTip.sayRefusal(hexCoords, () => (this.selectedArmyId() === armyId ? reasonNow() : null));
-  }
-
   private sayWhyRefused(hexCoords: HexPosition): void {
     const armyId = this.selectedArmyId();
     if (armyId === null) return;
-    this.sayRefusalTo(armyId, hexCoords, () => {
+    this.pointerOrderTip.sayRefusal(hexCoords, () => {
+      if (this.selectedArmyId() !== armyId) return null;
       const refusal = this.refusalOf(hexCoords);
       const why = refusal && this.nameOrderAt(hexCoords, refusal);
       return why ? rankedText(why.line) : null;

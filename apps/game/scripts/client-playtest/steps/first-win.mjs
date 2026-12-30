@@ -87,23 +87,31 @@ async function tapADarkTileTooFar({ browser, extraScreenshot }) {
   const army = selectedArmy(browser);
   const at = army && armyOnScreen(browser, army.id);
   if (!at) return { army };
-  const taps = [];
-  for (const [dx, dy] of TWO_TILES_AWAY) {
-    const offset = [at[0] + dx, at[1] + dy];
-    if (!isOnTheMap(browser, offset)) continue;
-    if (onADesktop()) browser.rightClick(offset);
-    else browser.tap(offset);
-    const line = await readUntil(() => browser.read(REFUSAL_SAID), Boolean, 1_500);
-    taps.push({ offset, line, kept: selectedArmy(browser)?.id === army.id });
-    if (line) break;
-  }
-  return { army, taps, shown: extraScreenshot("too-far") };
+  const offset = TWO_TILES_AWAY.map(([dx, dy]) => [at[0] + dx, at[1] + dy]).find((point) => isOnTheMap(browser, point));
+  if (!offset) return { army };
+  const before = browser.read(LAB_CHAIN_LENGTH);
+  if (onADesktop()) browser.rightClick(offset);
+  else browser.tap(offset);
+  const selected = await readUntil(
+    () => selectedArmy(browser),
+    (army) => army === null,
+    QUIET_MS,
+  );
+  const line = browser.read(REFUSAL_SAID);
+  return {
+    army,
+    offset,
+    selected,
+    line,
+    sent: browser.read(LAB_CHAIN_LENGTH) - before,
+    shown: extraScreenshot("too-far"),
+  };
 }
 
-const armyKeptAndToldWhy = ({ played }) =>
-  played.taps?.at(-1)?.line && played.taps.every(({ kept }) => kept)
+const armyReleased = ({ played }) =>
+  played.army && played.selected === null && !played.line && played.sent === 0
     ? completed(played)
-    : failed("a dark tile out of reach must say it is too far and keep the army picked", played);
+    : failed("a distant tile must deselect the army silently without issuing an order", played);
 
 async function litExplores(browser) {
   if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
@@ -317,7 +325,7 @@ const FIRST_WIN_STEPS = [
     verify: ({ played }) =>
       played.armies?.length === 1 ? completed(played) : failed("the first army must be deployed", played),
   },
-  { name: "too-far", play: tapADarkTileTooFar, watchMs: 0, verify: armyKeptAndToldWhy },
+  { name: "too-far", play: tapADarkTileTooFar, watchMs: 0, verify: armyReleased },
   { name: "explore", play: exploreTheLitTiles, watchMs: 0, verify: enemyFoundNearHome },
   { name: "attack", play: attackUntilWon, watchMs: 0, verify: wonWithItsReward },
   { name: "next", play: whatComesNext, watchMs: 0, verify: tutorialRestsAfterTheWin },

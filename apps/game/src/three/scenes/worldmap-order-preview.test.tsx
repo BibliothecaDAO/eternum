@@ -668,30 +668,21 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     ["Frontier", true],
     ["Blitz", false],
   ])("in %s, a tile far beyond the army's routes, which the rules said nothing of", (_, frontier) => {
-    it("a right-click on revealed land says it is too far", () => {
-      screen(true);
-      const { scene, sent, selections, cleared, said } = lowStaminaMap(frontier);
-      (scene as unknown as { exploredTiles: Map<number, Set<number>> }).exploredTiles.set(FAR.col, new Set([FAR.row]));
+    it.each(["land", "fog"])("lets go silently on distant %s by mouse or touch", (ground) => {
+      for (const desktop of [true, false]) {
+        screen(desktop);
+        const { scene, sent, selections, cleared, said } = lowStaminaMap(frontier);
+        if (ground === "land")
+          (scene as unknown as { exploredTiles: Map<number, Set<number>> }).exploredTiles.set(
+            FAR.col,
+            new Set([FAR.row]),
+          );
 
-      scene.onHexagonRightClick(rightClick(), FAR);
+        if (desktop) scene.onHexagonRightClick(rightClick(), FAR);
+        else scene.onHexagonClick(FAR);
 
-      expect([drawnSurface(), said]).toEqual([null, [wordTable.orderRefusal["too-far"]]]);
-      expect([sent, selections, cleared, useUIStore.getState().entityActions.selectedEntityId]).toEqual([
-        [],
-        [],
-        [],
-        ARMY,
-      ]);
-    });
-
-    it("a right-click in the fog says it is too far", () => {
-      screen(true);
-      const { scene, sent, cleared, said } = lowStaminaMap(frontier);
-
-      scene.onHexagonRightClick(rightClick(), FAR);
-
-      expect([drawnSurface(), said]).toEqual([null, [wordTable.orderRefusal["too-far"]]]);
-      expect([sent, cleared]).toEqual([[], []]);
+        expect([drawnSurface(), said, sent, selections, cleared]).toEqual([null, [], [], [], [1]]);
+      }
     });
 
     it("a left-click there lets the army go and opens nothing", () => {
@@ -1028,7 +1019,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
         "your realm beside": "its order runs",
         "enemy army": "its order runs",
         "bare ground in reach": "its order runs",
-        "bare ground far": wordTable.orderRefusal["too-far"],
+        "bare ground far": "let go",
       },
       realm: { ...none, "your realm beside": "realm menu" },
     });
@@ -1042,7 +1033,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
         ...selects,
         "enemy army": "attack card",
         "bare ground in reach": "order pinned",
-        "bare ground far": `its facts, ${wordTable.orderRefusal["too-far"]}`,
+        "bare ground far": "let go",
       },
       realm: { ...selects, ...elsewhere },
     });
