@@ -161,7 +161,7 @@ const burstOf = (look: HudLook, { name, won, opensPost, pageWidth, passedMs }: B
     }),
     element: {
       tag: "div",
-      label: `${words.fightResult.victory}: ${name} ${words.fightResult.cleared}`,
+      label: `${words.fightResult.victory}: ${words.siteCleared.cleared(name)}`,
       attributes: { role: "status", "data-victory-burst": "" },
     },
   };

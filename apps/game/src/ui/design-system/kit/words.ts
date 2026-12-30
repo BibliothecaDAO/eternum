@@ -986,7 +986,6 @@ function makeWords() {
   } as const;
   const FIGHT_RESULT = {
     victory: message("kit.FIGHT_RESULT.victory"),
-    cleared: message("kit.FIGHT_RESULT.cleared"),
   } as const;
   const fightLost = (lost: string, share: string) => message("kit.fightLost", { lost, share });
   const NONE_LOST = message("kit.NONE_LOST");
@@ -2334,7 +2333,6 @@ function makeWords() {
     newMessages: message("kit.CHAT.newMessages"),
     messages: message("kit.CHAT.messages"),
     noMessages: message("kit.CHAT.noMessages"),
-    unread: message("kit.CHAT.unread"),
     reply: message("kit.CHAT.reply"),
     cancelReply: message("kit.CHAT.cancelReply"),
     leavingRealms: message("kit.CHAT.leavingRealms"),
