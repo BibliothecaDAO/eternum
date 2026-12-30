@@ -1,6 +1,7 @@
 import { faultInThePicture } from "../drawn-place.mjs";
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
+  aspectName,
   ASPECT_KNIGHT_SKINS,
   GIFT_ARCHER_SKIN,
   sharedWords,
@@ -272,7 +273,7 @@ export const ASPECT_SETTLE_INVITED_STEPS = [
       const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
       const invited = browser.read(`JSON.stringify(document.body.textContent.includes(${JSON.stringify(INVITED_BY)}))`);
       extraScreenshot("invited-aspect-step");
-      const order = await chooseAspect(browser, "Luminary");
+      const order = await chooseAspect(browser, aspectName(2));
       const settles = await readUntil(
         () => browser.read(ASPECT_SETTLES),
         (signed) => signed.length > 0,
@@ -286,8 +287,7 @@ export const ASPECT_SETTLE_INVITED_STEPS = [
       return { choices, invited, order, settles, founded };
     },
     verify: ({ played }) =>
-      JSON.stringify(played.choices.map(({ name }) => name)) ===
-        JSON.stringify(["Luminary", "Prowess", "Havoc", "Insight"]) &&
+      JSON.stringify(played.choices.map(({ name }) => name)) === JSON.stringify([2, 1, 3, 4].map(aspectName)) &&
       played.invited &&
       JSON.stringify(played.settles) === JSON.stringify([["1", "0", played.order.order]]) &&
       JSON.stringify(played.founded) === JSON.stringify([2])

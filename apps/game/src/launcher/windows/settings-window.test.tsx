@@ -272,9 +272,9 @@ it.each([
   page = await openWindowInTestPage(<SettingsWindow onClose={onClose} />, "/", width, false, height);
   await page.press(words.settings.language);
   try {
-    for (const code of nonEmpty(languages)) {
+    for (const code of nonEmpty([...languages.slice(1), languages[0]!])) {
       const name = LANGUAGE_NAMES[code];
-      expect(page.button(name)?.disabled).toBe(false);
+      expect(page.button(name)?.disabled, name).toBe(false);
       await page.press(name);
       await settled(() => expect(document.documentElement.lang).toBe(code));
       expect(page.title()).toBe(words.profile.settings);
@@ -284,7 +284,9 @@ it.each([
         Array.from(page.dialog()!.querySelectorAll("[data-cut-words]"), (node) => node.textContent),
         code,
       ).toEqual([]);
-      const bounds = stoodAt(page.button(name)!);
+      const bounds = stoodAt(
+        [...page.dialog()!.querySelectorAll("button")].find((button) => button.textContent?.trim() === name)!,
+      );
       expect(bounds.left).toBeGreaterThanOrEqual(0);
       expect(bounds.right).toBeLessThanOrEqual(width);
     }

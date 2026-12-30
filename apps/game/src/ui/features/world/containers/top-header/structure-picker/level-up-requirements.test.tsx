@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { ResourcesIds } from "@bibliothecadao/types";
+import { message, ResourcesIds } from "@bibliothecadao/types";
 import type { RealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
 
 vi.mock("@/ui/modules/entity-details/realm/castle-level", () => ({
@@ -45,7 +45,7 @@ it("lists each cost as what the realm holds against what it needs", () => {
       })}
     />,
   );
-  expect(html).toContain("Need resources");
+  expect(html).toContain(message("notice.needResources"));
   expect(html).toMatch(/1,200 \/\s*2,400/);
   expect(html).not.toContain("Nothing to pay");
 });

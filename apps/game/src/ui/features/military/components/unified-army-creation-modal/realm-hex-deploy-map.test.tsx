@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { BiomeType, BiomeTypeToId, Direction, getNeighborHexes } from "@bibliothecadao/types";
+import { message, BiomeType, BiomeTypeToId, Direction, getNeighborHexes } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -96,6 +96,6 @@ it("draws only the realm and the six tiles an army can deploy onto, each named b
 it("says there is no adjacent tile when none of the six is free", () => {
   const { host, done } = draw(ring(() => false));
   expect(host.querySelector("svg")).toBeNull();
-  expect(host.textContent).toContain("No adjacent tiles");
+  expect(host.textContent).toContain(message("notice.noAdjacent"));
   done();
 });

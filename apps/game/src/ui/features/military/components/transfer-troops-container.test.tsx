@@ -8,7 +8,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, getDefendingGuards, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { message, GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
@@ -171,10 +171,10 @@ describe("reinforcing a structure from an adjacent army", () => {
       view.wall(sharedWords.guardSlotNames[guard.slot as GuardSlot]),
     );
     expect(fought.map((wall) => /Hit \w+/.exec(wall!)?.[0])).toEqual([
-      "Hit first",
-      "Hit second",
-      "Hit third",
-      "Hit last",
+      message("notice.hitFirst"),
+      message("notice.hitSecond"),
+      message("notice.hitThird"),
+      message("notice.hitLast"),
     ]);
     view.unmount();
   });

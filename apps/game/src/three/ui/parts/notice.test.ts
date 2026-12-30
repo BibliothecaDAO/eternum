@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
@@ -31,7 +32,7 @@ afterEach(() => {
 it("says its title, then its line", () => {
   show(notice({ tint: "muted", title: "Under attack", line: "Altar of the Traveller" }));
   expect([...surface.querySelectorAll("[role=status] *")].map((each) => each.textContent).filter(Boolean)).toEqual(
-    expect.arrayContaining(["Under attack", "Altar of the Traveller"]),
+    expect.arrayContaining(["Under attack", message("deepSite.travellerAltar")]),
   );
 });
 

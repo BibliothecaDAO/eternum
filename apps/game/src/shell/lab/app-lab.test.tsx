@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -116,7 +117,7 @@ it.each([
   ["connect/start-no-codes", wordTable.signIn.noCodesToday(["discord", "google"])],
   ["connect/opening", "Opening Discord…"],
   ["connect/code", LAB_SIGN_IN_EMAIL],
-  ["connect/code-refused", "Too many tries. Request a new code."],
+  ["connect/code-refused", message("identity.TOO_MANY_ATTEMPTS")],
   ["connect/code-busy", wordTable.signIn.networkBusy],
   ["connect/handoff-busy", wordTable.signIn.networkBusy],
   ["connect/handoff", wordTable.signIn.handoff("google")],

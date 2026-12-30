@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
@@ -18,8 +19,8 @@ describe("getTroopTransferBlockReason", () => {
 
   it.each([
     ["owner", 1n, null],
-    ["ally", 2n, "Cannot reinforce: different owners"],
-    ["stranger", 3n, "Cannot reinforce: different owners"],
+    ["ally", 2n, message("notice.differentOwners")],
+    ["stranger", 3n, message("notice.differentOwners")],
   ])("checks target ownership for a %s reinforcement", (_relation, targetOwner, expected) => {
     expect(
       getTroopTransferBlockReason({
@@ -52,7 +53,7 @@ describe("getTroopTransferBlockReason", () => {
         guardSlot: BALANCE_TRANSFER_SLOT,
       });
     expect(balanceTransfer(303)).toBeNull();
-    expect(balanceTransfer(404)).toBe("Not this structure's army");
+    expect(balanceTransfer(404)).toBe(message("notice.wrongArmy"));
   });
 });
 

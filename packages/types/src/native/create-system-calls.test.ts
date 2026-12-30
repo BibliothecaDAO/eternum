@@ -1,3 +1,4 @@
+import { message } from "../words/language";
 import { describe, expect, it, vi } from "vitest";
 
 import { ActionRefusedError, createSystemCalls, wasReported } from "./create-system-calls";
@@ -16,7 +17,7 @@ describe("a system call", () => {
     const { provider, onError, calls } = systemCallsWith({ now: "Starts in 4m 00s" });
     const send = calls.burn_resource_for_resource_production({ signer } as never);
     await expect(send).rejects.toBeInstanceOf(ActionRefusedError);
-    await expect(send).rejects.toThrow("Starts in 4m 00s");
+    await expect(send).rejects.toThrow(message("notice.startsIn", { time: "4m 00s" }));
     expect(provider.burn_resource_for_resource_production).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
   });

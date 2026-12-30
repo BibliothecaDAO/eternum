@@ -1,7 +1,7 @@
 import { act, type ReactNode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { troopName, TroopType } from "@bibliothecadao/types";
+import { message, troopName, TroopType } from "@bibliothecadao/types";
 
 import { COMPACT_HUD_MEDIA_QUERY } from "@/hooks/helpers/use-compact-hud";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -33,7 +33,7 @@ const useScreen = ([width, height]: readonly [number, number]) => {
 /** Production's Resource select, as the QA report took it: its list is drawn over every surface, outside the sheet. */
 const ResourceSelect = ({ onChange }: { onChange: (value: string) => void }) => (
   <HudSelect
-    label="Resource"
+    label={message("story.formatters.ProductionStory.made")}
     value=""
     options={[
       { value: "", label: "Select a resource" },

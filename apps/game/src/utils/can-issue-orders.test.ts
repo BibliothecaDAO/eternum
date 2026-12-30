@@ -11,7 +11,7 @@ vi.mock("@bibliothecadao/eternum", () => ({
   },
   getBlockTimestamp: () => ({ currentBlockTimestamp: state.now }),
 }));
-import { ActionRefusedError, createSystemCalls } from "@bibliothecadao/types";
+import { message, ActionRefusedError, createSystemCalls } from "@bibliothecadao/types";
 import { actNowRefusal, canIssueOrders, refusalBefore } from "./can-issue-orders";
 import { overrideSpectateIntent } from "./spectator-session";
 
@@ -50,8 +50,8 @@ it("disables orders for a finished game even when the player owns the selection"
 
 describe("acting now", () => {
   it("is refused until play opens, saying how long until it does", () => {
-    expect(refusalBefore(1_000, 760)).toBe("Starts in 4m 00s");
-    expect(refusalBefore(1_000, 999)).toBe("Starts in 0m 01s");
+    expect(refusalBefore(1_000, 760)).toBe(message("notice.startsIn", { time: "4m 00s" }));
+    expect(refusalBefore(1_000, 999)).toBe(message("notice.startsIn", { time: "0m 01s" }));
   });
 
   it("is open from the moment play opens", () => {
@@ -68,7 +68,7 @@ describe("a production order, from whichever entrance", () => {
 
   it("never leaves the client before play opens, saying when it does, then is sent once it has", async () => {
     state.now = 760;
-    await expect(order()).rejects.toEqual(new ActionRefusedError("Starts in 4m 00s"));
+    await expect(order()).rejects.toEqual(new ActionRefusedError(message("notice.startsIn", { time: "4m 00s" })));
     expect(provider.burn_resource_for_resource_production).not.toHaveBeenCalled();
 
     state.now = 1_000;

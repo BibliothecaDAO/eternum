@@ -1,3 +1,5 @@
+import { L2_CHAIN } from "@/runtime/l2-rpc";
+import { message } from "@bibliothecadao/types";
 import { constants } from "starknet";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -21,7 +23,9 @@ it("connects, signs the link proof and reads its own ledger on Starknet mainnet,
   expect(() => assertWalletOnL2(BigInt(SN_MAIN))).not.toThrow();
   expect(() => assertWalletOnL2(BigInt(SN_SEPOLIA))).toThrow(WrongNetworkError);
   vi.spyOn(console, "error").mockImplementation(() => {});
-  expect(failureSentence("link", new WrongNetworkError())).toBe("Switch this wallet to Starknet mainnet.");
+  expect(failureSentence("link", new WrongNetworkError())).toBe(
+    message("notice.wrongNetwork", { label: L2_CHAIN.label }),
+  );
 
   // The link proof is signed for mainnet.
   const account = { address: "0x4a1", signMessage: vi.fn(async () => ["0x1", "0x2"]) };

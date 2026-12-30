@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -77,7 +78,7 @@ describe("the doorway", () => {
     expect(doorwayView({ source: "boot", phase: "reconnect_required", audience: "player" }).blocker?.kind).toBe(
       "sign-in",
     );
-    const unset = "Your account could not be set up.";
+    const unset = message("notice.accountSetup");
     expect(
       doorwayView({ source: "boot", phase: "reconnect_required", audience: "player", accountError: unset }).blocker,
     ).toEqual({ kind: "retry", line: unset });

@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { configManager } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -26,5 +27,9 @@ it("draws an order's control again as its reason changes, and never once play ha
   act(() => root.render(<Control />));
   for (let second = OPENS_AT - 1; second <= OPENS_AT + 60; second += 1) act(() => onGameSecond(second));
   act(() => root.unmount());
-  expect(drawn).toEqual(["Starts in 0m 02s", "Starts in 0m 01s", null]);
+  expect(drawn).toEqual([
+    message("notice.startsIn", { time: "0m 02s" }),
+    message("notice.startsIn", { time: "0m 01s" }),
+    null,
+  ]);
 });

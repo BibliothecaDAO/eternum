@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -57,5 +58,5 @@ it("distinguishes settlement_not_open from settlement_closed when registering a 
   await expect(registerHomeSource(game, 4786)).rejects.toThrow(words.homeStep.settlementNotOpen);
 
   vi.stubGlobal("fetch", async () => Response.json({ error: "settlement_closed" }, { status: 409 }));
-  await expect(registerHomeSource(game, 4786)).rejects.toThrow("This game's settlement is closed.");
+  await expect(registerHomeSource(game, 4786)).rejects.toThrow(message("notice.registrationClosed"));
 });

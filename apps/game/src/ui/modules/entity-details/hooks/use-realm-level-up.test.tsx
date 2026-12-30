@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -87,7 +88,7 @@ describe("a realm's level-up step", () => {
     facts.upgrade = realm({ hasRecipe: false, canUpgrade: false, requirements: [] });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ mode: "level-up", ready: false, loading: false });
-    expect(seen.card?.refusal).toBe("No recipe for the next level");
+    expect(seen.card?.refusal).toBe(message("notice.noRecipe"));
     await act(async () => seen.card?.run());
     expect(calls.upgrade_realm).not.toHaveBeenCalled();
     await unmount();
@@ -149,7 +150,7 @@ describe("a realm's level-up step", () => {
   it("keeps Provision shut before play opens, saying when it does", async () => {
     facts.upgrade = realm({});
     facts.provision = { needsBootstrap: true };
-    facts.closed = "Starts in 4m 00s";
+    facts.closed = message("notice.startsIn", { time: "4m 00s" });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ mode: "provision", ready: false, refusal: "Starts in 4m 00s" });
     await act(async () => seen.card?.run());
@@ -159,7 +160,7 @@ describe("a realm's level-up step", () => {
 
   it("keeps a level-up the realm can afford shut before play opens", async () => {
     facts.upgrade = realm({});
-    facts.closed = "Starts in 4m 00s";
+    facts.closed = message("notice.startsIn", { time: "4m 00s" });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ mode: "level-up", ready: false, refusal: "Starts in 4m 00s" });
     await act(async () => seen.card?.run());

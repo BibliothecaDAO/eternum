@@ -663,10 +663,7 @@ export function raceBoardSteps() {
         const scoped = played.race?.scopes?.at(-1)?.structures ?? [];
         return race?.visible &&
           played.ownRow &&
-          race.text.includes("Luminary") &&
-          race.text.includes("Prowess") &&
-          race.text.includes("Havoc") &&
-          race.text.includes("Insight") &&
+          aspects.every(({ name }) => race.text.includes(name)) &&
           race.text.includes(formatExact(LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&

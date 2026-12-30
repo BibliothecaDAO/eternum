@@ -15,6 +15,7 @@ import {
   RealmHexDeployMap,
 } from "@/ui/features/military/components/unified-army-creation-modal/realm-hex-deploy-map";
 import {
+  message,
   BiomeType,
   BiomeTypeToId,
   Direction,
@@ -106,7 +107,7 @@ const useDeploy = () => {
 const DeployFoot = ({ amount }: { amount: number }) => (
   <HudWindowFoot note={<HudPrice prices={[{ of: "wheat", amount: amount * WHEAT_A_TROOP }]} />}>
     <HudButton kind="primary" icon="military" disabled={amount === 0}>
-      Deploy
+      {message("kit.DEPLOY")}
     </HudButton>
   </HudWindowFoot>
 );
@@ -124,7 +125,7 @@ const MapPicker = () => {
   const deploy = useDeploy();
   return (
     <div className="w-[26rem]">
-      <HudWindow title="Deploy field army" icon="military" onClose={() => undefined}>
+      <HudWindow title={message("notice.deployArmy")} icon="military" onClose={() => undefined}>
         <DeployFoot amount={deploy.amount} />
         {deploy.body}
       </HudWindow>
@@ -140,13 +141,13 @@ const MilitaryForm = () => {
   const [slot, setSlot] = useState(2);
   return (
     <div className="w-[30rem]">
-      <HudWindow title="Military" icon="military" onClose={() => undefined}>
+      <HudWindow title={message("kit.MILITARY")} icon="military" onClose={() => undefined}>
         <DeployFoot amount={deploy.amount} />
         <div className="flex flex-col gap-4">
           <HudTabs
             tabs={[
               { key: "field", label: "Field army", count: 2 },
-              { key: "guard", label: "Guard", count: 2 },
+              { key: "guard", label: message("kit.DEEP.guardShort"), count: 2 },
             ]}
             value={kind}
             onChange={setKind}

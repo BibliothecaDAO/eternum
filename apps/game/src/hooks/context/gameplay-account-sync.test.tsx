@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { IdentityRequestError } from "@realms-world/identity";
 import { act, useState } from "react";
 import { Account, RpcError, hash, num } from "starknet";
@@ -120,8 +121,8 @@ it("clears the gameplay signer when the identity session is absent", async () =>
 
 it.each([
   ["device_revoked", words.profile.deviceRemovedLine],
-  ["account_not_secured", "Sign in with Discord or a code."],
-  ["not_your_account", "This game account is not yours."],
+  ["account_not_secured", message("notice.signIn")],
+  ["not_your_account", message("notice.accountMismatch")],
   ["device_limit", words.doorway.deviceLimit],
 ])("shows the recovery for guardian refusal %s", async (code, expected) => {
   provider.getClassHashAt.mockRejectedValueOnce({ code: 20 });

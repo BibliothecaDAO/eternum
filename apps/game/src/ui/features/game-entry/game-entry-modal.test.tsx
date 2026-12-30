@@ -139,7 +139,7 @@ afterEach(async () => {
 
 const { create, change, freeRealm } = words.launcherFounding;
 const ENTRY = "/play/frontier";
-const REALM_REFUSED = "This Realm cannot create your home.";
+const REALM_REFUSED = message("notice.realmRefused");
 
 const openEntry = async ({
   width,

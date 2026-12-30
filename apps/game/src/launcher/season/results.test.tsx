@@ -1,4 +1,4 @@
-import { formatCount, formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
+import { aspectName, formatCount, formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useLocation } from "react-router-dom";
@@ -163,7 +163,7 @@ it("unfolds what Season 1 paid into its four Factions, the most paid first", asy
   await press(page, words.seasonBoard.paid);
   const parts = [
     ["Havoc", 36, "198,842"],
-    ["Luminary", 33, "47,517"],
+    [aspectName(2), 33, "47,517"],
     ["Insight", 21, "34,519"],
     ["Prowess", 16, "10,770"],
   ] as const;
