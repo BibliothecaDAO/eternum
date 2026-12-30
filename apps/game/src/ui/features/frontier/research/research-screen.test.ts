@@ -20,6 +20,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
+import { chooseLanguage } from "@/language";
 import { words } from "@/ui/design-system/kit/words";
 
 import { COMPLETE_ROWS_REALM, EARLY_REALM, MID_REALM } from "./progression-fixture";
@@ -36,6 +37,7 @@ import {
 } from "./research-tree";
 
 const SPACES = {
+  small: { width: 344, height: 360, look: hudLook("frontier", true) },
   phone: { width: 390, height: 640, look: hudLook("frontier", true) },
   tablet: { width: 804, height: 850, look: hudLook("frontier", true) },
   desktop: { width: 440, height: 760, look: hudLook("frontier", false) },
@@ -295,4 +297,18 @@ it("finishes Troop recovery once every troop comes home, with nothing left to bu
   expect(summary().endsWith(tree.effects.homecoming("100%"))).toBe(true);
   expect(footer().querySelectorAll("button")).toHaveLength(0);
   expect(seenText(card(HOMECOMING))).toContain(`100%${tree.caption.homecoming}${tree.states.done}`);
+});
+
+it("wraps French research names without cutting words on a narrow phone", async () => {
+  await chooseLanguage("fr");
+  try {
+    const { nodes } = show(MID_REALM, {}, "small");
+    for (const node of nonEmpty(nodes!)) {
+      const tile = card(node.key);
+      expect(seenText(tile)).toContain(node.name);
+      expect([...tile.querySelectorAll("[data-cut-words]")].map((part) => part.textContent)).not.toContain(node.name);
+    }
+  } finally {
+    await chooseLanguage("en");
+  }
 });

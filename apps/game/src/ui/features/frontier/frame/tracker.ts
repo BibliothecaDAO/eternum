@@ -55,7 +55,7 @@ export const tracker = (
   const narrow = look.phone;
   const head = narrow ? 64 : 72;
   const room = Math.max(0, height - tasks.length * (head + GAP));
-  const span = notice || tasks.some((task) => task.content) ? width : Math.min(width, narrow ? 196 : 232);
+  const span = narrow || notice || tasks.some((task) => task.content) ? width : Math.min(width, 232);
   return column([notice, ...tasks.map((task) => taskRow(look, task, span, head, room))], {
     width: span,
     gap: GAP,

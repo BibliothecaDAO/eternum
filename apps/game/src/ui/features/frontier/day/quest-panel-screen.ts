@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiTint } from "@/three/ui/ui-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { text, column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { image, text, column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -11,7 +11,6 @@ const WIDEST = 620;
 const ROOM = 10;
 
 interface QuestPanel {
-  tint: UiTint;
   close?: () => void;
   mark?: { url: string; label: string };
   title: string;
@@ -25,7 +24,7 @@ export const questBodyWidth = (look: HudLook, width: number): number =>
   Math.min(WIDEST, width) - (look.frame.sheet + ROOM) * 2 - 30;
 
 export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiBox => {
-  const { tint, mark, title, label, close, controls, attributes, body } = panel;
+  const { mark, title, label, close, controls, attributes, body } = panel;
   const kit = kitOf(look);
   return kit.panel({
     face: "panel",
@@ -37,7 +36,11 @@ export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiB
     body: [
       row(
         [
-          mark && kit.mark({ iconUrl: mark.url, label: mark.label, tip: mark.label, size: 24, state: "open", tint }),
+          mark &&
+            image(mark.url, 24, {
+              bright: 2,
+              element: { tag: "span", label: mark.label, tip: mark.label, attributes: { role: "img" } },
+            }),
           column(
             [
               row(

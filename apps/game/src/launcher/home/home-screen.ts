@@ -86,14 +86,17 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen) => {
   const chat = player && phone && doors?.chat.isOpen;
   const middle = doors && chat && { word: words.launcherVictory.home, press: () => follow(doors.chat.href) };
   const primary = player || !doors ? play : signIn && { word: words.app.signIn, press: signIn };
-  const action = primary && bigButton({ ...primary, width: phone ? Math.min(240, width - 148) : 292 }, screen);
   const about = doors && phone && placeShortcut(facts.about, follow, screen);
   const talk = doors && player && phone && placeShortcut(doors.chat, follow, screen);
+  const side = Math.max(about ? about.width! : 0, talk ? talk.width! : 0);
+  const gap = 12;
+  const room = width - 2 * (side + gap + placeMeasures(phone).side);
+  const action = primary && bigButton({ ...primary, width: phone ? Math.min(240, room) : 292 }, screen);
   const shown =
     doors && middle
       ? placeDoorsBar({ ...facts, doors }, { middle }, screen)
       : row([about, action, talk || (about && row([], { width: about.width }))], {
-          gap: 12,
+          gap,
           align: "center",
           element: primary ? { tag: "div", label: primary.word, attributes: { role: "navigation" } } : undefined,
         });

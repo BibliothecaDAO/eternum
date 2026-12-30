@@ -172,8 +172,9 @@ export const cardsOf = (look: UiLook) => {
         row([pictureOf(options, 22), corner], { align: "center", justify: "center", gap: 2 }),
         text(title, type.labelStrong, state === "locked" ? tone.muted : tone.ink, {
           align: "center",
-          lines: 1,
+          lines: 2,
           leastSize: LEAST,
+          leastBrokenSize: 10,
         }),
         foot,
       ],

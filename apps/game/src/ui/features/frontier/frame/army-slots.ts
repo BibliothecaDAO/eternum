@@ -183,7 +183,7 @@ const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) 
       stack(
         [
           { ...figure, offset: [0, top] },
-          bar && row([{ ...bar, grow: 1 }], { width: width - 16, offset: [8, top + width - 10] }),
+          bar && row([{ ...bar, grow: 1 }], { width: width - 16, offset: [8, top + width - (army ? 10 : 2)] }),
           row(
             [
               text(caption, look.type.labelStrong, selected || !army ? look.tone.gold : look.tone.ink, {
@@ -191,7 +191,7 @@ const slotBanner = (look: HudLook, slot: SlotView, width: number, head: number) 
                 shrink: true,
               }),
             ],
-            { width, justify: "center", offset: [0, top + width + 2] },
+            { width, justify: "center", offset: [0, top + width + (army ? 2 : 5)] },
           ),
           drain && drainMark(look, drain, width, top - DRAIN.height),
           selected &&

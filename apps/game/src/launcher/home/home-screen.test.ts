@@ -10,6 +10,7 @@ import { stoodAt } from "@/testing/stood-at";
 import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { chooseLanguage } from "@/language";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
@@ -19,6 +20,7 @@ import { preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
+  { width: 360, height: 591, phone: true },
   { width: 360, height: 740, phone: true },
   { width: 390, height: 844, phone: true },
   { width: 1024, height: 768, phone: false },
@@ -234,4 +236,18 @@ it.each(SIZES.filter(({ phone }) => !phone))("keeps all four links clear of dock
   }
   surface.querySelector<HTMLElement>('[data-island="season"]')!.click();
   expect(follow).toHaveBeenLastCalledWith(DOORS.season.href);
+});
+
+it.each(["fr", "de", "ru"] as const)("keeps %s settings inside the phone edge", async (language) => {
+  await chooseLanguage(language);
+  try {
+    const settings = { ...FACTS.settings, word: words.profile.settings };
+    stand({ player: null, purse: null, signIn: go, settings }, SIZES[0]);
+    const link = surface.querySelector<HTMLElement>(`a[href="${settings.href}"]`)!;
+    expect(stoodAt(link).right).toBeLessThanOrEqual(352);
+    expect(link.textContent).toBe(settings.word);
+    expect(link.querySelector("[data-cut-words]")).toBeNull();
+  } finally {
+    await chooseLanguage("en");
+  }
 });

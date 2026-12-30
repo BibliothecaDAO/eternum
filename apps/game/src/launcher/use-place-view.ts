@@ -11,7 +11,7 @@ import {
   openGameView,
   openGameWindow,
 } from "@/three/game-ui/game-layers";
-import { matchWindow } from "@/three/game-ui/frame-places";
+import { matchWindow, PHONE_CREST } from "@/three/game-ui/frame-places";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appViewStyle, PHONE_BAR_HEIGHT } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
@@ -96,10 +96,14 @@ export const usePlaceWindow = (
   const drawn = useCallback<PageDrawing>(
     (page) => {
       const isOverBar = page.phone && onPhoneBar && keyboard === 0;
+      const underCrest = layers === gameLayers && page.phone && keyboard === 0;
+      const headInset = underCrest
+        ? Math.max(8, page.headInset) + PHONE_CREST.height
+        : page.headInset + (isOverBar ? underHead(true).top : 0);
       const aboveKeyboard = {
         ...page,
         height: page.height - keyboard,
-        headInset: page.headInset + (isOverBar ? underHead(true).top : 0),
+        headInset,
         footInset: Math.max(0, page.footInset - keyboard) + (isOverBar ? PHONE_BAR_ROOM : 0),
       };
       const screen = clearPartOf(aboveKeyboard);

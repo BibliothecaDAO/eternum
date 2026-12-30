@@ -1,3 +1,4 @@
+import { textWidth } from "../ui-type";
 import type { UiLook } from "../ui-look";
 import { image, stack, row, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { cornerBadgeOf } from "./badge";
@@ -36,8 +37,9 @@ export const placeCornerOf =
         ],
         { key: word, width, height },
       );
-    const { width, height, icon, iconTop, letters, wordFoot } = phone ? PHONE_CORNER : COMPUTER_CORNER;
+    const { width: minimum, height, icon, iconTop, letters, wordFoot } = phone ? PHONE_CORNER : COMPUTER_CORNER;
     const style = { ...type.labelStrong, size: letters, line: letters + 3 };
+    const width = phone ? Math.max(minimum, Math.ceil(textWidth(word, style)) + 4) : minimum;
     const written = text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1 });
     const centred = (node: UiNode, top: number) => row([node], { width, justify: "center", offset: [0, top] });
     const inside = [centred(image(iconUrl, icon), iconTop), centred(written, height - wordFoot - written.style.line)];

@@ -7,6 +7,7 @@ import { useSealHolder } from "@/hooks/use-seal-holder";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { homeIcon } from "@/ui/design-system/home-icons";
+import { useIsWindowOpen } from "@/launcher/windows/open-windows";
 import { useIsSheetOpen, useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -97,7 +98,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const fragments = useFragmentsHeld();
   const researchReady = useResearchReady(own);
   const remind = useAlertsReminder();
-  const coveredByWeb = useOpenFrames().length > 0;
+  const windowOpen = useIsWindowOpen();
+  const coveredByWeb = useOpenFrames().length > 0 || windowOpen;
   const form = useFrameForm();
   const desktop = form === "desktop";
   const look = useFrameLook("frontier", form);

@@ -636,7 +636,7 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   view.advance(10);
   expect(isSeen(2)).toBe(true);
 
-  const FADED = { top: 20, foot: 36 };
+  const FADED = { top: 20, foot: 12 };
   expect(topOf(2)).toBeGreaterThanOrEqual(FADED.top);
   show(32, { line: 12, when: "3" });
   view.advance(10);
@@ -649,6 +649,7 @@ it("fades a list's own marks at each end that hides something, and at no other",
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
     image: (_x, _y, _node, { fade }) => {
+      if (fade) expect(fade.after).toBeLessThanOrEqual(12);
       if (fade) ends.push(`${fade.before > 0 ? "top" : ""}${fade.after > 0 ? "foot" : ""}`);
     },
   };

@@ -63,7 +63,7 @@ export interface BuildScreen {
 
 const GROUPS = Object.keys(words.buildGroups) as BuildGroup[];
 const SMALL_ICON = 16;
-const CARD_HEIGHT = 96;
+const CARD_HEIGHT = 112;
 const COLUMNS = 3;
 
 export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {

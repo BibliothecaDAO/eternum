@@ -143,7 +143,7 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const focusWhen = node.key === view.openedOn ? "opened" : undefined;
   return {
     ...card,
-    height: 122,
+    height: 138,
     element: {
       ...card.element!,
       tip: node.gives.line,

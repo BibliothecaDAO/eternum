@@ -1,6 +1,6 @@
 import { picturesOf } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { kitOf } from "@/three/ui/ui-kit";
+import { courtArt, kitOf } from "@/three/ui/ui-kit";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
@@ -247,9 +247,16 @@ it.each([
     const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
     const [first, last] = [tokens[0]!, tokens[5]!];
     expect(first.x).toBeCloseTo(width - last.x - last.width);
-    for (const token of nonEmpty(tokens))
-      for (const part of nonEmpty(flat(token)))
+    for (const token of nonEmpty(tokens)) {
+      const parts = flat(token);
+      const diamond = parts.find(({ node }) => node.kind === "image" && node.url === courtArt.DEPLOY);
+      if (slotOf === openSlot) {
+        const bar = parts.find(({ node }) => node.element?.attributes?.["aria-valuenow"]);
+        expect(bar!.y).toBeGreaterThan(diamond!.y + diamond!.height);
+      }
+      for (const part of nonEmpty(parts))
         expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
+    }
   },
 );
 
@@ -779,8 +786,7 @@ it.each([
   clear = drawn.clear;
   const card = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="forecast"]')!);
   expect(card.top).toBeGreaterThan(height / 2);
-  const lesson = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="lesson"]')!);
-  expect(lesson.foot).toBeLessThanOrEqual(card.top);
+  expect(drawn.surface.querySelector('section[aria-label="lesson"]')).toBeNull();
   expect(card.foot - card.top).toBeLessThanOrEqual(Math.round(height * 0.35) + 6);
   expect(card.foot - card.top).toBeGreaterThan(240);
 });
@@ -825,34 +831,36 @@ it("leaves at least a quarter of a short phone for the map and returns the lesso
   expect(draw(false)).toEqual({ lesson: true, space: null });
 });
 
-it.each([
-  [646, 60, "between"],
-  [844, 60, "between"],
-  [646, 240, "over"],
-])(
-  "ends a phone's tall sheet under what stands at the top, down to a sheet's usual height (%i, %i)",
-  (height, tall, how) => {
-    const parts = {
-      lesson: () => standing("strip", tall),
-      page: (space: { height: number }) => standing("tall", space.height),
-    };
-    const view: FrameView = {
-      ...desktop,
-      form: "phone",
-      partIn: (name) => (name in parts ? { build: parts[name as keyof typeof parts], size: "tall" } : null),
-      groups: { ...EMPTY, stock: () => standing("bar", 50), places: () => standing("places", 70) },
-    };
-    const drawn = drawPart(look, frameScreen(look, view, 360, height));
-    clear = drawn.clear;
-    const [strip, sheet, places] = ["strip", "tall", "places"].map((label) =>
-      stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!),
-    );
-    const between = places!.top - 6 - (strip!.foot + 8);
-    const asked = { between, over: Math.round(height * 0.52) }[how as "between"];
-    expect(sheet!.foot - sheet!.top).toBe(asked);
-    expect(sheet!.foot).toBe(places!.top - 6);
-  },
-);
+it.each([591, 646, 844])("keeps a tall mobile page clear of the bar at %i high", (height) => {
+  const view: FrameView = {
+    ...desktop,
+    form: "phone",
+    partIn: (name) => {
+      if (name === "lesson") return { build: () => standing("strip", 240) };
+      return name === "page" ? { size: "tall", build: (space) => standing("tall", space.height) } : null;
+    },
+    groups: { ...EMPTY, stock: () => standing("bar", 98), places: () => standing("places", 70) },
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 360, height));
+  clear = drawn.clear;
+  expect(drawn.surface.querySelector('[aria-label="strip"]')).toBeNull();
+  const box = (label: string) => stoodAt(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
+  expect(box("tall").top).toBeGreaterThan(box("bar").foot);
+  expect(box("tall").foot).toBe(box("places").top - 6);
+});
+
+it.each(["layers", "window", "map"])("shows the phone lesson only on the uncovered map (%s)", (open) => {
+  const view: FrameView = {
+    ...desktop,
+    form: "phone",
+    coveredByWeb: open === "window",
+    layers: open === "layers" ? { middle: 160, draw: (width) => ({ ...standing(words.mapView, 240), width }) } : null,
+    partIn: (name) => (name === "lesson" ? { build: () => standing("strip", 160) } : null),
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 360, 591));
+  clear = drawn.clear;
+  expect(Boolean(drawn.surface.querySelector('[aria-label="strip"]'))).toBe(open === "map");
+});
 
 it.each([
   [900, 420],

@@ -1,4 +1,5 @@
 import { STORE_KINDS, isTroopStore } from "./stores";
+import { chooseLanguage } from "@/language";
 import { words } from "@/ui/design-system/kit/words";
 import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/launcher/season/season-over";
@@ -494,15 +495,19 @@ it("tells a spectator on a phone that they are spectating, where a player's purs
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   try {
+    await chooseLanguage("fr");
     await renderHud();
     const spectatingChip = () =>
-      [...host.querySelectorAll("button")].find((button) => button.textContent === "Spectating") ?? null;
+      [...host.querySelectorAll("button")].find(
+        (button) => button.textContent === words.topBar.spectatingLine.replace(/[.。]$/u, ""),
+      ) ?? null;
     expect(spectatingChip()).toBeNull();
 
     overrideSpectateIntent(true);
     await act(async () => useUIStore.setState({ isSpectating: true }));
     expect(spectatingChip()).not.toBeNull();
   } finally {
+    await chooseLanguage("en");
     overrideSpectateIntent(false);
     await act(async () => useUIStore.setState({ isSpectating: false }));
   }
