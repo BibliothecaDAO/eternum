@@ -61,13 +61,14 @@ export const useOpeningCover = (name: PlaceName, entering = false): void => {
   useEffect(() => {
     if (cover !== OPENING) return;
     const wake = () => {
+      if (!navigator.userActivation?.hasBeenActive) return;
       void AudioManager.getInstance()
         .initialize()
         .then(soundProgress)
         .catch(() => undefined);
     };
-    window.addEventListener("pointerup", wake, { once: true });
-    window.addEventListener("keydown", wake, { once: true });
+    window.addEventListener("pointerup", wake);
+    window.addEventListener("keydown", wake);
     return () => {
       window.removeEventListener("pointerup", wake);
       window.removeEventListener("keydown", wake);

@@ -1,6 +1,7 @@
 import type { MistNews, MistOrder } from "./mist-worker";
 
 declare const MIST_WORKER: string;
+declare const MIST_OPENING: string;
 
 const root = document.documentElement;
 const shell = document.getElementById("boot-shell")!;
@@ -48,6 +49,7 @@ function stopMist(): void {
 let mist = startMist();
 
 const follow = (): void => {
+  if (!shell.isConnected) return;
   const opens = isOpen();
   const share = shareLoaded();
   meter.setAttribute("aria-valuenow", String(Math.round(share * 100)));
@@ -55,7 +57,7 @@ const follow = (): void => {
   if (opens === isLeaving()) return;
   if (opens) {
     shell.dataset.opens = "";
-    if (navigator.userActivation?.hasBeenActive) document.dispatchEvent(new Event("mist-opening"));
+    if (navigator.userActivation?.hasBeenActive) document.dispatchEvent(new Event(MIST_OPENING));
     if (isStill) stopMist();
   } else delete shell.dataset.opens;
   if (!opens && !mistCanvas.isConnected) delete shell.dataset.mist;

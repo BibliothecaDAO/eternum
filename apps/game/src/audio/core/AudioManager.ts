@@ -1,3 +1,4 @@
+import { MIST_OPENING } from "@/opening-mist/events";
 import { publishAudioStart } from "@/observability/audio-starts";
 import { loudnessOf } from "./loudness";
 import { FRONTIER_SOUNDS } from "../config/frontier-sounds";
@@ -159,7 +160,7 @@ export class AudioManager {
   }
 
   async initialize(): Promise<void> {
-    if (this.audioContext) return;
+    if (this.audioContext) return this.resumeContext();
 
     try {
       this.audioContext = new AudioContext();
@@ -168,7 +169,7 @@ export class AudioManager {
       getAllAssets().forEach((asset) => this.registerAsset(asset));
       this.audioContext.onstatechange = this.clockChanged;
       this.clockChanged();
-      document.addEventListener("mist-opening", this.soundOpening);
+      document.addEventListener(MIST_OPENING, this.soundOpening);
       document.addEventListener("visibilitychange", this.applyQuiet);
       await this.resumeContext();
     } catch (error) {
@@ -763,7 +764,7 @@ export class AudioManager {
 
   dispose(): void {
     this.stopSwell();
-    document.removeEventListener("mist-opening", this.soundOpening);
+    document.removeEventListener(MIST_OPENING, this.soundOpening);
     document.removeEventListener("visibilitychange", this.applyQuiet);
     this.cues.clear();
     this.stopAll();

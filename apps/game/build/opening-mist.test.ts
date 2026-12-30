@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+import { MIST_OPENING } from "../src/opening-mist/events";
 import type { MistNews, MistOrder } from "../src/opening-mist/mist-worker";
 import { mountBootShell } from "../src/testing/boot-shell";
 import { openingMistScript } from "./opening-mist";
@@ -61,6 +62,22 @@ afterEach(() => {
   document.body.innerHTML = "";
   for (const mark of ["bootState", "bootCover"]) delete root.dataset[mark];
   root.removeAttribute("style");
+});
+
+it.each([true, false])("signals a single reveal only after activation (%s)", async (hasBeenActive) => {
+  vi.stubGlobal("navigator", { userActivation: { hasBeenActive } });
+  const revealed = vi.fn();
+  document.addEventListener(MIST_OPENING, revealed);
+  try {
+    await openPage();
+    expect(revealed).not.toHaveBeenCalled();
+    await lift();
+    root.style.setProperty("--boot-share", "1");
+    await nextTurn();
+    expect(revealed).toHaveBeenCalledTimes(hasBeenActive ? 1 : 0);
+  } finally {
+    document.removeEventListener(MIST_OPENING, revealed);
+  }
 });
 
 it("keeps the mist shut until everything has loaded, then bursts it once and gives its drawing back", async () => {

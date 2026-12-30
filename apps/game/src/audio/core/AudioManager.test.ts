@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MIST_OPENING } from "@/opening-mist/events";
 import { gainOf } from "../config/volumes";
 import { AudioCategory, type AudioAsset } from "../types";
 import { AudioManager } from "./AudioManager";
@@ -163,10 +164,33 @@ describe("AudioManager mixing", () => {
     vi.restoreAllMocks();
   });
 
+  it("resumes a suspended match context on the first press so the dial and reveal both sound", async () => {
+    const clock = new FakeAudioContext();
+    clock.state = "suspended";
+    vi.stubGlobal(
+      "AudioContext",
+      vi.fn(() => clock),
+    );
+    const voices = vi.spyOn(clock, "createOscillator");
+    const manager = AudioManager.getInstance();
+    const waiting = Promise.withResolvers<void>();
+    vi.spyOn(clock, "resume").mockReturnValueOnce(waiting.promise);
+    const loading = manager.initialize();
+    manager.setOpeningProgress(0.1);
+    expect(voices).not.toHaveBeenCalled();
+    await manager.initialize();
+    waiting.resolve();
+    await loading;
+    manager.setOpeningProgress(0.1);
+    expect(voices).toHaveBeenCalledTimes(2);
+    document.dispatchEvent(new Event(MIST_OPENING));
+    expect(voices).toHaveBeenCalledTimes(7);
+  });
+
   it("sounds only the latest swell on a jump and a single chime on opening, never while quiet", async () => {
     const manager = AudioManager.getInstance();
     const voices = vi.spyOn(FakeAudioContext.prototype, "createOscillator");
-    const open = () => document.dispatchEvent(new Event("mist-opening"));
+    const open = () => document.dispatchEvent(new Event(MIST_OPENING));
     const load = () => manager.setOpeningProgress(0.25);
     load();
     open();
