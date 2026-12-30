@@ -1,3 +1,4 @@
+import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 import { message } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
@@ -112,7 +113,7 @@ describe("the doorway", () => {
       source: "boot",
       phase: "reconnect_required",
       audience: "player",
-      accountError: words.doorway.deviceLimit,
+      accountError: DEVICE_LIMIT_REACHED,
     });
     expect(view.blocker).toEqual({ kind: "devices" });
   });

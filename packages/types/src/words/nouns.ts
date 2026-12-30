@@ -401,32 +401,44 @@ export const STRAGGLERS = {
   },
 } as const satisfies Record<TroopType, DeepBeastRow & { model: StragglerModel }>;
 
+function beastAt(beast: BeastRow, layer: MapLayer, family = beast.family): BeastRow {
+  return {
+    model: beast.model,
+    family,
+    layer,
+    get name() {
+      return beast.name;
+    },
+  };
+}
+
 const DEEPLESS_FOURTH_LAYER = 3;
 export const DEEPLESS_FOURTH_LAYER_BEASTS = {
-  herd: { ...BEASTS.cyclops, layer: 3 },
-  band: { ...BEASTS.wraith, layer: 3 },
-  camp: { ...BEASTS.troll, layer: 3 },
+  herd: beastAt(BEASTS.cyclops, 3),
+  band: beastAt(BEASTS.wraith, 3),
+  camp: beastAt(BEASTS.troll, 3),
   rift: {
-    ...BEASTS.fairy,
+    model: BEASTS.fairy.model,
+    family: BEASTS.fairy.family,
     get name() {
       return sharedWords.beastNames.darkFey;
     },
     layer: 3,
   },
-  ruin: { ...BEASTS.hydra, family: "ruin", layer: 3 },
+  ruin: beastAt(BEASTS.hydra, 3, "ruin"),
 } as const satisfies Record<BeastFamily, BeastRow>;
 
 const SURFACE_RING_BEASTS: Partial<Record<number, Partial<Record<BeastFamily, BeastRow>>>> = {
-  2: { camp: { ...BEASTS.golem, layer: 0 } },
+  2: { camp: beastAt(BEASTS.golem, 0) },
   3: {
-    band: { ...BEASTS.lich, layer: 0 },
-    camp: { ...BEASTS.minotaur, family: "camp", layer: 0 },
+    band: beastAt(BEASTS.lich, 0),
+    camp: beastAt(BEASTS.minotaur, 0, "camp"),
   },
   4: {
-    herd: { ...BEASTS.tarrasque, layer: 0 },
-    band: { ...BEASTS.lich, layer: 0 },
-    camp: { ...BEASTS.ettin, layer: 0 },
-    rift: { ...BEASTS.banshee, family: "rift", layer: 0 },
+    herd: beastAt(BEASTS.tarrasque, 0),
+    band: beastAt(BEASTS.lich, 0),
+    camp: beastAt(BEASTS.ettin, 0),
+    rift: beastAt(BEASTS.banshee, 0, "rift"),
   },
 };
 

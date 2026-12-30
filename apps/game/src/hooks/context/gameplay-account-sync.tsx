@@ -66,7 +66,7 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
   const reportShardFailure = useCallback(
     (message: string) => {
       console.error("gameplay_shard_open_failed", { error: message });
-      setGameplayAccount(null, null, accountSetupFailed());
+      setGameplayAccount(null, null, SETUP_FAILED);
     },
     [setGameplayAccount],
   );
@@ -120,40 +120,33 @@ export const reportJoinFailure = (error: unknown) => {
   console.error("gameplay_account_sync_failed", { error: message });
 };
 
-/** The account state a player resolves themselves; it is not a failure and is not logged as an error. */
-const DEVICE_REMOVED = words.profile.deviceRemovedLine;
+const SETUP_FAILED = "account_setup_failed";
+const DEVICE_REMOVED = "device_revoked";
+export const DEVICE_LIMIT_REACHED = "device_limit";
 
-export const isAccountStatePrompt = (provisioningError: string | null): boolean => provisioningError === DEVICE_REMOVED;
+export const isAccountStatePrompt = (error: string | null): boolean => error === DEVICE_REMOVED;
 
-// Every surface shows the provisioning error to the player as is, so a failure is stored as one sentence and its
-// detail (an RPC dump, a transaction's params) goes to the console only.
-const accountSetupFailed = () => message("notice.accountSetup");
-
-/** Both entry routes use the same device-limit recovery. */
-export const DEVICE_LIMIT_REACHED = words.doorway.deviceLimit;
-
-const ACCOUNT_REFUSALS: Record<string, string> = {
-  device_revoked: DEVICE_REMOVED,
-  get account_not_secured() {
-    return message("notice.signIn");
-  },
-  get not_your_account() {
-    return message("notice.accountMismatch");
-  },
-  device_limit: DEVICE_LIMIT_REACHED,
+const ACCOUNT_REFUSALS: Record<string, () => string> = {
+  [DEVICE_REMOVED]: () => words.profile.deviceRemovedLine,
+  [DEVICE_LIMIT_REACHED]: () => words.doorway.deviceLimit,
+  account_not_secured: () => message("notice.signIn"),
+  not_your_account: () => message("notice.accountMismatch"),
 };
+
+export const accountFailureLine = (code: string) =>
+  Object.hasOwn(ACCOUNT_REFUSALS, code) ? ACCOUNT_REFUSALS[code]!() : message("notice.accountSetup");
 
 const accountStateOf = (error: unknown): string | null => {
   const code =
     error instanceof DeviceLimitError
-      ? "device_limit"
+      ? DEVICE_LIMIT_REACHED
       : error instanceof DeviceRemovedError
-        ? "device_revoked"
+        ? DEVICE_REMOVED
         : error instanceof IdentityRequestError
           ? error.code
           : undefined;
-  return code ? (ACCOUNT_REFUSALS[code] ?? null) : null;
+  return code && Object.hasOwn(ACCOUNT_REFUSALS, code) ? code : null;
 };
 
 export const markGameplayAccountUnavailable = (error: unknown) =>
-  useAccountStore.getState().setGameplayAccount(null, null, accountStateOf(error) ?? accountSetupFailed());
+  useAccountStore.getState().setGameplayAccount(null, null, accountStateOf(error) ?? SETUP_FAILED);

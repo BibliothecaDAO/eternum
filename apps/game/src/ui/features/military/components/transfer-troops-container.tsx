@@ -229,7 +229,7 @@ export const TransferTroopsContainer = ({
     targetExplorerConnectedStructure?.base?.level,
   ]);
 
-  const directionLabel = useMemo(() => {
+  const directionLabel = (() => {
     if (transferDirection === TransferDirection.ExplorerToStructure) {
       return words.troopTransfer.explorerToStructure;
     }
@@ -237,7 +237,7 @@ export const TransferTroopsContainer = ({
       return words.troopTransfer.structureToExplorer;
     }
     return words.troopTransfer.explorerToExplorer;
-  }, [transferDirection]);
+  })();
 
   const isBalanceSelected = guardSlot === BALANCE_SLOT;
 
@@ -481,7 +481,7 @@ export const TransferTroopsContainer = ({
       ? Math.max(0, capacityRemainingTarget - effectiveTroopAmount)
       : null;
 
-  const capacityBlockedMessage = useMemo(() => {
+  const capacityBlockedMessage = (() => {
     if (troopCapacityLimit === null || !capacityBlocked) {
       return null;
     }
@@ -489,14 +489,17 @@ export const TransferTroopsContainer = ({
     const limitText = formatExact(troopCapacityLimit);
 
     if (capacityBlocked.type === "guard" && typeof capacityBlocked.slotIndex === "number") {
-      return `Slot ${DISPLAYED_SLOT_NUMBER_MAP[capacityBlocked.slotIndex as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} is full: ${limitText} troops`;
+      return message("notice.fullGuard", {
+        slot: DISPLAYED_SLOT_NUMBER_MAP[capacityBlocked.slotIndex as GuardSlot],
+        limitText,
+      });
     }
 
     return message("notice.fullArmy", { limitText });
-  }, [capacityBlocked, troopCapacityLimit]);
+  })();
 
   // How many troops the receiving side holds at most, and whether this amount fills it: information, never an error.
-  const capacityNotice = useMemo(() => {
+  const capacityNotice = (() => {
     if (troopCapacityLimit === null) {
       return null;
     }
@@ -520,7 +523,7 @@ export const TransferTroopsContainer = ({
     if (transferDirection === TransferDirection.ExplorerToStructure && typeof guardSlot === "number") {
       const guardName = guardSlotName(guardSlot as GuardSlot);
       if (remainingAfter === 0 && effectiveTroopAmount > 0) {
-        return `${guardName} will hit its deployment cap (${limitText} troops for this tier).`;
+        return message("notice.guardLimit", { guardName, limitText });
       }
 
       return message("notice.maxTroops", { limitText });
@@ -535,14 +538,7 @@ export const TransferTroopsContainer = ({
     }
 
     return null;
-  }, [
-    capacityRemainingAfterTransfer,
-    capacityRemainingDisplay,
-    effectiveTroopAmount,
-    guardSlot,
-    transferDirection,
-    troopCapacityLimit,
-  ]);
+  })();
 
   const findDefaultGuardSlot = useCallback((): GuardSelection => {
     if (!guardSelectionRequired) {
@@ -840,7 +836,7 @@ export const TransferTroopsContainer = ({
       ? words.troopTransfer.slotRebuilding(formatWait(receivingGuard.cooldownRemaining))
       : null);
 
-  const transferBalanceCards = useMemo<TransferBalanceCardData[]>(() => {
+  const transferBalanceCards = ((): TransferBalanceCardData[] => {
     if (troopAmount <= 0) return [];
     const cards: TransferBalanceCardData[] = [];
 
@@ -969,19 +965,7 @@ export const TransferTroopsContainer = ({
     }
 
     return cards;
-  }, [
-    transferDirection,
-    troopAmount,
-    structureTroopBalance,
-    structureBalanceCount,
-    guardSlot,
-    selectedGuards,
-    targetGuards,
-    targetExplorerTroops,
-    selectedExplorerTroops,
-    selectedExplorerCount,
-    targetExplorerCount,
-  ]);
+  })();
 
   const selectedTroopForSlots = useMemo(() => {
     const troop = selectedExplorerTroops?.troops;

@@ -76,3 +76,24 @@ it("offers a viewer who entered to spectate the same two lenses", async () => {
     act(() => root.unmount());
   }
 });
+
+it("changes both visible lens names and tips without changing the selected filter", async () => {
+  const { EventsFilterSwitch } = await loadSwitch();
+  const { chooseLanguage } = await import("@/language");
+  const { message } = await import("@bibliothecadao/types");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  act(() => root.render(<EventsFilterSwitch />));
+  try {
+    await act(() => chooseLanguage("de"));
+    expect(words(host)).toEqual([message("kit.EVENTS.lenses.important"), message("kit.EVENTS.lenses.all")]);
+    expect(pressed(host)).toEqual([message("kit.EVENTS.lenses.important")]);
+    expect([...host.querySelectorAll("button")].map((button) => button.dataset.tip)).toEqual([
+      message("kit.EVENTS.lensTips.important"),
+      message("kit.EVENTS.lensTips.all"),
+    ]);
+  } finally {
+    act(() => root.unmount());
+    await act(() => chooseLanguage("en"));
+  }
+});

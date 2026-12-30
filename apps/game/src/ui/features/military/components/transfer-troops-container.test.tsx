@@ -8,7 +8,15 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, getDefendingGuards, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { message, GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  message,
+  formatExact,
+  DISPLAYED_SLOT_NUMBER_MAP,
+  GuardSlot,
+  sharedWords,
+  StructureType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
@@ -203,7 +211,9 @@ describe("a destination already at its deployment cap", () => {
     const full = troops(cap());
     const view = reinforce({ 0: full, 1: full, 2: full, 3: full });
     expect(view.errors()).toEqual([]);
-    expect(view.text()).toContain("is full:");
+    expect(view.text()).toContain(
+      message("notice.fullGuard", { slot: DISPLAYED_SLOT_NUMBER_MAP[GuardSlot.Delta], limitText: formatExact(cap()) }),
+    );
     expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(true);
     view.unmount();
@@ -212,7 +222,7 @@ describe("a destination already at its deployment cap", () => {
   it("says calmly that a full army takes no more, before any amount or press", () => {
     const view = reinforce({}, troops(cap()));
     expect(view.errors()).toEqual([]);
-    expect(view.text()).toContain("The army is full");
+    expect(view.text()).toContain(message("notice.fullArmy", { limitText: formatExact(cap()) }));
     expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(true);
     view.unmount();
@@ -223,7 +233,12 @@ describe("a destination already at its deployment cap", () => {
     view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.errors()).toEqual([]);
-    expect(view.text()).toContain("will hit its deployment cap");
+    expect(view.text()).toContain(
+      message("notice.guardLimit", {
+        guardName: sharedWords.guardSlotNames[GuardSlot.Delta],
+        limitText: formatExact(cap()),
+      }),
+    );
     expect(view.send().disabled).toBe(false);
     view.unmount();
   });

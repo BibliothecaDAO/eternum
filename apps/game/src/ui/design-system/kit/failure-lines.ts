@@ -36,7 +36,9 @@ const FAILURE_LINES: Record<Service, string> = {
   get devices() {
     return message("unavailable.devices");
   },
-  identity: "Sign-in unavailable.",
+  get identity() {
+    return message("unavailable.identity");
+  },
   get chat() {
     return message("kit.CHAT.unavailableLine");
   },

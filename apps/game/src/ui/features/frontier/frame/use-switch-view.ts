@@ -23,7 +23,12 @@ import type { LayerView, PlaceSwitchView } from "./places";
 export type LayerKey = "surface" | EtherealLayer;
 
 const MAP_PLACES = {
-  frontier: { word: layerWord(0), depths: DEEP_LAYER_TIERS },
+  frontier: {
+    get word() {
+      return layerWord(0);
+    },
+    depths: DEEP_LAYER_TIERS,
+  },
   blitz: {
     get word() {
       return words.world;

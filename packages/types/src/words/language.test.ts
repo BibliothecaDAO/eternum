@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, expect, it } from "vitest";
 import { aspectName, aspectSlug, catalogOrder, orderSlug } from "../constants/orders";
 import { formatExact, formatTypedNumber, readTypedNumber } from "./amount";
+import { siteBeastOf } from "./nouns";
 import { formatCount } from "./count";
 import identical from "./identical.json";
 import { languages, message, preferredLanguage, setLanguage, type Language } from "./language";
@@ -91,4 +92,14 @@ it("selects all three Russian integer forms", () => {
       (form, index) => [1, 2, 5, 11, 21][index] + " " + catalog["faction.FACTION." + form],
     ),
   );
+});
+
+it("renames the beasts on existing ring and fourth-layer sites", () => {
+  const camp = siteBeastOf("camp", 0, { gameHasDeep: true, ring: 3 });
+  const herd = siteBeastOf("herd", 3, { gameHasDeep: false, ring: 1 });
+  const before = [camp.name, herd.name];
+  setLanguage("de", read("de"));
+  expect([camp.name, herd.name]).toEqual([sharedWords.beastNames.minotaur, sharedWords.beastNames.cyclops]);
+  expect(camp.name).not.toBe(before[0]);
+  expect(herd.name).not.toBe(before[1]);
 });
