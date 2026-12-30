@@ -117,21 +117,22 @@ const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const tired = cannotExplore(slot);
   const url = iconUrl(slot.icon, 128);
   const letters = width < 70 ? look.type.labelStrong : look.type.title;
+  const countTop = width - letters.line - 11;
   return stack(
     [
       image(slot.selected ? courtArt.CHOSEN : courtArt.CLOTH, width),
-      stack([image(url, width - 6, { offset: [3, 0], grey: tired, bright: tired ? 0.75 : 1 })], {
+      image(courtArt.SHADE, width),
+      stack([image(url, width, { height: countTop, grey: tired, bright: tired ? 0.75 : 1 })], {
         width,
         height: width,
         untouched: true,
         element: { tag: "span", attributes: STANDS_OUT },
       }),
-      image(courtArt.SHADE, width),
       row([text(slot.troops, letters, look.tone.ink, { lines: 1, shrink: true })], {
         width: width - 6,
         height: letters.line,
         justify: "center",
-        offset: [3, width - letters.line - 11],
+        offset: [3, countTop],
       }),
       slot.ethereal !== undefined && { ...layerMark(look, slot.ethereal), offset: [0, 0] },
       slot.oathWaiting && { ...oathWaitingMark(look), offset: [width - 24, 0] },
