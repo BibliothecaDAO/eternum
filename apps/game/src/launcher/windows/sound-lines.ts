@@ -46,9 +46,7 @@ export const useSoundLines = (inMatch: boolean): UiChildren => {
       change: (share) => EFFECTS.forEach((category) => setCategoryVolume(category, share)),
     },
   ];
-  const labelWidth = Math.ceil(
-    Math.max(...volumes.flatMap(({ label }) => label.split(/\s+/).map((word) => textWidth(word, titleLetters)))),
-  );
+  const labelWidth = Math.ceil(Math.max(...volumes.map(({ label }) => textWidth(label, titleLetters))));
   return [
     paneLine({
       lead: iconUrl("mute"),

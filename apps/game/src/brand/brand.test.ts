@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { aspects } from "@bibliothecadao/types";
-import { ASPECT_HEX, FONT_FACES, HUD_COLORS, SHELL_COLORS } from "@/tokens";
+import { ASPECT_HEX, FONT_FACES, FONTS, languageFace, HUD_COLORS, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
 import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
@@ -284,4 +284,25 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
     });
     expect(hits).toEqual([]);
   });
+});
+
+it("uses the regional Han font first and a full alphabet for translated type", () => {
+  for (const family of Object.values(FONTS)) {
+    expect(languageFace("en", family)).toBe(family);
+    expect(languageFace("zh-Hans", family).split(",")[0]).toBe('"Noto Sans CJK SC"');
+    expect(languageFace("ja", family).split(",")[0]).toBe('"Noto Sans CJK JP"');
+    expect(languageFace("ko", family).split(",")[0]).toBe('"Noto Sans CJK KR"');
+    for (const code of ["ru", "vi", "tr"] as const) expect(languageFace(code, family).split(",")[0]).toBe("system-ui");
+  }
+});
+
+it("preserves the case of translated text", () => {
+  const playerFiles = sourcesUnder(path("../")).filter(
+    (file) => !/(\.test\.tsx?$|\/(lab|debug|battle-lab|runtime)\/)/.test(file),
+  );
+  const forced = playerFiles.filter((file) => {
+    const source = readFileSync(file, "utf8");
+    return /\.toUpperCase\(|\buppercase\b/.test(source);
+  });
+  expect(forced).toEqual([]);
 });

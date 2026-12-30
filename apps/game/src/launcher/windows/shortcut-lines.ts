@@ -44,7 +44,7 @@ const keyNamed = (key: string, modifiers: Shortcut["modifiers"]): string =>
     modifiers?.alt && "Alt",
     modifiers?.meta && "Meta",
     modifiers?.shift && "Shift",
-    KEY_NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key),
+    KEY_NAMES[key] ?? (key.length === 1 ? key.toLocaleUpperCase("en-US") : key),
   ]
     .filter(Boolean)
     .join("+");
