@@ -568,7 +568,7 @@ const transferQuestion = (
     kind: "danger",
     keep,
     act: send,
-    busy: sending ? words.transferTroops.sending : undefined,
+    busy: sending ? words.deep.transfer.sending : undefined,
   });
 
 interface Foot {
@@ -591,7 +591,7 @@ const transferFoot = (picked: DeepTransferView, look: HudLook): Foot => {
         iconUrl: iconUrl(want === "withdraw" ? "exit" : "defend"),
         disabled: !valid,
         focusWhen: hasAsked ? "asked" : undefined,
-        busy: sending ? words.transferTroops.sending : undefined,
+        busy: sending ? words.deep.transfer.sending : undefined,
       }),
     ],
   };

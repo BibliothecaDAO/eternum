@@ -30,6 +30,7 @@ type TileOrder = {
   site?: { kind: MapSiteKind; gain: number | undefined; stamina: { current: number; max: number } | undefined };
   /** The selection is the player's realm, not an army: its Help raises troops into the army beside it. */
   byRealm: boolean;
+  merges?: boolean;
 };
 
 export type OrderTip = {
@@ -63,15 +64,26 @@ const ORDERS: Partial<Record<ActionType, string>> = {
   [ActionType.Move]: words.move,
   [ActionType.Attack]: words.attack,
   [ActionType.CreateArmy]: words.deployWord,
-  [ActionType.Help]: words.transferTroops.title,
   [ActionType.EnterDepth]: words.spire.order,
   [ActionType.UseSite]: words.use,
 };
 
-const orderOf = ({ path, exploreStamina, food, guardGrowth, ambush, site, byRealm }: TileOrder): OrderTip | null => {
+const orderOf = ({
+  path,
+  exploreStamina,
+  food,
+  guardGrowth,
+  ambush,
+  site,
+  byRealm,
+  merges,
+}: TileOrder): OrderTip | null => {
   const actionType = path && path.length >= 2 ? ActionPaths.getActionType(path) : undefined;
-  // The realm's Help is a reinforcement, priced on its sheet.
-  if (path && byRealm && actionType === ActionType.Help) return { line: words.reinforce.verb, cost: null };
+  if (path && actionType === ActionType.Help)
+    return {
+      line: byRealm ? words.reinforce.verb : merges ? words.transferTroops.title : words.troopTransfer.send,
+      cost: null,
+    };
   const line = actionType === undefined ? undefined : ORDERS[actionType];
   if (!path || line === undefined) return null;
   if (actionType === ActionType.EnterDepth || actionType === ActionType.CreateArmy) return { line, cost: null };

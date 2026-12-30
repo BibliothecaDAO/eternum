@@ -784,7 +784,7 @@ export const TransferTroopsContainer = ({
 
       onTransferComplete();
     } catch (error) {
-      toast.failed(error, words.transferTroops.failed);
+      toast.failed(error, words.troopTransfer.failed);
     } finally {
       setLoading(false);
     }

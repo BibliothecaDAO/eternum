@@ -119,7 +119,7 @@ const outdatedBy = (
   if (confirmation === null || confirmation.signature === review || sending) return undefined;
   return {
     confirmation: null,
-    refusal: transferChange(confirmation.outcome, state, confirmation.sent, isWithdrawing),
+    refusal: transferChange(confirmation.outcome, state, confirmation.sent, isWithdrawing, words.deep.transfer),
   };
 };
 
@@ -139,7 +139,7 @@ const emptyBody = (
   { source, target, armyLabel }: ReturnType<DeepTransfer["read"]>,
   isWithdrawing: boolean,
 ): string | null => {
-  if (source.count === 0) return isWithdrawing ? words.transferTroops.slot : words.transferTroops.army;
+  if (source.count === 0) return isWithdrawing ? words.deep.transfer.slot : words.transferTroops.army;
   return isWithdrawing && target.count === 0 ? armyLabel : null;
 };
 
@@ -148,7 +148,7 @@ const sendTransfer = async ({ picking, transfer, plan, choice, change, leave }: 
   if (!state.known || choice.sending || state.waiting || sent <= 0 || noTroops) return;
   const fresh = transfer.read(picking.slot);
   if (fresh.most < sent || !fresh.known || signatureOf(fresh, sent) !== review) {
-    change({ confirmation: null, refusal: transferChange(outcome, fresh, sent, isWithdrawing) });
+    change({ confirmation: null, refusal: transferChange(outcome, fresh, sent, isWithdrawing, words.deep.transfer) });
     return;
   }
   if (hasTransferLoadout(ends) && !isConfirming) {
@@ -160,17 +160,17 @@ const sendTransfer = async ({ picking, transfer, plan, choice, change, leave }: 
     if ((await transfer.onSend(sent, picking.slot, outcome.expectation)) !== null) leave();
   } catch (error) {
     const notice = isTransferOutcomeRefusal(error)
-      ? transferRefusal(error, sent, isWithdrawing, isWithdrawing ? state.armyLabel : undefined)
+      ? transferRefusal(error, sent, isWithdrawing, words.deep.transfer, isWithdrawing ? state.armyLabel : undefined)
       : undefined;
     const latest = notice ? transfer.read(picking.slot) : undefined;
     change({
       confirmation: null,
       refusal:
         latest && signatureOf(latest, sent) !== review
-          ? transferChange(outcome, latest, sent, isWithdrawing)
+          ? transferChange(outcome, latest, sent, isWithdrawing, words.deep.transfer)
           : (notice ?? null),
     });
-    if (!notice) handleTransferFailure(error, words.deep.orderFailed, leave);
+    if (!notice) handleTransferFailure(error, words.deep.orderFailed, words.deep.transfer.noAnswer, leave);
   } finally {
     change({ sending: false });
   }
@@ -192,7 +192,7 @@ const viewOf = ({
   if (!sending && noTroops)
     return {
       kind: "unavailable",
-      line: words.transferTroops.noTroops(noTroops, refusal !== null),
+      line: words.deep.transfer.noTroops(noTroops, refusal !== null),
       leaveWord: words.close,
       leave,
     };

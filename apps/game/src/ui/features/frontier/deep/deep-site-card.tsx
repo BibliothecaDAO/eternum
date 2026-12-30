@@ -304,7 +304,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       kind: "guard",
       reinforce: plan.own,
       troops: { category: selected.army.troops.category, tier: selected.army.troops.tier },
-      busy: inFlightWord(inFlight, "move", words.transferTroops.sending),
+      busy: inFlightWord(inFlight, "move", words.deep.transfer.sending),
       guard:
         plan.guard > 0
           ? {
