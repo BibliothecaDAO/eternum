@@ -151,7 +151,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
   font-size: var(--hud-text-title);
   line-height: 1;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .frontier-place-popover {
   --popover-width: min(250px, calc(100vw - var(--popover-edge) * 2));
@@ -344,7 +343,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
   line-height: var(--hud-leading-label);
   letter-spacing: 0.06em;
   text-align: center;
-  text-transform: uppercase;
 }
 .menu-tile__dot {
   position: absolute;

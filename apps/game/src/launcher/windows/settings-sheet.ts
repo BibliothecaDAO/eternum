@@ -1,8 +1,10 @@
+import { LANGUAGE, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
+import { chooseLanguage } from "@/language";
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { button, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { iconUrl, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { alertLines, deviceControl } from "./alert-lines";
@@ -22,7 +24,7 @@ const COMPUTER_WIDTH = 560;
 const GROUPS_GAP = 10;
 const FOLD_SIDES = 30;
 
-export type SettingsFold = "name" | "alerts" | "devices" | "deletion" | "shortcuts" | "about";
+export type SettingsFold = "language" | "name" | "alerts" | "devices" | "deletion" | "shortcuts" | "about";
 
 export interface SettingsPlayer {
   name: string;
@@ -73,6 +75,12 @@ const guideAction = ({ guide, open }: NonNullable<SettingsSheet["links"]>) =>
   button(words.profile.guide, () => open(guide), { grow: 1, iconUrl: iconUrl("guide"), href: guide });
 
 const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
+  foldLine(
+    view,
+    "language",
+    { lead: REALMS_MARK.small, title: words.settings.language, mark: told(LANGUAGE_NAMES[LANGUAGE]) },
+    languageChoices,
+  ),
   paneGroup(words.settings.sound, view.sound),
   paneGroup(words.settings.graphics, [
     ...view.graphics(phone),
@@ -80,6 +88,20 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
       foldLine(view, "shortcuts", { lead: iconUrl("info"), title: words.settings.shortcuts }, shortcutLines),
   ]),
 ];
+
+const languageChoices = (): UiChildren => {
+  const columns = 2;
+  const choices = languages.map((code) =>
+    button(LANGUAGE_NAMES[code], () => chooseLanguage(code), {
+      grow: 1,
+      kind: code === LANGUAGE ? "primary" : "secondary",
+      size: "small",
+    }),
+  );
+  return Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
+    row(choices.slice(index * columns, (index + 1) * columns), { gap: 6 }),
+  );
+};
 
 const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
   const player = view.player && "retry" in view.player ? null : view.player;

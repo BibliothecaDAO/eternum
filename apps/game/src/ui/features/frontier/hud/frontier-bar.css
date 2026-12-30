@@ -54,7 +54,6 @@
   font-size: var(--hud-text-label);
   line-height: 1;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .frontier-place-switch .frontier-place-pill {
   height: auto;

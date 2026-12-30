@@ -6,6 +6,7 @@ import ReactDOM from "react-dom/client";
 import { installTranslationResilience } from "translation-resilience";
 
 import App from "./app";
+import { openLanguage } from "./language";
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
 import { loadMatchBehindFirstScreen } from "./launcher/standing";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
@@ -74,10 +75,14 @@ const root = ReactDOM.createRoot(rootElement as HTMLElement);
 markBootMilestone("boot_react_mount_start");
 setBootDocumentState("react-mounted");
 
-root.render(
-  <React.StrictMode>
-    <BootCrashBoundary fallback={<BootLoaderCrashFallback />}>
-      <App />
-    </BootCrashBoundary>
-  </React.StrictMode>,
-);
+void openLanguage()
+  .catch((error) => console.error("language_load_failed", error))
+  .then(() =>
+    root.render(
+      <React.StrictMode>
+        <BootCrashBoundary fallback={<BootLoaderCrashFallback />}>
+          <App />
+        </BootCrashBoundary>
+      </React.StrictMode>,
+    ),
+  );

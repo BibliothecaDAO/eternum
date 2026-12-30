@@ -58,7 +58,6 @@
 .frontier-place-popover[data-layout="desktop"] .frontier-place-row__name {
   font-size: var(--hud-text-label);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .frontier-popover-room {
@@ -112,7 +111,6 @@
   font-family: var(--hud-font-display);
   font-size: var(--hud-text-label);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .frontier-slots__count {
   color: rgb(var(--hud-gold));
@@ -270,7 +268,6 @@
   font-family: var(--hud-font-display);
   font-size: var(--hud-text-label);
   letter-spacing: 0.02em;
-  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
 }

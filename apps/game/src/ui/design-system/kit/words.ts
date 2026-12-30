@@ -522,7 +522,7 @@ function makeWords() {
   >;
   const wantedItem = (kind: ShopItemKind): string => {
     const item = SHOP_ITEM_WORDS[kind];
-    return message("kit.wantedItem") in item ? item.wanted : item.short;
+    return "wanted" in item ? item.wanted : item.short;
   };
   const SHOP_PACK_WORDS = {
     Welcome: message("kit.SHOP_PACK.Welcome"),
@@ -1273,7 +1273,7 @@ function makeWords() {
   } as const;
   const spireSight = ({ veil }: OpeningRules): string => {
     if (!veil?.boss) return "";
-    return message("kit.spireSight") in veil.boss ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
+    return "needs" in veil.boss ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
   };
   const spireLine = (rules: OpeningRules): string => {
     const guards = message("kit.spireLine.guards", { value: formatExact(rules.spireDepthFactor) });
@@ -2163,7 +2163,7 @@ function makeWords() {
     settleAnother: message("kit.HOME_STEP.settleAnother"),
     title: CREATE_YOUR_REALM,
     found: CREATE_YOUR_REALM,
-    founding: message("kit.HOME_STEP.founding"),
+    founding: message("kit.HOME_STEP.creating"),
     loading: message("kit.HOME_STEP.loading"),
     playFreeNote: (percent: number) =>
       message("kit.HOME_STEP.playFreeNote", {

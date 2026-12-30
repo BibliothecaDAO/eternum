@@ -129,7 +129,7 @@ export const StructureBannerEntityDetail = memo(
         ? formatWait(villageTimerSummary.militiaUnlockRemainingSeconds)
         : words.entityDetail.ready
       : sharedWords.unknown;
-    const ownerInitial = (ownerDisplayName || "?").charAt(0).toUpperCase();
+    const ownerInitial = (ownerDisplayName || "?").charAt(0);
     const guardCue =
       guards === undefined
         ? sharedWords.unknown

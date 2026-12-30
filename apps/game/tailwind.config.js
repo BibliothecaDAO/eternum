@@ -185,7 +185,7 @@ export default {
         "dark-wood": "linear-gradient(rgba(12, 10, 8, 0.7), rgba(12, 10, 8, 0.7))", // Modern: solid dark-brown/70 instead of texture
         ...finishTheme("gradient", "gradient"),
       },
-      fontFamily: FONTS,
+      fontFamily: Object.fromEntries(Object.keys(FONTS).map((role) => [role, `var(--font-${role})`])),
       cursor: {
         fancy: "url(/images/icons/cursor.png), pointer",
         pointer: "url(/images/icons/cursor.png), pointer",

@@ -156,7 +156,7 @@ export const RealmHexDeployMap = ({
               );
             })}
           </svg>
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-hud-label uppercase tracking-wider text-hud-cue">
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-hud-label tracking-wider text-hud-cue">
             <span className="inline-flex items-center gap-1">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-hud-good" />
               {words.armyCreation.free}

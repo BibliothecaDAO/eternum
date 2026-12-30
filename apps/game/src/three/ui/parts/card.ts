@@ -127,7 +127,7 @@ export const cardsOf = (look: UiLook) => {
       [
         row(
           [
-            kicker !== undefined && text(kicker.toUpperCase(), type.badge, withAlpha(tone.ink, 0.7)),
+            kicker !== undefined && text(kicker, type.badge, withAlpha(tone.ink, 0.7)),
             text(title, type.heading, tone.ink, { shrink: true }),
           ],
           { grow: 1, gap: PAD, align: "center" },

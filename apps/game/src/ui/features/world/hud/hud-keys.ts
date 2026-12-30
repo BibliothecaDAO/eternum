@@ -30,7 +30,7 @@ export const useHudKeys = ({ idleArmies }: { idleArmies: IdleArmies }) => {
       addShortcut({
         id: `${PREFIX}${id}`,
         key: key.toLowerCase(),
-        description: words.hud.openOrder(`${id[0].toUpperCase()}${id.slice(1)}`),
+        description: words.hud.openOrder(id === "build" ? words.build : words.military),
         condition: () => openable(id) !== null,
         action: () => openable(id)?.onClick(),
       });

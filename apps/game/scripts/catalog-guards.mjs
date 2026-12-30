@@ -13,7 +13,6 @@ import { catalogSource } from "./catalog-source.mjs";
 // it in CI, and src/catalog-guards.test.mjs holds its controls.
 
 import { readFileSync } from "node:fs";
-import tseslint from "typescript-eslint";
 
 /** The game's catalogs: the enums of @bibliothecadao/types whose members are game content. */
 const CATALOGS = new Set([
@@ -104,7 +103,7 @@ const propertyText = (element, key) => {
   const prop = element.properties.find(
     (entry) => entry.type === "Property" && !entry.computed && entry.key.name === key,
   );
-  return writtenText(prop?.value);
+  return writtenText(prop?.kind === "get" ? prop.value.body.body[0].argument : prop?.value);
 };
 export const readLayerNames = (source = readFileSync(LAYER_CATALOG, "utf8")) => {
   const declarations = catalogSource(source).body.flatMap(
@@ -116,8 +115,7 @@ export const readLayerNames = (source = readFileSync(LAYER_CATALOG, "utf8")) => 
     ...writtenNames("ETERNUM_MAP_NAMES", eternumNames),
   ];
 };
-const declarationsOf = (source) =>
-  tseslint.parser.parseForESLint(source).ast.body.flatMap((node) => node.declaration?.declarations ?? []);
+const declarationsOf = (source) => catalogSource(source).body.flatMap((node) => node.declaration?.declarations ?? []);
 export const readAspectAndOrderNames = (
   source = readFileSync(ORDERS_CATALOG, "utf8"),
   aspectSource = readFileSync(ASPECTS_CATALOG, "utf8"),

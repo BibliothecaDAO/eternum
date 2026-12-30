@@ -5,7 +5,7 @@ import {
   wornRealmSkinFamily,
   type DrawnRealmSkin,
 } from "@bibliothecadao/eternum";
-import { type AspectId, aspectName, aspects, RealmLevels } from "@bibliothecadao/types";
+import { type AspectId, aspectName, aspectSlug, aspects, RealmLevels } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 type RealmSkinFamily = keyof typeof words.cosmetics.families;
@@ -40,7 +40,7 @@ export type RealmSkinStanding = "owned" | "season" | "event" | "wallet" | "wonde
 export const REALM_RANKS = Object.values(RealmLevels).filter((rank): rank is RealmLevels => typeof rank === "number");
 
 export const DEFAULT_PREVIEW_ASPECT: AspectId = aspects[0].id;
-const slugOf = (aspect: AspectId) => aspectName(aspect).toLowerCase();
+const slugOf = (aspect: AspectId) => aspectSlug(aspect);
 
 const BASE_REALM_SKIN: RealmSkin = {
   id: "base",

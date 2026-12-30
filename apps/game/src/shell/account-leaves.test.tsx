@@ -85,7 +85,7 @@ const standAt = (at: string) =>
       "/*": (
         <QueryClientProvider client={appQueryClient}>
           <ChatConnection />
-          <Routes>{appRoutes}</Routes>
+          <Routes>{appRoutes()}</Routes>
           <AccountWindows />
         </QueryClientProvider>
       ),

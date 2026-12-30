@@ -28,7 +28,7 @@ it("sends the old Fragments address to the shop's, its query kept", async () => 
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={[`/shop/fragments${query}`]}>
           <Probe />
-          <Routes>{appRoutes}</Routes>
+          <Routes>{appRoutes()}</Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     ),

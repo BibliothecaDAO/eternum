@@ -159,7 +159,7 @@ const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox =>
 };
 
 const seatMark = (seat: SeatSide, name: string, look: HudLook): UiNode | null => {
-  const letter = name.trim().charAt(0).toUpperCase();
+  const letter = name.trim().charAt(0);
   return seat.seat === null || !letter
     ? null
     : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: ownerTint(seat) });

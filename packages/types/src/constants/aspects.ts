@@ -1,10 +1,31 @@
+import { message } from "../words/language";
 import type { AspectId } from "../types";
 
 export const aspects = [
-  { id: 1, name: "Prowess" },
-  { id: 2, name: "Luminary" },
-  { id: 3, name: "Havoc" },
-  { id: 4, name: "Insight" },
+  {
+    id: 1,
+    get name() {
+      return message("aspects.aspects.0.name");
+    },
+  },
+  {
+    id: 2,
+    get name() {
+      return message("aspects.aspects.1.name");
+    },
+  },
+  {
+    id: 3,
+    get name() {
+      return message("aspects.aspects.2.name");
+    },
+  },
+  {
+    id: 4,
+    get name() {
+      return message("aspects.aspects.3.name");
+    },
+  },
 ] as const satisfies readonly { id: AspectId; name: string }[];
 
 export const leastJoinedAspect = (membersOf: (aspect: AspectId) => number): AspectId =>

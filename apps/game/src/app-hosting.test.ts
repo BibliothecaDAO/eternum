@@ -28,7 +28,7 @@ import iosApp from "../../ios/capacitor.config";
 
 const NOT_FOUND_PATH = "/*";
 
-const routes = createRoutesFromChildren(appRoutes);
+const routes = createRoutesFromChildren(appRoutes());
 
 const readHostingFile = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
 

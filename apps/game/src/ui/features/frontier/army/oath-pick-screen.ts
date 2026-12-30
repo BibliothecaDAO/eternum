@@ -282,7 +282,7 @@ const oathEffect = (
           element: { tag: "span", attributes: { "data-oath-hero": "" } },
         },
       ),
-      column([text(`${unit.charAt(0).toUpperCase()}${unit.slice(1)}`, type.badge, ink, { align: "center" })], {
+      column([text(unit, type.badge, ink, { align: "center" })], {
         height: type.badge.line * 2,
       }),
     ],

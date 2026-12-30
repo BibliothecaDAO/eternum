@@ -39,7 +39,7 @@ export const formatDuration = (seconds: number | undefined, { days = true } = {}
 
 /**
  * A duration in three characters at most, where a glance is all that fits (a resource ring's rim): `formatDuration`'s
- * first formats.unit, "42m", "7h", "12d", then weeks past 99 days ("14w") and years past 99 weeks ("2y"). Past 99 years it
+ * first unit, "42m", "7h", "12d", then weeks past 99 days ("14w") and years past 99 weeks ("2y"). Past 99 years it
  * reads "99y+": more than that, never a smaller number. The full duration is written where there is room.
  */
 export const formatShortDuration = (seconds: number): string => {

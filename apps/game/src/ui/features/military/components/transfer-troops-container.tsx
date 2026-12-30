@@ -1069,9 +1069,7 @@ export const TransferTroopsContainer = ({
 
               <div className="flex-1 min-w-0 space-y-4 rounded-md border border-hud-line bg-hud-well p-4">
                 <div className="rounded-md border border-hud-line-strong bg-hud-well p-3">
-                  <div className="text-hud-label uppercase tracking-wide text-hud-muted">
-                    {words.troopTransfer.direction}
-                  </div>
+                  <div className="text-hud-label tracking-wide text-hud-muted">{words.troopTransfer.direction}</div>
                   <div className="mt-2 flex items-center justify-between gap-3">
                     <span className="text-hud-strong text-hud-accent">{directionLabel}</span>
                     {onToggleDirection ? (

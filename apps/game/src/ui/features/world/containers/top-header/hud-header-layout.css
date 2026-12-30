@@ -78,7 +78,6 @@
   font-family: var(--hud-font-display);
   font-size: var(--hud-text-label);
   letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--hud-muted);
 }
 

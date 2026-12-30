@@ -1,3 +1,5 @@
+import { LANGUAGE, onLanguageChange } from "@bibliothecadao/types";
+import { languageFace } from "@/tokens";
 import type { UiTextStyle } from "./ui-node";
 
 export const ELLIPSIS = "…";
@@ -11,7 +13,7 @@ interface TextOverhang {
 export const letterSizeOf = ({ size, leastLetter = 0 }: UiTextStyle): number => Math.max(size, leastLetter);
 
 export const fontOf = (style: UiTextStyle, scale = 1): string =>
-  `${style.weight} ${letterSizeOf(style) * scale}px ${style.family}`;
+  `${style.weight} ${letterSizeOf(style) * scale}px ${languageFace(LANGUAGE, style.family)}`;
 
 const FACE_LOADED_AT = 16;
 export const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT, leastLetter: 0 });
@@ -68,7 +70,12 @@ export const typedPieces = (value: string): readonly string[] =>
   RIGHT_TO_LEFT.test(value) ? [value] : (value.match(TYPED_PIECE) ?? []);
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-const wordBreaks = new Intl.Segmenter(undefined, { granularity: "word" });
+const wordSegmenter = () => new Intl.Segmenter(LANGUAGE, { granularity: "word" });
+let wordBreaks = wordSegmenter();
+onLanguageChange(() => {
+  wordBreaks = wordSegmenter();
+  forgetTextMeasures();
+});
 const partsOf = (segmenter: Intl.Segmenter, value: string) =>
   Array.from(segmenter.segment(value), ({ segment }) => segment);
 

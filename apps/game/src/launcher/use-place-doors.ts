@@ -28,20 +28,6 @@ import { useInboxCount } from "./windows/inbox-gifts";
 import { closeChat, INBOX_PATH, toggleChat, toggleInbox, useInboxOpening, useIsChatOpen } from "./windows/place-dock";
 import { useDocksChat } from "./windows/launcher-chat";
 
-const DOORS = {
-  skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
-  season: { iconUrl: placePicture("season"), word: words.placeBar.season, href: "/season" },
-  shop: { iconUrl: placePicture("shop"), word: words.placeBar.shop, href: FRAGMENTS_PATH },
-  chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: CHAT_PATH },
-} as const satisfies PlaceDoors["doors"];
-const SETTINGS: PlaceDoor = {
-  iconUrl: placePicture("settings"),
-  word: words.profile.settings,
-  href: SETTINGS_PATH,
-};
-
-const INBOX: PlaceDoor = { iconUrl: placePicture("inbox"), word: words.inbox.title, href: INBOX_PATH };
-
 const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
   const identity = useIdentitySession();
   const account = useAccountStore((state) => state.account?.address);
@@ -56,6 +42,20 @@ const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
 };
 
 export const usePlaceDoors = (): PlaceDoors => {
+  const DOORS = {
+    skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
+    season: { iconUrl: placePicture("season"), word: words.placeBar.season, href: "/season" },
+    shop: { iconUrl: placePicture("shop"), word: words.placeBar.shop, href: FRAGMENTS_PATH },
+    chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: CHAT_PATH },
+  } as const satisfies PlaceDoors["doors"];
+  const SETTINGS: PlaceDoor = {
+    iconUrl: placePicture("settings"),
+    word: words.profile.settings,
+    href: SETTINGS_PATH,
+  };
+
+  const INBOX: PlaceDoor = { iconUrl: placePicture("inbox"), word: words.inbox.title, href: INBOX_PATH };
+
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const { games, signedIn, sessionStatus } = usePlayFacts();

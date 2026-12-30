@@ -14,7 +14,7 @@
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
  */
 
-import type { ArmyRelicKind, AspectId } from "@bibliothecadao/types";
+import type { ArmyRelicKind, AspectId, Language } from "@bibliothecadao/types";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -278,6 +278,17 @@ export const FONTS = {
   /** Everything read: text, rows, chips, figures. */
   body: '"Exo 2", system-ui, sans-serif',
 } as const;
+
+const scriptFaces: Partial<Record<Language, string>> = {
+  "zh-Hans": '"Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+  ja: '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, sans-serif',
+  ko: '"Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif',
+  ru: 'system-ui, "Noto Sans", sans-serif',
+  vi: 'system-ui, "Noto Sans", sans-serif',
+  tr: 'system-ui, "Noto Sans", sans-serif',
+};
+
+export const languageFace = (language: Language, family: string) => scriptFaces[language] ?? family;
 
 export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
 export const BIG_BUTTON_FACE = ['"Realms Plain R"', TITLE_FACE].join(", ");

@@ -74,7 +74,7 @@ export const TransferSlotSelection = ({
       return (
         <div className="flex flex-col gap-1">
           <div className="text-hud-strong text-hud-muted leading-none">{words.slotEmpty}</div>
-          <div className="text-hud-label uppercase tracking-wide text-hud-cue">{words.troopTransfer.noTroops}</div>
+          <div className="text-hud-label tracking-wide text-hud-cue">{words.troopTransfer.noTroops}</div>
         </div>
       );
     }
@@ -88,7 +88,7 @@ export const TransferSlotSelection = ({
           <TroopBadge category={troop.category} tier={troop.tier} emphasize />
           <span className="text-hud-strong text-hud-accent leading-none">{countLabel}</span>
         </div>
-        <div className="text-hud-label uppercase tracking-wide text-hud-muted">{String(troop.category)}</div>
+        <div className="text-hud-label tracking-wide text-hud-muted">{String(troop.category)}</div>
         <span className="mt-1 block">
           <GuardStaminaBar category={troop.category} current={troop.staminaCurrent} max={troop.staminaMax} />
         </span>

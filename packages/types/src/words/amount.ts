@@ -70,7 +70,7 @@ onLanguageChange(() => {
 });
 
 /**
- * A known amount, exact while a player still counts it against a price ("1,250 labor") and formats.compact past ten
+ * A known amount, exact while a player still counts it against a price ("1,250 labor") and compact past ten
  * thousand; one held but under a unit is "<1", so it never reads as nothing; an unknown one is "—", never zero.
  */
 export const formatAmount = (value: number | undefined): string => {
@@ -96,7 +96,7 @@ export const formatExact = (value: number | bigint | undefined): string =>
 /**
  * A charge: a cost, a price, an order's amount and total, a swap's debit and credit, a fee, and a reward shown beside
  * them. Rounded, as a player reads it (owner, 10-20: "dont show exact charges"), and written as an amount held is, so a
- * cost and a balance read alike: whole from one ("28 wheat" for 28.15), formats.compact past ten thousand ("12.4K"), and under
+ * cost and a balance read alike: whole from one ("28 wheat" for 28.15), compact past ten thousand ("12.4K"), and under
  * one "<1" (owner, 10-20: no decimals in a charge or reward), so a real charge never reads as nothing. The chain still
  * takes the exact charge; a short pair says more (formatHeldAgainst).
  */
@@ -116,7 +116,7 @@ export const formatGain = (value: number | undefined): string => {
 
 /**
  * A number in a chip or a pill, where room is short (owner, 26 October 2026, on "+1,000": "just put 1k instead of
- * 1000"): formats.compact from a thousand ("1K", "13.9K"), whole below it, signed when it is a gain ("+1K"). Under a unit it
+ * 1000"): compact from a thousand ("1K", "13.9K"), whole below it, signed when it is a gain ("+1K"). Under a unit it
  * reads as an amount and a gain do ("<1", "under 1").
  */
 

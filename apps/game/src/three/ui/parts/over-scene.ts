@@ -169,7 +169,7 @@ export const overSceneOf = (look: UiLook) => {
     const { phone, tint } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
-    const title = text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, {
+    const title = text(line, outlined(style, tint), titles[tint].ink, {
       align: "center",
       lines: 2,
       leastSize: size,
