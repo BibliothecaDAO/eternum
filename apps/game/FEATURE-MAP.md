@@ -266,8 +266,8 @@ right-click submenu opens beside its menu. `lint:guards` fails on a new Back lin
   `ui/modules/identity/starknet-wallets.ts`), each extension only where the browser has it, then asks for the emailed
   code; it is not offered in the iOS app. With a wallet, the window names it and unlinks it with the emailed code. What
   needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked. With a
-  linked Controller, Home shows **Switch from Controller** once. Check pending prizes, press **Replace**, create or link
-  the new Starknet wallet and confirm by email. **Copy address** copies the new payout address for the
+  linked Controller, Home shows **Switch from Controller** once. Press **Change wallet** there or **Replace** in **Where
+  prizes go**. Create or link a new wallet and confirm by email. **Copy address** copies its payout address for the
   [transfer site](https://controller.realms.party/). To return, choose **Move from Controller** in the payout window
   until the site is opened. The Realms wallet cannot send NFTs on. Only Realm NFTs held by the linked wallet count in
   the game. Compare `/lab/app/wallet-migration`, `/lab/app/wallet-migrated/window/prizes` and
