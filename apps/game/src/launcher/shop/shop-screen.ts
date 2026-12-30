@@ -9,7 +9,6 @@ import { HOME_PATH } from "../places-route";
 import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom } from "../place-frame";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
-import { shopBanner } from "./shop-banner";
 import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
 import { counterBox } from "./pay-seat";
 import { shelfHeight, stallShelf, type StallState } from "./stall-shelf";
@@ -114,12 +113,10 @@ const counter = (
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
   const title = banner({
-    ...shopBanner(),
     phone,
     title: words.app.shop,
     closing: { label: words.close, close: leave },
     width: inside,
-    height: height < 400 ? 60 : phone ? 80 : 108,
   });
   const overShelf =
     view.closedLine === null
@@ -185,7 +182,6 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
   frame({
     phone: size.phone,
     title: words.shop.title,
-    banner: shopBanner(),
     closing: { label: words.close, close },
     width: size.width,
     maxHeight: size.height,

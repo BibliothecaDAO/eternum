@@ -98,7 +98,7 @@ import {
   onTheOpenMap,
   onTheRealmsOwnMap,
   ORDER_LINE,
-  openDailyQuestIfChip,
+  openDailyQuest,
   openTheBuildSheet,
   openPlace,
   openTheArmyPanel,
@@ -405,7 +405,7 @@ const runningQuestSteps = (quest) => {
     {
       name: "read-daily-quest",
       play: async ({ browser }) => {
-        await openDailyQuestIfChip(browser);
+        await openDailyQuest(browser);
         return readUntil(
           () =>
             browser.read(`JSON.stringify((() => {

@@ -34,7 +34,7 @@ export interface QuestCard {
   collect: () => void;
   confirm: () => void;
   cancel: () => void;
-  close: () => void;
+  close?: () => void;
 }
 
 const REWARD_ICON_SIZE = 18;

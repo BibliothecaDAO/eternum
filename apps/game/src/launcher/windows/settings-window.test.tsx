@@ -73,13 +73,25 @@ it("offers a visitor sign-in, and nothing of an account", async () => {
     expect(page.text()).not.toContain(accountRow);
 });
 
-it("offers no sign-in while the session is still being read, then opens the part its address asked for", async () => {
+it("retries a failed identity read from Account and shows sign-in for a guest", async () => {
+  visitor();
+  const read = vi.spyOn(identityClient, "getSession").mockRejectedValue(new Error("503"));
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
+  await openSettings();
+  read.mockResolvedValue(null);
+  await page.press(words.tryAgain);
+  await settled(() => expect(page.button(words.app.signIn)?.disabled).toBe(false));
+  expect(page.button(words.tryAgain)).toBeUndefined();
+});
+
+it("offers recovery after an identity failure, then opens the part its address asked for", async () => {
   player = signInTestPlayer();
   vi.spyOn(identityClient, "getSession").mockRejectedValue(new Error("503"));
   useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
   await openSettings("deletion");
   expect(page.button(words.app.signIn)).toBeUndefined();
-  expect(page.dialog()?.querySelectorAll("[data-loading]")).toHaveLength(1);
+  expect(page.dialog()?.querySelectorAll("[data-loading]")).toHaveLength(0);
+  expect(page.button(words.tryAgain)?.disabled).toBe(false);
   await signInAgain();
   expect(page.button(words.accountDeletion.sendCode)).toBeDefined();
 });

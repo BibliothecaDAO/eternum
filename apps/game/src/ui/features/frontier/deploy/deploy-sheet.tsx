@@ -140,7 +140,6 @@ export const DeploySheet = ({
         },
         figures: troopFigures(setup.store, realm.game_id),
       }}
-      art={troopChoices.find(({ category }) => category === plan?.troops?.type)?.art}
       troopsAtHome={plan ? (plan.troops?.atHome ?? 0) : undefined}
       count={preview?.count}
       amount={{ most: range.wheatMax, max: range.max }}

@@ -178,21 +178,24 @@
           width: min(53dvh, 67vw);
         }
       }
-      .boot-shell__mark {
+      .boot-shell__mark,
+      .boot-shell__shine {
         position: absolute;
         inset: 0;
         margin: auto;
         width: 65%;
         aspect-ratio: 480/445;
+      }
+      .boot-shell__mark {
         filter: drop-shadow(0 3px 1px var(--boot-bronze-shadow)) drop-shadow(0 8px 18px var(--boot-deep-shadow))
           drop-shadow(0 0 14px var(--boot-aura));
       }
       .boot-shell__mark::before,
-      .boot-shell__mark::after {
-        content: "";
+      .boot-shell__shine {
         mask: center/contain no-repeat url("%BOOT_LOCKUP_SRC%");
       }
       .boot-shell__mark::before {
+        content: "";
         background: linear-gradient(
           164deg,
           var(--boot-pale) 3%,
@@ -211,7 +214,16 @@
         transform: translateY(1px);
         filter: brightness(0.58);
       }
-      .boot-shell__mark::after {
+      .boot-shell__shine {
+        overflow: hidden;
+      }
+      .boot-shell__shine::before {
+        --span: 3.8;
+        content: "";
+        display: block;
+        height: 100%;
+        width: calc(100% * var(--span));
+        transform: translateX(calc(100% / var(--span) - 100%));
         background: linear-gradient(
           113deg,
           transparent 35%,
@@ -220,8 +232,6 @@
           var(--boot-flash) 51%,
           transparent 60%
         );
-        background-size: 380% 100%;
-        background-position: 100% 0;
       }
       #boot-progress {
         stroke-dashoffset: calc(100 - 100 * var(--boot-shown));
@@ -260,8 +270,7 @@
 
       .boot-shell__seal svg,
       .boot-shell__mark img,
-      .boot-shell__mark::before,
-      .boot-shell__mark::after {
+      .boot-shell__mark::before {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -285,13 +294,13 @@
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        html:not([data-boot-cover="blocked"]) #boot-shell:not([data-opens]) .boot-shell__mark::after {
+        html:not([data-boot-cover="blocked"]) #boot-shell:not([data-opens]) .boot-shell__shine::before {
           animation: boot-shine 4.3s ease-in-out infinite;
         }
         @keyframes boot-shine {
           54%,
           100% {
-            background-position: 0 0;
+            transform: translateX(0);
           }
         }
       }
@@ -443,6 +452,7 @@
           </g>
         </svg>
         <div class="boot-shell__mark"><img src="%BOOT_LOCKUP_SRC%" alt="Realms" /></div>
+        <div class="boot-shell__shine"></div>
         <div
           class="boot-shell__count"
           data-opening
