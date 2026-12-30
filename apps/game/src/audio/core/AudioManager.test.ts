@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { gainOf } from "../config/volumes";
 import { AudioCategory, type AudioAsset } from "../types";
 import { AudioManager } from "./AudioManager";
 
@@ -170,14 +171,14 @@ describe("AudioManager mixing", () => {
     (AudioManager as any).instance = undefined;
     const { masterVolume, muted, categoryVolumes } = AudioManager.getInstance().getState();
     expect([masterVolume, muted]).toEqual([0.8, true]);
-    expect(categoryVolumes[AudioCategory.UI]).toBeCloseTo(0.25, 9);
+    expect(gainOf(AudioCategory.UI, categoryVolumes[AudioCategory.UI])).toBeCloseTo(0.04, 9);
     expect(categoryVolumes[AudioCategory.MUSIC]).toBeCloseTo(0.5, 9);
 
     AudioManager.getInstance().setCategoryVolume(AudioCategory.MUSIC, 0.9);
     (AudioManager as any).instance = undefined;
     const again = AudioManager.getInstance().getState().categoryVolumes;
     expect(again[AudioCategory.MUSIC]).toBe(0.9);
-    expect(again[AudioCategory.UI]).toBeCloseTo(0.25, 9);
+    expect(gainOf(AudioCategory.UI, again[AudioCategory.UI])).toBeCloseTo(0.04, 9);
   });
 
   it("keeps the source gain at the asset volume when the category slider changes", async () => {
