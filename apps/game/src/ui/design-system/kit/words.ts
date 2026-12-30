@@ -1188,7 +1188,7 @@ const OPENING_WORDS = {
     oath: () => "Swear an Oath",
     "day-end": (rules: OpeningRules) =>
       rules.dayLeftSeconds !== undefined ? `Day ends in ${dayLength(rules.dayLeftSeconds)}` : "Day Ending",
-    spire: () => `Enter the ${layerName(1)}`,
+    spire: () => VEIL_BOSS,
     quest: () => "Today's Quest",
     "daily-quest": () => "Quest Ready",
     essence: () => "Realm Research",

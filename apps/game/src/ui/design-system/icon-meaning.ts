@@ -1,7 +1,7 @@
 import headers from "../../../asset-sources/hud-headers.json";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
-import type { AspectId, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import type { AspectId, ResourcesIds } from "@bibliothecadao/types";
 
 /**
  * The brand's marks the app draws, each the Realms Brand Kit v3 drawing for the size it is shown at (the kit's README:
@@ -68,14 +68,7 @@ export function bannerIconUrl(name: IconMeaning, pixels: IconPixels = 128): stri
   return iconUrl(name, pixels);
 }
 
-const HUD_PORTRAITS = {
-  Knight: "knights",
-  Archer: "archers",
-  Paladin: "scouts",
-  golem: "golem",
-} satisfies Record<TroopType | "golem", string>;
-
-export const hudPortraitUrl = (troop: keyof typeof HUD_PORTRAITS): string => `/images/hud/${HUD_PORTRAITS[troop]}.webp`;
+export const golemPortraitUrl = "/images/hud/golem.webp";
 
 export const menuCompassUrl = "/images/hud/menu-compass.webp";
 
