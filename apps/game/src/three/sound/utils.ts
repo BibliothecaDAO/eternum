@@ -88,6 +88,8 @@ const BUILDING_SOUNDS: Partial<Record<BuildingType, string>> = {
   [BuildingType.Orchard]: "building.construct.farm",
   [BuildingType.Grove]: "building.construct.lumber_mill",
   [BuildingType.Pasture]: "building.construct.stables",
+  [BuildingType.DonkeyStable]: "building.construct.workhut",
+  [BuildingType.Armory]: "building.construct.workhut",
   [BuildingType.Tavern]: "building.construct.workhut",
   [BuildingType.ResourceAncientFragment]: "building.construct.mine",
   [BuildingType.ResourceKnightT1]: "building.construct.barracks",

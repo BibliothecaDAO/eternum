@@ -1,9 +1,9 @@
-use world_test_support::tests::building_commands::{build_labor_stores, building_world, level_up, store_limit};
-use world_test_support::tests::frontier_economy::{base_store, drain, rate, settle, spend, store_exactly, stored};
+use world_test_support::tests::building_commands::{build_stables, building_world, level_up, store_limit};
+use world_test_support::tests::frontier_economy::{base_store, rate, settle, spend, store_exactly, stored};
 use world_test_support::tests::resource_commands::{assert_terminal_rejection, execute, grant};
 use crate::buildings::{ChangeBuilding, CreateBuilding};
 use crate::commands::Command;
-use crate::research::{BARRACKS, FARM, LABOR_STORE, RANGE, SCOUTS_LODGE, TROOP_STORE, WHEAT_STORE};
+use crate::research::{BARRACKS, DONKEY_STABLE, FARM, RANGE, SCOUTS_LODGE};
 use crate::resources::{LABOR, ResourceKey, TROOP_STORE_KINDS, WHEAT};
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::Coord;
@@ -21,13 +21,6 @@ fn castle(level: u8) -> (super::Deployment, ResourceKey) {
         level_up(d, home, FIXTURE_START);
     }
     (d, home)
-}
-
-fn price(category: u8, copies: u128) -> u128 {
-    let building = *crate::balance::structures::BUILDINGS.span().at(category.into() - 1);
-    let first = *crate::balance::structures::BUILDING_COSTS.span().at(building.first_cost);
-    assert_eq!(first.resource_type, LABOR);
-    first.amount * (1 + copies * copies)
 }
 
 fn build(d: super::Deployment, home: ResourceKey, category: u8, direction: u8, at: u64) {
@@ -168,77 +161,48 @@ fn a_spend_opens_room_only_from_that_second() {
 }
 
 #[test]
-fn each_store_building_raises_its_own_store_by_half_the_base() {
+fn stables_raise_both_goods_and_training_buildings_need_research() {
     let (d, home) = castle(3);
     let base = base_store(3);
-    let labor = store_limit(d, home, LABOR);
-    assert_eq!((store_limit(d, home, WHEAT), store_limit(d, home, KNIGHTS)), (base, base));
-    build(d, home, LABOR_STORE, 0, BUILT);
-    assert_eq!(store_limit(d, home, LABOR), labor + base / 2);
-    assert_eq!((store_limit(d, home, WHEAT), store_limit(d, home, KNIGHTS)), (base, base));
-    build(d, home, WHEAT_STORE, 1, BUILT);
-    build(d, home, TROOP_STORE, 2, BUILT);
-    assert_eq!(store_limit(d, home, LABOR), labor + base / 2);
-    grant(d, home, WHEAT, 2 * base);
-    assert_eq!(stored(d, home, WHEAT), base + base / 2);
-    hold_troops(d, home, [0, 0, 0]);
-    for kind in TROOP_STORE_KINDS.span() {
-        grant(d, home, *kind, base * 5 / 8);
+    for kind in array![LABOR, WHEAT] {
+        assert_eq!(store_limit(d, home, kind), base * 26 / 10);
     }
-    assert_eq!(troops(d, home), [base * 5 / 8, base * 5 / 8, base / 4]);
+    build(d, home, BARRACKS, 0, BUILT);
+    build(d, home, RANGE, 1, BUILT);
+    build(d, home, SCOUTS_LODGE, 2, BUILT);
+    assert_eq!(store_limit(d, home, KNIGHTS), base);
+    grant(d, home, crate::resources::ESSENCE, base);
+    for row in array![crate::research::PACK_LOAD_RESEARCH, crate::research::TROOP_CAPACITY_RESEARCH] {
+        assert!(execute(d, world_test_support::tests::building_commands::research(home, row), BUILT));
+    }
+    assert_eq!(store_limit(d, home, LABOR), base * 3);
+    assert_eq!(store_limit(d, home, WHEAT), base * 3);
+    assert_eq!(store_limit(d, home, ARCHERS), base * 13 / 10);
+    demolish(d, home, 1, BUILT);
+    assert_eq!(store_limit(d, home, SCOUTS), base * 12 / 10);
 }
 
 #[test]
-fn a_kingdom_with_one_labor_store_holds_half_again_its_base_in_labor_alone() {
-    let (d, home) = castle(2);
-    let base = base_store(2);
-    grant(d, home, LABOR, 2 * base);
-    grant(d, home, WHEAT, 2 * base);
-    assert_eq!((stored(d, home, LABOR), stored(d, home, WHEAT)), (base + base / 2, base));
-    build(d, home, WHEAT_STORE, 0, BUILT);
-    grant(d, home, LABOR, 2 * base);
-    assert_eq!(stored(d, home, LABOR), base + base / 2);
-}
-
-#[test]
-fn what_was_made_before_a_store_is_built_or_demolished_keeps_to_the_old_limit() {
-    let (d, home) = castle(3);
-    let base = base_store(3);
-    for (category, direction) in array![(FARM, 0_u8), (BARRACKS, 1), (RANGE, 2)] {
-        build(d, home, category, direction, BUILT);
-    }
-    let one = rate(d, home, KNIGHTS);
-    assert_eq!((rate(d, home, WHEAT) != 0, rate(d, home, ARCHERS)), (true, one));
+fn production_before_a_stable_is_built_or_demolished_keeps_the_old_limit() {
+    let (d, home) = castle(1);
+    let base = base_store(1);
+    build(d, home, FARM, 0, BUILT);
     let wheat = rate(d, home, WHEAT);
     store_exactly(d, home, WHEAT, base - 15 * wheat);
-    hold_troops(d, home, [base - 20 * one, 0, 0]);
-    build(d, home, WHEAT_STORE, 3, BUILT + 100);
-    build(d, home, TROOP_STORE, 4, BUILT + 100);
+    build(d, home, DONKEY_STABLE, 3, BUILT + 100);
     assert_eq!(stored(d, home, WHEAT), base);
-    assert_eq!(troops(d, home), [base - 10 * one, 10 * one, 0]);
     settle(d, home, WHEAT, BUILT + 110);
-    settle(d, home, KNIGHTS, BUILT + 110);
     assert_eq!(stored(d, home, WHEAT), base + 10 * wheat);
-    assert_eq!(troops(d, home), [base, 20 * one, 0]);
-
-    let raised = base + base / 2;
-    settle(d, home, WHEAT, BUILT + 200);
-    settle(d, home, KNIGHTS, BUILT + 200);
+    let raised = base * 14 / 10;
     store_exactly(d, home, WHEAT, raised - 15 * wheat);
-    hold_troops(d, home, [raised - 20 * one, 0, 0]);
     demolish(d, home, 3, BUILT + 300);
-    demolish(d, home, 4, BUILT + 300);
-    assert_eq!((store_limit(d, home, WHEAT), store_limit(d, home, KNIGHTS)), (base, base));
-    assert_eq!(stored(d, home, WHEAT), raised);
-    assert_eq!(troops(d, home), [raised - 10 * one, 10 * one, 0]);
+    assert_eq!(store_limit(d, home, WHEAT), base);
     settle(d, home, WHEAT, BUILT + 400);
-    settle(d, home, ARCHERS, BUILT + 400);
     assert_eq!(stored(d, home, WHEAT), raised);
-    assert_eq!(troops(d, home), [raised - 10 * one, 10 * one, 0]);
 }
 
 #[test]
-fn a_castle_past_city_pays_the_next_level_only_with_labor_stores() {
+fn a_castle_past_city_pays_the_next_level_only_with_stables() {
     for level in 1_u8..3 {
         let (d, home) = castle(level);
         let upgrade = Command::LevelUp(home.entity_id);
@@ -246,32 +210,13 @@ fn a_castle_past_city_pays_the_next_level_only_with_labor_stores() {
         assert!(store_limit(d, home, LABOR) < next);
         grant(d, home, LABOR, next);
         assert_terminal_rejection(d, upgrade, FIXTURE_START);
-        build_labor_stores(d, home, FIXTURE_START);
+        build_stables(d, home, FIXTURE_START);
         assert_eq!(store_limit(d, home, LABOR), base_store(level) * if level == 1 {
-            3
+            14
         } else {
-            5
-        } / 2);
+            26
+        } / 10);
         grant(d, home, LABOR, next);
         assert!(execute(d, upgrade, FIXTURE_START));
     }
-}
-
-#[test]
-fn an_empire_with_three_labor_stores_pays_the_fifth_copy_of_an_empire_building() {
-    let (d, home) = castle(3);
-    assert_eq!(store_limit(d, home, LABOR), base_store(3) * 5 / 2);
-    for direction in 0_u8..4 {
-        drain(d, home, LABOR, BUILT);
-        grant(d, home, LABOR, price(TROOP_STORE, direction.into()));
-        assert!(execute(d, create(home, TROOP_STORE, direction), BUILT));
-        assert_eq!(stored(d, home, LABOR), 0);
-    }
-    let fifth = price(TROOP_STORE, 4);
-    assert!(fifth > base_store(3));
-    grant(d, home, LABOR, base_store(3));
-    assert_terminal_rejection(d, create(home, TROOP_STORE, 4), BUILT);
-    grant(d, home, LABOR, fifth - base_store(3));
-    assert!(execute(d, create(home, TROOP_STORE, 4), BUILT));
-    assert_eq!(stored(d, home, LABOR), 0);
 }

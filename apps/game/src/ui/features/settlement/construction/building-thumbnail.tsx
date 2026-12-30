@@ -2,7 +2,7 @@ import { BuildingType } from "@bibliothecadao/types";
 
 const BUILD_IMAGES_PREFIX = "/images/buildings/construction/";
 
-const BUILDING_IMAGES_PATH = {
+export const BUILDING_IMAGES_PATH = {
   [BuildingType.None]: `${BUILD_IMAGES_PREFIX}farm.png`,
   [BuildingType.ResourceEssence]: `${BUILD_IMAGES_PREFIX}essence-rift.png`,
   [BuildingType.ResourceLabor]: `${BUILD_IMAGES_PREFIX}workshop.png`,
@@ -57,6 +57,8 @@ const BUILDING_IMAGES_PATH = {
   [BuildingType.Orchard]: `${BUILD_IMAGES_PREFIX}orchard.png`,
   [BuildingType.Grove]: `${BUILD_IMAGES_PREFIX}grove.png`,
   [BuildingType.Pasture]: `${BUILD_IMAGES_PREFIX}pasture.png`,
+  [BuildingType.DonkeyStable]: `${BUILD_IMAGES_PREFIX}donkey-stable.png`,
+  [BuildingType.Armory]: `${BUILD_IMAGES_PREFIX}armory.png`,
   [BuildingType.Tavern]: `${BUILD_IMAGES_PREFIX}tavern.png`,
 } satisfies Record<BuildingType, string>;
 

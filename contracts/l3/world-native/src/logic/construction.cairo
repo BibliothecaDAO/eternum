@@ -124,7 +124,7 @@ pub mod ConstructionLogic {
             let building = self.buildings.building(location).unwrap();
             self.buildings.write_building(location, Building { labor_paid, ..building });
             self.buildings.turn(location, command.facing);
-            if crate::logic::stores::is_store_building(command.category) {
+            if command.category == crate::research::DONKEY_STABLE {
                 self.unload_cart(key, context);
             }
             if base.category == crate::taxonomy::REALM_CATEGORY {
@@ -215,9 +215,7 @@ pub mod ConstructionLogic {
             }
             let mut raw_root = context.raw_root;
             let seed = crate::random::game_root(ref raw_root, site.game_id);
-            if super::pets::free_beast(site, explorer_id, home, beast, seed, context.timestamp) {
-                self.refresh_board(home, base, context);
-            }
+            super::pets::free_beast(site, explorer_id, home, beast, seed, context.timestamp);
         }
     }
 
@@ -240,6 +238,10 @@ pub mod ConstructionLogic {
             let level = crate::logic::research::level(key, command.row) + 1;
             crate::research::assert_learnable(row, level, base.level);
             let increase = context.rules.unbox().building_config.base_cost_percent_increase;
+            if command.row == crate::research::PACK_LOAD_RESEARCH
+                || command.row == crate::research::TROOP_CAPACITY_RESEARCH {
+                self.settle_production(key, context);
+            }
             self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
             crate::logic::achievements::record(key, crate::achievements::SCHOLAR, 1);
             if command.row == crate::research::DOCTRINE_RESEARCH {
@@ -248,6 +250,9 @@ pub mod ConstructionLogic {
                 crate::logic::research::write(key, command.row, level);
             }
             self.refresh_board(key, base, context);
+            if command.row == crate::research::PACK_LOAD_RESEARCH {
+                self.unload_cart(key, context);
+            }
             crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
     }
@@ -296,7 +301,7 @@ pub mod ConstructionLogic {
         fn settle_before_store_change(
             ref self: ContractState, key: ResourceKey, category: u8, context: crate::commands::ExecutionContext,
         ) {
-            if crate::logic::stores::is_store_building(category) {
+            if category == crate::research::DONKEY_STABLE || crate::logic::stores::is_troop_building(category) {
                 self.settle_production(key, context);
             }
         }
@@ -339,6 +344,9 @@ pub mod ConstructionLogic {
         }
         fn assert_board_category(self: @ContractState, key: ResourceKey, category: u8) {
             let level = self.data.structures.structures.entry((key.game_id, key.entity_id)).base.read().level;
+            if category == crate::research::PASTURE {
+                assert!(self.standing(key, category) < crate::research::MAX_PASTURES, "pasture limit reached");
+            }
             assert!(level >= super::opens_at(category), "building needs a higher realm level");
         }
         // The buildings of a type standing on a realm board; the castle's own labor producer is not a workshop.

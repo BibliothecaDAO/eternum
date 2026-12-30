@@ -23,7 +23,6 @@ export interface VillagePlot extends HexCell {
   readonly category: BuildingType;
   readonly facing: number;
   readonly boost: number;
-  readonly affinity: number;
   readonly pets: readonly VillagePet[];
   readonly paused: boolean;
   readonly full: boolean;
@@ -34,7 +33,7 @@ export interface VillageLife {
   readonly realmId: number;
 
   readonly plots: readonly VillagePlot[];
-  readonly cart: boolean;
+  readonly donkeys: number;
 }
 
 interface VillageLaneInput {

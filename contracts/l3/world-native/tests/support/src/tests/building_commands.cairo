@@ -87,7 +87,7 @@ pub fn balance(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u1
 pub fn realm_level(d: super::Deployment, home: ResourceKey) -> u8 {
     IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().base.level
 }
-pub fn build_labor_stores(d: super::Deployment, home: ResourceKey, timestamp: u64) {
+pub fn build_stables(d: super::Deployment, home: ResourceKey, timestamp: u64) {
     let level = realm_level(d, home);
     let price = (*crate::logic::upgrades::recipe(level + 1).costs.at(0)).amount;
     for direction in 0_u8..6 {
@@ -107,7 +107,7 @@ pub fn build_labor_stores(d: super::Deployment, home: ResourceKey, timestamp: u6
                     CreateBuilding {
                         structure_id: home.entity_id,
                         directions: directions.span(),
-                        category: crate::research::LABOR_STORE,
+                        category: crate::research::DONKEY_STABLE,
                         use_simple: true,
                         facing: 0,
                     },
@@ -122,7 +122,7 @@ pub fn store_limit(d: super::Deployment, home: ResourceKey, resource_type: u8) -
 }
 pub fn level_up(d: super::Deployment, home: ResourceKey, timestamp: u64) {
     let level = realm_level(d, home);
-    build_labor_stores(d, home, timestamp);
+    build_stables(d, home, timestamp);
     for cost in crate::logic::upgrades::recipe(level + 1).costs {
         super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
     }

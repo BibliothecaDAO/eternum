@@ -26,7 +26,7 @@ type Product = MadeResource;
 const isProduct = (resource: ResourcesIds | undefined): resource is Product => madeStoreOf(resource) !== undefined;
 
 export type BuildEffect =
-  | { kind: "produces"; resource: Product; perHour: number | undefined }
+  | { kind: "produces"; storage?: number; resource: Product; perHour: number | undefined }
   | { kind: "raises"; line: string }
   | { kind: "stores"; holds: readonly Product[]; adds: number | undefined }
   | { kind: "none" };
@@ -34,6 +34,7 @@ export type BuildEffect =
 export type BuildGroup = "economy" | "army" | "places";
 
 export const buildGroupOf = (category: BuildingType): BuildGroup => {
+  if (storeHolds(category)) return "economy";
   const made = storeMadeBy(category);
   if (made === undefined) return "places";
   return isTroopStore(made) ? "army" : "economy";
@@ -85,7 +86,7 @@ const buildingStanding = (realm: NativeRows["Structure"], category: BuildingType
   return realm.base.level < minimum ? { level: minimum } : "open";
 };
 
-const storageAdded = (
+export const storageAdded = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   category: BuildingType,
@@ -103,13 +104,19 @@ const readBuildingEffect = (
   const held = storeHolds(category);
   if (held) return { kind: "stores", holds: held.filter(isProduct), adds: storageAdded(store, realm, category) };
   if (storeMadeBy(category) === undefined) {
-    const line = placeGainLine(readPlaceRules(store, realm.game_id), category);
+    const line = placeGainLine(readPlaceRules(store, realm), category);
     return line === undefined ? { kind: "none" } : { kind: "raises", line };
   }
   const resource = getProducedResource(category);
   if (!isProduct(resource)) throw new Error(`Building ${category} makes nothing a Frontier realm stores`);
   const perSecond = buildingRate(store, realm, resource, tick);
-  return { kind: "produces", resource, perHour: perSecond === undefined ? undefined : perSecond * 3600 };
+  const storage = storageAdded(store, realm, category);
+  return {
+    kind: "produces",
+    resource,
+    ...(storage ? { storage } : {}),
+    perHour: perSecond === undefined ? undefined : perSecond * 3600,
+  };
 };
 
 /** A farm adds its wheat; nothing a building produces consumes any (armies pay theirs when they deploy). */

@@ -3,7 +3,8 @@ import { configManager } from "../managers/config-manager";
 import { divideByPrecision } from "../utils/utils";
 import { getBalance } from "../utils/resources";
 import { getBlockTimestamp } from "../utils/timestamp";
-import { getBuildingCosts } from "../utils/buildings";
+import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { getBuildingQuantity, getBuildingCosts } from "../utils/buildings";
 import {
   message,
   BUILDINGS_CENTER,
@@ -38,6 +39,7 @@ type ConstructionMode = { rules: { isBuildingTypeAllowed(type: string): boolean 
 type ConstructionBuildabilityCode =
   | "missing_realm"
   | "invalid_structure"
+  | "pasture_limit"
   | "mode_excluded"
   | "center_tile"
   | "out_of_radius"
@@ -262,6 +264,12 @@ export const resolveConstructionBuildability = (
 
   const modeResult = validateMode(input);
   if (!modeResult.canSubmit) return modeResult;
+
+  if (
+    input.buildingType === BuildingType.Pasture &&
+    getBuildingQuantity(input.entityId, input.buildingType, input.store) >= research.MAX_PASTURES
+  )
+    return fail("pasture_limit", message("construction.pasture_limit", { count: research.MAX_PASTURES }));
 
   const targetResult = validateTargetSpot(input);
   if (!targetResult.canSubmit) return targetResult;

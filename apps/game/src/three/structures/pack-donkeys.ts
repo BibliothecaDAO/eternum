@@ -9,7 +9,7 @@ const muzzle = "#f4ddbc";
 
 const rounded = (x: number, y: number, z: number) => new DodecahedronGeometry(1).scale(x, y, z);
 
-function head(coat: string): KitPart[] {
+function donkeyHead(coat: string): KitPart[] {
   const parts = [
     piece(rounded(0.13, 0.25, 0.125).rotateZ(-0.49), coat, 0.3, 0.54),
     piece(rounded(0.048, 0.21, 0.06).rotateZ(-0.49), mane, 0.2, 0.61),
@@ -34,15 +34,21 @@ function head(coat: string): KitPart[] {
   return parts;
 }
 
-function packDonkey(coat: string, blanket: string) {
-  const parts = [
+export function donkeyBust(coat: string) {
+  return [
     piece(rounded(0.397, 0.208, 0.192), coat, -0.035, 0.399),
     piece(rounded(0.26, 0.094, 0.155), muzzle, -0.025, 0.303),
+    ...donkeyHead(coat),
+  ];
+}
+
+function packDonkey(coat: string) {
+  const parts = [
+    ...donkeyBust(coat),
     piece(new CylinderGeometry(0.024, 0.015, 0.26, 5).rotateZ(-0.39), mane, -0.429, 0.342),
     piece(new OctahedronGeometry(1).scale(0.05, 0.1, 0.046), mane, -0.48, 0.197),
-    ...head(coat),
-    piece(new BoxGeometry(0.36, 0.15, 0.425), blanket, -0.056, 0.534),
-    piece(new CylinderGeometry(0.092, 0.092, 0.415, 8).rotateX(Math.PI / 2), flax, -0.086, 0.667),
+    piece(new BoxGeometry(0.49, 0.31, 0.45), "#137678", -0.056, 0.534),
+    piece(new CylinderGeometry(0.116, 0.116, 0.415, 8).rotateX(Math.PI / 2), flax, -0.086, 0.667),
   ];
   for (const side of [-1, 1]) {
     for (const end of [-1, 1]) {
@@ -54,26 +60,28 @@ function packDonkey(coat: string, blanket: string) {
       );
     }
     parts.push(
-      piece(rounded(0.188, 0.151, 0.122), "#df9943", -0.05, 0.454, side * 0.222),
-      piece(rounded(0.177, 0.081, 0.115), flax, -0.05, 0.534, side * 0.235),
+      piece(rounded(0.161, 0.151, 0.122), "#df9943", -0.05, 0.454, side * 0.222),
+      piece(rounded(0.15, 0.081, 0.115), flax, -0.05, 0.534, side * 0.235),
       piece(new BoxGeometry(0.041, 0.184, 0.026), leather, -0.05, 0.486, side * 0.33),
-      piece(new CylinderGeometry(0.098, 0.098, 0.036, 8).rotateX(Math.PI / 2), leather, -0.086, 0.667, side * 0.128),
+      piece(new CylinderGeometry(0.12, 0.12, 0.036, 8).rotateX(Math.PI / 2), leather, -0.086, 0.667, side * 0.128),
     );
   }
   return parts;
 }
 
-export const GATE_PAIR = [
-  { offset: -0.94, depth: 0.83, yaw: -0.43, coat: "#a77859", blanket: "#ad3420" },
-  { offset: 0.94, depth: 1.07, yaw: Math.PI + 0.3, coat: "#83747b", blanket: "#14696b" },
+export const GATE_QUEUE = [
+  { offset: -0.94, depth: 0.83, yaw: 0.32, coat: "#947765" },
+  { offset: 0.94, depth: 1.07, yaw: Math.PI - 0.4, coat: "#83747b" },
+  { offset: -0.98, depth: 2.03, yaw: 0.56, coat: "#776969" },
+  { offset: 0.98, depth: 2.27, yaw: Math.PI - 0.62, coat: "#a77859" },
 ];
 
-export function waitingDonkeys(x: number, z: number, surface: TerrainSurface) {
-  return GATE_PAIR.map(({ offset, depth, yaw, coat, blanket }) => {
+export function waitingDonkeys(x: number, z: number, surface: TerrainSurface, count: number) {
+  return GATE_QUEUE.slice(0, count).map(({ offset, depth, yaw, coat }) => {
     const pose = new Matrix4()
       .makeRotationY(yaw)
       .setPosition(x + offset, surface.sampleHeight(x + offset, z + depth), z + depth);
-    const parts = packDonkey(coat, blanket);
+    const parts = packDonkey(coat);
     for (const { geometry } of parts) geometry.scale(0.86, 0.86, 0.86).applyMatrix4(pose);
     return { parts, pose };
   });

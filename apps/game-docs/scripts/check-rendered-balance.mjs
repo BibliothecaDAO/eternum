@@ -345,7 +345,7 @@ export const frontierPhrases = (
           (cap, index) =>
             `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])}`,
         ),
-        `Each ${buildingName(BuildingType.LaborStore, true)}, ${buildingName(BuildingType.WheatStore, true)}, or ${buildingName(BuildingType.TroopStore, true)} adds ${preset.board.storageStepBps / 100}% of the base store to its own store only.`,
+        `Each ${buildingName(nativeResearch.DONKEY_STABLE, true)} adds ${(nativeResearch.STABLE_STALLS * preset.board.storageStepBps) / 100}% of base capacity to both wheat and labor.`,
         `Tactic slot 2 opens at ${rankName(1)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 1)} Essence. Tactic slot 3 opens at ${rankName(2)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 2)} Essence and needs Tactic slot 2.`,
         `For example, Fields costs ${listAnd([1, 2, 3, 4, 5, 6, 7].map((level) => researchPrice(nativeResearch.FIELDS_RESEARCH, level)))} Essence for levels 1 through 7.`,
       ],

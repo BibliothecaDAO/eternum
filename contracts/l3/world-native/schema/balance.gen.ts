@@ -292,6 +292,12 @@ export const nativeResearchConstants = {
   "DOCTRINE_ARCHERS": 2,
   "DOCTRINE_SCOUTS": 3,
   "HOMECOMING_RESEARCH": 9,
+  "PACK_LOAD_RESEARCH": 10,
+  "ARCHITECTURE_RESEARCH": 11,
+  "TROOP_CAPACITY_RESEARCH": 12,
+  "STABLE_STALLS": 4,
+  "MAX_PASTURES": 4,
+  "ARCHITECTURE_STEP_BPS": 500,
   "OATH_SLOTS_FIRST": 1,
   "STOREROOM": 2,
   "WORKSHOP": 25,
@@ -302,18 +308,14 @@ export const nativeResearchConstants = {
   "SUPPLY_YARD": 42,
   "SCOUTS_LODGE": 43,
   "CONSCRIPTION_CAMP": 44,
-  "LABOR_STORE": 45,
-  "WHEAT_STORE": 46,
-  "TROOP_STORE": 47,
   "POND": 48,
-  "GARDEN": 49,
   "MEADOW": 50,
   "ORCHARD": 51,
   "GROVE": 52,
   "PASTURE": 53,
   "TAVERN": 54,
-  "CASTLE_NEIGHBOUR": 100,
-  "EDGE_NEIGHBOUR": 101
+  "DONKEY_STABLE": 55,
+  "ARMORY": 56
 } as const;
 export const nativeFragmentConstants = {
   "SEAL_FRAGMENTS": 1000,
@@ -378,39 +380,37 @@ export const nativeStructureConstants = {
     4,
     1,
     4,
+    4,
+    4,
+    4,
     1,
-    2,
-    3,
-    1,
-    2,
+    4,
     4,
     4,
     4,
     0,
-    1
+    1,
+    1,
+    2
   ],
-  "GROWING_PLACES": [
-    48,
-    53,
-    54
-  ],
+  "GROWING_PLACES": [],
   "PET_STRENGTHS": [
-    500,
-    700,
-    900,
-    500,
-    900,
-    500,
-    500,
-    500,
-    900,
-    500,
-    700,
-    700,
-    700,
-    700,
-    500,
-    700
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
   ]
 } as const;
 export const nativeRealmSkinConstants = {
@@ -492,6 +492,8 @@ export const nativeBlitzBuildingConstants = {
     0,
     0,
     0,
+    0,
+    0,
     0
   ],
   "CASTLE_FOR": [
@@ -531,6 +533,8 @@ export const nativeBlitzBuildingConstants = {
     0,
     1,
     2,
+    0,
+    0,
     0,
     0,
     0,
@@ -970,4 +974,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "6f75ce34ce0d040785a50cb62e437dc87b60ee3896fed35f8cd3c5c08a677b87";
+export const nativeBalanceIdentity = "2a76700638594379c3c671a0a991fb57aa5265fe62cf70e1405ca4b41df51066";

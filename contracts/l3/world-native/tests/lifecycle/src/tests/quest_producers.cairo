@@ -365,7 +365,7 @@ fn a_purchase_four_days_old_a_removal_and_a_castle_leave_upgrade_unfinished() {
     let home = home(d, key);
     let today = day_start(d, home.game_id, 4);
     build(d, home, FIXTURE_START);
-    world_test_support::tests::building_commands::build_labor_stores(d, home, FIXTURE_START);
+    world_test_support::tests::building_commands::build_stables(d, home, FIXTURE_START);
     assert!(!claims(d, home, 4, today));
     applied(
         d, home.game_id, Command::DestroyBuilding(world_test_support::tests::building_commands::change(home)), today,

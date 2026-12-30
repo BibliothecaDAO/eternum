@@ -15,7 +15,7 @@ use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERC
 use crate::commands::Command;
 use crate::discovery::Discovery;
 use crate::logic::achievements as recorder;
-use crate::research::{BARRACKS, FARM, GARDEN, POND, WORKSHOP};
+use crate::research::{BARRACKS, FARM, POND, WORKSHOP};
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::{ExplorerKey, RealmSlotKey};
@@ -262,14 +262,14 @@ fn five_buildings_pay_builder_once_through_removals_and_rebuilds() {
 }
 
 #[test]
-fn a_farm_helped_by_a_pond_and_a_garden_fills_gardener_whichever_comes_last() {
-    for garden_last in array![false, true] {
+fn a_farm_helped_by_two_ponds_fills_gardener_whichever_comes_last() {
+    for pond_last in array![false, true] {
         let (d, home, _) = realm();
         raise_castle(d, home, 4);
-        let (first, last) = if garden_last {
-            (FARM, GARDEN)
+        let (first, last) = if pond_last {
+            (FARM, POND)
         } else {
-            (GARDEN, FARM)
+            (POND, FARM)
         };
         let plot = |category| if category == FARM {
             array![0_u8].span()

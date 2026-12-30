@@ -24,10 +24,9 @@ function stops({ doorAt, castleDoor, gateDoor }: WalkableVillage, { plots }: Vil
     { corner: gateDoor, weight: 1 },
   ];
   for (const plot of plots) {
-    if (plot.paused || plot.full || plot.affinity < 0) continue;
+    if (plot.paused || plot.full) continue;
     const corner = doorAt(latticeToWorld(plot.col, plot.row));
     const linger =
-      plot.affinity > 0 ||
       plot.category === BuildingType.Pond ||
       plot.category === BuildingType.Garden ||
       plot.category === BuildingType.ResourceWheat;

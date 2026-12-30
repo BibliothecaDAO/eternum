@@ -1,4 +1,5 @@
-import { setBlockTimestampSource, storeHolds } from "@bibliothecadao/eternum";
+import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
+import { storeHolds, setBuildingCount, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
@@ -27,21 +28,14 @@ describe("Frontier's build options", () => {
     expect((options.get(BuildingType.ResourceLabor)?.effect as { perHour: number }).perHour).toBeCloseTo(50, 0);
     expect(options.get(BuildingType.Pond)?.effect).toEqual({
       kind: "raises",
-      line: words.raisesBeside("+5%", ["Farm"], "+2.5%"),
+      line: words.raisesBeside("+20%", [buildingName(BuildingType.ResourceWheat)]),
     });
-    expect(options.get(BuildingType.Pasture)?.effect).toEqual({
-      kind: "raises",
-      line: words.raisesBeside(
-        "+5%",
-        [BuildingType.ResourceKnightT1, BuildingType.ResourceArcherT1, BuildingType.ScoutsLodge].map((category) =>
-          buildingName(category),
-        ),
-        "+2.5%",
-      ),
+    expect(options.get(BuildingType.Pasture)?.effect).toEqual({ kind: "raises", line: words.places.housed("+2%", 4) });
+    expect(options.get(BuildingType.DonkeyStable)?.effect).toEqual({
+      kind: "stores",
+      holds: storeHolds(BuildingType.DonkeyStable),
+      adds: 4000,
     });
-    const half = Number(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) / 2;
-    for (const category of [research.LABOR_STORE, research.WHEAT_STORE, research.TROOP_STORE])
-      expect(options.get(category)?.effect).toEqual({ kind: "stores", adds: half, holds: storeHolds(category) });
     expect(options.has(BuildingType.Storehouse)).toBe(false);
     expect(options.has(BuildingType.WorkersHut)).toBe(false);
     expect(options.get(BuildingType.ResourceWheat)?.cost.length).toBeGreaterThan(0);
@@ -107,15 +101,66 @@ it("opens every building at its own castle and at no castle before it", () => {
 
 it("prices the next copy of a building counted past the first forty-eight kinds by the copies standing", () => {
   const { store, realm } = realmBoard();
-  const garden = () => readBuildOptions(store, realm, 350)!.find(({ category }) => category === BuildingType.Garden)!;
-  const [first] = garden().cost;
+  const armory = () => readBuildOptions(store, realm, 350)!.find(({ category }) => category === BuildingType.Armory)!;
+  const [first] = armory().cost;
   store.applyFacts([
     {
       model: "StructureBuildingsMore",
       key: "0x79",
-      value: { game_id: 1, entity_id: 7, packed_counts_4: 2n },
+      value: {
+        game_id: 1,
+        entity_id: 7,
+        packed_counts_4: setBuildingCount(BuildingType.Armory, [0n, 0n, 0n, 0n], 2)[3],
+      },
     },
   ] as never);
-  expect(garden().rise.standing).toBe(2);
-  expect(garden().cost).toEqual([{ ...first, amount: first!.amount * 5 }]);
+  expect(armory().rise.standing).toBe(2);
+  expect(armory().cost).toEqual([{ ...first, amount: first!.amount * 5 }]);
+});
+
+it("allows a fourth Pasture and refuses further copies even with a legacy fifth", () => {
+  const { store, realm } = realmBoard();
+  const buildingType = BuildingType.Pasture;
+  const verdict = (count: number) => {
+    store.applyFacts([
+      {
+        model: "StructureBuildingsMore",
+        key: "0x79",
+        value: {
+          game_id: 1,
+          entity_id: 7,
+          packed_counts_4: setBuildingCount(buildingType, [0n, 0n, 0n, 0n], count)[3],
+        },
+      },
+    ] as never);
+    return resolveConstructionBuildability({
+      store,
+      realm: realm.base,
+      entityId: 7,
+      buildingType,
+      hasAvailableBuildingTile: false,
+    }).code;
+  };
+  expect([3, 4, 5].map(verdict)).toEqual(["realm_full", "pasture_limit", "pasture_limit"]);
+});
+
+it("shows the gains from each new research in Build", () => {
+  const { store, realm } = realmBoard(RealmLevels.Empire);
+  store.applyFacts([
+    researchedFact(research.ARCHITECTURE_RESEARCH, 2),
+    researchedFact(research.PACK_LOAD_RESEARCH, 1),
+    researchedFact(research.TROOP_CAPACITY_RESEARCH, 1),
+  ] as never);
+  const options = new Map(readBuildOptions(store, realm, 350)!.map((option) => [option.category, option.effect]));
+  const base = Number(store.require("BoardRules", { game_id: 1 }).empire_resource_cap);
+  expect(options.get(BuildingType.DonkeyStable)).toEqual({
+    kind: "stores",
+    holds: storeHolds(BuildingType.DonkeyStable),
+    adds: base / 2,
+  });
+  expect(options.get(BuildingType.ResourceKnightT1)).toMatchObject({ kind: "produces", storage: base / 10 });
+  expect(options.get(BuildingType.Pond)).toEqual({
+    kind: "raises",
+    line: words.raisesBeside("+30%", [buildingName(BuildingType.ResourceWheat)]),
+  });
 });

@@ -1,5 +1,6 @@
 import { TOOL_PENNANT_SIZE } from "@/tokens";
-import { drawnUrl } from "./drawn";
+import { markUrl, drawnUrl } from "../../../utils/svg";
+export const courtMark = (path: string, fill = "#ffdb8d") => markUrl(path, fill);
 
 const banner = (top: string, edge: string, rim: number) =>
   drawnUrl(
@@ -24,8 +25,6 @@ const DEPLOY = drawnUrl(
   '<path d="M40 2L78 40L40 78L2 40Z" fill="#061320" fill-opacity=".85" stroke="#d6b274"/><path d="M29 40H51M40 29V51" stroke="#ffdc8a" stroke-width="4"/>',
 );
 
-export const courtMark = (path: string, fill = "#ffdb8d") =>
-  drawnUrl(32, 32, `<path fill="${fill}" fill-rule="evenodd" d="${path}"/>`);
 const SUN = courtMark(
   "M16 0l3 7 8-2-2 8 7 3-7 3 2 8-8-2-3 7-3-7-8 2 2-8-7-3 7-3-2-8 8 2zM16 8a8 8 0 1 0 .01 0M16 10a6 6 0 1 1-.01 0",
 );

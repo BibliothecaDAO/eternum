@@ -7,7 +7,7 @@ use crate::pets::{
     BAND_PET, BASILISK, Beast, CAMP_PET, HERD_PET, HousePet, Pet, PetKey, PetsFreed, RIFT_PET, RUIN_PET, boss_pet,
     kind_bit, misses_of, pack_parents, pack_pet, straggler_pet, surface_pet, unpack_pet,
 };
-use crate::research::{BARRACKS, FARM, GARDEN, PASTURE};
+use crate::research::{BARRACKS, FARM, PASTURE};
 use crate::resources::WHEAT;
 use crate::troops::TroopType;
 use super::nature_places::{base_of, build, coord_of, demolish, part};
@@ -73,7 +73,7 @@ fn each_pet_in_a_pasture_makes_it_stronger_until_its_rooms_are_full() {
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
     let pasture = coord_of(array![0_u8, 0].span());
     let base = base_of(BARRACKS);
-    let mut strength = 500_u64;
+    let mut strength = 0_u64;
     assert_eq!(rate(d, home, KNIGHT), base + part(BARRACKS, strength));
     for pet_id in 1_u64..PLACE_NUMBERS.rooms.into() + 2 {
         give(d, home, pet_id, HERD_PET);
@@ -88,7 +88,7 @@ fn each_pet_in_a_pasture_makes_it_stronger_until_its_rooms_are_full() {
 }
 
 #[test]
-fn a_pet_from_a_harder_place_counts_for_more() {
+fn each_housed_pet_gives_two_percent() {
     let (d, home) = research_world();
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
     let pasture = coord_of(array![0_u8, 0].span());
@@ -101,7 +101,7 @@ fn a_pet_from_a_harder_place_counts_for_more() {
 }
 
 #[test]
-fn a_pet_stronger_than_its_kind_counts_for_its_own_strength_and_takes_it_along() {
+fn old_pet_strength_does_not_change_the_housing_bonus() {
     let (d, home) = research_world();
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
     let pasture = coord_of(array![0_u8, 0].span());
@@ -110,7 +110,7 @@ fn a_pet_stronger_than_its_kind_counts_for_its_own_strength_and_takes_it_along()
     give(d, home, 2, HERD_PET);
     send(d, home, 1, Some(pasture));
     send(d, home, 2, Some(pasture));
-    assert_eq!(fill(d, home, pasture), strong + kept::kind_strength(HERD_PET));
+    assert_eq!(fill(d, home, pasture), 400);
     send(d, home, 1, None);
     assert_eq!(fill(d, home, pasture), kept::kind_strength(HERD_PET));
     assert_eq!(read(d, home, 1).strength_bps, strong);
@@ -155,7 +155,7 @@ fn a_pet_goes_only_to_a_pasture_of_its_own_realm() {
 }
 
 #[test]
-fn pastures_that_touch_share_their_pets_and_each_extra_tile_adds_its_own() {
+fn housed_pets_boost_distant_producers() {
     let (d, home) = research_world();
     build(d, home, BARRACKS, array![0_u8].span(), NOW);
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
@@ -165,21 +165,33 @@ fn pastures_that_touch_share_their_pets_and_each_extra_tile_adds_its_own() {
     let outer = coord_of(array![0_u8, 0, 0].span());
     send(d, home, 1, Some(outer));
     send(d, home, 2, Some(outer));
-    let strength = 500 + kept::kind_strength(HERD_PET).into() + PLACE_NUMBERS.joined_bps.into();
-    let far = strength * PLACE_NUMBERS.far_bps.into() / 10000;
-    assert_eq!(rate(d, home, KNIGHT), base_of(BARRACKS) + part(BARRACKS, strength + far));
+    assert_eq!(rate(d, home, KNIGHT), base_of(BARRACKS) + part(BARRACKS, 400));
 }
 
 #[test]
-fn each_kind_ever_freed_and_each_whole_family_raise_every_building() {
+fn a_saved_fifth_pasture_gives_nothing_and_releases_its_pets_when_removed() {
+    let (d, home) = research_world();
+    for direction in 1_u8..5 {
+        build(d, home, PASTURE, array![direction].span(), NOW);
+    }
+    super::building_commands::restore_east_plot(d, home, PASTURE);
+    build(d, home, FARM, array![5_u8].span(), NOW);
+    let fifth = coord_of(array![4_u8].span());
+    give(d, home, 1, HERD_PET);
+    send(d, home, 1, Some(fifth));
+    assert_eq!(fill(d, home, fifth), 200);
+    assert_eq!(rate(d, home, WHEAT), base_of(FARM));
+    demolish(d, home, fifth, NOW);
+    assert_eq!(read(d, home, 1).inner_col, 0);
+    assert_eq!(rate(d, home, WHEAT), base_of(FARM));
+}
+
+#[test]
+fn unhoused_pets_give_no_production() {
     let (d, home) = research_world();
     free(d, home, kind_bit(HERD_PET) | kind_bit(RUIN_PET) | kind_bit(RUIN_PET + 1) | kind_bit(RUIN_PET + 2));
     build(d, home, FARM, array![0_u8].span(), NOW);
-    build(d, home, BARRACKS, array![3_u8].span(), NOW);
-    build(d, home, GARDEN, array![0_u8, 0].span(), NOW);
-    let collection: u64 = 4 * PETS.kind_bps.into() + PETS.family_bps.into();
-    assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, collection) + part(FARM, 1000));
-    assert_eq!(rate(d, home, KNIGHT), base_of(BARRACKS) + part(BARRACKS, collection));
+    assert_eq!(rate(d, home, WHEAT), base_of(FARM));
 }
 
 fn win(d: super::Deployment, home: ResourceKey, kind: u8, boss: bool, sample: u64) -> bool {
@@ -239,13 +251,10 @@ fn each_straggler_hides_one_of_the_three_strongest_kinds() {
 }
 
 #[test]
-fn a_freed_pet_is_as_strong_as_the_place_its_kind_is_won() {
+fn every_kind_gives_the_same_housing_bonus() {
     let (d, home) = research_world();
-    let strengths = array![
-        (HERD_PET, 500_u16), (HERD_PET + 1, 700), (HERD_PET + 2, 900), (BAND_PET + 1, 900), (BAND_PET + 2, 500),
-        (CAMP_PET + 1, 500), (CAMP_PET + 2, 900), (RUIN_PET, 700), (RUIN_PET + 2, 500), (BASILISK, 700),
-    ];
-    for (kind, strength) in strengths {
+    for kind in 1_u8..=BASILISK {
+        let strength = 200_u16;
         assert!(win(d, home, kind, true, kind.into()));
         let newest = snforge_std::interact_with_state(
             d.games, || crate::entity_ids::allocate_home(home.game_id, home.entity_id) - 1,

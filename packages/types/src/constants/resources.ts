@@ -2,6 +2,8 @@ import type { Resources } from "../types";
 import { relicEffect } from "./relics";
 import { ResourcesIds } from "./resource-ids";
 
+export const STABLE_GOODS: readonly ResourcesIds[] = [ResourcesIds.Labor, ResourcesIds.Wheat];
+
 export const STEALABLE_RESOURCES = [
   ResourcesIds.Lords,
   ResourcesIds.Donkey,

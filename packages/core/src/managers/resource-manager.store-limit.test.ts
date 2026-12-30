@@ -18,9 +18,10 @@ const { Wheat, Labor, Knight, Archer, Paladin } = ResourcesIds;
 const TROOPS = [Knight, Archer, Paladin];
 
 const standing = (copies: Partial<Record<number, number>>) => {
-  let counts = [0n, 0n, 0n];
+  let counts = [0n, 0n, 0n, 0n];
   for (const [category, count] of Object.entries(copies)) counts = setBuildingCount(Number(category), counts, count!);
   return {
+    StructureBuildingsMore: { game_id: 1, entity_id: 7, packed_counts_4: counts[3]! },
     StructureBuildings: {
       game_id: 1,
       entity_id: 7,
@@ -93,27 +94,33 @@ describe("a board realm's store limits", () => {
     expect(() => manager.storeLimitAt(4, Wheat)).toThrow("Unknown castle level 4");
   });
 
-  it("raises each store by half its base for a copy of its own building, and no other store", () => {
+  it("raises both goods with stables and scales each troop building only after research", () => {
     const { store, manager } = boardRealm();
-    const base = BASE_STORES[0]!;
-    const limits = () => [Labor, Wheat, ...TROOPS].map((resource) => manager.storeLimit(resource));
-    store.applyFacts(upsert("0x6", standing({ [research.LABOR_STORE]: 1 })));
-    expect(limits()).toEqual([(base * 3n) / 2n, base, base, base, base]);
-    store.applyFacts(upsert("0x6", standing({ [research.WHEAT_STORE]: 2, [research.TROOP_STORE]: 3 })));
-    const troops = (base * 5n) / 2n;
-    expect(limits()).toEqual([base, base * 2n, troops, troops, troops]);
-    store.applyFacts(upsert("0x6", standing({ [research.STOREROOM]: 1 })));
-    expect(limits()).toEqual([base, base, base, base, base]);
-  });
-
-  it("says what one more store adds: half the castle's base, and nothing for another building", () => {
-    const { store, manager } = boardRealm();
-    const half = BASE_STORES[1]! / 2n;
-    for (const building of [research.LABOR_STORE, research.WHEAT_STORE, research.TROOP_STORE]) {
-      expect(manager.storageOfOneMore(building, 1)).toBe(half);
-      store.applyFacts(upsert("0x6", standing({ [building]: 2 })));
-      expect(manager.storageOfOneMore(building, 1)).toBe(half);
-    }
+    const base = BASE_STORES[2]!;
+    store.applyFacts(
+      upsert(
+        "0x6",
+        standing({
+          [research.DONKEY_STABLE]: 2,
+          [research.BARRACKS]: 1,
+          [research.RANGE]: 1,
+          [research.SCOUTS_LODGE]: 1,
+        }),
+      ),
+    );
+    expect(manager.storeLimitAt(2, Wheat)).toBe((base * 18n) / 10n);
+    expect(manager.storeLimitAt(2, Labor)).toBe((base * 18n) / 10n);
+    expect(manager.storeLimitAt(2, Knight)).toBe(base);
+    store.applyFacts([
+      ...upsert("0x7", { RealmResearch: { game_id: 1, structure_id: 7, row: research.PACK_LOAD_RESEARCH, level: 3 } }),
+      ...upsert("0x8", {
+        RealmResearch: { game_id: 1, structure_id: 7, row: research.TROOP_CAPACITY_RESEARCH, level: 2 },
+      }),
+    ]);
+    expect(manager.storeLimitAt(2, Labor)).toBe(96000n * RESOURCE_PRECISION_BIGINT);
+    for (const resource of TROOPS) expect(manager.storeLimitAt(3, resource)).toBe((BASE_STORES[3]! * 16n) / 10n);
+    expect(manager.storageOfOneMore(research.DONKEY_STABLE, 2)).toBe((base * 7n) / 10n);
+    expect(manager.storageOfOneMore(research.RANGE, 3)).toBe(BASE_STORES[3]! / 5n);
     expect(manager.storageOfOneMore(research.STOREROOM, 1)).toBeUndefined();
   });
 
@@ -157,7 +164,7 @@ describe("a board realm's store limits", () => {
 describe("the Labor a removed building gives back", () => {
   const paid = 1_001n * RESOURCE_PRECISION_BIGINT;
   const half = paid / 2n;
-  const refund = (manager: ResourceManager, category: number = research.WHEAT_STORE) =>
+  const refund = (manager: ResourceManager, category: number = research.FARM) =>
     manager.demolitionRefund({ category, labor_paid: paid }, 100);
 
   it("is half of what was paid, or what the store still has room for", () => {
@@ -173,11 +180,11 @@ describe("the Labor a removed building gives back", () => {
     expect(refund(manager)).toEqual({ back: 0n, storageFull: true });
   });
 
-  it("counts the room left once a removed Labor store no longer holds any", () => {
+  it("counts the room left once a removed stable no longer holds any", () => {
     const { store, manager } = boardRealm();
-    store.applyFacts(upsert("0x6", standing({ [research.LABOR_STORE]: 1 })));
+    store.applyFacts(upsert("0x6", standing({ [research.DONKEY_STABLE]: 1 })));
     hold(store, Labor, BASE_STORES[0]!);
     expect(refund(manager)).toEqual({ back: half, storageFull: false });
-    expect(refund(manager, research.LABOR_STORE)).toEqual({ back: 0n, storageFull: true });
+    expect(refund(manager, research.DONKEY_STABLE)).toEqual({ back: 0n, storageFull: true });
   });
 });

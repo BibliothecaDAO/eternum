@@ -147,6 +147,14 @@ function makeSharedWords() {
       one: message("table.FRONTIER_BUILDING_NAMES.BuildingType.Pasture.one"),
       ...otherForms("table.FRONTIER_BUILDING_NAMES.BuildingType.Pasture.other"),
     },
+    [BuildingType.DonkeyStable]: {
+      one: message("table.FRONTIER_BUILDING_NAMES.BuildingType.DonkeyStable.one"),
+      ...otherForms("table.FRONTIER_BUILDING_NAMES.BuildingType.DonkeyStable.other"),
+    },
+    [BuildingType.Armory]: {
+      one: message("table.FRONTIER_BUILDING_NAMES.BuildingType.Armory.one"),
+      ...otherForms("table.FRONTIER_BUILDING_NAMES.BuildingType.Armory.other"),
+    },
     [BuildingType.Tavern]: {
       one: message("table.FRONTIER_BUILDING_NAMES.BuildingType.Tavern.one"),
       ...otherForms("table.FRONTIER_BUILDING_NAMES.BuildingType.Tavern.other"),
@@ -400,6 +408,7 @@ function makeSharedWords() {
     noBlitzSeason: message("table.REVERT.noBlitzSeason"),
     campNotYours: message("table.REVERT.campNotYours"),
     notOneAccount: message("table.REVERT.notOneAccount"),
+    pastureLimit: message("table.REVERT.pastureLimit"),
     pastureFull: message("table.REVERT.pastureFull"),
     noPasture: message("table.REVERT.noPasture"),
   } as const;
@@ -499,6 +508,8 @@ function makeSharedWords() {
     [BuildingType.Orchard]: FRONTIER_BUILDING_NAMES[BuildingType.Orchard].one,
     [BuildingType.Grove]: FRONTIER_BUILDING_NAMES[BuildingType.Grove].one,
     [BuildingType.Pasture]: FRONTIER_BUILDING_NAMES[BuildingType.Pasture].one,
+    [BuildingType.DonkeyStable]: FRONTIER_BUILDING_NAMES[BuildingType.DonkeyStable].one,
+    [BuildingType.Armory]: FRONTIER_BUILDING_NAMES[BuildingType.Armory].one,
     [BuildingType.Tavern]: FRONTIER_BUILDING_NAMES[BuildingType.Tavern].one,
   } as const satisfies Record<BuildingType, string>;
   const REALM_LEVEL_NAMES = {

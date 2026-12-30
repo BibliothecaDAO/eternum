@@ -14,7 +14,6 @@ import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
 import { HIGHLIGHT_LAYER_PALETTES, resolveHighlightLayerPalette } from "./worldmap-interaction-palette";
 import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
-import { PlotEdgeLayer } from "./plot-edge-layer";
 import { ReachEdgeLayer, type ReachMark } from "./reach-edge-layer";
 
 const ORDER_LIGHT = {
@@ -111,7 +110,6 @@ export class HighlightHexManager {
   private teachLayer: HighlightRenderLayer;
   private readonly reachEdges: ReachEdgeLayer;
   private readonly landEdges: LandEdgeLayer;
-  private readonly plotEdges: PlotEdgeLayer;
   private hexGeometryPool: HexGeometryPool;
   private highlightTimeline: gsap.core.Timeline | null = null;
   private drawnDescriptors: ActionHighlightDescriptor[] = [];
@@ -148,7 +146,6 @@ export class HighlightHexManager {
 
     this.reachEdges = new ReachEdgeLayer(scene, terrain);
     this.landEdges = new LandEdgeLayer(scene, terrain, space);
-    this.plotEdges = new PlotEdgeLayer(scene, terrain);
   }
 
   private createLayer(config: { opacity: number; renderOrder: number; lift: number }): HighlightRenderLayer {
@@ -198,14 +195,9 @@ export class HighlightHexManager {
     this.drawEdges();
   }
 
-  showNeighbours(plot: HexPosition | undefined, effect: GhostEffect | undefined): void {
+  showNeighbours(effect: GhostEffect | undefined): void {
     this.helpedPlots = effect?.helped ?? [];
     this.drawEdges();
-    const at = plot && this.space.positionForHex(plot);
-    const edges = at ? (effect?.edges ?? []) : [];
-    this.plotEdges.draw(
-      edges.map(({ beside, liked }) => ({ plot: at!, beside: this.space.positionForHex(beside), liked })),
-    );
   }
 
   private renderTeachHex(): void {
@@ -361,7 +353,6 @@ export class HighlightHexManager {
       reachEdgeSides: this.reachEdges.sideCount(),
       teachCount: this.teachLayer.copies.length,
       landEdges: this.landEdges.counts(),
-      plotEdges: this.plotEdges.edgeCount(),
       exploreCount: this.drawnDescriptors.filter((descriptor) => descriptor.actionType === ActionType.Explore).length,
       plates: Object.entries(layers).flatMap(([name, layer]) =>
         layer.copies.map((copy, index) => ({
@@ -413,6 +404,5 @@ export class HighlightHexManager {
       layer.mesh.geometry.dispose();
     });
     this.landEdges.dispose();
-    this.plotEdges.dispose();
   }
 }

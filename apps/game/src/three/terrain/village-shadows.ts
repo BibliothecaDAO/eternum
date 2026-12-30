@@ -1,4 +1,4 @@
-import { GATE_PAIR } from "../structures/pack-donkeys";
+import { GATE_QUEUE } from "../structures/pack-donkeys";
 import { Matrix4, Vector3 } from "three";
 import { ArmyFootMarks } from "../managers/army-foot-marks";
 import { appearance } from "../utils/appearance";
@@ -25,7 +25,7 @@ export function villageShadows(
     shadows.push({ pose: wagon, width: 0.55, length: 0.61, x: 0, z: 0, pet: false });
     person(wagon, people.length + i, 0, 0.33);
   });
-  const { mesh } = new ArmyFootMarks(shadows.length + GATE_PAIR.length);
+  const { mesh } = new ArmyFootMarks(shadows.length + GATE_QUEUE.length);
   mesh.count = shadows.length;
   mesh.instanceColor!.array.fill(0);
   mesh.addEventListener("dispose", () => mesh.material.dispose());

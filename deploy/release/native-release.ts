@@ -11,15 +11,15 @@ export function lastRegisteredRelease(records: readonly { [REGISTERED]?: number 
 export const NATIVE_RELEASES = {
   frontier: {
     family: nativeIdentifiers.family.FRONTIER,
-    release: 64,
-    since: 64,
+    release: 66,
+    since: 66,
     artifacts: "target/dev",
     liveGamesFollow: true,
   },
   blitz: {
     family: nativeIdentifiers.family.BLITZ,
-    release: 65,
-    since: 65,
+    release: 67,
+    since: 67,
     artifacts: "target/blitz/dev",
     liveGamesFollow: false,
   },

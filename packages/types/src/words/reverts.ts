@@ -12,6 +12,7 @@ function reasons() {
     "The Deep is catching up, try again in a moment": REVERT.deepSettling,
     "the Deep Shadow still stands": REVERT.deepClosed,
     "no refill left today": REVERT.refillsSpent,
+    "pasture limit reached": REVERT.pastureLimit,
     "this pasture is full": REVERT.pastureFull,
     "no pasture stands here": REVERT.noPasture,
     "oath already held": REVERT.oathHeld,

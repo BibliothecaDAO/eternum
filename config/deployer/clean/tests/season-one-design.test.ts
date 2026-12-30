@@ -9,8 +9,7 @@ import {
   nativeRuleConstants as rules,
   nativeStructureConstants as structures,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { BuildingType, RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
-import { beastOfPetKind } from "../../../../packages/types/src/words/nouns";
+import { RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
 import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
@@ -49,11 +48,11 @@ const amountOf = (amounts: Amount[], resource: ResourcesIds) =>
 const named = <Name extends string>(names: Record<Name, number>, id: number) =>
   (Object.keys(names) as Name[]).find((name) => names[name] === id) ?? `unnamed ${id}`;
 const realmMax = definition.structures.upgrade_limits.realm_max;
-const castles = [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire];
 const opensAt = () =>
   Object.fromEntries(
     structures.OPENS_AT_LEVELS.map((level, index) => [index + 1, level > realmMax ? null : level]),
   ) as Design["buildings"]["opensAt"];
+const castles = [...new Set(Object.values(opensAt()).filter((level) => level !== null))].sort((a, b) => a - b);
 const opensAtOf = (category: number) => structures.OPENS_AT_LEVELS[category - 1];
 const firstLaborByCastle = () =>
   castles.map((castle) => {
@@ -83,24 +82,9 @@ const natureGainPercent = () => {
   return gains as Design["buildings"]["natureGainPercent"];
 };
 const placeRules = () => {
-  const { far_bps, joined_bps, rooms, growing, likings } = definition.structures.place_rules.Some;
-  const neighbourOf = (id: number) =>
-    id === research.CASTLE_NEIGHBOUR ? "castle" : id === research.EDGE_NEIGHBOUR ? "edge" : id;
-  const likingOf = (place: number) => {
-    const rows = likings.filter((row) => row.place === place);
-    const named = (liked: boolean) =>
-      rows.filter((row) => row.liked === liked).map(({ neighbour }) => neighbourOf(neighbour));
-    return { likes: named(true), dislikes: named(false), stepPercent: percent(rows[0]!.step_bps) };
-  };
-  const likingsByPlace: Record<number, ReturnType<typeof likingOf>> = {};
-  for (const { place } of likings) likingsByPlace[place] ??= likingOf(place);
-  return {
-    likings: likingsByPlace as Design["buildings"]["placeRules"]["likings"],
-    farPercent: percent(far_bps),
-    joinedPercent: percent(joined_bps),
-    roomsPerTile: rooms,
-    growing,
-  };
+  const { rooms, ...rules } = definition.structures.place_rules.Some;
+  expect(rules).toEqual({ far_bps: 0, copy_bps: 10000, joined_bps: 0, growing: [], likings: [] });
+  return { roomsPerTile: rooms };
 };
 const generatedPets = () => {
   const pets = definition.structures.pet_rules.Some;
@@ -108,11 +92,7 @@ const generatedPets = () => {
     chancePercent: percent(pets.chance_bps),
     newKindChancePercent: percent(pets.new_chance_bps),
     newKindByWin: pets.new_by_win,
-    percentPerKindFreed: percent(pets.kind_bps),
-    percentPerFamilyFreed: percent(pets.family_bps),
-    strengthPercent: Object.fromEntries(
-      pets.kind_strengths_bps.map((strength, index) => [beastOfPetKind(index + 1).model, percent(strength)]),
-    ) as Design["pets"]["strengthPercent"],
+    strengthPercent: percent(pets.kind_strengths_bps[0]!),
   };
 };
 const hasPopulation = () =>
@@ -345,17 +325,18 @@ describe("the Season 1 release against the design of record", () => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
   });
 
-  test("a place alone raises its own buildings by a twentieth, and a Garden every building by a tenth", () => {
-    const raised = (place: BuildingType) =>
-      definition.structures.nature_rules.Some.gains
-        .filter((gain) => gain.place === place)
-        .map(({ building, gain_bps }) => [building, percent(gain_bps)]);
-    const troops = [BuildingType.ResourceKnightT1, BuildingType.ResourceArcherT1, BuildingType.ScoutsLodge];
-    const every = [BuildingType.ResourceLabor, BuildingType.ResourceWheat, ...troops];
-    expect(raised(BuildingType.Pond)).toEqual([[BuildingType.ResourceWheat, 5]]);
-    expect(raised(BuildingType.Tavern)).toEqual([[BuildingType.ResourceLabor, 5]]);
-    expect(new Map(raised(BuildingType.Pasture) as [number, number][])).toEqual(new Map(troops.map((b) => [b, 5])));
-    expect(new Map(raised(BuildingType.Garden) as [number, number][])).toEqual(new Map(every.map((b) => [b, 10])));
+  test("only matching adjacent producers receive support", () => {
+    expect(generated.buildings.natureGainPercent).toEqual({
+      [research.POND]: { [research.FARM]: 20 },
+      [research.TAVERN]: { [research.WORKSHOP]: 20 },
+      [research.ARMORY]: { [research.BARRACKS]: 20, [research.RANGE]: 20, [research.SCOUTS_LODGE]: 20 },
+    });
+    expect(definition.structures.nature_rules.Some.gains).toHaveLength(5);
+  });
+
+  test("every pet gives two percent when housed and no separate kind or family bonus", () => {
+    expect(definition.structures.pet_rules.Some).toMatchObject({ kind_bps: 0, family_bps: 0 });
+    expect(definition.structures.pet_rules.Some.kind_strengths_bps.every((bps) => bps === 200)).toBe(true);
   });
 
   test("the starting labor covers one of each building a Settlement opens", () => {

@@ -3,10 +3,17 @@ import { nativeBindings } from "@/runtime/world/native-bindings";
 import { guardTheTake, readArmyTransferLoadout } from "@/ui/features/frontier/troop-transfer-review";
 import { HELD_SITE, siteId } from "./deep-scenario";
 import { nonEmpty } from "@/testing/non-empty";
-import { BUILDINGS_CENTER, RESOURCE_PRECISION, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
+import { BuildingType, BUILDINGS_CENTER, RESOURCE_PRECISION, orderAspect, ordersOfAspect } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
-import { isInTheDark, readExpeditionRules, TileManager } from "@bibliothecadao/eternum";
+import {
+  configManager,
+  getBuildingQuantity,
+  readRealmBoard,
+  isInTheDark,
+  readExpeditionRules,
+  TileManager,
+} from "@bibliothecadao/eternum";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
@@ -140,4 +147,31 @@ it("leaves no Oaths on the army slot after the whole army swears them to an empt
   chain.applyFacts(game.answer({ kind: "ManageTroops", fields: {}, span }, chain, game.startsAt) as never);
   expect(chain.require("Guard", { game_id: 1, ...guard }).oaths).toBe(loadout.oaths);
   expect(chain.require("RealmSlot", slot)).toMatchObject({ explorer_id: 0n, oaths: 0 });
+});
+
+it("counts and removes Farms and Stables on the same stores board", () => {
+  const game = LAB_SCENARIOS.stores!();
+  const chain = chainOf(game);
+  configManager.setActiveGame(1);
+  configManager.setStore(chain);
+  const copies = (category: BuildingType) => getBuildingQuantity(7, category, chain, 1);
+  const play = (kind: string, span: string[]) =>
+    chain.applyFacts(game.answer({ kind, fields: {}, span }, chain, game.startsAt) as never);
+  const farm = BuildingType.ResourceWheat;
+  const stable = BuildingType.DonkeyStable;
+  const raise = (category: BuildingType, side: number) =>
+    play("CreateBuilding", ["0", "7", "2", String(side), String(side), String(category), "0", "0"]);
+  const remove = (category: BuildingType) => {
+    const realm = chain.require("Structure", { game_id: 1, entity_id: 7 });
+    const building = readRealmBoard(chain, realm).plots.find((plot) => plot.category === category)!;
+    play("DestroyBuilding", ["0", "7", "0", String(building.col), String(building.row)]);
+  };
+  expect([copies(farm), copies(stable)]).toEqual([1, 0]);
+  raise(farm, 0);
+  raise(stable, 1);
+  expect([copies(farm), copies(stable)]).toEqual([2, 1]);
+  remove(farm);
+  expect([copies(farm), copies(stable)]).toEqual([1, 1]);
+  remove(stable);
+  expect([copies(farm), copies(stable)]).toEqual([1, 0]);
 });

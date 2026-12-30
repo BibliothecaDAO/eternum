@@ -75,7 +75,7 @@ const housePets = (number, expectedIds, expectedCard) => {
     verify: ({ played }) =>
       played?.moved?.length === number && played.expected.every((id, index) => played.moved[index] === id)
         ? step.verify({ played })
-        : failed("expected each waiting pet to move exactly once in strength order", played),
+        : failed("expected each waiting pet to move exactly once in the order they were freed", played),
   };
 };
 
@@ -109,7 +109,7 @@ export const PET_WIN_STEPS = [
   ready("back-at-pasture", press(pasture), [occupancy(1, 4), waiting(0), clearing, count]),
 ];
 
-const joinedPasture = [occupancy(3, 8), waiting(15), fill(5), clearing, collection(9)];
+const chosenPasture = [occupancy(0, 4), waiting(15), fill(4), clearing, collection(9)];
 export const MEADOW_STEPS = [
   { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
   openRealm,
@@ -125,12 +125,12 @@ export const MEADOW_STEPS = [
       }
       browser.tap(target);
     },
-    joinedPasture,
+    chosenPasture,
   ),
   ready("clearing", press(clearing), [pasture, missing, collection(9)], 4000),
   ready("in-the-mist", press(missing), [wordTemplateAt("clearing.next", [missing, layerName(1), "5"])]),
-  ready("back-at-pasture", press(pasture), joinedPasture),
+  ready("back-at-pasture", press(pasture), chosenPasture),
   ready("ask-delete", press(wordAt("buildingPanel.delete")), [wordAt("buildingPanel.confirmDelete"), wordAt("cancel")]),
-  ready("keep-pasture", press(wordAt("cancel")), joinedPasture),
-  housePets(5, () => [7, 12, 16, 8, 9], [occupancy(8, 8), waiting(10), collection(9), meadow]),
+  ready("keep-pasture", press(wordAt("cancel")), chosenPasture),
+  housePets(4, () => [4, 5, 6, 7], [occupancy(4, 4), waiting(11), collection(9), meadow]),
 ];

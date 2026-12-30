@@ -23,7 +23,7 @@ const BOARD: readonly { readonly row: number; readonly from: number; readonly st
     from: 9,
     standing: [BuildingType.ResourceWheat, BuildingType.ResourceLabor, BuildingType.ResourceKnightT1],
   },
-  { row: 12, from: 7, standing: [BuildingType.Garden, BuildingType.Garden, BuildingType.Garden] },
+  { row: 12, from: 7, standing: [BuildingType.Armory, BuildingType.DonkeyStable, BuildingType.Armory] },
   { row: 13, from: 8, standing: [BuildingType.Pond, BuildingType.Pond] },
   { row: 13, from: 11, standing: [BuildingType.Pasture, BuildingType.Pasture] },
   { row: 9, from: 11, standing: [BuildingType.Tavern] },

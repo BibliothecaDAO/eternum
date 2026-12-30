@@ -8,7 +8,7 @@ import {
 import { nativeResearchConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { buildableRadius } from "./castle-reach";
+import { researchLevel } from "./realm-research";
 
 export interface StandingPlot extends HexPosition {
   category: BuildingType;
@@ -18,11 +18,9 @@ export interface RealmPet extends HexPosition {
   id: bigint;
   kind: number;
   looks: bigint;
-  strengthBps: number;
 }
 
 export interface RealmBoard {
-  radius: number;
   plots: readonly StandingPlot[];
   pets: readonly RealmPet[];
 }
@@ -37,52 +35,44 @@ export interface PlaceFill {
   rooms: number;
 }
 
-export interface PlaceRules extends Omit<NativeRows["PlaceRules"], "game_id" | "copy_bps"> {
+export interface PlaceRules {
+  rooms: number;
+  petBps: number;
   gains: NativeRows["NatureRules"]["gains"];
-  pets: Pick<NativeRows["PetRules"], "kind_bps" | "family_bps">;
 }
 
-interface PlacesAround {
-  near: readonly number[];
-  far: readonly number[];
-}
-
-interface PlotEdge extends HexPosition {
-  stepBps: number;
-}
-
-const WHOLE_BPS = 10_000;
-const PET_LAYERS = 3;
-const BASILISK = 16;
-const BESIDE_ONLY = { far_bps: 0, joined_bps: 0, rooms: 0, growing: [], likings: [] };
-const NO_PETS = { kind_bps: 0, family_bps: 0 };
 const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
 export const isSamePlot = (one: HexPosition, other: HexPosition): boolean =>
   one.col === other.col && one.row === other.row;
 
-export const readPlaceRules = (store: Pick<NativeFactStore, "get" | "require">, gameId: number): PlaceRules => ({
-  ...(store.get("PlaceRules", { game_id: gameId }) ?? BESIDE_ONLY),
-  gains: store.require("NatureRules", { game_id: gameId }).gains,
-  pets: store.get("PetRules", { game_id: gameId }) ?? NO_PETS,
-});
+export const readPlaceRules = (
+  store: NativeFactStore,
+  { game_id, entity_id }: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
+): PlaceRules => {
+  const level = researchLevel(store, game_id, entity_id, nativeResearchConstants.ARCHITECTURE_RESEARCH);
+  const step = (level ?? 0) * nativeResearchConstants.ARCHITECTURE_STEP_BPS;
+  return {
+    rooms: store.require("PlaceRules", { game_id }).rooms,
+    petBps: store.require("PetRules", { game_id }).kind_strengths_bps[0]!,
+    gains: store.require("NatureRules", { game_id }).gains.map((gain) => ({ ...gain, gain_bps: gain.gain_bps + step })),
+  };
+};
 
 export const readRealmBoard = (
   store: Pick<NativeFactStore, "inGame">,
-  realm: Pick<NativeRows["Structure"], "game_id" | "entity_id" | "base">,
+  realm: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
 ): RealmBoard => ({
-  radius: buildableRadius(realm.base.level),
   plots: [...store.inGame("Building", realm.game_id)]
     .filter(({ structure_id }) => structure_id === realm.entity_id)
     .map(({ inner_col, inner_row, category }) => ({ col: inner_col, row: inner_row, category }))
     .filter((plot) => !isSamePlot(plot, CASTLE_PLOT)),
   pets: [...store.inGame("Pet", realm.game_id)]
     .filter(({ home_id }) => home_id === realm.entity_id)
-    .map(({ pet_id, kind, looks, strength_bps, inner_col, inner_row }) => ({
+    .map(({ pet_id, kind, looks, inner_col, inner_row }) => ({
       id: pet_id,
       kind,
       looks,
-      strengthBps: strength_bps,
       col: inner_col,
       row: inner_row,
     })),
@@ -90,20 +80,30 @@ export const readRealmBoard = (
 
 export const wasFreed = (freed: bigint, kind: number): boolean => ((freed >> BigInt(kind - 1)) & 1n) === 1n;
 
-export const collectionGain = ({ pets }: Pick<PlaceRules, "pets">, freed: bigint): number => {
-  const kinds = Array.from({ length: BASILISK }, (_, index) => index + 1).filter((kind) => wasFreed(freed, kind));
-  const families = Array.from({ length: (BASILISK - 1) / PET_LAYERS }, (_, family) =>
-    Array.from({ length: PET_LAYERS }, (_, layer) => family * PET_LAYERS + layer + 1),
-  );
-  const whole = families.filter((family) => family.every((kind) => wasFreed(freed, kind)));
-  return kinds.length * pets.kind_bps + whole.length * pets.family_bps;
-};
+function activePastures(board: RealmBoard): StandingPlot[] {
+  const pastures = board.plots.filter((plot) => plot.category === nativeResearchConstants.PASTURE);
+  if (pastures.length <= nativeResearchConstants.MAX_PASTURES) return pastures;
+  const active: StandingPlot[] = [];
+  const last = Math.max(...pastures.map((plot) => getHexDistance(CASTLE_PLOT, plot)));
+  for (let radius = 1; radius <= last; radius++) {
+    for (const corner of getNeighborHexes(CASTLE_PLOT.col, CASTLE_PLOT.row, radius)) {
+      let coord: HexPosition = corner;
+      for (let step = 0; step < radius; step++) {
+        const pasture = pastures.find((plot) => isSamePlot(plot, coord));
+        if (pasture) active.push(pasture);
+        if (active.length === nativeResearchConstants.MAX_PASTURES) return active;
+        coord = getNeighborHexes(coord.col, coord.row)[(corner.direction + 2) % 6]!;
+      }
+    }
+  }
+  return active;
+}
 
-export const readCollectionGain = (
-  store: Pick<NativeFactStore, "get" | "require">,
-  { game_id, entity_id }: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
-): number =>
-  collectionGain(readPlaceRules(store, game_id), store.get("PetsFreed", { game_id, entity_id })?.kinds ?? 0n);
+export const collectionGain = (rules: PlaceRules, board: RealmBoard): number => {
+  if (!board.pets.length) return 0;
+  const active = activePastures(board);
+  return board.pets.filter((pet) => active.some((plot) => isSamePlot(plot, pet))).length * rules.petBps;
+};
 
 export const raisedOn = (board: RealmBoard, raised: StandingPlot): RealmBoard => ({
   ...board,
@@ -111,107 +111,33 @@ export const raisedOn = (board: RealmBoard, raised: StandingPlot): RealmBoard =>
 });
 
 export const isPlace = ({ gains }: PlaceRules, category: BuildingType): boolean =>
-  gains.some(({ place }) => place === category);
-
-const neighbourAt = (board: RealmBoard, plot: HexPosition): number | undefined => {
-  if (isSamePlot(plot, CASTLE_PLOT)) return nativeResearchConstants.CASTLE_NEIGHBOUR;
-  if (getHexDistance(CASTLE_PLOT, plot) > board.radius) return nativeResearchConstants.EDGE_NEIGHBOUR;
-  return board.plots.find((standing) => isSamePlot(standing, plot))?.category;
-};
-
-const likingStep = ({ likings }: PlaceRules, category: number | undefined, neighbour: number | undefined): number =>
-  likings
-    .filter((row) => row.place === category && row.neighbour === neighbour)
-    .reduce((sum, { liked, step_bps }) => sum + (liked ? step_bps : -step_bps), 0);
-
-export const placeLiking = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): number =>
-  getNeighborHexes(place.col, place.row).reduce(
-    (sum, beside) => sum + likingStep(rules, place.category, neighbourAt(board, beside)),
-    0,
-  );
-
-export const plotEdges = (rules: PlaceRules, board: RealmBoard, plot: StandingPlot): PlotEdge[] =>
-  getNeighborHexes(plot.col, plot.row)
-    .map(({ col, row }) => {
-      const beside = neighbourAt(board, { col, row });
-      const stepBps = likingStep(rules, plot.category, beside) + likingStep(rules, beside, plot.category);
-      return { col, row, stepBps };
-    })
-    .filter(({ stepBps }) => stepBps !== 0);
-
-const gainOf = ({ gains }: PlaceRules, place: BuildingType, building: BuildingType): number =>
-  gains.find((gain) => gain.place === place && gain.building === building)?.gain_bps ?? 0;
-
-export const joinedTo = ({ growing }: PlaceRules, { plots }: RealmBoard, place: StandingPlot): StandingPlot[] => {
-  const joined = [place];
-  if (!growing.includes(place.category)) return joined;
-  for (const from of joined)
-    joined.push(
-      ...plots.filter(
-        (plot) =>
-          plot.category === place.category &&
-          getHexDistance(from, plot) === 1 &&
-          !joined.some((counted) => isSamePlot(counted, plot)),
-      ),
-    );
-  return joined;
-};
-
-const petsIn = ({ pets }: RealmBoard, tiles: readonly StandingPlot[]): RealmPet[] =>
-  pets.filter((pet) => tiles.some((tile) => isSamePlot(tile, pet)));
-
-export const placeGrowth = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): number => {
-  const tiles = joinedTo(rules, board, place);
-  const housed = petsIn(board, tiles).reduce((sum, pet) => sum + pet.strengthBps, 0);
-  return Math.floor(housed / tiles.length) + (tiles.length - 1) * rules.joined_bps;
-};
+  category === nativeResearchConstants.PASTURE || gains.some(({ place }) => place === category);
 
 export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PlaceFill | undefined => {
-  if (place.category !== nativeResearchConstants.PASTURE) return undefined;
-  const tiles = joinedTo(rules, board, place);
-  return { taken: petsIn(board, tiles).length, rooms: tiles.length * rules.rooms };
+  if (
+    place.category !== nativeResearchConstants.PASTURE ||
+    !activePastures(board).some((plot) => isSamePlot(plot, place))
+  )
+    return undefined;
+  return { taken: board.pets.filter((pet) => isSamePlot(pet, place)).length, rooms: rules.rooms };
 };
-
-const isWaiting = ({ col }: RealmPet): boolean => col === 0;
 
 export const waitingPets = ({ pets }: RealmBoard): RealmPet[] =>
-  pets.filter(isWaiting).toSorted((one, other) => other.strengthBps - one.strengthBps || Number(one.id - other.id));
+  pets.filter(({ col }) => col === 0).toSorted((one, other) => Number(one.id - other.id));
 
 export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PetMove[] => {
-  if (place.category !== nativeResearchConstants.PASTURE) return [];
-  const freeRooms = joinedTo(rules, board, place).flatMap((tile) =>
-    Array.from({ length: rules.rooms - petsIn(board, [tile]).length }, () => ({ col: tile.col, row: tile.row })),
-  );
+  const fill = placeFill(rules, board, place);
+  if (!fill) return [];
   return waitingPets(board)
-    .slice(0, freeRooms.length)
-    .map(({ id }, index) => ({ id, pasture: freeRooms[index]! }));
+    .slice(0, fill.rooms - fill.taken)
+    .map(({ id }) => ({ id, pasture: { col: place.col, row: place.row } }));
 };
 
-export const strengthNow = (
-  rules: PlaceRules,
-  board: RealmBoard,
-  place: StandingPlot,
-  building: BuildingType,
-): number =>
-  gainOf(rules, place.category, building) +
-  Math.max(0, placeLiking(rules, board, place)) +
-  placeGrowth(rules, board, place);
-
-export const placesAround = (rules: PlaceRules, board: RealmBoard, building: StandingPlot): PlacesAround[] =>
-  rules.gains
-    .filter((gain) => gain.building === building.category)
-    .map(({ place }) => {
-      const strengthsAt = (steps: number) =>
-        board.plots
-          .filter((plot) => plot.category === place && getHexDistance(plot, building) === steps)
-          .map((plot) => strengthNow(rules, board, plot, building.category));
-      return { near: strengthsAt(1), far: strengthsAt(2) };
-    })
-    .filter(({ near, far }) => near.length + far.length > 0);
-
-const share = (value: number, bps: number): number => Math.floor((value * bps) / WHOLE_BPS);
-
-const total = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0);
-
-export const placesGain = ({ far_bps }: Pick<PlaceRules, "far_bps">, { near, far }: PlacesAround): number =>
-  total(near) + total(far.map((strength) => share(strength, far_bps)));
+export const placesGain = (rules: PlaceRules, board: RealmBoard, plot: StandingPlot): number => {
+  const rule = rules.gains.find(({ building }) => building === plot.category);
+  if (!rule) return 0;
+  return (
+    rule.gain_bps *
+    board.plots.filter((other) => other.category === rule.place && getHexDistance(other, plot) === 1).length
+  );
+};

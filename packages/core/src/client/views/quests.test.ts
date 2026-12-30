@@ -561,10 +561,15 @@ describe("quest reward storage overflow", () => {
     essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
   });
 
-  function cappedFixture(laborBalance: bigint, laborStores = 0) {
+  function cappedFixture(laborBalance: bigint, stables = 0) {
     const { store } = fixture();
-    const counts = setBuildingCount(nativeResearchConstants.LABOR_STORE, [0n, 0n, 0n], laborStores);
+    const counts = setBuildingCount(nativeResearchConstants.DONKEY_STABLE, [0n, 0n, 0n, 0n], stables);
     store.applyFacts([
+      {
+        model: "StructureBuildingsMore",
+        key: "0xe006",
+        value: { game_id: 1, entity_id: 7, packed_counts_4: counts[3]! },
+      },
       {
         model: "BoardRules",
         key: "0xe001",
@@ -606,7 +611,7 @@ describe("quest reward storage overflow", () => {
     return store;
   }
 
-  it("reports exact lost labor at cap, partial overflow, and zero when room or a labor store fits the reward", () => {
+  it("reports exact lost labor at cap, partial overflow, and zero when room or a stable fits the reward", () => {
     expect(questRewardOverflow(cappedFixture(SETTLEMENT_LABOR), 1, 7, reward(1500), 100)).toEqual({
       labor: 1500,
       essence: 0,

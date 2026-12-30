@@ -1,7 +1,6 @@
 import {
   isSamePlot,
-  placeLiking,
-  placesAround,
+  castleStore,
   placesGain,
   readPlaceRules,
   readRealmBoard,
@@ -29,6 +28,7 @@ export const changesVillageLife = (change: NativeFactChange, gameId: number, rea
       return [change.previous, change.current].some((pet) => pet?.game_id === gameId && pet.home_id === realmId);
     case "Building":
     case "BuildingFacing":
+    case "RealmResearch":
     case "RealmCart": {
       const row = change.current ?? change.previous;
       return row?.game_id === gameId && row.structure_id === realmId;
@@ -45,7 +45,7 @@ export const readVillageLife = (
   now: number,
 ): VillageLife => {
   const stores = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
-  const rules = readPlaceRules(store, realm.game_id);
+  const rules = readPlaceRules(store, realm);
   const board = readRealmBoard(store, realm);
 
   return {
@@ -61,15 +61,24 @@ export const readVillageLife = (
         facing,
         paused,
         producing: !paused && made !== undefined && stores.isProducingAt(made, now),
-        boost: placesAround(rules, board, plot).reduce((sum, around) => sum + placesGain(rules, around), 0),
-        affinity: placeLiking(rules, board, plot),
+        boost: placesGain(rules, board, plot),
         pets: board.pets.filter((pet) => isSamePlot(pet, plot)).map(appearance),
         full: (storeHolds(category) ?? []).some((resource) => isStoreFull(stores, resource, now)),
       };
     }),
-    cart: readRealmCart(store, realm, now) !== null,
+    donkeys: gateDonkeys(store, realm, now),
   };
 };
+
+function gateDonkeys(store: NativeFactStore, realm: NativeRows["Structure"], now: number): number {
+  const cart = readRealmCart(store, realm, now);
+  if (!cart) return 0;
+  const waiting = cart.waiting.reduce((sum, item) => sum + item.amount, 0n);
+  const base = castleStore(store.require("BoardRules", { game_id: realm.game_id }), realm.base.level);
+  if (waiting * 4n <= base) return 1;
+  if (waiting * 2n <= base) return 2;
+  return waiting <= base ? 3 : 4;
+}
 
 const isOnPlot = ({ col, row }: HexPosition): boolean => col !== BUILDINGS_CENTER[0] || row !== BUILDINGS_CENTER[1];
 

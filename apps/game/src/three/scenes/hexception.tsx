@@ -1121,8 +1121,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private showGhostEffect(ghost: PreviewBuilding | null): void {
-    const [plot] = ghost?.plots ?? [];
-    this.highlightHexManager.showNeighbours(plot, ghost?.effect);
+    this.highlightHexManager.showNeighbours(ghost?.effect);
   }
 
   private sayOverPlot(key: string, plot: Vector3, face: WordsFace): void {

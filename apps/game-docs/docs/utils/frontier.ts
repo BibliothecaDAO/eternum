@@ -273,13 +273,11 @@ if (starterLabor > startingLabor) {
   throw new Error(`Starter buildings (${starterLabor}) exceed starting labor (${startingLabor})`);
 }
 const baseStore = frontierPreset.board.resourceStoreCaps;
+const stableBps = research.STABLE_STALLS * frontierPreset.board.storageStepBps;
 const storeCopiesFor = (level: number): number =>
   Math.max(
     0,
-    Math.ceil(
-      (config.realmUpgradeCosts[level + 1][0].amount / baseStore[level]! - 1) /
-        (frontierPreset.board.storageStepBps / 10_000),
-    ),
+    Math.ceil((config.realmUpgradeCosts[level + 1][0].amount / baseStore[level]! - 1) / (stableBps / 10_000)),
   );
 const copyCostGroups = new Map<number, string[]>();
 for (const id of FRONTIER_BUILDING_TYPES) {
@@ -296,35 +294,9 @@ const copyCostsTable = [...copyCostGroups.entries()]
 const placeRulesData = frontierPreset.placeRules!;
 const placeRules = {
   gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
-  far_bps: placeRulesData.farBps,
+  rooms: placeRulesData.rooms,
+  petBps: frontierPreset.petRules!.kindStrengthsBps[0]!,
 };
-const placeNeighbourLabel = (neighbour: number): string =>
-  neighbour === research.CASTLE_NEIGHBOUR
-    ? words.places.castle
-    : neighbour === research.EDGE_NEIGHBOUR
-      ? words.places.outerWall
-      : buildingName(neighbour, true);
-const supportPlaceIds = [...new Set(frontierPreset.natureGains!.map(({ place }) => place))].sort(
-  (a, b) => buildingOpensAtLevel(a) - buildingOpensAtLevel(b) || a - b,
-);
-const supportPlaceRows = supportPlaceIds.map((id) => {
-  const likes = placeRulesData.likings
-    .filter((row) => row.place === id && row.liked)
-    .map((row) => placeNeighbourLabel(row.neighbour));
-  const dislikes = placeRulesData.likings
-    .filter((row) => row.place === id && !row.liked)
-    .map((row) => placeNeighbourLabel(row.neighbour));
-  const grows = placeRulesData.growing.includes(id);
-  return {
-    name: buildingName(id, true),
-    icon: buildingMeaning(id, true),
-    boosts: placeGainLine(placeRules, id) ?? words.makesNothingYet,
-    likes: listAnd(likes),
-    dislikes: listAnd(dislikes),
-    group: grows ? `+${pct(placeRulesData.joinedBps)} per extra connected tile` : "None",
-  };
-});
-const nonGrowingPlaceIds = supportPlaceIds.filter((id) => !placeRulesData.growing.includes(id));
 const petRules = frontierPreset.petRules!;
 const petFamilyIds = [...new Set(PET_KINDS.flatMap((pet) => ("family" in pet ? [pet.family] : [])))];
 const hollowPetRings = [
@@ -338,10 +310,9 @@ const hollowPetRings = [
   ),
 ].sort((a, b) => a - b);
 const hollowPetWhere = listAnd(hollowPetRings.map((ring) => (ring === 4 ? "the Dark" : `ring ${ring}`)));
-const petStrengthSteps = [...new Set(petRules.kindStrengthsBps)].sort((a, b) => a - b).map((bps) => `+${pct(bps)}`);
-
 const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
+  if (id === research.DONKEY_STABLE) return `+${pct(stableBps)} Wheat and Labor storage`;
   if (produced === undefined) return placeGainLine(placeRules, id) ?? words.makesNothingYet;
   const troop = troopOfResource(produced);
   return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
@@ -777,7 +748,8 @@ export const FRONTIER = {
     deployWheat: n(config.resources.productionBySimpleRecipe[KNIGHT][0].amount),
     storage: baseStore.map(n),
     storeStep: pct(frontierPreset.board.storageStepBps),
-    laborStoresFor: Array.from({ length: config.realmMaxLevel - 1 }, (_, level) => n(storeCopiesFor(level))),
+    stableBonus: pct(stableBps),
+    stablesFor: Array.from({ length: config.realmMaxLevel - 1 }, (_, level) => n(storeCopiesFor(level))),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
       perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
     ),
@@ -893,21 +865,11 @@ export const FRONTIER = {
     .map(({ name, makes, opens, price }) => [name, makes, opens, price].join(" | "))
     .join("\n"),
   places: {
-    count: n(supportPlaceIds.length),
-    farShare: pct(placeRulesData.farBps),
-    copyNote: "Each copy gives its full current boost.",
-    step: `+${pct(placeRulesData.likings[0]!.stepBps)}`,
-    joinedStep: `+${pct(placeRulesData.joinedBps)}`,
-    rooms: n(placeRulesData.rooms),
-    growingList: listAnd(placeRulesData.growing.map((id) => `${buildingName(id, true)}s`)),
-    nonGrowingNote:
-      nonGrowingPlaceIds.length > 0
-        ? ` ${listAnd(nonGrowingPlaceIds.map((id) => `${buildingName(id, true)}s`))} get no group bonus.`
-        : "",
-    tableIcons: supportPlaceRows.map(({ icon }) => icon),
-    table: supportPlaceRows
-      .map(({ name, boosts, likes, dislikes, group }) => [name, boosts, likes, dislikes, group].join(" | "))
-      .join("\n"),
+    rooms: n(placeRules.rooms),
+    limit: n(research.MAX_PASTURES),
+    step: pct(research.ARCHITECTURE_STEP_BPS),
+    housed: pct(placeRules.petBps),
+    max: pct(placeRules.petBps * placeRules.rooms * research.MAX_PASTURES),
   },
   pets: {
     totalKinds: n(PET_KINDS.length),
@@ -919,9 +881,6 @@ export const FRONTIER = {
     newChance: pct(petRules.newChanceBps),
     newByWin: n(petRules.newByWin),
     knownChance: pct(petRules.chanceBps),
-    perKind: `+${pct(petRules.kindBps)}`,
-    perFamilyBonus: `+${pct(petRules.familyBps)}`,
-    strengths: listOr(petStrengthSteps),
     collectionName: words.clearing.name,
     viewPets: words.clearing.meadow,
   },
@@ -935,9 +894,10 @@ export const FRONTIER = {
     range: buildingName(research.RANGE, true),
     scoutsLodge: buildingName(research.SCOUTS_LODGE, true),
     workshop: buildingName(research.WORKSHOP, true),
-    laborStore: buildingName(research.LABOR_STORE, true),
-    wheatStore: buildingName(research.WHEAT_STORE, true),
-    troopStore: buildingName(research.TROOP_STORE, true),
+    stable: buildingName(research.DONKEY_STABLE, true),
+    packLoad: words.researchTree.names.packLoad,
+    architecture: words.researchTree.names.architecture,
+    troopCapacity: words.researchTree.names.troopCapacity,
     deep: sharedWords.layerNames[3],
     seasonPass: sharedWords.ancientSeal.one,
     trainingFocus: words.researchTree.names.doctrine,
@@ -954,6 +914,9 @@ export const FRONTIER = {
     doctrineStep: pct(researchPreset.doctrineStepBps),
     stamina: researchFigures(research.STAMINA_RESEARCH),
     rations: researchFigures(research.RATIONS_RESEARCH),
+    packLoad: researchFigures(research.PACK_LOAD_RESEARCH),
+    architecture: researchFigures(research.ARCHITECTURE_RESEARCH),
+    troopCapacity: researchFigures(research.TROOP_CAPACITY_RESEARCH),
     homecoming: researchFigures(research.HOMECOMING_RESEARCH),
     homecomingStep: pct(researchPreset.homecomingStepBps),
     oathSlots: oathSlotResearch,

@@ -486,7 +486,7 @@ describe("the build sheet", () => {
     expect(tipOf(selected)).toContain(rate);
     watered.close();
     store.applyFacts([stand(plot.col, plot.row, plot.category)] as never);
-    expect(listed).toContain(formatBps(readStanding(store, realm, plot, 350).strengthBps));
+    expect(listed).toContain(formatBps(readStanding(store, realm, plot).strengthBps));
   });
 
   it("folds the list away once a building is picked on a phone, and brings it back on one press", () => {
@@ -515,7 +515,7 @@ describe("the build sheet", () => {
       expect(tile.dataset.buildGroup).toBe(buildGroupOf(category));
       expect(tile.querySelector("[data-cut-words]")).toBeNull();
     }
-    for (const category of [BuildingType.ResourceArcherT1, BuildingType.Garden]) {
+    for (const category of [BuildingType.ResourceArcherT1, BuildingType.Armory]) {
       const rank = rankName(buildingOpensAtLevel(category));
       const needs = sheet.card(buildingName(category, true)).querySelector("[data-build-needs]");
       expect(needs?.textContent).toBe(rank);
@@ -617,10 +617,7 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, atKingdom(realm));
     expect(tipOf(sheet.card("Farm"))).toMatch(/^Farm: Wheat \+[\d,.]+\/(?:s|min)$/);
-    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("+5%", ["Farm"], "+2.5%")}`);
-    expect(tipOf(sheet.card("Garden"))).toBe(
-      `Garden: ${words.raisesBeside("+10%", [words.productionBuilding], "+5%")}`,
-    );
+    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("+20%", ["Farm"])}`);
     // No Farm stands on the board yet (the fixture's wheat comes with the realm): its price is its base.
     expect(document.querySelector("[data-price-raised]")).toBeNull();
     const base = sheet.card("Farm").querySelector("[data-build-price]")!.textContent;
@@ -702,13 +699,13 @@ it("marks only the resources the realm lacks when a price uses more than one sto
     key: resource === ResourcesIds.Labor ? "0x75" : "0x7638",
     value: { game_id: 1, entity_id: 7, resource_type: resource, balance: amount * RESOURCE_PRECISION_BIGINT },
   });
-  const laborStore = store.require("BuildingRule", { game_id: 1, category: BuildingType.LaborStore });
+  const stable = store.require("BuildingRule", { game_id: 1, category: BuildingType.DonkeyStable });
   store.applyFacts([
     {
       model: "BuildingRule",
-      key: `0x6${BuildingType.LaborStore}`,
+      key: `0x6${BuildingType.DonkeyStable}`,
       value: {
-        ...laborStore,
+        ...stable,
         simple_cost: [
           { resource_type: ResourcesIds.Essence, amount: 6000n * RESOURCE_PRECISION_BIGINT },
           { resource_type: ResourcesIds.Labor, amount: 1500n * RESOURCE_PRECISION_BIGINT },
@@ -728,7 +725,7 @@ it("marks only the resources the realm lacks when a price uses more than one sto
         </GameProvider>,
       ),
     );
-    const card = cardIn(host, buildingName(BuildingType.LaborStore, true));
+    const card = cardIn(host, buildingName(BuildingType.DonkeyStable, true));
     const line = (label: string) =>
       card.querySelector(`[aria-label^="${label}"]`)!.getAttribute("aria-label") !== label;
     const state = {

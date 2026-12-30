@@ -487,30 +487,31 @@ card; `--steps lab-actions-fight-lost`, the same attack costing the army its lif
 open, and no army may stay selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy);
 `--steps lab-actions-research`, Well lore researched from Research (`scenario=research`); on `scenario=upkeep` (LORDS
 held, the army short of stamina), `--steps lab-actions-demolish`, a first-ring building's Delete then Confirm delete,
-`--steps lab-stores` (`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a Labor
-store built, the Kingdom paid and the Labor store deleted, each store's card read (tap a store on the Realm card); and
-`--steps lab-actions-settle`, a season entered by a player not yet settled (`scenario=settle`, which opens on the home
-page: the run's first step is home's Play then the games' Enter, timed through the doorway's SettleSeason to the game on
-the founded realm, and the boot is waited for after it). Each step declares the game command it sends (`sends`) and
-fails in the lab when its press sent another. Each names its exact result: the renderer's mark once the frame drawing it
-was rendered (`presented:<result>`, `src/three/presented-results.ts`: the explored tile's ground, once half its fog has
-swept away, the army's walk, the deployed army drawn, the merged army leaving the map, that building on that plot or
-leaving it, that Shrine or Well leaving its tile; or, for a scene drawn under a cover, once the paint without the cover:
-the game uncovered as its doorway leaves), or a page condition: the Castle sheet naming exactly the next level, each
-army a fight or transfer changed showing exactly the count the chain answered, the Well lore node researched, the army's
-panel reading the stamina refilled to or naming the tier bought, the purse reading the LORDS left; another target's
-result is not the action's. Each is cut where the client records its way: handled (the press to the command), sent
-(signed and answered by the RPC), confirmed (the chain and Herald, to the pre-confirmed diff), applied (the diff's facts
-in the store) and drawn (to the result). A step completes only with every mark reached and every frame from the press to
-the result observed. `--capture-results` also records the page's frames and fails a step unless, in its result's region
-of the screen, the pixels that show it appear at its mark (not a frame before, not absent three frames after, counting
-the page's own frames, so a slow frame is one frame; the screen at a moment is the last frame sent by then); an explore
-names its tile's ground as its target instead, which must read explored (its mean grey past half the way from its fog to
-its last look) within that window, whatever changed round it; a season's entry names the screen's lower third, below the
-doorway's steps, which turns from the doorway's painting to the map; a demolished building's proof is open (the Build
-sheet's ghost fills its plot next, and the proof reads the plot's last look), so a capture run fails it. A result's
-place past the screen's edge fails the step. The frames around it are kept. Each run writes `click-to-result.md`, each
-action's segments and total as median (min–max) over its quiet runs), `--headed`.
+`--steps lab-stores` (`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a Donkey
+Stable raising both Wheat and Labor limits, the Kingdom paid and the Stable deleted, each store's card read (tap a store
+on the Realm card); and `--steps lab-actions-settle`, a season entered by a player not yet settled (`scenario=settle`,
+which opens on the home page: the run's first step is home's Play then the games' Enter, timed through the doorway's
+SettleSeason to the game on the founded realm, and the boot is waited for after it). Each step declares the game command
+it sends (`sends`) and fails in the lab when its press sent another. Each names its exact result: the renderer's mark
+once the frame drawing it was rendered (`presented:<result>`, `src/three/presented-results.ts`: the explored tile's
+ground, once half its fog has swept away, the army's walk, the deployed army drawn, the merged army leaving the map,
+that building on that plot or leaving it, that Shrine or Well leaving its tile; or, for a scene drawn under a cover,
+once the paint without the cover: the game uncovered as its doorway leaves), or a page condition: the Castle sheet
+naming exactly the next level, each army a fight or transfer changed showing exactly the count the chain answered, the
+Well lore node researched, the army's panel reading the stamina refilled to or naming the tier bought, the purse reading
+the LORDS left; another target's result is not the action's. Each is cut where the client records its way: handled (the
+press to the command), sent (signed and answered by the RPC), confirmed (the chain and Herald, to the pre-confirmed
+diff), applied (the diff's facts in the store) and drawn (to the result). A step completes only with every mark reached
+and every frame from the press to the result observed. `--capture-results` also records the page's frames and fails a
+step unless, in its result's region of the screen, the pixels that show it appear at its mark (not a frame before, not
+absent three frames after, counting the page's own frames, so a slow frame is one frame; the screen at a moment is the
+last frame sent by then); an explore names its tile's ground as its target instead, which must read explored (its mean
+grey past half the way from its fog to its last look) within that window, whatever changed round it; a season's entry
+names the screen's lower third, below the doorway's steps, which turns from the doorway's painting to the map; a
+demolished building's proof is open (the Build sheet's ghost fills its plot next, and the proof reads the plot's last
+look), so a capture run fails it. A result's place past the screen's edge fails the step. The frames around it are kept.
+Each run writes `click-to-result.md`, each action's segments and total as median (min–max) over its quiet runs),
+`--headed`.
 
 Each invocation writes to a new directory, `<root>/<time>-<role>`, and never into an existing one:
 

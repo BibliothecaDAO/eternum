@@ -1,3 +1,4 @@
+import { markUrl } from "../../utils/svg";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
 import type { AspectId, Language, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -45,6 +46,7 @@ export type IconPixels = 64 | 128 | 256;
 export const iconMeanings = Object.keys(meanings) as IconMeaning[];
 
 type Meaning = { label: string; family: string; rotation?: number; orderId?: number; aspectId?: number } & (
+  | { mark: string; fill: string; art?: never; token?: never; rewardChest?: never; army?: never }
   | { art: string; token?: never; rewardChest?: never; army?: never }
   | { token: string; art?: never; rewardChest?: never; army?: never }
   | { rewardChest: string; art?: never; token?: never; army?: never }
@@ -71,6 +73,7 @@ export function aspectMeaning(aspect: AspectId): IconMeaning {
 
 export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
   const definition = iconDefinition(name);
+  if ("mark" in definition) return markUrl(definition.mark, definition.fill);
   if (definition.rewardChest) return `/images/blitz-chests/${definition.rewardChest}.webp`;
   if (definition.army) return `/images/armies/${definition.army}.webp`;
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;

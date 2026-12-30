@@ -1,3 +1,4 @@
+import { donkeyBust, GATE_QUEUE } from "./pack-donkeys";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -38,6 +39,8 @@ type RealmSupportKitId =
   | "labor-store"
   | "wheat-store"
   | "troop-store"
+  | "donkey-stable"
+  | "armory"
   | "tavern";
 
 const REALM_SUPPORT_KIT_PREFIX = "procedural:realm-support:";
@@ -50,6 +53,8 @@ export const REALM_SUPPORT_PATHS = {
   "archer-range": `${REALM_SUPPORT_KIT_PREFIX}archer-range`,
   "supply-yard": `${REALM_SUPPORT_KIT_PREFIX}supply-yard`,
   "scouts-lodge": `${REALM_SUPPORT_KIT_PREFIX}scouts-lodge`,
+  "donkey-stable": `${REALM_SUPPORT_KIT_PREFIX}donkey-stable`,
+  armory: `${REALM_SUPPORT_KIT_PREFIX}armory`,
   tavern: `${REALM_SUPPORT_KIT_PREFIX}tavern`,
   camp: `${REALM_SUPPORT_KIT_PREFIX}camp`,
   "labor-store": `${REALM_SUPPORT_KIT_PREFIX}labor-store`,
@@ -100,6 +105,8 @@ const PALETTE = {
 } as const;
 
 const BUILDERS = {
+  "donkey-stable": buildDonkeyStable,
+  armory: buildArmory,
   tavern: buildTavern,
   storeroom: buildStoreroom,
   "storehouse-2": buildStorehouseTier2,
@@ -131,6 +138,8 @@ const FRONT_FACING_IDS = new Set<RealmSupportKitId>([
   "labor-store",
   "wheat-store",
   "troop-store",
+  "donkey-stable",
+  "armory",
   "tavern",
 ]);
 
@@ -1044,4 +1053,122 @@ function buildTavern(parts: AnimatedKitParts) {
   wood.push(piece(new BoxGeometry(0.025, 0.2, 0.025), PALETTE.timber, 0, 0.59, 0.34));
   addStripedAwning(wood, 0, 0.36, 0.42, 0.78, 0.26);
   innFront(parts, 0.3, -0.3, 0.94);
+}
+
+function buildDonkeyStable({ masonry }: AnimatedKitParts): void {
+  masonry.push(
+    piece(new BoxGeometry(1.16, 0.05, 0.7), PALETTE.stone, 0, 0.025, -0.03),
+    piece(new BoxGeometry(1.12, 0.42, 0.04), PALETTE.plasterShade, 0, 0.25, -0.34),
+    piece(new BoxGeometry(1.18, 0.05, 0.05), PALETTE.timber, 0, 0.46, 0.16),
+    piece(extrudedGable(0.65, 0.23, 1.13), PALETTE.plaster, 0, 0.46, -0.1, Math.PI / 2),
+    piece(new BoxGeometry(1.26, 0.05, 0.06), PALETTE.terracottaBright, 0, 0.705, -0.1),
+  );
+  for (const side of [-1, 1]) {
+    const x = side * 0.56;
+    masonry.push(
+      piece(new BoxGeometry(0.04, 0.42, 0.52), PALETTE.plaster, x, 0.25, -0.1),
+      piece(new BoxGeometry(0.05, 0.47, 0.05), PALETTE.timber, x, 0.235, -0.35),
+      piece(new BoxGeometry(0.05, 0.05, 0.6), PALETTE.timber, x, 0.45, -0.1),
+      piece(new BoxGeometry(0.05, 0.55, 0.04).rotateX(0.88), PALETTE.timberLight, x, 0.25, -0.1),
+    );
+    for (let row = 0; row < 4; row++) {
+      const tile = new BoxGeometry(1.24, 0.046, 0.13).rotateX(side * 0.68);
+      masonry.push(piece(tile, PALETTE.terracotta, 0, 0.67 - row * 0.061, -0.1 + side * (0.046 + row * 0.09)));
+    }
+  }
+  for (let seam = -5; seam <= 5; seam++) {
+    masonry.push(
+      piece(new BoxGeometry(0.014, 0.02, 0.45).rotateX(0.6), PALETTE.terracottaBright, seam * 0.11, 0.603, 0.083),
+    );
+  }
+  for (let post = -2; post <= 2; post++) {
+    masonry.push(piece(new BoxGeometry(0.045, 0.46, 0.07), PALETTE.timber, post * 0.28, 0.23, 0.18));
+  }
+  GATE_QUEUE.forEach(({ coat }, index) => {
+    const x = (index - 1.5) * 0.28;
+    masonry.push(
+      piece(new BoxGeometry(0.245, 0.18, 0.035), PALETTE.timberLight, x, 0.125, 0.17),
+      piece(new BoxGeometry(0.25, 0.025, 0.065), PALETTE.strawShade, x, 0.22, 0.175),
+      piece(new BoxGeometry(0.26, 0.035, 0.14), PALETTE.stoneLight, x, 0.018, 0.37),
+    );
+    for (const part of donkeyBust(coat)) {
+      part.geometry
+        .scale(0.46, 0.415, 0.42)
+        .rotateY(-Math.PI / 2 + (index % 2 ? 0.14 : -0.14))
+        .translate(x, 0.028, 0.041);
+      masonry.push(part);
+    }
+  });
+}
+
+function buildArmory(parts: AnimatedKitParts): void {
+  const { masonry } = parts;
+  addStoneHall(masonry, {
+    x: -0.08,
+    y: 0,
+    z: -0.09,
+    width: 0.72,
+    height: 0.5,
+    depth: 0.64,
+    wallColor: PALETTE.stone,
+    quoinColor: PALETTE.stoneLight,
+    roofColor: PALETTE.slate,
+    roofShade: PALETTE.slateShade,
+    roofHeight: 0.35,
+    ridgeColor: PALETTE.gold,
+  });
+  addArchedDoor(masonry, -0.08, 0, 0.246, 0.24, 0.27, PALETTE.timberDark, PALETTE.stoneLight);
+  masonry.push(
+    piece(new BoxGeometry(0.28, 0.69, 0.39), PALETTE.stoneShade, 0.38, 0.345, -0.12),
+    piece(new BoxGeometry(0.34, 0.08, 0.45), PALETTE.stoneLight, 0.38, 0.69, -0.12),
+    piece(new BoxGeometry(0.06, 0.17, 0.02), PALETTE.hearthDark, 0.39, 0.49, 0.08),
+  );
+  for (const side of [-1, 1]) {
+    for (const z of [-0.29, 0.05]) {
+      masonry.push(piece(new BoxGeometry(0.1, 0.1, 0.1), PALETTE.stone, 0.38 + side * 0.115, 0.77, z));
+    }
+    const angle = side * 0.8;
+    masonry.push(
+      piece(new BoxGeometry(0.036, 0.44, 0.03).rotateZ(angle), PALETTE.silver, -0.08, 0.61, 0.278),
+      piece(new BoxGeometry(0.13, 0.025, 0.04).rotateZ(angle), PALETTE.gold, -0.08 + side * 0.1, 0.51, 0.28),
+    );
+  }
+  for (const [radius, color] of [
+    [0.109, PALETTE.gold],
+    [0.09, PALETTE.crimson],
+    [0.036, PALETTE.goldBright],
+  ] as const) {
+    masonry.push(
+      piece(
+        new CylinderGeometry(radius, radius, 0.03, 8).rotateX(Math.PI / 2),
+        color,
+        -0.08,
+        0.6,
+        0.355 - radius * 0.35,
+      ),
+    );
+  }
+  for (const side of [-1, 1]) {
+    const x = -0.08 + side * 0.25;
+    masonry.push(
+      piece(new BoxGeometry(0.08, 0.16, 0.03), PALETTE.crimson, x, 0.37, 0.25),
+      piece(new BoxGeometry(0.11, 0.018, 0.04), PALETTE.gold, x, 0.45, 0.25),
+      piece(new BoxGeometry(0.1, 0.22, 0.02), PALETTE.timber, -0.08 + side * 0.055, 0.12, 0.28),
+    );
+  }
+  for (const y of [0.07, 0.19]) {
+    masonry.push(piece(new BoxGeometry(0.23, 0.022, 0.02), PALETTE.iron, -0.08, y, 0.295));
+  }
+  masonry.push(piece(new BoxGeometry(0.35, 0.04, 0.13), PALETTE.stoneLight, -0.08, 0.02, 0.35));
+  addWeaponRack(masonry, 0.4, 0.32);
+  addStandingShield(masonry, 0.39, 0.4, PALETTE.crimson);
+  addStandingShield(masonry, -0.4, 0.36, PALETTE.slate);
+  addFlutteringPennant(masonry, {
+    x: 0.38,
+    y: 0.72,
+    z: -0.12,
+    poleHeight: 0.38,
+    clothColor: PALETTE.crimson,
+    level: null,
+  });
 }

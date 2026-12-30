@@ -30,6 +30,8 @@ const realmOn = (
   level: (row) => levels[row] ?? 0,
   rule: (row) => researchRow(RULES, frontierBaseConfig.buildings!.buildingFixedCostScalePercent!, row),
   board: {
+    storageStepBps: preset.board.storageStepBps,
+    supportBps: preset.natureGains[0]!.gainBps,
     outputStepBps: preset.board.outputStepBps,
     rationStep: preset.board.rationStep,
     wheatPerTroop: Number(frontierBaseConfig.resources!.productionBySimpleRecipe![ResourcesIds.Knight]![0]!.amount),

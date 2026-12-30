@@ -1,5 +1,5 @@
 {
-  "release": 64,
+  "release": 66,
   "definition": {
     "rules": {
       "battle_config": {
@@ -1037,7 +1037,7 @@
           "demolition_refund_bps": 5000,
           "workshop_rate": "33333333",
           "output_step_bps": 1000,
-          "storage_step_bps": 5000,
+          "storage_step_bps": 1000,
           "ration_step": "100000000",
           "troop_store_deploys": 0,
           "settlement_resource_cap": 10000,
@@ -1106,6 +1106,24 @@
               "ladder": true
             },
             {
+              "row": 10,
+              "opens_at": 2,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 11,
+              "opens_at": 2,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 12,
+              "opens_at": 3,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
               "row": 9,
               "opens_at": 3,
               "last_level": 0,
@@ -1120,153 +1138,39 @@
             {
               "place": 48,
               "building": 37,
-              "gain_bps": 500
-            },
-            {
-              "place": 49,
-              "building": 25,
-              "gain_bps": 1000
-            },
-            {
-              "place": 49,
-              "building": 28,
-              "gain_bps": 1000
-            },
-            {
-              "place": 49,
-              "building": 31,
-              "gain_bps": 1000
-            },
-            {
-              "place": 49,
-              "building": 37,
-              "gain_bps": 1000
-            },
-            {
-              "place": 49,
-              "building": 43,
-              "gain_bps": 1000
-            },
-            {
-              "place": 53,
-              "building": 28,
-              "gain_bps": 500
-            },
-            {
-              "place": 53,
-              "building": 31,
-              "gain_bps": 500
-            },
-            {
-              "place": 53,
-              "building": 43,
-              "gain_bps": 500
+              "gain_bps": 2000
             },
             {
               "place": 54,
               "building": 25,
-              "gain_bps": 500
+              "gain_bps": 2000
+            },
+            {
+              "place": 56,
+              "building": 28,
+              "gain_bps": 2000
+            },
+            {
+              "place": 56,
+              "building": 31,
+              "gain_bps": 2000
+            },
+            {
+              "place": 56,
+              "building": 43,
+              "gain_bps": 2000
             }
           ]
         }
       },
       "place_rules": {
         "Some": {
-          "far_bps": 5000,
+          "far_bps": 0,
           "copy_bps": 10000,
-          "joined_bps": 200,
+          "joined_bps": 0,
           "rooms": 4,
-          "growing": [
-            48,
-            53,
-            54
-          ],
-          "likings": [
-            {
-              "place": 48,
-              "neighbour": 49,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 48,
-              "neighbour": 48,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 48,
-              "neighbour": 25,
-              "liked": false,
-              "step_bps": 200
-            },
-            {
-              "place": 49,
-              "neighbour": 100,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 49,
-              "neighbour": 48,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 49,
-              "neighbour": 45,
-              "liked": false,
-              "step_bps": 200
-            },
-            {
-              "place": 49,
-              "neighbour": 46,
-              "liked": false,
-              "step_bps": 200
-            },
-            {
-              "place": 49,
-              "neighbour": 47,
-              "liked": false,
-              "step_bps": 200
-            },
-            {
-              "place": 53,
-              "neighbour": 101,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 53,
-              "neighbour": 48,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 53,
-              "neighbour": 25,
-              "liked": false,
-              "step_bps": 200
-            },
-            {
-              "place": 54,
-              "neighbour": 100,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 54,
-              "neighbour": 37,
-              "liked": true,
-              "step_bps": 200
-            },
-            {
-              "place": 54,
-              "neighbour": 54,
-              "liked": false,
-              "step_bps": 200
-            }
-          ]
+          "growing": [],
+          "likings": []
         }
       },
       "pet_rules": {
@@ -1274,25 +1178,25 @@
           "chance_bps": 1000,
           "new_chance_bps": 2500,
           "new_by_win": 4,
-          "kind_bps": 100,
-          "family_bps": 200,
+          "kind_bps": 0,
+          "family_bps": 0,
           "kind_strengths_bps": [
-            500,
-            700,
-            900,
-            500,
-            900,
-            500,
-            500,
-            500,
-            900,
-            500,
-            700,
-            700,
-            700,
-            700,
-            500,
-            700
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
           ]
         }
       },
@@ -1723,12 +1627,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "2000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1737,12 +1636,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "4000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1751,12 +1645,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "8000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1779,12 +1668,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "4000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1838,6 +1722,34 @@
               {
                 "resource_type": 23,
                 "amount": "2000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 55,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "2000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 56,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "4000000000000"
               }
             ],
             "complex_cost": []

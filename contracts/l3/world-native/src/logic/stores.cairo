@@ -22,18 +22,27 @@ pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
         return None;
     }
     let castle_base = castle_store(base.level) * crate::rules::RESOURCE_PRECISION;
-    let copies: u128 = crate::buildings::building_count(
-        crate::logic::buildings::counts(key), store_building(resource_type),
-    )
-        .into();
+    let counts = crate::logic::buildings::counts(key);
+    let steps: u128 = if rides_cart(resource_type) {
+        let stables: u128 = crate::buildings::building_count(counts, crate::research::DONKEY_STABLE).into();
+        let load: u128 = crate::logic::research::level(key, crate::research::PACK_LOAD_RESEARCH).into();
+        stables * (load + crate::research::STABLE_STALLS.into())
+    } else {
+        let capacity: u128 = crate::logic::research::level(key, crate::research::TROOP_CAPACITY_RESEARCH).into();
+        let mut buildings: u128 = 0;
+        for category in crate::research::PRODUCERS.span() {
+            if is_troop_building(*category) {
+                buildings += crate::buildings::building_count(counts, *category).into();
+            }
+        }
+        buildings * capacity
+    };
     let step: u128 = crate::balance::structures::BOARD.storage_step_bps.into();
-    Some(castle_base * (10000 + copies * step) / 10000)
+    Some(castle_base * (10000 + steps * step) / 10000)
 }
 
-pub fn is_store_building(category: u8) -> bool {
-    category == crate::research::LABOR_STORE
-        || category == crate::research::WHEAT_STORE
-        || category == crate::research::TROOP_STORE
+pub fn is_troop_building(category: u8) -> bool {
+    crate::research::output_research(category) == Some(crate::research::CONSCRIPTION_RESEARCH)
 }
 
 fn castle_store(level: u8) -> u128 {
@@ -45,16 +54,6 @@ fn castle_store(level: u8) -> u128 {
         3 => board.empire_resource_cap,
         _ => panic!("invalid structure level"),
     }.into()
-}
-
-fn store_building(resource_type: u8) -> u8 {
-    if resource_type == crate::resources::LABOR {
-        crate::research::LABOR_STORE
-    } else if resource_type == crate::resources::WHEAT {
-        crate::research::WHEAT_STORE
-    } else {
-        crate::research::TROOP_STORE
-    }
 }
 
 pub fn cart(key: ResourceKey, timestamp: u64) -> RealmCart {

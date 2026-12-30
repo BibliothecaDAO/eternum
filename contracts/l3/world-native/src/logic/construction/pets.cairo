@@ -25,13 +25,14 @@ pub fn freed(home: ResourceKey) -> PetsFreed {
     unpack_freed(crate::state::read().buildings.pets_freed.read((home.game_id, home.entity_id)))
 }
 
-pub fn collection_bps(home: ResourceKey) -> u16 {
-    let kinds = freed(home).kinds;
-    count_kinds(kinds) * PETS.kind_bps + count_families(kinds) * PETS.family_bps
-}
-
 pub fn fill_bps(home: ResourceKey, coord: Coord) -> u16 {
-    crate::state::read().buildings.pasture_fill.read(pasture_key(home, coord))
+    let mut gain = 0;
+    for room in 0..PLACE_NUMBERS.rooms {
+        if room_at(home, coord, room) != 0 {
+            gain += *PET_STRENGTHS.span().at(0);
+        }
+    }
+    gain
 }
 
 pub fn kind_strength(kind: u8) -> u16 {
@@ -107,7 +108,7 @@ pub fn house(home: ResourceKey, pet_id: u64, pasture: Option<Coord>) {
     let coord = match pasture {
         Some(coord) => {
             let coord = Coord { alt: false, ..coord };
-            take_room(home, pet_id, housed, coord);
+            take_room(home, pet_id, coord);
             coord
         },
         None => Coord { alt: false, x: 0, y: 0 },
@@ -183,7 +184,7 @@ fn tell_freed(site: ResourceKey, pet: PetFreed, timestamp: u64) {
     );
 }
 
-fn take_room(home: ResourceKey, pet_id: u64, pet: Pet, coord: Coord) {
+fn take_room(home: ResourceKey, pet_id: u64, coord: Coord) {
     assert!(
         crate::logic::construction::building_output::category_at(home, coord) == crate::research::PASTURE,
         "no pasture stands here",
@@ -191,7 +192,6 @@ fn take_room(home: ResourceKey, pet_id: u64, pet: Pet, coord: Coord) {
     for room in 0..PLACE_NUMBERS.rooms {
         if room_at(home, coord, room) == 0 {
             write_room(home, coord, room, pet_id);
-            write_fill(home, coord, fill_bps(home, coord) + pet.strength_bps);
             return;
         }
     }
@@ -205,7 +205,6 @@ fn leave_room(home: ResourceKey, pet_id: u64, pet: Pet) {
             write_room(home, coord, room, 0);
         }
     }
-    write_fill(home, coord, fill_bps(home, coord) - pet.strength_bps);
 }
 
 fn room_at(home: ResourceKey, coord: Coord, room: u8) -> u64 {
@@ -214,14 +213,6 @@ fn room_at(home: ResourceKey, coord: Coord, room: u8) -> u64 {
 
 fn write_room(home: ResourceKey, coord: Coord, room: u8, pet_id: u64) {
     crate::state::write().buildings.pasture_rooms.write((home.game_id, home.entity_id, coord.x, coord.y, room), pet_id);
-}
-
-fn write_fill(home: ResourceKey, coord: Coord, fill: u16) {
-    crate::state::write().buildings.pasture_fill.write(pasture_key(home, coord), fill);
-}
-
-fn pasture_key(home: ResourceKey, coord: Coord) -> (u32, u64, u32, u32) {
-    (home.game_id, home.entity_id, coord.x, coord.y)
 }
 
 fn write_pet(key: PetKey, pet: Pet) {

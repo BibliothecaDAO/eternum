@@ -193,17 +193,12 @@ const EACH_COPY_WHOLE_BPS = 10_000;
 
 function buildPlaceRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["placeRules"]>) {
   return {
-    far_bps: rules.farBps,
+    far_bps: 0,
     copy_bps: EACH_COPY_WHOLE_BPS,
-    joined_bps: rules.joinedBps,
+    joined_bps: 0,
     rooms: rules.rooms,
-    growing: [...rules.growing],
-    likings: rules.likings.map(({ place, neighbour, liked, stepBps }) => ({
-      place,
-      neighbour,
-      liked,
-      step_bps: stepBps,
-    })),
+    growing: [],
+    likings: [],
   };
 }
 
@@ -212,8 +207,8 @@ function buildPetRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["
     chance_bps: rules.chanceBps,
     new_chance_bps: rules.newChanceBps,
     new_by_win: rules.newByWin,
-    kind_bps: rules.kindBps,
-    family_bps: rules.familyBps,
+    kind_bps: 0,
+    family_bps: 0,
     kind_strengths_bps: [...rules.kindStrengthsBps],
   };
 }

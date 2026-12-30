@@ -107,6 +107,11 @@
       "DOCTRINE_ARCHERS": 2,
       "DOCTRINE_SCOUTS": 3,
       "HOMECOMING_RESEARCH": 9,
+      "PACK_LOAD_RESEARCH": 10,
+      "ARCHITECTURE_RESEARCH": 11,
+      "TROOP_CAPACITY_RESEARCH": 12,
+      "STABLE_STALLS": 4,
+      "MAX_PASTURES": 4,
       "OATH_SLOTS_FIRST": 1,
       "STOREROOM": 2,
       "WORKSHOP": 25,
@@ -117,18 +122,14 @@
       "SUPPLY_YARD": 42,
       "SCOUTS_LODGE": 43,
       "CONSCRIPTION_CAMP": 44,
-      "LABOR_STORE": 45,
-      "WHEAT_STORE": 46,
-      "TROOP_STORE": 47,
       "POND": 48,
-      "GARDEN": 49,
       "MEADOW": 50,
       "ORCHARD": 51,
       "GROVE": 52,
       "PASTURE": 53,
       "TAVERN": 54,
-      "CASTLE_NEIGHBOUR": 100,
-      "EDGE_NEIGHBOUR": 101
+      "DONKEY_STABLE": 55,
+      "ARMORY": 56
     },
     "fragment": {
       "SEASON_ITEM_MASK": 24
@@ -138,28 +139,24 @@
       "BLITZ": 2
     },
     "structure": {
-      "GROWING_PLACES": [
-        48,
-        53,
-        54
-      ],
+      "GROWING_PLACES": [],
       "PET_STRENGTHS": [
-        500,
-        700,
-        900,
-        500,
-        900,
-        500,
-        500,
-        500,
-        900,
-        500,
-        700,
-        700,
-        700,
-        700,
-        500,
-        700
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
       ]
     },
     "realmSkin": {
@@ -14056,5 +14053,5 @@
       ]
     }
   },
-  "identity": "91b68ded01530487d222b7e597690370f1b77ce57bddd1a802e09a18967a7d16"
+  "identity": "764ea67a2a5404dd8032f12d0300df4f3efe72422fafe541063727c336ec9c63"
 }

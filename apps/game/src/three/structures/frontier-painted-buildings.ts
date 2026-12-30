@@ -82,6 +82,8 @@ const FRONTIER_BUILDING_MODELS = {
   [BuildingType.Orchard]: { kind: "model", path: NATURE_PATHS.orchard },
   [BuildingType.Grove]: { kind: "model", path: NATURE_PATHS.grove },
   [BuildingType.Pasture]: { kind: "model", path: NATURE_PATHS.pasture },
+  [BuildingType.DonkeyStable]: { kind: "model", path: REALM_SUPPORT_PATHS["donkey-stable"] },
+  [BuildingType.Armory]: { kind: "model", path: REALM_SUPPORT_PATHS["armory"] },
   [BuildingType.Tavern]: { kind: "model", path: REALM_SUPPORT_PATHS.tavern },
 } as const satisfies Record<BuildingType, FrontierBuildingModelSpec | null>;
 

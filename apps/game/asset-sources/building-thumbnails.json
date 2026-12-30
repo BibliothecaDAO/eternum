@@ -116,5 +116,13 @@
   "/images/buildings/construction/tavern.png": {
     "model": "procedural:realm-support:tavern",
     "imageSha256": "fb72351eaa6f86275816a3244edab2ec7e3aa60c1fe142d7cebced5a5b520431"
+  },
+  "/images/buildings/construction/donkey-stable.png": {
+    "model": "procedural:realm-support:donkey-stable",
+    "imageSha256": "552e2aede1973639abed8726c263ca8dbc81c16b90723a8d7408cef79429dd08"
+  },
+  "/images/buildings/construction/armory.png": {
+    "model": "procedural:realm-support:armory",
+    "imageSha256": "75aa90373121a569303f8e95e3f5d4b093a77587af2ade36a9de56bb9b222b78"
   }
 }

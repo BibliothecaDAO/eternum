@@ -12,6 +12,8 @@ import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
+import { BUILDING_IMAGES_PATH } from "@/ui/features/settlement/construction/building-thumbnail";
+import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
@@ -37,7 +39,6 @@ import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import type { BuildTile, PlotLines } from "./build-screen";
 import { facesASide, formatBps } from "./place-gain";
-import { placeTastes } from "./place-lines";
 import { placeStrength, readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
@@ -59,6 +60,7 @@ const BUILD_MODELS = [
   "NatureRules",
   "PlaceRules",
   "Pet",
+  "PetRules",
 ] as const;
 
 export const BuildSheet = ({
@@ -89,7 +91,7 @@ export const BuildSheet = ({
   const sending = sent !== undefined;
   const [turned, setTurned] = useState(0);
   const [folded, setFolded] = useState(false);
-  const rules = readPlaceRules(facts.store, realm.game_id);
+  const rules = readPlaceRules(facts.store, realm);
   const turns = option !== undefined && facesASide(rules, option.category);
   const facing = turns ? (sent?.facing ?? turned) : 0;
   const sides = getNeighborHexes(plot.col, plot.row).length;
@@ -161,6 +163,7 @@ export const BuildSheet = ({
       return { adds: formatShort(effect.adds, { signed: true }), targets };
     }
     if (effect.kind !== "raises") return {};
+    if (category === BuildingType.Pasture) return { adds: formatBps(rules.petBps) };
     const raised = { col: plot.col, row: plot.row, category };
     const targets = rules.gains.flatMap(({ place, building }) => {
       const store = place === category && storeMadeBy(building);
@@ -181,7 +184,10 @@ export const BuildSheet = ({
       }}
       refusal={option && standing(option)}
       sending={sending}
-      here={effect && option && { figures: effect.figures, tastes: placeTastes(rules, option.category) }}
+      here={
+        effect &&
+        option && { figures: effect.figures, adjacent: rules.gains.some(({ place }) => place === option.category) }
+      }
       folded={folded}
       onUnfold={() => setFolded(false)}
       onTurn={turn}
@@ -204,8 +210,14 @@ const buildTile = (
   group: option.group,
   opensAt: option.opensAt,
   icon: buildingIcon(option.category),
+  pictureUrl:
+    "mark" in iconDefinition(buildingIcon(option.category)) ? BUILDING_IMAGES_PATH[option.category] : undefined,
   name: buildingName(option.category),
   ...buildingOutput(option.effect, here),
+  storage:
+    option.effect.kind === "produces" && option.effect.storage
+      ? words.troopStorageAdds(option.effect.storage)
+      : undefined,
   ...bonus,
   standing: standingOf(option, stockOf),
 });

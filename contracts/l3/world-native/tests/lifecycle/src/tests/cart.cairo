@@ -7,7 +7,7 @@ use world_test_support::tests::registrar::{day_start, ring_rules_at, stand_in_ri
 use world_test_support::tests::resource_commands::{assert_executes, execute_in_game, grant, set_fixture};
 use crate::commands::Command;
 use crate::discovery::Discovery;
-use crate::research::{FARM, WHEAT_STORE};
+use crate::research::{DONKEY_STABLE, FARM};
 use crate::resources::{
     ESSENCE, IResourceOperationsSafeDispatcher, IResourceOperationsSafeDispatcherTrait, LABOR, RealmCart, ResourceKey,
     WHEAT,
@@ -231,12 +231,12 @@ fn the_labor_of_an_empty_tile_waits_on_the_cart_of_a_full_store() {
 }
 
 #[test]
-fn a_wheat_store_takes_the_cart_in_the_command_that_builds_it() {
+fn a_stable_takes_the_cart_in_the_command_that_builds_it() {
     let scene = scene(KINGDOM);
     let limit = base_store(KINGDOM);
     hunt(scene, Discovery::Beasts, WHEAT, limit - whole(1_000), whole(4_000));
     grant(scene.d, scene.home, LABOR, limit);
-    assert_executes(scene.d, scene.home.game_id, build(scene.home, WHEAT_STORE, 0), NOW);
+    assert_executes(scene.d, scene.home.game_id, build(scene.home, DONKEY_STABLE, 0), NOW);
     assert!(store_limit(scene.d, scene.home, WHEAT) >= limit + whole(3_000));
     assert_eq!(stored(scene.d, scene.home, WHEAT), limit + whole(3_000));
     assert_eq!(on_cart(scene, NOW), (0, 0));

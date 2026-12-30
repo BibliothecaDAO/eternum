@@ -41,7 +41,7 @@ export const movePets = async (realm: Realm, moves: readonly PetMove[]): Promise
 export const offerNewPasture = (realm: Realm, plot: HexPosition): void => {
   const { store } = requireActiveGameClient().setup;
   const pasture = { ...plot, category: BuildingType.Pasture };
-  if (petsToHouse(readPlaceRules(store, realm.game_id), readRealmBoard(store, realm), pasture).length === 0) return;
+  if (petsToHouse(readPlaceRules(store, realm), readRealmBoard(store, realm), pasture).length === 0) return;
   const { setSelectedBuildingHex, setLeftNavigationView } = useUIStore.getState();
   setSelectedBuildingHex({ structureId: safeInteger(realm.entity_id), innerCol: plot.col, innerRow: plot.row });
   setLeftNavigationView(LeftView.EntityView);

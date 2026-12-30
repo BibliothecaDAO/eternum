@@ -1,8 +1,8 @@
 use world_test_support::tests::building_commands::*;
 use crate::balance::structures::{DOCTRINE_STEP_BPS, RESEARCH_FIRST_ESSENCE};
 use crate::research::{
-    BARRACKS, CONSCRIPTION_RESEARCH, DOCTRINE_ARCHERS, DOCTRINE_KIND, DOCTRINE_KNIGHTS, DOCTRINE_RESEARCH,
-    DOCTRINE_SCOUTS, FIELDS_RESEARCH, GARDEN, PASTURE, POND, RANGE, SCOUTS_LODGE,
+    ARMORY, BARRACKS, CONSCRIPTION_RESEARCH, DOCTRINE_ARCHERS, DOCTRINE_KIND, DOCTRINE_KNIGHTS, DOCTRINE_RESEARCH,
+    DOCTRINE_SCOUTS, FIELDS_RESEARCH, PASTURE, POND, RANGE, SCOUTS_LODGE,
 };
 use crate::resources::ESSENCE;
 use super::nature_places::{an_hour, base_of, build, coord_of, demolish};
@@ -42,25 +42,25 @@ fn the_whole_doctrine_goes_to_the_kind_picked_last() {
     build(d, home, RANGE, array![3_u8].span(), NOW);
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
     build(d, home, POND, array![0_u8, 1].span(), NOW);
-    build(d, home, GARDEN, array![0_u8, 5].span(), NOW);
+    build(d, home, ARMORY, array![0_u8, 5].span(), NOW);
     for _ in 0_u8..7 {
         super::resource_commands::stock(d, home, ESSENCE, 100000000 * crate::rules::RESOURCE_PRECISION);
         super::resource_commands::assert_executes(d, home.game_id, research(home, CONSCRIPTION_RESEARCH), NOW);
     }
     let knights = rate(d, home, made_by(BARRACKS));
     let archers = rate(d, home, made_by(RANGE));
-    assert_eq!(an_hour(knights), 224);
+    assert_eq!(an_hour(knights), 228);
     assert_eq!(an_hour(archers), 204);
     for level in 1_u64..4 {
         buy(d, home, DOCTRINE_KNIGHTS, NOW);
         assert_rates(d, home, raised(knights, level), archers);
     }
-    assert_eq!(an_hour(10 * raised(knights, 3)), 2917);
+    assert_eq!(an_hour(10 * raised(knights, 3)), 2964);
     buy(d, home, DOCTRINE_ARCHERS, NOW);
     assert_rates(d, home, knights, raised(archers, 4));
     buy(d, home, DOCTRINE_KNIGHTS, NOW);
     assert_rates(d, home, raised(knights, 5), archers);
-    assert_eq!(an_hour(raised(knights, 5)), 337);
+    assert_eq!(an_hour(raised(knights, 5)), 342);
     assert_eq!(research_level(d, home, DOCTRINE_RESEARCH), 5);
     assert_eq!(research_level(d, home, DOCTRINE_KIND), DOCTRINE_KNIGHTS.into());
     demolish(d, home, coord_of(array![0_u8].span()), NOW);
@@ -180,14 +180,14 @@ fn the_workers_percent_adds_to_the_doctrines_on_what_the_buildings_make() {
 }
 
 #[test]
-fn a_farm_of_286_an_hour_makes_357_on_the_workers_day_and_the_castles_labor_stays() {
+fn a_farm_of_288_an_hour_makes_360_on_the_workers_day_and_the_castles_labor_stays() {
     let (d, home) = research_world();
     let wheat = made_by(crate::research::FARM);
     build(d, home, crate::research::FARM, array![0_u8].span(), NOW);
-    build(d, home, GARDEN, array![0_u8, 0].span(), NOW);
+    build(d, home, ARMORY, array![0_u8, 0].span(), NOW);
     build(d, home, POND, array![0_u8, 1].span(), NOW);
-    assert_eq!(an_hour(rate(d, home, wheat)), 286);
-    assert_eq!(an_hour(on_workers_day(d, home, wheat, true)), 357);
+    assert_eq!(an_hour(rate(d, home, wheat)), 288);
+    assert_eq!(an_hour(on_workers_day(d, home, wheat, true)), 360);
     let castle = rate(d, home, crate::resources::LABOR);
     assert!(castle != 0);
     assert_eq!(on_workers_day(d, home, crate::resources::LABOR, true), castle);

@@ -47,8 +47,8 @@ rules and comparison in the same card. Once beaten, a badge above the armies (be
 computer) names the power won and the time it lasts. `--steps lab-veil-boss` plays all of it.
 
 Frontier's donkeys carry wheat or labor that will not fit in storage. Tap the red donkey timer to see what waits and
-when it is lost. In **Realm**, pan south past the gate to see the loaded pair. They leave when nothing remains.
-`--steps lab-cart`.
+when it is lost. In **Realm**, pan south past the gate. The queue grows from one to four loaded donkeys as the combined
+haul passes a quarter, half and all of the base limit. Spend goods or add storage to unload them. `--steps lab-cart`.
 
 Open **Season** (in **Menu** on phones), then **Achievements**, beside **Standings**. **LORDS prizes** at its foot opens
 the three prize pools: what each holds, whether your Realm is in, and what it would pay now. `--steps lab-achievements`
@@ -846,12 +846,12 @@ and return from the map to start at the Castle. A pinch can start over Build, an
 pressing it. Open sheets and dialogs keep their own touches. While placing, drag from the preview to add plots or from
 elsewhere to move the camera. Carts bring goods to the Castle from working plots. The small hexagons expand to plot
 outlines during placement. Watch empty-handed villagers visit the gates and walk on. Adjacent Pastures share one fenced
-run. Tap a grazing pet to make it hop, or tap the ground inside the fence to open its Pasture. Tap a Pond, Garden,
-Pasture, Farm or smoking chimney to see its reaction while the card opens. Pick an empty plot and a building with a
-door, then use Turn, R, a horizontal right drag or a two-finger twist to watch the preview rotate and its path move.
-While placing, two fingers only turn. A short right click cancels. On the map, win a site battle that frees a pet to see
-the Mist lift and the pet head home. Reduced motion keeps the figures still, turns the preview immediately and shows the
-freed pet in place.
+run. Tap a grazing pet to make it hop, or tap the ground inside the fence to open its Pasture. Tap a Pond, Pasture, Farm
+or smoking chimney to see its reaction while the card opens. Pick an empty plot and a building with a door, then use
+Turn, R, a horizontal right drag or a two-finger twist to watch the preview rotate and its path move. While placing, two
+fingers only turn. A short right click cancels. On the map, win a site battle that frees a pet to see the Mist lift and
+the pet head home. Reduced motion keeps the figures still, turns the preview immediately and shows the freed pet in
+place.
 
 Follow the main street from the gate to the Castle. Build on a vacant plot that the street crosses to see the route bend
 around the new building and a branch reach its door. Join two Ponds to see the street follow the shared shore. Where a
@@ -859,24 +859,29 @@ lake cuts off a door, look for a wooden footbridge.
 
 ## Workshop — Craft Yard
 
-Open `/lab/game?scenario=painted-buildings&scene=hex`: the built Kingdom's realm board, the game's own scene, with every
+Open `/lab/game?scenario=painted-buildings&scene=hex`: the built Citadel's realm board, the game's own scene, with every
 Frontier building on a plot, the Workshop among them, seen from the south as a player sees it; drag to pan and scroll to
 zoom.
 
 On a realm board, built Workshops use Craft Yard; the center keeps its realm, village or camp model. Hovering a Workshop
 names it Workshop. Building cards and Build tiles keep the painted family icons.
 
-In Frontier, raise Fields, Tools or Conscription in Research. Check a standing building and select the same type on an
-empty plot to see its placement preview. At level II the Farm has a striped grain stall, the Workshop a brick kiln and
-the Barracks a roofed watchtower. At IV look for the Farm’s round granary and the Workshop’s upright waterwheel.
+In Frontier, open Build on an empty plot. Place a Pond beside Farms, a Tavern beside Workshops or an Armory beside troop
+producers. Research Architecture to raise these bonuses. Build a Donkey Stable for Wheat and Labor storage and raise
+Pack Load in Research. Troop Capacity adds storage per Barracks, Range and Scouts’ Lodge. Play
+`pnpm --dir apps/game playtest:landing lab-stores` to build and remove a Stable and read the limits.
+
+Raise Fields, Tools or Recruitment in Research. Check a standing building and select the same type on an empty plot to
+see its placement preview. At level II the Farm has a striped grain stall, the Workshop a brick kiln and the Barracks a
+roofed watchtower. At IV look for the Farm’s round granary and the Workshop’s upright waterwheel.
 
 To regenerate only the Workshop thumbnail with the shared 85% fill normalizer:
 `node apps/game/scripts/render-building-thumbnails.mjs https://127.0.0.1:4218 /absolute/evidence/directory /models/new-buildings-opt/workshop.glb`.
 
 ## Frontier buildings — painted set
 
-Open `/lab/game?scenario=painted-buildings&scene=hex` for the realm board: the built Kingdom with every Frontier
-building on a plot, at the Kingdom's tier, through the game's own scene. Open `/lab/biomes?structures=1` (Art → Biomes,
+Open `/lab/game?scenario=painted-buildings&scene=hex` for the realm board: the built Citadel with every Frontier
+building on a plot, at the Citadel's tier, through the game's own scene. Open `/lab/biomes?structures=1` (Art → Biomes,
 Structures & sites) for the world map's side: the sites, Shrine & Well, the Fallen Realm Ruins, the Spire and the realm
 castles (procedural `base-realm-kit.ts`) at scale one on game terrain, on every biome and layer.
 
@@ -893,15 +898,14 @@ resolves to its runtime procedural kit, with no `.glb` deliveries left under `pu
 Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. Open the collection beside
 the Castle level headings, on a freed pet's victory notice or below the Pasture figures. Press a silhouette to find a
 missing pet. Return to the card or map. In an occupied Pasture the button beside the collection shows the grazing pets
-up close. Press Pasture to return. The card shows how many pets live in the joined Pastures and how many wait. The gold
-button adds the strongest waiting pets to the free rooms.
+up close. Press Pasture to return. Each Pasture houses four pets. The gold button fills its free rooms in the order pets
+arrived. Each housed pet raises production across the Realm. Build up to four Pastures.
 
-Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
+Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Armories, a Donkey Stable, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
-unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture:
-its card opens by itself when pets need housing, and one press adds the strongest pets (`src/sync/waiting-pet.ts`). The
-contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on the vectors the client's test
-reads.
+unless the lone Pond is drawn again each time. It checks the Farm's production on its card. Last, it builds a Pasture.
+Its card opens when pets need housing, and one press fills the free rooms (`src/sync/waiting-pet.ts`). The contract's
+outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on the vectors the client's test reads.
 
 ## Frontier day end
 

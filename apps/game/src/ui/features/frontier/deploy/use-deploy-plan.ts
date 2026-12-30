@@ -16,6 +16,9 @@ const DEPLOY_MODELS = [
   "ResourceProduction",
   "Structure",
   "StructureBuildings",
+  "StructureBuildingsMore",
+  "Pet",
+  "PetRules",
   "TileOccupancy",
 ] as const;
 

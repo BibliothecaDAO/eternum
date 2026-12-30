@@ -288,7 +288,13 @@ const BUILD_TILES: LabTile[] = [
     { icon: FRONTIER_STORES.troops.icon, rate: "+13/min" },
     price(6_800),
   ),
-  tile(BuildingType.LaborStore, "storehouse", buildingName(BuildingType.LaborStore), undefined, trainingPrice),
+  tile(
+    BuildingType.DonkeyStable,
+    buildingIcon(BuildingType.DonkeyStable),
+    buildingName(BuildingType.DonkeyStable),
+    undefined,
+    trainingPrice,
+  ),
 ];
 const SHORT_TILES: LabTile[] = BUILD_TILES.map((card) =>
   card.group === "places" ? { ...card, standing: essenceShortPrice } : card,
@@ -303,12 +309,18 @@ const EARLY_TILES: LabTile[] = [
     { icon: FRONTIER_STORES.troops.icon, rate: "+1.7/min" },
     price(800),
   ),
-  tile(BuildingType.LaborStore, "storehouse", buildingName(BuildingType.LaborStore), undefined, trainingPrice),
+  tile(
+    BuildingType.DonkeyStable,
+    buildingIcon(BuildingType.DonkeyStable),
+    buildingName(BuildingType.DonkeyStable),
+    undefined,
+    trainingPrice,
+  ),
 ];
 const BUILD_CHOICES = {
   build: BuildingType.ResourceWheat,
   "build-early": BuildingType.ResourceKnightT1,
-  "build-short": BuildingType.LaborStore,
+  "build-short": BuildingType.DonkeyStable,
 } as const;
 const CASTLE_SIDE = (level: number) => ({
   level,

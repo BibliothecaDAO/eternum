@@ -1,7 +1,6 @@
 import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
-import type { PetModel } from "../../../packages/types/src/words/nouns";
 
-const { Settlement, City, Kingdom, Empire } = RealmLevels;
+const { Settlement, City, Kingdom } = RealmLevels;
 const opensAt = {
   [BuildingType.WorkersHut]: null,
   [BuildingType.Storehouse]: null,
@@ -47,11 +46,13 @@ const opensAt = {
   [BuildingType.SupplyYard]: null,
   [BuildingType.ScoutsLodge]: City,
   [BuildingType.ConscriptionCamp]: null,
-  [BuildingType.LaborStore]: City,
-  [BuildingType.WheatStore]: Kingdom,
-  [BuildingType.TroopStore]: Empire,
+  [BuildingType.LaborStore]: null,
+  [BuildingType.WheatStore]: null,
+  [BuildingType.TroopStore]: null,
+  [BuildingType.DonkeyStable]: City,
+  [BuildingType.Armory]: Kingdom,
   [BuildingType.Pond]: City,
-  [BuildingType.Garden]: Kingdom,
+  [BuildingType.Garden]: null,
   [BuildingType.Meadow]: null,
   [BuildingType.Orchard]: null,
   [BuildingType.Grove]: null,
@@ -65,75 +66,16 @@ type ProducingBuilding =
   | BuildingType.ResourceKnightT1
   | BuildingType.ResourceArcherT1
   | BuildingType.ScoutsLodge;
-type Place = BuildingType.Pond | BuildingType.Garden | BuildingType.Pasture | BuildingType.Tavern;
-
-const troopBuildings = (percent: number) => ({
-  [BuildingType.ResourceKnightT1]: percent,
-  [BuildingType.ResourceArcherT1]: percent,
-  [BuildingType.ScoutsLodge]: percent,
-});
-const everyBuilding = (percent: number) => ({
-  [BuildingType.ResourceWheat]: percent,
-  [BuildingType.ResourceLabor]: percent,
-  ...troopBuildings(percent),
-});
+const adjacentPercent = 20;
 const natureGainPercent = {
-  [BuildingType.Pond]: { [BuildingType.ResourceWheat]: 5 },
-  [BuildingType.Garden]: everyBuilding(10),
-  [BuildingType.Pasture]: troopBuildings(5),
-  [BuildingType.Tavern]: { [BuildingType.ResourceLabor]: 5 },
-} satisfies Record<Place, Partial<Record<ProducingBuilding, number>>>;
-
-const STORES = [BuildingType.LaborStore, BuildingType.WheatStore, BuildingType.TroopStore] as const;
-
-type Neighbour = BuildingType | "castle" | "edge";
-type Liking = { likes: readonly Neighbour[]; dislikes: readonly Neighbour[]; stepPercent: number };
-
-const likings: Record<Place, Liking> = {
-  [BuildingType.Pond]: {
-    likes: [BuildingType.Garden, BuildingType.Pond],
-    dislikes: [BuildingType.ResourceLabor],
-    stepPercent: 2,
+  [BuildingType.Pond]: { [BuildingType.ResourceWheat]: adjacentPercent },
+  [BuildingType.Armory]: {
+    [BuildingType.ResourceKnightT1]: adjacentPercent,
+    [BuildingType.ResourceArcherT1]: adjacentPercent,
+    [BuildingType.ScoutsLodge]: adjacentPercent,
   },
-  [BuildingType.Garden]: { likes: ["castle", BuildingType.Pond], dislikes: STORES, stepPercent: 2 },
-  [BuildingType.Pasture]: {
-    likes: ["edge", BuildingType.Pond],
-    dislikes: [BuildingType.ResourceLabor],
-    stepPercent: 2,
-  },
-  [BuildingType.Tavern]: {
-    likes: ["castle", BuildingType.ResourceWheat],
-    dislikes: [BuildingType.Tavern],
-    stepPercent: 2,
-  },
-};
-
-const placeRules = {
-  likings,
-  farPercent: 50,
-  joinedPercent: 2,
-  roomsPerTile: 4,
-  growing: [BuildingType.Pond, BuildingType.Pasture, BuildingType.Tavern],
-};
-
-const petStrengthPercent: Record<PetModel, number> = {
-  cyclops: 5,
-  troll: 5,
-  wraith: 5,
-  golem: 5,
-  "dark-fey": 5,
-  lich: 5,
-  minotaur: 5,
-  hydra: 7,
-  wyvern: 7,
-  ammit: 7,
-  kappa: 7,
-  kitsune: 7,
-  basilisk: 7,
-  tarrasque: 9,
-  ettin: 9,
-  banshee: 9,
-};
+  [BuildingType.Tavern]: { [BuildingType.ResourceLabor]: adjacentPercent },
+} satisfies Partial<Record<BuildingType, Partial<Record<ProducingBuilding, number>>>>;
 
 export const seasonOneDesign = {
   clock: {
@@ -148,25 +90,23 @@ export const seasonOneDesign = {
     upgradeLabor: [4000, 25000, 90000],
     baseStore: [10000, 20000, 40000, 80000] as [number, number, number, number],
     castleLaborPerHour: 120,
-    storeBuildingPercent: 50,
+    storeBuildingPercent: 10,
     population: false,
   },
   start: { knights: 2000, wheat: 5000, labor: 4000 },
   buildings: {
     opensAt,
-    firstLaborByCastle: [1000, 2000, 4000, 8000],
+    firstLaborByCastle: [1000, 2000, 4000],
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
     natureGainPercent,
-    placeRules,
+    placeRules: { roomsPerTile: 4 },
   },
   pets: {
     chancePercent: 10,
     newKindChancePercent: 25,
     newKindByWin: 4,
-    percentPerKindFreed: 1,
-    percentPerFamilyFreed: 2,
-    strengthPercent: petStrengthPercent,
+    strengthPercent: 2,
   },
   ratesPerHour: {
     farmWheat: 240,
@@ -191,6 +131,9 @@ export const seasonOneDesign = {
       stamina: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
       rations: { opensAt: RealmLevels.Empire, lastLevel: 19, ladder: true },
       doctrine: { opensAt: RealmLevels.Kingdom, lastLevel: 0, ladder: true },
+      packLoad: { opensAt: RealmLevels.Kingdom, lastLevel: 0, ladder: true },
+      architecture: { opensAt: RealmLevels.Kingdom, lastLevel: 0, ladder: true },
+      troopCapacity: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
       homecoming: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
     },
   },

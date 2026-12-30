@@ -13,6 +13,11 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
     }
   }
   for (const [name, entry] of Object.entries(meanings)) {
+    if (entry.mark) {
+      if (!entry.mark.startsWith("M") || !/^#[0-9a-f]{6}$/i.test(entry.fill) || "art" in entry)
+        throw new Error(`Invalid compact mark: ${name}`);
+      continue;
+    }
     if (entry.rewardChest) {
       if (!/^reward-chest(?:-[0-4](?:-opened)?)?$/.test(name) || "art" in entry || "token" in entry)
         throw new Error(`Invalid reward chest meaning: ${name}`);

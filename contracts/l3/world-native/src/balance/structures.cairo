@@ -9,7 +9,7 @@ pub const BOARD: BoardRules = BoardRules {
     demolition_refund_bps: 5000,
     workshop_rate: 33333333,
     output_step_bps: 1000,
-    storage_step_bps: 5000,
+    storage_step_bps: 1000,
     ration_step: 100000000,
     troop_store_deploys: 0,
     settlement_resource_cap: 10000,
@@ -18,7 +18,7 @@ pub const BOARD: BoardRules = BoardRules {
     empire_resource_cap: 80000,
 };
 
-pub const BUILDINGS: [BuildingRow; 54] = [
+pub const BUILDINGS: [BuildingRow; 56] = [
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
@@ -63,36 +63,36 @@ pub const BUILDINGS: [BuildingRow; 54] = [
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 4, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 4, simple_count: 1, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 5, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 5, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 5, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 5, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 5, simple_count: 1, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 6, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 6, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 6, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 6, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 6, simple_count: 1, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 7, simple_count: 1, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 8, simple_count: 1, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 9, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 11, simple_count: 1, complex_count: 0 },
 ];
 
-pub const BUILDING_COSTS: [ResourceAmount; 12] = [
+pub const BUILDING_COSTS: [ResourceAmount; 10] = [
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
+    ResourceAmount { resource_type: 23, amount: 2000000000000 },
+    ResourceAmount { resource_type: 23, amount: 1000000000000 },
+    ResourceAmount { resource_type: 23, amount: 2000000000000 },
     ResourceAmount { resource_type: 23, amount: 2000000000000 },
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
     ResourceAmount { resource_type: 23, amount: 2000000000000 },
     ResourceAmount { resource_type: 23, amount: 2000000000000 },
     ResourceAmount { resource_type: 23, amount: 4000000000000 },
-    ResourceAmount { resource_type: 23, amount: 8000000000000 },
-    ResourceAmount { resource_type: 23, amount: 2000000000000 },
-    ResourceAmount { resource_type: 23, amount: 4000000000000 },
-    ResourceAmount { resource_type: 23, amount: 1000000000000 },
-    ResourceAmount { resource_type: 23, amount: 2000000000000 },
 ];
 
-pub const OPENS_AT_LEVELS: [u8; 54] = [
+pub const OPENS_AT_LEVELS: [u8; 56] = [
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 4, 4, 0, 4, 4, 1, 4, 4, 4, 4, 4, 0, 4, 4,
-    4, 4, 4, 1, 4, 1, 2, 3, 1, 2, 4, 4, 4, 0, 1,
+    4, 4, 4, 1, 4, 4, 4, 4, 1, 4, 4, 4, 4, 0, 1, 1, 2,
 ];
 
 pub const RESEARCH_FIRST_ESSENCE: [u128; 4] = [1000000000000, 2000000000000, 4000000000000, 8000000000000];
@@ -101,7 +101,7 @@ pub const DOCTRINE_STEP_BPS: u16 = 1000;
 
 pub const HOMECOMING_STEP_BPS: u16 = 300;
 
-pub const RESEARCH_ROWS: [ResearchRow; 9] = [
+pub const RESEARCH_ROWS: [ResearchRow; 12] = [
     ResearchRow { row: 0, opens_at: 0, last_level: 0, ladder: true },
     ResearchRow { row: 1, opens_at: 0, last_level: 0, ladder: true },
     ResearchRow { row: 2, opens_at: 1, last_level: 0, ladder: true },
@@ -110,43 +110,29 @@ pub const RESEARCH_ROWS: [ResearchRow; 9] = [
     ResearchRow { row: 5, opens_at: 3, last_level: 0, ladder: true },
     ResearchRow { row: 6, opens_at: 3, last_level: 19, ladder: true },
     ResearchRow { row: 7, opens_at: 2, last_level: 0, ladder: true },
+    ResearchRow { row: 10, opens_at: 2, last_level: 0, ladder: true },
+    ResearchRow { row: 11, opens_at: 2, last_level: 0, ladder: true },
+    ResearchRow { row: 12, opens_at: 3, last_level: 0, ladder: true },
     ResearchRow { row: 9, opens_at: 3, last_level: 0, ladder: true },
 ];
 
-pub const NATURE_GAINS: [NatureGain; 10] = [
-    NatureGain { place: 48, building: 37, gain_bps: 500 }, NatureGain { place: 49, building: 25, gain_bps: 1000 },
-    NatureGain { place: 49, building: 28, gain_bps: 1000 }, NatureGain { place: 49, building: 31, gain_bps: 1000 },
-    NatureGain { place: 49, building: 37, gain_bps: 1000 }, NatureGain { place: 49, building: 43, gain_bps: 1000 },
-    NatureGain { place: 53, building: 28, gain_bps: 500 }, NatureGain { place: 53, building: 31, gain_bps: 500 },
-    NatureGain { place: 53, building: 43, gain_bps: 500 }, NatureGain { place: 54, building: 25, gain_bps: 500 },
+pub const NATURE_GAINS: [NatureGain; 5] = [
+    NatureGain { place: 48, building: 37, gain_bps: 2000 }, NatureGain { place: 54, building: 25, gain_bps: 2000 },
+    NatureGain { place: 56, building: 28, gain_bps: 2000 }, NatureGain { place: 56, building: 31, gain_bps: 2000 },
+    NatureGain { place: 56, building: 43, gain_bps: 2000 },
 ];
 
-pub const PLACE_NUMBERS: PlaceNumbers = PlaceNumbers { far_bps: 5000, joined_bps: 200, rooms: 4 };
+pub const PLACE_NUMBERS: PlaceNumbers = PlaceNumbers { far_bps: 0, joined_bps: 0, rooms: 4 };
 
-pub const GROWING_PLACES: [u8; 3] = [48, 53, 54];
+pub const GROWING_PLACES: [u8; 0] = [];
 
-pub const PLACE_LIKINGS: [PlaceLiking; 14] = [
-    PlaceLiking { place: 48, neighbour: 49, liked: true, step_bps: 200 },
-    PlaceLiking { place: 48, neighbour: 48, liked: true, step_bps: 200 },
-    PlaceLiking { place: 48, neighbour: 25, liked: false, step_bps: 200 },
-    PlaceLiking { place: 49, neighbour: 100, liked: true, step_bps: 200 },
-    PlaceLiking { place: 49, neighbour: 48, liked: true, step_bps: 200 },
-    PlaceLiking { place: 49, neighbour: 45, liked: false, step_bps: 200 },
-    PlaceLiking { place: 49, neighbour: 46, liked: false, step_bps: 200 },
-    PlaceLiking { place: 49, neighbour: 47, liked: false, step_bps: 200 },
-    PlaceLiking { place: 53, neighbour: 101, liked: true, step_bps: 200 },
-    PlaceLiking { place: 53, neighbour: 48, liked: true, step_bps: 200 },
-    PlaceLiking { place: 53, neighbour: 25, liked: false, step_bps: 200 },
-    PlaceLiking { place: 54, neighbour: 100, liked: true, step_bps: 200 },
-    PlaceLiking { place: 54, neighbour: 37, liked: true, step_bps: 200 },
-    PlaceLiking { place: 54, neighbour: 54, liked: false, step_bps: 200 },
-];
+pub const PLACE_LIKINGS: [PlaceLiking; 0] = [];
 
 pub const PETS: PetNumbers = PetNumbers {
-    chance_bps: 1000, new_chance_bps: 2500, new_by_win: 4, kind_bps: 100, family_bps: 200,
+    chance_bps: 1000, new_chance_bps: 2500, new_by_win: 4, kind_bps: 0, family_bps: 0,
 };
 
-pub const PET_STRENGTHS: [u16; 16] = [500, 700, 900, 500, 900, 500, 500, 500, 900, 500, 700, 700, 700, 700, 500, 700];
+pub const PET_STRENGTHS: [u16; 16] = [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200];
 
 pub const CAMP_LABOR_RATE: u64 = 500000000;
 

@@ -1,11 +1,5 @@
 import { useLayoutEffect, useState } from "react";
-import {
-  type StandingPlot,
-  joinedTo,
-  readCollectionGain,
-  readPlaceRules,
-  readRealmBoard,
-} from "@bibliothecadao/eternum";
+import { type StandingPlot, collectionGain, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
 import { Vector3 } from "three";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
@@ -34,36 +28,20 @@ export function Meadow({ realm, from, leave }: PetVisitProps) {
   );
 }
 
-function Paddock({ realm, from: plot, leave }: PetVisitProps & { from: StandingPlot }) {
+function Paddock({ from: plot, leave }: PetVisitProps & { from: StandingPlot }) {
   const exit = useLatest(leave);
   useSheetCloses(leave);
-  const plots = useNativeSelection(["Building"], (store) => {
-    const board = readRealmBoard(store, realm);
-    const joined = joinedTo(readPlaceRules(store, realm.game_id), board, plot);
-    return joined.map(({ col, row }) => ({ col, row }));
-  });
   useLayoutEffect(() => {
     return visitRealm({
       leave: () => exit.current(),
       start(_, surface) {
-        const tiles = plots.map(localHexPosition);
+        const tile = localHexPosition(plot);
         return {
           view(camera) {
             const mobile = camera.aspect < 1;
-            const target = tiles
-              .reduce((v, p) => v.add(new Vector3(p.x, surface.sampleHeight(p.x, p.z), p.z)), new Vector3())
-              .divideScalar(tiles.length);
+            const target = new Vector3(tile.x, surface.sampleHeight(tile.x, tile.z), tile.z);
             const back = mobile ? new Vector3(-0.76, 0.63, 0.17).normalize() : new Vector3(0, 0.69, 0.724);
-            const side = new Vector3(back.z, 0, -back.x).normalize();
-            let width = mobile ? 2.16 : 4.7;
-            for (const tile of tiles) {
-              const delta = new Vector3(tile.x - target.x, 0, tile.z - target.z);
-              width = Math.max(
-                width,
-                1.7 + 2 * Math.abs(delta.dot(side)),
-                camera.aspect * (1.9 + 1.6 * Math.abs(delta.dot(back))),
-              );
-            }
+            const width = mobile ? 2.16 : 4.7;
             target.y += mobile ? -0.08 : 0.1;
             if (mobile) target.z -= 0.12;
             const distance = (width * camera.projectionMatrix.elements[5]) / (2 * camera.aspect);
@@ -73,7 +51,7 @@ function Paddock({ realm, from: plot, leave }: PetVisitProps & { from: StandingP
         };
       },
     });
-  }, [plots, exit]);
+  }, [plot, exit]);
   useFramePart("visit", {
     build: ({ width, height, look }) =>
       column([row([kitOf(look).button(buildingName(plot.category), leave)])], {
@@ -92,7 +70,9 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
   } = useGame();
   const exit = useLatest(leave);
   useSheetCloses(leave);
-  const rows = useNativeSelection(["Pet", "PetsFreed", "PetRules"], (facts) => collectionPets(facts, realm));
+  const rows = useNativeSelection(["Pet", "PetsFreed", "PetRules", "Building"], (facts) =>
+    collectionPets(facts, realm),
+  );
   const [selected, select] = useState(0);
 
   const [layout, show] = useState<ClearingLayout>();
@@ -100,14 +80,13 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
     if (selected) layout?.focus(selected);
   }, [layout, selected]);
   const now = useCurrentBlockTimestamp();
-  const rules = store.require("PetRules", { game_id: realm.game_id });
   const count = readCollectionCount(store, realm);
-  const summary = words.clearing.summary(count, formatBps(readCollectionGain(store, realm)));
+  const summary = words.clearing.summary(
+    count,
+    formatBps(collectionGain(readPlaceRules(store, realm), readRealmBoard(store, realm))),
+  );
   const pet = rows[selected - 1];
-  const kin = rows.filter((r) => r.family === pet?.family);
   const hint = pet && petHint(store, realm, pet, now);
-  const family =
-    pet && kin.length > 1 ? words.clearing.complete(kin.length, pet.family, formatBps(rules.family_bps)) : "";
   useLayoutEffect(() => {
     const mount = () =>
       visitRealm({
@@ -143,7 +122,6 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
                     [
                       text(words.clearing.strength(pet.name, formatBps(pet.strength)), type.strong, tone.gold),
                       hint && text(hint, body, tone.ink),
-                      family && text(family, type.label, tone.muted),
                     ],
                     { gap: 4, grow: 1 },
                   ),

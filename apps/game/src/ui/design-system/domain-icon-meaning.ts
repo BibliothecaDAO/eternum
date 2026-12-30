@@ -14,6 +14,7 @@ import {
   type ArmyRelicKind,
   type AspectId,
   type GameModeName,
+  type PetModel,
   type StragglerModel,
   type Troops,
   type TroopSkin,
@@ -187,6 +188,8 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.Orchard]: "orchard",
   [BuildingType.Grove]: "grove",
   [BuildingType.Pasture]: "pasture",
+  [BuildingType.DonkeyStable]: "donkey-stable",
+  [BuildingType.Armory]: "armory",
   [BuildingType.Tavern]: "tavern",
 };
 
@@ -216,7 +219,7 @@ export function relicMeaning(kind: RelicKind): IconMeaning {
 }
 
 /** Species identity selects the painting, independent of combat tier and remaining strength. */
-export const petPortrait = (model: import("@bibliothecadao/types").PetModel) => `/images/pets/${model}.webp`;
+export const petPortrait = (model: PetModel) => `/images/pets/${model}.webp`;
 
 export function beastMeaning(species: FrontierSpecies): IconMeaning {
   return isStraggler(species) ? STRAGGLER_MEANINGS[species] : `beast-${species}`;

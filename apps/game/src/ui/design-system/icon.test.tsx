@@ -36,7 +36,13 @@ describe("semantic icons", () => {
     const img = new DOMParser().parseFromString(html, "text/html").querySelector("img")!;
     expect(img.getAttribute("data-icon")).toBe(name);
     expect(img.getAttribute("src")).toBe(iconUrl(name));
-    expect(existsSync(resolve("public", iconUrl(name).slice(1)))).toBe(true);
+    const definition = iconDefinition(name);
+    if ("mark" in definition) {
+      const svg = decodeURIComponent(iconUrl(name).split(",")[1]!);
+      const path = new DOMParser().parseFromString(svg, "image/svg+xml").querySelector("svg > path");
+      expect(path?.getAttribute("d")).toBe(definition.mark);
+      expect(path?.getAttribute("fill")).toBe(definition.fill);
+    } else expect(existsSync(resolve("public", iconUrl(name).slice(1)))).toBe(true);
     expect(img.getAttribute("width")).toBe("32");
   });
   it("keeps Transfer, Move, Production and Settings distinct", () => {

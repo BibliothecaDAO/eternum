@@ -1,5 +1,5 @@
 {
-  "release": 65,
+  "release": 67,
   "definition": {
     "rules": {
       "battle_config": {
@@ -1740,6 +1740,24 @@
         },
         {
           "category": 54,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 55,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 56,
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,

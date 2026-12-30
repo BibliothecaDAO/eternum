@@ -160,7 +160,7 @@ it.each([
           standing={1}
           makes={undefined}
           node={undefined}
-          place={{ strengthBps: 1000, fill, waiting, tastes: { likes: [], dislikes: [] } }}
+          place={{ strengthBps: 1000, fill, waiting }}
           orders={{
             sending: false,
             fix: () => undefined,

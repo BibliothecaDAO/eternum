@@ -31,7 +31,7 @@ it.each([...REALM_LEVELS.keys()])(
     });
     const scene = new Scene();
     const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
-    people.update(village, { realmId: 7, cart: false, plots: [] }, boardRadius);
+    people.update(village, { realmId: 7, donkeys: 0, plots: [] }, boardRadius);
     const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
     const pose = new Matrix4();
     const plots = getLocalHexDisk(castle, boardRadius)
@@ -191,13 +191,12 @@ it.each([1, 2, 3, 4])("reaches every door and crosses only walkable ground at ra
       village,
       {
         realmId: 7,
-        cart: false,
+        donkeys: 0,
         plots: plots.map((p) => ({
           ...p,
           producing: built.includes(p),
           paused: false,
           full: false,
-          affinity: 0,
           boost: 0,
           pets: [],
         })),

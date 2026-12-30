@@ -25,6 +25,8 @@ export interface RealmResearchFacts {
   level: (row: number) => number;
   rule: (row: number) => ResearchRow;
   board: {
+    storageStepBps: number;
+    supportBps: number;
     outputStepBps: number;
     rationStep: number;
     wheatPerTroop: number;
@@ -145,6 +147,29 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
     }),
     DOCTRINE_RESEARCH: doctrineNode(realm),
     HOMECOMING_RESEARCH: homecomingNode(realm),
+    PACK_LOAD_RESEARCH: levelledNode(realm, research.PACK_LOAD_RESEARCH, {
+      caption: words.storage,
+      icon: "pack-load",
+      name: tree.names.packLoad,
+      line: tree.lines.packLoad,
+      figureAt: (level) =>
+        formatPercent(((research.STABLE_STALLS + level) * board.storageStepBps) / 10_000, { signed: true }),
+    }),
+    ARCHITECTURE_RESEARCH: levelledNode(realm, research.ARCHITECTURE_RESEARCH, {
+      caption: words.adjacent,
+      icon: "architecture",
+      name: tree.names.architecture,
+      line: tree.lines.architecture,
+      figureAt: (level) =>
+        formatPercent((board.supportBps + level * research.ARCHITECTURE_STEP_BPS) / 10_000, { signed: true }),
+    }),
+    TROOP_CAPACITY_RESEARCH: levelledNode(realm, research.TROOP_CAPACITY_RESEARCH, {
+      caption: words.storage,
+      icon: "troop-capacity",
+      name: tree.names.troopCapacity,
+      line: tree.lines.troopCapacity,
+      figureAt: (level) => formatPercent((level * board.storageStepBps) / 10_000, { signed: true }),
+    }),
   } satisfies Record<ResearchRowName, TreeNode | TreeNode[]>;
   return Object.values(rows).flat();
 };

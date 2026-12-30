@@ -14,21 +14,21 @@ import { formatShortDuration, rankName } from "@bibliothecadao/types";
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import { madeRate } from "../production/made-rate";
 import { pricesOf } from "../sites/site-card-screen";
-import { MADE_STORES } from "../stores";
 import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
-import { type PlaceTastes, tastesRow } from "./place-lines";
 
 export interface BuildTile {
   key: string;
   group: BuildGroup;
   opensAt: number;
   icon: IconMeaning;
+  pictureUrl?: string;
   name: string;
   does: RankedWords;
   makes?: { icon: IconMeaning; rate: string };
   adds?: string;
   targets?: readonly IconMeaning[];
+  storage?: string;
   standing:
     | {
         kind: "price";
@@ -41,7 +41,7 @@ export interface BuildTile {
 
 export interface PlotLines {
   figures: readonly PlotFigure[];
-  tastes?: PlaceTastes;
+  adjacent?: boolean;
 }
 
 export interface BuildScreen {
@@ -103,9 +103,7 @@ const bonusLine = (adds: string, targets: readonly IconMeaning[] = [], { type, t
   row(
     [
       text(adds, type.labelStrong, tone.good, { align: "center", lines: 1, leastSize: 10, shrink: true }),
-      ...(targets.length === MADE_STORES.length
-        ? [text(words.adjacent, type.label, tone.muted, { lines: 1, leastSize: 10, shrink: true })]
-        : targets.map((target) => image(compactMarkUrl(target), 14))),
+      ...targets.map((target) => image(compactMarkUrl(target), 14)),
     ],
     { gap: 2, align: "center", justify: "center" },
   );
@@ -117,7 +115,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
   const card = kitOf(look).card({
     key,
     title: name,
-    pictureUrl: iconUrl(icon, 64),
+    pictureUrl: tile.pictureUrl ?? iconUrl(icon, 64),
     pictureSize: 24,
     pictureAt: "compact",
     pictureWhole: true,
@@ -187,7 +185,7 @@ const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: U
         justify: "between",
         align: "center",
       }),
-      view.here?.tastes && tastesRow(view.here.tastes, look),
+      tile.storage && text(tile.storage, type.label, tone.good, { shrink: true }),
       view.folded && kitOf(look).rule(),
       view.refusal
         ? note
@@ -204,7 +202,7 @@ const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: U
 
 const gainOf = (tile: BuildTile, { bane, here }: Pick<BuildScreen, "bane" | "here">, look: HudLook): UiBox => {
   if (here && here.figures.length > 0) return figuresRow(here.figures, tile.makes ? bane : null, look);
-  if (here?.tastes)
+  if (here?.adjacent)
     return row([
       text(words.places.givesNone, look.type.label, look.tone.warn, {
         shrink: true,

@@ -144,7 +144,7 @@ it("adds the Worker's percent to Training focus's, and leaves the castle's labor
   );
 });
 
-it("adds a Pond's twentieth to each Farm it touches and half of that a tile further", () => {
+it("adds a fifth to adjacent Farms only", () => {
   const { store, row, now } = realm();
   const [col, line] = BUILDINGS_CENTER as [number, number];
   const farms = [3, 4, 5].map((index) => getNeighborHexes(col, line)[index]!);
@@ -166,8 +166,8 @@ it("adds a Pond's twentieth to each Farm it touches and half of that a tile furt
       },
     },
   ] as never);
-  const gains = farms.map((farm) => (getHexDistance(farm, pond) === 1 ? 0.05 : 0.025));
-  expect(farmsPerMinute()).toBeCloseTo(alone + 5.04 * gains.reduce((sum, gain) => sum + gain, 0), 6);
+  const adjacent = farms.filter((farm) => getHexDistance(farm, pond) === 1);
+  expect(farmsPerMinute()).toBeCloseTo(alone + 5.04 * 0.2 * adjacent.length, 6);
   expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual([
     { line: `3 Farms · ${formatRate(farmsPerMinute() / 60)}` },
   ]);

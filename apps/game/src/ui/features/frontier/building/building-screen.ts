@@ -12,7 +12,6 @@ import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types
 import { clearingButton, type ClearingEntry } from "./clearing-button";
 import { compareTable } from "../compare-table";
 import { formatBps } from "../build/place-gain";
-import { type PlaceTastes, tastesRow } from "../build/place-lines";
 import { deleteAsk } from "../delete-ask";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutLine } from "../frame/bane-cut";
@@ -53,10 +52,10 @@ export interface PlaceNow {
   fill?: PlaceFill;
   waiting?: number;
   wantsPets?: boolean;
-  tastes: PlaceTastes;
 }
 
 export interface BuildingScreen {
+  storage?: string;
   place?: PlaceNow;
   nearby?: string;
   name: string;
@@ -104,6 +103,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
               { justify: "between", align: "center" },
             ),
           makes && bane && cutLine(look, bane),
+          view.storage && text(view.storage, look.type.label, look.tone.good, { shrink: true }),
           nearby !== undefined && text(words.places.nearby(nearby), look.type.label, look.tone.good, { shrink: true }),
           ...kitOf(look).ruled([
             place && placeCard(place, look, foot?.inline),
@@ -187,11 +187,7 @@ const refundLine = (
     { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
   );
 
-const placeCard = (
-  { strengthBps, fill, wantsPets, tastes, waiting }: PlaceNow,
-  look: HudLook,
-  removal?: UiBox,
-): UiBox => {
+const placeCard = ({ strengthBps, fill, wantsPets, waiting }: PlaceNow, look: HudLook, removal?: UiBox): UiBox => {
   const { type, tone } = look;
   return kitOf(look).panel({
     face: "bare",
@@ -220,7 +216,7 @@ const placeCard = (
           { justify: "between", gap: 6 },
         ),
       wantsPets && text(words.places.freePets, type.label, tone.muted, { shrink: true }),
-      row([column([tastesRow(tastes, look)], { grow: 1 }), removal], { align: "center", gap: 6 }),
+      removal,
     ],
   });
 };

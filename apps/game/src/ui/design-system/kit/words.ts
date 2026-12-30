@@ -871,14 +871,9 @@ function makeWords() {
   const priceRaised = (standing: string) => message("kit.priceRaised", { standing });
   const makes = (noun: string, rate: string) => message("kit.makes", { noun, rate });
   const MAKES_NOTHING_YET = message("kit.MAKES_NOTHING_YET");
-  const PRODUCTION_BUILDING = message("kit.PRODUCTION_BUILDING");
   const listed = (names: readonly string[]) => new Intl.ListFormat(LANGUAGE).format(names);
-  const raisesBeside = (percent: string, targets: readonly string[], far: string | undefined) =>
-    message("kit.raisesBeside", {
-      percent,
-      targets: listed(targets),
-      value: far === undefined ? "" : message("kit.raisesBeside.2", { far }),
-    });
+  const raisesBeside = (percent: string, targets: readonly string[]) =>
+    message("kit.raisesBeside", { percent, targets: listed(targets) });
   const TURN = message("kit.TURN");
   const TURN_BUILDING = message("kit.TURN_BUILDING");
   const places = {
@@ -894,10 +889,7 @@ function makeWords() {
     freePets: message("kit.places.freePets"),
     pets: ({ taken, rooms }: { taken: number; rooms: number }) => message("kit.places.pets", { taken, rooms }),
     allBuildings: message("kit.places.allBuildings"),
-    likes: (names: readonly string[]) => message("kit.places.likes", { value: names.join(", ") }),
-    dislikes: (names: readonly string[]) => message("kit.places.dislikes", { value: names.join(", ") }),
-    castle: message("kit.places.castle"),
-    outerWall: message("kit.places.outerWall"),
+    housed: (gain: string, rooms: number) => message("kit.places.housed", { gain, rooms }),
   };
   const clearingRings = (hollow: boolean, rings: readonly number[]) => {
     const numbered = rings.filter((ring) => ring !== 4);
@@ -2937,6 +2929,9 @@ function makeWords() {
       stamina: message("kit.RESEARCH_TREE.names.stamina"),
       rations: message("kit.RESEARCH_TREE.names.rations"),
       doctrine: sharedWords.trainingFocus,
+      packLoad: message("kit.RESEARCH_TREE.names.packLoad"),
+      architecture: message("kit.RESEARCH_TREE.names.architecture"),
+      troopCapacity: message("kit.RESEARCH_TREE.names.troopCapacity"),
       homecoming: message("kit.RESEARCH_TREE.names.homecoming"),
     },
     lines: {
@@ -2948,6 +2943,9 @@ function makeWords() {
       stamina: (step: string) => message("kit.RESEARCH_TREE.lines.stamina", { step }),
       rations: (step: string) => message("kit.RESEARCH_TREE.lines.rations", { step }),
       doctrine: (step: string) => message("kit.RESEARCH_TREE.lines.doctrine", { step }),
+      packLoad: message("kit.RESEARCH_TREE.lines.packLoad"),
+      architecture: message("kit.RESEARCH_TREE.lines.architecture"),
+      troopCapacity: message("kit.RESEARCH_TREE.lines.troopCapacity"),
       homecoming: (step: string, cap: string) => message("kit.RESEARCH_TREE.lines.homecoming", { step, cap, DEEP }),
     },
     doctrine: {
@@ -3680,7 +3678,8 @@ function makeWords() {
     makes: makes,
     makesNothingYet: MAKES_NOTHING_YET,
     storeAdds,
-    productionBuilding: PRODUCTION_BUILDING,
+    troopStorageAdds: (amount: number) =>
+      message("kit.troopStorageAdds", { amount: formatShort(amount, { signed: true }) }),
     raisesBeside: raisesBeside,
     turn: TURN,
     turnBuilding: TURN_BUILDING,
@@ -3691,8 +3690,6 @@ function makeWords() {
       next: (pet: string, day: number) => message("kit.clearing.next", { pet, value: layerName(1), day }),
       ended: message("kit.clearing.ended", { value: layerName(1) }),
       rings: clearingRings,
-      complete: (count: number, family: string, gain: string) =>
-        message("kit.clearing.complete", { count, family, gain }),
       strength: (pet: string, gain: string) => message("kit.clearing.strength", { pet, gain }),
       summary: (count: string, gain: string) => message("kit.clearing.summary", { count, gain }),
       waiting: (count: number) => message("kit.clearing.waiting", { count }),

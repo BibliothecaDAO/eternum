@@ -17,6 +17,12 @@ pub const DOCTRINE_KNIGHTS: u8 = 1;
 pub const DOCTRINE_ARCHERS: u8 = 2;
 pub const DOCTRINE_SCOUTS: u8 = 3;
 pub const HOMECOMING_RESEARCH: u8 = 9;
+pub const PACK_LOAD_RESEARCH: u8 = 10;
+pub const ARCHITECTURE_RESEARCH: u8 = 11;
+pub const TROOP_CAPACITY_RESEARCH: u8 = 12;
+pub const STABLE_STALLS: u8 = 4;
+pub const MAX_PASTURES: u8 = 4;
+pub const ARCHITECTURE_STEP_BPS: u16 = 500;
 pub const OATH_SLOTS_FIRST: u8 = 1;
 
 // Building categories used by construction and research.
@@ -29,19 +35,16 @@ pub const RATIONS_DEPOT: u8 = 41;
 pub const SUPPLY_YARD: u8 = 42;
 pub const SCOUTS_LODGE: u8 = 43;
 pub const CONSCRIPTION_CAMP: u8 = 44;
-pub const LABOR_STORE: u8 = 45;
-pub const WHEAT_STORE: u8 = 46;
-pub const TROOP_STORE: u8 = 47;
 pub const POND: u8 = 48;
-pub const GARDEN: u8 = 49;
+
 pub const MEADOW: u8 = 50;
 pub const ORCHARD: u8 = 51;
 pub const GROVE: u8 = 52;
 pub const PASTURE: u8 = 53;
 pub const TAVERN: u8 = 54;
 
-pub const CASTLE_NEIGHBOUR: u8 = 100;
-pub const EDGE_NEIGHBOUR: u8 = 101;
+pub const DONKEY_STABLE: u8 = 55;
+pub const ARMORY: u8 = 56;
 
 pub const PRODUCERS: [u8; 5] = [FARM, WORKSHOP, BARRACKS, RANGE, SCOUTS_LODGE];
 

@@ -4,10 +4,9 @@ import {
   buildingOutputLevel,
   doctrineBps,
   getBuildingQuantity,
-  placesAround,
   placesGain,
   readBoonPercentAt,
-  readCollectionGain,
+  collectionGain,
   readPlaceRules,
   readRealmBoard,
   type RealmBoard,
@@ -81,9 +80,9 @@ export const plotRate = (
   resource: MadeResource,
   now: number,
 ): number | undefined => {
-  const rules = readPlaceRules(store, realm.game_id);
-  const gains = placesAround(rules, board, plot).map((around) => placesGain(rules, around));
-  return buildingRate(store, realm, resource, now, gains);
+  const rules = readPlaceRules(store, realm);
+  const gains = [placesGain(rules, board, plot)];
+  return buildingRate(store, realm, resource, now, gains, collectionGain(rules, board));
 };
 
 export const buildingRate = (
@@ -92,13 +91,13 @@ export const buildingRate = (
   resource: MadeResource,
   now: number,
   placeGains: readonly number[] = [],
+  collectionBps = collectionGain(readPlaceRules(store, realm), readRealmBoard(store, realm)),
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
   const percent = readBoonPercentAt(store, realm.game_id, realm.entity_id, now, "Worker");
   const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
   if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
-  const collectionBps = readCollectionGain(store, realm);
   const { total } = buildingOutput(store, realm, category, { level, collectionBps, placeGains });
   return (total * (doctrine + percent * 100)) / 10_000;
 };

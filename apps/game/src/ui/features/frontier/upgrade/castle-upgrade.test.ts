@@ -21,13 +21,9 @@ const NOW = 350;
 
 afterEach(() => setBlockTimestampSource(null));
 
-const cityHolding = (labor: number, laborStores = 0) => {
+const cityHolding = (labor: number, stables = 0) => {
   const { store, row } = frontierDay(RealmLevels.City);
-  const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
-    research.LABOR_STORE,
-    [0n, 0n, 0n],
-    laborStores,
-  );
+  const counts = setBuildingCount(research.DONKEY_STABLE, [0n, 0n, 0n, 0n], stables);
   const stock = { ...HOME, resource_type: ResourcesIds.Labor };
   store.applyFacts([
     { model: "ResourceBalance", key: "0x7b17", value: { ...stock, balance: String(labor * RESOURCE_PRECISION) } },
@@ -44,14 +40,9 @@ const cityHolding = (labor: number, laborStores = 0) => {
       },
     },
     {
-      model: "StructureBuildings",
-      key: store.wireKeyOf("StructureBuildings", HOME)!,
-      value: wire({
-        ...store.require("StructureBuildings", HOME),
-        packed_counts_1,
-        packed_counts_2,
-        packed_counts_3,
-      }),
+      model: "StructureBuildingsMore",
+      key: "0x7100",
+      value: wire({ ...HOME, packed_counts_4: counts[3] }),
     },
   ] as never);
   return { store, row };
@@ -72,7 +63,7 @@ it("says a full store cannot hold the castle's price, never a wait that does not
   expect(castleLine(cityHolding(CITY_STORE))).toBe(overTheStore(KINGDOM_PRICE, CITY_STORE));
 });
 
-it("waits for the castle's price once a labor store can hold it, and refuses nothing once it is held", () => {
+it("waits for the castle's price once a stable can hold it, and refuses nothing once it is held", () => {
   expect(castleLine(cityHolding(CITY_STORE, 1))).toBe(
     shortfallLine({
       kind: "short",

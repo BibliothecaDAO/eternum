@@ -1,4 +1,4 @@
-import { getBuildingCosts, getBuildingQuantity, ResourceManager, setBuildingCount } from "@bibliothecadao/eternum";
+import { getBuildingCosts, getBuildingQuantity, ResourceManager } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
@@ -148,6 +148,12 @@ const settledThen = (
 ): LabFact[] => {
   const after = new NativeFactStore();
   after.applyFacts(rowsOf(chain) as never);
+  after.setSnapshot({
+    gameId: HOME.game_id,
+    complete: true,
+    actor: String(chain.require("Structure", HOME).owner),
+    timestamp: now,
+  });
   const applied: LabFact[] = [];
   const apply = (facts: LabFact[]) => {
     const keyed = facts.map(keyedAsHeldOnChain);
@@ -160,43 +166,32 @@ const settledThen = (
   return applied;
 };
 
-const counted = (chain: NativeFactStore, category: BuildingType, change: number): LabFact => {
-  const held = chain.require("StructureBuildings", HOME);
-  const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
-    category,
-    [held.packed_counts_1, held.packed_counts_2, held.packed_counts_3],
-    getBuildingQuantity(HOME.entity_id, category, chain, HOME.game_id) + change,
-  );
-  return row("StructureBuildings", { ...held, packed_counts_1, packed_counts_2, packed_counts_3 });
-};
-
 const laborMoved = (chain: NativeFactStore, amount: bigint) =>
   balancesPaid(chain, BigInt(HOME.entity_id), [{ resource: ResourcesIds.Labor, amount }]);
 
 const buildAndPay: Answer = (command, chain, now) =>
   settledThen(chain, now, (after) => {
-    const placed = placeBuilding(command, chain, now)[0]!;
-    const { category } = placed.value as { category: BuildingType };
+    const [placed, ...changes] = placeBuilding(command, chain, now);
+    const { category } = placed!.value as { category: BuildingType };
     const [{ amount }] = getBuildingCosts(HOME.entity_id, chain, category)!;
     const paid = BigInt(Math.round(amount * RESOURCE_PRECISION));
     return [
-      row("Building", { ...(placed.value as object), labor_paid: paid }),
-      counted(after, category, 1),
+      row("Building", { ...(placed!.value as object), labor_paid: paid }),
+      ...changes,
       ...laborMoved(after, paid),
     ];
   });
 
 const demolishAndRefund: Answer = (command, chain, now) =>
   settledThen(chain, now, (after) => {
-    const [gone] = demolish(command, chain);
+    const [gone, ...counts] = demolish(command, chain);
     const building = [...chain.inGame("Building", 1)].find((held) => chain.wireKeyOf("Building", held) === gone!.key)!;
     const refund = (building.labor_paid * BigInt(board.Some.demolition_refund_bps)) / 10_000n;
-    const fewer = counted(after, building.category, -1);
-    after.applyFacts([keyedAsHeldOnChain(fewer)] as never);
+    after.applyFacts(counts.map(keyedAsHeldOnChain) as never);
     const held = after.require("ResourceBalance", { ...HOME, resource_type: ResourcesIds.Labor }).balance;
     const limit = new ResourceManager(after, HOME.entity_id, HOME.game_id).storeLimit(ResourcesIds.Labor)!;
     const room = limit > held ? limit - held : 0n;
-    return [gone!, fewer, ...laborMoved(after, -(refund < room ? refund : room))];
+    return [gone!, ...counts, ...laborMoved(after, -(refund < room ? refund : room))];
   });
 
 const raiseAndPay: Answer = (_command, chain, now) =>

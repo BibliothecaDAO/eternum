@@ -33,6 +33,15 @@ const troopsPerMinute = (realm: RealmResearchFacts, level: number) =>
   formatToTheTenth((realm.board.troopsPerMinute * (10_000 + level * realm.board.outputStepBps)) / 10_000);
 
 describe("the castle's tree as the contract rules it", () => {
+  it.each([
+    [research.PACK_LOAD_RESEARCH, 4000, "+40%", "+50%"],
+    [research.ARCHITECTURE_RESEARCH, 4000, "+20%", "+25%"],
+    [research.TROOP_CAPACITY_RESEARCH, 8000, "0%", "+10%"],
+  ] as const)("shows the initial price and change for storage or support row %i", (row, essence, now, next) => {
+    expect(rowNode(EARLY_REALM, row)).toMatchObject({ essence, figure: { now, next } });
+    expect(rowNode(at(EARLY_REALM, row, 1), row).figure.now).toBe(next);
+  });
+
   it("shows a change of troops a minute at every level of Conscription, a part of a troop included", () => {
     const row = research.CONSCRIPTION_RESEARCH;
     const shown = Array.from({ length: 40 }, (_, level) => rowNode(at(MID_REALM, row, level), row).figure.now);
@@ -52,6 +61,9 @@ describe("the castle's tree as the contract rules it", () => {
       [`row-${research.RATIONS_RESEARCH}`, "locked"],
       [`row-${research.DOCTRINE_RESEARCH}`, "locked"],
       [`row-${research.HOMECOMING_RESEARCH}`, "locked"],
+      [`row-${research.PACK_LOAD_RESEARCH}`, "locked"],
+      [`row-${research.ARCHITECTURE_RESEARCH}`, "locked"],
+      [`row-${research.TROOP_CAPACITY_RESEARCH}`, "locked"],
     ]);
     const { needsLevel, needsEssence, needsFirst, loreNames } = words.researchTree;
     expect(why(EARLY_REALM, `row-${research.FIELDS_RESEARCH}`)).toBe(needsEssence("1,000"));
@@ -152,6 +164,9 @@ it("assigns every node its castle's era and derives prerequisite link states fro
     [`row-${research.RATIONS_RESEARCH}`, 3],
     [`row-${research.DOCTRINE_RESEARCH}`, 2],
     [`row-${research.HOMECOMING_RESEARCH}`, 3],
+    [`row-${research.PACK_LOAD_RESEARCH}`, 2],
+    [`row-${research.ARCHITECTURE_RESEARCH}`, 2],
+    [`row-${research.TROOP_CAPACITY_RESEARCH}`, 3],
   ]);
   const links = (realm: RealmResearchFacts) => readResearchLinks(readResearchTree(realm)).map(({ state }) => state);
   expect(readResearchLinks(readResearchTree(EARLY_REALM))).toEqual([

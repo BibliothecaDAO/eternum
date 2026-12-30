@@ -26,6 +26,7 @@ export const RESEARCH_MODELS = [
   "ResourceRule",
   "ProductionRecipe",
   "BoardRules",
+  "NatureRules",
   "ResourceBalance",
   "ResourceProduction",
 ] as const;
@@ -78,6 +79,8 @@ const readResearchFacts = (
     level: (row) => rows.get(row)!.level,
     rule: (row) => rows.get(row)!.rule,
     board: {
+      storageStepBps: board.storage_step_bps,
+      supportBps: store.require("NatureRules", { game_id: realm.game_id }).gains[0]!.gain_bps,
       outputStepBps: board.output_step_bps,
       rationStep: Number(board.ration_step) / RESOURCE_PRECISION,
       wheatPerTroop: Number(wheat.amount) / Number(recipe.simple_output),

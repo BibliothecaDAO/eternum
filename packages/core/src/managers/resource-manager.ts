@@ -6,6 +6,8 @@ import { productionOutput } from "../utils/production-output";
 import { isModeRuleEnabled } from "../utils/mode-rules";
 import {
   type BuildingType,
+  FRONTIER_BUILDING_TYPES,
+  STABLE_GOODS,
   ID,
   ResourcesIds,
   RESOURCE_PRECISION,
@@ -20,6 +22,7 @@ import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { safeInteger } from "../utils/safe-integer";
 import { divideByPrecision, gramToKg } from "../utils/utils";
+import { outputResearchOf, researchLevel } from "../utils/realm-research";
 import { getBuildingQuantity } from "../utils/buildings";
 import { configManager } from "./config-manager";
 
@@ -33,6 +36,9 @@ export const RESOURCE_PRODUCTION_MODELS = [
   "ResourceRule",
   "RealmResearch",
   "StructureBuildings",
+  "StructureBuildingsMore",
+  "Pet",
+  "PetRules",
   "BoardRules",
   "SliceRules",
   "GameRegistry",
@@ -65,23 +71,16 @@ const isUnlimitedOutput = (outputAmountLeft: bigint) => outputAmountLeft >= UNLI
 
 const TROOP_STORE_KINDS = TROOP_TYPES.map((troopType) => getTroopResourceId(troopType, TroopTier.T1));
 
-const STORE_ROWS: readonly { building: number; holds: readonly ResourcesIds[] }[] = [
-  { building: research.LABOR_STORE, holds: [ResourcesIds.Labor] },
-  { building: research.WHEAT_STORE, holds: [ResourcesIds.Wheat] },
-  { building: research.TROOP_STORE, holds: TROOP_STORE_KINDS },
-];
-const storeRowOf = (resourceId: ResourcesIds) => STORE_ROWS.find(({ holds }) => holds.includes(resourceId));
+export const storeHolds = (category: number) => (category === research.DONKEY_STABLE ? STABLE_GOODS : undefined);
+const troopBuildings = FRONTIER_BUILDING_TYPES.filter(
+  (category) => outputResearchOf(category) === research.CONSCRIPTION_RESEARCH,
+);
 
-export const hasCastleLimit = (resourceId: ResourcesIds): boolean => storeRowOf(resourceId) !== undefined;
-
-export const storeHolds = (category: number): readonly ResourcesIds[] | undefined =>
-  STORE_ROWS.find(({ building }) => building === category)?.holds;
+export const hasCastleLimit = (resourceId: ResourcesIds): boolean =>
+  STABLE_GOODS.includes(resourceId) || TROOP_STORE_KINDS.includes(resourceId);
 
 export const sharingStore = (resourceId: ResourcesIds): readonly ResourcesIds[] =>
-  storeRowOf(resourceId)?.holds ?? [resourceId];
-
-const storesHold = (board: NativeRows["BoardRules"], level: number, stores: number): bigint =>
-  (castleStore(board, level) * BigInt(10_000 + stores * board.storage_step_bps)) / 10_000n;
+  TROOP_STORE_KINDS.includes(resourceId) ? TROOP_STORE_KINDS : [resourceId];
 
 export class ResourceManager {
   readonly entityId: ID;
@@ -276,7 +275,7 @@ export class ResourceManager {
     const structure = this.store.get("Structure", { game_id: this.gameId, entity_id: this.entityId });
     const held = this.balanceWithProduction(currentTick, ResourcesIds.Labor);
     if (!board || !structure || !held) return undefined;
-    const storesLost = building.category === storeRowOf(ResourcesIds.Labor)?.building ? 1 : 0;
+    const storesLost = building.category === research.DONKEY_STABLE ? 1 : 0;
     const limit = this.storeLimitAt(structure.base.level, ResourcesIds.Labor, storesLost);
     if (limit === undefined) return undefined;
     const labor = (building.labor_paid * BigInt(board.demolition_refund_bps)) / 10_000n;
@@ -287,17 +286,31 @@ export class ResourceManager {
   }
 
   public storeLimitAt(level: number, resourceId: ResourcesIds, storesLost = 0): bigint | undefined {
-    const row = storeRowOf(resourceId);
     const board = this.store.get("BoardRules", { game_id: this.gameId });
-    if (!row || !board) return undefined;
-    return storesHold(board, level, this.buildingCount(row.building) - storesLost);
+    if (!board || !hasCastleLimit(resourceId)) return undefined;
+    const goods = STABLE_GOODS.includes(resourceId);
+    const copies = goods
+      ? this.buildingCount(research.DONKEY_STABLE) - storesLost
+      : troopBuildings.reduce((sum, category) => sum + this.buildingCount(category), 0);
+    const base = castleStore(board, level);
+    if (!copies) return base;
+    const added = this.capacityPerBuilding(board, level, goods);
+    return added === undefined ? undefined : base + BigInt(copies) * added;
   }
 
   public storageOfOneMore(building: number, level: number): bigint | undefined {
     const board = this.store.get("BoardRules", { game_id: this.gameId });
-    if (!board || !storeHolds(building)) return undefined;
-    const standing = this.buildingCount(building);
-    return storesHold(board, level, standing + 1) - storesHold(board, level, standing);
+    const stable = building === research.DONKEY_STABLE;
+    if (!board || (!stable && !troopBuildings.includes(building))) return undefined;
+    return this.capacityPerBuilding(board, level, stable);
+  }
+
+  private capacityPerBuilding(board: NativeRows["BoardRules"], level: number, stable: boolean) {
+    const row = stable ? research.PACK_LOAD_RESEARCH : research.TROOP_CAPACITY_RESEARCH;
+    const learned = researchLevel(this.store, this.gameId, this.entityId, row);
+    if (learned === undefined) return undefined;
+    const steps = learned + (stable ? research.STABLE_STALLS : 0);
+    return (castleStore(board, level) * BigInt(steps * board.storage_step_bps)) / 10_000n;
   }
 
   /**
@@ -425,7 +438,7 @@ export class ResourceManager {
   }
 }
 
-const castleStore = (board: NativeRows["BoardRules"], level: number): bigint => {
+export const castleStore = (board: NativeRows["BoardRules"], level: number): bigint => {
   const cap = [
     board.settlement_resource_cap,
     board.city_resource_cap,

@@ -169,7 +169,7 @@ function unsignedLists(source, widths = "8|16|32") {
 }
 
 async function readResearchConstants(root) {
-  return unsignedConstants(await readFile(new URL("src/research.cairo", root), "utf8"), "8");
+  return unsignedConstants(await readFile(new URL("src/research.cairo", root), "utf8"), "8|16");
 }
 
 async function readOathConstants(root) {

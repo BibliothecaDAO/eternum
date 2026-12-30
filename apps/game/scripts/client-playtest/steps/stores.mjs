@@ -8,6 +8,7 @@ import {
   resourceName,
   ResourcesIds,
 } from "@bibliothecadao/types";
+import { nativeResearchConstants as research } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { completed, failed } from "../evidence.mjs";
 import { readUntil } from "../wait.mjs";
@@ -29,9 +30,9 @@ import {
 
 const { board, upgrades } = release.definition.structures;
 const { city_resource_cap: CITY, kingdom_resource_cap: KINGDOM, storage_step_bps: STEP } = board.Some;
-const withOneStore = (base) => (base * (10_000 + STEP)) / 10_000;
+const withOneStable = (base) => (base * (10_000 + research.STABLE_STALLS * STEP)) / 10_000;
 const KINGDOM_PRICE = Number(upgrades[RealmLevels.Kingdom - 1].costs[0].amount) / 1e9;
-const LABOR_STORE = frontierBuildingForms(BuildingType.LaborStore).one;
+const DONKEY_STABLE = frontierBuildingForms(BuildingType.DonkeyStable).one;
 const TROOP_KINDS = ["troops", "archers", "scouts"];
 const HOURS_TO_FILL = 200;
 
@@ -124,13 +125,17 @@ const STORE_PLOTS = [
   [60, -90],
 ];
 
-const buildTheLaborStore = async ({ browser, extraScreenshot }) => {
+const buildTheDonkeyStable = async ({ browser, extraScreenshot }) => {
   await faceBoard(browser);
-  const built = await buildOnAnOpenPlot({ browser }, LABOR_STORE, STORE_PLOTS);
+  const built = await buildOnAnOpenPlot({ browser }, DONKEY_STABLE, STORE_PLOTS);
   await readUntil(() => browser.read(`Boolean(window.__labChain.sent.length)`), Boolean, PLAYABLE_WAIT_MS);
   await closeEverything(browser);
-  const cards = { labor: await openTheStore(browser, "labor", outOf(withOneStore(CITY))) };
-  return { built, cards, shots: [extraScreenshot("labor-store-built")] };
+  const limit = outOf(withOneStable(CITY));
+  const cards = {
+    wheat: await openTheStore(browser, "wheat", limit),
+    labor: await openTheStore(browser, "labor", limit),
+  };
+  return { built, cards, shots: [extraScreenshot("donkey-stable-built")] };
 };
 
 const raiseTheCity = async ({ browser, extraScreenshot }) => {
@@ -146,11 +151,11 @@ const raiseTheCity = async ({ browser, extraScreenshot }) => {
   );
   shots.push(extraScreenshot("raised"));
   await closeEverything(browser);
-  const cards = { labor: await openTheStore(browser, "labor", outOf(withOneStore(KINGDOM))) };
+  const cards = { labor: await openTheStore(browser, "labor", outOf(withOneStable(KINGDOM))) };
   return { offered, raised, cards, shots: [...shots, extraScreenshot("paid")] };
 };
 
-const demolishTheLaborStore = async ({ browser, extraScreenshot }) => {
+const demolishTheDonkeyStable = async ({ browser, extraScreenshot }) => {
   letTheStoresFill(browser);
   await closeEverything(browser);
   const before = await openTheStore(browser, "labor");
@@ -161,10 +166,10 @@ const demolishTheLaborStore = async ({ browser, extraScreenshot }) => {
     browser.tap(offset);
     const name = await readUntil(() => browser.read(SHEET_NAME), Boolean, SHEET_WAIT_MS);
     tapped.push({ offset, name });
-    if (name === LABOR_STORE) break;
+    if (name === DONKEY_STABLE) break;
     if (name !== null) browser.press("Escape");
   }
-  if (tapped.at(-1)?.name !== LABOR_STORE) return { before, tapped, shots };
+  if (tapped.at(-1)?.name !== DONKEY_STABLE) return { before, tapped, shots };
   shots.push(extraScreenshot("card"));
   for (const word of [wordAt("buildingPanel.delete"), wordAt("buildingPanel.confirmDelete")]) {
     const button = await readUntil(() => browser.read(sheetButton(`^${word}$`)), Boolean, SHEET_WAIT_MS);
@@ -211,10 +216,11 @@ const STORES_STEPS = [
     },
   },
   {
-    name: "labor-store-raises-the-limit",
-    play: buildTheLaborStore,
+    name: "donkey-stable-raises-the-limit",
+    play: buildTheDonkeyStable,
     watchMs: 0,
-    verify: ({ played }) => cardsSay(played, { labor: [wordAt("fullIn"), outOf(withOneStore(CITY))] }),
+    verify: ({ played }) =>
+      cardsSay(played, { wheat: [outOf(withOneStable(CITY))], labor: [wordAt("fullIn"), outOf(withOneStable(CITY))] }),
   },
   {
     name: "stores-fill",
@@ -225,7 +231,7 @@ const STORES_STEPS = [
     watchMs: 0,
     verify: ({ played }) =>
       cardsSay(played, {
-        labor: [wordAt("full"), formatAmount(withOneStore(CITY))],
+        labor: [wordAt("full"), formatAmount(withOneStable(CITY))],
         ...Object.fromEntries(TROOP_KINDS.map((kind) => [kind, [wordAt("full"), outOf(CITY)]])),
       }),
   },
@@ -236,17 +242,17 @@ const STORES_STEPS = [
     verify: ({ played }) => {
       if (!played.raised?.includes(REALM_LEVELS[RealmLevels.Empire]))
         return failed("the City was not raised to a Kingdom", played);
-      return cardsSay(played, { labor: [outOf(withOneStore(KINGDOM))] });
+      return cardsSay(played, { labor: [outOf(withOneStable(KINGDOM))] });
     },
   },
   {
-    name: "labor-store-demolished",
-    play: demolishTheLaborStore,
+    name: "donkey-stable-demolished",
+    play: demolishTheDonkeyStable,
     watchMs: 0,
     verify: ({ played }) =>
       played.cards
-        ? cardsSay(played, { labor: [`${formatAmount(withOneStore(KINGDOM))} ${outOf(KINGDOM)}`] })
-        : failed("the labor store was not found or not demolished", played),
+        ? cardsSay(played, { labor: [`${formatAmount(withOneStable(KINGDOM))} ${outOf(KINGDOM)}`] })
+        : failed("the Donkey Stable was not found or not demolished", played),
   },
 ];
 

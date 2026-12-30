@@ -7,8 +7,8 @@ import { isNaturePlace } from "./nature-joins";
 
 const rows = new Map<string, unknown>(placeRulesFacts().map(({ model, value }) => [model, value]));
 const rules = readPlaceRules(
-  { get: (model: string) => rows.get(model), require: (model: string) => rows.get(model) } as never,
-  1,
+  { requireOrAbsent: () => ({ known: { level: 0 } }), require: (model: string) => rows.get(model) } as never,
+  { game_id: 1, entity_id: 7n },
 );
 
 it("lets a player turn exactly the buildings drawn with a front, and none of the places drawn as land", () => {

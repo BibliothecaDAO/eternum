@@ -9,6 +9,8 @@ import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import {
+  storeHolds,
+  isPlace,
   outputResearchOf,
   type PetMove,
   petsToHouse,
@@ -17,12 +19,17 @@ import {
   ResourceManager,
   waitingPets,
 } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeResearchConstants as research,
+  safeInteger,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { useMemo, useState } from "react";
 
+import { storageAdded } from "../build/build-options";
 import { buildingIcon, buildingName } from "../build/building-names";
 import { readStanding } from "../build/plot-effect";
-import { placeTastes } from "../build/place-lines";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
@@ -66,13 +73,19 @@ export const BuildingCard = ({
     () => ({ col: building.innerCol, row: building.innerRow, category: building.category }),
     [building.innerCol, building.innerRow, building.category],
   );
-  const rules = readPlaceRules(setup.store, realm.game_id);
+  const rules = readPlaceRules(setup.store, realm);
   const board = readRealmBoard(setup.store, realm);
   const moves = petsToHouse(rules, board, plot);
   const [visit, openVisit] = useState<"meadow" | "clearing">();
-  const row = outputResearchOf(building.category);
+  const stable = storeHolds(building.category);
+  const added = storageAdded(setup.store, realm, building.category);
+  const row = stable
+    ? research.PACK_LOAD_RESEARCH
+    : rules.gains.some((gain) => gain.place === building.category)
+      ? research.ARCHITECTURE_RESEARCH
+      : outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
-  const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot, tick);
+  const { placesShare, strengthBps, fill } = readStanding(setup.store, realm, plot);
   const pasture = fill !== undefined && ordersAllowed;
   const housing = useHousing(realm, moves);
   const orders: BuildingOrders = {
@@ -88,7 +101,6 @@ export const BuildingCard = ({
       : undefined,
     removal,
   };
-  const tastes = placeTastes(rules, building.category);
   const wantsPets = fill !== undefined && fill.taken < fill.rooms && moves.length === 0;
   if (pasture && visit)
     return (
@@ -108,15 +120,17 @@ export const BuildingCard = ({
       icon={buildingIcon(building.category)}
       standing={standingBuildings(setup.store, safeInteger(realm.entity_id), building.category)}
       makes={cardMakes(buildingsMake(setup.store, realm, building.category, tick))}
+      storage={added ? (stable ? words.storeAdds(added) : words.troopStorageAdds(added)) : undefined}
       nearby={placesShare > 0 ? formatPercent(placesShare, { signed: true }) : undefined}
       place={
-        tastes && {
-          strengthBps,
-          fill,
-          wantsPets,
-          tastes,
-          waiting: pasture ? waitingPets(board).length : undefined,
-        }
+        isPlace(rules, building.category)
+          ? {
+              strengthBps,
+              fill,
+              wantsPets,
+              waiting: pasture ? waitingPets(board).length : undefined,
+            }
+          : undefined
       }
       troop={troop}
       node={node}

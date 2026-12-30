@@ -41,7 +41,7 @@ pub const FACINGS: u8 = 6;
 const BYTE_SCALE: u128 = 256;
 const COUNTS_IN_FIELD: u8 = 16;
 pub const BUILDING_CATEGORY_COUNT: u8 = 44;
-pub const BOARD_CATEGORY_COUNT: u8 = 54;
+pub const BOARD_CATEGORY_COUNT: u8 = crate::research::ARMORY;
 const PAUSED_SCALE: u64 = 0x10000000000;
 
 pub impl BuildingPacking of starknet::storage_access::StorePacking<Building, felt252> {
@@ -269,7 +269,7 @@ pub fn on_ladder(first: u128, step: u128, increase: u16) -> u128 {
 }
 
 pub fn produced_resource(category: u8) -> u8 {
-    if category >= crate::research::LABOR_STORE {
+    if category > crate::research::CONSCRIPTION_CAMP {
         return 0;
     }
     match category {

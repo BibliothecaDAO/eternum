@@ -242,11 +242,11 @@ export class VillageWalkers {
     this.reserveCartStops();
     this.updateCarts(previous);
     release(this.goods);
-    const donkeys = life.cart ? waitingDonkeys(village.gateDoor.x, village.gateDoor.z, this.surface) : [];
+    const donkeys = waitingDonkeys(village.gateDoor.x, village.gateDoor.z, this.surface, life.donkeys);
     this.goods = waitingGoods(village, life, this.surface, donkeys);
     if (this.goods) this.scene.add(this.goods);
     this.placeWalkers(life, previousPets !== this.pets.poses, capacity);
-    const parent = this.mesh ?? (life.cart ? this.goods : undefined);
+    const parent = this.mesh ?? (life.donkeys ? this.goods : undefined);
     if (!parent) {
       this.shadows?.mesh.removeFromParent();
       return;

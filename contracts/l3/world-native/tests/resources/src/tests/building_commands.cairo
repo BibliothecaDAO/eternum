@@ -397,7 +397,8 @@ fn a_copy_costs_its_base_times_one_plus_the_square_of_the_copies_before_it() {
 fn every_ladder_row_charges_its_castle_price_times_one_plus_the_square_of_the_levels_before() {
     for row in array![
         crate::research::FIELDS_RESEARCH, crate::research::TOOLS_RESEARCH, crate::research::CONSCRIPTION_RESEARCH,
-        crate::research::STAMINA_RESEARCH, crate::research::RATIONS_RESEARCH,
+        crate::research::STAMINA_RESEARCH, crate::research::RATIONS_RESEARCH, crate::research::ARCHITECTURE_RESEARCH,
+        crate::research::PACK_LOAD_RESEARCH, crate::research::TROOP_CAPACITY_RESEARCH,
     ] {
         let (d, home) = research_world();
         let castle = crate::logic::research::row(row).opens_at;
@@ -472,12 +473,10 @@ fn each_castle_opens_its_own_buildings_and_none_of_a_later_castle() {
     assert_refused_below_its_castle(d, home, crate::research::POND);
     level_up(d, home, FIXTURE_START + 40);
     build_paid(d, home, crate::research::POND, 3);
-    assert_refused_below_its_castle(d, home, crate::research::GARDEN);
+    assert_refused_below_its_castle(d, home, crate::research::ARMORY);
     level_up(d, home, FIXTURE_START + 40);
-    build_paid(d, home, crate::research::GARDEN, 4);
-    assert_refused_below_its_castle(d, home, crate::research::TROOP_STORE);
+    build_paid(d, home, crate::research::ARMORY, 4);
     level_up(d, home, FIXTURE_START + 40);
-    build_paid(d, home, crate::research::TROOP_STORE, 5);
 }
 
 #[test]
@@ -489,20 +488,16 @@ fn the_meadow_the_orchard_and_the_grove_are_no_longer_offered() {
 }
 
 #[test]
-fn an_orchard_that_stands_keeps_its_plot_helps_nothing_and_can_be_destroyed() {
+fn retired_buildings_keep_their_plots_help_nothing_and_can_be_destroyed() {
+    for category in array![45_u8, 46, 47, 49, crate::research::ORCHARD] {
+        check_retired(category);
+    }
+}
+
+fn check_retired(category: u8) {
     let (d, home) = research_world();
     let standing = output_rates(d, home);
-    let orchard = crate::buildings::Building { category: crate::research::ORCHARD, paused: false, labor_paid: 100 };
-    snforge_std::interact_with_state(
-        d.games,
-        || {
-            let state = crate::state::write();
-            state.buildings.buildings.write((home.game_id, home.entity_id, 11, 10), orchard);
-            let mut counts = crate::logic::buildings::counts(home);
-            crate::buildings::change_building_count(ref counts, crate::research::ORCHARD, true);
-            state.buildings.structure_buildings_more.write((home.game_id, home.entity_id), counts.more.packed_counts_4);
-        },
-    );
+    restore_east_plot(d, home, category);
     build_paid(d, home, crate::research::FARM, 1);
     assert_eq!(
         rate(d, home, crate::resources::WHEAT), crate::logic::resources::rule(crate::resources::WHEAT).realm_rate,
@@ -512,6 +507,21 @@ fn an_orchard_that_stands_keeps_its_plot_helps_nothing_and_can_be_destroyed() {
     assert!(execute(d, Command::DestroyBuilding(change(home)), FIXTURE_START + 40));
     assert_eq!(balance(d, home, crate::resources::LABOR), labor + 50);
     assert_eq!(rate(d, home, crate::resources::LABOR), *standing.at(1));
+}
+
+pub fn restore_east_plot(d: super::Deployment, home: ResourceKey, category: u8) {
+    let building = crate::buildings::Building { category, paused: false, labor_paid: 100 };
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let state = crate::state::write();
+            state.buildings.buildings.write((home.game_id, home.entity_id, 11, 10), building);
+            let mut counts = crate::logic::buildings::counts(home);
+            crate::buildings::change_building_count(ref counts, category, true);
+            state.buildings.structure_buildings.write((home.game_id, home.entity_id), counts.buildings);
+            state.buildings.structure_buildings_more.write((home.game_id, home.entity_id), counts.more.packed_counts_4);
+        },
+    );
 }
 
 #[test]
@@ -532,7 +542,7 @@ fn a_first_copy_costs_the_labor_price_of_the_castle_that_opens_it() {
     let (city, city_home) = building_world();
     level_up(city, city_home, FIXTURE_START);
     assert_eq!(
-        build_paid(city, city_home, crate::research::LABOR_STORE, 0),
+        build_paid(city, city_home, crate::research::DONKEY_STABLE, 0),
         building_cost(crate::research::RANGE, crate::resources::LABOR),
     );
     let (d, home) = research_world();
@@ -541,8 +551,7 @@ fn a_first_copy_costs_the_labor_price_of_the_castle_that_opens_it() {
             .span(),
         array![crate::research::RANGE, crate::research::SCOUTS_LODGE, crate::research::TAVERN, crate::research::POND]
             .span(),
-        array![crate::research::WHEAT_STORE, crate::research::GARDEN].span(),
-        array![crate::research::TROOP_STORE].span(),
+        array![crate::research::ARMORY].span(),
     ] {
         let price = building_cost(*castle.at(0), crate::resources::LABOR);
         assert!(price > 0);
@@ -554,18 +563,18 @@ fn a_first_copy_costs_the_labor_price_of_the_castle_that_opens_it() {
 }
 
 #[test]
-fn garden_copies_cost_the_first_price_times_one_plus_the_square_of_the_copies_before_them() {
+fn armory_copies_cost_the_first_price_times_one_plus_the_square_of_the_copies_before_them() {
     let (d, home) = research_world();
-    let first = building_cost(crate::research::GARDEN, crate::resources::LABOR);
+    let first = building_cost(crate::research::ARMORY, crate::resources::LABOR);
     let mut before: u128 = 0;
     for direction in 0_u8..5 {
         let multiple = 1 + before * before;
-        assert_eq!(build_paid(d, home, crate::research::GARDEN, direction), first * multiple);
+        assert_eq!(build_paid(d, home, crate::research::ARMORY, direction), first * multiple);
         before += 1;
     }
     assert!(execute(d, Command::DestroyBuilding(change(home)), FIXTURE_START + 40));
     let standing = before - 1;
-    assert_eq!(build_paid(d, home, crate::research::GARDEN, 0), first * (1 + standing * standing));
+    assert_eq!(build_paid(d, home, crate::research::ARMORY, 0), first * (1 + standing * standing));
 }
 
 #[test]
@@ -573,8 +582,8 @@ fn a_store_or_a_place_that_touches_only_the_castle_changes_no_output() {
     let (d, home) = research_world();
     let standing = output_rates(d, home);
     for category in array![
-        crate::research::LABOR_STORE, crate::research::WHEAT_STORE, crate::research::TROOP_STORE, crate::research::POND,
-        crate::research::GARDEN, crate::research::PASTURE, crate::research::TAVERN,
+        crate::research::DONKEY_STABLE, crate::research::POND, crate::research::ARMORY, crate::research::PASTURE,
+        crate::research::TAVERN,
     ] {
         build_paid(d, home, category, 0);
         assert_eq!(output_rates(d, home), standing);

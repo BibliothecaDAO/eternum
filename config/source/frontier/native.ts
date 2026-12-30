@@ -60,6 +60,9 @@ export const researchRowIds = {
   stamina: research.STAMINA_RESEARCH,
   rations: research.RATIONS_RESEARCH,
   doctrine: research.DOCTRINE_RESEARCH,
+  packLoad: research.PACK_LOAD_RESEARCH,
+  architecture: research.ARCHITECTURE_RESEARCH,
+  troopCapacity: research.TROOP_CAPACITY_RESEARCH,
   homecoming: research.HOMECOMING_RESEARCH,
 } satisfies Record<keyof typeof seasonOneDesign.research.rows, number>;
 
@@ -81,25 +84,8 @@ const natureGains = Object.entries(seasonOneDesign.buildings.natureGainPercent).
   })),
 );
 
-const PLACE_NEIGHBOURS = { castle: research.CASTLE_NEIGHBOUR, edge: research.EDGE_NEIGHBOUR } as const;
-
 const placeRules = {
-  farBps: seasonOneDesign.buildings.placeRules.farPercent * 100,
-  joinedBps: seasonOneDesign.buildings.placeRules.joinedPercent * 100,
   rooms: seasonOneDesign.buildings.placeRules.roomsPerTile,
-  growing: seasonOneDesign.buildings.placeRules.growing,
-  likings: Object.entries(seasonOneDesign.buildings.placeRules.likings).flatMap(
-    ([place, { likes, dislikes, stepPercent }]) => {
-      const rowsOf = (neighbours: typeof likes, liked: boolean) =>
-        neighbours.map((neighbour) => ({
-          place: Number(place),
-          neighbour: typeof neighbour === "string" ? PLACE_NEIGHBOURS[neighbour] : neighbour,
-          liked,
-          stepBps: stepPercent * 100,
-        }));
-      return [...rowsOf(likes, true), ...rowsOf(dislikes, false)];
-    },
-  ),
 };
 
 const { pets } = seasonOneDesign;
@@ -107,9 +93,7 @@ const petRules = {
   chanceBps: pets.chancePercent * 100,
   newChanceBps: pets.newKindChancePercent * 100,
   newByWin: pets.newKindByWin,
-  kindBps: pets.percentPerKindFreed * 100,
-  familyBps: pets.percentPerFamilyFreed * 100,
-  kindStrengthsBps: PET_KINDS.map(({ model }) => pets.strengthPercent[model] * 100),
+  kindStrengthsBps: PET_KINDS.map(() => pets.strengthPercent * 100),
 };
 
 export const frontierPreset = {
@@ -165,7 +149,7 @@ export const frontierPreset = {
     demolitionRefundBps: 5000,
     workshopRate: 0.056,
     outputStepBps: 2000,
-    storageStepBps: 4000,
+    storageStepBps: seasonOneDesign.realm.storeBuildingPercent * 100,
     rationStep: 0.2,
     resourceStoreCaps: [6000, 18000, 40000, 80000],
   },

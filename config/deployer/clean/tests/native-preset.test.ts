@@ -247,7 +247,7 @@ describe("native presets", () => {
     }
     expect(preset.structures.board.unwrap()).toMatchObject({
       output_step_bps: 2000,
-      storage_step_bps: 4000,
+      storage_step_bps: 1000,
       ration_step: precision / 5n,
       troop_store_deploys: 0,
       settlement_resource_cap: 6000,

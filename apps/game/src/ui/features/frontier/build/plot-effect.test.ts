@@ -1,4 +1,5 @@
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { researchedFact } from "../research/research-fixture";
+import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, ResourcesIds } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
@@ -37,32 +38,15 @@ it("shows a Pond what it gives a Farm beside it and lights that Farm", () => {
   expect(makes).toBeUndefined();
   expect(ghost.helped).toEqual([{ col: 12, row: 10 }]);
   expect(figures).toEqual([
-    { resource: ResourcesIds.Wheat, perSecond: expect.closeTo(farmRate(store) * 0.05, 5), said: "+5%" },
+    { resource: ResourcesIds.Wheat, perSecond: expect.closeTo(farmRate(store) * 0.2, 5), said: "+20%" },
   ]);
 });
 
-it("edges a Tavern green to the castle and a Farm, red to another Tavern", () => {
-  const { store, realm } = realmBoard(2);
-  stand(store, 12, 10, BuildingType.ResourceWheat);
-  const tavern = { col: 11, row: 10, category: BuildingType.Tavern };
-  const alone = readPlotEffect(store, realm, tavern, NOW)!;
-  expect(alone.ghost.edges).toHaveLength(2);
-  expect(alone.ghost.edges).toEqual(
-    expect.arrayContaining([
-      { beside: { col: 10, row: 10 }, liked: true },
-      { beside: { col: 12, row: 10 }, liked: true },
-    ]),
-  );
-  stand(store, 12, 10, BuildingType.Tavern);
-  const crowded = readPlotEffect(store, realm, tavern, NOW)!;
-  expect(crowded.ghost.edges).toContainEqual({ beside: { col: 12, row: 10 }, liked: false });
-});
-
-it("shows a Workshop the wheat it costs when the Pond beside it dislikes it", () => {
+it("keeps neighboring farm output unchanged when placing a Workshop", () => {
   const { store, realm } = realmBoard(2);
   stand(store, 12, 10, BuildingType.Pond);
   stand(store, 13, 10, BuildingType.ResourceWheat);
-  stand(store, 12, 11, BuildingType.Garden);
+  stand(store, 12, 11, BuildingType.Armory);
   const { ghost, makes, figures } = readPlotEffect(
     store,
     realm,
@@ -70,7 +54,7 @@ it("shows a Workshop the wheat it costs when the Pond beside it dislikes it", ()
     NOW,
   )!;
   expect(makes?.resource).toBe(ResourcesIds.Labor);
-  expect(figures.find(({ resource }) => resource === ResourcesIds.Wheat)!.perSecond).toBeLessThan(0);
+  expect(figures.map(({ resource }) => resource)).toEqual([ResourcesIds.Labor]);
   expect(ghost.helped).toEqual([]);
 });
 
@@ -78,6 +62,14 @@ it("tells a standing place its strength now", () => {
   const { store, realm } = realmBoard(2);
   stand(store, 11, 10, BuildingType.Tavern);
   stand(store, 12, 10, BuildingType.ResourceLabor);
-  const { strengthBps } = readStanding(store, realm, { col: 11, row: 10, category: BuildingType.Tavern }, NOW);
-  expect(strengthBps).toBe(700);
+  const { strengthBps } = readStanding(store, realm, { col: 11, row: 10, category: BuildingType.Tavern });
+  expect(strengthBps).toBe(2000);
+});
+
+it("shows both Ponds as a share of base output even after Fields research", () => {
+  const { store, realm } = realmBoard(2);
+  stand(store, 11, 10, BuildingType.Pond);
+  stand(store, 13, 10, BuildingType.Pond);
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 1)] as never);
+  expect(readStanding(store, realm, { col: 12, row: 10, category: BuildingType.ResourceWheat }).placesShare).toBe(0.4);
 });

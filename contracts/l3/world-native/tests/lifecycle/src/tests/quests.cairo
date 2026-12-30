@@ -479,7 +479,7 @@ fn found(d: Deployment, game_id: u32) -> ResourceKey {
 }
 
 fn upgrade(d: Deployment, home: ResourceKey, level: u8) {
-    world_test_support::tests::building_commands::build_labor_stores(d, home, FIXTURE_START);
+    world_test_support::tests::building_commands::build_stables(d, home, FIXTURE_START);
     let costs = interact_with_state(d.games, || crate::logic::upgrades::recipe(level).costs);
     for cost in costs {
         fund(d, home, *cost.resource_type, *cost.amount);
