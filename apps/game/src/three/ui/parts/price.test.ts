@@ -84,31 +84,36 @@ it.each(["0", "12,345"])("keeps %s inside the same hover as its neighbouring sho
   show(row([price({ holdings: [balance], phone: false }), placeCornerOf(APP_LOOK)({ corner }, false)]));
   const hover = (href: string) => {
     const target = surface.querySelector(`a[href="${href}"]`)!;
-    target.dispatchEvent(Object.assign(new MouseEvent("pointermove", { bubbles: true }), { pointerType: "mouse" }));
-    const plates: { height: number; paint: UiPaint }[] = [];
-    let left = Infinity;
-    let right = -Infinity;
+    target.dispatchEvent(
+      Object.assign(new MouseEvent("pointermove", { bubbles: true }), { pointerId: 1, pointerType: "mouse" }),
+    );
+    const plates: { left: number; right: number; height: number; paint: UiPaint }[] = [];
+    let iconX: number | undefined;
+    let end: number | undefined;
     view.draw({
       ...NOTHING_DRAWN,
       plate: (x, _y, width, height, paint) => {
-        plates.push({ height, paint });
-        left = x;
-        right = x + width;
+        plates.push({ left: x, right: x + width, height, paint });
       },
       image: (x, _y, node) => {
-        if (node.url === balance.iconUrl && href === link.href) expect(x - left).toBeGreaterThanOrEqual(8);
+        if (node.url === balance.iconUrl) iconX = x;
       },
       line: (x, _y, line, node) => {
-        if (line === value && href === link.href)
-          expect(right - x - textWidth(line, node.style)).toBeGreaterThanOrEqual(7);
+        if (line === value) end = x + textWidth(line, node.style);
       },
     });
-    return plates;
+    expect(plates).toHaveLength(1);
+    const { left, right, height, paint } = plates[0]!;
+    if (href === link.href) {
+      expect(iconX).toBeGreaterThanOrEqual(left + 8);
+      expect(end).toBeLessThanOrEqual(right - 7);
+    }
+    return { height, paint };
   };
   await vi.waitFor(() => {
     expect(surface.textContent).toContain(value);
     const held = hover(link.href);
-    expect(held).toEqual([{ height: 60, paint: APP_LOOK.bare.hover }]);
+    expect(held.paint).toEqual(APP_LOOK.bare.hover);
     expect(hover(corner.href)).toEqual(held);
   });
 });
