@@ -226,7 +226,7 @@ const PRESEASON_WORDS = {
 /** The day-done card: "Day 12 done · Realm kept · Day 13 is open", and its one verb. */
 const DAY_DONE = "complete";
 const DAY_DONE_WORDS = {
-  beginDay: (day: number) => `Begin ${DAY} ${formatExact(day)}`,
+  beginDay: (day: number) => `Start ${DAY} ${formatExact(day)}`,
   upgradedTo: (level: string) => `upgraded to ${level}`,
   finishedQuest: "finished the quest",
   armiesGone: (armies: number, troops: number) =>
@@ -315,7 +315,7 @@ const COSMETICS_WORDS = {
   locked: LOCKED,
   castle: "Castle",
   states: {
-    worn: "Worn",
+    worn: "Equipped",
     owned: "Owned",
     season: "Season",
     event: "Event",
@@ -327,7 +327,7 @@ const COSMETICS_WORDS = {
 } as const;
 const KNIGHTS = sharedWords.frontierTroopNames.Knight;
 const GIFT_ARCHER_NAME = "Gilded Bone";
-const WITH_FIRST_PAYMENT = "with your first payment";
+const WITH_FIRST_PAYMENT = "with first purchase";
 const ARMY_SKIN_WORDS = {
   knights: {
     1: "Sunforged Brass",
@@ -336,8 +336,8 @@ const ARMY_SKIN_WORDS = {
     4: "Astral Compass",
   } as const satisfies Record<AspectId, string>,
   archer: GIFT_ARCHER_NAME,
-  wornBy: (troops: string) => `Worn by your ${troops}`,
-  wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
+  wornBy: (troops: string) => `Equipped on your ${troops}`,
+  wornWhenPlaying: (aspect: string) => `Used when playing ${aspect}`,
   withTheSeal: (count: number) => `The ${sharedWords.ancientSeal.one} opens all ${formatExact(count)}`,
   withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
   army: "Army",
@@ -348,13 +348,13 @@ const ARMY_SKIN_WORDS = {
   sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
   sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your ${FACTION.one}`,
 } as const;
-const MAP_VIEW = "Map view";
+const MAP_VIEW = "Map";
 const WORLD = "World";
 const REALM_CARD_WORDS = {
   nextRank: "Next rank",
   needs: "Needs",
-  stores: "Stores",
-  bag: "Bag",
+  stores: "Resources",
+  bag: "Items",
   lordsReading: "loading wallet…",
   lordsUnread: "could not load wallet",
   noAnswer: "Failed",
@@ -385,7 +385,7 @@ const FULL = "Full";
 const STORAGE = "Storage";
 const storeAdds = (amount: number) => `${formatShort(amount, { signed: true })} ${STORAGE.toLowerCase()}`;
 /** On a payout's Full mark: the storage took what it had room for. */
-const REST_DID_NOT_FIT = "Full: extra waits on cart";
+const REST_DID_NOT_FIT = "Storage full: extra waits on donkeys";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
 const MAX_ARMY_SIZE = "Max army size";
 /** What a castle level gives, on its card: the one wording for each (owner, 26 October). */
@@ -408,18 +408,18 @@ const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `No daily limit · ${formatPercent(nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT / 100)} less each repeat on the same army today · resets each day · above the ${DEEP}`,
+    detail: `No daily limit · ${formatPercent(nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT / 100)} less per repeat on the same army · resets daily · not usable in the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
     short: "Reroll",
-    detail: "Swaps one offered Oath",
+    detail: "Rerolls 1 Oath choice",
   },
   FillRelics: {
     name: "Fill Relics",
     short: "Fill Relics",
     wanted: "Relics",
-    detail: `Tier I in every empty slot · above the ${DEEP}`,
+    detail: `Adds Tier I relics to empty slots · not usable in the ${DEEP}`,
   },
   Sword: {
     name: "Sword",
@@ -472,11 +472,11 @@ const SEAL_CODE_WORDS = {
     own_invite_code: "That is your own invite code.",
     referrer_held: "You already joined through a friend's invite.",
     account_too_old: `An invite code only works in an account's first ${INVITE_CODE_DAYS} days.`,
-    already_playing: `An invite code only works before you beat a ${VEIL_BOSS}.`,
+    already_playing: `An invite code only works before you defeat a ${VEIL_BOSS}.`,
   } satisfies Record<SealCodeRefusal, string>,
   joinedInvite: (friend: string | null) =>
-    `You joined through ${friend === null ? "a friend" : friend}'s invite. Beat your first ${VEIL_BOSS} and you both get ${FRIEND_REWARD}.`,
-  welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
+    `You joined through ${friend === null ? "a friend" : friend}'s invite. Defeat your first ${VEIL_BOSS} and you both get ${FRIEND_REWARD}.`,
+  welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} applied: it arrives in your season game.`,
 } as const;
 
 const OATH_WAITING = "Oath ready: choose which army takes it";
@@ -515,7 +515,7 @@ const SUPPLY_POST = {
   title: "Outpost",
   chip: "Outpost",
   open: "Outpost open",
-  rule: "Beating the boss opens an Outpost: reinforce armies beside it until day end",
+  rule: "Defeating the boss opens an Outpost: reinforce armies beside it until day end",
   drawsFrom: "Draws from Realm stock",
   endsIn: (seconds: number | undefined) => `Ends in ${dayLength(seconds)}`,
   inRange: "Armies in range",
@@ -569,21 +569,21 @@ const ACHIEVEMENTS = {
   } satisfies Record<AchievementName, string>,
   lines: {
     CROWN: "Reach City, Kingdom, and Empire",
-    BUILDER: "Buildings standing at one time",
-    SCHOLAR: "Learn research levels",
-    GARDENER: `${nativeAchievementConstants.GARDEN_PLACE_KINDS} kinds of place helping a building`,
-    KEEPER: "Free different pet kinds from the Mist",
-    SHEPHERD: "Complete pet families of three",
+    BUILDER: "Buildings built at once",
+    SCHOLAR: "Upgrade research levels",
+    GARDENER: `${nativeAchievementConstants.GARDEN_PLACE_KINDS} different kinds of support building boosting 1 building`,
+    KEEPER: "Free different pets from the Mist",
+    SHEPHERD: "Complete 3-pet families",
     ANGLER: "Catch different kinds of fish",
-    FIGHTER: `Beat guards on the ${layerName(0)}`,
+    FIGHTER: `Defeat guards on the ${layerName(0)}`,
     OATHKEEPER: `Swear Oaths at shrines or ${sharedWords.beastNames.wraith}`,
     WELL_FINDER: "Use wells on the map",
-    TACTICIAN: "Beat foes half your size, low losses",
-    EXPLORER: "Reveal tiles in the Dark",
-    CHAMPION: "Largest guard beaten (in troops)",
-    SLAYER: `Beat ${sharedWords.structureNames[StructureType.VeilBoss].other}`,
-    CONQUEROR: `Beat ${sharedWords.structureNames[StructureType.VeilBoss].other} at ${formatExact(nativeRingConstants.VEIL_BOSS_POINTS_LIMIT)} points`,
-    SEEKER: `Beat stragglers in the ${layerName(2)}`,
+    TACTICIAN: "Defeat enemies half your size, low losses",
+    EXPLORER: "Explore tiles in the Dark",
+    CHAMPION: "Largest guard defeated (in troops)",
+    SLAYER: `Defeat ${sharedWords.structureNames[StructureType.VeilBoss].other}`,
+    CONQUEROR: `Defeat ${sharedWords.structureNames[StructureType.VeilBoss].other} at ${formatExact(nativeRingConstants.VEIL_BOSS_POINTS_LIMIT)} points`,
+    SEEKER: `Defeat stragglers in the ${layerName(2)}`,
     RELIC_MASTER: "Use relics of Tier II or higher",
     BREAKER: `Kill troops on the ${sharedWords.structureNames[StructureType.DeepShadow].one}`,
     ARCHIVIST: "Earn Progress on Archives",
@@ -591,7 +591,7 @@ const ACHIEVEMENTS = {
     MINER: "Earn on Essence cores and mines",
     ALLY: `Guard a ${layerName(3)} site with other Realms`,
     RAIDER: `Take ${layerName(3)} sites from rival ${FACTION.other}`,
-    DUELIST: "Beat armies of different rival Realms",
+    DUELIST: "Defeat armies of different rival Realms",
     WARLORD: `Kill rival troops in the ${layerName(3)}`,
   } satisfies Record<AchievementName, string>,
 } as const;
@@ -603,7 +603,7 @@ const PRIZES = {
     winnersBonus: "Winners' bonus",
   } satisfies Record<PrizePoolName, string>,
   joins: {
-    glory: `Beat a ${sharedWords.structureNames[StructureType.VeilBoss].one} to join`,
+    glory: `Defeat a ${sharedWords.structureNames[StructureType.VeilBoss].one} to join`,
     progress: `Guard an Archive in the ${layerName(3)} to join`,
     winnersBonus: `For the winning ${FACTION.one}, shared by Progress.`,
   } satisfies Record<PrizePoolName, string>,
@@ -612,14 +612,14 @@ const PRIZES = {
   paid: "Paid when the season ends",
 } as const;
 const CART = {
-  title: "Cart at the gate",
-  moves: "Moves in when there is room",
+  title: "Donkeys at the gate",
+  moves: "They unload when storage has space",
   lost: (left: string) => `Lost when the day ends (${left})`,
 } as const;
 const SECONDS_A_MINUTE = 60;
 const VEIL_BOSS_WORDS = {
   now: "Now",
-  most: "At most",
+  most: "Max",
   power: "Power",
   powerOf: {
     Hydra: (n) => `Venom ${formatExact(n)}`,
@@ -631,17 +631,17 @@ const VEIL_BOSS_WORDS = {
   } satisfies Record<VeilBossKind, (strength: number) => string>,
   wins: {
     Hydra: (n, tickSeconds) =>
-      `Beat it: until the day ends, foes you hit lose ${formatExact((n * SECONDS_A_MINUTE) / tickSeconds)} troops a minute.`,
+      `Defeat it: enemies you hit lose ${formatExact((n * SECONDS_A_MINUTE) / tickSeconds)} troops a minute until day end.`,
     Wyvern: (n) =>
-      `Beat it: until the day ends, hits in a row on one foe add ${ofAHundred(n)} damage (up to ${formatExact(nativeRingConstants.INFERNO_STEPS)}).`,
-    Ammit: (n) => `Beat it: until the day ends, a shield of ${ofAHundred(n)} of your troops takes losses first.`,
-    Kappa: (n) => `Beat it: until the day ends, each hit takes ${formatExact(n)} stamina from a rival army.`,
-    Kitsune: (n) => `Beat it: until the day ends, foes you hit deal ${ofAHundred(n)} less damage.`,
-    Basilisk: (n) => `Beat it: until the day ends, a hit that kills ${ofAHundred(n)} of a foe kills it all.`,
+      `Defeat it: hits in a row on 1 enemy add ${ofAHundred(n)} damage (up to ${formatExact(nativeRingConstants.INFERNO_STEPS)}) until day end.`,
+    Ammit: (n) => `Defeat it: a shield of ${ofAHundred(n)} of your troops takes losses first until day end.`,
+    Kappa: (n) => `Defeat it: each hit takes ${formatExact(n)} stamina from a rival army until day end.`,
+    Kitsune: (n) => `Defeat it: enemies you hit deal ${ofAHundred(n)} less damage until day end.`,
+    Basilisk: (n) => `Defeat it: a hit that kills ${ofAHundred(n)} of an enemy kills it all until day end.`,
   } satisfies Record<VeilBossKind, (strength: number, tickSeconds: number) => string>,
   against: "The boss uses this power against you while it lives.",
   grows: (troops: number, inTheFirstRing: number) =>
-    `Beating ${layerName(1)} beasts adds 1 point per ${formatExact(troops)} troops (${formatExact(inTheFirstRing)} in ring 1).`,
+    `Defeating ${layerName(1)} beasts adds 1 point per ${formatExact(troops)} troops (${formatExact(inTheFirstRing)} in ring 1).`,
   outpost: "Its tile becomes your Outpost until the day ends.",
 } as const;
 const SEASON_CLIMB = {
@@ -697,8 +697,8 @@ const SETTINGS_WORDS = {
   account: "Account",
   signInLine: "Your games, name and wallet",
   nameLine: "Name and portrait",
-  alertsLine: "What this device tells you",
-  devicesLine: "Browsers that can play as you",
+  alertsLine: "Notifications on this device",
+  devicesLine: "Signed-in browsers",
   noDevice: "None yet",
   deviceInUse: "In use",
   deviceAdded: "A browser is added when you enter a game with it.",
@@ -761,7 +761,7 @@ const places = {
   fill: (pets: number) => `Add ${formatCount(pets, { one: "pet", other: "pets" })}`,
   housing: "Adding…",
   notHoused: "Could not add pet.",
-  freePets: "Beat beasts on the map to free pets",
+  freePets: "Defeat beasts on the map to free pets",
   pets: ({ taken, rooms }: { taken: number; rooms: number }) => `Pets: ${taken} of ${rooms}`,
   fish: ({ taken, rooms }: { taken: number; rooms: number }) => `Fish: ${taken} of ${rooms}`,
   allBuildings: "Buildings",
@@ -817,9 +817,9 @@ const SITE_USE_WORDS = {
 };
 const SPIRE = "Spire";
 const SPIRE_LOOK_WORDS = {
-  look: "Look",
-  lookAt: (layer: string) => `Look at the ${layer}`,
-  lookBelow: (layer: string) => `Look below the ${layer}`,
+  look: "View",
+  lookAt: (layer: string) => `View the ${layer}`,
+  lookBelow: (layer: string) => `View below the ${layer}`,
 } as const;
 const SITE_CLEARED_WORDS = {
   reward: "Clear reward",
@@ -926,13 +926,13 @@ const ATTACK_REFUSAL_WORDS = {
 
 const BOON_BAR = "Boon bar";
 const DEEP_WORDS = {
-  siteAdvice: `Hold a ${DEEP} site or withdraw in time.`,
+  siteAdvice: `${DEEP} poison drains troops here every tick. Hold a site or withdraw in time.`,
   title: DEEP,
   gate: "Gate",
   fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
   landing: (aspect: string) => `${aspect} lands at its own spot in the ${DEEP}, which moves each day.`,
   settling: `The ${DEEP} is settling for today. Orders open when it is ready`,
-  wayDownClosed: `Beat the ${structureName(StructureType.DeepShadow)} to open the ${DEEP} for your ${FACTION.one} until day end.`,
+  wayDownClosed: `Defeat the ${structureName(StructureType.DeepShadow)} to open the ${DEEP} for your ${FACTION.one} until day end.`,
   wayDownOpen: `Open for your ${FACTION.one} until day end.`,
   spireSettling: `The ${DEEP} is settling for today. Each try to enter helps it open.`,
   siteSettling: "Settling",
@@ -1216,7 +1216,7 @@ const OPENING_WORDS = {
     "season0-welcome": (rules: OpeningRules) =>
       `Welcome back. Four ${FACTION.other} race in the ${DEEP}. The ${sharedWords.aspectOf(ownAspectLabel(rules.ownAspect))} leads you.`,
     oath: () => `Swear an Oath found at shrines or ${sharedWords.beastNames.wraith}. It lasts until the day ends.`,
-    "day-end": () => "Today's map, armies, and cart go when the day ends.",
+    "day-end": () => "Today's map, armies, and donkeys go when the day ends.",
     spire: spireLine,
     quest: (rules: OpeningRules) =>
       `Each day brings one quest. Finish it for Labor, Essence, and +${formatExact(rules.questRenownPercent)}% Renown.`,
@@ -1229,7 +1229,7 @@ const OPENING_WORDS = {
     "well-lore": () => "Well lore is learned. Uncovered wells appear on the map.",
     "shrine-lore": () => "Shrine lore is learned. Uncovered shrines appear on the map.",
     city: (rules: OpeningRules) =>
-      `Scouts reveal mist for ${formatAmount(rules.scoutExploreStamina)} stamina instead of ${formatAmount(rules.exploreStamina)}.`,
+      `Scouts explore mist for ${formatAmount(rules.scoutExploreStamina)} stamina instead of ${formatAmount(rules.exploreStamina)}.`,
     barracks: (rules: OpeningRules) => `It raises ${formatRate(rules.knightsPerSecond)} Knights.`,
     deploy: (rules: OpeningRules) =>
       `${formatExact(rules.troopsAtHome)} Knights wait at home. Send an army onto the ${layerName(0)}.`,
@@ -1247,7 +1247,7 @@ const OPENING_WORDS = {
     },
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
     "day-end": "Your Realm, research, and Glory stay.",
-    spire: "Beat the boss for its power.",
+    spire: "Defeat the boss for its power.",
     quest: {
       phone: throughDoors([LESSON_DOORS.day], (day) => `Tap ${day} at the top to see today's quest.`),
       desktop: throughDoors([LESSON_DOORS.quest], (quest) => `Press ${quest} at the top to see today's quest.`),
@@ -1276,7 +1276,7 @@ const OPENING_WORDS = {
     },
     "well-lore": "Find a well, move beside it, press Use.",
     "shrine-lore": "Find a shrine, move beside it, press Use.",
-    city: "Train scouts for cheaper mist reveals.",
+    city: "Train scouts for cheaper mist explores.",
     barracks: "Pick the lit plot to build.",
     deploy: PRESS_DEPLOY,
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
@@ -1323,7 +1323,7 @@ const OPENING_WORDS = {
       },
     },
     shop: { title: "Shop opened", line: `Refill stamina or get the ${sharedWords.ancientSeal.one} anytime.` },
-    spire: { title: `${VEIL_BOSS} beaten`, line: "Its power is yours until the day ends." },
+    spire: { title: `${VEIL_BOSS} defeated`, line: "Its power is yours until the day ends." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
   },
   inSheet: {
@@ -1446,7 +1446,7 @@ const DEEP_CAPTURE_WORDS = {
   sentence: (line: string) => ` ${line}.`,
 };
 /** A field army about to be raised, before it has a number (the Military window's Deploy). */
-const NEW_ARMY = "The new army";
+const NEW_ARMY = "New army";
 
 /** Raise an army from troops at home; with none, the realm's Barracks trains them. */
 const DEPLOY = "Deploy";
@@ -1493,7 +1493,7 @@ export interface TroopTraits {
   damageCut: "archer" | "scout" | null;
   scout: boolean;
 }
-const scoutRevealLine = (figures: TroopFigures) => `${formatExact(figures.scoutReveal)} stamina reveal`;
+const scoutRevealLine = (figures: TroopFigures) => `${formatExact(figures.scoutReveal)} stamina explore`;
 const damageCutOf = (cut: Exclude<TroopTraits["damageCut"], null>, figures: TroopFigures) =>
   cut === "archer" ? figures.archerCut : figures.scoutCut;
 const reducedDamageLine = (cut: Exclude<TroopTraits["damageCut"], null>, figures: TroopFigures) =>
@@ -1518,7 +1518,7 @@ const ARMY_INSPECT_WORDS = {
     ally: "Ally",
     enemy: "Enemy",
   },
-  openOathSlot: "Free Oath slot",
+  openOathSlot: "Empty Oath slot",
 } as const;
 
 const UNIT_DETAILS_WORDS = {
@@ -1538,7 +1538,7 @@ const UNIT_DETAILS_WORDS = {
   strikeRule: STRIKE_RULE_WORDS,
   rows: {
     damage: "Damage",
-    revealStamina: "Reveal stamina",
+    revealStamina: "Explore stamina",
     attackStamina: "Attack stamina",
     trainedAt: "Trained at",
     strength: "Strength",
@@ -1591,7 +1591,7 @@ const TRANSFER_TROOPS = {
   waiting: "Loading army details…",
   merge: "Send all",
   mergeQuestion: (count: number, army: string) => `Send all ${formatExact(count)} to ${army}?`,
-  ends: "Not passed on",
+  ends: "Not transferred",
   oaths: (names: string) => `Oaths: ${names}`,
   stamina: (level: number) => `Stamina level ${formatExact(level)}`,
   oathReady: "Oath ready on this army: swear it before troops join.",
@@ -1618,7 +1618,7 @@ const REINFORCE = {
   verb: "Reinforce",
   verbAmount: (amount: string) => `Reinforce +${amount}`,
   title: (army: string) => `Reinforce ${army}`,
-  stockReady: (amount: string) => `From Realm stock · ${amount} ready`,
+  stockReady: (amount: string) => `Realm stock · ${amount} available`,
   sending: "Reinforcing…",
   failed: "Could not reinforce army.",
 } as const;
@@ -1645,7 +1645,7 @@ const ORDER_REFUSAL_WORDS = {
 } as const;
 
 /** A day's count of tiles explored, on its total. */
-const REVEALS = "Reveals";
+const REVEALS = "Explores";
 /** How deep a realm went beyond the spire, I to III. */
 
 /** The player on any list. */
@@ -1705,7 +1705,7 @@ const DAY_SHARE_WORDS = {
   /** The day's best moment, its card's headline: a chest, a clear by its site's name, or the land revealed. */
   best: {
     clear: (site: string) => `${site} cleared`,
-    reveals: (count: string) => `${count} tiles revealed`,
+    reveals: (count: string) => `${count} tiles explored`,
   },
   /** Under a clear's headline: the guard the fight that won it beat. */
   guardBeaten: (troops: string) => `Defeated ${troops} troops`,
@@ -1718,7 +1718,7 @@ const YOUR_FRIENDS = "Your friends";
 const REFERRALS_WORDS = {
   invite: "Invite friends",
   yourCode: "Your code",
-  reward: `You both get ${FRIEND_REWARD} when your friend beats their first ${VEIL_BOSS}.`,
+  reward: `You both get ${FRIEND_REWARD} when your friend defeats their first ${VEIL_BOSS}.`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: `Friends who open your link pick their own ${FACTION.one}.`,
   friends: YOUR_FRIENDS,
@@ -1728,10 +1728,10 @@ const REFERRALS_WORDS = {
   unnamed: "A friend",
   states: {
     joined: "Joined",
-    reached: `Beat a ${VEIL_BOSS}`,
+    reached: `Defeated a ${VEIL_BOSS}`,
     paid: "Paid",
   } satisfies Record<InvitedFriendState, string>,
-  leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who beats their first ${VEIL_BOSS} (no limit).`,
+  leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who defeats their first ${VEIL_BOSS} (no limit).`,
 } as const;
 
 /** A shared link's landing: who shared which day, and the way into Frontier. */
@@ -1746,8 +1746,8 @@ const SHARED_LINK_WORDS = {
   allies: `Members of one ${FACTION.one} never fight each other.`,
   friend: sharerName,
   gift: FRIEND_REWARD,
-  rewardWhen: `When you beat your first ${VEIL_BOSS}`,
-  reward: `Beat your first ${VEIL_BOSS} and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
+  rewardWhen: `When you defeat your first ${VEIL_BOSS}`,
+  reward: `Defeat your first ${VEIL_BOSS} and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
 const SEASON_ENDINGS = { lifted: "The mist lifted" } as const;
@@ -1800,7 +1800,7 @@ const SHOP_WORDS = {
   closesWithBoon: "Closes when the Boon ends.",
   milestonePacks: "Milestone packs",
   itemDoes: {
-    StaminaRefill: "Gives one army stamina back",
+    StaminaRefill: "Refills 1 army's stamina",
     OathReroll: SHOP_ITEM_WORDS.OathReroll.detail,
     FillRelics: "Fills an army's empty relic slots",
     Sword: SHOP_ITEM_WORDS.Sword.detail,
@@ -1814,11 +1814,11 @@ const SHOP_WORDS = {
     City: opensAt(RealmLevels.City),
     Kingdom: opensAt(RealmLevels.Kingdom),
     Empire: opensAt(RealmLevels.Empire),
-    Boss: `Beat a ${VEIL_BOSS}`,
+    Boss: `Defeat a ${VEIL_BOSS}`,
     Boon: "Opens with a Boon",
   } satisfies Record<Exclude<PackForSale, ShopPackId>, string>,
   firstPurchase: {
-    title: `Gift ${WITH_FIRST_PAYMENT}`,
+    title: `Free gift ${WITH_FIRST_PAYMENT}`,
     free: "Free",
     onItsWay: "Your gift is on its way.",
     line: `${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
@@ -1911,6 +1911,7 @@ const FRAGMENTS_PAGE_WORDS = {
     wallet: LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_NAMES[family]).join(" & "),
   },
   connectWalletHeading: "Connect a wallet",
+  payWithHeading: "How to pay",
   chooseWallet: "Choose wallet",
   stripeHeading: "Pay with card, Apple Pay, or Google Pay",
   stripeLoading: "Loading card checkout…",
@@ -1931,7 +1932,7 @@ const FRAGMENTS_PAGE_WORDS = {
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",
   goBack: "Go back",
-  sealCardTitle: `The ${sharedWords.ancientSeal.one}`,
+  sealCardTitle: sharedWords.ancientSeal.one,
   closedLine: `${sharedWords.fragments.other} purchases and spends are closed right now. You can still use a ${sharedWords.ancientSeal.one} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
   pack: (fragments: number) => formatCount(fragments, sharedWords.fragments),
@@ -1990,7 +1991,7 @@ const INVALID_REALM_NUMBER = "Enter a Realm number from 1–8,000.";
 const CREATE_YOUR_REALM = "Create your Realm";
 const HOME_STEP_WORDS = {
   gameName: (gameId: number) => `Game ${gameId}`,
-  settleAnother: "Settle another realm",
+  settleAnother: "Create another Realm",
   title: CREATE_YOUR_REALM,
   found: CREATE_YOUR_REALM,
   founding: "Creating your Realm…",
@@ -2052,17 +2053,17 @@ const FOOTER_WORDS = {
   credits: "Credits and licences",
   short: { terms: "Terms", privacy: "Privacy", credits: "Credits" },
   learn: "Learn",
-  talk: "Talk to us",
-  behind: "Behind the game",
+  talk: "Community",
+  behind: "Project",
   guide: { word: "How to play", line: "Every rule of the game" },
   places: {
     "brand-discord": "Help, players, bug reports",
     "brand-telegram": "The group chat",
     "brand-x": "News and announcements",
-    "brand-coingecko": "The prizes' token: today's price",
-    "brand-github": "The code our games are made of",
+    "brand-coingecko": "LORDS token price",
+    "brand-github": "Open-source game code",
   },
-  home: "Our home page",
+  home: "Official website",
 } as const;
 
 /** Play: what is under way now, and each mode's next and finished games behind its switch. */
@@ -2137,12 +2138,12 @@ const SIGN_IN_WORDS = {
 const GIFT_WORDS = {
   one: "A gift for you",
   several: "Gifts for you",
-  friendReached: (friend: string | null) => `${friend ?? REFERRALS_WORDS.unnamed} beat their first ${VEIL_BOSS}`,
+  friendReached: (friend: string | null) => `${friend ?? REFERRALS_WORDS.unnamed} defeated their first ${VEIL_BOSS}`,
   friendsReached: (friends: number) =>
-    `${formatCount(friends, { one: "friend", other: "friends" })} beat their first ${VEIL_BOSS}`,
-  inviteeReached: `You beat your first ${VEIL_BOSS}`,
+    `${formatCount(friends, { one: "friend", other: "friends" })} defeated their first ${VEIL_BOSS}`,
+  inviteeReached: `You defeated your first ${VEIL_BOSS}`,
   sharedWithInviter: (inviter: string | null) =>
-    `You beat your first ${VEIL_BOSS}: +${FRIEND_REWARD} for you and ${inviter ?? "your friend"}.`,
+    `You defeated your first ${VEIL_BOSS}: +${FRIEND_REWARD} for you and ${inviter ?? "your friend"}.`,
   starknetWallet: "For connecting a Starknet wallet",
 } as const;
 
@@ -2248,7 +2249,7 @@ const DOORWAY_WORDS = {
 const SEASON_WORDS = {
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   boardEmpty: "No Realm yet. Create your Realm to join.",
-  notOnBoard: "Not on the board yet",
+  notOnBoard: "Not ranked yet",
   pastSeasons: "Past seasons",
   playtest: "Playtest",
   allPlayers: "All",
@@ -2259,10 +2260,10 @@ const SEASON_WORDS = {
 } as const;
 
 const PURCHASES_WORDS = {
-  bought: "What you bought",
+  bought: "Purchase history",
   nothingBought: "Nothing bought yet.",
   refunded: "Refunded",
-  codeRedeemed: "Code redeemed",
+  codeRedeemed: "Code applied",
 } as const;
 
 const sendTitle = (symbol: string) => `Send ${symbol}`;
@@ -2271,7 +2272,7 @@ const HALL_WORDS = {
   title: "Great Hall",
   tabs: { achievements: "Achievements", you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
   tabsLabel: "Great Hall sections",
-  inTheRace: "in the race",
+  inTheRace: "Season rank",
   thisSeason: `Your ${REALM} this season`,
   theirSeason: `${REALM} this season`,
   online: "Online",
@@ -2346,7 +2347,7 @@ const STAYS_AFTER_DELETION = [
 const ACCOUNT_DELETION_WORDS = {
   title: "Delete account",
   page: "Delete your account",
-  intro: "Deleting your Realms account is permanent and happens at once. It cannot be undone.",
+  intro: "Deleting your Realms account is permanent and happens immediately. It cannot be undone.",
   goesTitle: "What is deleted",
   goes: [
     "Your sign-in: your email, every linked login and every signed-in device",
@@ -2366,7 +2367,7 @@ const ACCOUNT_DELETION_WORDS = {
   steps: [
     `Sign in at ${APP_HOST} and open Settings.`,
     "Choose Delete account, at the end of Settings, and read what is deleted and what stays.",
-    "Enter the code we email you. Your account is deleted at once.",
+    "Enter the code we email you. Your account is deleted immediately.",
   ],
   openSettings: "Open Settings",
   cannotSignIn: "Cannot sign in to your account? Ask us on Discord to delete it.",
@@ -2563,7 +2564,7 @@ const INBOX_WORDS = {
   onTheWay: "On its way",
   prizeWhy: (season: string) => `${season} prize`,
   prizeNeeds: "Needs a wallet",
-  prizeSends: "Sends on its own",
+  prizeSends: "Sends automatically",
   left: (time: string) => `${time} left`,
   bunkerWhy: "Link to get both",
   prizePaid: (season: string) => `${season} prize · ${SEASON_REWARD_WORDS.paidChip}`,
@@ -2962,15 +2963,15 @@ const PICK_EFFECT_WORDS = {
   damageTakenGuarding: "damage taken guarding",
   siteRewardsUnderLoss: (loss: string) => `site rewards if <${loss} lost`,
   siteRewards: "cleared site rewards",
-  revealTileStamina: `reveal ${STAMINA}`,
+  revealTileStamina: `explore ${STAMINA}`,
   twinsDamage: "adjacent army's attack",
   furyRefundPercent: `attack ${STAMINA} back on kill`,
   furyRefund: `${STAMINA} back on kill`,
   wellRefill: `${WELL} ${STAMINA} refill`,
   detectionHero: (count: string) => `${count} empty`,
-  detectionUnit: "reveals guarantee a find",
+  detectionUnit: "explores guarantee a find",
   skillDamage: (below: string) => `damage below ${below} ${STAMINA}`,
-  revealRewards: "tile reveal rewards",
+  revealRewards: "explore rewards",
   titansMax: (from: string, to: string) => `max ${STAMINA} (${figureStep(from, to)})`,
   titansMaxGain: `max ${STAMINA}`,
   deepPoison: `${DEEP} poison drain`,
@@ -2985,9 +2986,9 @@ const OATH_RULE_WORDS = {
   perfection: (more: string, loss: string) =>
     `When this army clears a site and loses less than ${loss} of its troops in the last fight, the site pays ${more} more. It counts only for sites that pay out, not for ${DEEP} sites.`,
   rage: (more: string) =>
-    `When this army clears a site, the site pays ${more} more. It does not change reveals or ${DEEP} sites.`,
+    `When this army clears a site, the site pays ${more} more. It does not change explores or ${DEEP} sites.`,
   fox: (less: string) =>
-    `Revealing a new tile costs this army ${less} less ${STAMINA}. Moving over tiles already revealed costs the same.`,
+    `Exploring a new tile costs this army ${less} less ${STAMINA}. Moving over tiles already explored costs the same.`,
   twins: (share: string) =>
     `Only when this army attacks: your largest army on the 6 tiles around it, deployed today, adds ${share} of the damage it would deal alone. Structures and other players' armies, allies too, do not count. That army loses no troops and spends no ${STAMINA}. One helper per attack, and the defender strikes back as if the helper were not there.`,
   fury: (back: string) =>
@@ -2995,11 +2996,11 @@ const OATH_RULE_WORDS = {
   reflection: (oathRefill: string, baseRefill: string) =>
     `A ${WELL} fills this army's ${STAMINA} by ${oathRefill} of its maximum, not ${baseRefill}. It never goes past the maximum.`,
   detection: (count: string) =>
-    `After ${count} empty reveals in a row, this army's next reveal always finds something.`,
+    `After ${count} empty explores in a row, this army's next explore always finds something.`,
   skill: (below: string, more: string) =>
     `When this army attacks and has less than ${below} ${STAMINA} left after paying for the attack, it deals ${more} more damage. It does not help when defending.`,
   brilliance: (more: string) =>
-    `What this army earns from revealing new tiles is ${more} more. Site rewards and the ${DEEP} do not change.`,
+    `What this army earns from exploring new tiles is ${more} more. Site rewards and the ${DEEP} do not change.`,
   protection: (less: string) =>
     `This army takes ${less} less damage only while it guards a ${DEEP} site as a garrison. An army in the field gets nothing from it.`,
   power: (more: string, twins: string) =>
@@ -3307,7 +3308,7 @@ const TOP_BAR_WORDS = {
   gameSpent: "Game spent",
   gameFinished: "Game finished",
   gameEnded: "This game has ended",
-  seeResults: "See the results",
+  seeResults: "View results",
   resultsSoon: "The results open in a few seconds.",
   selectStructureFirst: "Select a structure first",
   account: "Account",

@@ -480,7 +480,7 @@ export const STEP_SETS = {
             PLAYABLE_WAIT_MS,
           );
           const realmHud = browser.read(`(() => ({
-            stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
+            stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="${wordAt("realmCard.stores")}"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             hasArmies: Boolean(document.querySelector('[role="navigation"][aria-label="${wordAt("armies")}"]')),

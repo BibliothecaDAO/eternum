@@ -121,7 +121,7 @@ const ResourceRings = ({
   if (readings.length === 0)
     return <p className="text-hud-body text-hud-muted">{words.structurePanel.noResourcesYet}</p>;
   return (
-    <ul aria-label="Resources" className="grid grid-cols-5 justify-items-center gap-y-5 pb-2 pt-2">
+    <ul aria-label={words.realmCard.stores} className="grid grid-cols-5 justify-items-center gap-y-5 pb-2 pt-2">
       {readings.map((reading) => (
         <li key={reading.resourceId} aria-label={describeResource(reading)}>
           <ProductionStatusBadge

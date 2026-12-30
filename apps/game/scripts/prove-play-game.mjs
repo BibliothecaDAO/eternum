@@ -4,8 +4,6 @@
  * the evidence). Each step leaves screenshots and a record of what the page showed, the address it reached, and the
  * page's errors:
  *
- * - `--until-end`: the map stays open until the game ends; **Game finished** → **See the results** must reach the
- *   game's own Results page.
  * - `--ended` (and after `--until-end`), at desktop and phone: an ended game's doorway **Results** and its map
  *   address's **Results** must each reach the game's own Results page.
  * - `--at-rest`, at desktop and phone: the map and the realm view as they open, nothing pressed, each with a screenshot
@@ -26,11 +24,13 @@ import { LIVE_SAMPLE, sampleTotals } from "./live-sample.mjs";
 import { pathOf, runProof } from "./prove-run.mjs";
 import { waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { proveTask } from "./game-task-proof.mjs";
+import { wordAt } from "./words-table.mjs";
 export { spiralPoints } from "./game-task-proof.mjs";
 
 const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
 const MAP_READY = `document.documentElement.dataset.bootState === "app-ready" && document.querySelector("canvas") !== null`;
 const ENDED_LINE = "This game has ended.";
+const SEE_RESULTS = wordAt("topBar.seeResults");
 const READY_TIMEOUT_MS = 60_000;
 const STEP_TIMEOUT_MS = 20_000;
 const RESULTS_SHOWN = `location.pathname.startsWith("/results/") && document.querySelector("html[data-place='season'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))") !== null`;
@@ -137,13 +137,13 @@ const proveGameFinished = async (b, base, addresses, layout, untilMs, out) => {
   record.endedAt = new Date().toISOString();
   record.screenshots.push(shot(b, out, `finished-2-${layout}-ended.png`));
   if (b.evaluate(`${buttonNamed("Game finished")} !== undefined`)) pressButton(b, "Game finished");
-  if (!(await waitForText(b, "See the results"))) return { ...record, problem: "no way to the results" };
+  if (!(await waitForText(b, SEE_RESULTS))) return { ...record, problem: "no way to the results" };
   record.screenshots.push(shot(b, out, `finished-3-${layout}-sheet.png`));
-  pressButton(b, "See the results");
+  pressButton(b, SEE_RESULTS);
   await waitFor(b, RESULTS_SHOWN, STEP_TIMEOUT_MS);
   record.led = pathOf(b.run("get", "url").split("\n").pop().trim());
   record.screenshots.push(shot(b, out, `finished-4-${layout}-results.png`));
-  if (record.led !== addresses.results) return { ...record, problem: "See the results led elsewhere" };
+  if (record.led !== addresses.results) return { ...record, problem: `${SEE_RESULTS} led elsewhere` };
   return record;
 };
 
