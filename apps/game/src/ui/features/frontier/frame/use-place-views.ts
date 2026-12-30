@@ -42,7 +42,7 @@ const useEntries = ({
   const places = useHudPlaces({ researchReady, feedUnread, chatUnread, chatOpen: surface === "chat" });
   const opens = (key: HudSurface) => () => openSurface(surface === key ? null : key);
   const tiles = places.flatMap(({ key, label, count, countLabel = label }): MenuTile[] =>
-    key === "chat"
+    key === "chat" || key === "feed"
       ? []
       : [
           {
@@ -65,13 +65,23 @@ const useEntries = ({
     badge: remind ? { count: formatAmount(1), label: words.alertSettings.reminder } : undefined,
     press: opens("settings"),
   });
-  const chat = places.find(({ key }) => key === "chat")!;
+  const chat = places.find(({ key }) => key === "chat" || key === "feed")!;
   return { tiles, chat, opens };
 };
 
 export const usePlaceViews = (input: PlacesInput) => {
   const { tiles, chat, opens } = useEntries(input);
   const { surface, desktop, openSurface } = input;
+  const updates = (chat.count ?? 0) + input.feedUnread;
+  const chatView: PlaceView = {
+    key: "chat",
+    label: chat.label,
+    spoken: chat.ariaLabel,
+    current: false,
+    expanded: surface === "chat",
+    press: opens("chat"),
+    count: updates ? { value: formatAmount(updates), label: words.unreadUpdates(updates) } : undefined,
+  };
   const places: PlaceView[] = [];
   if (desktop) {
     for (const { key, label, badge, press } of tiles) {
@@ -87,29 +97,18 @@ export const usePlaceViews = (input: PlacesInput) => {
       });
     }
   } else {
-    const news = input.feedUnread + input.newSteps + (input.researchReady ? 1 : 0) + (input.remind ? 1 : 0);
-    places.push(
-      {
-        key: chat.key,
-        label: chat.label,
-        spoken: chat.ariaLabel,
-        current: false,
-        expanded: surface === "chat",
-        press: opens(chat.key),
-        count: chat.count === undefined ? undefined : { value: String(chat.count), label: chat.countLabel },
-      },
-      {
-        key: "menu",
-        label: words.menu,
-        spoken: words.menu,
-        current: false,
-        expanded: surface === "menu",
-        press: opens("menu"),
-        count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news) } : undefined,
-      },
-    );
+    const news = input.newSteps + (input.researchReady ? 1 : 0) + (input.remind ? 1 : 0);
+    places.push(chatView, {
+      key: "menu",
+      label: words.menu,
+      spoken: words.menu,
+      current: false,
+      expanded: surface === "menu",
+      press: opens("menu"),
+      count: news > 0 ? { value: formatAmount(news), label: words.unreadUpdates(news) } : undefined,
+    });
   }
   const menu = (look: HudLook, width: number, height: number) =>
     menuPage({ tiles, close: () => openSurface(null) }, look, { width, height });
-  return { places, menu };
+  return { places, menu, chat: chatView };
 };
