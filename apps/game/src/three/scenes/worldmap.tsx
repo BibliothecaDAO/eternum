@@ -2480,6 +2480,7 @@ export default class WorldmapScene extends WarpTravel {
       short: this.refusedNeedHeld(refusal),
       site: site ? siteUseFacts(this.game.store, site, army, getBlockTimestamp().currentDefaultTick) : undefined,
       byRealm: getLiveWorldmapEntityActions().selectedEntityId != null && this.selectedArmyId() === null,
+      merges: this.isFrontierHud() && this.getHexagonEntity(hexCoords).army !== undefined,
     });
   }
 

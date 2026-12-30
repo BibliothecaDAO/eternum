@@ -370,7 +370,7 @@
     }
   },
   "transfer": {
-    "label": "Transfer Troops",
+    "label": "Merge troops",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",

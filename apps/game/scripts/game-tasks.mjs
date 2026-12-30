@@ -316,7 +316,7 @@ export const GAME_TASKS = {
     presses: [
       { name: "the next army", key: "Tab" },
       // The tile's order line; "Transfer" alone is also the action strip's button.
-      { name: "its realm's tile, right-clicked", tile: wordAt("transferTroops.title"), button: "right" },
+      { name: "its realm's tile, right-clicked", tile: wordAt("troopTransfer.send"), button: "right" },
     ],
     // A full modal stands in the middle of the screen, wherever on the map it was opened from, and wholly on it.
     done: `(() => {
