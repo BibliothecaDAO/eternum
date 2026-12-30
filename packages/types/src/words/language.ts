@@ -61,6 +61,8 @@ function renderPhrase(key: string, values?: ParametersByName): string {
   });
 }
 
+export const originalMessage = (key: keyof typeof english): string => english[key];
+
 export const message = (key: keyof typeof english, values?: ParametersByName): string => renderPhrase(key, values);
 
 export function otherForms(key: Extract<keyof typeof english, `${string}.other`>, values?: ParametersByName) {

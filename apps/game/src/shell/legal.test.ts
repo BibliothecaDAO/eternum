@@ -1,9 +1,12 @@
+import { message } from "@bibliothecadao/types";
+import { chooseLanguage } from "@/language";
 import { expect, it } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { LEGAL_TEXTS, type LegalBlock, type LegalLine } from "./legal";
+import { SHELL_ROUTE_PATHS } from "./shell-routes";
 import type { LegalPage } from "./legal-pages";
 import { PREREGISTRATION, prizeText } from "./play/preregistration-prizes";
 
@@ -86,4 +89,26 @@ it("gives the pre-registration's prizes from its one table, and leaves no gap fo
   for (const { players, prizes } of nonEmpty(PREREGISTRATION.levels))
     expect(rules).toContain(`${words.preseason.level(players)}: ${prizes.map(prizeText).join(", ")}`);
   expect(rules).not.toMatch(/[[\]]|undefined/);
+});
+
+it("switches draw rules and their link while preserving the original legal documents", async () => {
+  const originals = () =>
+    [LEGAL_TEXTS.terms, LEGAL_TEXTS.privacy, LEGAL_TEXTS.credits].map((text) => JSON.stringify(text));
+  const before = originals();
+  const rules = textOf("preregistration-rules");
+  try {
+    await chooseLanguage("ja");
+    expect(originals()).toEqual(before);
+    expect(textOf("preregistration-rules")).not.toBe(rules);
+    expect(textOf("preregistration-rules")).toContain(message("prereg.eligibility.heading"));
+    expect(textOf("preregistration-rules")).toContain(words.preseason.earnedTickets);
+    expect(partsOf("preregistration-rules")).toContainEqual({
+      link: words.footer.terms,
+      href: SHELL_ROUTE_PATHS.terms,
+    });
+    expect(textOf("preregistration-rules")).not.toMatch(/[{}]|undefined/);
+  } finally {
+    await chooseLanguage("en");
+    localStorage.removeItem("eternum-language");
+  }
 });

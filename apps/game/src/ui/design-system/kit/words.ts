@@ -254,7 +254,12 @@ function makeWords() {
       ? formatCount(days, { one: message("kit.untilOpening.one"), ...otherForms("kit.untilOpening.other") })
       : formatDuration(seconds);
   };
+  const earnedTickets = formatCount(PREREGISTRATION_TICKETS.own, {
+    one: message("kit.PRESEASON.ticket.one"),
+    ...otherForms("kit.PRESEASON.ticket.other"),
+  });
   const PRESEASON_WORDS = {
+    earnedTickets,
     opensIn: (seconds: number) => message("kit.PRESEASON.opensIn", { seconds: untilOpening(seconds) }),
     seasonOpensIn: (season: number, seconds: number) =>
       message("kit.PRESEASON.seasonOpensIn", {
@@ -280,10 +285,7 @@ function makeWords() {
     ticket: message("kit.PRESEASON.ticket", {
       PREREGISTRATION_TICKETS_questsNeeded: PREREGISTRATION_TICKETS.questsNeeded,
       PREREGISTRATION_TICKETS_questDays: PREREGISTRATION_TICKETS.questDays,
-      value: formatCount(PREREGISTRATION_TICKETS.own, {
-        one: message("kit.PRESEASON.ticket.one"),
-        ...otherForms("kit.PRESEASON.ticket.other"),
-      }),
+      value: earnedTickets,
     }),
     friendTicket: message("kit.PRESEASON.friendTicket", {
       PREREGISTRATION_TICKETS_mostForFriends: PREREGISTRATION_TICKETS.mostForFriends,

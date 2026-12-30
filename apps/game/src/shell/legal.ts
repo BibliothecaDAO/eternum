@@ -1,3 +1,4 @@
+import { originalMessage } from "@bibliothecadao/types";
 import { APP_HOST, DOCS_ADDRESS } from "@/config/app-address";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLET_NAME_LIST } from "@/ui/modules/identity/starknet-wallets";
@@ -7,7 +8,7 @@ import { communityPlace } from "./community";
 import type { LegalPage } from "./legal-pages";
 import { ageOf } from "./play/ages";
 import { PREREGISTRATION } from "./play/preregistration-prizes";
-import { PREREGISTRATION_RULES } from "./play/preregistration-rules";
+import { preregistrationSections } from "./play/preregistration-rules";
 import { ACCOUNT_DELETION_PAGE, DELETE_ACCOUNT_PATH } from "./profile/settings-route";
 
 export type LegalLine = readonly (string | { bold: string } | { link: string; href: string })[];
@@ -404,9 +405,7 @@ const PRIVACY: readonly LegalSection[] = [
         line: [
           "You can delete your Realms account yourself, in Settings. ",
           {
-            get link() {
-              return words.accountDeletion.page;
-            },
+            link: originalMessage("kit.ACCOUNT_DELETION.page"),
             href: ACCOUNT_DELETION_PAGE,
           },
           " says what is deleted and what stays.",
@@ -558,30 +557,19 @@ const ACCOUNT_DELETION: readonly LegalSection[] = [
   },
 ];
 
-const PREREGISTRATION_SECTIONS: readonly LegalSection[] = PREREGISTRATION_RULES.map(({ title, line, list }) => ({
-  title,
-  blocks: [{ line }, ...(list ? [{ list }] : [])],
-}));
-
 export const LEGAL_TEXTS: Readonly<Record<LegalPage, LegalText>> = {
   terms: {
-    get title() {
-      return words.footer.terms;
-    },
+    title: originalMessage("kit.FOOTER.terms"),
     updated: "Nov 2026",
     sections: TERMS,
   },
   privacy: {
-    get title() {
-      return words.footer.privacy;
-    },
+    title: originalMessage("kit.FOOTER.privacy"),
     updated: "Dec 2026",
     sections: PRIVACY,
   },
   credits: {
-    get title() {
-      return words.footer.credits;
-    },
+    title: originalMessage("kit.FOOTER.credits"),
     updated: "Oct 2026",
     sections: CREDITS,
   },
@@ -597,6 +585,8 @@ export const LEGAL_TEXTS: Readonly<Record<LegalPage, LegalText>> = {
       return words.preseason.rulesTitle(PREREGISTRATION.season);
     },
     updated: "Dec 2026",
-    sections: PREREGISTRATION_SECTIONS,
+    get sections() {
+      return preregistrationSections();
+    },
   },
 };
