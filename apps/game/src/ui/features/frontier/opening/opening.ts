@@ -35,7 +35,6 @@ export interface OpeningContext {
   readonly hasRelic: boolean;
   readonly canFillRelics: boolean;
   readonly openedToday: boolean;
-  readonly openedQuest: boolean;
   readonly openedResearch: boolean;
   readonly openedSeason: boolean;
   readonly openedShop: boolean;

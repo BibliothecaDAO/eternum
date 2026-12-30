@@ -21,6 +21,8 @@ return to the army.
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
 
+Choose a troop in **Deploy**. Its hood and gear follow the army from the choice to the dock and army details.
+
 On every map layer the army slots show stamina, even when full. They leave the screen in the Realm. On a computer,
 select an army to open its panel. On a phone, tap the model or press the selected army again in the roster. **Delete**
 asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps
@@ -116,15 +118,17 @@ pill. `/lab/kit/hud/research` Frontier's Research tree on the Frontier preset's 
 and shows **Applies after reload** with **Reload** under them, in game as here; a game loads the address's
 `rendererMode`, else the build's WebGPU with its own WebGL2 fallback; Haptics only on a phone that vibrates, the keys
 only where there is a keyboard); `pnpm --dir apps/game prove:windows <base-url> <out-dir> settings` measures it against
-a 1080 px screen, its keys unfolded, with no Back among them; every window it draws must keep each tab strip inside its
-panel. `/lab/kit/windows/army-transfer` Blitz's Transfer Troops & Relics between an army out beside the lab realm and
-the realm (**Swap** for realm → army). `/lab/kit/windows/army-to-army` shows the receiving army’s relic load.
-`/lab/kit/area-d` the rings, players, tribes, Military picker and window body and Combat as the game draws them, on the
-deploy fixture's realm; capture them with `pnpm hud:capture <dir> <base-url> --page /lab/kit/area-d [surface ...]`.
-`/lab/kit/words` the words sheet: every voice, number, time, noun and name rule of the words module (the rules in
-`packages/types/src/words`, shared with core's story text; the client's phrases in `src/ui/design-system/kit/words.ts`)
-on sample inputs. `pnpm words:check` fails on any number, time or name written outside it where a player reads it, and
-on any string that breaks a voice rule; `node scripts/words/check.mjs` counts them by kind.
+a 1080 px screen, its keys unfolded, with no Back among them. On a fresh visit to
+`/lab/app/wallet-ready/window/settings`, the selected quality follows the renderer once ready. Reloading without a
+change leaves no reload prompt. In the window checks, every window it draws must keep each tab strip inside its panel.
+`/lab/kit/windows/army-transfer` Blitz's Transfer Troops & Relics between an army out beside the lab realm and the realm
+(**Swap** for realm → army). `/lab/kit/windows/army-to-army` shows the receiving army’s relic load. `/lab/kit/area-d`
+the rings, players, tribes, Military picker and window body and Combat as the game draws them, on the deploy fixture's
+realm; capture them with `pnpm hud:capture <dir> <base-url> --page /lab/kit/area-d [surface ...]`. `/lab/kit/words` the
+words sheet: every voice, number, time, noun and name rule of the words module (the rules in `packages/types/src/words`,
+shared with core's story text; the client's phrases in `src/ui/design-system/kit/words.ts`) on sample inputs.
+`pnpm words:check` fails on any number, time or name written outside it where a player reads it, and on any string that
+breaks a voice rule; `node scripts/words/check.mjs` counts them by kind.
 
 A Blitz game's players (`/lab/kit/standings?mode=blitz`) have one tab, Players, shown all the same: a player opens their
 card beside the list on a desktop and in its place on a phone, and the lit Players tab steps back to the list.
@@ -647,6 +651,9 @@ paintings (optional painting IDs export only those masters). `pnpm icons:measure
 comparison-atlas byte counts after the client build. `pnpm icons:review <new-dir> <baseline-evidence-dir>` makes contact
 sheets.
 
+From a Watch link, if the map stops loading for a minute, restore the connection and press **Try again**. The same match
+opens in spectator mode. Back returns to Home.
+
 Device-limit recovery: game entry on a ninth device says the account is on eight devices after a refused join and a
 chain-local device count, with a **Remove a device** link. The link opens `/profile#devices` in its own tab, on that
 same ninth device: **This device** reads "Not added yet" above the eight, each with **Remove**. Remove one, confirm,
@@ -853,9 +860,10 @@ green. Press Leave or Escape to return to the Realm. Set `FISHING_GAME` in `buil
 everyone.
 
 Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
-Meadow, then Clearing and a silhouette to find a missing pet. The Castle card and a freed pet's victory notice open the
-same Clearing before any Pasture stands. Return to the card or map, build a Pasture and press Fill best in its Meadow to
-move the strongest waiting pets into free rooms. Each tap uses the current joined Pastures.
+Meadow, then Clearing and a silhouette to find a missing pet. Press Clearing beside the Castle level headings or on a
+freed pet's victory notice to see the same collection before any Pasture stands. Return to the card or map, build a
+Pasture and press Fill best in its Meadow to move the strongest waiting pets into free rooms. Each tap uses the current
+joined Pastures.
 
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
@@ -1184,6 +1192,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   lit for the first line; once the realm has a Barracks, entering opens the map at the realm. The Deploy line follows as
   soon as the Barracks has trained its first troops. Lab: `/lab/game?scenario=settle` (Play founds a realm with none)
   and `/lab/game?scenario=from-home` (a realm with its Barracks, Play then Enter opens the map).
+- Today and the quest card pause the lesson until closed. In the Veil, the lesson names the boss and tells a weaker army
+  what it needs.
 - The first Deep line carries the offer **Alert me when a Deep site can be taken**; Turn on raises the notification
   level to Important and turns this device on.
 - **Season**: each Faction's place, height and worth in LORDS (shown only), every player's Glory on one board, and

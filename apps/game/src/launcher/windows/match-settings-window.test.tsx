@@ -1,3 +1,4 @@
+import { act } from "react";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -11,6 +12,8 @@ import { setTouchScreen } from "@/shell/frame/test-viewport";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
+import { BACKEND_LOOKS } from "@/three/backend-looks";
+import { settleGraphics } from "@/three/render-profile";
 import { SceneName } from "@/three/types/common";
 import { SceneShortcutManager } from "@/three/utils/shortcuts";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -136,7 +139,26 @@ it("lists each key under the view it works in, and folds away", async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+const webgl = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true };
+
+it("shows the renderer's choice when Settings opened first and only asks to reload for an unapplied change", async () => {
+  await openAtHome();
+  act(() => void settleGraphics(webgl));
+  await settled(() => expect(chosenQuality()).toBe(words.settings.qualities.balanced));
+  expect(page.text()).not.toContain(words.settings.appliesAfterReload);
+  await page.press(words.settings.qualities.high);
+  expect(page.text()).toContain(words.settings.appliesAfterReload);
+  await page.close();
+  await openAtHome();
+  expect(chosenQuality()).toBe(words.settings.qualities.high);
+  expect(page.text()).toContain(words.settings.appliesAfterReload);
+  act(() => void settleGraphics(webgl));
+  await settled(() => expect(page.text()).not.toContain(words.settings.appliesAfterReload));
+  expect(chosenQuality()).toBe(words.settings.qualities.high);
+});
+
 it("saves a quality at once, says it applies after a reload until undone, and reloads the page as it is", async () => {
+  settleGraphics(webgl);
   const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => {});
   await openInMatch();
   const before = chosenQuality()!;

@@ -15,6 +15,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { attacksToWin, configManager, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { RealmLevels, RESOURCE_PRECISION_BIGINT, TroopTier } from "@bibliothecadao/types";
+import { closeQuestDock, toggleQuestDock } from "../day/quest-dock";
 import { SITE } from "../sites/site-fixture";
 import { SPIRE_ARMY } from "../spire-fixture";
 import { useMarkMapLesson } from "./map-lesson";
@@ -31,6 +32,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
+  closeQuestDock();
   setBlockTimestampSource(null);
   useUIStore.getState().deselectEntity();
 });
@@ -62,6 +64,15 @@ const playLessons = ({ store, startsAt }: LabScenario, seen: readonly string[] =
   );
   return () => line;
 };
+
+it("resumes the same lesson after reading the quest", () => {
+  const line = playLessons(veilBossScenario());
+  expect(line()).toMatchObject({ moment: "spire", status: "showing" });
+  act(() => toggleQuestDock());
+  expect(line()).toBeNull();
+  act(() => closeQuestDock());
+  expect(line()).toMatchObject({ moment: "spire", status: "showing" });
+});
 
 const soldiers = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;
 

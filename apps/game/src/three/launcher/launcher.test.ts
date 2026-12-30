@@ -446,20 +446,15 @@ it("frees the places that go before it holds the match to the budget", async () 
   expect([shop, games].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 0]);
 });
 
-it("allows a card that unpacks to BC7 what that adds, and no more", async () => {
-  const onThisCardMb = LINE_MB + PHONE_GRAPHICS_BUDGET.bc7AddsMb;
-  const { games, leaveAMatchOf, launcher } = await phoneAfterAMatchOf(onThisCardMb, "low", true);
-  expect(games.disposed).not.toHaveBeenCalled();
-  leaveAMatchOf(onThisCardMb + 1);
-  expect(games.disposed).toHaveBeenCalledTimes(1);
-  launcher.pause();
-});
-
-it("holds only Low to the match's budget", async () => {
-  const { launcher, games, timesBuilt } = await phoneAfterAMatchOf(LINE_MB + 1, "balanced");
-  await launcher.goTo(games);
-  expect(timesBuilt()).toEqual([1, 1]);
-  launcher.pause();
+it.each(GRAPHICS_QUALITIES)("keeps Games only within the phone budget at %s", async (quality) => {
+  for (const bc7 of [false, true]) {
+    const limit = LINE_MB + (bc7 ? PHONE_GRAPHICS_BUDGET.bc7AddsMb : 0);
+    const { games, leaveAMatchOf, launcher } = await phoneAfterAMatchOf(limit, quality, bc7);
+    expect(games.disposed).not.toHaveBeenCalled();
+    leaveAMatchOf(limit + 1);
+    expect(games.disposed).toHaveBeenCalledTimes(1);
+    launcher.pause();
+  }
 });
 
 it("gives back a place never seen before the one just left", async () => {
