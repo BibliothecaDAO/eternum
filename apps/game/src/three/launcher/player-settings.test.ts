@@ -115,14 +115,22 @@ const MEADOW: LandSet = {
 
 const REST = { target: [0, 0, 0], distance: 12, tilt: 78, turn: 0, fov: 49 } as const;
 
-const serveGround = async (ground: "first-stones" | "home-phone" | "home-desktop") => {
-  const page = prepareTerrainPage(groundRequest(ground));
+type TestGround = "first-stones" | "home-phone" | "home-desktop";
+const groundFiles = new Map<TestGround, Map<string, ArrayBuffer>>();
+
+const packGround = async (ground: TestGround) => {
+  const page = prepareTerrainPage({ ...groundRequest(ground), subdivisions: 1 });
   const land = await packLand(page);
-  const served = new Map([
+  return new Map([
     [modelPath(landFile(ground)), land],
     [modelPath(inLowFolder(landFile(ground))), land],
     [modelPath(growthFile(ground)), await packGrowth(page)],
   ]);
+};
+
+const serveGround = async (ground: TestGround) => {
+  const served = groundFiles.get(ground) ?? (await packGround(ground));
+  groundFiles.set(ground, served);
   vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));
 };
 
