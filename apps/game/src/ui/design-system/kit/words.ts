@@ -198,7 +198,8 @@ function makeWords() {
     reading: dayLength(secondsLeft),
     readingFirst: true,
   });
-  const dayLeftCompact = (secondsLeft: number | undefined): string => dayLength(secondsLeft).split(" ")[0] ?? "";
+  const dayLeftCompact = (secondsLeft: number | undefined): string =>
+    formatDuration(secondsLeft, { days: false, compact: true });
   const tomorrowLasts = (seconds: number | undefined): ClockPhrase => ({
     words: message("kit.tomorrowLasts.words"),
     reading: dayLength(seconds),

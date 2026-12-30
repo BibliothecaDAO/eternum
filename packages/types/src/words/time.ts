@@ -20,7 +20,7 @@ onLanguageChange(() => {
  * 0m. Frontier passes `{ days: false }`: its days run 8 to 24 hours, so a count of 24-hour days would misread there, and
  * its durations stay in hours ("30h").
  */
-export const formatDuration = (seconds: number | undefined, { days = true } = {}): string => {
+export const formatDuration = (seconds: number | undefined, { days = true, compact = false } = {}): string => {
   if (seconds === undefined) return sharedWords.unknown;
   const minutes = Math.max(0, Math.ceil(seconds / 60));
   const hours = Math.floor(minutes / 60);
@@ -29,12 +29,14 @@ export const formatDuration = (seconds: number | undefined, { days = true } = {}
     // Past a day the minutes go, rounded into the hour, as they are rounded into the minute below.
     const wholeHours = Math.ceil(minutes / 60);
     const left = wholeHours % 24;
-    return left === 0
-      ? formats.unit.days(wholeHours / 24)
+    return compact || left === 0
+      ? formats.unit.days(Math.floor(wholeHours / 24))
       : joinWords([formats.unit.days(Math.floor(wholeHours / 24)), formats.unit.hours(left)]);
   }
   if (hours === 0) return formats.unit.minutes(rest);
-  return rest === 0 ? formats.unit.hours(hours) : joinWords([formats.unit.hours(hours), formats.unit.minutes(rest)]);
+  return compact || rest === 0
+    ? formats.unit.hours(hours)
+    : joinWords([formats.unit.hours(hours), formats.unit.minutes(rest)]);
 };
 
 /**
@@ -44,8 +46,7 @@ export const formatDuration = (seconds: number | undefined, { days = true } = {}
  */
 export const formatShortDuration = (seconds: number): string => {
   const minutes = Math.max(0, Math.ceil(seconds / 60));
-  if (minutes < 60) return formats.unit.minutes(minutes);
-  if (minutes < 24 * 60) return formats.unit.hours(Math.floor(minutes / 60));
+  if (minutes < 24 * 60) return formatDuration(seconds, { compact: true });
   // Past a day the minutes go, rounded into the hour, as formatDuration rounds them.
   const days = Math.floor(Math.ceil(minutes / 60) / 24);
   if (days < 100) return formats.unit.days(days);

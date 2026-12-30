@@ -7,7 +7,7 @@ import identical from "./identical.json";
 import { languages, message, preferredLanguage, setLanguage, type Language } from "./language";
 import english from "./locales/en.json";
 import { sharedWords } from "./table";
-import { formatDate } from "./time";
+import { formatDate, formatDuration } from "./time";
 
 const locales = new URL("./locales/", import.meta.url);
 const read = (code: Language): Record<string, string> =>
@@ -71,6 +71,9 @@ it.each(languages)("updates names, amounts, input and calendar together in %s", 
   const date = new Date(2026, 0, 1, 12);
   expect(formatDate(date.getTime() / 1000, date.getTime() / 1000)).toBe(
     new Intl.DateTimeFormat(code === "en" ? "en-GB" : code, { month: "short", day: "numeric" }).format(date),
+  );
+  expect(formatDuration(30 * 3600 + 60, { days: false, compact: true })).toBe(
+    catalog["table.TIME.hours"].replace("{count}", "30"),
   );
   expect(formatExact(12345)).toBe(new Intl.NumberFormat(code).format(12345));
   expect(readTypedNumber(formatTypedNumber(12345.6))).toBe(12345.6);
