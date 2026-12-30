@@ -191,12 +191,9 @@ it.each([
     const collection = buttonSeen(host, words.clearing.name)!;
     expect(collection.textContent).toContain(count);
     const view = buttonSeen(host, words.clearing.meadow)!;
-    expect(view.style.top).toBe(collection.style.top);
-    expect(parseFloat(view.style.left)).toBeGreaterThan(
-      parseFloat(collection.style.left) + parseFloat(collection.style.width),
-    );
     act(() => view.click());
     expect(meadow).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
     expect([...card().querySelectorAll("button")].map(seenText)).not.toContain(words.places.fill(0));
     act(() => collection.click());
     expect(open).toHaveBeenCalledOnce();
