@@ -46,7 +46,8 @@ const EFFECT_ICON = 16;
 const CARD_SIDE = 4;
 const EFFECT_GAP = 4;
 const CARD_TOP = 14;
-const PRICE_ICON = 14;
+const REROLL_ICON = iconUrl("refresh");
+const PRICE_ICON = 16;
 const REROLL_HEIGHT = 34;
 const FADED = 0.45;
 
@@ -178,9 +179,8 @@ const rerollButton = (
     ? words.oathPick.rerollWithItem(name, rerollsHeld)
     : words.oathPick.rerollFor(name, REDRAW_PRICE);
   const { type, tone } = look;
-  const price = byItem
-    ? [image(iconUrl(shopItemMeaning("OathReroll")), PRICE_ICON)]
-    : [image(iconUrl("fragment"), PRICE_ICON), text(formatShort(REDRAW_COST), type.labelStrong, tone.ink)];
+  const currency = byItem ? shopItemMeaning("OathReroll") : "fragment";
+  const price = formatShort(byItem ? 1 : REDRAW_COST);
   const button = kitOf(look).panel({
     face: "quiet",
     height: REROLL_HEIGHT,
@@ -191,7 +191,7 @@ const rerollButton = (
     press: onReroll,
     disabled,
     body: [
-      row([text(words.oathPick.reroll, type.badge, tone.ink, { lines: 1 }), ...price], {
+      row([image(REROLL_ICON, 22), image(iconUrl(currency), PRICE_ICON), text(price, type.labelStrong, tone.ink)], {
         gap: 4,
         align: "center",
       }),
@@ -309,6 +309,7 @@ const oathQuestion = (asking: Asking, { pick, rerollsHeld }: OathPickView, look:
       title: words.oathPick.rerollQuestion(oathName(asking.id)),
       lines: [rerollsHeld > 0 ? words.oathPick.rerollPaysItem : words.oathPick.rerollPays(REDRAW_PRICE)],
       verb: words.oathPick.reroll,
+      verbIcon: REROLL_ICON,
       kind: "primary",
       busy: sending ? words.oathPick.reroll : undefined,
     });

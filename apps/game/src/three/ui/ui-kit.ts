@@ -363,6 +363,7 @@ export const kitOf = (look: UiLook) => {
       size = "regular",
       kind = "secondary",
       disabled = false,
+      busy,
       withWord = false,
       href,
     }: {
@@ -370,6 +371,7 @@ export const kitOf = (look: UiLook) => {
       size?: "small" | "regular";
       kind?: "primary" | "secondary" | "quiet" | "close";
       disabled?: boolean;
+      busy?: string;
       withWord?: boolean;
       href?: string;
     } = {},
@@ -377,15 +379,20 @@ export const kitOf = (look: UiLook) => {
     if (withWord) return wordPlate({ word: label, iconUrl, press, href });
     if (kind === "close") return closeButton(look, label, press);
     const disc = look.disc[kind === "primary" ? "add" : "button"];
-    return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
+    const iconSize = size === "small" ? sizes.small.iconSize : 24;
+    const mark = busy ? spinner(TONE.ink, iconSize) : icon(iconUrl, iconSize, disabled ? DISABLED_STRENGTH : 1);
+    const locked = disabled || busy !== undefined;
+    return row([mark], {
       width: sizes[size].height,
       height: sizes[size].height,
       leastPress: size === "small" ? FINGER_PRESS : undefined,
       align: "center",
       justify: "center",
       ...(kind === "quiet" ? washed(lit) : { paint: lit ? disc.chosen : disc.rest }),
-      ...(kind !== "quiet" && !lit && !disabled && { hover: disc.hover }),
-      element: disabled ? { tag: "button", label, attributes: { disabled: "" } } : { tag: "button", label, press },
+      ...(kind !== "quiet" && !lit && !locked && { hover: disc.hover }),
+      element: locked
+        ? { tag: "button", label, attributes: { disabled: "", ...(busy && { "aria-busy": "true" }) } }
+        : { tag: "button", label, press },
     });
   };
 
@@ -480,7 +487,7 @@ export const kitOf = (look: UiLook) => {
     turnSign,
     ...fieldsOf(look),
     ...windows,
-    confirm: confirmOf(look, button, windows.frame),
+    confirm: confirmOf(look, button, iconButton, windows.frame),
     messageCard: messageCardOf(look, button, windows.frame),
   };
 };
