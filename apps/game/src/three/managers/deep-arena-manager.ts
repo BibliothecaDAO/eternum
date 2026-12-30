@@ -34,7 +34,8 @@ export const DEEP_GATEWAY_HEIGHT = DEEP_GATE_HEIGHT + 0.25;
 export class DeepArenaManager {
   private readonly group = new Group();
   private readonly ringLines = createRingLines();
-  private gates?: Record<AspectId, Group>;
+  private readonly gates: Record<AspectId, Group>;
+  private warming?: Promise<void>;
   private readonly unsubscribeStore: () => void;
   private readonly unsubscribeOrigin: () => void;
   private destroyed = false;
@@ -49,6 +50,8 @@ export class DeepArenaManager {
   ) {
     this.group.name = "deep-arena";
     this.group.visible = false;
+    this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
+    this.group.add(...Object.values(this.gates));
     scene.add(this.group, this.ringLines);
     this.unsubscribeStore = store.subscribe((changes) => {
       if (
@@ -80,19 +83,21 @@ export class DeepArenaManager {
     disposeObjectTree(this.ringLines);
   }
 
-  private buildGates(): Record<AspectId, Group> {
-    const slots = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
-    this.group.add(...Object.values(slots));
+  get gatesReady(): Promise<void> | undefined {
+    return this.group.visible ? this.warming : undefined;
+  }
+
+  private buildGates(): Promise<void> {
     const gates = createDeepGates();
     const models = new Group().add(...gates.map(({ model }) => model));
-    void this.compilePipelines(models, this.scene)
+    return this.compilePipelines(models, this.scene)
       .then(() => {
         if (this.destroyed) {
           disposeObjectTree(models);
           return;
         }
         for (const { aspect, model } of gates) {
-          slots[aspect].add(model);
+          this.gates[aspect].add(model);
           paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
         }
       })
@@ -100,7 +105,6 @@ export class DeepArenaManager {
         disposeObjectTree(models);
         if (!this.destroyed) console.error("[DeepArenaManager] Failed to warm up gates", error);
       });
-    return slots;
   }
 
   private place(): void {
@@ -142,7 +146,7 @@ export class DeepArenaManager {
       ),
     });
     if (!this.group.visible) return;
-    this.gates ??= this.buildGates();
+    this.warming ??= this.buildGates();
     const own = viewerAspects(this.store, gameId, accountAddress() ?? null);
     this.ownAspects = own;
     for (const gate of gates) {

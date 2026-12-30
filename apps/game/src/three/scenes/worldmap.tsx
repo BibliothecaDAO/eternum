@@ -2635,7 +2635,7 @@ export default class WorldmapScene extends WarpTravel {
       };
       const arrival = { drawn, failed, ready: false };
       this.arrival = arrival;
-      void Promise.all([terrain, chunks]).then(() => {
+      void Promise.all([terrain, chunks, this.deepArenaManager.gatesReady]).then(() => {
         arrival.ready = true;
       }, failed);
     });

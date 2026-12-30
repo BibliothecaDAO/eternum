@@ -116,6 +116,7 @@ describe("the Deep arena", () => {
     const arena = scene.getObjectByName("deep-arena")!;
     expect(arena.visible).toBe(false);
     expect(compile).not.toHaveBeenCalled();
+    expect(manager.gatesReady).toBeUndefined();
     setWorldOrigin(origin);
     expect(arena.visible).toBe(true);
     const portalEdge = (aspect: number) => {
@@ -127,7 +128,9 @@ describe("the Deep arena", () => {
       return edge;
     };
     const gates = deepGateTiles(rules, dayOne, spacing);
-    await vi.waitFor(() => expect(nonEmpty(gates).every((gate) => portalEdge(gate.aspect))).toBe(true));
+    expect(manager.gatesReady).toBeDefined();
+    await manager.gatesReady;
+    expect(nonEmpty(gates).every((gate) => portalEdge(gate.aspect))).toBe(true);
     const lights = nonEmpty(gates).map(({ aspect }) => {
       const light = arena
         .getObjectByName(`deep-gateway-${aspect}`)!
