@@ -239,7 +239,7 @@ it("marks the rate a bane cuts and says the bane after the store, and leaves a s
 it.each([true, false])("keeps the selected store and its amount inside the highlighted row (phone %s)", (phone) => {
   const style = hudLook("frontier", phone);
   const facts = { ...FACTS, onStore: vi.fn(), openStore: "labor" as const };
-  const view = realmCardView(facts, style, new FigureRoll(() => true));
+  const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
   const card = realmCard(style, view, CARD_WIDTH, CARD_ROOM);
   const layout = new UiLayout(
     () => ({ first: 0, held: null }),
@@ -249,13 +249,13 @@ it.each([true, false])("keeps the selected store and its amount inside the highl
     box.node.kind === "box" && box.node.element?.attributes?.["data-store"] === facts.openStore
       ? [box]
       : box.children.flatMap(rows);
-  const [picked] = rows(layout.place(card, 0, 0, CARD_WIDTH, CARD_ROOM));
-  const contents = picked!.children[0]!.children;
+  const picked = rows(layout.place(card, 0, 0, CARD_WIDTH, CARD_ROOM))[0]!;
+  const contents = picked.children[0]!.children;
   const amount = contents.at(-1)!;
   expect(amount.lines).toEqual(["9.6K"]);
-  expect(contents[0]!.x - picked!.x).toBe(8);
-  expect(picked!.x + picked!.width - amount.x - amount.width).toBe(8);
-  expect(picked!.node.kind === "box" && picked!.node.paint?.rendered?.tile.state).toBe("chosen");
+  expect(contents[0]!.x - picked.x).toBe(8);
+  expect(picked.x + picked.width - amount.x - amount.width).toBe(8);
+  expect(picked.node.kind === "box" && picked.node.paint?.rendered?.tile.state).toBe("chosen");
 });
 
 it("leaves the picked store's rate to its lines below, and still speaks it", () => {
