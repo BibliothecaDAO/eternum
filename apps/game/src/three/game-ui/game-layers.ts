@@ -192,7 +192,7 @@ const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) 
       const scaled = scaledPainter(painter, layers.scale);
       if (!next?.comesWhole(scaled)) view.draw(scaled);
     },
-    takeStale: () => view.takeStale(),
+    takeStale: () => view.takeStale() || next !== null,
     advance: (seconds) => view.advance(seconds),
     fit: () => layers.fitSurface(surface),
   });
