@@ -190,7 +190,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
             if (id.includes("vite/preload-helper")) return "react-vendor";
             if (!id.includes("node_modules")) return undefined;
             if (/node_modules\/three\//.test(id)) return "three";
-            if (/node_modules\/(starknet|@cartridge|@starknet-react|@scure|@noble)\//.test(id)) return "blockchain";
+            if (/node_modules\/(starknet|@starknet-react|@scure|@noble)\//.test(id)) return "blockchain";
             if (
               /node_modules\/(react|react-dom|react-router|react-router-dom|@tanstack\/react-query|zustand|scheduler)\//.test(
                 id,

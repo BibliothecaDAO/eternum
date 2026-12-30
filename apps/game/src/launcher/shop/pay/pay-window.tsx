@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { useControllerWallet } from "@/hooks/context/controller-wallet";
 import { words } from "@/ui/design-system/kit/words";
 import { CardLayer } from "@/shell/shop/card-layer";
 import type { ShopGameRef } from "@/shell/shop/fragment-payment";
@@ -73,7 +74,17 @@ interface PayStepProps extends Omit<PayWindowProps, "game" | "onDone"> {
   game: ShopGameRef;
 }
 
-const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepProps) => {
+const PayStep = ({ checkout, order, game, questBonusPercent, payer: account }: PayStepProps) => {
+  const linked = account.sources.find(({ key }) => key === "payout");
+  const controller = useControllerWallet(linked?.address ?? null);
+  const payer =
+    controller === false
+      ? account
+      : {
+          ...account,
+          sources: account.sources.filter(({ key }) => key !== "payout"),
+          payer: account.payer === linked?.address ? (controller ? null : undefined) : account.payer,
+        };
   const { methods, paying, startPaying, askingPayment, recordPayment, close } = checkout;
   const isPack = typeof order !== "number" && order.kind === "pack";
   if (!paying && isPack)
@@ -97,7 +108,9 @@ const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepPro
       case "first":
         return waiting;
       case "choose":
-        return <WalletsWindow methods={methods} payer={payer} pick={startPaying} onClose={close} />;
+        return (
+          <WalletsWindow controller={controller} methods={methods} payer={payer} pick={startPaying} onClose={close} />
+        );
       case "stripe":
         return (
           methods?.stripe && (

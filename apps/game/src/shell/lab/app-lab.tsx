@@ -95,7 +95,7 @@ import {
 import { LabConnect, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
-import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
+import { answerWalletReads, LAB_CONTROLLER_CLASS, labWalletAnswers } from "./lab-wallet";
 import { LabMessage } from "./lab-messages";
 import { LabReading, LabWindow } from "./lab-window";
 import { seasonRealm } from "../season-pick";
@@ -396,7 +396,10 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
-  const restoreWallet = answerWalletReads(new URLSearchParams(window.location.search).has("recovering"));
+  const restoreWallet = answerWalletReads(
+    new URLSearchParams(window.location.search).has("recovering"),
+    screen === "wallet-migration" ? LAB_CONTROLLER_CLASS : undefined,
+  );
   return () => {
     restoreWallet();
     restoreBalances();
@@ -564,6 +567,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
   const held = labSeen.get(screen) ?? new Set<string>([...ACCOUNT_OPENING_MOMENTS, ...labSeenAchievements(screen)]);
+  if (screen === "wallet-migration" && !labSeen.has(screen)) held.delete("controller-migration");
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
   return { reached: [], seen: [...held] };

@@ -4,6 +4,7 @@ import { isEscapeStanding, isRecoveryStanding } from "@realms-world/identity/wal
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { Suspense, useState } from "react";
 
+import { useControllerWallet } from "@/hooks/context/controller-wallet";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
@@ -17,6 +18,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
+import { controllerNotice } from "./controller-migration";
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
 import { windowBanner, smallWindow } from "./small-window";
@@ -230,6 +232,7 @@ const LinkedWindow = ({
 }) => {
   const { wallet, failed, retry } = useDefaultWallet();
   const isRealms = isLinkedRealmsWallet(wallet, address);
+  const controller = useControllerWallet(isRealms ? null : address);
   const hasAnotherChoice = !isRealms || opensThirdPartySignIn();
   const title = isRealms ? words.wallet.realmsWallet : words.wallet.starknetWallet;
   const linkedRow = useWalletRow(address, title);
@@ -244,6 +247,8 @@ const LinkedWindow = ({
         failed && walletUnread(retry),
         ...linkedRow(),
         text(words.wallet.prizesGoHere, TYPE.body, TONE.muted),
+        controller && controllerNotice(),
+        controller && text(words.wallet.checkPrizes, TYPE.label, TONE.muted),
         ...(wallet && !isRealms ? realmsRow() : []),
         row(
           [

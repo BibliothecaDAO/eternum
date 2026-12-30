@@ -170,6 +170,7 @@ export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
 export const STANDING_PROMPTS = [
   "gift-reveal",
+  "controller-migration",
   "whats-new",
   "invite-popup",
   "starknet-bunker-ask",

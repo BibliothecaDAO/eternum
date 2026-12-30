@@ -9,6 +9,7 @@ vi.mock("@/hooks/context/starknet-provider", () => ({
   },
 }));
 import { identityClient } from "@/hooks/context/identity-session";
+import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { linkWalletHref } from "@/shell/profile/settings-route";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { settled } from "@/testing/launcher-page";
@@ -74,8 +75,13 @@ it("links a player's own Starknet wallet with its signature and the emailed code
   expect(onClose).toHaveBeenCalledOnce();
 });
 
-it("unlinks a wallet only with the emailed code, and names a wrong one", async () => {
-  await open({ linked: OWN });
+it("offers migration only to recognised accounts and leaves unlink under the player's control", async () => {
+  const visit = vi.spyOn(window, "open").mockReturnValue(null);
+  await open({ linked: OWN, classHash: LAB_CONTROLLER_CLASS });
+  await settled(() => expect(page.button(words.wallet.migrate)).toBeDefined());
+  expect(visit).not.toHaveBeenCalled();
+  await page.press(words.wallet.migrate);
+  expect(visit).toHaveBeenCalledWith("https://controller.realms.party/", "_blank", "noopener,noreferrer");
   const unlink = vi.spyOn(identityClient, "unlinkWallet").mockRejectedValueOnce(WRONG_CODE).mockResolvedValue();
   expect(page.title()).toBe(words.wallet.starknetWallet);
   expect(page.text()).toContain(shortAddress(OWN));

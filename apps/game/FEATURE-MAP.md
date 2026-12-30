@@ -262,10 +262,16 @@ right-click submenu opens beside its menu. `lint:guards` fails on a new Back lin
 - **Where prizes go** (`launcher/windows/prize-wallet-window.tsx`): with no wallet, one question and two answers.
   **Create Realms wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms wallet, a
   Ready 0.5 account with the Realms guardian; a sign-in older than ten minutes is asked for the emailed code first.
-  **Link Starknet wallet** lists the Starknet wallets of one table (Ready, Braavos, Bramble, Controller;
+  **Link Starknet wallet** lists the Starknet wallets of one table (Ready, Braavos, Bramble;
   `ui/modules/identity/starknet-wallets.ts`), each extension only where the browser has it, then asks for the emailed
   code; it is not offered in the iOS app. With a wallet, the window names it and unlinks it with the emailed code. What
-  needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked.
+  needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked. With a
+  linked Controller, Home shows **Switch from Controller** once. The payout window keeps the link to
+  [transfer tokens and NFTs](https://controller.realms.party/). Check pending prizes before changing the payout wallet.
+  Compare `/lab/app/wallet-migration` and `/lab/app/wallet-ready`, then open the payout window on each. The client and
+  sign-in service recognise the six
+  [account classes published by Cartridge](https://github.com/cartridge-gg/controller-rs/blob/7c55c3a08d1947d347f1b32262544528b64b6577/account_sdk/src/artifacts.rs#L46-L124).
+  New links to those classes are refused. Existing links stay until the player replaces or unlinks them.
 - **Messages** (`launcher/windows/message-card.ts`, the kit's `messageCard`): one card for each, a painting, a round
   sign, a title, its lines and one gold button; the cross puts it off. Season end, update ready, install steps, unknown
   address, What's new, invite, free Bunker skin, partner check, a gift and a redeemed code. Season end and update ready

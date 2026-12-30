@@ -68,8 +68,6 @@
     "@realms-world/chain": "workspace:*",
     "@realms-world/identity": "workspace:*",
     "@realms-world/value-ledger": "workspace:*",
-    "@cartridge/connector": "catalog:game",
-    "@cartridge/controller": "catalog:game",
     "@privy-io/react-auth": "3.52.1",
     "@solana-program/memo": "^0.16.0",
     "@solana/kit": "^8.6.0",

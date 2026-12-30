@@ -3,15 +3,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 
 const forbiddenScope = "@" + "cartridge" + "/";
-// The identity wallet picker offers Controller for the one SIWS signature (brief, Decisions taken,
-// 2026-08-26). These two packages are the only allowed members of the scope; everything else stays banned.
-const allowedIdentityConnectorPackages = [
-  forbiddenScope + "connector",
-  forbiddenScope + "controller",
-  // transitive dependencies of the connector
-  forbiddenScope + "controller-wasm",
-  forbiddenScope + "penpal",
-];
 const forbiddenHost = "cartridge" + ".gg";
 // AVNU is the one market source: no price is read from the old provider. Its name is split so this file passes its own
 // rule; permitted link references are removed before a file is scanned, so no file is exempt.
@@ -50,21 +41,15 @@ function lineNumberAt(contents, index) {
 function recordLiteralMatches(violations, path, contents, literal, rule) {
   let offset = contents.indexOf(literal);
   while (offset >= 0) {
-    if (!isAllowedIdentityConnectorReference(contents, offset, literal)) {
-      violations.push({ rule, path, line: lineNumberAt(contents, offset) });
-    }
+    violations.push({ rule, path, line: lineNumberAt(contents, offset) });
     offset = contents.indexOf(literal, offset + literal.length);
   }
-}
-
-function isAllowedIdentityConnectorReference(contents, offset, literal) {
-  if (literal !== forbiddenScope) return false;
-  return allowedIdentityConnectorPackages.some((pkg) => contents.startsWith(pkg, offset));
 }
 
 function isDependencyManifest(path) {
   return (
     path.endsWith("package.json") ||
+    path.endsWith("pnpm-workspace.yaml") ||
     path.endsWith("pnpm-lock.yaml") ||
     path.endsWith("package-lock.json") ||
     path.endsWith("yarn.lock") ||
@@ -74,15 +59,6 @@ function isDependencyManifest(path) {
 
 function isOutsideDocumentation(path) {
   return !path.startsWith("docs/");
-}
-
-function isIdentityConnectorPatch(path) {
-  // Allowed identity SDKs contain their own vendor URLs. A pnpm patch includes unchanged
-  // bundle text; that is dependency code, not a new first-party browser endpoint.
-  return (
-    path.endsWith(".patch") &&
-    allowedIdentityConnectorPackages.some((pkg) => path.startsWith(`patches/${pkg.replace("/", "__")}@`))
-  );
 }
 
 function withoutPriceProviderLinks(contents) {
@@ -129,10 +105,8 @@ function runChecks() {
     if (isDependencyManifest(path)) {
       recordLiteralMatches(violations, path, contents, forbiddenScope, "forbidden-dependency");
     }
-    if (isOutsideDocumentation(path) && !isIdentityConnectorPatch(path)) {
-      recordLiteralMatches(violations, path, contents, forbiddenHost, "forbidden-host");
-    }
     if (isOutsideDocumentation(path)) {
+      recordLiteralMatches(violations, path, contents, forbiddenHost, "forbidden-host");
       const rest = withoutPriceProviderLinks(contents);
       recordLiteralMatches(violations, path, rest, priceProviderNeedle(path), "forbidden-price-source");
     }

@@ -14,6 +14,7 @@ export * from "./season-thanks";
 export * from "./starknet-wallet-grant";
 export * from "./shares";
 export * from "./siws";
+export * from "./controller-wallet";
 export * from "./slow-tap";
 export * from "./types";
 export * from "./visit-report";

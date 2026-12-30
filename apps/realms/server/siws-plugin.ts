@@ -11,7 +11,7 @@ import {
 
 import { changeWallet, type SendWalletNotice } from "./wallet-changes";
 import { authorizeSiwsNonce, SiwsVerificationError } from "./siws-verification";
-import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
+import { ControllerLinkError, WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
 
 interface SiwsPluginOptions {
   chainId: import("@realms-world/identity").IdentityChainId;
@@ -85,6 +85,8 @@ export const siws = (options: SiwsPluginOptions) => {
           })) === 1,
       });
     } catch (error) {
+      if (error instanceof ControllerLinkError)
+        throw new APIError("BAD_REQUEST", { code: "WALLET_UNSUPPORTED", message: "WALLET_UNSUPPORTED" });
       if (error instanceof WalletNotDeployedError)
         throw new APIError("BAD_REQUEST", { code: "WALLET_NOT_DEPLOYED", message: "WALLET_NOT_DEPLOYED" });
       if (error instanceof SiwsVerificationError) throw unauthorized(error.message);

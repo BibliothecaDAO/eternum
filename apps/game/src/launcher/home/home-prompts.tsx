@@ -6,11 +6,13 @@ import { HOME_PROMPTS, type HomePrompt, useClearPlace, useIsStandingPromptOpen }
 
 import { useStandingPlace } from "../standing";
 import { useIsMatchInFront } from "../use-place-view";
+import { ControllerMigration } from "../windows/controller-migration";
 import { NewsPrompt } from "../windows/news-card";
 import { useIsWindowOpen } from "../windows/open-windows";
 import { InvitePopup } from "./invite-popup";
 
 const POPUPS: Record<HomePrompt, ComponentType> = {
+  "controller-migration": ControllerMigration,
   "whats-new": NewsPrompt,
   "invite-popup": InvitePopup,
   "starknet-bunker-ask": StarknetBunkerAskPopup,

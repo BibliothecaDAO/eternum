@@ -1,5 +1,6 @@
 import {
   IdentityRequestError,
+  isControllerClass,
   type SignInOptions,
   type SiwsTypedData,
   type WalletDeployment,
@@ -44,7 +45,8 @@ export const walletProofForAccount = async (
 
 const isUndeployed = async (provider: ProviderInterface, address: string) => {
   try {
-    await provider.getClassHashAt(address, "latest");
+    const hash = await provider.getClassHashAt(address, "latest");
+    if (isControllerClass(hash)) throw new IdentityRequestError(400, "WALLET_UNSUPPORTED");
     return false;
   } catch (error) {
     if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND")) return true;

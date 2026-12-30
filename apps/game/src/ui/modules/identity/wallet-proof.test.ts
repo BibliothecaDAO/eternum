@@ -26,7 +26,7 @@ const message = buildSiwsMessage({
 });
 it("keeps deployed wallet verification/signing on its ordinary account without deployment reads from the wallet", async () => {
   const f = fixture();
-  const proof = await walletProofForAccount(f.account, f.provider, "controller");
+  const proof = await walletProofForAccount(f.account, f.provider, "bramble");
   await proof.signTypedData(message);
   expect(f.standard).toHaveBeenCalledWith(message);
   expect(f.native).not.toHaveBeenCalled();
@@ -51,11 +51,11 @@ it("uses Braavos' normal typed-message signer with its deployment data", async (
   expect(f.standard).toHaveBeenCalledWith(message);
   expect(f.native).not.toHaveBeenCalled();
 });
-it("reports unsupported Controller deployment data and never invents an owner key", async () => {
+it("reports missing extension deployment data and never invents an owner key", async () => {
   const f = fixture();
   f.status.mockRejectedValue(missing());
   f.request.mockRejectedValue({ code: 63 });
-  await expect(walletProofForAccount(f.account, f.provider, "controller")).rejects.toBeInstanceOf(IdentityRequestError);
+  await expect(walletProofForAccount(f.account, f.provider, "bramble")).rejects.toBeInstanceOf(IdentityRequestError);
   expect(f.standard).not.toHaveBeenCalled();
 });
 it("does not guess absence when the mainnet RPC is unavailable", async () => {
@@ -76,4 +76,12 @@ it("reads Ready's documented camel-case payload without guessing omitted salt or
   });
   f.request.mockResolvedValue({ classHash: "0x123", constructorCalldata: ["0x2"] } as never);
   await expect(walletProofForAccount(f.account, f.provider, "argentX")).rejects.toBeInstanceOf(IdentityRequestError);
+});
+it("refuses a Controller class even through a listed extension before asking for a signature", async () => {
+  const f = fixture();
+  f.status.mockResolvedValue("0x024a9edbfa7082accfceabf6a92d7160086f346d622f28741bf1c651c412c9ab");
+  await expect(walletProofForAccount(f.account, f.provider, "bramble")).rejects.toMatchObject({
+    code: "WALLET_UNSUPPORTED",
+  });
+  expect(f.standard).not.toHaveBeenCalled();
 });

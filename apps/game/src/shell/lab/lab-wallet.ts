@@ -99,18 +99,21 @@ const escapeAnswer = (): string[] =>
     ? ["0x0", "0x0", "0x1", "0x0"]
     : [`0x${recoveryReadyAt.toString(16)}`, "0x2", "0x0", "0x1", "0x4", "0x1"];
 
-export const answerWalletReads = (waiting: boolean) => {
+export const LAB_CONTROLLER_CLASS = "0x0743c83c41ce99ad470aa308823f417b2141e02e04571f5c0004e743556e7faf";
+
+export const answerWalletReads = (waiting: boolean, classHash = "0x456") => {
   if (waiting) recoveryReadyAt ??= nowSeconds() + WEEK_SECONDS;
   const provider = l2Provider();
-  const { callContract, waitForTransaction } = provider;
+  const { callContract, waitForTransaction, getClassHashAt } = provider;
   const call = callContract.bind(provider);
   Object.assign(provider, {
     callContract: async (...[request, block]: Parameters<typeof call>) =>
       request.entrypoint === "get_escape_and_status" ? escapeAnswer() : call(request, block),
+    getClassHashAt: async () => classHash,
     waitForTransaction: async () => ({ isReverted: () => false }),
   });
   return () => {
     recoveryReadyAt = null;
-    Object.assign(provider, { callContract, waitForTransaction });
+    Object.assign(provider, { callContract, waitForTransaction, getClassHashAt });
   };
 };

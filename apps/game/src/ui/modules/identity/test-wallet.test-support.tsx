@@ -29,10 +29,6 @@ const chain = Object.assign(new RpcProvider({ nodeUrl: "https://identity-rpc.rea
   waitForTransaction: async () => ({ isReverted: () => false }),
 });
 
-/**
- * The wallet chunk's provider for a test that runs the real wallet rows and send: the two extension connectors, which
- * meet whatever `installWallet` put in the page. Ready by email and Controller are pages of their own and are left out.
- */
 export const StandInStarknetProvider = ({ children }: { children: ReactNode }) => {
   const [connectors] = useState(() => [ready(), braavos()]);
   return (
