@@ -1,6 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { appLook, titleRow, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { appLook, banner, button, frame, loadingRows, notice, panel, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -112,7 +112,7 @@ const counter = (
   const pad = COUNTER_PAD[phone ? "phone" : "desktop"];
   const { left, top, width, height } = counterBox(screen);
   const inside = width - pad[1] - pad[3];
-  const title = titleRow({
+  const title = banner({
     phone,
     title: words.app.shop,
     closing: { label: words.close, close: leave },

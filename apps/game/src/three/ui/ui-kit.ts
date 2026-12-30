@@ -520,7 +520,6 @@ export const {
   placeBar,
   tip,
   banner,
-  titleRow,
   frame,
   confirm,
   messageCard,
