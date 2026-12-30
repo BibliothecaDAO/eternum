@@ -106,6 +106,8 @@ const reinforce = (
   );
   const button = (label: string) =>
     [...host.querySelectorAll("button")].find((element) => element.textContent?.includes(label));
+  const wall = (slotName: string) =>
+    [...host.querySelectorAll("button *")].find((label) => label.textContent === slotName)?.closest("button");
   return {
     store,
     systemCalls,
@@ -116,8 +118,8 @@ const reinforce = (
         .map((element) => element.textContent),
     send: () => [...host.querySelectorAll("button")].at(-1)!,
     transfer: () => button(words.troopTransfer.troops),
-    wall: (slotName: string) => button(slotName)?.textContent,
-    choose: (slotName: string) => act(() => button(slotName)!.click()),
+    wall,
+    choose: (slotName: string) => act(() => wall(slotName)!.click()),
     sendMax: () => act(() => button("Max")!.click()),
     /** The troop count as it reads, after typing `text` into it as a player does. */
     typeCount: (text: string) => {
@@ -187,9 +189,12 @@ describe("reinforcing a structure from an adjacent army", () => {
         message("notice.thirdTarget"),
         message("notice.lastTarget"),
       ];
-      expect(fought.map((wall) => targets.filter((badge) => wall?.includes(badge)))).toEqual(
-        targets.map((badge) => [badge]),
-      );
+      expect(
+        fought.map(
+          (wall) =>
+            [...wall!.querySelectorAll("*")].find((label) => targets.includes(label.textContent ?? ""))?.textContent,
+        ),
+      ).toEqual(targets);
     } finally {
       view.unmount();
       await act(() => chooseLanguage("en"));
