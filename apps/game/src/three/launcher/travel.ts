@@ -30,7 +30,7 @@ const OPENING_MOVE = { from: 0.12, to: 1.82 } as const;
 const OPENING_WORDS = { from: 1.05, to: 1.45 } as const;
 const OPENS_FROM = 0.86;
 const GOING_IN_WORDS = { from: 0.35, to: 0.75 } as const;
-const LONGEST_FRAME = 0.05;
+const LONGEST_FRAME = 0.15;
 
 const NO_OFFSET: Offset = { distance: 1, turn: 0, tilt: 0 };
 const AT_REST: Arrival = { offset: NO_OFFSET, seconds: ARRIVING };

@@ -668,7 +668,7 @@ export class Launcher {
     this.fitCamera();
     this.screen.standPlace(true);
     this.stopLoop ??= runRaceLoop(
-      (seconds) => this.draw(seconds),
+      (step, elapsed) => this.draw(step, elapsed),
       (error) => this.stopAfter(error),
     );
     this.waitForShow.forEach((shown) => shown());
@@ -686,10 +686,10 @@ export class Launcher {
     console.error("launcher_place_failed", error);
   }
 
-  private draw(seconds: number): void {
+  private draw(seconds: number, elapsed: number): void {
     const { standing, screen, travel } = this;
     if (screen.isLost) return;
-    travel.advance(seconds);
+    travel.advance(elapsed);
     screen.interface.showTravel(travel.look);
     screen.interface.advance(seconds);
     if (travel.isCovered || !standing) this.drawCovered();
