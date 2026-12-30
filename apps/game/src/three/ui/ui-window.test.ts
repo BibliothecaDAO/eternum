@@ -166,6 +166,28 @@ it("closes only the question that stands over a window, then the window", () => 
   expect(open).toEqual([]);
 });
 
+it.each([true, false])("fits the place, title and touch dismissal in a single row (phone %s)", (phone) => {
+  const close = vi.fn();
+  const panel = frame({
+    title: "Camp",
+    lead: text("Hill", TYPE.labelStrong, INK),
+    phone,
+    closing: { label: "Leave", close },
+    width: 300,
+    maxHeight: 450,
+    body: [text("Supplies", TYPE.body, INK)],
+  });
+  const head = placeWindow(overPage({ ...PAGE, phone }, panel), PAGE).children[0]!;
+  expect(head.height).toBe(44);
+  view.show(() => panel);
+  expect(dialog("Camp")!.textContent).toContain("HillCamp");
+  expect(dialog("Camp")!.querySelector("h2")?.textContent).toBe("Camp");
+  const leave = buttonNamed("Leave");
+  expect(Boolean(leave)).toBe(phone);
+  leave?.click();
+  expect(close).toHaveBeenCalledTimes(phone ? 1 : 0);
+});
+
 it("closes on a drag down of its head by a finger, and not by a mouse", () => {
   openWindow("Oath");
   const head = dialog("Oath")!.querySelector("h2")!;

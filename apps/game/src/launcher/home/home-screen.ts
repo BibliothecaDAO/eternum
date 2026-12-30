@@ -81,21 +81,21 @@ const underTheHead = (facts: HomeFacts, { width, phone }: PlaceScreen): UiChildr
 };
 
 const atTheFoot = (facts: HomeFacts, screen: PlaceScreen) => {
-  const { doors, play, follow } = facts;
+  const { doors, play, follow, player, signIn } = facts;
   const { width, height, phone } = screen;
-  const chat = phone && doors?.chat.isOpen;
+  const chat = player && phone && doors?.chat.isOpen;
   const middle = doors && chat && { word: words.launcherVictory.home, press: () => follow(doors.chat.href) };
-  const primary = facts.signIn && doors ? { word: words.app.signIn, press: facts.signIn } : play;
-  const action = bigButton({ ...primary, width: phone ? Math.min(240, width - 148) : 292 }, screen);
+  const primary = player || !doors ? play : signIn && { word: words.app.signIn, press: signIn };
+  const action = primary && bigButton({ ...primary, width: phone ? Math.min(240, width - 148) : 292 }, screen);
   const about = doors && phone && placeShortcut(facts.about, follow, screen);
-  const talk = doors && !facts.signIn && phone && placeShortcut(doors.chat, follow, screen);
+  const talk = doors && player && phone && placeShortcut(doors.chat, follow, screen);
   const shown =
     doors && middle
       ? placeDoorsBar({ ...facts, doors }, { middle }, screen)
       : row([about, action, talk || (about && row([], { width: about.width }))], {
           gap: 12,
           align: "center",
-          element: { tag: "div", label: primary.word, attributes: { role: "navigation" } },
+          element: primary ? { tag: "div", label: primary.word, attributes: { role: "navigation" } } : undefined,
         });
   const inset = chat ? placeMeasures(phone).foot : FOOT_ALONE;
   return {

@@ -9,6 +9,7 @@ import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import type { PlaceFill } from "@bibliothecadao/eternum";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
+import { clearingButton, type ClearingEntry } from "./clearing-button";
 import { compareTable } from "../compare-table";
 import { formatBps } from "../build/place-gain";
 import { type PlaceTastes, tastesRow } from "../build/place-lines";
@@ -41,12 +42,17 @@ export interface CardFishing {
   choice?: readonly { fish?: CardFish; keep: () => void }[];
 }
 
+export interface PastureOrders {
+  clearing: ClearingEntry;
+  housing?: { pets: number; busy: boolean; house: () => void };
+}
+
 export interface BuildingOrders {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
   onResearch: () => void;
   fishing?: CardFishing;
-  housing?: { pets: number; busy: boolean; house: () => void };
+  pasture?: PastureOrders;
   removal: {
     asking: boolean;
     busy: boolean;
@@ -60,6 +66,7 @@ export interface BuildingOrders {
 export interface PlaceNow {
   strengthBps: number;
   fill?: PlaceFill;
+  waiting?: number;
   wantsPets?: boolean;
   meadow?: () => void;
   tastes: PlaceTastes;
@@ -139,7 +146,8 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   const upgrade = next && researchFoot(next, orders, look);
   const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
   if (orders.fishing) return fishingFoot(orders.fishing, removal, look);
-  if (!upgrade) return orders.housing ? housingFoot(orders.housing, removal, look) : { inline: removal };
+  if (orders.pasture) return pastureFoot(orders.pasture, removal, look);
+  if (!upgrade) return { inline: removal };
   const { note, actions } = upgrade;
   const doors = row([removal, column([], { grow: 1 }), ...actions], { gap: GAP, align: "center" });
   const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
@@ -211,15 +219,17 @@ const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: Hu
   };
 };
 
-const housingFoot = ({ pets, busy, house }: NonNullable<BuildingOrders["housing"]>, removal: UiBox, look: HudLook) => ({
-  note: row([removal]),
-  actions: [
-    kitOf(look).button(words.places.fill(pets), house, {
-      kind: "primary",
-      busy: busy ? words.places.housing : undefined,
-    }),
-  ],
-});
+const pastureFoot = ({ clearing, housing }: PastureOrders, removal: UiBox, look: HudLook): Foot => {
+  const actions = [clearingButton(clearing, look)];
+  if (housing)
+    actions.push(
+      kitOf(look).button(words.places.fill(housing.pets), housing.house, {
+        kind: "primary",
+        busy: housing.busy ? words.places.housing : undefined,
+      }),
+    );
+  return { note: row([removal]), actions };
+};
 
 const fitsInTwoLines = (note: UiBox, width: number): boolean =>
   heightWithin(note, width) <= 2 * heightWithin(note, Infinity);
@@ -254,7 +264,7 @@ const refundLine = (
   );
 
 const placeCard = (
-  { strengthBps, fill, wantsPets, tastes, meadow }: PlaceNow,
+  { strengthBps, fill, wantsPets, tastes, meadow, waiting }: PlaceNow,
   look: HudLook,
   removal?: UiBox,
 ): UiBox => {
@@ -275,10 +285,16 @@ const placeCard = (
         { gap: 6, align: "center", justify: "between" },
       ),
       fill &&
-        text(words.places[fill.of](fill), type.label, tone.ink, {
-          lines: 1,
-          element: { tag: "span", attributes: { "data-place-fill": "" } },
-        }),
+        row(
+          [
+            text(words.places[fill.of](fill), type.label, tone.ink, {
+              lines: 1,
+              element: { tag: "span", attributes: { "data-place-fill": "" } },
+            }),
+            waiting !== undefined && text(words.clearing.waiting(waiting), type.label, tone.muted),
+          ],
+          { justify: "between", gap: 6 },
+        ),
       wantsPets && text(words.places.freePets, type.label, tone.muted, { shrink: true }),
       row([column([tastesRow(tastes, look)], { grow: 1 }), removal], { align: "center", gap: 6 }),
       meadow && kitOf(look).button(words.clearing.meadow, meadow, { size: "small", iconUrl: iconUrl("pasture") }),

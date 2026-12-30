@@ -5,6 +5,7 @@ import {
   BuildingType,
   formatCharge,
   FISH,
+  PET_KINDS,
   FRONTIER_BUILDING_TYPES,
   rankName,
   RealmLevels,
@@ -154,6 +155,45 @@ it("shows the short price next to the disabled upgrade and keeps deletion availa
   expect(buttonSeen(host, words.buildingPanel.delete)!.disabled).toBe(false);
   expect(card().textContent).not.toContain(words.noProduction);
 });
+
+it.each([
+  { taken: 1, waiting: 0 },
+  { taken: 4, waiting: 3 },
+])(
+  "keeps the collection available with $taken housed and $waiting waiting when none can move",
+  ({ taken, waiting }) => {
+    const open = vi.fn();
+    const fill = { of: "pets" as const, taken, rooms: 4 };
+    const count = words.clearing.count(1, PET_KINDS.length);
+    act(() =>
+      root.render(
+        <Card
+          name={sharedWords.buildingNames[BuildingType.Pasture]}
+          icon="pasture"
+          standing={1}
+          makes={undefined}
+          node={undefined}
+          place={{ strengthBps: 1000, fill, waiting, tastes: { likes: [], dislikes: [] } }}
+          orders={{
+            sending: false,
+            fix: () => undefined,
+            onResearch: vi.fn(),
+            pasture: { clearing: { count, open } },
+            removal: { asking: false, busy: false, refund: undefined, ask: vi.fn(), keep: vi.fn(), remove: vi.fn() },
+          }}
+          onClose={vi.fn()}
+        />,
+      ),
+    );
+    expect(card().textContent).toContain(words.places.pets(fill));
+    expect(card().textContent).toContain(words.clearing.waiting(waiting));
+    const collection = buttonSeen(host, words.clearing.name)!;
+    expect(collection.textContent).toContain(count);
+    expect([...card().querySelectorAll("button")].map(seenText)).not.toContain(words.places.fill(0));
+    act(() => collection.click());
+    expect(open).toHaveBeenCalledOnce();
+  },
+);
 
 it("asks before it deletes, keeps the building on Cancel, and deletes on Delete", () => {
   const remove = vi.fn();

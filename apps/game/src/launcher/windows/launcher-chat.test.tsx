@@ -38,6 +38,15 @@ it("stands the closed chat once at the foot of a computer, and never on a phone,
   expect(strips(await stand(390))).toEqual([]);
 });
 
+it("offers the closed chat only after identity is known", async () => {
+  player = signInTestPlayer();
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
+  const page = await stand(1440);
+  expect(strips(page)).toHaveLength(0);
+  act(() => useIdentitySessionStore.setState({ status: "anonymous", error: null }));
+  await settled(() => expect(strips(page).map(({ textContent }) => textContent)).toEqual([words.chat.signInToChat]));
+});
+
 it("takes the closed chat away while the mist covers, and brings it back with the place", async () => {
   player = signInTestPlayer();
   const page = await stand(1440);

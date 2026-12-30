@@ -133,6 +133,10 @@ export class UiStage {
     }
   }
 
+  get needsPaint(): boolean {
+    return this.awaitingPaint.size !== 0;
+  }
+
   nextPaint(): Promise<void> {
     return new Promise((painted) => void this.awaitingPaint.add(painted));
   }

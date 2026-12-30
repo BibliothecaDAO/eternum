@@ -46,8 +46,8 @@ const ChatOverPlace = () => {
 const ChatAtLowerRight = () => {
   const open = useIsChatOpen();
   const isUnderTheMist = useStandingPlace(waitsForAPlace);
-  const isSignedIn = useIdentitySession().status === "signed-in";
-  const called = useChatKey(openChat, isSignedIn);
+  const { status } = useIdentitySession();
+  const called = useChatKey(openChat, status === "signed-in");
   const [room] = useAppChatRooms();
   const strip = useChatStrip({
     zoneId: room!.zoneId,
@@ -55,7 +55,7 @@ const ChatAtLowerRight = () => {
     isOpen: open,
     press: toggleChat,
   });
-  if (!open) return !isUnderTheMist && <ClosedChat strip={strip} />;
+  if (!open) return status !== "loading" && !isUnderTheMist && <ClosedChat strip={strip} />;
   return (
     <ChatStand.Provider value={{ place: "launcher", docked: true, called, strip }}>
       <DockedChat />

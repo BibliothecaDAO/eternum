@@ -31,6 +31,13 @@ interface BannerArt extends Pick<UiImage, "focus"> {
   painting?: Painting;
 }
 
+interface WindowTitle {
+  title: string;
+  phone?: boolean;
+  closing?: UiClosing;
+  width: number;
+}
+
 interface UiPage {
   width: number;
   height: number;
@@ -111,25 +118,18 @@ export const windowsOf = (look: UiLook) => {
   const { tone } = look;
   const { rim: RIM, corner: CORNER, inside: INSIDE } = look.skin.window;
 
-  const banner = ({
-    title,
-    eyebrow,
-    titleTint = tone.ink,
-    artUrl,
-    painting = "brooding-plains",
-    pictureUrl,
-    focus = [0.5, 0.5],
-    phone = "phone" in look && look.phone === true,
-    closing,
-    width,
-    height,
-  }: BannerArt & {
-    title: string;
-    phone?: boolean;
-    closing?: UiClosing;
-    width: number;
-    height: number;
-  }): UiBox => {
+  const banner = (options: WindowTitle & ((BannerArt & { height: number }) | { lead?: UiNode })): UiBox => {
+    const { title, phone = "phone" in look && look.phone === true, closing, width } = options;
+    if (!("artUrl" in options)) return titleRow({ ...options, phone });
+    const {
+      eyebrow,
+      titleTint = tone.ink,
+      artUrl,
+      painting = "brooding-plains",
+      pictureUrl,
+      focus = [0.5, 0.5],
+      height,
+    } = options;
     const shut = phone && closing;
     const edge = shut ? FINGER_PRESS : 0;
     const side = Math.min(height, Math.floor((width - edge) / 3));
@@ -168,8 +168,33 @@ export const windowsOf = (look: UiLook) => {
     );
   };
 
+  const titleRow = ({ title, lead, closing, phone, width }: WindowTitle & { lead?: UiNode }): UiBox =>
+    row(
+      [
+        lead,
+        text(title, look.windowTitle(width), tone.ink, {
+          grow: 1,
+          lines: 1,
+          shrink: true,
+          leastSize: LEAST_TITLE,
+          element: { tag: "h2" },
+        }),
+        phone && closing && closeButton(look, closing.label, closing.close),
+      ],
+      {
+        key: "head",
+        width,
+        height: FINGER_PRESS,
+        align: "center",
+        gap: 8,
+        pad: [0, 4, 0, INSIDE],
+        element: { tag: "div", dragDown: closing?.close },
+      },
+    );
+
   const frame = ({
     banner: art,
+    lead,
     title,
     label = title,
     phone = "phone" in look && look.phone === true,
@@ -184,7 +209,8 @@ export const windowsOf = (look: UiLook) => {
     reading = false,
     attributes,
   }: {
-    banner: BannerArt;
+    banner?: BannerArt;
+    lead?: UiNode;
     phone?: boolean;
     title: string;
     label?: string;
@@ -206,7 +232,7 @@ export const windowsOf = (look: UiLook) => {
     const height = Math.max(56, Math.min(phone ? 104 : 134, Math.floor(maxHeight / 3)));
     return column(
       [
-        banner({ ...art, title, closing, phone, width, height }),
+        banner({ title, closing, phone, width, ...(art ? { ...art, height } : { lead }) }),
         isGiven(over) && column(over, { width, gap: 8, pad: [top, INSIDE, reading ? PAPER.pad[0] : 0, INSIDE] }),
         isGiven(body) &&
           column(body, {

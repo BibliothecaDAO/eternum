@@ -14,9 +14,9 @@ army of any troop kind. When its army falls, is deleted or moves all its troops 
 keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.
 
 In Frontier, army labels show strength and stamina at every zoom. Zoom in to see the owner and troop icon. Hover on
-desktop or tap a model on a phone for details. Select an army to mark attack targets. Pick a rival to see the enemy
-owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or close it to
-return to the army.
+desktop for details. On a phone, tap your army to mark attack targets and tap it again for details. Pick a rival to see
+the enemy owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or
+close it to return to the army.
 
 `--steps lab-deep-army-battle` checks the drag and two exchanges. With an army beside the gate, **Enter the Veil**
 appears at the army with the warning that it cannot return.
@@ -24,7 +24,7 @@ appears at the army with the warning that it cannot return.
 Choose a troop in **Deploy**. Its hood and gear follow the army from the choice to the dock and army details.
 
 On every map layer the army slots show stamina, even when full. They leave the screen in the Realm. On a computer,
-select an army to open its panel. On a phone, tap the model or press the selected army again in the roster. **Delete**
+select an army to open its panel. On a phone, press the selected army again on the map or in the army roster. **Delete**
 asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps
 its Oaths, shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and right-click its adjacent
 army (hold on a phone). Choose the troop count, check the wheat price, then send. `--steps army-management` deploys ten
@@ -167,12 +167,12 @@ link preview not named by its content's hash, named by a surface of its own or s
 from older brand inputs (`pnpm --dir packages/notifications build:email-art`).
 
 No page has Back and no row carries an arrow (the owner's pick A, 2 November 2026). A row opens on a press anywhere
-along it. A short edit happens in its row. Longer tasks open in a window with a painted heading in the launcher and in a
-match. On desktop, press `Escape`, click beside the window or press its opener again to dismiss it. On a phone, use the
-cross or Back. Required choices such as taking an Oath stay open until resolved. A wallet provider controls its own
-close button. Desktop windows open on the right, below the header. Shop checkout uses the right edge both at the stall
-and during a match, keeping the scene visible. A right-click submenu opens beside its menu. `lint:guards` fails on a new
-Back link, back arrow or row chevron.
+along it. A short edit happens in its row. Longer tasks open in a window. Deploy, Shop, the Veil boss and its Outpost
+use a single title row. Drag the title down on a phone to dismiss the window. On desktop, press `Escape`, click beside
+the window or press its opener again to dismiss it. On a phone, use the cross or Back. Required choices such as taking
+an Oath stay open until resolved. A wallet provider controls its own close button. Desktop windows open on the right,
+below the header. Shop checkout uses the right edge both at the stall and during a match, keeping the scene visible. A
+right-click submenu opens beside its menu. `lint:guards` fails on a new Back link, back arrow or row chevron.
 
 | Feature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Route                                                                                      | How to reach it                                                                                                                                                                                         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,6 +270,8 @@ Back link, back arrow or row chevron.
   place says Reconnecting…, at home where its news stands; back online, the open place reads its data again.
 - **Alerts still on** (the same notices; in every match the news band): when an account leaves and this device's alerts
   could not be turned off, it says so with Retry, until they are off.
+- When Home cannot read your sign-in, the islands stay locked. Press **Try again** on Home or in Settings under Account.
+  A guest gets **Sign in** once the read succeeds. A signed-in player gets **Play**.
 - Open **About** at the top right on desktop or the bottom left of Home on a phone for the Guide, community links,
   Terms, Privacy and Credits. The Guide and community links open in new tabs. The legal pages open in a reading window,
   even when signed out. Phones and matches also offer these links in Settings.
@@ -532,9 +534,9 @@ every launcher place standing there, and Games' **Enter** boots the map again, i
 (`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
 home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone, the day and
 time left beside the stores open **Today**. The army slots stand above the four doors **Realm**, **Surface**, **Chat**
-and **Menu**. Press your army on the map to open its card. From the phone roster, tap its portrait to select it and
-again to open its card. The card offers **Show Spire** when away from the gate. **Menu** also reaches Research, Season
-and Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and Fragments above the home troops.
+and **Menu**. On a phone, tap your army on the map or in the roster to select it for orders. Tap the selected army again
+to open its card. The card offers **Show Spire** when away from the gate. **Menu** also reaches Research, Season and
+Shop. On the map and in the Realm, the phone strip shows Essence, Labor, Wheat and Fragments above the home troops.
 Producing stores show their rates per minute on both screens. Press the strip to open the full Realm card. In the Realm,
 press the gold ring to choose the nearest free plot, or press another open plot to build there. A sheet opens above the
 foot. Drag its heading down to close it. Long lists scroll inside the sheet. Any screen held sideways below the
@@ -551,6 +553,9 @@ the one opened last stands alone and puts the others away, so no panel opens ove
 Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts it, its frame drawn by three.js
 (`/lab/kit/unified/frontier`, `frontier-army`), and Frontier's pages and sheets without the frame
 (`/lab/kit/hud/<state>`) on a desktop and a phone side by side.
+
+Match a deployed army’s stack of stones to the active depth. Follow the wheat symbol from stock to the Deploy balance
+and button price. Menu entries use the same symbols as the desktop rail.
 
 On a tablet in portrait, tap the stock strip beside the day banner to open **Stores**. The backing spans the resource
 and troop rows, including the first mark and last amount. Check both rows over grass with `--steps lab-stores`.
@@ -863,10 +868,10 @@ green. Press Leave or Escape to return to the Realm. Set `FISHING_GAME` in `buil
 everyone.
 
 Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. In a Pasture card press
-Meadow, then Clearing and a silhouette to find a missing pet. Press Clearing beside the Castle level headings or on a
-freed pet's victory notice to see the same collection before any Pasture stands. Return to the card or map, build a
-Pasture and press Fill best in its Meadow to move the strongest waiting pets into free rooms. Each tap uses the current
-joined Pastures.
+Clearing and a silhouette to find a missing pet. The same collection opens beside the Castle level headings and from a
+freed pet's victory notice. Return to the card or map. The Pasture shows the pets housed together and how many wait.
+Press Fill to move the strongest waiting pets into free rooms across the joined Pastures. Press Meadow to watch the pets
+up close and Pasture to return.
 
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Gardens, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
@@ -988,12 +993,12 @@ window plays the phone); `pnpm --dir apps/game prove:day-end --out <fresh-dir>` 
 ## Cleared Frontier sites
 
 On the world map, win the adjacent fight at a guarded site. The structure leaves its tile, which shows its plain ground;
-select that tile to read the credited resource. A tap on your own army standing there selects the army and shows its
-panel; the clear's row in the Feed, with the resource reward recorded by the receipt, selects the tile itself and shows
-the receipt. The tile carries no model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The
-receipt (in another army's card too) and the clear's line in Events both name the site by its map name. The normal Move
-order enters the cleared tile. The receipt remains after a snapshot reload. Yesterday’s sites leave the current region
-with the new day. Lab: `/lab/game?scenario=camp-fight`.
+select that tile to read the credited resource. If your army stands there, tapping it selects the army. Press the
+clear’s row in the Feed to select the tile itself and see the receipt with the resource reward. The tile carries no
+model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The receipt (in another army's card too)
+and the clear's line in Events both name the site by its map name. The normal Move order enters the cleared tile. The
+receipt remains after a snapshot reload. Yesterday’s sites leave the current region with the new day. Lab:
+`/lab/game?scenario=camp-fight`.
 
 ## Frontier beast guards
 
@@ -1036,17 +1041,16 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 
 ## Army stamina and relics
 
-A picked army shows its stamina under its token and in the dock; its panel, opened by the pick on a computer and by a
-second press on it in the dock on a phone, holds its relics. Each relic kind has room for one relic, carried or active.
-The relic slots sit below stamina. Activating a carried relic moves it into use. An expanding ring and rising rays mark
-the army when a relic, Well, Shrine, sworn Oath, Stamina Refill or Fill Relics takes effect. Reduced motion skips the
-pulse. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS refills, the LORDS purse,
-deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the Deep, a held **Stamina
-Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina, or on the order bar when an
-order is short. Each one gives 20% less than the last on that army that day; the panel and the order bar say what the
-next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills every empty non-active relic
-slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered
-Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
+A picked army shows its stamina under its token and in the dock. Its panel holds its relics. Each relic kind has room
+for one relic, carried or active. The relic slots sit below stamina. Activating a carried relic moves it into use. An
+expanding ring and rising rays mark the army when a relic, Well, Shrine, sworn Oath, Stamina Refill or Fill Relics takes
+effect. Reduced motion skips the pulse. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS
+refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the
+Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** on the army's panel at any stamina, or
+on the order bar when an order is short. Each one gives 20% less than the last on that army that day; the panel and the
+order bar say what the next one adds (`/lab/game?scenario=refills` holds five). A held **Fill Relics** item fills every
+empty non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40
+Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`.
 
 **Menu** → **Shop** on phones, **Shop** on the desktop rail, or the Realm card’s Fragments tile opens it once the "shop"
 moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the
