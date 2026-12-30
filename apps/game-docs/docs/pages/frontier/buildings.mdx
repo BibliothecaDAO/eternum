@@ -15,7 +15,7 @@ each level. Each of the {FRONTIER.buildingsCount} buildings opens at its castle 
 
 <Shot
   name="frontier/build"
-  caption="Press Realm on the bottom bar and tap an open plot to open Build. Pick a building to check its output and cost before you build."
+  caption="Press Realm at the bottom left and tap an open plot to open Build. Pick a building to check its output and labor cost before you confirm."
 />
 
 <Video name="frontier/buildings" caption="Each Frontier building as it stands on your realm." />
@@ -33,3 +33,32 @@ deploying troops into an army costs {FRONTIER.realm.deployWheat} wheat per troop
 Each extra copy of a building scales up from its base price ({FRONTIER.realm.copyMultipliers} for copies 1 through 6):
 
 <PipeTable headers={["Building", "1st", "2nd", "3rd", "4th", "5th", "6th"]}>{FRONTIER.realm.copyCostsTable}</PipeTable>
+
+## Support buildings
+
+These {FRONTIER.places.count} support buildings produce no resources of their own. Instead, each boosts compatible
+production buildings within two tiles: full current boost at one tile away, and {FRONTIER.places.farShare} at two tiles
+away. {FRONTIER.places.copyNote}
+
+- **Likes and dislikes:** each of the six neighboring sides adds {FRONTIER.places.step} per liked neighbor and subtracts
+  the same per disliked neighbor (this adjustment never drops below 0%).
+- **Connected groups:** touching {FRONTIER.places.growingList} of the same kind add {FRONTIER.places.joinedStep} per
+  extra tile in the group.{FRONTIER.places.nonGrowingNote}
+
+<PipeTable headers={["Building", "Boosts", "Likes", "Dislikes", "Connected group"]} icons={FRONTIER.places.tableIcons}>
+  {FRONTIER.places.table}
+</PipeTable>
+
+## Pastures and Pet collection
+
+Pets freed in battle ([Pets](/frontier/beasts#pets)) join your **{FRONTIER.pets.collectionName}** for the season. Open
+it from a pet-freed notice, the **Castle** card, or any **Pasture** to inspect your freed pets and see where missing
+silhouettes appear.
+
+- **Collection bonus:** every distinct pet kind freed adds {FRONTIER.pets.perKind} of base output to all production
+  buildings, and every complete {FRONTIER.pets.perFamily}-pet family adds {FRONTIER.pets.perFamilyBonus}. This bonus
+  applies before you house any pet.
+- **Housing pets:** each Pasture holds {FRONTIER.places.rooms} pets ({FRONTIER.pets.strengths} boost by kind). Press the
+  gold **Add** button on a Pasture to fill open rooms with your strongest waiting pets. Connected Pastures share their
+  combined housed boost divided by the number of Pastures in the group. Press **{FRONTIER.pets.viewPets}** to see them
+  grazing.

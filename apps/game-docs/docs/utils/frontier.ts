@@ -56,6 +56,8 @@ import {
   FRAGMENTS_A_DAY,
   FRIEND_FRAGMENTS,
   FRONTIER_BUILDING_TYPES,
+  PET_KINDS,
+  petHaunts,
   buildingOpensAtLevel,
   LEADER_EXTRA_FRAGMENTS,
   LEADER_SEAL_CODES,
@@ -291,12 +293,53 @@ const copyCostsTable = [...copyCostGroups.entries()]
   )
   .join("\n");
 
-const { farBps, copyBps } = frontierPreset.placeRules!;
+const placeRulesData = frontierPreset.placeRules!;
 const placeRules = {
   gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
-  far_bps: farBps,
-  copy_bps: copyBps,
+  far_bps: placeRulesData.farBps,
+  copy_bps: placeRulesData.copyBps,
 };
+const placeNeighbourLabel = (neighbour: number): string =>
+  neighbour === research.CASTLE_NEIGHBOUR
+    ? words.places.castle
+    : neighbour === research.EDGE_NEIGHBOUR
+      ? words.places.outerWall
+      : buildingName(neighbour, true);
+const supportPlaceIds = [...new Set(frontierPreset.natureGains!.map(({ place }) => place))].sort(
+  (a, b) => buildingOpensAtLevel(a) - buildingOpensAtLevel(b) || a - b,
+);
+const supportPlaceRows = supportPlaceIds.map((id) => {
+  const likes = placeRulesData.likings
+    .filter((row) => row.place === id && row.liked)
+    .map((row) => placeNeighbourLabel(row.neighbour));
+  const dislikes = placeRulesData.likings
+    .filter((row) => row.place === id && !row.liked)
+    .map((row) => placeNeighbourLabel(row.neighbour));
+  const grows = placeRulesData.growing.includes(id);
+  return {
+    name: buildingName(id, true),
+    icon: buildingMeaning(id, true),
+    boosts: placeGainLine(placeRules, id) ?? words.makesNothingYet,
+    likes: listAnd(likes),
+    dislikes: listAnd(dislikes),
+    group: grows ? `+${pct(placeRulesData.joinedBps)} per extra connected tile` : "None",
+  };
+});
+const nonGrowingPlaceIds = supportPlaceIds.filter((id) => !placeRulesData.growing.includes(id));
+const petRules = frontierPreset.petRules!;
+const petFamilyIds = [...new Set(PET_KINDS.flatMap((pet) => ("family" in pet ? [pet.family] : [])))];
+const hollowPetRings = [
+  ...new Set(
+    PET_KINDS.flatMap(
+      (_, index) =>
+        petHaunts(index + 1, () => ({ herd_bps: 0, band_bps: 0, camp_bps: 0, rift_bps: 0 })).find(
+          (haunt) => haunt.layer === 2,
+        )?.rings ?? [],
+    ),
+  ),
+].sort((a, b) => a - b);
+const hollowPetWhere = listAnd(hollowPetRings.map((ring) => (ring === 4 ? "the Dark" : `ring ${ring}`)));
+const petStrengthSteps = [...new Set(petRules.kindStrengthsBps)].sort((a, b) => a - b).map((bps) => `+${pct(bps)}`);
 
 const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
@@ -850,6 +893,42 @@ export const FRONTIER = {
   buildingsTable: frontierBuildings
     .map(({ name, makes, opens, price }) => [name, makes, opens, price].join(" | "))
     .join("\n"),
+  places: {
+    count: n(supportPlaceIds.length),
+    farShare: pct(placeRulesData.farBps),
+    copyNote:
+      placeRulesData.copyBps >= 10_000
+        ? "Each copy gives its full current boost."
+        : `Repeated copies of the same support building give ${pct(placeRulesData.copyBps)} of the previous copy's boost.`,
+    step: `+${pct(placeRulesData.likings[0]!.stepBps)}`,
+    joinedStep: `+${pct(placeRulesData.joinedBps)}`,
+    rooms: n(placeRulesData.rooms),
+    growingList: listAnd(placeRulesData.growing.map((id) => `${buildingName(id, true)}s`)),
+    nonGrowingNote:
+      nonGrowingPlaceIds.length > 0
+        ? ` ${listAnd(nonGrowingPlaceIds.map((id) => `${buildingName(id, true)}s`))} get no group bonus.`
+        : "",
+    tableIcons: supportPlaceRows.map(({ icon }) => icon),
+    table: supportPlaceRows
+      .map(({ name, boosts, likes, dislikes, group }) => [name, boosts, likes, dislikes, group].join(" | "))
+      .join("\n"),
+  },
+  pets: {
+    totalKinds: n(PET_KINDS.length),
+    familyCount: n(petFamilyIds.length),
+    perFamily: n(PET_KINDS.filter((pet) => "family" in pet && pet.family === petFamilyIds[0]).length),
+    soloName: PET_KINDS.find((pet) => !("family" in pet))!.name,
+    familyNames: listAnd(petFamilyIds.map(beastFamilyName)),
+    hollowWhere: hollowPetWhere,
+    newChance: pct(petRules.newChanceBps),
+    newByWin: n(petRules.newByWin),
+    knownChance: pct(petRules.chanceBps),
+    perKind: `+${pct(petRules.kindBps)}`,
+    perFamilyBonus: `+${pct(petRules.familyBps)}`,
+    strengths: listOr(petStrengthSteps),
+    collectionName: words.clearing.name,
+    viewPets: words.clearing.meadow,
+  },
   buildingIcons: {
     farm: buildingMeaning(research.FARM, true),
     workshop: buildingMeaning(research.WORKSHOP, true),
