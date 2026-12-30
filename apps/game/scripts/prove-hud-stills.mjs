@@ -224,10 +224,10 @@ const MATCH_WINDOWS = [
   { name: "settings-closed", dismiss: true, shows: `!(${present('[role="dialog"]')})` },
   {
     name: "chat",
-    act: TOGGLE_CHAT,
+    until: TOGGLE_CHAT,
     shows: `${present(LONG_MESSAGE)} && !(${pressable('[role="tab"]', wordAt("events.feed"))})`,
   },
-  { name: "chat-closed", act: TOGGLE_CHAT, shows: `!(${present(CHAT_PANE)})` },
+  { name: "chat-closed", until: TOGGLE_CHAT, shows: `!(${present(CHAT_PANE)})` },
   { name: "chat-return", act: tab(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
@@ -302,8 +302,10 @@ const typeInto = async (b, devTools, { field, types }, size) => {
 
 const typingChecks = (b, { field }, size) => {
   if (!size.phone) return [];
-  const foot = b.evaluate(`document.querySelector(${JSON.stringify(field)}).getBoundingClientRect().bottom`);
-  return [{ check: "the field stands above the keyboard", ok: foot <= size.height - KEYBOARD_PX, foot }];
+  const foot = b.evaluate(`document.querySelector(${JSON.stringify(field)})?.getBoundingClientRect().bottom ?? null`);
+  return [
+    { check: "the field stands above the keyboard", ok: foot !== null && foot <= size.height - KEYBOARD_PX, foot },
+  ];
 };
 
 const sideCheck = (b, step) => {
