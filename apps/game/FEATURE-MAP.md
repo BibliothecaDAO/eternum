@@ -167,12 +167,12 @@ link preview not named by its content's hash, named by a surface of its own or s
 from older brand inputs (`pnpm --dir packages/notifications build:email-art`).
 
 No page has Back and no row carries an arrow (the owner's pick A, 2 November 2026). A row opens on a press anywhere
-along it. A short edit happens in its row. Longer tasks open in a window with a painted heading in the launcher and in a
-match. On desktop, press `Escape`, click beside the window or press its opener again to dismiss it. On a phone, use the
-cross or Back. Required choices such as taking an Oath stay open until resolved. A wallet provider controls its own
-close button. Desktop windows open on the right, below the header. Shop checkout uses the right edge both at the stall
-and during a match, keeping the scene visible. A right-click submenu opens beside its menu. `lint:guards` fails on a new
-Back link, back arrow or row chevron.
+along it. A short edit happens in its row. Longer tasks open in a window. Deploy, Shop, the Veil boss and its Outpost
+use a single title row. Drag the title down on a phone to dismiss the window. On desktop, press `Escape`, click beside
+the window or press its opener again to dismiss it. On a phone, use the cross or Back. Required choices such as taking
+an Oath stay open until resolved. A wallet provider controls its own close button. Desktop windows open on the right,
+below the header. Shop checkout uses the right edge both at the stall and during a match, keeping the scene visible. A
+right-click submenu opens beside its menu. `lint:guards` fails on a new Back link, back arrow or row chevron.
 
 | Feature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Route                                                                                      | How to reach it                                                                                                                                                                                         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,6 +270,8 @@ Back link, back arrow or row chevron.
   place says Reconnecting…, at home where its news stands; back online, the open place reads its data again.
 - **Alerts still on** (the same notices; in every match the news band): when an account leaves and this device's alerts
   could not be turned off, it says so with Retry, until they are off.
+- When Home cannot read your sign-in, the islands stay locked. Press **Try again** on Home or in Settings under Account.
+  A guest gets **Sign in** once the read succeeds. A signed-in player gets **Play**.
 - Open **About** at the top right on desktop or the bottom left of Home on a phone for the Guide, community links,
   Terms, Privacy and Credits. The Guide and community links open in new tabs. The legal pages open in a reading window,
   even when signed out. Phones and matches also offer these links in Settings.
@@ -551,6 +553,9 @@ the one opened last stands alone and puts the others away, so no panel opens ove
 Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts it, its frame drawn by three.js
 (`/lab/kit/unified/frontier`, `frontier-army`), and Frontier's pages and sheets without the frame
 (`/lab/kit/hud/<state>`) on a desktop and a phone side by side.
+
+Match a deployed army’s stack of stones to the active depth. Follow the wheat symbol from stock to the Deploy balance
+and button price. Menu entries use the same symbols as the desktop rail.
 
 On a tablet in portrait, tap the stock strip beside the day banner to open **Stores**. The backing spans the resource
 and troop rows, including the first mark and last amount. Check both rows over grass with `--steps lab-stores`.

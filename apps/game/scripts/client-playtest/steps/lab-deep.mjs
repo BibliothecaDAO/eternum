@@ -2,6 +2,8 @@ import { deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternu
 import { balanceChange } from "../lab-answers.mjs";
 import {
   ASPECT_KNIGHT_SKINS,
+  aspects,
+  aspectName,
   GIFT_ARCHER_SKIN,
   sharedWords,
   formatExact,
@@ -24,9 +26,11 @@ import {
 import {
   ACROSS_THE_PHONE_PX,
   ARMY_BAR,
+  CONTROL_ROLES,
   DEEP_LAYER,
   DEEP_SITE_NAMES,
   HUD_WORDS,
+  LAB_SPIRE,
   MERGE_WAIT_MS,
   ORDER_OUTCOME_WAIT_MS,
   PAN_BURSTS,
@@ -67,6 +71,7 @@ import {
   pickArmy,
   pickTheSpireArmy,
   readArmyStep,
+  pressOnceDrawn,
   putAwayTheWalletStep,
   reloadOn,
   reportTheFirstFrame,
@@ -476,8 +481,8 @@ const DEEP_HELD_SITE_STATE = `JSON.stringify({
 })`;
 
 const OPENING_STATE = `JSON.stringify({
-  moment: document.querySelector("[data-tutorial-dock]")?.getAttribute("data-tutorial-dock") ?? null,
-  lines: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.textContent),
+  alertOffer: Boolean(document.querySelector("[data-site-alert-offer]")),
+  lessons: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.dataset.tutorialDock),
   places: [...(document.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
   banner: document.querySelector("[data-daily-quest]")?.textContent ?? "",
   stores: [...document.querySelectorAll("[data-store]")].map((node) => node.getAttribute("data-store")),
@@ -487,10 +492,14 @@ const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").m
 
 const VICTORY_STATE = `JSON.stringify((() => {
   const screen = document.querySelector("[data-game-interface]");
+  const outcome = screen?.querySelector('[role="status"]')?.textContent.trim();
+  const buttons = [...(screen?.querySelectorAll(${JSON.stringify(CONTROL_ROLES.button)}) ?? [])]
+    .filter(button => !button.disabled && button.getClientRects().length)
+    .map(button => button.getAttribute("aria-label") ?? button.textContent.trim());
   return {
     path: location.pathname + location.search,
-    text: screen?.textContent ?? "",
-    buttons: [...(screen?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") ?? button.textContent),
+    outcome,
+    buttons,
   };
 })())`;
 
@@ -527,25 +536,23 @@ const mistBreaksStep = (ending) => ({
 const LEADING_HEIGHT = 64_000;
 
 export function raceEndSteps(result) {
-  const won = wordAt("recap.tookTheSeason");
-  const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${won}`;
+  const winner = 2;
+  const expectedWinners = result === "expired" ? [] : [winner];
+  const winnersIn = (outcome) => aspects.filter(({ name }) => outcome.includes(name)).map(({ id }) => id);
+  const victory = (state) =>
+    state.path === `/results/${LAB_SPIRE.chainId}-${LAB_SPIRE.gameId}?end` &&
+    state.outcome &&
+    isDeepStrictEqual(winnersIn(state.outcome), expectedWinners) &&
+    [wordAt("launcherVictory.playAgain"), wordAt("app.results")].every((name) => state.buttons.includes(name));
   return [
-    ...(result === "finishing" ? [enterOnMap("Surface"), mistBreaksStep(`Luminary${won}`)] : []),
+    ...(result === "finishing"
+      ? [enterOnMap("Surface"), mistBreaksStep(`${aspectName(winner)}${wordAt("recap.tookTheSeason")}`)]
+      : []),
     {
       name: "season-ends-at-victory",
-      play: async ({ browser }) =>
-        readUntil(
-          () => browser.read(VICTORY_STATE),
-          (state) => state.path.endsWith("?end") && state.text.includes(ending),
-          PLAYABLE_WAIT_MS,
-        ),
+      play: async ({ browser }) => readUntil(() => browser.read(VICTORY_STATE), victory, PLAYABLE_WAIT_MS),
       verify: ({ played }) =>
-        played.path.startsWith("/results/") &&
-        played.path.endsWith("?end") &&
-        played.text.includes(ending) &&
-        [wordAt("launcherVictory.playAgain"), wordAt("app.results")].every((word) =>
-          played.buttons.some((button) => button.toLowerCase().includes(word.toLowerCase())),
-        )
+        victory(played)
           ? completed(played)
           : failed(
               "A finished season must leave the match for the victory place, with its Results behind a button",
@@ -562,18 +569,20 @@ export function raceBoardSteps() {
       name: "opening-at-launch",
       watchMs: 0,
       play: async ({ browser, extraScreenshot }) => {
-        const state = await readUntil(
-          () => browser.read(OPENING_STATE),
-          (read) => read.lines.length > 0,
-          PLAYABLE_WAIT_MS,
-        );
+        const opening = () => browser.read(OPENING_STATE);
+        const first = await readUntil(opening, (state) => state.alertOffer || state.lessons.length, PLAYABLE_WAIT_MS);
+        if (first.alertOffer) {
+          extraScreenshot("alert-offer");
+          await pressOnceDrawn(browser, "button", wordAt("opening.alertDecline"));
+        }
+        const state = await readUntil(opening, (read) => !read.alertOffer && read.lessons.length, PLAYABLE_WAIT_MS);
         extraScreenshot("opening-line");
         return state;
       },
       verify: ({ played }) =>
-        played.moment &&
-        played.moment !== "deep" &&
-        played.lines.length === 1 &&
+        !played.alertOffer &&
+        played.lessons.length === 1 &&
+        played.lessons[0] !== "deep" &&
         !played.places.includes(HUD_WORDS.research)
           ? completed(played)
           : failed("The Deep must leave the next lesson visible while Research waits on Essence", played),
@@ -585,15 +594,15 @@ export function raceBoardSteps() {
         const { browser } = context;
         const told = [];
         let state = browser.read(OPENING_STATE);
-        for (let attempt = 0; attempt < 16 && state.lines.length > 0; attempt += 1) {
-          const line = state.lines[0];
-          told.push(line);
+        for (let attempt = 0; attempt < 16 && state.lessons.length > 0; attempt += 1) {
+          const lesson = state.lessons[0];
+          told.push(lesson);
           browser.read(
             `(() => { document.querySelector('[data-tutorial-dock] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
           );
           state = await readUntil(
             () => browser.read(OPENING_STATE),
-            (shown) => shown.lines[0] !== line,
+            (shown) => shown.lessons[0] !== lesson,
             SHEET_WAIT_MS,
           );
         }
@@ -607,7 +616,8 @@ export function raceBoardSteps() {
         played.back &&
         played.told.length > 0 &&
         new Set(played.told).size === played.told.length &&
-        played.after.lines.length === 0
+        !played.after.alertOffer &&
+        played.after.lessons.length === 0
           ? completed(played)
           : failed("Each line must be told once, and none again after the page loads again", played),
     },

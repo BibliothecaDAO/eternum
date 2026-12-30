@@ -2,6 +2,8 @@ import { MemoryRouter } from "react-router-dom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { picturesOf } from "@/testing/game-interface";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { InGame } from "@/testing/in-game";
 import { installLabGame } from "@/testing/frontier/fixture-game";
@@ -12,7 +14,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { LIT_BUTTONS } from "../../../../../scripts/client-playtest/browser-session.mjs";
-import { layerMark, layerWord } from "../hud/map-layers";
+import { DEEP_LAYER_TIERS, layerMark, layerWord } from "../hud/map-layers";
 import { footBar, placeDoors, placePlate, type PlaceSwitchView } from "./places";
 import { usePlaceViews, type PlaceView } from "./use-place-views";
 
@@ -40,8 +42,8 @@ it.each([
   expect(realm?.getAttribute("data-realm-mark")).toBe(switcher.realm.icon);
 });
 
-const placesFor = (desktop: boolean, openSurface: (key: string | null) => void): PlaceView[] => {
-  let views: PlaceView[] = [];
+const navigation = (desktop: boolean, openSurface: (key: string | null) => void) => {
+  let views!: ReturnType<typeof usePlaceViews>;
   const Read = () => {
     views = usePlaceViews({
       desktop,
@@ -54,7 +56,7 @@ const placesFor = (desktop: boolean, openSurface: (key: string | null) => void):
       chatUnread: 3,
       newSteps: 0,
       remind: false,
-    }).places;
+    });
     return null;
   };
   renderToStaticMarkup(
@@ -66,6 +68,29 @@ const placesFor = (desktop: boolean, openSurface: (key: string | null) => void):
   );
   return views;
 };
+
+const placesFor = (desktop: boolean, openSurface: (key: string | null) => void) =>
+  navigation(desktop, openSurface).places;
+
+it("shows the same shortcuts in Menu and the desktop rail", () => {
+  const desktop = navigation(true, vi.fn());
+  const phone = navigation(false, vi.fn());
+  const rail = picturesOf(placeDoors(hudLook("frontier", false), desktop.places, 600));
+  const menu = picturesOf(phone.menu(hudLook("frontier", true), 374, 700));
+  expect(rail).toHaveLength(desktop.places.length);
+  expect(rail.length).toBeGreaterThan(0);
+  expect(new Set(rail).size).toBe(rail.length);
+  expect(menu.filter((picture) => rail.includes(picture))).toEqual(rail);
+});
+
+it.each(DEEP_LAYER_TIERS)("shows the dock's depth mark in the switch for layer %i", (depth) => {
+  const layer = { ...switcher.layer, icon: layerMark(depth), label: layerWord(depth) };
+  const places = { ...switcher, layer };
+  const phone = footBar(hudLook("frontier", true), { places: [], switcher: places }, { width: 390, upright: true });
+  const desktop = placePlate(hudLook("frontier", false), places);
+  expect(picturesOf(phone)).toContain(iconUrl(layer.icon));
+  expect(picturesOf(desktop)).toContain(iconUrl(layer.icon));
+});
 
 it.each([360, 390, 430])("opens Realm, Surface, Chat and Menu in order across %i px", (width) => {
   const look = hudLook("frontier", true);

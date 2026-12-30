@@ -10,6 +10,7 @@ import { deletionLines } from "./deletion-lines";
 import { deviceLines } from "./device-lines";
 import { linkLines } from "./link-lines";
 import { profileForm, type ProfileForm } from "./profile-window";
+import { serviceFailure } from "./service-failure";
 import { shortcutLines } from "./shortcut-lines";
 import { windowBanner, smallWindow, type SmallWindow } from "./small-window";
 import type { AccountDeletion } from "./use-account-deletion";
@@ -36,8 +37,10 @@ export interface SettingsPlayer {
   askSignOut: () => void;
 }
 
+export type SettingsAccount = SettingsPlayer | { retry: (() => void) | null } | null;
+
 interface SettingsSheet {
-  player: SettingsPlayer | "unread" | null;
+  player: SettingsAccount;
   sound: UiChildren;
   graphics: (phone: boolean) => UiChildren;
   links: { guide: string; open: (address: string) => void } | null;
@@ -73,7 +76,7 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
 ];
 
 const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
-  const player = isSignedIn(view.player) ? view.player : null;
+  const player = view.player && "retry" in view.player ? null : view.player;
   return [
     paneGroup(words.settings.account, accountLines(view, width)),
     paneGroup(words.footer.realms, [
@@ -85,9 +88,6 @@ const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
     ]),
   ];
 };
-
-const isSignedIn = (player: SettingsSheet["player"]): player is SettingsPlayer =>
-  player !== null && player !== "unread";
 
 type LineOptions = Parameters<typeof paneLine>[0];
 
@@ -102,7 +102,8 @@ const told = (word: string, tint = TONE.muted): UiNode => text(word, TYPE.labelS
 
 const accountLines = (view: SettingsSheet, width: number): UiChildren => {
   const { player } = view;
-  if (player === "unread") return [loadingRows(words.homeStep.loading, 2)];
+  if (player && "retry" in player)
+    return [player.retry ? serviceFailure("identity", player.retry) : loadingRows(words.homeStep.loading, 2)];
   if (player === null)
     return [
       paneLine({

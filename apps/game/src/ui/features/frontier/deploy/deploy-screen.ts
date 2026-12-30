@@ -1,8 +1,9 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, bannerIconUrl, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -30,7 +31,6 @@ export interface DeployScreen {
     onPick: (category: TroopType) => void;
     figures: TroopFigures;
   };
-  art: IconMeaning | undefined;
   troopsAtHome: number | undefined;
   count: number | undefined;
   amount: { most: number; max: number };
@@ -64,7 +64,6 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
   const troops = view.troopSelection && view.troopSelection.choices.length > 0 ? view.troopSelection : undefined;
   return kitOf(look).frame({
     title: words.deployWord,
-    banner: { eyebrow: words.newArmy, artUrl: bannerIconUrl(view.art ?? "deploy") },
     closing: { label: words.close, close: onClose },
     width,
     maxHeight: height,
@@ -92,14 +91,13 @@ const offersDeploy = (view: DeployScreen): view is DeployScreen & { wheatCost: n
   view.canDeploy && view.wheatCost !== undefined;
 
 const deployButton = (
-  { count = 0, art, sending, onDeploy, wheatCost }: DeployScreen & { wheatCost: number },
+  { count = 0, sending, onDeploy, wheatCost }: DeployScreen & { wheatCost: number },
   look: HudLook,
 ): UiBox =>
   kitOf(look).button(words.deployWord, onDeploy, {
     kind: "primary",
     end: pricesOf([{ of: "wheat", amount: wheatCost }], look),
     endWords: words.deploy.deployCount(count),
-    iconUrl: art && iconUrl(art),
     disabled: count === 0,
     busy: sending ? words.deploying : undefined,
   });
@@ -107,7 +105,7 @@ const deployButton = (
 const wheatSpent = ({ now, after, paysNextTile }: WheatChange, look: HudLook): UiBox =>
   row(
     [
-      image(iconUrl("wheat"), WHEAT_SIGN),
+      image(compactMarkUrl("wheat"), WHEAT_SIGN),
       amountChange(
         {
           now,
@@ -309,7 +307,7 @@ const deployRefusal = (view: DeployScreen, look: HudLook): UiBox | undefined => 
   return notice({
     tint: "bad",
     face: "plain",
-    iconUrl: iconUrl("wheat"),
+    iconUrl: compactMarkUrl("wheat"),
     line: shortfallLine({ kind: "short", of: "wheat", held, need: perTroop, wait }),
     action: kitOf(look).button(words.getWheat, view.onGoToRealm, { size: "small" }),
   });

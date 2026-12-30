@@ -13,7 +13,7 @@ const doors = { skins: door(COSMETICS_PATH), shop: door("/shop"), season: door("
 it("leads the castle and the soldiers to their own side of Skins, each other place to its door, the spire to Games independently of Play", () => {
   const [follow, press] = [vi.fn(), vi.fn()];
   const play = { word: "word of play", note: null, press };
-  const things = thingDoorsOf({ doors, follow, play } as unknown as HomeFacts)!;
+  const things = thingDoorsOf({ doors, follow, play, player: { name: "Maelis" } } as unknown as HomeFacts)!;
   const ways = thingWaysOf(things)!;
   for (const thing of ["castle", "army", "shop", "season"]) ways[thing]!();
   expect(follow.mock.calls).toEqual([[COSMETICS_PATH], [ARMY_SKINS_PATH], ["/shop"], ["/season"]]);
@@ -31,7 +31,7 @@ it("leads nowhere before Home's doors are known", () => {
   expect(thingWaysOf(thingDoorsOf({ doors: null } as HomeFacts))).toBeNull();
 });
 
-it("offers no island or soldier route to a signed-out visitor", () => {
-  const things = thingDoorsOf({ doors, signIn: vi.fn(), play: { press: vi.fn() } } as unknown as HomeFacts);
+it.each([null, vi.fn()])("offers no island or soldier route without a player", (signIn) => {
+  const things = thingDoorsOf({ doors, player: null, signIn } as HomeFacts);
   expect(thingWaysOf(things)).toEqual({});
 });
