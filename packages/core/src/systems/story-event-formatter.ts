@@ -1,4 +1,4 @@
-import { sharedWords, aspectName, DEEP_BEASTS, deepSites, type RankedWords, rankedText } from "@bibliothecadao/types";
+import { sharedWords, aspectName, DEEP_BEASTS, type RankedWords, rankedText } from "@bibliothecadao/types";
 import { accountAspect } from "../utils/army-opponents";
 import { armyRelicKindName } from "../utils/army-relics";
 import {
@@ -22,7 +22,13 @@ import {
   VERDICT_WORDS,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { displayPlayerName, getStructureName, siteIdentity, type PlayerNameResolver } from "../utils/entities";
+import {
+  displayPlayerName,
+  getStructureName,
+  readDeepSiteKind,
+  siteIdentity,
+  type PlayerNameResolver,
+} from "../utils/entities";
 import { readExpeditionRules } from "../utils/expeditions";
 import { siteFrontierBeast } from "../utils/frontier-beast";
 import { Position } from "./position";
@@ -1000,8 +1006,7 @@ function deepCaptureLine(
 ): string | undefined {
   const id = toBigIntSafe(siteId);
   const game_id = configManager.getActiveGameId();
-  const site = components && id !== null ? components.get("DeepSite", { game_id, entity_id: id }) : undefined;
-  const kind = site && deepSites.find((candidate) => candidate.id === site.kind);
+  const kind = components && id !== null ? readDeepSiteKind(components, id) : undefined;
   if (!components || !kind) return undefined;
   const taker = accountAspect(components, game_id, toBigIntSafe(payload.new_owner));
   const fromBeast = !toBigIntSafe(payload.previous_owner);
@@ -1019,7 +1024,10 @@ function foughtBeast(siteId: unknown, category: unknown, store?: NativeFactStore
   const id = toNumber(siteId);
   const site =
     id === null ? undefined : store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: id });
-  return store && site && siteFrontierBeast(store, site, (formatEnum(category) as TroopType | null) ?? undefined);
+  if (!store || id === null) return undefined;
+  if (site) return siteFrontierBeast(store, site, (formatEnum(category) as TroopType | null) ?? undefined);
+  const deep = readDeepSiteKind(store, id);
+  return deep && DEEP_BEASTS[deep.family];
 }
 
 function nameFightParticipant(

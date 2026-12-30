@@ -5,6 +5,7 @@ import { readExpeditionRules, structureMapPosition } from "./expeditions";
 import {
   armyName,
   guardedSiteKind,
+  deepSites,
   CapacityConfig,
   ContractAddress,
   ID,
@@ -101,12 +102,22 @@ export const getRealmName = (structure: NativeRows["Structure"], store: NativeFa
 export const givenEntityName = (entityId: ID): string | undefined =>
   localStorage.getItem(`entity-name-${entityId}`)?.trim() || undefined;
 
+export const readDeepSiteKind = (store: NativeFactStore, entityId: ID | bigint) => {
+  const site = store.get("DeepSite", { game_id: configManager.getActiveGameId(), entity_id: entityId });
+  if (!site) return undefined;
+  const kind = deepSites.find(({ id }) => id === site.kind);
+  if (!kind) throw new Error(`Unknown site kind ${site.kind}`);
+  return kind;
+};
+
 export const siteIdentity = (entityId: ID, store: NativeFactStore | undefined, category?: StructureType) => {
   const gameId = configManager.getActiveGameId();
-  const site = store?.get("ExpeditionSite", { game_id: gameId, entity_id: entityId });
+  const key = { game_id: gameId, entity_id: entityId };
+  const site = store?.get("ExpeditionSite", key);
+  const deep = store && !site ? readDeepSiteKind(store, entityId) : undefined;
+  const type = site?.category ?? category ?? store?.get("Structure", key)?.base.category;
   const beast = site && store && readFrontierBeast(store, gameId, entityId);
-  const type = site?.category ?? category;
-  const kind = type === undefined ? sharedWords.site : guardedSiteKind(type, beast);
+  const kind = deep?.name ?? (type === undefined ? sharedWords.site : guardedSiteKind(type, beast));
   const originalName = store && readExpeditionRules(store, gameId) ? kind : siteName(entityId);
   return { name: givenEntityName(entityId) ?? originalName, originalName, kind };
 };

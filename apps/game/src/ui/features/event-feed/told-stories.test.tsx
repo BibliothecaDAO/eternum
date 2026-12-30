@@ -10,7 +10,14 @@ import {
   VEIL_DEPTH,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { guardedSiteKind, rankedText, ResourcesIds, sharedWords, StructureType } from "@bibliothecadao/types";
+import {
+  deepSites,
+  guardedSiteKind,
+  rankedText,
+  ResourcesIds,
+  sharedWords,
+  StructureType,
+} from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -411,6 +418,21 @@ it("reads a clear's credited resources near or far without retired progression r
   const missing = await draw(clear(4_401, undefined, StructureType.Rift));
   expect(missing.words).toBe(`djizus cleared ${guardedSiteKind(StructureType.Rift)}`);
   expect(told.reward?.amountText).toBe("+700");
+});
+
+it("names an unclaimed Deep site by its catalog entry in both the Feed and Events", async () => {
+  const mine = deepSites.find(({ key }) => key === "mine")!;
+  const id = 4301;
+  game.store.applyFacts([
+    {
+      model: "DeepSite",
+      key: "0x1:0x10cd",
+      value: { game_id: 1, entity_id: id, kind: mine.id, ring: 0, day: 0, aspect: 0 },
+    },
+  ] as never);
+  const row = fightAt(id);
+  expect((await draw(row)).words).toBe(`Krump attacked ${mine.name}`);
+  expect(row.presentation.title).toContain(` vs ${mine.name} · `);
 });
 
 it("draws no guard, never an old or guessed one, for a site neither the map nor Herald holds", async () => {
