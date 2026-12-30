@@ -75,12 +75,12 @@ export class FrontierDayEndSound {
 
   private screenChanged() {
     if (this.phase === "seasonOver") return;
-    const { phase, endedAt } = useDayEndStore.getState();
+    const { phase } = useDayEndStore.getState();
     if (phase === "nightfall" || phase === "black") {
       this.cancel();
       this.enter("dark");
     } else if (phase === "summary" || phase === "veil") {
-      if (this.boundary && this.boundary.end === endedAt) this.finish(this.boundary);
+      if (phase === "veil" && this.phase === "closing" && this.boundary) this.finish(this.boundary);
       if (this.phase === "dayEnd") {
         clearTimeout(this.timer);
       } else {

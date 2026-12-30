@@ -18,7 +18,7 @@ export interface FrontierMoment {
   sound: FrontierSoundPhase;
 }
 
-export const FRONTIER_STINGERS = {
+const FRONTIER_STINGERS = {
   questProgress: "quest.progress",
   questDone: "ui.levelup",
   baneBroken: "bane.broken",

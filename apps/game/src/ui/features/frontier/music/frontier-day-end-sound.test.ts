@@ -94,7 +94,7 @@ it("joins the two recordings on the audio clock through skipped and drifting who
   expect(lastPhase()).toBe("closing");
   await advance(2.499);
   head(99);
-  for (const id of ["ui.click", "ui.cancel", "ui.select"]) await audio.play(id);
+  for (const id of ["ui.click", "ui.deselect", "ui.select"]) await audio.play(id);
   expect(live()).toHaveLength(4);
   await advance(1);
   head(100);
@@ -176,7 +176,7 @@ it("cuts off the music fade and strike at an early veil, skips to the summary an
   await advance(1);
   expect(starts.some((s) => s.id === "weather.thunder.strike")).toBe(true);
   screens().showSummary("shown");
-  screens().begin("live", 100);
+  screens().begin("live");
   await advance();
   expect(lastPhase()).toBe("dayEnd");
   expect(clock.sources[0].stopTime).toBeCloseTo(2.04);
@@ -229,7 +229,7 @@ it("drops a strike whose decode crosses the summary, including its roll", async 
 it("passes a day not played from the veil straight to dark", async () => {
   head(99);
   await advance(1);
-  screens().begin("live", 100);
+  screens().begin("live");
   await advance(3);
   expect(screens().phase).toBe("nightfall");
   expect(lastPhase()).toBe("dark");

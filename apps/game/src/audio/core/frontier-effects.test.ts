@@ -22,8 +22,7 @@ beforeEach(async () => {
       }
     },
   );
-  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
-  vi.stubGlobal("window", { __eternumAudioStarts: starts });
+  vi.stubGlobal("__eternumAudioStarts", starts);
   starts.length = 0;
   vi.stubGlobal(
     "fetch",
@@ -92,7 +91,7 @@ it("starts a cached take on each accepted press, and logs only while observed", 
   const now = vi.spyOn(performance, "now");
   for (const t of [0, 50, 100, 200, 300]) {
     now.mockReturnValue(t);
-    if (t === 300) vi.stubGlobal("window", {});
+    if (t === 300) vi.stubGlobal("__eternumAudioStarts", undefined);
     const source = await audio.play("ui.click");
     if (source) audio.stop(source);
   }

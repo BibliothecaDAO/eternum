@@ -22,8 +22,7 @@ beforeEach(async () => {
       }
     },
   );
-  vi.stubGlobal("window", { __eternumAudioStarts: starts });
-  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
+  vi.stubGlobal("__eternumAudioStarts", starts);
   vi.stubGlobal("localStorage", createStorage());
   vi.stubGlobal(
     "fetch",

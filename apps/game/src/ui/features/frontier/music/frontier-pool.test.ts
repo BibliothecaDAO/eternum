@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FRONTIER_POOLS } from "@/audio/config/playlists";
 import type { DayHour } from "../hud/day-clock";
-import { FRONTIER_STINGERS, type FrontierMoment, frontierPool, layerSound, stingersBetween } from "./frontier-pool";
+import { type FrontierMoment, frontierPool, layerSound, stingersBetween } from "./frontier-pool";
 import { AREA_MOMENTS, frontierMoment as moment } from "./frontier-moment.test-fixture";
 
 const HOURS: Record<string, DayHour | null> = { "first hour": "first", "mid-day": null, "last hour": "last" };
@@ -70,20 +70,18 @@ describe("Frontier's music pools", () => {
 
 describe("Frontier's stingers", () => {
   it("answer a quest finished, a bane broken, the last hour and a new day", () => {
-    expect(stingersBetween(moment(), moment({ questDone: true }))).toEqual([FRONTIER_STINGERS.questDone]);
+    expect(stingersBetween(moment(), moment({ questDone: true }))).toEqual(["ui.levelup"]);
     expect(stingersBetween(moment({ baneActive: true }), moment())).toEqual(["bane.broken"]);
-    expect(stingersBetween(moment(), moment({ hour: "last" }))).toEqual([FRONTIER_STINGERS.lastHour]);
-    expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn" }))).toEqual([FRONTIER_STINGERS.newDay]);
+    expect(stingersBetween(moment(), moment({ hour: "last" }))).toEqual(["event.gong"]);
+    expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn" }))).toEqual(["day.new"]);
   });
 
   it("tick the quest forward and tell the day's turn from its veil to its dawn", () => {
-    expect(stingersBetween(moment(), moment({ questProgress: 2 }))).toEqual([FRONTIER_STINGERS.questProgress]);
+    expect(stingersBetween(moment(), moment({ questProgress: 2 }))).toEqual(["quest.progress"]);
     expect(stingersBetween(moment(), moment({ phase: "veil" }))).toEqual([]);
-    expect(stingersBetween(moment({ phase: "veil" }), moment({ phase: "summary" }))).toEqual([
-      FRONTIER_STINGERS.daySummary,
-    ]);
+    expect(stingersBetween(moment({ phase: "veil" }), moment({ phase: "summary" }))).toEqual(["day.summary"]);
     expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn", baneActive: true }))).toEqual([
-      FRONTIER_STINGERS.baneDay,
+      "bane.begins",
     ]);
   });
 

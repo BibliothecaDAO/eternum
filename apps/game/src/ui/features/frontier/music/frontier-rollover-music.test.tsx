@@ -75,6 +75,7 @@ const open = async (turn: "opening" | "second" | "final", secondsBefore: number)
     gameId: 1,
     chainNow: now,
     blockNow: now,
+    isCalm: () => true,
     navigate: vi.fn(),
     reproject: vi.fn(),
   });

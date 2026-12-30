@@ -10,7 +10,6 @@ import { FakeAudio, FakeAudioContext } from "../core/media-doubles.test-fixture"
 import { useAudio } from "../hooks/useAudio";
 import { MusicRouter } from "./music-router";
 
-const AUDIO_SETTINGS_KEY = "ETERNUM_AUDIO_SETTINGS";
 const trackAtUrl = new Map(getAllAssets().map((asset) => [asset.url, asset.id]));
 let root: Root;
 
@@ -23,7 +22,7 @@ beforeEach(() => {
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("AudioContext", FakeAudioContext);
   FakeAudio.reset();
-  localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify({ muted: true, metAmbientSlider: true }));
+  AudioManager.getInstance().setMuted(true);
   root = createRoot(document.body.appendChild(document.createElement("div")));
 });
 
@@ -52,7 +51,7 @@ it.each(["blitz", "eternum", "app"] as const)(
     expect(mute.getAttribute("aria-pressed")).toBe("true");
     expect(FakeAudio.plays).toHaveLength(0);
     await act(async () => mute.click());
-    expect(JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY)!).muted).toBe(false);
+    expect(AudioManager.getInstance().getState().muted).toBe(false);
     expect(FakeAudio.plays).toHaveLength(0);
 
     await act(async () => root.render(<MusicRouter key="rejoin" playlist={playlist} waitsForWorld={waitsForWorld} />));
@@ -67,7 +66,7 @@ it("the app's own switch lifts a match mute and starts its first track once", as
   expect(FakeAudio.plays).toHaveLength(0);
   await act(async () => setAppMusic(true));
   await act(async () => vi.dynamicImportSettled());
-  expect(JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY)!).muted).toBe(false);
+  expect(AudioManager.getInstance().getState().muted).toBe(false);
   expect(FakeAudio.plays).toHaveLength(1);
   expect(trackAtUrl.get(FakeAudio.created[0].src)).toBe(PLAYLISTS.app.tracks[0]);
 });
