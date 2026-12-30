@@ -5,13 +5,12 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
-import { formatCharge } from "@bibliothecadao/types";
+import { formatCharge, PET_KINDS } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { MID_REALM } from "../research/progression-fixture";
 import { readResearchTree } from "../research/research-tree";
 import { buildingScreen } from "./building-screen";
 import { clearingButton } from "./clearing-button";
-import { collectionCount } from "./pet-collection";
 
 const SMALL_PHONE = { width: 348, height: 600 };
 const FOUR_FARMS = {
@@ -96,7 +95,7 @@ it.each([
 
 it.each([true, false])("leaves room around the collection at its natural button width (phone %s)", (phone) => {
   giveTestPageAnInterfaceSurface();
-  const count = collectionCount(1n);
+  const count = words.clearing.count(1, PET_KINDS.length);
   const button = clearingButton({ count, open: () => {} }, hudLook("frontier", phone));
   const { width, height } = sizeWithin(button, Infinity);
   const layout = new UiLayout(
