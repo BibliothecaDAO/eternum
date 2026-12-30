@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { configureGameplayAccountSubmits } from "@bibliothecadao/eternum/game-client";
@@ -65,7 +66,7 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
   const reportShardFailure = useCallback(
     (message: string) => {
       console.error("gameplay_shard_open_failed", { error: message });
-      setGameplayAccount(null, null, ACCOUNT_SETUP_FAILED);
+      setGameplayAccount(null, null, accountSetupFailed());
     },
     [setGameplayAccount],
   );
@@ -126,15 +127,19 @@ export const isAccountStatePrompt = (provisioningError: string | null): boolean 
 
 // Every surface shows the provisioning error to the player as is, so a failure is stored as one sentence and its
 // detail (an RPC dump, a transaction's params) goes to the console only.
-const ACCOUNT_SETUP_FAILED = "Your account could not be set up.";
+const accountSetupFailed = () => message("notice.accountSetup");
 
 /** Both entry routes use the same device-limit recovery. */
 export const DEVICE_LIMIT_REACHED = words.doorway.deviceLimit;
 
 const ACCOUNT_REFUSALS: Record<string, string> = {
   device_revoked: DEVICE_REMOVED,
-  account_not_secured: "Sign in with Discord or a code.",
-  not_your_account: "This game account is not yours.",
+  get account_not_secured() {
+    return message("notice.signIn");
+  },
+  get not_your_account() {
+    return message("notice.accountMismatch");
+  },
   device_limit: DEVICE_LIMIT_REACHED,
 };
 
@@ -151,4 +156,4 @@ const accountStateOf = (error: unknown): string | null => {
 };
 
 export const markGameplayAccountUnavailable = (error: unknown) =>
-  useAccountStore.getState().setGameplayAccount(null, null, accountStateOf(error) ?? ACCOUNT_SETUP_FAILED);
+  useAccountStore.getState().setGameplayAccount(null, null, accountStateOf(error) ?? accountSetupFailed());

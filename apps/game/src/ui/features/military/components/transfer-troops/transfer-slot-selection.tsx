@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import {
   DISPLAYED_SLOT_NUMBER_MAP,
   TroopTier,
@@ -155,9 +156,9 @@ export const TransferSlotSelection = ({
           const isFrontline = orderIndex === 0;
           const orderBadgeTone = isFrontline ? "bad" : undefined;
           const orderBadgeText = (() => {
-            if (isFrontline) return "Hit first";
-            if (orderIndex === attackOrder.length - 1) return "Hit last";
-            return orderIndex === 1 ? "Hit second" : "Hit third";
+            if (isFrontline) return message("notice.hitFirst");
+            if (orderIndex === attackOrder.length - 1) return message("notice.hitLast");
+            return orderIndex === 1 ? message("notice.hitSecond") : message("notice.hitThird");
           })();
 
           const cardClasses = clsx(

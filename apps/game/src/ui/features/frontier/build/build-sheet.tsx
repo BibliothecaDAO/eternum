@@ -1,4 +1,4 @@
-import { rankName, sharedWords } from "@bibliothecadao/types";
+import { message, rankName, sharedWords } from "@bibliothecadao/types";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { AudioManager } from "@/audio/core/AudioManager";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
@@ -128,7 +128,7 @@ export const BuildSheet = ({
         from: { isOpen: () => isPlotSelected(realmId, plot), close: onClose },
       });
     } catch (error) {
-      toast.failed(error, "The building could not be placed.");
+      toast.failed(error, message("notice.buildFailed"));
     }
   };
 

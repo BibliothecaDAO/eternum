@@ -13,7 +13,7 @@ import { HudChip, HudIconButton, HudPanel, HudPortrait, HudStamina } from "@/ui/
 import { TroopChip } from "@/ui/features/military/components/troop-chip";
 import { isStaminaRecharging } from "@/ui/shared/lib/stamina-visuals";
 import { resolveStaminaDisplay } from "@/ui/shared/lib/stamina-display";
-import { ID } from "@bibliothecadao/types";
+import { message, ID } from "@bibliothecadao/types";
 import { useArmyMovementReadiness } from "../../armies/army-movement-readiness";
 import { ArmyWarning } from "../../armies/army-warning";
 import { buildDisplayItems, CompactEntityInventory } from "../compact-entity-inventory";
@@ -158,7 +158,7 @@ const ArmyBannerEntityDetailContent = memo(
             <CompactEntityInventory
               resources={explorerResources}
               maxItems={inventoryLimit}
-              emptyMessage="No resources carried."
+              emptyMessage={message("notice.noCargo")}
               showHiddenCount={false}
             />
           )}

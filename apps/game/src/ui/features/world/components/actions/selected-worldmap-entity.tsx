@@ -11,7 +11,7 @@ import { StructureBannerEntityDetail } from "@/ui/features/world/components/enti
 import { useArmyEntityDetail } from "@/ui/features/world/components/entities/hooks/use-army-entity-detail";
 import { useStructureEntityDetail } from "@/ui/features/world/components/entities/hooks/use-structure-entity-detail";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
-import { BiomeType, HexPosition, ID, TileOccupier, TroopType, eternumMapName } from "@bibliothecadao/types";
+import { message, BiomeType, HexPosition, ID, TileOccupier, TroopType, eternumMapName } from "@bibliothecadao/types";
 import { biomeTypeOf, hasTileOccupier, isTileOccupierArmy, isTileOccupierStructure } from "@bibliothecadao/eternum";
 import { type ReactNode, useCallback } from "react";
 import { formatTilePanelTitle } from "@/ui/features/world/components/bottom-right-panel/tile-panel-title";
@@ -96,7 +96,7 @@ const SelectedWorldmapEntityContent = ({
   if (isSpire)
     return stackParts({
       occupant: (
-        <TileChrome title={title("Spire Tile")} headerAction={headerAction}>
+        <TileChrome title={title(message("notice.spireTile"))} headerAction={headerAction}>
           <SpireTravelPanel mapLayer={mapLayer} onLookAtOtherLayer={lookAtOtherLayer} />
         </TileChrome>
       ),
@@ -109,7 +109,7 @@ const SelectedWorldmapEntityContent = ({
         <StructureBannerEntityDetail
           structureEntityId={occupierEntityId}
           className={scrollableEntityDetailClass}
-          coordsLabel={title("Structure Tile")}
+          coordsLabel={title(message("notice.structureTile"))}
           headerAction={headerAction}
         />
       ),
@@ -122,7 +122,7 @@ const SelectedWorldmapEntityContent = ({
         armyEntityId={occupierEntityId}
         showButtons={false}
         className={scrollableEntityDetailClass}
-        coordsLabel={title("Army Tile")}
+        coordsLabel={title(message("notice.armyTile"))}
         headerAction={headerAction}
         compact
         layoutVariant="banner"

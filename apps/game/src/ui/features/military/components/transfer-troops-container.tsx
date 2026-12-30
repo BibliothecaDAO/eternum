@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
 import { useBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -491,7 +492,7 @@ export const TransferTroopsContainer = ({
       return `Slot ${DISPLAYED_SLOT_NUMBER_MAP[capacityBlocked.slotIndex as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} is full: ${limitText} troops`;
     }
 
-    return `The army is full: ${limitText} troops`;
+    return message("notice.fullArmy", { limitText });
   }, [capacityBlocked, troopCapacityLimit]);
 
   // How many troops the receiving side holds at most, and whether this amount fills it: information, never an error.
@@ -510,7 +511,7 @@ export const TransferTroopsContainer = ({
 
     if (transferDirection === TransferDirection.StructureToExplorer) {
       if (remainingAfter === 0 && effectiveTroopAmount > 0) {
-        return `Reaches its ${words.maxArmySize.toLowerCase()}: ${limitText} troops`;
+        return message("notice.armyLimit", { limitText });
       }
 
       return `${words.maxArmySize}: ${limitText}`;
@@ -522,12 +523,12 @@ export const TransferTroopsContainer = ({
         return `${guardName} will hit its deployment cap (${limitText} troops for this tier).`;
       }
 
-      return `Max troops: ${limitText}`;
+      return message("notice.maxTroops", { limitText });
     }
 
     if (transferDirection === TransferDirection.ExplorerToExplorer) {
       if (remainingAfter === 0 && effectiveTroopAmount > 0) {
-        return `Reaches its ${words.maxArmySize.toLowerCase()}: ${limitText} troops`;
+        return message("notice.armyLimit", { limitText });
       }
 
       return `${words.maxArmySize}: ${limitText}`;

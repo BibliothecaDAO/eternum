@@ -1,5 +1,12 @@
-import { TROOP_RAISE_SHORT_REASON, type TroopRaiseCost } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, type ResourcesIds, formatWait, formatFigure, resourceName } from "@bibliothecadao/types";
+import { troopRaiseShortReason, type TroopRaiseCost } from "@bibliothecadao/eternum";
+import {
+  message,
+  RESOURCE_PRECISION,
+  type ResourcesIds,
+  formatWait,
+  formatFigure,
+  resourceName,
+} from "@bibliothecadao/types";
 
 import type { ResourcePrice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -40,25 +47,26 @@ interface ArmyCreationStatus extends TroopAvailabilityStatus {
 
 /** Why no troop can be chosen at all, in a few words: the troop count is disabled and the order's button says why. */
 export function resolveTroopAvailabilityReason(status: TroopAvailabilityStatus): string | null {
-  if (status.capacityRemaining === null) return "Army capacity is still loading.";
-  if (status.capacityRemaining <= 0) return "Troop cap reached.";
+  if (status.capacityRemaining === null) return message("notice.loadingCapacity");
+  if (status.capacityRemaining <= 0) return message("notice.troopCap");
   if (status.available < 1) return describeEmptyTroop(status.supply);
   return null;
 }
 
 export function resolveArmyCreationBlockedReason(status: ArmyCreationStatus): string | null {
-  if (!status.hasStructure) return "Structure is still loading.";
-  if (status.needsProvision) return "Structure not provisioned.";
-  if (status.isLoading) return "Deploying army.";
-  if (status.isExplorer && !status.canCreateExplorer) return "Field army cap reached.";
-  if (!status.isExplorer && !status.hasGuardSlot) return "No free guard slot.";
-  if (status.isExplorer && !status.hasFreeDirection) return "No free spawn hex.";
+  if (!status.hasStructure) return message("notice.loadingStructure");
+  if (status.needsProvision) return message("notice.unprovisioned");
+  if (status.isLoading) return message("notice.deploying");
+  if (status.isExplorer && !status.canCreateExplorer) return message("notice.armyCap");
+  if (!status.isExplorer && !status.hasGuardSlot) return message("notice.guardFull");
+  if (status.isExplorer && !status.hasFreeDirection) return message("notice.noSpawn");
   const availabilityReason = resolveTroopAvailabilityReason(status);
   if (availabilityReason) return availabilityReason;
-  if (status.capacityRemaining !== null && status.troopCount > status.capacityRemaining) return "Troop cap reached.";
-  if (status.troopCount > status.available) return "Not enough of this troop.";
-  if (status.troopCount <= 0) return "Choose a troop count.";
-  if (!status.canPayRaise) return TROOP_RAISE_SHORT_REASON;
+  if (status.capacityRemaining !== null && status.troopCount > status.capacityRemaining)
+    return message("notice.troopCap");
+  if (status.troopCount > status.available) return message("notice.shortTroops");
+  if (status.troopCount <= 0) return message("notice.selectCount");
+  if (!status.canPayRaise) return troopRaiseShortReason();
   return null;
 }
 

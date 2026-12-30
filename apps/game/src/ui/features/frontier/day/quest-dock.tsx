@@ -12,7 +12,7 @@ import {
   realmAspect,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { message, type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 
@@ -69,7 +69,7 @@ export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => vo
       }),
     )
       .then(playOnApplied("quest.collect"))
-      .catch((error: unknown) => toast.failed(error, "The quest reward could not be collected."));
+      .catch((error: unknown) => toast.failed(error, message("notice.claimFailed")));
   };
   return {
     speaker: questSpeaker(ownAspect),

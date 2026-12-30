@@ -1,4 +1,4 @@
-import { formatGameClock } from "@bibliothecadao/types";
+import { message, formatGameClock } from "@bibliothecadao/types";
 import { useReadingAtBlockTime } from "@/hooks/helpers/use-block-timestamp";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -43,7 +43,7 @@ export const refusedBeforePlay = (): boolean => {
 };
 
 export const refusalBefore = (opensAt: number, now: number): string | null =>
-  now < opensAt ? `Starts in ${formatGameClock(opensAt - now)}` : null;
+  now < opensAt ? message("notice.startsIn", { time: formatGameClock(opensAt - now) }) : null;
 
 const playOpensAt = (): number => {
   if (configManager.getDevModeConfig().dev_mode_on) return 0;

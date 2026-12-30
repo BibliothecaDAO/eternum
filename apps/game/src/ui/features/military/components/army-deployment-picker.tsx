@@ -5,7 +5,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
 import { DeployTroops, DeployVerb } from "./unified-army-creation-modal/deploy-form";
 import { useArmyCreation } from "./unified-army-creation-modal/use-army-creation";
-import { DISPLAYED_SLOT_NUMBER_MAP, type GuardSlot } from "@bibliothecadao/types";
+import { message, DISPLAYED_SLOT_NUMBER_MAP, type GuardSlot } from "@bibliothecadao/types";
 import type { ArmyDeploymentTarget } from "../utils/open-army-deployment";
 import { GuardDismissal } from "./guard-dismissal";
 
@@ -47,8 +47,8 @@ const ArmyDeploymentForm = (target: ArmyDeploymentTarget) => {
 
 /** "Deploy field army", or the guard slot the picker was opened from: "Deploy guard · slot 2". */
 function describeDeploymentTarget(target: ArmyDeploymentTarget): string {
-  if (target.isExplorer) return "Deploy field army";
+  if (target.isExplorer) return message("notice.deployArmy");
   const slotNumber =
     target.initialGuardSlot === undefined ? undefined : DISPLAYED_SLOT_NUMBER_MAP[target.initialGuardSlot as GuardSlot];
-  return slotNumber === undefined ? "Deploy guard" : `Deploy guard · slot ${slotNumber}`;
+  return slotNumber === undefined ? message("notice.deployGuard") : message("notice.deploySlot", { slotNumber });
 }

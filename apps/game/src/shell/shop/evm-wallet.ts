@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import { EVM_NATIVE_TOKEN, type AllowedEvmPaymentChainId } from "@realms-world/chain";
 
 const ERC20_TRANSFER_SELECTOR = "0xa9059cbb";
@@ -34,7 +35,12 @@ export class EvmFundsShortError extends Error {
   readonly shortfall: EvmShortfall;
   constructor(shortfall: EvmShortfall) {
     super(
-      `Not enough ${shortfall.symbol} for the ${shortfall.short}: ${shortfall.needed} needed, ${shortfall.held} held`,
+      message("notice.insufficientToken", {
+        symbol: shortfall.symbol,
+        short: shortfall.short,
+        needed: shortfall.needed,
+        held: shortfall.held,
+      }),
     );
     this.name = "EvmFundsShortError";
     this.shortfall = shortfall;

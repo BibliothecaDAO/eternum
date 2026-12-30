@@ -4,7 +4,14 @@ import { divideByPrecision } from "../utils/utils";
 import { getBalance } from "../utils/resources";
 import { getBlockTimestamp } from "../utils/timestamp";
 import { getBuildingCosts } from "../utils/buildings";
-import { BUILDINGS_CENTER, BuildingType, getNeighborHexes, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import {
+  message,
+  BUILDINGS_CENTER,
+  BuildingType,
+  getNeighborHexes,
+  ResourcesIds,
+  StructureType,
+} from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/index";
 
 type ConstructionSpot = {
@@ -146,31 +153,31 @@ const validateMode = ({ buildingType, mode }: ConstructionBuildabilityInput) => 
   const buildingTypeKey = resolveBuildingTypeKey(buildingType);
   if (mode.rules.isBuildingTypeAllowed(buildingTypeKey)) return pass();
 
-  return fail("mode_excluded", "Not available in this game mode.");
+  return fail("mode_excluded", message("construction.mode_excluded"));
 };
 
 const validateTargetSpot = (input: ConstructionBuildabilityInput) => {
   const { targetSpot } = input;
   if (!targetSpot) {
     if (input.hasAvailableBuildingTile === false) {
-      return fail("realm_full", "No empty building tiles available.");
+      return fail("realm_full", message("construction.realm_full"));
     }
     return pass();
   }
 
   if (isCenterSpot(targetSpot)) {
-    return fail("center_tile", "Not on the center tile.");
+    return fail("center_tile", message("construction.center_tile"));
   }
 
   const radius = resolveConstructionRadius(input);
   const distance = resolveDistanceFromCenter(targetSpot, radius);
   if (distance === null || distance > radius) {
-    return fail("out_of_radius", "This tile is out of reach.");
+    return fail("out_of_radius", message("construction.out_of_radius"));
   }
 
   const isOccupied = input.tileManager?.isHexOccupied?.(targetSpot) ?? false;
   if (isOccupied) {
-    return fail("occupied_tile", "This tile is already occupied.");
+    return fail("occupied_tile", message("construction.occupied_tile"));
   }
 
   return pass();
@@ -179,7 +186,7 @@ const validateTargetSpot = (input: ConstructionBuildabilityInput) => {
 const validateCosts = (input: ConstructionBuildabilityInput): ConstructionBuildabilityResult => {
   const buildingCosts = normalizeResourceCosts(getBuildingCosts(input.entityId, input.store, input.buildingType));
   if (buildingCosts.length === 0) {
-    return fail("missing_cost", "This building has no cost set.");
+    return fail("missing_cost", message("construction.missing_cost"));
   }
 
   const { currentDefaultTick } = getBlockTimestamp();
@@ -189,7 +196,7 @@ const validateCosts = (input: ConstructionBuildabilityInput): ConstructionBuilda
   });
 
   if (!hasResources) {
-    return fail("insufficient_resources", "Insufficient resources to build.");
+    return fail("insufficient_resources", message("construction.insufficient_resources"));
   }
 
   return pass();
@@ -232,11 +239,11 @@ const validatePopulation = (input: PopulationInput): ConstructionBuildabilityRes
   const impact = resolveBuildingPopulationImpact(input.buildingType);
 
   if (lacksAvailablePopulationCapacity(population, impact)) {
-    return fail("insufficient_capacity", "Need more capacity.");
+    return fail("insufficient_capacity", message("construction.insufficient_capacity"));
   }
 
   if (exceedsProjectedPopulationCapacity(population, impact, basePopulationCapacity)) {
-    return fail("insufficient_population", "Need more population.");
+    return fail("insufficient_population", message("construction.insufficient_population"));
   }
 
   return pass();
@@ -246,11 +253,11 @@ export const resolveConstructionBuildability = (
   input: ConstructionBuildabilityInput,
 ): ConstructionBuildabilityResult => {
   if (!input.realm) {
-    return fail("missing_realm", "Select a realm before building.");
+    return fail("missing_realm", message("construction.missing_realm"));
   }
 
   if (!isProductionStructure(input.realm.category)) {
-    return fail("invalid_structure", "Only realms, villages and camps can build.");
+    return fail("invalid_structure", message("construction.invalid_structure"));
   }
 
   const modeResult = validateMode(input);

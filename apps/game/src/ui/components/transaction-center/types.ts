@@ -1,5 +1,5 @@
 import { TransactionType } from "@bibliothecadao/provider";
-import { sharedWords } from "@bibliothecadao/types";
+import { message, sharedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 /**
@@ -7,52 +7,128 @@ import { words } from "@/ui/design-system/kit/words";
  * is a type error here until it does, so none reaches the feed as a placeholder.
  */
 const TX_MESSAGES: Record<TransactionType, string> = {
-  [TransactionType.PROVISION_REALM]: "Realm created",
-  [TransactionType.EXPLORE]: "Scouts sent to explore new lands",
-  [TransactionType.TRAVEL_HEX]: "Army on the move",
-  [TransactionType.ENTER_DEPTH]: "Army went deeper",
-  [TransactionType.RESEARCH]: "Research started",
-  [TransactionType.CHOOSE_OATH]: "Oath choice recorded",
-  [TransactionType.REROLL_OATH]: "Oath rerolled",
-  [TransactionType.EXPLORER_CREATE]: "Army raised",
-  [TransactionType.EXPLORER_ADD]: "Army reinforced",
-  [TransactionType.EXPLORER_DELETE]: "Army deleted",
-  [TransactionType.EXPLORER_EXPLORER_SWAP]: "Troops moved between armies",
-  [TransactionType.EXPLORER_GUARD_SWAP]: "Troops moved into the guard",
-  [TransactionType.GUARD_EXPLORER_SWAP]: "Troops moved out of the guard",
-  [TransactionType.GUARD_ADD]: "Guard reinforced",
-  [TransactionType.GUARD_DELETE]: "Guard removed",
-  [TransactionType.TROOP_TROOP_ADJACENT_TRANSFER]: "Resources or relics passed between armies",
-  [TransactionType.TROOP_STRUCTURE_ADJACENT_TRANSFER]: "Resources or relics, army to structure",
-  [TransactionType.ATTACK_EXPLORER_VS_EXPLORER]: "Army attacked an army",
-  [TransactionType.ATTACK_EXPLORER_VS_GUARD]: "Army attacked a structure",
-  [TransactionType.ATTACK_GUARD_VS_EXPLORER]: "Guard attacked an army",
-  [TransactionType.CREATE_BUILDING]: "Building built",
-  [TransactionType.PLACE_BUILDINGS]: "Building built",
-  [TransactionType.RAISE_BUILDING]: "Building raised",
-  [TransactionType.SETTLE_CAMP]: "Camp settled as a realm",
-  [TransactionType.COUNT_POINTS]: "Points counted",
-  [TransactionType.DESTROY_BUILDING]: "Building deleted",
-  [TransactionType.LEVEL_UP]: "Realm upgraded",
-  [TransactionType.SEND]: "Resources sent",
-  [TransactionType.ARRIVALS_OFFLOAD]: "Arrivals unloaded",
-  [TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION]: "Resources turned into production",
+  get [TransactionType.PROVISION_REALM]() {
+    return message("transaction.PROVISION_REALM");
+  },
+  get [TransactionType.EXPLORE]() {
+    return message("transaction.EXPLORE");
+  },
+  get [TransactionType.TRAVEL_HEX]() {
+    return message("transaction.TRAVEL_HEX");
+  },
+  get [TransactionType.ENTER_DEPTH]() {
+    return message("transaction.ENTER_DEPTH");
+  },
+  get [TransactionType.RESEARCH]() {
+    return message("transaction.RESEARCH");
+  },
+  get [TransactionType.CHOOSE_OATH]() {
+    return message("transaction.CHOOSE_OATH");
+  },
+  get [TransactionType.REROLL_OATH]() {
+    return message("transaction.REROLL_OATH");
+  },
+  get [TransactionType.EXPLORER_CREATE]() {
+    return message("transaction.EXPLORER_CREATE");
+  },
+  get [TransactionType.EXPLORER_ADD]() {
+    return message("transaction.EXPLORER_ADD");
+  },
+  get [TransactionType.EXPLORER_DELETE]() {
+    return message("transaction.EXPLORER_DELETE");
+  },
+  get [TransactionType.EXPLORER_EXPLORER_SWAP]() {
+    return message("transaction.EXPLORER_EXPLORER_SWAP");
+  },
+  get [TransactionType.EXPLORER_GUARD_SWAP]() {
+    return message("transaction.EXPLORER_GUARD_SWAP");
+  },
+  get [TransactionType.GUARD_EXPLORER_SWAP]() {
+    return message("transaction.GUARD_EXPLORER_SWAP");
+  },
+  get [TransactionType.GUARD_ADD]() {
+    return message("transaction.GUARD_ADD");
+  },
+  get [TransactionType.GUARD_DELETE]() {
+    return message("transaction.GUARD_DELETE");
+  },
+  get [TransactionType.TROOP_TROOP_ADJACENT_TRANSFER]() {
+    return message("transaction.TROOP_TROOP_ADJACENT_TRANSFER");
+  },
+  get [TransactionType.TROOP_STRUCTURE_ADJACENT_TRANSFER]() {
+    return message("transaction.TROOP_STRUCTURE_ADJACENT_TRANSFER");
+  },
+  get [TransactionType.ATTACK_EXPLORER_VS_EXPLORER]() {
+    return message("transaction.ATTACK_EXPLORER_VS_EXPLORER");
+  },
+  get [TransactionType.ATTACK_EXPLORER_VS_GUARD]() {
+    return message("transaction.ATTACK_EXPLORER_VS_GUARD");
+  },
+  get [TransactionType.ATTACK_GUARD_VS_EXPLORER]() {
+    return message("transaction.ATTACK_GUARD_VS_EXPLORER");
+  },
+  get [TransactionType.CREATE_BUILDING]() {
+    return message("transaction.CREATE_BUILDING");
+  },
+  get [TransactionType.PLACE_BUILDINGS]() {
+    return message("transaction.CREATE_BUILDING");
+  },
+  get [TransactionType.RAISE_BUILDING]() {
+    return message("transaction.RAISE_BUILDING");
+  },
+  get [TransactionType.SETTLE_CAMP]() {
+    return message("transaction.SETTLE_CAMP");
+  },
+  get [TransactionType.COUNT_POINTS]() {
+    return message("transaction.COUNT_POINTS");
+  },
+  get [TransactionType.DESTROY_BUILDING]() {
+    return message("transaction.DESTROY_BUILDING");
+  },
+  get [TransactionType.LEVEL_UP]() {
+    return message("transaction.LEVEL_UP");
+  },
+  get [TransactionType.SEND]() {
+    return message("story.formatters.ResourceTransferStory.title.4");
+  },
+  get [TransactionType.ARRIVALS_OFFLOAD]() {
+    return message("transaction.ARRIVALS_OFFLOAD");
+  },
+  get [TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION]() {
+    return message("transaction.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION");
+  },
   get [TransactionType.SET_REALM_SKIN]() {
     return words.cosmetics.equipped;
   },
-  [TransactionType.HOUSE_PET]: "Pet moved",
-  [TransactionType.SETTLE]: "Realm created",
-  [TransactionType.INTERACT_SITE]: "Site visited",
-  [TransactionType.CLAIM_DAILY_QUEST]: "Quest reward collected",
-  [TransactionType.ENTER_MATCH]: "Entered the match",
-  [TransactionType.APPLY_RELIC]: "Relic used",
-  [TransactionType.BUY_ITEM]: "Item bought",
-  [TransactionType.USE_ITEM]: "Item used",
+  get [TransactionType.HOUSE_PET]() {
+    return message("transaction.HOUSE_PET");
+  },
+  get [TransactionType.SETTLE]() {
+    return message("transaction.PROVISION_REALM");
+  },
+  get [TransactionType.INTERACT_SITE]() {
+    return message("transaction.INTERACT_SITE");
+  },
+  get [TransactionType.CLAIM_DAILY_QUEST]() {
+    return message("transaction.CLAIM_DAILY_QUEST");
+  },
+  get [TransactionType.ENTER_MATCH]() {
+    return message("transaction.ENTER_MATCH");
+  },
+  get [TransactionType.APPLY_RELIC]() {
+    return message("transaction.APPLY_RELIC");
+  },
+  get [TransactionType.BUY_ITEM]() {
+    return message("transaction.BUY_ITEM");
+  },
+  get [TransactionType.USE_ITEM]() {
+    return message("transaction.USE_ITEM");
+  },
   get [TransactionType.BUY_GIFT_SEAL]() {
-    return `Gift ${sharedWords.ancientSeal.one} bought`;
+    return message("transaction.giftSeal", { one: sharedWords.ancientSeal.one });
   },
   get [TransactionType.BUY_SEAL]() {
-    return `${sharedWords.ancientSeal.one} bought`;
+    return message("transaction.seal", { one: sharedWords.ancientSeal.one });
   },
 };
 

@@ -1,3 +1,4 @@
+import { message } from "@bibliothecadao/types";
 import "./frontier-bar.css";
 import "./frontier-desktop.css";
 
@@ -44,7 +45,7 @@ export const FrontierDesktop = ({
     <HudPopoverRoot.Provider value={{ node: popoverNode, scale }}>
       <div style={{ zoom: scale }}>
         <div className="frontier-top-bar pointer-events-none">
-          <header aria-label="Game controls" className="frontier-crown pointer-events-none">
+          <header aria-label={message("kit.HUD.gameControls")} className="frontier-crown pointer-events-none">
             {placeSwitch}
             {clock}
             {quest}
@@ -81,7 +82,7 @@ const FrontierRail = ({
 }) => (
   <aside
     {...HUD_COLUMN_MARK}
-    aria-label="Guided rail"
+    aria-label={message("kit.HUD.guidedRail")}
     data-hud-rail
     data-frontier-rail
     data-wide={wide || undefined}
