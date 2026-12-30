@@ -1,6 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { COMPUTER_CORNER, PHONE_CORNER } from "./place-corner";
 import { outlinedIn } from "./outlined";
 
 interface PriceAmount {
@@ -35,8 +36,8 @@ interface TagOptions {
 const ICON_SIZE = 20;
 const TAG = { icon: 18, gap: 5, side: 10, largeFrom: 46 } as const;
 const HELD = {
-  phone: { height: 44, icon: 18, letters: 14, gap: 4, side: 4, between: 12 },
-  desktop: { height: 50, icon: 22, letters: 15, gap: 6, side: 12, between: 18 },
+  phone: { height: PHONE_CORNER.height, icon: 18, letters: 14, gap: 4, side: 4 },
+  desktop: { height: COMPUTER_CORNER.height, icon: 22, letters: 15, gap: 6, side: 8 },
 } as const;
 
 export const priceOf = (look: UiLook) => {
@@ -72,7 +73,7 @@ export const priceOf = (look: UiLook) => {
     );
 
   const held = ({ holdings, phone }: HoldingsOptions): UiBox => {
-    const { height, icon, letters, gap, side, between } = HELD[phone ? "phone" : "desktop"];
+    const { height, icon, letters, gap, side } = HELD[phone ? "phone" : "desktop"];
     const figures: UiTextStyle = { ...type.strong, size: letters, line: Math.round(letters * 1.25) };
     const holding = ({ iconUrl, value, label, link }: PriceHolding): UiBox =>
       row([image(iconUrl, icon), text(value, outlinedIn(look)(figures), tone.ink, { lines: 1 })], {
@@ -80,16 +81,16 @@ export const priceOf = (look: UiLook) => {
         height,
         gap,
         align: "center",
-        hover: link && surface.row.chosen,
+        pad: [0, side, 0, side],
+        hover: link && look.bare.hover,
         element: link
           ? { tag: "a", ...link, voice: "click", label: `${value} ${label}` }
           : { tag: "span", label: `${value} ${label}`, attributes: { role: "img" } },
       });
     return row(holdings.map(holding), {
       height,
-      gap: between,
+      gap: 2,
       align: "center",
-      pad: [0, side, 0, side],
     });
   };
 

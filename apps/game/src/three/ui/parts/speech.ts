@@ -23,7 +23,7 @@ const BAR = { width: 3, gap: 8, air: 2 } as const;
 const AIR = 4;
 
 export const speechOf = (look: UiLook) => {
-  const wash = { fill: look.hover };
+  const wash = look.bare.hover;
 
   const quote = ({ told, strong = false, press }: QuoteOptions): UiBox =>
     row(

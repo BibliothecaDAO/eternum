@@ -1,5 +1,5 @@
 import { LEAST_TITLE, tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
+import { column, image, row, text, type UiBox, type UiNode, unseen } from "../ui-node";
 import { nameOverThingOf, type NameOverThingOptions } from "./name-over-thing";
 import { namePlateOf, type NamePlateOptions } from "./name-plate";
 import { LEAST, wholeNameOf, type WholeNameOptions } from "./whole-name";
@@ -59,8 +59,7 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions): UiBox 
       gap,
       align: "center",
       shrink: true,
-      paint: press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
-      hover: press && { fill: look.hover },
+      hover: press && look.bare.hover,
       element: press && { tag: href === undefined ? "button" : "a", href, press },
     },
   );

@@ -5,9 +5,11 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiColor, type UiNode } from "../ui-node";
+import { column, row, type UiColor, type UiNode, type UiPaint } from "../ui-node";
 import { heightWithin } from "../ui-layout";
 import { UiView } from "../ui-view";
+import { textWidth } from "../ui-type";
+import { placeCornerOf } from "./place-corner";
 import { priceOf } from "./price";
 
 const price = priceOf(APP_LOOK);
@@ -73,4 +75,40 @@ it.each(["$4.99", "$49.99", "1,500"])("widens a tag too narrow for %s, and never
     expect(surface.textContent).toBe(value);
     expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   }
+});
+
+it.each(["0", "12,345"])("keeps %s inside the same hover as its neighbouring shortcut", async (value) => {
+  const link = { href: "/shop", press: () => {} };
+  const balance = { iconUrl: "/gem.png", label: "Gems", value, link };
+  const corner = { word: "Mail", iconUrl: "/mail.png", href: "/mail", press: () => {} };
+  show(row([price({ holdings: [balance], phone: false }), placeCornerOf(APP_LOOK)({ corner }, false)]));
+  const hover = (href: string) => {
+    const target = surface.querySelector(`a[href="${href}"]`)!;
+    target.dispatchEvent(Object.assign(new MouseEvent("pointermove", { bubbles: true }), { pointerType: "mouse" }));
+    const plates: { height: number; paint: UiPaint }[] = [];
+    let left = Infinity;
+    let right = -Infinity;
+    view.draw({
+      ...NOTHING_DRAWN,
+      plate: (x, _y, width, height, paint) => {
+        plates.push({ height, paint });
+        left = x;
+        right = x + width;
+      },
+      image: (x, _y, node) => {
+        if (node.url === balance.iconUrl && href === link.href) expect(x - left).toBeGreaterThanOrEqual(8);
+      },
+      line: (x, _y, line, node) => {
+        if (line === value && href === link.href)
+          expect(right - x - textWidth(line, node.style)).toBeGreaterThanOrEqual(7);
+      },
+    });
+    return plates;
+  };
+  await vi.waitFor(() => {
+    expect(surface.textContent).toContain(value);
+    const held = hover(link.href);
+    expect(held).toEqual([{ height: 60, paint: APP_LOOK.bare.hover }]);
+    expect(hover(corner.href)).toEqual(held);
+  });
 });

@@ -347,11 +347,6 @@ export const kitOf = (look: UiLook) => {
     };
   };
 
-  const washed = (lit: boolean): Pick<UiBox, "paint" | "hover"> => ({
-    paint: { fill: withAlpha(look.hover, lit ? look.hover[3] : 0), radius: Infinity },
-    hover: { fill: look.hover },
-  });
-
   const wordPlate = wordPlateOf(look);
 
   const iconButton = (
@@ -378,7 +373,7 @@ export const kitOf = (look: UiLook) => {
   ): UiBox => {
     if (withWord) return wordPlate({ word: label, iconUrl, press, href });
     if (kind === "close") return closeButton(look, label, press);
-    const disc = look.disc[kind === "primary" ? "add" : "button"];
+    const disc = kind === "quiet" ? look.bare : look.disc[kind === "primary" ? "add" : "button"];
     const iconSize = size === "small" ? sizes.small.iconSize : 24;
     const mark = busy ? spinner(TONE.ink, iconSize) : icon(iconUrl, iconSize, disabled ? DISABLED_STRENGTH : 1);
     const locked = disabled || busy !== undefined;
@@ -388,8 +383,8 @@ export const kitOf = (look: UiLook) => {
       leastPress: size === "small" ? FINGER_PRESS : undefined,
       align: "center",
       justify: "center",
-      ...(kind === "quiet" ? washed(lit) : { paint: lit ? disc.chosen : disc.rest }),
-      ...(kind !== "quiet" && !lit && !locked && { hover: disc.hover }),
+      paint: lit ? (kind === "quiet" ? disc.hover : disc.chosen) : disc.rest,
+      hover: !lit && !locked ? disc.hover : undefined,
       element: locked
         ? { tag: "button", label, attributes: { disabled: "", ...(busy && { "aria-busy": "true" }) } }
         : { tag: "button", label, press, voice: kind === "primary" ? "click" : undefined },

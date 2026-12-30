@@ -56,7 +56,6 @@ export interface UiLook extends UiFaces {
   aspect: Readonly<Record<AspectId, UiColor>>;
   control: number;
   bare: UiFace;
-  hover: UiColor;
   focus: UiColor;
   count: { fill: UiColor; fillTo: UiColor; rim: UiColor; ink: UiColor };
   title: Readonly<Record<"gold" | "lilac", { ink: UiColor; edge: UiColor }>>;
@@ -234,7 +233,6 @@ const skinLookOf = () => {
   const skin = UI_SKIN;
   const faces = KIT_FACES;
   const tone = tonesOf(skin);
-  const hover = withAlpha(tone.accent, 0.1);
   const { bar, count, title, shade } = skin;
   return {
     ...faces,
@@ -242,11 +240,10 @@ const skinLookOf = () => {
     tone,
     bare: {
       rest: UNDRAWN,
-      hover: { ...UNDRAWN, fill: hover },
+      hover: { ...UNDRAWN, fill: withAlpha(tone.accent, 0.1) },
       chosen: faces.surface.tab.chosen,
       off: UNDRAWN,
     },
-    hover,
     focus: colorOf(skin.focus),
     count: {
       fill: colorOf(count.fill[0]!),
