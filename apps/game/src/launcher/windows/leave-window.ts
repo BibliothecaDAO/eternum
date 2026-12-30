@@ -1,12 +1,14 @@
 import { useNavigate } from "react-router-dom";
 
+import { stepBack } from "@/utils/page-layers";
+
 import { windowAt } from "./window-address";
 
 export const useLeaveWindow = () => {
   const navigate = useNavigate();
   return () => {
     if (windowAt(window.location) === null) return;
-    if (hasStepBehind()) navigate(-1);
+    if (hasStepBehind()) stepBack();
     else navigate("/", { replace: true });
   };
 };
