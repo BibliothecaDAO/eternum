@@ -399,15 +399,29 @@ const spireOnTheMap = ({ played }) =>
     : failed("the Spire must be discovered without a second instruction above the map", played);
 
 async function readTheBossLesson({ browser, extraScreenshot }) {
+  const folded = await readUntil(
+    () =>
+      browser.read(
+        `JSON.stringify(document.querySelector('[data-tracker-tutorial][aria-expanded="false"]')?.textContent ?? null)`,
+      ),
+    (title) => title?.includes(wordAt("opening.overview.spire.title")),
+    LESSON_WAIT_MS,
+  );
+  const before = browser.read(LESSON);
+  extraScreenshot("boss-folded");
+  browser.run(["click", "[data-tracker-tutorial]"]);
   const said = await readUntil(() => browser.read(LESSON_SENTENCE), Boolean, LESSON_WAIT_MS);
   extraScreenshot("boss-lesson");
-  return { said, lesson: browser.read(LESSON) };
+  return { folded, before, said, lesson: browser.read(LESSON) };
 }
 
 const sendsNobodyToTheBoss = ({ played }) =>
-  played.lesson?.moment === "spire" && played.said === wordAt("opening.veilNeeds.castle")
+  played.folded?.includes(wordAt("opening.overview.spire.title")) &&
+  !played.before &&
+  played.lesson?.moment === "spire" &&
+  played.said === wordAt("opening.veilNeeds.castle")
     ? completed(played)
-    : failed("the first castle's lesson must say what grows an army, and send none at the boss", played);
+    : failed("the Veil lesson must stay folded until opened and explain how to grow the army", played);
 
 const FIRST_TEN_STEPS = [
   ...FIRST_WIN_STEPS.filter(({ name }) => name !== "next"),
