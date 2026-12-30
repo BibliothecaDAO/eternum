@@ -21,8 +21,7 @@ import {
   BEASTS,
   STRAGGLERS,
   formatExact,
-  formatCount,
-  sharedWords,
+  formatPoints,
   formatShort,
   frontierSiteName,
   StructureType,
@@ -93,7 +92,7 @@ describe("the Veil boss's card", () => {
   it("shows today's worth beside the most when no army is selected, its troops as they stand", () => {
     show({ name: "Stormfall", guard: 5_000 });
     expect(dialog().textContent).toContain(VEIL_BOSSES.Hydra.name);
-    expect(dialog().textContent).toContain(formatCount(boss.now.points, sharedWords.points));
+    expect(dialog().textContent).toContain(formatPoints(boss.now.points));
     expect(rows()).toHaveLength(3);
     expect(rows()[0]).toContain("5,000");
     expect(rows()[0]).toContain("30,000");

@@ -14,7 +14,7 @@ import type { SiteKind, StragglerWorth } from "@bibliothecadao/eternum";
 import {
   formatAmount,
   formatCharge,
-  formatCount,
+  formatPoints,
   formatShort,
   sharedWords,
   type Troops,
@@ -149,7 +149,7 @@ export const siteCard = (
         column(
           [
             text(title, look.type.strong, look.tone.gold),
-            boss && text(formatCount(boss.now.points, sharedWords.points), look.type.label, look.tone.ink),
+            boss && text(formatPoints(boss.now.points), look.type.label, look.tone.ink),
           ],
           { grow: 1 },
         ),
