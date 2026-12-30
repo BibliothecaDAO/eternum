@@ -17,6 +17,7 @@ const useWell = (error: unknown) => {
     systemCalls: { interact_site: vi.fn() },
     signer: {} as never,
     explorerId: 7,
+    troop: undefined,
     site: { kind: "Well", tile: { alt: false, col: 3, row: 4 } } as never,
   }).then(() => refusal.told);
 };

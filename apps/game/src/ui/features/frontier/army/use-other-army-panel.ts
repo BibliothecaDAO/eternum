@@ -93,7 +93,7 @@ export const useEnemyFight = (inspected: InspectedOtherArmy, close: () => void):
     const signer = account.account;
     if (!attack || !signer || armyId === null) return;
     void sendAttackOrder({
-      armyId,
+      army: attack.army,
       targetId: inspected.army.explorerId,
       send: () =>
         setup.systemCalls.attack_explorer_vs_explorer({

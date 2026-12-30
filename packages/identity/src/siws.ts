@@ -2,15 +2,7 @@ import type { IdentityChainId } from "./types";
 
 /**
  * Sign-In-With-Starknet typed data, built to canonical SNIP-12 revision 1.
- *
- * Controller's account-wasm parses the type definitions strictly: under revision 1 the
- * `StarknetDomain` members must be `shortstring` ("string" is the revision-1 long-string
- * object type there, and the previous @realms-world/siws definitions were rejected with
- * "invalid domain type definition for revision 1"). The client builds this message and the
- * server re-parses it with `parseSiwsTypedData`, which refuses any deviation from these
- * exact types — the signature must cover the message we think it covers.
  */
-
 export const SIWS_TYPES = {
   StarknetDomain: [
     { name: "name", type: "shortstring" },

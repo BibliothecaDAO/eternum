@@ -2,7 +2,7 @@ import { buildSiwsMessage } from "@realms-world/identity";
 import { RpcError, RpcProvider } from "starknet";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { verifyWalletOnL2, WalletNotDeployedError } from "./wallet-signature";
+import { ControllerLinkError, verifyWalletOnL2, WalletNotDeployedError } from "./wallet-signature";
 
 const message = buildSiwsMessage({
   address: "0x123",
@@ -39,10 +39,15 @@ it("does not label an RPC outage or a deployed wallet's failure as an undeployed
   await expect(verify()).rejects.toThrow("RPC unavailable");
 });
 
-it("does not add a deployment read when signature verification succeeds or rejects the signature", async () => {
+it("checks a deployed class only after a valid signature and refuses a new Controller link", async () => {
   const call = vi.spyOn(RpcProvider.prototype, "callContract").mockResolvedValue(["0x1"]);
-  const deployment = vi.spyOn(RpcProvider.prototype, "getClassHashAt");
+  const deployment = vi.spyOn(RpcProvider.prototype, "getClassHashAt").mockResolvedValue("0x456");
   await expect(verify()).resolves.toBe(true);
+  deployment.mockResolvedValue("0x0743c83c41ce99ad470aa308823f417b2141e02e04571f5c0004e743556e7faf");
+  await expect(verify()).rejects.toBeInstanceOf(ControllerLinkError);
+  deployment.mockRejectedValue(new Error("RPC unavailable"));
+  await expect(verify()).rejects.toThrow("RPC unavailable");
+  deployment.mockClear();
   call.mockResolvedValue(["0x0"]);
   await expect(verify()).resolves.toBe(false);
   expect(deployment).not.toHaveBeenCalled();

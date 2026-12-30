@@ -34,7 +34,6 @@ const connectorsIn = async (userAgent: string) => {
   return seen.at(-1);
 };
 
-// One page makes one Controller (its package keeps the first), so the web stands for both channels that open wallets.
 it("offers every wallet a player links on the web, one connector for each wallet of the table", async () => {
   expect(await connectorsIn(navigator.userAgent)).toEqual(STARKNET_WALLETS.map(({ id }) => id));
 });

@@ -71,15 +71,6 @@ export const FEATURE_HEXES: FeatureHexData[] = [
       "The ZK-rollup L2 where all Realms games live. Validity proofs ensure every game action is mathematically verified.",
     link: "https://starknet.io",
   },
-  {
-    coord: { q: -7, r: 2 },
-    type: "agent",
-    symbol: "CART",
-    label: "Cartridge",
-    description:
-      "Session key wallet infrastructure. Play onchain games without signing every transaction. Seamless UX for gamers.",
-    link: "https://realms.world",
-  },
 
   // ── Token & DeFi (scattered mid-range) ─────────────────────────────
 
@@ -159,7 +150,6 @@ export const AGENT_PHRASES: string[] = [
   "Drafting Frontinus proposal...",
   "Indexing Dojo world state...",
   "Querying Torii for events...",
-  "Minting session keys via Cartridge...",
   "Exploring the 16 Orders...",
   "Survivor run: floor 47...",
   "Dark Shuffle draft in progress...",
@@ -191,14 +181,6 @@ export const INITIAL_AGENTS: AgentData[] = [
     pixelPos: { x: 0, y: 0 },
     phrase: AGENT_PHRASES[2],
     glyph: "D", // Dojo agent
-  },
-  {
-    id: 3,
-    coord: { q: -2, r: 6 },
-    targetCoord: { q: -2, r: 6 },
-    pixelPos: { x: 0, y: 0 },
-    phrase: AGENT_PHRASES[3],
-    glyph: "C", // Cartridge agent
   },
 ];
 

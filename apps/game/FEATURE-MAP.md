@@ -263,10 +263,18 @@ right-click submenu opens beside its menu. `lint:guards` fails on a new Back lin
 - **Where prizes go** (`launcher/windows/prize-wallet-window.tsx`): with no wallet, one question and two answers.
   **Create Realms wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms wallet, a
   Ready 0.5 account with the Realms guardian; a sign-in older than ten minutes is asked for the emailed code first.
-  **Link Starknet wallet** lists the Starknet wallets of one table (Ready, Braavos, Bramble, Controller;
+  **Link Starknet wallet** lists the Starknet wallets of one table (Ready, Braavos, Bramble;
   `ui/modules/identity/starknet-wallets.ts`), each extension only where the browser has it, then asks for the emailed
   code; it is not offered in the iOS app. With a wallet, the window names it and unlinks it with the emailed code. What
-  needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked.
+  needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked. With a
+  linked Controller, Home shows **Switch from Controller** once. Press **Change wallet** there or **Replace** in **Where
+  prizes go**. Create or link a new wallet and confirm by email. **Copy address** copies its payout address for the
+  [transfer site](https://controller.realms.party/). To return, choose **Move from Controller** in the payout window
+  until the site is opened. The Realms wallet cannot send NFTs on. Only Realm NFTs held by the linked wallet count in
+  the game. Compare `/lab/app/wallet-migration`, `/lab/app/wallet-migrated/window/prizes` and
+  `/lab/app/wallet-ready/window/prizes`. The client and sign-in service recognise the six
+  [account classes published by Cartridge](https://github.com/cartridge-gg/controller-rs/blob/7c55c3a08d1947d347f1b32262544528b64b6577/account_sdk/src/artifacts.rs#L46-L124).
+  New links to those classes are refused. Existing links stay until the player replaces or unlinks them.
 - **Messages** (`launcher/windows/message-card.ts`, the kit's `messageCard`): one card for each, a painting, a round
   sign, a title, its lines and one gold button; the cross puts it off. Season end, update ready, install steps, unknown
   address, What's new, invite, free Bunker skin, partner check, a gift and a redeemed code. Season end and update ready
@@ -511,6 +519,12 @@ timing bounds and evidence. The proofs need a live game and eligible player; the
 signed-out fixture count as a played match.
 
 ## Frontier in a match
+
+Open **Settings → Sound** to adjust Music and Effects or mute everything. In the Realm, tap the keep and a building. On
+the map, select your army and order a move, exploration or attack to hear the troop answer. Descend through the layer
+menu to hear the music and ambience change. Each day starts fresh rotations and the recap quiets the music. **About →
+Credits** names the contributor. The client playtests `lab-army-keys`, `lab-layers` and `lab-realm-world` record effect
+starts in the browser probe’s `audioStarts` list.
 
 On a desktop, every part of the frame has its seat in `src/ui/features/frontier/frame/hud-seats.ts` (`HUD_SEATS`),
 scaled by `hudScaleFor` (`src/three/game-ui/hud-scale.ts`). The sun at the top shows the day and time left. Press it to
@@ -1155,6 +1169,9 @@ held Realm inherits its Order's Faction. A founded home takes no Realm later. An
 season founds in that Order's Faction (its Orders offered, the other Factions shut). A held Realm in another Faction
 than the one pressed on an invite, the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the
 quest bonus) or **Join <Faction> for free** (a free home in that Faction, no Realm sent).
+
+A linked wallet's **My Realm** shows the map (the Realm crest while unavailable) and names any Wonder. Switching to
+**Free Realm** keeps the panel height. Try `/lab/app/realm-vault/doorway/founding`.
 
 Presentation: `/lab/app/wallet-ready/doorway/founding` mounts the production picker. The full founding flow is
 `/lab/game?scenario=aspect-settle`; the canonical playtest's `--steps lab-aspect-settle` opens Play, verifies no

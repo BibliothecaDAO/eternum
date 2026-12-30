@@ -12,7 +12,7 @@ import { lazyComponent } from "@/utils/lazy-component";
 import { PaySeat } from "../pay-seat";
 import { DeliveryWindow } from "./delivery-window";
 import { PackWindow } from "./pack-window";
-import { firstStepOf } from "./first-step";
+import { firstStepOf, useShopWallets } from "./first-step";
 import { RefusedWindow } from "./refused-window";
 import { WaitingWindow } from "./waiting-window";
 
@@ -73,7 +73,8 @@ interface PayStepProps extends Omit<PayWindowProps, "game" | "onDone"> {
   game: ShopGameRef;
 }
 
-const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepProps) => {
+const PayStep = ({ checkout, order, game, questBonusPercent, payer: account }: PayStepProps) => {
+  const payer = useShopWallets(account);
   const { methods, paying, startPaying, askingPayment, recordPayment, close } = checkout;
   const isPack = typeof order !== "number" && order.kind === "pack";
   if (!paying && isPack)

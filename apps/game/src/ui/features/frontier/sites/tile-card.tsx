@@ -128,7 +128,7 @@ export const TileCard = ({
     if (!attack || !account.account || armyId === null) return;
     const signer = account.account;
     void sendAttackOrder({
-      armyId,
+      army: attack.army,
       targetId: targetId(selected),
       send: () => sendAttack(setup.systemCalls, signer, armyId, selected),
     });
@@ -189,18 +189,19 @@ const sendAttack = (
   });
 
 export const sendAttackOrder = async ({
-  armyId,
+  army,
   targetId: defenderId,
   send,
 }: {
-  armyId: number;
+  army: NativeRows["ExplorerTroops"];
   targetId: number;
   send: () => Promise<object>;
 }) => {
+  const armyId = safeInteger(army.explorer_id);
   try {
     await sendOnce("army", armyId, { order: "attack", target: defenderId }, () => {
       fightIsSent();
-      playUnitCommandSound("attack");
+      playUnitCommandSound("attack", army.troops.category);
       return send();
     });
   } catch (error) {

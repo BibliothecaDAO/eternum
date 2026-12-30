@@ -1996,6 +1996,7 @@ const INVALID_REALM_NUMBER = "Enter a Realm number from 1–8,000.";
 /** The Realm step: its one job, the home the player founds, and what it offers to found it with. */
 const CREATE_YOUR_REALM = "Create your Realm";
 const HOME_STEP_WORDS = {
+  wonder: (name: string) => `${COSMETICS_WORDS.states.wonder}: ${name}`,
   gameName: (gameId: number) => `Game ${gameId}`,
   settleAnother: "Create another Realm",
   title: CREATE_YOUR_REALM,
@@ -2380,6 +2381,8 @@ const ACCOUNT_DELETION_WORDS = {
 } as const;
 
 const CONFIRM_ONCE = "Confirm once with your passkey. This moves no money.";
+export const CONTROLLER_MIGRATION_HOST = "controller.realms.party";
+
 const WALLET_WORDS = {
   holdings: "Holdings",
   convert: "Convert",
@@ -2394,7 +2397,19 @@ const WALLET_WORDS = {
   ready: "Ready",
   braavos: "Braavos",
   bramble: "Bramble",
+  switchWallet: "Switch from Controller",
   controller: "Controller",
+  controllerMove: "Controller is no longer supported. Choose a new wallet, then move your tokens and NFTs.",
+  controllerPayout: "Controller is no longer supported. Prizes still go here until you replace it.",
+  controllerShop: "Controller is no longer supported. Pay with another wallet.",
+  controllerRefused: "Controller is no longer supported. Use another wallet.",
+  controllerAssets: "Move from Controller",
+  controllerDestination: `Copy your new wallet address, then paste it on ${CONTROLLER_MIGRATION_HOST}.`,
+  controllerNFTs: "If you have NFTs, link a Starknet wallet. The Realms wallet cannot send NFTs out.",
+  controllerTokens: "Send tokens only. The Realms wallet cannot send NFTs out.",
+  migrationSite: CONTROLLER_MIGRATION_HOST,
+  migrate: `Open ${CONTROLLER_MIGRATION_HOST}`,
+  changePayout: "Change wallet",
   extension: "extension",
   getWallet: (name: string) => `Get ${name}`,
   brambleLine: "A Starknet wallet for Chrome on a computer.",

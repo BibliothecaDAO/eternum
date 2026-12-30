@@ -101,7 +101,8 @@ import {
   type TargetedBuildingReconciliation,
 } from "@/three/scenes/hexception-building-reconciliation";
 import { dragPlots } from "@/three/scenes/plot-drag";
-import { playBuildingSound } from "@/three/sound/utils";
+import { AudioManager } from "@/audio/core/AudioManager";
+import { buildingSoundId, playBuildingSound } from "@/three/sound/utils";
 import { MatrixPool } from "@/three/utils/matrix-pool";
 import {
   navigateToStructure,
@@ -1036,7 +1037,10 @@ export default class HexceptionScene extends HexagonScene {
     if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
-      playBuildingSound(building?.category as BuildingType);
+      const audio = AudioManager.getInstance();
+      void audio.play(
+        audio.soundFor({ frontier: "building.keep", other: buildingSoundId(building?.category as BuildingType) }),
+      );
 
       this.state.setSelectedBuildingHex({
         structureId: this.shownRealmId,
@@ -1055,7 +1059,10 @@ export default class HexceptionScene extends HexagonScene {
           building.category as BuildingType,
           useWorldAppearanceStore.getState().reducedMotion,
         );
-      playBuildingSound(building?.category as BuildingType);
+      const audio = AudioManager.getInstance();
+      void audio.play(
+        audio.soundFor({ frontier: "building.tap", other: buildingSoundId(building?.category as BuildingType) }),
+      );
 
       this.state.setSelectedBuildingHex({
         structureId: this.shownRealmId,

@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onChainClock } from "@/testing/chain-clock";
 
+const command = vi.hoisted(() => vi.fn());
 vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
-  playUnitCommandSound: () => {},
+  playUnitCommandSound: command,
 }));
 /** The outcome of the action the card sent, settled by each test: applied unless it says otherwise. */
 const waitForAction = vi.fn();
@@ -172,7 +173,7 @@ const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.golem.na
 
 describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
-    const { host, attack, button, unmount } = renderCard("beside");
+    const { host, store, attack, button, unmount } = renderCard("beside");
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
@@ -197,6 +198,8 @@ describe("the tile card", () => {
       expect(button("Attack")?.disabled).toBe(false);
       await act(async () => button("Attack")!.click());
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
+      const acting = store.get("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+      expect(command).toHaveBeenLastCalledWith("attack", acting!.troops.category);
     } finally {
       unmount();
     }

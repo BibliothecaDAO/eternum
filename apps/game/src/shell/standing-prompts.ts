@@ -14,6 +14,7 @@ const PROMPT_PLACES = {
   "gift-reveal": "match",
   "invite-popup": "home",
   "starknet-bunker-ask": "home",
+  "controller-migration": "home",
   "whats-new": "home",
   "partner-check": "home",
   "backup-offer": "asked",

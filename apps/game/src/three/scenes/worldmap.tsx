@@ -2799,7 +2799,15 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     const selectedArmy = this.selectedArmyId();
-    this.handleHexSelection(hexCoords, clickPlan.isMine);
+    this.handleHexSelection(
+      hexCoords,
+      clickPlan.isMine,
+      clickPlan.selection.type === "structure"
+        ? "ui.select"
+        : clickPlan.selection.type === "clear" && selectedArmy !== null
+          ? "ui.deselect"
+          : undefined,
+    );
 
     if (clickPlan.selection.type === "army") {
       // The plan selects an army only for the viewer who owns it, so a viewer is present here.
@@ -2867,9 +2875,9 @@ export default class WorldmapScene extends WarpTravel {
     return !path || pinsOrder(path);
   }
 
-  protected handleHexSelection(hexCoords: HexPosition, isMine: boolean) {
+  protected handleHexSelection(hexCoords: HexPosition, isMine: boolean, choice?: "ui.select" | "ui.deselect") {
     const contractHexPosition = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();
-    this.interactionAdapter.selectHex({ contractHexPosition, isMine });
+    this.interactionAdapter.selectHex({ contractHexPosition, isMine, choice });
   }
 
   /**
@@ -3246,7 +3254,7 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     if (actionPath.length > 0) {
-      playUnitCommandSoundForWorldmapAction(actionType);
+      playUnitCommandSoundForWorldmapAction(actionType, this.selectedArmyRow()?.troops.category);
       if (actionType === ActionType.Move || actionType === ActionType.Explore) {
         this.armyManager.expectOrderedRoute(selectedEntityId, {
           hexes: actionPath.map(({ hex }) => Position.fromContract({ x: hex.col, y: hex.row })),
@@ -3957,7 +3965,7 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     this.state.selectOnMap({ kind: "army", entityId: selectedEntityId, tile: "own" });
-    playUnitCommandSound("select");
+    playUnitCommandSound("select", this.selectedArmyRow()?.troops.category);
     this.selectedArmyOrders.offer(selectedEntityId, playerAddress);
     return true;
   }
@@ -4140,6 +4148,7 @@ export default class WorldmapScene extends WarpTravel {
       systemCalls: this.game.systemCalls,
       signer: account,
       explorerId: safeInteger(selectedEntityId),
+      troop: this.selectedArmyRow()?.troops.category,
       site,
     });
   }

@@ -1,27 +1,9 @@
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { AudioCategory, type AudioState } from "@/audio/types";
-
-const audio = vi.hoisted(() => ({ state: null as unknown as AudioState }));
-vi.mock("@/audio/core/AudioManager", async (importOriginal) => {
-  const manager = {
-    play: async () => null,
-    isInitialized: () => true,
-    initialize: async () => {},
-    registerAsset: () => {},
-    getState: () => structuredClone(audio.state),
-    setMuted: (muted: boolean) => void (audio.state.muted = muted),
-    setMasterVolume: (volume: number) => void (audio.state.masterVolume = volume),
-    setCategoryVolume: (category: AudioCategory, volume: number) =>
-      void (audio.state.categoryVolumes[category] = volume),
-  };
-  return {
-    ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
-    AudioManager: { getInstance: () => manager },
-  };
-});
-
+import { AudioManager } from "@/audio/core/AudioManager";
+import { FakeAudioContext } from "@/audio/core/media-doubles.test-fixture";
+import { AudioCategory } from "@/audio/types";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -45,19 +27,17 @@ const switchNamed = (label: string) =>
   page.dialog()!.querySelector<HTMLButtonElement>(`[role="switch"][aria-label="${label}"]`);
 
 beforeEach(() => {
-  audio.state = {
-    masterVolume: 1,
-    categoryVolumes: Object.fromEntries(
-      Object.values(AudioCategory).map((category) => [category, 0.2]),
-    ) as AudioState["categoryVolumes"],
-    muted: false,
-    spatialEnabled: true,
-    qualityTier: "high",
-  };
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  const audio = AudioManager.getInstance();
+  vi.spyOn(audio, "play").mockResolvedValue(null);
+  audio.setCategoryVolume(AudioCategory.MUSIC, 0.2);
 });
 
 afterEach(async () => {
   await page.close();
+  AudioManager.getInstance().dispose();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -65,8 +45,8 @@ it("moves each volume alone, Effects moving every sound but the music", async ()
   await open(true);
   await slideTo(words.settings.master, "60");
   await slideTo(words.settings.effects, "40");
-  const { [AudioCategory.MUSIC]: music, ...effects } = audio.state.categoryVolumes;
-  expect(audio.state.masterVolume).toBe(0.6);
+  const { [AudioCategory.MUSIC]: music, ...effects } = AudioManager.getInstance().getState().categoryVolumes;
+  expect(AudioManager.getInstance().getState().masterVolume).toBe(0.6);
   expect(music).toBe(0.2);
   expect(new Set(Object.values(effects))).toEqual(new Set([0.4]));
   expect(slider(words.settings.effects).value).toBe("40");
@@ -75,7 +55,7 @@ it("moves each volume alone, Effects moving every sound but the music", async ()
 it("mutes, and says so", async () => {
   await open(true);
   await page.click(switchNamed(words.settings.mute)!);
-  expect(audio.state.muted).toBe(true);
+  expect(AudioManager.getInstance().getState().muted).toBe(true);
   expect(switchNamed(words.settings.mute)!.getAttribute("aria-checked")).toBe("true");
 });
 

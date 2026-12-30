@@ -95,12 +95,13 @@ import {
 import { LabConnect, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
-import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
+import { answerWalletReads, LAB_CONTROLLER_CLASS, labWalletAnswers } from "./lab-wallet";
 import { LabMessage } from "./lab-messages";
 import { LabReading, LabWindow } from "./lab-window";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
 import { PlaceNotices } from "@/launcher/place-notices";
+import { NEWEST_NOTE_LINE } from "../news/newest-note";
 import { type SeasonPrizes, seasonPrizesKey } from "../value/season-prizes";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -396,7 +397,10 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
-  const restoreWallet = answerWalletReads(new URLSearchParams(window.location.search).has("recovering"));
+  const restoreWallet = answerWalletReads(
+    new URLSearchParams(window.location.search).has("recovering"),
+    screen === "wallet-migration" ? LAB_CONTROLLER_CLASS : undefined,
+  );
   return () => {
     restoreWallet();
     restoreBalances();
@@ -553,10 +557,10 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
     getSession: async () => useIdentitySessionStore.getState().session,
-    ...labWalletAnswers(screen === "wallet-realms", spend),
+    ...labWalletAnswers(screen === "wallet-realms" || screen === "wallet-migrated", spend),
     addOpeningProgress: async (additions) => labOpening(screen, additions.seen ?? []),
     unlinkWallet: spend,
-    linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),
+    linkWallet: async ({ code, address }) => spend(code).then(() => address),
     deleteAccount: spend,
   });
 };
@@ -564,9 +568,13 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
   const held = labSeen.get(screen) ?? new Set<string>([...ACCOUNT_OPENING_MOMENTS, ...labSeenAchievements(screen)]);
+  if (screen === "wallet-migration" && !labSeen.has(screen)) {
+    held.add(NEWEST_NOTE_LINE);
+    held.delete("controller-migration");
+  }
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
-  return { reached: [], seen: [...held] };
+  return { reached: screen === "wallet-migrated" ? ["controller-migration"] : [], seen: [...held] };
 };
 
 /** The screen's player by name: the one their session carries and the one identity answers for them. */
