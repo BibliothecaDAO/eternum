@@ -334,7 +334,7 @@ const ARMY_SKIN_WORDS = {
   matches: `Matches your ${FACTION.one} automatically.`,
   equipped: `Equipped on your ${sharedWords.frontierTroopNames.Archer.other}`,
   withTheSeal: `Unlocked with the ${sharedWords.ancientSeal.one}.`,
-  withFirstPurchase: "Free with first purchase",
+  withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
   army: "Army",
   sealShort: (missing: number) => `You need ${formatExact(missing)} more ${sharedWords.fragments.other}`,
   sealFor: (fragments: number) =>

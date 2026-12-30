@@ -174,12 +174,16 @@ const castlePicture = (family: WardrobeSkinFamily, aspect: AspectId | null, rank
 
 const armyPicture = (skin: TroopSkin): string => iconUrl(troopSkinMeaning(skin), 256);
 
-const usePicturesAtHand = (aspect: AspectId | null): void => {
+const armyChoices = (aspect: AspectId | null) =>
+  [ASPECT_KNIGHT_SKINS[aspect ?? DEFAULT_PREVIEW_ASPECT], GIFT_ARCHER_SKIN] as const;
+
+const usePicturesAtHand = (aspect: AspectId | null | undefined): void => {
   useEffect(() => {
+    if (aspect === undefined) return;
     const castles = REALM_RANKS.flatMap((rank) =>
       WARDROBE_SKIN_FAMILIES.map((family) => castlePicture(family, aspect, rank)),
     );
-    const held = [...castles, ...TROOP_SKINS.map(armyPicture)].map((url) => {
+    const held = [...castles, ...armyChoices(aspect).map(armyPicture)].map((url) => {
       const picture = new Image();
       picture.src = url;
       return picture;
@@ -196,7 +200,7 @@ const useOpenedSection = () => {
 export const useSkinsView = (): SkinsView => {
   const standing = useCosmeticStanding();
   const { facts, rank, game, realm } = standing ?? NO_FACTS;
-  usePicturesAtHand(facts.aspect);
+  usePicturesAtHand(standing?.facts.aspect);
   const [chosenFamily, chooseFamily] = useState<WardrobeSkinFamily | null>(null);
   const [section, openSection] = useOpenedSection();
   const [showArcher, chooseArcher] = useState(false);
@@ -214,7 +218,8 @@ export const useSkinsView = (): SkinsView => {
     equipping: useRealmSkinEquip(game, realm),
   });
   if (!standing) return { state: "loading", section };
-  const knight = ASPECT_KNIGHT_SKINS[facts.aspect ?? DEFAULT_PREVIEW_ASPECT];
+  const armies = armyChoices(facts.aspect);
+  const [knight] = armies;
   const preview = showArcher ? GIFT_ARCHER_SKIN : knight;
   const armySkin = section === "army" ? preview : null;
   const armyName = (army: TroopSkin) => (army === knight ? words.armySkins.knight : words.armySkins.archer);
@@ -238,7 +243,7 @@ export const useSkinsView = (): SkinsView => {
       picked: armySkin === null && family.code === picked.code,
       pick: () => chooseFamily(family),
     })),
-    armySkins: [knight, GIFT_ARCHER_SKIN].map((army) => ({
+    armySkins: armies.map((army) => ({
       id: army.paint,
       name: armyName(army),
       pictureUrl: armyPicture(army),
