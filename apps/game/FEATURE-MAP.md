@@ -1233,6 +1233,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   losses and asks again before sending them. Select your guard to inspect its Oaths, relics and next poison tick.
 - To merge field armies, select one and tap an adjacent army of the same troop kind. The **Send troops** sheet names
   what the sending army does not pass on: its Oaths, relics and stronger training.
+- In `/lab/game?scenario=first-win-1`, deploy two Knight armies on adjacent tiles and merge them with the same control.
+  The receiving army keeps the lower stamina even on a partial merge. A full merge frees the first slot at zero stamina.
 
 The Deep is a shared hexagon with a Hyperstructure archive at the Heart. Its site counts (`deepSiteCount`), daily Realm
 entry growth thresholds (`frontierSeasonOnePreset.deep.growth`), and ring spacing

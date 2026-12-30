@@ -59,7 +59,7 @@ const transferFrame = (
 ): UiBox =>
   kitOf(look).frame({
     title: words.transferTroops.title,
-    banner: { eyebrow: words.army, artUrl: bannerIconUrl("transfer"), painting: "brooding-plains" },
+    banner: { eyebrow: words.army, artUrl: bannerIconUrl("merge-troops"), painting: "brooding-plains" },
     closing: { label: words.close, close },
     width,
     maxHeight: height,
@@ -115,7 +115,7 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
 const sendButton = ({ verb, valid, sending, send, hasAsked }: TransferOrder, look: HudLook): UiBox =>
   kitOf(look).button(verb, send, {
     kind: "primary",
-    iconUrl: iconUrl("transfer"),
+    iconUrl: iconUrl("merge-troops"),
     disabled: !valid,
     focusWhen: hasAsked ? "asked" : undefined,
     busy: sending ? words.transferTroops.sending : undefined,

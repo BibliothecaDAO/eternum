@@ -437,6 +437,11 @@
       "family": "Resources",
       "resourceId": 58
     },
+    "merge-troops": {
+      "art": "merge-troops",
+      "label": "Merge troops",
+      "family": "Actions"
+    },
     "transfer": {
       "art": "transfer",
       "label": "Transfer resources",

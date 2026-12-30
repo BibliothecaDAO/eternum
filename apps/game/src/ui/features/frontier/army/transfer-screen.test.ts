@@ -1,3 +1,5 @@
+import { picturesOf } from "@/testing/game-interface";
+import { bannerIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { emptyTransferLoadout } from "@bibliothecadao/eternum";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -118,4 +120,11 @@ it("offers Close alone once an army is gone", () => {
   expect(field()).toBeNull();
   buttonSeen(surface, words.close)!.click();
   expect(close).toHaveBeenCalledOnce();
+});
+
+it("shows the merge shield in the heading and on the action", () => {
+  const view: TransferView = { state: { kind: "order", ...orderOf() }, close: vi.fn() };
+  const pictures = picturesOf(transferScreen(view, SPACE));
+  expect(pictures).toContain(bannerIconUrl("merge-troops"));
+  expect(pictures).toContain(iconUrl("merge-troops"));
 });

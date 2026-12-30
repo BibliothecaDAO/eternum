@@ -94,7 +94,7 @@ export const useTransferOrder = (
   const missingBody = sourceEmpty ? words.transferTroops.army : target.count === 0 ? tapped.label : null;
   const fullMerge = outcome.expectation.expected_source_ends;
   const staminaAfter =
-    fullMerge && tapped.stamina && picked.stamina
+    sent > 0 && tapped.stamina && picked.stamina
       ? Math.min(tapped.stamina.current, picked.stamina.current, tapped.stamina.max)
       : undefined;
   const waitingArmy = source.waiting ? picked : target.waiting ? tapped : null;

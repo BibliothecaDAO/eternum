@@ -3,7 +3,6 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
-import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armyDay, armyProgress, besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 /** The realm's second army, beside its first. */
@@ -46,10 +45,7 @@ export const mergeScenario = (progressed: Progressed) => (): LabScenario => {
     armyStaminaFact(SPIRE_ARMY, progressed === "picked" ? 5 : 0),
     armyStaminaFact(MERGE_ARMY, progressed === "tapped" ? 5 : 0),
   ] as never);
-  return {
-    ...spire,
-    answer: (command, chain, now) => answerTroopTransfer(command, chain, now) ?? spire.answer(command, chain, now),
-  };
+  return spire;
 };
 
 /** The spire's rules (written under the key the spire scenario gives them) with T1 armies held to a larger limit. */
