@@ -1,13 +1,12 @@
 import { act } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const environment = vi.hoisted(() => ({ isDev: true }));
-vi.mock("@/shell/frame/environment", async (original) => ({
-  ...(await original<typeof import("@/shell/frame/environment")>()),
-  get IS_DEV_ENVIRONMENT() {
-    return environment.isDev;
-  },
-}));
+vi.hoisted(() => {
+  vi.stubEnv("VITE_PUBLIC_ENVIRONMENT", "production");
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
@@ -141,11 +140,11 @@ const supply = (page: Element) => page.querySelector('[data-shop-supply="Stamina
 
 beforeEach(() => {
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  vi.spyOn(configManager, "getSeasonConfig").mockReturnValue({ startMainAt: 0 } as never);
 });
 
 afterEach(async () => {
   await leaveLauncherPages();
-  environment.isDev = true;
   useInGameShopCheckoutStore.getState().close();
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   localStorage.clear();
@@ -164,9 +163,8 @@ it.each([words.shop.tabs.packs, words.shop.tabs.fragments, words.shop.tabs.items
 );
 
 it("keeps a production match closed for purchases before play opens", async () => {
-  environment.isDev = false;
   const startMainAt = Math.floor(Date.now() / 1000) + 3600;
-  vi.spyOn(configManager, "getSeasonConfig").mockReturnValue({ startMainAt } as never);
+  vi.mocked(configManager.getSeasonConfig).mockReturnValue({ startMainAt } as never);
   const { page } = await openShop([held(HELD)]);
   expect(shelf(page).textContent).toContain(words.shop.opensOn(startMainAt));
   expect(shelf(page).querySelector("[data-ware]")).toBeNull();
