@@ -42,9 +42,9 @@ it("draws six red sides around a single attack", () => {
 });
 
 it("lays a thin ink line inside every light edge, so it reads on snow as on the dark", () => {
-  const { points } = drawn([{ x: 0, z: 0, mark: "free_plot" }]);
-  const light = points.filter(({ colour }) => colour === HIGHLIGHT_LAYER_PALETTES.free_plot.routeColor);
-  const ink = points.filter(({ colour }) => colour !== HIGHLIGHT_LAYER_PALETTES.free_plot.routeColor);
+  const { points } = drawn([{ x: 0, z: 0, mark: "helped_plot" }]);
+  const light = points.filter(({ colour }) => colour === HIGHLIGHT_LAYER_PALETTES.helped_plot.routeColor);
+  const ink = points.filter(({ colour }) => colour !== HIGHLIGHT_LAYER_PALETTES.helped_plot.routeColor);
   expect([light.length, ink.length]).toEqual([24, 24]);
   const reach = (of: typeof points) => of.map(({ x, z }) => Math.hypot(x, z)).sort((a, b) => a - b);
   const [lightFrom, lightTo] = [reach(light)[0], reach(light).at(-1)!];
@@ -55,15 +55,15 @@ it("lays a thin ink line inside every light edge, so it reads on snow as on the 
 
 it("edges plots one by one, with one line where two of them touch", () => {
   const { layer } = drawn([
-    { x: 0, z: 0, mark: "free_plot" },
-    { x: EAST, z: 0, mark: "free_plot" },
+    { x: 0, z: 0, mark: "helped_plot" },
+    { x: EAST, z: 0, mark: "helped_plot" },
   ]);
   expect(layer.sideCount()).toBe(11);
 });
 
-it("draws the picked plot's line alone where a free plot touches it", () => {
+it("draws the picked plot's line alone where a helped plot touches it", () => {
   const { layer, points } = drawn([
-    { x: 0, z: 0, mark: "free_plot" },
+    { x: 0, z: 0, mark: "helped_plot" },
     { x: EAST, z: 0, mark: "picked_plot" },
   ]);
   expect(layer.sideCount()).toBe(11);

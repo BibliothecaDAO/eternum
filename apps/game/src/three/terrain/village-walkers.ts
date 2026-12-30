@@ -41,26 +41,10 @@ import {
   type WalkableVillage,
 } from "./village-lanes";
 import { latticeToWorld } from "../utils/hex-lattice";
-import type { HexPosition } from "@bibliothecadao/types";
-import { builderOffset, villager } from "../structures/villager";
+import { villager } from "../structures/villager";
 import { villageShadows } from "./village-shadows";
 import { PasturePets } from "./pasture-pets";
 import { VillageTraffic, along, advance, cartFits, streetRoute } from "./village-traffic";
-
-function timberWorker(index: number, realm: number, close: boolean) {
-  const worker = villager(realm, index, close, "hammer")
-    .scale(1.15, 1.15, 1.15)
-    .translate(builderOffset.x, 0, builderOffset.z);
-  const logs: KitPart[] = [];
-  for (const z of [-0.16, 0, 0.16]) {
-    logs.push(
-      piece(new CylinderGeometry(0.06, 0.067, 0.48, 7).rotateZ(Math.PI / 2), "#e4b477", 0.13, 0.07, z),
-      piece(new CircleGeometry(0.055, 7).rotateY(-Math.PI / 2), "#ffe6af", -0.111, 0.07, z),
-    );
-  }
-  const stack = combineParts(logs).rotateY(0.23);
-  return joinParts(worker, stack);
-}
 
 function joinParts(one: BufferGeometry, two: BufferGeometry) {
   const together = mergeGeometries([one, two]);
@@ -229,8 +213,6 @@ export class VillageWalkers {
   private planning?: ReturnType<VillageTraffic["update"]>;
   private cast?: string;
   private time = 0;
-  private timber?: ReturnType<typeof latticeToWorld>;
-  private readonly builder = new Matrix4();
   private delivery = 0;
   private carts: {
     line: { x: number; z: number }[];
@@ -251,7 +233,7 @@ export class VillageWalkers {
     this.pets = new PasturePets(surface);
   }
 
-  update(village: WalkableVillage, life: VillageLife, boardRadius: number, free?: HexPosition) {
+  update(village: WalkableVillage, life: VillageLife, boardRadius: number) {
     const previousPets = this.pets.poses;
     this.pets.update(life, village, this.reducedMotion);
     const previous = this.traffic.deliveries;
@@ -265,21 +247,14 @@ export class VillageWalkers {
     const donkeys = life.cart ? waitingDonkeys(village.gateDoor.x, village.gateDoor.z, this.surface) : [];
     this.goods = waitingGoods(village, life, this.surface, donkeys);
     if (this.goods) this.scene.add(this.goods);
-    this.placeWalkers(village, life, previousPets !== this.pets.poses, capacity, free);
+    this.placeWalkers(village, life, previousPets !== this.pets.poses, capacity);
     const parent = this.mesh ?? (life.cart ? this.goods : undefined);
     if (!parent) {
       this.shadows?.mesh.removeFromParent();
       return;
     }
     if (!this.shadows) {
-      this.shadows = villageShadows(
-        life.realmId,
-        this.places,
-        this.pets.poses,
-        this.carts,
-        free ? this.builder : undefined,
-        this.surface,
-      );
+      this.shadows = villageShadows(life.realmId, this.places, this.pets.poses, this.carts, this.surface);
       this.shadows.update();
     }
     if (parent !== this.shadows.mesh.parent) parent.add(this.shadows.mesh);
@@ -332,31 +307,13 @@ export class VillageWalkers {
     }
   }
 
-  showBuilder(visible: boolean) {
-    if (visible && this.timber) {
-      const { x, z } = this.timber;
-      this.builder.makeTranslation(x, this.surface.sampleHeight(x, z), z);
-    } else this.builder.makeTranslation(0, -100, 0);
-    if (this.reducedMotion) this.shadows?.update();
-  }
-
-  private placeWalkers(
-    village: WalkableVillage,
-    life: VillageLife,
-    petsChanged: boolean,
-    capacity: number,
-    free?: HexPosition,
-  ) {
+  private placeWalkers(village: WalkableVillage, life: VillageLife, petsChanged: boolean, capacity: number) {
     const seats = this.seats(village);
     const resting = seats.length;
     const count = resting + capacity;
-    this.timber = free && latticeToWorld(free.col, free.row);
-    this.showBuilder(true);
-    const cast = [
-      life.realmId,
-      ...this.traffic.deliveries.map(({ path, wheat }) => cornerKey(path[0]!) + wheat),
-      !!free,
-    ].join(":");
+    const cast = [life.realmId, ...this.traffic.deliveries.map(({ path, wheat }) => cornerKey(path[0]!) + wheat)].join(
+      ":",
+    );
     if (petsChanged || this.places.length !== count || this.resting !== resting || this.cast !== cast) {
       this.cast = cast;
       this.resting = resting;
@@ -366,11 +323,10 @@ export class VillageWalkers {
 
       const deliveries = this.traffic.deliveries.map(({ wheat }) => wheat);
       for (const { wagon, goods } of this.carts) places.push(wagon, goods);
-      if (free) places.push(this.builder);
       if (!places.length) return;
       this.strides = places.map(() => 0);
       this.pets.detail(0);
-      const castAt = (close: boolean) => this.figures(life.realmId, close, deliveries, !!free);
+      const castAt = (close: boolean) => this.figures(life.realmId, close, deliveries);
       this.mesh = walkingMesh(places, this.strides, walkingGeometry([...castAt(false)]));
       this.preparing = { figures: castAt(true), ready: [] };
       this.scene.add(this.mesh);
@@ -382,7 +338,7 @@ export class VillageWalkers {
     this.pose();
   }
 
-  private *figures(realm: number, close: boolean, deliveries: boolean[], builder: boolean) {
+  private *figures(realm: number, close: boolean, deliveries: boolean[]) {
     const count = this.places.length;
     for (let i = 0; i < count; i++) yield villager(realm, i, close, i < this.resting && i % 2 === 0 ? "sit" : "walk");
     yield* this.pets.geometries(close);
@@ -390,7 +346,6 @@ export class VillageWalkers {
       yield handcart(count + i, realm, close);
       yield cargo(wheat);
     }
-    if (builder) yield timberWorker(count + deliveries.length, realm, close);
   }
 
   private prepareNextFigure() {

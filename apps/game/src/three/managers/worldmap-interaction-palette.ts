@@ -30,11 +30,6 @@ const TAKE_BESIDE: HighlightLayerPalette = {
   endpointColor: 0xffe49a,
 };
 
-const FREE_PLOT: HighlightLayerPalette = {
-  routeColor: 0xfff5d6,
-  endpointColor: 0xfffdf5,
-};
-
 const HELPED = new Color(LAND_EDGE_HEX.strong).getHex();
 const HELPED_PLOT: HighlightLayerPalette = { routeColor: HELPED, endpointColor: HELPED };
 
@@ -88,7 +83,6 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     endpointColor: 0xf7bbff,
   },
   use_site: TAKE_BESIDE,
-  free_plot: FREE_PLOT,
   helped_plot: HELPED_PLOT,
   picked_plot: TAKE_BESIDE,
   create_army: {

@@ -30,7 +30,7 @@ type Fixture = ReturnType<typeof frontierDay>;
  * castle level it was laid out for instead of drawn.
  */
 const realmView = ({ store }: Fixture) => {
-  const builds: { level: number; ringToLight: number | null }[] = [];
+  const builds: { level: number; raising: boolean }[] = [];
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store },
     state: { structureEntityId: REALM, setSelectedBuildingHex: () => {} },
@@ -40,7 +40,7 @@ const realmView = ({ store }: Fixture) => {
     activeRealmGeneration: 0,
     buildings: [],
     structureStage: 0,
-    newRingRadius: null,
+    raisingCastle: false,
     isEntered: true,
     isInitialized: true,
     destroyed: false,
@@ -61,7 +61,7 @@ const realmView = ({ store }: Fixture) => {
     inputManager: { activate: () => {} },
     tileManager: TileManager.forStructure(store, {} as never, REALM),
     gridBuilds: {
-      start: () => builds.push({ level: scene.structureStage, ringToLight: scene.newRingRadius }),
+      start: () => builds.push({ level: scene.structureStage, raising: scene.raisingCastle }),
     },
     // Entering the realm view again: the route names the realm, and the scene's presentation is already prepared.
     proceduralTerrain: { groundLights: { set: vi.fn() }, tintWhatStandsOnIt: () => {} },
@@ -133,11 +133,11 @@ it("prepares the selected realm ahead of its first press: realm 7 at its map sit
   expect(modelsFor).toEqual(pagesFor);
 });
 
-it("redraws an open realm view for a castle raised to City: its grid laid out at City, the new second ring lit", () => {
+it("redraws an open realm view for a castle raised to City: its grid laid out at City", () => {
   const fixture = frontierDay();
   view = realmView(fixture);
   raiseCastle(fixture);
-  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+  expect(view.builds).toEqual([{ level: 1, raising: true }]);
   // City's second ring fits on the phone: the camera may now pull back that far.
   expect(view.scene.controls.maxDistance).toBe(
     localCameraMaxDistance({ plotRadius: 2, aspect: 390 / 844, fovDegrees: 45 }),
@@ -151,7 +151,7 @@ it("shows a castle raised while the player was on the map once they come back to
   raiseCastle(fixture);
   expect(view.builds).toEqual([]);
   await view.scene.setup();
-  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+  expect(view.builds).toEqual([{ level: 1, raising: true }]);
 });
 
 it("leaves the grid alone when the realm's row changes but its level does not", () => {
@@ -393,7 +393,7 @@ it("celebrates a completed Farm even when a Castle upgrade opens a ring in the s
     },
   ] as never);
   expect(scene.playBuildingCompleteBurst.mock.calls).toEqual([[{ col, row }]]);
-  expect(view.builds).toEqual([{ level: 1, ringToLight: 2 }]);
+  expect(view.builds).toEqual([{ level: 1, raising: true }]);
 });
 
 it("reconciles two live buildings confirmed in the same block incrementally without a full grid redraw", () => {

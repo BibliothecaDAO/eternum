@@ -81,7 +81,6 @@ import { needsReframing } from "@/three/scenes/lesson-highlights";
 import { openMapArea } from "@/three/utils/labels/hud-clearance";
 import { projectPointToScreen } from "@/three/utils/project-hex-to-screen";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
-import type { PlotMark } from "@/three/managers/reach-edge-layer";
 import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
@@ -115,7 +114,6 @@ import { LeftView } from "@/types";
 import {
   buildableRadius,
   NEUTRAL_BIOME_CLIMATE,
-  nearestPlot,
   StructureProgress,
   getBlockTimestamp,
   isExpeditionRealm,
@@ -191,8 +189,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 const loader = gltfLoader;
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
-/** How long a castle upgrade's new ring stays lit before the board rests. */
-const NEW_RING_LIT_MS = 2_400;
 
 const VILLAGE_READ_SECONDS = 5;
 
@@ -294,7 +290,7 @@ const HOVERED_BUILDING = "hovered-building";
 const BUILD_SIGN = "build-sign";
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
-const buildRingPlot = (plots: readonly HexPosition[]) => {
+const frontBuildPlot = (plots: readonly HexPosition[]) => {
   const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
   return plots.toSorted(
     (one, other) =>
@@ -356,9 +352,7 @@ export default class HexceptionScene extends HexagonScene {
   private pinnedPlots: HexPosition[] = [];
   private dragFrom: HexPosition | null = null;
   private dragging = false;
-  /** The radius of the ring a castle upgrade just opened, until the grid lights it. */
-  private newRingRadius: number | null = null;
-  private newRingTimer: number | undefined;
+  private raisingCastle = false;
   /** The entered structure's building slots; setup() binds it before the scene is entered. */
   private tileManager!: BuildingTiles;
   private openPlotMark!: SelectedHexManager;
@@ -494,7 +488,6 @@ export default class HexceptionScene extends HexagonScene {
           if (!!building !== !!previous) {
             this.applyPlotLook();
             this.interactiveHexManager.renderAllHexes();
-            this.walkers.showBuilder(!building);
           }
           if (building) {
             this.interactiveHexManager.setAuraVisibility(false);
@@ -708,22 +701,6 @@ export default class HexceptionScene extends HexagonScene {
     this.state.setPreviewBuilding(null);
   }
 
-  /** The resting highlights, or first, for a castle just raised, its new ring's open plots for a moment. */
-  private renderRestingOrNewRing(): void {
-    const radius = this.newRingRadius;
-    this.newRingRadius = null;
-    if (radius === null) return this.renderPlotLights();
-    const center = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
-    this.lightPlots(
-      this.highlights.filter((hex) => getHexDistance(center, hex) === radius),
-      "free_plot",
-    );
-    window.clearTimeout(this.newRingTimer);
-    this.newRingTimer = window.setTimeout(() => {
-      this.renderPlotLights();
-    }, NEW_RING_LIT_MS);
-  }
-
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
     const gltf = await loader.loadAsync(path);
     const heraldryPath = realmViewSource(path) ?? path;
@@ -900,7 +877,6 @@ export default class HexceptionScene extends HexagonScene {
     this.destroyed = true;
     this.isEntered = false;
     this.models.dispose();
-    window.clearTimeout(this.newRingTimer);
     this.advanceRealmGeneration();
     this.words.dispose();
 
@@ -1361,13 +1337,9 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private renderPlotLights(): void {
-    this.lightPlots(this.pinnedPlots, "picked_plot");
-  }
-
-  private lightPlots(plots: readonly HexPosition[], mark: PlotMark): void {
     this.showBuildSign();
-    this.highlightHexManager.markPlots(plots, mark);
-    this.interactiveHexManager.leaveToLight(plots);
+    this.highlightHexManager.markPlots(this.pinnedPlots);
+    this.interactiveHexManager.leaveToLight(this.pinnedPlots);
   }
 
   private showBuildSign(): void {
@@ -1378,14 +1350,10 @@ export default class HexceptionScene extends HexagonScene {
       !previewBuilding &&
       this.playerStructures.some(({ entityId }) => entityId === this.shownRealmId) &&
       canIssueOrders();
-    const plot = available && buildRingPlot(this.highlights);
+    const plot = available && frontBuildPlot(this.highlights);
     if (!plot) return this.words.drop(BUILD_SIGN);
     const press = () => this.selectPlot(plot, this.canConstruct());
-    this.words.say(
-      BUILD_SIGN,
-      this.interactiveHexManager.surfacePosition(plot),
-      buildFace(words.build, press, wantsLessMotion),
-    );
+    this.words.say(BUILD_SIGN, this.interactiveHexManager.surfacePosition(plot), buildFace(words.build, press));
   }
 
   /**
@@ -1516,8 +1484,9 @@ export default class HexceptionScene extends HexagonScene {
   private applyRealmGround(): void {
     this.paintVillage(
       useUIStore.getState().previewBuilding,
-      this.newRingRadius !== null && !useWorldAppearanceStore.getState().reducedMotion,
+      this.raisingCastle && !useWorldAppearanceStore.getState().reducedMotion,
     );
+    this.raisingCastle = false;
     this.peopleVillage();
   }
 
@@ -1545,8 +1514,7 @@ export default class HexceptionScene extends HexagonScene {
     )
       return;
     this.villageLifeRead = lifeSignature(life);
-    this.walkers.update(this.village, life, this.village.boardRadius, nearestPlot(this.highlights));
-    if (useUIStore.getState().previewBuilding !== null) this.walkers.showBuilder(false);
+    this.walkers.update(this.village, life, this.village.boardRadius);
   }
 
   private readShownVillageLife(realmId = this.shownRealmId, tiles = this.tileManager): VillageLife | undefined {
@@ -1638,7 +1606,7 @@ export default class HexceptionScene extends HexagonScene {
     this.applyRealmGround();
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
-    if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingOrNewRing();
+    if (!this.buildingPreview?.getPreviewBuilding()) this.renderPlotLights();
   }
 
   private reconcileAllBuildingInstances(mainStructureType: StructureType | undefined): void {
@@ -2183,7 +2151,7 @@ export default class HexceptionScene extends HexagonScene {
       if (effect === "grid") redraw = true;
       else if (effect === "looks") looks = true;
       else if ("level" in effect) {
-        if (effect.level > this.structureStage) this.newRingRadius = buildableRadius(effect.level);
+        if (effect.level > this.structureStage) this.raisingCastle = true;
         this.removeCastleFromScene();
         redraw = true;
       } else plots.push(effect);
@@ -2348,9 +2316,9 @@ export default class HexceptionScene extends HexagonScene {
     this.words.follow(
       this.camera,
       this.localZoomPersistTimeout !== null || this.cameraOwnedByFlight || this.isCameraTransitionInProgress(),
-      this.words.has(BUILD_SIGN) && !this.animationsPaused && !wantsLessMotion(),
     );
     if (this.animationsPaused) return;
+    this.interactiveHexManager.pulsePlots(wantsLessMotion());
     this.buildingPreview?.step(deltaTime, useWorldAppearanceStore.getState().reducedMotion);
     this.stepVillage(deltaTime);
     this.openPlotMark.update(deltaTime);

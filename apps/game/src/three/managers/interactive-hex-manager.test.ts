@@ -41,13 +41,13 @@ describe("a buildable hex's band", () => {
       band.computeBoundingSphere();
       return band.boundingSphere!.radius;
     };
-    expect(radius()).toBeCloseTo(0.17);
+    expect(radius()).toBeCloseTo(0.2);
     manager.applyPlotLook(GRASS, true);
     manager.renderAllHexes();
     expect(radius()).toBeCloseTo(0.965);
     manager.applyPlotLook(GRASS);
     manager.renderAllHexes();
-    expect(radius()).toBeCloseTo(0.17);
+    expect(radius()).toBeCloseTo(0.2);
   });
   it("leaves a plot a building stands on bare, still a plot to tap, and draws it again once the building goes", () => {
     const { scene, manager } = drawnPlot(slopedGround(0));

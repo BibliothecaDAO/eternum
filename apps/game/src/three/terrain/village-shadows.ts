@@ -1,5 +1,4 @@
 import { GATE_PAIR } from "../structures/pack-donkeys";
-import { builderOffset } from "../structures/villager";
 import { Matrix4, Vector3 } from "three";
 import { ArmyFootMarks } from "../managers/army-foot-marks";
 import { appearance } from "../utils/appearance";
@@ -11,7 +10,6 @@ export function villageShadows(
   people: Matrix4[],
   pets: Matrix4[],
   carts: { wagon: Matrix4 }[],
-  builder: Matrix4 | undefined,
   surface: TerrainSurface,
 ) {
   const shadows: { pose: Matrix4; width: number; length: number; x: number; z: number; pet: boolean }[] = [];
@@ -27,7 +25,6 @@ export function villageShadows(
     shadows.push({ pose: wagon, width: 0.55, length: 0.61, x: 0, z: 0, pet: false });
     person(wagon, people.length + i, 0, 0.33);
   });
-  if (builder) person(builder, people.length + carts.length, builderOffset.x, builderOffset.z);
   const { mesh } = new ArmyFootMarks(shadows.length + GATE_PAIR.length);
   mesh.count = shadows.length;
   mesh.instanceColor!.array.fill(0);

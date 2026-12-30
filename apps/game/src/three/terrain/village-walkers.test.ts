@@ -820,7 +820,7 @@ it("submits only the figures on screen when panning and changing detail with mot
     paving: 2,
   });
   people.setReducedMotion(true);
-  people.update(village, { plots: [pasture], ...identity, cart: false }, 3, free);
+  people.update(village, { plots: [pasture], ...identity, cart: false }, 3);
   const mesh = scene.getObjectByName("Townsfolk") as Mesh;
   const camera = new OrthographicCamera(-0.4, 0.4, 0.4, -0.4, 0.1, 10);
   camera.rotation.x = -Math.PI / 2;
@@ -830,7 +830,7 @@ it("submits only the figures on screen when panning and changing detail with mot
     const index = geometry.index!;
     const slots = geometry.getAttribute("walker");
     const all = Array.from(index.array);
-    const builder = slots.getX(slots.count - 1);
+    const petSlot = slots.getX(slots.count - 1);
     const view = (col: number) => {
       const { x, z } = latticeToWorld(col, castle.row);
       camera.position.set(x, 5, z);
@@ -838,17 +838,15 @@ it("submits only the figures on screen when panning and changing detail with mot
       mesh.onBeforeRender(null!, scene, camera, geometry, mesh.material as never, null!);
       return Array.from(index.array.subarray(0, geometry.drawRange.count));
     };
-    const worker = all.filter((vertex) => slots.getX(vertex) === builder);
-    const pet = all.filter((vertex) => slots.getX(vertex) === builder - 1);
-    expect(worker.length).toBeGreaterThan(0);
+    const pet = all.filter((vertex) => slots.getX(vertex) === petSlot);
     expect(pet.length).toBeGreaterThan(0);
-    expect(view(free.col)).toEqual(worker);
+    expect(view(free.col)).toEqual([]);
     const version = index.version;
-    expect(view(free.col)).toEqual(worker);
+    expect(view(free.col)).toEqual([]);
     expect(index.version).toBe(version);
     expect(view(pasture.col)).toEqual(pet);
     expect(view(free.col + 3)).toEqual([]);
-    expect(view(free.col)).toEqual(worker);
+    expect(view(free.col)).toEqual([]);
   }
   people.dispose();
 });
@@ -1047,7 +1045,7 @@ it("parks the second cart clear of the other route while the first delivers", ()
   people.dispose();
 });
 
-it("keeps moving feet clear of the timber and at most one visitor resting by the builder", () => {
+it("keeps moving and waiting villagers away from a free plot mark", () => {
   const { plots } = town(4);
   const free = plots.find((p) => p.row === castle.row && p.col === castle.col - 1)!;
   const built = plots.filter((p) => p !== free);
@@ -1055,28 +1053,18 @@ it("keeps moving feet clear of the timber and at most one visitor resting by the
   const at = latticeToWorld(free.col, free.row);
   const scene = new Scene();
   const people = new VillageWalkers(scene, FLAT_TERRAIN_SURFACE);
-  people.update(village, { plots: built, ...identity, cart: false }, 4, free);
+  people.update(village, { plots: built, ...identity, cart: false }, 4);
   const shadows = scene.getObjectByName("Village contact shadows") as InstancedMesh;
-  expect(shadows.count).toBe(25);
+  expect(shadows.count).toBe(24);
   const matrix = new Matrix4();
-  let peak = 0;
   let nearest = Infinity;
   for (let i = 0; i < 400; i++) {
-    if (i === 50) people.showBuilder(false);
-    if (i === 300) people.showBuilder(true);
     people.step(0.05);
-    let count = 0;
     for (let j = 0; j < shadows.count; j++) {
       shadows.getMatrixAt(j, matrix);
-      const gap = Math.hypot(matrix.elements[12] - at.x, matrix.elements[14] - at.z);
-      if (j < shadows.count - 1) nearest = Math.min(nearest, gap);
-      if (gap < 1 && matrix.elements[13] > -1 && (j === shadows.count - 1 || people["traffic"].walkers[j]!.wait > 0))
-        count++;
+      nearest = Math.min(nearest, Math.hypot(matrix.elements[12] - at.x, matrix.elements[14] - at.z));
     }
-    peak = Math.max(peak, count);
   }
-  expect(nearest).toBeGreaterThan(0.5);
-  expect(peak).toBeGreaterThan(0);
-  expect(peak).toBeLessThanOrEqual(2);
+  expect(nearest).toBeGreaterThan(0.3);
   people.dispose();
 });

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
 import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
-import { layOnGround } from "./hex-ring";
+import { attribute, positionLocal, uniform } from "three/tsl";
 import { plotLookOn, type HoverVisualPalette, type PlotLook } from "./worldmap-interaction-palette";
 import { BiomeType, type HexPosition } from "@bibliothecadao/types";
 import { HEX_SIZE } from "@/three/constants";
@@ -23,9 +23,13 @@ const RAY_PARALLEL_EPSILON = 1e-6;
 type InteractiveHexHoverVisualMode = HoverVisualMode;
 
 const plotBandShape = (look: PlotLook, placing = false): THREE.BufferGeometry =>
-  placing
+  (placing
     ? createFilledHexagonOverlayGeometry(HEX_SIZE * 0.965, HEX_SIZE * 0.905, look)
-    : createFilledHexagonOverlayGeometry(HEX_SIZE * 0.17, HEX_SIZE * 0.12, look);
+    : createFilledHexagonOverlayGeometry(HEX_SIZE * 0.2, HEX_SIZE * 0.15, {
+        fill: [look.fill[0], look.fill[1], look.fill[2], 0.42],
+        rim: [look.rim[0], look.rim[1], look.rim[2], 0.85],
+      })
+  ).rotateX(-Math.PI / 2);
 
 export class InteractiveHexManager {
   private scene: THREE.Scene;
@@ -35,6 +39,8 @@ export class InteractiveHexManager {
   // Store only currently visible hexes for the current chunk
   private readonly visibleHexes: Map<string, HexPosition> = new Map();
   private readonly band: THREE.Mesh;
+  private readonly plotScale = uniform(1);
+  private placing = false;
   private bandShape = plotBandShape(plotLookOn(BiomeType.Grassland));
   private hoverAura: Aura;
   private hoverHexManager: HoverHexManager;
@@ -59,10 +65,8 @@ export class InteractiveHexManager {
     this.hoverAura = new Aura();
     this.hoverHexManager = new HoverHexManager(scene, terrain);
     this.instanceMaterial = interactiveHexMaterial.clone();
-    this.band = new THREE.Mesh(
-      layOnGround(this.bandShape, [], terrain, INTERACTIVE_HEX_SURFACE_OFFSET),
-      this.instanceMaterial,
-    );
+    this.instanceMaterial.positionNode = positionLocal.mul(this.plotScale).add(attribute("plotCenter", "vec3"));
+    this.band = new THREE.Mesh(this.plotGeometry([]), this.instanceMaterial);
     hideUntilPlay(this.band);
     this.band.frustumCulled = false;
     this.band.raycast = () => {};
@@ -136,6 +140,8 @@ export class InteractiveHexManager {
 
   public applyPlotLook(look: PlotLook, placing = false): void {
     this.bandShape.dispose();
+    this.placing = placing;
+    this.plotScale.value = 1;
     this.bandShape = plotBandShape(look, placing);
     this.applyHoverPalette(look.hover);
   }
@@ -280,7 +286,23 @@ export class InteractiveHexManager {
       : [];
     setLayerVisible(this.band, open.length > 0);
     this.band.geometry.dispose();
-    this.band.geometry = layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET);
+    this.band.geometry = this.plotGeometry(open);
+  }
+
+  private plotGeometry(open: readonly THREE.Vector3[]) {
+    const centers = new THREE.InstancedBufferAttribute(new Float32Array(open.length * 3), 3);
+    open.forEach(({ x, z }, i) => centers.setXYZ(i, x, this.surfaceY(x, z), z));
+    const geometry = new THREE.InstancedBufferGeometry();
+    geometry.instanceCount = open.length;
+    geometry.setIndex(this.bandShape.getIndex());
+    geometry.setAttribute("position", this.bandShape.getAttribute("position"));
+    geometry.setAttribute("color", this.bandShape.getAttribute("color"));
+    geometry.setAttribute("plotCenter", centers);
+    return geometry;
+  }
+
+  pulsePlots(reducedMotion: boolean): void {
+    this.plotScale.value = this.placing || reducedMotion ? 1 : 1 + 0.1 * Math.sin((performance.now() * Math.PI) / 1400);
   }
 
   update(deltaTime: number = 0) {
