@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "Si tienes NFT, vincula una billetera Starknet. La billetera Realms no puede enviar NFT.",
   "kit.WALLET.controllerTokens": "Envía solo tokens. La billetera Realms no puede enviar NFT.",
   "kit.WALLET.migrate": "Abrir {host}",
-  "kit.WALLET.changePayout": "Cambiar billetera"
+  "kit.WALLET.changePayout": "Cambiar billetera",
+  "unavailable.identity": "Inicio de sesión no disponible.",
+  "notice.fullGuard": "La ranura {slot} está llena: {limitText} tropas",
+  "notice.guardLimit": "{guardName} alcanzará su límite de despliegue ({limitText} tropas para este nivel)."
 }

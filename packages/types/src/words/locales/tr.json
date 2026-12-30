@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "NFT'lerin varsa bir Starknet cüzdanı bağla. Realms cüzdanı NFT gönderemez.",
   "kit.WALLET.controllerTokens": "Yalnızca token gönder. Realms cüzdanı NFT gönderemez.",
   "kit.WALLET.migrate": "{host} aç",
-  "kit.WALLET.changePayout": "Cüzdan değiştir"
+  "kit.WALLET.changePayout": "Cüzdan değiştir",
+  "unavailable.identity": "Giriş kullanılamıyor.",
+  "notice.fullGuard": "Yuva {slot} dolu: {limitText} birlik",
+  "notice.guardLimit": "{guardName}, konuşlandırma sınırına ulaşacak (bu kademe için {limitText} birlik)."
 }

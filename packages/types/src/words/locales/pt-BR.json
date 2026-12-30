@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "Se você tem NFTs, vincule uma carteira Starknet. A carteira Realms não envia NFTs.",
   "kit.WALLET.controllerTokens": "Envie apenas tokens. A carteira Realms não envia NFTs.",
   "kit.WALLET.migrate": "Abrir {host}",
-  "kit.WALLET.changePayout": "Trocar carteira"
+  "kit.WALLET.changePayout": "Trocar carteira",
+  "unavailable.identity": "Acesso indisponível.",
+  "notice.fullGuard": "A vaga {slot} está cheia: {limitText} tropas",
+  "notice.guardLimit": "{guardName} vai atingir o limite de mobilização ({limitText} tropas para este nível)."
 }

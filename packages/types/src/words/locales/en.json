@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "If you have NFTs, link a Starknet wallet. The Realms wallet cannot send NFTs out.",
   "kit.WALLET.controllerTokens": "Send tokens only. The Realms wallet cannot send NFTs out.",
   "kit.WALLET.migrate": "Open {host}",
-  "kit.WALLET.changePayout": "Change wallet"
+  "kit.WALLET.changePayout": "Change wallet",
+  "unavailable.identity": "Sign-in unavailable.",
+  "notice.fullGuard": "Slot {slot} is full: {limitText} troops",
+  "notice.guardLimit": "{guardName} will hit its deployment cap ({limitText} troops for this tier)."
 }

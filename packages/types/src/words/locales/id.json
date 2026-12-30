@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "Jika kamu punya NFT, tautkan dompet Starknet. Dompet Realms tidak bisa mengirim NFT keluar.",
   "kit.WALLET.controllerTokens": "Kirim token saja. Dompet Realms tidak bisa mengirim NFT keluar.",
   "kit.WALLET.migrate": "Buka {host}",
-  "kit.WALLET.changePayout": "Ganti dompet"
+  "kit.WALLET.changePayout": "Ganti dompet",
+  "unavailable.identity": "Layanan masuk tidak tersedia.",
+  "notice.fullGuard": "Slot {slot} penuh: {limitText} prajurit",
+  "notice.guardLimit": "{guardName} akan mencapai batas pengerahannya ({limitText} prajurit untuk tingkat ini)."
 }

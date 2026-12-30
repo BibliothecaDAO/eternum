@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "如果你持有 NFT，请绑定 Starknet 钱包。Realms 钱包无法转出 NFT。",
   "kit.WALLET.controllerTokens": "仅限发送代币。Realms 钱包无法转出 NFT。",
   "kit.WALLET.migrate": "打开 {host}",
-  "kit.WALLET.changePayout": "更换钱包"
+  "kit.WALLET.changePayout": "更换钱包",
+  "unavailable.identity": "登录不可用。",
+  "notice.fullGuard": "槽位 {slot} 已满：{limitText} 兵力",
+  "notice.guardLimit": "{guardName}将达部署上限（此阶位最多 {limitText} 兵力）。"
 }

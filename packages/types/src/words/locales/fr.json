@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "Si vous possédez des NFT, liez un portefeuille Starknet. Le portefeuille Realms ne peut pas envoyer de NFT.",
   "kit.WALLET.controllerTokens": "Envoyez des jetons uniquement. Le portefeuille Realms ne peut pas envoyer de NFT.",
   "kit.WALLET.migrate": "Ouvrir {host}",
-  "kit.WALLET.changePayout": "Changer de portefeuille"
+  "kit.WALLET.changePayout": "Changer de portefeuille",
+  "unavailable.identity": "Connexion indisponible.",
+  "notice.fullGuard": "Empl. {slot} plein : {limitText} troupes",
+  "notice.guardLimit": "{guardName} atteindra sa limite de déploiement ({limitText} troupes pour ce palier)."
 }

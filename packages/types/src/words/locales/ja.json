@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "NFT をお持ちの場合は Starknet ウォレットを連携してください。Realms ウォレットからは NFT を送出できません。",
   "kit.WALLET.controllerTokens": "トークンのみ送信してください。Realms ウォレットからは NFT を送出できません。",
   "kit.WALLET.migrate": "{host} を開く",
-  "kit.WALLET.changePayout": "ウォレット変更"
+  "kit.WALLET.changePayout": "ウォレット変更",
+  "unavailable.identity": "サインインは利用できません。",
+  "notice.fullGuard": "枠{slot}は満員です：{limitText}兵",
+  "notice.guardLimit": "{guardName}は配置上限に達します（このティアの上限：{limitText}兵）。"
 }

@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "NFT를 보유 중이라면 Starknet 지갑을 연결하세요. Realms 지갑에서는 NFT를 전송할 수 없습니다.",
   "kit.WALLET.controllerTokens": "토큰만 전송하세요. Realms 지갑에서는 NFT를 전송할 수 없습니다.",
   "kit.WALLET.migrate": "{host} 열기",
-  "kit.WALLET.changePayout": "지갑 변경"
+  "kit.WALLET.changePayout": "지갑 변경",
+  "unavailable.identity": "로그인을 사용할 수 없습니다.",
+  "notice.fullGuard": "슬롯 {slot} 가득 참: 병력 {limitText}",
+  "notice.guardLimit": "{guardName} 배치 한도에 도달합니다(이 티어 기준 병력 {limitText})."
 }

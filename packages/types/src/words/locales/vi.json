@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "Nếu bạn có NFT, hãy liên kết Ví Starknet. Ví Realms không thể gửi NFT đi.",
   "kit.WALLET.controllerTokens": "Chỉ gửi token. Ví Realms không thể gửi NFT đi.",
   "kit.WALLET.migrate": "Mở {host}",
-  "kit.WALLET.changePayout": "Đổi ví"
+  "kit.WALLET.changePayout": "Đổi ví",
+  "unavailable.identity": "Đăng nhập không khả dụng.",
+  "notice.fullGuard": "Ô {slot} đã đầy: {limitText} quân",
+  "notice.guardLimit": "{guardName} sẽ đạt giới hạn triển khai ({limitText} quân cho bậc này)."
 }

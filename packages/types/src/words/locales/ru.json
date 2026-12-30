@@ -3117,5 +3117,8 @@
   "kit.WALLET.controllerNFTs": "Если у вас есть NFT, привяжите кошелёк Starknet. Кошелёк Realms не может отправлять NFT.",
   "kit.WALLET.controllerTokens": "Отправляйте только токены. Кошелёк Realms не может отправлять NFT.",
   "kit.WALLET.migrate": "Открыть {host}",
-  "kit.WALLET.changePayout": "Сменить кошелёк"
+  "kit.WALLET.changePayout": "Сменить кошелёк",
+  "unavailable.identity": "Вход недоступен.",
+  "notice.fullGuard": "Ячейка {slot} полна: {limitText} воинов",
+  "notice.guardLimit": "{guardName} достигнет лимита ({limitText} воинов для этого уровня)."
 }

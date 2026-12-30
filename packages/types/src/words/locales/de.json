@@ -2947,5 +2947,8 @@
   "kit.WALLET.controllerNFTs": "Wenn du NFTs hast, verknüpfe ein Starknet-Wallet. Das Realms-Wallet kann keine NFTs versenden.",
   "kit.WALLET.controllerTokens": "Sende nur Token. Das Realms-Wallet kann keine NFTs versenden.",
   "kit.WALLET.migrate": "{host} öffnen",
-  "kit.WALLET.changePayout": "Wallet wechseln"
+  "kit.WALLET.changePayout": "Wallet wechseln",
+  "unavailable.identity": "Anmeldung nicht verfügbar.",
+  "notice.fullGuard": "Platz {slot} ist voll: {limitText} Truppen",
+  "notice.guardLimit": "{guardName} erreicht das Einsatzlimit ({limitText} Truppen für diese Stufe)."
 }
