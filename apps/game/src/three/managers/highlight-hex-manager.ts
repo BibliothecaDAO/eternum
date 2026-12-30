@@ -3,11 +3,13 @@ import { hideUntilPlay, setLayerVisible } from "../first-draw-steps";
 import { type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { hexGeometryDebugger } from "@/three/utils/hex-geometry-debug";
 import { HexGeometryPool } from "@/three/utils/hex-geometry-pool";
-import { ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
+import { orderAtlas } from "../ui/parts/order-marks";
+import type { OrderHighlight } from "../scenes/lesson-highlights";
+import { ActionType } from "@bibliothecadao/eternum";
 import type { GhostEffect } from "@/three/managers/building-ghost";
 import type { HexPosition } from "@bibliothecadao/types";
 import gsap from "gsap";
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, Scene, TextureLoader, Vector3 } from "three";
 import { hexKey } from "../utils/hex-lattice";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { layOnGround, layCopyOnGround } from "./hex-ring";
@@ -26,6 +28,7 @@ interface PlateCopy {
   z: number;
   scale: number;
   color: Color;
+  mark?: number;
 }
 
 interface HighlightRenderLayer {
@@ -37,7 +40,7 @@ interface HighlightRenderLayer {
   copies: PlateCopy[];
 }
 
-type IsEntering = (descriptor: ActionHighlightDescriptor) => boolean;
+type IsEntering = (descriptor: OrderHighlight) => boolean;
 
 const sameOptionalHex = (
   left: { col: number; row: number } | null,
@@ -45,16 +48,18 @@ const sameOptionalHex = (
 ): boolean => left === right || (left !== null && right !== null && left.col === right.col && left.row === right.row);
 
 /** Whether a drawn hex would be drawn the same way: same layers, colour and scale. */
-const looksTheSame = (drawn: ActionHighlightDescriptor | undefined, next: ActionHighlightDescriptor): boolean =>
-  drawn !== undefined && drawn.actionType === next.actionType;
+const looksTheSame = (drawn: OrderHighlight | undefined, next: OrderHighlight): boolean =>
+  drawn !== undefined && drawn.actionType === next.actionType && drawn.suggested === next.suggested;
 
-const fillsTile = ({ actionType }: ActionHighlightDescriptor): boolean =>
-  actionType !== ActionType.Help && actionType !== ActionType.Move;
+const fillsTile = ({ actionType }: OrderHighlight): boolean => actionType !== ActionType.Help;
 
-const isAlreadyDrawn = (
-  descriptors: ActionHighlightDescriptor[],
-  drawn: ReadonlyMap<string, ActionHighlightDescriptor>,
-): boolean =>
+const orderMark = (action: ActionType) => {
+  if (action === ActionType.Move) return orderAtlas.move;
+  if (action === ActionType.Explore) return orderAtlas.explore;
+  return orderAtlas.fill;
+};
+
+const isAlreadyDrawn = (descriptors: OrderHighlight[], drawn: ReadonlyMap<string, OrderHighlight>): boolean =>
   descriptors.length === drawn.size &&
   descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor.hex)), descriptor));
 
@@ -67,13 +72,20 @@ const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, rende
   return mesh;
 };
 
-const paintCopies = (geometry: BufferGeometry, copies: readonly PlateCopy[], verticesPerCopy: number): void => {
-  const colors = new Float32Array(copies.length * verticesPerCopy * 3);
-  copies.forEach(({ color }, copy) => {
-    for (let vertex = 0; vertex < verticesPerCopy; vertex++)
-      color.toArray(colors, (copy * verticesPerCopy + vertex) * 3);
+const paintCopies = (geometry: BufferGeometry, copies: readonly PlateCopy[], plate: BufferGeometry): void => {
+  const shape = plate.getAttribute("position");
+  const colors = new Float32Array(copies.length * shape.count * 3);
+  const uv = new Float32Array(copies.length * shape.count * 2);
+  copies.forEach(({ color, mark = orderAtlas.fill }, copy) => {
+    for (let vertex = 0; vertex < shape.count; vertex++) {
+      const index = copy * shape.count + vertex;
+      color.toArray(colors, index * 3);
+      uv[index * 2] = (mark + (1 + shape.getX(vertex)) / 2) / orderAtlas.columns;
+      uv[index * 2 + 1] = (1 + shape.getY(vertex)) / 2;
+    }
   });
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
+  geometry.setAttribute("uv", new BufferAttribute(uv, 2));
 };
 
 export class HighlightHexManager {
@@ -85,7 +97,7 @@ export class HighlightHexManager {
   private readonly plotEdges: PlotEdgeLayer;
   private hexGeometryPool: HexGeometryPool;
   private highlightTimeline: gsap.core.Timeline | null = null;
-  private drawnDescriptors: ActionHighlightDescriptor[] = [];
+  private drawnDescriptors: OrderHighlight[] = [];
   private helpedPlots: readonly HexPosition[] = [];
   private teachHex: HexPosition | null = null;
   private markedPlots: { hexes: readonly HexPosition[]; mark: PlotMark } = { hexes: [], mark: "free_plot" };
@@ -110,11 +122,12 @@ export class HighlightHexManager {
 
     this.reachLayer = this.createLayer({
       color: 0xffffff,
-      opacity: 0.08,
+      opacity: 1,
       renderOrder: 5,
       targetScale: 0.98,
       lift: 0.03,
     });
+    this.reachLayer.material.map = new TextureLoader().load(orderAtlas.url);
     this.teachLayer = this.createLayer({
       color: 0xffffff,
       opacity: LESSON_LIGHT.opacity,
@@ -162,7 +175,7 @@ export class HighlightHexManager {
    * Draws the given hexes. Hexes already drawn stay where they are and only new ones roll in, so republishing an
    * unchanged set (a new block, a zoom band) changes nothing on screen.
    */
-  highlightHexes(descriptors: ActionHighlightDescriptor[], landEdges: readonly LandEdgeHex[] = []) {
+  highlightHexes(descriptors: OrderHighlight[], landEdges: readonly LandEdgeHex[] = []) {
     this.landEdges.draw(landEdges);
     const next = descriptors;
     const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor.hex), descriptor]));
@@ -217,14 +230,16 @@ export class HighlightHexManager {
     const marked = (hexes: readonly HexPosition[], mark: ReachMark) =>
       hexes.map((hex) => ({ ...this.space.positionForHex(hex), mark }));
     this.reachEdges.draw([
-      ...this.drawnDescriptors.flatMap(({ hex, actionType }) => marked([hex], actionType)),
+      ...this.drawnDescriptors.flatMap(({ hex, actionType, suggested }) =>
+        suggested || orderMark(actionType) === orderAtlas.fill ? marked([hex], actionType) : [],
+      ),
       ...marked(this.helpedPlots, "helped_plot"),
       ...marked(this.markedPlots.hexes, this.markedPlots.mark),
       ...marked(lit ? [lit] : [], "lesson_plot"),
     ]);
   }
 
-  private drawLayers(descriptors: ActionHighlightDescriptor[], isEntering: IsEntering): void {
+  private drawLayers(descriptors: OrderHighlight[], isEntering: IsEntering): void {
     this.drawnDescriptors = descriptors;
     this.highlightTimeline?.kill();
     this.highlightTimeline = null;
@@ -238,7 +253,10 @@ export class HighlightHexManager {
 
     const timeline = gsap.timeline();
     this.populateLayer(this.reachLayer, filled, timeline, isEntering, {
-      getColor: ({ actionType }) => new Color(resolveHighlightLayerPalette(actionType).routeColor),
+      getColor: ({ actionType }) => {
+        const palette = resolveHighlightLayerPalette(actionType);
+        return new Color(orderMark(actionType) === orderAtlas.fill ? palette.routeColor : palette.endpointColor);
+      },
       getScale: () => this.reachLayer.targetScale,
     });
     this.highlightTimeline = timeline;
@@ -247,12 +265,12 @@ export class HighlightHexManager {
   /** Writes a layer's instances: a hex already drawn sits at its full scale, a new one rolls in after the new ones before it. */
   private populateLayer(
     layer: HighlightRenderLayer,
-    descriptors: ActionHighlightDescriptor[],
+    descriptors: OrderHighlight[],
     timeline: gsap.core.Timeline,
     isEntering: IsEntering,
     style: {
-      getColor: (descriptor: ActionHighlightDescriptor) => Color;
-      getScale: (descriptor: ActionHighlightDescriptor) => number;
+      getColor: (descriptor: OrderHighlight) => Color;
+      getScale: (descriptor: OrderHighlight) => number;
     },
   ): void {
     let rolling = 0;
@@ -265,7 +283,7 @@ export class HighlightHexManager {
     const copies = descriptors.map((descriptor, index) => {
       const { x, z } = this.space.positionForHex(descriptor.hex);
       const scale = rollsIn[index] ? this.rolloutConfig.initialScale : style.getScale(descriptor);
-      return { x, z, scale, color: style.getColor(descriptor).clone() };
+      return { x, z, scale, color: style.getColor(descriptor), mark: orderMark(descriptor.actionType) };
     });
     this.drapeLayer(layer, copies);
 
@@ -290,7 +308,7 @@ export class HighlightHexManager {
 
   private buildLayerGeometry(copies: readonly PlateCopy[], lift: number): BufferGeometry {
     const geometry = layOnGround(this.plate, copies, this.terrain, lift);
-    paintCopies(geometry, copies, this.plate.getAttribute("position").count);
+    paintCopies(geometry, copies, this.plate);
     return geometry;
   }
 
@@ -364,6 +382,7 @@ export class HighlightHexManager {
       if (layer.mesh.parent) {
         layer.mesh.parent.remove(layer.mesh);
       }
+      layer.material.map?.dispose();
       layer.material.dispose();
       layer.mesh.geometry.dispose();
     });

@@ -4003,10 +4003,12 @@ export default class WorldmapScene extends WarpTravel {
       ),
     );
 
-    this.litHexes = highlightedHexes.map(({ hex }) => hex);
+    const suggestions = highlightedHexes.filter((order) => order.suggested);
+    const guidance = suggestions.length ? suggestions : highlightedHexes;
+    this.litHexes = guidance.map(({ hex }) => hex);
     publishMapSelection({
       litExplores: () =>
-        highlightedHexes
+        guidance
           .filter(({ actionType }) => actionType === ActionType.Explore)
           .map(({ hex }) => projectHexToScreen(hex, this.camera)),
     });

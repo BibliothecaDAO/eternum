@@ -13,6 +13,9 @@ Frontier armies live for their recorded allocation day, including after entering
 army of any troop kind. When its army falls, is deleted or moves all its troops away, the slot drops to 0 stamina and
 keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.
 
+Select an army to see chevrons on reachable ground and eyes on tiles it can explore. The Explore lesson outlines nearby
+choices. On a phone, tap a tile to see the cost, then tap it again or press its order button to send.
+
 In Frontier, army labels show strength and stamina at every zoom. Zoom in to see the owner and troop icon. Hover on
 desktop or tap a model on a phone for details. Select an army to mark attack targets. Pick a rival to see the enemy
 owner in red and compare both troop types and their expected survivors. Drag the map under the forecast or close it to
