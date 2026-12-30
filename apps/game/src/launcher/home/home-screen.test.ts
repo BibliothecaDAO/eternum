@@ -12,6 +12,7 @@ import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
+import { launcherChatLeft, launcherChatTop } from "../windows/chat-frame";
 import { type HomeHappenings, homeNewsOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
@@ -212,11 +213,14 @@ it("sends a player to pre-register before the season, then to the season they ar
   });
 });
 
-it("takes only the covered sign away while Chat is docked and restores it on close", () => {
-  const screen = SIZES[3];
+it.each(SIZES.filter(({ phone }) => !phone))("keeps all four links clear of docked Chat at $width", (screen) => {
   stand({ doors: { ...DOORS, chat: { ...DOORS.chat, isOpen: true } } }, screen);
-  const signs = () => [...surface.querySelectorAll<HTMLElement>("[data-island]")].map((sign) => sign.dataset.island);
-  expect(signs()).toEqual(["spire", "castle", "shop"]);
-  stand({}, screen);
-  expect(signs()).toEqual(["spire", "season", "castle", "shop"]);
+  const signs = [...surface.querySelectorAll<HTMLElement>("[data-island]")];
+  expect(signs.map((sign) => sign.dataset.island)).toEqual(["spire", "season", "castle", "shop"]);
+  for (const sign of nonEmpty(signs)) {
+    const { right, foot } = stoodAt(sign);
+    expect(right <= launcherChatLeft(screen) || foot <= launcherChatTop(screen, true)).toBe(true);
+  }
+  surface.querySelector<HTMLElement>('[data-island="season"]')!.click();
+  expect(follow).toHaveBeenLastCalledWith(DOORS.season.href);
 });

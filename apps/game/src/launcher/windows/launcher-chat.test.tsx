@@ -183,6 +183,13 @@ it("keeps a desktop Chat link reloadable until the strip closes it", async () =>
   await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));
 });
 
+it("keeps a linked desktop chat beside Season when leaving Home", async () => {
+  const { season, isChatShown, address } = await standAt(CHAT_PATH, 1440);
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, CHAT_PATH]));
+  act(() => season.click());
+  await settled(() => expect([isChatShown(), address()]).toEqual([true, "/season"]));
+});
+
 it("opens the chat over Home from a /chat link on a phone", async () => {
   const { isChatShown, address } = await standAt("/chat");
   await settled(() => expect([isChatShown(), address()]).toEqual([true, "/"]));

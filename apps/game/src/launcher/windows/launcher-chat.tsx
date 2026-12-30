@@ -84,7 +84,6 @@ export const OpensChat = ({ leave }: { leave: () => void }) => {
       return openChat;
     }
     openChat();
-    return closeChat;
   }, [docked]);
   useEffect(() => {
     if (docked && wasOpen.current && !open) onceOffClosedSheets(leaveOnce.current);

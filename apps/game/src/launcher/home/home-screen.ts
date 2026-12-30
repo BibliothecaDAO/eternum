@@ -152,11 +152,10 @@ const islandSigns = (
     const [cx, cy, edge] = anchor ?? [x * width, y * height];
     const beside = edge === "left" || edge === "right";
     const start = edge === "left" ? cx - size.width - 4 : edge === "right" ? cx + 4 : cx - size.width / 2;
-    const left = Math.max(4, Math.min(width - size.width - 4, start));
     const top = edge === "above" ? cy - size.height - 12 : beside ? cy - size.height / 2 : cy;
     const at = Math.max(underHead(phone).top, Math.min(top, footerTop - size.height - 8));
-    if (chatOpen && left + size.width > launcherChatLeft(screen) && at + size.height > launcherChatTop(screen, true))
-      return null;
+    const right = chatOpen && at + size.height > launcherChatTop(screen, true) ? launcherChatLeft(screen) : width;
+    const left = Math.max(4, Math.min(right - size.width - 4, start));
     return { ...tile, key: thing, offset: [left, at] as const };
   };
   return [
