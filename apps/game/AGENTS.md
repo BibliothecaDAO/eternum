@@ -851,6 +851,6 @@ types with the keyboard up and fails when a step does not show what it opens, a 
 under the keyboard.
 
 Language opens from the globe row at the top of Settings, at home and in a match. The browser's first supported language
-applies until the player chooses one. Run `pnpm --dir apps/game prove:hud build <out-dir> languages` to press the native
-language names in the launcher and open Settings on the match HUD, checking that the selection survives entry, the page
-stays live and words fit on phone and desktop. The tablet samples English, German, Japanese and Russian.
+applies until the player chooses one. Run `pnpm --dir apps/game prove:hud build <out-dir> languages` to press the flags
+by native language name in the launcher and open Settings on the match HUD, checking that the selection survives entry,
+the page stays live and words fit on phone and desktop. The tablet samples English, German, Japanese and Russian.

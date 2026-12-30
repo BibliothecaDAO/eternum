@@ -284,9 +284,12 @@ it.each([
         Array.from(page.dialog()!.querySelectorAll("[data-cut-words]"), (node) => node.textContent),
         code,
       ).toEqual([]);
-      const bounds = stoodAt(
-        [...page.dialog()!.querySelectorAll("button")].find((button) => button.textContent?.trim() === name)!,
-      );
+      const selected = page.button(name)!;
+      expect(selected.getAttribute("aria-label")).toBe(name);
+      expect(selected.getAttribute("aria-pressed")).toBe("true");
+      expect(selected.textContent).toBe("");
+      expect(page.dialog()!.querySelectorAll('button[aria-pressed="true"][lang]')).toHaveLength(1);
+      const bounds = stoodAt(selected);
       expect(bounds.left).toBeGreaterThanOrEqual(0);
       expect(bounds.right).toBeLessThanOrEqual(width);
     }

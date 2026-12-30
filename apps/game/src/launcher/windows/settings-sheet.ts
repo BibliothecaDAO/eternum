@@ -2,9 +2,9 @@ import { LANGUAGE, LANGUAGE_NAMES, languages } from "@bibliothecadao/types";
 import { chooseLanguage } from "@/language";
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
-import { button, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { button, card, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { iconUrl, LANGUAGE_FLAGS, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { alertLines, deviceControl } from "./alert-lines";
@@ -78,7 +78,11 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
   foldLine(
     view,
     "language",
-    { lead: REALMS_MARK.small, title: words.settings.language, mark: told(LANGUAGE_NAMES[LANGUAGE]) },
+    {
+      lead: REALMS_MARK.small,
+      title: words.settings.language,
+      mark: image(LANGUAGE_FLAGS[LANGUAGE], 32, { height: 24 }),
+    },
     languageChoices,
   ),
   paneGroup(words.settings.sound, view.sound),
@@ -90,14 +94,19 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
 ];
 
 const languageChoices = (): UiChildren => {
-  const columns = 2;
-  const choices = languages.map((code) =>
-    button(LANGUAGE_NAMES[code], () => chooseLanguage(code), {
-      grow: 1,
-      kind: code === LANGUAGE ? "primary" : "secondary",
-      size: "small",
+  const columns = 4;
+  const choices = languages.map((code) => ({
+    ...card({
+      title: LANGUAGE_NAMES[code],
+      pictureUrl: LANGUAGE_FLAGS[code],
+      pictureOnly: true,
+      pictureSize: 40,
+      chosen: code === LANGUAGE,
+      attributes: { lang: code },
+      press: () => chooseLanguage(code),
     }),
-  );
+    grow: 1,
+  }));
   return Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
     row(choices.slice(index * columns, (index + 1) * columns), { gap: 6 }),
   );
