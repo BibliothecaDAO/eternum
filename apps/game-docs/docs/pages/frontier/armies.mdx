@@ -26,12 +26,12 @@ Each army holds one of these troop kinds:
 
 ## Deploying
 
-Tap an open army slot (**Deploy**) to place troops on a tile beside your realm. Your realm leads
-{FRONTIER.realm.armies[0]} armies at {FRONTIER.realm.castleLevelInline[0]}, and one army more for each castle level:
-{FRONTIER.realm.armies[1]} at {FRONTIER.realm.castleLevelInline[1]}, {FRONTIER.realm.armies[2]} at
-{FRONTIER.realm.castleLevelInline[2]} and {FRONTIER.realm.armies[3]} at {FRONTIER.realm.castleLevelInline[3]}, of every
-troop kind together. Once they are all out, Deploy says so ("{FRONTIER.armyLimitRefusal}"). Troops per deploy go from
-{FRONTIER.realm.deployCaps[0]} troops per deploy at {FRONTIER.realm.castleLevelInline[0]} up to
+Tap an open **Deploy** diamond beside your army banners to place troops from your home stock on a tile beside your
+realm. Your realm leads {FRONTIER.realm.armies[0]} armies at {FRONTIER.realm.castleLevelInline[0]}, and one army more
+for each castle level: {FRONTIER.realm.armies[1]} at {FRONTIER.realm.castleLevelInline[1]}, {FRONTIER.realm.armies[2]}
+at {FRONTIER.realm.castleLevelInline[2]} and {FRONTIER.realm.armies[3]} at {FRONTIER.realm.castleLevelInline[3]}, of
+every troop kind together. Once they are all out, Deploy says so ("{FRONTIER.armyLimitRefusal}"). Troops per deploy go
+from {FRONTIER.realm.deployCaps[0]} troops per deploy at {FRONTIER.realm.castleLevelInline[0]} up to
 {FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot shows the stamina bar and any
 Oaths its next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each
 troop costs {FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} wheat per Rations
@@ -40,7 +40,7 @@ level, down to {FRONTIER.research.leastDeployWheat} at {FRONTIER.research.ration
 
 <Shot
   name="frontier/deploy"
-  caption="Tap an open army slot to open Deploy, pick a troop kind, type or slide a count, choose another slot if you want, and press Deploy to place the army beside your realm."
+  caption="Tap an open Deploy diamond to open Deploy, check your home troop stock, pick a troop kind and count, choose another slot if you want, and press Deploy to place the army beside your realm."
 />
 
 ## Stamina
@@ -54,7 +54,7 @@ costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Ev
 
 <Shot
   name="frontier/army"
-  caption="Each army is listed by its troop count and kind. Select it to see its current and max stamina, its Oaths, its relics, and the Delete button. Right-click a highlighted hex on desktop or tap one on a phone to move or explore."
+  caption="Army banners along the bottom show each army's troops and stamina. Select an army to see green Move and blue Explore tiles; on a phone, tap once to preview cost and tap again (or press the order button) to send, and tap the army again for its details, Oaths, relics, and Delete."
 />
 
 - <GameIcon name="stamina" /> Stamina research opens at {FRONTIER.research.stamina.first.opensAt} and has no last level.
