@@ -1,5 +1,5 @@
 import type { AspectId } from "@bibliothecadao/types";
-import { createElement, useEffect } from "react";
+import { createElement, useEffect, useState } from "react";
 
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useFramePart } from "@/hooks/use-frame-part";
@@ -11,6 +11,11 @@ import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 
 import { emissaryScreen, lessonPictures } from "../tutorial/emissary-screen";
 import { type LessonShown, useEmissaryLesson } from "../tutorial/use-emissary-lesson";
+import { closeQuestDock, useQuestDockOpen } from "../day/quest-dock";
+import { words } from "@/ui/design-system/kit/words";
+import type { FramePart } from "@/three/game-ui/frame-places";
+import { useOpeningStore, resumeTutorial } from "./opening-store";
+import { TUTORIAL_SKIPPED } from "./opening-state";
 import type { SiteAlertOffer } from "./use-site-alert-offer";
 
 interface OpeningNoticeProps {
@@ -28,12 +33,31 @@ const LessonNotice = ({ lesson: shown, offer: made }: OpeningNoticeProps) => {
   const isSheetOpen = useOpenFrames().length > 0;
   const offer = isOnAPhone && isSheetOpen ? undefined : made;
   const ask = lesson && lesson.form !== "reminder" ? undefined : offer;
-  useFramePart(
-    "lesson",
-    ask
-      ? { build: ({ look, width }) => siteAlertOffer(ask, look, width) }
-      : lesson && { build: ({ look, width, height }) => emissaryScreen(lesson, look, width, height) },
-  );
+  const paused = useOpeningStore((state) => state.loaded && !state.resumed && state.seen.has(TUTORIAL_SKIPPED));
+  const quest = useQuestDockOpen();
+  const [expanded, setExpanded] = useState(!lesson?.overview && !paused);
+  const toggle = () => {
+    closeQuestDock();
+    setExpanded(quest || !expanded);
+  };
+  const part: FramePart | null = lesson
+    ? {
+        tracker: { objective: lesson.overview ? words.opening.start : lesson.shownTitle, open: expanded, toggle },
+        build: ({ look, width, height }) => emissaryScreen(lesson, look, width, height),
+      }
+    : paused
+      ? {
+          tracker: { objective: words.opening.resume, open: expanded, toggle },
+          build: ({ look, width }) =>
+            kitOf(look).panel({
+              face: "panel",
+              width,
+              pad: [8, 8, 8, 8],
+              body: [kitOf(look).button(words.opening.resume, resumeTutorial, { kind: "primary" })],
+            }),
+        }
+      : null;
+  useFramePart("lesson", ask ? { build: ({ look, width }) => siteAlertOffer(ask, look, width) } : part);
   return null;
 };
 

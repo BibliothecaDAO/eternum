@@ -342,6 +342,9 @@ const SPIRE_FOUND = `JSON.stringify((window.__labChain?.sent ?? []).some(({ answ
 const LESSON_SENTENCE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
 
 async function buildAndWatchTheSheet({ browser, extraScreenshot }) {
+  browser.run(["click", "[data-tracker-tutorial]"]);
+  await readUntil(() => browser.read('!!document.querySelector("[data-opening-overview]")'), Boolean, LESSON_WAIT_MS);
+  extraScreenshot("briefing");
   browser.click(wordAt("opening.start"));
   await readUntil(() => browser.read('!!document.querySelector("[data-tutorial-action]")'), Boolean, LESSON_WAIT_MS);
   extraScreenshot("instruction");

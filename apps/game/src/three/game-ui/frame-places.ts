@@ -48,6 +48,7 @@ export interface FrameSpace {
 }
 
 export interface FramePart {
+  tracker?: { objective: string; open: boolean; toggle: () => void };
   build: (space: FrameSpace) => UiNode;
   size?: "wide" | "tall" | "tray";
 }

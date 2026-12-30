@@ -42,7 +42,6 @@ import type { OpeningRules, WheatNeed } from "@/ui/design-system/kit/words";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { FIRST_BUILD } from "../build/first-build";
 import { readWheatNeed } from "../build/wheat-need";
-import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock, shownDayClock } from "../hud/day-clock";
 import { ARMY_MODELS, type DockArmy, readDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
@@ -120,7 +119,6 @@ export function useOpening(
   const owner = useOpeningOwner();
   const [started, setStarted] = useState(false);
   const start = useCallback(() => setStarted(true), []);
-  const questOpen = useQuestDockOpen();
   const isPromptOpen = useIsStandingPromptOpen();
   useEffect(() => {
     const retry = () => void flush();
@@ -184,7 +182,7 @@ export function useOpening(
 
   return {
     opened: parts,
-    line: isPromptOpen || questOpen || openedSurface === "today" ? null : line,
+    line: isPromptOpen || openedSurface === "today" ? null : line,
     dismiss,
     skipAll,
     start: started || storeState.resumed ? undefined : start,
