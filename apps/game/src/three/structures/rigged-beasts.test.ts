@@ -107,7 +107,7 @@ describe("rigged Frontier beasts runtime", () => {
     const mesh = actor.root.getObjectByProperty("isSkinnedMesh", true);
     if (!(mesh instanceof SkinnedMesh)) throw new Error("Missing beast skin");
     mesh.skeleton.update();
-    expect(mesh.skeleton.boneMatrices[13]).toBeCloseTo(0.05);
+    expect(mesh.skeleton.boneMatrices?.[13]).toBeCloseTo(0.05);
     const projected: string[] = [];
     actor.root.traverseVisible((node) => projected.push(node.type));
     expect(projected).toEqual(["Group", "SkinnedMesh"]);
