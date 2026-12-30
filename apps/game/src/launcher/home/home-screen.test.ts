@@ -7,6 +7,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { stoodAt } from "@/testing/stood-at";
+import type { PlaceScreen } from "@/three/launcher/place";
 import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -62,7 +63,7 @@ const FACTS: HomeFacts = {
   follow,
 };
 
-const stand = (facts: Partial<HomeFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
+const stand = (facts: Partial<HomeFacts>, screen: PlaceScreen = SIZES[1]) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
   view.show(() => homeScreen({ ...FACTS, ...facts }, screen));
 };
