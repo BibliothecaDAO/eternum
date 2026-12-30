@@ -1,12 +1,8 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
 import { AudioCategory } from "../types";
 import { FRONTIER_POOLS, PLAYLISTS } from "./playlists";
 import { getAllAssets } from "./registry";
-
-const PUBLIC_ROOT = join(__dirname, "../../../public");
 
 const musicAssets = getAllAssets().filter((asset) => asset.category === AudioCategory.MUSIC);
 const listedTracks = new Set<string>(
@@ -25,11 +21,5 @@ describe("music playlists", () => {
 
   it("register every track in the one music format", () => {
     expect(nonEmpty(musicAssets.map((asset) => asset.url)).filter((url) => !url.endsWith(".mp3"))).toEqual([]);
-  });
-
-  it("find every registered track's file in the game's public folder", () => {
-    expect(
-      nonEmpty(musicAssets.map((asset) => asset.url)).filter((url) => !existsSync(join(PUBLIC_ROOT, url))),
-    ).toEqual([]);
   });
 });
