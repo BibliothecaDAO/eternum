@@ -109,6 +109,9 @@ games), **Wallet** (LORDS, Fragments, prize, gift codes, what was bought) and **
 their part and `#cosmetics` leading to Skins; Results (`/results/:id`) is the Season place for one ended season, Season
 1 and the Playtest from their saved boards; What's new (`/scroll`) writes out every release's patch notes, newest first.
 
+Before the calendar announces this season, the production Shop shows **Have a code?** and follows payments already sent.
+Purchase links open the same closed counter. Dev keeps the playable Shop.
+
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
 mounts it on the lab's game: `blitz`, `blitz-start` (the same realm stocked to build, as the game begins: its news over

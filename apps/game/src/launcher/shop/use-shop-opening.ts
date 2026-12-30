@@ -1,3 +1,4 @@
+import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season";
 import { IS_DEV_ENVIRONMENT } from "@/shell/frame/environment";
 import { SEASON_SPENDS_FRAGMENTS, seasonOpening } from "@/shell/season";
 import { useSeasonCalendar } from "@/shell/season-calendar";
@@ -23,6 +24,8 @@ export const useShopOpening = (): ShopOpening => {
       isPending: calendar.isPending,
       unread: calendar.isError ? { error: calendar.error, retry: () => void calendar.refetch() } : null,
     };
-  const opening = seasonOpening(calendar.data.phases, now);
+  const phases = calendar.data.phases.filter(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
+  if (!phases.length) return { ...OPEN, closedLine: words.shop.beforeRegistration };
+  const opening = seasonOpening(phases, now);
   return opening ? { ...OPEN, closedLine: words.shop.opensOn(opening.startsAt) } : OPEN;
 };

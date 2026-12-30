@@ -1,4 +1,5 @@
 import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
+import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
@@ -1428,11 +1429,24 @@ it("sells nothing where the season takes no Fragments, and still takes a code", 
 
 const OPENS_AT = Date.UTC(2027, 0, 7, 17) / 1000;
 
-const calendarAnswers = (startsAt: number | null) => {
+const calendarAnswers = (startsAt: number | null, season = FRONTIER_SEASON) => {
   environment.isDev = false;
-  const phases = startsAt === null ? [] : [{ phase: "frontier", season: 2, startsAt: new Date(startsAt * 1000) }];
+  const phases = startsAt === null ? [] : [{ phase: "frontier", season, startsAt: new Date(startsAt * 1000) }];
   vi.stubGlobal("fetch", async () => Response.json({ phases }));
 };
+
+it.each([null, FRONTIER_SEASON - 1])(
+  "keeps a purchase link closed before this season is announced (%s)",
+  async (season) => {
+    calendarAnswers(season === null ? null : 1, season ?? FRONTIER_SEASON);
+    const { page } = await openShop("/shop?buy=seal");
+    await settled(() => expect(page.textContent).toContain(words.shop.beforeRegistration));
+    expect(waresOn(page)).toHaveLength(0);
+    expect(dialogIn(page)).toBeNull();
+    await press(page, words.sealCode.haveCode);
+    await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+  },
+);
 
 it("sells nothing before the season opens, says the day, and still takes a code", async () => {
   vi.setSystemTime(Date.UTC(2027, 0, 3));
@@ -1445,16 +1459,15 @@ it("sells nothing before the season opens, says the day, and still takes a code"
 });
 
 it("still follows a payment already sent while the Shop is closed", async () => {
-  vi.setSystemTime(Date.UTC(2027, 0, 3));
-  calendarAnswers(OPENS_AT);
+  calendarAnswers(null);
   localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }));
   vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivering" });
   const { page } = await openShop();
   await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.safeToClose));
 });
 
-it("opens on production once no opening is ahead", async () => {
-  calendarAnswers(null);
+it("opens on production once the current season has started", async () => {
+  calendarAnswers(1);
   const { page } = await openShop();
   await settled(() =>
     expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true),
@@ -1467,7 +1480,7 @@ it("sells nothing while the opening cannot be read, and reads it again", async (
   const { page } = await openShop();
   await settled(() => expect(page.textContent).toContain(failureLine("season")));
   expect(priceOf(page, words.shop.pass)).toBeUndefined();
-  calendarAnswers(null);
+  calendarAnswers(1);
   await press(page, words.tryAgain);
   await settled(() =>
     expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true),
@@ -1721,6 +1734,15 @@ it("offers a visitor nothing to buy while no season is open", async () => {
   expect(page.textContent).toContain(words.fragmentsPage.noLiveSeason);
   const wares = [words.shop.pass, words.shop.packs.Welcome].map((name) => priceOf(page, name)!);
   expect(wares.map(({ disabled }) => disabled)).toEqual([true, true]);
+});
+
+it("keeps a visitor purchase link closed before pre-registration", async () => {
+  calendarAnswers(null);
+  asVisitor();
+  const { page } = await openShop("/shop?buy=seal");
+  await settled(() => expect(page.textContent).toContain(words.shop.beforeRegistration));
+  expect(dialogIn(page)).toBeNull();
+  expect(waresOn(page)).toHaveLength(0);
 });
 
 it("tells a visitor the day the Shop opens and sells nothing before it", async () => {
