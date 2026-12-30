@@ -1,5 +1,6 @@
 import { environmentL2, valuePlaneAddress } from "@realms-world/chain";
 import type { HeldRealm } from "@realms-world/identity";
+import { realmMapPath } from "./realm-maps";
 import { RpcError } from "starknet";
 import { identityProvider, verifyIdentityChain } from "./l2";
 
@@ -64,7 +65,7 @@ interface IndexedToken {
 
 const heldRealm = (env: HoldingsEnvironment, token: IndexedToken): HeldRealm => ({
   realmId: Number(token.tokenId),
-  map: token.image ? new URL(token.image, env.MARKETPLACE_API_URL).href : null,
+  map: realmMapPath(env, token.image),
 });
 interface HoldingsPage {
   items: IndexedToken[];
