@@ -15,7 +15,7 @@ import {
 } from "../types";
 import { AudioPlaybackPolicy, type PlaybackCategory, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
-import { playOpeningSound, startSwell } from "./opening-sound";
+import { createOpeningSound } from "./opening-sound";
 import { getAllAssets, type SoundId } from "../config/registry";
 import { DEFAULT_VOLUMES, gainOf, previousVolumes, volumesOfGains } from "../config/volumes";
 
@@ -196,27 +196,30 @@ export class AudioManager {
     return this.state.muted || document.hidden;
   }
 
-  private swell?: ReturnType<typeof startSwell>;
+  private swell?: ReturnType<typeof createOpeningSound>;
 
-  setOpeningProgress(share: number | null): void {
-    if (share === null) return this.stopSwell();
+  private openingSound() {
     if (this.isQuiet() || this.audioContext?.state !== "running") return;
     const ui = this.categoryGainNodes.get(AudioCategory.UI);
     if (!ui) return;
-    this.swell ??= startSwell(this.audioContext, ui);
-    this.swell(share);
+    this.swell ??= createOpeningSound(this.audioContext, ui);
+    return this.swell;
   }
 
-  private readonly stopSwell = (): void => {
-    this.swell?.(null);
+  setOpeningProgress(share: number | null): void {
+    if (share === null) this.stopSwell();
+    else this.openingSound()?.rise(share);
+  }
+
+  private stopSwell(): void {
+    this.swell?.release();
     this.swell = undefined;
-  };
+  }
 
   private readonly soundOpening = (): void => {
+    const sound = this.openingSound();
     this.stopSwell();
-    if (this.isQuiet() || this.audioContext?.state !== "running") return;
-    const ui = this.categoryGainNodes.get(AudioCategory.UI);
-    if (ui) playOpeningSound(this.audioContext, ui);
+    sound?.chime();
   };
 
   private readonly applyQuiet = (): void => {

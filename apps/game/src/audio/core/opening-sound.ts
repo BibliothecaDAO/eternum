@@ -1,63 +1,88 @@
-export const playOpeningSound = (context: AudioContext, output: GainNode): void => {
-  const ring = (hz: number, delay: number, peak: number, tail: number) => {
-    const tone = context.createOscillator();
-    const level = context.createGain();
+const SWELLS = [
+  [0.1, 233.08, 0.044, -0.16],
+  [0.32, 349.23, 0.061, 0.2],
+  [0.52, 466.16, 0.071, -0.25],
+  [0.65, 523.25, 0.049, 0.28],
+  [0.83, 698.46, 0.049, 0],
+] as const;
+
+export const createOpeningSound = (context: AudioContext, output: GainNode) => {
+  const room = openingRoom(context, output);
+  const levels: AudioParam[] = [];
+  let next = 0;
+
+  const tone = (hz: number, peak: number, attack: number, tail: number, delay: number, pan: number) => {
+    const source = context.createOscillator();
+    const envelope = context.createGain();
+    const position = context.createStereoPanner();
+    position.pan.value = pan;
+    source.frequency.value = hz;
     const start = context.currentTime + delay;
-    tone.frequency.setValueAtTime(hz, start);
-    level.gain.setValueAtTime(0, start);
-    level.gain.linearRampToValueAtTime(peak, start + 0.09);
-    level.gain.exponentialRampToValueAtTime(peak * 0.2, start + tail * 0.45);
-    level.gain.exponentialRampToValueAtTime(0.0001, start + tail);
-    tone.connect(level);
-    level.connect(output);
-    tone.start(start);
-    tone.stop(start + tail);
+    const crest = start + attack;
+    const level = envelope.gain;
+    level.setValueAtTime(0, start);
+    level.linearRampToValueAtTime(peak * 0.13, start + attack * 0.24);
+    level.linearRampToValueAtTime(peak * 0.84, start + attack * 0.73);
+    level.linearRampToValueAtTime(peak, crest);
+    level.exponentialRampToValueAtTime(peak * 0.17, crest + tail * 0.5);
+    level.exponentialRampToValueAtTime(0.00001, crest + tail);
+    source.connect(envelope);
+    envelope.connect(position);
+    position.connect(room);
+    source.start(start);
+    source.stop(crest + tail);
+    levels.push(level);
   };
-  ring(196, 0.08, 0.09, 1.8);
-  ring(392, 0.08, 0.15, 2.4);
-  ring(588, 0.28, 0.09, 2);
+
+  const rise = (share: number) => {
+    const before = next;
+    while (SWELLS[next]?.[0] <= share) next++;
+    if (next === before) return;
+    const [, hz, peak, pan] = SWELLS[next - 1];
+    tone(hz, peak, 1.7, 2, 0, pan);
+    tone(hz * 2, peak * 0.12, 1.25, 1.7, 0, pan);
+  };
+
+  const release = () => {
+    const now = context.currentTime;
+    for (const level of levels) {
+      const current = level.value;
+      level.cancelScheduledValues(now);
+      level.setValueAtTime(current, now);
+      level.linearRampToValueAtTime(0, now + 0.65);
+    }
+  };
+
+  const chime = () => {
+    tone(233.08, 0.072, 0.25, 2.55, 0, -0.12);
+    tone(349.23, 0.132, 0.21, 2.65, 0.015, 0);
+    tone(466.16, 0.081, 0.23, 2.4, 0.02, 0.16);
+    tone(698.46, 0.059, 0.14, 2.2, 0.06, -0.13);
+    tone(1047.69, 0.019, 0.12, 1.7, 0.08, 0.19);
+  };
+
+  return { rise, release, chime };
 };
 
-export const startSwell = (context: AudioContext, output: GainNode) => {
-  const air = context.createBufferSource();
-  const buffer = context.createBuffer(2, context.sampleRate * 2, context.sampleRate);
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const samples = buffer.getChannelData(channel);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+const openingRoom = (context: AudioContext, output: GainNode) => {
+  const room = context.createGain();
+  room.connect(output);
+  for (const [seconds, gain, pan] of [
+    [0.13, 0.14, -0.6],
+    [0.21, 0.12, 0.6],
+    [0.36, 0.075, -0.3],
+    [0.54, 0.045, 0.3],
+  ]) {
+    const echo = context.createDelay();
+    const level = context.createGain();
+    const position = context.createStereoPanner();
+    echo.delayTime.value = seconds;
+    level.gain.value = gain;
+    position.pan.value = pan;
+    room.connect(echo);
+    echo.connect(level);
+    level.connect(position);
+    position.connect(output);
   }
-  air.buffer = buffer;
-  air.loop = true;
-  const wind = context.createBiquadFilter();
-  wind.type = "bandpass";
-  wind.frequency.value = 380;
-  wind.Q.value = 1.2;
-  const soften = context.createBiquadFilter();
-  soften.frequency.value = 1100;
-  soften.Q.value = -6;
-  const level = context.createGain();
-  level.gain.value = 0;
-  air.connect(wind);
-  wind.connect(soften);
-  soften.connect(level);
-  level.connect(output);
-  air.start();
-  let lastShare: number | undefined;
-  return (share: number | null) => {
-    if (share === lastShare) return;
-    const now = context.currentTime;
-    const current = level.gain.value;
-    level.gain.cancelScheduledValues(now);
-    level.gain.setValueAtTime(current, now);
-    if (share === null) {
-      level.gain.linearRampToValueAtTime(0, now + 0.65);
-      air.stop(now + 0.65);
-      return;
-    }
-    lastShare = share;
-    wind.frequency.setTargetAtTime(380 + 420 * share, now, 0.45);
-    const crest = 0.25 + 0.95 * share ** 2;
-    level.gain.linearRampToValueAtTime(crest, now + 0.45);
-    level.gain.setValueAtTime(crest, now + 0.8);
-    level.gain.exponentialRampToValueAtTime(0.0001, now + 3);
-  };
+  return room;
 };
