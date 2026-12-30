@@ -520,7 +520,7 @@ const desktopFrame = (
     if (group === "chat") return railHeight - openedTaken();
     return OPENED.has(group) ? openedRoom : railHeight;
   };
-  const widthOfGroup = ({ group, seat }: Standing): number => {
+  const widthOfGroup = ({ group }: Standing): number => {
     if (group === "armies" || group === "stock" || group === "places") return inner;
     if (group === "lesson") return Math.min(402, inner - railWidth - COLUMN_GAP);
     return ON_A_COMPUTER[group] ?? railWidth;

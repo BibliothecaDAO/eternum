@@ -783,7 +783,8 @@ it.each([
   const card = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="forecast"]')!);
   expect(card.top).toBeGreaterThan(height / 2);
   const lesson = stoodAt(drawn.surface.querySelector<HTMLElement>('section[aria-label="lesson"]')!);
-  expect(card.foot - (form === "tablet" ? lesson.top : card.top)).toBeLessThanOrEqual(Math.round(height * 0.35) + 6);
+  expect(lesson.foot).toBeLessThanOrEqual(card.top);
+  expect(card.foot - card.top).toBeLessThanOrEqual(Math.round(height * 0.35) + 6);
   expect(card.foot - card.top).toBeGreaterThan(240);
 });
 
@@ -835,7 +836,7 @@ it.each([
   "ends a phone's tall sheet under what stands at the top, down to a sheet's usual height (%i, %i)",
   (height, tall, how) => {
     const parts = {
-      quest: () => standing("strip", tall),
+      lesson: () => standing("strip", tall),
       page: (space: { height: number }) => standing("tall", space.height),
     };
     const view: FrameView = {
