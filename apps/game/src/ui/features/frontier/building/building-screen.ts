@@ -27,21 +27,6 @@ export interface CardMakes {
   rate: string;
 }
 
-export interface CardFish {
-  name: string;
-  size: number;
-  shimmer: boolean;
-  shareBps: number;
-}
-
-export interface CardFishing {
-  busy: boolean;
-  wait: number;
-  caught?: CardFish;
-  fish: () => void;
-  choice?: readonly { fish?: CardFish; keep: () => void }[];
-}
-
 export interface PastureOrders {
   clearing: ClearingEntry;
   meadow?: () => void;
@@ -52,7 +37,6 @@ export interface BuildingOrders {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
   onResearch: () => void;
-  fishing?: CardFishing;
   pasture?: PastureOrders;
   removal: {
     asking: boolean;
@@ -120,8 +104,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
           makes && bane && cutLine(look, bane),
           nearby !== undefined && text(words.places.nearby(nearby), look.type.label, look.tone.good, { shrink: true }),
           ...kitOf(look).ruled([
-            place && !orders?.fishing?.choice && placeCard(place, look, foot?.inline),
-            orders?.fishing?.caught && catchCard(orders.fishing.caught, orders.fishing, look),
+            place && placeCard(place, look, foot?.inline),
             troop && troopTraitsCard(troop.category, troop.figures, look),
             node && outputTable(node, next, orders !== undefined, look),
           ]),
@@ -146,7 +129,6 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   if (asking) return removalQuestion(orders.removal, look);
   const upgrade = next && researchFoot(next, orders, look);
   const removal = deleteAsk(look, words.buildingPanel.delete, ask, busy);
-  if (orders.fishing) return fishingFoot(orders.fishing, removal, look);
   if (orders.pasture) return pastureFoot(orders.pasture, removal, look);
   if (!upgrade) return { inline: removal };
   const { note, actions } = upgrade;
@@ -154,70 +136,6 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
   const beside = width - 2 * look.skin.window.inside - sizeWithin(doors, Infinity).width;
   if (!fitsInTwoLines(note, beside)) return { actions: [column([note, doors], { gap: GAP })] };
   return { note: row([removal, column([note], { grow: 1 })], { gap: GAP, align: "center" }), actions };
-};
-
-const catchCard = (caught: CardFish, { choice, busy }: CardFishing, look: HudLook): UiBox => {
-  const { type, tone } = look;
-  return kitOf(look).panel({
-    face: "bare",
-    gap: 4,
-    attributes: { "data-catch": "" },
-    body: [
-      text(fishName(caught), type.strong, tone.good, { shrink: true }),
-      text(fishTraits(caught), type.label, tone.muted, { lines: 1 }),
-      choice &&
-        text(choice.some(({ fish }) => !fish) ? words.fishing.room : words.fishing.replace, type.label, tone.ink, {
-          shrink: true,
-        }),
-      choice && fishButtons(choice, busy, look),
-    ],
-  });
-};
-
-export const fishName = ({ name, shareBps }: CardFish): string => words.fishing.caught(name, formatBps(shareBps));
-
-export const fishTraits = ({ size, shimmer }: CardFish): string =>
-  [words.fishing.size(size), shimmer && words.fishing.shimmer].filter(Boolean).join(" · ");
-
-export const fishButtons = (choice: NonNullable<CardFishing["choice"]>, busy: boolean, look: HudLook) => {
-  const { button } = kitOf(look);
-  const buttons = choice.map(({ fish, keep }) => {
-    const label = fish ? [fishName(fish), fishTraits(fish)].join(" · ") : words.fishing.empty;
-    const control = button(label, keep, { inline: true, size: "small", spoken: label, grow: 1, disabled: busy });
-    if (!fish) return control;
-    return {
-      ...control,
-      height: Math.max(control.height ?? 0, look.type.labelStrong.line + look.type.label.line + 8),
-      pad: [0, 6, 0, 6] as const,
-      children: [
-        column(
-          [
-            text(fishName(fish), look.type.labelStrong, look.tone.ink, { lines: 1, shrink: true }),
-            text(fishTraits(fish), look.type.label, look.tone.gold, { lines: 1, shrink: true }),
-          ],
-          { align: "center", grow: 1 },
-        ),
-      ],
-    };
-  });
-  return column(
-    Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) => row(buttons.slice(i * 2, i * 2 + 2), { gap: 4 })),
-    { gap: 4, element: { tag: "div", attributes: { "data-fish-rooms": "" } } },
-  );
-};
-
-const fishingFoot = ({ busy, wait, fish }: CardFishing, removal: UiBox, look: HudLook): Foot => {
-  const { button } = kitOf(look);
-  return {
-    note: row([removal]),
-    actions: [
-      button(wait > 0 ? words.fishing.fishIn(wait) : words.fishing.fish, fish, {
-        kind: "primary",
-        disabled: wait > 0,
-        busy: busy ? words.fishing.busy : undefined,
-      }),
-    ],
-  };
 };
 
 const pastureFoot = ({ housing }: PastureOrders, removal: UiBox, look: HudLook): Foot => {
@@ -291,7 +209,7 @@ const placeCard = (
       fill &&
         row(
           [
-            text(words.places[fill.of](fill), type.label, tone.ink, {
+            text(words.places.pets(fill), type.label, tone.ink, {
               lines: 1,
               element: { tag: "span", attributes: { "data-place-fill": "" } },
             }),

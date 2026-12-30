@@ -13,7 +13,7 @@ const producerCount = FRONTIER_BUILDING_TYPES.filter((category) => getProducedRe
 export const formatBps = (bps: number): string => formatPercent(bps / 10_000, { signed: true });
 
 export const placeGainLine = (
-  rules: Pick<PlaceRules, "gains" | "far_bps" | "copy_bps">,
+  rules: Pick<PlaceRules, "gains" | "far_bps">,
   place: BuildingType,
 ): string | undefined => {
   const raised = rules.gains.filter((gain) => gain.place === place);

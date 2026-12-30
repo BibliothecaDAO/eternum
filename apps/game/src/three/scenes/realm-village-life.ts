@@ -29,7 +29,6 @@ export const changesVillageLife = (change: NativeFactChange, gameId: number, rea
       return [change.previous, change.current].some((pet) => pet?.game_id === gameId && pet.home_id === realmId);
     case "Building":
     case "BuildingFacing":
-    case "PondFish":
     case "RealmCart": {
       const row = change.current ?? change.previous;
       return row?.game_id === gameId && row.structure_id === realmId;

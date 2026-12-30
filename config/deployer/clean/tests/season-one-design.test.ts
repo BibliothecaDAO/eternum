@@ -83,7 +83,7 @@ const natureGainPercent = () => {
   return gains as Design["buildings"]["natureGainPercent"];
 };
 const placeRules = () => {
-  const { far_bps, copy_bps, joined_bps, rooms, growing, likings } = definition.structures.place_rules.Some;
+  const { far_bps, joined_bps, rooms, growing, likings } = definition.structures.place_rules.Some;
   const neighbourOf = (id: number) =>
     id === research.CASTLE_NEIGHBOUR ? "castle" : id === research.EDGE_NEIGHBOUR ? "edge" : id;
   const likingOf = (place: number) => {
@@ -97,7 +97,6 @@ const placeRules = () => {
   return {
     likings: likingsByPlace as Design["buildings"]["placeRules"]["likings"],
     farPercent: percent(far_bps),
-    copyPercent: percent(copy_bps),
     joinedPercent: percent(joined_bps),
     roomsPerTile: rooms,
     growing,
@@ -114,20 +113,6 @@ const generatedPets = () => {
     strengthPercent: Object.fromEntries(
       pets.kind_strengths_bps.map((strength, index) => [beastOfPetKind(index + 1).model, percent(strength)]),
     ) as Design["pets"]["strengthPercent"],
-  };
-};
-const generatedFishing = () => {
-  const { wait_seconds, shimmer_bps, strengths_bps, chances_bps } = definition.structures.fish_rules.Some;
-  const bySize = ([small, deepWater, rare]: number[]) => ({
-    small: percent(small!),
-    deep: percent(deepWater!),
-    rare: percent(rare!),
-  });
-  return {
-    secondsBetweenCatches: wait_seconds,
-    strengthPercentBySize: bySize(strengths_bps),
-    chancePercentByLake: [0, 3, 6].map((first) => bySize(chances_bps.slice(first, first + 3))),
-    shimmerPercent: percent(shimmer_bps),
   };
 };
 const hasPopulation = () =>
@@ -185,7 +170,6 @@ function generatedSeasonOne(): Design {
       placeRules: placeRules(),
     },
     pets: generatedPets(),
-    fishing: generatedFishing(),
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
       workshopLabor: perHour(board.workshop_rate),

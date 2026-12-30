@@ -154,12 +154,12 @@ describe("a Realm's Glory", () => {
     return { ...read.known, of: (name: AchievementName) => all.find((each) => each.name === name) };
   };
 
-  it("places each achievement of the contract once, 123 steps and 36,600 Glory in all", () => {
+  it("places each achievement of the contract once, 118 steps and 35,100 Glory in all", () => {
     const declared = Object.keys(nativeIdentifiers.achievement);
     expect(Object.values(ACHIEVEMENT_PLACES).flat().toSorted()).toEqual(declared.toSorted());
     const all = standingOf(realmWith()).places.flatMap(({ achievements }) => achievements);
-    expect(all.reduce((sum, { steps }) => sum + steps.length, 0)).toBe(123);
-    expect(all.reduce((sum, { steps }) => sum + (steps.length * (steps.length + 1) * 100) / 2, 0)).toBe(36_600);
+    expect(all.reduce((sum, { steps }) => sum + steps.length, 0)).toBe(118);
+    expect(all.reduce((sum, { steps }) => sum + (steps.length * (steps.length + 1) * 100) / 2, 0)).toBe(35_100);
   });
 
   it("shows each count in its own unit, the steps done and what the next one pays", () => {

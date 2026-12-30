@@ -64,7 +64,6 @@ export interface NativePreset {
   natureGains: null | readonly { place: number; building: number; gainBps: number }[];
   placeRules: null | {
     farBps: number;
-    copyBps: number;
     joinedBps: number;
     rooms: number;
     growing: readonly number[];
@@ -77,12 +76,6 @@ export interface NativePreset {
     kindBps: number;
     familyBps: number;
     kindStrengthsBps: readonly number[];
-  };
-  fishRules: null | {
-    waitSeconds: number;
-    shimmerBps: number;
-    strengthsBps: readonly number[];
-    chancesBps: readonly number[];
   };
   pointsToWin: null | number;
   race: null | {

@@ -16,6 +16,7 @@ pub mod registrar;
 pub mod release;
 pub mod relics;
 pub mod resources;
+pub mod retired;
 pub mod season;
 pub mod settlement;
 pub mod structures;

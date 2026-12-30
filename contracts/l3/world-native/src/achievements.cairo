@@ -24,7 +24,6 @@ pub const DUELIST: u8 = 21;
 pub const WARLORD: u8 = 22;
 pub const KEEPER: u8 = 23;
 pub const SHEPHERD: u8 = 24;
-pub const ANGLER: u8 = 25;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct AchievementKey {
