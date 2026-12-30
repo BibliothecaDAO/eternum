@@ -44,19 +44,24 @@ export const ChatStand = createContext<ChatStanding>({ place: "launcher", docked
 export const useChatSign = (): string =>
   useContext(ChatStand).place === "match" ? iconUrl("chat") : placePicture("chat");
 
-interface ChatContent {
-  feed?: (size: UiPageSize) => UiNode;
+interface ChatPanel {
   channels?: ChatStanding["channels"];
   title: string;
-  name?: string;
   close: () => void;
   tabs?: (phone: boolean) => UiNode;
   talksTo?: UiNode;
+}
+
+interface Conversation extends ChatPanel {
+  feed?: never;
+  name?: string;
   list: (phone: boolean) => UiChildren;
   isEmpty?: boolean;
   latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
   foot: () => UiChildren;
 }
+
+type ChatContent = Conversation | (ChatPanel & { feed: (size: UiPageSize) => UiNode });
 
 export const ChatPlace = ({ content: given, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
   const { place, docked, channels } = useContext(ChatStand);
@@ -147,11 +152,14 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
 
 const standingChat = (content: ChatContent, place: ChatStanding["place"]): SmallWindow => ({
   close: content.close,
-  onPhoneBar: place === "launcher",
+  onPhoneBar: place === "launcher" || Boolean(content.channels),
   dialog: ({ width, height, phone }) =>
     chatPanel(content, {
       width: width - AT_THE_FOOT.width,
-      height: Math.min(place === "launcher" ? AT_THE_FOOT.most : Infinity, height - AT_THE_FOOT.height),
+      height: Math.min(
+        place === "launcher" || content.channels ? AT_THE_FOOT.most : Infinity,
+        height - AT_THE_FOOT.height,
+      ),
       phone,
     }),
 });
@@ -177,7 +185,7 @@ const chatPanel = (
 };
 
 const chatBody = (
-  { title, name = title, talksTo, list, isEmpty = false, latest, foot, channels, tabs }: ChatContent,
+  { title, name = title, talksTo, list, isEmpty = false, latest, foot, channels, tabs }: Conversation,
   { width, height, phone }: UiPageSize,
 ): UiBox => {
   const rooms = channels && tabs?.(phone);

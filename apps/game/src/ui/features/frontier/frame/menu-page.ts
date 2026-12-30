@@ -23,7 +23,7 @@ export const menuPage = (
   look: HudLook,
   { width, height }: { width: number; height: number },
 ): UiBox => {
-  const { frame, panel } = kitOf(look);
+  const { frame, panel, badge } = kitOf(look);
   const entries = tiles.map(({ label, key, press, badge: news }) =>
     panel({
       face: "bare",
@@ -32,13 +32,18 @@ export const menuPage = (
       press,
       attributes: { "data-menu-tile": "" },
       grow: 1,
-      width: 0,
       align: "center",
       gap: 4,
-      badge: news && { word: news.count, label: news.label },
       body: [
-        image(placeMarks[key], 28),
-        text(label, look.type.labelStrong, news ? look.tone.gold : look.tone.ink, { align: "center", lines: 2 }),
+        row([image(placeMarks[key], 28), news && badge({ word: news.count, label: news.label })], {
+          gap: 2,
+          align: "center",
+        }),
+        text(label, look.type.labelStrong, news ? look.tone.gold : look.tone.ink, {
+          align: "center",
+          lines: 2,
+          leastSize: 11,
+        }),
       ],
     }),
   );
@@ -47,7 +52,7 @@ export const menuPage = (
     closing: { label: words.close, close },
     width,
     maxHeight: height,
-    layer: { modal: false, close, closesOutside: false },
+    layer: { modal: false, close, closesOutside: true },
     body: [row(entries, { gap: 4 })],
   });
 };

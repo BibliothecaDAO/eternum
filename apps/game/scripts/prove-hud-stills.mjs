@@ -175,10 +175,13 @@ const pressPlace = (word) => `(() => {
   return Boolean(slot);
 })()`;
 
-const OPEN_CHAT = `(() => {
-  const bar = document.querySelector("[data-chat-strip]");
-  bar?.click();
-  return Boolean(bar) || ${pressPlace(wordAt("chatWord"))};
+const TOGGLE_CHAT = `(() => {
+  const bar = document.querySelector('[data-chat-strip], [data-place-key="chat"]');
+  if (!bar) return false;
+  const rect = bar.getBoundingClientRect();
+  if (!bar.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) return false;
+  bar.click();
+  return true;
 })()`;
 
 const SEASON_BOARD_WORDS = `(() => {
@@ -219,7 +222,7 @@ const MATCH_WINDOWS = [
     shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
   },
   { name: "settings-closed", dismiss: true, shows: `!(${present('[role="dialog"]')})` },
-  { name: "chat", act: OPEN_CHAT, shows: present(LONG_MESSAGE) },
+  { name: "chat", act: TOGGLE_CHAT, shows: present(LONG_MESSAGE) },
   { name: "feed", act: tab(wordAt("events.feed")), shows: present("[data-feed-pane]") },
   { name: "chat-return", act: tab(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
   {
@@ -235,11 +238,17 @@ const MATCH_WINDOWS = [
 const FLOWS = {
   "match-chat": MATCH_WINDOWS,
   "point-spent": [
-    { name: "chat", act: OPEN_CHAT, shows: present(CHAT_PANE), whole: true },
+    { name: "chat", act: TOGGLE_CHAT, shows: present(CHAT_PANE), whole: true },
     {
       name: "feed",
       act: tab(wordAt("events.feed")),
       shows: present('[data-feed-line][data-story="SkillPointSpent"]'),
+      whole: true,
+    },
+    {
+      name: "feed-closed",
+      act: TOGGLE_CHAT,
+      shows: `!(${present("[data-feed-pane], [data-chat-pane]")})`,
       whole: true,
     },
   ],

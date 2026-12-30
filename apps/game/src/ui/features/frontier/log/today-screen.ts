@@ -5,7 +5,7 @@ import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
-import { formatAmount, formatGain, RealmLevels, sharedWords } from "@bibliothecadao/types";
+import { formatAmount, formatGain, RealmLevels } from "@bibliothecadao/types";
 
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
@@ -99,7 +99,7 @@ const currentChapter = (level: number): GuideChapter =>
 
 const gameGuide = ({ chapter, show, toggle }: GameGuide, look: HudLook): UiBox => {
   const kit = kitOf(look);
-  const choices = chapters.map(({ key }) => ({ key, label: sharedWords.realmLevelNames[key] }));
+  const choices = chapters.map(({ key }) => ({ key, label: words.realmLevel.names[key] }));
   const rows = chapters.find(({ key }) => key === chapter)!.entries;
   return column(
     [

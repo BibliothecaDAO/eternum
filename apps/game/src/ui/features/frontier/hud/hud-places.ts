@@ -1,3 +1,4 @@
+import { formatAmount } from "@bibliothecadao/types";
 import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import type { IconMeaning } from "@/ui/design-system/icon";
 
@@ -6,6 +7,14 @@ import { words } from "@/ui/design-system/kit/words";
 import { type HudFrame, useHudFrame } from "@/ui/layouts/hud-for";
 
 export type HudNavForm = "phone" | "tablet" | "desktop";
+
+export const chatAndFeed = () => `${words.chatWord} · ${words.events.feed}`;
+
+export const channelBadge = (messages: number, stories = 0) => {
+  const count = messages + stories;
+  if (!count) return undefined;
+  return { word: formatAmount(count), label: stories ? words.unreadUpdates(count) : words.unreadChatMessages(count) };
+};
 
 export const feedInBar = (form: HudNavForm): boolean => form !== "phone";
 

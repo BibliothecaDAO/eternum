@@ -993,6 +993,7 @@ function makeWords() {
   const NONE_LOST = message("kit.NONE_LOST");
   const UPGRADE = message("kit.UPGRADE");
   const REALM_LEVEL_WORDS = {
+    names: sharedWords.realmLevelNames,
     laborProduction: message("kit.REALM_LEVEL.laborProduction"),
     settlementLevel: message("kit.REALM_LEVEL.settlementLevel"),
     maxLevel: message("kit.REALM_LEVEL.maxLevel"),

@@ -3,6 +3,7 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
+import { channelBadge, chatAndFeed } from "@/ui/features/frontier/hud/hud-places";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
@@ -62,11 +63,7 @@ const chatStrip = (
     justify: "center",
     pad: [0, 12, 0, 12],
     press,
-    badge: feedUnread
-      ? { word: String(unread + feedUnread), label: words.unreadUpdates(unread + feedUnread) }
-      : unread > 0
-        ? { word: String(unread), label: words.unreadChatMessages(unread) }
-        : undefined,
+    badge: channelBadge(unread, feedUnread),
     disabled: press === undefined,
     folds: isOpen ? "down" : "up",
     attributes: { "data-chat-strip": "", "data-tip": "", "aria-expanded": String(isOpen) },
@@ -74,7 +71,11 @@ const chatStrip = (
       row(
         [
           icon(sign, ICON),
-          from && text(words.chatWord, TYPE.strong, TONE.ink, { lines: 1, silent: true }),
+          (from || feedUnread !== undefined) &&
+            text(feedUnread === undefined ? words.chatWord : chatAndFeed(), TYPE.strong, TONE.ink, {
+              lines: 1,
+              silent: true,
+            }),
           from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
             lines: from ? 1 : 2,
