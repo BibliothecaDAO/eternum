@@ -7,7 +7,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { FELT_CENTER } from "@/ui/config";
 import { offsetToPixel, type MinimapTile } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
-import { minimapLayout } from "./minimap-layout";
+import { minimapLayout, RADIUS } from "./minimap-layout";
 import { minimapCard } from "./minimap";
 
 beforeEach(() => {
@@ -20,7 +20,7 @@ const rules = { spacing: 100 };
 const markerOf = (): MinimapMarker => ({ name: "map-army", owner: "enemy" });
 
 it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gates at scale %s", (scale) => {
-  const tiles = Array.from({ length: 16 }, (_, i) => tile(i % 4, Math.floor(i / 4)));
+  const tiles = Array.from({ length: 16 }, (_, i) => tile((i % 4) - 1, Math.floor(i / 4) - 1));
   const layout = minimapLayout({
     deep: null,
     rules,
@@ -39,8 +39,14 @@ it.each([0.71, 0.8, 1, 1.2])("fits thirteen sites and two armies without the gat
   const [frame, ...tilesAfterFrame] = card.children;
   expect(frame?.kind === "box" && frame.paint?.hexagon).toBe(true);
   expect(tilesAfterFrame).toHaveLength(layout.terrain.length + 15);
-  for (const badge of nonEmpty(tilesAfterFrame.slice(layout.terrain.length))) {
-    const mark = badge.kind === "box" && badge.children[0];
+  for (const [index, badge] of tilesAfterFrame.slice(layout.terrain.length).entries()) {
+    const sign = layout.signs[index]!;
+    const cell = layout.terrain.find(({ tile }) => tile === sign.tile)!;
+    expect(sign.at).toEqual(cell.at);
+    if (badge.kind !== "box") throw new Error("Missing marker");
+    expect(badge.offset![0] + badge.width! / 2).toBeCloseTo(RADIUS + cell.at.x);
+    expect(badge.offset![1] + badge.height! / 2).toBeCloseTo(RADIUS + cell.at.y);
+    const mark = badge.children[0];
     const icon = mark && mark.kind === "box" && mark.children.find((child) => child.kind === "image");
     expect(icon && icon.url).toMatch(/^data:image\/svg\+xml,/);
     expect(icon && icon.width * scale).toBeGreaterThanOrEqual(14);
@@ -78,8 +84,8 @@ it.each([10, 17, 34])(
   },
 );
 
-it("tracks a camera move and sends a shifted press to its own tile", () => {
-  const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(3, 0), tile(0, 1)];
+it("tracks a camera move and sends a marker press to its own tile", () => {
+  const tiles = [tile(0, 0), tile(1, 0), tile(2, 0), tile(1, 1), tile(1, -1), tile(2, -1), tile(-1, 0), tile(0, 1)];
   const frame = () => minimapLayout({ deep: null, rules, tiles, layer: 0, scale: 0.8, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   const layout = frame();
@@ -105,7 +111,7 @@ it("follows the camera to distant land", () => {
   expect(frame().signs.map((sign) => sign.tile)).toEqual([tiles[1]]);
 });
 
-it.each([0, 1, 2, 3] as const)("zooms the ground but keeps sign size on layer %i", (layer) => {
+it.each([0, 1, 2, 3] as const)("fits signs to their ground when zooming out on layer %i", (layer) => {
   const frame = () => minimapLayout({ deep: null, rules, tiles: [tile(0, 0)], layer, scale: 1, markerOf });
   publishCameraView({ x: 0, z: 0 }, 17);
   const near = frame();
@@ -113,7 +119,7 @@ it.each([0, 1, 2, 3] as const)("zooms the ground but keeps sign size on layer %i
   const far = frame();
   expect(far.zoom).toBeCloseTo(near.zoom / 2);
   expect(far.terrain.length).toBeGreaterThan(near.terrain.length);
-  expect(far.radius).toBe(near.radius);
+  expect(far.radius).toBeLessThan(near.radius);
   expect(far.signs).toEqual(near.signs);
 });
 

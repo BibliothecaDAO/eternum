@@ -51,48 +51,17 @@ const local = ({ x, y }: Point, center: Point, zoom: number) => ({
   y: (y - center.y) * zoom,
 });
 
-function signSeats(radius: number) {
-  const pitch = 2 * radius + 2;
-  const count = Math.ceil((RADIUS * 2) / pitch);
-  const seats: Point[] = [];
-  for (let j = -count; j <= count; j++)
-    for (let i = -count; i <= count; i++) {
-      const point = { x: (i + j / 2) * pitch, y: (j * pitch * ROOT) / 2 };
-      if (reach(point) <= INSIDE - radius) seats.push(point);
-    }
-  return seats;
-}
-
-function pack(signs: Sign[], radius: number) {
-  const seats = signSeats(radius);
-  const rank = ({ marker }: Sign) => Number(marker.name !== "map-army");
-  signs.sort((a, b) => rank(a) - rank(b) || reach(a.at) - reach(b.at) || a.at.y - b.at.y || a.at.x - b.at.x);
-  const placed: Sign[] = [];
-  for (const sign of signs) {
-    if (!seats.length) break;
-    let best = 0;
-    let least = Infinity;
-    for (const [index, { x, y }] of seats.entries()) {
-      const distance = (x - sign.at.x) ** 2 + (y - sign.at.y) ** 2;
-      if (distance < least) {
-        best = index;
-        least = distance;
-      }
-    }
-    placed.push({ ...sign, at: seats.splice(best, 1)[0]! });
-  }
-  return placed;
-}
-
 function terrainCells(
   tiles: readonly MinimapTile[],
   center: Point,
   zoom: number,
   origin: Point,
   rules: LayoutInput["rules"] | null,
+  markerOf: LayoutInput["markerOf"],
 ) {
   const known = new Map(tiles.map((tile) => [hexKey(tile), tile]));
-  const cells: Cell[] = [];
+  const terrain: Cell[] = [];
+  const signs: Sign[] = [];
   const span = RADIUS / zoom;
   const { minCol, maxCol, minRow, maxRow } = latticeHexBoundsForWorldRect({
     minX: (center.x - span) / HEX_SIZE,
@@ -108,9 +77,12 @@ function terrainCells(
       if (edge > INSIDE - HEX_SIZE * zoom) continue;
       const hex = { col: col + origin.x, row: row + origin.y };
       const tile = known.get(hexKey(hex));
-      cells.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.biome) });
+      terrain.push({ tile, at, dark: darkGroundAt(rules, hex, tile?.biome) });
+      if (!tile) continue;
+      const marker = markerOf(tile);
+      if (marker && (rules || marker.name !== "portal")) signs.push({ tile, target, marker, at });
     }
-  return cells;
+  return { terrain, signs };
 }
 
 function ringBorders(
@@ -136,19 +108,16 @@ export function minimapLayout({ rules, deep, camera = readCameraView(), tiles, m
   const offset = FELT_CENTER();
   const center = groundToPixel(camera?.target ?? { x: 0, z: 0 });
   const zoom = scaleAt(camera?.distance ?? WORLDMAP_CAMERA_ZOOM.defaultDistance, "badges");
-  const radius = (layer === DEEP_DEPTH ? 10 : 12) / scale;
-  const marks: Sign[] = [];
-  for (const tile of tiles) {
-    const target = offsetToPixel(tile.col - offset, tile.row - offset, origin);
-    const at = local(target, center, zoom);
-    if (reach(at) > RADIUS) continue;
-    const marker = markerOf(tile);
-    if (!marker || (layer === DEEP_DEPTH && marker.name === "portal")) continue;
-    marks.push({ tile, target, marker, at });
-  }
-  const signs = pack(marks, radius);
+  const radius = Math.min(HEX_SIZE * zoom, (layer === DEEP_DEPTH ? 10 : 12) / scale);
   const ringRules = layer === DEEP_DEPTH ? null : rules;
-  const terrain = terrainCells(tiles, center, zoom, { x: origin.col + offset, y: origin.row + offset }, ringRules);
+  const { terrain, signs } = terrainCells(
+    tiles,
+    center,
+    zoom,
+    { x: origin.col + offset, y: origin.row + offset },
+    ringRules,
+    markerOf,
+  );
   const rings = ringRules ? ringBorders(ringRules, origin, center, zoom) : [];
   return { signs, radius, terrain, rings, layer, rules, deep, zoom, center };
 }
