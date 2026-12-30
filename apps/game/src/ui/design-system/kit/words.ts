@@ -124,7 +124,7 @@ export interface OpeningRules {
 
 export type LessonDoor = (day: number | undefined) => string;
 
-export interface LessonPath {
+interface LessonPath {
   readonly path: readonly LessonDoor[];
   readonly says: (...names: string[]) => string;
 }

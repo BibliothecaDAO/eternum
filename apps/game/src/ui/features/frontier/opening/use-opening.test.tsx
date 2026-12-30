@@ -65,11 +65,11 @@ const playLessons = ({ store, startsAt }: LabScenario, seen: readonly string[] =
   return () => line;
 };
 
-it("resumes the same lesson after reading the quest", () => {
+it("keeps the lesson available while the quest occupies the tracker", () => {
   const line = playLessons(veilBossScenario());
   expect(line()).toMatchObject({ moment: "spire", status: "showing" });
   act(() => toggleQuestDock());
-  expect(line()).toBeNull();
+  expect(line()).toMatchObject({ moment: "spire", status: "showing" });
   act(() => closeQuestDock());
   expect(line()).toMatchObject({ moment: "spire", status: "showing" });
 });
