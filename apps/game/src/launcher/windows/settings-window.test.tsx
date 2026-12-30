@@ -1,3 +1,4 @@
+import { nonEmpty } from "@/testing/non-empty";
 import { languages, LANGUAGE_NAMES } from "@bibliothecadao/types";
 import { chooseLanguage, openLanguage } from "@/language";
 import japanese from "../../../../../packages/types/src/words/locales/ja.json";
@@ -267,7 +268,7 @@ it("changes the language of the open sheet and remembers it across visits", asyn
   visitor();
   await openSettings();
   await page.press(words.settings.language);
-  for (const language of languages) expect(page.button(LANGUAGE_NAMES[language])?.disabled).toBe(false);
+  for (const language of nonEmpty(languages)) expect(page.button(LANGUAGE_NAMES[language])?.disabled).toBe(false);
   const before = page.title();
   try {
     await page.press(LANGUAGE_NAMES.ja);

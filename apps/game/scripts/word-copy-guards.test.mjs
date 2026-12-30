@@ -39,21 +39,20 @@ const CORE_STORY = "packages/core/src/systems/story-event-formatter.ts";
 const quoted = (text) => JSON.stringify(text);
 
 describe("the player phrases the guard reads", () => {
-  it("are the words modules' whole strings and templates, never keys, imports, developer errors or short words", () => {
+  it("matches complete catalog values and placeholders without matching their keys", () => {
     const phrases = readPlayerPhrases([
-      [
-        'import { x } from "a module path at length";',
-        'export const W = { "a long key that is no phrase": "A lantern waits by the gate", tiny: "Close", building: "Barracks" };',
-        "export const late = (n: number) => `Rain falls at ${n}% across the far hills`;",
-        'export const fail = () => { throw new Error("A developer message here"); };',
-      ].join("\n"),
+      "A lantern waits by the gate",
+      "Close",
+      "Barracks",
+      "Rain falls at {rate}% across the far hills",
     ]);
+    expect(copiesAPhrase(readPlayerPhrases(), "kit.PROFILE.settings")).toBe(false);
     expect([...phrases.whole]).toEqual(["A lantern waits by the gate", "Barracks"]);
     expect(copiesAPhrase(phrases, "Rain falls at 50% across the far hills")).toBe(true);
     expect(copiesAPhrase(phrases, "Rain falls on the hills")).toBe(false);
     const mostlyFilledIn = "Rain falls at the gate while the army waits for its orders, then 50% across the far hills";
     expect(copiesAPhrase(phrases, mostlyFilledIn)).toBe(false);
-    expect(() => readPlayerPhrases(['export const W = { tiny: "Close" };'])).toThrow("No player phrases");
+    expect(() => readPlayerPhrases(["Close"])).toThrow("No player phrases");
   });
 });
 
