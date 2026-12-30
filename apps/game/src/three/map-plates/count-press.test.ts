@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sizeWithin } from "@/three/ui/ui-layout";
+import { nonEmpty } from "@/testing/non-empty";
 import { screen } from "@/testing/screen";
 import { measureWithServedLetters } from "@/testing/served-letters";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
@@ -92,9 +93,9 @@ const layerOnAPage = (width: number, height: number) => {
   vi.stubGlobal("innerWidth", width);
   vi.stubGlobal("innerHeight", height);
   const drawing = mapLabelDrawing("frontier");
-  const tagHeight = sizeWithin(drawing.faceOf(camp(999), "token", false), Infinity).height;
+  const bareHeight = sizeWithin(drawing.faceOf(army(999, "own"), "number", false), Infinity).height;
   const shapeOf = ({ width, height }: { width: number; height: number }) =>
-    width === height ? "dot" : height < tagHeight ? "bare number" : "tag";
+    width === height ? "dot" : height <= bareHeight ? "bare number" : "tag";
   return { layer: new MapPlateLayer(drawing), shapeOf };
 };
 
@@ -103,6 +104,16 @@ const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["create
     const rise = plate.kind === "army" ? ARMY_PLATE_HEIGHT : CAMP_TOP + PLATE_CLEARANCE;
     scope.setLabel({ entityId: at + 1, position: getWorldPositionForHex(hex).setY(rise), plate });
   });
+
+const tilePicker =
+  (layer: MapPlateLayer, camera: PerspectiveCamera, width: number, height: number) => (x: number, y: number) => {
+    const caster = new Raycaster();
+    caster.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
+    const { origin, direction } = caster.ray;
+    const ground = origin.clone().addScaledVector(direction, -origin.y / direction.y);
+    const { col, row } = getHexForWorldPosition(layer.thingHitBy(caster.ray) ?? ground);
+    return `${col},${row}`;
+  };
 
 describe.each([
   [360, 740],
@@ -141,14 +152,7 @@ describe.each([
       scope.clear();
       stand(shown, scope);
       layer.update(camera, width, height);
-      const tileAt = (x: number, y: number) => {
-        const caster = new Raycaster();
-        caster.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
-        const { origin, direction } = caster.ray;
-        const ground = origin.clone().addScaledVector(direction, -origin.y / direction.y);
-        const { col, row } = getHexForWorldPosition(layer.thingHitBy(caster.ray) ?? ground);
-        return `${col},${row}`;
-      };
+      const tileAt = tilePicker(layer, camera, width, height);
       const say = (fault: string) => faults.push(`${distance.toFixed(1)}: ${fault}`);
       const plates = layer.platesOnScreen();
       const forms = plates.map(shapeOf);
@@ -191,7 +195,26 @@ describe.each([
   });
 });
 
-it("keeps a full count between two armies in front at the closest zoom", () => {
+it("keeps the rear strength and stamina legible behind a camp and an army in landscape", () => {
+  const width = 844;
+  const height = 390;
+  const { layer } = layerOnAPage(width, height);
+  stand(crowded, layer.createScope("army"));
+  const drawing = mapLabelDrawing("frontier");
+  const rear = crowded.find(({ hex }) => hex.col === 0 && hex.row === -1)!;
+  const bare = sizeWithin(drawing.faceOf(rear.plate, "number", false), Infinity);
+  const named = sizeWithin(drawing.faceOf(crowded[0]!.plate, "named", false), Infinity);
+  layer.update(cameraAt(minDistance, width, height), width, height);
+  const plates = layer.platesOnScreen();
+  const count = plates[crowded.indexOf(rear)]!;
+  expect(count.width / count.height).toBeCloseTo(bare.width / bare.height);
+  expect(count.height).toBeGreaterThanOrEqual(bare.height / 2);
+  expect(plates[0]!.height).toBeGreaterThanOrEqual(named.height * 0.8);
+  layer.dispose();
+  vi.unstubAllGlobals();
+});
+
+it("keeps the rear count full at centre and readable on its own tile throughout a pan", () => {
   const width = 1440;
   const height = 900;
   const { layer } = layerOnAPage(width, height);
@@ -201,17 +224,32 @@ it("keeps a full count between two armies in front at the closest zoom", () => {
   stand([rear, { hex: MIDDLE, plate: army(9850, "own") }, { hex: AROUND[1]!, plate: army(5300, "own") }], scope);
   layer.update(camera, width, height);
   const [among] = layer.platesOnScreen();
-  const count = mapLabelDrawing("frontier").faceOf(rear.plate, "token", false);
-  expect(among).toMatchObject(sizeWithin(count, Infinity));
+  const count = mapLabelDrawing("frontier").faceOf(rear.plate, "named", false);
+  const full = sizeWithin(count, Infinity);
+  expect(among).toMatchObject(full);
+  const tileAt = tilePicker(layer, camera, width, height);
+  const pan = Array.from({ length: 33 }, (_, step) => step / 4 - 4);
+  for (const x of nonEmpty(pan)) {
+    camera.position.x = x;
+    camera.updateMatrixWorld();
+    layer.update(camera, width, height);
+    const [label] = nonEmpty(layer.platesOnScreen());
+    expect(label.height).toBeGreaterThanOrEqual(full.height / 2);
+    for (const edge of [label.x + ROUNDED_CORNER, label.x + label.width - ROUNDED_CORNER]) {
+      for (const y of [label.y + ROUNDED_CORNER, label.y + label.height / 2, label.y + label.height - ROUNDED_CORNER]) {
+        expect(tileAt(edge, y)).toBe(`${rear.hex.col},${rear.hex.row}`);
+      }
+    }
+  }
   layer.dispose();
   vi.unstubAllGlobals();
 });
 
-it("changes a count at the edge once while the map is dragged, and back only with clear room", () => {
+it.each([minDistance, 15])("changes a count back only with clear room when dragging at distance %i", (distance) => {
   const [width, height, step] = [844, 390, 0.02];
   const { layer, shapeOf } = layerOnAPage(width, height);
   stand(crowded, layer.createScope("army"));
-  const camera = cameraAt(15, width, height);
+  const camera = cameraAt(distance, width, height);
   const formsAfter = (moved: number) => {
     camera.position.z += moved;
     camera.updateMatrixWorld();

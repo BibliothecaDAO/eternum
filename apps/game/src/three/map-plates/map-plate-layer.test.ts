@@ -345,6 +345,29 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     },
   );
 
+  it("keeps resting armies in the same form and keeps their accessible names while panning", () => {
+    layer.dispose();
+    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...untiered, relation: "own" } });
+    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: { ...untiered, owner: "Maelis" } });
+    for (const zoom of [2, 0.5]) {
+      const seen = seenFrom(zoom);
+      for (const x of [-2, 0, 2]) {
+        seen.position.x = x;
+        seen.updateMatrixWorld();
+        frame(seen);
+        for (const id of [2, 3]) {
+          const face = faceIn(label(`army:${id}`));
+          const owner = id === 2 ? untiered.owner : "Maelis";
+          expect(face.textContent).toBe(zoom === 2 ? owner + "1,321" : "1,321");
+          expect(face.getAttribute("aria-label")).toContain(owner);
+          expect(Boolean(face.querySelector("[data-combat-mark]"))).toBe(zoom === 2);
+        }
+      }
+    }
+  });
+
   it("keeps Frontier counts visible through selection, forecast and dismissal", () => {
     layer.dispose();
     layer = new MapPlateLayer(mapLabelDrawing("frontier"));
