@@ -53,7 +53,6 @@ import {
   hudWithANewPart,
   inScene,
   mergeCardOpen,
-  onADesktop,
   openPlace,
   openTheArmyPanel,
   openTheMerge,
@@ -565,25 +564,19 @@ async function demolishABuilding({ browser }, candidates = FIRST_RING_CANDIDATES
   return { tapped };
 }
 
-const FIRST_RING = [
-  [-80, -120],
-  [75, -120],
-  [160, -5],
-  [90, 110],
-  [-90, 110],
-  [-170, -20],
-];
+const besideCastle = [-170, -20];
+const smallOffset = (offset) => offset.map((n) => Math.round(n * 0.6));
+const FIRST_RING = [[-80, -120], [75, -120], [160, -5], [90, 110], [-90, 110], besideCastle];
 
-const FIRST_RING_CANDIDATES = [
-  ...FIRST_RING,
-  ...FIRST_RING.map(([dx, dy]) => [Math.round(dx * 0.6), Math.round(dy * 0.6)]),
-];
+const FIRST_RING_CANDIDATES = [...FIRST_RING, ...FIRST_RING.map(smallOffset)];
 
 const LONE_POND = "8,10";
 const PLOT_BESIDE_THE_POND = "9,10";
 const POND = sharedWords.buildingNames[BuildingType.Pond];
 
-const besideThePond = () => [onADesktop() ? [-170, -20] : [-102, -12]];
+const farmOffset = [-260, 115];
+const realmOffset = (offset) => (VIEWPORT.width / 2 > Math.abs(farmOffset[0]) ? offset : smallOffset(offset));
+const besideThePond = () => [realmOffset(besideCastle)];
 
 const builtBesideThePond = (actionLatency) =>
   (actionLatency.chainAnswers ?? [])
@@ -615,11 +608,9 @@ const FARM_RATE = /\+([\d,.]+)\/min/;
 const TURNS = 2;
 const BUILDING_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
 
-const theFarm = () => (onADesktop() ? [-260, 115] : [-156, 69]);
-
 async function readTheFarmCard({ browser }) {
   browser.press("Escape");
-  browser.tap(theFarm());
+  browser.tap(realmOffset(farmOffset));
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
     (name) => name === FARM,
@@ -705,13 +696,14 @@ const pondReadsItsStrength = {
 };
 
 const PASTURE = sharedWords.buildingNames[BuildingType.Pasture];
+const PASTURE_FILL = `JSON.stringify(document.querySelector("[data-place-fill]")?.textContent ?? null)`;
 const EMPTY_PASTURE = new RegExp(wordTemplateAt("places.pets", ["0", "(\\d+)"]));
 
 const newPastureFills = {
   name: "new-pasture-fills",
   play: async ({ browser, extraScreenshot }) => {
     const { plot, tapped } = await buildOnAnOpenPlot({ browser }, PASTURE, besideThePond());
-    const readsCard = (isRight) => readUntil(() => browser.read(PLACE_CARD), isRight, PETS_WAIT_MS);
+    const readsCard = (isRight) => readUntil(() => browser.read(PASTURE_FILL), isRight, PETS_WAIT_MS);
     const offered = await readsCard((card) => EMPTY_PASTURE.test(card ?? ""));
     const rooms = EMPTY_PASTURE.exec(offered ?? "")?.[1];
     if (!rooms) return { plot, tapped, offered };

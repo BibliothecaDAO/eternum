@@ -3,49 +3,37 @@ import { appearance } from "../utils/appearance";
 import { combineParts, piece, type KitPart } from "./realm-kit-primitives";
 
 const leather = "#603424",
-  oak = "#8d4a22",
   straw = "#f5b247",
   linen = "#ffe2a1",
-  iron = "#8da7b7",
   ink = "#2b1921";
 type Person = ReturnType<typeof appearance>;
-type Tool = Person["tool"] | "cart";
 
-export function villager(realm: number, index: number, close: boolean, task: "sit" | "cart" | "walk" = "walk") {
+export function villager(realm: number, index: number, close: boolean, pullingCart = false) {
   const person = appearance(realm, index);
-  const seated = task === "sit";
-  const tool = task === "walk" ? person.tool : task === "sit" ? "rod" : task;
   const parts: KitPart[] = [];
-  const waist = seated ? 0.59 : 1;
   if (close) {
-    dress(parts, person, waist, seated);
-    head(parts, person, waist + 0.54);
-    work(parts, person, waist, tool);
-  } else distant(parts, person, waist, seated, tool);
+    dress(parts, person);
+    head(parts, person, 1.54);
+    arms(parts, person, pullingCart);
+  } else distant(parts, person);
   const width = person.build * 0.18;
   for (const part of parts) part.geometry.scale(width, 0.18 * person.height, width).translate(0, 0.006, 0);
   return combineParts(parts);
 }
 
-function distant(parts: KitPart[], p: Person, y: number, seated: boolean, tool: Tool) {
-  const long = !seated && (p.outfit === "skirt" || p.outfit === "dress");
+function distant(parts: KitPart[], p: Person) {
+  const y = 1;
+  const long = p.outfit === "skirt" || p.outfit === "dress";
   const hem = long ? 0.65 : 0.21;
   const hair = p.cut === "scarf" ? straw : p.cut === "bald" ? p.skin : p.hair;
   parts.push(
     piece(new CylinderGeometry(0.21, long ? 0.35 : 0.26, 0.44 + hem, 6, 1, true), p.coat, 0, y + (0.44 - hem) / 2),
     piece(new OctahedronGeometry(0.21).scale(0.89, 1, 1), p.skin, 0, y + 0.61, 0.03),
     piece(new TetrahedronGeometry(0.235).scale(1.13, p.cut === "long" ? 1.25 : 0.84, 1), hair, 0, y + 0.72, -0.04),
-    piece(
-      new TetrahedronGeometry(0.17).scale(0.86, tool === "broom" || tool === "rake" ? 3 : 1.08, 0.88),
-      p.outfit === "apron" ? linen : oak,
-      -0.29,
-      y - 0.07,
-      0.19,
-    ),
   );
   for (const side of [-1, 1]) {
     parts.push(
-      piece(new TetrahedronGeometry(0.17).scale(0.87, y * 4.85, 1), leather, side * 0.12, y * 0.49, seated ? 0.32 : 0),
+      piece(new TetrahedronGeometry(0.17).scale(0.87, y * 4.85, 1), leather, side * 0.12, y * 0.49, 0),
       piece(new TetrahedronGeometry(0.17).scale(0.73, 2, 0.81), p.coat, side * 0.229, y + 0.186, 0.034),
     );
   }
@@ -79,8 +67,9 @@ function band(
   parts.push(piece(new CylinderGeometry(top, bottom, h, 7).rotateZ(tilt), color, x, y, z));
 }
 
-function dress(parts: KitPart[], p: Person, y: number, seated: boolean) {
-  const long = !seated && (p.outfit === "skirt" || p.outfit === "dress");
+function dress(parts: KitPart[], p: Person) {
+  const y = 1;
+  const long = p.outfit === "skirt" || p.outfit === "dress";
   const apron = p.outfit === "apron";
   const belt = p.build > 1.1 ? 0.246 : 0.217;
   const hem = long ? 0.633 : p.outfit === "trousers" ? 0.11 : 0.222;
@@ -93,20 +82,16 @@ function dress(parts: KitPart[], p: Person, y: number, seated: boolean) {
   band(parts, linen, y + 0.414, 0.063, 0.112, 0.145);
   if (apron) {
     parts.push(piece(new BoxGeometry(0.259, 0.344, 0.043), linen, 0, y + 0.179, belt));
-    if (!seated)
-      parts.push(piece(new CylinderGeometry(0.27, 0.336, 0.487, 6, 1, true, -0.93, 1.86), linen, 0, y - 0.198, 0.013));
+    parts.push(piece(new CylinderGeometry(0.27, 0.336, 0.487, 6, 1, true, -0.93, 1.86), linen, 0, y - 0.198, 0.013));
   } else {
     parts.push(piece(new BoxGeometry(0.074, 0.05, 0.024), straw, 0, y + 0.016, belt + 0.018));
     parts.push(piece(new BoxGeometry(0.047, 0.422, 0.046).rotateZ(0.805), leather, -0.01, y + 0.193, belt - 0.009));
   }
   for (const side of [-1, 1]) {
-    const x = side * 0.12,
-      z = seated ? 0.383 : 0;
-    if (seated)
-      parts.push(piece(new CylinderGeometry(0.105, 0.09, 0.43, 6).rotateX(Math.PI / 2), "#524048", x, 0.56, 0.18));
-    band(parts, "#524048", 0.42 + (y - 0.59) / 2, y - 0.274, 0.106, 0.078, x, z);
-    band(parts, leather, 0.255, 0.327, 0.105, 0.076, x, z);
-    oval(parts, leather, x, 0.085, z + 0.048, 0.092, 0.085, 0.155);
+    const x = side * 0.12;
+    band(parts, "#524048", 0.625, 0.726, 0.106, 0.078, x);
+    band(parts, leather, 0.255, 0.327, 0.105, 0.076, x);
+    oval(parts, leather, x, 0.085, 0.048, 0.092, 0.085, 0.155);
   }
 }
 
@@ -165,65 +150,14 @@ function head(parts: KitPart[], { skin, hair, cut }: Person, y: number) {
   }
 }
 
-function work(parts: KitPart[], p: Person, y: number, tool: Tool) {
-  const x = -0.295;
+function arms(parts: KitPart[], p: Person, pullingCart: boolean) {
+  const y = 1;
   for (const side of [-1, 1]) {
-    const wave = tool === "wave" && side === 1;
-    const forward = side === -1 || tool === "cart";
     oval(parts, p.coat, side * 0.223, y + 0.317, 0, 0.117, 0.144, 0.119);
     band(parts, p.coat, y + 0.191, 0.236, 0.109, 0.089, side * 0.263, 0, side * 0.25);
-    const arm = new CylinderGeometry(0.057, 0.092, 0.314, 6).rotateX(forward ? 1.39 : Math.PI);
-    if (wave) arm.rotateZ(0.362);
-    parts.push(
-      piece(
-        arm,
-        linen,
-        side * (wave ? 0.341 : 0.295),
-        y + (wave ? 0.245 : forward ? 0.066 : -0.041),
-        forward ? 0.152 : 0,
-      ),
-    );
-    oval(
-      parts,
-      p.skin,
-      side * (wave ? 0.398 : 0.295),
-      y + (wave ? 0.41 : forward ? 0.043 : -0.193),
-      forward ? 0.306 : 0,
-      0.076,
-      0.093,
-      0.076,
-    );
-  }
-  const grip = y + 0.044;
-  switch (tool) {
-    case "rake":
-      band(parts, oak, 0.924, 1.669, 0.024, 0.024, x, 0.305);
-      parts.push(piece(new BoxGeometry(0.36, 0.055, 0.05), oak, x, 0.113, 0.305));
-      for (let i = -2; i <= 2; i++)
-        parts.push(piece(new BoxGeometry(0.019, 0.098, 0.019), iron, x + i * 0.074, 0.053, 0.305));
-      break;
-    case "hammer":
-      band(parts, oak, grip + 0.078, 0.543, 0.028, 0.028, x - 0.025, 0.309, 0.242);
-      parts.push(piece(new BoxGeometry(0.279, 0.129, 0.125).rotateZ(0.242), iron, x - 0.084, grip + 0.338, 0.31));
-      break;
-    case "basket":
-      band(parts, oak, grip - 0.235, 0.244, 0.21, 0.157, x, 0.302);
-      band(parts, straw, grip - 0.115, 0.039, 0.223, 0.223, x, 0.302);
-      for (const i of [-1, 0, 1])
-        oval(parts, i ? "#bd3423" : "#7f9a35", x + i * 0.117, grip - 0.107, 0.316, 0.069, 0.075, 0.069);
-      break;
-    case "sack":
-      oval(parts, "#b67b43", x, grip - 0.267, 0.302, 0.179, 0.255, 0.156);
-      band(parts, linen, grip - 0.018, 0.131, 0.109, 0.062, x, 0.302);
-      break;
-    case "rod":
-      band(parts, oak, grip + 0.326, 1.166, 0.009, 0.021, x - 0.109, 0.31, 0.324);
-      band(parts, linen, grip + 0.387, 1, 0.004, 0.004, x - 0.294, 0.31);
-      oval(parts, "#cf4422", x - 0.294, grip - 0.114, 0.31, 0.024, 0.054, 0.024);
-      break;
-    case "broom":
-      band(parts, oak, 0.929, 1.53, 0.022, 0.022, x + 0.051, 0.304, 0.418);
-      band(parts, straw, 0.153, 0.279, 0.051, 0.131, x + 0.387, 0.304, 0.418);
-      break;
+    const arm = new CylinderGeometry(0.057, 0.092, 0.314, 6).rotateX(pullingCart ? 1.39 : Math.PI);
+    const x = side * 0.295;
+    parts.push(piece(arm, linen, x, pullingCart ? 1.066 : 0.959, pullingCart ? 0.152 : 0));
+    oval(parts, p.skin, x, pullingCart ? 1.043 : 0.807, pullingCart ? 0.306 : 0, 0.076, 0.093, 0.076);
   }
 }
