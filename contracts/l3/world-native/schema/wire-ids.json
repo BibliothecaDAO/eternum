@@ -472,13 +472,13 @@
     {
       "id": 91,
       "name": "CatchFish",
-      "retired": false,
+      "retired": true,
       "family": "frontier"
     },
     {
       "id": 92,
       "name": "KeepFish",
-      "retired": false,
+      "retired": true,
       "family": "frontier"
     }
   ],

@@ -599,35 +599,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async catch_fish(props: SystemProps.CatchFishProps) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "CatchFish",
-        value: {
-          structure_id: props.entity_id,
-          pond: { alt: false, x: props.pond.col, y: props.pond.row },
-        },
-      },
-      TransactionType.CATCH_FISH,
-    );
-  }
-
-  public async keep_fish(props: SystemProps.KeepFishProps) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "KeepFish",
-        value: {
-          structure_id: props.entity_id,
-          pond: { alt: false, x: props.pond.col, y: props.pond.row },
-          room: props.room,
-        },
-      },
-      TransactionType.KEEP_FISH,
-    );
-  }
-
   public async create_building(props: SystemProps.CreateBuildingProps): Promise<GetTransactionReceiptResponse> {
     return this.submitCommand(
       props.signer,

@@ -27,7 +27,6 @@ pub mod entry;
 pub mod events;
 pub mod expeditions;
 pub mod exploration_rewards;
-pub mod fishing;
 pub mod fixed_constants;
 pub mod fragments;
 pub mod frontier_extension;

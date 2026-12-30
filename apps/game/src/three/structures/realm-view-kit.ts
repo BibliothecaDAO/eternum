@@ -75,8 +75,8 @@ export function realmWallKitPath(realmPath: string, radius: number): string {
   return `${REALM_WALL_PREFIX}${radius}:${realmPath}`;
 }
 
-export function isRealmWallKitPath(path: unknown): boolean {
-  return typeof path === "string" && path.startsWith(REALM_WALL_PREFIX);
+function isRealmWallKitPath(path: string): boolean {
+  return path.startsWith(REALM_WALL_PREFIX);
 }
 
 export function realmViewSource(path: string): string | null {

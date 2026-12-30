@@ -342,7 +342,7 @@ it("reserves a drag from the ghost for placing, leaving the rest of the board fr
   expect(scene.controls.enablePan).toBe(true);
 });
 
-it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s at the jetty", async (exit) => {
+it.each(["Back", "V", "Leave"])("returns touch input to the right scene after %s on a visit", async (exit) => {
   const realm = window.location.href;
   window.history.replaceState(null, "", realm.replace("/hex", "/map"));
   window.history.pushState(null, "", realm);

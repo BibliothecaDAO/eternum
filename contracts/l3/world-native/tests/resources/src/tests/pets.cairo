@@ -166,7 +166,7 @@ fn pastures_that_touch_share_their_pets_and_each_extra_tile_adds_its_own() {
     send(d, home, 1, Some(outer));
     send(d, home, 2, Some(outer));
     let strength = 500 + kept::kind_strength(HERD_PET).into() + PLACE_NUMBERS.joined_bps.into();
-    let far = strength * PLACE_NUMBERS.copy_bps.into() / 10000 * PLACE_NUMBERS.far_bps.into() / 10000;
+    let far = strength * PLACE_NUMBERS.far_bps.into() / 10000;
     assert_eq!(rate(d, home, KNIGHT), base_of(BARRACKS) + part(BARRACKS, strength + far));
 }
 

@@ -189,10 +189,12 @@ function buildNatureRules(gains: NonNullable<ReturnType<typeof nativePresetForId
   return { gains: gains.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })) };
 }
 
+const EACH_COPY_WHOLE_BPS = 10_000;
+
 function buildPlaceRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["placeRules"]>) {
   return {
     far_bps: rules.farBps,
-    copy_bps: rules.copyBps,
+    copy_bps: EACH_COPY_WHOLE_BPS,
     joined_bps: rules.joinedBps,
     rooms: rules.rooms,
     growing: [...rules.growing],
@@ -213,15 +215,6 @@ function buildPetRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["
     kind_bps: rules.kindBps,
     family_bps: rules.familyBps,
     kind_strengths_bps: [...rules.kindStrengthsBps],
-  };
-}
-
-function buildFishRules(rules: NonNullable<ReturnType<typeof nativePresetForId>["fishRules"]>) {
-  return {
-    wait_seconds: rules.waitSeconds,
-    shimmer_bps: rules.shimmerBps,
-    strengths_bps: [...rules.strengthsBps],
-    chances_bps: [...rules.chancesBps],
   };
 }
 
@@ -259,10 +252,6 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
     pet_rules: new CairoOption<ReturnType<typeof buildPetRules>>(
       preset.petRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
       preset.petRules === null ? undefined : buildPetRules(preset.petRules),
-    ),
-    fish_rules: new CairoOption<ReturnType<typeof buildFishRules>>(
-      preset.fishRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
-      preset.fishRules === null ? undefined : buildFishRules(preset.fishRules),
     ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.

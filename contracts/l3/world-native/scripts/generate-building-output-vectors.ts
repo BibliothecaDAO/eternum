@@ -40,18 +40,9 @@ const share = (rate: bigint, bps: number): bigint => (rate * BigInt(bps)) / 10_0
 const gainOf = (place: number, building: number): number =>
   gains.find((gain) => gain.place === place && gain.building === building)?.gain_bps ?? 0;
 const part = (value: number, bps: number): number => Math.floor((value * bps) / 10_000);
-const bestFirst = (values: number[]): number[] => values.toSorted((one, other) => other - one);
-const gainOfPlaces = ({ near, far }: Around): number => {
-  let copy = 10_000;
-  let gain = 0;
-  const add = (strength: number, weight: number) => {
-    gain += part(strength, weight);
-    copy = part(copy, reach.copy_bps);
-  };
-  for (const strength of bestFirst(near)) add(strength, copy);
-  for (const strength of bestFirst(far)) add(strength, part(copy, reach.far_bps));
-  return gain;
-};
+const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
+const gainOfPlaces = ({ near, far }: Around): number =>
+  sum(near) + sum(far.map((strength) => part(strength, reach.far_bps)));
 
 const output = (building: BuildingType, level: number, collection: number, places: Around[]): bigint => {
   const base = baseRate(building);

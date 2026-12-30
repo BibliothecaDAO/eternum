@@ -21,8 +21,6 @@ import {
   ACTION_STEPS,
   DEMOLISH_ACTION_STEPS,
   NATURE_PLACES_STEPS,
-  FISHING_STEPS,
-  SWAP_STEPS,
   DEPLOY_ACTION_STEPS,
   ENTER_ON_THE_MAP_STEPS,
   FIGHT_ACTION_STEPS,
@@ -777,8 +775,6 @@ export const STEP_SETS = {
   "lab-meadow": { game: labSpireGame("nature-places"), steps: MEADOW_STEPS },
   "lab-pet-win": { game: labSpireGame("pet-win"), steps: [...LAB_CAMP_FIGHT_STEPS.slice(0, -1), ...PET_WIN_STEPS] },
   "lab-nature-places": { game: labSpireGame("nature-places"), steps: NATURE_PLACES_STEPS },
-  "lab-fishing": { game: labSpireGame("nature-places"), steps: FISHING_STEPS, phonesAreSmall: true },
-  "lab-fishing-swap": { game: labSpireGame("nature-places"), steps: SWAP_STEPS, phonesAreSmall: true },
   "lab-actions-settle": { game: LAB_SETTLE, steps: SETTLE_ACTION_STEPS },
   "lab-aspect-settle": { game: { ...labSpireGame("aspect-settle"), entersFromHome: true }, steps: ASPECT_SETTLE_STEPS },
   "lab-aspect-settle-invited": {

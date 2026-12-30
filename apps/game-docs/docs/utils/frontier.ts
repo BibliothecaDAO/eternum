@@ -297,7 +297,6 @@ const placeRulesData = frontierPreset.placeRules!;
 const placeRules = {
   gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
   far_bps: placeRulesData.farBps,
-  copy_bps: placeRulesData.copyBps,
 };
 const placeNeighbourLabel = (neighbour: number): string =>
   neighbour === research.CASTLE_NEIGHBOUR
@@ -896,10 +895,7 @@ export const FRONTIER = {
   places: {
     count: n(supportPlaceIds.length),
     farShare: pct(placeRulesData.farBps),
-    copyNote:
-      placeRulesData.copyBps >= 10_000
-        ? "Each copy gives its full current boost."
-        : `Repeated copies of the same support building give ${pct(placeRulesData.copyBps)} of the previous copy's boost.`,
+    copyNote: "Each copy gives its full current boost.",
     step: `+${pct(placeRulesData.likings[0]!.stepBps)}`,
     joinedStep: `+${pct(placeRulesData.joinedBps)}`,
     rooms: n(placeRulesData.rooms),

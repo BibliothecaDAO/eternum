@@ -60,8 +60,6 @@ pub struct FactWire {
     pub pet_key: crate::pets::PetKey,
     pub pet: crate::pets::Pet,
     pub pets_freed: crate::pets::PetsFreed,
-    pub pond_fish: crate::fishing::PondFish,
-    pub fish_line: crate::fishing::FishLine,
     pub frontier_discovery_rules: crate::expeditions::FrontierDiscoveryRules,
     pub research_row: crate::research::ResearchRow,
     pub resource_rule: crate::resources::ResourceRule,

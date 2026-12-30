@@ -189,7 +189,6 @@ pub struct PlaceLiking {
 #[derive(Copy, Drop, Serde)]
 pub struct PlaceNumbers {
     pub far_bps: u16,
-    pub copy_bps: u16,
     pub joined_bps: u16,
     pub rooms: u8,
 }

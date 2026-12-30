@@ -63,14 +63,6 @@ describe("player command callers", () => {
     expect(decoded().pasture.isNone()).toBe(true);
   });
 
-  it("fishes in a Pond and keeps the fish on the line through the signed command caller", async () => {
-    const { calls, signer, decoded } = setup();
-    await calls.catch_fish({ signer, entity_id: 7, pond: { col: 12, row: 9 } });
-    expect(decoded()).toEqual({ structure_id: 7n, pond: { alt: false, x: 12n, y: 9n } });
-    await calls.keep_fish({ signer, entity_id: 7, pond: { col: 12, row: 9 }, room: 2 });
-    expect(decoded()).toEqual({ structure_id: 7n, pond: { alt: false, x: 12n, y: 9n }, room: 2n });
-  });
-
   it("encodes an Oath card reroll through the signed command caller", async () => {
     const { calls, signer, decoded } = setup();
     await calls.reroll_oath({ signer, explorerId: 90, expectedPick: 4667, index: 2 });
