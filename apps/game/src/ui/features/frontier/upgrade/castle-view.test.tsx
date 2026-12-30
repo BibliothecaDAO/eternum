@@ -2,13 +2,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
-import { formatCharge } from "@bibliothecadao/types";
+import { formatCharge, PET_KINDS } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
 import { MID_REALM } from "../research/progression-fixture";
 import { readResearchTree } from "../research/research-tree";
-import { collectionCount } from "../building/pet-collection";
 import { CastleView } from "./castle-view";
 
 const side = { level: 1, art: "realm-1", plots: 18, wheatStore: 1, laborStore: 1, slots: 4, maxArmySize: 1 } as const;
@@ -47,7 +46,7 @@ it("opens the collection beside the levels even when a full store would fall sho
   document.body.append(host);
   const root = createRoot(host);
   const amount = 3000;
-  const clearing = { count: collectionCount(1n), open: vi.fn() };
+  const clearing = { count: words.clearing.count(1, PET_KINDS.length), open: vi.fn() };
 
   act(() =>
     root.render(

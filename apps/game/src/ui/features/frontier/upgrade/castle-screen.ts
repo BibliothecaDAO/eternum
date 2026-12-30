@@ -8,6 +8,7 @@ import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { formatAmount, REALM_LEVELS, ResourcesIds } from "@bibliothecadao/types";
 
+import { clearingButton, type ClearingEntry } from "../building/clearing-button";
 import { compareTable } from "../compare-table";
 import { madeRate } from "../production/made-rate";
 import type { NodeState, TreeNode } from "../research/research-tree";
@@ -32,7 +33,7 @@ export interface CastleUpgradeOrder {
 }
 
 export interface CastleScreen {
-  clearing?: { count: string; open: () => void };
+  clearing?: ClearingEntry;
   now: CastleSide;
   laborRate: string;
   lore: readonly TreeNode[];
@@ -112,31 +113,6 @@ const laborMade = (rate: string, look: HudLook): UiBox =>
       align: "center",
     },
   );
-
-const clearingButton = ({ count, open }: NonNullable<CastleScreen["clearing"]>, look: HudLook) =>
-  kitOf(look).panel({
-    face: "button",
-    label: words.clearing.name,
-    attributes: { "aria-description": count },
-    press: open,
-    voice: "click",
-    grow: 1,
-    height: look.control,
-    align: "center",
-    justify: "center",
-    body: [
-      row(
-        [
-          image(iconUrl("pasture"), LEVEL_ART),
-          column([
-            text(words.clearing.name, look.type.labelStrong, look.tone.ink),
-            text(count, look.type.label, look.tone.gold),
-          ]),
-        ],
-        { align: "center", gap: 6 },
-      ),
-    ],
-  });
 
 const levelHead = ({ art, level }: CastleSide, { type }: HudLook, ink: UiColor): UiBox =>
   column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.labelStrong, ink, { lines: 1 })], {

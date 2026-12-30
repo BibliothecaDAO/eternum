@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { PetVisit } from "../building/pet-visit";
-import { collectionCount } from "../building/pet-collection";
+import { words } from "@/ui/design-system/kit/words";
+import { readCollectionCount } from "../building/pet-collection";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { realmSkinPainting } from "@/ui/design-system/home-icons";
@@ -59,12 +60,10 @@ export const CastleUpgrade = ({
   const [inside, open] = useState(false);
   const count = useNativeSelection(
     ["PetsFreed", "PetRules"],
-    (store) =>
-      store.get("PetRules", { game_id: realm.game_id }) &&
-      collectionCount(store.get("PetsFreed", { game_id: realm.game_id, entity_id: realm.entity_id })?.kinds ?? 0n),
+    (store) => store.get("PetRules", { game_id: realm.game_id }) && readCollectionCount(store, realm),
   );
   if (!levelUp) return null;
-  if (ordersAllowed && inside && count) return <PetVisit realm={realm} from="castle" leave={() => open(false)} />;
+  if (ordersAllowed && inside && count) return <PetVisit realm={realm} from={words.castle} leave={() => open(false)} />;
   return (
     <CastleView
       clearing={ordersAllowed && count ? { count, open: () => open(true) } : undefined}

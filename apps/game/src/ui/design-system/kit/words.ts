@@ -3543,7 +3543,6 @@ const en = {
     name: "Clearing",
     title: "Clearing in the Mist",
     meadow: "Meadow",
-    fill: "Fill best",
     freed: "Freed this season",
     next: (pet: string, day: number) => `Defeat ${pet} in the ${layerName(1)} on Day ${day}.`,
     ended: `No more visits to this ${layerName(1)} this season.`,
