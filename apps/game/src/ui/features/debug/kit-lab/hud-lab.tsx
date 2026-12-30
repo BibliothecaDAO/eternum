@@ -890,7 +890,7 @@ const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS })
   );
 };
 
-const CASTLE_LORE = readResearchTree(MID_REALM).filter(({ branch }) => branch === "castle");
+const CASTLE_LORE = readResearchTree(MID_REALM).filter((node) => node.loreReward !== undefined);
 
 /** Research's page on the realm some days in, as the game opens it: the tree alone, a tile tapped bringing its choice. */
 const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {

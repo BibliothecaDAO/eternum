@@ -26,6 +26,28 @@ const keeps = [
 ] as const satisfies Record<RealmLevels, string>;
 
 const emblems = {
+  "item-stamina-refill": courtMark(
+    "M10 1h12v4H10zM12 7h8v3a11 11 0 1 1-8 0zM16 12l-6 10h5l-1 7 9-12h-6l3-5z",
+    "#ffbf57",
+  ),
+  "item-oath-reroll": courtMark(
+    "M12 0l9 5-9 5V7Q2 12 7 23Q-4 12 12 3zM20 32l-9-5 9-5v3q10-5 5-16 11 11-5 20zM16 9l6 6-6 8-6-8z",
+    "#dcabff",
+  ),
+  "item-fill-relics": courtMark(
+    "M16 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM3 8h4l4 4H5v5h22v-5h-6l4-4h4l2 4v5h-2v13H3V17H1v-5zM3 18h26v2H3zM12 20h8v5h-8z",
+    "#66e5c4",
+  ),
+  strength: courtMark("M30 2l-2 8-12 12 4 4-3 3-5-5-6 6-4-4 6-6-5-5 3-3 4 4L22 4z"),
+  stamina: courtMark("M15 2h13L18 13h10L7 31l6-12H3z"),
+  shrine: courtMark(
+    "M4 23V13a12 12 0 0 1 24 0v10h-4V13a8 8 0 0 0-16 0v10zM16 7l4 5-4 6-4-6zM10 20h12v5H10zM2 27h28v3H2z",
+  ),
+  well: courtMark(
+    "M2 4h3V2h4v2h14V2h4v2h3v4h-3v10h-4V8h-6v4h3l-1 6h-6l-1-6h3V8H9v10H5V8H2zM2 20h28v4H2zM4 26h11v4H4zM17 26h11v4H17z",
+  ),
+  fields: STOCK_MARKS.wheat,
+  tools: STOCK_MARKS.labor,
   "map-army": courtMark("M4 20V13a12 11 0 0 1 24 0v7l-8 7 2-10 5-4-9 2-2 14-2-14-9-2 5 4 2 10z"),
   "map-village": courtMark("M2 16l8-8 4 4 6-8 10 12h-3v9h-5v-6h-4v6H6v-9z"),
   "hyperstructure-sign": courtMark("M5 18Q-2 27 14 22T27 8Q39 18 17 26T5 18M16 5a7 7 0 1 0 .01 0"),

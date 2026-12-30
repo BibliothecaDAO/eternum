@@ -21,7 +21,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   title: string;
   line?: string;
   pictureUrl?: string;
-  pictureAt?: "top" | "side" | "plaque";
+  pictureAt?: "top" | "side" | "plaque" | "compact";
   pictureSize?: number;
   pictureWhole?: boolean;
   pictureMark?: UiNode;
@@ -165,7 +165,23 @@ export const cardsOf = (look: UiLook) => {
     });
   };
 
-  const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
+  const compact = (options: UiCardOptions): UiBox => {
+    const { title, corner, foot, state } = options;
+    return column(
+      [
+        row([pictureOf(options, 22), corner], { align: "center", justify: "center", gap: 2 }),
+        text(title, type.labelStrong, state === "locked" ? tone.muted : tone.ink, {
+          align: "center",
+          lines: 1,
+          leastSize: LEAST,
+        }),
+        foot,
+      ],
+      { align: "center", justify: "center", pad: [4, 2, 4, 2], gap: 4 },
+    );
+  };
+
+  const drawnAt = { compact, top: underPicture, side: besidePicture, plaque: onPlaque };
 
   const headOf = ({ corner, state, pictureOnly }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&

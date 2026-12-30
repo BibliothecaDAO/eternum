@@ -1,3 +1,4 @@
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtArt, dayMark } from "@/three/ui/ui-kit";
 import type { UiImage, UiNode } from "@/three/ui/ui-node";
@@ -202,7 +203,17 @@ it("lays the player's bag out, the Seal with the season's items only, and opens 
     { model: "Seal", key: "0x5ea1", value: { game_id: 1, account, granted_at: "1" } },
     { model: "CurrentSeason", key: "0x5ea2", value: { family: GAME_FAMILIES.blitz, season_game_id: 1 } },
   ] as never);
-  const held = draw({ bag: readRealmBag(inSeason, 1, account), onShop }).surface;
+  const bag = readRealmBag(inSeason, 1, account);
+  const held = draw({ bag, onShop }).surface;
+  const view = realmCardView({ ...FACTS, bag, onShop }, look, new FigureRoll(() => true));
+  const images = picturesOf(realmCard(look, view, CARD_WIDTH, CARD_ROOM));
+  for (const kind of ["StaminaRefill", "OathReroll", "FillRelics"] as const) {
+    const meaning = shopItemMeaning(kind);
+    const mark = compactMarkUrl(meaning);
+    expect(mark).toMatch(/^data:image\/svg/);
+    expect(images).toContain(mark);
+    expect(images).not.toContain(iconUrl(meaning));
+  }
   const items = [...held.querySelectorAll<HTMLElement>("[data-bag-item]")];
   expect(items.map((item) => item.getAttribute("data-bag-item"))).toEqual([...SHOP_ITEM_KINDS]);
   expect(items.map((item) => item.getAttribute("aria-label"))).toEqual(

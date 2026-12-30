@@ -10,10 +10,10 @@ import { type Rank, words } from "@/ui/design-system/kit/words";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
 import { frontierTroopName, rankName, TROOP_TYPES, TroopTier, type TroopType } from "@bibliothecadao/types";
 
+import { compactMarkUrl } from "../frame/silhouettes";
 import { pricesOf } from "../sites/site-card-screen";
 import { isPrice, type PerHour, researchPrices, researchReason } from "./research-reason";
 import {
-  BRANCHES,
   doctrineEffectLine,
   doctrineMoveLine,
   firstMissing,
@@ -80,6 +80,14 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
 
 const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, look: HudLook): UiBox => {
   const current = researchEraForLevel(view.castleLevel);
+  const lanes = ["first", "second"] as const;
+  const counts = new Map<number, number>();
+  const laneFor = (node: TreeNode) => {
+    if (node.loreReward) return "lore";
+    const count = counts.get(node.era) ?? 0;
+    counts.set(node.era, count + 1);
+    return lanes[count % lanes.length]!;
+  };
   return kitOf(look).tree({
     width,
     ranks: RESEARCH_ERAS.map((era) => ({
@@ -87,11 +95,11 @@ const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, l
       head: rankHead(era, current, look),
       state: era === current ? "own" : era > current ? "locked" : undefined,
     })),
-    lanes: BRANCHES,
+    lanes: [...lanes, "lore"],
     cards: nodes.map((node) => ({
       key: node.key,
       rank: String(node.era),
-      lane: node.branch,
+      lane: laneFor(node),
       card: nodeCard(node, view, look),
     })),
     links: readResearchLinks(nodes),
@@ -122,27 +130,20 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const mark = markOf(node);
   const card = kitOf(look).card({
     title: node.name,
-    pictureUrl: iconUrl(node.icon),
+    pictureUrl: compactMarkUrl(node.icon),
     chosen: node.key === view.picked,
     press: () => view.pick(node.key),
     attributes: { "data-node": node.key, "data-state": node.state },
-    foot: column(
-      [
-        text(node.shortEffect, look.type.label, node.state === "done" ? look.tone.good : look.tone.ink, {
-          align: "center",
-        }),
-        (node.state === "ready" || node.state === "short") && priceLine(node, look),
-      ],
-      { gap: 4, align: "center" },
-    ),
-    pictureWhole: true,
-    pictureSize: 32,
+    foot: researchFoot(node, look),
+    pictureAt: "compact",
+    vivid: true,
     corner: mark && image(iconUrl(mark), SMALL_ICON),
     state: node.state === "done" ? "own" : node.state === "locked" ? "locked" : "plain",
   });
   const focusWhen = node.key === view.openedOn ? "opened" : undefined;
   return {
     ...card,
+    height: 122,
     element: {
       ...card.element!,
       tip: node.gives.line,
@@ -150,6 +151,45 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
       showWhen: node.key === view.picked ? node.key : undefined,
     },
   };
+};
+
+const researchFoot = (node: TreeNode, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  const { now, next } = node.figure;
+  const centered = { align: "center", lines: 1, leastSize: 10, shrink: true } as const;
+  const line = { gap: 2, align: "center", justify: "center" } as const;
+  const after = next && words.researchTree.reaches(next);
+  const effect = node.loreReward
+    ? row([image(compactMarkUrl(node.loreReward), 14), text(node.caption, type.labelStrong, tone.good, centered)], line)
+    : text(node.caption, type.label, tone.ink, centered);
+  return column(
+    [
+      row(
+        [
+          text(now, type.label, after ? tone.muted : tone.ink, centered),
+          after && text(after, type.strong, tone.good, centered),
+        ],
+        line,
+      ),
+      effect,
+      column([cardStatus(node, look)], { height: 20, justify: "center", align: "center" }),
+    ],
+    { align: "center", gap: 2 },
+  );
+};
+
+const cardStatus = (node: TreeNode, look: HudLook): UiNode | undefined => {
+  if (node.state === "ready" || node.state === "short") return priceLine(node, look);
+  const done = node.state === "done";
+  const need = firstMissing(node);
+  const reason =
+    need?.kind === "castle" ? need.level : need?.kind === "node" ? need.node : words.researchTree.oathLocked;
+  return text(
+    done ? words.researchTree.states.done : reason,
+    look.type.label,
+    done ? look.tone.good : look.tone.muted,
+    { lines: 1, align: "center", leastSize: 10 },
+  );
 };
 
 const markOf = ({ state, level }: TreeNode): IconMeaning | undefined => {
@@ -269,7 +309,7 @@ const troopChoice = (kind: TroopType, chosen: boolean, pick: (troop: TroopType) 
 
 const reasonsOf = (node: TreeNode, { perHour }: ResearchView, look: HudLook): UiNode[] => {
   const missing = node.needs.filter((need) => !need.met && (node.state === "short" || !isPrice(need)));
-  const met = node.needs.filter((need) => need.met && need.kind === "castle" && node.branch === "castle");
+  const met = node.needs.filter((need) => need.met && need.kind === "castle" && node.loreReward !== undefined);
   return [
     ...missing.map((need) => openNeed(need, reasonLine(researchReason(need, perHour)), look)),
     ...met.map((need) => metNeed(need, look)),

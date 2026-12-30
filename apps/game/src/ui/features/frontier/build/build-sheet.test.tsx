@@ -504,25 +504,23 @@ describe("the build sheet", () => {
   it("groups every building by what it makes, each locked one saying the rank it needs", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
-    const groups = [...sheet.host.querySelectorAll<HTMLElement>("[data-build-group]")].map((section) => [
-      section.dataset.buildGroup,
-      namesIn(section),
-    ]);
-    expect(groups.map(([group]) => group)).toEqual(["economy", "army", "places"]);
-    expect(groups.flatMap(([, names]) => names)).toHaveLength(FRONTIER_BUILDING_TYPES.length);
-    for (const category of FRONTIER_BUILDING_TYPES)
-      expect(groups.find(([group]) => group === buildGroupOf(category))?.[1]).toContain(buildingName(category, true));
-    expect(groups[0]).toEqual(["economy", [buildingName(BuildingType.ResourceLabor, true), "Farm"]]);
-    expect(groups[1]?.[1]).toEqual(
-      expect.arrayContaining([buildingName(BuildingType.ResourceKnightT1, true), "Range"]),
+    const cards = [...sheet.host.querySelectorAll<HTMLElement>("[data-build-card]")];
+    expect(cards.map((card) => card.dataset.buildGroup)).toEqual(
+      Object.keys(words.buildGroups).flatMap((group) =>
+        FRONTIER_BUILDING_TYPES.filter((category) => buildGroupOf(category) === group).map(() => group),
+      ),
     );
-    expect(groups[2]?.[1]).toEqual(expect.arrayContaining([buildingName(BuildingType.LaborStore, true), "Pond"]));
-    expect(sheet.card("Range").querySelector("[data-build-needs]")?.textContent).toBe(
-      words.requiresRank(rankName(RealmLevels.City)),
-    );
-    expect(sheet.card("Garden").querySelector("[data-build-needs]")?.textContent).toBe(
-      words.requiresRank(rankName(RealmLevels.Kingdom)),
-    );
+    for (const category of FRONTIER_BUILDING_TYPES) {
+      const tile = sheet.card(buildingName(category, true));
+      expect(tile.dataset.buildGroup).toBe(buildGroupOf(category));
+      expect(tile.querySelector("[data-cut-words]")).toBeNull();
+    }
+    for (const category of [BuildingType.ResourceArcherT1, BuildingType.Garden]) {
+      const rank = rankName(buildingOpensAtLevel(category));
+      const needs = sheet.card(buildingName(category, true)).querySelector("[data-build-needs]");
+      expect(needs?.textContent).toBe(rank);
+      expect(needs?.getAttribute("aria-label")).toBe(words.requiresRank(rank));
+    }
     act(() => sheet.card("Farm").click());
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
     expect(sheet.build()?.disabled).toBe(false);
@@ -672,7 +670,7 @@ describe("the build sheet", () => {
     );
     expect(sheet.card("Farm").hasAttribute("data-locked")).toBe(true);
     expect((sheet.card("Farm") as HTMLButtonElement).disabled).toBe(false);
-    expect(price(sheet, "Farm")!.textContent).toMatch(/\d+[mhd]$/);
+    expect(sheet.card("Farm").textContent).toMatch(/\d+[mhd]/);
     sheet.close();
   });
 

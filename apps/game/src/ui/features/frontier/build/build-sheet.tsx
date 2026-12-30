@@ -15,7 +15,14 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getRealmInfo, raisedOn, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
+import {
+  DEEP_PAYOUT_MODELS,
+  getRealmInfo,
+  raisedOn,
+  storeHolds,
+  readPlaceRules,
+  readRealmBoard,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, getNeighborHexes, type HexPosition } from "@bibliothecadao/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -23,7 +30,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
 
-import { FRONTIER_STORES, madeStore } from "../stores";
+import { FRONTIER_STORES, madeStore, madeStoreOf, storeMadeBy } from "../stores";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
@@ -148,16 +155,24 @@ export const BuildSheet = ({
     });
   };
   const board = readRealmBoard(facts.store, realm);
-  const addsOf = ({ category, effect }: BuildOption): string | undefined => {
-    if (effect.kind === "stores" && effect.adds !== undefined) return words.storeAdds(effect.adds);
-    if (effect.kind !== "raises") return undefined;
+  const bonusOf = ({ category, effect }: BuildOption): Pick<BuildTile, "adds" | "targets"> => {
+    if (effect.kind === "stores" && effect.adds !== undefined) {
+      const [held] = storeHolds(category) ?? [];
+      const store = madeStoreOf(held);
+      return { adds: words.storeAdds(effect.adds), targets: store ? [FRONTIER_STORES[store].icon] : [] };
+    }
+    if (effect.kind !== "raises") return {};
     const raised = { col: plot.col, row: plot.row, category };
-    return formatBps(placeStrength(rules, raisedOn(board, raised), raised));
+    const targets = rules.gains.flatMap(({ place, building }) => {
+      const store = place === category && storeMadeBy(building);
+      return store ? [FRONTIER_STORES[store].icon] : [];
+    });
+    return { adds: formatBps(placeStrength(rules, raisedOn(board, raised), raised)), targets };
   };
   return (
     <BuildView
       tiles={options.map((candidate) =>
-        buildTile(candidate, stockOf, addsOf(candidate), candidate === option ? effect : undefined),
+        buildTile(candidate, stockOf, bonusOf(candidate), candidate === option ? effect : undefined),
       )}
       chosen={option && String(option.category)}
       plots={plotsHeld(facts.store, realm)}
@@ -180,14 +195,19 @@ export const BuildSheet = ({
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));
 
-const buildTile = (option: BuildOption, stockOf: StockOf, adds: string | undefined, here?: PlotLines): BuildTile => ({
+const buildTile = (
+  option: BuildOption,
+  stockOf: StockOf,
+  bonus: Pick<BuildTile, "adds" | "targets">,
+  here?: PlotLines,
+): BuildTile => ({
   key: String(option.category),
   group: option.group,
   opensAt: option.opensAt,
   icon: buildingIcon(option.category),
   name: buildingName(option.category),
   ...buildingOutput(option.effect, here),
-  adds,
+  ...bonus,
   standing: standingOf(option, stockOf),
 });
 

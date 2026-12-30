@@ -193,9 +193,15 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at level %s", 
   );
 });
 
-it.each(["phone", "desktop"] as const)("gives a card its name and its short effect on a %s", (form) => {
+it.each(["phone", "desktop"] as const)("shows current and next values without truncation on a %s", (form) => {
   const { nodes } = show(MID_REALM, {}, form);
-  for (const node of nonEmpty(nodes!)) expect(seenText(card(node.key))).toContain(`${node.name}${node.shortEffect}`);
+  for (const node of nonEmpty(nodes!)) {
+    const tile = card(node.key);
+    const { now, next } = node.figure;
+    const change = next ? words.figureStepPieces(now, next).join("") : now;
+    expect(seenText(tile)).toContain(`${node.name}${change}${node.caption}`);
+    expect(tile.querySelector("[data-cut-words]")).toBeNull();
+  }
 });
 
 it("heads the ranks in order, the realm's own marked and the ones past it locked", () => {
@@ -259,9 +265,9 @@ it.each([
 );
 
 it.each([
-  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming(tree.reaches("3%"))],
-  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming(tree.reaches("15%"))],
-  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming(tree.reaches("100%"))],
+  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.reaches("3%")],
+  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.reaches("15%")],
+  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.reaches("100%")],
 ])(
   "says what share of the troops Troop recovery brings back at level %s, never past all of them",
   (level, long, short) => {
@@ -288,5 +294,5 @@ it("finishes Troop recovery once every troop comes home, with nothing left to bu
   show(realm, { picked: HOMECOMING });
   expect(summary().endsWith(tree.effects.homecoming("100%"))).toBe(true);
   expect(footer().querySelectorAll("button")).toHaveLength(0);
-  expect(seenText(card(HOMECOMING)).endsWith(tree.shortEffects.homecoming("100%"))).toBe(true);
+  expect(seenText(card(HOMECOMING))).toContain(`100%${tree.caption.homecoming}${tree.states.done}`);
 });
