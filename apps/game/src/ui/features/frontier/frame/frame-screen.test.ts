@@ -588,6 +588,25 @@ describe("the Veil boss on the frame", () => {
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
   });
 
+  it.each([768, 820])("gives the lesson and the boss separate tablet columns at %i", (width) => {
+    const named = drawnAt(
+      {
+        ...phoneView,
+        form: "tablet",
+        partIn: (name) =>
+          name === "lesson" ? { build: (space) => ({ ...standing("lesson", 220), width: space.width }) } : null,
+      },
+      width,
+      1100,
+    );
+    const lesson = stoodAt(named("lesson"));
+    const boss = stoodAt(named("boss"));
+    expect(lesson.right - lesson.left).toBeGreaterThanOrEqual(350);
+    expect(boss.right - boss.left).toBeGreaterThanOrEqual(350);
+    expect(lesson.right).toBeLessThan(boss.left);
+    expect(lesson.top).toBe(boss.top);
+  });
+
   it("takes the boss's bar off a phone while an army or a place is picked", () => {
     expect(drawnAt(phoneView, 360, 590)("boss")).not.toBeNull();
     for (const picked of ["army", "place"] as const)
