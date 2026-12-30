@@ -24,7 +24,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import { type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { BEASTS, ResourcesIds, sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BEASTS, ResourcesIds, sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -175,9 +175,9 @@ describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
     const { host, store, attack, button, unmount } = renderCard("beside");
     try {
-      const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
+      const card = host.querySelector(`section[aria-label="${BEASTS.golem.name}"]`);
       expect(card).not.toBeNull();
-      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.golem.name}+825`);
+      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100+825`);
       expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.golem.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 

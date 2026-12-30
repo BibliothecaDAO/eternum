@@ -1015,8 +1015,9 @@ On the world map, win the adjacent fight at a guarded site. The structure leaves
 select that tile to read the credited resource. If your army stands there, tapping it selects the army. Press the
 clear’s row in the Feed to select the tile itself and see the receipt with the resource reward. The tile carries no
 model, token or plate; a Veil Boss that becomes an Outpost shows the Outpost. The receipt (in another army's card too)
-and the clear's line in Events both name the site by its map name. The normal Move order enters the cleared tile. The
-receipt remains after a snapshot reload. Yesterday’s sites leave the current region with the new day. Lab:
+and the clear’s line in Events identify the guard or site kind. Frontier uses only player-given place names. Realm
+names, Wonders and Blitz site names stay intact. The normal Move order enters the cleared tile. The receipt remains
+after a snapshot reload. Yesterday’s sites leave the current region with the new day. Lab:
 `/lab/game?scenario=camp-fight`.
 
 ## Frontier beast guards

@@ -8,7 +8,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 
 import {
   configManager,
-  siteDisplayName,
+  givenEntityName,
   isSupplyPost,
   readFrontierBeast,
   type FrontierBeast,
@@ -18,7 +18,7 @@ import { guardedSiteKind, scaledToUnits } from "@bibliothecadao/types";
 
 import { useFrameSheet } from "../use-frame-sheet";
 import { useMoveOnto } from "./approach";
-import { receiptSheet, type ReceiptView } from "./site-receipt-screen";
+import { receiptTitle, receiptSheet, type ReceiptView } from "./site-receipt-screen";
 
 const RECEIPT_MODELS = ["ExpeditionSite", "Guard"] as const;
 
@@ -51,7 +51,7 @@ export const receiptOf = ({ site, beast }: ClearedSite): ReceiptView => {
   if (!site.clear) throw new Error("A site receipt requires a cleared site");
   const { reward } = site.clear;
   return {
-    name: siteDisplayName(Number(site.entity_id)),
+    name: givenEntityName(Number(site.entity_id)),
     cleared: guardedSiteKind(site.category, beast),
     reward: reward ? { resourceId: reward.resource_type, amount: scaledToUnits(BigInt(reward.amount)) } : undefined,
   };
@@ -79,6 +79,10 @@ const ReceiptSheet = ({
   onClose: () => void;
 }) => {
   const move = useMoveOnto(site);
-  useFrameSheet({ label: receipt.name, close: onClose, build: (space) => receiptSheet(receipt, move, onClose, space) });
+  useFrameSheet({
+    label: receiptTitle(receipt),
+    close: onClose,
+    build: (space) => receiptSheet(receipt, move, onClose, space),
+  });
   return null;
 };

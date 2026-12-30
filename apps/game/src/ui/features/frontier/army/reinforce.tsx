@@ -5,7 +5,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { realmShortfall, shortfallLine, type Stock } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { configManager, isSupplyPost, readExpeditionRules, siteDisplayName } from "@bibliothecadao/eternum";
+import { configManager, isSupplyPost, readExpeditionRules, givenEntityName } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { frontierTroopName } from "@bibliothecadao/types";
 import { useCallback } from "react";
@@ -52,7 +52,9 @@ const readSelectedReinforcement = (
     (entry) => standsThere(entry) && reinforcementSource(store, realm, entry.explorerId, timestamp, post) !== null,
   );
   if (!army) return null;
-  return post === undefined ? { army } : { army, post: { id: post, name: siteDisplayName(post) } };
+  return post === undefined
+    ? { army }
+    : { army, post: { id: post, name: givenEntityName(post) ?? words.supplyPost.title } };
 };
 
 type SupplyPostName = { id: number; name: string };

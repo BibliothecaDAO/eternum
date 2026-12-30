@@ -2,7 +2,8 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { configManager, siteFrontierBeast, siteGuardKind } from "@bibliothecadao/eternum";
+import { guardedSiteKind } from "@bibliothecadao/types";
+import { configManager, givenEntityName, siteFrontierBeast, siteGuardKind } from "@bibliothecadao/eternum";
 import { fetchHeraldExpeditionSite, type NativeRows, requireShard } from "@bibliothecadao/eternum/game-client";
 import { useQueries } from "@tanstack/react-query";
 
@@ -47,15 +48,24 @@ const useSiteFacts = (siteIds: readonly number[]): ReadonlyMap<number, SiteFacts
   );
 };
 
-export const useSiteBeasts = (siteIds: readonly number[]): ReadonlyMap<number, IconMeaning> => {
+interface SiteReading {
+  icon: IconMeaning;
+  name: string;
+}
+
+export const useSiteBeasts = (siteIds: readonly number[]): ReadonlyMap<number, SiteReading> => {
   const {
     setup: { store },
   } = useGame();
   const facts = useSiteFacts(siteIds);
-  return new Map(
-    [...facts].flatMap(([id, { site, guard }]): [number, IconMeaning][] => {
-      const beast = siteFrontierBeast(store, site, guard);
-      return beast ? [[id, beastMeaning(beast.beast)]] : [];
-    }),
-  );
+  const readings = new Map<number, SiteReading>();
+  for (const [id, { site, guard }] of facts) {
+    const beast = siteFrontierBeast(store, site, guard);
+    if (!beast) continue;
+    readings.set(id, {
+      icon: beastMeaning(beast.beast),
+      name: givenEntityName(id) ?? guardedSiteKind(site.category, beast),
+    });
+  }
+  return readings;
 };

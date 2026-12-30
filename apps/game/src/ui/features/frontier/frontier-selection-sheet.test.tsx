@@ -162,8 +162,8 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(words.supplyPost.title);
-        expect(seenText(sheet).startsWith(`${siteName(SITE)}${words.supplyPost.title}`)).toBe(true);
-        expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
+        expect(seenText(sheet).startsWith(words.supplyPost.title)).toBe(true);
+        expect(sheet.textContent).not.toContain(siteName(SITE));
         expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
         expect(sheet.textContent).toContain(words.supplyPost.beside(1));
         const army = store.entityOccupancy(1, 201)!;
@@ -228,7 +228,7 @@ describe("Frontier's selection sheet", () => {
       // The army on the tile is the viewer's own, or, seen from another account, someone else's.
       const viewer = foreign ? "0x222" : "0x111";
       const store = clearedSite(foreign ? "Camp" : "VeilBoss", { occupied, reload });
-      const expectedName = renamed ? "North Watch" : siteName(SITE);
+      const expectedName = renamed ? "North Watch" : "";
       if (renamed) setEntityNameLocalStorage(SITE, expectedName);
       expect(store.get("Structure", { game_id: 1, entity_id: SITE })).toBeUndefined();
       expect(store.get("Guard", { game_id: 1, structure_id: SITE, slot: 0 })).toBeUndefined();
@@ -260,7 +260,8 @@ describe("Frontier's selection sheet", () => {
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
         if (!foreign) expect(seenText(sheet).startsWith(`${expectedName}${words.supplyPost.title}`)).toBe(true);
-        expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
+        if (renamed) expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
+        expect(sheet.textContent).not.toContain(siteName(SITE));
         expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.golem.name))).toBe(foreign);
         expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
         const close = host.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
@@ -356,7 +357,7 @@ describe("Frontier's selection sheet", () => {
       expect(host.querySelector("[data-kit-sheet]")).toBeNull();
       // The clear's row in the Feed selects the tile itself, as every match link does (openOnMap's "tile").
       await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
-      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(siteName(SITE));
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(words.siteCleared.reward);
       expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550Labor");
       expect(host.textContent).not.toContain(words.supplyPost.drawsFrom);
     } finally {

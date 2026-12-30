@@ -17,7 +17,7 @@ import {
   ATTACK_FORECAST_MODELS,
   configManager,
   DEEP_PAYOUT_MODELS,
-  getStructureName,
+  givenEntityName,
   StaminaManager,
 } from "@bibliothecadao/eternum";
 import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
@@ -148,7 +148,7 @@ export const TileCard = ({
     <SiteCardView
       receipt={receipt}
       site={plan.kind}
-      name={getStructureName(selected.structure, setup.store).name}
+      name={givenEntityName(targetId(selected))}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
       army={army}
       guard={plan.guard === undefined ? undefined : (plan.guard?.count ?? null)}

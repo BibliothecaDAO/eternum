@@ -9,10 +9,12 @@ import { formatCharge, resourceName } from "@bibliothecadao/types";
 import { type MoveAction, moveButton } from "./move-action";
 
 export interface ReceiptView {
-  name: string;
+  name?: string;
   cleared: string;
   reward?: { resourceId: number; amount: number };
 }
+
+export const receiptTitle = (receipt: ReceiptView): string => receipt.name ?? words.siteCleared.reward;
 
 export const receiptSheet = (
   receipt: ReceiptView,
@@ -21,8 +23,12 @@ export const receiptSheet = (
   { look, width, height }: FrameSpace,
 ): UiBox =>
   kitOf(look).frame({
-    title: receipt.name,
-    banner: { eyebrow: words.siteCleared.reward, artUrl: bannerIconUrl("flag"), painting: "brooding-plains" },
+    title: receiptTitle(receipt),
+    banner: {
+      eyebrow: receipt.name ? words.siteCleared.reward : words.fightResult.victory,
+      artUrl: bannerIconUrl("flag"),
+      painting: "brooding-plains",
+    },
     closing: { label: words.close, close },
     width,
     maxHeight: height,
@@ -57,8 +63,8 @@ export const receiptSection = (receipt: ReceiptView, look: HudLook): UiBox =>
   column(
     [
       kitOf(look).rule(),
-      text(receipt.name, look.type.heading, look.tone.gold, { element: { tag: "h2" } }),
+      receipt.name && text(receipt.name, look.type.heading, look.tone.gold, { element: { tag: "h2" } }),
       receiptLines(receipt, look),
     ],
-    { gap: 8, element: { tag: "section", label: receipt.name } },
+    { gap: 8, element: { tag: "section", label: receiptTitle(receipt) } },
   );

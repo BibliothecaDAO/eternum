@@ -1,12 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { buildStoryEventPresentation, configManager, type SiteKind } from "@bibliothecadao/eternum";
-import { BEASTS, siteName } from "@bibliothecadao/types";
+import { BEASTS, guardedSiteKind, StructureType } from "@bibliothecadao/types";
 import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 
 vi.stubGlobal("localStorage", { getItem: () => null });
 afterEach(() => vi.restoreAllMocks());
 const KINDS = ["Camp", "Rift", "Ruin", "Beasts"] as const;
 const SPECIES = { Camp: BEASTS.golem.name, Rift: BEASTS.fairy.name, Ruin: "Wyvern", Beasts: BEASTS.cyclops.name };
+
+const titleOf = (kind: (typeof KINDS)[number]) => guardedSiteKind(StructureType[kind], { name: SPECIES[kind] });
 
 function encounter(kind: SiteKind) {
   const { store } = campBeside(kind);
@@ -70,8 +72,8 @@ it.each(KINDS)(
           { model: "Structure", key: "0x71", value: null },
         ] as never);
       const story = buildStoryEventPresentation(battle(army, guard), store, names);
-      expect(story.title).toBe(`clientlane vs ${siteName(SITE)} · ${verdict}`);
-      expect(story.description).toContain(`Defender [${siteName(SITE)}]: ${siteName(SITE)}`);
+      expect(story.title).toBe(`clientlane vs ${titleOf(site)} · ${verdict}`);
+      expect(story.description).toContain(`Defender [${titleOf(site)}]: ${titleOf(site)}`);
       expect(story.description).toContain(`Defender forces: ${SPECIES[site]} [`);
       expect(story.description).toContain(`Outcome: ${verdict}`);
     }
@@ -100,10 +102,8 @@ it.each(KINDS)("names a %s discovery in Events by its site's name, and its kind 
     } as never,
     store,
   );
-  expect(presentation.title).toBe(`${siteName(SITE)} found: +13 Essence`);
-  expect(presentation.description).toMatch(
-    new RegExp(`^${kind === "Rift" || kind === "Ruin" ? `${SPECIES[kind]} ${kind}` : SPECIES[kind]} · `),
-  );
+  expect(presentation.title).toBe(`${titleOf(kind)} found: +13 Essence`);
+  expect(presentation.description).not.toContain(titleOf(kind));
 });
 
 it("does not print a Frontier realm's off-map founding coordinates", () => {
@@ -125,6 +125,6 @@ it("does not print a Frontier realm's off-map founding coordinates", () => {
 it("names an encounter outside the synced scope by its site's name, never a Vanguard or a beast guard", () => {
   const store = encounter("Camp");
   expect(buildStoryEventPresentation(battle(694, 572, 999), store, names).title).toBe(
-    `clientlane vs ${siteName(999)} · Guard holds`,
+    `clientlane vs ${guardedSiteKind(StructureType.Beasts)} · Guard holds`,
   );
 });

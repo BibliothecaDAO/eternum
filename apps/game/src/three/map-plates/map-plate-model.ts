@@ -89,7 +89,6 @@ export interface StructurePlate {
   name: string;
   /** Whether `name` is the place's own, set as a title, rather than its kind's. */
   named: boolean;
-  /** A site's name, as its holder and every list read it (siteDisplayName); absent for a realm or a Hyperstructure. */
   place?: string;
   /** What taking it gives, said in words: "1,200 Essence", "50 Labor"; a Shrine's point, "[III] +1". */
   reward?: RankedWords | string;
@@ -244,7 +243,6 @@ export const buildStructurePlate = (
         ? frontierSiteName(structure.structureType, structure.frontierBeast)
         : structureName(structure.structureType, structure.mineKind ?? undefined),
     named,
-    // A site's name as its holder and every list read it (siteDisplayName, through the manager): the plate never makes one.
     place: named ? undefined : structure.structureName.trim() || undefined,
     reward: rewardText(reward),
     holding: rewardHolding(reward),

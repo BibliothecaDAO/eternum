@@ -13,7 +13,7 @@ import type { Rect, Size } from "@/three/map-plates/map-plate-layout";
 import { followOpenMapArea, PAGE_INSET, type ScreenArea } from "@/three/utils/labels/hud-clearance";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
+import { configManager, isSupplyPost, givenEntityName } from "@bibliothecadao/eternum";
 import { formatGain, resourceName, sharedWords } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
@@ -21,6 +21,7 @@ import { create } from "zustand";
 import { useFrontierRealm } from "../frontier-home";
 import { useVeilBoss } from "../use-veil-boss";
 import { PetNotice } from "./pet-notice";
+import { attackTargetName } from "./site-marks";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
@@ -163,7 +164,7 @@ const burstOf = (
     }),
     element: {
       tag: "div",
-      label: `${words.fightResult.victory}: ${siteDisplayName(Number(clear.siteId))} ${words.fightResult.cleared}`,
+      label: `${words.fightResult.victory}: ${givenEntityName(Number(clear.siteId)) ?? attackTargetName(clear.kind)} ${words.fightResult.cleared}`,
       attributes: { role: "status", "data-victory-burst": "" },
     },
   };

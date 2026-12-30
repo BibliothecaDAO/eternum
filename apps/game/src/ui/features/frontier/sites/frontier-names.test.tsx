@@ -6,8 +6,8 @@ import { hudLook } from "@/three/ui/hud-look";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { buildStructurePlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { kindsHeld } from "@/ui/features/world/hud/holdings-model";
-import { buildStoryEventPresentation, readStandingFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
-import { BEASTS, structureName, StructureType } from "@bibliothecadao/types";
+import { buildStoryEventPresentation, readStandingFrontierBeast } from "@bibliothecadao/eternum";
+import { BEASTS, siteName, structureName, StructureType } from "@bibliothecadao/types";
 import { attackTargetName } from "./site-marks";
 import type { UiNode } from "@/three/ui/ui-node";
 import { siteCard } from "./site-card-screen";
@@ -104,18 +104,19 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
     expect(text, surface).not.toContain(`${beast.name} ${beast.name}`);
   }
   expect(attackTargetName("Camp")).toBe(structureName(StructureType.Beasts));
-  expect(mode.structure.getName(structure, {} as never).name).toBe(siteDisplayName(Number(structure.entity_id)));
+  expect(mode.structure.getName(structure, store).name).toBe(beast.name);
   expect(words.kindLine.split(beast.name)).toHaveLength(2);
-  expect(events[0].title).toBe(`${siteDisplayName(SITE)} cleared`);
-  // A discovery names the site as its clear does; what guards it is the kind beside it.
-  expect(events[1].title).toContain(`${siteDisplayName(SITE)} found`);
-  expect(events[1].description?.startsWith(`${beast.name} · `)).toBe(true);
+  expect(events[0].title).toBe(`${beast.name} cleared`);
+  expect(events[1].title).toContain(`${beast.name} found`);
+  for (const text of Object.values(words)) expect(text).not.toContain(siteName(SITE));
 });
 
 it("retains site proper names and Camp for Blitz kind lines and lists", () => {
   const { structure } = campBeside();
   const mode = getGameModeConfig(GAME_FAMILIES.blitz);
-  expect(mode.structure.getName(structure, {} as never).name).toBe(siteDisplayName(Number(structure.entity_id)));
+  expect(mode.structure.getName(structure, { get: () => undefined } as never).name).toBe(
+    siteName(Number(structure.entity_id)),
+  );
   expect(mode.structure.getTypeName(StructureType.Camp)).toBe("Camp");
   expect(kindsHeld([{ category: StructureType.Camp, structure }], mode.id)[0].plural).toBe("Camps");
 });

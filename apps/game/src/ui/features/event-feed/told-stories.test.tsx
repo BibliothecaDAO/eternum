@@ -6,11 +6,11 @@ import {
   expeditionDepth,
   frontierBeast,
   readExpeditionRules,
-  siteDisplayName,
+  siteFrontierBeast,
   VEIL_DEPTH,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { rankedText, ResourcesIds, sharedWords, StructureType } from "@bibliothecadao/types";
+import { guardedSiteKind, rankedText, ResourcesIds, sharedWords, StructureType } from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -186,7 +186,11 @@ it("says a find by the site it found, with the guard's painting in the line", as
     amount: scaled(288),
   });
   const read = await draw(row);
-  expect(read).toEqual({ words: `djizus found ${siteDisplayName(CAMP)}`, reward: "+288", gold: true });
+  expect(read).toEqual({
+    words: `djizus found ${frontierBeast(campDepth().depth, "camp").name}`,
+    reward: "+288",
+    gold: true,
+  });
   expect(paintings()).toEqual([expect.stringMatching(/^beast-/)]);
 });
 
@@ -206,7 +210,7 @@ it.each([
     attacker: { ...troops, player: DJIZUS, ...own },
     defender: { ...troops, player: "0x0", ...guard },
   });
-  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)}`);
+  expect((await draw(row)).words).toBe(`djizus attacked ${frontierBeast(campDepth().depth, "camp").name}`);
   expect(told.outcome?.word).toBe(outcome);
 });
 
@@ -349,7 +353,8 @@ it("draws the guard of a fight far from the player's armies from Herald's row of
       clear: null,
     });
     const read = await draw(fightAt(far));
-    expect(read.words).toBe(`Krump attacked ${siteDisplayName(far)}`);
+    const beast = siteFrontierBeast(game.store, { ...site, category }, guard);
+    expect(read.words).toBe(`Krump attacked ${guardedSiteKind(category, beast)}`);
     expect(told.outcome).toEqual({ word: sharedWords.armyLost, tone: "neutral" });
     expect(paintings()).toEqual([painting]);
   }
@@ -386,7 +391,7 @@ it("reads a clear's credited resources near or far without retired progression r
   // The camp the map holds: 1,400 guards at the start pay floor(sqrt(25 × 1,400) / 2) = 93 base XP, scaled by Ethereal I to 139.
   const near = game.store.require("ExpeditionSite", { game_id: 1, entity_id: CAMP });
   const read = await draw(clear(CAMP, 139));
-  expect(read.words).toBe(`djizus cleared ${siteDisplayName(CAMP)}`);
+  expect(read.words).toBe(`djizus cleared ${frontierBeast(campDepth().depth, "camp").name}`);
   expect(told.reward?.amountText).toBe("+700");
   // One the map does not hold, from Herald's row of that site.
   const far = 4_400;

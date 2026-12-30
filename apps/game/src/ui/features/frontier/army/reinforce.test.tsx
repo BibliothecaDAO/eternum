@@ -26,7 +26,6 @@ import {
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
-  siteName,
   TroopTier,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
@@ -348,7 +347,7 @@ it("reinforces through an Outpost with its id and refuses it after the army leav
     ),
   );
   expect(sheetName()).toBe("Reinforce 600 Knights");
-  expect(host.querySelector("[data-kit-sheet]")?.textContent).toContain(siteName(711));
+  expect(host.querySelector("[data-kit-sheet]")?.textContent).toContain(words.supplyPost.title);
   expect(host.textContent).toContain(words.reinforce.stockReady("420"));
   expect(host.textContent).toContain("Ends in");
   await press("Max");

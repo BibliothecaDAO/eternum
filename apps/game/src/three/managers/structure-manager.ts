@@ -5,7 +5,7 @@ import type { BeastLayer } from "../structures/beast-layer-material";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { realmModelIndex } from "../structures/realm-design";
 import { ruinVariantForHex } from "../structures/ruin-kit";
-import { MineKinds, structureName, troopTierIndex, type AspectId } from "@bibliothecadao/types";
+import { MineKinds, troopTierIndex, type AspectId } from "@bibliothecadao/types";
 import {
   BOON_MODELS,
   configManager,
@@ -14,7 +14,8 @@ import {
   realmAspect,
   realmOrderAspect,
   realmWornSkinFamily,
-  siteDisplayName,
+  givenEntityName,
+  isSite,
   siteKindOf,
   underBane,
   type SiteKind,
@@ -571,7 +572,7 @@ export class StructureManager {
   ): StructureInfo {
     return {
       entityId: renderable.entityId,
-      structureName: siteDisplayName(renderable.entityId),
+      structureName: givenEntityName(renderable.entityId) ?? "",
       hexCoords: {
         col: renderable.hexCoords.col - FELT_CENTER(),
         row: renderable.hexCoords.row - FELT_CENTER(),
@@ -596,9 +597,9 @@ export class StructureManager {
   private buildStructureInfo(renderable: StructureSpatialRenderable): StructureInfo | undefined {
     if (renderable.occupierType === TileOccupier.SupplyPost) return this.buildSupplyPostInfo(renderable);
     const renderInfo = getStructureInfoFromTileOccupier(renderable.occupierType);
-    if (!renderInfo) return undefined;
+    if (!renderInfo || !this.store) return undefined;
 
-    const structureComponent = this.store?.get("Structure", {
+    const structureComponent = this.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: renderable.entityId,
     });
@@ -620,11 +621,9 @@ export class StructureManager {
     return {
       entityId: renderable.entityId,
       structureName:
-        structureComponent && this.store
-          ? getStructureName(structureComponent, this.store).name
-          : renderInfo.type === StructureType.Realm || renderInfo.type === StructureType.Hyperstructure
-            ? structureName(renderInfo.type)
-            : siteDisplayName(renderable.entityId),
+        this.mode.id === "frontier" && isSite(renderInfo.type)
+          ? (givenEntityName(renderable.entityId) ?? "")
+          : getStructureName(structureComponent, this.store).name,
       hexCoords: {
         col: renderable.hexCoords.col - FELT_CENTER(),
         row: renderable.hexCoords.row - FELT_CENTER(),

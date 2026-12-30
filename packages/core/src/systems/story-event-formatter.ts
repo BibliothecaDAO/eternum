@@ -9,7 +9,6 @@ import {
   formatClockTime,
   formatExact,
   formatGain,
-  guardedSiteKind,
   GuardSlot,
   guardSlotName,
   rankName,
@@ -23,9 +22,9 @@ import {
   VERDICT_WORDS,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { displayPlayerName, getStructureName, siteDisplayName, type PlayerNameResolver } from "../utils/entities";
+import { displayPlayerName, getStructureName, siteIdentity, type PlayerNameResolver } from "../utils/entities";
 import { readExpeditionRules } from "../utils/expeditions";
-import { readFrontierBeast, siteFrontierBeast } from "../utils/frontier-beast";
+import { siteFrontierBeast } from "../utils/frontier-beast";
 import { Position } from "./position";
 import { StoryEventSystemUpdate } from "./types";
 import { configManager } from "../managers/config-manager";
@@ -174,8 +173,8 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     return {
       title: site
         ? findLine(
-            `${siteDisplayName(site.id)} found`,
-            `${playerOf(event, components, resolvePlayerName)} found ${siteDisplayName(site.id)}`,
+            `${site.name} found`,
+            `${playerOf(event, components, resolvePlayerName)} found ${site.name}`,
             payload,
             isFrontier(components),
           )
@@ -186,7 +185,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
             isFrontier(components),
           ),
       description: joinPieces([
-        site?.kind,
+        site?.name === site?.kind ? undefined : site?.kind,
         describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName)),
         "Reveal",
       ]),
@@ -229,19 +228,23 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
   SitePayout: (event, payload, components, resolvePlayerName) => {
     const category = toNumber(payload.category);
     if (category === null || payload.reward === undefined) throw new Error("Incomplete site payout story");
-    const label = guardedSiteKind(category, siteBeast(payload.site_id, components));
     const reward =
       payload.reward === null ? "No resource reward" : formatResourceList([payload.reward], isFrontier(components));
     if (!reward) throw new Error("Incomplete site resource reward");
     const siteId = toNumber(payload.site_id);
     if (siteId === null) throw new Error("Site payout story names no site");
     const player = playerOf(event, components, resolvePlayerName);
+    const { name, kind } = siteIdentity(siteId, components, category);
     const cleared = isViewer(event.ownerAddress, event.viewerAddress ?? null)
-      ? `${siteDisplayName(siteId)} cleared`
-      : `${player} cleared ${siteDisplayName(siteId)}`;
+      ? `${name} cleared`
+      : `${player} cleared ${name}`;
     return {
       title: cleared,
-      description: joinPieces([label, describeExplorer(payload.explorer_id, components, player), reward]),
+      description: joinPieces([
+        kind === name ? undefined : kind,
+        describeExplorer(payload.explorer_id, components, player),
+        reward,
+      ]),
       icon: "prize",
     };
   },
@@ -1019,17 +1022,6 @@ function foughtBeast(siteId: unknown, category: unknown, store?: NativeFactStore
   return store && site && siteFrontierBeast(store, site, (formatEnum(category) as TroopType | null) ?? undefined);
 }
 
-/** Encounter identity survives cleared guards and removed occupancy. */
-function siteBeast(entityId: unknown, store?: NativeFactStore) {
-  const id = toNumber(entityId);
-  return store && id !== null ? readFrontierBeast(store, configManager.getActiveGameId(), id) : undefined;
-}
-
-/**
- * A battle's side: its recorded owner, or, for an ownerless Frontier site, the site by its one name (siteDisplayName),
- * the name its map label, its receipt and its clear's story give it. It needs only the site's id, so a site this client
- * has not synced is named the same.
- */
 function nameFightParticipant(
   owner: unknown,
   entityId: unknown,
@@ -1037,18 +1029,14 @@ function nameFightParticipant(
   resolvePlayerName?: PlayerNameResolver,
 ): string | undefined {
   const siteId = toNumber(entityId);
-  if (toBigIntSafe(owner) === 0n && siteId !== null && isFrontier(store)) return siteDisplayName(siteId);
+  if (toBigIntSafe(owner) === 0n && siteId !== null && isFrontier(store)) return siteIdentity(siteId, store).name;
   return nameOwner(owner, store, resolvePlayerName);
 }
 
-/**
- * The revealed tile's retained site, not an army's later position or a guess from the reward: its id, which names it
- * (siteDisplayName), and its kind as Frontier words it ("Troll", "Dark fey Rift").
- */
 function discoveredSite(
   payload: Record<string, unknown>,
   store?: NativeFactStore,
-): { id: number; kind: string } | undefined {
+): { name: string; kind: string } | undefined {
   if (!store || !payload.coord || typeof payload.coord !== "object") return undefined;
   const coord = payload.coord as Record<string, unknown>;
   const col = toNumber(coord.x);
@@ -1056,5 +1044,5 @@ function discoveredSite(
   if (col === null || row === null) return undefined;
   const [site] = store.sitesAt(configManager.getActiveGameId(), col, row, coord.alt === true);
   if (!site) return undefined;
-  return { id: Number(site.entity_id), kind: guardedSiteKind(site.category, siteBeast(site.entity_id, store)) };
+  return siteIdentity(Number(site.entity_id), store, site.category);
 }

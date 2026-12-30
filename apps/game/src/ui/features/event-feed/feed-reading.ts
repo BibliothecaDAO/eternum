@@ -2,7 +2,7 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 
-import { configManager, findGain, isAmbush, siteDisplayName } from "@bibliothecadao/eternum";
+import { configManager, findGain, isAmbush, siteIdentity } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   buildingName,
@@ -69,7 +69,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return {
         actor,
         verb: site ? "found" : "explored",
-        object: site && siteObject(site.entity_id),
+        object: site && siteObject(site.entity_id, store),
         reward: paid(payload.resource_type, payload.amount, findGain),
       };
     }
@@ -78,7 +78,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return {
         actor,
         verb: "cleared",
-        object: siteObject(payload.site_id),
+        object: siteObject(payload.site_id, store),
         reward: reward ? paid(reward.resource_type, reward.amount, formatGain) : undefined,
       };
     }
@@ -92,7 +92,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
         verb: "attacked",
         object:
           BigInt(String(defender.player)) === 0n
-            ? siteObject(payload.defender_id)
+            ? siteObject(payload.defender_id, store)
             : { player: String(defender.player), icon: "military" },
         outcome: {
           word: VERDICT_WORDS[verdict],
@@ -172,7 +172,7 @@ const siteAt = (coord: unknown, store: NativeFactStore) => {
 };
 
 /** A site by its one name; the line paints it by its guard (useSiteBeastMeaning). */
-const siteObject = (entityId: unknown): ToldReading["object"] => {
+const siteObject = (entityId: unknown, store: NativeFactStore): ToldReading["object"] => {
   const id = Number(entityId);
-  return { name: siteDisplayName(id), site: id };
+  return { name: siteIdentity(id, store).name, site: id };
 };

@@ -1,8 +1,10 @@
 import { safeInteger } from "./safe-integer";
 import { entityMapPosition } from "./tile";
-import { structureMapPosition } from "./expeditions";
+import { readFrontierBeast } from "./frontier-beast";
+import { readExpeditionRules, structureMapPosition } from "./expeditions";
 import {
   armyName,
+  guardedSiteKind,
   CapacityConfig,
   ContractAddress,
   ID,
@@ -95,35 +97,29 @@ export const getRealmName = (structure: NativeRows["Structure"], store: NativeFa
   });
 };
 
-/**
- * A site's name (every structure but a realm and a Hyperstructure), the one its map plate, its card, every list and
- * every story read: the name its holder gave it, else its generated name ("Gloomsgrasp"). It needs only the site's id,
- * so a site whose Structure is gone (a cleared site's receipt) or not yet synced is named by the same rule.
- */
-export const siteDisplayName = (entityId: ID): string => getEntityNameFromLocalStorage(entityId) || siteName(entityId);
+export const givenEntityName = (entityId: ID): string | undefined =>
+  localStorage.getItem(`entity-name-${entityId}`)?.trim() || undefined;
+
+export const siteIdentity = (entityId: ID, store: NativeFactStore | undefined, category?: StructureType) => {
+  const gameId = configManager.getActiveGameId();
+  const site = store?.get("ExpeditionSite", { game_id: gameId, entity_id: entityId });
+  const beast = site && store && readFrontierBeast(store, gameId, entityId);
+  const kind = guardedSiteKind(site?.category ?? category ?? StructureType.Beasts, beast);
+  const originalName = store && readExpeditionRules(store, gameId) ? kind : siteName(entityId);
+  return { name: givenEntityName(entityId) ?? originalName, originalName, kind };
+};
 
 export const isSite = (category: StructureType): boolean =>
   category !== StructureType.Realm && category !== StructureType.Hyperstructure;
 
-/**
- * A structure's name, and the name it had before its holder renamed it (originalName, which the rename control shows).
- * A site is named by siteDisplayName, the rule every reader of a site shares.
- */
 export const getStructureName = (structure: NativeRows["Structure"], store: NativeFactStore) => {
   const entityId = safeInteger(structure.entity_id);
-  if (isSite(structure.base.category)) {
-    return { name: siteDisplayName(entityId), originalName: siteName(entityId) };
-  }
+  if (isSite(structure.base.category)) return siteIdentity(entityId, store, structure.base.category);
   const originalName =
     structure.base.category === StructureType.Realm ? getRealmName(structure, store) : getHyperstructureName(structure);
-  return { name: getEntityNameFromLocalStorage(entityId) || originalName, originalName };
+  return { name: givenEntityName(entityId) ?? originalName, originalName };
 };
 
-/**
- * The one name a player reads for an army or a structure, on the map and in event text: its given name; else an army's
- * generated name (armyName, "Iron Wardens") and a site's (siteName, "Gloomsgrasp"), never its entity id, which is a
- * storage key, not a name. Undefined when the store holds neither (an army already gone): the caller words that.
- */
 export const getEntityName = (entityId: ID, store: NativeFactStore): string | undefined => {
   const game_id = configManager.getActiveGameId();
   if (store.get("ExplorerTroops", { game_id, explorer_id: entityId })) return getArmyName(entityId, store);
@@ -133,10 +129,6 @@ export const getEntityName = (entityId: ID, store: NativeFactStore): string | un
 
 export const setEntityNameLocalStorage = (entityId: ID, name: string) => {
   localStorage.setItem(`entity-name-${entityId}`, name);
-};
-
-const getEntityNameFromLocalStorage = (entityId: ID) => {
-  return localStorage.getItem(`entity-name-${entityId}`);
 };
 
 /**

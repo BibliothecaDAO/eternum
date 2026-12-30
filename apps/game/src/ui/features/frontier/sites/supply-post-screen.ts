@@ -24,7 +24,6 @@ interface ArmyInRange {
 }
 
 export interface SupplyPostView {
-  site: string;
   stock: { endsIn: string; troops: readonly StockView[]; wheat: StockView } | null;
   inRange: readonly ArmyInRange[] | null;
   receipt: ReceiptView;
@@ -36,7 +35,9 @@ const PORTRAIT = 40;
 export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: words.supplyPost.title,
-    lead: text(view.site, look.type.labelStrong, look.tone.gold, { lines: 1, shrink: true }),
+    lead: view.receipt.name
+      ? text(view.receipt.name, look.type.labelStrong, look.tone.gold, { lines: 1, shrink: true })
+      : undefined,
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,

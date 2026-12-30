@@ -6,6 +6,7 @@ import {
   GuardSlot,
   ResourcesIds,
   siteName,
+  structureName,
   VERDICT_WORDS,
   StructureType,
   troopName,
@@ -241,8 +242,10 @@ it.each([
     }),
     frontierStore,
   );
-  expect(title).toBe(`${siteName(9)} vs Lord 0123 · ${VERDICT_WORDS[verdict]}`);
-  expect(description).toContain(`Attacker [${siteName(9)}]: ${siteName(9)}`);
+  expect(title).toBe(`${structureName(StructureType.Beasts)} vs Lord 0123 · ${VERDICT_WORDS[verdict]}`);
+  expect(description).toContain(
+    `Attacker [${structureName(StructureType.Beasts)}]: ${structureName(StructureType.Beasts)}`,
+  );
   expect(description).toContain("Defender [Lord 0123]: Army");
 });
 

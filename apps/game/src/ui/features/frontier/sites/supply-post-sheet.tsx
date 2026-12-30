@@ -4,13 +4,7 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { words } from "@/ui/design-system/kit/words";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import {
-  configManager,
-  type ExpeditionRules,
-  isSupplyPost,
-  readExpeditionRules,
-  siteDisplayName,
-} from "@bibliothecadao/eternum";
+import { configManager, type ExpeditionRules, isSupplyPost, readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeModelName, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { frontierTroopName } from "@bibliothecadao/types";
 import { useCallback } from "react";
@@ -39,7 +33,6 @@ export const SupplyPostSheet = ({
 }) => {
   const realm = usePostRealm(site);
   const view: SupplyPostView = {
-    site: siteDisplayName(Number(site.entity_id)),
     stock: useRealmStock(realm),
     inRange: useArmiesInRange(realm, Number(site.entity_id)),
     receipt,

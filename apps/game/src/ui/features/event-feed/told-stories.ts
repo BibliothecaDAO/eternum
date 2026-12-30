@@ -34,7 +34,7 @@ type Reading = ReturnType<typeof readFeedStory>;
 
 interface Cast {
   name: (address: string, place?: "first" | "later") => Extract<ToldPart, { name: string }>;
-  beasts: ReadonlyMap<number, IconMeaning>;
+  beasts: ReturnType<typeof useSiteBeasts>;
   sealed: ReadonlySet<string>;
 }
 
@@ -91,7 +91,11 @@ const objectParts = (object: NonNullable<ToldReading["object"]>, { name, beasts,
       name(object.player, "later"),
       ...(sealed.has(object.player) ? [" ", { seal: true } as const] : []),
     ];
-  return [...pictured("site" in object ? beasts.get(object.site) : object.icon), ...rankedParts(object.name)];
+  if ("site" in object) {
+    const guard = beasts.get(object.site);
+    return [...pictured(guard?.icon), guard?.name ?? object.name];
+  }
+  return [...pictured(object.icon), ...rankedParts(object.name)];
 };
 
 const inOurWords = ({ actor, verb, object }: ToldReading, cast: Cast): ToldPart[] => [
