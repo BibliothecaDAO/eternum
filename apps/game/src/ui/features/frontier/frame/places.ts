@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
-import { CREST, crest, questAttributes, type QuestView } from "./top-bar";
+import { CREST } from "./top-bar";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
@@ -15,14 +15,11 @@ export const placeMarks = {
   realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
   surface: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
   chat: placePicture("chat"),
-  menu: courtMark("M4 5h24v4H4zm0 9h24v4H4zm0 9h24v4H4z"),
+  menu: courtMark("M2 9l8 5 6-10 6 10 8-5-4 14H6zM6 25h20v3H6zM13 18l3 3 3-3-3-3z"),
   season: placePicture("season"),
   shop: placePicture("shop"),
   research: courtMark(
     "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
-  ),
-  feed: courtMark(
-    "M4 3h22q5 0 5 6v3h-5V8h-2v16q0 5-5 5H5q-4 0-4-5v-3h5V8Q6 5 4 3zM10 9v3h10V9zm0 6v3h8v-3zM5 24q0 2 2 2h11l-1-2z",
   ),
   settings: placePicture("settings"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface", string>;
@@ -118,10 +115,11 @@ const tool = (place: PlaceView): Destination => ({
 const destination = (look: HudLook, place: Destination, width: number): UiBox => {
   const { phone, tone, type } = look;
   const { key, label, press, current, arrow, count } = place;
-  const side = phone ? 25 : 32;
+  const side = phone && key !== "menu" ? 25 : 32;
+  const active = current || place.attributes["aria-expanded"] === "true";
   const kit = kitOf(look);
   const caption = kit.outlined(phone ? type.strong : type.control);
-  const color = current ? tone.gold : press ? tone.ink : tone.muted;
+  const color = active ? tone.gold : press ? tone.ink : tone.muted;
   const news = count && kit.badge({ word: count.value, label: count.label });
   const icon = stack(
     [
@@ -146,8 +144,9 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   });
   return stack(
     [
+      active && phone && { ...image(courtArt.FOOT_GLOW, width, { height: HEIGHT, fill: true }), untouched: true },
       content,
-      current && {
+      active && {
         ...kit.rule({ width: side, height: 2, tint: "gold" }),
         offset: [(width - side) / 2, HEIGHT - 2],
         untouched: true,
@@ -165,10 +164,15 @@ export const footBar = (
 ): UiBox => {
   const line = upright ? row : column;
   const pair = switches(switcher);
-  const side = upright ? width / (pair.length + places.length) : width;
+  const tablet = upright && places.length === 1;
+  const side = tablet ? 100 : upright ? width / (pair.length + places.length) : width;
   const draw = (place: Destination) => destination(look, place, side);
   return line(
-    [line(pair.map(draw), { element: switchElement(switcher) }), ...places.map((place) => draw(tool(place)))],
+    [
+      line(pair.map(draw), { element: switchElement(switcher) }),
+      tablet && column([], { grow: 1 }),
+      ...places.map((place) => draw(tool(place))),
+    ],
     { width, element: NAVIGATION },
   );
 };
@@ -184,88 +188,53 @@ export const placePlate = (look: HudLook, switcher: PlaceSwitchView): UiBox =>
     { element: NAVIGATION },
   );
 
-const questCrest = (look: HudLook, quest: QuestView) => {
-  const told = column(
-    [
-      image(quest.iconUrl, 36),
-      text(words.dayBanner.quest, look.type.day, look.tone.ink, { lines: 1 }),
-      quest.badge?.value && text(quest.badge.value, look.type.control, look.tone.gold, { lines: 1, shrink: true }),
-      quest.badge?.icon && image(iconUrl(quest.badge.icon), 20),
-    ],
-    { width: CREST.width, pad: [8, 4, 0, 4], align: "center" },
-  );
-  return kitOf(look).panel({
-    key: "quest",
-    face: "hung",
-    label: quest.label,
-    tip: quest.objective ?? quest.label,
-    press: quest.press,
-    voice: "tab",
-    attributes: { ...questAttributes(quest), "aria-expanded": String(quest.open) },
-    body: [crest(look, told, quest.waits ? { word: "1", label: quest.label } : undefined)],
-  });
-};
+const TOOL_WIDTH = 92;
+const TOOL_HEIGHT = 86;
+const TOOL_GAP = 4;
+const DAY_SPACE = CREST.width + 36;
+const BAND_HEIGHT = 64;
+export const TOOL_FOOT = BAND_HEIGHT + TOOL_HEIGHT;
 
-export const placeDoors = (
-  look: HudLook,
-  places: readonly PlaceView[],
-  room: number,
-  quest: QuestView | null = null,
-): UiBox => {
-  const least = 32;
-  const pad = 8;
-  const beside = quest && room < places.length * least + 2 * pad + CREST.height;
-  const available = room - 2 * pad - (quest && !beside ? CREST.height : 0);
-  const columns = places.length * least <= available ? 1 : 2;
-  const rows = Math.ceil(places.length / columns);
-  const height = Math.max(least, Math.min(44, Math.floor(available / rows)));
+export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: number): UiBox => {
   const kit = kitOf(look);
-  const doors = places.map(({ key, label, spoken, press, current, count, expanded }) =>
+  const side = Math.min(TOOL_WIDTH, Math.floor((width - DAY_SPACE) / 4) - TOOL_GAP);
+  const door = ({ key, label, spoken, press, current, count, expanded }: PlaceView) =>
     kit.panel({
       key,
-      face: "bare",
+      face: "hung",
       label: spoken,
       press,
       voice: "tab",
-      attributes: {
-        "data-place-key": key,
-        ...(current && { "aria-current": "page" }),
-        ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
-      },
+      tip: label,
+      attributes: { "data-place-key": key, ...(expanded !== undefined && { "aria-expanded": String(expanded) }) },
       body: [
-        row(
+        stack(
           [
-            image(placeMarks[key], 28),
-            text(label, look.type.strong, current ? look.tone.gold : look.tone.ink, {
-              lines: 1,
-              shrink: true,
-            }),
-            count && kit.badge({ word: count.value, label: count.label }),
+            image(current ? courtArt.PENNANT : courtArt.TOOL, side, { height: TOOL_HEIGHT, fill: true }),
+            column(
+              [
+                image(placeMarks[key], 27),
+                text(label, look.type.strong, current ? look.tone.gold : look.tone.ink, {
+                  lines: 1,
+                  shrink: true,
+                  leastSize: 11,
+                }),
+              ],
+              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 3, 0, 3] },
+            ),
+            count && { ...kit.badge({ word: count.value, label: count.label }), offset: [side - 20, 2] },
           ],
-          { height, align: "center", gap: 8 },
+          { width: side, height: TOOL_HEIGHT, untouched: true },
         ),
       ],
-    }),
-  );
-  const groups = Array.from({ length: columns }, (_, i) =>
-    column(doors.slice(i * rows, (i + 1) * rows), { width: 174 }),
-  );
-  const width = 174 * columns + 2 * pad;
-  const bandHeight = height * rows + 2 * pad;
-  const arrange = beside ? row : column;
-  return arrange(
-    [
-      stack(
-        [
-          image(courtArt.RAIL, width, { height: bandHeight, fill: true }),
-          row(groups, { element: NAVIGATION, pad: [pad, pad, pad, pad] }),
-        ],
-        { width, height: bandHeight },
-      ),
-      quest && questCrest(look, quest),
-    ],
-    { align: "center" },
-  );
+    });
+  const wing = (group: readonly PlaceView[], justify: "start" | "end") =>
+    row(group.map(door), { gap: TOOL_GAP, width: 2 * side + TOOL_GAP, justify });
+  return row([wing(places.slice(0, 2), "end"), wing(places.slice(2), "start")], {
+    element: NAVIGATION,
+    gap: DAY_SPACE,
+    pad: [BAND_HEIGHT, 0, 0, 0],
+  });
 };
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {

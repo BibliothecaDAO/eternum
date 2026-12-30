@@ -61,7 +61,12 @@ export const courtArt = {
   SUN,
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
-  RAIL: supply("M0 0H190V214L177 236H13L0 214Z", "M.5 .5H189.5V214L177 235.5H13L.5 214Z", 190, 236),
+  TOOL: supply("M0 0H92V70L46 86L0 70Z", "M.5 .5H91.5V70L46 85.5L.5 70Z", 92, 86),
+  FOOT_GLOW: drawnUrl(
+    100,
+    64,
+    `<defs><radialGradient id="warm" cx=".5" cy="1" r=".65"><stop stop-color="#efab3f" stop-opacity=".28"/><stop offset="1" stop-color="#efab3f" stop-opacity="0"/></radialGradient></defs><path fill="url(#warm)" d="M0 0H100V64H0Z"/>`,
+  ),
   STORES: supply("M0 0H398V64H36Z", "M36 63.5H398"),
   TROOPS: supply("M0 0H398L362 64H0Z", "M0 63.5H362"),
   BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),

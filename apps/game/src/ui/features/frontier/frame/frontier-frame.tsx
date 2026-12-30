@@ -1,6 +1,5 @@
 import { openOncePickIsDrawn } from "../army/army-opens";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
-import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -67,6 +66,7 @@ interface FrontierFrameProps {
   pickArmy: ((explorerId: number) => void) | undefined;
   newSteps: number;
   chatUnread: number;
+  feedUnread: number;
   home: NativeRows["Structure"] | null;
   viewing: boolean;
 }
@@ -94,17 +94,19 @@ const WatchedFrame = (props: FrontierFrameProps) => {
 };
 
 const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) => {
-  const { rules, shown, own, surface, openSurface, layers, chatUnread, viewer } = props;
+  const { rules, shown, own, surface, openSurface, layers, chatUnread, feedUnread, viewer } = props;
   const { isMapView } = useQuery();
   const realm = useRealmCardFacts(shown, own);
   const fragments = useFragmentsHeld();
   const researchReady = useResearchReady(own);
-  const feedUnread = useUnreadImportantCount(surface === "feed");
   const remind = useAlertsReminder();
   const coveredByWeb = useOpenFrames().length > 0;
   const form = useFrameForm();
   const desktop = form === "desktop";
   const look = useFrameLook("frontier", form);
+  const tablet = form === "tablet";
+  const wide = desktop || tablet;
+  const bandLook = tablet ? { ...look, phone: false } : look;
   const roll = usePlayerRoll();
   const close = () => openSurface(null);
   const toggle = (target: HudSurface) => () => openSurface(surface === target ? null : target);
@@ -171,8 +173,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     realmIcon: realm ? homeIcon(realm.painting ?? realm.kind, realm.level) : "realm",
     lines: own && isMapView ? placeLines(armies) : undefined,
   });
-  const { places, menu } = usePlaceViews({
-    desktop,
+  const { places, menu, chat } = usePlaceViews({
+    desktop: wide,
     surface,
     openSurface,
     researchReady: own ? researchReady : undefined,
@@ -198,23 +200,28 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       ].filter((node): node is UiBox => Boolean(node));
       return {
         form,
-        onMap: isMapView,
+        quest: finished ? null : quest,
         coveredByWeb,
         picked,
         groups: {
           stock: realmView
-            ? ({ width }) => stockStrip(look, realmView, width, toggle("realm"), surface === "realm")
+            ? ({ width }) => stockStrip(bandLook, realmView, width, toggle("realm"), surface === "realm")
             : null,
           clock: () => {
-            if (!desktop) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
+            if (!wide) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
             return finished
               ? column([finishedPill(look, finished)], { pad: [32, 0, 0, 0] })
-              : dayStand(look, { day, boons });
+              : dayStand(bandLook, { day, boons: desktop ? boons : [] });
           },
           visitors: visitors.length > 0 ? () => visitors : null,
-          switch: desktop ? () => placePlate(look, switchViews.switcher) : null,
-          places: desktop
-            ? ({ room }) => placeDoors(look, places, room, finished ? null : quest)
+          switch: desktop
+            ? () => placePlate(look, switchViews.switcher)
+            : tablet
+              ? ({ width, upright }) =>
+                  footBar(look, { places: [chat], switcher: switchViews.switcher }, { width, upright })
+              : null,
+          places: wide
+            ? ({ width }) => placeDoors(bandLook, places, width)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           boss: bossStands && (({ width }) => bossBar(bossStands, look, width)),
           watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,
@@ -238,7 +245,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                     room,
                   )
               : null,
-          menu: !desktop && surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
+          menu: !wide && surface === "menu" ? ({ width, room }) => menu(look, width, room) : null,
         },
         layers: switchViews.layers && {
           middle: switchViews.layers.middle,

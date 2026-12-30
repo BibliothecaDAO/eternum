@@ -27,9 +27,9 @@ const seat = (at: HudCorner, line: number, when: HudSeat["when"] = "always"): Hu
 export const HUD_SEATS = {
   stock: { phone: seat("topLeft", 0), computer: seat("top", 0) },
   clock: { phone: seat("topLeft", 0), computer: seat("top", 0) },
-  switch: { phone: null, computer: seat("bottomLeft", 0) },
+  switch: { phone: null, tablet: seat("bottom", 0), computer: seat("bottomLeft", 0) },
   visitors: { phone: seat("topLeft", 2), computer: seat("topLeft", 2) },
-  places: { phone: seat("bottom", 0), computer: seat("topLeft", 4) },
+  places: { phone: seat("bottom", 0), tablet: seat("top", 0), computer: seat("top", 0) },
   boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },
   watching: { phone: seat("top", 4), computer: seat("top", 2) },
   minimap: { phone: null, computer: seat("bottomLeft", 1) },
@@ -37,27 +37,17 @@ export const HUD_SEATS = {
   tray: { phone: seat("bottom", 2), tablet: seat("bottomRight", 2), computer: null },
   power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 3) },
   visit: { phone: seat("bottom", 3), computer: seat("bottom", 1) },
-  questCard: { phone: seat("top", 5), computer: seat("bottom", 2) },
-  lesson: {
-    phone: seat("top", 1, "noFoePicked"),
-    tablet: seat("bottomLeft", 7, "noFoePicked"),
-    computer: seat("bottom", 3, "noFoePicked"),
-  },
+  lesson: { phone: seat("topLeft", 1, "noFoePicked"), computer: seat("topLeft", 1, "noFoePicked") },
   notice: { phone: seat("bottom", 6), tablet: seat("bottomLeft", 6), computer: seat("bottom", 4) },
   chat: { phone: null, computer: seat("bottomRight", 1) },
   sheet: { phone: seat("bottom", 4), computer: seat("topRight", 9) },
   realmCard: { phone: seat("top", 9), tablet: seat("topLeft", 9), computer: seat("topRight", 9) },
   today: { phone: seat("top", 9), computer: seat("top", 9) },
-  menu: { phone: seat("top", 9), computer: seat("topRight", 9) },
+  menu: { phone: seat("bottom", 9), computer: seat("topRight", 9) },
 } satisfies Record<string, HudSeatRow>;
 
 export type HudGroup = keyof typeof HUD_SEATS;
 export type HudSeats = Readonly<Record<HudGroup, HudSeatRow>>;
-export const REALM_HUD_SEATS: HudSeats = {
-  ...HUD_SEATS,
-  lesson: { ...HUD_SEATS.lesson, computer: { ...HUD_SEATS.lesson.computer, at: "bottomLeft" } },
-};
-
 export type HudForm = "phone" | "tablet" | "sideways" | "desktop";
 
 export const OPENED: ReadonlySet<HudGroup> = new Set(["sheet", "realmCard", "today", "menu"]);
@@ -98,7 +88,7 @@ export const seated = (
   const covers = [...opened.map(({ seat }) => seat), ...(webSheet ? [webSheet] : [])];
   const isCovered = (at: HudSeat) =>
     at.line > 0 && covers.some((cover) => sharesRoom(form, cover, at) && at.line < cover.line);
-  const replacesHand = form !== "desktop" && groups.some(({ group }) => group === "menu" || group === "tray");
+  const replacesHand = form !== "desktop" && (covers.length > 0 || groups.some(({ group }) => group === "tray"));
   return groups.filter((one) => {
     if (replacesHand && one.group === "armies") return false;
     return OPENED.has(one.group) ? opened.includes(one) : !isCovered(one.seat);

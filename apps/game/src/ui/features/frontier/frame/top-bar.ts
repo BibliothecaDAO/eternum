@@ -202,7 +202,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
   });
 };
 
-export const crest = (look: HudLook, told: UiBox, news?: BadgeOptions): UiBox => {
+const crest = (look: HudLook, told: UiBox, news?: BadgeOptions): UiBox => {
   const { width, height } = crestSize(look);
   return stack(
     [
@@ -227,7 +227,6 @@ export interface QuestView {
 
 export const questAttributes = (view: QuestView): Record<string, string> => ({
   ...HUD_PART,
-  "aria-haspopup": "dialog",
   "data-daily-quest-chip": "",
   "data-quest-standing": view.standing,
   ...(view.waits && { "data-waits": "" }),

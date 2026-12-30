@@ -5,7 +5,8 @@ import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import type { BoonToday } from "../day/boon-face";
 
 import { HUD_PART } from "./frame-marks";
-import { type DayView, dayPlate } from "./top-bar";
+import { TOOL_FOOT } from "./places";
+import { CREST, type DayView, dayPlate } from "./top-bar";
 
 const PICTURE = 40;
 const boonPiece = (look: HudLook, boon: BoonToday, day: DayView) => {
@@ -41,5 +42,5 @@ export const dayStand = (look: HudLook, { day, boons }: { day: DayView; boons: r
           { gap: 6, justify: "center" },
         ),
     ],
-    { align: "center", gap: 4 },
+    { align: "center", gap: TOOL_FOOT - CREST.height + 4 },
   );

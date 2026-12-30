@@ -16,7 +16,6 @@ import type { FigureRoll } from "@/three/ui/figure-roll";
 
 import { followFrameRoom } from "./frame-room";
 import { frameScreen, type FrameView } from "./frame-screen";
-import { REALM_HUD_SEATS } from "./hud-seats";
 import { readSafeArea } from "./safe-area";
 
 type FrameForm = FrameView["form"];
@@ -36,7 +35,7 @@ type OpenedFrame = ReturnType<typeof openGameView> & {
   safeAreaAt: ReturnType<typeof readSafeArea>;
 };
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
-type FrameDrawing = (roll: FigureRoll) => FrameContent & { onMap: boolean };
+type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
 export const useFrame = (
   look: HudLook,
@@ -69,14 +68,8 @@ export const useFrame = (
     const show = () =>
       view.showWhenDrawn((width, height) => {
         const safe = safeAreaAt(width, height);
-        const { onMap, ...content } = draw(roll);
-        return frameScreen(
-          look,
-          { ...content, keyboard, noticeFoot, safe, partIn },
-          width,
-          height,
-          !onMap ? REALM_HUD_SEATS : undefined,
-        );
+        const content = draw(roll);
+        return frameScreen(look, { ...content, keyboard, noticeFoot, safe, partIn }, width, height);
       }, room.frameShown);
     show();
     const stopRolling = roll.follow(show);

@@ -117,6 +117,13 @@ export const tileCut = (size: Size, inset: number): number => Math.max(1, tileCo
 export const tileOutline = (size: Size, inset: number, tile?: UiTile): readonly (readonly [x: number, y: number])[] => {
   const cut = tileCut(size, inset);
   const [left, top, right, foot] = [inset, inset, size.width - inset, size.height - inset];
+  if (tile?.face === "window" || tile?.face === "paper" || tile?.face === "pane")
+    return [
+      [left, top],
+      [right, top],
+      [right, foot],
+      [left, foot],
+    ];
   if (tile?.crossed) {
     const radius = shorter(size) / 2 - inset;
     return Array.from({ length: 32 }, (_, i) => {
@@ -338,7 +345,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
   if (state === "pressed") pen.translate(0, PRESSED_DOWN);
   if (face === "paper") {
-    tilePath(pen, size);
+    tilePath(pen, size, 0, tile);
     return paintPaper(pen, size, stone);
   }
   drawRim(pen, size, scale, tile);

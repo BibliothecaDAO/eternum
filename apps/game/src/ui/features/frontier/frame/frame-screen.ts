@@ -23,7 +23,9 @@ import {
 } from "./hud-seats";
 
 import { LEAST_MARGIN } from "./safe-area";
-import { barAcross } from "./top-bar";
+import { barAcross, type QuestView } from "./top-bar";
+import { tracker } from "./tracker";
+import { TOOL_FOOT } from "./places";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
@@ -53,7 +55,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
   "tray",
   "power",
   "visit",
-  "questCard",
   "lesson",
   "notice",
   "sheet",
@@ -63,7 +64,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
 ]);
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   boss: 620,
-  questCard: 620,
   notice: RAIL,
   chat: DOCKED_CHAT.match,
   today: 352,
@@ -87,7 +87,6 @@ type DrawGroup = (space: GroupSpace) => UiNode | readonly UiNode[];
 const STOOD = {
   lesson: "lesson",
   notice: "notice",
-  questCard: "quest",
   minimap: "minimap",
   today: "underBar",
   chat: "chat",
@@ -98,6 +97,7 @@ type StoodGroup = keyof typeof STOOD;
 export type FrameGroups = Readonly<Record<Exclude<HudGroup, StoodGroup | "sheet">, DrawGroup | null>>;
 
 export interface FrameView {
+  quest?: QuestView | null;
   form: HudForm;
   safe: SafeArea;
   keyboard: number;
@@ -121,6 +121,12 @@ const drawOf = (look: HudLook, view: FrameView, group: HudGroup): DrawGroup | nu
     const stood = view.partIn(place);
     return stood && (({ width, room }) => stood.build({ width, height: room, look }));
   };
+  if (group === "lesson") {
+    const lesson = view.partIn("lesson");
+    if (!view.quest && !lesson?.tracker) return part("lesson");
+    const style = view.form === "tablet" ? { ...look, phone: false } : look;
+    return ({ width, room }) => tracker(style, width, room, lesson, view.quest ?? null, view.partIn("quest"));
+  }
   if (group === "sheet") return part("page") ?? part("sheet");
   return group in STOOD ? part(STOOD[group as StoodGroup]) : view.groups[group as keyof FrameGroups];
 };
@@ -196,7 +202,7 @@ export const frameScreen = (
 };
 
 const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
-  const opener = seatOf(view.form, view.form === "desktop" ? "switch" : "places", seats);
+  const opener = seatOf(view.form, view.form === "desktop" || view.form === "tablet" ? "switch" : "places", seats);
   return opener !== null && isAtTheTop(opener);
 };
 
@@ -207,7 +213,7 @@ const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
     return view.form === "phone" ? height : Math.round(height * TALL_SHARE);
   }
   if (group === "tray") return Math.round(height * TRAY_SHARE);
-  return ["realmCard", "questCard", "today", "menu"].includes(group) ? Math.round(height * TALL_SHARE) : height;
+  return ["realmCard", "today", "menu"].includes(group) ? Math.round(height * TALL_SHARE) : height;
 };
 
 const spaceFor = (view: FrameView, { group }: Standing, width: number, height: number): GroupSpace => ({
@@ -217,6 +223,11 @@ const spaceFor = (view: FrameView, { group }: Standing, width: number, height: n
 });
 
 const barOf = (view: FrameView, line: readonly Standing[], width: number, height: number): UiBox => {
+  if (view.form === "tablet")
+    return stack(
+      line.flatMap((each) => nodesOf(each, spaceFor(view, each, width, height))),
+      { width, justify: "center", align: "start" },
+    );
   const besideStores = new Map(
     line
       .filter(({ group }) => group !== "stock")
@@ -479,7 +490,7 @@ const desktopFrame = (
   height: number,
 ): UiBox => {
   const inner = width - EDGE * 2;
-  const top = DESKTOP_RAIL.top;
+  const top = view.groups.places && width < 1440 ? TOOL_FOOT + UNDER_BAR_GAP : DESKTOP_RAIL.top;
   const railWidth = view.partIn("page")?.size === "wide" ? DESKTOP_RAIL.wide : RAIL;
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
@@ -510,11 +521,9 @@ const desktopFrame = (
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const widthOfGroup = ({ group, seat }: Standing): number => {
-    if (group === "armies" || group === "stock") return inner;
-    if (group !== "lesson") return ON_A_COMPUTER[group] ?? railWidth;
-    if (sideOf(seat) !== "middle") return RAIL;
-    const sideRoom = Math.max(DOCKED_CHAT.match, DESKTOP_RAIL.wide);
-    return Math.min(620, inner - 2 * (sideRoom + COLUMN_GAP));
+    if (group === "armies" || group === "stock" || group === "places") return inner;
+    if (group === "lesson") return Math.min(402, inner - railWidth - COLUMN_GAP);
+    return ON_A_COMPUTER[group] ?? railWidth;
   };
   const spaceOf = (each: Standing): GroupSpace => ({
     width: widthOfGroup(each),
@@ -548,9 +557,9 @@ const desktopFrame = (
     const rows: UiNode[] = [];
     for (const line of lines) {
       const nodes = line.flatMap((each) => {
-        if (each.group !== "places" || room === undefined) return lineOf([each]);
+        if (each.group !== "lesson" || room === undefined) return lineOf([each]);
         const used = rows.reduce((sum, node) => sum + heightWithin(node, inner) + COLUMN_GAP, 0);
-        return nodesOf(each, { ...spaceOf(each), room: room - used });
+        return nodesOf(each, { ...spaceOf(each), room: Math.max(136, room - used) });
       });
       rows.push(nodes.length === 1 ? nodes[0]! : row(nodes, { gap: COLUMN_GAP, align: "center" }));
     }
@@ -576,7 +585,7 @@ const desktopFrame = (
     if (atTop && side === "middle") {
       return row([held], { width, justify: "center", offset: [0, middleFoot] });
     }
-    const shifted = at === "topLeft" && view.groups.places && top + heightWithin(held, inner) > leftLimit;
+    const shifted = at === "topLeft" && view.partIn("minimap") && top + heightWithin(held, inner) > leftLimit;
     const inset = shifted ? EDGE + lowerSize.width + COLUMN_GAP : EDGE;
     return stack([held], {
       width,
