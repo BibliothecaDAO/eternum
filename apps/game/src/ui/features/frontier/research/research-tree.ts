@@ -4,6 +4,8 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import {
+  buildingName,
+  sharedWords,
   formatExact,
   formatFigure,
   formatPercent,
@@ -34,8 +36,6 @@ export interface RealmResearchFacts {
   raisedTroop: TroopType | null;
 }
 
-export const BRANCHES = ["economy", "army", "castle"] as const;
-export type Branch = (typeof BRANCHES)[number];
 export const RESEARCH_ERAS: readonly RealmLevels[] = REALM_LEVELS.map((_, level) => level);
 export const researchEraForLevel = (level: number): RealmLevels =>
   RESEARCH_ERAS[Math.min(RESEARCH_ERAS.length - 1, Math.max(0, level))]!;
@@ -60,7 +60,7 @@ type Step = { now: string; next?: string };
 export interface TreeNode {
   key: string;
   row: number;
-  branch: Branch;
+  caption: string;
   era: RealmLevels;
   icon: IconMeaning;
   name: string;
@@ -72,7 +72,7 @@ export interface TreeNode {
   needs: Need[];
   gives: Step & { line: string; lower?: boolean };
   figure: Step;
-  shortEffect: string;
+  loreReward?: IconMeaning;
   doctrine?: { raised: TroopType | null; now: string; next: string };
   /** The nodes this one leads to (the tree's lines). */
   leadsTo: string[];
@@ -81,13 +81,12 @@ export interface TreeNode {
 type ResearchRowName = Extract<keyof typeof research, `${string}_RESEARCH`>;
 
 interface LevelledResearch {
-  branch: Branch;
+  caption: string;
   icon: IconMeaning;
   name: string;
   line: string;
   figureAt: (level: number) => string;
   effect?: (figure: string) => string;
-  short?: (figure: string) => string;
   lower?: boolean;
 }
 
@@ -97,55 +96,51 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
   const outputAt = (level: number) => formatPercent(1 + (level * board.outputStepBps) / 10_000);
   const rows = {
     FIELDS_RESEARCH: levelledNode(realm, research.FIELDS_RESEARCH, {
-      branch: "economy",
+      caption: buildingName(research.FARM, true),
       icon: "fields",
       name: tree.names.fields,
       line: tree.lines.fields,
       figureAt: outputAt,
     }),
     TOOLS_RESEARCH: levelledNode(realm, research.TOOLS_RESEARCH, {
-      branch: "economy",
+      caption: buildingName(research.WORKSHOP, true),
       icon: "tools",
       name: tree.names.tools,
       line: tree.lines.tools,
       figureAt: outputAt,
     }),
     CONSCRIPTION_RESEARCH: levelledNode(realm, research.CONSCRIPTION_RESEARCH, {
-      branch: "army",
-      icon: "troops",
+      caption: sharedWords.amount.perMinute(words.troops),
+      icon: "map-army",
       name: tree.names.conscription,
       line: tree.lines.conscription,
       figureAt: (level) => formatToTheTenth((board.troopsPerMinute * (10_000 + level * board.outputStepBps)) / 10_000),
       effect: tree.effects.troops,
-      short: tree.shortEffects.troops,
     }),
     LORE_RESEARCH: loreNodes(realm),
     OATH_SLOTS_RESEARCH: levelledNode(realm, research.OATH_SLOTS_RESEARCH, {
-      branch: "army",
+      caption: tree.caption.slots,
       icon: "strength",
       name: tree.names.oathSlots,
       line: tree.lines.oathSlots(oathSlotsAt(realm.level(research.OATH_SLOTS_RESEARCH))),
       figureAt: (level) => String(oathSlotsAt(level)),
       effect: (slots) => tree.oathSlots(Number(slots)),
-      short: tree.shortEffects.oaths,
     }),
     STAMINA_RESEARCH: levelledNode(realm, research.STAMINA_RESEARCH, {
-      branch: "army",
+      caption: tree.caption.stamina,
       icon: "stamina",
       name: tree.names.stamina,
       line: tree.lines.stamina(formatExact(nativeRuleConstants.RESEARCH_STEP_STAMINA)),
       figureAt: (level) => formatFigure(board.staminaBar + researchStamina(level)),
       effect: tree.effects.stamina,
-      short: tree.shortEffects.stamina,
     }),
     RATIONS_RESEARCH: levelledNode(realm, research.RATIONS_RESEARCH, {
-      branch: "army",
+      caption: tree.caption.rations,
       icon: "wheat",
       name: tree.names.rations,
       line: tree.lines.rations(formatFigure(board.rationStep)),
       figureAt: (level) => formatFigure(Math.max(0, board.wheatPerTroop - level * board.rationStep)),
       effect: tree.effects.rations,
-      short: tree.shortEffects.rations,
       lower: true,
     }),
     DOCTRINE_RESEARCH: doctrineNode(realm),
@@ -161,11 +156,10 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
   const effect = shown.effect ?? String;
   const now = shown.figureAt(level);
   const next = nextLevel === undefined ? undefined : shown.figureAt(nextLevel);
-  const short = shown.short ?? String;
   return {
     key: `row-${row}`,
     row,
-    branch: shown.branch,
+    caption: shown.caption,
     era: researchEraForLevel(rule.opensAt(1)),
     icon: shown.icon,
     name: shown.name,
@@ -179,13 +173,9 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
       lower: shown.lower,
     },
     figure: { now, next },
-    shortEffect: short(reachedFigure(now, next)),
     leadsTo: [],
   };
 }
-
-const reachedFigure = (now: string, next: string | undefined): string =>
-  next === undefined ? now : words.researchTree.reaches(next);
 
 const bonusAt = (stepBps: number, level: number): string =>
   formatPercent((level * stepBps) / 10_000, { signed: level > 0 });
@@ -195,8 +185,8 @@ function doctrineNode(realm: RealmResearchFacts): TreeNode {
   const { raisedTroop } = realm;
   const at = (level: number) => bonusAt(realm.board.doctrineStepBps, level);
   const node = levelledNode(realm, research.DOCTRINE_RESEARCH, {
-    branch: "army",
-    icon: "troops",
+    caption: doctrine.kind,
+    icon: "map-army",
     name: names.doctrine,
     line: lines.doctrine(at(1)),
     figureAt: at,
@@ -207,14 +197,13 @@ function doctrineNode(realm: RealmResearchFacts): TreeNode {
     ...node,
     doctrine: choice,
     gives: { line: node.gives.line, now: raises ?? doctrine.none },
-    shortEffect: raises ?? words.researchTree.reaches(choice.next),
   };
 }
 
 const ALL_TROOPS_BPS = 10_000;
 
 function homecomingNode(realm: RealmResearchFacts): TreeNode {
-  const { names, lines, effects, shortEffects } = words.researchTree;
+  const { names, lines, effects } = words.researchTree;
   const step = realm.board.homecomingStepBps;
   const homeAt = (level: number) => Math.min(ALL_TROOPS_BPS, level * step) / ALL_TROOPS_BPS;
   const whenAllComeHome = Math.ceil(ALL_TROOPS_BPS / step);
@@ -223,8 +212,8 @@ function homecomingNode(realm: RealmResearchFacts): TreeNode {
     rule: (row: number) => ({ ...realm.rule(row), lastLevel: whenAllComeHome }),
   };
   const node = levelledNode(untilAllComeHome, research.HOMECOMING_RESEARCH, {
-    branch: "army",
-    icon: "troops",
+    caption: words.researchTree.caption.homecoming,
+    icon: "map-army",
     name: names.homecoming,
     line: lines.homecoming(bonusAt(step, 1), formatPercent(1)),
     figureAt: (level) => formatPercent(homeAt(level)),
@@ -237,7 +226,6 @@ function homecomingNode(realm: RealmResearchFacts): TreeNode {
       now: next === undefined ? effects.homecoming(now) : now,
       next: next && effects.homecoming(next),
     },
-    shortEffect: shortEffects.homecoming(reachedFigure(now, next)),
   };
 }
 
@@ -261,7 +249,7 @@ export const doctrineMoveLine = (
 
 function loreNodes(realm: RealmResearchFacts): TreeNode[] {
   const wellPercent = formatExact(nativeRuleConstants.WELL_REFILL_PERCENT);
-  const { loreEffects, shortEffects, loreDescriptions } = words.researchTree;
+  const { loreEffects, caption, loreDescriptions } = words.researchTree;
   const ladder = [
     {
       key: "well",
@@ -270,7 +258,8 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
       level: research.LORE_WELLS,
       line: loreDescriptions.well(wellPercent),
       now: loreEffects.well(wellPercent),
-      shortEffect: shortEffects.well(wellPercent),
+      action: caption.well(wellPercent),
+      loreReward: "stamina",
     },
     {
       key: "shrine",
@@ -279,7 +268,8 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
       level: research.LORE_SHRINES,
       line: loreDescriptions.shrine,
       now: loreEffects.shrine,
-      shortEffect: shortEffects.shrine,
+      action: words.oathPick.title,
+      loreReward: "strength",
     },
     {
       key: "spire",
@@ -288,7 +278,8 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
       level: research.LORE_SPIRES,
       line: loreDescriptions.spire,
       now: loreEffects.spire,
-      shortEffect: shortEffects.spire,
+      action: caption.spire,
+      loreReward: "spire",
     },
   ] as const;
   const row = research.LORE_RESEARCH;
@@ -311,7 +302,7 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
     return {
       key: step.key,
       row,
-      branch: "castle",
+      caption: step.action,
       era: researchEraForLevel(rule.opensAt(step.level)),
       icon: step.icon,
       name: words.researchTree.lore(step.site),
@@ -319,8 +310,8 @@ function loreNodes(realm: RealmResearchFacts): TreeNode[] {
       lastLevel: 1,
       ...nextPurchase(realm, rule, done ? undefined : step.level, before),
       gives: { line: step.line, now: step.now },
-      figure: { now: step.now },
-      shortEffect: step.shortEffect,
+      figure: { now: caption.atSite(step.site) },
+      loreReward: step.loreReward,
       leadsTo: following ? [following.key] : [],
     };
   });

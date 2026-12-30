@@ -94,12 +94,10 @@ it("brings the building picked into sight on a phone, between its heading and it
   choose("tile-0", 460, { plots: { used: 4, total: 9 } });
   await vi.waitFor(() => expectInSight(0));
   expect(heightsOf(words.plotsUsed(4, 9))).toHaveLength(1);
-  const family = () => heightsOf(words.buildGroups.economy.toLowerCase());
-  const top = family();
-  expect(top).toHaveLength(1);
+  expect(heightsOf("mill 1")).toEqual(heightsOf("mill 0"));
+  expect(heightsOf("mill 2")).toEqual(heightsOf("mill 0"));
   choose("tile-7", 460);
   expectInSight(7);
-  expect(family()).toEqual(top);
   choose("tile-0", 460);
   expectInSight(0);
   close();
@@ -107,12 +105,12 @@ it("brings the building picked into sight on a phone, between its heading and it
 
 it("keeps the list still between two buildings side by side on a page too short for a whole card", async () => {
   const close = open();
-  choose("tile-8", 290);
+  choose("tile-2", 290);
   await vi.waitFor(() => expect(heightsOf("adds 0")).toHaveLength(1));
   const stood = heightsOf("adds 0");
   choose("tile-0", 290);
   expect(heightsOf("adds 0")).toEqual(stood);
-  choose("tile-8", 290);
+  choose("tile-2", 290);
   expect(heightsOf("adds 0")).toEqual(stood);
   close();
 });

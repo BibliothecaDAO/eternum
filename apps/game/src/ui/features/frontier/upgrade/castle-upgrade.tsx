@@ -69,7 +69,7 @@ export const CastleUpgrade = ({
       clearing={ordersAllowed && count ? { count, open: () => open(true) } : undefined}
       now={castleSide(setup.store, realm, levelUp.currentLevel)}
       laborRate={formatRate(castleLabor(setup.store, realm))}
-      lore={ordersAllowed && tree ? tree.nodes.filter(({ branch }) => branch === "castle") : []}
+      lore={ordersAllowed && tree ? tree.nodes.filter((node) => node.loreReward !== undefined) : []}
       onLore={onResearchPage}
       upgrade={ordersAllowed && levelUp.mode !== "max" ? upgradeOrder(setup.store, realm, levelUp, tick) : undefined}
       onClose={onClose}

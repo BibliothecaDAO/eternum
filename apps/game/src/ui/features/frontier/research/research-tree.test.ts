@@ -162,8 +162,14 @@ it("assigns every node its castle's era and derives prerequisite link states fro
   expect(links({ ...MID_REALM, castleLevel: RealmLevels.Kingdom })).toEqual(["done", "ready"]);
 });
 
-it("gives every research node a short effect that fits phone cards without truncation", () => {
-  for (const realm of [EARLY_REALM, MID_REALM, COMPLETE_ROWS_REALM])
-    for (const item of readResearchTree(realm))
-      expect(item.shortEffect.length, `${item.key}: ${item.shortEffect}`).toBeLessThanOrEqual(15);
+it("keeps the site on a lore card and names the action it unlocks", () => {
+  const lore = readResearchTree(EARLY_REALM).filter((node) => node.loreReward);
+  expect(lore.map((node) => [node.figure.now, node.caption])).toEqual([
+    [
+      words.researchTree.caption.atSite(words.well),
+      words.researchTree.caption.well(String(nativeRuleConstants.WELL_REFILL_PERCENT)),
+    ],
+    [words.researchTree.caption.atSite(words.shrine), words.oathPick.title],
+    [words.researchTree.caption.atSite(words.spireWord), words.researchTree.caption.spire],
+  ]);
 });
