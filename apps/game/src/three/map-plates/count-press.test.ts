@@ -195,6 +195,21 @@ describe.each([
   });
 });
 
+it("keeps a full strength count and stamina between a camp and an army in landscape", () => {
+  const width = 844;
+  const height = 390;
+  const { layer } = layerOnAPage(width, height);
+  stand(crowded, layer.createScope("army"));
+  const [middle] = nonEmpty(crowded);
+  const number = mapLabelDrawing("frontier").faceOf(middle.plate, "number", false);
+  const camera = cameraAt(minDistance, width, height);
+  layer.update(camera, width, height);
+  const [count] = nonEmpty(layer.platesOnScreen());
+  expect(count).toMatchObject(sizeWithin(number, Infinity));
+  layer.dispose();
+  vi.unstubAllGlobals();
+});
+
 it("keeps the rear count full at centre and readable on its own tile throughout a pan", () => {
   const width = 1440;
   const height = 900;
@@ -215,7 +230,7 @@ it("keeps the rear count full at centre and readable on its own tile throughout 
     camera.updateMatrixWorld();
     layer.update(camera, width, height);
     const [label] = nonEmpty(layer.platesOnScreen());
-    expect(label.height).toBeGreaterThanOrEqual(full.height / 2);
+    expect(label.height).toBeGreaterThanOrEqual(full.height * 0.6);
     for (const edge of [label.x + ROUNDED_CORNER, label.x + label.width - ROUNDED_CORNER]) {
       for (const y of [label.y + ROUNDED_CORNER, label.y + label.height / 2, label.y + label.height - ROUNDED_CORNER]) {
         expect(tileAt(edge, y)).toBe(`${rear.hex.col},${rear.hex.row}`);

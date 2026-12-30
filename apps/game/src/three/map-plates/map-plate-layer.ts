@@ -101,6 +101,7 @@ const NEXT_ROW = 1.5;
 const TILE_SIDE_END = 0.5;
 const ROOM_IN_TILE = 2;
 const MIN_COUNT_HEIGHT = 8;
+const MIN_TAG_SCALE = 0.6;
 const ROOM_TO_COME_BACK = 4;
 const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
 const LEAST_TOP_WITH_A_FACE = 1;
@@ -491,6 +492,7 @@ export class MapPlateLayer {
   ): CountView {
     const count = this.faceOf(entry, view);
     const room = this.placeInItsTile(entry, count.face, width, height);
+    if (view !== "number" && room.fit < MIN_TAG_SCALE) return this.fitArmyCount(entry, "number", width, height);
     const fit = Math.max(room.fit, MIN_COUNT_HEIGHT / count.face.height);
     count.size = { width: count.face.width * fit, height: count.face.height * fit };
     return view;
