@@ -13,7 +13,7 @@ function DelegateList({ searchQuery, sortMethod }: { sortMethod: "desc" | "rando
     }),
   );
   return (
-    <div className="grid grid-cols-1 gap-6 p-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 p-4 lg:grid-cols-2 xl:grid-cols-3">
       {delegatesQuery.data.items.map((delegate) => (
         <DelegateCard key={delegate.id} delegate={delegate} />
       ))}

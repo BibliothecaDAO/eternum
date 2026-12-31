@@ -18,6 +18,7 @@ import { useStarkDisplayName } from "@/hooks/use-stark-name";
 import { getProposalQueryOptions } from "@/lib/snapshot/getProposals";
 import { getUserVotesQueryOptions } from "@/lib/snapshot/getUserVotes";
 import { isMatchingProposalVote } from "@/lib/snapshot/proposal-id";
+import { TokenText } from "@/site/components/ui/token-text";
 import { formatAddress, shortenAddress, SUPPORTED_L2_CHAIN_ID } from "@/utils/utils";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -47,6 +48,11 @@ export const Route = createFileRoute("/proposal/$id")({
     return context.queryClient.ensureQueryData(getProposalQueryOptions({ id }));
   },
 });
+
+/** Lets a long name such as RealmsDAO/RoyaltyDAO wrap at its slash instead of inside a word. */
+function breakableAfterSlashes(title: string | undefined) {
+  return title?.replaceAll("/", "/\u200B");
+}
 
 function RouteComponent() {
   const { id } = Route.useParams();
@@ -130,8 +136,10 @@ function RouteComponent() {
             <CardHeader>
               <div className="flex flex-col gap-2">
                 <p className="realm-eyebrow">Governance</p>
-                <div className="flex items-center justify-between gap-3">
-                  <h1 className="realm-page-title text-3xl sm:text-4xl">{title}</h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="realm-page-title min-w-0 text-2xl sm:text-3xl">
+                    <TokenText>{breakableAfterSlashes(title)}</TokenText>
+                  </h1>
                   {proposalStatus && (
                     <Badge variant={"outline"} className={"text-base " + proposalStatus.className}>
                       <proposalStatus.icon className="mr-1.5 w-5" />

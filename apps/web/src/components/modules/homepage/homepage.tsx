@@ -110,7 +110,7 @@ export function Homepage({ address }: { address: `0x${string}` }) {
     <>
       <div className="space-y-6">
         {/* Assets Section */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Realms Card */}
           <Card>
             <CardHeader className="pb-4">

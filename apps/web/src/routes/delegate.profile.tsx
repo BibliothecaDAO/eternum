@@ -65,7 +65,9 @@ function RouteComponent() {
       <SidebarInset>
         <div className="container mx-auto space-y-4 px-4 py-6 sm:px-6 sm:py-8">
           <p className="realm-eyebrow">Governance</p>
-          <h1 className="realm-page-title text-3xl sm:text-4xl">Your Profile {shortenAddress(session?.user.id)}</h1>
+          <h1 className="realm-page-title text-3xl sm:text-4xl">
+            Your Profile <span className="normal-case">{shortenAddress(session?.user.id)}</span>
+          </h1>
           {!isLoading && (
             <Card>
               <CardContent className="p-6">

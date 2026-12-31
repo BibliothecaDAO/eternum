@@ -430,7 +430,7 @@
   }
 
   .realm-sigil {
-    @apply inline-flex items-center text-[10px] uppercase tracking-[0.12em];
+    @apply inline-flex items-center text-xs uppercase tracking-[0.1em];
     font-family: var(--font-ui);
     font-weight: 600;
     border: 1px solid color-mix(in oklab, var(--realm-border-etched) 68%, transparent);
@@ -586,7 +586,7 @@
 
   .realm-rail-label {
     font-family: var(--font-ui);
-    font-size: 0.62rem;
+    font-size: 0.875rem;
     letter-spacing: 0.13em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1174,7 +1174,7 @@
 
   .realm-games-detail-dashboard-copy span:last-child {
     color: var(--foreground);
-    font-size: clamp(0.86rem, 1.35vw, 1.05rem);
+    font-size: clamp(1rem, 1.35vw, 1.05rem);
   }
 
   .realm-games-detail-dashboard:focus-visible {

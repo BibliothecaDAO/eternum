@@ -248,7 +248,7 @@ function RouteComponent() {
         </div>
 
         <div className="grid gap-6 lg:gap-8 xl:grid-cols-5">
-          <div className="space-y-6 xl:col-span-3">
+          <div className="min-w-0 space-y-6 xl:col-span-3">
             <Card>
               <CardContent className="p-6">
                 <Suspense fallback={<div className="h-[360px] w-full animate-pulse rounded-md border" />}>
@@ -274,7 +274,7 @@ function RouteComponent() {
                 <TabsTrigger value="trends">Trends</TabsTrigger>
               </TabsList>
               <TabsContent value="overview">
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <VelordsSourceBreakdown
                     data={rewardsSeriesQuery.data?.sources ?? []}
                     isLoading={rewardsSeriesQuery.isLoading}
@@ -310,7 +310,7 @@ function RouteComponent() {
             </Tabs>
           </div>
 
-          <div className="space-y-6 xl:col-span-2">
+          <div className="min-w-0 space-y-6 xl:col-span-2">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle>Your Position</CardTitle>

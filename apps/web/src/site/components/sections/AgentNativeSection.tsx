@@ -466,12 +466,12 @@ export function AgentNativeSection() {
                 transition={{ delay: 0.38 + index * 0.1, duration: 0.5 }}
               >
                 <div className="mb-5 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
                     <game.icon className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-semibold">{game.title}</h3>
-                    <p className="realm-sigil">{game.label}</p>
+                    <h3 className="text-xl">{game.title}</h3>
+                    <p className="realm-sigil whitespace-normal">{game.label}</p>
                   </div>
                 </div>
 

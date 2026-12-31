@@ -89,7 +89,7 @@ function EconomicsSectionContent() {
         </motion.div>
 
         <motion.div
-          className="grid grid-cols-3 overflow-hidden rounded-lg border border-primary/20 bg-black/30 backdrop-blur-sm"
+          className="grid grid-cols-1 overflow-hidden sm:grid-cols-3 rounded-lg border border-primary/20 bg-black/30 backdrop-blur-sm"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.6 }}
@@ -97,7 +97,7 @@ function EconomicsSectionContent() {
           {heroMetrics.map((metric, index) => (
             <div
               key={metric.label}
-              className={`p-4 text-center sm:p-6 md:p-8 ${index > 0 ? "border-l border-primary/10" : ""}`}
+              className={`p-4 text-center sm:p-6 md:p-8 ${index > 0 ? "border-t border-primary/10 sm:border-l sm:border-t-0" : ""}`}
             >
               <p className="realm-sigil mb-2">{metric.label}</p>
               <p
@@ -171,7 +171,7 @@ function EconomicsSectionContent() {
             </p>
             <p className="mt-1 text-sm text-foreground/60">Lock LORDS as veLORDS and earn weekly staking rewards.</p>
           </div>
-          <div className="flex shrink-0 gap-3">
+          <div className="flex shrink-0 flex-wrap gap-3">
             <Button size="lg" variant="war" asChild>
               <a href="https://account.realms.world/velords" target="_blank" rel="noopener noreferrer">
                 Stake LORDS

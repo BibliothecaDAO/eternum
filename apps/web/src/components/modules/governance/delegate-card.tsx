@@ -49,14 +49,16 @@ export function DelegateCard({
   return (
     <Card key={delegate.id} className="">
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
             <Avatar className="h-12 w-12">
               <AvatarImage alt={name} src={`https://cdn.stamp.fyi/avatar/${delegate.user}?s=64`} />
             </Avatar>
-            <h2 className="text-xl">{name}</h2>
+            <h2 className="min-w-0 text-xl normal-case">{name}</h2>
           </div>
-          {isCurrentDelegate ? <Badge>Current Delegate</Badge> : null}
+          {isCurrentDelegate ? (
+            <Badge className="shrink-0 font-sans tracking-normal normal-case">Current Delegate</Badge>
+          ) : null}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">

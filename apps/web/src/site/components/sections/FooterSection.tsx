@@ -105,7 +105,7 @@ export function FooterSection() {
                 viewport={{ once: true }}
               >
                 <h4
-                  className="text-[11px] uppercase tracking-[0.2em] text-[var(--realm-accent-brass)]/70 mb-4"
+                  className="text-xs uppercase tracking-[0.2em] text-[var(--realm-accent-brass)]/80 mb-4"
                   style={{ fontFamily: "var(--font-ui)" }}
                 >
                   {section.title}
@@ -137,7 +137,7 @@ export function FooterSection() {
         <div className="py-5 border-t border-[var(--realm-border-etched)]/40">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div
-              className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground/60"
+              className="flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-muted-foreground/80"
               style={{ fontFamily: "var(--font-ui)" }}
             >
               <span>&copy; {new Date().getFullYear()} BibliothecaDAO</span>
