@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { APP_ADDRESS, DOCS_ADDRESS, STAGING_ORIGIN } from "../../game/src/config/app-address";
+import { APP_ADDRESS, DOCS_ADDRESS, isRealmsSite, STAGING_ORIGIN } from "../../game/src/config/app-address";
 import { allowsPermission, communityLinks, entryUrl, isReturn, navigation, userAgent } from "./policy";
 
 test("the selected host always starts at the desktop root", () => {
@@ -36,15 +36,23 @@ test("loopback needs explicit opt-in and exact host, scheme and port", () => {
 
 test("only the chosen game origin stays inside", () => {
   assert.equal(navigation(APP_ADDRESS + "/map#1", APP_ADDRESS), "game");
-  assert.equal(navigation(STAGING_ORIGIN, APP_ADDRESS), "deny");
-  assert.equal(navigation(APP_ADDRESS, STAGING_ORIGIN), "deny");
+  assert.equal(navigation(STAGING_ORIGIN, APP_ADDRESS), "browser");
+  assert.equal(navigation(APP_ADDRESS, STAGING_ORIGIN), "browser");
 });
 
 test("approved provider and browser links leave the game", () => {
   for (const host of ["accounts.google.com", "appleid.apple.com", "discord.com", "twitter.com", "x.com"]) {
     assert.equal(navigation("https://" + host + "/oauth2/authorize?state=abc", APP_ADDRESS), "browser");
   }
-  assert.equal(navigation(DOCS_ADDRESS, APP_ADDRESS), "browser");
+  for (const address of [
+    DOCS_ADDRESS,
+    "https://account.realms.world/",
+    "https://status.realms.world/",
+    "https://realms.market/",
+  ]) {
+    assert.equal(isRealmsSite(new URL(address)), true);
+    assert.equal(navigation(address, APP_ADDRESS), "browser");
+  }
   for (const link of communityLinks) assert.equal(navigation(link, APP_ADDRESS), "browser");
 });
 
@@ -61,6 +69,8 @@ test("unknown hosts, credentials, other ports, nested origins and non-web scheme
     "https://user@discord.com",
     "https://example.org",
     "https://github.com/example",
+    "https://status.realms.world.evil.example",
+    "https://status.realms.world:9000",
     "realms://return",
     "//x.com",
     "",
@@ -104,8 +114,6 @@ test("every HTTPS link in the shipped game has a desktop destination", () => {
     if (!/\.tsx?$/.test(file) || /(^|[/\\])(lab|testing)[/\\]|\.test[.-]/.test(file)) continue;
     const source = readFileSync(root + file, "utf8");
     for (const [, href] of source.matchAll(/["'](https:\/\/[^"'\s]+)["']/g)) destinations.add(href);
-    const migration = source.match(/CONTROLLER_MIGRATION_HOST = "([^"]+)"/);
-    if (migration) destinations.add("https://" + migration[1]);
   }
   assert.ok(destinations.has(DOCS_ADDRESS));
   const nonLinks = new Set([APP_ADDRESS, STAGING_ORIGIN, "https://js.stripe.com/v3/", "https://realms.invalid"]);

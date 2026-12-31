@@ -1,4 +1,4 @@
-import { APP_ADDRESS, DOCS_ADDRESS, SOCIAL_SHARE_LINK, STAGING_ORIGIN } from "../../game/src/config/app-address";
+import { APP_ADDRESS, isRealmsSite, SOCIAL_SHARE_LINK, STAGING_ORIGIN } from "../../game/src/config/app-address";
 import { channel } from "./bridge";
 
 export function entryUrl(args: string[], override?: string): URL {
@@ -12,10 +12,7 @@ export function entryUrl(args: string[], override?: string): URL {
   return url;
 }
 
-const {
-  COMMUNITY,
-  MARKET,
-}: { COMMUNITY: { href: string }[]; MARKET: string } = require("../../game/src/shell/community");
+const { COMMUNITY }: { COMMUNITY: { href: string }[] } = require("../../game/src/shell/community");
 export const communityLinks = COMMUNITY.map(({ href }) => href);
 
 const browserOrigins = new Set([
@@ -24,10 +21,6 @@ const browserOrigins = new Set([
   "https://discord.com",
   "https://twitter.com",
   "https://x.com",
-  new URL(MARKET).origin,
-  DOCS_ADDRESS,
-  "https://realms.world",
-  "https://controller.realms.party",
   "https://bramble.fi",
   "https://app.avnu.fi",
   "https://voyager.online",
@@ -38,8 +31,8 @@ export function navigation(target: unknown, origin: string) {
   const url = URL.parse(target);
   if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) return "deny";
   if (url.origin === origin) return "game";
-  if (url.protocol !== "https:") return "deny";
-  if (browserOrigins.has(url.origin) || url.href === SOCIAL_SHARE_LINK) return "browser";
+  if (url.protocol !== "https:" || url.port) return "deny";
+  if (isRealmsSite(url) || browserOrigins.has(url.origin) || url.href === SOCIAL_SHARE_LINK) return "browser";
   return communityLinks.some((link) => url.href === link || url.href.startsWith(link + "/")) ? "browser" : "deny";
 }
 
