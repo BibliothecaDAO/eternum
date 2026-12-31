@@ -3,6 +3,7 @@ import { ProposalResults } from "@/components/modules/governance/proposal-result
 import { ProposalUserVoteBadge } from "@/components/modules/governance/proposal-user-vote-badge";
 import { ProposalVoteAction } from "@/components/modules/governance/proposal-vote-action";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import {
@@ -24,7 +25,7 @@ import { formatAddress, shortenAddress, SUPPORTED_L2_CHAIN_ID } from "@/utils/ut
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
-import { CheckCircle2, MinusCircle, XCircle } from "lucide-react";
+import { ArrowDown, CheckCircle2, MinusCircle, XCircle } from "lucide-react";
 import { num } from "starknet";
 
 import { SnapshotSpaceAddresses } from "@realms-world/chain";
@@ -128,6 +129,7 @@ function RouteComponent() {
     }
   };
   const proposalStatus = getProposalStatus();
+  const panelName = isActive ? "Vote and results" : "Results";
 
   return (
     <SidebarProvider
@@ -160,6 +162,12 @@ function RouteComponent() {
                   )}
                   {createdTime && <span>{formatDistanceToNow(createdTime)} ago</span>}
                 </div>
+                <Button asChild variant="outline" className="self-start lg:hidden">
+                  <a href="#vote-and-results">
+                    {panelName}
+                    <ArrowDown aria-hidden="true" />
+                  </a>
+                </Button>
               </div>
             </CardHeader>
             <CardContent>{body && <MarkdownRenderer content={body} className="text-card-foreground" />}</CardContent>
@@ -167,9 +175,16 @@ function RouteComponent() {
         </div>
       </SidebarInset>
       <Sidebar side="right" variant="inset" className="top-(--header-height) h-[calc(100svh-var(--header-height))]!">
-        <SidebarContent>
+        <SidebarContent
+          id="vote-and-results"
+          role="region"
+          aria-label={panelName}
+          tabIndex={-1}
+          className="focus:outline-hidden"
+        >
           {votingPower && (
-            <Badge variant={"outline"} className="mx-auto flex max-w-30 justify-center rounded text-center text-lg">
+            <Badge variant={"outline"} className="mx-auto flex flex-col rounded text-center text-lg">
+              <span className="text-muted-foreground text-sm font-normal">Your voting power</span>
               {Number(votingPower).toString()} Realms
             </Badge>
           )}

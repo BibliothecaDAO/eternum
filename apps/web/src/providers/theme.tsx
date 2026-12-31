@@ -1,11 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react";
-
-type Theme = "dark" | "light" | "system";
+import type { Theme } from "@/lib/theme";
+import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { drawnTheme, THEME_STORAGE_KEY } from "@/lib/theme";
 
 interface ThemeProviderProps {
   children: React.ReactNode;
-  defaultTheme?: Theme;
-  storageKey?: string;
+  /** The route of the page on screen. */
+  routeId: string;
 }
 
 interface ThemeProviderState {
@@ -20,51 +20,34 @@ const initialState: ThemeProviderState = {
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
-export function ThemeProvider({
-  children,
-  defaultTheme = "system",
-  storageKey = "vite-ui-theme",
-  ...props
-}: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => defaultTheme);
-  // Only update theme from localStorage on the client.
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem(storageKey);
-      if (savedTheme) {
-        setTheme(savedTheme as Theme);
-      }
+export function ThemeProvider({ children, routeId }: ThemeProviderProps) {
+  const [theme, setTheme] = useState<Theme>("dark");
+  // Both effects run before the paint: a page is never drawn in the default theme or in that of the page before it.
+  // The server has no saved choice, so it is read here.
+  useLayoutEffect(() => {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme) {
+      setTheme(savedTheme as Theme);
     }
-  }, [storageKey]);
+  }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = window.document.documentElement;
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
     root.classList.remove("light", "dark");
-
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-
-      root.classList.add(systemTheme);
-      return;
-    }
-
-    root.classList.add(theme);
-  }, [theme]);
+    root.classList.add(drawnTheme(routeId, theme, prefersDark));
+  }, [routeId, theme]);
 
   const value = {
     theme,
     setTheme: (theme: Theme) => {
-      localStorage.setItem(storageKey, theme);
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
       setTheme(theme);
     },
   };
 
-  return (
-    <ThemeProviderContext.Provider {...props} value={value}>
-      {children}
-    </ThemeProviderContext.Provider>
-  );
+  return <ThemeProviderContext.Provider value={value}>{children}</ThemeProviderContext.Provider>;
 }
 
 export const useTheme = () => {

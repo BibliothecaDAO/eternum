@@ -14,8 +14,55 @@ interface MarkdownRendererProps {
 }
 
 interface TreeNode {
+  tagName?: string;
+  value?: string;
   properties?: Record<string, unknown>;
   children?: TreeNode[];
+}
+
+const everyNode = (node: TreeNode): TreeNode[] => [node, ...(node.children ?? []).flatMap(everyNode)];
+
+const LONGEST_ADDRESS = 60;
+
+/** An address short enough to be read out: its host and path. */
+function spokenAddress(href: string) {
+  if (href === "" || href.startsWith("#")) return "this page";
+
+  let address = href.replace(/[?#].*/s, "");
+  if (address === "/") return "the home page";
+  try {
+    const url = new URL(href);
+    address = url.host + url.pathname;
+  } catch {
+    // An address on this site has no host to name.
+  }
+
+  // An address that is only a query has no path to name.
+  const spoken = address.replace(/\/$/, "") || href;
+  return spoken.length > LONGEST_ADDRESS ? `${spoken.slice(0, LONGEST_ADDRESS)}…` : spoken;
+}
+
+const isBlank = (text: unknown) => typeof text !== "string" || text.trim() === "";
+
+/**
+ * A link that holds only pictures without a description is named by where it leads.
+ * It reads the sanitized tree, so it sees only what the page will show.
+ */
+function nameBareLinks(tree: TreeNode) {
+  for (const link of everyNode(tree)) {
+    const { href, ariaLabel } = link.properties ?? {};
+    if (link.tagName !== "a" || !link.properties || typeof href !== "string" || !isBlank(ariaLabel)) continue;
+
+    const inside = everyNode(link);
+    // A picture that lost its address is not drawn, so its description is not there to read.
+    if (inside.some(({ value, properties }) => !isBlank(value) || (properties?.src && !isBlank(properties.alt))))
+      continue;
+
+    link.properties.ariaLabel = `Leads to ${spokenAddress(href)}`;
+    for (const { tagName, properties } of inside) {
+      if (tagName === "img" && properties) properties.alt = "";
+    }
+  }
 }
 
 /** The sanitizer drops an address it does not know, so an ipfs:// link or image is given its gateway's first. */
@@ -34,7 +81,7 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
     <div className={cn("wrap-break-word", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, () => withGatewayAddresses, rehypeSanitize]}
+        rehypePlugins={[rehypeRaw, () => withGatewayAddresses, rehypeSanitize, () => nameBareLinks]}
         components={{
           h1: ({ node: _node, ...props }) => <h1 className="realm-prose-h1" {...props} />,
           h2: ({ node: _node, ...props }) => <h2 className="realm-prose-h2 first:mt-0" {...props} />,
@@ -45,7 +92,10 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
             <div role="paragraph" className="mb-4 leading-7 [&:not(:first-child)]:mt-6" {...props} />
           ),
           a: ({ node: _node, ...props }) => (
-            <a className="text-primary hover:text-primary/80 font-medium underline underline-offset-4" {...props} />
+            <a
+              className="text-primary hover:text-primary/80 [&_img]:border-primary font-medium underline underline-offset-4 [&_img]:border-2"
+              {...props}
+            />
           ),
           blockquote: ({ node: _node, ...props }) => (
             <blockquote className="border-muted mt-6 border-l-2 pl-6 italic" {...props} />
@@ -81,7 +131,12 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
             return <Media src={src} className="mx-auto rounded-md border" alt={alt ?? "Markdown image"} {...props} />;
           },
           pre: ({ node: _node, ...props }) => (
-            <pre className="mt-6 mb-4 overflow-x-auto rounded-lg border bg-black p-4" {...props} />
+            <pre
+              // Wide code scrolls in its box, which the keyboard has to reach first.
+              tabIndex={0}
+              className="focus-visible:ring-ring mt-6 mb-4 overflow-x-auto rounded-lg border bg-black p-4 focus-visible:ring-2 focus-visible:outline-hidden"
+              {...props}
+            />
           ),
           code: ({ node: _node, className: _className, ...props }) => (
             <code

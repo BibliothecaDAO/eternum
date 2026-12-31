@@ -76,7 +76,7 @@ export const ClaimRewards = () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              BIP-80 and the Lords have now been directed to game rewards for Eterenum seasons
+              BIP-80 and the Lords have now been directed to game rewards for Eternum seasons
             </a>
           </CardContent>
         </Card>

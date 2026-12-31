@@ -234,7 +234,7 @@ export function VeLordsRewardsChart({
               }}
             />
             <ChartTooltip content={<ChartTooltipContent className="max-sm:max-w-52 [&_.font-mono]:pl-2" />} />
-            <ChartLegend content={<ChartLegendContent className="flex-wrap gap-y-1" />} />
+            <ChartLegend itemSorter={null} content={<ChartLegendContent className="flex-wrap gap-y-1" />} />
 
             {/* Stacked bars for each source */}
             {allSenders.map((sender, index) => (
