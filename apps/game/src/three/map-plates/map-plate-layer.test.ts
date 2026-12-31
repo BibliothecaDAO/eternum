@@ -1,3 +1,4 @@
+import { formatPercent } from "@bibliothecadao/types";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -131,7 +132,9 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       await chooseLanguage("de");
       frame();
       expect(label("army:2").textContent).toContain("1.321");
-      expect(faceIn(label("army:2")).getAttribute("aria-label")).toContain(words.staminaWithReading("50%"));
+      expect(faceIn(label("army:2")).getAttribute("aria-label")).toContain(
+        words.staminaWithReading(formatPercent(0.5)),
+      );
     } finally {
       await chooseLanguage("en");
       localStorage.removeItem("eternum-language");
