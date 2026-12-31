@@ -153,7 +153,7 @@ const researchFoot = (node: TreeNode, look: HudLook): UiBox => {
   const effect = node.loreReward
     ? row(
         [
-          image(iconUrl(node.loreReward), 14),
+          image(compactIconUrl(node.loreReward), 14),
           text(node.caption, type.labelStrong, tone.good, { ...centered, lines: 2 }),
         ],
         line,

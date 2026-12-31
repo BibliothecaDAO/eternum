@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
@@ -149,7 +149,7 @@ const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): 
   return kitOf(look).panel({
     face: "bare",
     body: [
-      row([image(iconUrl(node.icon), LORE_ART), mark && image(iconUrl(mark), LORE_MARK)], {
+      row([image(compactIconUrl(node.icon), LORE_ART), mark && image(iconUrl(mark), LORE_MARK)], {
         align: "center",
         gap: 4,
       }),

@@ -14,6 +14,8 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
+import { picturesOf } from "@/testing/game-interface";
+import { compactIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
@@ -93,7 +95,11 @@ const pricesIn = (within: Element) =>
   [...within.querySelectorAll('[role="img"][aria-label]')].map((price) => price.getAttribute("aria-label")!);
 
 it.each(["phone", "tablet", "desktop"] as const)("draws every row once with its state on a %s", (form) => {
-  const { nodes } = show(MID_REALM, {}, form);
+  const view = show(MID_REALM, {}, form);
+  const { nodes } = view;
+  const pictures = picturesOf(researchScreen(view, SPACES[form]));
+  expect(pictures).toContain(compactIconUrl("spire"));
+  expect(pictures).not.toContain(iconUrl("spire"));
   expect(Object.fromEntries(all("[data-node]").map(({ dataset }) => [dataset.node, dataset.state]))).toEqual(
     Object.fromEntries(nodes!.map(({ key, state }) => [key, state])),
   );
@@ -198,7 +204,11 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at level %s", 
 });
 
 it.each(["phone", "desktop"] as const)("shows current and next values without truncation on a %s", (form) => {
-  const { nodes } = show(MID_REALM, {}, form);
+  const view = show(MID_REALM, {}, form);
+  const { nodes } = view;
+  const pictures = picturesOf(researchScreen(view, SPACES[form]));
+  expect(pictures).toContain(compactIconUrl("spire"));
+  expect(pictures).not.toContain(iconUrl("spire"));
   for (const node of nonEmpty(nodes!)) {
     const tile = card(node.key);
     const { now, next } = node.figure;
