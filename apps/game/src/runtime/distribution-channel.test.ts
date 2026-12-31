@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { decodeFirstTouch } from "@realms-world/identity";
-import { distributions } from "../../../android/twa-manifest.json";
+import androidManifest from "../../../android/twa-manifest.json";
 import { resolveDistributionChannel, type LaunchSigns } from "./distribution-channel";
 
 const SAFARI =
@@ -30,10 +30,13 @@ const page = (signs: Partial<LaunchSigns>): LaunchSigns => ({
 });
 
 describe("resolveDistributionChannel", () => {
-  it.each(Object.values(distributions))("agrees with the Android launcher for $packageId", ({ packageId, channel }) => {
-    expect(resolveDistributionChannel(page({ search: `?channel=${channel}` }))).toBe(channel);
-    expect(resolveDistributionChannel(page({ referrer: `android-app://${packageId}/` }))).toBe(channel);
-  });
+  it.each(Object.values(androidManifest.distributions))(
+    "agrees with the Android launcher for $packageId",
+    ({ packageId, channel }) => {
+      expect(resolveDistributionChannel(page({ search: `?channel=${channel}` }))).toBe(channel);
+      expect(resolveDistributionChannel(page({ referrer: `android-app://${packageId}/` }))).toBe(channel);
+    },
+  );
 
   it("reads a browser with no app's sign as the web", () => {
     expect(resolveDistributionChannel(page({}))).toBe("web");

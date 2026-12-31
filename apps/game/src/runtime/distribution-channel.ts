@@ -7,7 +7,7 @@ import {
   type FirstTouch,
 } from "@realms-world/identity";
 
-import { distributions } from "../../../android/twa-manifest.json";
+import androidManifest from "../../../android/twa-manifest.json";
 
 const policy: Record<DistributionChannel, { allowsWebCheckout: boolean; opensThirdPartySignIn: boolean }> = {
   web: { allowsWebCheckout: true, opensThirdPartySignIn: true },
@@ -53,8 +53,9 @@ const launchChannel = ({ userAgent, search, referrer }: LaunchSigns, stored: str
   const app = parseUrl(referrer);
   const android = app?.protocol === "android-app:" ? app.host : null;
   const channels = new URLSearchParams(search).getAll("channel");
-  if (stored === "play" || android === distributions.play.packageId || channels.includes("play")) return "play";
-  if (android === distributions.direct.packageId) return "android-apk";
+  if (stored === "play" || android === androidManifest.distributions.play.packageId || channels.includes("play"))
+    return "play";
+  if (android === androidManifest.distributions.direct.packageId) return "android-apk";
   if (userAgent.includes("RealmsDesktop/")) return "desktop";
   const [query] = channels;
   if (query === "desktop" || query === "android-apk") return query;

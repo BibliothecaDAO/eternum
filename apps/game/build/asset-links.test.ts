@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
 import { afterEach, expect, it } from "vitest";
-import { distributions } from "../../android/twa-manifest.json";
+import androidManifest from "../../android/twa-manifest.json";
 import { ASSET_LINKS_FILE, assetLinks } from "./asset-links";
 
 const DIRECT_KEY = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0").toUpperCase()).join(":");
@@ -24,8 +24,8 @@ async function builtStatements(direct: string[], play: string[]) {
     manifest,
     JSON.stringify({
       distributions: {
-        direct: { ...distributions.direct, fingerprints: direct },
-        play: { ...distributions.play, fingerprints: play },
+        direct: { ...androidManifest.distributions.direct, fingerprints: direct },
+        play: { ...androidManifest.distributions.play, fingerprints: play },
       },
     }),
   );
