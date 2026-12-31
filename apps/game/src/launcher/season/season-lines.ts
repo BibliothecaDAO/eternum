@@ -118,7 +118,7 @@ export const seasonLines = (
   const shownBest = end ? bestInSight({ width, height, phone }, end.best) : [];
   const back =
     doors.backToCurrent &&
-    button(words.season.backTo(doors.backToCurrent.season), doors.backToCurrent.open, { size: "small" });
+    button(words.backTo(doors.backToCurrent.season), doors.backToCurrent.open, { size: "small" });
   const group = (lines: UiChildren) =>
     paneGroup(race.title, lines, {
       heading: back || (!phone && read(race.title, "title")),

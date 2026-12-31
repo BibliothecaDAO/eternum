@@ -54,7 +54,7 @@ function Paddock({ from: plot, leave }: PetVisitProps & { from: StandingPlot }) 
   }, [plot, exit]);
   useFramePart("visit", {
     build: ({ width, height, look }) =>
-      column([row([kitOf(look).button(buildingName(plot.category), leave)])], {
+      column([row([kitOf(look).button(words.backTo(buildingName(plot.category)), leave)])], {
         width,
         height,
         pad: [12, 12, 12, 12],
@@ -158,7 +158,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
         [
           ...labels,
           ...spots,
-          column([row([button(origin, leave)]), row([bottom], { justify: "center" })], {
+          column([row([button(words.backTo(origin), leave)]), row([bottom], { justify: "center" })], {
             justify: "between",
             width,
             height,

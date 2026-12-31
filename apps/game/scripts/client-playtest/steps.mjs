@@ -758,7 +758,7 @@ export const STEP_SETS = {
   "lab-stores": STORES_GAME,
   "lab-actions-demolish": { game: labSpireGame("upkeep"), steps: DEMOLISH_ACTION_STEPS },
   "lab-meadow": { game: labSpireGame("nature-places"), steps: MEADOW_STEPS },
-  "lab-pet-win": { game: labSpireGame("pet-win"), steps: [...LAB_CAMP_FIGHT_STEPS.slice(0, -1), ...PET_WIN_STEPS] },
+  "lab-pet-win": { game: labSpireGame("pet-win"), steps: [...LAB_CAMP_FIGHT_STEPS, ...PET_WIN_STEPS] },
   "lab-nature-places": { game: labSpireGame("nature-places"), steps: NATURE_PLACES_STEPS },
   "lab-actions-settle": { game: LAB_SETTLE, steps: SETTLE_ACTION_STEPS },
   "lab-aspect-settle": { game: { ...labSpireGame("aspect-settle"), entersFromHome: true }, steps: ASPECT_SETTLE_STEPS },

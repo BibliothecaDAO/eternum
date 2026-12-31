@@ -304,7 +304,9 @@ fails (exit 1) naming each play that failed. A change to the ponds or the nature
 name, which no landing plays. Scene names play those alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`, on
 every screen each is made for (`SCENARIO_VIEWPORTS`).
 
-Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection.
+Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. From a Pasture open the
+collection, pick a beast and press Back to Pasture. View pets returns the same way. From the Castle or the map notice
+the button names that destination instead.
 
 At Low it plays every place on WebGPU (`lab-low-budget`), where a shader the engine refuses fails the play, and the map
 and Home on WebGL2 (`lab-low-floor`), what the weakest phones draw with. Both hold the drawing budget.

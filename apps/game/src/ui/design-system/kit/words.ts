@@ -2426,7 +2426,6 @@ function makeWords() {
     gloryLeaderboard: message("kit.SEASON.gloryLeaderboard"),
     noRealmYet: message("kit.SEASON.noRealmYet", { FACTION_one: FACTION.one }),
     join: message("kit.SEASON.join", { FACTION_one: FACTION.one }),
-    backTo: (season: string) => message("kit.SEASON.backTo", { season }),
   } as const;
   const PURCHASES_WORDS = {
     bought: message("kit.PURCHASES.bought"),
@@ -3828,6 +3827,7 @@ function makeWords() {
     chat: CHAT_WORDS,
     doorway: DOORWAY_WORDS,
     season: SEASON_WORDS,
+    backTo: (place: string) => message("kit.SEASON.backTo", { season: place }),
     purchases: PURCHASES_WORDS,
     profile: PROFILE_WORDS,
     hall: HALL_WORDS,

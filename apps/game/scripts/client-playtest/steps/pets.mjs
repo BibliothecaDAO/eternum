@@ -5,6 +5,7 @@ import { readUntil } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { SHEET_WAIT_MS, buildOnAnOpenPlot, goTo, holdStill, inScene, onADesktop, zoomTheMap } from "./shared.mjs";
 
+const backTo = (place) => wordTemplateAt("backTo", [place]);
 const clearing = wordAt("clearing.name");
 const meadow = wordAt("clearing.meadow");
 const castle = wordAt("castle");
@@ -81,18 +82,22 @@ const housePets = (number, expectedIds, expectedCard) => {
 
 export const PET_WIN_STEPS = [
   ready("pet-notice", () => {}, [clearing]),
-  ready("from-map", press(clearing), [map, count, missing], 4000),
+  ready("from-map", press(clearing), [backTo(map), count, missing], 4000),
   ready("met-pet", ({ browser }) => browser.click(beastOfPetKind(reward(browser).kind).name), [
     wordAt("clearing.freed"),
   ]),
-  { name: "back-on-map", play: press(map), watchMs: 3000, verify: inScene("map") },
+  { name: "back-on-map", play: press(backTo(map)), watchMs: 3000, verify: inScene("map") },
   openRealm,
   ready("castle-card", ({ browser }) => browser.tap([0, 0]), [castle, clearing, count]),
-  ready("from-castle", async ({ browser }) => browser.tap(await visibleClearing(browser)), [castle, count, missing]),
+  ready("from-castle", async ({ browser }) => browser.tap(await visibleClearing(browser)), [
+    backTo(castle),
+    count,
+    missing,
+  ]),
   ready(
     "back-at-castle",
     async ({ browser }) => {
-      browser.click(castle);
+      browser.click(backTo(castle));
       await visibleClearing(browser);
     },
     [castle, wordAt("upgrade"), count],
@@ -105,8 +110,8 @@ export const PET_WIN_STEPS = [
     count,
   ]),
   housePets(1, (browser) => [reward(browser).pet_id], [occupancy(1, 4), waiting(0), wordAt("places.freePets"), meadow]),
-  ready("meadow", press(meadow), [pasture]),
-  ready("back-at-pasture", press(pasture), [occupancy(1, 4), waiting(0), clearing, count]),
+  ready("meadow", press(meadow), [backTo(pasture)]),
+  ready("back-at-pasture", press(backTo(pasture)), [occupancy(1, 4), waiting(0), clearing, count]),
 ];
 
 const chosenPasture = [occupancy(0, 4), waiting(15), fill(4), clearing, collection(9)];
@@ -127,9 +132,10 @@ export const MEADOW_STEPS = [
     },
     chosenPasture,
   ),
-  ready("clearing", press(clearing), [pasture, missing, collection(9)], 4000),
+  ready("clearing", press(clearing), [backTo(pasture), missing, collection(9)], 4000),
   ready("in-the-mist", press(missing), [wordTemplateAt("clearing.next", [missing, layerName(1), "5"])]),
-  ready("back-at-pasture", press(pasture), chosenPasture),
+  ready("collected-pet", press(beastOfPetKind(1).name), [wordAt("clearing.freed"), backTo(pasture)]),
+  ready("back-at-pasture", press(backTo(pasture)), chosenPasture),
   ready("ask-delete", press(wordAt("buildingPanel.delete")), [wordAt("buildingPanel.confirmDelete"), wordAt("cancel")]),
   ready("keep-pasture", press(wordAt("cancel")), chosenPasture),
   housePets(4, () => [4, 5, 6, 7], [occupancy(4, 4), waiting(11), collection(9), meadow]),
