@@ -227,7 +227,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
             column(
               [
                 image(placeMarks[key], 27),
-                text(label, { ...look.type.strong, spacing: -0.5 }, current ? look.tone.gold : look.tone.ink, {
+                text(label, look.type.pennant, current ? look.tone.gold : look.tone.ink, {
                   lines: 1,
                   shrink: true,
                   leastSize: 10,
