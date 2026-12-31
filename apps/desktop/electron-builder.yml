@@ -3,7 +3,9 @@ productName: Realms
 beforePack: ./build/entitlements.js
 directories:
   output: release
+npmRebuild: false
 files:
+  - "!**/node_modules/**"
   - dist/main.js
   - dist/preload.js
   - dist/icon.png
