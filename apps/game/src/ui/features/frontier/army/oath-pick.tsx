@@ -5,7 +5,7 @@ import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useGameView } from "@/hooks/use-game-view";
 import { useEventReveal } from "@/three/ui/parts/event-stage";
 import { useFragmentCommandEnabled, useFragmentsHeld } from "../value/fragments";
@@ -80,6 +80,13 @@ const ArmyOathPick = ({
   const baseFor = usePickEffectBase(army.explorerId);
   const close = pick.asking ? pick.stopAsking : pick.replacing ? () => pick.setReplacing(false) : () => select(null);
   const roll = useEventReveal(pick.replacing ? "replace" : "offer");
+  const previous = useRef(pick.cards);
+  useEffect(() => {
+    pick.cards.forEach((card, index) => {
+      if (!roll.isStill() && previous.current[index] !== card) roll.play(`reroll-${index}`, performance.now(), 650);
+    });
+    previous.current = pick.cards;
+  }, [roll, pick.cards]);
   const selected = pick.asking?.kind === "replace" ? pick.asking.lost : pick.chosen;
   useEffect(() => {
     if (roll.isStill()) return;

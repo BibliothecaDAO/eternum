@@ -1,3 +1,4 @@
+import { HUD_SHEET } from "@/tokens";
 import { useEffect, useState } from "react";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import type { MatchPage } from "../../game-ui/frame-places";
@@ -48,7 +49,7 @@ export const eventStage = (
     pad: [page.headInset, 0, page.footInset, 0],
     justify: "center",
     align: "center",
-    paint: { fill: colorOf("#020914", 0.78) },
+    paint: { fill: colorOf(HUD_SHEET.night, 0.78) },
     element: { tag: "div", layer: { modal: true, ...layer } },
   });
 };

@@ -185,9 +185,11 @@ describe("Today", () => {
     ]);
   });
 
-  it("shows no gain of nothing, and the Glory held even when it is none", () => {
+  it("keeps all three figures aligned on a day without gains", () => {
     const totals = [...drawToday({ gains: { essence: 0, labor: 0, glory: 0 } }).querySelectorAll("[data-total]")];
     expect(totals.map((total) => total.getAttribute("aria-label"))).toEqual([
+      `${words.essence} ${formatGain(0)}`,
+      `${words.labor} ${formatGain(0)}`,
       `${words.aspectPage.glory} ${formatAmount(0)}`,
     ]);
   });

@@ -84,7 +84,7 @@ export const DayDone = ({
     return {
       endedDay: recap.day,
       newDay: dayClock(rules, now).day,
-      gains: { essence: totals.essence, labor: totals.labor, glory },
+      gains: { ...totals, glory },
       history: played.history,
       lines: dayLinesOf(
         plain.map(({ moment }, index) => ({ moment, line: told[index]! })),

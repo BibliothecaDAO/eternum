@@ -44,7 +44,7 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
   const raises = order !== undefined && order.amount.most > 0;
   return kitOf(look).frame({
     title: view.title,
-    heading: post?.name ?? view.title,
+    heading: post?.name ?? words.reinforce.verb,
     over: order && [armyGain(order, width, look)],
     closing: { label: words.close, close: view.onClose },
     width,

@@ -107,7 +107,7 @@ export const fightOfCard = (card: SiteCard): Facing | undefined => facingOf(card
 
 export const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
 export const isArmyLost = (facing: Facing | undefined): boolean => facing !== undefined && armyLeft(facing) === 0;
-export const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
+const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
 
 const siteWord = ({ site, beast }: SiteCard): string => attackTargetName(site, beast);
 

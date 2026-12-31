@@ -264,6 +264,27 @@ describe("a guarded site's card", () => {
     expect(document.body.textContent).not.toContain("The whole fight");
   });
 
+  it("keeps the clear reward visible in a losing map duel", () => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Camp"
+          beast={undefined}
+          army={army}
+          guard={20000}
+          fight={{ troopsLost: army.troops, guardLeft: 17000 }}
+          pay={{ icon: "labor", amount: 800 }}
+          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+          duel={{ ownId: 1, foeId: 2, stamina: { cost: 30, held: 50, wait: undefined } }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willLoseArmy);
+    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(800, { signed: true }));
+    expect(document.querySelector("section[role=dialog]")?.textContent).toContain(wordTable.siteCleared.reward);
+  });
+
   it("heads a loss in red with the guard left, dims the reward, and keeps Attack, in red", () => {
     act(() =>
       root.render(
@@ -283,11 +304,11 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector("section[aria-label='Ruin']")!;
-    expect(pictures().filter((url) => url === compactMarkUrl("beast-ammit", 128))).toHaveLength(1);
+    expect(pictures().filter((url) => url === iconUrl("beast-ammit", 128))).toHaveLength(1);
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.willLoseArmy);
     expect(card.textContent).toContain(wordTable.fight.slotRestarts);
     expect(card.querySelector("[data-fight-reward]")).toBeNull();
-    expect(pictures()).not.toContain(compactMarkUrl("troops", 128));
+    expect(pictures()).not.toContain(iconUrl("troops", 128));
     expect(card.textContent).toContain("2,300");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
     expect(attack.disabled).toBe(false);
@@ -375,7 +396,7 @@ describe("a guarded site's card", () => {
         ),
       );
       expect(pictures()).toContain(iconUrl(troopTypeMeaning(defenderCategory), 128));
-      expect(pictures()).not.toContain(compactMarkUrl("troops", 128));
+      expect(pictures()).not.toContain(iconUrl("troops", 128));
     }
   });
 

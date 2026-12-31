@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { compactMarkUrl } from "../frame/silhouettes";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { dailyQuests, questLine, rankName, RealmLevels } from "@bibliothecadao/types";
@@ -32,8 +32,7 @@ const standing = () => panel()?.getAttribute("data-standing");
 const check = () => frame.surface.querySelector("[data-quest-check] [aria-label]")?.getAttribute("aria-label");
 const claims = () =>
   [...frame.surface.querySelectorAll("button")].filter(({ textContent }) => textContent === words.dayBanner.claim);
-const draws = (icon: IconMeaning, size?: 256) =>
-  picturesInFramePlace("quest", { phone: false }).includes(iconUrl(icon, size));
+
 const text = () => frame.surface.textContent ?? "";
 const reward = (resource: "Labor" | "Essence" | "Fragments") =>
   frame.surface.querySelector(`[data-reward="${resource}"]`)?.getAttribute("aria-label");
@@ -139,7 +138,7 @@ describe("the quest dock", () => {
     expect(frame.surface.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
       words.dayBanner.fragmentRewardShort({ min: 40, max: 40 }),
     );
-    expect(draws("fragment")).toBe(true);
+    expect(picturesInFramePlace("quest", { phone: false })).toContain(compactMarkUrl("fragment"));
 
     draw({
       ...QUEST_DOCK_CASES["Quest done, storage full"],

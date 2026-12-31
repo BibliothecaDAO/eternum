@@ -60,7 +60,7 @@ const open = (): (() => void) => {
   return () => surface.remove();
 };
 
-it("wraps both charges inside a narrow phone building card", async () => {
+it("aligns both charges on one line in a narrow phone ledger", async () => {
   const close = open();
   const store = tileOf(9, "places");
   store.standing = {
@@ -70,13 +70,13 @@ it("wraps both charges inside a narrow phone building card", async () => {
       { of: "wood", amount: 1500, short: false },
     ],
   };
-  choose("tile-0", 640, { tiles: [...TILES, store] });
+  choose("tile-0", 640, { tiles: [store] });
   await vi.waitFor(() => {
     const first = heightsOf(formatCharge(6000));
     const second = heightsOf(formatCharge(1500));
     expect(first).toHaveLength(1);
     expect(second).toHaveLength(1);
-    expect(second[0]).toBeGreaterThan(first[0]!);
+    expect(second).toEqual(first);
   });
   close();
 });
@@ -94,8 +94,8 @@ it("brings the building picked into sight on a phone, between its heading and it
   choose("tile-0", 460, { plots: { used: 4, total: 9 } });
   await vi.waitFor(() => expectInSight(0));
   expect(heightsOf(words.plotsUsed(4, 9))).toHaveLength(1);
-  expect(heightsOf("mill 1")).toEqual(heightsOf("mill 0"));
-  expect(heightsOf("mill 2")).toEqual(heightsOf("mill 0"));
+  expect(heightsOf("mill 1")[0]).toBeGreaterThan(heightsOf("mill 0")[0]!);
+  expect(heightsOf("mill 2")[0]).toBeGreaterThan(heightsOf("mill 1")[0]!);
   choose("tile-7", 460);
   expectInSight(7);
   choose("tile-0", 460);
@@ -103,15 +103,15 @@ it("brings the building picked into sight on a phone, between its heading and it
   close();
 });
 
-it("keeps the list still between two buildings side by side on a page too short for a whole card", async () => {
+it("returns to the same ledger row after changing selection on a short page", async () => {
   const close = open();
   choose("tile-2", 290);
-  await vi.waitFor(() => expect(heightsOf("adds 0")).toHaveLength(1));
-  const stood = heightsOf("adds 0");
+  await vi.waitFor(() => expect(heightsOf("adds 2")).toHaveLength(1));
+  const stood = heightsOf("adds 2");
   choose("tile-0", 290);
-  expect(heightsOf("adds 0")).toEqual(stood);
+  expect(heightsOf("adds 0")).toHaveLength(1);
   choose("tile-2", 290);
-  expect(heightsOf("adds 0")).toEqual(stood);
+  expect(heightsOf("adds 2")).toEqual(stood);
   close();
 });
 

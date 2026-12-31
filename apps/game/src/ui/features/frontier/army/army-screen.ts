@@ -60,14 +60,22 @@ export interface ArmyPanelView {
 const NARROW_PHONE = 400;
 const STAMINA_HEIGHT = 6;
 
-const armyIdentity = ({ army, label }: ArmyPanelView, look: HudLook) =>
-  row(
+const armyIdentity = (view: ArmyPanelView, look: HudLook) => {
+  const { army, label } = view;
+  return row(
     [
       image(iconUrl(army.art, 128), 48),
-      text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold, { grow: 1 }),
+      column(
+        [
+          text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold),
+          !view.asking && !(look.phone && view.openWhole) && armyStrength(view, look, !view.combat),
+        ],
+        { grow: 1 },
+      ),
     ],
     { gap: 8, align: "center" },
   );
+};
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -76,6 +84,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const controls = view.asking ? undefined : view.foot?.(look);
   return kitOf(look).frame({
     title: view.label,
+    heading: words.army,
     context: armyIdentity(view, look),
     closing: { label: words.close, close: view.close },
     width,
@@ -91,6 +100,7 @@ const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => v
   const { look, width, height } = space;
   return kitOf(look).frame({
     title: view.label,
+    heading: words.army,
     context: armyIdentity(view, look),
     over: [
       row(
@@ -118,7 +128,6 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
   const together = (parts: UiChildren): UiBox | null => (parts.some(Boolean) ? column(parts, { gap }) : null);
   return column(
     [
-      armyStrength(view, look, combat === undefined),
       view.owner ? ownerLine(view.owner, view.side, look) : relation(view.side, look),
       ...kitOf(look).ruled([
         combat && column(combat, { gap }),

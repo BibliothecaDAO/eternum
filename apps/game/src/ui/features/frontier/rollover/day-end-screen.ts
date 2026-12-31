@@ -5,7 +5,7 @@ import { cubicBezier } from "framer-motion";
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
+import { column, row, stack, image, text, type UiBox } from "@/three/ui/ui-node";
 import { eventStage, revealAt } from "@/three/ui/parts/event-stage";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -13,6 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { isPicture, storyFace, toldLine } from "../../event-feed/feed-screen";
 import type { ToldPart, ToldStory } from "../../event-feed/told-stories";
+import { dayTotalCells, type DayTotals } from "../log/day-totals";
 import type { DayGainsReading } from "../log/day-gains";
 import { gainsOf } from "../log/today-screen";
 import type { DayHistory } from "../log/player-day";
@@ -28,7 +29,7 @@ export type DayLine = ToldStory | DayBestLine;
 export interface DaySummaryView {
   endedDay: number;
   newDay: number | undefined;
-  gains: DayGainsReading;
+  gains: DayGainsReading & Partial<DayTotals>;
   history: Exclude<DayHistory, "waiting">;
   lines: readonly DayLine[];
   onRetry: () => void;
@@ -84,7 +85,10 @@ const skipButton = (skip: () => void, look: HudLook, { width, height, headInset,
 };
 
 const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox => {
-  const { endedDay, onShare, takesPress } = view;
+  const { endedDay, onShare, takesPress, roll, gains } = view;
+  const activity = dayTotalCells({ reveals: undefined, cleared: undefined, ...gains }).filter(
+    ({ total }) => total === "reveals" || total === "cleared",
+  );
   const { button } = kitOf(look);
   return eventStage(
     page,
@@ -95,10 +99,24 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
       body: (width) => [
         column(
           [
-            column([gainsOf(view.gains, look)], { view: view.roll && (() => revealAt(view.roll!, 0, width, 64)) }),
+            column([gainsOf(view.gains, look)], { view: roll && (() => revealAt(roll, 0, width, 64)) }),
             unknownTotals(view, look),
-            kitOf(look).rule(),
-            column([dayLines(view.lines, look)], { view: view.roll && (() => revealAt(view.roll!, 2, width, 100)) }),
+            "reveals" in gains &&
+              row(
+                activity.map(({ icon, value, name }) =>
+                  row(
+                    [
+                      image(compactMarkUrl(icon), 18),
+                      text(value, look.type.strong, look.tone.gold),
+                      text(name, look.type.label, look.tone.muted, { shrink: true }),
+                    ],
+                    { gap: 4, align: "center" },
+                  ),
+                ),
+                { gap: 20, justify: "center", wrap: true, view: roll && (() => revealAt(roll, 1, width, 32)) },
+              ),
+            view.lines.length > 0 && kitOf(look).rule(),
+            column([dayLines(view.lines, look)], { view: roll && (() => revealAt(roll, 2, width, 100)) }),
           ],
           { gap: 16, pad: [16, 0, 12, 0] },
         ),

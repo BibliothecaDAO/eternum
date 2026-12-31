@@ -194,7 +194,7 @@ const NIGHT: DayClock = {
 const DAY_DONE = {
   endedDay: 12,
   newDay: 13,
-  gains: { essence: 6_400, labor: 1_150, glory: 1_180 },
+  gains: { essence: 6_400, labor: 1_150, glory: 1_180, reveals: 31, cleared: 3 },
   history: "whole" as const,
   lines: [],
   onRetry: () => undefined,
@@ -206,7 +206,7 @@ const DAY_SHARE: SharedDay = {
   player: WALLET_ADDRESS,
   game: { chainId: "0x1", gameId: 1 },
   day: DAY_DONE.endedDay,
-  totals: { reveals: 31, cleared: 3, essence: DAY_DONE.gains.essence, labor: DAY_DONE.gains.labor },
+  totals: DAY_DONE.gains,
   rank: { from: 14, to: 12 },
   trail: ["Camp", "Rift", "Rift", "army-lost", "guard-holds", "Beasts", "Camp"],
   best: { kind: "clear", site: "Camp", guard: 3_400, paid: null },
@@ -352,12 +352,15 @@ const OWNERS_CAMP: LabSite = {
   pay: { icon: "wood", amount: 650 },
   verb: { kind: "short", stamina: { cost: 30, held: 14, wait: 31 * 60 } },
 };
+const duel = { ownId: 1, foeId: 2, stamina: { cost: ATTACK_30.stamina, held: ARMIES[0]!.stamina, wait: undefined } };
 const FIGHT_STATES: Record<string, LabState> = Object.fromEntries(
   Object.entries({
     short: OWNERS_CAMP,
     ready: {
       ...OWNERS_CAMP,
-      beast: undefined,
+      site: "Rift",
+      duel,
+      beast: { name: BEASTS.kitsune.name, beast: "kitsune", combatClass: TroopType.Knight },
       army: { art: "knight-t1", troops: 5_000, category: TroopType.Knight },
       guard: 1_100,
       fight: FIGHT(180),
@@ -366,6 +369,8 @@ const FIGHT_STATES: Record<string, LabState> = Object.fromEntries(
     },
     loses: {
       ...OWNERS_CAMP,
+      duel,
+      beast: { name: BEASTS.golem.name, beast: "golem", combatClass: TroopType.Knight },
       army: { art: "knight-t1", troops: 400, category: TroopType.Knight },
       fight: FIGHT(400, 1_150),
       verb: ATTACK_30,

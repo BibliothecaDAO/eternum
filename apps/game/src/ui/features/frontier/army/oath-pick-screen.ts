@@ -228,7 +228,7 @@ const pennant = (width: number, height: number, narrow: boolean, chosen: boolean
     height,
     `<defs>
     <linearGradient id="gold" x2="1" y2=".6"><stop stop-color="${metal.start}"/><stop offset=".5" stop-color="${metal.light}"/><stop offset="1" stop-color="${metal.end}"/></linearGradient>
-    <linearGradient id="silk" x2="0" y2="1"><stop stop-color="${silk.top}"/><stop offset=".6" stop-color="${silk.foot}"/><stop offset="1" stop-color="#240f20"/></linearGradient>
+    <linearGradient id="silk" x2="0" y2="1"><stop stop-color="${silk.top}"/><stop offset=".6" stop-color="${silk.foot}"/><stop offset="1" stop-color="${design.court.glass.top}"/></linearGradient>
     <radialGradient id="light" cx="${narrow ? 0.12 : 0.5}" cy="${narrow ? 0.5 : 0.22}" r=".58"><stop stop-color="${glow.color}" stop-opacity="${chosen ? glow.alpha : 0.18}"/><stop offset="1" stop-color="${glow.color}" stop-opacity="0"/></radialGradient>
     </defs><path d="${path}" fill="url(#silk)"/><path d="${path}" fill="url(#light)" stroke="url(#gold)" stroke-width="${rim * 2}"/>`,
   );
@@ -237,7 +237,7 @@ const pennant = (width: number, height: number, narrow: boolean, chosen: boolean
 const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boolean, look: HudLook): UiBox => {
   const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar, marks } = card;
   const { type, tone } = look;
-  const height = narrow ? 124 : 312;
+  const height = narrow ? 124 : 288;
   const inside = narrow ? width - (bar ? 156 : 84) : width - 24;
   const crest = image(iconUrl(orderMeaning(id), 128), narrow ? 48 : 88, faded ? { opacity: FADED } : undefined);
   const title = oathName(id);
@@ -262,7 +262,13 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
     tip,
     press: shut ? undefined : press,
     attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
-    body: narrow ? [row([crest, details], { gap: 6, align: "center" })] : [crest, details],
+    body: [
+      column(narrow ? [row([crest, details], { gap: 6, align: "center" })] : [crest, details], {
+        gap: 12,
+        align: "center",
+        lifts: true,
+      }),
+    ],
   });
   const content = (narrow ? row : column)([pressable, bar], {
     width,
@@ -281,9 +287,10 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
       view: () => {
         const enter = revealAt(roll, index, width, height);
         const selected = chosen ? (roll.shown("selection") ?? 1) : 0;
-        const pulse = Math.sin(Math.PI * selected) * (pick.tactic === "choose" ? 0.08 : 0.025);
+        const revealed = pick.replacing || roll.isStill() ? 1 : (roll.shown(`reroll-${index}`) ?? 1);
+        const pulse = Math.sin(Math.PI * selected) * (pick.tactic === "choose" ? 0.08 : 0.025) - (1 - revealed) * 0.55;
         return {
-          ...enter,
+          strength: (enter.strength ?? 1) * revealed,
           scale: enter.scale + pulse,
           x: enter.x - (width * pulse) / 2,
           y: enter.y - (height * pulse) / 2 - 6 * selected,
@@ -374,26 +381,31 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
   if (replacing) return [button(words.oathPick.another, () => setReplacing(false), { disabled: sending })];
   const swear = () => (full ? setReplacing(true) : void choose(chosen!));
   return [
-    marked(
-      "data-oath-discard",
-      "",
-      button(words.oathPick.discard, () => void choose(null), {
-        disabled: busy,
-        busy: pick.tactic === "discard" ? words.sending : undefined,
-      }),
+    row(
+      [
+        marked(
+          "data-oath-discard",
+          "",
+          button(words.oathPick.discard, () => void choose(null), {
+            disabled: busy,
+            busy: pick.tactic === "discard" ? words.sending : undefined,
+          }),
+        ),
+
+        chosen !== undefined &&
+          marked(
+            "data-oath-swear",
+            String(chosen),
+            button(words.oathPick.swear, swear, {
+              kind: "primary",
+              iconUrl: iconUrl(orderMeaning(chosen)),
+              busy: pick.tactic === "choose" ? words.sending : undefined,
+              disabled: busy,
+            }),
+          ),
+      ],
+      { justify: "between", gap: 12, align: "center", wrap: true },
     ),
-    column([], { grow: 1 }),
-    chosen !== undefined &&
-      marked(
-        "data-oath-swear",
-        String(chosen),
-        button(words.oathPick.swear, swear, {
-          kind: "primary",
-          iconUrl: iconUrl(orderMeaning(chosen)),
-          busy: pick.tactic === "choose" ? words.sending : undefined,
-          disabled: busy,
-        }),
-      ),
   ];
 };
 
