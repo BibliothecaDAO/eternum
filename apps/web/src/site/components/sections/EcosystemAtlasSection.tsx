@@ -159,7 +159,7 @@ export function EcosystemAtlasSection() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3, duration: 0.5 }}
         >
-          <p className="realm-banner mx-auto flex w-fit text-center">ECOSYSTEM GAMES</p>
+          <h3 className="realm-title text-center text-xl">ECOSYSTEM GAMES</h3>
         </motion.div>
 
         {/* ── Games grid ── */}
@@ -167,44 +167,44 @@ export function EcosystemAtlasSection() {
           {homepageGames.map((game, index) => (
             <motion.article
               key={game.slug}
-              className={`group relative overflow-hidden rounded-lg border border-primary/20 bg-black/25 backdrop-blur-sm aspect-[16/10] realm-panel realm-holo-card ${!game.isLive ? "opacity-60" : ""}`}
+              className="group relative grid overflow-clip rounded-lg border border-primary/20 bg-black/25 backdrop-blur-sm aspect-[16/10] realm-panel realm-holo-card"
               initial={{ opacity: 0, y: 26 }}
-              animate={{ opacity: game.isLive ? 1 : 0.6, y: 0 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35 + 0.06 * index, duration: 0.45 }}
             >
               <img
                 src={game.image}
                 alt={game.title}
-                className="absolute inset-0 h-full w-full object-cover opacity-60 transition-transform duration-500 group-hover:scale-105"
+                className={`absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${game.isLive ? "opacity-60" : "opacity-35"}`}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/10" />
 
-              <div className="relative flex h-full flex-col justify-end p-4 sm:p-5">
+              <div className="relative flex flex-col justify-end p-4 pt-12 sm:p-5 sm:pt-12">
                 {/* Status badge */}
                 <div className="absolute top-3 right-3">
                   {game.isLive ? (
                     <span className="realm-sigil text-green-400 border-green-500/30">Live</span>
                   ) : (
-                    <span className="realm-sigil text-foreground/65">Coming Soon</span>
+                    <span className="realm-sigil">Coming Soon</span>
                   )}
                 </div>
 
-                <h3 className="text-xl font-semibold mb-1.5">{game.title}</h3>
+                <h3 className="text-xl mb-1.5">{game.title}</h3>
                 <p className="text-xs text-foreground/80 mb-2.5 line-clamp-2">{game.description}</p>
 
                 {/* Genre tags */}
-                <div className="mb-3 flex flex-nowrap items-start justify-between gap-2">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap gap-1.5">
                     {game.genre
                       ?.filter((genre) => genre !== game.studio)
                       .slice(0, 3)
                       .map((genre) => (
-                        <span key={`${game.slug}-${genre}`} className="realm-sigil text-[9px]">
+                        <span key={`${game.slug}-${genre}`} className="realm-sigil">
                           {genre}
                         </span>
                       ))}
                   </div>
-                  <span className="realm-sigil realm-studio-tag ml-auto shrink-0 text-[9px]">{game.studio}</span>
+                  <span className="realm-sigil realm-studio-tag ml-auto shrink-0">{game.studio}</span>
                 </div>
 
                 {/* Actions */}

@@ -65,11 +65,14 @@ const rainLevel = ({ rainIntensity }: AmbienceWeather) => Math.min(1, rainIntens
 
 const stormLevel = ({ stormIntensity }: AmbienceWeather) => Math.min(1, stormIntensity);
 
+export const hasWeather = (place: AmbiencePlace | null) => place?.area === "surface" || place?.area === "realm";
+
 export const frontierBeds = (place: AmbiencePlace | null, weather: AmbienceWeather): BedLevels => {
   if (place === null) return SILENCE;
   const beds = new Map<SoundId, number>();
   const area = areaBed(place);
   if (area !== null) beds.set(area, 1);
+  if (!hasWeather(place)) return beds;
   const rain = rainLevel(weather);
   if (rain > 0) beds.set(RAIN_BED, rain);
   const storm = stormLevel(weather);

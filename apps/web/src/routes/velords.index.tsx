@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, Link2 } from "lucide-react";
 import { formatUnits } from "viem";
+import { TokenText } from "@/site/components/ui/token-text";
 
 type VelordsPeriod = "3m" | "6m" | "1y";
 type VelordsView = "overview" | "sources" | "locks" | "trends";
@@ -204,7 +205,7 @@ function RouteComponent() {
       <div className="container mx-auto px-4 py-6 sm:px-6 sm:py-8">
         <PageHeader
           eyebrow="Lords"
-          title="veLords Dashboard"
+          title={<TokenText>veLords Dashboard</TokenText>}
           description="Stake $LORDS in the Lordship Protocol and monitor reward performance."
           actions={
             <>
@@ -247,7 +248,7 @@ function RouteComponent() {
         </div>
 
         <div className="grid gap-6 lg:gap-8 xl:grid-cols-5">
-          <div className="space-y-6 xl:col-span-3">
+          <div className="min-w-0 space-y-6 xl:col-span-3">
             <Card>
               <CardContent className="p-6">
                 <Suspense fallback={<div className="h-[360px] w-full animate-pulse rounded-md border" />}>
@@ -273,7 +274,7 @@ function RouteComponent() {
                 <TabsTrigger value="trends">Trends</TabsTrigger>
               </TabsList>
               <TabsContent value="overview">
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-1">
                   <VelordsSourceBreakdown
                     data={rewardsSeriesQuery.data?.sources ?? []}
                     isLoading={rewardsSeriesQuery.isLoading}
@@ -309,7 +310,7 @@ function RouteComponent() {
             </Tabs>
           </div>
 
-          <div className="space-y-6 xl:col-span-2">
+          <div className="min-w-0 space-y-6 xl:col-span-2">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle>Your Position</CardTitle>

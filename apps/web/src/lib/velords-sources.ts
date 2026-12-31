@@ -1,4 +1,4 @@
-import { formatAddress, SUPPORTED_L2_CHAIN_ID } from "@/utils/utils";
+import { formatAddress, shortenAddress, SUPPORTED_L2_CHAIN_ID } from "@/utils/utils";
 
 import { StakingAddresses } from "@realms-world/chain";
 
@@ -15,5 +15,5 @@ export function getVelordsSourceLabel(sender: string): string {
     return "VeLords Exit Fees";
   }
 
-  return SOURCE_LABELS[normalizedSender] ?? sender;
+  return SOURCE_LABELS[normalizedSender] ?? shortenAddress(sender);
 }

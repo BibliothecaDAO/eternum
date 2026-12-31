@@ -192,7 +192,7 @@ export function TopBar() {
                 <Link
                   to="/"
                   className={cn(
-                    "realm-nav-link text-xs uppercase tracking-[0.15em] hover:text-primary transition-colors",
+                    "realm-nav-link hover:text-primary transition-colors",
                     location.pathname === "/" ? "realm-nav-link-active text-primary" : "text-foreground/75",
                   )}
                 >
@@ -200,7 +200,7 @@ export function TopBar() {
                 </Link>
                 <Link
                   to="/games"
-                  className="realm-nav-link text-xs uppercase tracking-[0.15em] text-foreground/75 hover:text-primary transition-colors"
+                  className="realm-nav-link text-foreground/75 hover:text-primary transition-colors"
                   activeProps={{ className: "realm-nav-link-active text-primary" }}
                 >
                   Games
@@ -209,7 +209,7 @@ export function TopBar() {
                   href="https://account.realms.world/velords"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="realm-nav-link text-xs uppercase tracking-[0.15em] text-foreground/75 hover:text-primary transition-colors"
+                  className="realm-nav-link text-foreground/75 hover:text-primary transition-colors"
                 >
                   Account
                 </a>
@@ -217,13 +217,13 @@ export function TopBar() {
                   href="https://realms.market/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="realm-nav-link text-xs uppercase tracking-[0.15em] text-foreground/75 hover:text-primary transition-colors"
+                  className="realm-nav-link text-foreground/75 hover:text-primary transition-colors"
                 >
                   Marketplace
                 </a>
                 <a
                   href={appUrl("/scroll")}
-                  className="realm-nav-link text-xs uppercase tracking-[0.15em] text-foreground/75 hover:text-primary transition-colors"
+                  className="realm-nav-link text-foreground/75 hover:text-primary transition-colors"
                 >
                   Scroll
                 </a>

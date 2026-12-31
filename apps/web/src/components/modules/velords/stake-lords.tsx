@@ -21,11 +21,11 @@ import { StarknetWalletButton } from "@/components/layout/starknet-wallet-button
 const chartConfig = {
   locked: {
     label: "Staked",
-    color: "hsl(var(--chart-2))",
+    color: "var(--chart-1)",
   },
   unlocked: {
     label: "Available",
-    color: "hsl(var(--chart-1))",
+    color: "var(--chart-5)",
   },
 } satisfies ChartConfig;
 
@@ -83,8 +83,8 @@ export const StakeLords = () => {
       </CardHeader>
       {address ? (
         <>
-          <div className="flex flex-col items-center sm:flex-row">
-            <Card className="mt-4 sm:ml-8 sm:mt-0">
+          <div className="flex flex-col items-center">
+            <Card className="mt-4">
               <CardContent className="realm-stat flex items-center px-4 pb-0 pt-2 text-lg font-semibold md:text-2xl">
                 <LordsIcon className="mr-2 h-6 w-6" />
                 {formatNumber(availableLords)}
@@ -128,8 +128,8 @@ export const StakeLords = () => {
                   />
                 </PolarRadiusAxis>
 
-                <RadialBar dataKey="unlocked" stackId="a" fill="var(--color-chart-5)" cornerRadius={5} />
-                <RadialBar order={0} dataKey="locked" stackId="a" fill="var(--color-chart-1)" cornerRadius={5} />
+                <RadialBar dataKey="unlocked" stackId="a" fill="var(--color-unlocked)" cornerRadius={5} />
+                <RadialBar order={0} dataKey="locked" stackId="a" fill="var(--color-locked)" cornerRadius={5} />
               </RadialBarChart>
             </ChartContainer>
           </div>

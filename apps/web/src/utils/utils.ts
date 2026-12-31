@@ -53,13 +53,10 @@ export function abbreviateNumber(value: number | string): string {
   return num.toString();
 }
 
-export function shortenName(name: string, charLength?: number): string {
-  if (name.length > (charLength ?? 18)) {
-    const firstPart = name.substring(0, 22);
-    return (firstPart + "...").toLowerCase();
-  } else {
-    return name.toLowerCase();
-  }
+const NAME_LIMIT = 22;
+
+export function shortenName(name: string): string {
+  return (name.length > NAME_LIMIT ? `${name.slice(0, NAME_LIMIT)}...` : name).toLowerCase();
 }
 export const trimAddress = (addr?: string): string => {
   if (!addr?.startsWith("0x")) return addr ?? "";

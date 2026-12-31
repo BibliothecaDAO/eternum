@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { TokenText } from "@/site/components/ui/token-text";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -42,7 +43,9 @@ export function NavMain({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton tooltip={item.title}>
                     {item.icon && <item.icon />}
-                    <span>{item.title}</span>
+                    <span>
+                      <TokenText>{item.title}</TokenText>
+                    </span>
                     <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
@@ -52,7 +55,9 @@ export function NavMain({
                       <SidebarMenuSubItem key={subItem.title}>
                         <SidebarMenuSubButton asChild>
                           <Link to={subItem.url} activeProps={{ className: `text-sidebar-ring` }}>
-                            <span>{subItem.title}</span>
+                            <span>
+                              <TokenText>{subItem.title}</TokenText>
+                            </span>
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
@@ -66,7 +71,9 @@ export function NavMain({
               <SidebarMenuButton asChild tooltip={item.title}>
                 <Link to={item.url} activeProps={{ className: `font-bold` }}>
                   {item.icon && <item.icon />}
-                  <span>{item.title}</span>
+                  <span>
+                    <TokenText>{item.title}</TokenText>
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

@@ -107,7 +107,7 @@ export function DelegateProfileForm({ delegate, onSubmit }: EditProfileFormProps
                   type="multiple"
                   variant="outline"
                   size="sm"
-                  className="grid grid-cols-2 justify-start sm:grid-cols-4 lg:grid-cols-6"
+                  className="flex-wrap justify-start"
                 >
                   {interests.map(({ value, label }) => (
                     <ToggleGroupItem className="leading-none" key={value} value={value}>
@@ -121,7 +121,7 @@ export function DelegateProfileForm({ delegate, onSubmit }: EditProfileFormProps
           )}
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <FormField
             disabled={!session}
             control={form.control}

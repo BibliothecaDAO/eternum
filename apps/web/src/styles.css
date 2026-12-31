@@ -47,7 +47,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
-  --font-display: var(--font-display);
+  --font-ui: var(--font-ui);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -147,10 +147,8 @@
     --font-sans: Rajdhani, sans-serif;
     --font-serif: MedievalSharp, serif;
     --font-mono: Source Code Pro, monospace;
-    --font-display: Cinzel, serif;
-    --tracking-base: 0.08em;
-    --tracking-page: 0.16em;
-    --tracking-card: 0.14em;
+    --font-ui: Cinzel, serif;
+    --tracking-title: 0.03em;
     --tracking-eyebrow: 0.18em;
     --tracking-ui: 0.08em;
     --radius: 0.75rem;
@@ -215,10 +213,8 @@
     --font-sans: Rajdhani, sans-serif;
     --font-serif: MedievalSharp, serif;
     --font-mono: Source Code Pro, monospace;
-    --font-display: Cinzel, serif;
-    --tracking-base: 0.08em;
-    --tracking-page: 0.16em;
-    --tracking-card: 0.14em;
+    --font-ui: Cinzel, serif;
+    --tracking-title: 0.03em;
     --tracking-eyebrow: 0.18em;
     --tracking-ui: 0.08em;
     --radius: 0.75rem;
@@ -260,8 +256,11 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display);
-    letter-spacing: var(--tracking-base);
+    font-family: var(--face-display);
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
+    overflow-wrap: break-word;
+    text-transform: uppercase;
   }
 
   button:not(:disabled),
@@ -295,17 +294,18 @@
   }
 
   .realm-page-title {
-    font-family: var(--font-display);
-    letter-spacing: var(--tracking-page);
+    font-family: var(--face-display);
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
     text-transform: uppercase;
   }
 
   .realm-card-title {
     color: var(--foreground);
-    font-family: var(--font-display);
+    font-family: var(--face-display);
     font-size: 1.125rem;
-    font-weight: 600;
-    letter-spacing: var(--tracking-card);
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
     line-height: 1.1;
     text-transform: uppercase;
   }
@@ -322,10 +322,10 @@
     margin: 1.5rem 0 1rem;
     scroll-margin-top: 5rem;
     color: var(--foreground);
-    font-family: var(--font-display);
-    font-size: 1.875rem;
-    font-weight: 700;
-    letter-spacing: var(--tracking-card);
+    font-family: var(--face-display);
+    font-size: 1.375rem;
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
     text-transform: uppercase;
   }
 
@@ -335,10 +335,10 @@
     border-bottom: 1px solid var(--border);
     padding-bottom: 0.5rem;
     color: var(--primary);
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 600;
-    letter-spacing: var(--tracking-card);
+    font-family: var(--face-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
     text-transform: uppercase;
   }
 
@@ -346,10 +346,10 @@
     margin: 1.5rem 0 1rem;
     scroll-margin-top: 5rem;
     color: var(--foreground);
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 600;
-    letter-spacing: var(--tracking-base);
+    font-family: var(--face-display);
+    font-size: 1.125rem;
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
     text-transform: uppercase;
   }
 
@@ -357,15 +357,15 @@
     margin: 1.5rem 0 1rem;
     scroll-margin-top: 5rem;
     color: var(--foreground);
-    font-family: var(--font-display);
-    font-size: 1.125rem;
-    font-weight: 600;
-    letter-spacing: var(--tracking-base);
+    font-family: var(--face-display);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: var(--tracking-title);
     text-transform: uppercase;
   }
 
   .realm-stat {
-    font-family: var(--font-display);
+    font-family: var(--font-ui);
     letter-spacing: 0.06em;
   }
 

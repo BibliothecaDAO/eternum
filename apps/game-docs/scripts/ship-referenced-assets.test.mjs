@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -103,4 +103,48 @@ test("an unreferenced file in docs-media fails the build, naming it", () => {
     bad.stderr,
     /^\/docs-media\/frontier\/stale\.webp: unused docs-media file, referenced by no built page$/m,
   );
+});
+
+/** Runs the step on a built site with nothing in it, with a game fonts folder holding these texts. */
+const runWithTexts = (texts) => {
+  const root = mkdtempSync(join(tmpdir(), "docs-fonts-"));
+  const [dist, docsMedia, fonts] = ["dist", "docs-media", "fonts"].map((name) => join(root, name));
+  try {
+    for (const folder of [dist, docsMedia, fonts]) mkdirSync(folder);
+    for (const [name, text] of Object.entries(texts)) writeFileSync(join(fonts, name), text);
+    writeFileSync(join(root, "redirects"), "");
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [script.pathname, dist, join(root, "redirects"), docsMedia, fonts],
+      { encoding: "utf8" },
+    );
+    const shipped = readdirSync(join(dist, "assets"));
+    return {
+      status,
+      stderr,
+      shipped: Object.fromEntries(shipped.map((file) => [file, readFileSync(join(dist, "assets", file), "utf8")])),
+    };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+};
+
+const LETTERPRESS_TEXTS = {
+  "realms-letterpress-sc-regular.OFL.txt": "the licence",
+  "realms-letterpress-sc-regular.NOTICES.txt": "the notices",
+};
+
+test("every build ships the Letterpress licence and notices, whatever its files are called", () => {
+  const { status, shipped } = runWithTexts(LETTERPRESS_TEXTS);
+  assert.equal(status, 0);
+  assert.deepEqual(shipped, LETTERPRESS_TEXTS);
+});
+
+test("every build fails when either Letterpress text is missing, naming it", () => {
+  for (const missing of Object.keys(LETTERPRESS_TEXTS)) {
+    const { [missing]: _, ...held } = LETTERPRESS_TEXTS;
+    const { status, stderr } = runWithTexts(held);
+    assert.equal(status, 1);
+    assert.equal(stderr, `${missing}: missing, and the site may not ship Letterpress without it\n`);
+  }
 });

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ProposalResults } from "@/components/modules/governance/proposal-results";
 import { ProposalUserVoteBadge } from "@/components/modules/governance/proposal-user-vote-badge";
 import { ProposalVoteAction } from "@/components/modules/governance/proposal-vote-action";
@@ -18,11 +19,11 @@ import { useStarkDisplayName } from "@/hooks/use-stark-name";
 import { getProposalQueryOptions } from "@/lib/snapshot/getProposals";
 import { getUserVotesQueryOptions } from "@/lib/snapshot/getUserVotes";
 import { isMatchingProposalVote } from "@/lib/snapshot/proposal-id";
+import { TokenText } from "@/site/components/ui/token-text";
 import { formatAddress, shortenAddress, SUPPORTED_L2_CHAIN_ID } from "@/utils/utils";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
-import { env } from "env";
 import { CheckCircle2, MinusCircle, XCircle } from "lucide-react";
 import { num } from "starknet";
 
@@ -47,6 +48,20 @@ export const Route = createFileRoute("/proposal/$id")({
     return context.queryClient.ensureQueryData(getProposalQueryOptions({ id }));
   },
 });
+
+/** Lets a long name such as RealmsDAO/RoyaltyDAO wrap at its slash instead of inside a word. */
+function breakableAfterSlashes(title: string | undefined) {
+  return title?.split("/").map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      <TokenText>{part}</TokenText>
+    </Fragment>
+  ));
+}
 
 function RouteComponent() {
   const { id } = Route.useParams();
@@ -82,13 +97,10 @@ function RouteComponent() {
   }
 
   const title = proposal.metadata?.title as string;
-  let body = proposal.metadata?.body as string;
+  const body = proposal.metadata?.body as string;
   const authorId = proposal.author.id;
   const createdTime = proposal.created ? new Date(proposal.created * 1000) : null;
 
-  if (body && typeof body === "string") {
-    body = body.replace(/ipfs:\/\/\S+/g, (match) => match.replace("ipfs://", env.VITE_PUBLIC_IPFS_GATEWAY ?? ""));
-  }
   const isActive = proposal.max_end * 1000 > Date.now();
 
   // Determine proposal status if vote has ended
@@ -130,8 +142,8 @@ function RouteComponent() {
             <CardHeader>
               <div className="flex flex-col gap-2">
                 <p className="realm-eyebrow">Governance</p>
-                <div className="flex items-center justify-between gap-3">
-                  <h1 className="realm-page-title text-3xl sm:text-4xl">{title}</h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="realm-page-title min-w-0 text-2xl sm:text-3xl">{breakableAfterSlashes(title)}</h1>
                   {proposalStatus && (
                     <Badge variant={"outline"} className={"text-base " + proposalStatus.className}>
                       <proposalStatus.icon className="mr-1.5 w-5" />

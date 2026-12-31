@@ -24,6 +24,7 @@ interface RendererFrameHudController {
   getCamera(): Camera;
   getScene(): Scene;
   getWeatherState(): unknown;
+  settle(deltaTime: number): void;
   update(deltaTime: number, cycleProgress: number, place: WeatherPlace | undefined, reducedMotion: boolean): void;
 }
 
@@ -67,7 +68,8 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
   }
 
   const place = resolvedFrame.sceneController.syncWeatherPlace();
-  if (!endgame.finished) input.hudScene.update(input.deltaTime, input.cycleProgress, place, input.reducedMotion);
+  if (endgame.finished) input.hudScene.settle(input.deltaTime);
+  else input.hudScene.update(input.deltaTime, input.cycleProgress, place, input.reducedMotion);
   const weatherState = input.hudScene.getWeatherState();
   resolvedFrame.sceneController.setAnimationsPaused?.(endgame.finished);
   resolvedFrame.sceneController.setWeatherAtmosphereState(weatherState);

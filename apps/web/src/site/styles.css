@@ -77,7 +77,24 @@
   --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
 }
 
+/* A label brings its own dark fill: solid in light, where the panel under it may be pale. */
+:root {
+  --label-ground: #070a0c;
+}
 .dark {
+  --label-ground: transparent;
+}
+
+/* The site's ground is dark in both themes, so its titles and labels keep these colours in light too.
+   Only a panel without a black fill turns pale in light, and its titles turn dark with it. */
+.dark,
+.realm-banner,
+.realm-sigil,
+.realm-games-detail-dashboard-copy,
+.site-shell :is(h1, h2, h3, h4):not(.realm-panel:not([class*="bg-black"]) *) {
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
   --background: oklch(0.12 0.012 250);
   --foreground: oklch(0.95 0 0);
   --card: oklch(0.16 0.008 250);
@@ -194,6 +211,9 @@
 @layer base {
   * {
     @apply border-border;
+  }
+  .site-shell :is(h1, h2, h3, h4) {
+    color: var(--foreground);
   }
   body {
     @apply text-foreground;
@@ -412,7 +432,7 @@
     font-family: var(--font-ui);
     font-weight: 600;
     border: 1px solid color-mix(in oklab, var(--realm-border-etched) 72%, transparent);
-    background: color-mix(in oklab, #070a0c 58%, transparent);
+    background: color-mix(in oklab, #070a0c 58%, var(--label-ground));
     padding: 0.38rem 0.72rem;
     border-radius: 0.35rem;
   }
@@ -430,11 +450,11 @@
   }
 
   .realm-sigil {
-    @apply inline-flex items-center text-[10px] uppercase tracking-[0.12em];
+    @apply inline-flex items-center text-xs uppercase tracking-[0.1em];
     font-family: var(--font-ui);
     font-weight: 600;
     border: 1px solid color-mix(in oklab, var(--realm-border-etched) 68%, transparent);
-    background: color-mix(in oklab, var(--realm-bg-smoke) 40%, transparent);
+    background: color-mix(in oklab, var(--realm-bg-smoke) 40%, var(--label-ground));
     color: color-mix(in oklab, var(--primary) 82%, white);
     padding: 0.2rem 0.5rem;
     border-radius: 999px;
@@ -464,7 +484,9 @@
   .realm-nav-link {
     position: relative;
     font-family: var(--font-title);
-    letter-spacing: 0.16em;
+    font-size: 0.875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   .realm-nav-link::after {
@@ -584,7 +606,7 @@
 
   .realm-rail-label {
     font-family: var(--font-ui);
-    font-size: 0.62rem;
+    font-size: 0.875rem;
     letter-spacing: 0.13em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1162,7 +1184,7 @@
     min-height: 34%;
     padding: 1rem;
     background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.86) 42%, rgba(0, 0, 0, 0.94));
-    color: var(--realm-title);
+    color: var(--foreground);
     font-family: var(--face-display);
     font-size: clamp(1rem, 1.8vw, 1.45rem);
     line-height: 1.05;
@@ -1172,7 +1194,7 @@
 
   .realm-games-detail-dashboard-copy span:last-child {
     color: var(--foreground);
-    font-size: clamp(0.86rem, 1.35vw, 1.05rem);
+    font-size: clamp(1rem, 1.35vw, 1.05rem);
   }
 
   .realm-games-detail-dashboard:focus-visible {

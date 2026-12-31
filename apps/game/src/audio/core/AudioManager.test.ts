@@ -279,6 +279,35 @@ describe("AudioManager mixing", () => {
     expect(gainOf(AudioCategory.UI, again[AudioCategory.UI])).toBeCloseTo(0.04, 9);
   });
 
+  it("separates ambient from previously linked effects once and keeps later choices", () => {
+    const saved = { music: 0.3, ui: 0, combat: 0, ambient: 0, environment: 0 };
+    localStorage.setItem("REALMS_SOUND_V2", JSON.stringify({ masterVolume: 0.8, muted: true, categoryVolumes: saved }));
+    const manager = AudioManager.getInstance();
+    expect(manager.getState()).toMatchObject({
+      masterVolume: 0.8,
+      muted: true,
+      categoryVolumes: { ...saved, ambient: 0.5, environment: 0.5, resource: 0.5, building: 0.5 },
+    });
+    manager.setCategoryVolume(AudioCategory.AMBIENT, 0.2);
+    manager.setCategoryVolume(AudioCategory.ENVIRONMENT, 0.2);
+    manager.dispose();
+    expect(AudioManager.getInstance().getState().categoryVolumes).toMatchObject({
+      ...saved,
+      ambient: 0.2,
+      environment: 0.2,
+    });
+  });
+
+  it.each(["weather.thunder.strike", "weather.thunder.roll"])("routes %s through environment", async (cue) => {
+    const manager = AudioManager.getInstance();
+    await manager.initialize();
+    manager.mountFrontier();
+    const connected = vi.spyOn(FakeGainNode.prototype, "connect");
+    expect(await manager.play(cue)).not.toBeNull();
+    manager.setCategoryVolume(AudioCategory.ENVIRONMENT, 0);
+    expect(connected.mock.calls).toEqual([[expect.objectContaining({ gain: expect.objectContaining({ value: 0 }) })]]);
+  });
+
   it("keeps the source gain at the asset volume when the category slider changes", async () => {
     const manager = AudioManager.getInstance();
     await manager.initialize();

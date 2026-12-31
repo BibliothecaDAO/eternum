@@ -1,5 +1,7 @@
 import { AudioCategory } from "../types";
 
+export const AMBIENT_CATEGORIES = [AudioCategory.AMBIENT, AudioCategory.ENVIRONMENT];
+
 const GAIN_AT_HALF: Record<AudioCategory, number> = {
   [AudioCategory.MUSIC]: 0.44,
   [AudioCategory.UI]: 0.6,

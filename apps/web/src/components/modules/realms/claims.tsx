@@ -42,7 +42,7 @@ export const ClaimRewards = () => {
         <p className="realm-eyebrow">Realms</p>
         <h1 className="realm-page-title text-3xl sm:text-4xl">Past Realms Claims Dashboard</h1>
       </div>
-      <div className="grid gap-6 sm:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3">
         {/* Claim Rewards Section */}
         <Card className="relative overflow-hidden">
           <CardHeader>
@@ -88,29 +88,29 @@ export const ClaimRewards = () => {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead>
-                <tr>
-                  <th className="px-4 py-2 text-left">Date</th>
-                  <th className="px-4 py-2 text-left">Amount (Lords)</th>
-                  <th className="px-4 py-2 text-left">Recipient</th>
-                  <th className="px-4 py-2 text-left">Transaction Hash</th>
+            <table className="min-w-full divide-y divide-gray-200 max-lg:block">
+              <thead className="max-lg:block">
+                <tr className="max-lg:grid max-lg:grid-cols-2">
+                  <th className="py-2 text-left lg:px-4">Date</th>
+                  <th className="py-2 text-left lg:px-4">Amount (Lords)</th>
+                  <th className="py-2 text-left lg:px-4">Recipient</th>
+                  <th className="py-2 text-left lg:px-4">Transaction Hash</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-200 max-lg:block">
                 {pastLordsClaims?.map((tx) => (
-                  <tr key={tx.hash}>
-                    <td className="px-4 py-2">{tx.timestamp}</td>
-                    <td className="px-4 py-2">{formatNumber(Number(formatEther(BigInt(tx.amount))))}</td>
-                    <td className="px-4 py-2">{shortenAddress(tx.recipient)}</td>
-                    <td className="px-4 py-2">
+                  <tr key={tx.hash} className="max-lg:grid max-lg:grid-cols-2">
+                    <td className="py-2 lg:px-4">{tx.timestamp}</td>
+                    <td className="py-2 lg:px-4">{formatNumber(Number(formatEther(BigInt(tx.amount))))}</td>
+                    <td className="py-2 lg:px-4">{shortenAddress(tx.recipient)}</td>
+                    <td className="py-2 lg:px-4">
                       <a
                         href={explorer.transaction(tx.hash)}
                         className="flex items-center gap-2 hover:underline"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        {shortenAddress(tx.hash)} <ExternalLink />
+                        {shortenAddress(tx.hash)} <ExternalLink className="h-4 w-4 shrink-0" />
                       </a>
                     </td>
                   </tr>

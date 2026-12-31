@@ -106,7 +106,8 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
   expect(compile).toHaveBeenCalledWith(scene.getObjectByName("Spires"), scene);
   const preparedCompiles = compile.mock.calls.length;
   expect(preparedCompiles).toBeGreaterThanOrEqual(2);
-  const update = vi.fn(),
+  const settle = vi.fn(),
+    update = vi.fn(),
     paused = vi.fn(),
     advance = vi.fn((frame, delta) => manager.advanceGameEnd(frame, delta, camera, { col: 2, row: 2 }));
   const controller = {
@@ -135,6 +136,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
         getCamera: () => camera,
         getScene: () => new Scene(),
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),
+        settle,
         update,
       },
     });
@@ -146,6 +148,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
     render,
     paused,
     advance,
+    settle,
     update,
     compile,
     preparedCompiles,
@@ -168,7 +171,8 @@ it("the native settled fact starts the real renderer event, keeps Results skippa
   h.render(2);
   expect(h.manager.getEndgameSnapshot()).toMatchObject({ mistDraws: 1, burstDraws: 2, sparedHex: { col: 2, row: 2 } });
   expect(skipGameEnd()).toBe(true);
-  h.render(0);
+  h.render(0.1);
+  expect(h.settle.mock.calls).toEqual([[0.1]]);
   expect(h.paused).toHaveBeenLastCalledWith(true);
   expect(h.manager.getEndgameSnapshot()).toMatchObject({ mistDraws: 1, burstDraws: 0 });
   expect(h.store.getRevision()).toBe(revision);

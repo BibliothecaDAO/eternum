@@ -13,7 +13,10 @@ The other faces use the SIL Open Font License 1.1.
   `packages/notifications/assets/RealmsLetterpressSC-Regular.ttf`, which the email headers are lettered from. To replace
   it, replace the source, then run `pnpm --dir apps/game brand:display-font`, which writes the served file here, for the
   site (`apps/web`) and for the admin page (`apps/admin`), and `pnpm --dir packages/notifications build:email-art`. Its
-  licence is `realms-letterpress-sc-regular.OFL.txt`.
+  licence is `realms-letterpress-sc-regular.OFL.txt` and its upstream notices are
+  `realms-letterpress-sc-regular.NOTICES.txt`: the font release's `OFL.txt` and `THIRD-PARTY-NOTICES.txt`, unmodified,
+  beside every copy of the font. Replace both here and beside the source with the font; `brand:display-font` copies them
+  to the site and the admin page.
 - `exo-2.woff2`: Exo 2 (Natanael Gama, The Exo 2 Project Authors), everything read, the HUD included, from Google Fonts
   (Latin, Latin Extended, Cyrillic and Vietnamese, variable weight 100–900): the kit's Regular and SemiBold are two of
   its weights, and the HUD reads its 500 and 700 too. Its licence is `exo-2.OFL.txt`.

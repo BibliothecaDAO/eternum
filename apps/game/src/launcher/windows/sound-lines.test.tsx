@@ -41,15 +41,31 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-it("moves each volume alone, Effects moving every sound but the music", async () => {
+it("moves each of the four match sliders independently", async () => {
   await open(true);
-  await slideTo(words.settings.master, "60");
-  await slideTo(words.settings.effects, "40");
-  const { [AudioCategory.MUSIC]: music, ...effects } = AudioManager.getInstance().getState().categoryVolumes;
-  expect(AudioManager.getInstance().getState().masterVolume).toBe(0.6);
-  expect(music).toBe(0.2);
-  expect(new Set(Object.values(effects))).toEqual(new Set([0.4]));
-  expect(slider(words.settings.effects).value).toBe("40");
+  const { master, music, effects, ambient } = words.settings;
+  const ranges = [...page.dialog()!.querySelectorAll<HTMLInputElement>('input[type="range"]')];
+  expect(ranges.map((range) => range.getAttribute("aria-label"))).toEqual([master, music, effects, ambient]);
+  const audio = AudioManager.getInstance();
+  const levels = (song: number, effect: number, background: number) => ({
+    [AudioCategory.MUSIC]: song,
+    [AudioCategory.UI]: effect,
+    [AudioCategory.RESOURCE]: effect,
+    [AudioCategory.BUILDING]: effect,
+    [AudioCategory.COMBAT]: effect,
+    [AudioCategory.AMBIENT]: background,
+    [AudioCategory.ENVIRONMENT]: background,
+  });
+  await slideTo(master, "60");
+  expect(audio.getState().categoryVolumes).toEqual(levels(0.2, 0.5, 0.5));
+  await slideTo(music, "30");
+  expect(audio.getState().categoryVolumes).toEqual(levels(0.3, 0.5, 0.5));
+  await slideTo(effects, "40");
+  expect(audio.getState().categoryVolumes).toEqual(levels(0.3, 0.4, 0.5));
+  await slideTo(ambient, "70");
+  expect(audio.getState().categoryVolumes).toEqual(levels(0.3, 0.4, 0.7));
+  expect(audio.getState().masterVolume).toBe(0.6);
+  expect(ranges.map((range) => range.value)).toEqual(["60", "30", "40", "70"]);
 });
 
 it("mutes, and says so", async () => {

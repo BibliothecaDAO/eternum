@@ -54,6 +54,7 @@ holds it.
 
 - ships each file a page names from the game's public folder, and fails on a local link, image, video or redirect that
   resolves to nothing (`scripts/ship-referenced-assets.mjs`);
+- ships the Letterpress licence and notices in the site's `assets/`, and fails when either is missing (the same script);
 - checks each page states its mode's own numbers, and the text export (`llm.txt`) the same
   (`scripts/check-rendered-balance.mjs`);
 - runs `scripts/rendered-balance.test.mjs` against the built armies and expedition pages: replacing current XP or beast

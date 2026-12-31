@@ -50,7 +50,7 @@ function RouteComponent() {
   return (
     <SidebarProvider
       style={{
-        "--sidebar-width": "30rem",
+        "--sidebar-width": "15rem",
         "--sidebar-width-mobile": "20rem",
       }}
     >

@@ -117,6 +117,7 @@ h4 {
 .vocs_Content .vocs_H1 {
   font-family: var(--docs-font-title) !important;
   font-weight: 400 !important;
+  text-transform: uppercase !important;
 }
 
 .vocs_Content h2,

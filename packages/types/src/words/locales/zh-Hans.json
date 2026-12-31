@@ -770,6 +770,7 @@
   "kit.SETTINGS.master": "主音量",
   "kit.SETTINGS.music": "音乐",
   "kit.SETTINGS.effects": "音效",
+  "kit.SETTINGS.ambient": "环境音",
   "kit.SETTINGS.mute": "全部静音",
   "kit.SETTINGS.quality": "画质",
   "kit.SETTINGS.qualities.low": "低",
