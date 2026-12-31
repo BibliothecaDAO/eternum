@@ -64,11 +64,12 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
 const questBody = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiNode[] => {
   const { quest, reading } = card;
   const said = (line: string) => text(line, look.type.strong, look.tone.gold, { shrink: true });
-  if (!quest || !reading) return [questLine([said(words.dayBanner.reading)])];
+  if (!quest || !reading) return [questLine([said(words.dayBanner.reading)], card.close)];
   const { type, tone: colours } = look;
   return [
     questLine(
       [said(questWordsOf(quest, reading.target))],
+      card.close,
       card.overflowLine
         ? undefined
         : text(words.dayBanner.fractionFull(reading.progress, reading.target), type.labelStrong, colours.ink),

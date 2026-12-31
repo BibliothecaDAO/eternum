@@ -38,14 +38,14 @@ export const questDone = (label: string, look: HudLook, tint: UiTint = "good"): 
     element: { tag: "span", attributes: { "data-quest-check": "" } },
   });
 
-export const questLine = (parts: UiChildren, end?: UiNode): UiBox =>
+export const questLine = (parts: UiChildren, close?: () => void, end?: UiNode): UiBox =>
   row(
     [
       row(parts, {
         gap: 6,
         align: "center",
         grow: 1,
-        element: { tag: "span", attributes: { "data-quest-objective": "" } },
+        element: { tag: "span", dragDown: close, attributes: { "data-quest-objective": "" } },
       }),
       end,
     ],

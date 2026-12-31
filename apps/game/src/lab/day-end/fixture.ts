@@ -10,7 +10,7 @@ import { isExploredCell } from "@/three/terrain/terrain-cell";
 export const dayEndSummary = (onContinue: () => void): DaySummaryView => ({
   endedDay: 1,
   newDay: 2,
-  gains: { essence: 969, labor: 2_027, glory: 0 },
+  gains: { reveals: 6, cleared: 0, essence: 969, labor: 2_027, glory: 0 },
   history: "whole",
   lines: [],
   onRetry: () => undefined,
