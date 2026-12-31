@@ -1204,7 +1204,7 @@ export class StructureManager {
     });
   }
 
-  private async flushPendingVisibleStructureRefresh(): Promise<boolean> {
+  private async flushPendingVisibleStructureRefresh(): Promise<void> {
     const options = this.takePendingVisibleStructureRefresh();
     this.isUpdatingVisibleStructures = true;
     try {
@@ -1212,7 +1212,6 @@ export class StructureManager {
       if (!committed && !this.isDestroyed) {
         this.recordPendingVisibleStructureRefresh(options);
       }
-      return committed || this.isDestroyed;
     } catch (error) {
       if (!this.isDestroyed) {
         this.recordPendingVisibleStructureRefresh({ ...options, refreshExisting: true });

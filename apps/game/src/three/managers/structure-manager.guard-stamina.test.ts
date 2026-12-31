@@ -550,7 +550,7 @@ describe("Frontier camp and Outpost models", () => {
     );
     const liveManager = manager as unknown as {
       runVisibleStructuresUpdate: () => Promise<void>;
-      flushPendingVisibleStructureRefresh(): Promise<boolean>;
+      flushPendingVisibleStructureRefresh(): Promise<void>;
       handleStructureProjectionChanges(changes: unknown): void;
       subscribeToStructurePresentationComponents(): void;
       requestVisibleStructuresRefresh(options?: { refreshExisting?: boolean }): Promise<void>;

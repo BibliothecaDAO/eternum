@@ -116,7 +116,7 @@ function openMap(compilePipelines?: PipelineCompiler) {
     projection.dispose();
   };
   return {
-    look: (view: string) => manager.updateChunk(view),
+    look: (view: string, transitionToken?: number) => manager.updateChunk(view, { transitionToken }),
     found: (id: number, hex: Hex) => {
       const tile = { game_id: GAME, alt: false, col: hex.col + FELT_CENTER(), row: hex.row + FELT_CENTER() };
       store.applyFacts([
@@ -165,6 +165,28 @@ it("draws the mines where the player looks, each once: far across the map, and h
   await map.look(HOME_VIEW);
   expect(map.labels()).toEqual([[101, placeAt(near)]]);
   expect(map.buildings()).toEqual([placeAt(near)]);
+});
+
+it("draws the latest view when the player moves while a building is still loading", async () => {
+  const map = openMap();
+  const far = { col: 122, row: 123 };
+  map.found(101, { col: 2, row: 3 });
+  map.found(102, far);
+  const load = vi.mocked(gltfLoader.loadAsync).getMockImplementation()!;
+  const started = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  vi.mocked(gltfLoader.loadAsync).mockImplementationOnce(async (...args) => {
+    started.resolve();
+    await resume.promise;
+    return load(...args);
+  });
+  const first = map.look(HOME_VIEW, 1);
+  await started.promise;
+  const second = map.look(FAR_VIEW, 2);
+  resume.resolve();
+  await Promise.all([first, second]);
+  expect(map.labels()).toEqual([[102, placeAt(far)]]);
+  expect(map.buildings()).toEqual([placeAt(far)]);
 });
 
 it.each([

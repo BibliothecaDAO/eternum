@@ -77,75 +77,29 @@ export function shouldRunManagerChunkUpdate(input: {
 interface CoalescedUpdateWaiter {
   reject: (reason: unknown) => void;
   resolve: () => void;
-  version: number;
 }
 
-export function createCoalescedAsyncUpdateRunner(task: () => Promise<boolean>): () => Promise<void> {
-  let isUpdateInFlight = false;
-  let shouldRestartAfterCurrentPass = false;
-  let requestedVersion = 0;
-  let processedVersion = 0;
-  const waiters: CoalescedUpdateWaiter[] = [];
-
-  const settleWaitersThrough = (
-    version: number,
-    outcome: { status: "resolved" } | { reason: unknown; status: "rejected" },
-  ): void => {
-    for (let index = waiters.length - 1; index >= 0; index -= 1) {
-      const waiter = waiters[index];
-      if (waiter.version > version) {
-        continue;
-      }
-      waiters.splice(index, 1);
-      if (outcome.status === "resolved") {
-        waiter.resolve();
-      } else {
-        waiter.reject(outcome.reason);
-      }
-    }
-  };
+export function createCoalescedAsyncUpdateRunner(task: () => Promise<void>): () => Promise<void> {
+  const pending: CoalescedUpdateWaiter[] = [];
+  let running = false;
 
   const drain = async (): Promise<void> => {
-    isUpdateInFlight = true;
-    shouldRestartAfterCurrentPass = false;
-
-    try {
-      while (processedVersion < requestedVersion) {
-        const passVersion = requestedVersion;
-        shouldRestartAfterCurrentPass = false;
-        try {
-          if (!(await task())) {
-            return;
-          }
-        } catch (error) {
-          processedVersion = passVersion;
-          settleWaitersThrough(processedVersion, { reason: error, status: "rejected" });
-          return;
-        }
-
-        processedVersion = passVersion;
-        settleWaitersThrough(processedVersion, { status: "resolved" });
-      }
-    } finally {
-      isUpdateInFlight = false;
-      if (processedVersion < requestedVersion && shouldRestartAfterCurrentPass) {
-        void drain();
+    running = true;
+    while (pending.length) {
+      const batch = pending.splice(0);
+      try {
+        await task();
+        for (const waiter of batch) waiter.resolve();
+      } catch (error) {
+        for (const waiter of batch) waiter.reject(error);
       }
     }
+    running = false;
   };
 
-  return (): Promise<void> => {
-    const requestVersion = ++requestedVersion;
-    const completed = new Promise<void>((resolve, reject) => {
-      waiters.push({ reject, resolve, version: requestVersion });
+  return () =>
+    new Promise<void>((resolve, reject) => {
+      pending.push({ resolve, reject });
+      if (!running) void drain();
     });
-
-    if (isUpdateInFlight) {
-      shouldRestartAfterCurrentPass = true;
-    } else {
-      void drain();
-    }
-
-    return completed;
-  };
 }
