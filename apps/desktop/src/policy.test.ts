@@ -36,7 +36,7 @@ test("loopback needs explicit opt-in and exact host, scheme and port", () => {
 
 test("only the chosen game origin stays inside", () => {
   assert.equal(navigation(APP_ADDRESS + "/map#1", APP_ADDRESS), "game");
-  assert.equal(navigation(STAGING_ORIGIN, APP_ADDRESS), "browser");
+  assert.equal(navigation(STAGING_ORIGIN, APP_ADDRESS), "deny");
   assert.equal(navigation(APP_ADDRESS, STAGING_ORIGIN), "browser");
 });
 
