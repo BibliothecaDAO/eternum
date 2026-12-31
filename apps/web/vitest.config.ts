@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
+import svgr from "vite-plugin-svgr";
 
 export default {
+  plugins: [svgr({ include: "**/*.svg?react" })],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

@@ -132,7 +132,7 @@ export function FooterSection() {
         <div className="py-5 border-t border-[var(--realm-border-etched)]/40">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div
-              className="dark flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-muted-foreground/80"
+              className="flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-muted-foreground/80"
               style={{ fontFamily: "var(--font-ui)" }}
             >
               <span>&copy; {new Date().getFullYear()} BibliothecaDAO</span>

@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { firstPaintScript, isSiteRoute } from "@/lib/theme";
 import { ThemeProvider } from "@/providers/theme";
 import { SiteShell } from "@/site/site-shell";
 import siteCss from "@/site/styles.css?url";
@@ -13,17 +14,17 @@ import {
   Outlet,
   ScriptOnce,
   Scripts,
-  useLocation,
+  rootRouteId,
+  useRouterState,
 } from "@tanstack/react-router";
 
+import type { FileRoutesById } from "@/routeTree.gen";
 import type { QueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { StarknetProvider } from "@/providers/starknet";
 import { seo } from "@/utils/seo";
 import { AppKitProvider } from "@/providers/ethereum";
 
-const THEME_STORAGE_KEY = "vite-ui-theme";
-const SITE_ROUTE_PREFIXES = ["/blitz", "/eternum", "/games"];
 const TanStackRouterDevtools = import.meta.env.DEV
   ? lazy(() =>
       import("@tanstack/react-router-devtools").then((mod) => ({
@@ -38,6 +39,14 @@ const ReactQueryDevtools = import.meta.env.DEV
       })),
     )
   : null;
+
+const STATS_ROUTES: Array<keyof FileRoutesById> = [
+  "/stats/",
+  "/stats/revenue",
+  "/stats/season-pass",
+  "/stats/rewards/",
+  "/stats/rewards/$tab",
+];
 
 export interface RouterAppContext {
   session: {
@@ -101,30 +110,22 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const location = useLocation();
-  const isSiteRoute =
-    location.pathname === "/" || SITE_ROUTE_PREFIXES.some((prefix) => location.pathname.startsWith(prefix));
-  const isStatsRoute = location.pathname.startsWith("/stats");
+  // The page on screen. The router's location already names the next page while that one loads.
+  const routeId = useRouterState({ select: ({ matches }) => matches.at(-1)?.routeId ?? rootRouteId });
+  const isSite = isSiteRoute(routeId);
+  const isStatsRoute = STATS_ROUTES.some((statsRoute) => statsRoute === routeId);
 
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
-      <body className={isSiteRoute || isStatsRoute ? "" : "overflow-hidden"}>
-        <ScriptOnce>
-          {`(() => {
-            const theme = localStorage.getItem('${THEME_STORAGE_KEY}');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const shouldUseDark =
-              theme === 'dark' || theme === null || (theme === 'system' && prefersDark);
-            document.documentElement.classList.toggle('dark', shouldUseDark);
-          })();`}
-        </ScriptOnce>
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <body className={isSite || isStatsRoute ? "" : "overflow-hidden"}>
+        <ScriptOnce>{firstPaintScript(routeId)}</ScriptOnce>
+        <ThemeProvider routeId={routeId}>
           <StarknetProvider>
             <AppKitProvider queryClient={queryClient}>
-              {isSiteRoute ? <SiteShell /> : isStatsRoute ? <Outlet /> : <PortalShell />}
+              {isSite ? <SiteShell /> : isStatsRoute ? <Outlet /> : <PortalShell />}
             </AppKitProvider>
           </StarknetProvider>
         </ThemeProvider>
