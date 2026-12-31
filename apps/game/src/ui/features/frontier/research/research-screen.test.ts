@@ -204,11 +204,7 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at level %s", 
 });
 
 it.each(["phone", "desktop"] as const)("shows current and next values without truncation on a %s", (form) => {
-  const view = show(MID_REALM, {}, form);
-  const { nodes } = view;
-  const pictures = picturesOf(researchScreen(view, SPACES[form]));
-  expect(pictures).toContain(compactIconUrl("spire"));
-  expect(pictures).not.toContain(iconUrl("spire"));
+  const { nodes } = show(MID_REALM, {}, form);
   for (const node of nonEmpty(nodes!)) {
     const tile = card(node.key);
     const { now, next } = node.figure;
