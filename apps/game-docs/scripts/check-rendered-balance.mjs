@@ -142,6 +142,7 @@ export const frontierPhrases = (
     nativeResearch,
     contract,
     buildablePlotCount,
+    pastureCapForLevel,
     buildingCopyCost,
     buildingCopyMultiplier,
     oathAttackStamina,
@@ -343,7 +344,7 @@ export const frontierPhrases = (
         `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the ${seasonPass}, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...caps.map(
           (cap, index) =>
-            `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])}`,
+            `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(pastureCapForLevel(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])}`,
         ),
         `Each ${buildingName(nativeResearch.DONKEY_STABLE, true)} adds ${(nativeResearch.STABLE_STALLS * preset.board.storageStepBps) / 100}% of base capacity to both wheat and labor.`,
         `Tactic slot 2 opens at ${rankName(1)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 1)} Essence. Tactic slot 3 opens at ${rankName(2)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 2)} Essence and needs Tactic slot 2.`,
@@ -353,6 +354,7 @@ export const frontierPhrases = (
     {
       page: "frontier/buildings",
       phrases: [
+        `You can build ${caps.map((_, level) => n(pastureCapForLevel(level))).join(" / ")} Pastures at ${caps.map((_, level) => rankName(level)).join(" / ")}, respectively.`,
         `Buildings are sorted by group: ${buildGroupsList}.`,
         `Your castle makes ${castleLaborRate(0)} labor per hour at castle level 1 (${rankName(0)}) and doubles it at each level.`,
         ...FRONTIER_BUILDING_TYPES.map((id) => buildingName(id, true)),
@@ -729,7 +731,7 @@ export const loadBalanceSources = async () => {
     const { CONTRACT: contract } = await server.ssrLoadModule(
       join(here, "../../../packages/types/src/constants/contract-constants.ts"),
     );
-    const { buildablePlotCount } = await server.ssrLoadModule(
+    const { buildablePlotCount, pastureCapForLevel } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/castle-reach.ts"),
     );
     const { buildingCopyCost, buildingCopyMultiplier } = await server.ssrLoadModule(
@@ -814,6 +816,7 @@ export const loadBalanceSources = async () => {
       seasonDayUnitSeconds,
       contract,
       buildablePlotCount,
+      pastureCapForLevel,
       buildingCopyCost,
       buildingCopyMultiplier,
       oathAttackStamina,

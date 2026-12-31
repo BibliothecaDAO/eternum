@@ -899,7 +899,8 @@ Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet 
 the Castle level headings, on a freed pet's victory notice or below the Pasture figures. Press a silhouette to find a
 missing pet. Return to the card or map. In an occupied Pasture the button beside the collection shows the grazing pets
 up close. Press Pasture to return. Each Pasture houses four pets. The gold button fills its free rooms in the order pets
-arrived. Each housed pet raises production across the Realm. Build up to four Pastures.
+arrived. Each housed pet raises production across the Realm. Open Build to see how many Pastures stand against the
+current limit. Open the Castle to compare that limit with the next rank. Each upgrade opens one more Pasture.
 
 Open `/lab/game?scenario=nature-places` and press Realm to see Ponds, Armories, a Donkey Stable, Pastures and a Tavern.
 `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond beside the lone one and demolishes it, and fails
