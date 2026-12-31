@@ -12,7 +12,7 @@ export type OrderInFlight = "explore" | "move" | "attack" | "use" | "empower" | 
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
 type ArmyOrderInFlight = {
-  tactic?: "choose" | "discard";
+  oathAction?: "choose" | "discard";
   to?: { col: number; row: number };
   keepCardOnFailure?: boolean;
 } & ({ order: "attack"; target: number } | { order: Exclude<OrderInFlight, "attack">; target?: undefined });

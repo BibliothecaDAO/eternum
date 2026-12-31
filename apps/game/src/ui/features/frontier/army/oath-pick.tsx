@@ -93,7 +93,7 @@ const ArmyOathPick = ({
   useEffect(() => {
     if (roll.isStill()) return;
     roll.play("selection", performance.now(), 400);
-  }, [roll, selected, pick.tactic]);
+  }, [roll, selected, pick.oathAction]);
   useGameView(
     "popup",
     "frontier",

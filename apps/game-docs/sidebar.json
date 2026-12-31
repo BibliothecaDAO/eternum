@@ -28,7 +28,7 @@
         "items": [
           { "text": "Troops and stamina", "link": "/frontier/armies" },
           { "text": "Combat", "link": "/frontier/combat" },
-          { "text": "Tactics", "link": "/frontier/oaths" },
+          { "text": "Oaths", "link": "/frontier/oaths" },
           { "text": "Elixirs", "link": "/frontier/relics" }
         ]
       },

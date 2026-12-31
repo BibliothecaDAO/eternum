@@ -108,7 +108,7 @@ function packPhrases(preset, nativeFragments, shopWords, listAnd) {
     ],
     Expedition: ["Expedition Pack", `${listAnd(items("Expedition"))}.`],
     Refills10: [`${count("Refills10")}× Stamina Refills`],
-    Rerolls10: [`${count("Rerolls10")}× Tactic Rerolls`],
+    Rerolls10: [`${count("Rerolls10")}× Oath Rerolls`],
     FillRelics10: [`${count("FillRelics10")}× Fill Elixirs`],
   };
   return [...ONCE_ONLY_SHOP_PACKS, ...shopPacksOffered(null, null)].flatMap((packId) => {
@@ -247,7 +247,7 @@ export const frontierPhrases = (
   const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
   const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
   const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
-  const rerollRule = `Spend a held Tactic Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Tactic on the ${personalLayersAnd}. Each offered Tactic can be rerolled once.`;
+  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath on the ${personalLayersAnd}. Each offered Oath can be rerolled once.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
   const precision = BigInt(RESOURCE_PRECISION);
@@ -284,7 +284,7 @@ export const frontierPhrases = (
         `all ${FRONTIER_BUILDING_TYPES.length} buildings`,
         `the ${aspects.length} Factions`,
         `${deepFamilies.length} site kinds`,
-        `all ${aspectOrderCount} Tactics`,
+        `all ${aspectOrderCount} Oaths`,
         `all ${relicKinds.length} elixir kinds`,
         `switch between ${allLayersAnd}`,
         `graphics quality (${settingsQualitiesOr})`,
@@ -303,7 +303,7 @@ export const frontierPhrases = (
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
         `Exploring a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
-        `The Titans Tactic adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
+        `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `Your realm leads ${n(limit.settlementArmies)} armies at ${castleLevel(0)}, and one army more for each castle level: ${n(limit.cityArmies)} at ${castleLevel(1)}, ${n(limit.kingdomArmies)} at ${castleLevel(2)} and ${n(limit.empireArmies)} at ${castleLevel(3)}, of every troop kind together. Once they are all out, Deploy says so ("${sharedWords.revert.armyLimit}").`,
         `You can merge troops between two adjacent armies of the same troop kind. It moves troops only.`,
         `beside your ${sharedWords.layerNames[1]} Outpost (opened by defeating today's Veil Boss)`,
@@ -314,7 +314,7 @@ export const frontierPhrases = (
     {
       page: "frontier/combat",
       phrases: [
-        `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Tactic). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
+        `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
         `round(strength ÷ ${n(Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor)))})`,
         `${sharedWords.frontierTroopNames[TroopType.Archer].other} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${sharedWords.frontierTroopNames[TroopType.Paladin].other} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
         deepBeastNames(false),
@@ -326,7 +326,7 @@ export const frontierPhrases = (
       phrases: [
         ...frontierFindPhrases(preset),
         `Each personal layer has a fixed map edge around your realm: armies are not offered moves or explores past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
-        `Stands on the tile until an adjacent army presses Use, opening a Tactic pick of ${n(contract.oathDrawCount)} Tactics and removing the shrine.`,
+        `Stands on the tile until an adjacent army presses Use, opening an Oath pick of ${n(contract.oathDrawCount)} Oaths and removing the shrine.`,
       ],
     },
     {
@@ -347,7 +347,7 @@ export const frontierPhrases = (
             `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(pastureCapForLevel(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])}`,
         ),
         `Each ${buildingName(nativeResearch.DONKEY_STABLE, true)} adds ${(nativeResearch.STABLE_STALLS * preset.board.storageStepBps) / 100}% of base capacity to both wheat and labor.`,
-        `Tactic slot 2 opens at ${rankName(1)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 1)} Essence. Tactic slot 3 opens at ${rankName(2)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 2)} Essence and needs Tactic slot 2.`,
+        `Oath slot 2 opens at ${rankName(1)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 1)} Essence. Oath slot 3 opens at ${rankName(2)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 2)} Essence and needs Oath slot 2.`,
         `For example, Fields costs ${listAnd([1, 2, 3, 4, 5, 6, 7].map((level) => researchPrice(nativeResearch.FIELDS_RESEARCH, level)))} Essence for levels 1 through 7.`,
       ],
     },
@@ -387,7 +387,7 @@ export const frontierPhrases = (
     },
     {
       page: "frontier/beasts",
-      phrases: [`Tactic pick (${n(contract.oathDrawCount)} Tactics)`],
+      phrases: [`Oath pick (${n(contract.oathDrawCount)} Oaths)`],
     },
     {
       page: "frontier/aspects",
@@ -450,9 +450,9 @@ export const frontierPhrases = (
     {
       page: "frontier/oaths",
       phrases: [
-        `to open a Tactic pick of ${n(contract.oathDrawCount)} Tactics and remove the shrine.`,
-        `Clearing one opens a Tactic pick of ${n(contract.oathDrawCount)} Tactics for the army that lands the last hit and pays no resources.`,
-        `All ${aspectOrderCount} Tactics`,
+        `to open an Oath pick of ${n(contract.oathDrawCount)} Oaths and remove the shrine.`,
+        `Clearing one opens an Oath pick of ${n(contract.oathDrawCount)} Oaths for the army that lands the last hit and pays no resources.`,
+        `All ${aspectOrderCount} Oaths`,
         ...aspectOrders.map(
           (order) =>
             `${order.orderName} ${aspects.find((a) => a.id === order.aspect).name} ${oathEffectDescription(order.orderId, pickBase)}.`,
@@ -460,9 +460,9 @@ export const frontierPhrases = (
         `refunds ${n(nativeOaths.FURY_REFUND_PERCENT)}% of the winning attack's cost only — ${n(furyBase)} stamina on a normal attack, or ${n(furyAnger)} stamina with Anger.`,
         `An army attacking from ${n(stamina.staminaAttackReq + skillAfter)} stamina drops to ${n(skillAfter)} (below ${n(nativeOaths.SKILL_BELOW_STAMINA)}), gains Skill's +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage, and if that attack clears the target, Fury refunds ${n(furyBase)} stamina so the army ends on ${n(skillAfter + furyBase)}.`,
         `so an army with Titans holds ${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
-        `discarding skips the offered Tactics with no reward.`,
+        `discarding skips the offered Oaths with no reward.`,
         rerollRule,
-        `Strong Tactic pairs`,
+        `Strong Oath pairs`,
         `Vitriol cuts poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} troops per tick in the field and in a guard slot`,
         (() => {
           const net = (mask) => {
@@ -487,7 +487,7 @@ export const frontierPhrases = (
       page: "frontier/relics",
       phrases: [
         `All ${relicKinds.length} elixir kinds`,
-        `These are the only ${relicKinds.length} elixir kinds. No elixir or Tactic explores more than 1 tile at a time.`,
+        `These are the only ${relicKinds.length} elixir kinds. No elixir or Oath explores more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,
@@ -981,9 +981,8 @@ export const FORBIDDEN_RETIRED_HUD_TERMS = [
 export const FORBIDDEN_RETIRED_FRONTIER_TERMS = [
   /\bboons?\b/i,
   /\bbanes?\b/i,
-  /\boaths?\b/i,
-  /\boathsworn\b/i,
-  /\boathkeeper\b/i,
+  /\btactics?\b/i,
+  /\bwarbound\b/i,
   /\brelics?\b/i,
   /\bconscription\b/i,
   /\brenown\b/i,

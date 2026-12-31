@@ -64,9 +64,9 @@ test("rendered page guard rejects Blitz, Devcon, Season 0, retired HUD terms, an
   assert.ok(forbiddenModeMatches("Build a War hall", false).length > 0);
   assert.ok(forbiddenModeMatches("What you can't do", false).length > 0);
   assert.deepEqual(forbiddenModeMatches("Eternum runs native Cairo domains on Madara", true), []);
-  assert.ok(forbiddenFrontierMatches("Oath pick (3 Oaths)").length > 0);
+  assert.ok(forbiddenFrontierMatches("Tactic pick (3 Tactics)").length > 0);
   assert.ok(forbiddenFrontierMatches("Banes today").length > 0);
   assert.ok(forbiddenFrontierMatches("Relic Wardens drop a Ward relic").length > 0);
   assert.ok(forbiddenFrontierMatches("Upgrade to Kingdom for Renown").length > 0);
-  assert.deepEqual(forbiddenFrontierMatches("See [Tactics](/frontier/oaths) and [Elixirs](/frontier/relics)."), []);
+  assert.deepEqual(forbiddenFrontierMatches("See [Oaths](/frontier/oaths) and [Elixirs](/frontier/relics)."), []);
 });

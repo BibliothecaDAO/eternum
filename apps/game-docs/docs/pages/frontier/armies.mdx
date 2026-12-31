@@ -9,10 +9,10 @@ import { Shot } from "@/components/Media";
 
 # Troops and stamina
 
-Each day you deploy armies from your realm to explore, clear guarded sites, collect [Tactics](/frontier/oaths) and
+Each day you deploy armies from your realm to explore, clear guarded sites, collect [Oaths](/frontier/oaths) and
 [Elixirs](/frontier/relics), and fight in [the Deep](/frontier/deep). An army holds one troop kind and never mixes
-troops. When the game day ends, deployed armies, their Tactics, and their elixirs end with the day; no survivors return
-home, and your realm keeps the Tactic slots it has researched.
+troops. When the game day ends, deployed armies, their Oaths, and their elixirs end with the day; no survivors return
+home, and your realm keeps the Oath slots it has researched.
 
 ## Troop kinds
 
@@ -33,7 +33,7 @@ at {FRONTIER.realm.castleLevelInline[2]} and {FRONTIER.realm.armies[3]} at {FRON
 every troop kind together. Once they are all out, Deploy says so ("{FRONTIER.armyLimitRefusal}"). Troops per deploy go
 from {FRONTIER.realm.deployCaps[0]} troops per deploy at {FRONTIER.realm.castleLevelInline[0]} up to
 {FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot shows the stamina bar and any
-Tactics its next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each
+Oaths its next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each
 troop costs {FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} wheat per Rations
 level, down to {FRONTIER.research.leastDeployWheat} at {FRONTIER.research.rations.last.toLowerCase()}; see
 [Realm and research](/frontier/realm#research)).
@@ -54,18 +54,18 @@ costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Ev
 
 <Shot
   name="frontier/army"
-  caption="Army banners along the bottom show each army's troops and stamina. Select an army to see green Move and blue Explore tiles; on a phone, tap once to preview cost and tap again (or press the order button) to send, and tap the army again for its details, Tactics, elixirs, and Delete."
+  caption="Army banners along the bottom show each army's troops and stamina. Select an army to see green Move and blue Explore tiles; on a phone, tap once to preview cost and tap again (or press the order button) to send, and tap the army again for its details, Oaths, elixirs, and Delete."
 />
 
 - <GameIcon name="stamina" /> Stamina research opens at {FRONTIER.research.stamina.first.opensAt} and has no last level.
   Each level adds {FRONTIER.stamina.researchStep} to the base {FRONTIER.stamina.max} stamina bar for armies deployed
   after the research (armies already out keep their current bar until the day ends). For example, Stamina level
-  {FRONTIER.stamina.exampleLevel} gives a {FRONTIER.stamina.exampleMax} bar. The Titans Tactic adds a flat
+  {FRONTIER.stamina.exampleLevel} gives a {FRONTIER.stamina.exampleMax} bar. The Titans Oath adds a flat
   {FRONTIER.oaths.titansBonus} on top of Stamina research ({FRONTIER.oaths.titansBaseMax} max stamina at Stamina 0, or
   {FRONTIER.oaths.titansExampleMax} at Stamina {FRONTIER.stamina.exampleLevel};
-  [Tactics](/frontier/oaths#how-key-tactics-work)).
+  [Oaths](/frontier/oaths#how-key-oaths-work)).
 - <GameIcon name="well" /> Using a Well with an adjacent army refills {FRONTIER.stamina.wellRefill}. The Well is then
-  removed from the map. With the Reflection Tactic, a Well refills
+  removed from the map. With the Reflection Oath, a Well refills
   {FRONTIER.oaths.reflectionWell} ({FRONTIER.stamina.wellReflection} on a {FRONTIER.stamina.max} bar, or
   {FRONTIER.stamina.wellExampleReflection} on a {FRONTIER.stamina.exampleMax} bar). Stamina above the bar maximum is
   lost.
@@ -77,36 +77,35 @@ costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Ev
   caption="Move an army beside a standing Well and select it to preview the stamina refill and press Use. The Well disappears from the map once used."
 />
 
-### Stamina and Tactics stay with the slot
+### Stamina and Oaths stay with the slot
 
 Each army slot holds one army of any troop kind and carries one stamina bar, one Stamina Refill count, and one set of
-Tactics for the game day. Deploy picks your first open slot, or you can choose another before deploying.
+Oaths for the game day. Deploy picks your first open slot, or you can choose another before deploying.
 
 - At day start, every slot starts fresh with a full stamina bar (the new army's maximum, including Stamina research), no
-  Tactics, and no Stamina Refills used.
+  Oaths, and no Stamina Refills used.
 - When an army dies, is deleted, or moves all its troops into another army, its slot drops to 0 stamina and recovers
-  from there. Its troops, carried resources, elixirs, and any open Tactic pick are lost, while its active Tactics stay
-  on the slot until day end (unless the whole army moved into an empty Deep guard slot, which takes those Tactics
-  instead).
-- The next army deployed into a slot that day starts with the slot's current stamina, its kept Tactics, and its Stamina
+  from there. Its troops, carried resources, elixirs, and any open Oath pick are lost, while its sworn Oaths stay on the
+  slot until day end (unless the whole army moved into an empty Deep guard slot, which takes those Oaths instead).
+- The next army deployed into a slot that day starts with the slot's current stamina, its kept Oaths, and its Stamina
   Refill count, whatever its troop kind.
-- A kept Titans Tactic raises the next army's max stamina, without giving its one-time stamina again.
+- A kept Titans Oath raises the next army's max stamina, without giving its one-time stamina again.
 
 ## Merging troops, reinforcing, and deleting
 
 You can merge troops between two adjacent armies of the same troop kind. It moves **troops only**. The receiving army
-keeps its own Tactics, elixirs, and Stamina level and takes the lower of the two stamina values. Nothing transfers from
-the sending army except troops, even into the receiving army's empty Tactic slots; if the sending army reaches 0 troops,
-it ends and loses its elixirs, its slot drops to 0 stamina, and its active Tactics stay on that slot until day end.
+keeps its own Oaths, elixirs, and Stamina level and takes the lower of the two stamina values. Nothing transfers from
+the sending army except troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops,
+it ends and loses its elixirs, its slot drops to 0 stamina, and its sworn Oaths stay on that slot until day end.
 
 You can also reinforce an army beside your realm or beside your {FRONTIER.depths[1].name} Outpost (opened by defeating
 today's Veil Boss) using troops and wheat from home. Select your realm or Outpost, then pick an adjacent army (or
 right-click it on desktop, or hold it on a phone) to enter or slide how many troops to add. Deleting an army removes its
 troops permanently after you confirm.
 
-**Tactics and elixirs in a guard slot:** troops fight under the Tactics and elixirs of the army or guard slot they join.
-A slot gains Tactics and active Blade, Armor and Antidote only from a whole army that guards it while it is empty. An
-army that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate elixirs,
+**Oaths and elixirs in a guard slot:** troops fight under the Oaths and elixirs of the army or guard slot they join. A
+slot gains Oaths and active Blade, Armor and Antidote only from a whole army that guards it while it is empty. An army
+that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate elixirs,
 gains nothing more while it holds troops, and loses everything when it empties.
 
-Next: [Combat](/frontier/combat), [Tactics](/frontier/oaths), and [Elixirs](/frontier/relics).
+Next: [Combat](/frontier/combat), [Oaths](/frontier/oaths), and [Elixirs](/frontier/relics).

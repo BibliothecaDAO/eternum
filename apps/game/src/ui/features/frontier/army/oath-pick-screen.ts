@@ -318,7 +318,7 @@ const animatedBanner = (
   const light = () => roll.shown(focus) ?? 0;
   const revealed = () => (pick.replacing || roll.isStill() ? 1 : (roll.shown(`reroll-${index}`) ?? 1));
   const pulse = () =>
-    chosen && pick.tactic === "choose" && !roll.isStill() ? Math.sin(Math.PI * (roll.shown("selection") ?? 1)) : 0;
+    chosen && pick.oathAction === "choose" && !roll.isStill() ? Math.sin(Math.PI * (roll.shown("selection") ?? 1)) : 0;
   const selected = stack([silk], { view: () => ({ x: 0, y: 0, scale: 1, strength: light() }) });
 
   const glint = stack([sheen], {
@@ -437,7 +437,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
           button(words.oathPick.discard, () => void choose(null), {
             kind: "bare",
             disabled: busy,
-            busy: pick.tactic === "discard" ? words.sending : undefined,
+            busy: pick.oathAction === "discard" ? words.sending : undefined,
           }),
         ),
 
@@ -448,7 +448,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
             button(words.oathPick.swear, swear, {
               kind: "primary",
               size: "large",
-              busy: pick.tactic === "choose" ? words.sending : undefined,
+              busy: pick.oathAction === "choose" ? words.sending : undefined,
               disabled: busy,
             }),
           ),

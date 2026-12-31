@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { judgePanelGeometry } from "./panel-sweep-audit.mjs";
 
-it("keeps held Tactics on separate rows and free slots beside one another", () => {
+it("keeps held Oaths on separate rows and free slots beside one another", () => {
   const slot = (top, left, open = false) => ({
     open,
     rect: { left, top, right: left + 24, bottom: top + 24, width: 24, height: 24 },
@@ -12,6 +12,6 @@ it("keeps held Tactics on separate rows and free slots beside one another", () =
     [slot(0, 0), slot(16, 0)],
     [slot(0, 0, true), slot(0, 16, true)],
   ]) {
-    expect(audit(items).failures.map(({ kind }) => kind)).toEqual(["tactic-overlap"]);
+    expect(audit(items).failures.map(({ kind }) => kind)).toEqual(["oath-overlap"]);
   }
 });
