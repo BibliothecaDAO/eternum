@@ -1,3 +1,4 @@
+import { SUN_PATH } from "../../three/constants/kit-pictures";
 import design from "../../three/constants/kit/look.json";
 import type { RealmLevels } from "@bibliothecadao/types";
 import { HUD_SHEET, MIST_HEX, STOCK_HEX, VEIL_GOLD } from "../../tokens";
@@ -6,9 +7,7 @@ import homes from "./home-icons.json";
 import type { IconMeaning } from "./icon-meaning";
 
 const courtMark = (path: string, fill = design.tone.gold) => markUrl(path, fill);
-const sun = courtMark(
-  "M16 0l3 7 8-2-2 8 7 3-7 3 2 8-8-2-3 7-3-7-8 2 2-8-7-3 7-3-2-8 8 2zM16 8a8 8 0 1 0 .01 0M16 10a6 6 0 1 1-.01 0",
-);
+const sun = courtMark(SUN_PATH);
 const attack = courtMark(
   "M2 2l7 2 15 15 3-3 3 3-4 4 5 5-3 3-5-5-4 4-3-3 3-3L4 9zM30 2l-2 7-7 7-5-5 7-7zM2 19l3-3 3 3 3-3 5 5-3 3 3 3-3 3-4-4-5 5-3-3 5-5z",
 );

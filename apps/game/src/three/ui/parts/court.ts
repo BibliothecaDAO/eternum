@@ -1,6 +1,6 @@
 import design from "../../constants/kit/look.json";
 import { TOOL_PENNANT_SIZE } from "@/tokens";
-import { iconUrl } from "../../../ui/design-system/icon-meaning";
+import { SUN_PATH } from "../../constants/kit-pictures";
 import { markUrl, drawnUrl } from "../../../utils/svg";
 const { glass, hairline, metal, silk, glow } = design.court;
 export const courtMark = (path: string, fill = "#ffdb8d") => markUrl(path, fill);
@@ -62,7 +62,7 @@ export const courtArt = {
   POINTER,
   DEPLOY,
   SHADE,
-  SUN: iconUrl("sun"),
+  SUN: courtMark(SUN_PATH, design.tone.gold),
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
   tool: (toolWidth: number, active: boolean) =>
