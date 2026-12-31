@@ -1,3 +1,4 @@
+import design from "../../constants/kit/look.json";
 import { drawnUrl } from "@/utils/svg";
 import { HUD_SHEET } from "@/tokens";
 import type { MatchPage } from "../../game-ui/frame-places";
@@ -37,7 +38,7 @@ export const eventStageOf = (look: UiLook) => ({
     const veil = drawnUrl(
       240,
       (240 * height) / width,
-      `<defs><radialGradient id="veil" r=".72"><stop stop-color="#122533" stop-opacity=".96"/><stop offset=".62" stop-color="#020810" stop-opacity=".91"/><stop offset=".86" stop-color="#020810" stop-opacity=".73"/><stop offset="1" stop-color="#020810" stop-opacity=".92"/></radialGradient></defs><rect fill="url(#veil)" width="100%" height="100%"/>`,
+      `<defs><radialGradient id="veil" r=".72"><stop stop-color="${design.court.glass.foot}" stop-opacity=".96"/><stop offset=".62" stop-color="${HUD_SHEET.night}" stop-opacity=".91"/><stop offset=".86" stop-color="${HUD_SHEET.night}" stop-opacity=".73"/><stop offset="1" stop-color="${HUD_SHEET.night}" stop-opacity=".92"/></radialGradient></defs><rect fill="url(#veil)" width="100%" height="100%"/>`,
     );
     const backdrop = stack([image(veil, width, { height, fill: true })], {
       offset: [0, (page.footInset - page.headInset) / 2],

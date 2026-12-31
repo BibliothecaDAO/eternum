@@ -1,5 +1,3 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatShort, frontierTroopName } from "@bibliothecadao/types";
 
@@ -12,6 +10,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
+import { courtIcon } from "../frame/court-icons";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -46,6 +45,9 @@ interface OathCard {
 }
 
 const CARD_GAP = 16;
+const STACK_BELOW = 580;
+const crestSize = (narrow: boolean) => (narrow ? 64 : 120);
+const crestInset = (narrow: boolean) => (narrow ? 16 : 34);
 const EFFECT_ICON = 16;
 const EFFECT_GAP = 4;
 const REROLL_ICON = courtIcon("refresh");
@@ -66,21 +68,7 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
   const height = page.height - page.headInset - page.footInset - 20;
   const title = replacing ? words.oathPick.replaceTitle : words.oathPick.title;
   const opening = () => (roll.isStill() ? 1 : (roll.shown("opening-0") ?? 0));
-  const header = column(
-    [
-      headline(title, width, look, close),
-      row(
-        [
-          image(courtIcon(view.army.art, 128), 44),
-          text(slotLine(view), look.type.labelStrong, look.tone.ink, { shrink: true, align: "center" }),
-          pick.offersReroll && !replacing && view.rerollsHeld > 0 && rerollsLeft(view.rerollsHeld, look),
-        ],
-        { gap: 8, align: "center", justify: "center" },
-      ),
-      replacing && pick.chosen !== undefined && incoming(view, pick.chosen, width, look),
-    ],
-    { gap: 6, view: () => ({ x: 0, y: 0, scale: 1, strength: opening() }) },
-  );
+  const header = pickHeader(view, look, width, title, opening);
   const footer = asking
     ? column([oathQuestion(asking, view, look)], {
         width: Math.min(width, 480),
@@ -99,7 +87,7 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
     ],
     {
       width,
-      gap: width < 580 ? 16 : 32,
+      gap: width < STACK_BELOW ? 16 : 32,
       pad: [6, 0, 6, 0],
       scroll: { maxHeight: height },
       element: {
@@ -118,8 +106,28 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
   return kitOf(look).openStage(page, stage, close, opening);
 };
 
+const pickHeader = (view: OathPickView, look: HudLook, width: number, title: string, opening: () => number) => {
+  const { pick, close } = view;
+  const { replacing } = pick;
+  return column(
+    [
+      headline(title, width, look, close),
+      row(
+        [
+          image(courtIcon(view.army.art, 128), 44),
+          text(slotLine(view), look.type.labelStrong, look.tone.ink, { shrink: true, align: "center" }),
+          pick.offersReroll && !replacing && view.rerollsHeld > 0 && rerollsLeft(view.rerollsHeld, look),
+        ],
+        { gap: 8, align: "center", justify: "center" },
+      ),
+      replacing && pick.chosen !== undefined && incoming(view, pick.chosen, width, look),
+    ],
+    { gap: 6, view: () => ({ x: 0, y: 0, scale: 1, strength: opening() }) },
+  );
+};
+
 const headline = (title: string, width: number, { type, tone }: HudLook, close: () => void) => {
-  const small = width < 580;
+  const small = width < STACK_BELOW;
   const size = small ? 24 : 40;
   const side = small ? 22 : 120;
   const line = image(rule, side, { height: small ? 8 : 16 });
@@ -177,12 +185,12 @@ const slotLine = ({ army, progress, pick }: OathPickView): string =>
   );
 
 const rerollsLeft = (held: number, look: HudLook): UiBox =>
-  marked("data-reroll-cost", "", kitOf(look).chip(words.oathPick.rerollsHeld(held), { iconUrl: REROLL_ICON }));
+  marked("data-reroll-cost", "", kitOf(look).chip(words.shop.itemShort("OathReroll", held), { iconUrl: REROLL_ICON }));
 
 const cardsOf = (view: OathPickView, inner: number, look: HudLook): UiBox => {
   const { replacing, held, cards } = view.pick;
   const ids = replacing ? held : cards;
-  const narrow = inner < 580;
+  const narrow = inner < STACK_BELOW;
   const width = narrow ? inner : Math.min(296, Math.floor((inner - CARD_GAP * (ids.length - 1)) / ids.length));
   const offers = ids.map((id, index) => {
     const card = replacing ? heldCard(view, id, width) : offeredCard(view, id, index, width, look);
@@ -292,8 +300,9 @@ const rerollButton = (
 
 const banner = (w: number, h: number, narrow: boolean) => {
   const { metal } = design.court;
-  const x = narrow ? 48 : w / 2;
-  const y = narrow ? h / 2 : 94;
+  const center = crestInset(narrow) + crestSize(narrow) / 2;
+  const x = narrow ? center : w / 2;
+  const y = narrow ? h / 2 : center;
   const r = narrow ? 35 : 65;
   const outline = narrow
     ? `M1 12L12 1H${w - 16}L${w - 1} ${h / 2}L${w - 16} ${h - 1}H12L1 ${h - 12}Z`
@@ -318,14 +327,14 @@ const banner = (w: number, h: number, narrow: boolean) => {
         w,
         h,
         `<defs>
-    <linearGradient id="metal" x2=".4" y2="1"><stop stop-color="${metal.light}"/><stop offset=".34" stop-color="${metal.end}"/><stop offset=".58" stop-color="#fff5bb"/><stop offset=".92" stop-color="${metal.start}"/><stop offset="1" stop-color="${metal.light}"/></linearGradient>
-    <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="${lit ? "#b72821" : "#0b202e"}"/><stop offset="1" stop-color="${lit ? "#46091d" : "#06131e"}"/></linearGradient>
-    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r * 2.7}"><stop stop-color="${lit ? "#fff179" : "#286079"}"/><stop offset="1" stop-color="${lit ? "#ff8612" : "#1d3d54"}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="metal" x2=".4" y2="1"><stop stop-color="${metal.light}"/><stop offset=".34" stop-color="${metal.end}"/><stop offset=".58" stop-color="${design.focus}"/><stop offset=".92" stop-color="${metal.start}"/><stop offset="1" stop-color="${metal.light}"/></linearGradient>
+    <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="${lit ? design.count.fill[1] : design.court.glass.foot}"/><stop offset="1" stop-color="${lit ? design.court.silk.foot : design.shade.foot}"/></linearGradient>
+    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r * 2.7}"><stop stop-color="${lit ? metal.light : design.tone.raised}"/><stop offset="1" stop-color="${lit ? design.court.glow.color : design.court.glass.top}" stop-opacity="0"/></radialGradient>
     <clipPath id="cut"><path d="${outline}"/></clipPath></defs>
     <g clip-path="url(#cut)"><path d="${outline}" fill="url(#cloth)"/><path d="${outline}" fill="url(#halo)" stroke="${rim}" stroke-width="${lit ? 7 : 3}"/>
     <path d="${outline}" transform="translate(7 7) scale(${1 - 14 / w} ${1 - 14 / h})" stroke="${rim}" stroke-opacity=".65" fill="none"/>
     <g transform="translate(${x} ${y})" fill="${rim}">${lit ? spokes : ""}
-    <circle r="${r}" fill="#030b13" stroke="${rim}" stroke-width="${lit ? 4 : 1}"/>
+    <circle r="${r}" fill="${design.bar.track}" stroke="${rim}" stroke-width="${lit ? 4 : 1}"/>
     <circle r="${r - 5}" fill="none" stroke="${rim}" stroke-opacity=".6"/></g>
     ${narrow ? "" : `<path fill="${rim}" d="M0 0h46L16 9L0 44ZM${w} 0h-46l30 9 16 35ZM${x} ${h - 34}l10 12-10 14-10-14Z"/>`}</g>`,
       ),
@@ -341,7 +350,7 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
   const { type, tone } = look;
   const height = narrow ? 136 : 392;
   const inside = narrow ? width - (bar ? 180 : 110) : width - 24;
-  const crest = image(courtIcon(orderMeaning(id), 128), narrow ? 64 : 120, faded ? { opacity: FADED } : undefined);
+  const crest = image(courtIcon(orderMeaning(id), 128), crestSize(narrow), faded ? { opacity: FADED } : undefined);
   const title = oathName(id);
   const details = column(
     [
@@ -380,7 +389,7 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
   const content = (narrow ? row : column)([pressable, bar], {
     width,
     height,
-    pad: narrow ? [0, 20, 0, 16] : [34, 6, 46, 6],
+    pad: narrow ? [0, 20, 0, crestInset(narrow)] : [crestInset(narrow), 6, 46, 6],
     align: narrow ? "center" : "stretch",
   });
   return animatedBanner(view, card, content, index, narrow, look);

@@ -325,7 +325,7 @@ it("enables Swap using held Oath Reroll items even with zero Fragments", async (
   expect(swaps).toHaveLength(3);
   expect(swaps.every((button) => !button.disabled)).toBe(true);
   expect(pricesAsked()).toEqual(["1", "1", "1"]);
-  expect(headChip()).toBe(words.oathPick.rerollsHeld(3));
+  expect(headChip()).toBe(words.shop.itemShort("OathReroll", 3));
   expect(swaps[0]?.getAttribute("aria-label")).toBe(words.oathPick.rerollWithItem("Power", 3));
   await act(async () => swaps[0]!.click());
   expect(question()?.textContent).toContain(words.oathPick.rerollPaysItem);
