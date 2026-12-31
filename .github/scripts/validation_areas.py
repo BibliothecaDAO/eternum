@@ -26,6 +26,15 @@ STATIC = [
     # The iOS app's simulator build, which runs on its own when a file it reads changes (test_ios_workflow_paths.py).
     ".github/workflows/ios.yml",
 ]
+GAME_ICONS = [
+    "apps/game/src/ui/design-system/army-face.ts",
+    "apps/game/src/ui/design-system/court-marks.ts",
+    "apps/game/src/ui/design-system/home-icons.json",
+    "apps/game/src/ui/design-system/icon-meaning.ts",
+    "apps/game/src/utils/svg.ts",
+    "apps/game/src/three/constants/kit/look.json",
+    "apps/game/src/three/constants/kit-pictures.ts",
+]
 VALUE_READERS = [
     f"apps/value-relay/src/{name}.ts"
     for name in ("cosigner-client", "failure", "final-facts", "game-end", "frontier-games", "payout-answers", "ports", "race-facts", "race-rewards", "shard-jobs",
@@ -115,9 +124,7 @@ AREAS = {
         "apps/herald-rs/**",
         "deploy/athanor/scripts/rpc-client-limit.ts",
         "apps/game-docs/docs/utils/public-data.ts",
-        "apps/game/src/ui/design-system/icon-meaning.ts",
-        "apps/game/src/utils/svg.ts",
-        "apps/game/src/three/constants/kit-pictures.ts",
+        *GAME_ICONS,
         "apps/game/asset-sources/facets/resources.json",
         "apps/game/asset-sources/facets/semantic-map.json",
         *VALUE_READERS,
@@ -295,13 +302,9 @@ AREAS = {
         "apps/game/src/config/game-modes/resolved-mode.ts",
         "apps/game/src/shell/frame/environment.ts",
         "apps/game/asset-sources/facets/**",
-        "apps/game/src/ui/design-system/army-face.ts",
         "apps/game/src/ui/design-system/domain-icon-meaning.ts",
         "apps/game/src/ui/design-system/home-icons.ts",
-        "apps/game/src/ui/design-system/home-icons.json",
-        "apps/game/src/ui/design-system/icon-meaning.ts",
-        "apps/game/src/utils/svg.ts",
-        "apps/game/src/three/constants/kit-pictures.ts",
+        *GAME_ICONS,
         "apps/game/src/three/constants/paintings.ts",
         "apps/game/src/ui/design-system/kit/words.ts",
         "apps/game/src/ui/features/frontier/army/oath-details.ts",

@@ -1,10 +1,11 @@
+import design from "../../three/constants/kit/look.json";
 import type { RealmLevels } from "@bibliothecadao/types";
 import { HUD_SHEET, MIST_HEX, STOCK_HEX, VEIL_GOLD } from "../../tokens";
 import { markUrl } from "../../utils/svg";
 import homes from "./home-icons.json";
 import type { IconMeaning } from "./icon-meaning";
 
-const courtMark = (path: string, fill = "#ffdb8d") => markUrl(path, fill);
+const courtMark = (path: string, fill = design.tone.gold) => markUrl(path, fill);
 const sun = courtMark(
   "M16 0l3 7 8-2-2 8 7 3-7 3 2 8-8-2-3 7-3-7-8 2 2-8-7-3 7-3-2-8 8 2zM16 8a8 8 0 1 0 .01 0M16 10a6 6 0 1 1-.01 0",
 );
@@ -62,11 +63,11 @@ export const marks: Partial<Record<IconMeaning, string>> = {
   "deploy-rim": courtMark("M16 3 29 16 16 29 3 16ZM16 5 27 16 16 27 5 16Z"),
   armory: courtMark(
     "M2 1l5 2 6 6-4 1-7-5zm28 0v4l-7 5-4-1 6-6zM5 12l11-3 11 3-2 9-9 8-9-8zm5 3 2 5 4 4 4-4 2-5-6 2zM2 22l3 2 3 3-2 2-1-1-3 3-2-2 3-3-2-2zm28 0 1 2-2 2 3 3-2 2-3-3-1 1-3-2 3-3z",
-    "#ff996d",
+    STOCK_HEX.labor,
   ),
   "donkey-stable": courtMark(
     "M1 12 16 1l15 11-2 3-13-9-13 9zM3 16l4-3v14h18V13l4 3v15H3zM12 17Q9 15 10 10q5 2 5 6h2q0-4 5-6 1 5-2 7l1 6-2 2h-6l-2-2zm1 1v2h2v-2zm4 0v2h2v-2z",
-    "#f4ba71",
+    HUD_SHEET.warn,
   ),
 
   "pack-load": courtMark("M10 8V5q0-3 3-3h6q3 0 3 3v3h5l3 9h-11v-3h-6v3H2l3-9zm3 0h6V5h-6zM3 19h10v3h6v-3h10v10H3z"),

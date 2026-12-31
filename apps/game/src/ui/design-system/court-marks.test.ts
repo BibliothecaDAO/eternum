@@ -1,3 +1,15 @@
+import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
+import { expect, it } from "vitest";
+import {
+  armyFaceMeaning,
+  compactIconUrl,
+  troopPortraitMeaning,
+  resourceMeaning,
+  iconMeanings,
+  iconDefinition,
+  iconUrl,
+} from "./icon-meaning";
+
 const chrome = new Set([
   "Controls",
   "Places",
@@ -13,11 +25,6 @@ const chrome = new Set([
   "Quests",
   "Triumphs",
 ]);
-import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
-import { armyFaceMeaning } from "./icon-meaning";
-import { expect, it } from "vitest";
-import { resourceMeaning, iconMeanings, iconDefinition, iconUrl } from "./icon-meaning";
-
 it.each(iconMeanings.filter((name) => chrome.has(iconDefinition(name).family)))(
   "draws %s as a Court vector",
   (name) => {
@@ -46,6 +53,18 @@ it.each(
 it.each(TROOP_TYPES)("shows %s resources with the plain army portrait", (troop) => {
   const art = armyFaceMeaning({ troop, order: null, aspect: null, skin: undefined });
   const id = getTroopResourceId(troop, TroopTier.T1);
+  expect(troopPortraitMeaning({ category: troop, tier: TroopTier.T1 })).toBe(art);
   expect(iconUrl(id, 128)).toBe(iconUrl(art, 128));
   expect(iconUrl(resourceMeaning(id), 128)).toBe(iconUrl(art, 128));
+});
+it("uses the architecture silhouette only for compact banks", () => {
+  expect(compactIconUrl("bank")).toBe(iconUrl("architecture"));
+  expect(iconUrl("bank")).toContain("bank.webp");
+});
+it.each(TROOP_TYPES)("retains higher tier %s art", (category) => {
+  for (const tier of [TroopTier.T2, TroopTier.T3]) {
+    const name = resourceMeaning(getTroopResourceId(category, tier));
+    expect(troopPortraitMeaning({ category, tier })).toBe(name);
+    expect(iconUrl(name)).toBe(`/icons/facets/64/${iconDefinition(name).art}.webp`);
+  }
 });

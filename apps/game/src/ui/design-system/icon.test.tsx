@@ -35,6 +35,7 @@ describe("semantic icons", () => {
     const html = renderToStaticMarkup(<Icon name={name} size={32} />);
     const img = new DOMParser().parseFromString(html, "text/html").querySelector("img")!;
     expect(img.getAttribute("data-icon")).toBe(name);
+    expect(img.style.rotate).toBeFalsy();
     expect(img.getAttribute("src")).toBe(iconUrl(name));
     if (iconUrl(name).startsWith("data:")) {
       const svg = decodeURIComponent(iconUrl(name).split(",")[1]!);

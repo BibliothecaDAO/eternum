@@ -47,7 +47,7 @@ export type IconMeaning = keyof typeof meanings;
 export type IconPixels = 64 | 128 | 256;
 export const iconMeanings = Object.keys(meanings) as IconMeaning[];
 
-type Meaning = { label: string; family: string; rotation?: number; orderId?: number; aspectId?: number } & (
+type Meaning = { label: string; family: string; orderId?: number; aspectId?: number } & (
   | { vector: boolean; art?: never; token?: never; rewardChest?: never; army?: never }
   | { art: string; token?: never; rewardChest?: never; army?: never }
   | { token: string; art?: never; rewardChest?: never; army?: never }
@@ -88,8 +88,7 @@ const portraits = new Map(
 
 export function troopPortraitMeaning(troops: { category: string; tier: string }): IconMeaning {
   const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
-  if (!/^(knight|archer|paladin)-t[123]$/.test(name)) throw new Error(`Unknown troop icon: ${name}`);
-  iconDefinition(name);
+  if (iconDefinition(name).family !== "Troops") throw new Error(`Unknown troop icon: ${name}`);
   return portraits.get(name) ?? name;
 }
 

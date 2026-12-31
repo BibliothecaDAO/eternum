@@ -6,6 +6,7 @@ const icons = {
   create(context) {
     const frontier = context.filename.includes("/ui/features/frontier/");
     const portraits = frontier || /\/(launcher|ui\/features\/event-feed)\//.test(context.filename);
+    const resolvers = new Set(["iconUrl", "courtIcon", "placePicture", "compactIconUrl"]);
     const inline = new Set(["courtMark", "drawnUrl", "markUrl", "placePicture"]);
     const reject = (node) => context.report({ node, message: "Resolve pictures with iconUrl in the design system." });
     return {
@@ -25,16 +26,21 @@ const icons = {
       },
       ImportSpecifier(node) {
         if (portraits && node.imported.name === "troopMeaning") reject(node);
+        if (resolvers.has(node.imported.name)) resolvers.add(node.local.name);
         if (inline.has(node.imported.name)) inline.add(node.local.name);
       },
       CallExpression(node) {
         if (inline.has(node.callee.name ?? node.callee.property?.name)) reject(node);
       },
-      VariableDeclarator(node) {
-        if (!frontier || !/(icons|marks|pictures|emblems|silhouettes)$/i.test(node.id.name)) return;
-        let value = node.init;
-        while (value?.type === "TSAsExpression" || value?.type === "TSSatisfiesExpression") value = value.expression;
-        if (value?.type === "ObjectExpression" || value?.callee?.name === "Map") reject(node);
+      ObjectExpression(node) {
+        if (!frontier || !node.properties.length) return;
+        if (
+          node.properties.every(
+            ({ value }) =>
+              value?.type === "CallExpression" && resolvers.has(value.callee.name ?? value.callee.property?.name),
+          )
+        )
+          reject(node);
       },
     };
   },

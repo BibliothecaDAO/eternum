@@ -814,44 +814,37 @@
   "arrow-left": {
     "art": "arrow-right",
     "label": "Arrow Left",
-    "family": "Controls",
-    "rotation": 180
+    "family": "Controls"
   },
   "arrow-up": {
     "art": "arrow-right",
     "label": "Arrow Up",
-    "family": "Controls",
-    "rotation": -90
+    "family": "Controls"
   },
   "arrow-down": {
     "art": "arrow-right",
     "label": "Arrow Down",
-    "family": "Controls",
-    "rotation": 90
+    "family": "Controls"
   },
   "chevron-left": {
     "art": "chevron-down",
     "label": "Chevron Left",
-    "family": "Controls",
-    "rotation": 90
+    "family": "Controls"
   },
   "chevron-right": {
     "art": "chevron-down",
     "label": "Chevron Right",
-    "family": "Controls",
-    "rotation": -90
+    "family": "Controls"
   },
   "chevron-up": {
     "art": "chevron-down",
     "label": "Chevron Up",
-    "family": "Controls",
-    "rotation": 180
+    "family": "Controls"
   },
   "navigation": {
     "art": "arrow-right",
     "label": "Navigation",
-    "family": "Controls",
-    "rotation": -45
+    "family": "Controls"
   },
   "resources": {
     "art": "resources",
