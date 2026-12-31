@@ -1,9 +1,19 @@
 {
-  "packageId": "party.realms.play",
+  "distributions": {
+    "direct": {
+      "packageId": "party.realms.direct",
+      "channel": "android-apk",
+      "fingerprints": []
+    },
+    "play": {
+      "packageId": "party.realms.play",
+      "channel": "play",
+      "fingerprints": []
+    }
+  },
   "host": "play.realms.party",
   "name": "Realms",
   "launcherName": "Realms",
-  "display": "standalone",
   "themeColor": "#130F0C",
   "themeColorDark": "#000000",
   "navigationColor": "#000000",
@@ -12,37 +22,15 @@
   "navigationDividerColorDark": "#000000",
   "backgroundColor": "#130F0C",
   "enableNotifications": true,
-  "startUrl": "/?channel=play",
-  "iconUrl": "https://play.realms.party/images/game-pwa-512x512.png",
-  "maskableIconUrl": "https://play.realms.party/images/game-maskable-icon-512x512.png",
-  "monochromeIconUrl": "https://play.realms.party/images/game-badge-96x96.png",
   "splashScreenFadeOutDuration": 300,
-  "signingKey": {
-    "path": "./upload.keystore",
-    "alias": "upload"
-  },
   "appVersionName": "1",
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://play.realms.party/manifest.webmanifest",
   "fallbackType": "customtabs",
-  "features": {},
-  "alphaDependencies": {
-    "enabled": false
-  },
   "enableSiteSettingsShortcut": true,
-  "isChromeOSOnly": false,
-  "isMetaQuest": false,
   "fullScopeUrl": "https://play.realms.party/",
   "minSdkVersion": 24,
-  "orientation": "any",
-  "fingerprints": [],
-  "additionalTrustedOrigins": [],
-  "retainedBundles": [],
-  "protocolHandlers": [],
-  "fileHandlers": [],
-  "launchHandlerClientMode": "",
-  "displayOverride": [],
-  "appVersion": "1"
+  "orientation": "any"
 }

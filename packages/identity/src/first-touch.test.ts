@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeFirstTouch, encodeFirstTouch, type FirstTouch } from "./first-touch";
+import { DISTRIBUTION_CHANNELS, decodeFirstTouch, encodeFirstTouch, type FirstTouch } from "./first-touch";
 
 const touch = (referrerHost: string | null, tags: FirstTouch["tags"] = {}): FirstTouch => ({
   referrerHost,
@@ -10,6 +10,13 @@ const touch = (referrerHost: string | null, tags: FirstTouch["tags"] = {}): Firs
 });
 
 describe("first touch", () => {
+  it.each(DISTRIBUTION_CHANNELS)("preserves the %s wire format", (channel) => {
+    const encoded = `channel=${channel}&at=1700000000000`;
+    const value = { ...touch(null), channel };
+    expect(encodeFirstTouch(value)).toBe(encoded);
+    expect(decodeFirstTouch(encoded)).toEqual(value);
+  });
+
   it("writes only what it reads back: every referrer and tag the browser can hold survives the round trip", () => {
     const hosts = ["t.co", "news.example.com.", "[2001:db8::1]", "com.Example.App", "", "xn--bcher-kva.example", null];
     const tags = { utm_source: "line\nbreak", utm_medium: "", utm_campaign: "é".repeat(60), via: "x" };
