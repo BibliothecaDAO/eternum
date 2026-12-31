@@ -163,7 +163,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const visit = useVisitView(props.home, shown);
   const switchViews = useSwitchView({
     isMapView,
-    canOpenRealm: !props.viewing && shown !== null,
+    canOpenRealm: shown !== null,
     layers,
     onGoRealm: props.goRealm,
     onGoSurface: props.goSurface,

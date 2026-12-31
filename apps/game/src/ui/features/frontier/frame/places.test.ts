@@ -50,6 +50,16 @@ it.each([
   expect(realm?.getAttribute("data-realm-mark")).toBe(switcher.realm.icon);
 });
 
+it("locks Realm while there is no realm to open", () => {
+  const look = hudLook("frontier", false);
+  const plate = placePlate(look, { ...switcher, realm: { ...switcher.realm, open: undefined } });
+  const drawn = drawPart(look, plate);
+  clear = drawn.clear;
+  expect(drawn.surface.querySelector<HTMLButtonElement>("[data-realm-mark]")?.disabled).toBe(true);
+  expect(picturesOf(plate)).toContain(placeMarks.lock);
+  expect(picturesOf(placePlate(look, switcher))).not.toContain(placeMarks.lock);
+});
+
 const navigation = (desktop: boolean, openSurface: (key: string | null) => void) => {
   let views!: ReturnType<typeof usePlaceViews>;
   const Read = () => {

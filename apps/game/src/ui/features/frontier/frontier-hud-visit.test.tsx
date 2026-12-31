@@ -125,6 +125,7 @@ it("keeps the account sign-in chip beside the visit's bar for a signed-out spect
     const account = host.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
     expect(account).not.toBeNull();
     expect(account?.textContent).toBe("Sign in");
+    expect(host.querySelector<HTMLButtonElement>("[data-realm-mark]")?.disabled).toBe(false);
   } finally {
     await act(async () => useUIStore.setState({ isSpectating }));
   }
