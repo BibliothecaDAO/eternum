@@ -58,7 +58,7 @@ export function HexExplorerUI({ activeFeature, activeAgent, agentScreenPos, show
                   {activeFeature.symbol}
                 </span>
                 <span
-                  className="text-xs uppercase tracking-[0.12em] text-foreground/60"
+                  className="text-xs uppercase tracking-[0.12em] text-foreground/70 dark:text-foreground/60"
                   style={{ fontFamily: "var(--font-ui)" }}
                 >
                   {activeFeature.type}
@@ -114,7 +114,7 @@ export function HexExplorerUI({ activeFeature, activeAgent, agentScreenPos, show
         transition={{ delay: 3, duration: 0.8 }}
       >
         <span
-          className="text-xs uppercase tracking-[0.2em] text-foreground/80"
+          className="dark text-xs uppercase tracking-[0.2em] text-foreground/80"
           style={{ fontFamily: "var(--font-ui)" }}
         >
           Scroll to continue

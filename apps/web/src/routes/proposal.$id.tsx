@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ProposalResults } from "@/components/modules/governance/proposal-results";
 import { ProposalUserVoteBadge } from "@/components/modules/governance/proposal-user-vote-badge";
 import { ProposalVoteAction } from "@/components/modules/governance/proposal-vote-action";
@@ -51,7 +52,16 @@ export const Route = createFileRoute("/proposal/$id")({
 
 /** Lets a long name such as RealmsDAO/RoyaltyDAO wrap at its slash instead of inside a word. */
 function breakableAfterSlashes(title: string | undefined) {
-  return title?.replaceAll("/", "/\u200B");
+  return title?.split("/").map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      <TokenText>{part}</TokenText>
+    </Fragment>
+  ));
 }
 
 function RouteComponent() {
@@ -137,9 +147,7 @@ function RouteComponent() {
               <div className="flex flex-col gap-2">
                 <p className="realm-eyebrow">Governance</p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="realm-page-title min-w-0 text-2xl sm:text-3xl">
-                    <TokenText>{breakableAfterSlashes(title)}</TokenText>
-                  </h1>
+                  <h1 className="realm-page-title min-w-0 text-2xl sm:text-3xl">{breakableAfterSlashes(title)}</h1>
                   {proposalStatus && (
                     <Badge variant={"outline"} className={"text-base " + proposalStatus.className}>
                       <proposalStatus.icon className="mr-1.5 w-5" />

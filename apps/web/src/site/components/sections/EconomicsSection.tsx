@@ -136,7 +136,7 @@ function EconomicsSectionContent() {
           transition={{ delay: 0.4, duration: 0.6 }}
         >
           <div className="mx-auto space-y-4">
-            <h3 className="realm-banner mx-auto flex w-fit text-center">TOKEN SUPPLY</h3>
+            <h3 className="realm-title text-xl">TOKEN SUPPLY</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {supplyStats.map((item) => (
                 <div
