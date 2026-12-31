@@ -10,13 +10,11 @@ import { stack } from "@/three/ui/ui-node";
 
 export const useSheetSlot = () => {
   const [, redraw] = useReducer((count: number) => count + 1, 0);
-  useLayoutEffect(
-    () =>
-      framePlaces.follow((name) => {
-        if (!name || name === "sheet" || name === "chat") redraw();
-      }),
-    [],
-  );
+  useLayoutEffect(() => {
+    return framePlaces.follow((name) => {
+      if (!name || name === "sheet" || name === "chat") redraw();
+    });
+  }, []);
   return () => framePlaces.partIn("sheet");
 };
 
