@@ -233,9 +233,7 @@ export function GameDetails({ game }: { game: Game }) {
 
                 {game.genre && game.genre.length > 0 ? (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground/65 uppercase tracking-[0.12em] mb-2">
-                      Genres
-                    </h3>
+                    <h3 className="text-base text-foreground/75 mb-2">Genres</h3>
                     <div className="flex flex-wrap gap-2">
                       {game.genre.map((genre) => (
                         <span

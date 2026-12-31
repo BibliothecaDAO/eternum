@@ -29,7 +29,7 @@ function RouteComponent() {
   return (
     <div className="h-screen overflow-auto">
       {/* Sticky search input */}
-      <div className="bg-card/85 top-0 z-10 mb-4 flex justify-between gap-6 rounded-xl border p-3 backdrop-blur-sm sm:sticky">
+      <div className="bg-card/85 top-0 z-10 mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:gap-6 rounded-xl border p-3 backdrop-blur-sm sm:sticky">
         <Input
           type="text"
           className="h-12 w-full rounded border p-3"
@@ -41,7 +41,7 @@ function RouteComponent() {
       </div>
       <Suspense
         fallback={
-          <div className="grid grid-cols-1 gap-6 p-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 p-4 lg:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <DelegateCardSkeleton key={index} />
             ))}

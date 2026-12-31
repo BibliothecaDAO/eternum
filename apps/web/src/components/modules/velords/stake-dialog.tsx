@@ -166,7 +166,7 @@ export function StakeDialog({
       <DialogPortal>
         <DialogOverlay />
         <DialogContent>
-          <DialogTitle className="text-xl font-bold mb-4">
+          <DialogTitle className="text-xl mb-4">
             {isLockExpired ? "Create New $LORDS Lock" : "$LORDS Staking"}
           </DialogTitle>
           {isLockExpired && (
@@ -181,7 +181,7 @@ export function StakeDialog({
             <div className="flex gap-4 my-4">
               <Card>
                 <CardHeader className="p-3">
-                  <CardTitle className="text-sm">Locked Lords</CardTitle>
+                  <CardTitle className="text-base">Locked Lords</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {ownerLordsLock?.amount ? (
@@ -196,7 +196,7 @@ export function StakeDialog({
               </Card>
               <Card>
                 <CardHeader className="p-3">
-                  <CardTitle className="text-sm">Unlock Date</CardTitle>
+                  <CardTitle className="text-base">Unlock Date</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm">
                   {ownerLordsLock?.end_time ? formatLockEndTime(Number(ownerLordsLock.end_time)) : "N/A"}

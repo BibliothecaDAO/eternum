@@ -120,7 +120,7 @@ function GamesPage() {
                   </p>
                   <p className="mt-5 text-sm font-bold leading-relaxed text-foreground/90 sm:text-base">{blitzGrab}</p>
                   <p className="mt-4 text-sm leading-relaxed text-foreground/78">{blitzFeaturedDetail}</p>
-                  <div className="mt-5 flex flex-nowrap items-start justify-between gap-2">
+                  <div className="mt-5 flex flex-wrap items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap gap-1.5">
                       {gameGenreTags(featuredGame).map((tag) => (
                         <span
@@ -131,9 +131,7 @@ function GamesPage() {
                         </span>
                       ))}
                     </div>
-                    <span className="realm-sigil realm-studio-tag ml-auto shrink-0 text-[11px]">
-                      {featuredGame.studio}
-                    </span>
+                    <span className="realm-sigil realm-studio-tag ml-auto shrink-0">{featuredGame.studio}</span>
                   </div>
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     {featuredGame.isLive ? (
@@ -196,15 +194,13 @@ function GamesPage() {
                   </div>
 
                   <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <h2 className="text-xl font-semibold text-foreground transition-colors group-hover:text-primary">
-                      {game.title}
-                    </h2>
+                    <h2 className="text-xl text-foreground transition-colors group-hover:text-primary">{game.title}</h2>
                     <p className="mt-1 text-xs uppercase tracking-[0.14em] text-foreground/55">{game.studio}</p>
                     <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-foreground/78">
                       {game.description}
                     </p>
 
-                    <div className="mt-4 flex flex-nowrap items-start justify-between gap-2">
+                    <div className="mt-4 flex flex-wrap items-start justify-between gap-2">
                       <div className="flex min-w-0 flex-wrap gap-1.5">
                         {gameGenreTags(game).map((tag) => (
                           <span
@@ -215,7 +211,7 @@ function GamesPage() {
                           </span>
                         ))}
                       </div>
-                      <span className="realm-sigil realm-studio-tag ml-auto shrink-0 text-[11px]">{game.studio}</span>
+                      <span className="realm-sigil realm-studio-tag ml-auto shrink-0">{game.studio}</span>
                     </div>
                   </div>
                 </motion.button>

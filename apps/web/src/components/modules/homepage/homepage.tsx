@@ -12,6 +12,7 @@ import { OwnershipStatusAlert } from "@/components/modules/realms/ownership-stat
 import { RealmCard } from "@/components/modules/realms/realm-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { TokenText } from "@/site/components/ui/token-text";
 import { useCurrentDelegate } from "@/hooks/governance/use-current-delegate";
 import { useL2RealmsClaims } from "@/hooks/use-l2-realms-claims";
 import useVeLordsClaims from "@/hooks/use-velords-claims";
@@ -109,7 +110,7 @@ export function Homepage({ address }: { address: `0x${string}` }) {
     <>
       <div className="space-y-6">
         {/* Assets Section */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Realms Card */}
           <Card>
             <CardHeader className="pb-4">
@@ -238,7 +239,7 @@ export function Homepage({ address }: { address: `0x${string}` }) {
                 </Link>
               </div>
             </CardContent>
-            <CardFooter className="flex gap-2 pt-0">
+            <CardFooter className="flex flex-wrap gap-2 pt-0">
               <Button
                 onClick={() => claimRealmsRewards()}
                 className="flex-1"
@@ -253,7 +254,7 @@ export function Homepage({ address }: { address: `0x${string}` }) {
                 disabled={claimVeLordsIsSubmitting || !lordsClaimable || lordsClaimable === 0n}
                 variant="outline"
               >
-                {claimVeLordsIsSubmitting ? "Claiming..." : "Claim veLords"}
+                <TokenText>{claimVeLordsIsSubmitting ? "Claiming..." : "Claim veLords"}</TokenText>
               </Button>
             </CardFooter>
           </Card>

@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import type { AgentData, FeatureHexData, PixelCoord } from "./types";
 import { featureColor as featureUIColor } from "./colors";
 import { Link } from "@tanstack/react-router";
+import { TokenText } from "@/site/components/ui/token-text";
 
 interface HexExplorerUIProps {
   activeFeature: FeatureHexData | null;
@@ -57,14 +58,14 @@ export function HexExplorerUI({ activeFeature, activeAgent, agentScreenPos, show
                   {activeFeature.symbol}
                 </span>
                 <span
-                  className="text-xs uppercase tracking-[0.12em] text-foreground/60"
+                  className="text-xs uppercase tracking-[0.12em] text-foreground/70 dark:text-foreground/60"
                   style={{ fontFamily: "var(--font-ui)" }}
                 >
                   {activeFeature.type}
                 </span>
               </div>
-              <h3 className="text-base font-semibold text-foreground mb-1" style={{ fontFamily: "var(--font-serif)" }}>
-                {activeFeature.label}
+              <h3 className="text-lg text-foreground mb-1">
+                <TokenText>{activeFeature.label}</TokenText>
               </h3>
               <p className="text-sm text-foreground/70 leading-relaxed mb-3">{activeFeature.description}</p>
               {activeFeature.link && <FeatureLink link={activeFeature.link} type={activeFeature.type} />}
@@ -109,11 +110,11 @@ export function HexExplorerUI({ activeFeature, activeAgent, agentScreenPos, show
       <motion.div
         className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 0.4 }}
+        animate={{ opacity: 1 }}
         transition={{ delay: 3, duration: 0.8 }}
       >
         <span
-          className="text-[10px] uppercase tracking-[0.2em] text-foreground/40"
+          className="dark text-xs uppercase tracking-[0.2em] text-foreground/80"
           style={{ fontFamily: "var(--font-ui)" }}
         >
           Scroll to continue
@@ -133,7 +134,7 @@ function FeatureLink({ link, type }: { link: string; type: FeatureHexData["type"
     return (
       <Link
         to={link}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-primary/80 transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-[0.12em] text-primary hover:text-primary/80 transition-colors"
         style={{ fontFamily: "var(--font-ui)" }}
       >
         {label}
@@ -148,7 +149,7 @@ function FeatureLink({ link, type }: { link: string; type: FeatureHexData["type"
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-primary/80 transition-colors"
+      className="inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-[0.12em] text-primary hover:text-primary/80 transition-colors"
       style={{ fontFamily: "var(--font-ui)" }}
     >
       {label}

@@ -1,6 +1,7 @@
 import type { Proposal } from "@/gql/snapshot/graphql";
 import { Progress } from "@/components/ui/progress";
 import { useStarkDisplayName } from "@/hooks/use-stark-name";
+import { TokenText } from "@/site/components/ui/token-text";
 import { shortenAddress } from "@/utils/utils";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
@@ -35,7 +36,9 @@ export const ProposalListItem = ({ proposal, voteChoice }: { proposal: Proposal;
       <Link to={`/proposal/$id`} params={{ id: proposal.proposal_id.toString() }} className="min-w-0 flex-1">
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1">
-            <h4 className="realm-card-title line-clamp-2">{proposal.metadata?.title ?? `Proposal #${proposal.id}`}</h4>
+            <h4 className="realm-card-title">
+              <TokenText>{proposal.metadata?.title ?? `Proposal #${proposal.id}`}</TokenText>
+            </h4>
             <div className="text-muted-foreground text-sm">
               {getProposalId(proposal)} by {name || shortenAddress(proposal.author.id)}
             </div>

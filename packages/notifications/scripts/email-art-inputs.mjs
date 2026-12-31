@@ -1,11 +1,12 @@
 // What the email headers are drawn from, for scripts/build-email-art.mjs and for the check that the headers it wrote
-// are not older than these: each email's painting and title, and the brand's ground, gold, lettered mark and heading
-// face (src/brand.gen.json, written from the game's token file).
+// are not older than these files: the brand (src/brand.gen.json, written from the game's token file), this script with
+// each email's painting and title, the two scripts that draw them, the paintings, the mark and the heading face.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const publicDir = new URL("../../../apps/game/public/", import.meta.url);
-export const BRAND = JSON.parse(await readFile(new URL("../src/brand.gen.json", import.meta.url), "utf8"));
+const brandFile = new URL("../src/brand.gen.json", import.meta.url);
+export const BRAND = JSON.parse(await readFile(brandFile, "utf8"));
 
 /** Each email's painting, where its crop sits (0 top, 1 bottom), and its title. */
 export const ART = {
@@ -24,11 +25,16 @@ export const paintingFile = (name) => new URL(`images/landscapes/${name}-1536.we
 export const markFile = () => new URL(BRAND.marks.lettered.slice(1), publicDir);
 export const headingFontFile = () => new URL("../assets/RealmsLetterpressSC-Regular.ttf", import.meta.url);
 
-/** One digest of every input: a header drawn from other inputs carries another. */
+const SCRIPTS = ["email-art-inputs.mjs", "email-art-title.mjs", "build-email-art.mjs"].map(
+  (file) => new URL(file, import.meta.url),
+);
+const PAINTINGS = [...new Set(Object.values(ART).map((art) => art.painting))].map(paintingFile);
+
+/** One digest of every file the headers are drawn from and by, each hashed whole; the version of sharp is left out. */
 export const inputsDigest = async () => {
   const hash = createHash("sha256");
-  hash.update(JSON.stringify({ art: ART, ground: BRAND.colors.ground, gold2: BRAND.colors.gold2 }));
-  const paintings = [...new Set(Object.values(ART).map((art) => art.painting))];
-  for (const file of [...paintings.map(paintingFile), markFile(), headingFontFile()]) hash.update(await readFile(file));
+  for (const file of [brandFile, ...SCRIPTS, ...PAINTINGS, markFile(), headingFontFile()]) {
+    hash.update(await readFile(file));
+  }
   return hash.digest("hex");
 };

@@ -1,0 +1,12 @@
+REALMS LETTERPRESS SC — UPSTREAM NOTICES
+
+IM Fell English SC, digitized by Igino Marini.
+Copyright (c) 2010 Igino Marini (mail@iginomarini.com).
+The font's embedded metadata carries copyright 2007 Igino Marini and
+Reserved Font Name IM FELL English SC.
+
+https://github.com/google/fonts/tree/main/ofl/imfellenglishsc
+Unchanged licence: sources/IMFellEnglishSC-OFL.txt
+
+Realms Letterpress SC is a modified version distributed under the SIL Open Font
+License 1.1. It contains ten tabular lining figures. See OFL.txt for the redistribution terms.

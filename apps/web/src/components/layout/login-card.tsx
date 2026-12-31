@@ -1,13 +1,16 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { StarknetWalletButton } from "./starknet-wallet-button";
+import { TokenText } from "@/site/components/ui/token-text";
 
 function FeatureItem({ title, description }: { title: string; description: string }) {
   return (
     <div className="flex items-baseline gap-2 px-1">
       <span className="text-primary text-xs">&#x25C6;</span>
       <div>
-        <h3 className="realm-card-title text-sm">{title}</h3>
+        <h3 className="realm-card-title text-base">
+          <TokenText>{title}</TokenText>
+        </h3>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>
     </div>

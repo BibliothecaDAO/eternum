@@ -105,7 +105,7 @@ export function UnlockDialog({
       <DialogPortal>
         <DialogOverlay />
         <DialogContent>
-          <DialogTitle className="flex items-center gap-3 text-xl font-bold">
+          <DialogTitle className="flex items-center gap-3 text-xl">
             <Unlock className="h-6 w-6" />
             {isLockExpired ? "Withdraw Lords" : "Early Withdrawal"}
           </DialogTitle>
@@ -114,7 +114,7 @@ export function UnlockDialog({
             <div className="my-4 flex gap-4">
               <Card>
                 <CardHeader className="p-3">
-                  <CardTitle className="text-sm">Locked Lords</CardTitle>
+                  <CardTitle className="text-base">Locked Lords</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {ownerLordsLock?.amount ? (
@@ -129,7 +129,7 @@ export function UnlockDialog({
               </Card>
               <Card>
                 <CardHeader className="p-3">
-                  <CardTitle className="text-sm">Unlock Date</CardTitle>
+                  <CardTitle className="text-base">Unlock Date</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm">
                   {ownerLordsLock?.end_time ? formatLockEndTime(Number(ownerLordsLock.end_time)) : "N/A"}
@@ -146,7 +146,7 @@ export function UnlockDialog({
             <div className="flex">
               <Card className="w-auto">
                 <CardHeader className="p-3">
-                  <CardTitle className="text-sm">
+                  <CardTitle className="text-base">
                     {isLockExpired ? "Amount to Withdraw" : "After Withdrawal Penalty"}
                   </CardTitle>
                 </CardHeader>
