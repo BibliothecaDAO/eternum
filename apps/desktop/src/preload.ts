@@ -1,17 +1,17 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { version } from "../package.json";
-import { channel } from "./policy";
+import { channel, focusReturnMessage, openExternalMessage } from "./bridge";
 
 const bridge = Object.freeze({
   channel,
   platform: process.platform,
   version,
-  openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke("open-external", url),
+  openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke(openExternalMessage, url),
   onFocusReturn(callback: () => void) {
     const listener = () => callback();
-    ipcRenderer.on("focus-return", listener);
+    ipcRenderer.on(focusReturnMessage, listener);
     return () => {
-      ipcRenderer.removeListener("focus-return", listener);
+      ipcRenderer.removeListener(focusReturnMessage, listener);
     };
   },
 });

@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, screen, shell } from "electron";
-import { entryUrl, isReturn, navigation, userAgent } from "./policy";
+import { focusReturnMessage, openExternalMessage } from "./bridge";
+import { allowsPermission, entryUrl, isReturn, navigation, userAgent } from "./policy";
 
 const entry = entryUrl(process.argv, process.env.REALMS_DESKTOP_URL);
 const boundsFile = join(app.getPath("userData"), "bounds.json");
@@ -66,32 +67,38 @@ function focusGame() {
   const contents = game.webContents;
   if (!contents.isLoadingMainFrame() && navigation(contents.getURL(), entry.origin) === "game") {
     pendingReturn = false;
-    contents.send("focus-return");
+    contents.send(focusReturnMessage);
   }
 }
 
 function protectGame(contents: Electron.WebContents) {
-  contents.session.setPermissionRequestHandler((_, __, answer) => answer(false));
-  contents.session.setPermissionCheckHandler(() => false);
+  contents.session.setPermissionRequestHandler((sender, permission, answer, details) => {
+    answer(
+      sender === contents && details.isMainFrame && allowsPermission(permission, details.requestingUrl, entry.origin),
+    );
+  });
+  contents.session.setPermissionCheckHandler(
+    (sender, permission, origin) => sender === contents && allowsPermission(permission, origin, entry.origin),
+  );
   contents.session.on("will-download", (event) => event.preventDefault());
-  contents.on("will-frame-navigate", guardNavigation);
+  contents.on("will-navigate", guardNavigation);
   contents.on("will-redirect", guardNavigation);
   contents.setWindowOpenHandler(({ url }) => {
     if (navigation(url, entry.origin) === "game") loadGame(contents, url);
     else void openExternal(url);
     return { action: "deny" };
   });
-  ipcMain.handle("open-external", (event, url: unknown) => {
+  ipcMain.handle(openExternalMessage, (event, url: unknown) => {
     const frame = event.senderFrame;
     if (event.sender !== contents || frame !== contents.mainFrame || frame.origin !== entry.origin) return false;
     return openExternal(url);
   });
 }
 
-function guardNavigation(event: Electron.Event<Electron.WebContentsWillFrameNavigateEventParams>) {
-  if (navigation(event.url, entry.origin) === "game") return;
+function guardNavigation(event: Electron.Event<Electron.WebContentsWillNavigateEventParams>) {
+  if (!event.isMainFrame || navigation(event.url, entry.origin) === "game") return;
   event.preventDefault();
-  if (event.isMainFrame) void openExternal(event.url);
+  void openExternal(event.url);
 }
 
 async function openExternal(target: unknown) {

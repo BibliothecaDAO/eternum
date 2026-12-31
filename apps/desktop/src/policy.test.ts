@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { APP_ADDRESS, DOCS_ADDRESS, STAGING_ORIGIN } from "../../game/src/config/app-address";
-import { entryUrl, isReturn, navigation, userAgent } from "./policy";
+import { allowsPermission, communityLinks, entryUrl, isReturn, navigation, userAgent } from "./policy";
 
 test("the selected host always starts at the desktop root", () => {
   assert.equal(entryUrl([]).href, APP_ADDRESS + "/?channel=desktop");
@@ -40,18 +40,11 @@ test("only the chosen game origin stays inside", () => {
 });
 
 test("approved provider and browser links leave the game", () => {
-  for (const host of [
-    "accounts.google.com",
-    "appleid.apple.com",
-    "discord.com",
-    "twitter.com",
-    "x.com",
-    "realms.world",
-    "realms.market",
-  ]) {
+  for (const host of ["accounts.google.com", "appleid.apple.com", "discord.com", "twitter.com", "x.com"]) {
     assert.equal(navigation("https://" + host + "/oauth2/authorize?state=abc", APP_ADDRESS), "browser");
   }
   assert.equal(navigation(DOCS_ADDRESS, APP_ADDRESS), "browser");
+  for (const link of communityLinks) assert.equal(navigation(link, APP_ADDRESS), "browser");
 });
 
 test("unknown hosts, credentials, other ports, nested origins and non-web schemes are denied", () => {
@@ -66,6 +59,7 @@ test("unknown hosts, credentials, other ports, nested origins and non-web scheme
     "https://discord.com@evil.example",
     "https://user@discord.com",
     "https://example.org",
+    "https://github.com/example",
     "realms://return",
     "//x.com",
     "",
@@ -93,4 +87,11 @@ test("only the literal wake URL is accepted", () => {
 
 test("the Chromium agent keeps its identity and advertises the shell version", () => {
   assert.equal(userAgent("Chrome/140", "1.2.3"), "Chrome/140 RealmsDesktop/1.2.3");
+});
+
+test("only the chosen game can copy text and it cannot read the clipboard", () => {
+  assert.equal(allowsPermission("clipboard-sanitized-write", APP_ADDRESS + "/game", APP_ADDRESS), true);
+  assert.equal(allowsPermission("clipboard-sanitized-write", STAGING_ORIGIN, APP_ADDRESS), false);
+  assert.equal(allowsPermission("clipboard-read", APP_ADDRESS, APP_ADDRESS), false);
+  assert.equal(allowsPermission("media", APP_ADDRESS, APP_ADDRESS), false);
 });
