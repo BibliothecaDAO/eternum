@@ -7,8 +7,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { appLook, badge, listRow, name as nameMark, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { image, row, text, type UiBox, type UiChildren, type UiNode, type UiColor } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { achievementRow } from "@/ui/features/frontier/achievements/achievements-screen";
 import type { AchievementPlace } from "@bibliothecadao/eternum/game-client";
@@ -117,7 +116,7 @@ const FIRST_GLORY_SEASON = 1;
 const seasonLine = (sign: IconMeaning, title: string, detail?: string, figure?: string): UiBox =>
   listRow({
     key: title,
-    lead: [image(courtIcon(sign), SEASON_SIGN)],
+    lead: [image(iconUrl(sign), SEASON_SIGN)],
     title,
     detail,
     bare: true,

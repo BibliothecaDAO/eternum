@@ -1,10 +1,10 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { kitOf, placePicture } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
@@ -118,7 +118,7 @@ const counter = (
     overShelf[0] = row(
       [
         column([overShelf[0]], { grow: 1 }),
-        windowKit().iconButton(words.close, courtIcon("close"), leave, { kind: "close" }),
+        windowKit().iconButton(words.close, iconUrl("close"), leave, { kind: "close" }),
       ],
       {
         align: "center",
@@ -188,7 +188,7 @@ const closedShop = (line: string, askCode: () => void, look = windowKit().look):
 
 export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: FrameSpace): UiBox =>
   kitOf(size.look).frame({
-    iconUrl: placePicture("shop"),
+    iconUrl: iconUrl("shop"),
     fullHeight: true,
     title: words.shop.title,
     closing: { label: words.close, close },

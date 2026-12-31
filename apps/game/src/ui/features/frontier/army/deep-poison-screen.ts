@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { ratePeriod } from "../deep/rate-period";
 import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, formatShortDuration, RESOURCE_PRECISION, tierNumeral } from "@bibliothecadao/types";
@@ -7,7 +8,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
-import { art, INFO_MARK } from "../frame/frame-marks";
+import { INFO_MARK } from "../frame/frame-marks";
 
 const troopsOf = (precise: bigint): number => Number(precise) / RESOURCE_PRECISION;
 
@@ -18,7 +19,7 @@ export const deepPoison = (drain: DeepArmyLife, look: HudLook): UiBox => {
   const line = words.deep.poisonPanel(loss, formatShortDuration(drain.tickSeconds), formatDuration(drain.secondsLeft));
   return row(
     [
-      art("poison", 16),
+      kitOf(look).icon(iconUrl("poison"), 16),
       text(line, type.label, tone.poison, { grow: 1, shrink: true }),
       drain.breakdown &&
         kitOf(look).mark({

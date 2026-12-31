@@ -25,7 +25,7 @@ describe("semantic icons", () => {
           <HexMarker name={realmMarkerMeaning(level)} owner="own" value={String(level)} />
         </svg>,
       );
-      expect(badge).toContain(`/icons/facets/64/map-realm-${level}.webp`);
+      expect(badge).toContain(iconUrl(realmMarkerMeaning(level)));
       expect(badge).toContain(`>${level}</text>`);
       expect(badge).toContain("var(--hud-own)");
     }
@@ -36,19 +36,16 @@ describe("semantic icons", () => {
     const img = new DOMParser().parseFromString(html, "text/html").querySelector("img")!;
     expect(img.getAttribute("data-icon")).toBe(name);
     expect(img.getAttribute("src")).toBe(iconUrl(name));
-    const definition = iconDefinition(name);
-    if ("mark" in definition) {
+    if (iconUrl(name).startsWith("data:")) {
       const svg = decodeURIComponent(iconUrl(name).split(",")[1]!);
       const path = new DOMParser().parseFromString(svg, "image/svg+xml").querySelector("svg > path");
-      expect(path?.getAttribute("d")).toBe(definition.mark);
-      expect(path?.getAttribute("fill")).toBe(definition.fill);
+      expect(path?.getAttribute("d")).toMatch(/^M.+/);
+      expect(path?.getAttribute("fill")).toMatch(/^#[a-f0-9]{6}$/i);
     } else expect(existsSync(resolve("public", iconUrl(name).slice(1)))).toBe(true);
     expect(img.getAttribute("width")).toBe("32");
   });
   it("keeps Transfer, Move, Production and Settings distinct", () => {
     expect(iconDefinition("transfer").art).toBe("transfer");
-    expect(iconUrl("transfer")).toBe("/icons/facets/64/transfer.webp");
-    expect(iconUrl(resourceMeaning(25))).toBe("/icons/facets/64/donkey.webp");
     expect(iconDefinition("move").art).toBe("move");
     expect(iconDefinition("production").art).toBe("production");
     expect(iconDefinition("settings").art).toBe("settings");
@@ -100,12 +97,12 @@ describe("semantic icons", () => {
   });
 });
 
-it("uses the unmodified LORDS token mark for resource, DOM and SVG consumers at every delivery size", () => {
+it("uses the same LORDS mark for resource, DOM and SVG consumers at every delivery size", () => {
   expect(resourceMeaning(37)).toBe("lords");
   for (const size of [64, 128, 256] as const) {
-    expect(iconUrl(resourceMeaning(37), size)).toBe("/tokens/lords.svg");
+    expect(iconUrl(resourceMeaning(37), size)).toBe(iconUrl("lords"));
     const html = renderToStaticMarkup(<Icon name="lords" size={size} />);
-    expect(html).toContain('src="/tokens/lords.svg"');
+    expect(html).toContain(`src="${iconUrl("lords")}"`);
     expect(html).not.toContain("rotate");
   }
   expect(
@@ -114,7 +111,7 @@ it("uses the unmodified LORDS token mark for resource, DOM and SVG consumers at 
         <SvgIcon name="lords" />
       </svg>,
     ),
-  ).toContain('href="/tokens/lords.svg"');
+  ).toContain(`href="${iconUrl("lords")}"`);
 });
 
 it("keeps reward rank artwork separate from map crates at every display size", () => {

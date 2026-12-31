@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { create } from "zustand";
 
 import type { GamesPlace } from "@/three/launcher/games";
@@ -10,7 +11,6 @@ import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { drawsOnAPhone } from "@/three/render-profile";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
@@ -111,7 +111,7 @@ const startLauncher = async (): Promise<Launcher> => {
     lateLoads.load(() => import("@/three/launcher/launcher")),
     lateLoads.load(() => import("@/three/app-screen")),
   ]);
-  const walker = new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), courtIcon("order-brilliance"));
+  const walker = new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
   if (useStandingPlace.getState().opened) walker.skipFirstScreen();
   return walker;
 };

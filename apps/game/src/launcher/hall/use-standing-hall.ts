@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ASPECT_HEX } from "@/tokens";
 import type { GreatHall, HallShown } from "@/three/launcher/hall";
 import type { HallView } from "@/three/launcher/hall-stands";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning } from "@/ui/design-system/icon-meaning";
 
 import { useBuiltPlace } from "../standing";
 import { type HallRecord, TROPHY_PLACES } from "./hall-record";
@@ -14,7 +13,7 @@ const SIGNS_WAIT_MS = 1200;
 
 const colours = (aspect: AspectId | null): Pick<HallShown, "colour" | "signUrl"> => ({
   colour: aspect === null ? null : ASPECT_HEX[aspect],
-  signUrl: aspect === null ? null : courtIcon(aspectMeaning(aspect), 256),
+  signUrl: aspect === null ? null : iconUrl(aspectMeaning(aspect), 256),
 });
 
 const NOTHING_WON: Pick<HallShown, "seasons" | "metals" | "news"> = {

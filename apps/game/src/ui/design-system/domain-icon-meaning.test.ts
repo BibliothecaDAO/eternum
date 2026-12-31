@@ -1,5 +1,4 @@
 import { SHOP_PACKS, isPackForSale } from "@bibliothecadao/eternum/game-client";
-import { armyFaceMeaning } from "./army-face";
 import { describe, expect, it } from "vitest";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import {
@@ -38,7 +37,7 @@ import {
   type RelicKind,
 } from "./domain-icon-meaning";
 import { realmSkinPainting } from "./home-icons";
-import { iconDefinition, resourceMeaning } from "./icon-meaning";
+import { armyFaceMeaning, iconDefinition, resourceMeaning } from "./icon-meaning";
 
 it("gives every pack its own shelf painting and a product or realm meaning", () => {
   const packs = Object.keys(SHOP_PACKS).filter(isPackForSale);

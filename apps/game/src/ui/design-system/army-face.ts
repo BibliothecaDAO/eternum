@@ -10,8 +10,6 @@ import {
   type TroopSkin,
 } from "@bibliothecadao/types";
 
-import { iconDefinition, type IconMeaning } from "./icon-meaning";
-
 export interface ArmyFace {
   troop: TroopType;
   order: number | null;
@@ -53,9 +51,3 @@ const allegianceOf = (face: ArmyFace): string => {
 
 export const armyFaceName = (face: ArmyFace): string =>
   [face.troop, face.skin?.paint ?? "plain", allegianceOf(face)].join("-").toLowerCase();
-
-export const armyFaceMeaning = (face: ArmyFace): IconMeaning => {
-  const meaning = `army-${armyFaceName(face)}` as IconMeaning;
-  iconDefinition(meaning);
-  return meaning;
-};

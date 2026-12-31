@@ -1,6 +1,6 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { FramePart } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -34,7 +34,7 @@ export const tracker = (
     tasks.push({
       title: words.opening.tutorial,
       objective: guide.objective,
-      icon: courtIcon("guide"),
+      icon: iconUrl("guide"),
       press: guide.toggle,
       attributes: { ...HUD_PART, "data-tracker-tutorial": "" },
       content: guide.open && !quest?.open ? lesson : null,

@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { BLITZ_SEATS } from "@bibliothecadao/eternum";
 import { TROOP_TYPES } from "@bibliothecadao/types";
 import { useMemo } from "react";
@@ -6,7 +7,6 @@ import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { button, read, mark } from "@/three/ui/ui-kit";
 import { row, type UiBox } from "@/three/ui/ui-node";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type SmallWindow, smallWindow } from "../windows/small-window";
@@ -17,7 +17,7 @@ const seat = (index: number, taken: boolean): UiBox => {
   return mark({
     size: 46,
     label: `${index + 1}`,
-    ...(taken ? { iconUrl: courtIcon(troop) } : { sign: "?", state: "faint" }),
+    ...(taken ? { iconUrl: iconUrl(troop) } : { sign: "?", state: "faint" }),
   });
 };
 

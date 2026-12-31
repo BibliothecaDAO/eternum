@@ -1,3 +1,4 @@
+import { iconUrl, armyFaceMeaning } from "@/ui/design-system/icon-meaning";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { HudHeaderLayout } from "@/ui/features/world/containers/top-header/hud-header-layout";
 import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
@@ -28,12 +29,10 @@ import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-g
 import { ALDRIC, CORWIN, openChatServer, said } from "@/testing/chat-server";
 import { chatActions, readChat } from "@/testing/chat-window-page";
 import { LabGame } from "@/testing/frontier/lab-game";
-import { placePicture } from "@/three/ui/ui-kit";
 import { picturesInFramePlace, standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { ChatConnection } from "@/shell/chat/app-chat";
 import { signInTestPlayer } from "@/testing/realms-wallet";
-import { armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { usePlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
@@ -208,7 +207,7 @@ const key = (target: EventTarget, pressed: string) =>
 describe("the strip on a computer", () => {
   it("shows the last message with chat closed, asks for no line the join brought, and opens and closes the panel", async () => {
     await enterMatch(1440);
-    expect(picturesInFramePlace("chat", { phone: false })).toContain(placePicture("chat"));
+    expect(picturesInFramePlace("chat", { phone: false })).toContain(iconUrl("chat"));
     const reads = () => server.asked.filter(({ path }) => path === "/api/chat/world").length;
     expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
     expect([pane(), reads()]).toEqual([null, 0]);

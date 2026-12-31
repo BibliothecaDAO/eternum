@@ -1,8 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useWallClockSeconds } from "@/shell/use-now";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -43,7 +43,7 @@ export const CodeWindow = ({
   const newCode = () =>
     windowKit().button(words.signIn.newCode, onNewCode, {
       kind: "primary",
-      iconUrl: courtIcon("mail"),
+      iconUrl: iconUrl("mail"),
       busy: sending ? words.signIn.sending : undefined,
     });
   const standing = (): UiNode => {
@@ -58,11 +58,11 @@ export const CodeWindow = ({
       body: (width, _height, phone) => [
         windowKit().listRow({
           key: "email",
-          lead: [icon(courtIcon("mail"), 24)],
+          lead: [icon(iconUrl("mail"), 24)],
           title: phone ? words.signIn.codeSent : words.signIn.email,
           detail: email,
           wraps: true,
-          end: [icon(courtIcon("edit"), 20)],
+          end: [icon(iconUrl("edit"), 20)],
           press: onChangeEmail,
         }),
         column(
@@ -80,4 +80,4 @@ export const CodeWindow = ({
 };
 
 const expiryChip = (at: number, now: number): UiBox =>
-  windowKit().chip(clockLine("expires", at, now), { iconUrl: courtIcon(clockIcon({ prefix: "expires", at, now })) });
+  windowKit().chip(clockLine("expires", at, now), { iconUrl: iconUrl(clockIcon({ prefix: "expires", at, now })) });

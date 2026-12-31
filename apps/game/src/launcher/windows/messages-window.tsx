@@ -1,5 +1,5 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { placePicture } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -40,7 +40,7 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
 
   const list = (phone: boolean): UiChildren => {
     if (!known) return [chatLine(words.chat.loading)];
-    if (isEmpty) return [windowKit().emptyState(placePicture("chat"), words.chat.noMessages)];
+    if (isEmpty) return [windowKit().emptyState(iconUrl("chat"), words.chat.noMessages)];
     return [
       ...conversations.map(({ other, last, unreadCount }) =>
         windowKit().listRow({

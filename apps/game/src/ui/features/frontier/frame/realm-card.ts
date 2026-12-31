@@ -1,13 +1,11 @@
 import type { StoreKind } from "../stores";
-import { placeMarks } from "./places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, HUD_PART, storeColor } from "./frame-marks";
+import { HUD_PART, storeColor } from "./frame-marks";
 import type { StoreFigure } from "./store-figures";
 
 const STORE_HEIGHT = 44;
@@ -91,7 +89,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
     [
       view.aspect && crestMark(look, view, 32),
       text(standingOf(view), look.type.strong, look.tone.gold, { grow: 1, lines: 1 }),
-      view.sealed && art("final-seal", 22),
+      view.sealed && kitOf(look).icon(iconUrl("final-seal"), 22),
     ],
     { align: "center", gap: 8 },
   );
@@ -99,7 +97,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   return frame({
     title: words.realm,
     heading: view.name,
-    iconUrl: placeMarks.realm,
+    iconUrl: iconUrl("realm"),
     layer: view.close && { modal: false, close: view.close, closesOutside: !look.phone },
     closing: view.close && { label: words.close, close: view.close },
     width,
@@ -128,7 +126,7 @@ const crestMark = (
   kitOf(look).mark({
     shape: "shield",
     size,
-    iconUrl: courtIcon(crest.icon),
+    iconUrl: iconUrl(crest.icon),
     tint: crest.color,
     label: aspect?.name ?? name,
     tip: aspect?.tip,
@@ -159,13 +157,13 @@ const cardCell = (look: HudLook, cell: CardCell): UiBox => {
     body: [
       row(
         [
-          image(courtIcon(icon), 24),
+          image(iconUrl(icon), 24),
           text(name, type.body, open ? tone.gold : tone.ink, { grow: 1, lines: 1, shrink: true }),
           !open &&
             cell.reading &&
             text(cell.reading.text, type.label, caption?.color ?? cell.reading.color, { lines: 1 }),
           !open && caption?.sign,
-          open && art("check", 16),
+          open && kitOf(look).icon(iconUrl("check"), 16),
           value !== undefined && text(value, type.strong, valueColor ?? tone.ink, { lines: 1 }),
         ],
         { gap: 8, align: "center" },
@@ -193,10 +191,10 @@ const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
 
 const lockedRank = (look: HudLook, { need, lockedLine }: RankUpView): UiBox => {
   const locked = kitOf(look).chip(need ? `${words.realmCard.needs} ${need.amount}` : words.upgrade, {
-    iconUrl: courtIcon("lock"),
+    iconUrl: iconUrl("lock"),
     label: lockedLine,
     tip: lockedLine,
-    end: need?.icon && image(courtIcon(need.icon), 18),
+    end: need?.icon && image(iconUrl(need.icon), 18),
   });
   return {
     ...locked,
@@ -209,7 +207,7 @@ const upgradeButton = (look: HudLook, upgrade: () => void, busy: string | undefi
     kind: "primary",
     size: "small",
     busy,
-    iconUrl: courtIcon("upgrade"),
+    iconUrl: iconUrl("upgrade"),
   });
   return {
     ...box,

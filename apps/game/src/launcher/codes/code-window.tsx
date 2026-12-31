@@ -1,8 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useCopy } from "@/hooks/use-copy";
 import { useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { text } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { serviceFailure } from "../windows/service-failure";
@@ -35,7 +35,7 @@ const CodeForm = ({ owner, onClose, reading }: CodeWindowProps & { reading: Code
       body: () => [
         windowKit().read(words.sealCode.line),
         unread && serviceFailure("season", unread),
-        heldLine !== null && windowKit().notice({ tint: "good", iconUrl: courtIcon("final-seal"), line: heldLine }),
+        heldLine !== null && windowKit().notice({ tint: "good", iconUrl: iconUrl("final-seal"), line: heldLine }),
         ...(entry ? codeEntry(words.sealCode.label, entry) : []),
         gifts.length > 0 && text(words.shop.giftedCodesTitle, windowKit().look.type.strong, windowKit().look.tone.gold),
         ...gifts.map((gift) => giftRow(gift, copying)),

@@ -1,14 +1,14 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
 import { dailyQuests, type QuestId } from "@bibliothecadao/types";
 import type { DayQuestFace } from "./quest-dock-view";
 
 const QUEST_ICONS = {
-  [quest.DEPLOY]: courtIcon("deploy"),
-  [quest.MAP]: courtIcon("map"),
-  [quest.HUNT]: courtIcon("beasts"),
-  [quest.UPGRADE]: courtIcon("upgrade"),
+  [quest.DEPLOY]: iconUrl("deploy"),
+  [quest.MAP]: iconUrl("map"),
+  [quest.HUNT]: iconUrl("beasts"),
+  [quest.UPGRADE]: iconUrl("upgrade"),
 } satisfies Record<QuestId, string>;
 
 const questDetail = (id: QuestId): string | undefined =>

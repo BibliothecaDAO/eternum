@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { MemoryRouter } from "react-router-dom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -24,7 +24,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { LIT_BUTTONS } from "../../../../../scripts/client-playtest/browser-session.mjs";
 import { DEEP_LAYER_TIERS, layerMark, layerWord } from "../hud/map-layers";
-import { footBar, placeDoors, placeMarks, placePlate, type PlaceSwitchView } from "./places";
+import { footBar, placeDoors, placePlate, type PlaceSwitchView } from "./places";
 import { usePlaceViews, type PlaceView } from "./use-place-views";
 
 const switcher: PlaceSwitchView = {
@@ -57,8 +57,8 @@ it("locks Realm while there is no realm to open", () => {
   const drawn = drawPart(look, plate);
   clear = drawn.clear;
   expect(drawn.surface.querySelector<HTMLButtonElement>("[data-realm-mark]")?.disabled).toBe(true);
-  expect(picturesOf(plate)).toContain(placeMarks.lock);
-  expect(picturesOf(placePlate(look, switcher))).not.toContain(placeMarks.lock);
+  expect(picturesOf(plate)).toContain(iconUrl("lock"));
+  expect(picturesOf(placePlate(look, switcher))).not.toContain(iconUrl("lock"));
 });
 
 const navigation = (desktop: boolean, openSurface: (key: string | null) => void) => {
@@ -173,7 +173,7 @@ it.each(DEEP_LAYER_TIERS)("shows the gold depth mark in the switch for layer %i"
   const places = { ...switcher, layer };
   const phone = footBar(hudLook("frontier", true), { places: [], switcher: places }, { width: 390, upright: true });
   const desktop = placePlate(hudLook("frontier", false), places);
-  const mark = courtIcon(layer.icon);
+  const mark = iconUrl(layer.icon);
   expect(picturesOf(phone)).toContain(mark);
   expect(picturesOf(desktop)).toContain(mark);
 });

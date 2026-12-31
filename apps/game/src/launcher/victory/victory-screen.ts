@@ -1,8 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, bigTitle, button, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeHead, type PlaceDoors } from "../place-frame";
@@ -49,9 +49,9 @@ export const victoryScreen = (facts: VictoryFacts, ways: PlaceDoors, screen: Pla
       bigButton({ word: words.launcherVictory.playAgain, press: playAgain }, screen),
       row(
         [
-          button(words.launcherVictory.home, home, { iconUrl: courtIcon("realm") }),
-          results && button(words.app.results, results, { iconUrl: courtIcon("leaderboard") }),
-          share && button(words.share.share, share, { iconUrl: courtIcon("share") }),
+          button(words.launcherVictory.home, home, { iconUrl: iconUrl("realm") }),
+          results && button(words.app.results, results, { iconUrl: iconUrl("leaderboard") }),
+          share && button(words.share.share, share, { iconUrl: iconUrl("share") }),
         ],
         { gap: 8 },
       ),

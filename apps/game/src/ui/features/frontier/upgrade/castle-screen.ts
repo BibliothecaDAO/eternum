@@ -1,9 +1,8 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
-import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
@@ -121,7 +120,7 @@ const laborMade = (rate: string, look: HudLook): UiBox =>
   );
 
 const levelHead = ({ art, level }: CastleSide, { type }: HudLook, ink: UiColor): UiBox =>
-  column([image(courtIcon(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.labelStrong, ink, { lines: 1 })], {
+  column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.labelStrong, ink, { lines: 1 })], {
     align: "center",
   });
 
@@ -150,7 +149,7 @@ const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): 
   return kitOf(look).panel({
     face: "bare",
     body: [
-      row([image(courtIcon(node.icon), LORE_ART), mark && image(courtIcon(mark), LORE_MARK)], {
+      row([image(iconUrl(node.icon), LORE_ART), mark && image(iconUrl(mark), LORE_MARK)], {
         align: "center",
         gap: 4,
       }),

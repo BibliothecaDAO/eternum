@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type MatchPage } from "@/three/game-ui/frame-places";
 import { cubicBezier } from "framer-motion";
 
@@ -103,7 +103,7 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
                 activity.map(({ icon, value, name }) =>
                   row(
                     [
-                      image(courtIcon(icon), 18),
+                      image(iconUrl(icon), 18),
                       text(value, look.type.strong, look.tone.gold),
                       text(name, look.type.label, look.tone.muted, { shrink: true }),
                     ],
@@ -119,7 +119,7 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
           ),
         ],
         actions: [
-          onShare && button(words.dayShare.share, onShare, { iconUrl: courtIcon("share"), disabled: !takesPress }),
+          onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share"), disabled: !takesPress }),
           continueButton(view, look),
         ],
       }),
@@ -131,7 +131,7 @@ const continueButton = ({ newDay, takesPress, onContinue }: ShownSummary, look: 
   const word = newDay === undefined ? words.continue : words.dayDone.beginDay(newDay);
   const go = kitOf(look).button(word, onContinue, {
     kind: "primary",
-    iconUrl: courtIcon("play"),
+    iconUrl: iconUrl("play"),
     disabled: !takesPress,
   });
   if (!takesPress) return go;
@@ -160,7 +160,7 @@ const plainFace = (told: ToldStory, look: HudLook) => {
   const sign = told.parts.find(isPicture);
   if (!sign) return storyFace(told, look);
   const parts = told.parts.filter((part) => part !== sign);
-  return { ...storyFace({ ...told, parts }, look), pictureUrl: courtIcon(sign.picture) };
+  return { ...storyFace({ ...told, parts }, look), pictureUrl: iconUrl(sign.picture) };
 };
 
 const dayLines = (lines: readonly DayLine[], look: HudLook): UiBox | false =>

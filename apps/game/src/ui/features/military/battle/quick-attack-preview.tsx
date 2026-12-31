@@ -23,7 +23,7 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
 import { CombatModal } from "./combat-modal";
-import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
 import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
@@ -76,7 +76,13 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       },
     },
   } = useGame();
-  const facts = useNativeFacts([...ATTACK_FORECAST_MODELS, "ResourceBalance", "ResourceProduction", "ResourceWeight"]);
+  const facts = useNativeFacts([
+    ...ATTACK_FORECAST_MODELS,
+    ...TROOP_MEANING_MODELS,
+    "ResourceBalance",
+    "ResourceProduction",
+    "ResourceWeight",
+  ]);
 
   const accountName = usePlayerDisplayName(account?.address);
   // The attacker's own tile, never the map's selected one: a selected army can show another tile's card.
@@ -119,6 +125,17 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   const refusal = forecast?.outcome === "refused" ? forecast.refusal : undefined;
   const attackerTroops = sides?.attacker.troops;
   const defenderTroops = sides?.defender?.troops;
+  const portrait = (side: NonNullable<typeof sides>["attacker"]) => (
+    <Icon
+      name={readTroopMeaning(facts.store, {
+        game_id: configManager.getActiveGameId(),
+        home: side.home,
+        troops: side.troops,
+      })}
+      size={64}
+      className="size-full"
+    />
+  );
   const fightTile = sides?.defender?.tile;
   const biome = fightTile && storedBiomeAt(facts.store, fightTile.alt, fightTile.col, fightTile.row);
   const queuedTargetGuards = useMemo(() => sides?.queued ?? [], [sides]);
@@ -316,7 +333,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
               <div className="flex gap-2">
                 <FightSide
                   label={words.quickAttack.yourForces}
-                  mark={attackerTroops && <Icon name={troopMeaning(attackerTroops)} size={64} className="size-full" />}
+                  mark={sides?.attacker && portrait(sides.attacker)}
                   before={attackerTroops ? attackerTroopsTotal : undefined}
                   kept={attackerKept}
                   bonus={biome && attackerTroops && <ArmyOnLand army={attackerTroops} biome={biome} />}
@@ -324,7 +341,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                 />
                 <FightSide
                   label={isStructureTarget ? words.quickAttack.activeGuard : words.unitDetails.role.enemyArmy}
-                  mark={<Icon name={troopMeaning(defenderTroops)} size={64} className="size-full" />}
+                  mark={sides?.defender && portrait(sides.defender)}
                   before={defenderTroopsTotal}
                   kept={defenderKept}
                   bonus={biome && <ArmyOnLand army={defenderTroops} biome={biome} />}

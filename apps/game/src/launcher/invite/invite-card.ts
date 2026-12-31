@@ -2,8 +2,7 @@ import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 
 import { mark, name as nameMark, notice, panel, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { InviteFacts } from "./invite-facts";
@@ -12,20 +11,20 @@ const CREST = 62;
 const ORDER = 22;
 
 const friendRewardNotice = (line: string): UiBox =>
-  notice({ tint: "gold", dense: true, iconUrl: courtIcon("fragment"), line });
+  notice({ tint: "gold", dense: true, iconUrl: iconUrl("fragment"), line });
 
 const teamOf = ({ aspect, members }: InviteFacts): UiBox | null =>
   aspect &&
   row(
     [
-      ...ordersOfAspect(aspect).map(({ orderId }) => image(courtIcon(orderMeaning(orderId)), ORDER)),
+      ...ordersOfAspect(aspect).map(({ orderId }) => image(iconUrl(orderMeaning(orderId)), ORDER)),
       members !== null && text(words.aspectStep.members(members), TYPE.label, TONE.muted, { lines: 1 }),
     ],
     { gap: 8, align: "center" },
   );
 
 export const unknownLinkNotice = (): UiBox =>
-  notice({ face: "boxed", tint: "warn", iconUrl: courtIcon("warning"), line: words.sharedLink.unknown });
+  notice({ face: "boxed", tint: "warn", iconUrl: iconUrl("warning"), line: words.sharedLink.unknown });
 
 export const inviteCard = (invite: InviteFacts, width: number): UiBox => {
   const { aspect, from, title, line, reward } = invite;
@@ -39,7 +38,7 @@ export const inviteCard = (invite: InviteFacts, width: number): UiBox => {
     ],
     { gap: 4, grow: 1, shrink: true, align },
   );
-  const crest = isTeam && mark({ size: CREST, iconUrl: courtIcon(aspectMeaning(aspect)), label: aspectName(aspect) });
+  const crest = isTeam && mark({ size: CREST, iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect) });
   const card = panel({
     body: [
       column(

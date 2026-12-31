@@ -1,5 +1,4 @@
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtArt, dayMark } from "@/three/ui/ui-kit";
 import type { UiImage, UiNode } from "@/three/ui/ui-node";
@@ -93,7 +92,7 @@ it.each([true, false])("shows amounts alone on the strip and the rates and walle
       const shown = plate.surface.querySelector<HTMLElement>(`[data-store="${cell.key}"]`)!;
       expect(shown.getAttribute("aria-label")).toBe(cell.label);
       expect(seenText(shown)).toBe(cell.value);
-      const mark = courtIcon(cell.icon);
+      const mark = iconUrl(cell.icon);
       expect(mark).toMatch(/^data:image\/svg/);
       expect(compact).toContain(mark);
       expect(expanded).toContain(mark);
@@ -209,7 +208,7 @@ it("lays the player's bag out, the Seal with the season's items only, and opens 
   const images = picturesOf(card);
   for (const kind of ["StaminaRefill", "OathReroll", "FillRelics"] as const) {
     const meaning = shopItemMeaning(kind);
-    const mark = courtIcon(meaning);
+    const mark = iconUrl(meaning);
     expect(mark).toMatch(/^data:image\/svg/);
     expect(images).toContain(mark);
     expect(images).not.toContain(iconUrl(meaning));
@@ -252,10 +251,10 @@ it.each([true, false])("marks only the open store with a check (phone %s)", (pho
   const checks = (openStore?: RealmCardFacts["openStore"]) => {
     const facts = { ...FACTS, onStore: vi.fn(), openStore };
     const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
-    return picturesOf(realmCard(style, view, CARD_WIDTH, CARD_ROOM)).filter((url) => url === courtIcon("check"));
+    return picturesOf(realmCard(style, view, CARD_WIDTH, CARD_ROOM)).filter((url) => url === iconUrl("check"));
   };
   expect(checks()).toEqual([]);
-  expect(checks("labor")).toEqual([courtIcon("check")]);
+  expect(checks("labor")).toEqual([iconUrl("check")]);
 });
 
 it("leaves the picked store's rate to its lines below, and still speaks it", () => {

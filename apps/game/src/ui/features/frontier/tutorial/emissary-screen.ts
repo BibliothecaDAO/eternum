@@ -3,8 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { questDone } from "../day/quest-panel-screen";
@@ -45,7 +44,7 @@ export interface EmissaryLesson {
 }
 
 export const lessonPictures = (aspect: AspectId): readonly string[] => [
-  courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
 ];
 
 export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number, height?: number): UiBox => {
@@ -126,7 +125,7 @@ const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
   const { picture, aspect, shownTitle, completed, form } = lesson;
   const expanded = form === "card";
   const portrait = picture ?? (expanded ? ASPECT_EMISSARY_PORTRAITS[aspect] : null);
-  const art = portrait && image(courtIcon(portrait, expanded ? 256 : 64), 44);
+  const art = portrait && image(iconUrl(portrait, expanded ? 256 : 64), 44);
   const show = !completed && !expanded;
   return row(
     [
@@ -140,7 +139,7 @@ const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
       }),
       !art &&
         show &&
-        kitOf(look).iconButton(words.opening.showLesson, courtIcon("info"), lesson.unfold, {
+        kitOf(look).iconButton(words.opening.showLesson, iconUrl("info"), lesson.unfold, {
           kind: "quiet",
           size: "small",
         }),
@@ -192,7 +191,7 @@ const raceGuide = (finishHeight: number | undefined, { type, tone }: HudLook): U
         const { title, line } = topics[topic];
         return row(
           [
-            image(courtIcon(OPENING[topic].icon), 32),
+            image(iconUrl(OPENING[topic].icon), 32),
             column([text(title, type.labelStrong, tone.gold), text(line, type.label, tone.ink)], { grow: 1, gap: 2 }),
           ],
           { gap: 10, align: "center" },

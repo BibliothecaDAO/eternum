@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -11,7 +11,7 @@ const SIGN = 30;
 
 export const cartChip = (secondsLeft: number | undefined, open: boolean, press: () => void, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayLeftCompact(secondsLeft), {
-    start: image(courtIcon(ResourcesIds.Donkey), look.chip.height - 2),
+    start: image(iconUrl(ResourcesIds.Donkey), look.chip.height - 2),
     tint: "bad",
     label: words.cart.title,
     press,
@@ -38,7 +38,7 @@ export const cartSheet = (
           ...waiting.map(({ resource, amount }) =>
             kitOf(look).listRow({
               key: String(resource),
-              lead: [image(courtIcon(resource), SIGN)],
+              lead: [image(iconUrl(resource), SIGN)],
               title: resourceName(resource, true),
               end: [text(formatAmount(Number(amount) / RESOURCE_PRECISION), look.type.strong, look.tone.ink)],
             }),
@@ -47,7 +47,7 @@ export const cartSheet = (
           kitOf(look).notice({
             face: "plain",
             tint: "bad",
-            iconUrl: courtIcon("hourglass"),
+            iconUrl: iconUrl("hourglass"),
             line: words.cart.lost(words.dayLeftCompact(secondsLeft)),
           }),
         ],

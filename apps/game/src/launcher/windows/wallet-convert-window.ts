@@ -1,9 +1,9 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { CONVERT_TARGETS, MAINNET_TOKENS } from "@realms-world/chain";
 
 import type { Holding } from "@/shell/profile/wallet-holdings";
 import { PAY_TOKEN_ICONS } from "@/shell/shop/pay-tokens";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { holdingRow } from "./holding-row";
@@ -34,7 +34,7 @@ export const ConvertWindow = ({
           choices: CONVERT_TARGETS.map((key) => ({
             key,
             label: MAINNET_TOKENS[key].symbol,
-            iconUrl: courtIcon(PAY_TOKEN_ICONS[key]),
+            iconUrl: iconUrl(PAY_TOKEN_ICONS[key]),
           })),
         }),
         ...convert.sells.map(({ holding, worth }) => holdingRow(holding, { worth })),

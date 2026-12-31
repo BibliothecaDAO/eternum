@@ -3,15 +3,35 @@ import { expect, it } from "vitest";
 import { COURT_ICON_RULE, courtIconGuard } from "./court-icon-guards.mjs";
 
 const linter = new Linter();
-it.each(["ui/features/frontier", "launcher", "three/ui"])("guards the pictures in %s", (folder) => {
-  const filename = `apps/game/src/${folder}/card.ts`;
-  const rules = (source) => linter.verify(source, [courtIconGuard], { filename }).map(({ ruleId }) => ruleId);
-  expect(
-    rules('import { iconUrl as art } from "./icons"; art("wheat"); art("map-army"); art("fields"); art("picks");'),
-  ).toEqual(Array(4).fill(COURT_ICON_RULE));
-  expect(rules('import { troopMeaning as badge } from "./icons"; courtIcon("knight-t1");')).toEqual([
-    COURT_ICON_RULE,
+const rules = (file, source) =>
+  linter.verify(source, [courtIconGuard], { filename: `apps/game/src/${file}.ts` }).map(({ ruleId }) => ruleId);
+
+it.each(["ui/features/frontier", "launcher/match-chat", "ui/features/event-feed"])(
+  "guards the pictures in %s",
+  (folder) => {
+    const file = folder + "/card";
+    expect(rules(file, 'import { troopMeaning as badge } from "./icons"; iconUrl("knight-t1");')).toEqual([
+      COURT_ICON_RULE,
+      COURT_ICON_RULE,
+    ]);
+    expect(rules(file, 'iconUrl("wheat"); iconUrl(readTroopMeaning(store, army)); iconUrl("beast-golem");')).toEqual(
+      [],
+    );
+  },
+);
+it.each(["ui/features/frontier", "launcher", "three/ui", "ui/features/military"])(
+  "refuses screen drawings in %s",
+  (folder) => {
+    expect(
+      rules(folder + "/card", 'import { drawnUrl as draw } from "./svg"; draw(2,2,path); kit.courtMark(path);'),
+    ).toEqual([COURT_ICON_RULE, COURT_ICON_RULE]);
+  },
+);
+it("refuses local Frontier resolvers", () => {
+  expect(rules("ui/features/frontier/frame/court-icons", "export function resolve(name) {return name}")).toEqual([
     COURT_ICON_RULE,
   ]);
-  expect(rules('courtIcon("wheat"); courtIcon(readTroopMeaning(store, army)); iconUrl("beast-golem");')).toEqual([]);
+  expect(rules("ui/features/frontier/frame/places", 'const placeMarks = {chat: iconUrl("chat")};')).toEqual([
+    COURT_ICON_RULE,
+  ]);
 });

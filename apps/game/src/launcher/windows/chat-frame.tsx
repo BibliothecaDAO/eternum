@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
@@ -9,9 +10,8 @@ import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
 import { matchHeaderHeight } from "@/three/ui/ui-window";
 import type { UiLook } from "@/three/ui/ui-look";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { kitOf, placePicture, COMPUTER_BAR } from "@/three/ui/ui-kit";
+import { kitOf, COMPUTER_BAR } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -151,7 +151,7 @@ const useMatchChatPanel = (content: ChatContent) => {
       height - matchHeaderHeight(phone) - (tabs ? heightWithin(tabs, inside) + 12 : 4) - look.window.bodyPad[2];
     return kit.frame({
       title: content.title,
-      iconUrl: placePicture("chat"),
+      iconUrl: iconUrl("chat"),
       closing: { label: words.close, close: content.close },
       status: online ? kit.chip(`${online} ${words.chat.online}`) : undefined,
       over: [tabs, chatBody(content, { width: inside, height: Math.max(0, room), phone })],
@@ -289,7 +289,7 @@ export const useMessageCalls = (newestId: string | undefined) => {
         [
           windowKit().button(words.chat.newMessages, () => show(newestId), {
             size: "small",
-            iconUrl: courtIcon("arrow-down"),
+            iconUrl: iconUrl("arrow-down"),
           }),
         ],
         {

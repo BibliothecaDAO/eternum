@@ -8,7 +8,7 @@ import { publishCameraView, forgetCameraView, readCameraView } from "@/three/sce
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { useFrame } from "./use-frame";
 import { picturesOf } from "@/testing/game-interface";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { iconUrl, armyFaceMeaning } from "@/ui/design-system/icon-meaning";
 import { kitOf } from "@/three/ui/ui-kit";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -20,7 +20,7 @@ import { column, row } from "@/three/ui/ui-node";
 import { DESKTOP_RAIL, matchWindow } from "@/three/game-ui/frame-places";
 import { matchScaleFor } from "@/three/game-ui/hud-scale";
 import { DESKTOP_MIN_PX, HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
-import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
+import { ARMY_FACES } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { chooseLanguage } from "@/language";

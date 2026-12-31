@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatDate } from "@bibliothecadao/types";
 import type { WalletStanding } from "@realms-world/identity";
 import {
@@ -16,7 +17,6 @@ import { readWalletStandingAgain, useWalletStanding } from "@/hooks/context/wall
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { callOf, type WalletChangeProof } from "@/ui/modules/identity/wallet-send";
 
@@ -95,7 +95,7 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
 const warningLine = (line: string): UiBox =>
   row(
     [
-      icon(courtIcon("warning"), WARNING_ICON),
+      icon(iconUrl("warning"), WARNING_ICON),
       text(line, windowKit().look.type.strong, windowKit().look.tone.ink, { shrink: true }),
     ],
     {

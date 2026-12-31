@@ -1,10 +1,10 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatExact, formatPurse, type GloryTier, sharedWords } from "@bibliothecadao/types";
 
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_SHELF_PATH } from "@/shell/shop/fragments-route";
 import { lordsPurseTextOf, lordsTextOf } from "@/shell/value/ledger";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import type { PriceHolding } from "@/three/ui/parts/price";
 import {
   button,
@@ -19,7 +19,6 @@ import {
 } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiMove } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { PLACE_BAR, type PlaceDoorName, words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "./places-route";
@@ -82,7 +81,7 @@ const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): PriceH
   fragments === null
     ? null
     : {
-        iconUrl: courtIcon("fragment"),
+        iconUrl: iconUrl("fragment"),
         value: phone ? formatPurse(String(fragments)) : formatExact(fragments),
         label: sharedWords.fragments.other,
         link: {
@@ -95,7 +94,7 @@ const heldLords = ({ lords }: Purse, phone: boolean): PriceHolding | null =>
   lords === null
     ? null
     : {
-        iconUrl: LORDS_PICTURE,
+        iconUrl: iconUrl("lords"),
         value: phone ? lordsPurseTextOf(lords) : lordsTextOf(lords),
         label: sharedWords.lords,
       };
@@ -116,7 +115,7 @@ const whoStands = ({ player, signIn, follow }: HeadWays, most: number, phone: bo
       href,
       press: () => follow(href),
     });
-  return signIn && button(words.app.signIn, signIn, { iconUrl: courtIcon("person"), size: "large" });
+  return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person"), size: "large" });
 };
 
 type HeadWays = Pick<PlaceDoors, "player" | "signIn" | "settings" | "inbox" | "about" | "follow">;

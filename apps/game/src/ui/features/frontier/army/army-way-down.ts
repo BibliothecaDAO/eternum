@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useArmyKeyStore } from "@/three/map-plates/army-key";
@@ -22,7 +22,7 @@ export const useShowSpire = (explorerId: number | null): (() => void) | null => 
 export const showSpireButton = (look: HudLook, press: () => void, grow?: number): UiBox =>
   kitOf(look).button(words.spire.show, press, {
     kind: "quiet",
-    iconUrl: courtIcon("spire"),
+    iconUrl: iconUrl("spire"),
     spoken: words.spire.show,
     grow,
   });

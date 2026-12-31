@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatDate } from "@bibliothecadao/types";
 import { type DefaultWallet, isSameStarknetAddress, type NewPasskey } from "@realms-world/identity";
 import { isEscapeStanding, isRecoveryStanding } from "@realms-world/identity/wallet";
@@ -17,7 +18,6 @@ import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { column, row, text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
@@ -157,10 +157,10 @@ const useRecoveryButton = ({ start, cancel }: Recovery) => {
   return (): UiNode | null => {
     if (!wallet || !escape) return null;
     if (isRecoveryStanding(escape))
-      return windowKit().button(words.wallet.cancelRecovery, cancel, { kind: "danger", iconUrl: courtIcon("warning") });
+      return windowKit().button(words.wallet.cancelRecovery, cancel, { kind: "danger", iconUrl: iconUrl("warning") });
     return isEscapeStanding(escape)
       ? null
-      : windowKit().button(words.wallet.lostPasskey, start, { kind: "quiet", iconUrl: courtIcon("help") });
+      : windowKit().button(words.wallet.lostPasskey, start, { kind: "quiet", iconUrl: iconUrl("help") });
   };
 };
 
@@ -205,7 +205,7 @@ const ChooseWindow = ({
               windowKit().button(words.wallet.createWallet, creation.create, {
                 kind: "primary",
                 size: "large",
-                iconUrl: courtIcon("lock"),
+                iconUrl: iconUrl("lock"),
                 disabled: creation.unknown,
                 busy: creation.busy ? words.wallet.confirmPasskey : undefined,
               }),
@@ -214,7 +214,7 @@ const ChooseWindow = ({
         ...(opensThirdPartySignIn()
           ? [
               answer(words.wallet.ownWallet, words.wallet.ownWalletLine),
-              windowKit().button(words.wallet.linkOwnWallet, pick, { size: "large", iconUrl: courtIcon("backpack") }),
+              windowKit().button(words.wallet.linkOwnWallet, pick, { size: "large", iconUrl: iconUrl("backpack") }),
             ]
           : []),
         recoveryButton(),
@@ -242,7 +242,7 @@ const useWaitingPrize = (): UiChildren => {
   return [
     windowKit().notice({
       tint: "gold",
-      iconUrl: courtIcon("lords"),
+      iconUrl: iconUrl("lords"),
       line: words.seasonReward.waitingPanelNote(lordsTextOf(reward.lords), formatDate(reward.deadline)),
     }),
     text(words.wallet.newWalletWaits(HOLD_HOURS), windowKit().look.type.label, windowKit().look.tone.muted),
@@ -289,18 +289,18 @@ const LinkedWindow = ({
           windowKit().look.type.body,
           windowKit().look.tone.muted,
         ),
-        resume && windowKit().button(words.wallet.controllerAssets, resume, { iconUrl: courtIcon("backpack") }),
+        resume && windowKit().button(words.wallet.controllerAssets, resume, { iconUrl: iconUrl("backpack") }),
         ...(wallet && !isRealms && !controller ? realmsRow() : []),
         row(
           [
             hasAnotherChoice &&
               windowKit().button(words.wallet.replace, replace, {
                 kind: controller ? "primary" : "secondary",
-                iconUrl: courtIcon("refresh"),
+                iconUrl: iconUrl("refresh"),
               }),
             windowKit().button(words.wallet.unlink, unlink, {
               kind: controller ? "secondary" : "danger",
-              iconUrl: courtIcon("lock"),
+              iconUrl: iconUrl("lock"),
             }),
           ],
           { gap: 8, wrap: true },
@@ -308,12 +308,12 @@ const LinkedWindow = ({
         controller &&
           windowKit().button(words.wallet.migrationSite, openMigration, {
             kind: "bare",
-            iconUrl: courtIcon("external-link"),
+            iconUrl: iconUrl("external-link"),
           }),
         recoveryButton(),
         row(
           [
-            icon(courtIcon("clock"), 22),
+            icon(iconUrl("clock"), 22),
             text(
               words.wallet.newWalletPaidAfter(HOLD_HOURS),
               windowKit().look.type.label,

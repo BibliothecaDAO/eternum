@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -13,7 +13,7 @@ export const heldItemButton = (
 ): UiNode => {
   const button = kitOf(look).button(uses && gain ? `${label} ${gain}` : label, press, {
     size: "small",
-    iconUrl: courtIcon(shopItemMeaning(item)),
+    iconUrl: iconUrl(shopItemMeaning(item)),
     busy,
     disabled,
   });

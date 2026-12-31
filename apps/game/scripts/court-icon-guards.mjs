@@ -1,54 +1,47 @@
 import meanings from "../asset-sources/facets/semantic-map.json" with { type: "json" };
 
 export const COURT_ICON_RULE = "court/icons";
-const chrome = new Set([
-  "Controls",
-  "Places",
-  "Statuses",
-  "Actions",
-  "Shell",
-  "Resources",
-  "Minimap",
-  "Research",
-  "HUD",
-  "Combat",
-  "Banes",
-  "Quests",
-  "Triumphs",
-]);
-export const isCourtMark = (name) => chrome.has(meanings[name]?.family);
 const badge = (name) => meanings[name]?.family === "Troops" && name.endsWith("-t1");
 const icons = {
   create(context) {
-    const names = new Set(["iconUrl"]);
+    const frontier = context.filename.includes("/ui/features/frontier/");
+    const portraits = frontier || /\/(launcher|ui\/features\/event-feed)\//.test(context.filename);
+    const inline = new Set(["courtMark", "drawnUrl", "markUrl", "placePicture"]);
+    const reject = (node) => context.report({ node, message: "Resolve pictures with iconUrl in the design system." });
     return {
+      Program(node) {
+        if (
+          frontier &&
+          /\/court-icons\.tsx?$/.test(context.filename) &&
+          !node.body.every(
+            (item) =>
+              item.type === "ExportNamedDeclaration" && item.source?.value === "@/ui/design-system/icon-meaning",
+          )
+        )
+          reject(node);
+      },
       Literal(node) {
-        if (badge(node.value))
-          context.report({ node, message: "Use troopTypeMeaning or readTroopMeaning for army portraits." });
+        if (portraits && badge(node.value)) reject(node);
       },
       ImportSpecifier(node) {
-        if (node.imported.name === "troopMeaning")
-          context.report({ node, message: "Use troopTypeMeaning or readTroopMeaning for army portraits." });
-        if (node.imported.name === "iconUrl") names.add(node.local.name);
+        if (portraits && node.imported.name === "troopMeaning") reject(node);
+        if (inline.has(node.imported.name)) inline.add(node.local.name);
       },
       CallExpression(node) {
-        if (!names.has(node.callee.name ?? node.callee.property?.name)) return;
-        const name = node.arguments[0];
-        if (name?.type === "Literal" && !isCourtMark(name.value)) return;
-        context.report({ node, message: "Use courtIcon for match and launcher marks. It preserves painted art." });
+        if (inline.has(node.callee.name ?? node.callee.property?.name)) reject(node);
+      },
+      VariableDeclarator(node) {
+        if (!frontier || !/(icons|marks|pictures|emblems|silhouettes)$/i.test(node.id.name)) return;
+        let value = node.init;
+        while (value?.type === "TSAsExpression" || value?.type === "TSSatisfiesExpression") value = value.expression;
+        if (value?.type === "ObjectExpression" || value?.callee?.name === "Map") reject(node);
       },
     };
   },
 };
 export const courtIconGuard = {
-  files: [
-    "apps/game/src/three/managers/strategic-marker-layer.ts",
-    "apps/game/src/three/utils/labels/hex-hover-label.ts",
-    "apps/game/src/ui/features/debug/kit-lab/hud-lab.tsx",
-    "apps/game/src/ui/features/event-feed/feed-screen.ts",
-    "apps/game/src/{launcher,three/ui,ui/features/frontier}/**/*.{ts,tsx}",
-  ],
-  ignores: ["**/*.test.{ts,tsx}", "**/launcher/match-chat/**", "**/ui/features/frontier/frame/court-icons.ts"],
+  files: ["apps/game/src/{launcher,three,ui}/**/*.{ts,tsx}"],
+  ignores: ["**/*.test.{ts,tsx}", "**/three/ui/parts/**", "**/ui/design-system/**", "**/army/oath-pick-screen.ts"],
   plugins: { court: { rules: { icons } } },
   rules: { [COURT_ICON_RULE]: "error" },
 };

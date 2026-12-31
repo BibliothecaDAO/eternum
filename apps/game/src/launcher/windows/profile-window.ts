@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import {
   IDENTITY_PORTRAITS,
   NAME_MAX_LENGTH,
@@ -11,7 +12,6 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { nameRefusal } from "@/ui/modules/identity/identity-failures";
 
@@ -21,7 +21,7 @@ import { useSmallWindow } from "./window-slot";
 
 const PORTRAITS_ACROSS = 6;
 const PORTRAIT_GAP = 8;
-const CHOSEN_MARK = { label: "", size: 24, iconUrl: courtIcon("check"), tint: "good" } as const;
+const CHOSEN_MARK = { label: "", size: 24, iconUrl: iconUrl("check"), tint: "good" } as const;
 
 export const useProfileForm = (user: Session["user"], firstPortrait: string | null, onSaved: () => void) => {
   const current = profileOfIdentityUser(user).name;

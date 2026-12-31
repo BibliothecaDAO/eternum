@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import { bundleForFragments, formatDollars } from "@bibliothecadao/types";
 import { useRef, useState } from "react";
@@ -5,7 +6,6 @@ import { useRef, useState } from "react";
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { button, read } from "@/three/ui/ui-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../windows/failure-text";
@@ -47,7 +47,7 @@ export const useStallState = (view: ShopView, signIn: StallState["signIn"] = nul
               button(words.shop.payFragments(purchase.price), purchase.buy, {
                 kind: "send",
                 size: "small",
-                iconUrl: courtIcon("fragment"),
+                iconUrl: iconUrl("fragment"),
                 busy: purchase.isSending ? words.shop.getting : undefined,
               }),
               purchase.outcome === "bought" && read(words.shop.itemBought(kind), { shrink: true }),
@@ -64,7 +64,7 @@ export const useStallState = (view: ShopView, signIn: StallState["signIn"] = nul
               button(words.shop.payFragments(purchase.price), null, {
                 kind: "send",
                 size: "small",
-                iconUrl: courtIcon("fragment"),
+                iconUrl: iconUrl("fragment"),
                 disabled: true,
               }),
               read(words.shop.youHave(shop.fragments), { shrink: true }),

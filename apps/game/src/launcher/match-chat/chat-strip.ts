@@ -1,7 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import type { UiLook } from "@/three/ui/ui-look";
-import { placePicture, icon, kitOf } from "@/three/ui/ui-kit";
+import { icon, kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -63,7 +64,7 @@ const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, w
     body: [
       row(
         [
-          icon(placePicture("chat"), ICON),
+          icon(iconUrl("chat"), ICON),
 
           from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {

@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
@@ -146,7 +146,7 @@ interface BurstFacts {
 
 const burstOf = (look: HudLook, { name, won, opensPost, pageWidth, passedMs }: BurstFacts, wordless = false): UiBox => {
   const { bigTitle, chip, floating } = kitOf(look);
-  const post = opensPost && chip(words.supplyPost.open, { iconUrl: courtIcon("flag"), tint: "gold" });
+  const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
   const reward = won !== null && floating(formatGain(won.amount), "gold", { of: won.of });
   return {
     ...bigTitle(words.fightResult.victory, {

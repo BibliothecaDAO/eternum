@@ -1,9 +1,8 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { TransferLoadout } from "@bibliothecadao/eternum";
 import { formatAmount } from "@bibliothecadao/types";
@@ -115,7 +114,7 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
 const sendButton = ({ verb, valid, sending, send, hasAsked }: TransferOrder, look: HudLook): UiBox =>
   kitOf(look).button(verb, send, {
     kind: "primary",
-    iconUrl: courtIcon("merge-troops"),
+    iconUrl: iconUrl("merge-troops"),
     disabled: !valid,
     focusWhen: hasAsked ? "asked" : undefined,
     busy: sending ? words.transferTroops.sending : undefined,
@@ -138,7 +137,7 @@ const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>
   row(
     [
       armySide(from, look),
-      row([image(courtIcon("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
+      row([image(iconUrl("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
       armySide(to, look),
     ],
     { gap: 8, align: "start" },
@@ -155,7 +154,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
     pad: [0, 8, 0, 8],
     attributes: { "data-transfer-side": "" },
     body: [
-      portrait(courtIcon(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),
+      portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),
       text(name, type.strong, tone.ink, { align: "center" }),
       stamina && staminaLeft(stamina, look),
       row(
@@ -175,7 +174,7 @@ const staminaLeft = ({ now, max, after }: NonNullable<TransferSide["stamina"]>, 
   const falls = after !== undefined && after < now;
   return row(
     [
-      image(courtIcon("stamina"), 16),
+      image(iconUrl("stamina"), 16),
       text(`${formatAmount(now)}/${formatAmount(max)}`, type.label, tone.muted),
       ...(falls ? [arrow(look), text(formatAmount(after), type.label, tone.bad)] : []),
     ],

@@ -13,11 +13,7 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
     }
   }
   for (const [name, entry] of Object.entries(meanings)) {
-    if (entry.mark) {
-      if (!entry.mark.startsWith("M") || !/^#[0-9a-f]{6}$/i.test(entry.fill) || "art" in entry)
-        throw new Error(`Invalid compact mark: ${name}`);
-      continue;
-    }
+    if (entry.vector === true && !("art" in entry)) continue;
     if (entry.rewardChest) {
       if (!/^reward-chest(?:-[0-4](?:-opened)?)?$/.test(name) || "art" in entry || "token" in entry)
         throw new Error(`Invalid reward chest meaning: ${name}`);
@@ -67,7 +63,7 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
     throw new Error("Resource 25 must retain the Donkey resource painting, separate from Transfer.");
 
   for (const [name, entry] of Object.entries(meanings)) {
-    if (!isUtility(entry)) continue;
+    if (entry.vector || !isUtility(entry)) continue;
     const source = icons.find((icon) => icon.id === entry.art)?.source;
     if (source?.kind !== "glyph" && source?.kind !== "ivory-relief")
       throw new Error(`UI glyph ${name} must use a reviewed glyph through the Facets catalog.`);

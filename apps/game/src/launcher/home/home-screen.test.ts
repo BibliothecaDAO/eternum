@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatExact, formatPurse } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
@@ -8,7 +9,7 @@ import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { stoodAt } from "@/testing/stood-at";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { placePicture, appViewStyle } from "@/three/ui/ui-kit";
+import { appViewStyle } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { chooseLanguage } from "@/language";
@@ -36,10 +37,10 @@ const go = vi.fn();
 
 const QUIET: HomeHappenings = { attack: null };
 const DOORS = {
-  skins: { iconUrl: placePicture("skins"), word: home.skins, href: "/cosmetics" },
-  season: { iconUrl: placePicture("season"), word: words.app.season, href: "/season" },
-  shop: { iconUrl: placePicture("shop"), word: words.app.shop, href: "/shop" },
-  chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat", count: 3 },
+  skins: { iconUrl: iconUrl("skins"), word: home.skins, href: "/cosmetics" },
+  season: { iconUrl: iconUrl("crown"), word: words.app.season, href: "/season" },
+  shop: { iconUrl: iconUrl("shop"), word: words.app.shop, href: "/shop" },
+  chat: { iconUrl: iconUrl("chat"), word: words.chat.chat, href: "/chat", count: 3 },
 };
 const FACTS: HomeFacts = {
   player: { name: "Maelis", portraitUrl: "/maelis.png", tier: undefined },
@@ -57,9 +58,9 @@ const FACTS: HomeFacts = {
     press: () => follow("/play"),
   },
   doors: DOORS,
-  about: { iconUrl: placePicture("about"), word: home.about, href: "#about" },
-  settings: { iconUrl: placePicture("settings"), word: words.profile.settings, href: "/profile#settings" },
-  inbox: { iconUrl: placePicture("settings"), word: words.inbox.title, href: "#inbox", count: 2 },
+  about: { iconUrl: iconUrl("info"), word: home.about, href: "#about" },
+  settings: { iconUrl: iconUrl("settings"), word: words.profile.settings, href: "/profile#settings" },
+  inbox: { iconUrl: iconUrl("settings"), word: words.inbox.title, href: "#inbox", count: 2 },
   follow,
 };
 

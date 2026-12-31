@@ -1,8 +1,7 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import { formatExact, sharedWords } from "@bibliothecadao/types";
@@ -13,11 +12,11 @@ const SIGN = 24;
 
 export const bossToday = ({ kind, now }: VeilBossWorths, dimmed: boolean, look: HudLook): UiNode[] => [
   kitOf(look).chip(words.veilBoss.powerOf[kind](now.power), {
-    iconUrl: courtIcon("skull"),
+    iconUrl: iconUrl("skull"),
     tint: dimmed ? "muted" : "gold",
   }),
   kitOf(look).chip(formatExact(now.fragments), {
-    iconUrl: courtIcon("fragment"),
+    iconUrl: iconUrl("fragment"),
     label: sharedWords.fragments.other,
     tint: dimmed ? "muted" : "good",
   }),
@@ -53,7 +52,7 @@ export const bossWorths = (
         entries: rows,
         rowOf: ({ sign, name }) => ({
           key: name,
-          lead: [image(courtIcon(sign), SIGN)],
+          lead: [image(iconUrl(sign), SIGN)],
           title: name,
         }),
         figuresOf: (worth) => [
@@ -102,7 +101,7 @@ const bossRules = (look: HudLook) =>
   BOSS_FACTS.map(({ sign, line }) =>
     kitOf(look).listRow({
       key: sign,
-      lead: [image(courtIcon(sign), SIGN)],
+      lead: [image(iconUrl(sign), SIGN)],
       title: kitOf(look).paragraph({ parts: [line] }),
     }),
   );

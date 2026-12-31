@@ -1,10 +1,9 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlotFigure } from "./plot-effect";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtMark, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Wait } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
@@ -111,16 +110,13 @@ const buildingLedger = (view: BuildScreen, look: HudLook): UiBox => {
   return column(groups, { gap: 4 });
 };
 
-const PAW = courtMark(
-  "M16 14C11 14 4 22 5 26C6 31 12 28 16 28C20 28 26 31 27 26C28 22 21 14 16 14ZM1 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0M8 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0M18 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0M25 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0",
-);
 const bonusLine = (adds: string, { targets = [], does }: BuildTile, { type, tone }: HudLook): UiBox =>
   row(
     [
       text(adds, type.labelStrong, tone.good, { align: "center", lines: 1, leastSize: 10, shrink: true }),
       ...(targets === "pets"
         ? [
-            image(PAW, 16, {
+            image(iconUrl("paw"), 16, {
               element: {
                 tag: "span",
                 label: rankedText(does),
@@ -128,7 +124,7 @@ const bonusLine = (adds: string, { targets = [], does }: BuildTile, { type, tone
               },
             }),
           ]
-        : targets.map((target) => image(courtIcon(target), 14))),
+        : targets.map((target) => image(iconUrl(target), 14))),
     ],
     { gap: 2, align: "center", justify: "center" },
   );
@@ -153,7 +149,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
         : undefined;
   const line = row(
     [
-      image(tile.pictureUrl ?? courtIcon(icon, 64), 42, unavailable ? { opacity: 0.5 } : undefined),
+      image(tile.pictureUrl ?? iconUrl(icon, 64), 42, unavailable ? { opacity: 0.5 } : undefined),
       column(
         [
           text(name, type.strong, unavailable ? tone.muted : chosen ? tone.gold : tone.ink, { shrink: true }),
@@ -190,7 +186,7 @@ const isOutOfReach = ({ standing, count }: BuildTile): boolean =>
 const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
   row(
     [
-      image(courtIcon("lock"), 12),
+      image(iconUrl("lock"), 12),
       text(rankName(level), type.label, tone.gold, { lines: 1, leastSize: 10, shrink: true }),
     ],
     {
@@ -211,13 +207,10 @@ const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
   );
 
 const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
-  row(
-    [image(courtIcon("hourglass"), 12), text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true })],
-    {
-      gap: 2,
-      align: "center",
-    },
-  );
+  row([image(iconUrl("hourglass"), 12), text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true })], {
+    gap: 2,
+    align: "center",
+  });
 
 const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: UiBox): UiBox => {
   const { note, actions } = buildFoot(tile, view, look);
@@ -267,7 +260,7 @@ const figuresRow = (figures: readonly PlotFigure[], bane: BaneCut | null, look: 
           bane && index === 0
             ? cutFigure(look, said, look.type.strong, bane)
             : text(said, look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good, { lines: 1 }),
-          image(courtIcon(resource), SMALL_ICON),
+          image(iconUrl(resource), SMALL_ICON),
         ],
         { gap: 2, align: "center" },
       ),

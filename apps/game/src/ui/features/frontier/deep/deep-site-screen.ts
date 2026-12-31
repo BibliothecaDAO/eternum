@@ -1,4 +1,3 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { ratePeriod } from "./rate-period";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -6,7 +5,7 @@ import type { TroopSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { aspectName, beastModel, DEEP_BEASTS, deepSites, formatExact, frontierTroopName } from "@bibliothecadao/types";
@@ -125,7 +124,7 @@ const isAttacked = (view: DeepSiteView): boolean => view.fight !== undefined || 
 const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): UiBox =>
   row(
     [
-      image(courtIcon(aspectMeaning(aspectId)), 16),
+      image(iconUrl(aspectMeaning(aspectId)), 16),
       text(words.deep.side[side], look.type.labelStrong, look.tone[SIDE_TONES[side]]),
       text(ownerName, look.type.labelStrong, look.aspect[aspectId], { shrink: true, lines: 1 }),
       text(`· ${aspectName(aspectId)}`, look.type.label, look.tone.muted),
@@ -159,7 +158,7 @@ const rateStrip = (rates: DeepRates, look: HudLook): UiBox =>
       const filled = kind === "bar" && rates.bar ? ` · ${words.deep.bar(rates.bar.charge, rates.bar.threshold)}` : "";
       return row(
         [
-          image(courtIcon(RATE_ICONS[kind]), 16),
+          image(iconUrl(RATE_ICONS[kind]), 16),
           text(`+${formatExact(amount)}`, look.type.strong, look.tone.good),
           text(`${words.deep.perTick(periodOf(rates))}${filled}`, look.type.label, look.tone.muted),
         ],
@@ -393,7 +392,7 @@ const guardDrainLine = (view: DeepSiteView, slot: DeepGarrisonSlot, { type, tone
   if (drain === undefined) return undefined;
   return row(
     [
-      image(courtIcon("poison"), DRAIN_ICON),
+      image(iconUrl("poison"), DRAIN_ICON),
       text(drain, type.badge, tone.poison, { element: { tag: "span", attributes: { "data-slot-drain": "" } } }),
     ],
     { gap: 2, align: "center" },
@@ -465,7 +464,7 @@ const emptyTile = (
     attributes: { "data-deep-tile": "", "data-empty": face, ...(!press && { role: "img" }) },
     body: [
       kitOf(look).mark({
-        iconUrl: courtIcon(adds ? "plus" : "defend"),
+        iconUrl: iconUrl(adds ? "plus" : "defend"),
         label: word,
         size: TILE_PORTRAIT,
         state: adds ? "open" : "faint",
@@ -589,7 +588,7 @@ const transferFoot = (picked: DeepTransferView, look: HudLook): Foot => {
       cancel,
       button(verb, send, {
         kind: "primary",
-        iconUrl: courtIcon(want === "withdraw" ? "exit" : "defend"),
+        iconUrl: iconUrl(want === "withdraw" ? "exit" : "defend"),
         disabled: !valid,
         focusWhen: hasAsked ? "asked" : undefined,
         busy: sending ? words.deep.transfer.sending : undefined,
@@ -610,12 +609,12 @@ const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   if (order.kind === "move")
     return {
       note: pricesOf(order.prices, look),
-      actions: [button(words.move, order.onMove, { kind: "primary", iconUrl: courtIcon("move") })],
+      actions: [button(words.move, order.onMove, { kind: "primary", iconUrl: iconUrl("move") })],
     };
   if (order.kind === "short")
     return {
       note: notice({ face: "plain", tint: "bad", urgent: true, line: order.line }),
-      actions: [button(attackWord(view), () => {}, { kind: "danger", iconUrl: courtIcon("attack"), disabled: true })],
+      actions: [button(attackWord(view), () => {}, { kind: "danger", iconUrl: iconUrl("attack"), disabled: true })],
     };
   if (order.kind === "guard") return { actions: guardVerbs(view, order, look) };
   return { note: guardNote(view, look), actions: [attackVerb(view, order, look)] };
@@ -629,7 +628,7 @@ const attackVerb = (view: DeepSiteView, order: Extract<DeepOrder, { kind: "attac
   const costs = stamina !== undefined && stamina > 0;
   return kitOf(look).button(attackWord(view), () => onAct(view.guarding.on), {
     kind: losesArmy(view) ? "danger" : "primary",
-    iconUrl: courtIcon("attack"),
+    iconUrl: iconUrl("attack"),
     busy,
     end: costs ? attackStamina(stamina, look) : undefined,
     endWords: costs ? words.unitDetails.staminaCost(stamina) : undefined,
@@ -643,11 +642,11 @@ const guardVerbs = (
 ): UiChildren => {
   const { button } = kitOf(look);
   return [
-    order.withdraw && button(words.deep.withdraw, () => pick("withdraw"), { iconUrl: courtIcon("exit") }),
+    order.withdraw && button(words.deep.withdraw, () => pick("withdraw"), { iconUrl: iconUrl("exit") }),
     order.guard &&
       button(guardWord(order, guard, look.phone), () => pick("guard"), {
         kind: "primary",
-        iconUrl: courtIcon("defend"),
+        iconUrl: iconUrl("defend"),
         busy: order.busy,
       }),
   ];

@@ -1,4 +1,3 @@
-import { armyFaceMeaning } from "./army-face";
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
   ARMY_RELIC_KINDS,
@@ -39,7 +38,14 @@ import {
   type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
+import {
+  troopPortraitMeaning,
+  iconUrl,
+  armyFaceMeaning,
+  iconDefinition,
+  resourceMeaning,
+  type IconMeaning,
+} from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
 const archivedStoryMeanings = {
@@ -236,13 +242,6 @@ const STRAGGLERS_BY_MODEL = Object.fromEntries(TROOP_TYPES.map((troop) => [STRAG
 const isStraggler = (species: FrontierSpecies): species is StragglerModel =>
   Object.hasOwn(STRAGGLERS_BY_MODEL, species);
 
-export function troopMeaning(troops: { category: string; tier: string }): IconMeaning {
-  const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
-  if (!/^(knight|archer|paladin)-t[123]$/.test(name)) throw new Error(`Unknown troop icon: ${name}`);
-  iconDefinition(name);
-  return name;
-}
-
 export function troopSkinMeaning({ paint }: Pick<TroopSkin, "paint">): IconMeaning {
   const meaning = `troop-skin-${paint}` as IconMeaning;
   iconDefinition(meaning);
@@ -255,7 +254,7 @@ export function readTroopMeaning(
   store: Pick<NativeFactStore, "get">,
   { game_id, home, troops }: Pick<HomeTroops, "game_id" | "home"> & { troops: Pick<Troops, "category" | "tier"> },
 ): IconMeaning {
-  if (troops.tier !== TroopTier.T1) return troopMeaning(troops);
+  if (troops.tier !== TroopTier.T1) return troopPortraitMeaning(troops);
   const realm = store.get("Structure", { game_id, entity_id: home });
   return armyFaceMeaning({
     troop: troops.category,

@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -37,14 +37,14 @@ export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): U
   const { type, tone } = look;
   return column(
     [
-      row([image(courtIcon("flag"), 24), text(words.siteCleared.cleared(cleared), type.strong, tone.ink)], {
+      row([image(iconUrl("flag"), 24), text(words.siteCleared.cleared(cleared), type.strong, tone.ink)], {
         gap: 8,
         align: "center",
       }),
       reward &&
         row(
           [
-            image(courtIcon(reward.resourceId), 28),
+            image(iconUrl(reward.resourceId), 28),
             text(formatCharge(reward.amount), type.strong, tone.ink),
             text(resourceName(reward.resourceId, true), type.body, tone.ink),
           ],

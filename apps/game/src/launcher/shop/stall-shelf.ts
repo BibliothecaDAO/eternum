@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatCharge, formatExact } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
@@ -27,7 +28,6 @@ import {
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/ui-node";
 import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
@@ -86,7 +86,7 @@ const priceButton = (
     size: "price",
     disabled: buy === null,
     busy: waits ?? undefined,
-    iconUrl: inFragments ? courtIcon("fragment") : undefined,
+    iconUrl: inFragments ? iconUrl("fragment") : undefined,
     spoken: spokenPrice(name, price, inFragments),
   }),
   width,
@@ -187,7 +187,7 @@ const sealPayment = (view: ShopView, state: StallState): UiChildren => {
           button(words.shop.payFragments(price), () => void sale.spend?.(), {
             kind: "send",
             size: "small",
-            iconUrl: courtIcon("fragment"),
+            iconUrl: iconUrl("fragment"),
             disabled: isShort,
             busy: sale.busy ?? undefined,
           }),
@@ -277,7 +277,7 @@ const itemWare = (view: ShopView, kind: ShopItemKind, state: StallState): Ware =
   const payment = state.signIn || !view.buyItem ? null : () => state.payForItem(view, kind);
   return {
     key: `item-${kind}`,
-    pictureUrl: courtIcon(shopItemMeaning(kind), 256),
+    pictureUrl: iconUrl(shopItemMeaning(kind), 256),
     name,
     holds,
     saving: held ? words.shop.heldCount(held) : undefined,

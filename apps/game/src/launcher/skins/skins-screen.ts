@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { formatExact } from "@bibliothecadao/types";
 
@@ -8,7 +9,6 @@ import { badge, button, iconButton, loadingRows, panel, read, shelf, tabs, TONE,
 import { heightWithin } from "@/three/ui/ui-layout";
 import { FINGER_PRESS, PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
@@ -118,9 +118,9 @@ const skinCard = (skin: SkinFace, section: SkinsSight, width: number, screen: Pl
   const painted = stack(
     [
       image(pictureUrl, picture, { opacity: isHeld || picked ? 1 : UNHELD }),
-      worn && { ...column([image(courtIcon("check"), line.icon + 2)]), offset: [picture - line.icon - 4, 0] as const },
+      worn && { ...column([image(iconUrl("check"), line.icon + 2)]), offset: [picture - line.icon - 4, 0] as const },
       !isHeld && {
-        ...badge({ iconUrl: courtIcon("lock"), size: compact ? "regular" : "large", face: "outlined" }),
+        ...badge({ iconUrl: iconUrl("lock"), size: compact ? "regular" : "large", face: "outlined" }),
         offset: [picture - (compact ? 18 : 24), 0] as const,
       },
     ],
@@ -169,7 +169,7 @@ const sealButton = (isAffordable: boolean, { open }: SkinsLinks): UiBox =>
   button(formatExact(SEAL_FRAGMENTS), () => open(SEAL_IN_SHOP), {
     kind: isAffordable ? "send" : "secondary",
     tint: isAffordable ? "ink" : "bad",
-    iconUrl: courtIcon("fragment"),
+    iconUrl: iconUrl("fragment"),
     href: SEAL_IN_SHOP,
     spoken: words.armySkins.sealFor(SEAL_FRAGMENTS),
   });
@@ -304,8 +304,7 @@ const wardrobe = (
           row(
             [
               column([sections(view, screen.phone)], { grow: 1 }),
-              screen.phone &&
-                iconButton(words.close, courtIcon("close"), () => links.open(HOME_PATH), { kind: "close" }),
+              screen.phone && iconButton(words.close, iconUrl("close"), () => links.open(HOME_PATH), { kind: "close" }),
             ],
             { width: inside, gap: layout.gap, align: "center" },
           ),

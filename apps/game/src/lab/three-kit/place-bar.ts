@@ -1,12 +1,12 @@
-import { placePicture } from "@/three/ui/ui-kit";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import type { PartSamples } from "./gallery";
 
 const press = () => {};
-const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
-const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race" };
-const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store", news: "Fresh" };
-const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", count: 3 };
+const SKINS = { word: "Dress", iconUrl: iconUrl("skins"), href: "/looks" };
+const RACE = { word: "Racing", iconUrl: iconUrl("season"), href: "/race" };
+const STORE = { word: "Goods", iconUrl: iconUrl("shop"), href: "/store", news: "Fresh" };
+const TALK = { word: "Speak", iconUrl: iconUrl("chat"), href: "/talk", count: 3 };
 
 const litOn = (chosen: string | null, door: typeof SKINS) => ({ ...door, isOpen: door.href === chosen });
 

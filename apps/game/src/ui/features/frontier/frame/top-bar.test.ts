@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import { drawPart } from "@/testing/drawn-part";
 import { nonEmpty } from "@/testing/non-empty";
@@ -81,7 +81,7 @@ it.each([81, 84, 85])("counts the last %ih day down in its last hour and names n
 });
 
 const QUEST: QuestView = {
-  iconUrl: courtIcon("hourglass"),
+  iconUrl: iconUrl("hourglass"),
   label: "Build 1 / 1",
   open: false,
   standing: "completed",

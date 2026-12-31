@@ -1,9 +1,8 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
@@ -36,7 +35,7 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
   const { name, icon } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
-    iconUrl: courtIcon(icon),
+    iconUrl: iconUrl(icon),
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,
@@ -70,7 +69,7 @@ const siteButton = (action: SiteAction, look: HudLook): UiNode | null => {
 const shrineTaker = ({ art, label, tiles, nearest }: SiteTaker, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(courtIcon(art), 32),
+      image(iconUrl(art), 32),
       column([text(label, type.strong, tone.ink), text(words.siteUse.armyAt(tiles, nearest), type.label, tone.muted)], {
         grow: 1,
       }),
@@ -91,7 +90,7 @@ const wellUser = ({ art, label, stamina }: DockArmy, gain: number | undefined, l
   const after = stamina && lands !== undefined ? stamina.current + lands : undefined;
   return row(
     [
-      image(courtIcon(art), 40),
+      image(iconUrl(art), 40),
       column(
         [
           text(label, type.strong, tone.ink),

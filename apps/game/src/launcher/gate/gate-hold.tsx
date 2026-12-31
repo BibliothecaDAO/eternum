@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -6,7 +7,6 @@ import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/acco
 import { useWallClockSeconds } from "@/shell/use-now";
 import { button, read } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
@@ -32,10 +32,10 @@ interface GateWays {
 const { doorway } = words;
 const big = (
   word: string,
-  icon: Parameters<typeof courtIcon>[0],
+  icon: Parameters<typeof iconUrl>[0],
   press: () => void,
   kind: "primary" | "secondary",
-): UiBox => button(word, press, { kind, iconUrl: courtIcon(icon) });
+): UiBox => button(word, press, { kind, iconUrl: iconUrl(icon) });
 
 const waysOutOf = ({ actions, pending }: AccountStatePromptView): UiBox[] =>
   actions.flatMap((action) =>
@@ -43,7 +43,7 @@ const waysOutOf = ({ actions, pending }: AccountStatePromptView): UiBox[] =>
       ? [
           button(action.label, action.press, {
             kind: "primary",
-            iconUrl: courtIcon("person"),
+            iconUrl: iconUrl("person"),
             busy: pending ? action.label : undefined,
           }),
         ]

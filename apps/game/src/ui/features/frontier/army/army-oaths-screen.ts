@@ -1,9 +1,8 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 interface HeldOath {
@@ -63,7 +62,7 @@ const lockSign = (look: HudLook): UiBox =>
   row(
     [
       kitOf(look).mark({
-        iconUrl: courtIcon("lock"),
+        iconUrl: iconUrl("lock"),
         label: words.researchTree.oathLocked,
         size: 24,
         state: "locked",
@@ -77,7 +76,7 @@ const lockSign = (look: HudLook): UiBox =>
 const oathLine = ({ icon, name, effect, figure, unit }: HeldOath, nameWidth: number, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(courtIcon(icon), PICTURE),
+      image(iconUrl(icon), PICTURE),
       column([text(name, type.strong, tone.gold, { lines: 1 })], { width: nameWidth }),
       text(figure, type.strong, tone.good, { lines: 1 }),
       text(unit, type.label, tone.muted, { shrink: true }),
@@ -100,7 +99,7 @@ const freeLine = (free: number, press: (() => void) | undefined, look: HudLook):
   const line = row(
     [
       ...Array.from({ length: free }, () =>
-        row([image(courtIcon("plus"), PICTURE)], { element: { tag: "span", attributes: { "data-open": "" } } }),
+        row([image(iconUrl("plus"), PICTURE)], { element: { tag: "span", attributes: { "data-open": "" } } }),
       ),
       text(words.armyInspect.openOathSlot, look.type.strong, look.tone.ink, { lines: 1 }),
     ],

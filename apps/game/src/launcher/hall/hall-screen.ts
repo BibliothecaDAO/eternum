@@ -25,15 +25,13 @@ import {
 } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { realmPicture } from "../realm-picture";
 import { giftRow } from "../codes/gift-row";
-import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import { serviceFailure } from "../windows/service-failure";
 import { guestHallPlace, type HallFrame, type HallPane, hallRowsWidth, ownHallPlace } from "./hall-place";
@@ -168,7 +166,7 @@ export const guestHall = (
 const guestActions = ({ message, mute, muted }: GuestLinks): UiBox =>
   row(
     [
-      !muted && button(words.chat.message, message, { iconUrl: courtIcon("chat"), grow: 1 }),
+      !muted && button(words.chat.message, message, { iconUrl: iconUrl("chat"), grow: 1 }),
       button(muted ? words.chat.unmute : words.chat.mute, mute, { grow: 1 }),
     ],
     { gap: GAP, grow: 1 },
@@ -191,7 +189,7 @@ export const hallStranger = (
           (line !== null || signOut !== null || !frame.ways.signIn) &&
             row(
               [
-                button(verb, signIn, { iconUrl: courtIcon("person"), grow: 1 }),
+                button(verb, signIn, { iconUrl: iconUrl("person"), grow: 1 }),
                 signOut && button(words.profile.signOut, signOut),
               ],
               { gap: GAP },
@@ -284,7 +282,7 @@ const youBody = (
     : player.realm &&
       paneLine({
         key: "season-realm",
-        lead: courtIcon("realm"),
+        lead: iconUrl("realm"),
         title: player.realm.name,
         detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
       }),
@@ -292,7 +290,7 @@ const youBody = (
   ...player.partners.map(({ partner, tag }) => ({
     ...paneLine({
       key: partner,
-      lead: courtIcon(PARTNER_MARKS[partner]),
+      lead: iconUrl(PARTNER_MARKS[partner]),
       title: words.partnerCheck.player,
       detail: tag ? words.partnerCheck.verified(shortAddress(tag.wallet)) : words.partnerCheck.line(partner),
       end: tag ? undefined : [button(words.partnerCheck.check, () => links.check(partner), { size: "small" })],
@@ -329,7 +327,7 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
       column(
         [
           sealed && sealMark(),
-          aspect !== null && spokenPicture(courtIcon(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
+          aspect !== null && spokenPicture(iconUrl(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
         ],
         { gap: HEAD.signsGap, align: "center" },
       ),
@@ -360,10 +358,10 @@ const spokenPicture = (url: string, size: number, label: string, attributes: Rec
 });
 
 const sealMark = (): UiNode =>
-  spokenPicture(courtIcon("final-seal"), HEAD.seal, words.shop.sealHolder, { "data-seal-holder": "" });
+  spokenPicture(iconUrl("final-seal"), HEAD.seal, words.shop.sealHolder, { "data-seal-holder": "" });
 
 const orderLine = ({ orderId, orderName }: NonNullable<HallPlayer["order"]>): UiBox =>
-  row([icon(courtIcon(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {
+  row([icon(iconUrl(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {
     gap: 6,
     align: "center",
     element: { tag: "div", attributes: { "data-player-order": String(orderId) } },
@@ -376,14 +374,14 @@ const heldRealmLines = (realms: readonly HeldRealm[]): UiChildren => [
       ...realmPicture(mapUrl),
       title: called,
       detail: bonus ?? order?.orderName,
-      end: order ? [icon(courtIcon(orderMeaning(order.orderId)), ORDER_ICON)] : undefined,
+      end: order ? [icon(iconUrl(orderMeaning(order.orderId)), ORDER_ICON)] : undefined,
     }),
   ),
-  button(words.app.market, () => void window.open(MARKET, "_blank", "noopener"), { iconUrl: courtIcon("trade") }),
+  button(words.app.market, () => void window.open(MARKET, "_blank", "noopener"), { iconUrl: iconUrl("trade") }),
 ];
 
 const realmsRow = (view: HeldRealmsView, { folds, linkWallet }: HallLinks): UiNode => {
-  const lead = courtIcon("realm");
+  const lead = iconUrl("realm");
   switch (view.state) {
     case "loading":
       return loadingRows(words.yourRealms, 1);
@@ -423,7 +421,7 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   if (view.state === "loading") return [loadingRows(words.profile.recentGames)];
   if (view.state === "failed") return [serviceFailure("results", view.retry)];
   if (view.state === "none")
-    return [emptyState(courtIcon("victory"), own ? words.profile.noGamesOwn : words.profile.noGames)];
+    return [emptyState(iconUrl("victory"), own ? words.profile.noGamesOwn : words.profile.noGames)];
   return view.wins.map(({ key, title, ended, painting, place, isPodium, lords, href }) =>
     hallRow({
       key,
@@ -450,13 +448,13 @@ const walletBody = (
     row(
       [
         figure({
-          iconUrl: LORDS_PICTURE,
+          iconUrl: iconUrl("lords"),
           value: view.lords ?? sharedWords.unknown,
           caption: sharedWords.lords,
           grow: 1,
         }),
         figure({
-          iconUrl: courtIcon("fragment"),
+          iconUrl: iconUrl("fragment"),
           value: view.fragments ?? sharedWords.unknown,
           caption: sharedWords.fragments.other,
           grow: 1,
@@ -469,12 +467,12 @@ const walletBody = (
     !view.unread &&
     view.reward?.status !== "waiting" &&
     linkWallet &&
-    button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: courtIcon("lock") }),
+    button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   view.hasWallet &&
     linkWallet &&
     paneLine({
       key: "linked-wallet",
-      lead: courtIcon("lock"),
+      lead: iconUrl("lock"),
       title: view.prizesGoTo?.name ?? words.profile.noWallet,
       detail: view.prizesGoTo
         ? [words.wallet.prizesGoHere, shortAddress(view.prizesGoTo.address)]
@@ -489,7 +487,7 @@ const walletBody = (
   view.purchases &&
     paneLine({
       key: "purchases",
-      lead: courtIcon("shop"),
+      lead: iconUrl("shop"),
       title: words.purchases.bought,
       detail: view.purchases.length === 0 ? words.purchases.nothingBought : undefined,
       mark: view.purchases.length > 0 ? text(String(view.purchases.length), TYPE.labelStrong, TONE.muted) : undefined,
@@ -509,7 +507,7 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
   if (reward.status === "waiting")
     return notice({
       tint: reward.urgent ? "bad" : "gold",
-      iconUrl: LORDS_PICTURE,
+      iconUrl: iconUrl("lords"),
       title: words.seasonReward.waiting(lordsTextOf(reward.lords)),
       line: reward.urgent
         ? words.seasonReward.timeLeftToLink(formatDuration(reward.secondsLeft))
@@ -519,7 +517,7 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
     });
   return notice({
     tint: "gold",
-    iconUrl: courtIcon("hourglass"),
+    iconUrl: iconUrl("hourglass"),
     line: words.seasonReward.sendingBody(shortAddress(reward.wallet)),
   });
 };
@@ -527,7 +525,7 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
 const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
   paneLine({
     key: "backup-wallet",
-    lead: courtIcon("lock"),
+    lead: iconUrl("lock"),
     title: words.wallet.backup.title,
     detail: wallet === null ? undefined : shortAddress(wallet),
     end: [button(wallet === null ? words.wallet.backup.add : words.wallet.backup.remove, change, { size: "small" })],
@@ -536,7 +534,7 @@ const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
 const purchaseLine = (bought: PurchaseRow): UiBox =>
   hallRow({
     key: bought.key,
-    lead: [icon(courtIcon(bought.icon), ROW_ICON)],
+    lead: [icon(iconUrl(bought.icon), ROW_ICON)],
     title: bought.title,
     detail: bought.detail,
     end: [

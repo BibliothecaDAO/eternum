@@ -1,10 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-
-import { placeMarks } from "./places";
 
 export interface MenuTile {
   key: "research" | "season" | "shop" | "settings";
@@ -36,7 +34,7 @@ export const menuPage = (
       align: "center",
       gap: 4,
       body: [
-        row([image(placeMarks[key], 28), news && badge({ word: news.count, label: news.label })], {
+        row([image(iconUrl(key), 28), news && badge({ word: news.count, label: news.label })], {
           gap: 2,
           align: "center",
         }),
@@ -57,7 +55,7 @@ export const menuPage = (
     maxHeight: height,
     layer: { modal: false, close, closesOutside: true },
     body: [
-      row([...entries, iconButton(words.close, courtIcon("close"), close, { kind: "close" })], {
+      row([...entries, iconButton(words.close, iconUrl("close"), close, { kind: "close" })], {
         gap: 2,
         align: "center",
       }),

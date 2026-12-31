@@ -1,8 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiInsets, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 
@@ -51,7 +50,7 @@ export const viewerChip = (look: HudLook, view: ViewerView): UiBox =>
   row(
     [
       viewerIdentity(look, view),
-      kitOf(look).button(words.launcherVictory.home, view.home, { iconUrl: courtIcon("exit"), size: "small" }),
+      kitOf(look).button(words.launcherVictory.home, view.home, { iconUrl: iconUrl("exit"), size: "small" }),
     ],
     { gap: 6, align: "center" },
   );
@@ -60,7 +59,7 @@ const viewerIdentity = (look: HudLook, view: ViewerView): UiBox => {
   const { icon, word, label, figure, waiting, open, press } = view;
   const chip = kitOf(look).chip(word, {
     pill: true,
-    iconUrl: icon && courtIcon(icon),
+    iconUrl: icon && iconUrl(icon),
     label,
     press,
     expanded: open,
@@ -114,10 +113,10 @@ export const visitFoot = (look: HudLook, { player, crest, arriving, leave }: Vis
     body: [
       row(
         [
-          kit.mark({ size: 24, iconUrl: courtIcon("explore"), label: words.visit }),
-          crest && kit.mark({ size: 24, iconUrl: courtIcon(crest.icon), label: crest.label, tip: crest.tip }),
+          kit.mark({ size: 24, iconUrl: iconUrl("explore"), label: words.visit }),
+          crest && kit.mark({ size: 24, iconUrl: iconUrl(crest.icon), label: crest.label, tip: crest.tip }),
           name,
-          leave && kit.button(words.leave, leave, { kind: "primary", iconUrl: courtIcon("exit") }),
+          leave && kit.button(words.leave, leave, { kind: "primary", iconUrl: iconUrl("exit") }),
         ],
         { gap: 8, align: "center" },
       ),

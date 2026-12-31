@@ -1,9 +1,9 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { dailyQuests, questLine, rankName, RealmLevels } from "@bibliothecadao/types";
@@ -138,7 +138,7 @@ describe("the quest dock", () => {
     expect(frame.surface.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
       words.dayBanner.fragmentRewardShort({ min: 40, max: 40 }),
     );
-    expect(picturesInFramePlace("quest", { phone: false })).toContain(courtIcon("fragment"));
+    expect(picturesInFramePlace("quest", { phone: false })).toContain(iconUrl("fragment"));
 
     draw({
       ...QUEST_DOCK_CASES["Quest done, storage full"],

@@ -1,10 +1,9 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import type { PlaceFill } from "@bibliothecadao/eternum";
@@ -162,7 +161,7 @@ const removalQuestion = ({ busy, refund, keep, remove }: BuildingOrders["removal
       button(words.buildingPanel.delete, remove, {
         kind: "danger",
         size: "small",
-        iconUrl: courtIcon("trash"),
+        iconUrl: iconUrl("trash"),
         disabled: busy,
         spoken: words.buildingPanel.confirmDelete,
       }),
@@ -225,7 +224,7 @@ const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLo
     gap: 4,
     attributes: { "data-troop-trait-card": category },
     body: [
-      row([image(courtIcon(mark.icon), 16), text(`${name} · ${mark.label}`, type.strong, tone.ink, { shrink: true })], {
+      row([image(iconUrl(mark.icon), 16), text(`${name} · ${mark.label}`, type.strong, tone.ink, { shrink: true })], {
         gap: 6,
         align: "center",
       }),

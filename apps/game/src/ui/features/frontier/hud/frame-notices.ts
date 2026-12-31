@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HUD_NOTICE_MARK } from "@/three/utils/labels/hud-clearance";
 import { useEffect, useState } from "react";
 
@@ -61,4 +61,4 @@ const sceneNotDrawn = (scene: PlayScene, look: HudLook): UiBox => {
 };
 
 const openedAgain = (cause: UnaskedReopen, look: HudLook): UiBox =>
-  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: courtIcon("refresh"), line: words.reopened[cause] });
+  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: iconUrl("refresh"), line: words.reopened[cause] });

@@ -1,4 +1,4 @@
-import { placeMarks } from "../frame/places";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type AspectId, aspectName } from "@bibliothecadao/types";
 
 import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
@@ -45,7 +45,7 @@ export const seasonPage = (view: SeasonPageView, actions: SeasonPageActions, spa
   return frame({
     title: words.seasonBoard.phoneTitle,
     heading: words.seasonWord,
-    iconUrl: placeMarks.season,
+    iconUrl: iconUrl("season"),
     fullHeight: true,
     status: leader ? kitOf(look).chip(words.seasonBoard.leads(aspectName(leader.aspectId))) : undefined,
     closing: { label: words.close, close: actions.close },

@@ -1,10 +1,9 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf, placePicture } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
   type AchievementName,
@@ -61,14 +60,14 @@ export const achievementsPage = (
   return kitOf(look).frame({
     title: words.seasonBoard.phoneTitle,
     heading: words.seasonWord,
-    iconUrl: placePicture("season"),
+    iconUrl: iconUrl("crown"),
     fullHeight: true,
     closing: { label: words.close, close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-season-achievements": "" },
     actions: openPrizes && [
-      kitOf(look).button(words.prizes.title, openPrizes, { iconUrl: courtIcon(ResourcesIds.Lords) }),
+      kitOf(look).button(words.prizes.title, openPrizes, { iconUrl: iconUrl(ResourcesIds.Lords) }),
     ],
     body: [
       tabs,
@@ -96,7 +95,7 @@ const splitAt = (groups: readonly Group[], foots: readonly number[]): (readonly 
 
 const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, look: HudLook): UiBox => {
   const { type, tone, phone } = look;
-  const crown = image(courtIcon("crown"), SIGN);
+  const crown = image(iconUrl("crown"), SIGN);
   const won = text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: phone ? 0 : 1, lines: 1 });
   const renown = text(words.achievements.renown(renownPercent), type.heading, tone.ink, { lines: 1 });
   const rule = text(
@@ -151,7 +150,7 @@ export const achievementRow = (
   );
   return kitOf(look).listRow({
     key: name,
-    lead: [image(courtIcon(SIGNS[name]), SIGN)],
+    lead: [image(iconUrl(SIGNS[name]), SIGN)],
     title: seasonUnder ? column([nameLine, season]) : nameLine,
     bare,
     detail: words.achievements.lines[name],
@@ -168,10 +167,7 @@ export const achievementRow = (
         ? column(
             [
               row(
-                [
-                  image(courtIcon("crown"), 16),
-                  text(formatShort(next.glory, { signed: true }), type.strong, tone.gold),
-                ],
+                [image(iconUrl("crown"), 16), text(formatShort(next.glory, { signed: true }), type.strong, tone.gold)],
                 {
                   gap: 4,
                   align: "center",

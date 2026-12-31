@@ -1,4 +1,3 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { ownerTint } from "@/three/ui/map-tints";
@@ -16,7 +15,7 @@ import {
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import { type SeatSide, type Side } from "@/tokens";
-import { aspectMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { aspectName, type AspectId, formatDuration, formatExact, layerName } from "@bibliothecadao/types";
@@ -64,7 +63,7 @@ const armyIdentity = (view: ArmyPanelView, look: HudLook, strength?: UiNode) => 
   const { army, label } = view;
   return row(
     [
-      image(courtIcon(army.art, 128), 48),
+      image(iconUrl(army.art, 128), 48),
       column(
         [text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold), strength],
         { grow: 1 },
@@ -104,7 +103,7 @@ const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => v
         [
           view.owner && ownerName(view.owner, look),
           relation(view.side, look),
-          kitOf(look).iconButton(words.unitDetails.oaths, courtIcon("help"), openWhole, { size: "small" }),
+          kitOf(look).iconButton(words.unitDetails.oaths, iconUrl("help"), openWhole, { size: "small" }),
         ],
         { gap: 8, align: "center" },
       ),
@@ -148,7 +147,7 @@ const ownerName = ({ reading, nameAspect, sealed }: ArmyOwner, look: HudLook): U
   kitOf(look).name({
     ...writtenPlayerName(reading),
     tint: nameAspect === null ? look.tone.ink : look.aspect[nameAspect],
-    seal: sealed ? { iconUrl: courtIcon("final-seal"), label: words.shop.sealHolder } : undefined,
+    seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
   });
 
 const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox => {
@@ -158,7 +157,7 @@ const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox =>
     [
       seat && seatMark(seat, reading.text, look),
       ownerName(owner, look),
-      aspect !== null && image(courtIcon(aspectMeaning(aspect)), 18),
+      aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
       relation(side, look),
     ],
@@ -196,11 +195,11 @@ const armyStrength = ({ army, unit }: ArmyPanelView, look: HudLook, inspect: boo
   const details = inspect && unit ? unitDetailsTip(unit, look) : undefined;
   return row(
     [
-      combat && kitOf(look).mark({ iconUrl: courtIcon(combat.icon), label: combat.label, size: 24 }),
+      combat && kitOf(look).mark({ iconUrl: iconUrl(combat.icon), label: combat.label, size: 24 }),
       text(words.troops, type.body, tone.muted),
       text(formatExact(army.troops), type.title, tone.gold),
       column([], { grow: 1 }),
-      details && kitOf(look).mark({ ...details, iconUrl: courtIcon("help"), size: 40, opensTip: true }),
+      details && kitOf(look).mark({ ...details, iconUrl: iconUrl("help"), size: 40, opensTip: true }),
     ],
     {
       gap: 8,
@@ -232,7 +231,7 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
             [
               row(
                 [
-                  image(courtIcon("stamina"), 16),
+                  image(iconUrl("stamina"), 16),
                   figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
                 ],
                 { gap: 4, align: "center" },

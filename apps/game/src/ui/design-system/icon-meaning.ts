@@ -1,4 +1,6 @@
-import { markUrl } from "../../utils/svg";
+import { compactMarks, marks } from "./court-marks";
+import { armyFaceName, type ArmyFace } from "./army-face";
+import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
 import type { AspectId, Language, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -46,7 +48,7 @@ export type IconPixels = 64 | 128 | 256;
 export const iconMeanings = Object.keys(meanings) as IconMeaning[];
 
 type Meaning = { label: string; family: string; rotation?: number; orderId?: number; aspectId?: number } & (
-  | { mark: string; fill: string; art?: never; token?: never; rewardChest?: never; army?: never }
+  | { vector: boolean; art?: never; token?: never; rewardChest?: never; army?: never }
   | { art: string; token?: never; rewardChest?: never; army?: never }
   | { token: string; art?: never; rewardChest?: never; army?: never }
   | { rewardChest: string; art?: never; token?: never; army?: never }
@@ -71,9 +73,36 @@ export function aspectMeaning(aspect: AspectId): IconMeaning {
   return meaning;
 }
 
-export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
-  const definition = iconDefinition(name);
-  if ("mark" in definition) return markUrl(definition.mark, definition.fill);
+export const armyFaceMeaning = (face: ArmyFace): IconMeaning => {
+  const meaning = `army-${armyFaceName(face)}` as IconMeaning;
+  iconDefinition(meaning);
+  return meaning;
+};
+
+const portraits = new Map(
+  TROOP_TYPES.map((troop) => [
+    resourceMeaning(getTroopResourceId(troop, TroopTier.T1)),
+    armyFaceMeaning({ troop, order: null, aspect: null, skin: undefined }),
+  ]),
+);
+
+export function troopPortraitMeaning(troops: { category: string; tier: string }): IconMeaning {
+  const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
+  if (!/^(knight|archer|paladin)-t[123]$/.test(name)) throw new Error(`Unknown troop icon: ${name}`);
+  iconDefinition(name);
+  return portraits.get(name) ?? name;
+}
+
+export function compactIconUrl(name: IconMeaning): string {
+  return compactMarks.get(name) ?? iconUrl(name);
+}
+
+export function iconUrl(meaning: IconMeaning | ResourcesIds, pixels: IconPixels = 64): string {
+  const name = typeof meaning === "number" ? resourceMeaning(meaning) : meaning;
+  const mark = marks[name];
+  if (mark) return mark;
+  const definition = iconDefinition(portraits.get(name) ?? name);
+  if ("vector" in definition) throw new Error(`Missing Court mark: ${name}`);
   if (definition.rewardChest) return `/images/blitz-chests/${definition.rewardChest}.webp`;
   if (definition.army) return `/images/armies/${definition.army}.webp`;
   return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;

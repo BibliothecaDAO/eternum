@@ -1,10 +1,10 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { packSavingsPercent, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { formatExact, GIFT_ARCHER_SKIN, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { kitOf } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { fragmentBundleArt, shopPackArt, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { packOrder, type ShopView, type PackId } from "./use-shop-view";
@@ -76,7 +76,7 @@ export const giftLine = (
   const told = kitOf(look).notice({
     face: "washed",
     tint: "gold",
-    iconUrl: courtIcon(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
+    iconUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
     title,
     line: text(isPaid ? onItsWay : line, phone ? look.type.tile : look.type.label, look.tone.ink),
   });

@@ -1,4 +1,3 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { STAMINA_SEGMENT } from "@/tokens";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -15,7 +14,7 @@ import {
   type UiTextStyle,
 } from "@/three/ui/ui-node";
 import { formatExact, type RankedWords, tierNumeral } from "@bibliothecadao/types";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 
 const BAR_HEIGHT = 4;
@@ -60,7 +59,7 @@ export const iconLine = (
   { type, tone }: HudLook,
   attributes?: UiElement["attributes"],
 ): UiBox =>
-  row([image(courtIcon(icon), 16), text(line, type.label, tone.muted, { shrink: true })], {
+  row([image(iconUrl(icon), 16), text(line, type.label, tone.muted, { shrink: true })], {
     gap: 6,
     align: "center",
     element: { tag: "p", attributes },

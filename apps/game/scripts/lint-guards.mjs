@@ -23,7 +23,7 @@ import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
 import { precisionGuardConfigs } from "./precision-guards.mjs";
-import { COURT_ICON_RULE, courtIconGuard } from "./court-icon-guards.mjs";
+import { courtIconGuard } from "./court-icon-guards.mjs";
 import { addressGuardConfigs } from "./address-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
@@ -42,7 +42,7 @@ import {
   vacuousCheckGuardConfigs,
   WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
-import { INTERFACE_KIT_RULE, interfaceKitGuardConfigs } from "./interface-kit-guards.mjs";
+import { interfaceKitGuardConfigs } from "./interface-kit-guards.mjs";
 import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
 import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
@@ -427,7 +427,6 @@ const errors = results.flatMap((result) =>
 );
 const line = ({ file, message }) => `${file}:${message.line}:${message.column} ${message.message}`;
 const BASELINES = [
-  { rule: COURT_ICON_RULE, file: "court-icons-baseline.json", flag: "--write-court-baseline" },
   { rule: CATALOG_RULE, file: "catalog-copies-baseline.json", flag: "--write-catalog-baseline" },
   { rule: PLAIN_WORDS_RULE, file: "plain-words-baseline.json", flag: "--write-plain-words-baseline" },
   { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },
@@ -435,7 +434,6 @@ const BASELINES = [
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: WEB_ELEMENT_RULE, file: "web-elements-baseline.json", flag: "--write-web-elements-baseline" },
   { rule: SCREEN_PLACE_RULE, file: "screen-places-baseline.json", flag: "--write-screen-places-baseline" },
-  { rule: INTERFACE_KIT_RULE, file: "interface-kit-baseline.json", flag: "--write-interface-kit-baseline" },
   { rule: NATIVE_REVISION_RULE, file: "native-revisions-baseline.json", flag: "--write-native-revisions-baseline" },
   { rule: LAB_COPY_RULE, file: "lab-copies-baseline.json", flag: "--write-lab-copies-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },

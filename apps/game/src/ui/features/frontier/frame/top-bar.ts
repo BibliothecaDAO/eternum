@@ -1,4 +1,3 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { LEAST_MARGIN } from "./safe-area";
 import { CREST } from "@/three/game-ui/frame-places";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
@@ -6,7 +5,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { courtArt, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DayClock } from "../hud/day-clock";
@@ -101,7 +100,7 @@ const joltedSign = ({ icon, jolt = 1, flyTarget }: CardCell, size: number): UiBo
   const shift = (-(scale - 1) * size) / 2;
   return stack(
     [
-      stack([image(courtIcon(icon), size)], {
+      stack([image(iconUrl(icon), size)], {
         width: size,
         height: size,
         view: () => ({ x: shift, y: shift, scale }),

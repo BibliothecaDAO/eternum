@@ -7,8 +7,7 @@ import type { TowersRoom } from "@/three/launcher/season-stand";
 import { appLook, bigTitle, kitOf, landmarkHeight, loadingRows, panel } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, stack, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
 import type { GateInvite } from "../invite/invite-facts";
@@ -117,7 +116,7 @@ const towerName = (facts: BeforeFacts, id: AspectId, width: number, phone: boole
   const said = (count: number) => (phone ? formatExact(count) : words.aspectStep.members(count));
   const figure = said(members?.(id) ?? 0);
   return kitOf(appLook()).mapLabel.landmark({
-    signUrl: courtIcon(aspectMeaning(id), 128),
+    signUrl: iconUrl(aspectMeaning(id), 128),
     mine: own === id && chosen === id ? words.app.you : undefined,
     word: aspectName(id),
     figure: members ? figure : "",

@@ -1,8 +1,7 @@
 import { aspectName, type AspectId, ordersOfAspect } from "@bibliothecadao/types";
 
 import { button, card, cardGrid, read } from "@/three/ui/ui-kit";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { orderMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type SmallWindow, smallWindow } from "../windows/small-window";
@@ -32,7 +31,7 @@ const orderWindow = ({ aspect, picked, pick, confirm, close }: OrderWindowFacts)
           card({
             key: `order-${orderId}`,
             title: fullOrderName,
-            pictureUrl: courtIcon(orderMeaning(orderId)),
+            pictureUrl: iconUrl(orderMeaning(orderId)),
             pictureSize: CREST,
             chosen: picked === orderId,
             press: () => pick(orderId),

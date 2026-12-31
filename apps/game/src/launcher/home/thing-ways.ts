@@ -1,6 +1,7 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { ARMY_SKINS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import type { HomeIsles } from "@/three/launcher/home-isles";
-import { placePicture, type PlaceDoor } from "@/three/ui/ui-kit";
+import { type PlaceDoor } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 
 import { GAMES_PATH } from "../places-route";
@@ -23,7 +24,7 @@ export const thingDoorsOf = ({ doors, follow, player }: HomeFacts): ThingDoors |
     army: leadingTo({ ...skins, href: ARMY_SKINS_PATH }),
     spire: {
       word: words.launcherHome.games,
-      iconUrl: placePicture("veil"),
+      iconUrl: iconUrl("veil"),
       press: player ? () => follow(GAMES_PATH) : undefined,
     },
     shop: leadingTo(shop),

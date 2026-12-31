@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { FLAT_EFFECT } from "../materials/effect-sides";
 import { HOME_KINDS, homeIcon, type HomeKind } from "@/ui/design-system/home-icons";
 import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -50,12 +50,12 @@ export interface StrategicMarkerLayerOptions {
 
 /** Non-home markers keep their category painting; homes come from the shared home catalog. */
 const STRUCTURE_MARKERS = {
-  bank: courtIcon(structureMeaning(StructureType.Bank)),
-  hyperstructure: courtIcon(structureMeaning(StructureType.Hyperstructure)),
-  mine: courtIcon(structureMeaning(StructureType.Mine)),
-  village: courtIcon(structureMeaning(StructureType.Village)),
+  bank: iconUrl(structureMeaning(StructureType.Bank)),
+  hyperstructure: iconUrl(structureMeaning(StructureType.Hyperstructure)),
+  mine: iconUrl(structureMeaning(StructureType.Mine)),
+  village: iconUrl(structureMeaning(StructureType.Village)),
 };
-const ARMY_MARKER_TEXTURE_PATH = courtIcon("army");
+const ARMY_MARKER_TEXTURE_PATH = iconUrl("army");
 const STRATEGIC_MARKER_HEIGHT = 0.6;
 /** World units; at the far band (distance 80, 38° fov) a 2.6-unit quad is ~35 px tall — readable like a minimap icon. */
 const STRUCTURE_MARKER_SIZE = 2.6;
@@ -98,7 +98,7 @@ export class StrategicMarkerLayer {
         kind: kind as keyof typeof STRUCTURE_MARKERS,
         path,
       })),
-      ...(Object.keys(HOME_KINDS) as HomeKind[]).map((kind) => ({ kind, path: courtIcon(homeIcon(kind, 0)) })),
+      ...(Object.keys(HOME_KINDS) as HomeKind[]).map((kind) => ({ kind, path: iconUrl(homeIcon(kind, 0)) })),
     ];
     structures.forEach(({ kind, path }) => {
       this.structurePools.set(

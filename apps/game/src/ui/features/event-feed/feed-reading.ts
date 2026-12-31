@@ -1,6 +1,5 @@
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
-import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, resourceMeaning, troopPortraitMeaning } from "@/ui/design-system/icon-meaning";
 
 import { configManager, findGain, isAmbush, siteIdentity } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -107,7 +106,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
         verb: "raised",
         object: {
           name: story.presentation.description ?? "an army",
-          icon: troopMeaning({ category: String(payload.category), tier: String(payload.tier) }),
+          icon: troopPortraitMeaning({ category: String(payload.category), tier: String(payload.tier) }),
         },
       };
     case "TroopsTransferred":

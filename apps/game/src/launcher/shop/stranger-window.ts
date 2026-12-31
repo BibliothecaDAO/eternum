@@ -1,7 +1,7 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HallVisitor } from "@/launcher/hall/use-hall-visitor";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
@@ -70,7 +70,7 @@ export const StrangerWindow = ({ visitor, wanted, questBonusPercent, onClose }: 
             windowKit().button(visitor.verb, visitor.signIn, {
               kind: "send",
               size: "large",
-              iconUrl: courtIcon("person"),
+              iconUrl: iconUrl("person"),
             }),
           ],
   });

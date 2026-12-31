@@ -1,8 +1,7 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 
 interface CompareRow {
   icon: IconMeaning;
@@ -41,7 +40,7 @@ const compareRow = ({ icon, word, line, now, next, grows }: CompareRow, compares
   const figure = (value: string, color: UiColor): UiNode => text(value, type.strong, color, { lines: 1 });
   const named = row(
     [
-      image(courtIcon(icon), ICON),
+      image(iconUrl(icon), ICON),
       column(
         [
           text(word, type.body, tone.ink, { element: { tag: "span", attributes: { "data-compare-word": "" } } }),

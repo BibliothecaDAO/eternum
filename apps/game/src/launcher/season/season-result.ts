@@ -1,10 +1,8 @@
 import { aspectName } from "@bibliothecadao/types";
 
-import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { button, figure, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,8 +10,6 @@ import { wornRaceParts } from "./race-parts";
 import type { ResultState } from "./season-screen";
 
 type ReadResult = Extract<ResultState, { state: "read" }>;
-
-const art = (meaning: IconMeaning): string => (meaning === "lords" ? LORDS_PICTURE : courtIcon(meaning, 128));
 
 const DEEDS_A_ROW = 2;
 
@@ -28,7 +24,7 @@ const factionHead = ({ aspect, order, share }: ReadResult): UiBox =>
         ],
         { grow: 1 },
       ),
-      button(words.share.share, share, { size: "small", iconUrl: art("share") }),
+      button(words.share.share, share, { size: "small", iconUrl: iconUrl("share", 128) }),
     ],
     { gap: 10, align: "center" },
   );
@@ -48,7 +44,7 @@ const readResult = (result: ReadResult): UiBox => {
               key: label,
               value,
               caption: label,
-              iconUrl: meaning && art(meaning),
+              iconUrl: meaning && iconUrl(meaning, 128),
               layout: "beside",
               align: "start",
               grow: 1,

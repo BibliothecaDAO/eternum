@@ -1,6 +1,6 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { serviceFailure } from "../windows/service-failure";
@@ -33,8 +33,7 @@ export const codeEntry = (label: string, entry: CodeEntry): UiChildren => {
       align: entry.refusal === undefined ? "end" : "center",
       element: { tag: "div", attributes: { "data-code-entry": "" } },
     }),
-    entry.notice &&
-      windowKit().notice({ tint: "good", iconUrl: courtIcon(entry.notice.icon), line: entry.notice.line }),
+    entry.notice && windowKit().notice({ tint: "good", iconUrl: iconUrl(entry.notice.icon), line: entry.notice.line }),
     entry.retry && serviceFailure("season", entry.retry),
   ];
 };

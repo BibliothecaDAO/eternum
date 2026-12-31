@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { CODE_PURCHASES } from "@realms-world/identity";
 
 import type { useCopy } from "@/hooks/use-copy";
@@ -6,7 +7,6 @@ import { purchaseSummary } from "@/shell/shop/fragment-payment";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 const ROW_ICON = 28;
@@ -21,7 +21,7 @@ export const giftRow = (
   const link = `link:${eventId}`;
   return windowKit().listRow({
     key: eventId,
-    lead: [icon(courtIcon(meaning), ROW_ICON)],
+    lead: [icon(iconUrl(meaning), ROW_ICON)],
     title:
       code === null
         ? redeemed

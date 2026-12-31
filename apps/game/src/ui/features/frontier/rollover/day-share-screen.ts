@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { MatchPage } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -100,15 +100,15 @@ const cardPicture = (
 
 const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: number): UiBox[] => {
   const steps = [
-    verb(take, look, { iconUrl: courtIcon("copy"), step: 1 }),
-    verb(post, look, { iconUrl: courtIcon("brand-x"), step: 2, isMain: !share }),
+    verb(take, look, { iconUrl: iconUrl("copy"), step: 1 }),
+    verb(post, look, { iconUrl: iconUrl("brand-x"), step: 2, isMain: !share }),
   ];
   if (!look.phone) return steps;
   const inARow = width >= NARROWEST;
   return [
     column(
       [
-        share && verb(share, look, { iconUrl: courtIcon("share"), isMain: true }),
+        share && verb(share, look, { iconUrl: iconUrl("share"), isMain: true }),
         ...(inARow ? [row(steps, { gap: 8 })] : steps),
       ],
       { gap: 8, grow: 1 },

@@ -6,8 +6,7 @@ import { windowKit } from "@/three/game-ui/window-kit";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const FACE = 24;
@@ -110,11 +109,11 @@ export const playerName = ({ name, aspect, sealed }: Pick<ChatPlayer, "name" | "
   windowKit().name({
     name,
     tint: aspectTint(aspect, "gold"),
-    seal: sealed ? { iconUrl: courtIcon("final-seal"), label: words.shop.sealHolder } : undefined,
+    seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
     crest:
       aspect === null
         ? undefined
-        : { iconUrl: courtIcon(aspectMeaning(aspect)), name: aspectName(aspect), wordless: true },
+        : { iconUrl: iconUrl(aspectMeaning(aspect)), name: aspectName(aspect), wordless: true },
   });
 
 const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, press: () => void): UiBox =>
@@ -152,7 +151,7 @@ const wordsOf = (parts: MessageParts, { me, aspectByName }: LinesView, press: ()
   });
 
 const linkButton = (url: URL, open: (url: URL) => void): UiBox =>
-  row([windowKit().button(linkWords(url), () => open(url), { size: "small", iconUrl: courtIcon("external-link") })]);
+  row([windowKit().button(linkWords(url), () => open(url), { size: "small", iconUrl: iconUrl("external-link") })]);
 
 export const placeChip = (place: SharedPlace, readPlace: ReadPlace): UiBox => {
   const { name, icon, open, gone, elsewhere } = readPlace(place);
@@ -160,7 +159,7 @@ export const placeChip = (place: SharedPlace, readPlace: ReadPlace): UiBox => {
   return row(
     [
       windowKit().chip(name, {
-        iconUrl: courtIcon(icon),
+        iconUrl: iconUrl(icon),
         press: open ?? undefined,
         disabled: open === null,
         attributes: { "data-place-key": placeKey(place), ...(elsewhere && { "data-elsewhere": "" }) },

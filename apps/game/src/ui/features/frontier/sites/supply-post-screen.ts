@@ -1,9 +1,8 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
@@ -72,7 +71,7 @@ const band = (title: string, aside: UiNode, children: UiChildren, look: HudLook)
 const realmStock = ({ endsIn, troops, wheat }: NonNullable<SupplyPostView["stock"]>, look: HudLook): UiBox =>
   band(
     words.supplyPost.drawsFrom,
-    row([image(courtIcon("hourglass"), 16), text(endsIn, look.type.label, look.tone.muted)], {
+    row([image(iconUrl("hourglass"), 16), text(endsIn, look.type.label, look.tone.muted)], {
       gap: 4,
       align: "center",
     }),
@@ -87,7 +86,7 @@ const realmStock = ({ endsIn, troops, wheat }: NonNullable<SupplyPostView["stock
   );
 
 const amountOf = ({ icon, name, amount }: StockView, { type, tone }: HudLook): UiBox =>
-  row([image(courtIcon(icon), 20), text(formatShort(amount), type.strong, amount === 0 ? tone.muted : tone.ink)], {
+  row([image(iconUrl(icon), 20), text(formatShort(amount), type.strong, amount === 0 ? tone.muted : tone.ink)], {
     key: name,
     gap: 4,
     align: "center",
@@ -106,7 +105,7 @@ const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: Hu
     body: [
       row(
         [
-          kitOf(look).portrait(courtIcon(art, 128), false, PORTRAIT, { side: "own" }),
+          kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own" }),
           column([text(name, type.strong, tone.ink), troops && troopChange(troops.now, troops.most, look)], {
             gap: 2,
             grow: 1,

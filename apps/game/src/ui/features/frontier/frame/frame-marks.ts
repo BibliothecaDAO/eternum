@@ -1,14 +1,11 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, type UiBox, type UiColor, type UiElement, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { type UiBox, type UiColor, type UiElement } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Tone } from "@/ui/design-system/kit/tone";
 
 type DialTone = Tone | "good";
-
-export const art = (name: IconMeaning, size: number, opacity = 1): UiNode => image(courtIcon(name), size, { opacity });
 
 export const HUD_PART = { "data-hud-part": "" };
 
@@ -33,4 +30,4 @@ export const INFO_MARK = {
 } as const satisfies Partial<MarkOptions>;
 
 export const closeButton = (look: HudLook, close: () => void, label: string): UiBox =>
-  kitOf(look).iconButton(label, courtIcon("close"), close, { kind: "close" });
+  kitOf(look).iconButton(label, iconUrl("close"), close, { kind: "close" });

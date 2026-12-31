@@ -2,11 +2,10 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, closeButton, HUD_PART } from "./frame-marks";
+import { closeButton, HUD_PART } from "./frame-marks";
 
 export interface OrderCostView {
   icon: IconMeaning;
@@ -30,7 +29,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
   const { kind, costs, risk, warning, refill, go, cancel } = view;
   const send =
     go &&
-    kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: courtIcon(kind), grow: warning ? 1 : undefined });
+    kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: iconUrl(kind), grow: warning ? 1 : undefined });
   return kitOf(look).panel({
     face: "strip",
     section: true,
@@ -59,7 +58,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
         ],
         { gap: 10, align: "center" },
       ),
-      warning && kitOf(look).notice({ tint: "bad", iconUrl: courtIcon("raid"), line: warning }),
+      warning && kitOf(look).notice({ tint: "bad", iconUrl: iconUrl("raid"), line: warning }),
       warning && send && row([send]),
     ],
   });
@@ -68,7 +67,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
 const costLine = (look: HudLook, { icon, label, covered, value, wait }: OrderCostView): UiNode[] => {
   if (covered)
     return [
-      row([art(icon, 20), text(value, look.type.strong, look.tone.ink)], {
+      row([kitOf(look).icon(iconUrl(icon), 20), text(value, look.type.strong, look.tone.ink)], {
         gap: 4,
         align: "center",
         element: { tag: "span", label: `${label} ${value}`, attributes: { role: "img" } },
@@ -79,7 +78,7 @@ const costLine = (look: HudLook, { icon, label, covered, value, wait }: OrderCos
 };
 
 const trayChip = (look: HudLook, icon: IconMeaning, label: string, value: string, tint?: UiTint): UiBox => ({
-  ...kitOf(look).chip(value, { iconUrl: courtIcon(icon), tint }),
+  ...kitOf(look).chip(value, { iconUrl: iconUrl(icon), tint }),
   element: { tag: "span", label, attributes: { "data-tone": tint ? "bad" : "calm" } },
 });
 

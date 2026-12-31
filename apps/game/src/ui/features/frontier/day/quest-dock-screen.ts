@@ -1,11 +1,10 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { questLine as questWordsOf } from "@bibliothecadao/types";
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DayQuestFace, DayQuestReading } from "./quest-dock-view";
@@ -98,7 +97,7 @@ const overflowWarning = (line: string, look: HudLook): UiNode =>
   row(
     [
       {
-        ...kitOf(look).notice({ face: "plain", tint: "warn", iconUrl: courtIcon("warning"), line, urgent: true }),
+        ...kitOf(look).notice({ face: "plain", tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true }),
         grow: 1,
       },
     ],
@@ -136,7 +135,7 @@ const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number
 const rewardMark = (reward: QuestReward, short: boolean, { type, tone }: HudLook): UiNode =>
   row(
     [
-      image(courtIcon(reward.icon), REWARD_ICON_SIZE),
+      image(iconUrl(reward.icon), REWARD_ICON_SIZE),
       text(short ? reward.short : reward.full, type.labelStrong, reward.gold ? tone.gold : tone.ink),
     ],
     { gap: 2, align: "center", element: { tag: "span", label: reward.label, attributes: reward.attributes } },

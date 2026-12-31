@@ -1,11 +1,9 @@
 import { formatCount, formatExact, type PrizePoolStanding } from "@bibliothecadao/types";
 
-import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { read, button, paneGroup, paneLine, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { POOL_SIGNS, wholeLords, wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
 
@@ -28,7 +26,6 @@ const PANE_AROUND = 60;
 const LINE = 46;
 const PANE_FOR_BEST = { first: 300, all: 360 } as const;
 const BOARD_AROUND = { tabs: 48, fold: 26, head: 20, title: 63 } as const;
-const art = (meaning: IconMeaning): string => courtIcon(meaning, 128);
 
 const bestInSight = ({ phone, height }: Room, best: SeasonEnd["best"]): SeasonEnd["best"] => {
   if (!phone || height >= PANE_FOR_BEST.all) return best;
@@ -39,7 +36,7 @@ const poolLines = (pools: readonly PrizePoolStanding[]): UiBox[] =>
   pools.map(({ name, lords, share }) =>
     paneLine({
       key: name,
-      lead: art(POOL_SIGNS[name]),
+      lead: iconUrl(POOL_SIGNS[name], 128),
       title: words.prizes.pools[name],
       detail: share === null ? words.prizes.joins[name] : `${wholeLords(share)} ${words.prizes.ifEndedNow}`,
       end: [text(wholeLords(lords), TYPE.strong, TONE.gold, { lines: 1 })],
@@ -50,7 +47,7 @@ const paidLines = (parts: NonNullable<SeasonEnd["paid"]>["parts"]): UiBox[] =>
   parts.map(({ key, icon, title, detail, lords }) =>
     paneLine({
       key,
-      lead: art(icon),
+      lead: iconUrl(icon, 128),
       title,
       detail,
       end: [text(formatExact(lords), TYPE.strong, TONE.gold, { lines: 1 })],
@@ -61,7 +58,7 @@ const pastLines = (past: readonly PastSeasonRow[]): UiBox[] =>
   past.map(({ key, title, detail, winner, open }) =>
     paneLine({
       key,
-      lead: art(winner && winner.aspect !== null ? aspectMeaning(winner.aspect) : "crown"),
+      lead: iconUrl(winner && winner.aspect !== null ? aspectMeaning(winner.aspect) : "crown", 128),
       title,
       detail: [winner?.line, detail].filter((line): line is string => Boolean(line)),
       press: open,
@@ -73,7 +70,7 @@ export const linesAtRest = (width: number): number =>
     paneGroup(
       words.app.season,
       ["board", "prizes", "past"].map((key) =>
-        paneLine({ key, lead: LORDS_PICTURE, title: words.prizes.title, detail: words.prizes.paid }),
+        paneLine({ key, lead: iconUrl("lords"), title: words.prizes.title, detail: words.prizes.paid }),
       ),
       { heading: false },
     )!,
@@ -133,7 +130,7 @@ export const seasonLines = (
       paneGroup(next.title, [
         paneLine({
           key: "next",
-          lead: art("hourglass"),
+          lead: iconUrl("hourglass", 128),
           title: next.line,
           ...(next.isRegistered
             ? { detail: words.preseason.registered, press: doors.openNext }
@@ -145,7 +142,7 @@ export const seasonLines = (
         isBesideFolds &&
         paneLine({
           key: "join",
-          lead: art("realm"),
+          lead: iconUrl("realm", 128),
           title: words.season.join,
           end: [button(words.homeStep.found, doors.joinFaction, { kind: "send", size: "small" })],
         }),
@@ -153,7 +150,7 @@ export const seasonLines = (
         isShown("result") &&
         paneLine({
           key: "result",
-          lead: art("person"),
+          lead: iconUrl("person", 128),
           title: words.recap.season,
           detail: finished
             ? end
@@ -166,7 +163,7 @@ export const seasonLines = (
       isShown("board") &&
         paneLine({
           key: "board",
-          lead: art("leaderboard"),
+          lead: iconUrl("leaderboard", 128),
           title:
             race.cards.length === 0
               ? words.standings
@@ -207,7 +204,7 @@ export const seasonLines = (
         isShown("prizes") &&
         paneLine({
           key: "paid",
-          lead: LORDS_PICTURE,
+          lead: iconUrl("lords"),
           title: words.seasonBoard.paid,
           detail: words.seasonBoard.paidTo(formatCount(end.paid.players, words.count.player)),
           end: [text(formatExact(end.paid.lords), TYPE.strong, TONE.gold, { lines: 1 })],
@@ -217,7 +214,7 @@ export const seasonLines = (
         isShown("prizes") &&
         paneLine({
           key: "prizes",
-          lead: LORDS_PICTURE,
+          lead: iconUrl("lords"),
           title: words.prizes.title,
           detail: words.prizes.paid,
           end: [text(`${wholePrizeOf(pools)}`, TYPE.strong, TONE.gold, { lines: 1 })],
@@ -227,7 +224,7 @@ export const seasonLines = (
         isShown("past") &&
         paneLine({
           key: "past",
-          lead: art("book"),
+          lead: iconUrl("book", 128),
           title: words.season.pastSeasons,
           fold: fold("past", () => [marked("data-past-seasons", "", pastLines(past))]),
         }),

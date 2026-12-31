@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { AspectId } from "@bibliothecadao/types";
 import { createElement, useEffect, useState } from "react";
 
@@ -89,6 +89,6 @@ const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): Ui
     width,
     pad: [10, 12, 10, 12],
     attributes: { "data-site-alert-offer": "" },
-    body: [row([image(courtIcon("notifications"), 20), asked], { gap: 8 })],
+    body: [row([image(iconUrl("notifications"), 20), asked], { gap: 8 })],
   });
 };

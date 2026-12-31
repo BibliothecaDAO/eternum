@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatExact } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
@@ -14,7 +15,6 @@ import { sizeWithin } from "@/three/ui/ui-layout";
 
 import { column, image, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { bundleOffers, giftLine, packOffer, passBenefit, spokenPrice } from "./offers";
 
@@ -76,7 +76,7 @@ export const shelfRows = (view: ShopView, links: ShopLinks, shelfWidth: number, 
   const tagOf = (ware: Ware, tag: { width: number; height: 38 | 34 }): UiBox =>
     price({
       value: ware.price,
-      iconUrl: ware.inFragments ? courtIcon("fragment") : undefined,
+      iconUrl: ware.inFragments ? iconUrl("fragment") : undefined,
       state: tagState(ware),
       tag,
     });
@@ -205,7 +205,7 @@ export const shelfRows = (view: ShopView, links: ShopLinks, shelfWidth: number, 
     const held = view.itemsHeld?.[kind];
     const item: Ware = {
       key: kind,
-      pictureUrl: courtIcon(shopItemMeaning(kind), 128),
+      pictureUrl: iconUrl(shopItemMeaning(kind), 128),
       name: words.shop.items[kind].name,
       holds: words.shop.itemDoes[kind],
       note: held ? words.shop.heldCount(held) : undefined,

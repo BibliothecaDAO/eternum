@@ -1,8 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import { VEIL_BOSSES, type VeilBossKind } from "@bibliothecadao/types";
@@ -11,7 +11,7 @@ import type { DayClock } from "../hud/day-clock";
 
 export type StandingBoss = Pick<VeilBossStanding, "kind" | "now" | "tickSeconds">;
 
-const bossFace = (kind: VeilBossKind): string => courtIcon(beastMeaning(VEIL_BOSSES[kind].model));
+const bossFace = (kind: VeilBossKind): string => iconUrl(beastMeaning(VEIL_BOSSES[kind].model));
 
 export const powerBadge = (
   { kind, now, tickSeconds }: StandingBoss,

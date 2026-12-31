@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import "./fight-side.css";
 
 import { TroopType } from "@bibliothecadao/types";
@@ -17,7 +17,7 @@ export const preloadTroopPortraits = (): void => {
   for (const category of Object.values(TroopType)) {
     const image = new Image();
     image.decoding = "async";
-    image.src = courtIcon(troopTypeMeaning(category), pixels);
+    image.src = iconUrl(troopTypeMeaning(category), pixels);
   }
 };
 

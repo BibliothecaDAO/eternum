@@ -1,8 +1,8 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtArt, courtMark, kitOf } from "@/three/ui/ui-kit";
+import { courtArt, kitOf } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName } from "@bibliothecadao/types";
@@ -11,7 +11,7 @@ import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
 import { cannotExplore } from "../shop/held-item-press";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
-import { art, part } from "./frame-marks";
+import { part } from "./frame-marks";
 
 const DRAIN = { height: 20, side: 6, tightSide: 3, drop: 14, gap: 2, apart: 2 } as const;
 const KEPT_OATH = { size: 18, height: 20 } as const;
@@ -43,8 +43,6 @@ const armyDoor = (slot: ArmyView): SlotFrame => ({
   },
 });
 
-const DEPLOY_RIM = courtMark("M16 3 29 16 16 29 3 16ZM16 5 27 16 16 27 5 16Z");
-
 const suggested = (slot: OpenSlotView) => slot.lit && slot.filling === undefined && !slot.expanded;
 
 const openDoor = (slot: OpenSlotView): SlotFrame => {
@@ -65,16 +63,16 @@ const openDoor = (slot: OpenSlotView): SlotFrame => {
 };
 
 const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number): UiBox =>
-  row([art(icon, size)], {
+  row([kitOf(look).icon(iconUrl(icon), size)], {
     element: { tag: "span", label, tip, attributes: { role: "img" } },
   });
 
 const layerMark = (look: HudLook, layer: EtherealLayer): UiBox => ({
-  ...kitOf(look).mark({ size: 20, iconUrl: courtIcon(reachMark(layer)), label: layerName(layer), state: "open" }),
+  ...kitOf(look).mark({ size: 20, iconUrl: iconUrl(reachMark(layer)), label: layerName(layer), state: "open" }),
 });
 
 const oathWaitingMark = (look: HudLook): UiBox =>
-  kitOf(look).mark({ size: 24, iconUrl: courtIcon("shrine"), label: words.oathWaiting, tint: "gold" });
+  kitOf(look).mark({ size: 24, iconUrl: iconUrl("shrine"), label: words.oathWaiting, tint: "gold" });
 
 const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
@@ -95,7 +93,10 @@ const drainToldIn = (look: HudLook, { fullestFirst }: DrainView, room: number) =
 
 const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): UiBox => {
   const { said, drop, sidePad } = drainToldIn(look, drain, bar);
-  const told = [drop && art("poison", DRAIN.drop), text(said, look.type.labelStrong, look.tone.bad, { lines: 1 })];
+  const told = [
+    drop && kitOf(look).icon(iconUrl("poison"), DRAIN.drop),
+    text(said, look.type.labelStrong, look.tone.bad, { lines: 1 }),
+  ];
   const plate = kitOf(look).mapLabel.tag([row(told, { gap: DRAIN.gap, align: "center" })], {
     tint: look.tone.bad,
     height: DRAIN.height,
@@ -125,7 +126,7 @@ const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
 
 const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const tired = cannotExplore(slot);
-  const url = courtIcon(slot.icon, 128);
+  const url = iconUrl(slot.icon, 128);
   const letters = width < 70 ? look.type.labelStrong : look.type.title;
   const countTop = width - letters.line - 11;
   return stack(
@@ -157,7 +158,7 @@ const vacancy = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   return stack(
     [
       image(courtArt.DEPLOY, size, { opacity: lit ? 1 : 0.85 }),
-      lit && image(DEPLOY_RIM, size),
+      lit && image(iconUrl("deploy-rim"), size),
       slot.oaths.length > 0 && keptOaths(look, slot.oaths),
     ],
     { width, height: width, align: "center", justify: "center" },

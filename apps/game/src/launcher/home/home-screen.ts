@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { HomeIsles } from "@/three/launcher/home-isles";
 import type { SignAnchor, ThingName } from "@/three/launcher/things";
@@ -141,7 +141,7 @@ const islandSigns = (
       body: [
         row(
           [
-            image(press ? picture : courtIcon("lock"), 20),
+            image(press ? picture : iconUrl("lock"), 20),
             text(word, TYPE.strong, press ? TONE.ink : TONE.muted, { lines: 1 }),
             news && text(news, TYPE.labelStrong, TONE.gold, { lines: 1 }),
           ],

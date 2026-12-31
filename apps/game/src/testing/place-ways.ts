@@ -1,4 +1,3 @@
-import { placePicture } from "@/three/ui/ui-kit";
 import { formatOrdinal } from "@bibliothecadao/types";
 import { vi } from "vitest";
 
@@ -7,7 +6,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const doorTo = (place: "skins" | "season" | "shop" | "chat" | "about" | "settings", word: string) => ({
-  iconUrl: placePicture(place),
+  iconUrl: iconUrl(place === "about" ? "info" : place),
   word,
   href: `/${place}`,
 });

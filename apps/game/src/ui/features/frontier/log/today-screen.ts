@@ -1,9 +1,8 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
 import { formatAmount, formatGain, RealmLevels } from "@bibliothecadao/types";
@@ -82,7 +81,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     actions: [
       view.guide?.chapter === null && dayHeading(view, look),
       view.openRecap &&
-        kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: courtIcon("arrow-right") }),
+        kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: iconUrl("arrow-right") }),
     ],
   });
 
@@ -153,7 +152,7 @@ const titleOf = ({ day, lastDay }: TodayView): string =>
 const timeLeft = ({ secondsLeft, tone }: DayClock, look: HudLook): UiBox => {
   const left = words.dayLeft(secondsLeft);
   return kitOf(look).chip(left.reading, {
-    iconUrl: courtIcon("hourglass"),
+    iconUrl: iconUrl("hourglass"),
     tint: CLOCK_TINTS[tone],
     tip: words.phraseText(left),
     attributes: { "data-tone": tone },
@@ -202,7 +201,7 @@ const questsOf = ({ week, questFragments }: TodayView, look: HudLook): UiNode | 
 
 const fragmentsPaid = (fragments: QuestFragmentDrip, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayBanner.questFragmentDrip(fragments), {
-    iconUrl: courtIcon("fragment"),
+    iconUrl: iconUrl("fragment"),
     tint: "gold",
   });
 
@@ -221,9 +220,9 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
     named: isToday ? { word: words.todayWord, width: 40 } : undefined,
     badge:
       done && !waits
-        ? { iconUrl: courtIcon("check"), tint: "good", face: "filled" }
+        ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
         : missed
-          ? { iconUrl: courtIcon("close"), tint: "muted", face: "outlined" }
+          ? { iconUrl: iconUrl("close"), tint: "muted", face: "outlined" }
           : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
@@ -242,7 +241,7 @@ const gain = (total: string, icon: IconMeaning, value: string, name: string, loo
   kitOf(look).figure({
     value,
     caption: name,
-    iconUrl: courtIcon(icon),
+    iconUrl: iconUrl(icon),
     size: "small",
     grow: 1,
     label: `${name} ${value}`,

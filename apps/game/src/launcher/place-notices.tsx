@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useCallback, useEffect } from "react";
 
 import { useOnline } from "@/hooks/use-online";
@@ -6,7 +7,6 @@ import { appQueryClient } from "@/runtime/query-client";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { appLook, notice } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { clearOfHall } from "./hall/hall-place";
@@ -16,7 +16,7 @@ import { usePlaceNotice } from "./use-place-view";
 
 const NOTICE = { width: 340, gap: 6 };
 
-const LOST_ICON = courtIcon("network-off");
+const LOST_ICON = iconUrl("network-off");
 let keptIcon: HTMLImageElement | null = null;
 
 const keepLostIcon = () => {

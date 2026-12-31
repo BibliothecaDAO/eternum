@@ -15,8 +15,7 @@ import {
   unseen,
 } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -57,8 +56,6 @@ const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const ROW_EFFECT = 24;
 const ROW_EFFECT_GAP = 6;
 
-const art = (meaning: IconMeaning): string => courtIcon(meaning, 128);
-
 const rowsInSight = (phone: boolean, height: number | undefined, fewest: number = FEWEST_ROWS): number =>
   height === undefined ? BOARD_ROWS[phone ? "phone" : "desktop"] : Math.max(fewest, Math.floor(height / LIST_ROW));
 
@@ -88,7 +85,7 @@ export const racePartsOf = (look: UiLook) => {
   const { type: TYPE, tone: TONE } = look;
   const { button, emptyState, list, listRow, loadingRows, mark, name, notice, panel, tabs, tip } = kitOf(look);
   const aspectTone = (aspect: AspectId): UiColor => look.aspect[aspect];
-  const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(art(aspectMeaning(aspect)), size);
+  const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(iconUrl(aspectMeaning(aspect), 128), size);
 
   const failed = (line: string, retry: () => void): UiBox =>
     notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
@@ -99,7 +96,7 @@ export const racePartsOf = (look: UiLook) => {
         ...(members === null
           ? []
           : [
-              icon(art("people"), 16),
+              icon(iconUrl("people", 128), 16),
               text(formatCount(members, words.count.player), TYPE.label, TONE.ink, { lines: 1 }),
             ]),
         text(altar ? words.seasonBoard.altarLine(altar.charge, altar.threshold) : "", TYPE.label, TONE.muted, {
@@ -155,7 +152,7 @@ export const racePartsOf = (look: UiLook) => {
   };
 
   const altarMark = ({ aspectId, altar }: AspectCardData): UiNode => {
-    const face = { size: 32, iconUrl: art(aspectMeaning(aspectId)) } as const;
+    const face = { size: 32, iconUrl: iconUrl(aspectMeaning(aspectId), 128) } as const;
     if (!altar) return mark({ ...face, label: aspectName(aspectId) });
     const { charge, threshold } = altar;
     return mark({
@@ -168,7 +165,7 @@ export const racePartsOf = (look: UiLook) => {
   };
 
   const loadingMark = (size: 24 | 32): UiBox =>
-    row([mark({ size, iconUrl: art("hourglass"), label: words.seasonBoard.effectsLoading, state: "faint" })], {
+    row([mark({ size, iconUrl: iconUrl("hourglass", 128), label: words.seasonBoard.effectsLoading, state: "faint" })], {
       element: {
         tag: "span",
         label: words.seasonBoard.effectsLoading,
@@ -192,11 +189,11 @@ export const racePartsOf = (look: UiLook) => {
       phone,
       label: words.season.gloryLeaderboard,
       choices: [
-        { key: 0, label: words.season.allPlayers, iconUrl: light ? undefined : art("crown"), narrow: !light },
+        { key: 0, label: words.season.allPlayers, iconUrl: light ? undefined : iconUrl("crown", 128), narrow: !light },
         ...aspects.map(({ id, name }) => ({
           key: id,
           label: name,
-          iconUrl: light ? undefined : art(aspectMeaning(id)),
+          iconUrl: light ? undefined : iconUrl(aspectMeaning(id), 128),
         })),
       ],
       chosen: race.board,
@@ -217,7 +214,7 @@ export const racePartsOf = (look: UiLook) => {
       [
         row(
           [
-            icon(art("leaderboard"), look.panel.iconSize),
+            icon(iconUrl("leaderboard", 128), look.panel.iconSize),
             text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 2, shrink: true }),
           ],
           { gap: 10, align: "center" },
@@ -247,7 +244,7 @@ export const racePartsOf = (look: UiLook) => {
   ): UiNode[] {
     if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
-    if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
+    if (roster.rows.length === 0) return [emptyState(iconUrl("leaderboard", 128), roster.empty, actions.whenEmpty)];
     const { rankRoom, playerCell, rowsOf } = rowsWithin(roster.rows, { phone, width }, stands);
     const own = roster.rows.find((entry) => entry.own);
     const standingRow = (entry: RosterRow) => column([rowsOf(`own-${board}`, [entry], 1)], { pad: LIST_SIDES });
@@ -281,7 +278,7 @@ export const racePartsOf = (look: UiLook) => {
         entries,
         isOwn: (entry) => entry.own,
         figuresOf: ({ figure: { icon: meaning, ...figure } }) => [
-          { ...figure, strong: true, iconUrl: meaning && art(meaning) },
+          { ...figure, strong: true, iconUrl: meaning && iconUrl(meaning, 128) },
         ],
         rowOf: (entry) => ({
           key: entry.key,
@@ -329,7 +326,7 @@ export const racePartsOf = (look: UiLook) => {
           sign: String(rank),
           label: String(rank),
           medal: rank,
-          crownUrl: rank === 1 ? art("crown") : undefined,
+          crownUrl: rank === 1 ? iconUrl("crown", 128) : undefined,
         })
       : text(String(rank), TYPE.strong, TONE.muted);
     return row([shown], { width: RANK_WIDTH, justify: "center" });

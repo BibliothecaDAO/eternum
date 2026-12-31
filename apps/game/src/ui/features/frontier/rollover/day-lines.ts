@@ -1,4 +1,4 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { ProcessedStoryEvent, ReadableStory } from "@/hooks/store/use-story-events-store";
 import { realmMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -143,7 +143,7 @@ const youDid = (did: string): ToldPart[] => [{ name: words.you, aspect: null, mi
 
 const castleLine = (level: number): DayBestLine => ({
   best: "castle",
-  pictureUrl: courtIcon(realmMeaning(level)),
+  pictureUrl: iconUrl(realmMeaning(level)),
   parts: youDid(words.dayDone.upgradedTo(rankName(level))),
 });
 
@@ -155,6 +155,6 @@ const questLine = (quest: QuestId): DayBestLine => ({
 
 const armiesLine = ({ armies, troops, category }: ArmiesGone): DayBestLine => ({
   best: "armies",
-  pictureUrl: courtIcon(troopTypeMeaning(category)),
+  pictureUrl: iconUrl(troopTypeMeaning(category)),
   parts: [words.dayDone.armiesGone(armies, troops)],
 });

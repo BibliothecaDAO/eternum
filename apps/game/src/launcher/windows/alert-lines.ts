@@ -1,6 +1,6 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiBox, UiChildren, UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ALERT_ICONS, type AlertSettings } from "@/shell/profile/alert-settings";
@@ -32,7 +32,7 @@ const alertGroup = ({ label, rows }: AlertSettings["groups"][number], alerts: Al
     rows.map(({ kind, label: title, on }) =>
       windowKit().paneLine({
         key: kind,
-        lead: courtIcon(ALERT_ICONS[kind]),
+        lead: iconUrl(ALERT_ICONS[kind]),
         title,
         faint: alerts.device.state !== "on",
         end: [windowKit().switch({ label: title, on, disabled: !alerts.ready, change: () => alerts.toggle(kind) })],
@@ -41,8 +41,8 @@ const alertGroup = ({ label, rows }: AlertSettings["groups"][number], alerts: Al
   );
 
 const deviceBarrier = ({ state }: AlertSettings["device"]): UiNode | undefined => {
-  if (state === "install") return windowKit().chip(words.profile.install, { iconUrl: courtIcon("monitor") });
-  if (state === "blocked") return windowKit().chip(words.profile.blocked, { iconUrl: courtIcon("lock"), tint: "warn" });
+  if (state === "install") return windowKit().chip(words.profile.install, { iconUrl: iconUrl("monitor") });
+  if (state === "blocked") return windowKit().chip(words.profile.blocked, { iconUrl: iconUrl("lock"), tint: "warn" });
   return undefined;
 };
 

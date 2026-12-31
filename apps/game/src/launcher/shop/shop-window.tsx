@@ -1,5 +1,6 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { createElement } from "react";
-import { courtMark, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
 import { useIsMatchInFront } from "../use-place-view";
@@ -8,7 +9,6 @@ import { smallWindow } from "../windows/small-window";
 import { useCountsAsOpen } from "../windows/open-windows";
 
 type Step = Parameters<typeof smallWindow>[0] & { close: () => void };
-const arrow = courtMark("M14 4L2 16L14 28L17 25L10 18H30V14H10L17 7Z");
 
 const LauncherStep = ({ step }: { step: Step }) => {
   useSmallWindow(smallWindow(step));
@@ -24,7 +24,7 @@ const MatchStep = ({ step }: { step: Step }) => {
     close: step.close,
     build: ({ width, height, look }) => {
       const kit = kitOf(look);
-      const back = kit.iconButton(words.fragmentsPage.goBack, arrow, step.close, { kind: "quiet" });
+      const back = kit.iconButton(words.fragmentsPage.goBack, iconUrl("arrow-left"), step.close, { kind: "quiet" });
       return smallWindow({ ...step, back, fullHeight: true }, look).dialog({
         width,
         height,

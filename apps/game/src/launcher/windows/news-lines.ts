@@ -6,8 +6,7 @@ import { PATCH_KINDS, type PatchChange, type PatchNote } from "@/shell/news/patc
 import { windowKit } from "@/three/game-ui/window-kit";
 import { PANE_LEAD } from "@/three/ui/ui-kit";
 import { image, column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const CHANGE_ICON = 32;
@@ -23,7 +22,7 @@ export const newsLines = (view: OpenNote): UiChildren =>
   frontierNotes.flatMap((note, index) => [index > 0 && windowKit().rule(), noteLine(note, view)]);
 
 const signOrPainting = (name: IconMeaning, size: number) => {
-  const url = courtIcon(name);
+  const url = iconUrl(name);
   return image(url, size, { sign: url.startsWith("data:image/svg+xml,") });
 };
 
@@ -54,7 +53,7 @@ const changesOf = (note: PatchNote): UiChildren => {
       ? changeRows(kinds[0]!.told)
       : kinds.map(({ kind, told }) => windowKit().paneGroup(words.news.kinds[kind], changeRows(told)))),
     windowKit().paragraph({
-      parts: [{ link: words.news.fullRules, href: HOW_TO_PLAY_BY_MODE.frontier, iconUrl: courtIcon("external-link") }],
+      parts: [{ link: words.news.fullRules, href: HOW_TO_PLAY_BY_MODE.frontier, iconUrl: iconUrl("external-link") }],
     }),
   ];
 };

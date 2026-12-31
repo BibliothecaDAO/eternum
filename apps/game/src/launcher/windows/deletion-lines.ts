@@ -1,6 +1,6 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { emailCodeNodes } from "./email-code-nodes";
@@ -16,7 +16,7 @@ export const deletionLines = (deletion: AccountDeletion, width: number): UiChild
     ...leftInWallet(left, openWallet),
     consequences(accountDeletion.goesTitle, accountDeletion.goes),
     consequences(accountDeletion.staysTitle, hasBackup ? accountDeletion.staysWithBackup : accountDeletion.stays),
-    windowKit().button(accountDeletion.sendCode, confirm, { kind: "danger", iconUrl: courtIcon("mail") }),
+    windowKit().button(accountDeletion.sendCode, confirm, { kind: "danger", iconUrl: iconUrl("mail") }),
   ];
 };
 
@@ -39,7 +39,7 @@ const leftInWallet = ({ held, reading, retry }: LeftInWallet, openWallet: () => 
       [
         heading(words.accountDeletion.walletHolds),
         ...held.map((holding) => holdingRow(holding)),
-        windowKit().button(words.wallet.send, openWallet, { iconUrl: courtIcon("arrow-right") }),
+        windowKit().button(words.wallet.send, openWallet, { iconUrl: iconUrl("arrow-right") }),
       ],
       { key: "left", gap: 6, element: { tag: "section", label: words.accountDeletion.walletHolds } },
     ),

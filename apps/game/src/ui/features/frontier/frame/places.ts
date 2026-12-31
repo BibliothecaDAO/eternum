@@ -1,26 +1,15 @@
 import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtArt, kitOf, placePicture } from "@/three/ui/ui-kit";
+import { courtArt, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, HUD_PART } from "./frame-marks";
+import { HUD_PART } from "./frame-marks";
 import type { MenuTile } from "./menu-page";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
-export const placeMarks = {
-  realm: courtIcon("realm"),
-  lock: courtIcon("lock"),
-  chat: placePicture("chat"),
-  menu: courtIcon("menu"),
-  season: placePicture("season"),
-  shop: placePicture("shop"),
-  research: courtIcon("research"),
-  settings: placePicture("settings"),
-} satisfies Record<PlaceView["key"] | "realm" | "lock", string>;
 
 export interface LayerView {
   key: string;
@@ -79,7 +68,7 @@ interface Destination {
 const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   {
     key: "realm",
-    picture: placeMarks.realm,
+    picture: iconUrl("realm"),
     label: words.realm,
     spoken: words.realm,
     current: realm.current,
@@ -89,7 +78,7 @@ const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   },
   {
     key: "layer",
-    picture: courtIcon(layer.icon),
+    picture: iconUrl(layer.icon),
     label: layer.label,
     spoken: `${words.mapView}, ${layer.label}`,
     current: layer.current,
@@ -101,7 +90,7 @@ const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
 
 const tool = (place: PlaceView): Destination => ({
   ...place,
-  picture: placeMarks[place.key],
+  picture: iconUrl(place.key),
   attributes: {
     "data-place-key": place.key,
     ...(place.expanded !== undefined && { "aria-expanded": String(place.expanded) }),
@@ -120,7 +109,7 @@ const destination = (look: HudLook, place: Destination, width: number): UiBox =>
   const icon = stack(
     [
       image(place.picture, side, { opacity: press ? 1 : 0.5 }),
-      !press && { ...image(placeMarks.lock, 14), offset: [side - 9, side - 12] },
+      !press && { ...image(iconUrl("lock"), 14), offset: [side - 9, side - 12] },
       arrow && { ...kit.turnSign(arrow, tone.gold), offset: [side + 3, (side - 10) / 2] },
     ],
     { width: side, height: side },
@@ -211,7 +200,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
             image(courtArt.tool(side, current), side, { height: TOOL_HEIGHT }),
             column(
               [
-                image(placeMarks[key], 27),
+                image(iconUrl(key), 27),
                 text(
                   label,
                   side < TOOL_WIDTH ? look.type.compactPennant : look.type.pennant,
@@ -295,7 +284,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
     body: [
       row(
         [
-          image(locked ? placeMarks.lock : courtIcon(icon), 22, { opacity: locked ? 0.6 : 1 }),
+          image(locked ? iconUrl("lock") : iconUrl(icon), 22, { opacity: locked ? 0.6 : 1 }),
           column(
             [
               text(label, type.strong, locked ? tone.muted : tone.ink),
@@ -303,7 +292,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
             ],
             { gap: 2, grow: 1 },
           ),
-          selected && art("check", 16),
+          selected && kitOf(look).icon(iconUrl("check"), 16),
         ],
         {
           height: line === undefined ? 44 : undefined,

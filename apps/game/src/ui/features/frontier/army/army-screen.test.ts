@@ -1,11 +1,10 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { formatDuration, layerName, sharedWords, TroopType } from "@bibliothecadao/types";
 
 import { picturesOf } from "@/testing/game-interface";
-import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { ARMY_FACES } from "@/ui/design-system/army-face";
+import { iconUrl, armyFaceMeaning } from "@/ui/design-system/icon-meaning";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -39,7 +38,7 @@ const stats = (army: Partial<ArmyView>) => {
     close: () => {},
   } as const;
   const panel = armyPanel(view, { look: LOOK, width: 380, height: 700 });
-  if (army.stamina) expect(picturesOf(panel)).toContain(courtIcon("stamina"));
+  if (army.stamina) expect(picturesOf(panel)).toContain(iconUrl("stamina"));
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
   return drawn.surface.querySelector('[data-army-step="stats"]')!;
