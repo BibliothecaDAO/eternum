@@ -1,8 +1,7 @@
 import { HUD_SHEET } from "@/tokens";
 import type { MatchPage } from "../../game-ui/frame-places";
-import { FigureRoll } from "../figure-roll";
+import type { FigureRoll } from "../figure-roll";
 import type { HudLook } from "../hud-look";
-import type { kitOf } from "../ui-kit";
 import { colorOf, stack, type UiBox, type UiElement, type UiMove } from "../ui-node";
 import { courtArt } from "./court";
 
@@ -12,24 +11,15 @@ export const revealAt = (roll: FigureRoll, index: number, width: number, height:
   return { x: (width * (1 - scale)) / 2, y: (height * (1 - scale)) / 2 + 32 * left, scale, strength: 1 - left };
 };
 
-type EventFrame = Parameters<ReturnType<typeof kitOf>["frame"]>[0];
-
 export const eventStage = (
   page: MatchPage,
   look: HudLook,
-  kit: ReturnType<typeof kitOf>,
-  frame: Omit<EventFrame, "width" | "maxHeight" | "body"> & { body: (inside: number) => EventFrame["body"] },
+  frame: (size: { width: number; maxHeight: number; iconUrl: string }, inside: number) => UiBox,
   layer: Pick<NonNullable<UiElement["layer"]>, "close" | "back">,
 ): UiBox => {
   const width = Math.min(780, page.width - 24);
   const maxHeight = page.height - page.headInset - page.footInset - 24;
-  const dialog = kit.frame({
-    iconUrl: courtArt.SUN,
-    ...frame,
-    width,
-    maxHeight,
-    body: frame.body(width - 2 * look.skin.window.inside),
-  });
+  const dialog = frame({ iconUrl: courtArt.SUN, width, maxHeight }, width - 2 * look.skin.window.inside);
   return stack([dialog], {
     width: page.width,
     height: page.height,

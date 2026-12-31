@@ -224,7 +224,6 @@ describe("a guarded site's card", () => {
     const card = document.querySelector(`section[aria-label='${BEASTS.troll.name}']`)!;
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fight.willWin);
     expect(seenText(card).match(/(?<!−)1,100/g)).toHaveLength(1);
-    expect(card.querySelector("[data-fight-reward][data-dimmed]")).toBeNull();
     const sides = [...card.querySelectorAll("[data-fight-side]")].map((side) => side.getAttribute("aria-label"));
     expect(sides).toEqual(["Army 5,000 → 4,820, −180 · 4% lost", `${BEASTS.troll.name} 1,100 → 0, −1,100 · 100% lost`]);
     expect(card.textContent).not.toContain("When cleared");
@@ -285,7 +284,7 @@ describe("a guarded site's card", () => {
     expect(document.querySelector("section[role=dialog]")?.textContent).toContain(wordTable.siteCleared.reward);
   });
 
-  it("heads a loss in red with the guard left, dims the reward, and keeps Attack, in red", () => {
+  it("heads a loss in red with the guard left, and keeps Attack, in red", () => {
     act(() =>
       root.render(
         <SiteCardView
@@ -338,7 +337,7 @@ describe("a guarded site's card", () => {
     );
     const card = document.querySelector("section[aria-label='Blightglow Rift']")!;
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.holds);
-    expect(card.querySelector("[data-fight-reward][data-dimmed]")?.textContent).toBe("+4.2K");
+    expect(card.querySelector("[data-fight-reward]")?.textContent).toBe("+4.2K");
     expect(card.textContent).toContain("794");
     expect(card.textContent).toContain("193");
     expect(card.textContent).toContain("1,400");

@@ -91,40 +91,41 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
   return eventStage(
     page,
     look,
-    kitOf(look),
-    {
-      title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
-      closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,
-      body: (width) => [
-        column(
-          [
-            column([gainsOf(view.gains, look)], { view: roll && (() => revealAt(roll, 0, width, 64)) }),
-            unknownTotals(view, look),
+    (size, width) =>
+      kitOf(look).frame({
+        ...size,
+        title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
+        closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,
+        body: [
+          column(
+            [
+              column([gainsOf(view.gains, look)], { view: roll && (() => revealAt(roll, 0, width, 64)) }),
+              unknownTotals(view, look),
 
-            row(
-              activity.map(({ icon, value, name }) =>
-                row(
-                  [
-                    image(compactMarkUrl(icon), 18),
-                    text(value, look.type.strong, look.tone.gold),
-                    text(name, look.type.label, look.tone.muted, { shrink: true }),
-                  ],
-                  { gap: 4, align: "center" },
+              row(
+                activity.map(({ icon, value, name }) =>
+                  row(
+                    [
+                      image(compactMarkUrl(icon), 18),
+                      text(value, look.type.strong, look.tone.gold),
+                      text(name, look.type.label, look.tone.muted, { shrink: true }),
+                    ],
+                    { gap: 4, align: "center" },
+                  ),
                 ),
+                { gap: 20, justify: "center", wrap: true, view: roll && (() => revealAt(roll, 1, width, 32)) },
               ),
-              { gap: 20, justify: "center", wrap: true, view: roll && (() => revealAt(roll, 1, width, 32)) },
-            ),
-            view.lines.length > 0 && kitOf(look).rule(),
-            column([dayLines(view.lines, look)], { view: roll && (() => revealAt(roll, 2, width, 100)) }),
-          ],
-          { gap: 16, pad: [16, 0, 12, 0] },
-        ),
-      ],
-      actions: [
-        onShare && button(words.dayShare.share, onShare, { iconUrl: compactMarkUrl("share"), disabled: !takesPress }),
-        continueButton(view, look),
-      ],
-    },
+              view.lines.length > 0 && kitOf(look).rule(),
+              column([dayLines(view.lines, look)], { view: roll && (() => revealAt(roll, 2, width, 100)) }),
+            ],
+            { gap: 16, pad: [16, 0, 12, 0] },
+          ),
+        ],
+        actions: [
+          onShare && button(words.dayShare.share, onShare, { iconUrl: compactMarkUrl("share"), disabled: !takesPress }),
+          continueButton(view, look),
+        ],
+      }),
     { back: takesPress ? view.onContinue : () => {} },
   );
 };

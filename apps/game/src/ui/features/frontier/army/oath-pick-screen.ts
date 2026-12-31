@@ -59,34 +59,35 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
   return eventStage(
     page,
     look,
-    kitOf(look),
-    {
-      title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-      closing: { label: words.close, close: view.close },
-      attributes: {
-        "data-oath-pick": String(progress.oath_pick),
-        "data-oath-held": String(progress.oaths),
-        ...(replacing && { "data-replacing": "" }),
-      },
-      body: (inner) => [
-        column(
-          [
-            row(
-              [
-                image(iconUrl(view.army.art), 32),
-                text(slotLine(view), look.type.labelStrong, look.tone.ink, { shrink: true }),
-                offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look),
-              ],
-              { gap: 8, justify: "center", align: "center", wrap: true },
-            ),
-            cardsOf(view, inner, look),
-          ],
-          { gap: 16, pad: [8, 0, 8, 0] },
-        ),
-      ],
-      note: asking ? oathQuestion(asking, view, look) : undefined,
-      actions: asking ? undefined : pickVerbs(pick, look),
-    },
+    (size, inner) =>
+      kitOf(look).frame({
+        ...size,
+        title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
+        closing: { label: words.close, close: view.close },
+        attributes: {
+          "data-oath-pick": String(progress.oath_pick),
+          "data-oath-held": String(progress.oaths),
+          ...(replacing && { "data-replacing": "" }),
+        },
+        body: [
+          column(
+            [
+              row(
+                [
+                  image(iconUrl(view.army.art), 32),
+                  text(slotLine(view), look.type.labelStrong, look.tone.ink, { shrink: true }),
+                  offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look),
+                ],
+                { gap: 8, justify: "center", align: "center", wrap: true },
+              ),
+              cardsOf(view, inner, look),
+            ],
+            { gap: 16, pad: [8, 0, 8, 0] },
+          ),
+        ],
+        note: asking ? oathQuestion(asking, view, look) : undefined,
+        actions: asking ? undefined : pickVerbs(pick, look),
+      }),
     { close: view.close },
   );
 };

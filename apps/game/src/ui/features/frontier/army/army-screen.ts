@@ -60,16 +60,13 @@ export interface ArmyPanelView {
 const NARROW_PHONE = 400;
 const STAMINA_HEIGHT = 6;
 
-const armyIdentity = (view: ArmyPanelView, look: HudLook) => {
+const armyIdentity = (view: ArmyPanelView, look: HudLook, strength?: UiNode) => {
   const { army, label } = view;
   return row(
     [
       image(iconUrl(army.art, 128), 48),
       column(
-        [
-          text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold),
-          !view.asking && !(look.phone && view.combat && view.openWhole) && armyStrength(view, look, !view.combat),
-        ],
+        [text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold), strength],
         { grow: 1 },
       ),
     ],
@@ -85,7 +82,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   return kitOf(look).frame({
     title: view.label,
     heading: words.army,
-    context: armyIdentity(view, look),
+    context: armyIdentity(view, look, view.asking ? undefined : armyStrength(view, look, !view.combat)),
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,

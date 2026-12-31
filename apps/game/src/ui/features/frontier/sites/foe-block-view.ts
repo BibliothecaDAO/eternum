@@ -100,9 +100,10 @@ const ForecastSheet = (drawn: FoeDuel) => {
     close,
     build: ({ look, width, height }) => {
       const foot = siteVerbFoot(verb, { site: title, look, lost });
-      const reward = site && rewardOf(site, false, look);
+      const reward = site && rewardOf(site, look);
       return kitOf(look).frame({
         title,
+        heading: site?.beast?.name ?? title,
         width,
         maxHeight: height,
         closing: { label: words.close, close },

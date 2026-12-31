@@ -335,20 +335,19 @@ export const siteCardSays = (card: SiteCard): string | undefined => {
 
 const isCutShort = ({ amount, fits }: NonNullable<SiteCard["pay"]>): boolean => fits !== undefined && fits < amount;
 
-export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolean, look: HudLook): UiBox | null => {
+export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, look: HudLook): UiBox | null => {
   if (!pay && !holdsOath && !opensPost) return null;
   const { chip } = kitOf(look);
-  const tint = dimmed ? "muted" : undefined;
   return row(
     [
       pay &&
         chip(formatShort(isCutShort(pay) ? pay.fits : pay.amount, { signed: true }), {
           iconUrl: compactMarkUrl(pay.icon),
-          tint: tint ?? "good",
+          tint: "good",
         }),
       pay && isCutShort(pay) && chip(words.restDidNotFit, { label: words.storage, tint: "bad" }),
-      holdsOath && chip(words.siteOath.label, { iconUrl: compactMarkUrl("shrine"), tip: words.siteOath.rule, tint }),
-      opensPost && chip(words.supplyPost.chip, { iconUrl: compactMarkUrl("flag"), tip: words.supplyPost.rule, tint }),
+      holdsOath && chip(words.siteOath.label, { iconUrl: compactMarkUrl("shrine"), tip: words.siteOath.rule }),
+      opensPost && chip(words.supplyPost.chip, { iconUrl: compactMarkUrl("flag"), tip: words.supplyPost.rule }),
     ],
     {
       gap: 8,
@@ -356,7 +355,7 @@ export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolea
       wrap: true,
       element: {
         tag: "span",
-        attributes: { "data-fight-reward": "", ...(dimmed && { "data-dimmed": "" }) },
+        attributes: { "data-fight-reward": "" },
       },
     },
   );
@@ -364,14 +363,14 @@ export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolea
 
 const winningsOf = (card: SiteCard, dimmed: boolean, look: HudLook): readonly UiNode[] => {
   const { boss } = card;
-  const reward = rewardOf(card, dimmed, look);
+  const reward = rewardOf(card, look);
   return [...(reward ? [reward] : []), ...(boss ? bossToday(boss, dimmed, look) : [])];
 };
 
 const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {
   const { type, tone } = look;
   const species = card.beast?.name === siteTitle(card) ? undefined : card.beast?.name;
-  const beside = [species !== undefined && text(species, type.label, tone.muted), rewardOf(card, false, look)];
+  const beside = [species !== undefined && text(species, type.label, tone.muted), rewardOf(card, look)];
   if (typeof card.guard !== "number") return besideHead(siteMark(card, look), beside);
   const strength = formatAmount(card.guard);
   const category = enemyOf(card);

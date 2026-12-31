@@ -1,10 +1,10 @@
 import { compactMarkUrl } from "../frame/silhouettes";
-import { type MatchPage, matchWindow } from "@/three/game-ui/frame-places";
+import type { MatchPage } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { overPage } from "@/three/ui/ui-window";
+import { eventStage } from "@/three/ui/parts/event-stage";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { CardSize } from "@/utils/card-image";
@@ -32,18 +32,23 @@ const LEAST_PICTURE = 160;
 const ROUND = 12;
 
 export const dayShareScreen = (view: DayShareView, look: HudLook, page: MatchPage): UiBox => {
-  const { page: over, width, height: tallest } = matchWindow(page, look.phone);
-
-  const [, right, , left] = look.window.bodyPad;
-  const besideThePicture = right + left;
-  const { size } = view.card;
-  const bare = heightWithin(shareSheet(view, look, null, width, tallest), width);
-  const height = Math.max(
-    LEAST_PICTURE,
-    Math.min(tallest - bare, ((width - besideThePicture) * size.height) / size.width),
+  return eventStage(
+    page,
+    look,
+    ({ width, maxHeight: tallest }) => {
+      const [, right, , left] = look.window.bodyPad;
+      const besideThePicture = right + left;
+      const { size } = view.card;
+      const bare = heightWithin(shareSheet(view, look, null, width, tallest), width);
+      const height = Math.max(
+        LEAST_PICTURE,
+        Math.min(tallest - bare, ((width - besideThePicture) * size.height) / size.width),
+      );
+      const picture = { width: Math.floor((height * size.width) / size.height), height: Math.floor(height) };
+      return shareSheet(view, look, cardPicture(view, picture, look), width, tallest);
+    },
+    { close: view.close },
   );
-  const picture = { width: Math.floor((height * size.width) / size.height), height: Math.floor(height) };
-  return overPage(over, shareSheet(view, look, cardPicture(view, picture, look), width, tallest), view.close);
 };
 
 const shareSheet = (
