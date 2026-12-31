@@ -249,7 +249,7 @@ it("names the build it runs, and opens that build's own page", async () => {
       settingsSheet({
         language: { choice: undefined, choose: vi.fn() },
         player: null,
-        sound: null,
+        sound: () => null,
         graphics: () => [],
         links: null,
         build,

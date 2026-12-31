@@ -23,7 +23,7 @@ interface Volume {
   playing?: { on: boolean; change: (on: boolean) => void };
 }
 
-export const useSoundLines = (inMatch: boolean): ((look: UiLook) => UiBox) => {
+export const useSoundLines = (inMatch: boolean): ((look: UiLook) => UiBox | null) => {
   const { audioState, setMasterVolume, setCategoryVolume, setMuted } = useAudio();
   const appMusic = useAppMusic();
   const shareOf = (category: AudioCategory) => audioState?.categoryVolumes[category] ?? 0;
