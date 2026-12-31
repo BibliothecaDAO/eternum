@@ -27,6 +27,10 @@ const browserOrigins = new Set([
   new URL(MARKET).origin,
   DOCS_ADDRESS,
   "https://realms.world",
+  "https://controller.realms.party",
+  "https://bramble.fi",
+  "https://app.avnu.fi",
+  "https://voyager.online",
 ]);
 
 export function navigation(target: unknown, origin: string) {

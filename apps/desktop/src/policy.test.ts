@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { APP_ADDRESS, DOCS_ADDRESS, STAGING_ORIGIN } from "../../game/src/config/app-address";
 import { allowsPermission, communityLinks, entryUrl, isReturn, navigation, userAgent } from "./policy";
@@ -94,4 +95,18 @@ test("only the chosen game can copy text and it cannot read the clipboard", () =
   assert.equal(allowsPermission("clipboard-sanitized-write", STAGING_ORIGIN, APP_ADDRESS), false);
   assert.equal(allowsPermission("clipboard-read", APP_ADDRESS, APP_ADDRESS), false);
   assert.equal(allowsPermission("media", APP_ADDRESS, APP_ADDRESS), false);
+});
+
+test("the browser accepts the game’s migration, wallet, swap and transaction destinations", () => {
+  const sources = [
+    ["ui/design-system/kit/words.ts", /CONTROLLER_MIGRATION_HOST = "([^"]+)"/],
+    ["ui/modules/identity/starknet-wallets.ts", /site: "https:\/\/([^"]+)"/],
+    ["launcher/shop/pay/owner-window.tsx", /AVNU_SWAP = "https:\/\/([^"]+)"/],
+    ["runtime/l2-rpc.ts", /explorer: "https:\/\/([^"]+)"/],
+  ] as const;
+  for (const [file, pattern] of sources) {
+    const matches = readFileSync("../game/src/" + file, "utf8").match(pattern);
+    assert.ok(matches, file);
+    assert.equal(navigation("https://" + matches[1], APP_ADDRESS), "browser", file);
+  }
 });
