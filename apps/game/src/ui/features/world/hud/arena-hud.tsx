@@ -13,10 +13,9 @@ export const ArenaHud = () => {
   useDocumentClass("classic-hud");
   const lane = useCompactLane();
   return (
-    <>
+    <MatchSheetSlot>
       <TopHeader />
-      <MatchSheetSlot />
       {lane ? <CompactHud lane={lane} /> : <DesktopHud />}
-    </>
+    </MatchSheetSlot>
   );
 };

@@ -1,3 +1,4 @@
+import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode, useState } from "react";
@@ -111,18 +112,21 @@ const otherRealms = (facts: NativeFactStore) => {
 };
 
 const Match = ({ docked }: { docked: boolean }) => {
+  useKeyboardInset();
   const [open, setOpen] = useState(false);
-  return (
+  const chat = <MatchChat open={open} onOpenChange={setOpen} />;
+  return docked ? (
     <>
-      {docked && <ChatCorner open={open} />}
-      <MatchChat open={open} onOpenChange={setOpen} />
-      {!docked && <MatchSheetSlot />}
-      {!docked && (
-        <button type="button" onClick={() => setOpen(true)}>
-          tab
-        </button>
-      )}
+      <ChatCorner open={open} />
+      {chat}
     </>
+  ) : (
+    <MatchSheetSlot>
+      {chat}
+      <button type="button" onClick={() => setOpen(true)}>
+        tab
+      </button>
+    </MatchSheetSlot>
   );
 };
 
@@ -170,6 +174,7 @@ afterEach(async () => {
   server.close();
   await act(async () => useUIStore.getState().selectOnMap(null));
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const page = () => document.body;
@@ -371,13 +376,27 @@ it("asks a signed-out player to sign in from the strip, and opens no chat", asyn
 });
 
 it("opens as a window on a phone, with no strip, and leaves the keyboard down until the field is touched", async () => {
+  const visual = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+  vi.stubGlobal("visualViewport", visual);
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(844);
   await enterMatch(390);
   expect(strip()).toBeNull();
   await press(page(), "tab");
   expect(chat.lineIds()).toEqual(["m1"]);
   expect(document.activeElement).not.toBe(field());
+  const tab = buttonSaying(page(), "tab")!;
+  expect(tab.closest("[hidden]")).not.toBeNull();
+  const height = () => parseFloat(pane()!.style.height);
+  const atRest = height();
+  await act(async () => {
+    field().focus();
+    visual.height -= 336;
+    visual.dispatchEvent(new Event("resize"));
+  });
+  expect(height()).toBe(atRest - 336);
   await press(page(), words.close);
   expect(pane()).toBeNull();
+  expect(tab.closest("[hidden]")).toBeNull();
 });
 
 describe("places and players of the game", () => {

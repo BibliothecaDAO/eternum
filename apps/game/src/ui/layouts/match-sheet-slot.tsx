@@ -1,6 +1,7 @@
-import { useLayoutEffect, useReducer } from "react";
+import { type ReactNode, useLayoutEffect, useReducer } from "react";
 
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { useGameView } from "@/hooks/use-game-view";
 import { DESKTOP_RAIL, framePlaces, matchWindow } from "@/three/game-ui/frame-places";
 import { stack } from "@/three/ui/ui-node";
@@ -17,10 +18,15 @@ export const useSheetSlot = () => {
   return () => framePlaces.partIn("sheet");
 };
 
-export const MatchSheetSlot = () => {
+export const MatchSheetSlot = ({ children }: { children?: ReactNode }) => {
+  const keyboard = useKeyboardHeight();
   const sheet = useSheetSlot();
   useGameView("frame", useGameModeConfig().id, (look, page) => {
-    const { width, height, page: over } = matchWindow(page, look.phone);
+    const {
+      width,
+      height,
+      page: over,
+    } = matchWindow({ ...page, footInset: Math.max(page.footInset, keyboard) }, look.phone);
     const { edge } = DESKTOP_RAIL;
     return stack([sheet()?.build({ width, height, look })], {
       ...page,
@@ -29,5 +35,5 @@ export const MatchSheetSlot = () => {
       justify: "end",
     });
   });
-  return null;
+  return children ? <div hidden={!!sheet()}>{children}</div> : null;
 };
