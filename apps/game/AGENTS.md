@@ -487,7 +487,8 @@ the browser's own Back onto the map in the same page, and in the lab, whose game
 `--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, Enter
 the Veil pressed beside the army on the map; `--steps lab-actions-fight`, the camp beside the army attacked from its
 card; `--steps lab-actions-fight-lost`, the same attack costing the army its life (`scenario=fight-lost`): nothing may
-open, and no army may stay selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy);
+open, and no army may stay selected; `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy),
+then Research, locked Conscription and Upgrade the Castle to open the castle card on the realm board;
 `--steps lab-actions-research`, Well lore researched from Research (`scenario=research`); on `scenario=upkeep` (LORDS
 held, the army short of stamina), `--steps lab-actions-demolish`, a first-ring building's Delete then Confirm delete,
 `--steps lab-stores` (`scenario=stores`), a City's three troop kinds filling one store, the Kingdom refused, a Donkey

@@ -283,6 +283,23 @@ export const DEPLOY_ACTION_STEPS = [
         ? completed(played)
         : failed("Conscription must be locked at a Settlement and name the City", played),
   },
+  {
+    name: "open-castle-from-conscription",
+    play: async ({ browser }) => {
+      browser.click(wordAt("researchTree.levelUpCastle"));
+      return readUntil(
+        () =>
+          browser.read(
+            `Boolean(document.querySelector("[data-castle-card]") && !document.querySelector("[data-research-tree]"))`,
+          ),
+        Boolean,
+        SHEET_WAIT_MS,
+      );
+    },
+    watchMs: 3000,
+    verify: (context) =>
+      context.played === true ? inScene("hex")(context) : failed("Castle card did not replace Research"),
+  },
 ];
 
 const researchNode = (row) => `[data-node="row-${row}"]`;
