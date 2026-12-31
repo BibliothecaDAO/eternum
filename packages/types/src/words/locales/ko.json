@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "첨탑 해금을 연구해 장막, 공동, 심연으로 진입하세요.",
   "kit.troopStorageAdds": "병력 저장 한도 {amount}",
   "kit.places.housed": "배치된 펫당 모든 생산 건물 {gain} · 펫 수용량 {rooms}",
-  "construction.pasture_limit": "영지당 목장 최대 {count}",
+  "construction.pasture_limit": "현재 등급에서 목장 최대 {count}개",
   "table.REVERT.pastureLimit": "다른 목장을 짓기 전에 기존 목장을 먼저 삭제하세요.",
   "kit.RESEARCH_TREE.names.packLoad": "적재량",
   "kit.RESEARCH_TREE.lines.packLoad": "당나귀 마구간당 밀·노동력 저장 한도 증가",

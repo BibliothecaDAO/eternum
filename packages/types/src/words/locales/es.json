@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Investiga Desbloquear Agujas para entrar en el Velo, la Hondonada y el Abismo.",
   "kit.troopStorageAdds": "{amount} de almacenamiento de tropas",
   "kit.places.housed": "{gain} a todos los productores por mascota alojada · {rooms} mascotas",
-  "construction.pasture_limit": "Hasta {count} Pastizales por Reino",
+  "construction.pasture_limit": "Límite de Pastizales en este rango · {count}",
   "table.REVERT.pastureLimit": "Quita un Pastizal antes de construir otro.",
   "kit.RESEARCH_TREE.names.packLoad": "Carga de burros",
   "kit.RESEARCH_TREE.lines.packLoad": "Aumenta el almacenamiento de Trigo y Trabajo por cada Establo de burros",

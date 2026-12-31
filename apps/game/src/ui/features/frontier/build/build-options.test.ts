@@ -1,7 +1,7 @@
 import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
 import { storeHolds, setBuildingCount, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, message, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
@@ -139,9 +139,16 @@ it.each([1, 2, 3, 4])("refuses Pastures at and above the rank limit of %i", (cap
       entityId: 7,
       buildingType,
       hasAvailableBuildingTile: false,
-    }).code;
+    });
   };
-  expect([cap - 1, cap, cap + 1].map(verdict)).toEqual(["realm_full", "pasture_limit", "pasture_limit"]);
+  expect(verdict(cap - 1).code).toBe("realm_full");
+  const limit = {
+    canSubmit: false,
+    code: "pasture_limit",
+    reason: message("construction.pasture_limit", { count: cap }),
+  };
+  expect(verdict(cap)).toEqual(limit);
+  expect(verdict(cap + 1)).toEqual(limit);
 });
 
 it("shows the gains from each new research in Build", () => {

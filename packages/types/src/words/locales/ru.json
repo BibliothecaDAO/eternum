@@ -3162,7 +3162,7 @@
   "kit.OPENING.path.lore.line": "Исследуйте «Открыть шпили», чтобы войти в Завесу, Пустоту и Глубину.",
   "kit.troopStorageAdds": "{amount} к складу войск",
   "kit.places.housed": "{gain} ко всем производителям за размещённого питомца · питомцев: {rooms}",
-  "construction.pasture_limit": "Пастбищ на Царство: до {count}",
+  "construction.pasture_limit": "Лимит пастбищ на этом ранге · {count}",
   "table.REVERT.pastureLimit": "Сначала удалите Пастбище, чтобы построить новое.",
   "kit.RESEARCH_TREE.names.packLoad": "Поклажа",
   "kit.RESEARCH_TREE.lines.packLoad": "Повышает вместимость пшеницы и труда за каждую Ослиную конюшню",

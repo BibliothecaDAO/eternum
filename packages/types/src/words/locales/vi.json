@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Nghiên cứu Mở khóa Tháp nhọn để vào Bức màn, Lòng rỗng và Vực sâu.",
   "kit.troopStorageAdds": "{amount} sức chứa quân",
   "kit.places.housed": "{gain} cho mọi công trình sản xuất mỗi thú cưng đang nuôi · {rooms} thú cưng",
-  "construction.pasture_limit": "Tối đa {count} Bãi chăn thả mỗi Lãnh địa",
+  "construction.pasture_limit": "Giới hạn Bãi chăn thả ở cấp này · {count}",
   "table.REVERT.pastureLimit": "Xóa một Bãi chăn thả trước khi xây thêm.",
   "kit.RESEARCH_TREE.names.packLoad": "Sức thồ",
   "kit.RESEARCH_TREE.lines.packLoad": "Tăng sức chứa Lúa mì và Nhân công cho mỗi Chuồng lừa",

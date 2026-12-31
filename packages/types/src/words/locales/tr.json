@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Perde, Oyuk ve Derinlik katmanlarına girmek için Burçları Aç araştırmasını yap.",
   "kit.troopStorageAdds": "{amount} birlik depolaması",
   "kit.places.housed": "Barındırılan her evcil için tüm üretim binalarına {gain} · {rooms} evcil",
-  "construction.pasture_limit": "Diyar başına en fazla {count} Mera",
+  "construction.pasture_limit": "Bu rütbedeki Mera sınırı · {count}",
   "table.REVERT.pastureLimit": "Başka bir Mera inşa etmeden önce birini kaldır.",
   "kit.RESEARCH_TREE.names.packLoad": "Kervan yükü",
   "kit.RESEARCH_TREE.lines.packLoad": "Eşek Ahırı başına Buğday ve İşgücü depolamasını artırır",

@@ -2997,7 +2997,7 @@
   "table.REVERT.pastureLimit": "Remove a Pasture before building another.",
   "kit.troopStorageAdds": "{amount} troop storage",
   "kit.places.housed": "{gain} to all producers per housed pet · {rooms} pets",
-  "construction.pasture_limit": "Up to {count} Pastures per Realm",
+  "construction.pasture_limit": "Pasture limit at this rank · {count}",
   "kit.RESEARCH_TREE.names.packLoad": "Pack Load",
   "kit.RESEARCH_TREE.names.architecture": "Architecture",
   "kit.RESEARCH_TREE.names.troopCapacity": "Troop Capacity",

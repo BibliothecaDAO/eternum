@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Riset Buka Tugu untuk memasuki Selubung, Rongga, dan Jurang.",
   "kit.troopStorageAdds": "{amount} penyimpanan pasukan",
   "kit.places.housed": "{gain} ke semua bangunan penghasil per pet yang ditampung · {rooms} pet",
-  "construction.pasture_limit": "Maksimal {count} Padang rumput per Negeri",
+  "construction.pasture_limit": "Batas Padang rumput di peringkat ini · {count}",
   "table.REVERT.pastureLimit": "Hapus satu Padang rumput sebelum membangun yang lain.",
   "kit.RESEARCH_TREE.names.packLoad": "Daya Angkut",
   "kit.RESEARCH_TREE.lines.packLoad": "Meningkatkan penyimpanan Gandum dan Tenaga tiap Kandang keledai",

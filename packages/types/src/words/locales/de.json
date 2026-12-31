@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Erforsche „Türme freischalten“, um Schleier, Hohlwelt und Tiefe zu betreten.",
   "kit.troopStorageAdds": "{amount} Truppenlager",
   "kit.places.housed": "{gain} für alle Produktionsgebäude pro untergebrachtem Begleiter · {rooms} Begleiter",
-  "construction.pasture_limit": "Bis zu {count} Weiden pro Reich",
+  "construction.pasture_limit": "Weidelimit auf diesem Rang · {count}",
   "table.REVERT.pastureLimit": "Entferne eine Weide, bevor du eine weitere baust.",
   "kit.RESEARCH_TREE.names.packLoad": "Traglast",
   "kit.RESEARCH_TREE.lines.packLoad": "Erhöht das Weizen- und Arbeitslager pro Eselstall",

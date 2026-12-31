@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Recherchez Débloquer les Flèches pour entrer dans le Voile, le Creux et les Profondeurs.",
   "kit.troopStorageAdds": "{amount} de stockage de troupes",
   "kit.places.housed": "{gain} sur tous les producteurs par compagnon hébergé · {rooms} compagnons",
-  "construction.pasture_limit": "Jusqu'à {count} Pâturages par Royaume",
+  "construction.pasture_limit": "Limite de Pâturages à ce rang · {count}",
   "table.REVERT.pastureLimit": "Retirez un Pâturage avant d'en construire un autre.",
   "kit.RESEARCH_TREE.names.packLoad": "Charge des ânes",
   "kit.RESEARCH_TREE.lines.packLoad": "Augmente le stockage de Blé et de Main-d'œuvre par Écurie d'ânes",

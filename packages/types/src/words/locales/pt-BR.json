@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "Pesquise Desbloquear Pináculos para entrar no Véu, no Vazio e nas Profundezas.",
   "kit.troopStorageAdds": "{amount} de armazenamento de tropas",
   "kit.places.housed": "{gain} em todos os produtores por pet alojado · {rooms} pets",
-  "construction.pasture_limit": "Até {count} Pastos por Reino",
+  "construction.pasture_limit": "Limite de Pastos neste nível · {count}",
   "table.REVERT.pastureLimit": "Remova um Pasto antes de construir outro.",
   "kit.RESEARCH_TREE.names.packLoad": "Capacidade de carga",
   "kit.RESEARCH_TREE.lines.packLoad": "Aumenta o armazenamento de Trigo e Trabalho por Estábulo de burros",

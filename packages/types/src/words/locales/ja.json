@@ -2992,7 +2992,7 @@
   "kit.OPENING.path.lore.line": "「尖塔を解放」を研究すると、ヴェイル・ホロウ・深淵へ進入できます。",
   "kit.troopStorageAdds": "兵士容量 {amount}",
   "kit.places.housed": "収容ペット1匹ごとに全生産建物に{gain} · ペット{rooms}匹",
-  "construction.pasture_limit": "1レルムあたり牧場は最大{count}棟",
+  "construction.pasture_limit": "このランクの牧場は最大{count}棟",
   "table.REVERT.pastureLimit": "新しく建設する前に、既存の牧場を削除してください。",
   "kit.RESEARCH_TREE.names.packLoad": "積載量",
   "kit.RESEARCH_TREE.lines.packLoad": "ロバ小屋1棟ごとの小麦・労働力の容量が上昇",
