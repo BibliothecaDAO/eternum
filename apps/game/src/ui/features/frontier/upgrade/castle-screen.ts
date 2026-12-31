@@ -147,29 +147,25 @@ const castleRows = (now: CastleSide, next: CastleSide | undefined) => {
 
 const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): UiBox => {
   const mark = LORE_MARKS[node.state];
-  return column(
-    [
+  return kitOf(look).panel({
+    face: "bare",
+    body: [
       row([image(compactMarkUrl(node.icon), LORE_ART), mark && image(compactMarkUrl(mark), LORE_MARK)], {
         align: "center",
         gap: 4,
       }),
       text(node.name, look.type.labelStrong, look.tone.ink, { align: "center" }),
     ],
-    {
-      key: node.key,
-      align: "center",
-      gap: 4,
-      grow: 1,
-      hover: { fill: look.tone.divider },
-      element: {
-        tag: "button",
-        label: node.name,
-        tip: loreTip(node),
-        press: () => open(node.key),
-        attributes: { "data-node": node.key, "data-state": node.state },
-      },
-    },
-  );
+
+    key: node.key,
+    align: "center",
+    gap: 4,
+    grow: 1,
+    label: node.name,
+    tip: loreTip(node),
+    press: () => open(node.key),
+    attributes: { "data-node": node.key, "data-state": node.state },
+  });
 };
 
 const loreTip = ({ name, state, essence }: TreeNode): string =>

@@ -164,8 +164,7 @@ describe("Today", () => {
     expect(sheet.querySelector("[data-daily-quest-chip]")).toBeNull();
     const card = sheet.querySelector<HTMLElement>("[data-daily-quest]")!;
     const expected = QUEST_DOCK_CASES["Quest done, Claim waits"];
-    expect(card.textContent).toContain(expected.quest.name);
-    expect(card.querySelector(`[aria-label="${words.dayBanner.questFrom(expected.speaker)}"]`)).not.toBeNull();
+    expect(card.getAttribute("aria-label")).toBe(`${words.dayBanner.quest}: ${expected.quest.name}`);
     expect(card.querySelectorAll("button")).toHaveLength(1);
     const claim = card.querySelector<HTMLButtonElement>("button")!;
     expect(claim.textContent).toBe(words.dayBanner.claim);

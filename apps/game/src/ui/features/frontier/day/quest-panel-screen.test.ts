@@ -11,9 +11,7 @@ it.each([true, false])("stands on a plate of its own over the map, on a phone (%
   const look = hudLook("frontier", phone);
   const drawn = questPanel(
     {
-      title: "Map",
       label: "Quest: Map",
-      controls: [],
       attributes: {},
       body: [],
     },

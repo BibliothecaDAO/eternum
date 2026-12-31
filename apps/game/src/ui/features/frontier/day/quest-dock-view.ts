@@ -5,7 +5,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import type { QuestBonusSource } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, formatFullAmount, formatShort, type QuestLine, ResourcesIds } from "@bibliothecadao/types";
+import { formatFullAmount, formatShort, type QuestLine, ResourcesIds } from "@bibliothecadao/types";
 
 import { type QuestCard, type QuestReward, questDockScreen } from "./quest-dock-screen";
 import type { QuestStanding } from "./quest-standing";
@@ -36,7 +36,6 @@ const QUEST_BOOST_ICON = {
 } as const satisfies Record<QuestBoost["source"], IconMeaning>;
 
 export interface QuestDockProps {
-  speaker: AspectId;
   quest: DayQuestFace | null;
   reading: DayQuestReading | null;
   standing: QuestStanding;
@@ -59,13 +58,12 @@ export function useQuestCard(props: QuestDockProps | null): QuestCard | null {
     if (askedOver !== null) setAskedOver(null);
     return null;
   }
-  const { speaker, quest, reading, standing, collecting, onCollect, onClose } = props;
+  const { quest, reading, standing, collecting, onCollect, onClose } = props;
   const collectable = reading?.state === "done";
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
   const overflowLine = overflow && lossLine(overflow, reading?.upgradeFirst);
   if (askedOver !== null && (askedOver !== overflowLine || collecting)) setAskedOver(null);
   return {
-    speaker,
     quest,
     reading,
     rewards: reading ? questRewards(reading) : [],

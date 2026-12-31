@@ -7,14 +7,7 @@ import { onGameSecond } from "@/testing/chain-clock";
 import { chainOf } from "@/testing/frontier/facts";
 import { questScenario } from "@/lab/game/quest-scenario";
 import { configManager, questRewardOverflow, readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
-import {
-  type AspectId,
-  orderAspect,
-  rankName,
-  RealmLevels,
-  RESOURCE_PRECISION_BIGINT,
-  ResourcesIds,
-} from "@bibliothecadao/types";
+import { type AspectId, rankName, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { QuestDock } from "./quest-dock";
@@ -193,7 +186,7 @@ describe("the quest's reward and orb", () => {
     expect(orb).toMatchObject({ standing: "collected", waits: false, badge: { icon: "check" } });
   });
 
-  it.each([2, 3] as const)("puts the player's own Aspect (%i) on the daily quest", (aspect) => {
+  it.each([2, 3] as const)("keeps the objective independent of the player's Aspect (%i)", (aspect) => {
     const game = fixture();
     const key = [...game.store.entries("HomeAspect")].find(([, row]) => row.home === 7n)?.[0] ?? "0xd010";
     game.store.applyFacts([{ model: "HomeAspect", key, value: { game_id: 1, home: 7, aspect } }]);
@@ -202,26 +195,7 @@ describe("the quest's reward and orb", () => {
     expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
       `${words.dayBanner.quest}: ${reading.quest.name}`,
     );
-    expect(drawsAspect(aspect)).toBe(true);
-    expect(frame!.surface.querySelector(`[aria-label="${words.dayBanner.questFrom(aspect)}"]`)).not.toBeNull();
-  });
-
-  it("falls back to orderAspect when HomeAspect is absent", () => {
-    const game = fixture();
-    for (const [key, row] of [...game.store.entries("HomeAspect")]) {
-      if (row.home === 7n) game.store.applyFacts([{ model: "HomeAspect", key, value: null }] as never);
-    }
-    const expectedOrderAspect = orderAspect(2)!;
-    const realmWithOrder = {
-      ...game.realm(),
-      metadata: { ...game.realm().metadata, order: 2 },
-    };
-    const reading = readDailyQuest(game.store, 1, 7, NOW)!.reading.known!;
-    game.drawWith(<QuestDock realm={realmWithOrder} />);
-    expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
-      `${words.dayBanner.quest}: ${reading.quest.name}`,
-    );
-    expect(drawsAspect(expectedOrderAspect)).toBe(true);
+    expect(drawsAspect(aspect)).toBe(false);
   });
 
   it("displays Seal + Welcome Pack Fragments and requires two-tap confirmation when Labor is at storage cap", async () => {

@@ -91,6 +91,7 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
   return eventStage(
     page,
     look,
+    kitOf(look),
     {
       title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
       closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,

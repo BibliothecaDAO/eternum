@@ -59,6 +59,7 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
   return eventStage(
     page,
     look,
+    kitOf(look),
     {
       title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
       closing: { label: words.close, close: view.close },
@@ -273,7 +274,7 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
   const content = (narrow ? row : column)([pressable, bar], {
     width,
     height,
-    pad: narrow ? [0, 18, 0, 6] : [8, 6, 26, 6],
+    pad: narrow ? [0, 20, 0, 6] : [8, 6, 24, 6],
     align: narrow ? "center" : "stretch",
   });
   const { roll, pick } = view;
@@ -398,13 +399,12 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
             String(chosen),
             button(words.oathPick.swear, swear, {
               kind: "primary",
-              iconUrl: iconUrl(orderMeaning(chosen)),
               busy: pick.tactic === "choose" ? words.sending : undefined,
               disabled: busy,
             }),
           ),
       ],
-      { justify: "between", gap: 12, align: "center", wrap: true },
+      { justify: "between", gap: 12, align: "center" },
     ),
   ];
 };

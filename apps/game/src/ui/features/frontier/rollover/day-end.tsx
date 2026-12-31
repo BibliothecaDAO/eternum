@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { DAY_END_TIMING, type DayEndPhase, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { useGameView } from "@/hooks/use-game-view";
-import { useEventReveal } from "@/three/ui/parts/event-stage";
+import { useEventReveal } from "./use-event-reveal";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";

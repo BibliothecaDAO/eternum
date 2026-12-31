@@ -7,7 +7,6 @@ import type { QuestDockProps } from "./quest-dock-view";
 
 const noop = () => {};
 const base = {
-  speaker: 1,
   collecting: false,
   onCollect: noop,
   onClose: noop,

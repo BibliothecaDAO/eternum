@@ -7,7 +7,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { useEffect, useRef } from "react";
 import { useGameView } from "@/hooks/use-game-view";
-import { useEventReveal } from "@/three/ui/parts/event-stage";
+import { useEventReveal } from "../rollover/use-event-reveal";
 import { useFragmentCommandEnabled, useFragmentsHeld } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { usePickEffectBase } from "../pick-effect-text";

@@ -4,20 +4,13 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
-import {
-  QUEST_DOCK_MODELS,
-  questFitsAfterUpgrade,
-  questRewardOverflow,
-  readDailyQuest,
-  realmAspect,
-} from "@bibliothecadao/eternum";
+import { QUEST_DOCK_MODELS, questFitsAfterUpgrade, questRewardOverflow, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { message, type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { message, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 import { useEffect } from "react";
 
-import { teacherAspectOf } from "../opening/opening";
 import { dayQuestFace } from "./day-quest-face";
 import { type QuestDockProps, QuestDockView } from "./quest-dock-view";
 import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
@@ -31,12 +24,6 @@ export const toggleQuestDock = () => useQuestDockState.setState((state) => ({ op
 export const closeQuestDock = () => useQuestDockState.setState({ open: false });
 
 type QuestReading = NonNullable<NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"]>;
-
-const questSpeaker = (ownAspect?: AspectId | null): AspectId => {
-  const speaker = ownAspect ?? teacherAspectOf("quest", undefined);
-  if (speaker === null) throw new Error("The quest lesson names no Aspect of its own");
-  return speaker;
-};
 
 export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const props = useDailyQuest(realm, closeQuestDock);
@@ -58,7 +45,6 @@ export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => vo
   const collecting = useInFlight("quest", key) !== undefined;
   if (!today) return null;
   const reading = today.reading.known;
-  const ownAspect = realmAspect(setup.store, realm);
   const overflow =
     reading?.state === "done" ? questRewardOverflow(setup.store, realm.game_id, home, reading.reward, now) : undefined;
   const upgradeSavesReward =
@@ -77,7 +63,6 @@ export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => vo
       .catch((error: unknown) => toast.failed(error, message("notice.claimFailed")));
   };
   return {
-    speaker: questSpeaker(ownAspect),
     quest: reading ? dayQuestFace(reading.quest.id) : null,
     reading: reading ? { ...questReading(reading, overflow), upgradeFirst } : null,
     standing: reading ? questStanding(reading) : "running",

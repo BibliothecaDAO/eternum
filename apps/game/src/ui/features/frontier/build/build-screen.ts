@@ -133,7 +133,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
       : typeof wait === "number"
         ? waitFor(wait, look)
         : undefined;
-  return row(
+  const line = row(
     [
       image(tile.pictureUrl ?? iconUrl(icon, 64), 42),
       column(
@@ -144,30 +144,26 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
         ],
         { gap: 2, grow: 1, align: "start" },
       ),
-      column([limit, cardPrice(standing, look)], { align: "end", gap: 3, shrink: true }),
+      column([limit, cardPrice(standing, look)], { align: "end", gap: 4, shrink: true }),
     ],
-    {
-      key,
-      align: "center",
-      gap: 8,
-      pad: [6, 6, 6, 6],
-      paint: chosen ? { fill: tone.divider } : undefined,
-      hover: { fill: tone.divider },
-      element: {
-        tag: "button",
-        label: name,
-        press: () => view.onChoose(key),
-        tip: `${name}: ${rankedText(does)}`,
-        showWhen: chosen ? key : undefined,
-        attributes: {
-          "aria-pressed": String(chosen),
-          "data-build-card": name,
-          "data-build-group": tile.group,
-          ...(isOutOfReach(tile) && { "data-locked": "" }),
-        },
-      },
-    },
+    { align: "center", gap: 8, pad: [6, 6, 6, 6] },
   );
+  const panel = kitOf(look).panel({
+    face: "bare",
+    key,
+    chosen,
+    body: [line],
+    label: name,
+    press: () => view.onChoose(key),
+    tip: `${name}: ${rankedText(does)}`,
+    attributes: {
+      "aria-pressed": String(chosen),
+      "data-build-card": name,
+      "data-build-group": tile.group,
+      ...(isOutOfReach(tile) && { "data-locked": "" }),
+    },
+  });
+  return chosen ? { ...panel, element: { ...panel.element!, showWhen: key } } : panel;
 };
 
 const isOutOfReach = ({ standing, count }: BuildTile): boolean =>

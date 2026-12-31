@@ -1,12 +1,17 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { FigureRoll } from "../figure-roll";
 import { revealAt } from "./event-stage";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 it("reveals pennants in order and seats them immediately with reduced motion", () => {
   let still = false;
   const roll = new FigureRoll(() => still);
-  const start = performance.now();
-  roll.play("opening", start - 150, 1000);
+  vi.spyOn(performance, "now").mockReturnValue(150);
+  roll.play("opening-0", 0, 580);
+  roll.play("opening-2", 260, 580);
   expect(revealAt(roll, 0, 200, 300).strength).toBeGreaterThan(0);
   expect(revealAt(roll, 2, 200, 300).strength).toBe(0);
   still = true;

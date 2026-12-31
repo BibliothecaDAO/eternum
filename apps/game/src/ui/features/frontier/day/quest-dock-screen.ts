@@ -1,11 +1,11 @@
 import { compactMarkUrl } from "../frame/silhouettes";
-import { type AspectId, questLine as questWordsOf } from "@bibliothecadao/types";
+import { questLine as questWordsOf } from "@bibliothecadao/types";
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DayQuestFace, DayQuestReading } from "./quest-dock-view";
@@ -23,7 +23,6 @@ export interface QuestReward {
 }
 
 export interface QuestCard {
-  speaker: AspectId;
   quest: DayQuestFace | null;
   reading: DayQuestReading | null;
   rewards: readonly QuestReward[];
@@ -42,16 +41,13 @@ const REWARD_GAP = 8;
 const END_WIDTH = 150;
 
 export const questDockScreen = (card: QuestCard, look: HudLook, width: number): UiBox => {
-  const { quest, speaker } = card;
+  const { quest } = card;
   const tone = standingColor(look, card.standing);
   const kicker = words.dayBanner.quest;
   const name = quest?.name ?? kicker;
   return questPanel(
     {
-      mark: { url: iconUrl(aspectMeaning(speaker)), label: words.dayBanner.questFrom(speaker) },
-      title: name,
-      label: `${kicker}: ${name}`,
-      controls: [],
+      label: quest ? `${kicker}: ${name}` : kicker,
       close: card.close,
       attributes: {
         "data-daily-quest": "",
@@ -67,7 +63,7 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
 
 const questBody = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiNode[] => {
   const { quest, reading } = card;
-  const said = (line: string) => text(line, look.type.body, look.tone.ink, { shrink: true });
+  const said = (line: string) => text(line, look.type.strong, look.tone.gold, { shrink: true });
   if (!quest || !reading) return [questLine([said(words.dayBanner.reading)])];
   const { type, tone: colours } = look;
   return [

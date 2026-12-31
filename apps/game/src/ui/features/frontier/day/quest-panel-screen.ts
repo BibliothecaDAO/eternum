@@ -2,7 +2,7 @@ import { compactMarkUrl } from "../frame/silhouettes";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiTint } from "@/three/ui/ui-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, text, column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 
 import { HUD_PART } from "../frame/frame-marks";
 
@@ -10,50 +10,26 @@ const ROOM = 10;
 
 interface QuestPanel {
   close?: () => void;
-  mark?: { url: string; label: string };
-  title: string;
   label: string;
-  controls: UiChildren;
   attributes: Readonly<Record<string, string>>;
   body: UiChildren;
 }
 
-export const questBodyWidth = (look: HudLook, width: number): number => width - (look.frame.sheet + ROOM) * 2 - 30;
+export const questBodyWidth = (look: HudLook, width: number): number => width - (look.frame.sheet + ROOM) * 2;
 
 export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiBox => {
-  const { mark, title, label, close, controls, attributes, body } = panel;
+  const { label, close, attributes, body } = panel;
   const kit = kitOf(look);
   return kit.panel({
     face: "bare",
-    width: width,
+    width,
     section: true,
+    gap: 6,
+    pad: [ROOM, ROOM, ROOM, ROOM],
     label,
     layer: close && { modal: false, close, closesOutside: !look.phone },
     attributes: { ...HUD_PART, ...attributes },
-    body: [
-      row(
-        [
-          mark &&
-            image(mark.url, 24, {
-              bright: 2,
-              element: { tag: "span", label: mark.label, tip: mark.label, attributes: { role: "img" } },
-            }),
-          column(
-            [
-              row([column([text(title, look.type.strong, look.tone.gold)], { grow: 1 })], {
-                gap: 4,
-                align: "center",
-                element: { tag: "div", dragDown: close },
-              }),
-              ...body,
-            ],
-            { gap: look.phone ? 4 : 2, grow: 1 },
-          ),
-          ...controls,
-        ],
-        { pad: [ROOM, ROOM, ROOM, ROOM], gap: 6, align: "center" },
-      ),
-    ],
+    body,
   });
 };
 
