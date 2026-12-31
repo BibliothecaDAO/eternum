@@ -231,9 +231,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
                 image(placeMarks[key], 27),
                 text(
                   label,
-                  side < TOOL_WIDTH
-                    ? { ...look.type.tile, weight: look.type.pennant.weight, spacing: -1 }
-                    : look.type.pennant,
+                  side < TOOL_WIDTH ? look.type.compactPennant : look.type.pennant,
                   current ? look.tone.gold : look.tone.ink,
                   {
                     lines: 1,

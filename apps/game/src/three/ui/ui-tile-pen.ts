@@ -357,6 +357,18 @@ function drawCourt(pen: Pen, size: Size, tile: UiTile) {
   rim.addColorStop(1, metal.end);
   tilePath(pen, size, focus ? 1.5 : 0.5, tile);
   pen.closePath();
+  if (tile.face === "metal") {
+    const { glass } = design.court;
+    const alpha = (amount: number) =>
+      Math.round(amount * 255)
+        .toString(16)
+        .padStart(2, "0");
+    const tint = pen.createLinearGradient(0, 0, 0, height);
+    tint.addColorStop(0, glass.top + alpha(glass.topAlpha));
+    tint.addColorStop(1, glass.foot + alpha(glass.footAlpha));
+    pen.fillStyle = tint;
+    pen.fill();
+  }
   if (tile.face === "silk") {
     const cloth = pen.createRadialGradient(width / 2, 0, 0, width / 2, 0, width * 0.6);
     cloth.addColorStop(0, silk.top);

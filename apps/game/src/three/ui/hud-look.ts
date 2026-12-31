@@ -49,6 +49,7 @@ const typeOf = (phone: boolean, leastLetter: number) => {
     ),
     body: style("body"),
     strong: style("strong"),
+    compactPennant: { ...style("strong"), size: 12, spacing: -1 },
     pennant: { ...style("strong"), spacing: -0.5 },
     control: { ...style("title"), weight: HUD_TYPE.strong.weight },
     label: style("label"),

@@ -102,7 +102,6 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
       heading,
       column([body], {
         pad: [0, 1, 1, 1],
-        paint: { fill: look.surface.pane.rest.fill, fillTo: look.surface.pane.rest.fillTo },
       }),
     ],
   });
