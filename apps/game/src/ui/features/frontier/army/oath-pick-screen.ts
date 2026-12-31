@@ -103,7 +103,7 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
       },
     },
   );
-  return kitOf(look).openStage(page, stage, close, opening);
+  return kitOf(look).eventStage(page, { body: stage, opening }, { close });
 };
 
 const pickHeader = (view: OathPickView, look: HudLook, width: number, title: string, opening: () => number) => {
