@@ -34,7 +34,7 @@ function start() {
     ...windowBounds(),
     icon: join(__dirname, "icon.png"),
     webPreferences: {
-      preload: join(__dirname, "preload.js"),
+      preload: require.resolve("./preload.js"),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
