@@ -72,7 +72,7 @@ const draw = (
             ? undefined
             : {
                 sending: false,
-                fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
+                fix: () => ({ icon: "realm", word: words.researchTree.levelUpCastle, onFix }),
                 onResearch,
                 removal: {
                   asking: false,

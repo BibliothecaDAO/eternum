@@ -9,9 +9,10 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import { realmBoard } from "../build/build-fixture";
 import { FrontierResearch } from "./frontier-research";
@@ -134,4 +135,34 @@ it("reads Conscription's troops a minute from the Barracks' own rule in the game
   );
   const conscription = tree!.nodes.find(({ row }) => row === research.CONSCRIPTION_RESEARCH)!;
   expect(conscription.figure.now).toBe("3");
+});
+
+it("takes a locked research row to the castle on the current board", () => {
+  const { store, realm } = realmBoard();
+  store.applyFacts([researchRulesFact()] as never);
+  const previous = window.location.href;
+  const { selectedBuildingHex, setSelectedBuildingHex } = useUIStore.getState();
+  window.history.replaceState({}, "", "/g/0xa1/1/hex");
+  try {
+    act(() =>
+      root.render(
+        <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <DrawnSheet place="page" />
+          <FrontierResearch realm={realm} onClose={() => undefined} />
+        </GameProvider>,
+      ),
+    );
+    const node = host.querySelector<HTMLButtonElement>(`[data-node="row-${research.CONSCRIPTION_RESEARCH}"]`)!;
+    expect(node.dataset.state).toBe("locked");
+    act(() => node.click());
+    act(() => buttonSeen(host, words.researchTree.levelUpCastle)!.click());
+    expect(useUIStore.getState().selectedBuildingHex).toEqual({
+      structureId: Number(realm.entity_id),
+      innerCol: BUILDINGS_CENTER[0],
+      innerRow: BUILDINGS_CENTER[1],
+    });
+  } finally {
+    setSelectedBuildingHex(selectedBuildingHex);
+    window.history.replaceState({}, "", previous);
+  }
 });
