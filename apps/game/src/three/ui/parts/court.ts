@@ -17,7 +17,6 @@ const {
   hangShadow: shadow,
   footGlow,
 } = design.court;
-export const courtMark = (path: string, fill = design.tone.gold) => markUrl(path, fill);
 
 const banner = (top: string, edge: string, rim: number) =>
   drawnUrl(
@@ -126,7 +125,7 @@ export const courtArt = {
   POINTER,
   DEPLOY,
   SHADE,
-  SUN: courtMark(SUN_PATH, design.tone.gold),
+  SUN: markUrl(SUN_PATH, design.tone.gold),
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
   tool: (toolWidth: number, active: boolean) =>

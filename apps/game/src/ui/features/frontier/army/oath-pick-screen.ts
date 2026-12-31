@@ -8,8 +8,7 @@ import { kitOf, type OfferBanner } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
-import { courtIcon } from "../frame/court-icons";
-import { orderMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
@@ -47,7 +46,7 @@ const STACK_BELOW = 580;
 const PHONE_SLIDE = 6;
 const EFFECT_ICON = 16;
 const EFFECT_GAP = 4;
-const REROLL_ICON = courtIcon("refresh");
+const REROLL_ICON = iconUrl("refresh");
 const PRICE_ICON = 16;
 const REROLL_HEIGHT = 44;
 const FADED = 0.45;
@@ -75,7 +74,7 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
       narrow,
       slide: narrow ? PHONE_SLIDE : 0,
       roll,
-      closeButton: kit.iconButton(words.close, courtIcon("close"), close, { kind: "quiet" }),
+      closeButton: kit.iconButton(words.close, iconUrl("close"), close, { kind: "quiet" }),
       context: pickContext(view, look, width),
       offers: cardsOf(view, width, narrow, look),
       footer,
@@ -96,7 +95,7 @@ const pickContext = (view: OathPickView, look: HudLook, width: number) => {
     [
       row(
         [
-          image(courtIcon(view.army.art, 128), 44),
+          image(iconUrl(view.army.art, 128), 44),
           text(slotLine(view), look.type.labelStrong, look.tone.ink, { shrink: true, align: "center" }),
           pick.offersReroll && !replacing && view.rerollsHeld > 0 && rerollsLeft(view.rerollsHeld, look),
         ],
@@ -111,7 +110,7 @@ const pickContext = (view: OathPickView, look: HudLook, width: number) => {
 const incoming = (view: OathPickView, id: number, width: number, look: HudLook) => {
   return row(
     [
-      image(courtIcon(orderMeaning(id), 128), 56),
+      image(iconUrl(orderMeaning(id), 128), 56),
       column(
         [
           text(oathName(id), look.type.heading, look.tone.gold),
@@ -230,7 +229,7 @@ const rerollButton = (
       row(
         [
           image(REROLL_ICON, 22),
-          !byItem && image(courtIcon("fragment"), PRICE_ICON),
+          !byItem && image(iconUrl("fragment"), PRICE_ICON),
           text(price, type.labelStrong, missing ? tone.bad : tone.ink),
         ],
         {
@@ -258,7 +257,7 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
   const banner = kitOf(look).eventStage.offerBanner(width, narrow);
   const { height, crestInset, crestSize } = banner;
   const inside = narrow ? width - (bar ? 180 : 110) : width - 24;
-  const crest = image(courtIcon(orderMeaning(id), 128), crestSize, faded ? { opacity: FADED } : undefined);
+  const crest = image(iconUrl(orderMeaning(id), 128), crestSize, faded ? { opacity: FADED } : undefined);
   const title = oathName(id);
   const details = column(
     [
@@ -370,7 +369,7 @@ const oathEffect = (
     body: [
       row(
         [
-          image(courtIcon(icon), EFFECT_ICON),
+          image(iconUrl(icon), EFFECT_ICON),
           text(figure, fitting(figure, letters, width - EFFECT_ICON - EFFECT_GAP * 3), chosen ? tone.gold : ink, {
             lines: 1,
           }),

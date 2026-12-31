@@ -538,4 +538,4 @@ export const {
 } = APP_KIT;
 
 export { dayMark } from "./parts/day-marks";
-export { type OfferBanner, courtArt, courtMark } from "./parts/court";
+export { type OfferBanner, courtArt } from "./parts/court";

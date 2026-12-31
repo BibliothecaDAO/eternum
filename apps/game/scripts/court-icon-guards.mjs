@@ -66,7 +66,7 @@ const icons = {
 };
 export const courtIconGuard = {
   files: ["apps/game/src/{launcher,three,ui}/**/*.{ts,tsx}"],
-  ignores: ["**/*.test.{ts,tsx}", "**/three/ui/parts/**", "**/ui/design-system/**", "**/army/oath-pick-screen.ts"],
+  ignores: ["**/*.test.{ts,tsx}", "**/three/ui/parts/**", "**/ui/design-system/**"],
   plugins: { court: { rules: { icons } } },
   rules: { [COURT_ICON_RULE]: "error" },
 };

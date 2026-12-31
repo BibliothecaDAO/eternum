@@ -1,10 +1,10 @@
 import design from "../../constants/kit/look.json";
 import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 
-import { courtMark } from "./court";
+import { markUrl } from "@/utils/svg";
 
-const boon = (path: string) => courtMark(path, design.day.boon);
-const bane = (path: string) => courtMark(path, design.day.bane);
+const boon = (path: string) => markUrl(path, design.day.boon);
+const bane = (path: string) => markUrl(path, design.day.bane);
 
 const marks = {
   Traveller: {
