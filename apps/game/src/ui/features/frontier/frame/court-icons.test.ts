@@ -1,28 +1,11 @@
+import { isCourtMark } from "../../../../../scripts/court-icon-guards.mjs";
 import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 import { armyFaceMeaning } from "@/ui/design-system/army-face";
 import { expect, it } from "vitest";
 import { resourceMeaning, iconMeanings, iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtIcon } from "./court-icons";
 
-it.each(
-  iconMeanings.filter((name) =>
-    [
-      "Controls",
-      "Places",
-      "Statuses",
-      "Actions",
-      "Shell",
-      "Resources",
-      "Minimap",
-      "Research",
-      "HUD",
-      "Combat",
-      "Banes",
-      "Quests",
-      "Triumphs",
-    ].includes(iconDefinition(name).family),
-  ),
-)("draws %s as a Court vector", (name) => {
+it.each(iconMeanings.filter(isCourtMark))("draws %s as a Court vector", (name) => {
   const svg = decodeURIComponent(courtIcon(name));
   expect(svg).toMatch(/^data:image\/svg\+xml,.*<path [^>]*d="M[^"]+"/);
 });

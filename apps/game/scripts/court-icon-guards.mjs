@@ -16,6 +16,7 @@ const chrome = new Set([
   "Quests",
   "Triumphs",
 ]);
+export const isCourtMark = (name) => chrome.has(meanings[name]?.family);
 const badge = (name) => meanings[name]?.family === "Troops" && name.endsWith("-t1");
 const icons = {
   create(context) {
@@ -33,7 +34,7 @@ const icons = {
       CallExpression(node) {
         if (!names.has(node.callee.name ?? node.callee.property?.name)) return;
         const name = node.arguments[0];
-        if (name?.type === "Literal" && !chrome.has(meanings[name.value]?.family)) return;
+        if (name?.type === "Literal" && !isCourtMark(name.value)) return;
         context.report({ node, message: "Use courtIcon for match and launcher marks. It preserves painted art." });
       },
     };

@@ -10,7 +10,9 @@ import {
   bundleForFragments,
   StructureType,
   TroopTier,
-  TroopType,
+  type TroopType,
+  TROOP_TYPES,
+  STRAGGLERS,
   type ArmyRelicKind,
   type AspectId,
   type GameModeName,
@@ -222,20 +224,17 @@ export function relicMeaning(kind: RelicKind): IconMeaning {
 export const petPortrait = (model: PetModel) => `/images/pets/${model}.webp`;
 
 export function beastMeaning(species: FrontierSpecies): IconMeaning {
-  return isStraggler(species) ? troopTypeMeaning(STRAGGLER_TROOPS[species]) : `beast-${species}`;
+  return isStraggler(species) ? troopTypeMeaning(STRAGGLERS_BY_MODEL[species]!) : `beast-${species}`;
 }
 
 export function troopTypeMeaning(troop: TroopType): IconMeaning {
   return armyFaceMeaning({ troop, order: null, aspect: null, skin: undefined });
 }
 
-const STRAGGLER_TROOPS = {
-  scout: TroopType.Paladin,
-  knight: TroopType.Knight,
-  archer: TroopType.Archer,
-} as const satisfies Record<StragglerModel, TroopType>;
+const STRAGGLERS_BY_MODEL = Object.fromEntries(TROOP_TYPES.map((troop) => [STRAGGLERS[troop].model, troop]));
 
-const isStraggler = (species: FrontierSpecies): species is StragglerModel => Object.hasOwn(STRAGGLER_TROOPS, species);
+const isStraggler = (species: FrontierSpecies): species is StragglerModel =>
+  Object.hasOwn(STRAGGLERS_BY_MODEL, species);
 
 export function troopMeaning(troops: { category: string; tier: string }): IconMeaning {
   const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
