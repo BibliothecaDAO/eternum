@@ -55,6 +55,10 @@ describe("Frontier's beds, by place", () => {
 });
 
 describe("Frontier's beds, by weather", () => {
+  it.each(["veil", "hollow", "deep"] as const)("keeps forced storms off the %s", (area) => {
+    expect(asObject(frontierBeds(on(area), STORM))).toEqual({ [`ambient.frontier.${area}`]: 1 });
+  });
+
   it("sunny and cloudy add nothing", () => {
     expect([...frontierBeds(on("surface"), SUNNY).keys()]).toEqual(["ambient.frontier.surface"]);
     expect([...frontierBeds(on("surface"), CLOUDY).keys()]).toEqual(["ambient.frontier.surface"]);

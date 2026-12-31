@@ -205,7 +205,8 @@ describe("Frontier's ambience player", () => {
   it("fades every bed out over 3 s after the season's end, and stops them", async () => {
     frontierAmbience.setPlace(on("surface"));
     await play(4, 1, STORM);
-    const fading = await fade(2, 1.5);
+    frontierAmbience.setPhase("seasonOver");
+    const fading = await play(2, 1.5, STORM);
     expect(fading[0].map(({ share }) => share.toFixed(2))).toEqual(["0.50", "0.50", "0.50"]);
     expect(hear.sources()).toEqual([]);
   });

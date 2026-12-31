@@ -189,6 +189,10 @@ export default class HUDScene {
     return this.weatherManager.getState();
   }
 
+  settle(deltaTime: number) {
+    if (getGameModeId() === "frontier") frontierAmbience.update(deltaTime, this.weatherManager.getState());
+  }
+
   update(deltaTime: number, cycleProgress?: number, place?: WeatherPlace, reducedMotion = false) {
     // Update weather system (handles rain, wind, transitions)
     this.weatherManager.update(Date.now() / 1000, place, reducedMotion);

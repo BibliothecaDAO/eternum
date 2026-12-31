@@ -1,6 +1,7 @@
 import { textWidth } from "@/three/ui/ui-type";
 import { withPaneLetters } from "@/three/ui/ui-look";
 import { AudioCategory, useAudio } from "@/audio";
+import { AMBIENT_CATEGORIES } from "@/audio/config/volumes";
 import { setAppMusic, useAppMusic } from "@/shell/app-music";
 import { paneLine, sizeRow, switchNode, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
@@ -11,7 +12,9 @@ import { isCoarsePointer } from "@/utils/pointer";
 const titleLetters = withPaneLetters({ type: TYPE }).title;
 const FIGURE_WIDTH = 28;
 
-const EFFECTS = Object.values(AudioCategory).filter((category) => category !== AudioCategory.MUSIC);
+const EFFECTS = Object.values(AudioCategory).filter(
+  (category) => category !== AudioCategory.MUSIC && !AMBIENT_CATEGORIES.includes(category),
+);
 
 interface Volume {
   label: string;
@@ -44,6 +47,12 @@ export const useSoundLines = (inMatch: boolean): UiChildren => {
       lead: "notifications",
       share: shareOf(AudioCategory.UI),
       change: (share) => EFFECTS.forEach((category) => setCategoryVolume(category, share)),
+    },
+    {
+      label: words.settings.ambient,
+      lead: "sun",
+      share: shareOf(AudioCategory.AMBIENT),
+      change: (share) => AMBIENT_CATEGORIES.forEach((category) => setCategoryVolume(category, share)),
     },
   ];
   const labelWidth = Math.ceil(Math.max(...volumes.map(({ label }) => textWidth(label, titleLetters))));
