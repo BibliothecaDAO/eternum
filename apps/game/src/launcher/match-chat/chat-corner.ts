@@ -23,7 +23,7 @@ export const ChatCorner = ({ open }: { open: boolean }) => {
           height: Math.min(MOST_HEIGHT, height * MOST_SHARE),
           look: matchLook("blitz", false),
         };
-        return stack([framePlaces.partIn("chat")?.build(space)], {
+        return stack([!framePlaces.partIn("sheet") && framePlaces.partIn("chat")?.build(space)], {
           width,
           height,
           pad: [EDGE, EDGE, EDGE, EDGE],

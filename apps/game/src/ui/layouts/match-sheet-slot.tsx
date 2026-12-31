@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useReducer } from "react";
 
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { useGameView } from "@/hooks/use-game-view";
 import { DESKTOP_RAIL, framePlaces, matchWindow } from "@/three/game-ui/frame-places";
@@ -19,6 +20,7 @@ export const useSheetSlot = () => {
 };
 
 export const MatchSheetSlot = ({ children }: { children?: ReactNode }) => {
+  const phone = useHudLayout() === "phone";
   const keyboard = useKeyboardHeight();
   const sheet = useSheetSlot();
   useGameView("frame", useGameModeConfig().id, (look, page) => {
@@ -35,5 +37,11 @@ export const MatchSheetSlot = ({ children }: { children?: ReactNode }) => {
       justify: "end",
     });
   });
-  return children ? <div hidden={!!sheet()}>{children}</div> : null;
+  if (!children) return null;
+  const occupied = !!sheet();
+  return (
+    <div hidden={occupied && phone} className={occupied ? "[&_[data-hud-rail]]:hidden" : undefined}>
+      {children}
+    </div>
+  );
 };
