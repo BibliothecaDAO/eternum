@@ -17,6 +17,10 @@ it("refuses a kit whose launcher exports cannot be read", () => {
 it("counts the screens that reach an element, once each, however they reach it", () => {
   expect(
     usesOf([
+      screen(
+        "launcher/windows/shared.ts",
+        `import { windowKit } from "@/three/game-ui/window-kit"; windowKit().tip();`,
+      ),
       screen("launcher/a.ts", `${ofApp} bar(1); bar(2);`),
       screen("ui/b.ts", `${ofMatch} const kit = kitOf(look); kit.bar(1); kitOf(look).menu([]);`),
       screen("ui/c.ts", `${ofMatch} const { switch: turn } = kitOf(look);`),
@@ -25,7 +29,7 @@ it("counts the screens that reach an element, once each, however they reach it",
     bar: ["apps/game/src/launcher/a.ts", "apps/game/src/ui/b.ts"],
     menu: ["apps/game/src/ui/b.ts"],
     switch: ["apps/game/src/launcher/a.ts", "apps/game/src/ui/c.ts"],
-    tip: [],
+    tip: ["apps/game/src/launcher/windows/shared.ts"],
   });
 });
 

@@ -60,12 +60,13 @@ const kitExportsIn = (kit) => {
 };
 
 const elementsUsedIn = (source, path, kitExports) => {
-  if (!source.includes("ui-kit")) return [];
+  if (!source.includes("ui-kit") && !source.includes("window-kit")) return [];
   const nodes = parsed(source, path);
   const imported = nodes
     .filter((node) => node.type === "ImportDeclaration" && KIT_MODULE.test(node.source.value))
     .flatMap(({ specifiers }) => specifiers.map(({ imported: from }) => kitExports.get(nameOf(from))));
-  const isKitCall = (node) => node?.type === "CallExpression" && node.callee.name === "kitOf";
+  const isKitCall = (node) =>
+    node?.type === "CallExpression" && (node.callee.name === "kitOf" || node.callee.name === "windowKit");
   const held = nodes.filter(({ type, init }) => type === "VariableDeclarator" && isKitCall(init));
   const kits = new Set(held.map(({ id }) => id.name));
   const opened = held.flatMap(({ id }) => (id.type === "ObjectPattern" ? pairsOf(id).map(({ name }) => name) : []));
