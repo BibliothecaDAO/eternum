@@ -36,6 +36,7 @@ const frameDrawing = (drawMap: () => void) => {
       worldmapScene: world,
       hexceptionScene: world,
       hudScene: {
+        settle: () => {},
         getCamera: () => camera,
         getScene: () => new Scene(),
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),

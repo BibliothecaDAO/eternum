@@ -770,6 +770,7 @@
   "kit.SETTINGS.master": "マスター",
   "kit.SETTINGS.music": "BGM",
   "kit.SETTINGS.effects": "効果音",
+  "kit.SETTINGS.ambient": "環境音",
   "kit.SETTINGS.mute": "すべてミュート",
   "kit.SETTINGS.quality": "画質",
   "kit.SETTINGS.qualities.low": "低",

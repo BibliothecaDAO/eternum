@@ -770,6 +770,7 @@
   "kit.SETTINGS.master": "전체",
   "kit.SETTINGS.music": "배경음악",
   "kit.SETTINGS.effects": "효과음",
+  "kit.SETTINGS.ambient": "환경음",
   "kit.SETTINGS.mute": "전체 음소거",
   "kit.SETTINGS.quality": "품질",
   "kit.SETTINGS.qualities.low": "낮음",

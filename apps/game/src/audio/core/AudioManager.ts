@@ -18,7 +18,7 @@ import { AudioPlaybackPolicy, type PlaybackCategory, PlaybackRejectionReason } f
 import { AudioPoolManager } from "./AudioPoolManager";
 import { createOpeningSound } from "./opening-sound";
 import { getAllAssets, type SoundId } from "../config/registry";
-import { DEFAULT_VOLUMES, gainOf, previousVolumes, volumesOfGains } from "../config/volumes";
+import { AMBIENT_CATEGORIES, DEFAULT_VOLUMES, gainOf, previousVolumes, volumesOfGains } from "../config/volumes";
 
 type FrontierId = keyof typeof FRONTIER_SOUNDS;
 type CueSlot = "army" | "boundary";
@@ -134,7 +134,16 @@ export class AudioManager {
   private loadPersistedState(): AudioState {
     try {
       const stored = localStorage.getItem(AudioManager.STORAGE_KEY);
-      if (stored) return { ...this.getDefaultState(), ...JSON.parse(stored) };
+      if (stored) {
+        const { metAmbientSlider, categoryVolumes, ...kept } = JSON.parse(stored);
+        const volumes = { ...DEFAULT_VOLUMES, ...categoryVolumes };
+        const state = { ...this.getDefaultState(), ...kept, categoryVolumes: volumes };
+        if (!metAmbientSlider) {
+          for (const category of AMBIENT_CATEGORIES) volumes[category] = DEFAULT_VOLUMES[category];
+          this.saveState(state);
+        }
+        return state;
+      }
       const previous = localStorage.getItem("REALMS_SOUND");
       if (previous) {
         const { categoryVolumes = {}, ...kept } = JSON.parse(previous);
@@ -151,9 +160,9 @@ export class AudioManager {
     return this.getDefaultState();
   }
 
-  private saveState(): void {
+  private saveState(state: AudioState = this.state): void {
     try {
-      localStorage.setItem(AudioManager.STORAGE_KEY, JSON.stringify(this.state));
+      localStorage.setItem(AudioManager.STORAGE_KEY, JSON.stringify({ ...state, metAmbientSlider: true }));
     } catch (error) {
       console.warn("Failed to save audio settings:", error);
     }
@@ -542,7 +551,7 @@ export class AudioManager {
   }
 
   private routeSource(source: AudioBufferSourceNode, category: PlaybackCategory, onEnded: () => void): GainNode {
-    const categoryGain = this.categoryGainNodes.get(category === "weather" ? AudioCategory.UI : category);
+    const categoryGain = this.categoryGainNodes.get(category === "weather" ? AudioCategory.ENVIRONMENT : category);
     if (!this.audioContext || !categoryGain) {
       throw new Error(`Missing gain node for category ${category}`);
     }

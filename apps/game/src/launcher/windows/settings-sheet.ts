@@ -45,7 +45,7 @@ export type LanguageChoice = { code: Language; status: "loading" | "failed" };
 interface SettingsSheet {
   language: { choice: LanguageChoice | undefined; choose: (code: Language) => void };
   player: SettingsAccount;
-  sound: UiChildren;
+  sound: UiBox | null;
   graphics: (phone: boolean) => UiChildren;
   links: { guide: string; open: (address: string) => void } | null;
   build: (BuildVersion & { open: (address: string) => void }) | null;
@@ -86,7 +86,7 @@ const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
     },
     () => languageChoices(view.language),
   ),
-  paneGroup(words.settings.sound, view.sound),
+  view.sound,
   paneGroup(words.settings.graphics, [
     ...view.graphics(phone),
     view.hasShortcuts &&

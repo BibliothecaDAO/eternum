@@ -817,6 +817,7 @@ function makeWords() {
     master: message("kit.SETTINGS.master"),
     music: message("kit.SETTINGS.music"),
     effects: message("kit.SETTINGS.effects"),
+    ambient: message("kit.SETTINGS.ambient"),
     mute: message("kit.SETTINGS.mute"),
     quality: message("kit.SETTINGS.quality"),
     qualities: {

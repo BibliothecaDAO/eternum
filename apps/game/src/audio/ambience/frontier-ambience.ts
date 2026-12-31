@@ -10,6 +10,7 @@ import {
   type AmbienceWeather,
   type BedLevels,
   frontierBeds,
+  hasWeather,
   SILENCE,
   stepBedLevels,
 } from "./frontier-ambience-rule";
@@ -40,11 +41,11 @@ class FrontierAmbience {
   }
 
   thunder(): void {
-    if (!this.place || (this.phase !== "day" && this.phase !== "closing")) return;
+    if (!hasWeather(this.place) || (this.phase !== "day" && this.phase !== "closing")) return;
     const audio = AudioManager.getInstance();
     void audio.play("weather.thunder.strike", {
       onComplete: () => {
-        void audio.play("weather.thunder.roll");
+        if (hasWeather(this.place)) void audio.play("weather.thunder.roll");
       },
     });
   }
