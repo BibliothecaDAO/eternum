@@ -1,7 +1,8 @@
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { HOME_PATH } from "@/launcher/places-route";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import {
@@ -58,11 +59,14 @@ const neighbour = (store: Parameters<NonNullable<Parameters<typeof LabGame>[0]["
   return { ...own, entity_id: 8n, owner: 0x222n, metadata: { ...own.metadata, realm_id: own.metadata.realm_id + 1 } };
 };
 
+const Address = () => <output data-address="">{useLocation().pathname}</output>;
+
 const renderVisit = async (facts: unknown[] = []) => {
   let names = { own: "", visited: "" };
   await act(async () =>
     root.render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/g/0x1ab9/1/map"]}>
+        <Address />
         <QueryClientProvider client={new QueryClient()}>
           <LabGame
             mode="frontier"
@@ -125,10 +129,13 @@ it("keeps the account sign-in chip beside the visit's bar for a signed-out spect
     const account = host.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
     expect(account).not.toBeNull();
     expect(account?.textContent).toBe("Sign in");
-    expect(
-      [...host.querySelectorAll("button")].some((button) => button.textContent === words.launcherVictory.home),
-    ).toBe(true);
     expect(host.querySelector<HTMLButtonElement>("[data-realm-mark]")?.disabled).toBe(false);
+    const home = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === words.launcherVictory.home,
+    )!;
+    expect(host.querySelector("[data-address]")?.textContent).toBe("/g/0x1ab9/1/map");
+    await act(async () => home.click());
+    expect(host.querySelector("[data-address]")?.textContent).toBe(HOME_PATH);
   } finally {
     await act(async () => useUIStore.setState({ isSpectating }));
   }

@@ -20,7 +20,7 @@ export interface ViewerView {
   waiting?: boolean;
   open?: boolean;
   press?: () => void;
-  home?: () => void;
+  home: () => void;
   panel: ViewerPanel | null;
 }
 
@@ -46,7 +46,16 @@ const FOOT_PAD: UiInsets = [4, 8, 4, 8];
 
 const nameColor = (look: HudLook, aspect: AspectId | null) => (aspect === null ? look.tone.muted : look.aspect[aspect]);
 
-export const viewerChip = (look: HudLook, view: ViewerView): UiBox => {
+export const viewerChip = (look: HudLook, view: ViewerView): UiBox =>
+  row(
+    [
+      viewerIdentity(look, view),
+      kitOf(look).button(words.launcherVictory.home, view.home, { iconUrl: iconUrl("exit"), size: "small" }),
+    ],
+    { gap: 6, align: "center" },
+  );
+
+const viewerIdentity = (look: HudLook, view: ViewerView): UiBox => {
   const { icon, word, label, figure, waiting, open, press } = view;
   const chip = kitOf(look).chip(word, {
     pill: true,
@@ -62,11 +71,6 @@ export const viewerChip = (look: HudLook, view: ViewerView): UiBox => {
             align: "center",
           }),
   });
-  if (view.home)
-    return row(
-      [chip, kitOf(look).button(words.launcherVictory.home, view.home, { iconUrl: iconUrl("exit"), size: "small" })],
-      { gap: 6, align: "center" },
-    );
   if (!waiting) return chip;
   return { ...chip, element: { ...chip.element!, attributes: { ...chip.element?.attributes, "aria-busy": "true" } } };
 };

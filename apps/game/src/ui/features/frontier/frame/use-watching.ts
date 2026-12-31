@@ -46,11 +46,16 @@ export const useVisitView = (
   };
 };
 
-export const useViewerView = (
-  season: { rank: string | null; expanded: boolean; open: () => void } | null,
-): ViewerView => {
-  const state = useIdentityChipState();
+type ViewerSeason = { rank: string | null; expanded: boolean; open: () => void } | null;
+
+export const useViewerView = (season: ViewerSeason): ViewerView => {
   const navigate = useNavigate();
+  const identity = useViewerIdentity(season);
+  return { ...identity, home: () => navigate(HOME_PATH) };
+};
+
+const useViewerIdentity = (season: ViewerSeason): Omit<ViewerView, "home"> => {
+  const state = useIdentityChipState();
   const requestSignIn = useRequestSignIn();
   const panelOf = useViewerPanel();
   const open = usePopoverStore((popovers) => popovers.openId === IDENTITY_POPOVER_ID);
@@ -79,7 +84,6 @@ export const useViewerView = (
     label: words.topBar.account,
     open,
     press: () => toggle(IDENTITY_POPOVER_ID),
-    home: state.kind === "spectating" || state.kind === "signed-out" ? () => navigate(HOME_PATH) : undefined,
     panel: open ? panelOf(state) : null,
   };
 };

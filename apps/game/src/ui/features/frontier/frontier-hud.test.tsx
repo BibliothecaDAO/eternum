@@ -390,9 +390,13 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-it("keeps Guide and Leave game inside Settings on desktop", async () => {
-  vi.stubGlobal("innerHeight", 900);
+it("keeps Guide and Leave game inside Settings on desktop", async ({ onTestFinished }) => {
+  const height = window.innerHeight;
+  window.innerHeight = 900;
   viewport.set(1440);
+  onTestFinished(() => {
+    window.innerHeight = height;
+  });
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   expect(host.querySelector('[data-place-key="menu"]')).toBeNull();
