@@ -18,6 +18,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { OPENING, OPENING_MOMENTS, screenOf, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { OpeningNotice } from "../opening/opening-notice";
+import { lessonPictures } from "./emissary-screen";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 import { lineOn, saidWith } from "./lesson-line";
 import type { LessonShown } from "./use-emissary-lesson";
@@ -161,9 +162,11 @@ describe("the tutorial's lesson", () => {
   it("gives every Aspect its own shipped emissary portrait at each size it is drawn", () => {
     const portraits = aspects.map(({ id }) => ASPECT_EMISSARY_PORTRAITS[id]);
     expect(new Set(portraits).size).toBe(aspects.length);
-    for (const portrait of nonEmpty(portraits))
-      for (const pixels of [64, 256] as const)
-        expect(existsSync(resolve("public", iconUrl(portrait, pixels).slice(1)))).toBe(true);
+    for (const { id } of nonEmpty(aspects)) {
+      const portrait = iconUrl(ASPECT_EMISSARY_PORTRAITS[id], 256);
+      expect(lessonPictures(id)).toEqual([portrait]);
+      expect(existsSync(resolve("public", portrait.slice(1)))).toBe(true);
+    }
   });
 
   it.each([true, false])("says its title and what to press, and why once its arrow opens it (phone %s)", (phone) => {

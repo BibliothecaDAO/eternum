@@ -45,7 +45,6 @@ export interface EmissaryLesson {
 }
 
 export const lessonPictures = (aspect: AspectId): readonly string[] => [
-  courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 64),
   courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
 ];
 
