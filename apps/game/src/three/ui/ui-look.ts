@@ -315,7 +315,7 @@ export const lookOf = <Mode extends HudMode | null, Type extends UiLook["type"]>
   mode: Mode,
   phone: boolean,
   type: Type,
-) => {
+): UiLook & { mode: Mode; type: Type } => {
   const match = mode !== null;
   const sheet = match ? HUD_SHEET : APP_SHEET;
   const body: UiInsets = match ? [8, 12, 12, 12] : [10, 14, 14, 14];
@@ -365,6 +365,6 @@ export const lookOf = <Mode extends HudMode | null, Type extends UiLook["type"]>
         danger: match ? type.strong : type.control,
       },
     },
-  } satisfies UiLook;
+  };
 };
 export const APP_LOOK: UiLook = lookOf(null, false, type);

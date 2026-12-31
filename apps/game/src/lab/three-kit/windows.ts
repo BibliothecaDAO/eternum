@@ -87,6 +87,13 @@ export const eventStageSamples: PartSamples = ({ kit, width, phone }) => {
   return [{ ...stage, element: undefined }];
 };
 
+export const offerBannerSamples: PartSamples = ({ kit, width, phone }) => {
+  const { glass, silk } = phone
+    ? kit.offerBanner(width, 136, true, 48)
+    : kit.offerBanner(Math.floor((width - 12) / 2), 280, false, 94);
+  return [glass, silk];
+};
+
 export const revealSamples: PartSamples = ({ kit, pictureUrl }) => [
   row(
     [0.25, 0.5, 1].map((share) =>
