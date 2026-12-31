@@ -8,6 +8,7 @@ import {
 import { nativeResearchConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
+import { pastureCapForLevel } from "./castle-reach";
 import { researchLevel } from "./realm-research";
 
 export interface StandingPlot extends HexPosition {
@@ -21,6 +22,7 @@ export interface RealmPet extends HexPosition {
 }
 
 export interface RealmBoard {
+  level: number;
   plots: readonly StandingPlot[];
   pets: readonly RealmPet[];
 }
@@ -59,10 +61,8 @@ export const readPlaceRules = (
   };
 };
 
-export const readRealmBoard = (
-  store: Pick<NativeFactStore, "inGame">,
-  realm: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
-): RealmBoard => ({
+export const readRealmBoard = (store: Pick<NativeFactStore, "inGame">, realm: NativeRows["Structure"]): RealmBoard => ({
+  level: realm.base.level,
   plots: [...store.inGame("Building", realm.game_id)]
     .filter(({ structure_id }) => structure_id === realm.entity_id)
     .map(({ inner_col, inner_row, category }) => ({ col: inner_col, row: inner_row, category }))
@@ -81,8 +81,9 @@ export const readRealmBoard = (
 export const wasFreed = (freed: bigint, kind: number): boolean => ((freed >> BigInt(kind - 1)) & 1n) === 1n;
 
 function activePastures(board: RealmBoard): StandingPlot[] {
+  const cap = pastureCapForLevel(board.level);
   const pastures = board.plots.filter((plot) => plot.category === nativeResearchConstants.PASTURE);
-  if (pastures.length <= nativeResearchConstants.MAX_PASTURES) return pastures;
+  if (pastures.length <= cap) return pastures;
   const active: StandingPlot[] = [];
   const last = Math.max(...pastures.map((plot) => getHexDistance(CASTLE_PLOT, plot)));
   for (let radius = 1; radius <= last; radius++) {
@@ -91,7 +92,7 @@ function activePastures(board: RealmBoard): StandingPlot[] {
       for (let step = 0; step < radius; step++) {
         const pasture = pastures.find((plot) => isSamePlot(plot, coord));
         if (pasture) active.push(pasture);
-        if (active.length === nativeResearchConstants.MAX_PASTURES) return active;
+        if (active.length === cap) return active;
         coord = getNeighborHexes(coord.col, coord.row)[(corner.direction + 2) % 6]!;
       }
     }
@@ -133,7 +134,7 @@ export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: Standin
     .map(({ id }) => ({ id, pasture: { col: place.col, row: place.row } }));
 };
 
-export const placesGain = (rules: PlaceRules, board: RealmBoard, plot: StandingPlot): number => {
+export const placesGain = (rules: PlaceRules, board: Pick<RealmBoard, "plots">, plot: StandingPlot): number => {
   const rule = rules.gains.find(({ building }) => building === plot.category);
   if (!rule) return 0;
   return (

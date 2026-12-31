@@ -4,7 +4,7 @@ import { BUILDINGS_CENTER, getNeighborHexes } from "@bibliothecadao/types";
 import { collectionGain, petsToHouse, type PlaceRules, type RealmBoard, waitingPets } from "./realm-places";
 
 const pet = (id: bigint, col = 0) => ({ id, kind: 1, looks: 0n, col, row: col });
-const board = (pets: RealmBoard["pets"]): RealmBoard => ({ plots: [], pets });
+const board = (pets: RealmBoard["pets"]): RealmBoard => ({ level: 1, plots: [], pets });
 
 it("calls waiting pets in the order they were freed", () => {
   expect(waitingPets(board([pet(1n, 11), pet(4n), pet(3n), pet(2n)])).map((p) => p.id)).toEqual([2n, 3n, 4n]);
@@ -51,14 +51,16 @@ it("counts only housed pets in the first four Pastures in castle ring order", ()
     .map((plot) => ({ ...plot, category: PASTURE }))
     .reverse();
   const pets = [...housedIn(plots[0]!, [1n, 2n]), ...housedIn(plots[1]!, [3n]), pet(4n)];
-  expect(collectionGain(rules, { plots, pets })).toBe(200);
-  expect(petsToHouse(rules, { plots, pets }, plots[0]!)).toEqual([]);
-  expect(collectionGain(rules, { plots: plots.slice(0, 4), pets })).toBe(600);
+  expect(collectionGain(rules, { level: 3, plots, pets })).toBe(200);
+  expect(petsToHouse(rules, { level: 3, plots, pets }, plots[0]!)).toEqual([]);
+  expect(collectionGain(rules, { level: 3, plots: plots.slice(0, 4), pets })).toBe(600);
   const full = plots.flatMap((plot, i) =>
     housedIn(
       plot,
       [1n, 2n, 3n, 4n].map((id) => id + BigInt(i * 4)),
     ),
   );
-  expect(collectionGain(rules, { plots, pets: full })).toBe(3200);
+  expect([0, 1, 2, 3, 4].map((level) => collectionGain(rules, { level, plots, pets: full }))).toEqual([
+    800, 1600, 2400, 3200, 3200,
+  ]);
 });

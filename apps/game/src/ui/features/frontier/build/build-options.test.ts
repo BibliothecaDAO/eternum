@@ -118,8 +118,8 @@ it("prices the next copy of a building counted past the first forty-eight kinds 
   expect(armory().cost).toEqual([{ ...first, amount: first!.amount * 5 }]);
 });
 
-it("allows a fourth Pasture and refuses further copies even with a legacy fifth", () => {
-  const { store, realm } = realmBoard();
+it.each([1, 2, 3, 4])("refuses Pastures at and above the rank limit of %i", (cap) => {
+  const { store, realm } = realmBoard(cap - 1);
   const buildingType = BuildingType.Pasture;
   const verdict = (count: number) => {
     store.applyFacts([
@@ -141,7 +141,7 @@ it("allows a fourth Pasture and refuses further copies even with a legacy fifth"
       hasAvailableBuildingTile: false,
     }).code;
   };
-  expect([3, 4, 5].map(verdict)).toEqual(["realm_full", "pasture_limit", "pasture_limit"]);
+  expect([cap - 1, cap, cap + 1].map(verdict)).toEqual(["realm_full", "pasture_limit", "pasture_limit"]);
 });
 
 it("shows the gains from each new research in Build", () => {

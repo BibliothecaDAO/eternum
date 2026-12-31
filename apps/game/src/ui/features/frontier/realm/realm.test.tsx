@@ -3,7 +3,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { frontierSeasonOnePreset as preset } from "../../../../../../../config/source/frontier/season-one";
-import { formatAmount, formatCharge } from "@bibliothecadao/types";
+import { buildingForms } from "../build/building-names";
+import { BuildingType, formatAmount, formatCharge } from "@bibliothecadao/types";
 import { CastleView } from "../upgrade/castle-view";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
@@ -67,9 +68,10 @@ describe("the castle", () => {
       ...[...row.querySelectorAll("[data-compare-figure]")].map((figure) => figure.textContent),
     ]);
     expect(rows).toEqual([
-      ["Plots", "18", "36"],
-      ["Wheat storage", formatAmount(side(1).wheatStore), formatAmount(side(2).wheatStore)],
-      ["Labor storage", formatAmount(side(1).laborStore), formatAmount(side(2).laborStore)],
+      [words.castleGives.plots, "18", "36"],
+      [buildingForms(BuildingType.Pasture).other, "2", "3"],
+      [words.castleGives.wheatStorage, formatAmount(side(1).wheatStore), formatAmount(side(2).wheatStore)],
+      [words.castleGives.laborStorage, formatAmount(side(1).laborStore), formatAmount(side(2).laborStore)],
       [words.castleGives.slots, "4", "5"],
       [words.maxArmySize, "9,000", "25K"],
     ]);

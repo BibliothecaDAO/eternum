@@ -21,7 +21,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
 import { LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
-import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
+import { buildablePlotCount, pastureCapForLevel } from "../../../../packages/core/src/utils/castle-reach";
 import {
   buildingCopyCost,
   buildingCopyMultiplier,
@@ -876,7 +876,7 @@ export const FRONTIER = {
       })
       .join("\n"),
     rooms: n(placeRules.rooms),
-    limit: n(research.MAX_PASTURES),
+    limits: Array.from({ length: config.realmMaxLevel }, (_, level) => n(pastureCapForLevel(level))),
     step: pct(research.ARCHITECTURE_STEP_BPS),
     housed: pct(placeRules.petBps),
     max: pct(placeRules.petBps * placeRules.rooms * research.MAX_PASTURES),

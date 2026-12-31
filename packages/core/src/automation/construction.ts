@@ -1,9 +1,8 @@
-import { buildableRadius } from "../utils/castle-reach";
+import { buildableRadius, pastureCapForLevel } from "../utils/castle-reach";
 import { configManager } from "../managers/config-manager";
 import { divideByPrecision } from "../utils/utils";
 import { getBalance } from "../utils/resources";
 import { getBlockTimestamp } from "../utils/timestamp";
-import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { getBuildingQuantity, getBuildingCosts } from "../utils/buildings";
 import {
   message,
@@ -114,10 +113,9 @@ const normalizeResourceCosts = (buildingCosts: unknown): ResourceCost[] => {
 
 const resolveBuildingTypeKey = (buildingType: BuildingType) => BuildingType[buildingType] ?? String(buildingType);
 
-const resolveConstructionRadius = (input: ConstructionBuildabilityInput): number => {
+const constructionLevel = (input: ConstructionBuildabilityInput): number => {
   const tileManagerLevel = input.tileManager?.getRealmLevel?.(input.entityId);
-  const level = toNumber(tileManagerLevel ?? input.realm?.level);
-  return buildableRadius(level);
+  return toNumber(tileManagerLevel ?? input.realm?.level);
 };
 
 const resolveDistanceFromCenter = (targetSpot: ConstructionSpot, maxDistance: number): number | null => {
@@ -171,7 +169,7 @@ const validateTargetSpot = (input: ConstructionBuildabilityInput) => {
     return fail("center_tile", message("construction.center_tile"));
   }
 
-  const radius = resolveConstructionRadius(input);
+  const radius = buildableRadius(constructionLevel(input));
   const distance = resolveDistanceFromCenter(targetSpot, radius);
   if (distance === null || distance > radius) {
     return fail("out_of_radius", message("construction.out_of_radius"));
@@ -265,11 +263,11 @@ export const resolveConstructionBuildability = (
   const modeResult = validateMode(input);
   if (!modeResult.canSubmit) return modeResult;
 
-  if (
-    input.buildingType === BuildingType.Pasture &&
-    getBuildingQuantity(input.entityId, input.buildingType, input.store) >= research.MAX_PASTURES
-  )
-    return fail("pasture_limit", message("construction.pasture_limit", { count: research.MAX_PASTURES }));
+  if (input.buildingType === BuildingType.Pasture) {
+    const cap = pastureCapForLevel(constructionLevel(input));
+    if (getBuildingQuantity(input.entityId, input.buildingType, input.store) >= cap)
+      return fail("pasture_limit", message("construction.pasture_limit", { count: cap }));
+  }
 
   const targetResult = validateTargetSpot(input);
   if (!targetResult.canSubmit) return targetResult;

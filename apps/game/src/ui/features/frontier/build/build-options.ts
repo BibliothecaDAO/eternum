@@ -3,12 +3,13 @@ import {
   getBuildingCosts,
   buildingTypeTier,
   storeHolds,
+  pastureCapForLevel,
   readPlaceRules,
   ResourceManager,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
-  type BuildingType,
+  BuildingType,
   buildingOpensAtLevel,
   FRONTIER_BUILDING_TYPES,
   getProducedResource,
@@ -44,6 +45,7 @@ export interface BuildOption {
   category: BuildingType;
   group: BuildGroup;
   opensAt: number;
+  cap?: number;
   tier: number;
   cost: { resource: number; amount: number }[];
   /** How the price has risen: the copies already standing and what they multiply the base price by (1 with none). */
@@ -70,6 +72,7 @@ export const readBuildOptions = (
       category,
       group: buildGroupOf(category),
       opensAt: buildingOpensAtLevel(category),
+      cap: category === BuildingType.Pasture ? pastureCapForLevel(realm.base.level) : undefined,
       tier: buildingTypeTier(store, realm.game_id, realm.entity_id, category),
       cost,
       rise: buildingCostRise(safeInteger(realm.entity_id), category, store),

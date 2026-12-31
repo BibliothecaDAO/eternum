@@ -1,3 +1,4 @@
+import { nativeResearchConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BUILDINGS_CENTER, getHexDistance, type HexPosition } from "@bibliothecadao/types";
 
 /**
@@ -11,6 +12,8 @@ export const buildablePlotCount = (level: number): number => {
   const radius = buildableRadius(level);
   return 3 * radius * (radius + 1);
 };
+
+export const pastureCapForLevel = (level: number): number => Math.min(level + 1, nativeResearchConstants.MAX_PASTURES);
 
 const fromCastle = ({ col, row }: HexPosition): number =>
   getHexDistance({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, { col, row });

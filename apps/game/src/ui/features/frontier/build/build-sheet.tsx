@@ -18,7 +18,7 @@ import { buildRefusal, type StockOf } from "@/ui/features/settlement/constructio
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
 import { DEEP_PAYOUT_MODELS, getRealmInfo, raisedOn, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
-import { nativeResearchConstants, safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BuildingType,
   formatAmount,
@@ -207,10 +207,7 @@ const buildTile = (
   here?: PlotLines,
 ): BuildTile => ({
   key: String(option.category),
-  cap:
-    option.category === BuildingType.Pasture && option.rise.standing >= nativeResearchConstants.MAX_PASTURES
-      ? nativeResearchConstants.MAX_PASTURES
-      : undefined,
+  count: option.cap === undefined ? undefined : { standing: option.rise.standing, cap: option.cap },
   group: option.group,
   opensAt: option.opensAt,
   icon: buildingIcon(option.category),

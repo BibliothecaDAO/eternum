@@ -6,8 +6,10 @@ import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/i
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
-import { formatAmount, REALM_LEVELS, ResourcesIds } from "@bibliothecadao/types";
+import { pastureCapForLevel } from "@bibliothecadao/eternum";
+import { BuildingType, formatAmount, REALM_LEVELS, ResourcesIds } from "@bibliothecadao/types";
 
+import { buildingForms, buildingIcon } from "../build/building-names";
 import { clearingButton, type ClearingEntry } from "../building/clearing-button";
 import { compareTable } from "../compare-table";
 import { madeRate } from "../production/made-rate";
@@ -128,6 +130,9 @@ const castleRows = (now: CastleSide, next: CastleSide | undefined) => {
   });
   return [
     gives("hexagon", words.castleGives.plots, (side) => side.plots),
+    gives(buildingIcon(BuildingType.Pasture), buildingForms(BuildingType.Pasture).other, (side) =>
+      pastureCapForLevel(side.level),
+    ),
     gives(resourceMeaning(ResourcesIds.Wheat), words.castleGives.wheatStorage, (side) => side.wheatStore),
     gives(resourceMeaning(ResourcesIds.Labor), words.castleGives.laborStorage, (side) => side.laborStore),
     gives("army", words.castleGives.slots, (side) => side.slots),

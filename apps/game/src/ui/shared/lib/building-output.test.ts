@@ -47,7 +47,7 @@ it("matches contract output for every producer, housed pet total and adjacent su
     const plots = getNeighborHexes(plot.col, plot.row)
       .slice(0, count)
       .map((hex) => ({ ...hex, category: place }));
-    const placeGains = [placesGain(rules, { plots, pets: [] }, plot)];
+    const placeGains = [placesGain(rules, { plots }, plot)];
     expect(buildingOutput(store, realm, building, { level, collectionBps, placeGains }).total).toBe(
       rate / RESOURCE_PRECISION,
     );

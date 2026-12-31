@@ -21,7 +21,7 @@ import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { setBuildingCount, configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { nativeResearchConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import {
   buildingName,
   buildingOpensAtLevel,
@@ -418,22 +418,28 @@ describe("the build sheet", () => {
     return { host, card, build, close };
   };
 
-  it("marks the last Pasture on the grid before a plot is chosen", () => {
-    const { store, realm } = realmBoard(3);
-    const cap = nativeResearchConstants.MAX_PASTURES;
+  it.each([
+    [0, 1],
+    [1, 1],
+    [2, 1],
+    [2, 2],
+    [3, 3],
+    [4, 4],
+  ])("shows %i/%i Pastures on the grid", (count, cap) => {
+    const { store, realm } = realmBoard(cap - 1);
     labor(store, 100000n);
     store.applyFacts([
       fact("0x79", "StructureBuildingsMore", {
         game_id: 1,
         entity_id: 7,
-        packed_counts_4: setBuildingCount(BuildingType.Pasture, [0n, 0n, 0n, 0n], cap)[3],
+        packed_counts_4: setBuildingCount(BuildingType.Pasture, [0n, 0n, 0n, 0n], count)[3],
       }),
     ] as never);
     const sheet = open(store, realm);
     try {
       const pasture = sheet.card(buildingName(BuildingType.Pasture, true));
-      expect(pasture.hasAttribute("data-locked")).toBe(true);
-      expect(pasture.textContent).toContain(`${cap}/${cap}`);
+      expect(pasture.hasAttribute("data-locked")).toBe(count >= cap);
+      expect(pasture.textContent).toContain(`${count}/${cap}`);
     } finally {
       sheet.close();
     }
