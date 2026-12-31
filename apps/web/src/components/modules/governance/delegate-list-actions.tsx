@@ -37,7 +37,7 @@ export function DelegateListActions({ onSortChange }: DelegateListActionsProps) 
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 px-2 text-center lg:flex-nowrap">
+    <div className="flex flex-wrap items-center justify-center gap-2 px-2 text-center lg:shrink-0 lg:flex-nowrap">
       {currentDelegate ? (
         <>
           <Label className="text-muted-foreground text-xs">Delegate:</Label>

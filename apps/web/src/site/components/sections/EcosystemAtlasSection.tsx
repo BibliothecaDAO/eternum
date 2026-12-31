@@ -159,7 +159,7 @@ export function EcosystemAtlasSection() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3, duration: 0.5 }}
         >
-          <p className="realm-banner mx-auto flex w-fit text-center">ECOSYSTEM GAMES</p>
+          <h3 className="realm-title text-center text-xl">ECOSYSTEM GAMES</h3>
         </motion.div>
 
         {/* ── Games grid ── */}

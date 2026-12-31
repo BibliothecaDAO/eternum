@@ -24,7 +24,6 @@ import { formatAddress, shortenAddress, SUPPORTED_L2_CHAIN_ID } from "@/utils/ut
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
-import { env } from "env";
 import { CheckCircle2, MinusCircle, XCircle } from "lucide-react";
 import { num } from "starknet";
 
@@ -98,13 +97,10 @@ function RouteComponent() {
   }
 
   const title = proposal.metadata?.title as string;
-  let body = proposal.metadata?.body as string;
+  const body = proposal.metadata?.body as string;
   const authorId = proposal.author.id;
   const createdTime = proposal.created ? new Date(proposal.created * 1000) : null;
 
-  if (body && typeof body === "string") {
-    body = body.replace(/ipfs:\/\/\S+/g, (match) => match.replace("ipfs://", env.VITE_PUBLIC_IPFS_GATEWAY ?? ""));
-  }
   const isActive = proposal.max_end * 1000 > Date.now();
 
   // Determine proposal status if vote has ended

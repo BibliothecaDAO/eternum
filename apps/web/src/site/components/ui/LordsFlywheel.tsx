@@ -256,7 +256,7 @@ export function LordsFlywheel({ metrics }: FlywheelProps) {
     >
       {/* Header */}
       <div className="text-center mb-6 sm:mb-8">
-        <p className="realm-banner mb-3">The LORDS Flywheel</p>
+        <h3 className="realm-title mb-3 text-xl">The LORDS Flywheel</h3>
         <p className="text-base sm:text-lg text-foreground/65 max-w-xl mx-auto leading-relaxed">
           A self-reinforcing loop — game activity drives staking rewards, staking rewards incentivize more play.
         </p>

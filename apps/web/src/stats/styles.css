@@ -646,7 +646,7 @@
     font-family: "Monaco", "Menlo", monospace;
     font-size: 0.75rem;
     color: #dfc296;
-    word-break: break-all;
+    overflow-wrap: anywhere;
     background-color: rgba(30, 20, 10, 0.4);
     padding: 0.5rem;
     border-radius: 0.25rem;

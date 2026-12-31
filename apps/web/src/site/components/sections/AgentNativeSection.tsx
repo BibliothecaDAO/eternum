@@ -445,7 +445,7 @@ export function AgentNativeSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15, duration: 0.5 }}
         >
-          <p className="realm-banner mx-auto mb-8 flex w-fit text-center">THE AGENT LOOP</p>
+          <h3 className="realm-title mb-8 text-center text-xl">THE AGENT LOOP</h3>
           <AgentLoopFlywheel />
         </motion.div>
 
@@ -455,7 +455,7 @@ export function AgentNativeSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.5 }}
         >
-          <p className="realm-banner mx-auto mb-8 flex w-fit text-center">FLAGSHIP AGENT-NATIVE GAMES</p>
+          <h3 className="realm-title mb-8 text-center text-xl">FLAGSHIP AGENT-NATIVE GAMES</h3>
           <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
             {agentGames.map((game, index) => (
               <motion.div

@@ -16,20 +16,41 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Bar, BarChart, CartesianGrid, Line, XAxis, YAxis } from "recharts";
 import { formatUnits } from "viem";
 
-const sourceColors = {
-  "0x045c587318c9ebcf2fbe21febf288ee2e3597a21cd48676005a5770a50d433c5": "hsl(120 88.9% 85.9%)",
-  "0x047230028629128ac5bfbb384d32f925e70e329b624fc5d82e9c60f5746795cd": "hsl(36 88.9% 85.9%)",
-  //Crypts: "hsl(120 88.9% 85.9%)",
-  // Add more sources and colors as needed
-} as const;
+type ThemeColors = Record<"light" | "dark", string>;
 
-const fallbackSourceColors = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
+const sourceColors: Partial<Record<string, ThemeColors>> = {
+  "0x045c587318c9ebcf2fbe21febf288ee2e3597a21cd48676005a5770a50d433c5": {
+    light: "oklch(0.63 0.14 150)",
+    dark: "hsl(120 88.9% 85.9%)",
+  },
+  "0x047230028629128ac5bfbb384d32f925e70e329b624fc5d82e9c60f5746795cd": {
+    light: "oklch(0.48 0.1 45)",
+    dark: "hsl(36 88.9% 85.9%)",
+  },
+};
+
+/** Each at least 3:1 against the card, and apart from the others, the named sources and the APY line, also to a colour-blind reader. */
+const fallbackSourceColors: ThemeColors[] = [
+  { light: "oklch(0.45 0.22 270)", dark: "oklch(0.77 0.22 135)" },
+  { light: "oklch(0.66 0.22 315)", dark: "oklch(0.53 0.22 270)" },
+  { light: "oklch(0.33 0.06 0)", dark: "oklch(0.65 0.1 120)" },
+  { light: "oklch(0.57 0.06 300)", dark: "oklch(0.53 0.22 345)" },
+  { light: "oklch(0.33 0.14 270)", dark: "oklch(0.5 0.1 90)" },
 ];
+
+/** A named source has its own colour; the others take the fallbacks in turn. */
+export function sourceSeries(senders: string[]) {
+  const unnamed = senders.filter((sender) => !sourceColors[sender]);
+  return Object.fromEntries(
+    senders.map((sender) => [
+      sender,
+      {
+        label: getVelordsSourceLabel(sender),
+        theme: sourceColors[sender] ?? fallbackSourceColors[unnamed.indexOf(sender) % fallbackSourceColors.length],
+      },
+    ]),
+  );
+}
 
 const chartConfig = {
   total_amount: {
@@ -131,27 +152,13 @@ export function VeLordsRewardsChart({
 
     return Object.values(allWeeks)
       .filter((row): row is WeeklyRewardRow => row !== undefined)
-      .sort((a, b) => a.week.localeCompare(b.week));
+      .sort((a, b) => a.week.localeCompare(b.week))
+      .map(({ amounts, ...week }) => ({ ...week, ...amounts }));
   }, [data, totalSupplyRaw]);
 
   const allSenders = useMemo(() => Array.from(new Set(data?.map((item) => formatAddress(item.sender)) ?? [])), [data]);
 
-  // Series are keyed by address: a label may hold dots, which the chart reads as a path.
-  const dynamicChartConfig: Record<string, { label: string; color: string; icon?: typeof LordsIcon }> &
-    typeof chartConfig = {
-    ...chartConfig,
-    ...Object.fromEntries(
-      allSenders.map((sender, index) => [
-        `amounts.${sender}`,
-        {
-          label: getVelordsSourceLabel(sender),
-          color:
-            sourceColors[sender as keyof typeof sourceColors] ??
-            fallbackSourceColors[index % fallbackSourceColors.length],
-        },
-      ]),
-    ),
-  };
+  const seriesConfig: ChartConfig = { ...chartConfig, ...sourceSeries(allSenders) };
 
   return (
     <Card>
@@ -184,7 +191,10 @@ export function VeLordsRewardsChart({
         </div>
       </CardHeader>
 
-      <ChartContainer config={dynamicChartConfig} className="max-h-[800px] min-h-[260px] w-full overflow-x-auto">
+      <ChartContainer
+        config={seriesConfig}
+        className="max-h-[800px] min-h-[400px] sm:min-h-[260px] w-full overflow-x-auto"
+      >
         {errorMessage ? (
           <div className="text-destructive p-6 text-sm">{errorMessage}</div>
         ) : isLoading ? (
@@ -223,18 +233,18 @@ export function VeLordsRewardsChart({
                 offset: 25,
               }}
             />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <ChartLegend content={<ChartLegendContent />} />
+            <ChartTooltip content={<ChartTooltipContent className="max-sm:max-w-52 [&_.font-mono]:pl-2" />} />
+            <ChartLegend content={<ChartLegendContent className="flex-wrap gap-y-1" />} />
 
             {/* Stacked bars for each source */}
             {allSenders.map((sender, index) => (
               <Bar
                 key={sender}
-                dataKey={`amounts.${sender}`}
+                dataKey={sender}
                 stackId="rewards"
                 yAxisId="amount"
-                fill={dynamicChartConfig[`amounts.${sender}`].color}
-                stroke={dynamicChartConfig[`amounts.${sender}`].color}
+                fill={`var(--color-${sender})`}
+                stroke={`var(--color-${sender})`}
                 radius={index === allSenders.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
               />
             ))}
