@@ -16,7 +16,7 @@ const server = createServer((request, response) => {
   response.end(`<!doctype html><title>Realms desktop proof</title>
     <style>body { background:#151922;color:#fff;font:24px system-ui;margin:10% } a {color:wheat}</style>
     <h1>Local game fixture</h1><p id="details"></p>
-    <a href="https://example.org">Blocked link</a> <a href="/game">Enter game</a>
+    <a target="_blank" href="https://example.org">Blocked link</a> <a href="/game">Enter game</a>
     <p id="wake"></p>
     <script>
       const bridge = window.realmsDesktop;
@@ -32,6 +32,7 @@ let client;
 try {
   client = await _electron.launch({ executablePath: electron, args, env, chromiumSandbox: true });
   const page = await client.firstWindow();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForURL(origin + "/?channel=desktop");
   assert.match(await page.evaluate(() => navigator.userAgent), / RealmsDesktop\/\d+\.\d+\.\d+$/);
   assert.equal(await page.evaluate(() => typeof require), "undefined");

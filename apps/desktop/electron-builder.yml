@@ -1,5 +1,6 @@
 appId: party.realms.desktop
 productName: Realms
+beforePack: ./build/entitlements.js
 directories:
   output: release
 files:
@@ -17,6 +18,7 @@ mac:
   hardenedRuntime: true
   entitlements: dist/entitlements.mac.plist
 linux:
+  executableName: realms
+  syncDesktopName: true
   target: AppImage
   category: Game
-  mimeTypes: [x-scheme-handler/realms]

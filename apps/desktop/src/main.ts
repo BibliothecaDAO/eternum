@@ -74,7 +74,7 @@ function protectGame(contents: Electron.WebContents) {
   contents.session.setPermissionRequestHandler((_, __, answer) => answer(false));
   contents.session.setPermissionCheckHandler(() => false);
   contents.session.on("will-download", (event) => event.preventDefault());
-  contents.on("will-navigate", guardNavigation);
+  contents.on("will-frame-navigate", guardNavigation);
   contents.on("will-redirect", guardNavigation);
   contents.setWindowOpenHandler(({ url }) => {
     if (navigation(url, entry.origin) === "game") loadGame(contents, url);
@@ -88,10 +88,10 @@ function protectGame(contents: Electron.WebContents) {
   });
 }
 
-function guardNavigation(event: Electron.Event<Electron.WebContentsWillNavigateEventParams>) {
-  if (!event.isMainFrame || navigation(event.url, entry.origin) === "game") return;
+function guardNavigation(event: Electron.Event<Electron.WebContentsWillFrameNavigateEventParams>) {
+  if (navigation(event.url, entry.origin) === "game") return;
   event.preventDefault();
-  void openExternal(event.url);
+  if (event.isMainFrame) void openExternal(event.url);
 }
 
 async function openExternal(target: unknown) {

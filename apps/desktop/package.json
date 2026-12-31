@@ -5,10 +5,11 @@
   "description": "Play Realms on desktop",
   "author": "Realms",
   "main": "dist/main.js",
+  "desktopName": "realms.desktop",
   "scripts": {
     "dev": "pnpm build && electron .",
     "dev:staging": "pnpm build && electron . --dev",
-    "build": "pnpm typecheck && esbuild src/main.ts src/preload.ts --platform=node --bundle --external:electron --outdir=dist && node resources.mjs",
+    "build": "pnpm typecheck && esbuild src/main.ts src/preload.ts --platform=node --bundle --external:electron --outdir=dist && node icon.mjs",
     "test": "esbuild src/policy.test.ts --platform=node --bundle --outfile=dist/policy.test.js && node --test dist/policy.test.js",
     "typecheck": "tsc --noEmit",
     "prove": "pnpm build && node prove.mjs",
