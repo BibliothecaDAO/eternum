@@ -1,79 +1,79 @@
 ---
-title: Tactics
-description: Shrines, Warbound, Tactic picks, Tactic slots, rerolls, every Tactic, and strong Tactic pairs
+title: Oaths
+description: Shrines, Oathsworn, Oath picks, Oath slots, rerolls, every Oath, and strong Oath pairs
 ---
 
 import { FRONTIER } from "@/utils/frontier";
 import { GameIcon } from "@/components/GameIcon";
 import { Shot } from "@/components/Media";
 
-# Tactics
+# Oaths
 
-Tactics improve an individual army for the current game day. Every Tactic has one fixed rule and no levels. Any army of
-any Faction can be offered any of the {FRONTIER.oaths.count} Tactics. All Tactics reset when the day ends.
+Oaths improve an individual army for the current game day. Every Oath has one fixed rule and no levels. Any army of any
+Faction can be offered any of the {FRONTIER.oaths.count} Oaths. All Oaths reset when the day ends.
 
-## How you get a Tactic pick
+## How you get an Oath pick
 
-There are two ways an army opens a Tactic pick:
+There are two ways an army opens an Oath pick:
 
 1. **<GameIcon name="shrine" /> Use a shrine.** Research **Unlock Shrines** at your castle (opens at
    {FRONTIER.research.lore[1].opensAt}) so explores can uncover shrines in rings 2 and 3 of the
    {FRONTIER.depths[0].name} and the {FRONTIER.depths[1].name} ([odds by layer and ring](/frontier/expedition)). Move
-   any army beside a standing shrine and press **Use** to open a Tactic pick of {FRONTIER.oaths.drawCount} Tactics and
+   any army beside a standing shrine and press **Use** to open an Oath pick of {FRONTIER.oaths.drawCount} Oaths and
    remove the shrine.
-2. **<GameIcon name={FRONTIER.beastFamilies[1].icon} /> Defeat a Warbound.** Warbound appear in rings 2 and 3 of the
-   {FRONTIER.depths[0].name} only ([odds by layer and ring](/frontier/expedition)). Clearing one opens a Tactic pick of
-   {FRONTIER.oaths.drawCount} Tactics for the army that lands the last hit and pays no resources.
+2. **<GameIcon name={FRONTIER.beastFamilies[1].icon} /> Defeat an Oathsworn.** Oathsworn appear in rings 2 and 3 of the
+   {FRONTIER.depths[0].name} only ([odds by layer and ring](/frontier/expedition)). Clearing one opens an Oath pick of
+   {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.
 
 <Shot
   name="frontier/shrine"
-  caption="Move an army beside a standing Shrine and select it to open its card and press Use. The Shrine disappears from the map and opens a Tactic pick."
+  caption="Move an army beside a standing Shrine and select it to open its card and press Use. The Shrine disappears from the map and opens an Oath pick."
 />
 
 ## Rules of the pick
 
-- **One copy per Realm each day:** each pick offers {FRONTIER.oaths.drawCount} distinct Tactics at random from the
-  {FRONTIER.oaths.count} Tactics your Realm does not hold. Any Tactic held by another army of your Realm, kept on an
-  empty army slot, or held by one of your guards in the Deep is not offered again until the day ends.
-- **One pick at a time:** while a Tactic pick is open on an army, that army must choose a Tactic, replace an existing
-  one, or discard it before it can move, explore, attack, or enter a Spire. Close the pick to inspect the map. Select
-  the marked army to reopen the same offer.
-- **Full slots:** when an army's Tactic slots are full, picking a new Tactic replaces a Tactic you choose.
-- **Discard:** discarding skips the offered Tactics with no reward.
-- **Reroll:** {FRONTIER.oaths.rerollNote} Press the circular arrow button beside its price on an offered Tactic, then
-  confirm on the circular arrow to replace it. The replacement Tactic is always a Tactic your Realm does not hold and
-  that is not already offered. See [Shop and referrals](/frontier/shop-and-referrals) for current Shop status.
-- **In the Deep and at day's end:** an army keeps its Tactics when it enters [the Deep](/frontier/deep); its Order icons
-  show on the site panel and count in rival fight previews. All Tactics clear when the army ends with the day.
-- **Tactics and elixirs in a guard slot:** troops fight under the Tactics and elixirs of the army or guard slot they
-  join. A slot gains Tactics and active Blade, Armor and Antidote only from a whole army that guards it while it is
-  empty. An army that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot
-  activate elixirs, gains nothing more while it holds troops, and loses everything when it empties.
+- **One copy per Realm each day:** each pick offers {FRONTIER.oaths.drawCount} distinct Oaths at random from the
+  {FRONTIER.oaths.count} Oaths your Realm does not hold. Any Oath held by another army of your Realm, kept on an empty
+  army slot, or held by one of your guards in the Deep is not offered again until the day ends.
+- **One pick at a time:** while an Oath pick is open on an army, that army must choose an Oath, replace an existing one,
+  or discard it before it can move, explore, attack, or enter a Spire. Close the pick to inspect the map. Select the
+  marked army to reopen the same offer.
+- **Full slots:** when an army's Oath slots are full, picking a new Oath replaces an Oath you choose.
+- **Discard:** discarding skips the offered Oaths with no reward.
+- **Reroll:** {FRONTIER.oaths.rerollNote} Press the circular arrow button beside its price on an offered Oath, then
+  confirm on the circular arrow to replace it. The replacement Oath is always an Oath your Realm does not hold and that
+  is not already offered. See [Shop and referrals](/frontier/shop-and-referrals) for current Shop status.
+- **In the Deep and at day's end:** an army keeps its Oaths when it enters [the Deep](/frontier/deep); its Order icons
+  show on the site panel and count in rival fight previews. All Oaths clear when the army ends with the day.
+- **Oaths and elixirs in a guard slot:** troops fight under the Oaths and elixirs of the army or guard slot they join. A
+  slot gains Oaths and active Blade, Armor and Antidote only from a whole army that guards it while it is empty. An army
+  that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate elixirs,
+  gains nothing more while it holds troops, and loses everything when it empties.
 
 <Shot
   name="frontier/oath-pick"
-  caption="When a Tactic pick opens, choose one of the three Tactics and press Choose, use the circular arrow beside an offer's price to Reroll it (then confirm), or press Discard."
+  caption="When an Oath pick opens, choose one of the three Oaths and press Swear, use the circular arrow beside an offer's price to Reroll it (then confirm), or press Discard."
 />
 
-## Tactic slots
+## Oath slots
 
-Every army starts with {FRONTIER.oaths.baseSlots} Tactic slot. You can research {FRONTIER.oaths.extraSlots} extra slots
+Every army starts with {FRONTIER.oaths.baseSlots} Oath slot. You can research {FRONTIER.oaths.extraSlots} extra slots
 once for all troop kinds together, up to {FRONTIER.oaths.maxSlots} slots total. Unlocked slots stay for the whole season
 and apply to armies deployed after the research (armies already out keep their current slots until the day ends).
 
-| Tactic slot                           | Opens at                                 | Needs first   | Price                                            |
-| ------------------------------------- | ---------------------------------------- | ------------- | ------------------------------------------------ |
-| Slot {FRONTIER.oaths.baseSlots}       | Start                                    | Nothing       | Free                                             |
-| {FRONTIER.research.oathSlots[0].slot} | {FRONTIER.research.oathSlots[0].opensAt} | Nothing       | {FRONTIER.research.oathSlots[0].essence} Essence |
-| {FRONTIER.research.oathSlots[1].slot} | {FRONTIER.research.oathSlots[1].opensAt} | Tactic slot 2 | {FRONTIER.research.oathSlots[1].essence} Essence |
+| Oath slot                             | Opens at                                 | Needs first | Price                                            |
+| ------------------------------------- | ---------------------------------------- | ----------- | ------------------------------------------------ |
+| Slot {FRONTIER.oaths.baseSlots}       | Start                                    | Nothing     | Free                                             |
+| {FRONTIER.research.oathSlots[0].slot} | {FRONTIER.research.oathSlots[0].opensAt} | Nothing     | {FRONTIER.research.oathSlots[0].essence} Essence |
+| {FRONTIER.research.oathSlots[1].slot} | {FRONTIER.research.oathSlots[1].opensAt} | Oath slot 2 | {FRONTIER.research.oathSlots[1].essence} Essence |
 
-## All {FRONTIER.oaths.count} Tactics
+## All {FRONTIER.oaths.count} Oaths
 
-Each Tactic is named after one of the {FRONTIER.oaths.count} Orders and changes one rule for today. In the game, each
-Tactic card adapts its figures and combat icon to the army taking it (for example, Fox shows a lower explore cost for
+Each Oath is named after one of the {FRONTIER.oaths.count} Orders and changes one rule for today. In the game, each Oath
+card adapts its figures and combat icon to the army taking it (for example, Fox shows a lower explore cost for
 {FRONTIER.troops.scout} than for {FRONTIER.troops.knight} and {FRONTIER.troops.archer}):
 
-| Tactic (Order)                                                                      | Faction                          | Effect for today                 | How it works                   |
+| Oath (Order)                                                                        | Faction                          | Effect for today                 | How it works                   |
 | ----------------------------------------------------------------------------------- | -------------------------------- | -------------------------------- | ------------------------------ |
 | <GameIcon name={FRONTIER.oaths.rows[0].icon} /> **{FRONTIER.oaths.rows[0].name}**   | {FRONTIER.oaths.rows[0].aspect}  | {FRONTIER.oaths.rows[0].effect}  | {FRONTIER.oaths.rows[0].rule}  |
 | <GameIcon name={FRONTIER.oaths.rows[1].icon} /> **{FRONTIER.oaths.rows[1].name}**   | {FRONTIER.oaths.rows[1].aspect}  | {FRONTIER.oaths.rows[1].effect}  | {FRONTIER.oaths.rows[1].rule}  |
@@ -92,10 +92,10 @@ Tactic card adapts its figures and combat icon to the army taking it (for exampl
 | <GameIcon name={FRONTIER.oaths.rows[14].icon} /> **{FRONTIER.oaths.rows[14].name}** | {FRONTIER.oaths.rows[14].aspect} | {FRONTIER.oaths.rows[14].effect} | {FRONTIER.oaths.rows[14].rule} |
 | <GameIcon name={FRONTIER.oaths.rows[15].icon} /> **{FRONTIER.oaths.rows[15].name}** | {FRONTIER.oaths.rows[15].aspect} | {FRONTIER.oaths.rows[15].effect} | {FRONTIER.oaths.rows[15].rule} |
 
-The Detection Tactic lowers its army's guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty explores
-to {FRONTIER.oaths.detectionLimit}. Other armies keep their own streaks and limits.
+The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty explores to
+{FRONTIER.oaths.detectionLimit}. Other armies keep their own streaks and limits.
 
-### How key Tactics work
+### How key Oaths work
 
 - **Fury:** refunds {FRONTIER.oaths.furyPercent} of the winning attack's cost only — {FRONTIER.oaths.furyRefundBase}
   stamina on a normal attack, or {FRONTIER.oaths.furyRefundAnger} stamina with Anger. Earlier attacks on the same target
@@ -111,14 +111,14 @@ to {FRONTIER.oaths.detectionLimit}. Other armies keep their own streaks and limi
   with Titans holds {FRONTIER.oaths.titansBaseMax} max stamina at Stamina 0, or {FRONTIER.oaths.titansExampleMax} at
   Stamina {FRONTIER.stamina.exampleLevel}, and gains {FRONTIER.oaths.titansBonus} stamina at once up to the new maximum.
 
-## Strong Tactic pairs
+## Strong Oath pairs
 
-No single set of Tactics is best at every job. Match your Tactics to what that army will do today: breaking a rival Deep
+No single set of Oaths is best at every job. Match your Oaths to what that army will do today: breaking a rival Deep
 site, holding a Deep slot, clearing beasts on the {FRONTIER.layers.personalOr}, or exploring for Spires. In
 [the Deep](/frontier/deep), Vitriol cuts poison by {FRONTIER.oaths.vitriolReduction} troops per tick in the field and in
-a guard slot that keeps the Tactic.
+a guard slot that keeps the Oath.
 
-| Job                           | No Tactic                      | One Tactic                      | Other Tactic                     | Both together                      |
+| Job                           | No Oath                        | One Oath                        | Other Oath                       | Both together                      |
 | ----------------------------- | ------------------------------ | ------------------------------- | -------------------------------- | ---------------------------------- |
 | {FRONTIER.oaths.pairs[0].job} | {FRONTIER.oaths.pairs[0].none} | {FRONTIER.oaths.pairs[0].first} | {FRONTIER.oaths.pairs[0].second} | **{FRONTIER.oaths.pairs[0].both}** |
 | {FRONTIER.oaths.pairs[1].job} | {FRONTIER.oaths.pairs[1].none} | {FRONTIER.oaths.pairs[1].first} | {FRONTIER.oaths.pairs[1].second} | **{FRONTIER.oaths.pairs[1].both}** |

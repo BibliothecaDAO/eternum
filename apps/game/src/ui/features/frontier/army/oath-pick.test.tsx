@@ -398,7 +398,7 @@ it("asks before a replace, naming the Oath lost and the Oath sworn; Cancel keeps
   });
 });
 
-it.each([390, 1440])("leaves a tactic waiting until the army is selected again at %i px", (width) => {
+it.each([390, 1440])("leaves an oath waiting until the army is selected again at %i px", (width) => {
   setViewportWidth(width);
   draw();
   act(() => document.querySelector<HTMLButtonElement>(`[data-oath-pick] button[aria-label="${words.close}"]`)!.click());
@@ -452,7 +452,7 @@ it("keeps Discard idle when a pending reroll confirmation closes", async () => {
   }
 });
 
-it("steps the phone HUD aside while a Tactic choice is open", () => {
+it("steps the phone HUD aside while an Oath choice is open", () => {
   setViewportWidth(390);
   draw();
   expect(host.querySelector("output")?.textContent).toBe("true");

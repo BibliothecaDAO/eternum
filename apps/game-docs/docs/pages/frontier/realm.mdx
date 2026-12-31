@@ -1,6 +1,6 @@
 ---
 title: Realm and research
-description: Starting resources, castle levels, store caps, research levels, Tactic slots, and map unlocks
+description: Starting resources, castle levels, store caps, research levels, Oath slots, and map unlocks
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -10,7 +10,7 @@ import { Shot, Video } from "@/components/Media";
 # Realm and research
 
 Your realm trains troops, grows wheat, and makes labor for your armies. Research at your castle improves your buildings,
-raises your armies' stamina bar, lowers troop deploy wheat, unlocks extra Tactic slots, and opens deeper map layers. For
+raises your armies' stamina bar, lowers troop deploy wheat, unlocks extra Oath slots, and opens deeper map layers. For
 all {FRONTIER.buildingsCount} buildings and copy prices, see [Buildings](/frontier/buildings).
 
 A new realm starts with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting at home (no army is deployed yet),
@@ -76,16 +76,16 @@ no separate switch price.
 For example, Fields costs {FRONTIER.research.essenceLadder} Essence for levels 1 through
 {FRONTIER.research.ladderLevels}.
 
-### Tactic slots
+### Oath slots
 
-Every army starts with {FRONTIER.oaths.baseSlots} Tactic slot. You can research {FRONTIER.oaths.extraSlots} extra slots
-once for all troop kinds together, up to {FRONTIER.oaths.maxSlots} slots total. Unlocked Tactic slots stay for the whole
+Every army starts with {FRONTIER.oaths.baseSlots} Oath slot. You can research {FRONTIER.oaths.extraSlots} extra slots
+once for all troop kinds together, up to {FRONTIER.oaths.maxSlots} slots total. Unlocked Oath slots stay for the whole
 season and apply to armies deployed after the research (armies already out keep their current slots until the day ends;
-[Tactics](/frontier/oaths)).
+[Oaths](/frontier/oaths)).
 
-Tactic slot 2 opens at {FRONTIER.research.oathSlots[0].opensAt} for {FRONTIER.research.oathSlots[0].essence} Essence.
-Tactic slot 3 opens at {FRONTIER.research.oathSlots[1].opensAt} for {FRONTIER.research.oathSlots[1].essence} Essence and
-needs Tactic slot 2.
+Oath slot 2 opens at {FRONTIER.research.oathSlots[0].opensAt} for {FRONTIER.research.oathSlots[0].essence} Essence. Oath
+slot 3 opens at {FRONTIER.research.oathSlots[1].opensAt} for {FRONTIER.research.oathSlots[1].essence} Essence and needs
+Oath slot 2.
 
 ### Map unlocks
 
@@ -98,7 +98,7 @@ Map unlocks open as your castle grows: **Unlock Wells** is available at **{FRONT
    **Use** to refill stamina (one use per Well).
 2. **<GameIcon name="shrine" /> Unlock Shrines** ({FRONTIER.research.lore[1].essence} Essence, unlocks at
    {FRONTIER.research.lore[1].opensAt}) lets explores uncover Shrines on the map; move any army beside a Shrine and
-   press **Use** to choose a Tactic (one use per Shrine).
+   press **Use** to choose an Oath (one use per Shrine).
 3. **<GameIcon name="spire" /> Unlock Spires** ({FRONTIER.research.lore[2].essence} Essence, unlocks at
    {FRONTIER.research.lore[2].opensAt}) lets explores in ring 3 of the {FRONTIER.depths[0].name} find today’s Spire so
    your armies can enter the {FRONTIER.depths[1].name}, the {FRONTIER.depths[2].name}, and

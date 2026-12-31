@@ -692,7 +692,7 @@ const beastFamilies = [
     name: beastFamilyName("band"),
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
-    pays: `Tactic pick (${n(CONTRACT.oathDrawCount)} Tactics)`,
+    pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
     surface: surfaceBeasts("band"),
   },
   {
@@ -1034,7 +1034,7 @@ export const FRONTIER = {
     extraSlots: n(oathSlotResearch.length),
     maxSlots: n(oathSlotsAt(oathSlotResearch.length)),
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
-    rerollNote: `Spend a held Tactic Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Tactic on the ${personalLayersAnd}. Each offered Tactic can be rerolled once.`,
+    rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath on the ${personalLayersAnd}. Each offered Oath can be rerolled once.`,
     vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
     antidoteReductionPerTier: n(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,

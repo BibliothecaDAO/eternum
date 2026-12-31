@@ -638,9 +638,9 @@ export function oathPickSteps(full, layer = "Map") {
           dismiss();
           const closed = await readUntil(() => !browser.read(elementAt(OATH_PICK)), Boolean, SHEET_WAIT_MS);
           if (!closed || !(await openTheWaitingOath(browser)))
-            throw new Error("Could not close and reopen the waiting Tactic");
+            throw new Error("Could not close and reopen the waiting Oath");
           const reopened = browser.read("document.querySelector('[data-oath-pick]')?.dataset.oathPick");
-          if (!offered || reopened !== offered) throw new Error("Reopening changed the offered Tactics");
+          if (!offered || reopened !== offered) throw new Error("Reopening changed the offered Oaths");
         }
         return {
           pick,

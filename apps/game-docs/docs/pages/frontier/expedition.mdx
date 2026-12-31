@@ -12,10 +12,10 @@ import { Shot, Video } from "@/components/Media";
 ## Today's map
 
 Every game day starts with a new hidden map. Your realm appears with its six neighboring tiles already explored. Each
-explore opens exactly 1 tile — the tile your army moves into; no elixir or Tactic explores multiple tiles at once.
-Walking over explored tiles costs {FRONTIER.stamina.step} stamina per step and finds nothing. Each personal layer has a
-fixed map edge around your realm: armies are not offered moves or explores past that edge, and an order past it is
-refused ("{FRONTIER.mapEdgeRefusal}").
+explore opens exactly 1 tile — the tile your army moves into; no elixir or Oath explores multiple tiles at once. Walking
+over explored tiles costs {FRONTIER.stamina.step} stamina per step and finds nothing. Each personal layer has a fixed
+map edge around your realm: armies are not offered moves or explores past that edge, and an order past it is refused
+("{FRONTIER.mapEdgeRefusal}").
 
 <Video
   name="frontier/explore"
@@ -28,7 +28,7 @@ On the {FRONTIER.depths[0].name}, an empty explore pays {FRONTIER.surfacePay.emp
 with no cap (in the Dark too; for example, {FRONTIER.surfacePay.exampleTroops} troops pay
 {FRONTIER.surfacePay.exampleLabor} labor). A guarded tile pays nothing on explore, then pays a share of its starting
 guard when cleared (wheat for {FRONTIER.beastFamilies[0].name}, labor for {FRONTIER.beastFamilies[2].name}, Essence for
-{FRONTIER.beastFamilies[3].name}), multiplied by Tactics, elixirs, and the race bonus; the {FRONTIER.depths[1].name} and
+{FRONTIER.beastFamilies[3].name}), multiplied by Oaths, elixirs, and the race bonus; the {FRONTIER.depths[1].name} and
 {FRONTIER.depths[2].name} pay no resources for tiles or guards.
 
 | Where                                                   | Empty explore                                    | Cleared guard (of starting guard)    |
@@ -68,19 +68,19 @@ resources:
 | <GameIcon name={FRONTIER.beastFamilies[0].icon} /> {FRONTIER.beastFamilies[0].name} | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays wheat equal to the ring's share of its starting guard.                                                                                                                     |
 | <GameIcon name={FRONTIER.beastFamilies[2].icon} /> {FRONTIER.beastFamilies[2].name} | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays labor equal to the ring's share of its starting guard.                                                                                                                     |
 | <GameIcon name={FRONTIER.beastFamilies[3].icon} /> {FRONTIER.beastFamilies[3].name} | Ranged guard. Clearing it on the {FRONTIER.depths[0].name} pays Essence equal to the ring's share of its starting guard.                                                                                                                  |
-| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> {FRONTIER.beastFamilies[1].name} | Ranged guard. Clearing it opens a Tactic pick of {FRONTIER.oaths.drawCount} Tactics for the army that lands the last hit and pays no resources.                                                                                           |
+| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> {FRONTIER.beastFamilies[1].name} | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                              |
 | Veil beasts                                                                         | Match today's Veil Boss kind (melee or ranged). Defeating them adds their troops toward the Veil Boss's next point and pays no resources.                                                                                                 |
-| <GameIcon name="shrine" /> Shrine                                                   | Needs Unlock Shrines (opens at {FRONTIER.research.lore[1].opensAt}). Stands on the tile until an adjacent army presses Use, opening a Tactic pick of {FRONTIER.oaths.drawCount} Tactics and removing the shrine.                          |
+| <GameIcon name="shrine" /> Shrine                                                   | Needs Unlock Shrines (opens at {FRONTIER.research.lore[1].opensAt}). Stands on the tile until an adjacent army presses Use, opening an Oath pick of {FRONTIER.oaths.drawCount} Oaths and removing the shrine.                             |
 | <GameIcon name="well" /> Well                                                       | Needs Unlock Wells (opens at {FRONTIER.research.lore[0].opensAt}). Stands on the tile until an adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the well.      |
 | Nothing found                                                                       | Empty tile. On the {FRONTIER.depths[0].name} (including the Dark), the explore still pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor; in the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} it pays nothing. |
 
 After {FRONTIER.discovery.emptyRevealLimit} empty explores in a row, an army's next new tile always holds something. The
-Detection Tactic lowers that limit to {FRONTIER.oaths.detectionLimit}. The count carries down when the army descends and
+Detection Oath lowers that limit to {FRONTIER.oaths.detectionLimit}. The count carries down when the army descends and
 resets as soon as it finds something.
 
 <Video
   name="frontier/use-site"
-  caption="Select a standing Shrine beside your army and press Use to remove it from the map and open a Tactic pick. Standing Wells work the same way to refill stamina."
+  caption="Select a standing Shrine beside your army and press Use to remove it from the map and open an Oath pick. Standing Wells work the same way to refill stamina."
 />
 
 ### In the {FRONTIER.depths[2].name}
@@ -91,7 +91,7 @@ straggler or nothing (after {FRONTIER.discovery.emptyRevealLimit} empty explores
 holds one). Starting troops vary by {FRONTIER.rings.spread} more or less. {FRONTIER.discovery.hollow.scouts} and
 {FRONTIER.discovery.hollow.archers} deal {FRONTIER.discovery.hollow.damage} damage, and
 {FRONTIER.discovery.hollow.archers} are ranged and attack you when you uncover them. Stragglers pay no resources and
-open no Tactic pick; 1 in {FRONTIER.discovery.hollow.dropEvery} defeated drops an elixir to the army that lands the last
+open no Oath pick; 1 in {FRONTIER.discovery.hollow.dropEvery} defeated drops an elixir to the army that lands the last
 hit ([Elixirs](/frontier/relics)).
 
 | Where                                     | Straggler                                      | Chance                                     | Starting troops                            |

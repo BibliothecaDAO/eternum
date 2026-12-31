@@ -794,7 +794,7 @@ function findTabletLayoutFailures(snapshot, category) {
   return failures;
 }
 
-function findTacticOverlapFailures(strips) {
+function findOathOverlapFailures(strips) {
   const failures = [];
   for (const { items, label } of strips) {
     for (let i = 1; i < items.length; i++) {
@@ -803,7 +803,7 @@ function findTacticOverlapFailures(strips) {
       const horizontal = before.open && after.open;
       const room = horizontal ? after.rect.left - before.rect.right : after.rect.top - before.rect.bottom;
       if (room < -OVERLAP_TOLERANCE_PX)
-        failures.push({ kind: "tactic-overlap", strip: label, message: `Tactics in "${label}" overlap by ${-room}px` });
+        failures.push({ kind: "oath-overlap", strip: label, message: `Oaths in "${label}" overlap by ${-room}px` });
     }
   }
   return failures;
@@ -1010,7 +1010,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findViewportFailures(snapshot, category),
     ...findCardGridHeightFailures(snapshot.cardGrids ?? []),
     ...findTabletLayoutFailures(snapshot, category),
-    ...findTacticOverlapFailures(snapshot.strips ?? []),
+    ...findOathOverlapFailures(snapshot.strips ?? []),
     ...findTabBarOverlapFailures(snapshot, category),
     ...findClippedControlFailures(snapshot.clippedControls ?? []),
     ...findFloatingOverflowFailures(snapshot.floating ?? [], snapshot.viewport),

@@ -74,7 +74,7 @@ export const useOathPick = (
     sendOnce(
       "army",
       army.explorerId,
-      oath === null ? { order: "use", tactic: "discard" } : { order: "empower", tactic: "choose" },
+      oath === null ? { order: "use", oathAction: "discard" } : { order: "empower", oathAction: "choose" },
       () =>
         setup.systemCalls.choose_oath({
           signer: account.account as unknown as Account,
@@ -128,7 +128,7 @@ export const useOathPick = (
     full,
     busy,
     sending,
-    tactic: order?.tactic,
+    oathAction: order?.oathAction,
     replacing,
     asking,
     offersReroll: canReroll && anyRerollable,

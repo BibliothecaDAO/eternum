@@ -756,25 +756,26 @@ describe("12-locale cross-category collision guard", () => {
     (key.startsWith("transaction.TROOP_") && key.includes("TRANSFER"));
 
   const retiredPatterns: Record<Language, readonly RegExp[]> = {
-    en: [/\b(?:boons?|banes?|oaths?|oathsworn|oathkeeper|relics?|conscription|renown|kingdom)\b/i],
-    fr: [/\b(?:reliques?|serments?|faveurs?|fléaux?|conscriptions?|renommées?)\b/i, /assermenté/i],
-    es: [/\b(?:reliquias?|juramentos?|dádivas?|plagas?|azotes?|levas?|renombres?)\b/i, /juramentad/i],
-    "pt-BR": [/\b(?:relíquias?|juramentos?|dádivas?|pragas?|flagelos?|alistamentos?|renomes?)\b/i, /juramentad/i],
-    de: [/\b(?:relikt(?:e|en|es|s)?|schwur|schwüre|eid(?:e|es|en)?|gunst|plage|aushebung|wehrpflicht|königreich)\b/i],
-    ru: [/реликви|клятв|присяг|напаст|известност|королевств/i],
-    ja: [/遺物|レリック|誓約|誓い|恩恵|災厄|災い|徴兵|名声|王国/],
-    ko: [/유물|성물|서약|맹세|은혜|재앙|징병|명성|왕국/],
-    "zh-Hans": [/圣物|遗物|誓约|誓言|恩赐|灾厄|征兵|声望|王国/],
-    tr: [/\b(?:kalıntı|emanet|yemin|felaket|bela|şöhret|krallık|krallığ)/i],
-    vi: [/di vật|thánh tích|lời thề|thề ước|ân huệ|tai họa|danh vọng|vương quốc/i],
-    id: [/\b(?:relik|pusaka|sumpah|anugerah|ketenaran)\b/i],
+    en: [/\b(?:boons?|banes?|tactics?|warbound|relics?|conscription|renown|kingdom)\b/i],
+    fr: [/\b(?:reliques?|tactiques?|faveurs?|fléaux?|conscriptions?|renommées?)\b/i, /liés par la guerre/i],
+    es: [/\b(?:reliquias?|tácticas?|dádivas?|plagas?|azotes?|levas?|renombres?)\b/i, /atados a la guerra/i],
+    "pt-BR": [/\b(?:relíquias?|táticas?|dádivas?|pragas?|flagelos?|alistamentos?|renomes?)\b/i, /vinculados à guerra/i],
+    de: [/\b(?:relikt(?:e|en|es|s)?|taktik(?:en)?|kriegsgebundene|gunst|plage|aushebung|wehrpflicht|königreich)\b/i],
+    ru: [/реликви|тактик|связанные войной|напаст|известност|королевств/i],
+    ja: [/遺物|レリック|戦術|戦縛の民|恩恵|災厄|災い|徴兵|名声|王国/],
+    ko: [/유물|성물|전술|전쟁 결속단|은혜|재앙|징병|명성|왕국/],
+    "zh-Hans": [/圣物|遗物|战术|战缚者|恩赐|灾厄|征兵|声望|王国/],
+    tr: [/\b(?:kalıntı|emanet|takti[kğ]|savaşbağlılar|felaket|bela|şöhret|krallık|krallığ)/i],
+    vi: [/di vật|thánh tích|chiến thuật|chiến đoàn|ân huệ|tai họa|danh vọng|vương quốc/i],
+    id: [/\b(?:relik|pusaka|taktik|terikat perang|anugerah|ketenaran)\b/i],
   };
 
   it.each(languages)("leaves no retired Frontier vocabulary in %s", (code) => {
     const catalog = loadLocale(code);
     const hits: string[] = [];
     for (const [key, value] of Object.entries(catalog)) {
-      if (legacyRelicKey(key) || key.startsWith("aspects.aspects.")) continue;
+      if (key === "kit.ACHIEVEMENTS.names.TACTICIAN" || legacyRelicKey(key) || key.startsWith("aspects.aspects."))
+        continue;
       const text = value.replace(/\{\w+\}/g, "");
       if (retiredPatterns[code].some((pattern) => pattern.test(text))) hits.push(`${key}: ${value}`);
     }
