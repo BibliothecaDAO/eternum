@@ -10,15 +10,9 @@ vi.mock("@realms-world/chain", async (original) => ({
 }));
 vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: fee }));
 
-import {
-  ChainId,
-  MAINNET_TOKENS,
-  splitLordsPayment,
-  StakingAddresses,
-  StakingContracts,
-  type MainnetToken,
-} from "@realms-world/chain";
+import { ChainId, MAINNET_TOKENS, splitLordsPayment, StakingAddresses, StakingContracts } from "@realms-world/chain";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { PAY_TOKEN_MARKS, WALLET_PAY_CHAIN_MARKS } from "./pay-marks";
 
 import {
   PAY_TOKEN_ICONS,
@@ -62,11 +56,13 @@ const burnLords = { contractAddress: VELORDS, entrypoint: "burn_lords", calldata
 
 afterEach(() => vi.clearAllMocks());
 
-it("draws every token the shop takes with an icon the app ships", () => {
-  for (const key of Object.keys(MAINNET_TOKENS) as MainnetToken[]) {
-    const url = iconUrl(PAY_TOKEN_ICONS[key]);
-    if (url.startsWith("data:")) expect(decodeURIComponent(url)).toMatch(/^data:image\/svg\+xml,.*<path /);
-    else expect(existsSync(resolve("public", url.slice(1))), key).toBe(true);
+it("uses shipped token files for every shop currency and payment network", () => {
+  for (const marks of [PAY_TOKEN_ICONS, PAY_TOKEN_MARKS, WALLET_PAY_CHAIN_MARKS]) {
+    for (const name of Object.values(marks)) {
+      const url = iconUrl(name);
+      expect(url).toMatch(/^\/tokens\//);
+      expect(existsSync(resolve("public", url.slice(1))), name).toBe(true);
+    }
   }
 });
 
