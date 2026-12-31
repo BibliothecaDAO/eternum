@@ -1,3 +1,4 @@
+import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
 import { useCompactLane } from "@/hooks/helpers/use-compact-hud";
 import { useDocumentClass } from "@/hooks/use-document-class";
 import { CompactHud } from "@/ui/features/world/containers/compact-hud";
@@ -14,6 +15,7 @@ export const ArenaHud = () => {
   return (
     <>
       <TopHeader />
+      <MatchSheetSlot />
       {lane ? <CompactHud lane={lane} /> : <DesktopHud />}
     </>
   );

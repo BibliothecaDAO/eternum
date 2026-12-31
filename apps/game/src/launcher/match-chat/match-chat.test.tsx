@@ -1,4 +1,4 @@
-import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
+import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -116,7 +116,7 @@ const Match = ({ docked }: { docked: boolean }) => {
     <>
       {docked && <ChatCorner open={open} />}
       <MatchChat open={open} onOpenChange={setOpen} />
-      {!docked && <DrawnSheet />}
+      {!docked && <MatchSheetSlot />}
       {!docked && (
         <button type="button" onClick={() => setOpen(true)}>
           tab

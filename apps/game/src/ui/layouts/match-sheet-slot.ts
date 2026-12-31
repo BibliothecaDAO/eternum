@@ -1,0 +1,33 @@
+import { useLayoutEffect, useReducer } from "react";
+
+import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
+import { useGameView } from "@/hooks/use-game-view";
+import { DESKTOP_RAIL, framePlaces, matchWindow } from "@/three/game-ui/frame-places";
+import { stack } from "@/three/ui/ui-node";
+
+export const useSheetSlot = () => {
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  useLayoutEffect(
+    () =>
+      framePlaces.follow((name) => {
+        if (!name || name === "sheet") redraw();
+      }),
+    [],
+  );
+  return () => framePlaces.partIn("sheet");
+};
+
+export const MatchSheetSlot = () => {
+  const sheet = useSheetSlot();
+  useGameView("frame", useGameModeConfig().id, (look, page) => {
+    const { width, height, page: over } = matchWindow(page, look.phone);
+    const { edge } = DESKTOP_RAIL;
+    return stack([sheet()?.build({ width, height, look })], {
+      ...page,
+      pad: [over.headInset + edge, over.phone ? 8 : edge, over.footInset + edge, 0],
+      align: over.phone ? "end" : "start",
+      justify: "end",
+    });
+  });
+  return null;
+};

@@ -1,3 +1,4 @@
+import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRow } from "@/hooks/helpers/use-native-facts";
@@ -119,6 +120,7 @@ const BlitzHudBody = () => {
   const sheets = (
     <>
       {showsCard && card?.sheet}
+      {surface !== "feed" && <MatchSheetSlot />}
       {surface === "settings" && <MatchSettingsWindow onClose={close} />}
       {desktop && <ChatCorner open={surface === "chat"} />}
       <MatchChat open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />

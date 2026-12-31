@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { useGameView } from "@/hooks/use-game-view";
-import { framePlaces } from "@/three/game-ui/frame-places";
+import { useSheetSlot } from "@/ui/layouts/match-sheet-slot";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { column } from "@/three/ui/ui-node";
 
@@ -31,15 +31,12 @@ const useSlot = () => {
 
 export const BlitzPageSlot = ({ desktop }: { desktop: boolean }) => {
   const { ref, slot } = useSlot();
-  const [, partChanged] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => {
-    return framePlaces.follow(partChanged);
-  }, []);
+  const sheet = useSheetSlot();
   useGameView("panel", "blitz", (look, page) =>
     column(
       [
         slot.width > 0 &&
-          column([framePlaces.partIn("sheet")?.build({ width: slot.width, height: slot.height, look })], {
+          column([sheet()?.build({ width: slot.width, height: slot.height, look })], {
             width: slot.width,
             height: slot.height,
             justify: desktop ? "start" : "end",

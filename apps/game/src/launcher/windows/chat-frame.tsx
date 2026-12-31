@@ -154,12 +154,12 @@ const useMatchChatPanel = (content: ChatContent) => {
       iconUrl: placePicture("chat"),
       closing: { label: words.close, close: content.close },
       status: online ? kit.chip(`${online} ${words.chat.online}`) : undefined,
-      over: [tabs],
+      over: [tabs, chatBody(content, { width: inside, height: Math.max(0, room), phone })],
       width,
       maxHeight: height,
       fullHeight: true,
       attributes: { "data-chat-pane": "" },
-      body: [chatBody(content, { width: inside, height: Math.max(0, room), phone })],
+      body: [],
     });
   };
 };
