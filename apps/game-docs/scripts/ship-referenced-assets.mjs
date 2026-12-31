@@ -3,7 +3,8 @@
  * The docs' images, videos and icons live in the game's public folder, which `vocs build` does not copy (`vocs dev`
  * serves it through `vite.publicDir`). After the build, this ships exactly the files the built pages reference, from
  * there into the build, and fails on any local link or file that resolves to nothing: a renamed page or a deleted asset
- * shows as a failed build, never as a broken link or image on the site.
+ * shows as a failed build, never as a broken link or image on the site. The site is published on its own and bundles the
+ * Letterpress font, so it always ships the font's licence and notices, and the build fails without them.
  * Run after `vocs build`: node scripts/ship-referenced-assets.mjs <dist> [redirects file, default ../_redirects]
  */
 import fg from "fast-glob";
@@ -60,6 +61,20 @@ const unreferencedDocsMedia = (docsMediaDir, referenced) => {
     .sort();
 };
 
+const GAME_FONTS = join(GAME_PUBLIC, "fonts");
+const LETTERPRESS_TEXTS = ["realms-letterpress-sc-regular.OFL.txt", "realms-letterpress-sc-regular.NOTICES.txt"];
+
+/** Puts both Letterpress texts in the build's assets, and answers those the game lacks. */
+const shipLetterpressTexts = (dist, fonts) => {
+  const assets = join(dist, "assets");
+  mkdirSync(assets, { recursive: true });
+  const missing = LETTERPRESS_TEXTS.filter((text) => !isFile(join(fonts, text)));
+  for (const text of LETTERPRESS_TEXTS) {
+    if (!missing.includes(text)) copyFileSync(join(fonts, text), join(assets, text));
+  }
+  return missing;
+};
+
 /** The moved pages' redirects, each line `<old> <new> <status>`; comments and blank lines left out. */
 export const redirectsOf = (text) =>
   text
@@ -79,6 +94,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dist = resolve(process.argv[2] ?? join(here, "../dist"));
   const redirects = resolve(process.argv[3] ?? REDIRECTS);
   const docsMedia = resolve(process.argv[4] ?? DOCS_MEDIA);
+  const unlicensed = shipLetterpressTexts(dist, resolve(process.argv[5] ?? GAME_FONTS));
   const references = referencesIn(dist);
   const broken = [];
   let shipped = 0;
@@ -103,6 +119,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const { path, pages } of broken) console.error(`${path}: no such page or file, named by ${pages.join(", ")}`);
   for (const path of live) console.error(`${path}: redirected in _redirects, but the site still has this page`);
   for (const path of unused) console.error(`${path}: unused docs-media file, referenced by no built page`);
-  if (broken.length || live.length || unused.length) process.exit(1);
+  for (const text of unlicensed) console.error(`${text}: missing, and the site may not ship Letterpress without it`);
+  if (broken.length || live.length || unused.length || unlicensed.length) process.exit(1);
   console.log(`Shipped ${shipped} referenced files and the redirects; every local link, image and redirect resolves.`);
 }
