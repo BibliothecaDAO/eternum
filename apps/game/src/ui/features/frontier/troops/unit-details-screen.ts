@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
@@ -30,7 +31,7 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
         [
           portrait(iconUrl(subject.art, 128), false, PORTRAIT, {
             side: "none",
-            marks: { bottomRight: { iconUrl: iconUrl(mark), label: role, size: 20 } },
+            marks: { bottomRight: { iconUrl: compactMarkUrl(mark), label: role, size: 20 } },
           }),
           column([text(subject.name, type.title, tone.ink), row([chip(role, { tint: side })])], { gap: 2, grow: 1 }),
         ],
@@ -41,7 +42,7 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
         gap: 2,
         pad: [8, 10, 8, 10],
         body: [
-          row([image(iconUrl(mark), 16), text(callout, type.strong, tone.ink, { shrink: true })], {
+          row([image(compactMarkUrl(mark), 16), text(callout, type.strong, tone.ink, { shrink: true })], {
             gap: 6,
             align: "center",
           }),
@@ -113,7 +114,7 @@ const effectRows = (
       ...held.map(({ icon, name, effect, rule, mark }) =>
         row(
           [
-            image(iconUrl(icon), 16),
+            image(compactMarkUrl(icon), 16),
             column(
               [
                 row([text(name, type.labelStrong, tone.ink), text(effect, type.label, tone.good, { shrink: true })], {

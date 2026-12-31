@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -44,7 +45,7 @@ export interface CastleScreen {
   onClose: () => void;
 }
 
-const LEVEL_ART = 24;
+const LEVEL_ART = 36;
 const LORE_ART = 32;
 const LORE_MARK = 12;
 const GAP = 10;
@@ -58,7 +59,7 @@ const LORE_MARKS: Record<NodeState, IconMeaning | undefined> = {
 
 export const castleScreen = (view: CastleScreen, { look, width, height }: FrameSpace): UiBox => {
   const { now, upgrade, lore } = view;
-  const [, right, , left] = look.window.bodyPad;
+
   return kitOf(look).frame({
     title: words.castle,
     closing: { label: words.close, close: view.onClose },
@@ -78,7 +79,11 @@ export const castleScreen = (view: CastleScreen, { look, width, height }: FrameS
             },
             look,
           ),
-          lore.length > 0 && loreCards(view, width - left - right, look),
+          lore.length > 0 &&
+            row(
+              lore.map((node) => loreCard(node, view.onLore, look)),
+              { gap: GAP },
+            ),
         ],
         { gap: GAP },
       ),
@@ -140,25 +145,31 @@ const castleRows = (now: CastleSide, next: CastleSide | undefined) => {
   ];
 };
 
-const loreCards = ({ lore, onLore }: CastleScreen, width: number, look: HudLook): UiBox =>
-  kitOf(look).cardGrid(
-    lore.map((node) => loreCard(node, onLore, look)),
-    { width, across: lore.length, gap: GAP },
-  );
-
 const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): UiBox => {
   const mark = LORE_MARKS[node.state];
-  const card = kitOf(look).card({
-    key: node.key,
-    title: node.name,
-    pictureUrl: iconUrl(node.icon),
-    pictureSize: LORE_ART,
-    corner: mark && image(iconUrl(mark), LORE_MARK),
-    state: node.state === "locked" && node.level === 0 ? "locked" : "plain",
-    press: () => open(node.key),
-    attributes: { "data-node": node.key, "data-state": node.state },
-  });
-  return { ...card, element: { ...card.element!, tip: loreTip(node) } };
+  return column(
+    [
+      row([image(compactMarkUrl(node.icon), LORE_ART), mark && image(compactMarkUrl(mark), LORE_MARK)], {
+        align: "center",
+        gap: 4,
+      }),
+      text(node.name, look.type.labelStrong, look.tone.ink, { align: "center" }),
+    ],
+    {
+      key: node.key,
+      align: "center",
+      gap: 4,
+      grow: 1,
+      hover: { fill: look.tone.divider },
+      element: {
+        tag: "button",
+        label: node.name,
+        tip: loreTip(node),
+        press: () => open(node.key),
+        attributes: { "data-node": node.key, "data-state": node.state },
+      },
+    },
+  );
 };
 
 const loreTip = ({ name, state, essence }: TreeNode): string =>

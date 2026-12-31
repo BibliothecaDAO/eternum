@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -71,7 +72,10 @@ const band = (title: string, aside: UiNode, children: UiChildren, look: HudLook)
 const realmStock = ({ endsIn, troops, wheat }: NonNullable<SupplyPostView["stock"]>, look: HudLook): UiBox =>
   band(
     words.supplyPost.drawsFrom,
-    row([image(iconUrl("hourglass"), 16), text(endsIn, look.type.label, look.tone.muted)], { gap: 4, align: "center" }),
+    row([image(compactMarkUrl("hourglass"), 16), text(endsIn, look.type.label, look.tone.muted)], {
+      gap: 4,
+      align: "center",
+    }),
     [
       row([...troops.map((store) => amountOf(store, look)), column([], { grow: 1 }), amountOf(wheat, look)], {
         gap: 16,
@@ -83,7 +87,7 @@ const realmStock = ({ endsIn, troops, wheat }: NonNullable<SupplyPostView["stock
   );
 
 const amountOf = ({ icon, name, amount }: StockView, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl(icon), 20), text(formatShort(amount), type.strong, amount === 0 ? tone.muted : tone.ink)], {
+  row([image(compactMarkUrl(icon), 20), text(formatShort(amount), type.strong, amount === 0 ? tone.muted : tone.ink)], {
     key: name,
     gap: 4,
     align: "center",

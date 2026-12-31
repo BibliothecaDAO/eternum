@@ -2,7 +2,7 @@ import { createElement, useEffect } from "react";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { text, column } from "@/three/ui/ui-node";
+import { column } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
@@ -13,7 +13,7 @@ import { useFrameSheet } from "../use-frame-sheet";
 import { fightArena } from "./fight-screen";
 import {
   armyLeft,
-  clears,
+  guardIconOf,
   confirmedByEnter,
   fightOfCard,
   fightResult,
@@ -59,11 +59,17 @@ const exchange = ({ facing, army, site, defender }: FoeDuel, look: HudLook) => {
   return fightArena(
     {
       label: site ? words.army : attacker,
-      name: attacker,
+      art: army.art,
+      category: army.category,
       before: army.troops,
       kept: armyLeft(facing),
     },
-    { label: defender, name: defender, before: facing.guard, kept: facing.fight.guardLeft },
+    {
+      label: defender,
+      ...(site ? { art: guardIconOf(site), category: site.defenderCategory, beast: !!site.beast } : { name: defender }),
+      before: facing.guard,
+      kept: facing.fight.guardLeft,
+    },
     look,
   );
 };
@@ -95,12 +101,11 @@ const ForecastSheet = (drawn: FoeDuel) => {
     close,
     build: ({ look, width, height }) => {
       const foot = siteVerbFoot(verb, { site: title, look, lost });
-      const reward = site && clears(facing) && rewardOf(site, false, look);
+      const reward = site && rewardOf(site, false, look);
       return kitOf(look).frame({
         title,
         width,
         maxHeight: height,
-        context: text(title, look.type.strong, site ? look.tone.gold : look.tone.enemy),
         closing: { label: words.close, close },
         attributes: { "data-kit-sheet": "", "aria-description": words.fight.forecast },
         body: [exchange(drawn, look), foot.line],

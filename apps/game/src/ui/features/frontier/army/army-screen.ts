@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { ownerTint } from "@/three/ui/map-tints";
@@ -62,7 +63,7 @@ const STAMINA_HEIGHT = 6;
 const armyIdentity = ({ army, label }: ArmyPanelView, look: HudLook) =>
   row(
     [
-      image(iconUrl(army.art), 32),
+      image(iconUrl(army.art, 128), 48),
       text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold, { grow: 1 }),
     ],
     { gap: 8, align: "center" },
@@ -96,7 +97,7 @@ const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => v
         [
           view.owner && ownerName(view.owner, look),
           relation(view.side, look),
-          kitOf(look).iconButton(words.unitDetails.oaths, iconUrl("help"), openWhole, { size: "small" }),
+          kitOf(look).iconButton(words.unitDetails.oaths, compactMarkUrl("help"), openWhole, { size: "small" }),
         ],
         { gap: 8, align: "center" },
       ),
@@ -189,10 +190,11 @@ const armyStrength = ({ army, unit }: ArmyPanelView, look: HudLook, inspect: boo
   const details = inspect && unit ? unitDetailsTip(unit, look) : undefined;
   return row(
     [
-      combat && kitOf(look).mark({ iconUrl: iconUrl(combat.icon), label: combat.label, size: 24 }),
-      text(words.troops, type.body, tone.muted, { grow: 1 }),
+      combat && kitOf(look).mark({ iconUrl: compactMarkUrl(combat.icon), label: combat.label, size: 24 }),
+      text(words.troops, type.body, tone.muted),
       text(formatExact(army.troops), type.title, tone.gold),
-      details && kitOf(look).mark({ ...details, iconUrl: iconUrl("help"), size: 40, opensTip: true }),
+      column([], { grow: 1 }),
+      details && kitOf(look).mark({ ...details, iconUrl: compactMarkUrl("help"), size: 40, opensTip: true }),
     ],
     {
       gap: 8,
@@ -224,7 +226,7 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
             [
               row(
                 [
-                  image(iconUrl("stamina"), 16),
+                  image(compactMarkUrl("stamina"), 16),
                   figure(view, look, words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
                 ],
                 { gap: 4, align: "center" },

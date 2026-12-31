@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { type AspectId, questLine as questWordsOf } from "@bibliothecadao/types";
 
 import type { HudLook } from "@/three/ui/hud-look";
@@ -100,7 +101,7 @@ const overflowWarning = (line: string, look: HudLook): UiNode =>
   row(
     [
       {
-        ...kitOf(look).notice({ face: "plain", tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true }),
+        ...kitOf(look).notice({ face: "plain", tint: "warn", iconUrl: compactMarkUrl("warning"), line, urgent: true }),
         grow: 1,
       },
     ],
@@ -138,7 +139,7 @@ const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number
 const rewardMark = (reward: QuestReward, short: boolean, { type, tone }: HudLook): UiNode =>
   row(
     [
-      image(iconUrl(reward.icon), REWARD_ICON_SIZE),
+      image(compactMarkUrl(reward.icon), REWARD_ICON_SIZE),
       text(short ? reward.short : reward.full, type.labelStrong, reward.gold ? tone.gold : tone.ink),
     ],
     { gap: 2, align: "center", element: { tag: "span", label: reward.label, attributes: reward.attributes } },

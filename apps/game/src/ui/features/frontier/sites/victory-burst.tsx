@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
@@ -11,7 +12,6 @@ import { stack, type UiBox } from "@/three/ui/ui-node";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import type { Rect, Size } from "@/three/map-plates/map-plate-layout";
 import { followOpenMapArea, PAGE_INSET, type ScreenArea } from "@/three/utils/labels/hud-clearance";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteIdentity } from "@bibliothecadao/eternum";
 import { formatGain, resourceName, sharedWords, StructureType } from "@bibliothecadao/types";
@@ -146,7 +146,7 @@ interface BurstFacts {
 
 const burstOf = (look: HudLook, { name, won, opensPost, pageWidth, passedMs }: BurstFacts, wordless = false): UiBox => {
   const { bigTitle, chip, floating } = kitOf(look);
-  const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
+  const post = opensPost && chip(words.supplyPost.open, { iconUrl: compactMarkUrl("flag"), tint: "gold" });
   const reward = won !== null && floating(formatGain(won.amount), "gold", { of: won.of });
   return {
     ...bigTitle(words.fightResult.victory, {

@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
@@ -12,11 +13,11 @@ const SIGN = 24;
 
 export const bossToday = ({ kind, now }: VeilBossWorths, dimmed: boolean, look: HudLook): UiNode[] => [
   kitOf(look).chip(words.veilBoss.powerOf[kind](now.power), {
-    iconUrl: iconUrl("skull"),
+    iconUrl: compactMarkUrl("skull"),
     tint: dimmed ? "muted" : "gold",
   }),
   kitOf(look).chip(formatExact(now.fragments), {
-    iconUrl: iconUrl("fragment"),
+    iconUrl: compactMarkUrl("fragment"),
     label: sharedWords.fragments.other,
     tint: dimmed ? "muted" : "good",
   }),

@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { ratePeriod } from "./rate-period";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -158,7 +159,7 @@ const rateStrip = (rates: DeepRates, look: HudLook): UiBox =>
       const filled = kind === "bar" && rates.bar ? ` · ${words.deep.bar(rates.bar.charge, rates.bar.threshold)}` : "";
       return row(
         [
-          image(iconUrl(RATE_ICONS[kind]), 16),
+          image(compactMarkUrl(RATE_ICONS[kind]), 16),
           text(`+${formatExact(amount)}`, look.type.strong, look.tone.good),
           text(`${words.deep.perTick(periodOf(rates))}${filled}`, look.type.label, look.tone.muted),
         ],
@@ -392,7 +393,7 @@ const guardDrainLine = (view: DeepSiteView, slot: DeepGarrisonSlot, { type, tone
   if (drain === undefined) return undefined;
   return row(
     [
-      image(iconUrl("poison"), DRAIN_ICON),
+      image(compactMarkUrl("poison"), DRAIN_ICON),
       text(drain, type.badge, tone.poison, { element: { tag: "span", attributes: { "data-slot-drain": "" } } }),
     ],
     { gap: 2, align: "center" },
@@ -464,7 +465,7 @@ const emptyTile = (
     attributes: { "data-deep-tile": "", "data-empty": face, ...(!press && { role: "img" }) },
     body: [
       kitOf(look).mark({
-        iconUrl: iconUrl(adds ? "plus" : "defend"),
+        iconUrl: compactMarkUrl(adds ? "plus" : "defend"),
         label: word,
         size: TILE_PORTRAIT,
         state: adds ? "open" : "faint",
@@ -588,7 +589,7 @@ const transferFoot = (picked: DeepTransferView, look: HudLook): Foot => {
       cancel,
       button(verb, send, {
         kind: "primary",
-        iconUrl: iconUrl(want === "withdraw" ? "exit" : "defend"),
+        iconUrl: compactMarkUrl(want === "withdraw" ? "exit" : "defend"),
         disabled: !valid,
         focusWhen: hasAsked ? "asked" : undefined,
         busy: sending ? words.deep.transfer.sending : undefined,
@@ -609,12 +610,14 @@ const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   if (order.kind === "move")
     return {
       note: pricesOf(order.prices, look),
-      actions: [button(words.move, order.onMove, { kind: "primary", iconUrl: iconUrl("move") })],
+      actions: [button(words.move, order.onMove, { kind: "primary", iconUrl: compactMarkUrl("move") })],
     };
   if (order.kind === "short")
     return {
       note: notice({ face: "plain", tint: "bad", urgent: true, line: order.line }),
-      actions: [button(attackWord(view), () => {}, { kind: "danger", iconUrl: iconUrl("attack"), disabled: true })],
+      actions: [
+        button(attackWord(view), () => {}, { kind: "danger", iconUrl: compactMarkUrl("attack"), disabled: true }),
+      ],
     };
   if (order.kind === "guard") return { actions: guardVerbs(view, order, look) };
   return { note: guardNote(view, look), actions: [attackVerb(view, order, look)] };
@@ -628,7 +631,7 @@ const attackVerb = (view: DeepSiteView, order: Extract<DeepOrder, { kind: "attac
   const costs = stamina !== undefined && stamina > 0;
   return kitOf(look).button(attackWord(view), () => onAct(view.guarding.on), {
     kind: losesArmy(view) ? "danger" : "primary",
-    iconUrl: iconUrl("attack"),
+    iconUrl: compactMarkUrl("attack"),
     busy,
     end: costs ? attackStamina(stamina, look) : undefined,
     endWords: costs ? words.unitDetails.staminaCost(stamina) : undefined,
@@ -642,11 +645,11 @@ const guardVerbs = (
 ): UiChildren => {
   const { button } = kitOf(look);
   return [
-    order.withdraw && button(words.deep.withdraw, () => pick("withdraw"), { iconUrl: iconUrl("exit") }),
+    order.withdraw && button(words.deep.withdraw, () => pick("withdraw"), { iconUrl: compactMarkUrl("exit") }),
     order.guard &&
       button(guardWord(order, guard, look.phone), () => pick("guard"), {
         kind: "primary",
-        iconUrl: iconUrl("defend"),
+        iconUrl: compactMarkUrl("defend"),
         busy: order.busy,
       }),
   ];

@@ -63,14 +63,13 @@ export interface BuildScreen {
 
 const GROUPS = Object.keys(words.buildGroups) as BuildGroup[];
 const SMALL_ICON = 16;
-const COLUMNS = 3;
 
 export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
   const { look, width, height } = space;
   const { frame, button } = kitOf(look);
   const placing = view.folded && chosen;
-  const [, right, , left] = look.window.bodyPad;
+
   const plots = !placing && view.plots;
   const unfold =
     placing && view.tiles.length > 1 && view.onUnfold
@@ -87,16 +86,16 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
     width,
     maxHeight: height,
     attributes: { "data-build-sheet": "", ...(placing && { "data-build-placing": "" }) },
-    body: placing ? [] : [buildingGrid(view, width - left - right, look)],
+    body: placing ? [] : [buildingLedger(view, look)],
     note: chosen && placement(chosen, view, look, unfold),
   });
 };
 
-const buildingGrid = (view: BuildScreen, width: number, look: HudLook): UiBox => {
+const buildingLedger = (view: BuildScreen, look: HudLook): UiBox => {
   const cards = GROUPS.flatMap((group) =>
     view.tiles.filter((tile) => tile.group === group).toSorted((a, b) => a.opensAt - b.opensAt),
   ).map((tile) => buildCard(tile, view, look));
-  return kitOf(look).cardGrid(cards, { width, across: Math.min(COLUMNS, cards.length || 1), gap: 6 });
+  return column(kitOf(look).ruled(cards), { gap: 2 });
 };
 
 const PAW = courtMark(
@@ -125,40 +124,50 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
   const { key, name, icon, standing, does, makes, adds } = tile;
   const locked = standing.kind === "level";
   const wait = standing.kind === "price" ? standing.short?.wait : undefined;
-  const card = kitOf(look).card({
-    key,
-    title: name,
-    pictureUrl: tile.pictureUrl ?? iconUrl(icon, 64),
-    pictureSize: 24,
-    pictureAt: "compact",
-    pictureWhole: true,
-    corner:
-      tile.count !== undefined
-        ? text(`${tile.count.standing}/${tile.count.cap}`, look.type.labelStrong, look.tone.gold)
-        : locked
-          ? needsRank(standing.level, look)
-          : typeof wait === "number"
-            ? waitFor(wait, look)
-            : undefined,
-    chosen: key === view.chosen,
-    state: isOutOfReach(tile) ? "locked" : "plain",
-    press: () => view.onChoose(key),
-    attributes: {
-      "data-build-card": name,
-      "data-build-group": tile.group,
-      ...(isOutOfReach(tile) && { "data-locked": "" }),
+  const chosen = key === view.chosen;
+  const { type, tone } = look;
+  const limit = tile.count
+    ? text(`${tile.count.standing}/${tile.count.cap}`, type.labelStrong, tone.gold)
+    : locked
+      ? needsRank(standing.level, look)
+      : typeof wait === "number"
+        ? waitFor(wait, look)
+        : undefined;
+  return row(
+    [
+      image(tile.pictureUrl ?? iconUrl(icon, 64), 42),
+      column(
+        [
+          text(name, type.strong, chosen ? tone.gold : tone.ink, { shrink: true }),
+          makes && madeRate(makes, view.bane, type.labelStrong, look),
+          adds && bonusLine(adds, tile, look),
+        ],
+        { gap: 2, grow: 1, align: "start" },
+      ),
+      column([limit, cardPrice(standing, look)], { align: "end", gap: 3, shrink: true }),
+    ],
+    {
+      key,
+      align: "center",
+      gap: 8,
+      pad: [6, 6, 6, 6],
+      paint: chosen ? { fill: tone.divider } : undefined,
+      hover: { fill: tone.divider },
+      element: {
+        tag: "button",
+        label: name,
+        press: () => view.onChoose(key),
+        tip: `${name}: ${rankedText(does)}`,
+        showWhen: chosen ? key : undefined,
+        attributes: {
+          "aria-pressed": String(chosen),
+          "data-build-card": name,
+          "data-build-group": tile.group,
+          ...(isOutOfReach(tile) && { "data-locked": "" }),
+        },
+      },
     },
-    foot: column(
-      [
-        makes && madeRate(makes, view.bane, look.type.labelStrong, look),
-        adds && bonusLine(adds, tile, look),
-        cardPrice(standing, look),
-      ],
-      { gap: 2, align: "center" },
-    ),
-  });
-  const showWhen = key === view.chosen ? key : undefined;
-  return { ...card, element: { ...card.element!, tip: `${name}: ${rankedText(does)}`, showWhen } };
+  );
 };
 
 const isOutOfReach = ({ standing, count }: BuildTile): boolean =>
@@ -167,7 +176,7 @@ const isOutOfReach = ({ standing, count }: BuildTile): boolean =>
 const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
   row(
     [
-      image(iconUrl("lock"), 12),
+      image(compactMarkUrl("lock"), 12),
       text(rankName(level), type.label, tone.gold, { lines: 1, leastSize: 10, shrink: true }),
     ],
     {
@@ -188,10 +197,16 @@ const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
   );
 
 const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl("hourglass"), 12), text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true })], {
-    gap: 2,
-    align: "center",
-  });
+  row(
+    [
+      image(compactMarkUrl("hourglass"), 12),
+      text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true }),
+    ],
+    {
+      gap: 2,
+      align: "center",
+    },
+  );
 
 const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: UiBox): UiBox => {
   const { note, actions } = buildFoot(tile, view, look);

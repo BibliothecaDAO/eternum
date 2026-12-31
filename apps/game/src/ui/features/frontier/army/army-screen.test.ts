@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { formatDuration, layerName, sharedWords, TroopType } from "@bibliothecadao/types";
@@ -38,7 +39,7 @@ const stats = (army: Partial<ArmyView>) => {
     close: () => {},
   } as const;
   const panel = armyPanel(view, { look: LOOK, width: 380, height: 700 });
-  if (army.stamina) expect(picturesOf(panel)).toContain(iconUrl("stamina"));
+  if (army.stamina) expect(picturesOf(panel)).toContain(compactMarkUrl("stamina"));
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
   return drawn.surface.querySelector('[data-army-step="stats"]')!;
@@ -72,7 +73,7 @@ it("heads an enemy's fight with its name and stamina, its portrait left to the f
     },
     { look: LOOK, width: 380, height: 700 },
   );
-  expect(picturesOf(panel)).toContain(iconUrl(art));
+  expect(picturesOf(panel)).toContain(iconUrl(art, 128));
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
   const head = drawn.surface.querySelector('[data-army-step="stats"]')!;

@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf, placePicture } from "@/three/ui/ui-kit";
@@ -95,7 +96,7 @@ const splitAt = (groups: readonly Group[], foots: readonly number[]): (readonly 
 
 const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, look: HudLook): UiBox => {
   const { type, tone, phone } = look;
-  const crown = image(iconUrl("crown"), SIGN);
+  const crown = image(compactMarkUrl("crown"), SIGN);
   const won = text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: phone ? 0 : 1, lines: 1 });
   const renown = text(words.achievements.renown(renownPercent), type.heading, tone.ink, { lines: 1 });
   const rule = text(
@@ -167,7 +168,10 @@ export const achievementRow = (
         ? column(
             [
               row(
-                [image(iconUrl("crown"), 16), text(formatShort(next.glory, { signed: true }), type.strong, tone.gold)],
+                [
+                  image(compactMarkUrl("crown"), 16),
+                  text(formatShort(next.glory, { signed: true }), type.strong, tone.gold),
+                ],
                 {
                   gap: 4,
                   align: "center",

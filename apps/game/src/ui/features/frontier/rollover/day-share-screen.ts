@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { type MatchPage, matchWindow } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -97,7 +98,7 @@ const cardPicture = (
 
 const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: number): UiBox[] => {
   const steps = [
-    verb(take, look, { iconUrl: iconUrl("copy"), step: 1 }),
+    verb(take, look, { iconUrl: compactMarkUrl("copy"), step: 1 }),
     verb(post, look, { iconUrl: iconUrl("brand-x"), step: 2, isMain: !share }),
   ];
   if (!look.phone) return steps;
@@ -105,7 +106,7 @@ const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: numb
   return [
     column(
       [
-        share && verb(share, look, { iconUrl: iconUrl("share"), isMain: true }),
+        share && verb(share, look, { iconUrl: compactMarkUrl("share"), isMain: true }),
         ...(inARow ? [row(steps, { gap: 8 })] : steps),
       ],
       { gap: 8, grow: 1 },

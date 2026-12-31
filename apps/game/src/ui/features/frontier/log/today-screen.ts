@@ -1,8 +1,9 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
 import { formatAmount, formatGain, RealmLevels } from "@bibliothecadao/types";
@@ -60,15 +61,15 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     body: [
       column(
         [
-          dayHeading(view, look),
+          view.guide?.chapter != null && dayHeading(view, look),
           view.guide && view.guide.chapter !== null
             ? gameGuide(view.guide, look)
             : column(
                 [
                   dayBar(view.clock, look),
+                  questsOf(view, look),
                   view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
                   boonsOf(view.boons, look),
-                  questsOf(view, look),
                   kitOf(look).rule(),
                   gainsOf(view.gains, look),
                 ],
@@ -78,8 +79,10 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
         { gap: look.phone ? 8 : 12 },
       ),
     ],
-    actions: view.openRecap && [
-      kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: iconUrl("arrow-right") }),
+    actions: [
+      view.guide?.chapter === null && dayHeading(view, look),
+      view.openRecap &&
+        kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: compactMarkUrl("arrow-right") }),
     ],
   });
 
@@ -150,7 +153,7 @@ const titleOf = ({ day, lastDay }: TodayView): string =>
 const timeLeft = ({ secondsLeft, tone }: DayClock, look: HudLook): UiBox => {
   const left = words.dayLeft(secondsLeft);
   return kitOf(look).chip(left.reading, {
-    iconUrl: iconUrl("hourglass"),
+    iconUrl: compactMarkUrl("hourglass"),
     tint: CLOCK_TINTS[tone],
     tip: words.phraseText(left),
     attributes: { "data-tone": tone },
@@ -199,7 +202,7 @@ const questsOf = ({ week, questFragments }: TodayView, look: HudLook): UiNode | 
 
 const fragmentsPaid = (fragments: QuestFragmentDrip, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayBanner.questFragmentDrip(fragments), {
-    iconUrl: iconUrl("fragment"),
+    iconUrl: compactMarkUrl("fragment"),
     tint: "gold",
   });
 
@@ -218,9 +221,9 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
     named: isToday ? { word: words.todayWord, width: 40 } : undefined,
     badge:
       done && !waits
-        ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
+        ? { iconUrl: compactMarkUrl("check"), tint: "good", face: "filled" }
         : missed
-          ? { iconUrl: iconUrl("close"), tint: "muted", face: "outlined" }
+          ? { iconUrl: compactMarkUrl("close"), tint: "muted", face: "outlined" }
           : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
@@ -239,7 +242,7 @@ const gain = (total: string, icon: IconMeaning, value: string, name: string, loo
   kitOf(look).figure({
     value,
     caption: name,
-    iconUrl: iconUrl(icon),
+    iconUrl: compactMarkUrl(icon),
     size: "small",
     grow: 1,
     label: `${name} ${value}`,

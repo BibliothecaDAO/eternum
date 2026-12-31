@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -282,11 +283,11 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector("section[aria-label='Ruin']")!;
-    expect(pictures().filter((url) => url === iconUrl("beast-ammit", 128))).toHaveLength(1);
+    expect(pictures().filter((url) => url === compactMarkUrl("beast-ammit", 128))).toHaveLength(1);
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.willLoseArmy);
     expect(card.textContent).toContain(wordTable.fight.slotRestarts);
     expect(card.querySelector("[data-fight-reward]")).toBeNull();
-    expect(pictures()).not.toContain(iconUrl("troops", 128));
+    expect(pictures()).not.toContain(compactMarkUrl("troops", 128));
     expect(card.textContent).toContain("2,300");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
     expect(attack.disabled).toBe(false);
@@ -374,7 +375,7 @@ describe("a guarded site's card", () => {
         ),
       );
       expect(pictures()).toContain(iconUrl(troopTypeMeaning(defenderCategory), 128));
-      expect(pictures()).not.toContain(iconUrl("troops", 128));
+      expect(pictures()).not.toContain(compactMarkUrl("troops", 128));
     }
   });
 
@@ -481,7 +482,7 @@ describe("a guarded site's card with no army chosen", () => {
       );
       const reward = document.querySelector("section[role=dialog] [data-fight-reward]")!;
       expect(seenText(reward)).toBe(holdsOath ? `+3.6K${wordTable.siteOath.label}` : "+3.6K");
-      expect(pictures().includes(iconUrl("shrine"))).toBe(holdsOath);
+      expect(pictures().includes(compactMarkUrl("shrine"))).toBe(holdsOath);
     }
   });
 

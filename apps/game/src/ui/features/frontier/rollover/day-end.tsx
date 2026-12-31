@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { DAY_END_TIMING, type DayEndPhase, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { useGameView } from "@/hooks/use-game-view";
+import { useEventReveal } from "@/three/ui/parts/event-stage";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
@@ -36,9 +37,10 @@ const useTakesPress = (isShown: boolean): boolean => {
 export const DayEnd = ({ summary }: { summary: DaySummaryView | null }) => {
   const { phase, skip } = useDayEndStore();
   const takesPress = useTakesPress(phase === "summary" && summary !== null);
-  const shown = summary && { ...summary, takesPress };
+  const roll = useEventReveal(phase === "summary" && summary ? String(summary.endedDay) : "");
+  const shown = summary && { ...summary, takesPress, roll };
   useSkipKeys(phase === "veil", skip);
-  useGameView("popup", "frontier", (look, page) => column([dayEndScreen(phase, shown, skip, look, page)]));
+  useGameView("popup", "frontier", (look, page) => column([dayEndScreen(phase, shown, skip, look, page)]), roll);
   return isDark(phase) ? <BlackOverThePage phase={phase} /> : null;
 };
 

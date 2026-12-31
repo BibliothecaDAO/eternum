@@ -37,7 +37,7 @@ export interface ReinforceView {
 
 type ReinforceOrder = NonNullable<ReinforceView["order"]>;
 
-const PORTRAIT = 46;
+const PORTRAIT = 56;
 
 export const reinforceScreen = (view: ReinforceView, { look, width, height }: FrameSpace): UiBox => {
   const { order, post } = view;
@@ -63,14 +63,13 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
 
 const reinforceButton = (
   { sending, onReinforce }: ReinforceView,
-  { adding, army, wheatCost }: ReinforceOrder,
+  { adding, wheatCost }: ReinforceOrder,
   look: HudLook,
 ): UiBox =>
   kitOf(look).button(words.reinforce.verb, onReinforce, {
     kind: "primary",
     end: pricesOf([{ of: "wheat", amount: wheatCost }], look),
     endWords: words.reinforce.verbAmount(formatExact(adding)),
-    iconUrl: iconUrl(army.art),
     disabled: adding === 0,
     busy: sending ? words.reinforce.sending : undefined,
   });

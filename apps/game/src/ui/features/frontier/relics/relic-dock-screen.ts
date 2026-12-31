@@ -37,9 +37,7 @@ export const relicDock = (view: RelicDockView, look: HudLook): UiBox =>
   column(
     [
       row(
-        view.slots.map((slot, at) =>
-          relicSlot(slot, slot.kind === view.selected?.kind, edgeOf(at, view.slots.length), look),
-        ),
+        view.slots.map((slot) => relicSlot(slot, slot.kind === view.selected?.kind, look)),
         { gap: 6, element: { tag: "div", label: words.relic.title, attributes: { role: "tablist" } } },
       ),
       view.selected && relicTray(view.selected, look),
@@ -50,23 +48,20 @@ export const relicDock = (view: RelicDockView, look: HudLook): UiBox =>
     },
   );
 
-const edgeOf = (at: number, count: number): UiBox["align"] =>
-  at === 0 ? "start" : at === count - 1 ? "end" : "center";
-
-const relicSlot = (slot: RelicSlotView, selected: boolean, align: UiBox["align"], look: HudLook): UiBox => {
+const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { kind, label, tier, standing, pick } = slot;
   const empty = standing.is === "empty";
   const active = standing.is === "active";
   return kitOf(look).panel({
     face: "bare",
-    chosen: selected,
+
     key: kind,
     grow: 1,
     gap: 1,
     height: SLOT_HEIGHT,
     pad: [6, 0, 8, 0],
-    align,
+    align: "center",
     label,
     press: pick,
     attributes: {
@@ -84,7 +79,10 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, align: UiBox["align"]
           align: "center",
         },
       ),
-      text(words.relic.kinds[kind], type.label, empty ? tone.muted : tone.ink, { align: "center", lines: 1 }),
+      text(words.relic.kinds[kind], type.label, selected ? tone.gold : empty ? tone.muted : tone.ink, {
+        align: "center",
+        lines: 1,
+      }),
       !empty && text(standing.line, type.label, active ? tone.good : tone.muted, { lines: 1 }),
     ],
   });

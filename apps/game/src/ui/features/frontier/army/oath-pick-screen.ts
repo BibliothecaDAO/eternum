@@ -1,11 +1,16 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatShort, frontierTroopName } from "@bibliothecadao/types";
 
-import type { FrameSpace } from "@/three/game-ui/frame-places";
+import type { MatchPage } from "@/three/game-ui/frame-places";
+import { eventStage, revealAt } from "@/three/ui/parts/event-stage";
+import type { FigureRoll } from "@/three/ui/figure-roll";
+import { drawnUrl } from "@/utils/svg";
+import design from "@/three/constants/kit/look.json";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -16,6 +21,7 @@ import { heroText, oathName, oathRule, oathStatBadge } from "./oath-details";
 import { type Asking, type CardReroll, REDRAW_COST, redrawPrice, type useOathPick } from "./use-oath-pick";
 
 interface OathPickView {
+  roll: FigureRoll;
   close: () => void;
   army: Pick<DockArmy, "art" | "label" | "troops"> & { troopsFact: Pick<DockArmy["troopsFact"], "category"> };
   progress: Pick<NativeRows["ArmyProgress"], "oath_pick" | "oaths" | "oath_slots">;
@@ -39,47 +45,49 @@ interface OathCard {
   marks?: Readonly<Record<string, string>>;
 }
 
-const PHONE_WIDTH = 440;
-const PHONE_MARGIN = 14;
-const CARD_GAP = 6;
-const CREST = 40;
+const CARD_GAP = 12;
 const EFFECT_ICON = 16;
-const CARD_SIDE = 4;
 const EFFECT_GAP = 4;
-const CARD_TOP = 14;
-const REROLL_ICON = iconUrl("refresh");
+const REROLL_ICON = compactMarkUrl("refresh");
 const PRICE_ICON = 16;
 const REROLL_HEIGHT = 34;
 const FADED = 0.45;
 
-export const oathPickScreen = (view: OathPickView, { look, width: across, height }: FrameSpace): UiBox => {
+export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPage): UiBox => {
   const { progress, pick, rerollsHeld } = view;
   const { replacing, asking, offersReroll } = pick;
-  const width = look.phone ? Math.min(PHONE_WIDTH, across - PHONE_MARGIN * 2) : across;
-  const [, right, , left] = look.window.bodyPad;
-  return kitOf(look).frame({
-    title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-    status: kitOf(look).chip(slotLine(view)),
-    closing: { label: words.close, close: view.close },
-    width,
-    maxHeight: height,
-    attributes: {
-      "data-oath-pick": String(progress.oath_pick),
-      "data-oath-held": String(progress.oaths),
-      ...(replacing && { "data-replacing": "" }),
+  return eventStage(
+    page,
+    look,
+    {
+      title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
+      closing: { label: words.close, close: view.close },
+      attributes: {
+        "data-oath-pick": String(progress.oath_pick),
+        "data-oath-held": String(progress.oaths),
+        ...(replacing && { "data-replacing": "" }),
+      },
+      body: (inner) => [
+        column(
+          [
+            row(
+              [
+                image(iconUrl(view.army.art), 32),
+                text(slotLine(view), look.type.labelStrong, look.tone.ink, { shrink: true }),
+                offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look),
+              ],
+              { gap: 8, justify: "center", align: "center", wrap: true },
+            ),
+            cardsOf(view, inner, look),
+          ],
+          { gap: 16, pad: [8, 0, 8, 0] },
+        ),
+      ],
+      note: asking ? oathQuestion(asking, view, look) : undefined,
+      actions: asking ? undefined : pickVerbs(pick, look),
     },
-    body: [
-      column(
-        [
-          offersReroll && !replacing && rerollsHeld > 0 && rerollsLeft(rerollsHeld, look),
-          row(cardsOf(view, width - left - right, look), { gap: CARD_GAP, align: "stretch" }),
-          asking && oathQuestion(asking, view, look),
-        ],
-        { gap: 12 },
-      ),
-    ],
-    actions: asking ? undefined : pickVerbs(pick, look),
-  });
+    { close: view.close },
+  );
 };
 
 const slotLine = ({ army, progress, pick }: OathPickView): string =>
@@ -97,67 +105,56 @@ const rerollsLeft = (held: number, look: HudLook): UiBox =>
     kitOf(look).chip(words.oathPick.rerollsHeld(held), { iconUrl: iconUrl(shopItemMeaning("OathReroll")) }),
   );
 
-const cardsOf = (view: OathPickView, inner: number, look: HudLook): UiBox[] => {
+const cardsOf = (view: OathPickView, inner: number, look: HudLook): UiBox => {
   const { replacing, held, cards } = view.pick;
-  const shown = replacing ? held.length : cards.length;
-  const width = Math.floor((inner - CARD_GAP * (shown - 1)) / shown);
-  return replacing
-    ? held.map((id) => heldCard(view, id, width, look))
-    : cards.map((id, index) => offeredCard(view, id, index, width, look));
+  const ids = replacing ? held : cards;
+  const narrow = inner < 580;
+  const width = narrow ? inner : Math.min(248, Math.floor((inner - CARD_GAP * (ids.length - 1)) / ids.length));
+  const offers = ids.map((id, index) => {
+    const card = replacing ? heldCard(view, id, width) : offeredCard(view, id, index, width, look);
+    return oathCard(card, view, index, narrow, look);
+  });
+  return narrow ? column(offers, { gap: CARD_GAP }) : row(offers, { gap: CARD_GAP, justify: "center" });
 };
 
-const heldCard = ({ pick, baseFor }: OathPickView, id: number, width: number, look: HudLook): UiBox => {
+const heldCard = ({ pick }: OathPickView, id: number, width: number): OathCard => {
   const { asking, chosen, busy, ask } = pick;
   const label = words.oathPick.replace(oathName(id));
-  return oathCard(
-    {
-      id,
-      width,
-      label,
-      cue: label,
-      chosen: asking?.kind === "replace" && asking.lost === id,
-      shut: busy,
-      attributes: { "data-replace-oath": String(id) },
-      press: () => chosen !== undefined && ask({ kind: "replace", lost: id, sworn: chosen }),
-    },
-    baseFor(id),
-    look,
-  );
+  return {
+    id,
+    width,
+    label,
+    tip: oathRule(id),
+    chosen: asking?.kind === "replace" && asking.lost === id,
+    shut: busy,
+    attributes: { "data-replace-oath": String(id) },
+    press: () => chosen !== undefined && ask({ kind: "replace", lost: id, sworn: chosen }),
+  };
 };
 
-const offeredCard = (
-  { pick, baseFor }: OathPickView,
-  id: number,
-  index: number,
-  width: number,
-  look: HudLook,
-): UiBox => {
+const offeredCard = ({ pick }: OathPickView, id: number, index: number, width: number, look: HudLook): OathCard => {
   const { fresh, sworn, reroll } = pick.cardAt(id, index);
   const chosen = id === pick.chosen;
   const name = oathName(id);
-  return oathCard(
-    {
-      id,
-      width,
-      chosen,
-      shut: pick.busy || sworn,
-      faded: sworn,
-      cue: sworn ? words.oathPick.swornInRealm : undefined,
-      label: chosen ? words.oathPick.chosen(name) : name,
-      tip: oathRule(id),
-      attributes: { "data-oath-id": String(id), "aria-pressed": String(chosen) },
-      press: () => pick.choosing(index),
-      bar: cardBar({ id, fresh, reroll }, look),
-      marks: {
-        "data-oath-card": "",
-        ...(chosen && { "data-selected": "" }),
-        ...(fresh && { "data-fresh": "" }),
-        ...(sworn && { "data-sworn": "" }),
-      },
+  return {
+    id,
+    width,
+    chosen,
+    shut: pick.busy || sworn,
+    faded: sworn,
+    cue: sworn ? words.oathPick.swornInRealm : undefined,
+    label: chosen ? words.oathPick.chosen(name) : name,
+    tip: oathRule(id),
+    attributes: { "data-oath-id": String(id), "aria-pressed": String(chosen) },
+    press: () => pick.choosing(index),
+    bar: cardBar({ id, fresh, reroll }, look),
+    marks: {
+      "data-oath-card": "",
+      ...(chosen && { "data-selected": "" }),
+      ...(fresh && { "data-fresh": "" }),
+      ...(sworn && { "data-sworn": "" }),
     },
-    baseFor(id),
-    look,
-  );
+  };
 };
 
 const cardBar = ({ id, fresh, reroll }: { id: number; fresh: boolean; reroll?: CardReroll }, look: HudLook): UiBox =>
@@ -184,7 +181,7 @@ const rerollButton = (
   const currency = byItem ? shopItemMeaning("OathReroll") : "fragment";
   const price = formatShort(byItem ? 1 : REDRAW_COST);
   const button = kitOf(look).panel({
-    face: "quiet",
+    face: "bare",
     height: REROLL_HEIGHT,
     pad: [0, 8, 0, 8],
     align: "center",
@@ -197,7 +194,7 @@ const rerollButton = (
       row(
         [
           image(REROLL_ICON, 22),
-          image(iconUrl(currency), PRICE_ICON),
+          image(compactMarkUrl(currency), PRICE_ICON),
           text(price, type.labelStrong, missing ? tone.bad : tone.ink),
         ],
         {
@@ -219,43 +216,81 @@ const rerollButton = (
   });
 };
 
-const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox => {
+const pennant = (width: number, height: number, narrow: boolean, chosen: boolean) => {
+  const { metal, silk, glow } = design.court;
+  const point = narrow ? 12 : 28;
+  const rim = chosen ? 3 : 1;
+  const path = narrow
+    ? `M0 0H${width - point}L${width} ${height / 2}L${width - point} ${height}H0Z`
+    : `M0 0H${width}V${height - point}L${width / 2} ${height}L0 ${height - point}Z`;
+  return drawnUrl(
+    width,
+    height,
+    `<defs>
+    <linearGradient id="gold" x2="1" y2=".6"><stop stop-color="${metal.start}"/><stop offset=".5" stop-color="${metal.light}"/><stop offset="1" stop-color="${metal.end}"/></linearGradient>
+    <linearGradient id="silk" x2="0" y2="1"><stop stop-color="${silk.top}"/><stop offset=".6" stop-color="${silk.foot}"/><stop offset="1" stop-color="#240f20"/></linearGradient>
+    <radialGradient id="light" cx="${narrow ? 0.12 : 0.5}" cy="${narrow ? 0.5 : 0.22}" r=".58"><stop stop-color="${glow.color}" stop-opacity="${chosen ? glow.alpha : 0.18}"/><stop offset="1" stop-color="${glow.color}" stop-opacity="0"/></radialGradient>
+    </defs><path d="${path}" fill="url(#silk)"/><path d="${path}" fill="url(#light)" stroke="url(#gold)" stroke-width="${rim * 2}"/>`,
+  );
+};
+
+const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boolean, look: HudLook): UiBox => {
   const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar, marks } = card;
   const { type, tone } = look;
-  const inside = width - CARD_SIDE * 2;
+  const height = narrow ? 124 : 312;
+  const inside = narrow ? width - (bar ? 156 : 84) : width - 24;
+  const crest = image(iconUrl(orderMeaning(id), 128), narrow ? 48 : 88, faded ? { opacity: FADED } : undefined);
+  const title = oathName(id);
+  const details = column(
+    [
+      text(title, fitting(title, [type.heading, type.strong, type.label], inside), faded ? tone.muted : tone.ink, {
+        lines: 1,
+        shrink: true,
+      }),
+      oathEffect(id, view.baseFor(id), { width: inside, faded }, look),
+      cue && text(cue, type.badge, tone.bad, { align: "center" }),
+    ],
+    { width: inside, gap: 4, align: "center" },
+  );
   const pressable = kitOf(look).panel({
     face: "bare",
     grow: 1,
-    gap: 6,
     align: "center",
-    pad: [CARD_TOP, CARD_SIDE, 12, CARD_SIDE],
+    justify: "center",
+    gap: 10,
     label,
     tip,
     press: shut ? undefined : press,
     attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
-    body: [
-      image(iconUrl(orderMeaning(id), 128), CREST, faded ? { opacity: FADED } : undefined),
-      text(
-        oathName(id),
-        fitting(oathName(id), [type.heading, type.strong, type.label], inside),
-        faded ? tone.muted : tone.ink,
-        {
-          lines: 1,
-          shrink: true,
-        },
-      ),
-      oathEffect(id, base, { width: inside, faded }, look),
-      cue !== undefined && text(cue, type.badge, tone.bad, { align: "center" }),
-    ],
+    body: narrow ? [row([crest, details], { gap: 6, align: "center" })] : [crest, details],
   });
-  return kitOf(look).panel({
-    face: "block",
-    key: `oath-${id}`,
-    chosen,
+  const content = (narrow ? row : column)([pressable, bar], {
     width,
-    body: [pressable, bar],
-    attributes: marks,
+    height,
+    pad: narrow ? [0, 18, 0, 6] : [8, 6, 26, 6],
+    align: narrow ? "center" : "stretch",
   });
+  const { roll, pick } = view;
+  return stack(
+    [stack([image(pennant(width, height, narrow, !!chosen), width, { height }), content], { width, height })],
+    {
+      key: `oath-${id}`,
+      width,
+      height,
+      element: { tag: "div", attributes: marks },
+      view: () => {
+        const enter = revealAt(roll, index, width, height);
+        const selected = chosen ? (roll.shown("selection") ?? 1) : 0;
+        const pulse = Math.sin(Math.PI * selected) * (pick.tactic === "choose" ? 0.08 : 0.025);
+        return {
+          ...enter,
+          scale: enter.scale + pulse,
+          x: enter.x - (width * pulse) / 2,
+          y: enter.y - (height * pulse) / 2 - 6 * selected,
+        };
+      },
+    },
+  );
 };
 
 const oathEffect = (
@@ -272,7 +307,6 @@ const oathEffect = (
   return kitOf(look).panel({
     face: "bare",
     width,
-    grow: 1,
     gap: 4,
     align: "center",
     justify: "center",
@@ -280,7 +314,7 @@ const oathEffect = (
     body: [
       row(
         [
-          image(iconUrl(icon), EFFECT_ICON),
+          image(compactMarkUrl(icon), EFFECT_ICON),
           text(figure, fitting(figure, letters, width - EFFECT_ICON - EFFECT_GAP * 3), ink, {
             lines: 1,
           }),
@@ -348,6 +382,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
         busy: pick.tactic === "discard" ? words.sending : undefined,
       }),
     ),
+    column([], { grow: 1 }),
     chosen !== undefined &&
       marked(
         "data-oath-swear",

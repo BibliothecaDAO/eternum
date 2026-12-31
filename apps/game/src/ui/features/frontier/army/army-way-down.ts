@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useArmyKeyStore } from "@/three/map-plates/army-key";
@@ -5,7 +6,6 @@ import { requestPlaceView } from "@/three/scenes/worldmap-place-request";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { layerName } from "@bibliothecadao/types";
 
@@ -22,7 +22,7 @@ export const useShowSpire = (explorerId: number | null): (() => void) | null => 
 export const showSpireButton = (look: HudLook, press: () => void, grow?: number): UiBox =>
   kitOf(look).button(words.spire.show, press, {
     kind: "quiet",
-    iconUrl: iconUrl("spire"),
+    iconUrl: compactMarkUrl("spire"),
     spoken: words.spire.show,
     grow,
   });

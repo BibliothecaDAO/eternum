@@ -140,7 +140,7 @@ export const siteCard = (
         boss
           ? kitOf(look).chip(VEIL_BOSSES[boss.kind].name, {
               label: mark.word,
-              iconUrl: iconUrl("help"),
+              iconUrl: compactMarkUrl("help"),
               tint: "gold",
               expanded: help.expanded,
               press: help.toggle,
@@ -189,7 +189,7 @@ const ruleLine = (line: string, { type, tone }: HudLook): UiNode =>
 
 export const slotRestartLine = (look: HudLook): UiNode => ruleLine(words.fight.slotRestarts, look);
 
-const guardIconOf = ({ beast, defenderCategory }: SiteCard): IconMeaning => {
+export const guardIconOf = ({ beast, defenderCategory }: SiteCard): IconMeaning => {
   if (beast) return beastMeaning(beast.beast);
   return defenderCategory ? troopTypeMeaning(defenderCategory) : "troops";
 };
@@ -232,7 +232,12 @@ export const fightResult = (
     ? spoilsRow([
         facing && outcomeLine(facing, siteGuard, look),
         facing?.fight.assumesRefill && text(words.fight.withRefill, look.type.label, look.tone.muted),
-        ...rewards,
+        rewards.length > 0 &&
+          row([text(words.siteCleared.reward, look.type.label, look.tone.gold), ...rewards], {
+            gap: 8,
+            align: "center",
+            wrap: true,
+          }),
       ])
     : null;
 
@@ -338,12 +343,12 @@ export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolea
     [
       pay &&
         chip(formatShort(isCutShort(pay) ? pay.fits : pay.amount, { signed: true }), {
-          iconUrl: iconUrl(pay.icon),
+          iconUrl: compactMarkUrl(pay.icon),
           tint: tint ?? "good",
         }),
       pay && isCutShort(pay) && chip(words.restDidNotFit, { label: words.storage, tint: "bad" }),
-      holdsOath && chip(words.siteOath.label, { iconUrl: iconUrl("shrine"), tip: words.siteOath.rule, tint }),
-      opensPost && chip(words.supplyPost.chip, { iconUrl: iconUrl("flag"), tip: words.supplyPost.rule, tint }),
+      holdsOath && chip(words.siteOath.label, { iconUrl: compactMarkUrl("shrine"), tip: words.siteOath.rule, tint }),
+      opensPost && chip(words.supplyPost.chip, { iconUrl: compactMarkUrl("flag"), tip: words.supplyPost.rule, tint }),
     ],
     {
       gap: 8,
@@ -454,9 +459,9 @@ export const siteVerbFoot = (
     line: verbLine(verb, site, look),
     note: footNote(verb, site, look),
     actions: [
-      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: iconUrl("realm") }),
+      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: compactMarkUrl("realm") }),
       verb.kind === "move"
-        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: iconUrl("move") })
+        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: compactMarkUrl("move") })
         : attackButton(verb, look, lost),
     ],
   };
@@ -466,7 +471,7 @@ const attackButton = (verb: Exclude<SiteOrder, { kind: "move" }>, look: HudLook,
   const attacks = verb.kind === "attack";
   return kitOf(look).button(words.attack, attacks ? verb.onAttack : () => {}, {
     kind: lost ? "danger" : "primary",
-    iconUrl: iconUrl("attack"),
+    iconUrl: compactMarkUrl("attack"),
     busy: attacks ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined,
     disabled: !attacks,
     end: attacks ? attackStamina(verb.stamina, look) : undefined,

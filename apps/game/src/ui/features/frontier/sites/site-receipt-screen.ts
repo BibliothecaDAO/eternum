@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -37,7 +38,7 @@ export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): U
   const { type, tone } = look;
   return column(
     [
-      row([image(iconUrl("flag"), 24), text(words.siteCleared.cleared(cleared), type.strong, tone.ink)], {
+      row([image(compactMarkUrl("flag"), 24), text(words.siteCleared.cleared(cleared), type.strong, tone.ink)], {
         gap: 8,
         align: "center",
       }),

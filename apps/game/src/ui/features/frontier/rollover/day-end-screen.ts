@@ -1,11 +1,13 @@
-import { type MatchPage, matchWindow } from "@/three/game-ui/frame-places";
+import { compactMarkUrl } from "../frame/silhouettes";
+import { type MatchPage } from "@/three/game-ui/frame-places";
 import { cubicBezier } from "framer-motion";
 
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
-import { overPage } from "@/three/ui/ui-window";
+import { eventStage, revealAt } from "@/three/ui/parts/event-stage";
+import type { FigureRoll } from "@/three/ui/figure-roll";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -36,6 +38,7 @@ export interface DaySummaryView {
 
 export interface ShownSummary extends DaySummaryView {
   takesPress: boolean;
+  roll?: FigureRoll;
 }
 
 export const blackAt = (phase: DayEndPhase, passedMs: number): number => {
@@ -60,10 +63,8 @@ export const dayEndScreen = (
   if (phase === "day") return null;
   const marks = { "data-day-end": phase };
   if (phase === "summary" && summary) {
-    const room = matchWindow(page, look.phone);
-    const over = overPage(room.page, daySummary(summary, look, room.width, room.height));
-    const layer = { modal: true, back: summary.takesPress ? summary.onContinue : () => {} };
-    return { ...over, element: { ...over.element!, layer, attributes: marks } };
+    const over = daySummary(summary, look, page);
+    return { ...over, element: { ...over.element!, attributes: marks } };
   }
   return stack([phase === "veil" && skipButton(skip, look, page)], {
     width: page.width,
@@ -82,30 +83,42 @@ const skipButton = (skip: () => void, look: HudLook, { width, height, headInset,
   });
 };
 
-const daySummary = (view: ShownSummary, look: HudLook, width: number, maxHeight: number): UiBox => {
+const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox => {
   const { endedDay, onShare, takesPress } = view;
-  const { frame, button } = kitOf(look);
-  return frame({
-    title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
-    closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,
-    width,
-    maxHeight,
-    body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],
-    actions: [
-      column(
-        [
-          onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share"), disabled: !takesPress }),
-          continueButton(view, look),
-        ],
-        { gap: 8 },
-      ),
-    ],
-  });
+  const { button } = kitOf(look);
+  return eventStage(
+    page,
+    look,
+    {
+      title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
+      closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,
+      body: (width) => [
+        column(
+          [
+            column([gainsOf(view.gains, look)], { view: view.roll && (() => revealAt(view.roll!, 0, width, 64)) }),
+            unknownTotals(view, look),
+            kitOf(look).rule(),
+            column([dayLines(view.lines, look)], { view: view.roll && (() => revealAt(view.roll!, 2, width, 100)) }),
+          ],
+          { gap: 16, pad: [16, 0, 12, 0] },
+        ),
+      ],
+      actions: [
+        onShare && button(words.dayShare.share, onShare, { iconUrl: compactMarkUrl("share"), disabled: !takesPress }),
+        continueButton(view, look),
+      ],
+    },
+    { back: takesPress ? view.onContinue : () => {} },
+  );
 };
 
 const continueButton = ({ newDay, takesPress, onContinue }: ShownSummary, look: HudLook): UiBox => {
   const word = newDay === undefined ? words.continue : words.dayDone.beginDay(newDay);
-  const go = kitOf(look).button(word, onContinue, { kind: "primary", iconUrl: iconUrl("play"), disabled: !takesPress });
+  const go = kitOf(look).button(word, onContinue, {
+    kind: "primary",
+    iconUrl: compactMarkUrl("play"),
+    disabled: !takesPress,
+  });
   if (!takesPress) return go;
   return { ...go, element: { ...go.element!, attributes: { ...go.element!.attributes, "data-day-continue": "" } } };
 };
