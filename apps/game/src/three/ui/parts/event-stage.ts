@@ -5,7 +5,7 @@ import type { UiLook } from "../ui-look";
 import { colorOf, stack, type UiBox, type UiElement, type UiMove } from "../ui-node";
 import { courtArt } from "./court";
 
-export const revealAt = (
+const revealAt = (
   roll: Pick<FigureRoll, "shown" | "isStill">,
   index: number,
   width: number,

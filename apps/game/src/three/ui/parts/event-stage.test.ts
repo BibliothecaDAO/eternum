@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { FigureRoll } from "../figure-roll";
-import { revealAt } from "./event-stage";
+import { kitOf } from "../ui-kit";
+import { APP_LOOK } from "../ui-look";
+
+const { revealAt } = kitOf(APP_LOOK);
 
 afterEach(() => {
   vi.restoreAllMocks();
