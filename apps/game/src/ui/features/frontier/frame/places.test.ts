@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import { MemoryRouter } from "react-router-dom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -45,7 +45,11 @@ it.each([
     (look: ReturnType<typeof hudLook>) => footBar(look, { places: [], switcher }, { width: 390, upright: true }),
   ],
 ])("names the realm's own mark on the Realm button of %s", (_, look, build) => {
-  const drawn = drawPart(look, build(look));
+  const plate = build(look);
+  const mark = compactIconUrl("realm");
+  expect(mark).toMatch(/^data:image\/svg\+xml,/);
+  expect(picturesOf(plate)).toContain(mark);
+  const drawn = drawPart(look, plate);
   clear = drawn.clear;
   const realm = drawn.surface.querySelector(`button[aria-label="${words.realm}"]`);
   expect(realm?.getAttribute("data-realm-mark")).toBe(switcher.realm.icon);

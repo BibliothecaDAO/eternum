@@ -325,7 +325,7 @@ const wayOn = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const { button } = kitOf(look);
   const missing = firstMissing(node);
   const fix = missing && view.fixFor(missing, node);
-  if (fix) return button(fix.word, fix.onFix, { grow: 1, iconUrl: fix.icon && iconUrl(fix.icon) });
+  if (fix) return button(fix.word, fix.onFix, { grow: 1, iconUrl: fix.icon && compactIconUrl(fix.icon) });
   const upgrade = button(words.researchTree.upgrade, () => view.research(node, node.doctrine ? view.troop : null), {
     grow: 1,
     kind: "primary",

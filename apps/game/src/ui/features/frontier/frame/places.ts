@@ -2,7 +2,7 @@ import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-place
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HUD_PART } from "./frame-marks";
@@ -68,7 +68,7 @@ interface Destination {
 const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   {
     key: "realm",
-    picture: iconUrl("realm"),
+    picture: compactIconUrl("realm"),
     label: words.realm,
     spoken: words.realm,
     current: realm.current,

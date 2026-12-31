@@ -25,7 +25,7 @@ import {
 } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
@@ -282,7 +282,7 @@ const youBody = (
     : player.realm &&
       paneLine({
         key: "season-realm",
-        lead: iconUrl("realm"),
+        lead: compactIconUrl("realm"),
         title: player.realm.name,
         detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
       }),
@@ -381,7 +381,7 @@ const heldRealmLines = (realms: readonly HeldRealm[]): UiChildren => [
 ];
 
 const realmsRow = (view: HeldRealmsView, { folds, linkWallet }: HallLinks): UiNode => {
-  const lead = iconUrl("realm");
+  const lead = compactIconUrl("realm");
   switch (view.state) {
     case "loading":
       return loadingRows(words.yourRealms, 1);

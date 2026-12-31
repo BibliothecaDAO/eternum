@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
@@ -35,7 +35,7 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
   const { name, icon } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
-    iconUrl: iconUrl(icon),
+    iconUrl: compactIconUrl(icon),
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,

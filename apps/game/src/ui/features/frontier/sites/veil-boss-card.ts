@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import { formatExact, sharedWords } from "@bibliothecadao/types";
@@ -52,7 +52,7 @@ export const bossWorths = (
         entries: rows,
         rowOf: ({ sign, name }) => ({
           key: name,
-          lead: [image(iconUrl(sign), SIGN)],
+          lead: [image(compactIconUrl(sign), SIGN)],
           title: name,
         }),
         figuresOf: (worth) => [
@@ -101,7 +101,7 @@ const bossRules = (look: HudLook) =>
   BOSS_FACTS.map(({ sign, line }) =>
     kitOf(look).listRow({
       key: sign,
-      lead: [image(iconUrl(sign), SIGN)],
+      lead: [image(compactIconUrl(sign), SIGN)],
       title: kitOf(look).paragraph({ parts: [line] }),
     }),
   );

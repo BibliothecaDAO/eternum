@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, bigTitle, button, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -49,7 +49,7 @@ export const victoryScreen = (facts: VictoryFacts, ways: PlaceDoors, screen: Pla
       bigButton({ word: words.launcherVictory.playAgain, press: playAgain }, screen),
       row(
         [
-          button(words.launcherVictory.home, home, { iconUrl: iconUrl("realm") }),
+          button(words.launcherVictory.home, home, { iconUrl: compactIconUrl("realm") }),
           results && button(words.app.results, results, { iconUrl: iconUrl("leaderboard") }),
           share && button(words.share.share, share, { iconUrl: iconUrl("share") }),
         ],

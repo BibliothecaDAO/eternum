@@ -2,7 +2,7 @@ import type { StoreKind } from "../stores";
 import type { HudLook } from "@/three/ui/hud-look";
 import { icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HUD_PART, storeColor } from "./frame-marks";
@@ -97,7 +97,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
   return frame({
     title: words.realm,
     heading: view.name,
-    iconUrl: iconUrl("realm"),
+    iconUrl: compactIconUrl("realm"),
     layer: view.close && { modal: false, close: view.close, closesOutside: !look.phone },
     closing: view.close && { label: words.close, close: view.close },
     width,

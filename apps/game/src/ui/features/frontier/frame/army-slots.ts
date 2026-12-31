@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
@@ -72,7 +72,7 @@ const layerMark = (look: HudLook, layer: EtherealLayer): UiBox => ({
 });
 
 const oathWaitingMark = (look: HudLook): UiBox =>
-  kitOf(look).mark({ size: 24, iconUrl: iconUrl("shrine"), label: words.oathWaiting, tint: "gold" });
+  kitOf(look).mark({ size: 24, iconUrl: compactIconUrl("shrine"), label: words.oathWaiting, tint: "gold" });
 
 const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },

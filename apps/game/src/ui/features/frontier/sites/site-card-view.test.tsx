@@ -13,7 +13,7 @@ import { SiteCardView as OpenSiteCard } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
@@ -501,7 +501,7 @@ describe("a guarded site's card with no army chosen", () => {
       );
       const reward = document.querySelector("section[role=dialog] [data-fight-reward]")!;
       expect(seenText(reward)).toBe(holdsOath ? `+3.6K${wordTable.siteOath.label}` : "+3.6K");
-      expect(pictures().includes(iconUrl("shrine"))).toBe(holdsOath);
+      expect(pictures().includes(compactIconUrl("shrine"))).toBe(holdsOath);
     }
   });
 

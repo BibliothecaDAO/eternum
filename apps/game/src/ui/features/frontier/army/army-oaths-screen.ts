@@ -2,7 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 interface HeldOath {
@@ -76,7 +76,7 @@ const lockSign = (look: HudLook): UiBox =>
 const oathLine = ({ icon, name, effect, figure, unit }: HeldOath, nameWidth: number, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(iconUrl(icon), PICTURE),
+      image(compactIconUrl(icon), PICTURE),
       column([text(name, type.strong, tone.gold, { lines: 1 })], { width: nameWidth }),
       text(figure, type.strong, tone.good, { lines: 1 }),
       text(unit, type.label, tone.muted, { shrink: true }),

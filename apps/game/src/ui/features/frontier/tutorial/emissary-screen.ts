@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { questDone } from "../day/quest-panel-screen";
@@ -191,7 +191,7 @@ const raceGuide = (finishHeight: number | undefined, { type, tone }: HudLook): U
         const { title, line } = topics[topic];
         return row(
           [
-            image(iconUrl(OPENING[topic].icon), 32),
+            image(compactIconUrl(OPENING[topic].icon), 32),
             column([text(title, type.labelStrong, tone.gold), text(line, type.label, tone.ink)], { grow: 1, gap: 2 }),
           ],
           { gap: 10, align: "center" },

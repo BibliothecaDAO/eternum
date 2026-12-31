@@ -5,7 +5,7 @@ import { column, image, row, text, type UiBox, type UiChildren, type UiNode } fr
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type Price, PRICE_FACES } from "@/ui/design-system/kit/price-faces";
 import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -345,7 +345,7 @@ export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, look: HudLook)
           tint: "good",
         }),
       pay && isCutShort(pay) && chip(words.restDidNotFit, { label: words.storage, tint: "bad" }),
-      holdsOath && chip(words.siteOath.label, { iconUrl: iconUrl("shrine"), tip: words.siteOath.rule }),
+      holdsOath && chip(words.siteOath.label, { iconUrl: compactIconUrl("shrine"), tip: words.siteOath.rule }),
       opensPost && chip(words.supplyPost.chip, { iconUrl: iconUrl("flag"), tip: words.supplyPost.rule }),
     ],
     {
@@ -457,7 +457,7 @@ export const siteVerbFoot = (
     line: verbLine(verb, site, look),
     note: footNote(verb, site, look),
     actions: [
-      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: iconUrl("realm") }),
+      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: compactIconUrl("realm") }),
       verb.kind === "move"
         ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: iconUrl("move") })
         : attackButton(verb, look, lost),
