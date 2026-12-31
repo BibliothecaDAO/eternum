@@ -1,3 +1,4 @@
+import { placeMarks } from "../frame/places";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -57,18 +58,11 @@ export const researchScreen = (view: ResearchView, { look, width, height }: Fram
         element: { tag: "div", attributes: { "data-research-tree": "" } },
       })
     : text(words.researchTree.onItsWay, look.type.body, look.tone.muted);
-  const { frame, read } = kitOf(look);
+  const { frame } = kitOf(look);
   return frame({
     title: words.research,
-    context: nodes
-      ? row(
-          [
-            !look.phone && read(words.research, "title"),
-            text(words.researchTree.ready(readyResearchCount(nodes)), look.type.strong, look.tone.gold),
-          ],
-          { gap: 12, align: "center" },
-        )
-      : undefined,
+    iconUrl: placeMarks.research,
+    status: nodes ? kitOf(look).chip(words.researchTree.ready(readyResearchCount(nodes))) : undefined,
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,

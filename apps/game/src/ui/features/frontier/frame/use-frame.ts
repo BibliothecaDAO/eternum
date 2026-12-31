@@ -30,7 +30,8 @@ export const useFrameForm = (): FrameForm => {
   return sideways ? "sideways" : tablet ? "tablet" : "phone";
 };
 
-export const useFrameLook = (mode: HudMode, form: FrameForm): HudLook => useMatchLook(mode, form !== "desktop");
+export const useFrameLook = (mode: HudMode, form: FrameForm): HudLook =>
+  useMatchLook(mode, form === "phone" || form === "sideways");
 
 type OpenedFrame = ReturnType<typeof openGameView> & {
   room: ReturnType<typeof followFrameRoom>;

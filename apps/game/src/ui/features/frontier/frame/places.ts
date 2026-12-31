@@ -210,7 +210,7 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
   const door = ({ key, label, spoken, press, current, count, expanded }: PlaceView) =>
     kit.panel({
       key,
-      face: "hung",
+      face: "pennant",
       label: spoken,
       press,
       voice: "tab",

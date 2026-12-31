@@ -109,6 +109,7 @@ interface UiInnerPanelOptions
     | "own"
     | "foe"
     | "bare"
+    | "pennant"
     | "hung"
     | "lit"
     | "pane"

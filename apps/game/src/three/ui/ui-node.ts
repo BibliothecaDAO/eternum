@@ -37,6 +37,7 @@ export interface UiPaint {
   borderDash?: readonly [drawn: number, gap: number];
   radius?: number;
   hexagon?: boolean;
+  focusRim?: UiRendered;
   rendered?: UiRendered;
   sinks?: number;
   letters?: UiInk;

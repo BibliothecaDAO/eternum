@@ -1,11 +1,14 @@
 import { DESKTOP_WINDOW_EDGE, MIST_HEX } from "@/tokens";
 
+import { courtArt } from "./parts/court";
 import { closeButton } from "./parts/close-button";
 import { FINGER_PRESS, type UiLook } from "./ui-look";
 
 import { sizeWithin } from "./ui-layout";
 import {
   colorOf,
+  image,
+  text,
   column,
   row,
   stack,
@@ -121,6 +124,11 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
   const frame = ({
     context,
     title: label,
+    iconUrl = courtArt.SUN,
+    heading = label,
+    status,
+    back,
+    fullHeight,
     phone = "phone" in look && look.phone === true,
     closing,
     over,
@@ -134,6 +142,11 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
     attributes,
   }: {
     context?: UiNode;
+    iconUrl?: string;
+    heading?: string;
+    status?: UiNode;
+    back?: UiNode;
+    fullHeight?: boolean;
     phone?: boolean;
     title: string;
     closing?: UiClosing;
@@ -151,12 +164,37 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const toEdge = isGiven(over) && !hasFoot;
-    const heading = context ?? (phone ? undefined : titleOf(label));
-    const tools = sheetTools(heading, phone ? closing : undefined, top);
+    const match = "phone" in look;
+    const tools = match
+      ? column([
+          row(
+            [
+              back ?? image(iconUrl, 20),
+              text(heading, look.windowTitle(width), tone.gold, {
+                grow: 1,
+                shrink: true,
+                lines: 1,
+                element: { tag: "h2" },
+              }),
+              status,
+              closing && closeButton(look, closing.label, closing.close),
+            ],
+            {
+              height: phone ? 44 : 52,
+              align: "center",
+              gap: 8,
+              pad: [0, 6, 0, INSIDE],
+              element: { tag: "div", dragDown: closing?.close },
+            },
+          ),
+          row([], { height: 1, paint: { fill: look.surface.pane.rest.border } }),
+        ])
+      : sheetTools(context ?? (phone ? undefined : titleOf(label)), phone ? closing : undefined, top);
     const inset = tools ? 4 : top;
     return column(
       [
         tools,
+        match && context && column([context], { pad: [8, INSIDE, 0, INSIDE] }),
         isGiven(over) && column(over, { width, gap: 8, pad: [inset, INSIDE, reading ? PAPER.pad[0] : 0, INSIDE] }),
         isGiven(body) &&
           column(body, {
@@ -171,6 +209,7 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
       {
         width,
         maxHeight,
+        height: fullHeight ? maxHeight : undefined,
         comesWhole: label,
         align: reading ? "center" : "stretch",
         pad: reading

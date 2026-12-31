@@ -1,3 +1,4 @@
+import { tileOf } from "../ui-tile";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { groundOf, insideFrame, type UiFace } from "../ui-faces";
 import type { UiBox, UiInsets } from "../ui-node";
@@ -23,7 +24,7 @@ const OF_THE_SKIN = {
 const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;
 
 export interface PlateOptions {
-  face?: "bare" | "hung" | "lit" | "fold" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
+  face?: "bare" | "pennant" | "hung" | "lit" | "fold" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
   chosen?: boolean;
   off?: boolean;
   edge?: UiTint;
@@ -47,6 +48,10 @@ export const roomIn = ({ frame, ends }: UiLook, face: NonNullable<PlateOptions["
 export const plateOf = (look: UiLook) => {
   const drawingOf = (face: NonNullable<PlateOptions["face"]>, pressable: boolean): UiFace => {
     if (face === "bare") return look.bare;
+    if (face === "pennant") {
+      const rest = { focusRim: tileOf({ face: "pennant" }, "rest") };
+      return { ...look.bare, rest, hover: rest };
+    }
     if (face === "hung") return { ...look.bare, hover: look.bare.rest };
     if (face === "lit") return litFace(look);
     if (face === "fold") return foldFace(look);

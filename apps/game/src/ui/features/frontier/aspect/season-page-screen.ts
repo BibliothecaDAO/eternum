@@ -1,3 +1,4 @@
+import { placeMarks } from "../frame/places";
 import { type AspectId, aspectName } from "@bibliothecadao/types";
 
 import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
@@ -43,9 +44,10 @@ export const seasonPage = (view: SeasonPageView, actions: SeasonPageActions, spa
   const foot = view.state === "race" && view.goToDeep ? deepFoot(view.goToDeep, space) : undefined;
   return frame({
     title: words.seasonBoard.phoneTitle,
-    context: leader
-      ? text(words.seasonBoard.leads(aspectName(leader.aspectId)), look.type.strong, look.tone.gold)
-      : undefined,
+    heading: words.seasonWord,
+    iconUrl: placeMarks.season,
+    fullHeight: true,
+    status: leader ? kitOf(look).chip(words.seasonBoard.leads(aspectName(leader.aspectId))) : undefined,
     closing: { label: words.close, close: actions.close },
     width,
     maxHeight: height,

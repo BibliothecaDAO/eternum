@@ -306,7 +306,7 @@ it.each([
     expect(lesson.right).toBeLessThan(box("chat").left);
     expect(lesson.left).toBe(DESKTOP_RAIL.edge);
     expect(lesson.top).toBe(DESKTOP_RAIL.top);
-    expect(lesson.right).toBeLessThan(width - DESKTOP_RAIL.edge - DESKTOP_RAIL.wide);
+    expect(lesson.right).toBeLessThan(width - DESKTOP_RAIL.edge - DESKTOP_RAIL.width);
     if (onMap) expect(lesson.foot).toBeLessThan(box(words.hud.minimap).top);
     drawn.clear();
   }

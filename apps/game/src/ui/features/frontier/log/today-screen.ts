@@ -51,7 +51,8 @@ const CLOCK_TINTS = { calm: undefined, amber: "warn", ember: "bad" } as const sa
 export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: words.todayWord,
-    context: text(titleOf(view), look.type.strong, look.tone.gold),
+    heading: titleOf(view),
+    status: timeLeft(view.clock, look),
     closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
@@ -65,7 +66,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
             : column(
                 [
                   dayBar(view.clock, look),
-                  look.phone && view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
+                  view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
                   look.phone && boonsOf(view.boons, look),
                   questsOf(view, look),
                   kitOf(look).rule(),
@@ -82,13 +83,12 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     ],
   });
 
-const dayHeading = ({ clock, guide }: TodayView, look: HudLook): UiBox => {
-  const time = timeLeft(clock, look);
-  if (!guide) return time;
+const dayHeading = ({ guide }: TodayView, look: HudLook): UiBox | null => {
+  if (!guide) return null;
   const reading = guide.chapter !== null;
   const toggle = () => guide.show(reading ? null : currentChapter(guide.level));
   const label = reading ? words.todayWord : words.opening.overviewLabel;
-  return row([time, kitOf(look).button(label, toggle, { kind: "quiet", size: "small" })], {
+  return row([kitOf(look).button(label, toggle, { kind: "quiet", size: "small" })], {
     align: "center",
     justify: "between",
   });

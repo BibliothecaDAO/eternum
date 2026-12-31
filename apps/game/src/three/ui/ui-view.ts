@@ -852,7 +852,8 @@ export class UiView {
   }
 
   private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, paint: UiPaint | undefined, clip: UiClip): void {
-    if (paint?.rendered) return painter.plate(placed.x, y, placed.width, placed.height, { rendered: FOCUS_TILE }, clip);
+    const rendered = paint?.focusRim ?? (paint?.rendered && FOCUS_TILE);
+    if (rendered) return painter.plate(placed.x, y, placed.width, placed.height, { rendered }, clip);
     const radius = paint?.radius ?? 0;
     painter.plate(
       placed.x - FOCUS_WIDTH_PX,

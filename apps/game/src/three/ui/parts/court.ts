@@ -1,5 +1,7 @@
+import design from "../../constants/kit/look.json";
 import { TOOL_PENNANT_SIZE } from "@/tokens";
 import { markUrl, drawnUrl } from "../../../utils/svg";
+const { glass, hairline, metal, silk, glow } = design.court;
 export const courtMark = (path: string, fill = "#ffdb8d") => markUrl(path, fill);
 
 const banner = (top: string, edge: string, rim: number) =>
@@ -33,9 +35,9 @@ const pennant = (width: number, height: number) =>
     width,
     height,
     `<defs>
-<linearGradient id="gold" x2="1" y2=".35"><stop stop-color="#956934"/><stop offset=".5" stop-color="#ffe5a0"/><stop offset="1" stop-color="#c18a48"/></linearGradient>
-<radialGradient id="silk" cx=".5" cy="0" r=".72"><stop stop-color="#824735"/><stop offset="1" stop-color="#551b25"/></radialGradient>
-<radialGradient id="sun"><stop stop-color="#ffb526" stop-opacity=".47"/><stop offset="1" stop-color="#ffb526" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x2="1" y2=".35"><stop stop-color="${metal.start}"/><stop offset=".5" stop-color="${metal.light}"/><stop offset="1" stop-color="${metal.end}"/></linearGradient>
+<radialGradient id="silk" cx=".5" cy="0" r=".72"><stop stop-color="${silk.top}"/><stop offset="1" stop-color="${silk.foot}"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="${glow.color}" stop-opacity="${glow.alpha}"/><stop offset="1" stop-color="${glow.color}" stop-opacity="0"/></radialGradient>
 </defs>
 <g transform="scale(${width / 114} ${height / 117})">
 <path d="M0 0H114V98L57 117L0 98Z" fill="url(#gold)"/>
@@ -47,8 +49,8 @@ const supply = (path: string, line: string, width = 398, height = 64) =>
   drawnUrl(
     width,
     height,
-    `<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="#081823" stop-opacity=".93"/><stop offset="1" stop-color="#0c212c" stop-opacity=".81"/></linearGradient></defs>
-<path d="${path}" fill="url(#ink)"/><path d="${line}" fill="none" stroke="#e8c67a" stroke-opacity=".53"/>`,
+    `<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="${glass.top}" stop-opacity="${glass.topAlpha}"/><stop offset="1" stop-color="${glass.foot}" stop-opacity="${glass.footAlpha}"/></linearGradient></defs>
+<path d="${path}" fill="url(#ink)"/><path d="${line}" fill="none" stroke="${hairline.color}" stroke-opacity="${hairline.alpha}"/>`,
   );
 
 const { width: toolWidth, height: toolHeight } = TOOL_PENNANT_SIZE;

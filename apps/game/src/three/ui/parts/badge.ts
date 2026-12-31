@@ -102,6 +102,10 @@ export const wordBadgeOf = (look: UiLook) => {
   return (options: BadgeOptions, wordWidth: number): UiBox => {
     const mark = badge(options);
     const { width = 0, height = 0 } = mark;
-    return { ...mark, untouched: true, offset: [(wordWidth + width) / 2 - OVER_THE_WORD, -height / 2] };
+    return {
+      ...mark,
+      untouched: true,
+      offset: [(wordWidth + width) / 2 - OVER_THE_WORD, "phone" in look ? 0 : -height / 2],
+    };
   };
 };

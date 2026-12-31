@@ -189,7 +189,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
   );
   return panel({
     key: "day",
-    face: "hung",
+    face: "pennant",
     width,
     height,
     label: words.todayWord,

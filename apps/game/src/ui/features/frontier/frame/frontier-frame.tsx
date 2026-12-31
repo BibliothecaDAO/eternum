@@ -105,7 +105,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const look = useFrameLook("frontier", form);
   const tablet = form === "tablet";
   const wide = desktop || tablet;
-  const bandLook = tablet ? { ...look, phone: false } : look;
+
   const roll = usePlayerRoll();
   const close = () => openSurface(null);
   const toggle = (target: HudSurface) => () => openSurface(surface === target ? null : target);
@@ -197,18 +197,18 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       ].filter((node): node is UiBox => Boolean(node));
       return {
         form,
-        quest: finished ? null : quest,
+        quest: finished || quest?.standing === "collected" ? null : quest,
         coveredByWeb,
         picked,
         groups: {
           stock: realmView
-            ? ({ width }) => stockStrip(bandLook, realmView, width, toggle("realm"), surface === "realm")
+            ? ({ width }) => stockStrip(look, realmView, width, toggle("realm"), surface === "realm")
             : null,
           clock: () => {
             if (!wide) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
             return finished
               ? column([finishedPill(look, finished)], { pad: [32, 0, 0, 0] })
-              : dayStand(bandLook, { day, boons: desktop ? boons : [] });
+              : dayStand(look, { day, boons: desktop ? boons : [] });
           },
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop
@@ -218,7 +218,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   footBar(look, { places: [chat], switcher: switchViews.switcher }, { width, upright })
               : null,
           places: wide
-            ? ({ width }) => placeDoors(bandLook, places, width)
+            ? ({ width }) => placeDoors(look, places, width)
             : ({ width, upright }) => footBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
           watching: viewer?.panel ? ({ room }) => viewerPanel(look, viewer.panel!, room) : null,
           armies: armySlots ? ({ width }) => armiesAtTheFoot(look, armySlots, width) : null,

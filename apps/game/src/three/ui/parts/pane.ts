@@ -160,7 +160,13 @@ export const paneOf = (look: UiLook) => {
     return column(
       [
         heading ??
-          row([text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 })], { pad: [0, SIDE, 0, SIDE] }),
+          row(
+            [
+              text(word, letters.head, tone.gold, { element: { tag: "h2" }, lines: 1 }),
+              "phone" in look && row([], { height: 1, grow: 1, paint: { fill: look.surface.pane.rest.border } }),
+            ],
+            { align: "center", gap: 8, pad: [0, SIDE, 0, SIDE] },
+          ),
         ...(maxHeight === undefined ? ruled : [column(ruled, { key: "lines", scroll: {} })]),
       ],
       { key: word, maxHeight, element: { tag: "section", label: word } },

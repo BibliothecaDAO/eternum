@@ -2,6 +2,8 @@ import design from "../constants/kit/look.json";
 import type { SkinState } from "./ui-skin";
 
 export type TileFace =
+  | "silk"
+  | "pennant"
   | "stone"
   | "slate"
   | "window"
@@ -117,7 +119,17 @@ export const tileCut = (size: Size, inset: number): number => Math.max(1, tileCo
 export const tileOutline = (size: Size, inset: number, tile?: UiTile): readonly (readonly [x: number, y: number])[] => {
   const cut = tileCut(size, inset);
   const [left, top, right, foot] = [inset, inset, size.width - inset, size.height - inset];
-  if (tile?.face === "window" || tile?.face === "paper" || tile?.face === "pane")
+  if (tile?.face === "pennant") {
+    const shoulder = size.height * 0.83 - inset;
+    return [
+      [left, top],
+      [right, top],
+      [right, shoulder],
+      [size.width / 2, foot],
+      [left, shoulder],
+    ];
+  }
+  if (tile?.face === "silk" || tile?.face === "window" || tile?.face === "paper" || tile?.face === "pane")
     return [
       [left, top],
       [right, top],
@@ -328,6 +340,35 @@ function paintColour(pen: Pen, size: Size, face: keyof typeof COLOURS | "gold", 
   }
 }
 
+function drawCourt(pen: Pen, size: Size, tile: UiTile) {
+  const { metal, silk, glow } = design.court;
+  const { width, height } = size;
+  const focus = tile.face === "pennant";
+  const rim = pen.createLinearGradient(0, 0, width, height * 0.35);
+  rim.addColorStop(0, metal.start);
+  rim.addColorStop(0.5, metal.light);
+  rim.addColorStop(1, metal.end);
+  tilePath(pen, size, focus ? 1.5 : 0.5, tile);
+  pen.closePath();
+  if (!focus) {
+    const cloth = pen.createRadialGradient(width / 2, 0, 0, width / 2, 0, width * 0.6);
+    cloth.addColorStop(0, silk.top);
+    cloth.addColorStop(1, silk.foot);
+    pen.fillStyle = cloth;
+    pen.fill();
+    const sun = pen.createRadialGradient(width / 2, height * 0.28, 0, width / 2, height * 0.28, height * 0.8);
+    sun.addColorStop(0, glow.color);
+    sun.addColorStop(1, glow.color + "00");
+    pen.globalAlpha = glow.alpha;
+    pen.fillStyle = sun;
+    pen.fill();
+    pen.globalAlpha = 1;
+  }
+  pen.strokeStyle = rim;
+  pen.lineWidth = focus ? 3 : 1;
+  pen.stroke();
+}
+
 export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, stone: CanvasImageSource | null): void {
   const { face, state, crossed, cut } = tile;
   const inset = tileRim(size, face);
@@ -336,6 +377,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   pen.scale(scale, scale);
   pen.translate(margin, margin);
   if (state === "mask") return drawMask(pen, size, inset, tile);
+  if (face === "pennant" || face === "silk") return drawCourt(pen, size, tile);
   if (face === "light") return drawLight(pen, size, scale);
   if (face === "lit") {
     drawLit(pen, size, cut);

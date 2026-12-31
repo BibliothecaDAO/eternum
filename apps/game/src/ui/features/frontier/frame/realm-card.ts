@@ -1,3 +1,4 @@
+import { placeMarks } from "./places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
@@ -93,17 +94,18 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
     ],
     { align: "center", gap: 8 },
   );
-  const name = text(view.name, look.type.strong, look.tone.gold);
+
   return frame({
     title: words.realm,
-    context: look.phone ? column([name, rank]) : name,
+    heading: view.name,
+    iconUrl: placeMarks.realm,
     layer: view.close && { modal: false, close: view.close, closesOutside: !look.phone },
     closing: view.close && { label: words.close, close: view.close },
     width,
     maxHeight: room,
     attributes: HUD_PART,
     body: [
-      !look.phone && rank,
+      rank,
       column(
         stores.flatMap((cell, index) => [index > 0 && rule(), cardCell(look, cell), cell.open && view.storeCard]),
         { element: { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } } },

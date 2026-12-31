@@ -38,9 +38,9 @@ export const HUD_SEATS = {
   lesson: { phone: seat("topLeft", 1, "noFoePicked"), computer: seat("topLeft", 1, "noFoePicked") },
   notice: { phone: seat("bottom", 6), tablet: seat("bottomLeft", 6), computer: seat("bottom", 4) },
   chat: { phone: null, computer: seat("bottomRight", 1) },
-  sheet: { phone: seat("bottom", 4), computer: seat("topRight", 9) },
-  realmCard: { phone: seat("top", 9), tablet: seat("topLeft", 9), computer: seat("topRight", 9) },
-  today: { phone: seat("top", 9), computer: seat("top", 9) },
+  sheet: { phone: seat("bottom", 4), tablet: seat("topRight", 9), computer: seat("topRight", 9) },
+  realmCard: { phone: seat("top", 9), tablet: seat("topRight", 9), computer: seat("topRight", 9) },
+  today: { phone: seat("top", 9), tablet: seat("topRight", 9), computer: seat("topRight", 9) },
   menu: { phone: seat("bottom", 9), computer: seat("topRight", 9) },
 } satisfies Record<string, HudSeatRow>;
 

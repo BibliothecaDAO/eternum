@@ -221,10 +221,13 @@ export const overRule = ({ frame }: Framed, [top, right, bottom, left]: UiInsets
   return [head, across, bottom, back];
 };
 
-export const withPaneLetters = ({ type }: Pick<UiLook, "type">) => ({
-  head: { ...type.heading, size: 16, line: 28, spacing: 0.5 },
-  title: { ...type.strong, size: 15, line: 18 },
-  detail: { ...type.label, size: 13, line: 16 },
+export const withPaneLetters = (look: Pick<UiLook, "type">) => ({
+  head:
+    "phone" in look
+      ? { ...look.type.heading, size: 12, line: 22, spacing: 0.96 }
+      : { ...look.type.heading, size: 16, line: 28, spacing: 0.5 },
+  title: { ...look.type.strong, size: 15, line: 18 },
+  detail: { ...look.type.label, size: 13, line: 16 },
 });
 
 const UNDRAWN = { radius: FACE_RADIUS };

@@ -29,11 +29,11 @@ import { tracker } from "./tracker";
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
 const { edge: EDGE, bar: BAR } = DESKTOP_RAIL;
-const RAIL = 384;
+const RAIL = DESKTOP_RAIL.width;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
 const COLUMN_GAP = 16;
-const TABLET_RAIL = 380;
+const TABLET_RAIL = DESKTOP_RAIL.tablet;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
 const RAIL_BADGE_ROOM = 8;
@@ -44,7 +44,7 @@ const BESIDE_GAP = 8;
 const BADGE_ROOM = 2;
 const BADGE_RISE = 14;
 const MARKS_BESIDE_A_PANEL = 2;
-const LAYER_MENU = { desktop: 192, phone: 250 };
+const LAYER_MENU = 250;
 
 const FILLS: ReadonlySet<HudGroup> = new Set([
   "watching",
@@ -63,7 +63,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   notice: RAIL,
   chat: DOCKED_CHAT.match,
-  today: 352,
 };
 
 export interface SafeArea {
@@ -122,8 +121,8 @@ const drawOf = (look: HudLook, view: FrameView, group: HudGroup): DrawGroup | nu
     if (view.layers && view.form !== "desktop") return null;
     const lesson = view.partIn("lesson");
     if (!view.quest && !lesson?.tracker) return part("lesson");
-    const style = view.form === "tablet" ? { ...look, phone: false } : look;
-    return ({ width, room }) => tracker(style, width, room, lesson, view.quest ?? null, view.partIn("quest"));
+
+    return ({ width, room }) => tracker(look, width, room, lesson, view.quest ?? null, view.partIn("quest"));
   }
   if (group === "sheet") return part("page") ?? part("sheet");
   return group in STOOD ? part(STOOD[group as StoodGroup]) : view.groups[group as keyof FrameGroups];
@@ -206,6 +205,7 @@ const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
 
 const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
   if (view.form === "sideways" && (group === "sheet" || group === "menu")) return height - SIDEWAYS_FOOT;
+  if (view.form === "tablet" && OPENED.has(group)) return height;
   if (group === "sheet") {
     if (view.partIn("page")?.size !== "tall") return Math.round(height * PAGE_SHARE);
     return view.form === "phone" ? height : Math.round(height * TALL_SHARE);
@@ -347,7 +347,7 @@ const uprightFrame = (
   const barFoot = safe.top + (bar ? heightWithin(bar, inner) : 0) + UNDER_BAR_GAP;
   const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
-  const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
+  const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU, safe.left, inner);
   const foot = typing ? 0 : Math.max(0, safe.bottom - LEAST_MARGIN);
   const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) => {
     const fromSideToSide = column([node], { width });
@@ -451,7 +451,7 @@ const sidewaysFrame = (
               ],
               { gap: GAP },
             ),
-            column([view.layers?.draw(LAYER_MENU.phone), ...bandsUpFrom(view, feet, SIDE_COLUMN, room)], {
+            column([view.layers?.draw(LAYER_MENU), ...bandsUpFrom(view, feet, SIDE_COLUMN, room)], {
               gap: GAP,
             }),
             SIDE_COLUMN,
@@ -481,7 +481,7 @@ const desktopFrame = (
 ): UiBox => {
   const inner = width - EDGE * 2;
   const top = view.groups.places ? matchRailTop(width) : DESKTOP_RAIL.top;
-  const railWidth = view.partIn("page")?.size === "wide" ? DESKTOP_RAIL.wide : RAIL;
+  const railWidth = RAIL;
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
   const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
   const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
@@ -607,7 +607,7 @@ const desktopFrame = (
     if (atTop) return top + taken;
     return (opener.at === "bottomLeft" ? lowerEdge : height - EDGE) - taken;
   };
-  const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width);
+  const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU, 0, width);
   return stack(
     [
       middle,

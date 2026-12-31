@@ -8,7 +8,8 @@ export const DESKTOP_RAIL = {
   edge: EDGE,
   bar: BAR,
   top: EDGE * 2 + BAR,
-  wide: 440,
+  width: 420,
+  tablet: 384,
   tools: 64,
 } as const;
 
@@ -18,7 +19,7 @@ export const TOOL_FOOT = PENNANT.top + PENNANT.height;
 
 export const matchRailTop = (width: number) => {
   const wing = PENNANT.daySpace / 2 + PENNANT.width * 2 + PENNANT.gap;
-  return width / 2 - wing > EDGE + DESKTOP_RAIL.wide ? DESKTOP_RAIL.top : TOOL_FOOT + 8;
+  return width / 2 - wing > EDGE + DESKTOP_RAIL.width ? DESKTOP_RAIL.top : TOOL_FOOT + 8;
 };
 
 export interface MatchPage {
@@ -29,12 +30,12 @@ export interface MatchPage {
 }
 
 export const matchWindow = (page: MatchPage, phone: boolean) => {
-  const { edge, wide, tools } = DESKTOP_RAIL;
+  const { edge, width, tools } = DESKTOP_RAIL;
   const headInset = phone ? page.headInset : page.headInset + matchRailTop(page.width) - edge;
   const footInset = phone ? page.footInset : page.footInset + tools;
   return {
     page: { ...page, phone, headInset, footInset },
-    width: phone ? page.width : Math.min(page.width, wide),
+    width: phone ? page.width : Math.min(page.width, width),
     height: page.height - headInset - footInset - edge * 2,
   };
 };
@@ -59,7 +60,7 @@ export interface FrameSpace {
 export interface FramePart {
   tracker?: { objective: string; open: boolean; toggle: () => void };
   build: (space: FrameSpace) => UiNode;
-  size?: "wide" | "tall" | "tray";
+  size?: "tall" | "tray";
 }
 
 class FramePlaces {

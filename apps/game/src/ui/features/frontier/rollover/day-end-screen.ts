@@ -48,8 +48,6 @@ const faded = (passedMs: number, seconds: number): number =>
   eased(Math.min(1, Math.max(0, passedMs / (seconds * 1_000))));
 const eased = cubicBezier(0.4, 0, 0.2, 1);
 
-const WIDEST = 384;
-const CLEAR_OF_THE_PAGE = 32;
 const SKIP_EDGE = 16;
 
 export const dayEndScreen = (
@@ -89,8 +87,8 @@ const daySummary = (view: ShownSummary, look: HudLook, width: number, maxHeight:
   const { frame, button } = kitOf(look);
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
-    context: text(`${words.day} ${endedDay} ${words.dayDoneWord}`, look.type.strong, look.tone.gold),
-    width: Math.min(WIDEST, width - CLEAR_OF_THE_PAGE),
+    closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,
+    width: look.phone ? width - 16 : width,
     maxHeight,
     body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],
     actions: [

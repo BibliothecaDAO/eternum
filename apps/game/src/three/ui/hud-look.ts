@@ -1,3 +1,5 @@
+import design from "../constants/kit/look.json";
+import { tileOf } from "./ui-tile";
 import { FONTS, HUD_PHONE, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 
 import {
@@ -33,13 +35,18 @@ const typeOf = (phone: boolean, leastLetter: number) => {
     return { family: FONTS.body, size: drawn + raised, line: pixels(line) + raised, weight, leastLetter };
   };
   const letters = {
+    task: { ...style("strong"), size: phone ? 16 : 17, line: 21 },
+    objective: { ...style("body"), size: phone ? 13 : 14, line: 17 },
     hero: style("hero"),
     display: style("display"),
     figure: style("hero"),
     title: style("title"),
     value: style("display"),
-    heading: spaced({ ...style("title"), family: FONTS.ui }, TITLE_SPACING),
-    day: spaced({ ...style("title"), family: FONTS.ui, size: phone ? 18 : 23, line: phone ? 24 : 30 }, TITLE_SPACING),
+    heading: spaced({ ...style("title"), family: FONTS.display }, TITLE_SPACING),
+    day: spaced(
+      { ...style("title"), family: FONTS.display, size: phone ? 18 : 23, line: phone ? 24 : 30 },
+      TITLE_SPACING,
+    ),
     body: style("body"),
     strong: style("strong"),
     pennant: { ...style("strong"), spacing: -0.5 },
@@ -78,6 +85,14 @@ export interface HudLook extends UiLook {
   tone: typeof tone;
 }
 
+const { glass, hairline } = design.court;
+const pane = {
+  fill: colorOf(glass.top, glass.topAlpha),
+  fillTo: colorOf(glass.foot, glass.footAlpha),
+  border: colorOf(hairline.color, hairline.alpha),
+  borderWidth: 1,
+};
+const glassFace = { rest: pane, hover: pane, off: pane, chosen: { rendered: tileOf({ face: "silk" }, "chosen") } };
 const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLook => {
   const type = typeOf(phone, leastLetter);
   return {
@@ -85,7 +100,8 @@ const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLo
     mode,
     phone,
     type,
-    windowTitle: () => type.heading,
+    surface: { ...SKIN_LOOK.surface, pane: glassFace, sheet: glassFace },
+    windowTitle: () => spaced({ ...type.heading, size: phone ? 18 : 21, line: 26 }, TITLE_SPACING),
     tone,
     rarity: RARITY_TINTS,
     aspect: ASPECT_TINTS,

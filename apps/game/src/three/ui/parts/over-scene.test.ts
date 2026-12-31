@@ -62,7 +62,7 @@ it("separates match headings, place titles and reading text", () => {
   expect([play.text, play.style.family]).toEqual(["Play", BIG_BUTTON_FACE]);
   for (const { type } of [APP_LOOK, hudLook("frontier", true), hudLook("frontier", false)]) {
     const { heading, place, ...read } = type;
-    expect([heading.family, place.family]).toEqual([type === APP_LOOK.type ? TITLE_FACE : FONTS.ui, TITLE_FACE]);
+    expect([heading.family, place.family]).toEqual([type === APP_LOOK.type ? TITLE_FACE : FONTS.display, TITLE_FACE]);
     for (const role of ["body", "strong", "value", "figure", "control", "label", "badge", "caps"] as const)
       expect(read[role].family).toBe(FONTS.body);
   }

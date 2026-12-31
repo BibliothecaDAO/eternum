@@ -1,4 +1,11 @@
 {
+  "court": {
+    "glass": { "top": "#081823", "topAlpha": 0.93, "foot": "#0c212c", "footAlpha": 0.81 },
+    "hairline": { "color": "#e8c67a", "alpha": 0.53 },
+    "metal": { "start": "#956934", "light": "#ffe5a0", "end": "#c18a48" },
+    "silk": { "top": "#824735", "foot": "#551b25" },
+    "glow": { "color": "#ffb526", "alpha": 0.47 }
+  },
   "tone": {
     "ink": "#fffbeb",
     "muted": "#c4d2da",

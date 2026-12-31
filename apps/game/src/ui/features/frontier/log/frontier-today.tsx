@@ -17,7 +17,7 @@ import { useDayShare } from "../rollover/day-share-sheet";
 import { useDailyQuest } from "../day/quest-dock";
 import { useBoonsToday } from "../day/boon-face";
 import { useQuestCard } from "../day/quest-dock-view";
-import { useHudNavForm } from "../hud/hud-places";
+
 import { usePartShown } from "../opening/opening-context";
 import { questStanding, type QuestStanding } from "../day/quest-standing";
 import { useFrameSheet } from "../use-frame-sheet";
@@ -68,8 +68,7 @@ interface TodayProps {
 }
 
 export const FrontierToday = (props: TodayProps) => {
-  const desktop = useHudNavForm() === "desktop";
-  return !desktop && props.own && props.realm ? (
+  return props.own && props.realm ? (
     <TodayWithQuest {...props} realm={props.realm} />
   ) : (
     <Today {...props} quest={null} />

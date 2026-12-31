@@ -49,6 +49,8 @@ export const menuPage = (
   );
   return frame({
     title: words.menu,
+    iconUrl: placeMarks.menu,
+    closing: { label: words.close, close },
     width,
     maxHeight: height,
     layer: { modal: false, close, closesOutside: true },

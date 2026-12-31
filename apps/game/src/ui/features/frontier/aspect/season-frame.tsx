@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { AspectId } from "@bibliothecadao/types";
-import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { kitOf } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { useFrameSheet } from "../use-frame-sheet";
@@ -22,8 +21,6 @@ interface FrameProps extends SeasonProps {
   view: SeasonPageView;
   chooseBoard?: (aspect: AspectId | 0) => void;
 }
-
-const usePageSize = () => (useHudLayout() === "desktop" ? "wide" : "tall");
 
 export const SeasonFrame = (props: FrameProps) => {
   const [page, choose] = useState<SeasonTab | "prizes">("standings");
@@ -50,7 +47,7 @@ const SeasonTabs = ({
     label: words.seasonBoard.title,
     place: "page",
     close: onClose,
-    size: usePageSize(),
+    size: "tall",
     build(space) {
       const badge = achievementBadge(progress?.fresh.length ?? 0);
       const tabs = progress
@@ -82,14 +79,13 @@ const SeasonTabs = ({
 };
 
 const Prizes = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
-  const size = usePageSize();
   const pools = usePrizePools(realm.entity_id);
   useFrameSheet({
     label: words.prizes.title,
     close: onClose,
     build: (space) => prizesPage(pools, onClose, space),
     place: "page",
-    size,
+    size: "tall",
   });
   return null;
 };
