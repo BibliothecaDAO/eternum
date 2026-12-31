@@ -1,3 +1,4 @@
+import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -32,10 +33,10 @@ export interface MapSiteCardFacts {
 export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: FrameSpace): UiBox => {
   const { kind, gain, army, taker, action } = card;
   const { type, tone } = look;
-  const { name } = mapSite(kind);
+  const { name, icon } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
-    context: text(name, look.type.strong, look.tone.gold),
+    iconUrl: compactMarkUrl(icon),
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,

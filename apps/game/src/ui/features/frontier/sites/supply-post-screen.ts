@@ -98,7 +98,7 @@ const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: Hu
   const { type, tone } = look;
   const gain = troops ? troops.most - troops.now : 0;
   return kitOf(look).panel({
-    face: "quiet",
+    face: "bare",
     key: String(id),
     pad: [8, 12, 8, 12],
     press: reinforce,

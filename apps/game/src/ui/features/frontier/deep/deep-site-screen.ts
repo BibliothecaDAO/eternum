@@ -58,7 +58,7 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
   return kitOf(look).frame({
     title: deepSiteName(site),
     context: text(
-      `${deepSiteName(site)} · ${view.ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(view.ring)}`,
+      view.ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(view.ring),
       look.type.strong,
       look.tone.gold,
     ),
@@ -456,7 +456,7 @@ const emptyTile = (
   const word = adds ? words.slotAdd : words.slotEmpty;
   return kitOf(look).panel({
     ...TILE,
-    face: adds ? "quiet" : "bare",
+    face: "bare",
     key: `slot-${slot}`,
     width,
     label: `${word} · ${tip}`,
@@ -486,7 +486,7 @@ const takeGuardRow = (
   return column(
     [
       panel({
-        face: "well",
+        face: "bare",
         pad: [2, 12, 2, 12],
         attributes: { "data-guard-survivors": "" },
         body: [

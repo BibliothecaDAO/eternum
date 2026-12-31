@@ -47,7 +47,7 @@ describe("the day's end", () => {
   const summary: ShownSummary = {
     endedDay: 12,
     newDay: 13,
-    gains: { essence: 6_400, labor: undefined, glory: 900 },
+    gains: { reveals: 31, cleared: 3, essence: 6_400, labor: undefined, glory: 900 },
     history: "whole",
     lines: [],
     onRetry: () => {},

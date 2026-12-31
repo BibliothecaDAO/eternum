@@ -59,8 +59,7 @@ const exchange = ({ facing, army, site, defender }: FoeDuel, look: HudLook) => {
   return fightArena(
     {
       label: site ? words.army : attacker,
-      art: army.art,
-      category: army.category,
+      ...(site ? { art: army.art, category: army.category } : { name: attacker }),
       before: army.troops,
       kept: armyLeft(facing),
     },

@@ -68,7 +68,7 @@ const armyIdentity = (view: ArmyPanelView, look: HudLook) => {
       column(
         [
           text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold),
-          !view.asking && !(look.phone && view.openWhole) && armyStrength(view, look, !view.combat),
+          !view.asking && !(look.phone && view.combat && view.openWhole) && armyStrength(view, look, !view.combat),
         ],
         { grow: 1 },
       ),

@@ -32,7 +32,7 @@ const summaryOf = (lines: readonly DayLine[]) =>
       {
         endedDay: 1,
         newDay: 2,
-        gains: { essence: 0, labor: 0, glory: 0 },
+        gains: { reveals: 31, cleared: 3, essence: 0, labor: 0, glory: 0 },
         history: "whole",
         lines,
         onRetry: NOTHING,

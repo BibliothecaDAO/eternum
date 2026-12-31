@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { readDailyQuest, readExpeditionRules } from "@bibliothecadao/eternum";
 import { NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { formatGain, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 const OWNER = 0x5eed0154n;
 const NOW = 60;
@@ -89,7 +89,7 @@ afterEach(() => {
 it("shows a spectator what the watched realm's day earned, read from its owner's history", () => {
   const today = draw();
   expect(BigInt(asked.owners.at(-1)!)).toBe(OWNER);
-  expect(today.gains()).toEqual(["Essence +1,200", "Glory —"]);
+  expect(today.gains()).toEqual(["Essence +1,200", `${words.labor} ${formatGain(0)}`, "Glory —"]);
   expect(today.host.querySelector(`[aria-label="${words.opening.week}"]`)).toBeNull();
   today.unmount();
 });
@@ -118,6 +118,6 @@ it("counts what the player's own quest paid today, and leaves a watched realm's 
   own.unmount();
   const watched = draw(store, realm, false, startsAt, rules);
   expect(watched.gains()[0]).toBe("Essence +1,200");
-  expect(watched.gains().join()).not.toContain(words.labor);
+  expect(watched.gains()[1]).toBe(`${words.labor} ${formatGain(0)}`);
   watched.unmount();
 });
