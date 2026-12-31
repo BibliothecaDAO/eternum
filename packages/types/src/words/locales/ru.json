@@ -1188,7 +1188,6 @@
   "kit.lostReward": " и ",
   "kit.DAY_BANNER.today": "Сегодня",
   "kit.DAY_BANNER.quest": "Задание",
-  "kit.DAY_BANNER.questFrom": "{value} · {DAY_BANNER_WORDS_quest}",
   "kit.DAY_BANNER.reading": "Загрузка задания дня…",
   "kit.DAY_BANNER.claim": "Забрать",
   "kit.DAY_BANNER.claiming": "Получение…",

@@ -1040,7 +1040,6 @@
   "kit.lostReward": "和",
   "kit.DAY_BANNER.today": "今日",
   "kit.DAY_BANNER.quest": "任务",
-  "kit.DAY_BANNER.questFrom": "{value} · {DAY_BANNER_WORDS_quest}",
   "kit.DAY_BANNER.reading": "正在加载今日任务…",
   "kit.DAY_BANNER.claim": "领取",
   "kit.DAY_BANNER.claiming": "领取中…",

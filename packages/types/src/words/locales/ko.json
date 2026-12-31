@@ -1040,7 +1040,6 @@
   "kit.lostReward": " 및 ",
   "kit.DAY_BANNER.today": "오늘",
   "kit.DAY_BANNER.quest": "퀘스트",
-  "kit.DAY_BANNER.questFrom": "{value} · {DAY_BANNER_WORDS_quest}",
   "kit.DAY_BANNER.reading": "오늘의 퀘스트 불러오는 중…",
   "kit.DAY_BANNER.claim": "수령",
   "kit.DAY_BANNER.claiming": "수령 중…",

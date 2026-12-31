@@ -1040,7 +1040,6 @@
   "kit.lostReward": "・",
   "kit.DAY_BANNER.today": "今日",
   "kit.DAY_BANNER.quest": "クエスト",
-  "kit.DAY_BANNER.questFrom": "{value} · {DAY_BANNER_WORDS_quest}",
   "kit.DAY_BANNER.reading": "今日のクエスト読込中…",
   "kit.DAY_BANNER.claim": "受け取る",
   "kit.DAY_BANNER.claiming": "受取中…",

@@ -1040,7 +1040,6 @@
   "kit.lostReward": " und ",
   "kit.DAY_BANNER.today": "Heute",
   "kit.DAY_BANNER.quest": "Quest",
-  "kit.DAY_BANNER.questFrom": "{value} · {DAY_BANNER_WORDS_quest}",
   "kit.DAY_BANNER.reading": "Lade heutige Quest…",
   "kit.DAY_BANNER.claim": "Abholen",
   "kit.DAY_BANNER.claiming": "Hole ab…",

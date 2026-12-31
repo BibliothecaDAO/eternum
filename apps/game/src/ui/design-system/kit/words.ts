@@ -1193,11 +1193,6 @@ function makeWords() {
   const DAY_BANNER_WORDS = {
     today: message("kit.DAY_BANNER.today"),
     quest: message("kit.DAY_BANNER.quest"),
-    questFrom: (aspect: AspectId) =>
-      message("kit.DAY_BANNER.questFrom", {
-        value: aspectName(aspect),
-        DAY_BANNER_WORDS_quest: DAY_BANNER_WORDS.quest,
-      }),
     reading: message("kit.DAY_BANNER.reading"),
     claim: message("kit.DAY_BANNER.claim"),
     claiming: message("kit.DAY_BANNER.claiming"),
