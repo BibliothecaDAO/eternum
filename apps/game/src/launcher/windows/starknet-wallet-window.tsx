@@ -7,7 +7,7 @@ import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { IS_MOBILE } from "@/ui/config";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLETS, WALLET_TO_GET } from "@/ui/modules/identity/starknet-wallets";
 import { walletProofForAccount } from "@/ui/modules/identity/wallet-proof";
@@ -48,7 +48,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
           ({ choice, connector }): UiBox =>
             windowKit().listRow({
               key: choice.id,
-              lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
+              lead: [icon(courtIcon(choice.icon), WALLET_ICON)],
               title: choice.name,
               detail: words.wallet.extension,
               wraps: true,
@@ -78,7 +78,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
 const walletToGet = (): UiBox =>
   windowKit().listRow({
     key: "get",
-    lead: [icon(iconUrl(WALLET_TO_GET.icon), WALLET_ICON)],
+    lead: [icon(courtIcon(WALLET_TO_GET.icon), WALLET_ICON)],
     title: words.wallet.getWallet(WALLET_TO_GET.name),
     detail: words.wallet.brambleLine,
     wraps: true,

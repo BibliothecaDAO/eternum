@@ -1,6 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { AttackedSite } from "./guard-attack";
@@ -20,7 +20,7 @@ export interface HomeHappenings {
 export const homeNewsOf = ({ attack }: HomeHappenings): HomeNews | null => {
   if (attack)
     return {
-      iconUrl: iconUrl("warning"),
+      iconUrl: courtIcon("warning"),
       title: sharedWords.alerts.settings[attack.kind],
       line: attack.siteName,
       danger: true,

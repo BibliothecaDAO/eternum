@@ -5,7 +5,8 @@ import { PREREGISTRATION_RULES_PATH } from "@/shell/play/preregistration-route";
 import { read as readText, bigButton, button, notice, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiColor, type UiImage } from "@/three/ui/ui-node";
 import { fragmentsArt } from "@/ui/design-system/domain-icon-meaning";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { unknownLinkNotice } from "../invite/invite-card";
@@ -61,19 +62,19 @@ const prizesLine = (facts: BeforeFacts, { togglePrizes }: BeforeDoors, { isShort
 const rulesLine = ({ follow }: BeforeDoors): UiBox =>
   paneLine({
     key: "rules",
-    lead: iconUrl("book"),
+    lead: courtIcon("book"),
     title: words.preseason.rules,
     href: PREREGISTRATION_RULES_PATH,
     press: () => follow(PREREGISTRATION_RULES_PATH),
   });
 
 const codeLine = ({ askCode }: BeforeDoors): UiBox =>
-  paneLine({ key: "code", lead: iconUrl("final-seal"), title: words.sealCode.haveCode, press: askCode });
+  paneLine({ key: "code", lead: courtIcon("final-seal"), title: words.sealCode.haveCode, press: askCode });
 
-const crestOf = (aspect: AspectId): UiImage => image(iconUrl(aspectMeaning(aspect), 128), CREST);
+const crestOf = (aspect: AspectId): UiImage => image(courtIcon(aspectMeaning(aspect), 128), CREST);
 
 const refusalPlate = (line: string): UiBox =>
-  notice({ face: "boxed", tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true });
+  notice({ face: "boxed", tint: "warn", iconUrl: courtIcon("warning"), line, urgent: true });
 
 const keptLines = (own: AspectId, { chosen, friendTicket, refusal }: BeforeFacts, isShort: boolean): UiChildren => [
   paneLine({ key: "kept", lead: crestOf(own), title: words.preseason.registered, detail: aspectName(own) }),
@@ -120,7 +121,7 @@ const choiceLines = (facts: BeforeFacts, isShort: boolean): UiChildren => {
   if (invite && chosen !== null && invite.aspect === chosen) return inviteLines(invite, crestOf(chosen), isShort);
   return [
     notice,
-    ...(invite ? inviteLines(invite, iconUrl("people"), isShort) : []),
+    ...(invite ? inviteLines(invite, courtIcon("people"), isShort) : []),
     chosen === null
       ? read(isShort ? words.preseason.pickShort : words.preseason.line, TONE.ink)
       : pickedLine(chosen, isShort),
@@ -132,7 +133,7 @@ const rehearsalButtons = ({ rehearsals }: BeforeFacts): UiBox | null =>
     ? null
     : row(
         rehearsals.map(({ key, word, press }) => ({
-          ...button(word, press, { iconUrl: iconUrl("play"), disabled: press === null }),
+          ...button(word, press, { iconUrl: courtIcon("play"), disabled: press === null }),
           key,
         })),
         { gap: 8, wrap: true, justify: "center" },

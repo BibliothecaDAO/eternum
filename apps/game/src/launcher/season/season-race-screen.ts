@@ -7,7 +7,8 @@ import { leaderIn } from "@/three/race/race-towers";
 import { appLook, bigTitle, kitOf, landmarkHeight, panel } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
 
@@ -80,7 +81,7 @@ const headline = (race: SeasonRace, width: number, phone: boolean): UiBox => {
   const { line, aspect, under } = headlineOf(race);
   return bigTitle(line, {
     over: "land",
-    signUrl: aspect === null ? undefined : iconUrl(aspectMeaning(aspect), 128),
+    signUrl: aspect === null ? undefined : courtIcon(aspectMeaning(aspect), 128),
     under,
     width,
     phone,
@@ -101,7 +102,7 @@ const towerName = (
   const { aspectId, height, finishHeight, own } = card;
   const called = aspectName(aspectId);
   return kitOf(appLook()).mapLabel.landmark({
-    signUrl: iconUrl(aspectMeaning(aspectId), 128),
+    signUrl: courtIcon(aspectMeaning(aspectId), 128),
     mine: own ? words.app.you : undefined,
     word: called,
     figure: figureOf(height, phone),

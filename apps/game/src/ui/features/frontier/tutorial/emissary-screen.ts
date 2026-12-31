@@ -3,7 +3,8 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { questDone } from "../day/quest-panel-screen";
@@ -44,8 +45,8 @@ export interface EmissaryLesson {
 }
 
 export const lessonPictures = (aspect: AspectId): readonly string[] => [
-  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64),
-  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+  courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 64),
+  courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
 ];
 
 export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number, height?: number): UiBox => {
@@ -125,7 +126,11 @@ const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { picture, aspect, shownTitle, completed, form } = lesson;
   const expanded = form === "card";
-  const portrait = iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], expanded ? 256 : 64);
+  const portrait = picture
+    ? courtIcon(picture, expanded ? 256 : 64)
+    : expanded
+      ? courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 256)
+      : courtIcon("help");
   return row(
     [
       completed || expanded
@@ -188,7 +193,7 @@ const raceGuide = (finishHeight: number | undefined, { type, tone }: HudLook): U
         const { title, line } = topics[topic];
         return row(
           [
-            image(iconUrl(OPENING[topic].icon), 32),
+            image(courtIcon(OPENING[topic].icon), 32),
             column([text(title, type.labelStrong, tone.gold), text(line, type.label, tone.ink)], { grow: 1, gap: 2 }),
           ],
           { gap: 10, align: "center" },

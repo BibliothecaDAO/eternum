@@ -1,8 +1,7 @@
-import design from "../constants/kit/look.json";
-import { tileOf } from "./ui-tile";
 import { FONTS, HUD_PHONE, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 
 import {
+  glassFace,
   ASPECT_TINTS,
   displayRolesOf,
   LIGHT,
@@ -86,14 +85,6 @@ export interface HudLook extends UiLook {
   tone: typeof tone;
 }
 
-const { glass, hairline } = design.court;
-const pane = {
-  fill: colorOf(glass.top, glass.topAlpha),
-  fillTo: colorOf(glass.foot, glass.footAlpha),
-  border: colorOf(hairline.color, hairline.alpha),
-  borderWidth: 1,
-};
-const glassFace = { rest: pane, hover: pane, off: pane, chosen: { rendered: tileOf({ face: "silk" }, "chosen") } };
 const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLook => {
   const type = typeOf(phone, leastLetter);
   return {
@@ -103,7 +94,7 @@ const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLo
     type,
     surface: {
       ...SKIN_LOOK.surface,
-      pane: { ...glassFace, chosen: { rendered: tileOf({ face: "metal" }, "chosen") } },
+
       sheet: glassFace,
     },
     frame: { ...SKIN_LOOK.frame, pane: 0, sheet: 0 },

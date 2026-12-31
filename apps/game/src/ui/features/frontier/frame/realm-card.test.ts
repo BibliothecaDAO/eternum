@@ -1,4 +1,5 @@
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtArt, dayMark } from "@/three/ui/ui-kit";
 import type { UiImage, UiNode } from "@/three/ui/ui-node";
@@ -252,10 +253,10 @@ it.each([true, false])("marks only the open store with a check (phone %s)", (pho
   const checks = (openStore?: RealmCardFacts["openStore"]) => {
     const facts = { ...FACTS, onStore: vi.fn(), openStore };
     const view = realmCardView(facts, style, new FigureRoll(() => true), undefined);
-    return picturesOf(realmCard(style, view, CARD_WIDTH, CARD_ROOM)).filter((url) => url === iconUrl("check"));
+    return picturesOf(realmCard(style, view, CARD_WIDTH, CARD_ROOM)).filter((url) => url === courtIcon("check"));
   };
   expect(checks()).toEqual([]);
-  expect(checks("labor")).toEqual([iconUrl("check")]);
+  expect(checks("labor")).toEqual([courtIcon("check")]);
 });
 
 it("leaves the picked store's rate to its lines below, and still speaks it", () => {

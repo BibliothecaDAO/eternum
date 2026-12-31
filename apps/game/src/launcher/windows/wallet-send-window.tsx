@@ -7,7 +7,7 @@ import { symbolOf, useHoldings } from "@/shell/profile/wallet-holdings";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
@@ -122,7 +122,7 @@ const SentWindow = ({ onClose }: { onClose: () => void }) => {
       title: words.wallet.send,
       close: onClose,
       body: () => [
-        windowKit().notice({ tint: "good", iconUrl: iconUrl("check"), line: words.wallet.sent }),
+        windowKit().notice({ tint: "good", iconUrl: courtIcon("check"), line: words.wallet.sent }),
         windowKit().button(words.close, onClose, { kind: "primary", size: "large" }),
       ],
     }),
@@ -169,7 +169,7 @@ const sendFields = (
   return [
     form.holding
       ? holdingRow(form.holding, { open: openTokens })
-      : windowKit().button(words.wallet.holdings, openTokens, { iconUrl: iconUrl("backpack") }),
+      : windowKit().button(words.wallet.holdings, openTokens, { iconUrl: courtIcon("backpack") }),
     windowKit().typingField({
       label: words.wallet.sendTo,
       placeholder: "0x…",

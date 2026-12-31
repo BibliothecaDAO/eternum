@@ -2,7 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, courtMark, kitOf } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName } from "@bibliothecadao/types";
@@ -70,11 +70,11 @@ const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number):
   });
 
 const layerMark = (look: HudLook, layer: EtherealLayer): UiBox => ({
-  ...kitOf(look).mark({ size: 20, iconUrl: iconUrl(reachMark(layer)), label: layerName(layer), state: "open" }),
+  ...kitOf(look).mark({ size: 20, iconUrl: courtIcon(reachMark(layer)), label: layerName(layer), state: "open" }),
 });
 
 const oathWaitingMark = (look: HudLook): UiBox =>
-  kitOf(look).mark({ size: 24, iconUrl: iconUrl("shrine"), label: words.oathWaiting, tint: "gold" });
+  kitOf(look).mark({ size: 24, iconUrl: courtIcon("shrine"), label: words.oathWaiting, tint: "gold" });
 
 const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
@@ -125,7 +125,7 @@ const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
 
 const company = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const tired = cannotExplore(slot);
-  const url = iconUrl(slot.icon, 128);
+  const url = courtIcon(slot.icon, 128);
   const letters = width < 70 ? look.type.labelStrong : look.type.title;
   const countTop = width - letters.line - 11;
   return stack(

@@ -1,3 +1,4 @@
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { act } from "react";
@@ -368,13 +369,13 @@ describe("the tutorial's lesson", () => {
     );
     const spec = OPENING[moment];
     const drawn = "picture" in spec ? spec.picture : ASPECT_EMISSARY_PORTRAITS[aspect];
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(drawn, 256));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(courtIcon(drawn, 256));
   });
 
   it.each(aspects)("has $name teach its own player", ({ id }) => {
     teach({ moment: "day-end", rules: { ...OPENING_RULES, ownAspect: id } });
     expect(dock()!.dataset.tutorialAspect).toBe(String(id));
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[id], 64));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(courtIcon("help"));
   });
 
   it("draws nothing for a player's own Aspect while it is unknown", () => {

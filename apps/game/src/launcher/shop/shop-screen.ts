@@ -4,7 +4,7 @@ import { windowKit } from "@/three/game-ui/window-kit";
 import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "../places-route";
@@ -118,7 +118,7 @@ const counter = (
     overShelf[0] = row(
       [
         column([overShelf[0]], { grow: 1 }),
-        windowKit().iconButton(words.close, iconUrl("close"), leave, { kind: "close" }),
+        windowKit().iconButton(words.close, courtIcon("close"), leave, { kind: "close" }),
       ],
       {
         align: "center",

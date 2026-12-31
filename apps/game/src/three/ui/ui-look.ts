@@ -1,3 +1,5 @@
+import design from "../constants/kit/look.json";
+import { tileOf } from "./ui-tile";
 import { APP_SHEET, APP_TYPE, ASPECT_HEX, BIG_BUTTON_FACE, FONTS, HUD_SHEET, TITLE_FACE } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
@@ -232,6 +234,20 @@ export const withPaneLetters = (look: Pick<UiLook, "type">) => ({
 
 const UNDRAWN = { radius: FACE_RADIUS };
 
+const { glass, hairline } = design.court;
+const pane = {
+  fill: colorOf(glass.top, glass.topAlpha),
+  fillTo: colorOf(glass.foot, glass.footAlpha),
+  border: colorOf(hairline.color, hairline.alpha),
+  borderWidth: 1,
+};
+export const glassFace = {
+  rest: pane,
+  hover: pane,
+  off: pane,
+  chosen: { rendered: tileOf({ face: "silk" }, "chosen") },
+};
+
 const skinLookOf = () => {
   const skin = UI_SKIN;
   const faces = KIT_FACES;
@@ -239,6 +255,14 @@ const skinLookOf = () => {
   const { bar, count, title, shade } = skin;
   return {
     ...faces,
+    surface: {
+      ...faces.surface,
+      pane: {
+        ...glassFace,
+        hover: { ...pane, border: tone.gold },
+        chosen: { rendered: tileOf({ face: "metal" }, "chosen") },
+      },
+    },
     skin,
     tone,
     bare: {

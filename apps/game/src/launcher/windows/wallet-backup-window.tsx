@@ -7,7 +7,7 @@ import { readWalletStandingAgain, useWalletStanding } from "@/hooks/context/wall
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { callOf } from "@/ui/modules/identity/wallet-send";
 import { lazyComponent } from "@/utils/lazy-component";
@@ -31,7 +31,7 @@ export const WalletBackupWindow = ({ privyAppId, offered = false, onClose }: Bac
   if (done !== null)
     return (
       <LineWindow
-        body={[windowKit().notice({ tint: "good", iconUrl: iconUrl("check"), line: done })]}
+        body={[windowKit().notice({ tint: "good", iconUrl: courtIcon("check"), line: done })]}
         onClose={onClose}
       />
     );

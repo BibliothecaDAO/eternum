@@ -1,12 +1,12 @@
 import type { FramePart } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtMark, kitOf } from "@/three/ui/ui-kit";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { HUD_PART } from "./frame-marks";
 import { questAttributes, type QuestView } from "./top-bar";
 
-const GUIDE = courtMark("M3 3h26v3H3zM6 8h20v15l-10 7-10-7zm10 1-2 6-5 2 5 2 2 6 2-6 5-2-5-2z");
 const GAP = 4;
 
 interface Task {
@@ -33,7 +33,7 @@ export const tracker = (
     tasks.push({
       title: words.opening.tutorial,
       objective: guide.objective,
-      icon: GUIDE,
+      icon: courtIcon("guide"),
       press: guide.toggle,
       attributes: { ...HUD_PART, "data-tracker-tutorial": "" },
       content: guide.open && !quest?.open ? lesson : null,
@@ -66,10 +66,9 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
   const open = task.content !== null;
   const compact = look.phone;
   const heading = kit.panel({
-    face: open ? "panel" : "bare",
-    chosen: open,
+    face: "bare",
     width,
-    height,
+    height: open ? 40 : height,
     justify: "center",
     pad: compact ? [0, 6, 0, 8] : [0, 14, 0, 14],
     label: task.title,
@@ -78,11 +77,13 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
     body: [
       row(
         [
-          image(task.icon, compact ? 22 : 30),
+          image(task.icon, open || compact ? 22 : 30),
           column(
             [
               text(task.title, type.task, tone.ink, { lines: 1, shrink: true }),
-              text(task.objective, type.objective, tone.gold, { lines: 1, shrink: true }),
+              !open &&
+                task.objective !== task.title &&
+                text(task.objective, type.objective, tone.gold, { lines: 1, shrink: true }),
             ],
             { grow: 1 },
           ),
@@ -92,17 +93,17 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
       ),
     ],
   });
-  if (!task.content) return kit.panel({ face: "pane", width, body: [heading] });
-  const body = task.content.build({ look, width: width - 2, height: room });
+  const body = task.content?.build({ look, width: width - 2, height: room + height - 40 });
   return kit.panel({
     face: "pane",
-    chosen: true,
+    chosen: open,
     width,
     body: [
       heading,
-      column([body], {
-        pad: [0, 1, 1, 1],
-      }),
+      body &&
+        column([body], {
+          pad: [0, 1, 1, 1],
+        }),
     ],
   });
 };

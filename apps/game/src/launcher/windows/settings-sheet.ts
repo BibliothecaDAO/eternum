@@ -5,7 +5,8 @@ import type { UiLook } from "@/three/ui/ui-look";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, LANGUAGE_FLAGS, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { LANGUAGE_FLAGS, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { alertLines, deviceControl } from "./alert-lines";
@@ -64,7 +65,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
   const { button, card, loadingRows, paneGroup, paneLine, portrait } = kitOf(look);
   const { tone: TONE, type: TYPE } = look;
   const guideAction = ({ guide, open }: NonNullable<SettingsSheet["links"]>) =>
-    button(words.profile.guide, () => open(guide), { grow: 1, iconUrl: iconUrl("guide"), href: guide });
+    button(words.profile.guide, () => open(guide), { grow: 1, iconUrl: courtIcon("guide"), href: guide });
 
   const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
     foldLine(
@@ -81,7 +82,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
     paneGroup(words.settings.graphics, [
       ...view.graphics(phone),
       view.hasShortcuts &&
-        foldLine(view, "shortcuts", { lead: iconUrl("info"), title: words.settings.shortcuts }, shortcutLines),
+        foldLine(view, "shortcuts", { lead: courtIcon("info"), title: words.settings.shortcuts }, shortcutLines),
     ]),
   ];
 
@@ -142,7 +143,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
     if (player === null)
       return [
         paneLine({
-          lead: iconUrl("person"),
+          lead: courtIcon("person"),
           title: words.app.signIn,
           detail: words.settings.signInLine,
           press: view.signIn,
@@ -160,7 +161,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
         view,
         "alerts",
         {
-          lead: iconUrl("notifications"),
+          lead: courtIcon("notifications"),
           title: words.profile.notifications,
           detail: words.settings.alertsLine,
           end: [deviceControl(player.alerts.device, words.profile.notifications)],
@@ -171,7 +172,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
         view,
         "devices",
         {
-          lead: iconUrl("lock"),
+          lead: courtIcon("lock"),
           title: words.profile.devices,
           detail: words.settings.devicesLine,
           mark: deviceCount(player.devices),
@@ -183,7 +184,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
 
   const signInLine = ({ methods, email }: SettingsPlayer): UiBox =>
     paneLine({
-      lead: iconUrl("person"),
+      lead: courtIcon("person"),
       title: words.profile.signInMethods,
       detail: methods.map(({ icon, name }) => (icon === "mail" ? email : name)).join(", ") || undefined,
     });
@@ -193,7 +194,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
 
   const installLine = (install: () => void): UiBox =>
     paneLine({
-      lead: iconUrl("download"),
+      lead: courtIcon("download"),
       title: words.profile.install,
       detail: words.settings.installLine,
       press: install,
@@ -204,7 +205,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
       view,
       "about",
       {
-        lead: iconUrl("info"),
+        lead: courtIcon("info"),
         title: words.settings.aboutRealms,
         detail: view.leaveGame ? undefined : words.settings.aboutLine,
       },
@@ -212,17 +213,17 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
     );
 
   const buildLine = ({ name, address, open }: NonNullable<SettingsSheet["build"]>): UiBox =>
-    paneLine({ lead: iconUrl("info"), title: words.settings.version, mark: told(name), press: () => open(address) });
+    paneLine({ lead: courtIcon("info"), title: words.settings.version, mark: told(name), press: () => open(address) });
 
   const signOutLine = ({ askSignOut }: SettingsPlayer): UiBox =>
     paneLine({
-      lead: iconUrl("exit"),
+      lead: courtIcon("exit"),
       title: words.profile.signOut,
       press: askSignOut,
     });
 
   const deletionLine = (view: SettingsSheet, { deletion }: SettingsPlayer, width: number): UiBox =>
-    foldLine(view, "deletion", { lead: iconUrl("trash"), title: words.accountDeletion.title, danger: true }, () =>
+    foldLine(view, "deletion", { lead: courtIcon("trash"), title: words.accountDeletion.title, danger: true }, () =>
       deletionLines(deletion, width - FOLD_SIDES),
     );
   return smallWindow(
@@ -233,7 +234,7 @@ export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().lo
       computerWidth: COMPUTER_WIDTH,
       actions: view.leaveGame && [
         view.links && guideAction(view.links),
-        button(words.settings.leaveGame, view.leaveGame, { grow: 1, iconUrl: iconUrl("exit") }),
+        button(words.settings.leaveGame, view.leaveGame, { grow: 1, iconUrl: courtIcon("exit") }),
       ],
       body: (width, _height, phone) => [
         column([...playGroups(view, phone), ...playerGroups(view, width)], { gap: GROUPS_GAP }),

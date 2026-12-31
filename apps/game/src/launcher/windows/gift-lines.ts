@@ -8,7 +8,7 @@ import { COINS_PICTURE } from "@/three/constants/kit-pictures";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -83,7 +83,7 @@ const owedLine = (prize: OwedPrize, linkWallet: () => void): UiBox => {
 const bunkerLine = (linkWallet: () => void): UiBox =>
   windowKit().paneLine({
     key: "bunker",
-    lead: image(iconUrl(STARKNET_BUNKER_ICON, 128), PICTURE),
+    lead: image(courtIcon(STARKNET_BUNKER_ICON, 128), PICTURE),
     title: words.cosmetics.starknetBunker,
     detail: [
       words.cosmetics.bunkerSkin.label,
@@ -130,7 +130,7 @@ const whereItWent = ({ wallet, transactionUrl }: Prize<"paid">): UiBox =>
           () => void window.open(transactionUrl, "_blank", "noopener,noreferrer"),
           {
             size: "small",
-            iconUrl: iconUrl("external-link"),
+            iconUrl: courtIcon("external-link"),
           },
         ),
     ],
@@ -141,7 +141,7 @@ const receivedLine = (received: ReceivedRow, { read, open, toggle }: GiftView): 
   const { key, icon: picture, title, why, at, parts } = received;
   return windowKit().paneLine({
     key,
-    lead: image(iconUrl(picture, 128), RECEIVED_PICTURE),
+    lead: image(courtIcon(picture, 128), RECEIVED_PICTURE),
     title,
     detail: why,
     mark: markOf(at, read),

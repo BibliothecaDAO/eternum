@@ -11,7 +11,7 @@ import { deliveryLine, isWalletAsked } from "@/shell/shop/payments-waiting";
 import { useDelivery } from "@/shell/shop/use-delivery";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, row, text } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useBackupOffer } from "../../windows/use-backup-offer";
@@ -193,7 +193,7 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
         row(
           [
             windowKit().button(copied("code") ? words.shop.copied : words.shop.copyCode, () => copy("code", code), {
-              iconUrl: iconUrl("copy"),
+              iconUrl: courtIcon("copy"),
               grow: 1,
             }),
             windowKit().button(
@@ -201,7 +201,7 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
               () => copy("link", giftSealShareUrl(code)),
               {
                 tint: "gold",
-                iconUrl: iconUrl("share"),
+                iconUrl: courtIcon("share"),
                 grow: 1,
               },
             ),

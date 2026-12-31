@@ -2,7 +2,8 @@ import { placeMarks } from "./places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART, storeColor } from "./frame-marks";
@@ -127,7 +128,7 @@ const crestMark = (
   kitOf(look).mark({
     shape: "shield",
     size,
-    iconUrl: iconUrl(crest.icon),
+    iconUrl: courtIcon(crest.icon),
     tint: crest.color,
     label: aspect?.name ?? name,
     tip: aspect?.tip,
@@ -192,7 +193,7 @@ const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
 
 const lockedRank = (look: HudLook, { need, lockedLine }: RankUpView): UiBox => {
   const locked = kitOf(look).chip(need ? `${words.realmCard.needs} ${need.amount}` : words.upgrade, {
-    iconUrl: iconUrl("lock"),
+    iconUrl: courtIcon("lock"),
     label: lockedLine,
     tip: lockedLine,
     end: need?.icon && image(compactMarkUrl(need.icon), 18),
@@ -208,7 +209,7 @@ const upgradeButton = (look: HudLook, upgrade: () => void, busy: string | undefi
     kind: "primary",
     size: "small",
     busy,
-    iconUrl: iconUrl("upgrade"),
+    iconUrl: courtIcon("upgrade"),
   });
   return {
     ...box,

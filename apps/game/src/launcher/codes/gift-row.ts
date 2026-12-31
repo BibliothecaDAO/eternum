@@ -6,7 +6,7 @@ import { purchaseSummary } from "@/shell/shop/fragment-payment";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 const ROW_ICON = 28;
@@ -21,7 +21,7 @@ export const giftRow = (
   const link = `link:${eventId}`;
   return windowKit().listRow({
     key: eventId,
-    lead: [icon(iconUrl(meaning), ROW_ICON)],
+    lead: [icon(courtIcon(meaning), ROW_ICON)],
     title:
       code === null
         ? redeemed

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
@@ -47,7 +47,7 @@ const startLines = (
   providers.length > 0 && windowKit().rule({ word: words.signIn.or }),
   windowKit().typingField({
     label: words.signIn.email,
-    iconUrl: iconUrl("mail"),
+    iconUrl: courtIcon("mail"),
     keyboard: "email",
     autofill: "email",
     value: email.typed,
@@ -101,7 +101,7 @@ const providerButton = (
 ): UiBox => ({
   ...windowKit().button(words.signIn.continueWith(provider), () => onProvider(provider), {
     kind: first ? "primary" : "secondary",
-    iconUrl: iconUrl(SIGN_IN_PROVIDER_MARKS[provider]),
+    iconUrl: courtIcon(SIGN_IN_PROVIDER_MARKS[provider]),
     size: "largeOnPhone",
     disabled: sending,
     busy: busyWord(provider, preparing, opening),

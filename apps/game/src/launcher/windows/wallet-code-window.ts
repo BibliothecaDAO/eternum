@@ -2,7 +2,7 @@ import { useEmailCode } from "@/shell/profile/email-code";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -65,7 +65,7 @@ const whatChanges = (change: WalletChange): UiChildren => {
   return [
     windowKit().listRow({
       key: "wallet",
-      lead: [icon(iconUrl("backpack"), WALLET_ICON)],
+      lead: [icon(courtIcon("backpack"), WALLET_ICON)],
       title: words.wallet.starknetWallet,
       detail: shortAddress(change.proof.address),
     }),

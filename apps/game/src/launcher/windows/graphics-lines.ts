@@ -12,7 +12,8 @@ import {
 import { settledGraphics, subscribeGraphics } from "@/three/render-profile";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { pageNavigation } from "@/utils/page-navigation";
@@ -29,7 +30,7 @@ export const useGraphicsLines = (): ((phone: boolean) => UiChildren) => {
   const { settings } = words;
   return (phone) => [
     column([
-      windowKit().paneLine({ lead: iconUrl("eye"), title: settings.quality }),
+      windowKit().paneLine({ lead: courtIcon("eye"), title: settings.quality }),
       windowKit().tabs({
         label: settings.quality,
         phone,
@@ -43,7 +44,7 @@ export const useGraphicsLines = (): ((phone: boolean) => UiChildren) => {
     canPlayHaptics() && switchLine("activity", settings.haptics, haptics, setHaptics),
     isWaiting &&
       windowKit().paneLine({
-        lead: iconUrl("refresh"),
+        lead: courtIcon("refresh"),
         title: settings.appliesAfterReload,
         end: [windowKit().button(settings.reload, () => pageNavigation.reload(), { kind: "send", size: "small" })],
       }),
@@ -75,4 +76,9 @@ const switchLine = (
   change: (on: boolean) => void,
   detail?: string,
 ): UiBox =>
-  windowKit().paneLine({ lead: iconUrl(lead), title: label, detail, end: [windowKit().switch({ label, on, change })] });
+  windowKit().paneLine({
+    lead: courtIcon(lead),
+    title: label,
+    detail,
+    end: [windowKit().switch({ label, on, change })],
+  });

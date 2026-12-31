@@ -3,7 +3,8 @@ import type { AspectId } from "@bibliothecadao/types";
 import { card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
 
@@ -26,7 +27,7 @@ export const aspectRow = ({ chosen, offered, choose }: AspectChoice, phone: bool
       width: widthOf(name),
       title: name,
       label: name,
-      pictureUrl: iconUrl(aspectMeaning(id)),
+      pictureUrl: courtIcon(aspectMeaning(id)),
       pictureSize: sign,
       chosen: chosen === id,
       press: choose ? () => choose(id) : undefined,

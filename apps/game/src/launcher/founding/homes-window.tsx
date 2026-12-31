@@ -2,7 +2,8 @@ import { aspectName, aspects, type AspectId, catalogOrder } from "@bibliothecada
 import { useState } from "react";
 
 import { icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
-import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { realmPicture } from "../realm-picture";
@@ -26,7 +27,7 @@ const homeRow = (home: HeldHome, chosen: number | null, pick: (realmId: number) 
     detail: home.taken ? words.homeStep.taken : (home.wonder ?? words.homeStep.realm(home.realmId)),
     chosen: home.realmId === chosen,
     press: home.taken ? undefined : () => pick(home.realmId),
-    end: [icon(iconUrl(orderMeaning(home.order)), CREST)],
+    end: [icon(courtIcon(orderMeaning(home.order)), CREST)],
   });
 
 interface HomesWindowProps {

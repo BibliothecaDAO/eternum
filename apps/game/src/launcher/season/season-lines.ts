@@ -4,7 +4,8 @@ import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { read, button, paneGroup, paneLine, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { POOL_SIGNS, wholeLords, wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
 
@@ -27,7 +28,7 @@ const PANE_AROUND = 60;
 const LINE = 46;
 const PANE_FOR_BEST = { first: 300, all: 360 } as const;
 const BOARD_AROUND = { tabs: 48, fold: 26, head: 20, title: 63 } as const;
-const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
+const art = (meaning: IconMeaning): string => courtIcon(meaning, 128);
 
 const bestInSight = ({ phone, height }: Room, best: SeasonEnd["best"]): SeasonEnd["best"] => {
   if (!phone || height >= PANE_FOR_BEST.all) return best;

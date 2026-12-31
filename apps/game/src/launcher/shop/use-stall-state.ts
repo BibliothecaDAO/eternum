@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { button, read } from "@/three/ui/ui-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../windows/failure-text";
@@ -47,7 +47,7 @@ export const useStallState = (view: ShopView, signIn: StallState["signIn"] = nul
               button(words.shop.payFragments(purchase.price), purchase.buy, {
                 kind: "send",
                 size: "small",
-                iconUrl: iconUrl("fragment"),
+                iconUrl: courtIcon("fragment"),
                 busy: purchase.isSending ? words.shop.getting : undefined,
               }),
               purchase.outcome === "bought" && read(words.shop.itemBought(kind), { shrink: true }),
@@ -64,7 +64,7 @@ export const useStallState = (view: ShopView, signIn: StallState["signIn"] = nul
               button(words.shop.payFragments(purchase.price), null, {
                 kind: "send",
                 size: "small",
-                iconUrl: iconUrl("fragment"),
+                iconUrl: courtIcon("fragment"),
                 disabled: true,
               }),
               read(words.shop.youHave(shop.fragments), { shrink: true }),

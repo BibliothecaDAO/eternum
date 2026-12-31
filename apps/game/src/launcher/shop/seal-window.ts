@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
@@ -72,7 +72,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
       paysInFragments &&
         windowKit().button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
           kind: paymentKind,
-          iconUrl: iconUrl("fragment"),
+          iconUrl: courtIcon("fragment"),
           disabled: isShort,
           busy: sale.busy ?? undefined,
         }),

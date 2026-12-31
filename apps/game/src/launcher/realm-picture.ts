@@ -1,6 +1,6 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 
 export const realmPicture = (map: string | null) => {
-  const crest = iconUrl("realm");
+  const crest = courtIcon("realm");
   return map ? { pictureUrl: map, pictureBackdrop: crest } : { pictureUrl: crest };
 };

@@ -23,6 +23,7 @@ import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
 import { precisionGuardConfigs } from "./precision-guards.mjs";
+import { COURT_ICON_RULE, courtIconGuard } from "./court-icon-guards.mjs";
 import { addressGuardConfigs } from "./address-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
@@ -378,6 +379,7 @@ const eslint = new ESLint({
     ...nameGuardConfigs,
     ...precisionGuardConfigs,
     ...addressGuardConfigs,
+    courtIconGuard,
     // No Back link or row arrow on any screen (no-back-guards.mjs).
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
@@ -425,6 +427,7 @@ const errors = results.flatMap((result) =>
 );
 const line = ({ file, message }) => `${file}:${message.line}:${message.column} ${message.message}`;
 const BASELINES = [
+  { rule: COURT_ICON_RULE, file: "court-icons-baseline.json", flag: "--write-court-baseline" },
   { rule: CATALOG_RULE, file: "catalog-copies-baseline.json", flag: "--write-catalog-baseline" },
   { rule: PLAIN_WORDS_RULE, file: "plain-words-baseline.json", flag: "--write-plain-words-baseline" },
   { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },

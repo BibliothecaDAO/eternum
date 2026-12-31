@@ -3,7 +3,7 @@ import { bundleForFragments, formatDollars } from "@bibliothecadao/types";
 
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../windows/failure-text";
@@ -44,7 +44,7 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
         windowKit().button(words.shop.payFragments(purchase.price), purchase.buy, {
           kind: "primary",
           size: "large",
-          iconUrl: iconUrl("fragment"),
+          iconUrl: courtIcon("fragment"),
           busy: purchase.isSending ? words.shop.getting : undefined,
         }),
       ];

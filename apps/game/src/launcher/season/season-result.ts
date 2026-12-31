@@ -3,7 +3,8 @@ import { aspectName } from "@bibliothecadao/types";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { button, figure, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,7 +13,7 @@ import type { ResultState } from "./season-screen";
 
 type ReadResult = Extract<ResultState, { state: "read" }>;
 
-const art = (meaning: IconMeaning): string => (meaning === "lords" ? LORDS_PICTURE : iconUrl(meaning, 128));
+const art = (meaning: IconMeaning): string => (meaning === "lords" ? LORDS_PICTURE : courtIcon(meaning, 128));
 
 const DEEDS_A_ROW = 2;
 

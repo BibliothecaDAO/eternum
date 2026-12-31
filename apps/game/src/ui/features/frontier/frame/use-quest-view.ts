@@ -1,6 +1,6 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -35,7 +35,7 @@ export const useQuestView = (realm: NativeRows["Structure"] | null): QuestView |
   const { badge, waits } = QUEST_STANDINGS[standing];
   const count = reading ? words.dayBanner.fraction(progress, target) : sharedWords.unknown;
   return {
-    iconUrl: face?.iconUrl ?? iconUrl("hourglass"),
+    iconUrl: face?.iconUrl ?? courtIcon("hourglass"),
     label: face ? `${face.name} ${count}` : words.dayBanner.today,
     open,
     standing,

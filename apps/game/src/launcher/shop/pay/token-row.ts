@@ -1,7 +1,8 @@
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -67,8 +68,8 @@ export const tokenRow = ({
     body: [
       row(
         [
-          icon(iconUrl(mark), TOKEN_ICON, disabled ? 0.5 : 1),
-          chain && icon(iconUrl(chain), CHAIN_ICON, disabled ? 0.5 : 1),
+          icon(courtIcon(mark), TOKEN_ICON, disabled ? 0.5 : 1),
+          chain && icon(courtIcon(chain), CHAIN_ICON, disabled ? 0.5 : 1),
           column(
             [
               text(

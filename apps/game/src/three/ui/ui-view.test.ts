@@ -837,11 +837,7 @@ it("prints the reading body and its links in dark ink while keeping the close an
     expect(words.has("Ledger")).toBe(false);
     expect(words.get("Entry")).toEqual(colorOf(paper.muted));
     expect(words.get("Source")).toEqual(colorOf(paper.ink));
-    expect(faces).toEqual([
-      APP_LOOK.surface.pane.rest.rendered!.url,
-      APP_LOOK.close.rest.url,
-      APP_LOOK.surface.paper.rest.rendered!.url,
-    ]);
+    expect(faces).toEqual([APP_LOOK.close.rest.url, APP_LOOK.surface.paper.rest.rendered!.url]);
     expect(pictures).toEqual([["/seal.webp", false, 1]]);
   });
 });

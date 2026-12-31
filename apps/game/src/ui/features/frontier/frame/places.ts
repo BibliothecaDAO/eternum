@@ -2,31 +2,27 @@ import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-place
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { layerMark } from "../hud/map-layers";
 import { art, HUD_PART } from "./frame-marks";
 import type { MenuTile } from "./menu-page";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
 export const placeMarks = {
-  realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
-  surface: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
-  veil: courtMark("M16 2a14 14 0 1 0 14 17A12 12 0 0 1 16 2M23 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"),
-  hollow: courtMark("M1 27l4-16 9-9 12 6 5 19h-9l-2-10-4-4-5 6-1 8zM9 10l3 5 3-8z"),
-  deep: courtMark("M1 4l15 7 15-7-5 9-10 5-10-5zM4 16l12 6 12-6-12 15z"),
-  lock: courtMark(
-    "M7 13V10a9 9 0 0 1 18 0v3h3v16H4V13zm4 0h10v-3a5 5 0 0 0-10 0zm5 3a3 3 0 0 0-2 5v4h4v-4a3 3 0 0 0-2-5z",
-  ),
+  realm: courtIcon("realm"),
+  surface: courtIcon("map"),
+  veil: courtIcon("depth-1"),
+  hollow: courtIcon("depth-2"),
+  deep: courtIcon("depth-3"),
+  lock: courtIcon("lock"),
   chat: placePicture("chat"),
   menu: courtMark("M2 9l8 5 6-10 6 10 8-5-4 14H6zM6 25h20v3H6zM13 18l3 3 3-3-3-3z"),
   season: placePicture("season"),
   shop: placePicture("shop"),
-  research: courtMark(
-    "M2 5Q9 2 15 7V29Q9 24 2 26ZM30 5Q23 2 17 7V29Q23 24 30 26ZM5 9V11L12 13V11ZM5 15V17L12 19V17ZM20 11V13L27 11V9ZM20 17V19L27 17V15Z",
-  ),
+  research: courtIcon("research"),
   settings: placePicture("settings"),
 } satisfies Record<PlaceView["key"] | "realm" | "surface" | "veil" | "hollow" | "deep" | "lock", string>;
 
@@ -84,15 +80,6 @@ interface Destination {
   arrow?: "▲" | "▾";
 }
 
-const layerPictures = new Map<IconMeaning, string>([
-  [layerMark(0), placeMarks.surface],
-  [layerMark(1), placeMarks.veil],
-  [layerMark(2), placeMarks.hollow],
-  [layerMark("deep"), placeMarks.deep],
-]);
-
-const layerPicture = (icon: IconMeaning) => layerPictures.get(icon) ?? iconUrl(icon);
-
 const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   {
     key: "realm",
@@ -106,7 +93,7 @@ const switches = ({ realm, layer }: PlaceSwitchView): Destination[] => [
   },
   {
     key: "layer",
-    picture: layerPicture(layer.icon),
+    picture: courtIcon(layer.icon),
     label: layer.label,
     spoken: `${words.mapView}, ${layer.label}`,
     current: layer.current,
@@ -312,7 +299,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
     body: [
       row(
         [
-          image(locked ? placeMarks.lock : layerPicture(icon), 22, { opacity: locked ? 0.6 : 1 }),
+          image(locked ? placeMarks.lock : courtIcon(icon), 22, { opacity: locked ? 0.6 : 1 }),
           column(
             [
               text(label, type.strong, locked ? tone.muted : tone.ink),

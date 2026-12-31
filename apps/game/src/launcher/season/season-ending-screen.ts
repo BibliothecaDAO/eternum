@@ -3,7 +3,8 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, stack, text, type UiBox } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 interface SeasonEndingFacts {
@@ -26,7 +27,7 @@ export const seasonEndingScreen = (
   const { phone, tone, type } = look;
   const line = column(
     [
-      image(iconUrl(aspectMeaning(winner)), phone ? MARK.phone : MARK.desktop),
+      image(courtIcon(aspectMeaning(winner)), phone ? MARK.phone : MARK.desktop),
       bigTitle(name, { phone, tint: "gold" }),
       text(words.recap.tookTheSeason, outlined(type.title), tone.ink, { align: "center" }),
       mistLifted && text(words.seasonEndings.lifted, outlined(type.title), tone.ink, { align: "center" }),

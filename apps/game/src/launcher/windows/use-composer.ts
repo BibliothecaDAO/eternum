@@ -3,7 +3,7 @@ import { useContext, useState } from "react";
 
 import { windowKit } from "@/three/game-ui/window-kit";
 import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatMap, useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import {
@@ -96,7 +96,7 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
         row(
           [
             map &&
-              windowKit().iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
+              windowKit().iconButton(words.chat.sharePlace, courtIcon("location"), () => setPlace(map.selected), {
                 kind: "quiet",
                 disabled: disabled || !map.selected,
               }),
@@ -164,7 +164,10 @@ const metadataOf = (answered: Answered | null, place: SharedPlace | null): Recor
 
 const placeLine = (chip: UiBox, remove: () => void): UiBox =>
   row(
-    [chip, windowKit().iconButton(words.chat.removePlace, iconUrl("close"), remove, { kind: "quiet", size: "small" })],
+    [
+      chip,
+      windowKit().iconButton(words.chat.removePlace, courtIcon("close"), remove, { kind: "quiet", size: "small" }),
+    ],
     {
       gap: 6,
       align: "center",
@@ -182,6 +185,6 @@ const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
         grow: 1,
         writtenByPlayer: true,
       }),
-      windowKit().iconButton(words.chat.cancelReply, iconUrl("close"), forget, { kind: "quiet", size: "small" }),
+      windowKit().iconButton(words.chat.cancelReply, courtIcon("close"), forget, { kind: "quiet", size: "small" }),
     ],
   });

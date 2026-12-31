@@ -8,7 +8,8 @@ import { useWalletAction } from "@/shell/value/use-wallet-action";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
@@ -116,7 +117,7 @@ const walletRow = (
     body: [
       row(
         [
-          icon(iconUrl(mark), WALLET_ICON),
+          icon(courtIcon(mark), WALLET_ICON),
           column(
             [
               text(title, windowKit().look.type.strong, windowKit().look.tone.ink, { lines: 1 }),

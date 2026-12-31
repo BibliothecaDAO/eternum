@@ -32,7 +32,8 @@ import type { ShownCastle } from "@/three/launcher/castle-model";
 import type { RealmColours, SoldierSkins } from "@/three/launcher/skins";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { castlePictureUrl, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { castlePictureUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/account-state";
@@ -180,7 +181,7 @@ export const ownLookOf = ({ facts, rank, realm }: CosmeticStanding): OwnLook => 
 const castlePicture = (family: WardrobeSkinFamily, aspect: AspectId | null, rank: RealmLevels): string =>
   castlePictureUrl(wardrobeFamilySkin(family, aspect).id, rank);
 
-const armyPicture = (skin: TroopSkin): string => iconUrl(troopSkinMeaning(skin), 256);
+const armyPicture = (skin: TroopSkin): string => courtIcon(troopSkinMeaning(skin), 256);
 
 const armyChoices = (aspect: AspectId | null) =>
   [ASPECT_KNIGHT_SKINS[aspect ?? DEFAULT_PREVIEW_ASPECT], GIFT_ARCHER_SKIN] as const;

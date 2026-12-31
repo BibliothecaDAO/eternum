@@ -1,6 +1,6 @@
 import { windowKit } from "@/three/game-ui/window-kit";
 import { text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { serviceFailure } from "./service-failure";
@@ -13,7 +13,7 @@ export const deviceLines = (
   devices &&
     !devices.some(({ isThis }) => isThis) &&
     windowKit().paneLine({
-      lead: iconUrl("monitor"),
+      lead: courtIcon("monitor"),
       title: words.profile.thisDevice,
       detail: words.settings.deviceAddedLater,
     }),
@@ -24,7 +24,7 @@ export const deviceLines = (
 ];
 
 const deviceLine = (device: DeviceView, removing: string | null, ask: (device: DeviceView) => void): UiBox => {
-  const line = { key: device.key, lead: iconUrl("monitor"), title: device.name } as const;
+  const line = { key: device.key, lead: courtIcon("monitor"), title: device.name } as const;
   if (device.isThis)
     return windowKit().paneLine({
       ...line,

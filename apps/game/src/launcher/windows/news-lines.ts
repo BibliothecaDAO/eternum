@@ -6,7 +6,8 @@ import { PATCH_KINDS, type PatchChange, type PatchNote } from "@/shell/news/patc
 import { windowKit } from "@/three/game-ui/window-kit";
 import { PANE_LEAD } from "@/three/ui/ui-kit";
 import { image, column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { iconDefinition, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { iconDefinition, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const CHANGE_ICON = 32;
@@ -22,7 +23,7 @@ export const newsLines = (view: OpenNote): UiChildren =>
   frontierNotes.flatMap((note, index) => [index > 0 && windowKit().rule(), noteLine(note, view)]);
 
 const signOrPainting = (name: IconMeaning, size: number) =>
-  image(iconUrl(name), size, { sign: iconDefinition(name).family === "Controls" });
+  image(courtIcon(name), size, { sign: iconDefinition(name).family === "Controls" });
 
 const noteLine = (note: PatchNote, { open, toggle, newDate }: OpenNote): UiBox =>
   windowKit().paneLine({
@@ -51,7 +52,7 @@ const changesOf = (note: PatchNote): UiChildren => {
       ? changeRows(kinds[0]!.told)
       : kinds.map(({ kind, told }) => windowKit().paneGroup(words.news.kinds[kind], changeRows(told)))),
     windowKit().paragraph({
-      parts: [{ link: words.news.fullRules, href: HOW_TO_PLAY_BY_MODE.frontier, iconUrl: iconUrl("external-link") }],
+      parts: [{ link: words.news.fullRules, href: HOW_TO_PLAY_BY_MODE.frontier, iconUrl: courtIcon("external-link") }],
     }),
   ];
 };

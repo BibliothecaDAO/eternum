@@ -12,7 +12,7 @@ import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiNode, type UiText } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type Message, MessageCard } from "./message-card";
@@ -59,7 +59,7 @@ const nextStep = ({ game, reward }: SeasonEnd, leaveFor: (path: string) => () =>
 const rewardRows = (reward: SeasonRewardState): UiNode[] => [
   windowKit().listRow({
     key: "lords",
-    lead: [icon(iconUrl("lords"), LORDS)],
+    lead: [icon(courtIcon("lords"), LORDS)],
     title: text(lordsSaid(reward), windowKit().look.type.heading, windowKit().look.tone.gold),
     detail: lordsNote(reward),
     attributes: { "data-lords": reward.status },

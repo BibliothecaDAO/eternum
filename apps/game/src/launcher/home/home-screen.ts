@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { HomeIsles } from "@/three/launcher/home-isles";
 import type { SignAnchor, ThingName } from "@/three/launcher/things";
@@ -125,8 +125,8 @@ const islandSigns = (
   const sign = (thing: keyof HomeIsles, x: number, y: number) => {
     const { word, iconUrl: picture, news, href, press } = doors[thing];
     const tile = panel({
-      face: "button",
-      edge: press ? "gold" : undefined,
+      face: "pane",
+
       chosen: lit === thing,
       attributes: { "data-island": thing },
       disabled: !press,
@@ -142,7 +142,7 @@ const islandSigns = (
       body: [
         row(
           [
-            image(press ? picture : iconUrl("lock"), 20),
+            image(press ? picture : courtIcon("lock"), 20),
             text(word, TYPE.strong, press ? TONE.ink : TONE.muted, { lines: 1 }),
             news && text(news, TYPE.labelStrong, TONE.gold, { lines: 1 }),
           ],

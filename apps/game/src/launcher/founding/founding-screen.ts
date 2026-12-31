@@ -34,7 +34,7 @@ export interface FoundingFacts {
 }
 
 const FOOT = 10;
-const SHEET = { face: "panel", pad: [6, 6, 6, 6] } as const;
+const SHEET = { face: "pane", pad: [14, 14, 14, 14] } as const;
 const CLEAR_OF_BOLTS = 12;
 const LINE_SIDES = [0, 8, 0, 8] as const;
 const WIDTH = 440;

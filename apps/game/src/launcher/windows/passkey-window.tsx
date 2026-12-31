@@ -13,7 +13,7 @@ import {
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiButtonKind } from "@/three/ui/ui-look";
 import { text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { WalletChangeProof, WalletFee } from "@/ui/modules/identity/wallet-send";
 
@@ -103,7 +103,7 @@ export const PendingSend = ({
         failureText(error),
         windowKit().button(words.value.checkAgain, () => void uncertain.check(), {
           kind: "primary",
-          iconUrl: iconUrl("refresh"),
+          iconUrl: courtIcon("refresh"),
           disabled: busy,
         }),
         again && windowKit().button(words.value.sendAgain, again, { busy: busy ? words.value.confirming : undefined }),
@@ -152,7 +152,7 @@ const confirmNodes = (
       windowKit().button(words.wallet.tryAgain, priceAgain, {
         kind: "primary",
         size: "large",
-        iconUrl: iconUrl("refresh"),
+        iconUrl: courtIcon("refresh"),
       }),
     ];
   return [

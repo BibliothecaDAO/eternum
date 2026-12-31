@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { formatAmount, formatDuration, formatPercent, formatRate } from "@bibliothecadao/types";
 
@@ -117,7 +117,7 @@ const storeAsk = (
       chip(words.full, { tint: "warn" }),
       button(atRealm ? words.realm : words.deployWord, () => spend(spentAt), {
         size: "small",
-        iconUrl: atRealm ? iconUrl("realm") : undefined,
+        iconUrl: atRealm ? courtIcon("realm") : undefined,
       }),
     ];
   }

@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { HUD_PART } from "./frame-marks";
@@ -17,7 +17,7 @@ export const finishedPill = (look: HudLook, { open, press }: FinishedView): UiBo
   kitOf(look).chip(words.topBar.gameFinished, {
     pill: true,
     label: words.topBar.gameFinished,
-    iconUrl: iconUrl("victory"),
+    iconUrl: courtIcon("victory"),
     press,
     expanded: open,
     attributes: HUD_PART,

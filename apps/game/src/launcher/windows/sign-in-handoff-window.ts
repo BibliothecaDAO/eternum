@@ -4,7 +4,7 @@ import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { column, row } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
@@ -35,7 +35,7 @@ export const HandoffWindow = ({
   onClose: () => void;
 }) => {
   const boxes = useCodeBoxes(onCode, onTyping);
-  const mark = iconUrl(SIGN_IN_PROVIDER_MARKS[provider]);
+  const mark = courtIcon(SIGN_IN_PROVIDER_MARKS[provider]);
   useSmallWindow(
     smallWindow({
       title: words.signInProviderNames[provider],
@@ -64,7 +64,7 @@ export const HandoffWindow = ({
           busy: preparing ? words.signIn.preparing : undefined,
         }),
         onBrowser &&
-          windowKit().button(words.signIn.continueInBrowser, onBrowser, { iconUrl: iconUrl("external-link") }),
+          windowKit().button(words.signIn.continueInBrowser, onBrowser, { iconUrl: courtIcon("external-link") }),
       ],
     }),
   );

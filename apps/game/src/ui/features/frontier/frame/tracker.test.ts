@@ -4,7 +4,8 @@ import { stoodAt } from "@/testing/stood-at";
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+
 import { words } from "@/ui/design-system/kit/words";
 import { tracker } from "./tracker";
 
@@ -34,7 +35,7 @@ it.each([true, false])("keeps the active task inline with both controls (phone %
           waits: true,
           open,
           press,
-          iconUrl: iconUrl("hourglass"),
+          iconUrl: courtIcon("hourglass"),
         },
         open ? quest : null,
       ),

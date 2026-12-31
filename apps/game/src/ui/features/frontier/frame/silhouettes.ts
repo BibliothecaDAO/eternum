@@ -1,22 +1,19 @@
 import { HUD_SHEET, STOCK_HEX, VEIL_GOLD } from "@/tokens";
 import { courtMark } from "@/three/ui/ui-kit";
 import homes from "@/ui/design-system/home-icons.json";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { RealmLevels } from "@bibliothecadao/types";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "../stores";
 
 const STOCK_MARKS = {
-  essence: courtMark("M16 1l4 10 8 4-2 9-10 7-10-7-2-9 8-4zm0 9-6 9 6 7 6-7z", STOCK_HEX.essence),
-  labor: courtMark("M4 8l7-6 17 10-4 8-8-5-8 15-5-3 10-14z", STOCK_HEX.labor),
-  wheat: courtMark(
-    "M16 0q7 8 0 12-7-4 0-12M5 6q10 3 10 11Q6 16 5 6m22 0q-10 3-10 11Q26 16 27 6M5 15q10 3 10 10Q6 24 5 15m22 0q-10 3-10 10Q26 24 27 15M15 26h2v6h-2z",
-    STOCK_HEX.wheat,
-  ),
-  fragments: courtMark("M16 0l6 9-6 22-6-22zM2 11l7 3 4 15-9-7zm28 0-7 3-4 15 9-7z", STOCK_HEX.fragments),
+  essence: courtIcon("essence"),
+  labor: courtIcon("labor"),
+  wheat: courtIcon("wheat"),
   troops: courtMark("M4 5l12-4 12 4-2 15-10 11L6 20zM16 5v21l7-8 1-10z"),
   archers: courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6"),
   scouts: courtMark("M3 20l5-6 2-7 8-2 3-4 1 6q10 6 6 22H9l8-12-10 7zM12 11l4 1v-3z"),
-} satisfies Record<StoreKind | "fragments", string>;
+} satisfies Record<StoreKind, string>;
 
 const keeps = [
   courtMark("M3 25 16 4l13 21H19l-3-10-3 10z"),
@@ -41,34 +38,22 @@ const emblems = {
     "M16 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM3 8h4l4 4H5v5h22v-5h-6l4-4h4l2 4v5h-2v13H3V17H1v-5zM3 18h26v2H3zM12 20h8v5h-8z",
     HUD_SHEET.good,
   ),
-  strength: courtMark("M30 2l-2 8-12 12 4 4-3 3-5-5-6 6-4-4 6-6-5-5 3-3 4 4L22 4z"),
-  stamina: courtMark("M15 2h13L18 13h10L7 31l6-12H3z"),
-  shrine: courtMark(
-    "M4 23V13a12 12 0 0 1 24 0v10h-4V13a8 8 0 0 0-16 0v10zM16 7l4 5-4 6-4-6zM10 20h12v5H10zM2 27h28v3H2z",
-  ),
-  well: courtMark(
-    "M2 4h3V2h4v2h14V2h4v2h3v4h-3v10h-4V8h-6v4h3l-1 6h-6l-1-6h3V8H9v10H5V8H2zM2 20h28v4H2zM4 26h11v4H4zM17 26h11v4H17z",
-  ),
   fields: STOCK_MARKS.wheat,
   tools: STOCK_MARKS.labor,
   "map-army": courtMark("M4 20V13a12 11 0 0 1 24 0v7l-8 7 2-10 5-4-9 2-2 14-2-14-9-2 5 4 2 10z"),
   "map-village": courtMark("M2 16l8-8 4 4 6-8 10 12h-3v9h-5v-6h-4v6H6v-9z"),
   "hyperstructure-sign": courtMark("M5 18Q-2 27 14 22T27 8Q39 18 17 26T5 18M16 5a7 7 0 1 0 .01 0"),
-  spire: courtMark("M16 1l7 14-4 9 10-6-4 7-9 5-9-5-4-7 10 6-4-9z"),
   portal: courtMark("M16 2a12 14 0 1 0 .01 0M16 7a7 9 0 1 0 .01 0M16 10l3 6-3 6-3-6z"),
   donkey: courtMark(
     "M3 30Q3 18 10 12Q3 9 2 1Q10 1 14 10L16 10Q14 4 19 0Q24 4 21 11L24 15L31 23L29 29L24 30L15 24L13 30ZM17 14L18 18L22 17L21 14ZM25 23V26H28V23Z",
   ),
-  fragment: STOCK_MARKS.fragments,
-  pickaxe: courtMark("M6 6Q24 3 29 24l-10-9L8 28l-5-5 12-12z"),
-  flame: courtMark("M13 29Q0 22 8 11l2 6Q17 10 13 1q10 5 9 14l4-5q7 13-7 19l-3-12z"),
+
   mine: courtMark("M2 23l8-16 5 5 5-9 10 20H21v-4a5 5 0 0 0-10 0v4z"),
   rift: courtMark("M5 10 18 2l-7 15h5L9 28l-6-8zm19-5 5 8-2 10-13 7 8-16h-5z"),
   bank: courtMark("M2 11l14-8 14 8zm4 3h4v9H6zm8 0h4v9h-4zm8 0h4v9h-4zM5 25h22v3H5z"),
   ruin: courtMark("M5 24V10l7-4v18zm10 0V13l4-3v14zm7 0V8l5 4v12zM4 26h24v3H4z"),
   camp: courtMark("M10 5l4-2 2 4 2-4 4 2-4 6 12 14H19l-3-9-3 9H2l12-14z"),
 
-  beasts: courtMark("M3 6l9 5h8l9-5-3 15-10 8L6 21zm4 7 6 6v-4zm18 0-6 2v4z"),
   "beast-troll": courtMark("M2 9l8 1 6-6 6 6 8-1-5 8v7l-9 4-9-4v-7zm6 4 5 5v-4zm16 0-5 1v4zM11 23h10l-5-3z"),
   "beast-wyvern": courtMark("M2 7l12 5 5-9 9 6-7 1-2 5 11-5-4 13-6-4-5 10-4-11-7 4z"),
   "beast-hydra": courtMark("M3 10l8-4-2 8-3-1 8 8V11l-3-3 5-6 5 6-3 3v10l8-8-3 1-2-8 8 4-2 10-11 10L5 20z"),
@@ -99,4 +84,4 @@ for (const family of Object.values(homes)) {
   }
 }
 
-export const compactMarkUrl = (name: IconMeaning): string => byMeaning.get(name) ?? iconUrl(name);
+export const compactMarkUrl = (name: IconMeaning): string => byMeaning.get(name) ?? courtIcon(name);

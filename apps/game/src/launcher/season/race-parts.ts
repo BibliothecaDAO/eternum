@@ -15,7 +15,8 @@ import {
   unseen,
 } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -56,7 +57,7 @@ const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const ROW_EFFECT = 24;
 const ROW_EFFECT_GAP = 6;
 
-const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
+const art = (meaning: IconMeaning): string => courtIcon(meaning, 128);
 
 const rowsInSight = (phone: boolean, height: number | undefined, fewest: number = FEWEST_ROWS): number =>
   height === undefined ? BOARD_ROWS[phone ? "phone" : "desktop"] : Math.max(fewest, Math.floor(height / LIST_ROW));

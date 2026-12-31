@@ -70,7 +70,7 @@ export const courtArt = {
       ? pennant(toolWidth, toolHeight)
       : supply(
           `M0 0H${toolWidth}V70L${toolWidth / 2} ${toolHeight}L0 70Z`,
-          `M.5 .5H${toolWidth - 0.5}V70L${toolWidth / 2} ${toolHeight - 0.5}L.5 70Z`,
+          `M${toolWidth - 0.5} 0V70L${toolWidth / 2} ${toolHeight - 0.5}L.5 70V0`,
           toolWidth,
           toolHeight,
         ),
@@ -79,8 +79,8 @@ export const courtArt = {
     64,
     `<defs><radialGradient id="warm" cx=".5" cy="1" r=".65"><stop stop-color="#efab3f" stop-opacity=".28"/><stop offset="1" stop-color="#efab3f" stop-opacity="0"/></radialGradient></defs><path fill="url(#warm)" d="M0 0H100V64H0Z"/>`,
   ),
-  STORES: supply("M0 0H398V64H36Z", "M36 63.5H398"),
-  TROOPS: supply("M0 0H398L362 64H0Z", "M0 63.5H362"),
+  STORES: supply("M0 0H398V64H36Z", ""),
+  TROOPS: supply("M0 0H398L362 64H0Z", ""),
   BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),
 };
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
@@ -72,7 +72,7 @@ const NewPasskeyWindow = ({
         windowKit().button(words.wallet.makeNewPasskey, make, {
           kind: "primary",
           size: "large",
-          iconUrl: iconUrl("lock"),
+          iconUrl: courtIcon("lock"),
           busy: busy ? words.wallet.confirmPasskey : undefined,
         }),
         windowKit().button(words.cancel, onClose, { size: "large" }),

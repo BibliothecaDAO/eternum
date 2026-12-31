@@ -23,7 +23,7 @@ export const menuPage = (
   look: HudLook,
   { width, height }: { width: number; height: number },
 ): UiBox => {
-  const { frame, panel, badge } = kitOf(look);
+  const { panel, badge } = kitOf(look);
   const entries = tiles.map(({ label, key, press, badge: news }) =>
     panel({
       face: "bare",
@@ -47,10 +47,11 @@ export const menuPage = (
       ],
     }),
   );
-  return frame({
-    title: words.menu,
-    iconUrl: placeMarks.menu,
-    closing: { label: words.close, close },
+  return panel({
+    face: "pane",
+    section: true,
+    label: words.menu,
+    pad: [12, 4, 12, 4],
     width,
     maxHeight: height,
     layer: { modal: false, close, closesOutside: true },

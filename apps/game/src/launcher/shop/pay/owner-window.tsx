@@ -6,7 +6,7 @@ import { type OwnerSendAsk, useOwnerSend } from "@/shell/value/use-owner-send";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
 
@@ -76,7 +76,7 @@ const OwnerPays = ({
         outcome?.kind === "no-strk" &&
           windowKit().notice({
             tint: "warn",
-            iconUrl: iconUrl("strk"),
+            iconUrl: courtIcon("strk"),
             line: words.value.noStrk,
             action: windowKit().button(
               words.value.swapOnAvnu,
@@ -100,7 +100,7 @@ const OwnerPays = ({
             ? [
                 windowKit().listRow({
                   key: choice.id,
-                  lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
+                  lead: [icon(courtIcon(choice.icon), WALLET_ICON)],
                   title: choice.name,
                   detail: wallet.pending === choice.id ? words.wallet.opening : undefined,
                   press: () => void wallet.open(connector),

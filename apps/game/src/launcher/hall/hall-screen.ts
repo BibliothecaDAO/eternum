@@ -25,7 +25,8 @@ import {
 } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
+import { aspectMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/three/constants/paintings";
 import { words } from "@/ui/design-system/kit/words";
@@ -167,7 +168,7 @@ export const guestHall = (
 const guestActions = ({ message, mute, muted }: GuestLinks): UiBox =>
   row(
     [
-      !muted && button(words.chat.message, message, { iconUrl: iconUrl("chat"), grow: 1 }),
+      !muted && button(words.chat.message, message, { iconUrl: courtIcon("chat"), grow: 1 }),
       button(muted ? words.chat.unmute : words.chat.mute, mute, { grow: 1 }),
     ],
     { gap: GAP, grow: 1 },
@@ -190,7 +191,7 @@ export const hallStranger = (
           (line !== null || signOut !== null || !frame.ways.signIn) &&
             row(
               [
-                button(verb, signIn, { iconUrl: iconUrl("person"), grow: 1 }),
+                button(verb, signIn, { iconUrl: courtIcon("person"), grow: 1 }),
                 signOut && button(words.profile.signOut, signOut),
               ],
               { gap: GAP },
@@ -283,7 +284,7 @@ const youBody = (
     : player.realm &&
       paneLine({
         key: "season-realm",
-        lead: iconUrl("realm"),
+        lead: courtIcon("realm"),
         title: player.realm.name,
         detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
       }),
@@ -291,7 +292,7 @@ const youBody = (
   ...player.partners.map(({ partner, tag }) => ({
     ...paneLine({
       key: partner,
-      lead: iconUrl(PARTNER_MARKS[partner]),
+      lead: courtIcon(PARTNER_MARKS[partner]),
       title: words.partnerCheck.player,
       detail: tag ? words.partnerCheck.verified(shortAddress(tag.wallet)) : words.partnerCheck.line(partner),
       end: tag ? undefined : [button(words.partnerCheck.check, () => links.check(partner), { size: "small" })],
@@ -328,7 +329,7 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
       column(
         [
           sealed && sealMark(),
-          aspect !== null && spokenPicture(iconUrl(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
+          aspect !== null && spokenPicture(courtIcon(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
         ],
         { gap: HEAD.signsGap, align: "center" },
       ),
@@ -359,10 +360,10 @@ const spokenPicture = (url: string, size: number, label: string, attributes: Rec
 });
 
 const sealMark = (): UiNode =>
-  spokenPicture(iconUrl("final-seal"), HEAD.seal, words.shop.sealHolder, { "data-seal-holder": "" });
+  spokenPicture(courtIcon("final-seal"), HEAD.seal, words.shop.sealHolder, { "data-seal-holder": "" });
 
 const orderLine = ({ orderId, orderName }: NonNullable<HallPlayer["order"]>): UiBox =>
-  row([icon(iconUrl(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {
+  row([icon(courtIcon(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {
     gap: 6,
     align: "center",
     element: { tag: "div", attributes: { "data-player-order": String(orderId) } },
@@ -375,14 +376,14 @@ const heldRealmLines = (realms: readonly HeldRealm[]): UiChildren => [
       ...realmPicture(mapUrl),
       title: called,
       detail: bonus ?? order?.orderName,
-      end: order ? [icon(iconUrl(orderMeaning(order.orderId)), ORDER_ICON)] : undefined,
+      end: order ? [icon(courtIcon(orderMeaning(order.orderId)), ORDER_ICON)] : undefined,
     }),
   ),
-  button(words.app.market, () => void window.open(MARKET, "_blank", "noopener"), { iconUrl: iconUrl("trade") }),
+  button(words.app.market, () => void window.open(MARKET, "_blank", "noopener"), { iconUrl: courtIcon("trade") }),
 ];
 
 const realmsRow = (view: HeldRealmsView, { folds, linkWallet }: HallLinks): UiNode => {
-  const lead = iconUrl("realm");
+  const lead = courtIcon("realm");
   switch (view.state) {
     case "loading":
       return loadingRows(words.yourRealms, 1);
@@ -422,7 +423,7 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   if (view.state === "loading") return [loadingRows(words.profile.recentGames)];
   if (view.state === "failed") return [serviceFailure("results", view.retry)];
   if (view.state === "none")
-    return [emptyState(iconUrl("victory"), own ? words.profile.noGamesOwn : words.profile.noGames)];
+    return [emptyState(courtIcon("victory"), own ? words.profile.noGamesOwn : words.profile.noGames)];
   return view.wins.map(({ key, title, ended, painting, place, isPodium, lords, href }) =>
     hallRow({
       key,
@@ -455,7 +456,7 @@ const walletBody = (
           grow: 1,
         }),
         figure({
-          iconUrl: iconUrl("fragment"),
+          iconUrl: courtIcon("fragment"),
           value: view.fragments ?? sharedWords.unknown,
           caption: sharedWords.fragments.other,
           grow: 1,
@@ -468,12 +469,12 @@ const walletBody = (
     !view.unread &&
     view.reward?.status !== "waiting" &&
     linkWallet &&
-    button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
+    button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: courtIcon("lock") }),
   view.hasWallet &&
     linkWallet &&
     paneLine({
       key: "linked-wallet",
-      lead: iconUrl("lock"),
+      lead: courtIcon("lock"),
       title: view.prizesGoTo?.name ?? words.profile.noWallet,
       detail: view.prizesGoTo
         ? [words.wallet.prizesGoHere, shortAddress(view.prizesGoTo.address)]
@@ -488,7 +489,7 @@ const walletBody = (
   view.purchases &&
     paneLine({
       key: "purchases",
-      lead: iconUrl("shop"),
+      lead: courtIcon("shop"),
       title: words.purchases.bought,
       detail: view.purchases.length === 0 ? words.purchases.nothingBought : undefined,
       mark: view.purchases.length > 0 ? text(String(view.purchases.length), TYPE.labelStrong, TONE.muted) : undefined,
@@ -518,7 +519,7 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
     });
   return notice({
     tint: "gold",
-    iconUrl: iconUrl("hourglass"),
+    iconUrl: courtIcon("hourglass"),
     line: words.seasonReward.sendingBody(shortAddress(reward.wallet)),
   });
 };
@@ -526,7 +527,7 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
 const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
   paneLine({
     key: "backup-wallet",
-    lead: iconUrl("lock"),
+    lead: courtIcon("lock"),
     title: words.wallet.backup.title,
     detail: wallet === null ? undefined : shortAddress(wallet),
     end: [button(wallet === null ? words.wallet.backup.add : words.wallet.backup.remove, change, { size: "small" })],
@@ -535,7 +536,7 @@ const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
 const purchaseLine = (bought: PurchaseRow): UiBox =>
   hallRow({
     key: bought.key,
-    lead: [icon(iconUrl(bought.icon), ROW_ICON)],
+    lead: [icon(courtIcon(bought.icon), ROW_ICON)],
     title: bought.title,
     detail: bought.detail,
     end: [

@@ -3,7 +3,7 @@ import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { text } from "@/three/ui/ui-node";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { CONTROLLER_MIGRATION_HOST, words } from "@/ui/design-system/kit/words";
 
 import { useWalletCopy } from "./wallet-tokens-window";
@@ -33,7 +33,7 @@ export const ControllerDestination = ({ address, close }: { address: string; clo
         windowKit().button(copy.label, copy.press, { kind: "primary", iconUrl: copy.iconUrl }),
         copy.failure,
         realms && text(words.wallet.controllerTokens, windowKit().look.type.body, windowKit().look.tone.gold),
-        windowKit().button(words.wallet.migrate, move, { iconUrl: iconUrl("external-link") }),
+        windowKit().button(words.wallet.migrate, move, { iconUrl: courtIcon("external-link") }),
       ],
     }),
   );

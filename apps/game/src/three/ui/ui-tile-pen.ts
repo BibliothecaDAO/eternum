@@ -143,13 +143,6 @@ export const tileOutline = (size: Size, inset: number, tile?: UiTile): readonly 
       [right, foot],
       [left, foot],
     ];
-  if (tile?.crossed) {
-    const radius = shorter(size) / 2 - inset;
-    return Array.from({ length: 32 }, (_, i) => {
-      const angle = (i * Math.PI) / 16;
-      return [size.width / 2 + Math.cos(angle) * radius, size.height / 2 + Math.sin(angle) * radius] as const;
-    });
-  }
   if (tile?.face === "gold" || tile?.face === "violet") {
     const tip = Math.min(shorter(size) / 4, 14);
     return [
@@ -395,6 +388,10 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   const isLit = face === "violet" && state !== "off";
   pen.scale(scale, scale);
   pen.translate(margin, margin);
+  if (crossed) {
+    pen.globalAlpha = state === "hover" ? 1 : state === "pressed" ? 0.5 : 0.75;
+    return drawCross(pen, size);
+  }
   if (state === "mask") return drawMask(pen, size, inset, tile);
   if (face === "metal" || face === "pennant" || face === "silk") return drawCourt(pen, size, tile);
   if (face === "light") return drawLight(pen, size, scale);
@@ -414,5 +411,4 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   tilePath(pen, size, inset, tile);
   if (face === "gold" || face === "red" || face === "blue" || face === "green") paintColour(pen, size, face, state);
   else paintStone(pen, size, face, state);
-  if (crossed) drawCross(pen, size);
 }

@@ -5,7 +5,7 @@ import type { useHoldings } from "@/shell/profile/wallet-holdings";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -46,7 +46,7 @@ export const TokensWindow = ({
         ),
         reading.pending.length > 0 && windowKit().loadingRows(words.wallet.holdings, reading.pending.length),
         reading.unread && walletUnread(reading.retry),
-        convert && windowKit().button(words.wallet.convert, convert, { iconUrl: iconUrl("swap") }),
+        convert && windowKit().button(words.wallet.convert, convert, { iconUrl: courtIcon("swap") }),
       ],
     }),
   );
@@ -58,7 +58,7 @@ export const useWalletCopy = (address: string) => {
   const done = copied("address");
   return {
     label: done ? words.shop.copied : words.wallet.copyAddress,
-    iconUrl: iconUrl(done ? "check" : "copy"),
+    iconUrl: courtIcon(done ? "check" : "copy"),
     press: () => copy("address", address),
     failure: failureText(failed ? words.wallet.copyAddressFailed : null),
   };
@@ -69,7 +69,7 @@ export const useWalletRow = (address: string, title: string, canCopy = true) => 
   return () => [
     windowKit().listRow({
       key: "address",
-      lead: [icon(iconUrl("backpack"), WALLET_ICON)],
+      lead: [icon(courtIcon("backpack"), WALLET_ICON)],
       title,
       detail: shortAddress(address),
       controls: canCopy ? [windowKit().iconButton(copy.label, copy.iconUrl, copy.press)] : undefined,
