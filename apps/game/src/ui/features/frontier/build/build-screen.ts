@@ -100,7 +100,7 @@ const buildingLedger = (view: BuildScreen, look: HudLook): UiBox => {
     if (!cards.length) return [];
     const heading = row(
       [
-        text(words.buildGroups[group], look.type.labelStrong, look.tone.gold, {
+        text(words.buildGroups[group], look.type.caps, look.tone.gold, {
           element: { tag: "span", attributes: { "data-build-heading": group } },
         }),
       ],
