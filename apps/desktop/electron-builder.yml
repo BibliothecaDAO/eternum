@@ -1,0 +1,22 @@
+appId: party.realms.desktop
+productName: Realms
+directories:
+  output: release
+files:
+  - dist/main.js
+  - dist/preload.js
+  - dist/icon.png
+icon: dist/icon.png
+protocols:
+  - name: Realms
+    schemes: [realms]
+win:
+  target: [nsis, portable]
+mac:
+  target: [dmg, zip]
+  hardenedRuntime: true
+  entitlements: dist/entitlements.mac.plist
+linux:
+  target: AppImage
+  category: Game
+  mimeTypes: [x-scheme-handler/realms]
