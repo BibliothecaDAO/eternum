@@ -1,4 +1,4 @@
-import { APP_ADDRESS, DOCS_ADDRESS, STAGING_ORIGIN } from "../../game/src/config/app-address";
+import { APP_ADDRESS, DOCS_ADDRESS, SOCIAL_SHARE_LINK, STAGING_ORIGIN } from "../../game/src/config/app-address";
 import { channel } from "./bridge";
 
 export function entryUrl(args: string[], override?: string): URL {
@@ -39,7 +39,8 @@ export function navigation(target: unknown, origin: string) {
   if (!url || url.username || url.password || !["http:", "https:"].includes(url.protocol)) return "deny";
   if (url.origin === origin) return "game";
   if (url.protocol !== "https:") return "deny";
-  return browserOrigins.has(url.origin) || communityLinks.includes(url.href) ? "browser" : "deny";
+  if (browserOrigins.has(url.origin) || url.href === SOCIAL_SHARE_LINK) return "browser";
+  return communityLinks.some((link) => url.href === link || url.href.startsWith(link + "/")) ? "browser" : "deny";
 }
 
 export function isReturn(target: string) {
