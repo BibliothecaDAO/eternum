@@ -148,8 +148,9 @@ Current implementation is good! Key principles:
 - `src/ui/features/frontier/music/frontier-pool.ts` chooses music by day, hour and location. The Realm and Surface share
   a rotation, as do the Veil and Hollow. The Deep has its own rotation. The recap quiets the music. A delayed recap can
   pause the new day’s track, which resumes where it left off. Each numbered day starts fresh rotations.
-- Realm level and map layer set the ambient loop. Rain and storms follow the scene’s weather. The Effects control also
-  adjusts ambience and army voices. `audioStarts` in the playtest probe records effect IDs, files and start times.
+- Realm level and map layer set the ambient loop. Rain and storms follow the scene’s weather. The Ambient control sets
+  ambience, rain, storms and thunder. The Effects control also adjusts army voices. `audioStarts` in the playtest probe
+  records effect IDs, files and start times.
 - Stingers (`AudioManager.playStinger`) dip the music by half for their length.
 - The audio context is suspended and music paused while the page is hidden or muted, and resumed when it shows again.
   The page keeps the browser's default audio mode, so the iPhone's silent switch mutes the game and a player's own music
