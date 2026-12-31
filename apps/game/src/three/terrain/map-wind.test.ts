@@ -1,5 +1,6 @@
 import { Scene, InstancedMesh, MeshBasicMaterial, Matrix4 } from "three";
-import { WindPlanes, windAppearance } from "../effects/wind-planes";
+import { windAppearance } from "../effects/weather-nodes";
+import { WindPlanes } from "../effects/wind-planes";
 import { nonEmpty } from "@/testing/non-empty";
 import { getHexesWithinRadius } from "@bibliothecadao/types";
 import { expeditionCenter, expeditionRing } from "@bibliothecadao/eternum/expeditions";

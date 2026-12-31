@@ -1,4 +1,4 @@
-import { gust, weatherTime, weatherCentre } from "./weather-nodes";
+import { gust, weatherTime, weatherCentre, windAppearance } from "./weather-nodes";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mapAnimationTime } from "./endgame/state";
 import { ringLight, LAST_RINGED_STEP, MAP_RINGS } from "../terrain/map-rings";
@@ -8,7 +8,7 @@ import { underworldLight } from "../materials/figure-light";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "../terrain/terrain-coordinates";
 import { InstancedMesh, Object3D, PlaneGeometry, type Material, type Scene, type Texture } from "three";
 import type Node from "three/src/nodes/core/Node.js";
-import { smoothstep, vec2, mix, positionWorld, vec3 } from "three/tsl";
+import { smoothstep, vec2, positionWorld } from "three/tsl";
 import { groundNoise } from "../terrain/ground-noise";
 
 function wind(at: Node<"vec2">, clock: Node<"float">, high: boolean) {
@@ -22,14 +22,6 @@ function wind(at: Node<"vec2">, clock: Node<"float">, high: boolean) {
   const veil = smoothstep(0.01, 0.51, body);
   const silk = smoothstep(-0.16, 0.52, tail.mul(0.77).add(flow.mul(0.23)));
   return veil.mul(silk);
-}
-
-export function windAppearance(kind: Node<"float">, stream: Node<"float">, front: Node<"float">, high: boolean) {
-  const air = kind.equal(groundNumber("snow")).select(vec3(0.73, 0.85, 0.98), vec3(0.55, 0.65, 0.7));
-  const sand = high ? vec3(0.85, 0.75, 0.55) : vec3(0.7, 0.6, 0.4);
-  const dust = kind.equal(groundNumber("sand")).select(front.mul(high ? 0.4 : 0.52), 0);
-  const opacity = stream.mul(high ? 0.07 : 0.11).add(dust);
-  return { color: mix(air, sand, dust.div(opacity.max(0.001))), opacity };
 }
 
 export function windMaterial(map: Texture, high: boolean) {
