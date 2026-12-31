@@ -14,6 +14,7 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   firstTouch: () => "channel=web&at=1",
 }));
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { appQueryClient } from "@/runtime/query-client";
 import { signOutIdentitySession, useIdentitySessionStore } from "./identity-session";
 
 beforeEach(() => vi.resetAllMocks());
@@ -32,9 +33,16 @@ it("hands the identity client the browser's first touch, so every session read c
   expect(created.options?.firstTouch?.()).toBe("channel=web&at=1");
 });
 
-it("sign-out clears the signer even without a mounted gameplay sync", async () => {
+it("sign-out clears the signer and cached reads even without a mounted gameplay sync", async () => {
+  const session = { user: { realmsId: "0x1" } };
+  client.getSession.mockResolvedValueOnce(session);
+  await useIdentitySessionStore.getState().refresh();
+  const key = ["wallet", session.user.realmsId];
+  appQueryClient.setQueryData(key, "0xabc");
+  expect(appQueryClient.getQueryData(key)).toBe("0xabc");
   useAccountStore.setState({ account: { address: "0xabc" } as never, owner: "0x1" });
   await signOutIdentitySession();
+  expect(appQueryClient.getQueryState(key)).toBeUndefined();
   expect(useIdentitySessionStore.getState()).toMatchObject({ status: "anonymous" });
   expect(useAccountStore.getState()).toMatchObject({ account: null, owner: null });
 });

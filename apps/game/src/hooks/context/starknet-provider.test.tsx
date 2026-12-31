@@ -17,8 +17,11 @@ const connectorsIn = async (userAgent: string) => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
   const { StarknetProvider } = await import("./starknet-provider");
   const { useConnect } = await import("@starknet-react/core");
+  const { useQueryClient } = await import("@tanstack/react-query");
+  const { appQueryClient } = await import("@/runtime/query-client");
   const seen: string[][] = [];
   const Listed = () => {
+    expect(useQueryClient()).toBe(appQueryClient);
     seen.push(useConnect().connectors.map((connector) => connector.id));
     return null;
   };
