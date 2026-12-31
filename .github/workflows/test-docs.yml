@@ -24,6 +24,7 @@ jobs:
             apps/game/public/docs-media
             apps/game/public/gifs
             apps/game/public/icons/facets
+            apps/game/public/images/armies
             apps/game/public/images/biomes
             apps/game/public/images/buildings/construction
             apps/game/public/images/covers
