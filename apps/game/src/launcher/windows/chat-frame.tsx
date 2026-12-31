@@ -76,7 +76,8 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
   return null;
 };
 
-const openChatHeight = (room: number): number => Math.min(DOCKED_CHAT.height, room - DOCKED_CHAT.strip - GAP);
+const aboveStrip = (room: number) => room - DOCKED_CHAT.strip - GAP;
+const openChatHeight = (room: number): number => Math.min(DOCKED_CHAT.height, aboveStrip(room));
 
 const useDockedChat = (content: ChatContent): ((width: number, room: number) => UiBox) => {
   const { strip } = useContext(ChatStand);
@@ -156,6 +157,7 @@ const useMatchChatPanel = (content: ChatContent) => {
       over: [tabs],
       width,
       maxHeight: height,
+      fullHeight: true,
       attributes: { "data-chat-pane": "" },
       body: [chatBody(content, { width: inside, height: Math.max(0, room), phone })],
     });
@@ -173,7 +175,7 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   const { matchStrip } = useContext(ChatStand);
   useFramePart("chat", {
     build: (space) =>
-      column([draw({ ...space, height: openChatHeight(space.height) }), matchStrip!(space.width, space.look)], {
+      column([draw({ ...space, height: aboveStrip(space.height) }), matchStrip!(space.width, space.look)], {
         gap: GAP,
         element: { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } },
       }),

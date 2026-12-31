@@ -167,6 +167,10 @@ it.each([390, 820, 1440])("opens Chat directly and restores the army dock at %i 
   await toggleChat();
   expect(armies()).toBe(width === 1440);
   expect(chatPane()).not.toBeNull();
+  if (width === 1440) {
+    const { left, right, top } = stoodAt(chatPane() as HTMLElement);
+    expect([left, right, top]).toEqual([1004, 1424, 100]);
+  }
   if (width === 390) {
     const day = host.querySelector<HTMLElement>(`[aria-label="${words.todayWord}"]`)!;
     expect(stoodAt(chatPane() as HTMLElement).top).toBeGreaterThan(stoodAt(day).foot);
