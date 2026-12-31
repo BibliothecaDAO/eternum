@@ -249,6 +249,10 @@ html.classic-hud {
   --overlay-surface-from: var(--hud-surface-from);
   --overlay-surface-to: var(--hud-surface-to);
 }
+html.classic-hud [hidden] {
+  display: none;
+}
+
 :where(html.classic-hud) :is(body, button, .font-sans, .font-ui) {
   font-family: var(--font-body);
 }

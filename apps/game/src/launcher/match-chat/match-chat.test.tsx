@@ -397,6 +397,7 @@ it("opens as a window on a phone, with no strip, and leaves the keyboard down un
   });
   await type("on my way");
   await press(pane()!, words.chat.send);
+  expect(server.published()).toEqual([{ content: "on my way", zoneId: GLOBAL_CHAT_CHANNEL_ID }]);
   expect(field().value).toBe("");
   await press(page(), words.close);
   expect(pane()).toBeNull();
