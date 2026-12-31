@@ -110,7 +110,7 @@ test("only the chosen game can copy text and it cannot read the clipboard", () =
 test("every HTTPS link in the shipped game has a desktop destination", () => {
   const root = "../game/src/";
   const destinations = new Set<string>();
-  for (const file of readdirSync(root, { recursive: true })) {
+  for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
     if (!/\.tsx?$/.test(file) || /(^|[/\\])(lab|testing)[/\\]|\.test[.-]/.test(file)) continue;
     const source = readFileSync(root + file, "utf8");
     for (const [, href] of source.matchAll(/["'](https:\/\/[^"'\s]+)["']/g)) destinations.add(href);
