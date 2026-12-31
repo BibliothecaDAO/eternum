@@ -25,6 +25,7 @@ import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { pressEscape, settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { stoodAt } from "@/testing/stood-at";
+import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -143,7 +144,10 @@ it("leaves the links to About on a computer, and holds them there in a match, wh
   expect(page.button(words.settings.aboutRealms)).toBeUndefined();
   await page.close();
   page = await openWindowInTestPage(
-    <SettingsWindow match={{ guide: HOW_TO_PLAY_BY_MODE.frontier, leave: vi.fn() }} onClose={onClose} />,
+    <>
+      <DrawnSheet />
+      <SettingsWindow match={{ guide: HOW_TO_PLAY_BY_MODE.frontier, leave: vi.fn() }} onClose={onClose} />
+    </>,
     "/",
     1440,
   );

@@ -136,7 +136,7 @@ describe("the Veil boss's card", () => {
     const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
     const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
     show({ name: "Stormfall", army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
-    expect(seenText(dialog()).startsWith(`${VEIL_BOSSES.Hydra.name}Stormfall`)).toBe(true);
+    expect(seenText(dialog()).startsWith(`Stormfall${VEIL_BOSSES.Hydra.name}`)).toBe(true);
     expect(outcome()).toBe(wordTable.fight.willWin);
     showsItsWorthBehindTheQuestionMark();
     act(() => buttons().at(-1)!.click());
@@ -738,7 +738,7 @@ it("heads the card with the site's kind, and offers the supply post its clear op
     ),
   );
   const card = document.querySelector("section[data-kit-sheet]")!;
-  expect(seenText(card).startsWith(`${TARGET_MARKS.Camp.word}${BEASTS.troll.name}`)).toBe(true);
+  expect(seenText(card).startsWith(`${BEASTS.troll.name}${TARGET_MARKS.Camp.word}`)).toBe(true);
   expect(seenText(document.querySelector("[data-fight-reward]")!)).toBe(
     `+675${wordTable.siteOath.label}${wordTable.supplyPost.chip}`,
   );

@@ -6,7 +6,7 @@ import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { questClose, questDone } from "../day/quest-panel-screen";
+import { questDone } from "../day/quest-panel-screen";
 import { HUD_PART } from "../frame/frame-marks";
 import { OPENING } from "../opening/opening";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
@@ -124,11 +124,11 @@ const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
   const portrait = iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], expanded ? 256 : 64);
   return row(
     [
-      completed
+      completed || expanded
         ? image(portrait, 44)
         : kitOf(look).panel({
             face: "bare",
-            label: expanded ? words.opening.collapse : words.opening.showLesson,
+            label: words.opening.showLesson,
             press: lesson.unfold,
             body: [image(portrait, 44)],
           }),
@@ -136,8 +136,13 @@ const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
         grow: 1,
         gap: 2,
       }),
-      completed && questDone(words.opening.completedLabel, look),
-      completed && questClose(lesson.close, look),
+      completed &&
+        kitOf(look).panel({
+          face: "bare",
+          label: words.close,
+          press: lesson.close,
+          body: [questDone(words.opening.completedLabel, look)],
+        }),
     ],
     { gap: 6, align: "center" },
   );

@@ -58,9 +58,6 @@ export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiB
   });
 };
 
-export const questClose = (close: () => void, look: HudLook): UiBox =>
-  kitOf(look).iconButton(words.close, iconUrl("close"), close, { size: "small", kind: "quiet" });
-
 export const questDone = (label: string, look: HudLook, tint: UiTint = "good"): UiBox =>
   row([kitOf(look).badge({ iconUrl: iconUrl("check"), label, tint, size: "large" })], {
     element: { tag: "span", attributes: { "data-quest-check": "" } },

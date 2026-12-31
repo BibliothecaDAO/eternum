@@ -474,24 +474,27 @@ describe("the tutorial's lesson", () => {
     return [null, words.settingsWord, ...("asks" in spec ? [spec.asks.sheet] : [])];
   };
 
-  it.each(COMPLETING)("closes the done %s lesson with its × on a phone and a desktop, over every sheet", (moment) => {
-    const done = words.opening.completed[moment];
-    for (const phone of [true, false])
-      for (const sheet of nonEmpty(sheetsOver(moment))) {
-        const { dismiss } = teach({ moment, phone, status: "completed" }, sheet);
-        const where = `${phone ? "phone" : "desktop"} over ${sheet ?? "no sheet"}`;
-        expect(dock()!.dataset.tutorialForm, where).not.toBe("reminder");
-        expect(dock()!.textContent, where).toContain(done.title);
-        expect(dock()!.textContent, where).toContain(
-          lineSaid(typeof done.line === "function" ? done.line(OPENING_RULES) : done.line, phone),
-        );
-        expect(drawn!.surface.querySelector("[data-quest-check]"), where).not.toBeNull();
-        expect(asksWhatToDo(), where).toBeUndefined();
-        expect(button(words.opening.skipTutorial), where).toBeUndefined();
-        press(words.close);
-        expect(dismiss, where).toHaveBeenCalledTimes(1);
-      }
-  });
+  it.each(COMPLETING)(
+    "closes the done %s lesson with its check mark on a phone and a desktop, over every sheet",
+    (moment) => {
+      const done = words.opening.completed[moment];
+      for (const phone of [true, false])
+        for (const sheet of nonEmpty(sheetsOver(moment))) {
+          const { dismiss } = teach({ moment, phone, status: "completed" }, sheet);
+          const where = `${phone ? "phone" : "desktop"} over ${sheet ?? "no sheet"}`;
+          expect(dock()!.dataset.tutorialForm, where).not.toBe("reminder");
+          expect(dock()!.textContent, where).toContain(done.title);
+          expect(dock()!.textContent, where).toContain(
+            lineSaid(typeof done.line === "function" ? done.line(OPENING_RULES) : done.line, phone),
+          );
+          expect(drawn!.surface.querySelector("[data-quest-check]"), where).not.toBeNull();
+          expect(asksWhatToDo(), where).toBeUndefined();
+          expect(button(words.opening.skipTutorial), where).toBeUndefined();
+          press(words.close);
+          expect(dismiss, where).toHaveBeenCalledTimes(1);
+        }
+    },
+  );
 });
 
 describe("the site alert's offer", () => {

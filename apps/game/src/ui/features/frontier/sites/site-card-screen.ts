@@ -146,13 +146,7 @@ export const siteCard = (
               press: help.toggle,
             })
           : !title.includes(mark.word) && text(mark.word, look.type.label, look.tone.muted),
-        column(
-          [
-            text(title, look.type.strong, look.tone.gold),
-            boss && text(formatPoints(boss.now.points), look.type.label, look.tone.ink),
-          ],
-          { grow: 1 },
-        ),
+        boss && text(formatPoints(boss.now.points), look.type.label, look.tone.ink),
       ],
       { gap: 8, align: "center" },
     ),

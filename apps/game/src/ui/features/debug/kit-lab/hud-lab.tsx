@@ -47,7 +47,7 @@ import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
 import { CastleView } from "@/ui/features/frontier/upgrade/castle-view";
 import { armyPanel } from "@/ui/features/frontier/army/army-screen";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
-import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
   COMPLETE_ROWS_REALM,
@@ -584,8 +584,6 @@ const SLOTS = 4;
 const noop = () => undefined;
 
 const LAB_BAR = 64;
-const LAB_SHEET = 384;
-const LAB_WIDE_PAGE = 1180;
 const LAB_FLOAT = 72;
 const LabQuestCard = ({ quest }: { quest: keyof typeof QUEST_DOCK_CASES }) => {
   const card = useQuestCard(QUEST_DOCK_CASES[quest]);
@@ -784,10 +782,9 @@ const LabStage = () => {
     column(
       LAB_STAGE_ORDER.map((place) => {
         const part = framePlaces.partIn(place);
-        const rail = part?.size === "wide" ? LAB_WIDE_PAGE : LAB_SHEET;
         const open = width - 16;
         return part?.build({
-          width: desktop ? Math.min(open, rail) : open,
+          width: desktop ? Math.min(open, DESKTOP_RAIL.width) : open,
           height: height - 2 * LAB_BAR,
           look,
         });

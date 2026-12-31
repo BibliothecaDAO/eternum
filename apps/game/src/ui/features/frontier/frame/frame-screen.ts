@@ -488,7 +488,8 @@ const desktopFrame = (
   const top = view.groups.places ? matchRailTop(width) : DESKTOP_RAIL.top;
   const railWidth = RAIL;
   const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
-  const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
+  const footWidth = Math.max(460, inner - 2 * (railWidth + COLUMN_GAP));
+  const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, footWidth, height)));
   const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
   const liftOver = (side: number): number =>
     foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
@@ -516,7 +517,8 @@ const desktopFrame = (
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const widthOfGroup = ({ group }: Standing): number => {
-    if (group === "armies" || group === "stock" || group === "places") return inner;
+    if (group === "armies") return footWidth;
+    if (group === "stock" || group === "places") return inner;
     if (group === "lesson") return Math.min(402, inner - railWidth - COLUMN_GAP);
     return ON_A_COMPUTER[group] ?? railWidth;
   };

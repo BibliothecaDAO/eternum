@@ -541,15 +541,16 @@ Banes appear below the sun. At top left, press **Tutorial** or **Quest** to expa
 **Realm** and **Surface** at the bottom left (`placePlate`, `frame/places.ts`, `[data-place-switch]`). The layer
 dropdown (`[data-place-pill]`) lists **Surface / Veil / Hollow / Deep** and marks locked depths. Until the realm learns
 Shrine lore it reads **Surface** alone. The current view is underlined. The pennants on desktop and upright tablet
-(`placeDoors`) flank the day and open **Research**, **Season**, **Shop** and **Settings** directly. Press again to
-close. In **Settings**, **Guide** opens a new tab and **Leave game** goes Home. The phone **Menu** lists the same
-destinations. **Season** and its **Achievements** tab carry the new step count until the player leaves that tab. The
-**Menu** badge counts those steps, ready Research and the alerts reminder on Settings. Bottom left, the small map
-follows the camera as it moves and zooms. Violet lines trace the same rings as the ground on the Surface, in the Veil
-and in the Hollow. Drag it to pan, scroll to zoom, or press a sign to move there. At the foot, army banners show troop
-counts and stamina beside vacant Deploy diamonds. One press opens its details. Every page and action sheet
-(**Research**, **Season**, **Build**, **Castle**, a building's card, **Deploy**, **Army**, **Shop**, a map site's card)
-opens at the top right, 384 px wide or 440 for a wide one. **Chat** opens a panel at the bottom right, under whichever
+(`placeDoors`) flank the day and open **Research**, **Season**, **Shop** and **Settings** directly. Press another
+pennant to switch in one click. Press the active pennant or the header close button to close. In **Settings**, **Guide**
+opens a new tab and **Leave game** goes Home. The phone **Menu** lists the same destinations. **Season** and its
+**Achievements** tab carry the new step count until the player leaves that tab. The **Menu** badge counts those steps,
+ready Research and the alerts reminder on Settings. Bottom left, the small map follows the camera as it moves and zooms.
+Violet lines trace the same rings as the ground on the Surface, in the Veil and in the Hollow. Drag it to pan, scroll to
+zoom, or press a sign to move there. At the foot, army banners show troop counts and stamina beside vacant Deploy
+diamonds. One press opens its details. Every page and action sheet (**Research**, **Season**, **Build**, **Castle**, a
+building's card, **Deploy**, **Army**, **Shop**, a map site's card) opens in the same right rail beneath the pennants on
+desktop and tablet. On a phone it fits between the bars. **Chat** opens a panel at the bottom right, under whichever
 page is open; its bar or Escape closes it. The Chat badge counts unread messages. On phone and tablet, press **Chat**
 again to close it. Whole-screen proofs for the Season race and in-game panels (Research, Chat, Settings) run as
 `lab-race` (`/lab/game?scenario=race`) and `lab-panels` (`/lab/game?scenario=panels`). **Settings** on a pennant or
@@ -1194,12 +1195,12 @@ The player deploys from the dock.
 
 Games with quest rules show today's shared quest on the Frontier HUD, with the home's progress and reward. Complete the
 count, open **Quest** in the top-left Tracker, then press **Claim** beside the reward. If storage would overflow, review
-the loss and press **Claim** again or **Cancel**. The reward row reads **Claimed** when the grant receipt arrives. A
-completed quest keeps the level at which it finished; upgrading before completion increases the required count. Upgrade
-alone is read from the home's last purchase (`QuestUpgrade`): one of today or the `UPGRADE_DAYS_BEFORE` game days before
-finishes it. A home settled on its Realm is paid `REALM_BONUS_PERCENT` of its Labor and Essence; one on a Wonder, a
-Season Pass or the Welcome Pack's days `QuestRules.bonus_percent`; the highest pays. Published presets keep quests
-disabled until their action producers are wired.
+the loss and press **Claim** again or **Cancel**. On receipt, the quest leaves the tracker. Press the day crest to see
+**Claimed** in Today. A completed quest keeps the level at which it finished; upgrading before completion increases the
+required count. Upgrade alone is read from the home's last purchase (`QuestUpgrade`): one of today or the
+`UPGRADE_DAYS_BEFORE` game days before finishes it. A home settled on its Realm is paid `REALM_BONUS_PERCENT` of its
+Labor and Essence; one on a Wonder, a Season Pass or the Welcome Pack's days `QuestRules.bonus_percent`; the highest
+pays. Published presets keep quests disabled until their action producers are wired.
 
 `/lab/game?scenario=quest` opens a completed quest on the real HUD; `quest-deploy`, `quest-map`, `quest-hunt` and
 `quest-upgrade` open that quest running, and the same names with `-done` open it ready to claim

@@ -536,7 +536,7 @@ it.each([true, false])("keeps the match title and close together (phone %s)", (p
   expect(dialog("North")!.querySelector("h2")?.textContent).toBe("North");
   const sheet = placeWindow(overPage(PAGE, order), PAGE);
   const scroller = sheet.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect(scroller.height).toBeGreaterThanOrEqual(phone ? 289 : 281);
+  expect(scroller.height).toBe(phone ? 285 : 277);
   expect(surface.querySelector("[data-cut-words]")).toBeNull();
   const back = dialog("North")!.querySelector<HTMLButtonElement>('button[aria-label="Back"]');
   expect(back).not.toBeNull();

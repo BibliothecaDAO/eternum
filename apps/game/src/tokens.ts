@@ -289,8 +289,8 @@ const scriptFaces: Partial<Record<Language, string>> = {
 
 export function languageFace(language: Language, family: string): string {
   const title = family.includes(FONTS.game) || family === FONTS.display;
-  const useCinzel = title && language !== "en" && language !== "id";
-  const stack = scriptFaces[language] ?? (useCinzel ? FONTS.ui : family);
+  const needsAccents = title && language !== "en" && language !== "id";
+  const stack = scriptFaces[language] ?? (needsAccents ? FONTS.body : family);
   return stack.replace(/, (system-ui|serif|sans-serif)\b/, ', "Game Symbols", $1');
 }
 
@@ -497,7 +497,7 @@ export const DESKTOP_MIN_PX = 1024;
 export const DESKTOP_WINDOW_EDGE = 16;
 export const TOOL_PENNANT_SIZE = { width: 100, height: 86 } as const;
 
-const TABLET_MIN_PX = 768;
+export const TABLET_MIN_PX = 768;
 
 const HUD_PORTRAIT_DESKTOP_MIN_PX = 1440;
 

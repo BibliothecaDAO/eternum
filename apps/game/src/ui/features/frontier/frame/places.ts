@@ -1,4 +1,4 @@
-import { DESKTOP_RAIL, PENNANT } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
@@ -206,7 +206,9 @@ const { width: TOOL_WIDTH, height: TOOL_HEIGHT, gap: TOOL_GAP, daySpace: DAY_SPA
 
 export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: number): UiBox => {
   const kit = kitOf(look);
-  const side = Math.min(TOOL_WIDTH, Math.floor((width - DAY_SPACE) / 4) - TOOL_GAP);
+  const betweenRails = matchRailTop(width + 2 * DESKTOP_RAIL.edge) === DESKTOP_RAIL.top;
+  const span = betweenRails ? width - 2 * DESKTOP_RAIL.width : width;
+  const side = Math.min(TOOL_WIDTH, Math.floor((span - DAY_SPACE) / 4) - TOOL_GAP);
   const door = ({ key, label, spoken, press, current, count, expanded }: PlaceView) =>
     kit.panel({
       key,
@@ -228,7 +230,8 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
               [
                 image(placeMarks[key], 27),
                 text(label, look.type.pennant, current ? look.tone.gold : look.tone.ink, {
-                  lines: 1,
+                  lines: side < TOOL_WIDTH ? 2 : 1,
+                  align: "center",
                   shrink: true,
                   leastSize: 10,
                 }),

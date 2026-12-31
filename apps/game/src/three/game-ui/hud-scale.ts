@@ -1,9 +1,9 @@
-const DESIGN = { width: 1_440, height: 900 } as const;
+const DESIGN = { width: 1_440 } as const;
 const READING_FLOOR = 0.8;
 
 const SCALE_AT_WIDTH: readonly (readonly [width: number, scale: number])[] = [
   [1_024, 0.71],
-  [1_280, 0.93],
+  [1_280, 1],
   [DESIGN.width, 1],
 ];
 
@@ -18,5 +18,5 @@ const widthScale = (width: number): number => {
   return width / DESIGN.width;
 };
 
-export const hudScaleFor = (width: number, height: number, designHeight: number = DESIGN.height): number =>
+export const hudScaleFor = (width: number, height: number, designHeight: number = 720): number =>
   Math.min(widthScale(width), Math.max(READING_FLOOR, height / designHeight));

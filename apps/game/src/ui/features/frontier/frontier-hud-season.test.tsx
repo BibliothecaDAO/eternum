@@ -728,7 +728,7 @@ it.each([1920, 390])(
         const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
-        await act(async () => closeIn(dock)!.click());
+        await act(async () => host.querySelector<HTMLButtonElement>("[data-tracker-tutorial]")!.click());
         await vi.waitFor(() =>
           expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
             told.at(-1),

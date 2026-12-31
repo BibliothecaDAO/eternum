@@ -27,12 +27,12 @@ export interface DayShareView {
 
 const NARROWEST = 480;
 const LEAST_PICTURE = 160;
-const PHONE_MARGIN = 20;
+
 const ROUND = 12;
 
 export const dayShareScreen = (view: DayShareView, look: HudLook, page: MatchPage): UiBox => {
-  const { page: over, width: available, height: tallest } = matchWindow(page, look.phone);
-  const width = look.phone ? Math.min(1200, page.width - PHONE_MARGIN) : available;
+  const { page: over, width, height: tallest } = matchWindow(page, look.phone);
+
   const [, right, , left] = look.window.bodyPad;
   const besideThePicture = right + left;
   const { size } = view.card;

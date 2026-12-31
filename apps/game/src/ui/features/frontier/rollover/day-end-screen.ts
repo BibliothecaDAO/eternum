@@ -88,7 +88,7 @@ const daySummary = (view: ShownSummary, look: HudLook, width: number, maxHeight:
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
     closing: takesPress ? { label: words.close, close: view.onContinue } : undefined,
-    width: look.phone ? width - 16 : width,
+    width,
     maxHeight,
     body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],
     actions: [

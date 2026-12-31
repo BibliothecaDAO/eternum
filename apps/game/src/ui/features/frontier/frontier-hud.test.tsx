@@ -357,7 +357,7 @@ it.each([
   expect(surfaceNamed(title)).toBeNull();
 });
 
-it("opens the phone Menu without a header and closes it with Escape or Menu", async () => {
+it("opens the phone Menu with a close button and closes it with Escape or Menu", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -365,7 +365,7 @@ it("opens the phone Menu without a header and closes it with Escape or Menu", as
   await pressPlace("Menu");
   expect(page()).not.toBeNull();
   expect(document.querySelector(".ui-sheet")).toBeNull();
-  expect(page()!.querySelector(`button[aria-label="${words.close}"]`)).toBeNull();
+  expect(page()!.querySelector(`button[aria-label="${words.close}"]`)).not.toBeNull();
   await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   expect(page()).toBeNull();
   await pressPlace("Menu");
@@ -388,6 +388,31 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(page.hasAttribute("data-shop-page")).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
   expect(surfaceNamed(words.shop.title)).toBeNull();
+});
+
+it.each([1440, 820])("switches directly from Settings to each other pennant at %i px", async (width) => {
+  const height = window.innerHeight;
+  window.innerHeight = width === 820 ? 1100 : 900;
+  try {
+    viewport.set(width);
+    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+    await renderHud();
+    for (const [label, marker] of [
+      [words.shop.title, "[data-shop-page]"],
+      [words.research, "[data-research-tree]"],
+      [words.seasonWord, "[data-season-board]"],
+      [words.todayWord, "[data-today]"],
+    ] as const) {
+      await pressPlace(words.settingsWord);
+      await vi.waitFor(() => expect(surfaceNamed(words.settingsWord)).not.toBeNull());
+      if (label === words.todayWord) await pressSun();
+      else await pressPlace(label);
+      expect(surfaceNamed(words.settingsWord)).toBeNull();
+      await vi.waitFor(() => expect(host.querySelector(marker)).not.toBeNull());
+    }
+  } finally {
+    window.innerHeight = height;
+  }
 });
 
 it("keeps Guide and Leave game inside Settings on desktop", async ({ onTestFinished }) => {

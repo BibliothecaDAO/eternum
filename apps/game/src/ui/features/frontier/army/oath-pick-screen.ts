@@ -59,13 +59,8 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
-    context: row(
-      [
-        text(slotLine(view), look.type.strong, look.tone.gold, { shrink: true }),
-        kitOf(look).iconButton(words.close, iconUrl("close"), view.close, { kind: "close" }),
-      ],
-      { align: "center", justify: "between", gap: 6 },
-    ),
+    status: kitOf(look).chip(slotLine(view)),
+    closing: { label: words.close, close: view.close },
     width,
     maxHeight: height,
     attributes: {

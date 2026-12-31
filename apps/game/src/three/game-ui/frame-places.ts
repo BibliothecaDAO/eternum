@@ -1,6 +1,6 @@
 import type { UiNode } from "@/three/ui/ui-node";
 
-import { DESKTOP_WINDOW_EDGE as EDGE, TOOL_PENNANT_SIZE } from "@/tokens";
+import { DESKTOP_WINDOW_EDGE as EDGE, TOOL_PENNANT_SIZE, TABLET_MIN_PX } from "@/tokens";
 import type { HudLook } from "@/three/ui/hud-look";
 
 const BAR = 68;
@@ -17,10 +17,7 @@ export const CREST = { width: 114, height: 117 } as const;
 export const PENNANT = { ...TOOL_PENNANT_SIZE, gap: 4, daySpace: CREST.width + 4, top: 64 } as const;
 export const TOOL_FOOT = PENNANT.top + PENNANT.height;
 
-export const matchRailTop = (width: number) => {
-  const wing = PENNANT.daySpace / 2 + PENNANT.width * 2 + PENNANT.gap;
-  return width / 2 - wing > EDGE + DESKTOP_RAIL.width ? DESKTOP_RAIL.top : TOOL_FOOT + 8;
-};
+export const matchRailTop = (width: number) => (width >= 1280 ? DESKTOP_RAIL.top : TOOL_FOOT + 8);
 
 export interface MatchPage {
   width: number;
@@ -31,11 +28,13 @@ export interface MatchPage {
 
 export const matchWindow = (page: MatchPage, phone: boolean) => {
   const { edge, width, tools } = DESKTOP_RAIL;
-  const headInset = phone ? page.headInset : page.headInset + matchRailTop(page.width) - edge;
-  const footInset = phone ? page.footInset : page.footInset + tools;
+  const tablet = phone && page.width >= TABLET_MIN_PX && page.height >= page.width;
+  const bottomSheet = phone && !tablet;
+  const headInset = bottomSheet ? page.headInset : page.headInset + matchRailTop(page.width) - edge;
+  const footInset = bottomSheet ? page.footInset : page.footInset + tools;
   return {
-    page: { ...page, phone, headInset, footInset },
-    width: phone ? page.width : Math.min(page.width, width),
+    page: { ...page, phone: bottomSheet, headInset, footInset },
+    width: bottomSheet ? page.width - 16 : tablet ? DESKTOP_RAIL.tablet : Math.min(page.width, width),
     height: page.height - headInset - footInset - edge * 2,
   };
 };

@@ -204,6 +204,7 @@ it("buys an item with the player's own signer, says it was bought, and counts wh
     itemKind: "StaminaRefill",
     quantity: 1,
   });
+  await press(page, words.fragmentsPage.goBack);
   await act(async () => store.applyFacts([itemHeld(3)] as never));
   await settled(() => expect(supply(page)).toContain(words.shop.heldCount(3)));
 });
@@ -299,6 +300,7 @@ it("asks this match's own checkout for a pack and for the Seal in dollars", asyn
     game: { chainId: "0x1", gameId: 1 },
     selection: { kind: "pack", packId: "Welcome" },
   });
+  await press(page, words.fragmentsPage.goBack);
   await press(shelf(page), words.shop.pass);
   await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: { kind: "seal" } });
@@ -378,6 +380,7 @@ it("answers the playtest's own press on the Seal's and an item's price", async (
   const { page } = await openShop();
   await act(async () => page.querySelector<HTMLButtonElement>(shopButton(words.shop.pass))!.click());
   await settled(() => expect(windowNames(page)).toContain(words.shop.pass));
+  await press(page, words.fragmentsPage.goBack);
   await press(shelf(page), words.shop.tabs.items);
   const item = words.shop.items.OathReroll.name;
   await act(async () => page.querySelector<HTMLButtonElement>(shopButton(item))!.click());

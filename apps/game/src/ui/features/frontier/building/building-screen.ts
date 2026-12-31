@@ -80,13 +80,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
   const foot = orders && buildingFoot(next, orders, look, width);
   return kitOf(look).frame({
     title: name,
-    context: row(
-      [
-        text(name, look.type.strong, look.tone.gold, { grow: 1 }),
-        text(words.buildingFigures.standing(view.standing), look.type.label, look.tone.muted),
-      ],
-      { gap: 8, align: "center" },
-    ),
+    status: kitOf(look).chip(words.buildingFigures.standing(view.standing)),
     closing: { label: words.close, close: view.onClose },
     width,
     maxHeight: height,

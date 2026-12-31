@@ -80,8 +80,9 @@ describe("the day's end", () => {
     ]);
     expect(card.querySelector("[data-day-lines]")).toBeNull();
     const buttons = [...card.querySelectorAll("button")];
-    expect(buttons.map(seenText)).toEqual([words.dayShare.share, words.dayDone.beginDay(13)]);
-    buttons[1]!.click();
+    expect(buttons[0]?.getAttribute("aria-label")).toBe(words.close);
+    expect(buttons.slice(1).map(seenText)).toEqual([words.dayShare.share, words.dayDone.beginDay(13)]);
+    buttons[2]!.click();
     expect(onContinue).toHaveBeenCalledOnce();
   });
 

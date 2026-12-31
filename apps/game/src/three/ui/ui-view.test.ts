@@ -666,6 +666,21 @@ it("fades a list's own marks at each end that hides something, and at no other",
   expect(endsFaded()).toEqual(["top"]);
 });
 
+it("traces the pointed rim alone when a pennant gets keyboard focus", () => {
+  view.show(() => panel({ face: "pennant", label: "Tool", width: 100, height: 86, press: () => {}, body: [] }));
+  const tool = surface.querySelector("button")!;
+  vi.spyOn(tool, "matches").mockReturnValue(true);
+  tool.focus();
+  const marks: UiPaint[] = [];
+  view.draw({
+    ...NOTHING_DRAWN,
+    plate: (_x, _y, _w, _h, paint) => {
+      if (paint.border || paint.rendered) marks.push(paint);
+    },
+  });
+  expect(marks).toEqual([{ rendered: tileOf({ face: "pennant" }, "rest") }]);
+});
+
 it("shows where the keyboard is, on a button and on a plain field", () => {
   const plain = row([], { width: 60, height: 40, element: { tag: "button", label: "Plain", press: () => {} } });
   view.show(() => column([button("Cut", () => {}), plain]));

@@ -200,7 +200,8 @@ describe("the strip on a computer", () => {
     await openStrip();
     expect([chat.lineIds(), reads()]).toEqual([["m1"], 0]);
     expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
-    expect(buttonSaying(pane()!, words.close)).toBeUndefined();
+    expect(buttonSaying(pane()!, words.close)).toBeDefined();
+    expect(strip().getAttribute("aria-label")).toBe(words.chatWord);
     await closeChat();
     expect([pane(), strip().textContent]).toEqual([null, `Aldric:${HELLO.content}`]);
   });

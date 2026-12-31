@@ -1070,6 +1070,7 @@ it("pans the map during a chat update without rebuilding the frame", async () =>
 
 it.each([
   ["desktop", 1440, 900, 420, 16],
+  ["desktop", 1280, 720, 420, 16],
   ["tablet", 820, 1100, 384, 8],
   ["phone", 390, 844, 374, 8],
   ["phone", 360, 591, 344, 8],
@@ -1101,6 +1102,7 @@ it.each([
   const sheet = drawn.surface.querySelector<HTMLElement>("[data-kit-sheet]")!;
   const bounds = stoodAt(sheet);
   expect([bounds.right - bounds.left, width - bounds.right]).toEqual([rail, edge]);
+  if (form === "desktop") expect(bounds.top).toBe(100);
   if (form === "tablet") expect(bounds.top).toBeGreaterThan(150);
   expect(sheet.querySelector("h2")?.textContent).toBe(words.research);
   sheet.querySelector("button")!.click();
