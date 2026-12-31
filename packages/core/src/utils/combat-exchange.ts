@@ -1,5 +1,12 @@
 import { oathAttackStamina, oathDamageMultiplier, oathFuryRefund, oathSkillMultiplier, oathTwinDamage } from "./oaths";
-import { BiomeType, CONTRACT, type Troops, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  CONTRACT,
+  RESOURCE_PRECISION_BIGINT,
+  type Troops,
+  TroopTier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -33,7 +40,7 @@ export type ExchangeTroops = Troops;
 export type TroopDamageConfig = NativeRows["SliceRules"]["troop_damage_config"];
 
 interface FamilyCombat {
-  outgoingPercent: Readonly<Record<ExchangeTroops["category"], number>>;
+  outgoingPercent: Readonly<Record<TroopType, number>>;
   knightOnGuardPercent: number;
   guardingKnightPercent: number;
   tiredDefenderPercent: number;
@@ -41,21 +48,27 @@ interface FamilyCombat {
   dividesBySize: boolean;
 }
 
+const FULL_PERCENT = 100;
+
 const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
   [nativeFamilyConstants.FRONTIER]: {
     outgoingPercent: {
-      Knight: 100,
-      Archer: nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
-      Paladin: nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
-    },
-    knightOnGuardPercent: 100,
-    guardingKnightPercent: 100,
-    tiredDefenderPercent: 100,
+      [TroopType.Knight]: FULL_PERCENT,
+      [TroopType.Archer]: nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
+      [TroopType.Paladin]: nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
+    } satisfies Record<TroopType, number>,
+    knightOnGuardPercent: FULL_PERCENT,
+    guardingKnightPercent: FULL_PERCENT,
+    tiredDefenderPercent: FULL_PERCENT,
     bowsStrikeFirst: true,
     dividesBySize: false,
   },
   [nativeFamilyConstants.BLITZ]: {
-    outgoingPercent: { Knight: 100, Archer: 100, Paladin: nativeRuleConstants.BLITZ_SCOUT_DAMAGE_PERCENT },
+    outgoingPercent: {
+      [TroopType.Knight]: FULL_PERCENT,
+      [TroopType.Archer]: FULL_PERCENT,
+      [TroopType.Paladin]: nativeRuleConstants.BLITZ_SCOUT_DAMAGE_PERCENT,
+    } satisfies Record<TroopType, number>,
     knightOnGuardPercent: CONTRACT.blitzKnightOnGuardPercent,
     guardingKnightPercent: CONTRACT.blitzGuardingKnightPercent,
     tiredDefenderPercent: CONTRACT.blitzTiredDefenderPercent,
@@ -114,17 +127,13 @@ type FirstStrikeSide = "attacker" | "defender" | null;
 
 export type CombatMark = "blade" | "bow";
 
-export const troopMark = (category: ExchangeTroops["category"]): CombatMark =>
-  category === "Archer" ? "bow" : "blade";
+export const troopMark = (category: TroopType): CombatMark => (dealsArcherDamage(category) ? "bow" : "blade");
 
-export const dealsArcherDamage = (category: ExchangeTroops["category"]): boolean => category === "Archer";
+export const dealsArcherDamage = (category: TroopType): boolean => category === TroopType.Archer;
 
-export const dealsScoutDamage = (category: ExchangeTroops["category"]): boolean => category === "Paladin";
+export const dealsScoutDamage = (category: TroopType): boolean => category === TroopType.Paladin;
 
-export const resolveFirstStrike = (
-  attacker: ExchangeTroops["category"],
-  defender: ExchangeTroops["category"],
-): FirstStrikeSide => {
+export const resolveFirstStrike = (attacker: TroopType, defender: TroopType): FirstStrikeSide => {
   const attackerBow = troopMark(attacker) === "bow";
   const defenderBow = troopMark(defender) === "bow";
   if (attackerBow && !defenderBow) return "attacker";
@@ -150,7 +159,7 @@ const EFFECTIVE_BETA = div(unscaled(CONTRACT.combatBetaTenths), unscaled(10));
 const REFUND_FLOOR = fixed(46116860184273879040n);
 const REFUND_CEILING = fixed(184467440737095516160n);
 
-const percent = (numerator: number): Fixed => div(fixed(BigInt(numerator)), fixed(100n));
+const percent = (numerator: number): Fixed => div(fixed(BigInt(numerator)), fixed(BigInt(FULL_PERCENT)));
 const bps = (numerator: number): Fixed => div(fixed(BigInt(numerator)), fixed(10_000n));
 
 export const resolveExchange = (
@@ -309,11 +318,11 @@ const exchangeDamage = (
   let attackerDamage = [attackerTroops, attackerTier, attackerBiome].reduce(mul, base);
   attackerDamage = div(div(attackerDamage, defenderTier), scale);
 
-  if (attacker.category === "Knight" && !context.attackerIsStructureGuard && context.defenderIsStructureGuard)
+  if (attacker.category === TroopType.Knight && !context.attackerIsStructureGuard && context.defenderIsStructureGuard)
     attackerDamage = mul(attackerDamage, percent(family.knightOnGuardPercent));
-  if (defender.category === "Knight" && context.defenderIsStructureGuard)
+  if (defender.category === TroopType.Knight && context.defenderIsStructureGuard)
     attackerDamage = mul(attackerDamage, percent(family.guardingKnightPercent));
-  if (attacker.category === "Knight" && context.attackerIsStructureGuard)
+  if (attacker.category === TroopType.Knight && context.attackerIsStructureGuard)
     defenderDamage = mul(defenderDamage, percent(family.guardingKnightPercent));
   attackerDamage = mul(attackerDamage, percent(family.outgoingPercent[attacker.category]));
   defenderDamage = mul(defenderDamage, percent(family.outgoingPercent[defender.category]));
@@ -375,13 +384,13 @@ const fractionAfterFirstStrike = (count: bigint, shield: bigint, damage: Fixed, 
 const survivingFraction = (troops: Fixed, damage: Fixed): Fixed =>
   gte(damage, troops) ? ZERO : div(sub(troops, damage), troops);
 
-const tierBonus = (tier: ExchangeTroops["tier"], damage: TroopDamageConfig): Fixed => {
+const tierBonus = (tier: TroopTier, damage: TroopDamageConfig): Fixed => {
   const t1 = fixed(damage.t1_damage_value);
-  if (tier === "T1") return t1;
-  return mul(t1, fixed(tier === "T2" ? damage.t2_damage_multiplier : damage.t3_damage_multiplier));
+  if (tier === TroopTier.T1) return t1;
+  return mul(t1, fixed(tier === TroopTier.T2 ? damage.t2_damage_multiplier : damage.t3_damage_multiplier));
 };
 
-const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, rules: CombatRules): Fixed => {
+const biomeBonus = (category: TroopType, biome: BiomeType, rules: CombatRules): Fixed => {
   const edge = landEdge(category, biome, rules.family);
   if (edge === null) return unscaled(1);
   const share = unscaled(rules.damage.damage_biome_bonus_num);

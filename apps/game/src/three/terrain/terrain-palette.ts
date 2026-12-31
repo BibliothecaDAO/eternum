@@ -7,7 +7,6 @@ export const FRESH_WATER = { shore: "#a5f2c9", shelf: "#36c5ac", deep: "#086c72"
 
 export interface TerrainBiomeDescriptor {
   foliage: number;
-  label: string;
   primary: string;
   roughness: number;
   secondary: string;
@@ -22,54 +21,29 @@ interface TerrainBiomeTones {
   light: Color;
 }
 
-export const TERRAIN_BIOME_DESCRIPTORS: Readonly<Record<BiomeType, TerrainBiomeDescriptor>> = Object.freeze({
-  [BiomeType.Underground]: descriptor(BiomeType.Underground, "Ethereal", 0.92, 0, 0.82, 0, 0),
-  [BiomeType.None]: descriptor(BiomeType.None, "Unknown", 1, 0, 0, 0, 0),
-  [BiomeType.DeepOcean]: descriptor(BiomeType.DeepOcean, "Deep Ocean", 0.34, 0, 0, 0, 0),
-  [BiomeType.Ocean]: descriptor(BiomeType.Ocean, "Ocean", 0.3, 0, 0, 0, 0),
-  [BiomeType.Beach]: descriptor(BiomeType.Beach, "Beach", 0.82, 0.04, 0.06, 0, 1),
-  [BiomeType.Scorched]: descriptor(BiomeType.Scorched, "Scorched", 0.96, 0.01, 0.9, 0, 0),
-  [BiomeType.Bare]: descriptor(BiomeType.Bare, "Bare", 0.92, 0.01, 0.82, 0, 0),
-  [BiomeType.Tundra]: descriptor(BiomeType.Tundra, "Tundra", 0.95, 0.08, 0.48, 0.3, 0),
-  [BiomeType.Snow]: descriptor(BiomeType.Snow, "Snow", 0.94, 0.02, 0.2, 1, 0),
-  [BiomeType.TemperateDesert]: descriptor(BiomeType.TemperateDesert, "Temperate Desert", 0.9, 0.08, 0.3, 0, 0),
-  [BiomeType.Shrubland]: descriptor(BiomeType.Shrubland, "Shrubland", 0.96, 0.38, 0.22, 0, 0),
-  [BiomeType.Taiga]: descriptor(BiomeType.Taiga, "Taiga", 0.98, 0.72, 0.3, 0.2, 0),
-  [BiomeType.Grassland]: descriptor(BiomeType.Grassland, "Grassland", 1, 0.32, 0.08, 0, 0),
-  [BiomeType.TemperateDeciduousForest]: descriptor(
-    BiomeType.TemperateDeciduousForest,
-    "Deciduous Forest",
-    1,
-    0.82,
-    0.12,
-    0,
-    0,
-  ),
-  [BiomeType.TemperateRainForest]: descriptor(
-    BiomeType.TemperateRainForest,
-    "Temperate Rain Forest",
-    0.98,
-    0.9,
-    0.16,
-    0,
-    0,
-  ),
-  [BiomeType.SubtropicalDesert]: descriptor(BiomeType.SubtropicalDesert, "Subtropical Desert", 0.88, 0.05, 0.2, 0, 0),
-  [BiomeType.TropicalSeasonalForest]: descriptor(
-    BiomeType.TropicalSeasonalForest,
-    "Tropical Seasonal Forest",
-    0.98,
-    0.78,
-    0.08,
-    0,
-    0,
-  ),
-  [BiomeType.TropicalRainForest]: descriptor(BiomeType.TropicalRainForest, "Tropical Rain Forest", 0.96, 1, 0.1, 0, 0),
-});
+export const TERRAIN_BIOME_DESCRIPTORS = Object.freeze({
+  [BiomeType.Underground]: descriptor(BiomeType.Underground, 0.92, 0, 0.82, 0, 0),
+  [BiomeType.None]: descriptor(BiomeType.None, 1, 0, 0, 0, 0),
+  [BiomeType.DeepOcean]: descriptor(BiomeType.DeepOcean, 0.34, 0, 0, 0, 0),
+  [BiomeType.Ocean]: descriptor(BiomeType.Ocean, 0.3, 0, 0, 0, 0),
+  [BiomeType.Beach]: descriptor(BiomeType.Beach, 0.82, 0.04, 0.06, 0, 1),
+  [BiomeType.Scorched]: descriptor(BiomeType.Scorched, 0.96, 0.01, 0.9, 0, 0),
+  [BiomeType.Bare]: descriptor(BiomeType.Bare, 0.92, 0.01, 0.82, 0, 0),
+  [BiomeType.Tundra]: descriptor(BiomeType.Tundra, 0.95, 0.08, 0.48, 0.3, 0),
+  [BiomeType.Snow]: descriptor(BiomeType.Snow, 0.94, 0.02, 0.2, 1, 0),
+  [BiomeType.TemperateDesert]: descriptor(BiomeType.TemperateDesert, 0.9, 0.08, 0.3, 0, 0),
+  [BiomeType.Shrubland]: descriptor(BiomeType.Shrubland, 0.96, 0.38, 0.22, 0, 0),
+  [BiomeType.Taiga]: descriptor(BiomeType.Taiga, 0.98, 0.72, 0.3, 0.2, 0),
+  [BiomeType.Grassland]: descriptor(BiomeType.Grassland, 1, 0.32, 0.08, 0, 0),
+  [BiomeType.TemperateDeciduousForest]: descriptor(BiomeType.TemperateDeciduousForest, 1, 0.82, 0.12, 0, 0),
+  [BiomeType.TemperateRainForest]: descriptor(BiomeType.TemperateRainForest, 0.98, 0.9, 0.16, 0, 0),
+  [BiomeType.SubtropicalDesert]: descriptor(BiomeType.SubtropicalDesert, 0.88, 0.05, 0.2, 0, 0),
+  [BiomeType.TropicalSeasonalForest]: descriptor(BiomeType.TropicalSeasonalForest, 0.98, 0.78, 0.08, 0, 0),
+  [BiomeType.TropicalRainForest]: descriptor(BiomeType.TropicalRainForest, 0.96, 1, 0.1, 0, 0),
+} satisfies Record<BiomeType, TerrainBiomeDescriptor>);
 
 function descriptor(
   biome: BiomeType,
-  label: string,
   roughness: number,
   foliage: number,
   stone: number,
@@ -77,7 +51,7 @@ function descriptor(
   shore: number,
 ): TerrainBiomeDescriptor {
   const [secondary, primary] = BIOME_GROUND_TONES[biome];
-  return { foliage, label, primary, roughness, secondary, shore, snow, stone };
+  return { foliage, primary, roughness, secondary, shore, snow, stone };
 }
 
 export const TERRAIN_GROUNDS = Object.freeze([
