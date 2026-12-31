@@ -53,7 +53,7 @@ const supply = (path: string, line: string, width = 398, height = 64) =>
 <path d="${path}" fill="url(#ink)"/><path d="${line}" fill="none" stroke="${hairline.color}" stroke-opacity="${hairline.alpha}"/>`,
   );
 
-const { width: toolWidth, height: toolHeight } = TOOL_PENNANT_SIZE;
+const { height: toolHeight } = TOOL_PENNANT_SIZE;
 
 export const courtArt = {
   CLOTH,
@@ -65,13 +65,15 @@ export const courtArt = {
   SUN,
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
-  ACTIVE_TOOL: pennant(toolWidth, toolHeight),
-  TOOL: supply(
-    `M0 0H${toolWidth}V70L${toolWidth / 2} ${toolHeight}L0 70Z`,
-    `M.5 .5H${toolWidth - 0.5}V70L${toolWidth / 2} ${toolHeight - 0.5}L.5 70Z`,
-    toolWidth,
-    toolHeight,
-  ),
+  tool: (toolWidth: number, active: boolean) =>
+    active
+      ? pennant(toolWidth, toolHeight)
+      : supply(
+          `M0 0H${toolWidth}V70L${toolWidth / 2} ${toolHeight}L0 70Z`,
+          `M.5 .5H${toolWidth - 0.5}V70L${toolWidth / 2} ${toolHeight - 0.5}L.5 70Z`,
+          toolWidth,
+          toolHeight,
+        ),
   FOOT_GLOW: drawnUrl(
     100,
     64,

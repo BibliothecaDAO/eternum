@@ -12,6 +12,7 @@ import { setTouchScreen } from "@/shell/frame/test-viewport";
 import { areApart, stoodAt } from "@/testing/stood-at";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
+import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
@@ -40,7 +41,10 @@ const device = ({ touch, vibrates = false }: { touch: boolean; vibrates?: boolea
 };
 const openInMatch = async () => {
   page = await openWindowInTestPage(
-    <LabGame mode="frontier">{() => <MatchSettingsWindow onClose={onClose} />}</LabGame>,
+    <>
+      <DrawnSheet />
+      <LabGame mode="frontier">{() => <MatchSettingsWindow onClose={onClose} />}</LabGame>
+    </>,
     MATCH,
   );
 };
@@ -82,7 +86,12 @@ it("leaves the game for home without loading the page again", async () => {
       <Route path="/" element={<output>home</output>} />
       <Route
         path="/g/*"
-        element={<LabGame mode="frontier">{() => <MatchSettingsWindow onClose={onClose} />}</LabGame>}
+        element={
+          <>
+            <DrawnSheet />
+            <LabGame mode="frontier">{() => <MatchSettingsWindow onClose={onClose} />}</LabGame>
+          </>
+        }
       />
     </Routes>,
     MATCH,

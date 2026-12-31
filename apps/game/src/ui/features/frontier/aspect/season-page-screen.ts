@@ -5,7 +5,7 @@ import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { leaderIn } from "@/three/race/race-towers";
 import { kitOf } from "@/three/ui/ui-kit";
-import { text, column, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 

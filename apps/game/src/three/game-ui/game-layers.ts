@@ -6,7 +6,7 @@ import type { UiLayer } from "@/three/ui/ui-stage";
 import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
 import { WindowMove } from "@/three/ui/window-move";
 
-import { hudScaleFor } from "./hud-scale";
+import { hudScaleFor, matchScaleFor } from "./hud-scale";
 import { scaledPainter } from "./scaled-painter";
 
 const VOICES: Record<UiVoice, LauncherSound> = {
@@ -68,9 +68,6 @@ interface Size {
 
 const depthOf = (name: GameLayerName): number => GAME_LAYERS.indexOf(name);
 
-const scaleOf = ({ width, height }: Size): number =>
-  window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height) : 1;
-
 export class GameLayers {
   private open: readonly { name: GameLayerName; layer: GameLayer }[] = [];
   private kept: HTMLElement | null = null;
@@ -81,6 +78,7 @@ export class GameLayers {
   constructor(
     private readonly hostStyle: string,
     readonly sounds: LayerSounds,
+    private readonly scaleOf: (width: number, height: number) => number,
   ) {}
 
   private get host(): HTMLElement {
@@ -96,7 +94,7 @@ export class GameLayers {
   }
 
   get scale(): number {
-    return scaleOf(this.size);
+    return window.matchMedia(HUD_QUERIES.desktop).matches ? this.scaleOf(this.size.width, this.size.height) : 1;
   }
 
   add(name: GameLayerName, layer: GameLayer): () => void {
@@ -164,8 +162,16 @@ function createHost(style: string): HTMLElement {
   return host;
 }
 
-export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS);
-export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;", oneSoundAPress());
+export const gameLayers = new GameLayers(
+  "position:absolute;z-index:2;pointer-events:none;",
+  MATCH_SOUNDS,
+  matchScaleFor,
+);
+export const launcherLayers = new GameLayers(
+  "position:fixed;z-index:40;touch-action:none;",
+  oneSoundAPress(),
+  hudScaleFor,
+);
 
 let forward: GameLayers = gameLayers;
 const forwardFollowers = new Set<() => void>();

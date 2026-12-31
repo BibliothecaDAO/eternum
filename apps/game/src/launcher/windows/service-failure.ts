@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { button, notice } from "@/three/ui/ui-kit";
+import { kitOf, appLook } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 import { failureLine, type Service } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -10,10 +10,10 @@ export const useReportedFailure = (service: Service, error: unknown) =>
     if (error) console.error("shell_read_failed", { service, error });
   }, [error, service]);
 
-export const serviceFailure = (service: Service, retry: (() => void) | null | undefined): UiBox =>
-  notice({
+export const serviceFailure = (service: Service, retry: (() => void) | null | undefined, look = appLook()): UiBox =>
+  kitOf(look).notice({
     tint: "bad",
     line: failureLine(service),
-    action: retry ? button(words.tryAgain, retry) : undefined,
+    action: retry ? kitOf(look).button(words.tryAgain, retry) : undefined,
     urgent: true,
   });

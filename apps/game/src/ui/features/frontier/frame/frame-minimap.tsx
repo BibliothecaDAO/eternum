@@ -9,7 +9,7 @@ import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useFactView } from "@/hooks/use-fact-view";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { FramePart } from "@/three/game-ui/frame-places";
-import { hudScaleFor } from "@/three/game-ui/hud-scale";
+import { matchScaleFor } from "@/three/game-ui/hud-scale";
 import { readCameraView } from "@/three/scenes/worldmap-camera-view";
 import { useMinimapTiles } from "@/ui/features/world/components/bottom-right-panel";
 import { minimapMarkersView } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
@@ -25,7 +25,7 @@ import { deepBoardView } from "@/three/terrain/deep-lands";
 import { minimapCard } from "./minimap";
 import { type MinimapLayout, minimapLayout } from "./minimap-layout";
 
-const windowScale = () => hudScaleFor(window.innerWidth, window.innerHeight);
+const windowScale = () => matchScaleFor(window.innerWidth, window.innerHeight);
 
 const useWindowScale = (): number => {
   const [scale, setScale] = useState(windowScale);

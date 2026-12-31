@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { letterSizeOf } from "@/three/ui/ui-type";
 import { SIX_PLACES_HIGH } from "@/ui/features/frontier/hud/hud-scale";
 
-import { hudScaleFor } from "./hud-scale";
+import { hudScaleFor, matchScaleFor } from "./hud-scale";
 import { matchLook } from "./match-look";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -16,7 +16,7 @@ it.each([
   [1_536, 864],
   [1_920, 1_080],
 ])("keeps a match's words readable on a laptop of %i by %i", (width, height) => {
-  expect(hudScaleFor(width, height)).toBeGreaterThanOrEqual(0.8);
+  expect(matchScaleFor(width, height)).toBeGreaterThanOrEqual(0.8);
 });
 
 it.each([
@@ -30,7 +30,7 @@ it.each([
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const roles = Object.values(matchLook("frontier", false).type);
   const letters = roles.flatMap((style) => [style, { ...style, size: 8 }]).map(letterSizeOf);
-  expect(Math.min(...letters) * hudScaleFor(width, height)).toBeGreaterThanOrEqual(12);
+  expect(Math.min(...letters) * matchScaleFor(width, height)).toBeGreaterThanOrEqual(12);
 });
 
 it("draws a match's interface larger on a larger screen", () => {

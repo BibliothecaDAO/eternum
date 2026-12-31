@@ -37,7 +37,8 @@ const LessonNotice = ({ lesson: shown, offer: made, resume }: OpeningNoticeProps
   const expanded = preference ?? (!lesson?.overview && !resume && shown?.moment !== "spire");
   const toggle = () => {
     closeQuestDock();
-    setExpanded(quest || !expanded);
+    if (!quest && expanded && lesson && !lesson.progress && !lesson.overview) lesson.close();
+    else setExpanded(quest || !expanded);
   };
   const part: FramePart | null = lesson
     ? {

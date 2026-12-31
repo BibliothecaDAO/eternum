@@ -6,7 +6,9 @@ import { heightWithin } from "@/three/ui/ui-layout";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { useChatStrip } from "../match-chat/chat-strip";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
-import { kitOf, placePicture, button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { matchHeaderHeight } from "@/three/ui/ui-window";
+import type { UiLook } from "@/three/ui/ui-look";
+import { kitOf, appLook, placePicture, button, chatFrame, COMPUTER_BAR, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -48,7 +50,7 @@ interface ChatContent {
   title: string;
   name?: string;
   close: () => void;
-  tabs?: (phone: boolean) => UiNode;
+  tabs?: (phone: boolean, look: UiLook) => UiNode;
   talksTo?: UiNode;
   list: (phone: boolean) => UiChildren;
   isEmpty?: boolean;
@@ -141,9 +143,10 @@ const useMatchChatPanel = (content: ChatContent) => {
   return ({ look, width, height }: FrameSpace) => {
     const kit = kitOf(look);
     const phone = look.phone;
-    const tabs = content.tabs?.(phone);
+    const tabs = content.tabs?.(phone, look);
     const inside = width - 2 * look.skin.window.inside;
-    const room = height - (phone ? 45 : 53) - (tabs ? heightWithin(tabs, inside) + 12 : 4) - look.window.bodyPad[2];
+    const room =
+      height - matchHeaderHeight(phone) - (tabs ? heightWithin(tabs, inside) + 12 : 4) - look.window.bodyPad[2];
     return kit.frame({
       title: content.title,
       iconUrl: placePicture("chat"),
@@ -199,7 +202,7 @@ const chatPanel = (
   return chatFrame({
     phone,
     label: title,
-    head: [tabs && row([tabs(phone)], { grow: 1 }), inPlaceOfClose],
+    head: [tabs && row([tabs(phone, appLook())], { grow: 1 }), inPlaceOfClose],
     closing,
     width,
     height,
@@ -224,7 +227,10 @@ const chatBody = (
   return column([talksTo, lines, below], { gap: GAP, maxHeight: height });
 };
 
-export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): ((phone: boolean) => UiBox) => {
+export const useChatTabs = (
+  rooms: readonly ChatRoom[],
+  shown: string | null,
+): ((phone: boolean, look: UiLook) => UiBox) => {
   const actions = useRealtimeChatActions();
   const worldZones = useRealtimeChatSelector((state) => state.worldZones);
   const unread = useRealtimeChatSelector(directUnread);
@@ -233,8 +239,8 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
     label,
     badge: count > 0 ? { word: String(count), label: words.unreadChatMessages(count) } : undefined,
   });
-  return (phone) =>
-    tabs({
+  return (phone, look) =>
+    kitOf(look).tabs({
       label: words.chat.chat,
       phone,
       choices: [

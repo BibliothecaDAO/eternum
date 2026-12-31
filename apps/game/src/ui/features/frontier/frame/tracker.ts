@@ -92,5 +92,18 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
       ),
     ],
   });
-  return kit.panel({ face: "pane", width, body: [heading, task.content?.build({ look, width, height: room })] });
+  if (!task.content) return kit.panel({ face: "pane", width, body: [heading] });
+  const body = task.content.build({ look, width: width - 2, height: room });
+  return kit.panel({
+    face: "pane",
+    chosen: true,
+    width,
+    body: [
+      heading,
+      column([body], {
+        pad: [0, 1, 1, 1],
+        paint: { fill: look.surface.pane.rest.fill, fillTo: look.surface.pane.rest.fillTo },
+      }),
+    ],
+  });
 };

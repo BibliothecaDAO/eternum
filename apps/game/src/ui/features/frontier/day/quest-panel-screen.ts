@@ -3,7 +3,6 @@ import type { UiTint } from "@/three/ui/ui-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, text, column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { words } from "@/ui/design-system/kit/words";
 
 import { HUD_PART } from "../frame/frame-marks";
 

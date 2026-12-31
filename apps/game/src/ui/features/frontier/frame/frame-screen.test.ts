@@ -18,7 +18,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { DESKTOP_RAIL, matchWindow } from "@/three/game-ui/frame-places";
-import { hudScaleFor } from "@/three/game-ui/hud-scale";
+import { matchScaleFor } from "@/three/game-ui/hud-scale";
 import { DESKTOP_MIN_PX, HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
@@ -162,7 +162,7 @@ it.each([
   [1440, 900],
   [1920, 1080],
 ])("keeps desktop shortcuts clear of the minimap and badges at %ix%i", (width, height) => {
-  const scale = hudScaleFor(width, height);
+  const scale = matchScaleFor(width, height);
   const keys = ["research", "season", "shop", "settings"] as const;
   const places = ({ width }: { width: number }) =>
     placeDoors(
@@ -288,7 +288,7 @@ it.each([
   [1280, 1024],
   [1440, 900],
 ])("keeps the gate, chat and wide panels clear of lessons at %ix%i", (pixels, tall) => {
-  const scale = hudScaleFor(pixels, tall);
+  const scale = matchScaleFor(pixels, tall);
   const width = Math.floor(pixels / scale);
   const height = Math.floor(tall / scale);
   for (const onMap of [false, true]) {
@@ -376,7 +376,7 @@ it.each(sharedWords.layerNames)("keeps %s clear of the full day stand at the nar
     Math.min(
       ...Array.from({ length: 1920 - DESKTOP_MIN_PX + 1 }, (_, index) => {
         const pixels = DESKTOP_MIN_PX + index;
-        return pixels / hudScaleFor(pixels, height);
+        return pixels / matchScaleFor(pixels, height);
       }),
     ),
   );

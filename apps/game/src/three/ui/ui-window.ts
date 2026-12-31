@@ -31,6 +31,7 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.deep), 0.6);
+export const matchHeaderHeight = (phone: boolean) => (phone ? 45 : 53);
 const NOTE_ROOM = 4;
 const LEAST_NOTE = 96;
 const FOOT_GAP = 8;
@@ -180,7 +181,7 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
               closing && closeButton(look, closing.label, closing.close),
             ],
             {
-              height: phone ? 44 : 52,
+              height: matchHeaderHeight(phone) - 1,
               align: "center",
               gap: 8,
               pad: [0, 6, 0, INSIDE],

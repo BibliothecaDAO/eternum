@@ -1,6 +1,6 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
@@ -59,6 +59,9 @@ export const achievementsPage = (
   const columns = wide ? splitAt(standing.places, COLUMN_FOOTS) : [standing.places];
   return kitOf(look).frame({
     title: words.seasonBoard.phoneTitle,
+    heading: words.seasonWord,
+    iconUrl: placePicture("season"),
+    fullHeight: true,
     closing: { label: words.close, close },
     width,
     maxHeight: height,

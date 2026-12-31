@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AudioManager } from "@/audio/core/AudioManager";
 import { FakeAudioContext } from "@/audio/core/media-doubles.test-fixture";
 import { AudioCategory } from "@/audio/types";
+import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -13,7 +14,10 @@ let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 
 const open = async (inMatch: boolean) => {
   page = await openWindowInTestPage(
-    <SettingsWindow match={inMatch ? { guide: "/", leave: () => {} } : undefined} onClose={() => {}} />,
+    <>
+      {inMatch && <DrawnSheet />}
+      <SettingsWindow match={inMatch ? { guide: "/", leave: () => {} } : undefined} onClose={() => {}} />
+    </>,
   );
 };
 const slider = (label: string) =>

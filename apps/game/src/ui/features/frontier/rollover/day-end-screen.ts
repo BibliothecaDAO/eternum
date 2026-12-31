@@ -4,7 +4,7 @@ import { cubicBezier } from "framer-motion";
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { text, column, row, stack, type UiBox } from "@/three/ui/ui-node";
+import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";

@@ -8,7 +8,7 @@ import { languages } from "@bibliothecadao/types";
 import { chooseLanguage } from "@/language";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { nonEmpty } from "@/testing/non-empty";
-import { PENNANT } from "@/three/game-ui/frame-places";
+import { DESKTOP_RAIL, PENNANT } from "@/three/game-ui/frame-places";
 import { cutOf, drawPicture } from "@/three/ui/ui-pen";
 import { UiView } from "@/three/ui/ui-view";
 import { courtArt, kitOf } from "@/three/ui/ui-kit";
@@ -92,7 +92,7 @@ it("shows the same shortcuts in Menu and the pennants", () => {
   const desktop = navigation(true, vi.fn());
   const phone = navigation(false, vi.fn());
   const pictures = picturesOf(placeDoors(hudLook("frontier", false), desktop.places, 600));
-  const rail = pictures.filter((url) => url !== courtArt.TOOL);
+  const rail = pictures.filter((url) => url !== courtArt.tool(PENNANT.width, false));
   expect(pictures.length - rail.length).toBe(4);
   const menu = picturesOf(phone.menu(hudLook("frontier", true), 374, 700));
   expect(rail).toHaveLength(desktop.places.length);
@@ -107,7 +107,13 @@ const paintedPennants = (view: UiView) => {
     ...NOTHING_DRAWN,
     image: (_x, y, node, clip) => {
       if (node.height !== PENNANT.height) return;
-      painted.push(node.url);
+      painted.push(
+        node.url === courtArt.tool(node.width, true)
+          ? "active"
+          : node.url === courtArt.tool(node.width, false)
+            ? "rest"
+            : "unknown",
+      );
       expect(y + node.height).toBeLessThanOrEqual(clip.bottom);
       const svg = new DOMParser().parseFromString(
         decodeURIComponent(node.url.split(",")[1]!),
@@ -126,7 +132,7 @@ const paintedPennants = (view: UiView) => {
 };
 
 const checkPennants = (width: number) => {
-  const look = hudLook("frontier", false, width === 1280 ? 14 : 12);
+  const look = hudLook("frontier", false, 12);
   const places = placesFor(true, vi.fn());
   const surface = document.createElement("div");
   Object.defineProperty(surface, "clientWidth", { value: width });
@@ -141,9 +147,7 @@ const checkPennants = (width: number) => {
         button.dispatchEvent(
           Object.assign(new MouseEvent("pointermove", { bubbles: true }), { pointerId: 1, pointerType: "mouse" }),
         );
-        expect(paintedPennants(view)).toEqual(
-          tools.map((place) => (place.current ? courtArt.ACTIVE_TOOL : courtArt.TOOL)),
-        );
+        expect(paintedPennants(view)).toEqual(tools.map((place) => (place.current ? "active" : "rest")));
       }
     }
   } finally {
@@ -155,6 +159,7 @@ it.each(languages)("keeps every hovered and selected pennant whole in %s", async
   await chooseLanguage(language);
   try {
     checkPennants(820);
+    checkPennants(1280 - 2 * DESKTOP_RAIL.edge);
     checkPennants(1280);
     checkPennants(1440);
   } finally {

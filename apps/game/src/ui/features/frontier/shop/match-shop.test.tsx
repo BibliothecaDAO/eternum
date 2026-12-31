@@ -34,6 +34,7 @@ import { momentSnapshot, type MomentRows } from "@/shell/lab/lab-moment-rows";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import * as activeGame from "@/sync/active-game-client";
 import { framePlaces } from "@/three/game-ui/frame-places";
+import { forwardLayers, gameLayers } from "@/three/game-ui/game-layers";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
@@ -131,6 +132,9 @@ const openShop = async (
     },
     { at: PLACE, width, ownHistory },
   );
+  await act(async () => {
+    forwardLayers.bring(gameLayers);
+  });
   return { page, store };
 };
 
@@ -300,7 +304,7 @@ it("asks this match's own checkout for a pack and for the Seal in dollars", asyn
     game: { chainId: "0x1", gameId: 1 },
     selection: { kind: "pack", packId: "Welcome" },
   });
-  await press(page, words.fragmentsPage.goBack);
+  await act(async () => useInGameShopCheckoutStore.getState().close());
   await press(shelf(page), words.shop.pass);
   await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: { kind: "seal" } });

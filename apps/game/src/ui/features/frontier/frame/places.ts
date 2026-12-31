@@ -225,18 +225,23 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
       body: [
         stack(
           [
-            image(current ? courtArt.ACTIVE_TOOL : courtArt.TOOL, side, { height: TOOL_HEIGHT }),
+            image(courtArt.tool(side, current), side, { height: TOOL_HEIGHT }),
             column(
               [
                 image(placeMarks[key], 27),
-                text(label, look.type.pennant, current ? look.tone.gold : look.tone.ink, {
-                  lines: side < TOOL_WIDTH ? 2 : 1,
-                  align: "center",
-                  shrink: true,
-                  leastSize: 10,
-                }),
+                text(
+                  label,
+                  side < TOOL_WIDTH ? { ...look.type.pennant, spacing: -1 } : look.type.pennant,
+                  current ? look.tone.gold : look.tone.ink,
+                  {
+                    lines: 1,
+                    align: "center",
+                    shrink: true,
+                    leastSize: 10,
+                  },
+                ),
               ],
-              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 2, 0, 2] },
+              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 1, 0, 1] },
             ),
             count && { ...kit.badge({ word: count.value, label: count.label }), offset: [side - 20, 2] },
           ],

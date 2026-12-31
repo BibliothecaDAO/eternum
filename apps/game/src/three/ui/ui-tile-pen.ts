@@ -2,6 +2,7 @@ import design from "../constants/kit/look.json";
 import type { SkinState } from "./ui-skin";
 
 export type TileFace =
+  | "metal"
   | "silk"
   | "pennant"
   | "stone"
@@ -129,7 +130,13 @@ export const tileOutline = (size: Size, inset: number, tile?: UiTile): readonly 
       [left, shoulder],
     ];
   }
-  if (tile?.face === "silk" || tile?.face === "window" || tile?.face === "paper" || tile?.face === "pane")
+  if (
+    tile?.face === "metal" ||
+    tile?.face === "silk" ||
+    tile?.face === "window" ||
+    tile?.face === "paper" ||
+    tile?.face === "pane"
+  )
     return [
       [left, top],
       [right, top],
@@ -350,7 +357,7 @@ function drawCourt(pen: Pen, size: Size, tile: UiTile) {
   rim.addColorStop(1, metal.end);
   tilePath(pen, size, focus ? 1.5 : 0.5, tile);
   pen.closePath();
-  if (!focus) {
+  if (tile.face === "silk") {
     const cloth = pen.createRadialGradient(width / 2, 0, 0, width / 2, 0, width * 0.6);
     cloth.addColorStop(0, silk.top);
     cloth.addColorStop(1, silk.foot);
@@ -377,7 +384,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   pen.scale(scale, scale);
   pen.translate(margin, margin);
   if (state === "mask") return drawMask(pen, size, inset, tile);
-  if (face === "pennant" || face === "silk") return drawCourt(pen, size, tile);
+  if (face === "metal" || face === "pennant" || face === "silk") return drawCourt(pen, size, tile);
   if (face === "light") return drawLight(pen, size, scale);
   if (face === "lit") {
     drawLit(pen, size, cut);
