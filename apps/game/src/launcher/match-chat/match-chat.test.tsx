@@ -1,5 +1,5 @@
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
-import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
+import { MatchSheetSlot, useCoveredBySheet } from "@/ui/layouts/match-sheet-slot";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,6 +111,13 @@ const otherRealms = (facts: NativeFactStore) => {
   ];
 };
 
+const ChatTab = ({ open }: { open: () => void }) =>
+  useCoveredBySheet() === "phone" ? null : (
+    <button type="button" onClick={open}>
+      tab
+    </button>
+  );
+
 const Match = ({ docked }: { docked: boolean }) => {
   useKeyboardInset();
   const [open, setOpen] = useState(false);
@@ -123,9 +130,7 @@ const Match = ({ docked }: { docked: boolean }) => {
   ) : (
     <MatchSheetSlot>
       {chat}
-      <button type="button" onClick={() => setOpen(true)}>
-        tab
-      </button>
+      <ChatTab open={() => setOpen(true)} />
     </MatchSheetSlot>
   );
 };
@@ -384,19 +389,18 @@ it("opens as a window on a phone, with no strip, and leaves the keyboard down un
   await press(page(), "tab");
   expect(chat.lineIds()).toEqual(["m1"]);
   expect(document.activeElement).not.toBe(field());
-  const tab = buttonSaying(page(), "tab")!;
-  expect(tab.closest("[hidden]")).not.toBeNull();
-  const height = () => parseFloat(pane()!.style.height);
-  const atRest = height();
+  expect(buttonSaying(page(), "tab")).toBeUndefined();
   await act(async () => {
     field().focus();
     visual.height -= 336;
     visual.dispatchEvent(new Event("resize"));
   });
-  expect(height()).toBe(atRest - 336);
+  await type("on my way");
+  await press(pane()!, words.chat.send);
+  expect(field().value).toBe("");
   await press(page(), words.close);
   expect(pane()).toBeNull();
-  expect(tab.closest("[hidden]")).toBeNull();
+  expect(buttonSaying(page(), "tab")).toBeDefined();
 });
 
 describe("places and players of the game", () => {

@@ -1,3 +1,4 @@
+import { useCoveredBySheet } from "@/ui/layouts/match-sheet-slot";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { HUD_COLUMN_MARK } from "@/three/utils/labels/hud-clearance";
 import { SelectedWorldmapEntity } from "@/ui/features/world/components/actions/selected-worldmap-entity";
@@ -30,6 +31,7 @@ const RailFrame = ({ children }: { children: ReactNode }) => (
   <aside
     {...HUD_COLUMN_MARK}
     aria-label={words.hud.guidedRail}
+    hidden={useCoveredBySheet() === "rail"}
     data-hud-rail
     className="pointer-events-none fixed bottom-hud-above-chat right-3 top-hud-header z-hud-rail flex w-hud-column flex-col gap-2"
   >

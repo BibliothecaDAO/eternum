@@ -1,3 +1,4 @@
+import { useCoveredBySheet } from "@/ui/layouts/match-sheet-slot";
 import "./hud-header-layout.css";
 
 import type { CompactLane } from "@/hooks/helpers/use-compact-hud";
@@ -24,9 +25,11 @@ export function HudHeaderLayout({
   attention,
   settings,
 }: HudHeaderLayoutProps) {
+  const covered = useCoveredBySheet() === "phone";
   if (lane === null) {
     return (
       <header
+        hidden={covered}
         aria-label={words.hud.gameControls}
         className="hud-topbar pointer-events-auto fixed inset-x-0 top-0 z-20 h-hud-header px-3"
       >
@@ -46,6 +49,7 @@ export function HudHeaderLayout({
   if (lane === "portrait") {
     return (
       <header
+        hidden={covered}
         aria-label={words.hud.gameControls}
         className="pointer-events-none fixed inset-x-0 z-20 flex flex-col gap-1.5"
         style={{
@@ -73,6 +77,7 @@ export function HudHeaderLayout({
 
   return (
     <header
+      hidden={covered}
       aria-label={words.hud.gameControls}
       className="pointer-events-none fixed inset-x-0 z-20 flex items-start gap-1.5"
       style={{

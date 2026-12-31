@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useReducer } from "react";
+import { type ReactNode, createContext, useContext, useLayoutEffect, useReducer } from "react";
 
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
@@ -17,6 +17,9 @@ export const useSheetSlot = () => {
   }, []);
   return () => framePlaces.partIn("sheet");
 };
+
+const CoveredBySheet = createContext<"none" | "phone" | "rail">("none");
+export const useCoveredBySheet = () => useContext(CoveredBySheet);
 
 export const MatchSheetSlot = ({ children }: { children?: ReactNode }) => {
   const form = useHudNavForm();
@@ -37,10 +40,6 @@ export const MatchSheetSlot = ({ children }: { children?: ReactNode }) => {
     });
   });
   if (!children) return null;
-  const occupied = !!sheet();
-  return (
-    <div hidden={occupied && form === "phone"} className={occupied ? "[&_[data-hud-rail]]:hidden" : undefined}>
-      {children}
-    </div>
-  );
+  const covered = !sheet() ? "none" : form === "phone" ? "phone" : "rail";
+  return <CoveredBySheet.Provider value={covered}>{children}</CoveredBySheet.Provider>;
 };

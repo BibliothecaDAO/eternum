@@ -1,3 +1,4 @@
+import { useCoveredBySheet } from "@/ui/layouts/match-sheet-slot";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { words } from "@/ui/design-system/kit/words";
 import type { IconMeaning } from "@/ui/design-system/icon";
@@ -103,6 +104,7 @@ const LANE_LAYOUT: Record<CompactLane, LaneLayout> = {
  * phone's orientation.
  */
 export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
+  const covered = useCoveredBySheet() === "phone";
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   const ordersAllowed = useUIStore(canIssueOrders);
   const tileDetails = useSelectedTileDetails();
@@ -127,8 +129,12 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
 
   return (
     <>
-      {lane === "landscape" && <StructureActionStrip lane={lane} />}
-      <div aria-label={words.hud.compactHud} className={cn("pointer-events-none fixed z-30 flex", layout.shell)}>
+      {!covered && lane === "landscape" && <StructureActionStrip lane={lane} />}
+      <div
+        hidden={covered}
+        aria-label={words.hud.compactHud}
+        className={cn("pointer-events-none fixed z-30 flex", layout.shell)}
+      >
         <div className={cn("flex min-h-0 flex-col justify-end", layout.panels)}>
           <div className="flex flex-col items-end gap-1 px-2 pb-1">
             <FeedToasts />
