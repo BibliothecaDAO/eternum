@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, Link2 } from "lucide-react";
 import { formatUnits } from "viem";
+import { TokenText } from "@/site/components/ui/token-text";
 
 type VelordsPeriod = "3m" | "6m" | "1y";
 type VelordsView = "overview" | "sources" | "locks" | "trends";
@@ -204,7 +205,7 @@ function RouteComponent() {
       <div className="container mx-auto px-4 py-6 sm:px-6 sm:py-8">
         <PageHeader
           eyebrow="Lords"
-          title="veLords Dashboard"
+          title={<TokenText>veLords Dashboard</TokenText>}
           description="Stake $LORDS in the Lordship Protocol and monitor reward performance."
           actions={
             <>

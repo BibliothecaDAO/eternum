@@ -464,7 +464,9 @@
   .realm-nav-link {
     position: relative;
     font-family: var(--font-title);
-    letter-spacing: 0.16em;
+    font-size: 0.875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   .realm-nav-link::after {

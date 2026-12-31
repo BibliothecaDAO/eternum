@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/site/components/ui/button";
+import { TokenText } from "@/site/components/ui/token-text";
 import { Castle, ChevronDown, Coins, Gamepad2, TrendingUp } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { games } from "@/site/data/games";
@@ -123,7 +124,7 @@ function IntroSectionContent() {
             </Button>
             <Button size="lg" variant="oath" className="w-full justify-center text-base px-6" asChild>
               <a href="https://account.realms.world/velords" target="_blank" rel="noopener noreferrer">
-                Stake veLORDS
+                <TokenText>Stake veLORDS</TokenText>
               </a>
             </Button>
           </motion.div>
