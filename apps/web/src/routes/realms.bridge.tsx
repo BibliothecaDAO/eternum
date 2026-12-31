@@ -189,7 +189,7 @@ function RouteComponent() {
             <TriangleAlert className="h-5 w-5" />
             <AlertTitle className="text-lg">Your Ethereum wallet is not connected</AlertTitle>
             <AlertDescription>
-              Connect your Ethereum wallet using the sidebar to view and bridge your Realms
+              Use the Connect Wallet button beside “Ethereum Wallet” on this page to view and bridge your Realms
             </AlertDescription>
           </Alert>
         )}
