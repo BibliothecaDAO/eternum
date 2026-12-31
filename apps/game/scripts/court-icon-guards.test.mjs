@@ -29,9 +29,12 @@ it.each(["ui/features/frontier", "launcher", "three/ui", "ui/features/military"]
 );
 it("refuses local Frontier resolvers", () => {
   expect(rules("ui/features/frontier/frame/places", 'button({ iconUrl: iconUrl("chat") });')).toEqual([]);
-  expect(rules("ui/features/frontier/frame/court-icons", "export function resolve(name) {return name}")).toEqual([
-    COURT_ICON_RULE,
-  ]);
+  expect(
+    rules(
+      "ui/features/frontier/frame/court-icons",
+      'export { iconUrl as courtIcon } from "@/ui/design-system/icon-meaning";',
+    ),
+  ).toEqual([COURT_ICON_RULE]);
   expect(rules("ui/features/frontier/frame/places", 'const placeMarks = {chat: iconUrl("chat")};')).toEqual([
     COURT_ICON_RULE,
   ]);

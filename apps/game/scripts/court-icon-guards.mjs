@@ -22,20 +22,12 @@ const icons = {
   create(context) {
     const frontier = context.filename.includes("/ui/features/frontier/");
     const portraits = frontier || /\/(launcher|ui\/features\/event-feed)\//.test(context.filename);
-    const resolvers = new Set(["iconUrl", "courtIcon", "placePicture", "compactIconUrl"]);
+    const resolvers = new Set(["iconUrl", "compactIconUrl"]);
     const inline = new Set(["courtMark", "drawnUrl", "markUrl", "placePicture"]);
     const reject = (node) => context.report({ node, message: "Resolve pictures with iconUrl in the design system." });
     return {
       Program(node) {
-        if (
-          frontier &&
-          /\/court-icons\.tsx?$/.test(context.filename) &&
-          !node.body.every(
-            (item) =>
-              item.type === "ExportNamedDeclaration" && item.source?.value === "@/ui/design-system/icon-meaning",
-          )
-        )
-          reject(node);
+        if (frontier && /\/court-icons\.tsx?$/.test(context.filename)) reject(node);
       },
       Literal(node) {
         if (portraits && badge(node.value)) reject(node);
