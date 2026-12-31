@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
@@ -6,7 +7,7 @@ import { heightWithin } from "@/three/ui/ui-layout";
 import { tintOf, type UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 import { computeDateSeparators } from "@/ui/features/social/realtime-chat/model/message-grouping";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
@@ -65,13 +66,13 @@ const lensTabs = ({ chosen, choose }: NonNullable<FeedView["lens"]>, look: HudLo
         key: "all",
         label: words.events.feedAll,
         narrow: true,
-        iconUrl: iconUrl(FEED_PLACE.icon),
+        iconUrl: courtIcon(FEED_PLACE.icon),
         tip: words.events.feedAllTip,
       },
       ...aspects.map(({ id, name }) => ({
         key: id,
         label: name,
-        iconUrl: iconUrl(aspectMeaning(id)),
+        iconUrl: courtIcon(aspectMeaning(id)),
         tip: words.events.feedAspectTip(name),
       })),
     ],
@@ -121,7 +122,7 @@ export const storyFace = (told: ToldStory, look: HudLook) => {
   const { story, own, reward, open } = told;
   return {
     key: story.id,
-    pictureUrl: iconUrl(storyMeaning(story.story)),
+    pictureUrl: courtIcon(storyMeaning(story.story)),
     title: toldLine(told, look),
     detail: underLine(told, undefined, look),
     end: [reward && rewardOf(reward, own, look)],
@@ -135,7 +136,7 @@ const rewardOf = (
   own: boolean,
   { type, tone }: HudLook,
 ): UiBox =>
-  row([image(iconUrl(icon), PICTURE), text(amountText, type.labelStrong, own ? tone.gold : tone.ink)], {
+  row([image(courtIcon(icon), PICTURE), text(amountText, type.labelStrong, own ? tone.gold : tone.ink)], {
     gap: 4,
     align: "center",
     element: { tag: "span", tip: name, attributes: { "data-feed-reward": "" } },
@@ -175,12 +176,12 @@ const nameTint = ({ aspect, mine }: Extract<ToldPart, { name: string }>, look: H
 };
 
 const picture = (meaning: IconMeaning): UiNode =>
-  row([image(iconUrl(meaning), PICTURE)], {
+  row([image(courtIcon(meaning), PICTURE)], {
     pad: [0, 4, 0, 0],
     element: { tag: "span", attributes: { "data-icon": meaning } },
   });
 
 const sealMark = (): UiNode => ({
-  ...image(iconUrl("final-seal"), PICTURE),
+  ...image(courtIcon("final-seal"), PICTURE),
   element: { tag: "span", label: words.shop.sealHolder, attributes: { role: "img", "data-seal-holder": "" } },
 });

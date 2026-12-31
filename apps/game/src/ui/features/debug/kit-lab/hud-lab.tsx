@@ -1,3 +1,4 @@
+import { dayLinesOf } from "@/ui/features/frontier/rollover/day-lines";
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
@@ -20,7 +21,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { transferTrainedArmies, TRANSFER_TAPPED } from "@/ui/features/frontier/army/transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier/army/transfer-troops";
 import { useGame } from "@/hooks/context/game-context";
-import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { realmMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
@@ -155,7 +156,7 @@ const DEPLOY: LabDeploy = { count: 1_000 };
 
 type LabSite = Omit<Parameters<typeof SiteCardView>[0], "onClose" | "onRealm">;
 
-const ARMY_CHIP = { art: "knight-t1" as const, troops: 5_000, category: TroopType.Knight };
+const ARMY_CHIP = { art: troopTypeMeaning(TroopType.Knight), troops: 5_000, category: TroopType.Knight };
 const ATTACK_30 = { kind: "attack" as const, stamina: 30, onAttack: () => undefined };
 /** This attack: the army's losses and the guard it leaves, as its result shows (none left clears the site). */
 const FIGHT = (troopsLost: number, guardLeft = 0) => ({ troopsLost, guardLeft });
@@ -196,7 +197,11 @@ const DAY_DONE = {
   newDay: 13,
   gains: { essence: 6_400, labor: 1_150, glory: 1_180, reveals: 31, cleared: 3 },
   history: "whole" as const,
-  lines: [],
+  lines: dayLinesOf([], {
+    level: null,
+    questDone: null,
+    gone: { armies: 1, troops: 1200, category: TroopType.Archer },
+  }),
   onRetry: () => undefined,
   onShare: () => undefined,
   onContinue: () => undefined,
@@ -345,7 +350,7 @@ type LabArmySheet = {
 const OWNERS_CAMP: LabSite = {
   site: "Camp",
   beast: { name: BEASTS.troll.name, beast: "troll", combatClass: TroopType.Knight },
-  army: { art: "knight-t1", troops: 1_500, category: TroopType.Knight },
+  army: { ...ARMY_CHIP, troops: 1_500 },
   guard: 1_300,
   figures: PRESET_TROOP_FIGURES,
   fight: FIGHT(180, 740),
@@ -361,7 +366,7 @@ const FIGHT_STATES: Record<string, LabState> = Object.fromEntries(
       site: "Rift",
       duel,
       beast: { name: BEASTS.kitsune.name, beast: "kitsune", combatClass: TroopType.Knight },
-      army: { art: "knight-t1", troops: 5_000, category: TroopType.Knight },
+      army: { ...ARMY_CHIP, troops: 5_000 },
       guard: 1_100,
       fight: FIGHT(180),
       pay: { icon: "labor", amount: 550 },
@@ -371,7 +376,7 @@ const FIGHT_STATES: Record<string, LabState> = Object.fromEntries(
       ...OWNERS_CAMP,
       duel,
       beast: { name: BEASTS.golem.name, beast: "golem", combatClass: TroopType.Knight },
-      army: { art: "knight-t1", troops: 400, category: TroopType.Knight },
+      army: { ...ARMY_CHIP, troops: 400 },
       fight: FIGHT(400, 1_150),
       verb: ATTACK_30,
     },
@@ -738,7 +743,7 @@ const LabDeploySheet = ({
                 {
                   category: TroopType.Knight,
                   name: sharedWords.frontierTroopNames[TroopType.Knight].other,
-                  art: "knight-t1",
+                  art: ARMY_CHIP.art,
                   atHome: troopsAtHome,
                 },
               ]

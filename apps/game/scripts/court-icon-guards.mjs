@@ -36,7 +36,11 @@ const icons = {
   },
 };
 export const courtIconGuard = {
-  files: ["apps/game/src/{launcher,three/ui,ui/features/frontier}/**/*.{ts,tsx}"],
+  files: [
+    "apps/game/src/ui/features/debug/kit-lab/hud-lab.tsx",
+    "apps/game/src/ui/features/event-feed/feed-screen.ts",
+    "apps/game/src/{launcher,three/ui,ui/features/frontier}/**/*.{ts,tsx}",
+  ],
   ignores: ["**/*.test.{ts,tsx}", "**/launcher/match-chat/**", "**/ui/features/frontier/frame/court-icons.ts"],
   plugins: { court: { rules: { icons } } },
   rules: { [COURT_ICON_RULE]: "error" },

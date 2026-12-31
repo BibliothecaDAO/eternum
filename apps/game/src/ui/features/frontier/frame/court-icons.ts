@@ -1,7 +1,7 @@
 import { TROOP_TYPES, TroopTier, getTroopResourceId, type RealmLevels } from "@bibliothecadao/types";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { StoreKind } from "../stores";
-import { HUD_SHEET, STOCK_HEX, VEIL_GOLD } from "@/tokens";
+import { HUD_SHEET, MIST_HEX, STOCK_HEX, VEIL_GOLD } from "@/tokens";
 import { resourceMeaning, iconUrl, type IconMeaning, type IconPixels } from "@/ui/design-system/icon-meaning";
 import { courtArt, courtMark, placePicture } from "@/three/ui/ui-kit";
 
@@ -90,22 +90,22 @@ const marks: Partial<Record<IconMeaning, string>> = {
   ironwood: courtMark("M16 1L4 16h6L1 25h13v6h4v-6h13l-9-9h6z"),
   ignium: courtMark("M16 1l6 13 5-6q10 18-11 23Q-5 26 5 8l5 6zm0 14-5 9 5 4 5-4z"),
 
-  coal: ingot("#9da9b7"),
-  obsidian: ingot("#b694df"),
-  copper: ingot("#ed9966"),
-  gold: ingot("#ffd35f"),
-  silver: ingot("#e2ecff"),
-  mithral: ingot("#79e5e9"),
-  "alchemical-silver": ingot("#cce8b0"),
-  "cold-iron": ingot("#95b9de"),
-  "deep-crystal": crystal("#c894ff"),
-  ruby: crystal("#ff6767"),
-  diamonds: crystal("#dcfeff"),
-  "twilight-quartz": crystal("#ed9edd"),
-  "true-ice": crystal("#86dbff"),
-  adamantine: crystal("#8deaaa"),
-  sapphire: crystal("#649fff"),
-  "ethereal-silica": crystal("#e2c6ff"),
+  coal: ingot(HUD_SHEET.neutral),
+  obsidian: ingot(MIST_HEX.light),
+  copper: ingot(STOCK_HEX.labor),
+  gold: ingot(STOCK_HEX.wheat),
+  silver: ingot(HUD_SHEET.selected),
+  mithral: ingot(STOCK_HEX.essence),
+  "alchemical-silver": ingot(HUD_SHEET.good),
+  "cold-iron": ingot(HUD_SHEET.ally),
+  "deep-crystal": crystal(STOCK_HEX.fragments),
+  ruby: crystal(HUD_SHEET.lethalLoss),
+  diamonds: crystal(HUD_SHEET.selected),
+  "twilight-quartz": crystal(MIST_HEX.light),
+  "true-ice": crystal(STOCK_HEX.essence),
+  adamantine: crystal(HUD_SHEET.good),
+  sapphire: crystal(HUD_SHEET.ally),
+  "ethereal-silica": crystal(HUD_SHEET.neutral),
   activity: courtMark("M1 14h7L14 1l5 19 3-6h9v4h-6l-7 13-5-19-3 6H1z"),
   anchor: courtMark(
     "M16 1a6 6 0 0 1 2 12v10l7-3-3-3h9l-3 9-2-3-10 8-10-8-2 3-3-9h9l-3 3 7 3V13a6 6 0 0 1 2-12M16 5a2 2 0 1 0 .01 0",
