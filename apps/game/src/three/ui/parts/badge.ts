@@ -105,7 +105,7 @@ export const wordBadgeOf = (look: UiLook) => {
     return {
       ...mark,
       untouched: true,
-      offset: [(wordWidth + width) / 2 - OVER_THE_WORD, "phone" in look ? 0 : -height / 2],
+      offset: [(wordWidth + width) / 2 - OVER_THE_WORD, look.mode !== null ? 0 : -height / 2],
     };
   };
 };

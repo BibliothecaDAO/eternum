@@ -130,7 +130,7 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
     status,
     back,
     fullHeight,
-    phone = "phone" in look && look.phone === true,
+    phone = look.phone,
     closing,
     over,
     body,
@@ -161,11 +161,11 @@ export const windowsOf = (look: UiLook, titleOf: (value: string) => UiBox) => {
     reading?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox => {
-    if ("phone" in look && look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
+    if (look.phone) ({ body, actions } = keepActionsOutsideScroll(body, actions));
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const toEdge = isGiven(over) && !hasFoot;
-    const match = "phone" in look;
+    const match = look.mode !== null;
     const tools = match
       ? column([
           row(

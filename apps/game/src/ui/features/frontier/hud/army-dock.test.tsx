@@ -17,7 +17,6 @@ import { armyCap } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeOathConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 
 import { frontierDay } from "../deploy/deploy-fixture";
-import { oathName } from "../army/oath-details";
 import { ArmyDock } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { RealmLevels, sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -73,15 +72,11 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
     const slots = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="Deploy"]')];
     const startOf = (slot: HTMLButtonElement) => {
       const row = slotRow(slot);
-      return [
-        row.dataset.tip,
-        row.querySelector('[role="meter"]')?.getAttribute("aria-valuenow"),
-        [...row.querySelectorAll("[data-kept-oaths] [role=img]")].map((oath) => oath.getAttribute("aria-label")),
-      ];
+      return [row.dataset.tip, row.querySelector('[role="meter"]')?.getAttribute("aria-valuenow")];
     };
     expect(slots.map(startOf)).toEqual([
-      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", []],
-      [`${words.startsOn("Army 3", `7/${titansMax}`, false)}.`, "7", [oathName(nativeOathConstants.TITANS)]],
+      [`${words.startsOn("Army 2", "150/150", true)}.`, "150"],
+      [`${words.startsOn("Army 3", `7/${titansMax}`, false)}.`, "7"],
     ]);
     if (mode === "desktop") {
       expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);

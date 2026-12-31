@@ -189,7 +189,6 @@ const DeploySlot = ({
       pulse={pulse}
       tip={start?.words}
       bar={start?.bar}
-      oaths={start?.oaths}
       onDeploy={onDeploy}
     />
   );

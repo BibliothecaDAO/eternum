@@ -34,69 +34,63 @@ interface Size {
 type Pen = CanvasRenderingContext2D;
 type Stops = readonly (readonly [at: number, color: string])[];
 
+const palette = design.tile;
 const CORNER = { share: 0.08, least: 3, most: 5 } as const;
 const RIM = { share: 0.04, least: 1.5, most: 3 } as const;
 const THIN_RIM = 1;
 const DEEP: readonly TileFace[] = ["violet", "red", "green", "blue", "gold"];
 
 const CUT_BY_INSET = 0.586;
-const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4, 2, 12, 0.75)" } as const;
-const GLOW = { over: 40, out: 3, blur: 20, color: "rgb(122,53,255)" } as const;
+const TILE_SHADOW = { down: 5, blur: 10, color: palette.shadow } as const;
+const GLOW = { over: 40, out: 3, blur: 20, color: palette.glow } as const;
 const MARGIN = { usual: 16, lit: 28 } as const;
 const SLICED_MOST = 240;
 const SLICE = 0.4;
 const CROSS = { share: 0.16, width: 2, color: design.tone.ink } as const;
 
 const SHEEN_ON_COLOUR: Stops = [
-  [0, "rgba(255,255,255,.2)"],
-  [0.25, "rgba(255,255,255,.04)"],
-  [1, "rgba(5,3,15,.2)"],
+  [0, palette.sheen.head],
+  [0.25, palette.sheen.mid],
+  [1, palette.sheen.foot],
 ];
-const LIGHT = { color: "#ffeec2", width: 3, blur: 12, out: 2.5 } as const;
+const LIGHT = { color: palette.light, width: 3, blur: 12, out: 2.5 } as const;
 const VIOLET: Stops = [
-  [0, "#a77be6"],
-  [1, "#6433a1"],
+  [0, palette.violet.top],
+  [1, palette.violet.foot],
 ];
 const EDGE: Stops = [
   [0, design.tone.gold],
-  [1, "#967647"],
+  [1, palette.edge],
 ];
 const STONE: Stops = [
   [0, design.tone.raised],
   [1, design.tone.surface],
 ];
 const PAPER: Stops = [
-  [0, "#e4c28e"],
-  [1 / 3, "#f5debb"],
-  [2 / 3, "#efcf9e"],
-  [1, "#e4c28e"],
+  [0, palette.paper.edge],
+  [1 / 3, palette.paper.light],
+  [2 / 3, palette.paper.shade],
+  [1, palette.paper.edge],
 ];
-const COLOURS = { red: "#892f30", green: "#0f5648", blue: "#27538a" } as const;
-export const GOLD_RIM = "#fff2bd";
+const COLOURS = palette.colours;
+export const GOLD_RIM = palette.gold.rim;
 export const GOLD: Stops = [
-  [0, "#fff0b0"],
+  [0, palette.gold.top],
   [0.5, design.surface.primary.fill],
-  [1, "#eea03e"],
+  [1, palette.gold.foot],
 ];
 const LIT: Stops = [
-  [0, "#ffd26500"],
-  [0.94, "#ffb04035"],
-  [0.97, "#ffc252"],
-  [1, "#ffb04035"],
+  [0, palette.lit.clear],
+  [0.94, palette.lit.fade],
+  [0.97, palette.lit.light],
+  [1, palette.lit.fade],
 ];
-const UNDER_OFF = "rgba(13,10,28,.55)";
-const OVER: Partial<Record<SkinState, string>> = {
-  hover: "rgba(255,236,190,.16)",
-  pressed: "rgba(8,4,18,.38)",
-};
-const RIM_OVER: Partial<Record<SkinState, string>> = {
-  hover: "rgba(255,247,214,.42)",
-  pressed: "rgba(20,8,4,.3)",
-  off: "rgba(38,34,50,.62)",
-};
+
+const OVER: Partial<Record<SkinState, string>> = palette.overlay;
+const RIM_OVER: Partial<Record<SkinState, string>> = palette.rim;
 const PRESSED_DOWN = 2;
 const GLOWS: Partial<Record<SkinState, number>> = { rest: 1.4, hover: 1.7, pressed: 0.5 };
-const MASK = { metal: "#ff0000", face: "#00ff00" } as const;
+const MASK = palette.mask;
 
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
 const shorter = ({ width, height }: Size): number => Math.min(width, height);
@@ -236,7 +230,7 @@ const shadowed = (pen: Pen, scale: number, shadow: { down: number; blur: number;
 
 const drawRim = (pen: Pen, size: Size, scale: number, tile: TileDrawn): void => {
   const { face, state } = tile;
-  const edge = face === "gold" ? GOLD_RIM : face === "violet" ? "#e4befd" : EDGE;
+  const edge = face === "gold" ? GOLD_RIM : face === "violet" ? palette.violet.rim : EDGE;
   const layers = [edge, state === "mask" ? undefined : RIM_OVER[state]];
   pen.save();
   if (state !== "pressed" && face !== "slate") shadowed(pen, scale, TILE_SHADOW);
@@ -256,7 +250,7 @@ const clearInside = (pen: Pen, size: Size, faceIn: number): void => {
   pen.save();
   pen.globalCompositeOperation = "destination-out";
   tilePath(pen, size, faceIn);
-  pen.fillStyle = "#000000";
+  pen.fillStyle = palette.mask.clear;
   pen.fill();
   pen.restore();
 };
@@ -296,10 +290,10 @@ function fillDiagonal(pen: Pen, size: Size, colours: Stops) {
 
 function paintStone(pen: Pen, size: Size, face: TileFace, state: SkinState) {
   if (face === "clear" || face === "well") {
-    pen.fillStyle = face === "clear" ? "rgba(7,20,32,.8)" : design.tone.well;
+    pen.fillStyle = face === "clear" ? palette.clear : design.tone.well;
     pen.fill();
   } else if (face !== "lit") fillDiagonal(pen, size, face === "violet" ? VIOLET : STONE);
-  const overlay = state === "chosen" ? "rgba(255,204,104,.2)" : state === "off" ? UNDER_OFF : OVER[state];
+  const overlay = state === "chosen" ? palette.chosen : state === "off" ? palette.off : OVER[state];
   if (overlay) {
     pen.fillStyle = overlay;
     pen.fill();
@@ -317,10 +311,10 @@ function paintPaper(pen: Pen, size: Size, stone: CanvasImageSource | null) {
     pen.globalAlpha = 1;
   }
   pen.fillStyle = downward(pen, size.height, [
-    [0, "#ecf0f38a"],
-    [0.12, "#e7ebee00"],
-    [0.8, "#e7ebee00"],
-    [1, "#e8ebee80"],
+    [0, palette.paper.head],
+    [0.12, palette.paper.clear],
+    [0.8, palette.paper.clear],
+    [1, palette.paper.foot],
   ]);
   pen.fill();
   pen.restore();
@@ -330,7 +324,7 @@ function paintColour(pen: Pen, size: Size, face: keyof typeof COLOURS | "gold", 
   const ground = face === "gold" ? downward(pen, size.height, GOLD) : COLOURS[face];
   for (const fill of [
     ground,
-    state === "off" && UNDER_OFF,
+    state === "off" && palette.off,
     face !== "gold" && downward(pen, size.height, SHEEN_ON_COLOUR),
     OVER[state],
   ]) {

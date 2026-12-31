@@ -1,16 +1,6 @@
 import { FONTS, HUD_PHONE, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 
-import {
-  glassFace,
-  ASPECT_TINTS,
-  displayRolesOf,
-  LIGHT,
-  RARITY_TINTS,
-  overRule,
-  SKIN_LOOK,
-  type UiLook,
-  underTitle,
-} from "./ui-look";
+import { APP_LOOK, displayRolesOf, LIGHT, lookOf, type UiLook } from "./ui-look";
 import { blend, colorOf, type UiColor, type UiTextStyle, withAlpha } from "./ui-node";
 
 type HudRole = keyof typeof HUD_TYPE;
@@ -59,7 +49,7 @@ const typeOf = (phone: boolean, leastLetter: number) => {
   return { ...letters, ...displayRolesOf(letters) };
 };
 
-const SKIN_TONES = SKIN_LOOK.tone;
+const SKIN_TONES = APP_LOOK.tone;
 const lightLoss = colorOf(HUD_SHEET.lightLoss);
 const lethalLoss = colorOf(HUD_SHEET.lethalLoss);
 
@@ -80,60 +70,9 @@ const tone = {
 
 export interface HudLook extends UiLook {
   mode: HudMode;
-  phone: boolean;
   type: ReturnType<typeof typeOf>;
   tone: typeof tone;
 }
-
-const buildHudLook = (mode: HudMode, phone: boolean, leastLetter: number): HudLook => {
-  const type = typeOf(phone, leastLetter);
-  return {
-    ...SKIN_LOOK,
-    mode,
-    phone,
-    type,
-    surface: {
-      ...SKIN_LOOK.surface,
-
-      sheet: glassFace,
-    },
-    frame: { ...SKIN_LOOK.frame, pane: 0, sheet: 0 },
-    ends: { ...SKIN_LOOK.ends, pane: 0, sheet: 0 },
-    windowTitle: () => spaced({ ...type.heading, size: phone ? 18 : 21, line: 26 }, TITLE_SPACING),
-    tone,
-    rarity: RARITY_TINTS,
-    aspect: ASPECT_TINTS,
-    radius: {
-      chip: pixels(HUD_SHEET["radius-chip"]),
-      control: pixels(HUD_SHEET["radius-control"]),
-      panel: pixels(HUD_SHEET["radius-panel"]),
-    },
-    control: pixels(phone ? HUD_PHONE.control : HUD_SHEET.control),
-    chip: { height: 22, sidePad: 7, iconSize: 16, gap: 3 },
-    panel: {
-      iconSize: 18,
-      titlePad: overRule(SKIN_LOOK, [8, 12, 6, 12]),
-      bodyPad: underTitle(SKIN_LOOK, "card", [8, 12, 12, 12]),
-    },
-    window: { bodyPad: underTitle(SKIN_LOOK, "sheet", [8, 12, 12, 12]) },
-    field: { type: type.strong, iconSize: 16, pad: 8 },
-    notice: phone
-      ? { type: type.labelLight, iconSize: 16, gap: 6, pad: [6, 10, 6, 10] }
-      : { type: type.body, iconSize: 20, gap: 8, pad: [8, 12, 8, 12] },
-    button: {
-      iconSize: 20,
-      type: {
-        primary: type.control,
-        crossing: type.control,
-        send: type.control,
-        secondary: type.control,
-        quiet: type.strong,
-        bare: type.strong,
-        danger: type.strong,
-      },
-    },
-  };
-};
 
 const looks = new Map<string, HudLook>();
 
@@ -141,7 +80,7 @@ export const hudLook = (mode: HudMode, phone: boolean, leastLetter = 0): HudLook
   const key = `${mode}|${phone}|${leastLetter}`;
   const known = looks.get(key);
   if (known) return known;
-  const look = buildHudLook(mode, phone, leastLetter);
+  const look: HudLook = { ...lookOf(mode, phone, typeOf(phone, leastLetter)), tone };
   looks.set(key, look);
   return look;
 };

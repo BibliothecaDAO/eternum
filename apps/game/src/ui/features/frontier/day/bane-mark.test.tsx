@@ -1,7 +1,5 @@
 import { dayMark } from "@/three/ui/ui-kit";
 import { sharedWords } from "@bibliothecadao/types";
-import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
-import { useNamedTips } from "@/ui/design-system/kit/named-tips";
 import { words } from "@/ui/design-system/kit/words";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -16,7 +14,7 @@ import { armyPanel } from "../army/army-screen";
 import { fightForecast } from "../sites/site-card-screen";
 import { SiteCardView } from "../sites/site-card-view";
 import type { BoonKind, BoonToday } from "./boon-face";
-import { BaneDayProvider, BaneFigure as CutFigure } from "./bane-mark";
+import { BaneDayProvider } from "./bane-mark";
 
 const day = vi.hoisted(() => ({ today: [] as readonly BoonToday[] }));
 vi.mock("./boon-face", async (original) => ({
@@ -30,7 +28,6 @@ afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
   day.today = [];
-  useTooltipStore.getState().setTooltip(null);
 });
 
 const lineOf = (kind: BoonKind, effect: "boon" | "bane", percent: number) =>
@@ -59,23 +56,11 @@ const onBaneDay = (kind: BoonKind | null) => {
     : [];
 };
 
-const NamedTips = () => {
-  useNamedTips();
-  return null;
-};
-
 const draw = (node: ReactNode) => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  act(() =>
-    root!.render(
-      <BaneDayProvider realm={null}>
-        <NamedTips />
-        {node}
-      </BaneDayProvider>,
-    ),
-  );
+  act(() => root!.render(<BaneDayProvider realm={null}>{node}</BaneDayProvider>));
 };
 
 const everyFigure = (
@@ -104,18 +89,6 @@ const marked = (figure: BoonKind, within: HTMLElement = host) =>
     (each) => `${seenText(each)}${each.dataset.baneSign ?? ""}`,
   );
 
-const hover = (element: Element) => {
-  const over = new MouseEvent("pointerover", { bubbles: true });
-  Object.defineProperty(over, "pointerType", { value: "mouse" });
-  act(() => element.dispatchEvent(over));
-  const tip = document.createElement("div");
-  const tipRoot = createRoot(tip);
-  act(() => tipRoot.render(<>{useTooltipStore.getState().tooltip?.content}</>));
-  const lines = [...tip.querySelectorAll(".ui-tip__line")].map((line) => line.textContent);
-  act(() => tipRoot.unmount());
-  return lines;
-};
-
 describe("a bane day on the figures it cuts", () => {
   it("marks each production figure crimson with ▾ under the Worker's Bane, and no other figure", () => {
     onBaneDay("Worker");
@@ -126,10 +99,11 @@ describe("a bane day on the figures it cuts", () => {
     expect(host.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(LINES.Worker.line);
   });
 
-  it("marks the stamina figures under the Traveller's Bane: the row, the panel's bar and its Full in, with the line in the panel", () => {
+  it("marks recovering stamina in the Frontier panel and leaves the Blitz row alone", () => {
     onBaneDay("Traveller");
     draw(everyFigure);
-    expect(marked("Traveller")).toEqual(["42/180▾"]);
+    expect(host.textContent).toContain(words.staminaReading(42, 180));
+    expect(marked("Traveller")).toEqual([]);
     expect(marked("Worker")).toEqual([]);
     const look = hudLook("frontier", true);
     const { surface, clear } = drawPart(
@@ -157,20 +131,6 @@ describe("a bane day on the figures it cuts", () => {
     clear();
   });
 
-  it("marks a full bar's figure nowhere, since the bane slows only what is still filling", () => {
-    onBaneDay("Traveller");
-    draw(
-      <ArmyCard
-        label="Knights"
-        number={1}
-        art="troops"
-        stamina={{ current: 180, max: 180, perExplore: 20 }}
-        selected={false}
-      />,
-    );
-    expect(marked("Traveller")).toEqual([]);
-  });
-
   it("marks nothing on a calm day or a bane that cuts no HUD figure", () => {
     for (const figure of [null, "Hunter"] as const) {
       onBaneDay(figure);
@@ -196,12 +156,6 @@ describe("a bane day on the figures it cuts", () => {
     ];
     draw(everyFigure);
     expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
-  });
-
-  it("says the bane's line alone on a cut figure that had no tooltip of its own", () => {
-    onBaneDay("Worker");
-    draw(<CutFigure figure="Worker">+5/min</CutFigure>);
-    expect(hover(host.querySelector("[data-bane-figure=Worker]")!)).toEqual([LINES.Worker.line]);
   });
 
   it("marks a site's guards under the Warrior's Bane and names the bane under it, never an enemy army's", () => {

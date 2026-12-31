@@ -15,6 +15,7 @@
  */
 
 import type { ArmyRelicKind, AspectId, Language } from "@bibliothecadao/types";
+import design from "./three/constants/kit/look.json";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -49,7 +50,7 @@ export const HUD_COLORS = {
   /** The lit rim, the ending line. */
   gold2: BRAND["mark-gold"],
   /** The brand accent: the selected tab, focus rings, the age numerals, the player's own row. */
-  peach: "#f6c297",
+  peach: design.hud.peach,
   /** Warning: the last hour, a full store, Blocked. */
   amber: "#e39001",
   /** At the limit: the kit's ember tone, a refusal notice's edge, a slider's stop. */
@@ -88,7 +89,7 @@ export const SHELL_COLORS: Palette = {
   muted: BRAND.muted,
   gold: BRAND["action-gold"],
   gold2: BRAND["mark-gold"],
-  peach: "#f6c297",
+  peach: design.hud.peach,
   amber: "#e39001",
   ember: "#ef5858",
   red: "#fc4c4c",
@@ -558,16 +559,16 @@ export const HUD_SHEET = {
    * for me"): yours green, an ally's (a tribe member's) blue, anyone else's red, nobody's too. A watching viewer has no
    * side: each player takes their seat's colour (SEAT_COLOURS) and nobody's things `neutral`.
    */
-  own: "#66ddab",
+  own: design.hud.green,
   ally: "#6aa8ff",
-  enemy: "#ff7b6b",
+  enemy: design.hud.red,
   neutral: "#b9b1a1",
   /** The ring round the selected thing on the map, whoever's it is. */
   selected: HUD_COLORS.gold2,
   /** How a thing stands: good (ready, gained), bad (refused, lost), warn (costly, waiting). */
-  good: "#66ddab",
-  bad: "#ff7b6b",
-  bane: "#ff7b6b",
+  good: design.hud.green,
+  bad: design.hud.red,
+  bane: design.hud.red,
   lightLoss: "#fff350",
   lethalLoss: "#ff4035",
   "standing-claimed": HUD_COLORS.gold,

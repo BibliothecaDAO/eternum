@@ -3,11 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 
-import { tip, appViewStyle } from "../ui-kit";
+import { kitOf, appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { column, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import { portraitOf } from "./portrait";
+
+const { tip } = kitOf(APP_LOOK);
 
 const portrait = portraitOf(APP_LOOK);
 let view: UiView;

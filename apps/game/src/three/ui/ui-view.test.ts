@@ -4,7 +4,7 @@ import { nonEmpty } from "@/testing/non-empty";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { iconButton, sizeRow, button, frame, paragraph, list, panel, price, TYPE, appViewStyle } from "./ui-kit";
+import { iconButton, kitOf, button, panel, price, TYPE, appViewStyle } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import {
@@ -24,6 +24,8 @@ import {
 import { tileOf } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
+
+const { sizeRow, frame, paragraph, list } = kitOf(APP_LOOK);
 
 const INK = [1, 1, 1, 1] as const;
 const VISIBLE_ROWS = 10;

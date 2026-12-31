@@ -49,7 +49,7 @@ const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, w
   const { name: nameMark, panel } = kitOf(look);
   const { tone: TONE, type: TYPE } = look;
   return panel({
-    face: "phone" in look ? "panel" : "button",
+    face: look.mode !== null ? "panel" : "button",
     chosen: isOpen,
     label: words.chatWord,
     width,

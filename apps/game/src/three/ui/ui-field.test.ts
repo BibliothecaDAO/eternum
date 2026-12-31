@@ -5,10 +5,12 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
 import { hudLook } from "./hud-look";
-import { button, confirm, appViewStyle } from "./ui-kit";
+import { button, kitOf, appViewStyle } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { column, stack, type UiBox, type UiInput, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
+
+const { confirm } = kitOf(APP_LOOK);
 
 const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);
 const PAGE = { width: 600, height: 400 };

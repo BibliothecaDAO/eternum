@@ -3,8 +3,6 @@ import { formatAmount, formatShort, frontierTroopName } from "@bibliothecadao/ty
 
 import type { MatchPage } from "@/three/game-ui/frame-places";
 import type { FigureRoll } from "@/three/ui/figure-roll";
-import { drawnUrl } from "@/utils/svg";
-import design from "@/three/constants/kit/look.json";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
@@ -256,52 +254,6 @@ const rerollButton = (
   });
 };
 
-const banner = (w: number, h: number, narrow: boolean) => {
-  const { metal } = design.court;
-  const center = crestInset(narrow) + crestSize(narrow) / 2;
-  const x = narrow ? center : w / 2;
-  const y = narrow ? h / 2 : center;
-  const r = narrow ? 35 : 65;
-  const outline = narrow
-    ? `M1 12L12 1H${w - 16}L${w - 1} ${h / 2}L${w - 16} ${h - 1}H12L1 ${h - 12}Z`
-    : `M1 16L16 1H${w - 16}L${w - 1} 16V${h - 38}L${w / 2} ${h - 2}L1 ${h - 38}Z`;
-  const sheen = image(
-    drawnUrl(
-      w,
-      h,
-      `<defs><linearGradient id="shine" x2="1" y2=".6"><stop stop-color="${metal.start}" stop-opacity=".1"/><stop offset=".5" stop-color="${metal.light}" stop-opacity=".88"/><stop offset="1" stop-color="${metal.end}" stop-opacity=".1"/></linearGradient></defs><path d="${outline}" fill="url(#shine)"/>`,
-    ),
-    w,
-    { height: h },
-  );
-  const cloth = (lit: boolean) => {
-    const spokes = Array.from(
-      { length: 24 },
-      (_, i) => `<path transform="rotate(${i * 15})" d="M-3 -${r}L0 -${r + (i % 2 ? 10 : 22)}L3 -${r}Z"/>`,
-    ).join("");
-    return image(
-      drawnUrl(
-        w,
-        h,
-        `<defs>
-    <linearGradient id="metal" x2=".4" y2="1"><stop stop-color="${lit ? metal.light : metal.start}"/><stop offset=".34" stop-color="${lit ? metal.end : metal.start}"/><stop offset=".58" stop-color="${lit ? design.focus : metal.start}"/><stop offset=".92" stop-color="${metal.start}"/><stop offset="1" stop-color="${lit ? metal.light : metal.start}"/></linearGradient>
-    <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="${lit ? design.count.fill[1] : design.court.glass.foot}"/><stop offset="1" stop-color="${lit ? design.court.silk.foot : design.shade.foot}"/></linearGradient>
-    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r * 2.7}"><stop stop-color="${lit ? metal.light : design.tone.raised}"/><stop offset="1" stop-color="${lit ? design.court.glow.color : design.court.glass.top}" stop-opacity="0"/></radialGradient>
-    <clipPath id="cut"><path d="${outline}"/></clipPath></defs>
-    <g clip-path="url(#cut)"><path d="${outline}" fill="url(#cloth)"/><path d="${outline}" fill="url(#halo)" stroke="url(#metal)" stroke-width="${lit ? 7 : 3}"/>
-    <path d="${outline}" transform="translate(7 7) scale(${1 - 14 / w} ${1 - 14 / h})" stroke="url(#metal)" stroke-opacity=".65" fill="none"/>
-    <g transform="translate(${x} ${y})" fill="url(#metal)">${lit ? spokes : ""}
-    <circle r="${r}" fill="${design.bar.track}" stroke="url(#metal)" stroke-width="${lit ? 4 : 1}"/>
-    <circle r="${r - 5}" fill="none" stroke="url(#metal)" stroke-opacity=".6"/></g>
-    <path fill="url(#metal)" opacity="${narrow ? 0 : 1}" d="M0 0h46L16 9L0 44ZM${w} 0h-46l30 9 16 35ZM${x} ${h - 34}l10 12-10 14-10-14Z"/></g>`,
-      ),
-      w,
-      { height: h },
-    );
-  };
-  return { sheen, silk: cloth(true), glass: cloth(false) };
-};
-
 const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boolean, look: HudLook): UiBox => {
   const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar } = card;
   const { type, tone } = look;
@@ -363,11 +315,11 @@ const animatedBanner = (
   const { id, width, chosen, shut, marks } = card;
   const height = content.height!;
   const { roll, pick } = view;
-  const { revealAt } = kitOf(look);
+  const { revealAt, offerBanner } = kitOf(look);
   const focus = `focus-${id}`;
   roll.aim(focus, chosen ? 1 : 0, { lastsMs: 320 });
   const light = () => roll.shown(focus) ?? 0;
-  const { silk, glass, sheen } = banner(width, height, narrow);
+  const { silk, glass, sheen } = offerBanner(width, height, narrow, crestInset(narrow) + crestSize(narrow) / 2);
   const revealed = () => (pick.replacing || roll.isStill() ? 1 : (roll.shown(`reroll-${index}`) ?? 1));
   const pulse = () =>
     chosen && pick.tactic === "choose" && !roll.isStill() ? Math.sin(Math.PI * (roll.shown("selection") ?? 1)) : 0;

@@ -1,9 +1,9 @@
 import { formatAmount, orderAspect } from "@bibliothecadao/types";
 import type { SiteKind } from "@bibliothecadao/eternum";
 
-import { hudLook } from "@/three/ui/hud-look";
+import { APP_LOOK } from "@/three/ui/ui-look";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { litPicture, poster, posterLine, type PosterSize, rimmedPortrait } from "@/three/ui/poster";
+import { litPicture, posterOf, type PosterSize } from "@/three/ui/poster";
 import { column, image, row, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import {
   AGE_LOCKUP,
@@ -35,7 +35,8 @@ export interface CardPlayer {
   portrait: string;
 }
 
-const { tone, aspect: aspectTone } = hudLook("frontier", false);
+const { tone, aspect: aspectTone } = APP_LOOK;
+const { poster, posterLine, rimmedPortrait } = posterOf(APP_LOOK);
 const PLAIN_HERO = "214 168 87";
 
 const HERO_GLOW: Record<SiteKind | "reveals", string> = {

@@ -43,7 +43,7 @@ const facesOf = (skin: UiSkin): UiFaces => {
       icons: gold ? ink : undefined,
       swaps: paper
         ? [
-            [colorOf(skin.tone.well), colorOf("#fff2cf")],
+            [colorOf(skin.tone.well), colorOf(skin.tone.paperWell)],
             [colorOf(skin.tone.divider), ink],
             [colorOf(skin.tone.muted), colorOf(written.muted)],
             ...[skin.tone.ink, skin.tone.accent, skin.tone.gold, skin.tone.bad, skin.tone.warn, skin.tone.good].map(

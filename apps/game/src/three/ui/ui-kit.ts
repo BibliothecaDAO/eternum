@@ -1,3 +1,4 @@
+import { offerBanner } from "./parts/court";
 import { eventStageOf } from "./parts/event-stage";
 import { APP_SHEET } from "@/tokens";
 
@@ -452,6 +453,7 @@ export const kitOf = (look: UiLook) => {
 
   const windows = windowsOf(look, (label) => read(label, "title"));
   return {
+    offerBanner,
     viewStyle,
     read,
     panel,
@@ -512,7 +514,6 @@ export const {
   rule,
   chip,
   badge,
-  bar,
   card,
   cardGrid,
   mark,
@@ -520,7 +521,6 @@ export const {
   iconButton,
   tabs,
   shelf,
-  list,
   listRow,
   portrait,
   figure,
@@ -530,20 +530,9 @@ export const {
   notice,
   price,
   placeBar,
-  tip,
-  frame,
-  confirm,
-  messageCard,
   typingField,
-  codeBoxes,
-  sizeRow,
-  menu,
-  chatFrame,
-  quote,
-  speech,
   paneGroup,
   paneLine,
-  paragraph,
   bigButton,
   shade,
   outlined,

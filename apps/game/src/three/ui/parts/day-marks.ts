@@ -1,10 +1,10 @@
-import { HUD_SHEET } from "@/tokens";
+import design from "../../constants/kit/look.json";
 import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 
 import { courtMark } from "./court";
 
-const boon = (path: string) => courtMark(path, HUD_SHEET.good);
-const bane = (path: string) => courtMark(path, HUD_SHEET.bane);
+const boon = (path: string) => courtMark(path, design.hud.green);
+const bane = (path: string) => courtMark(path, design.hud.red);
 
 const marks = {
   Traveller: {
