@@ -56,7 +56,7 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
   const asking = skipping?.asked;
   if (overview)
     return kit.panel({
-      face: "panel",
+      face: "bare",
       section: true,
       label: words.opening.overviewLabel,
       attributes: { ...HUD_PART, ...lesson.attributes, "data-opening-overview": "" },
@@ -66,11 +66,11 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
       gap: 12,
       body: [
         raceGuide(overview.finishHeight, look),
-        kit.button(words.opening.start, overview.start, { kind: "primary" }),
+        { ...kit.button(words.opening.start, overview.start, { kind: "primary" }), height: 44 },
       ],
     });
   return kit.panel({
-    face: "panel",
+    face: "bare",
     section: true,
     label: `${lesson.speaker}: ${lesson.title}`,
     attributes: { ...HUD_PART, ...lesson.attributes },
@@ -90,8 +90,10 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
           segment: progress.total,
           height: 4,
         }),
-      shortcut &&
-        kit.button(shortcut.label, shortcut.press, { size: "small", spoken: shortcut.spoken, kind: "primary" }),
+      shortcut && {
+        ...kit.button(shortcut.label, shortcut.press, { spoken: shortcut.spoken, kind: "primary" }),
+        height: 44,
+      },
       expanded &&
         column(
           [
@@ -117,26 +119,25 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
 
 const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const { picture, aspect, shownTitle, completed, form, skipping } = lesson;
+  const { picture, aspect, shownTitle, completed, form } = lesson;
   const expanded = form === "card";
   const portrait = iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], expanded ? 256 : 64);
   return row(
     [
-      image(portrait, 44),
+      completed
+        ? image(portrait, 44)
+        : kitOf(look).panel({
+            face: "bare",
+            label: expanded ? words.opening.collapse : words.opening.showLesson,
+            press: lesson.unfold,
+            body: [image(portrait, 44)],
+          }),
       column([text(shownTitle, type.strong, completed ? tone.good : tone.gold), instruction(lesson, look)], {
         grow: 1,
         gap: 2,
       }),
-      completed
-        ? questDone(words.opening.completedLabel, look)
-        : !skipping?.asked &&
-          kitOf(look).iconButton(
-            expanded ? words.opening.collapse : words.opening.showLesson,
-            iconUrl(expanded ? "chevron-up" : "help"),
-            lesson.unfold,
-            { kind: "quiet", size: "small" },
-          ),
-      !skipping?.asked && questClose(lesson.close, look),
+      completed && questDone(words.opening.completedLabel, look),
+      completed && questClose(lesson.close, look),
     ],
     { gap: 6, align: "center" },
   );

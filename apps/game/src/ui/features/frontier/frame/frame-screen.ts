@@ -207,7 +207,7 @@ const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
   if (view.form === "sideways" && (group === "sheet" || group === "menu")) return height - SIDEWAYS_FOOT;
   if (view.form === "tablet" && OPENED.has(group)) return height;
   if (group === "sheet") {
-    if (view.partIn("page")?.size !== "tall") return Math.round(height * PAGE_SHARE);
+    if ((view.partIn("page") ?? view.partIn("sheet"))?.size !== "tall") return Math.round(height * PAGE_SHARE);
     return view.form === "phone" ? height : Math.round(height * TALL_SHARE);
   }
   if (group === "tray") return Math.round(height * TRAY_SHARE);
@@ -372,7 +372,12 @@ const uprightFrame = (
     gap: UNDER_BAR_GAP,
   });
   const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
-  const limited = !typing && view.form === "phone" && view.partIn("sheet") && !view.partIn("page");
+  const limited =
+    !typing &&
+    view.form === "phone" &&
+    view.partIn("sheet") &&
+    view.partIn("sheet")?.size !== "tall" &&
+    !view.partIn("page");
   const covered = Math.floor((height * (1 - HUD_MAP_LEAST_SHARE / 100) * width) / inner);
   const room = covered - (height - footTop) - barFoot - underNotice + UNDER_BAR_GAP;
   const available = typing

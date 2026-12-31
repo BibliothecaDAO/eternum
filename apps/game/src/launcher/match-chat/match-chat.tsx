@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
-import type { UiBox } from "@/three/ui/ui-node";
+
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 import { useSheetSounds } from "@/ui/design-system/kit/front-sounds";
 import { useGameChatRoom } from "@/ui/features/social/realtime-chat/game-chat";
@@ -41,7 +41,7 @@ const ChatOnTheMap = ({ open, onOpenChange }: MatchChatProps) => {
     <>
       {docked && !open && <ClosedChat strip={strip} />}
       {open && (
-        <ChatStand.Provider value={{ place: "match", docked, called, strip }}>
+        <ChatStand.Provider value={{ place: "match", docked, called, matchStrip: strip }}>
           {docked && <OpenedSounds />}
           <ChatWindow rooms={rooms} onClose={close} />
         </ChatStand.Provider>
@@ -50,8 +50,8 @@ const ChatOnTheMap = ({ open, onOpenChange }: MatchChatProps) => {
   );
 };
 
-const ClosedChat = ({ strip }: { strip: (width: number) => UiBox }) => {
-  useFramePart("chat", { build: ({ width }) => strip(width) });
+const ClosedChat = ({ strip }: { strip: ReturnType<typeof useChatStrip> }) => {
+  useFramePart("chat", { build: ({ width, look }) => strip(width, look) });
   return null;
 };
 

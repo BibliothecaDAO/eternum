@@ -3,7 +3,10 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import type { FrameSpace } from "@/three/game-ui/frame-places";
+import type { useChatStrip } from "../match-chat/chat-strip";
+import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
+import { kitOf, placePicture, button, chatFrame, COMPUTER_BAR, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -35,6 +38,7 @@ interface ChatStanding {
   place: "launcher" | "match";
   docked: boolean;
   called: number;
+  matchStrip?: ReturnType<typeof useChatStrip>;
   strip?: (width: number) => UiBox;
 }
 
@@ -54,6 +58,7 @@ interface ChatContent {
 
 export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
   const { place, docked } = useContext(ChatStand);
+  if (!docked && place === "match" && !asked) return <MatchChatSheet content={content} />;
   if (!docked) return <StandingWindow window={asked ?? standingChat(content)} />;
   return (
     <>
@@ -131,9 +136,44 @@ export const useAtLowerRight = (draw: (width: number, height: number) => UiBox):
     );
   });
 
+const useMatchChatPanel = (content: ChatContent) => {
+  const online = useRealtimeChatSelector((state) => Object.keys(state.onlinePlayers).length);
+  return ({ look, width, height }: FrameSpace) => {
+    const kit = kitOf(look);
+    const phone = look.phone;
+    const tabs = content.tabs?.(phone);
+    const inside = width - 2 * look.skin.window.inside;
+    const room = height - (phone ? 45 : 53) - (tabs ? heightWithin(tabs, inside) + 12 : 4) - look.window.bodyPad[2];
+    return kit.frame({
+      title: content.title,
+      iconUrl: placePicture("chat"),
+      closing: { label: words.close, close: content.close },
+      status: online ? kit.chip(`${online} ${words.chat.online}`) : undefined,
+      over: [tabs],
+      width,
+      maxHeight: height,
+      attributes: { "data-chat-pane": "" },
+      body: [chatBody(content, { width: inside, height: Math.max(0, room), phone })],
+    });
+  };
+};
+
+const MatchChatSheet = ({ content }: { content: ChatContent }) => {
+  const build = useMatchChatPanel(content);
+  useFrameSheet({ label: content.title, size: "tall", close: content.close, build });
+  return null;
+};
+
 const MatchDockedChat = ({ content }: { content: ChatContent }) => {
-  const draw = useDockedChat(content);
-  useFramePart("chat", { build: ({ width, height }) => draw(width, height) });
+  const draw = useMatchChatPanel(content);
+  const { matchStrip } = useContext(ChatStand);
+  useFramePart("chat", {
+    build: (space) =>
+      column([draw({ ...space, height: openChatHeight(space.height) }), matchStrip!(space.width, space.look)], {
+        gap: GAP,
+        element: { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } },
+      }),
+  });
   useMarkFrameOpen(content.title, undefined, true);
   return null;
 };

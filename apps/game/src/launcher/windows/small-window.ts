@@ -1,6 +1,7 @@
 import type { WindowStand } from "../use-place-view";
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { appLook, confirm, frame } from "@/three/ui/ui-kit";
+import type { UiLook } from "@/three/ui/ui-look";
+import { appLook, confirm, kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiNode, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -16,6 +17,9 @@ export interface SmallWindow extends WindowStand {
 
 interface WindowOptions {
   title: string;
+  iconUrl?: string;
+  back?: UiNode;
+  fullHeight?: boolean;
   close?: () => void;
   over?: (phone: boolean) => UiChildren | false;
   body: (width: number, height: number, phone: boolean) => UiChildren;
@@ -29,21 +33,17 @@ interface WindowOptions {
 const widthIn = ({ width, phone }: UiPageSize, computerWidth = WINDOW_WIDTH): number =>
   phone ? width - PAGE_MARGIN : Math.min(computerWidth, width - PAGE_MARGIN);
 
-export const smallWindow = ({
-  close,
-  body,
-  over,
-  computerWidth,
-  gap = 12,
-  ...options
-}: WindowOptions): SmallWindow => ({
+export const smallWindow = (
+  { close, body, over, computerWidth, gap = 12, ...options }: WindowOptions,
+  look: UiLook = appLook(),
+): SmallWindow => ({
   close,
   dialog: (size) => {
     const { phone, seated } = size;
     const width = seated ? size.width : widthIn(size, computerWidth);
     const maxHeight = seated || !phone ? size.height : size.height - PAGE_HEIGHT_MARGIN;
-    const inside = width - 2 * appLook().skin.window.inside;
-    return frame({
+    const inside = width - 2 * look.skin.window.inside;
+    return kitOf(look).frame({
       ...options,
       phone,
       context: size.context,

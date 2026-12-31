@@ -13,6 +13,7 @@ import { useOwnName } from "@/shell/own-name";
 import { useAlertSettings } from "@/shell/profile/alert-settings";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { words } from "@/ui/design-system/kit/words";
+import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 import { isCoarsePointer } from "@/utils/pointer";
 
@@ -94,8 +95,8 @@ const PlayerSettings = ({ session, ...shown }: Shown & { session: Session }) => 
     askRemoval: setAsked,
     askSignOut: () => setAsked("sign-out"),
   };
-  if (asked === "sign-out") return <Question asked={signOutQuestion(keep)} />;
-  if (asked !== null) return <Question asked={removalQuestion(asked, devices.remove, keep)} />;
+  if (asked === "sign-out") return <SettingsDialog asked={signOutQuestion(keep)} />;
+  if (asked !== null) return <SettingsDialog asked={removalQuestion(asked, devices.remove, keep)} />;
   return <SettingsSheet {...shown} player={player} />;
 };
 
@@ -122,27 +123,41 @@ const SettingsSheet = ({ player, open, toggle, match, onClose }: Shown & { playe
   const sound = useSoundLines(match !== undefined);
   const graphics = useGraphicsLines();
   const language = useLanguageChoice();
-  useSmallWindow(
-    settingsSheet({
-      player,
-      sound,
-      graphics,
-      language,
-      links: match || !hasAbout ? { guide: match?.guide ?? HOW_TO_PLAY_BY_MODE.frontier, open: follow } : null,
-      build: RUNNING_BUILD && { ...RUNNING_BUILD, open: follow },
-      hasShortcuts: match !== undefined && !isCoarsePointer(),
-      open,
-      toggle,
-      signIn: () => signIn(),
-      install: offered ? () => void install() : null,
-      leaveGame: match?.leave,
-      close: onClose,
-    }),
+  const view: Parameters<typeof settingsSheet>[0] = {
+    player,
+    sound,
+    graphics,
+    language,
+    links: match || !hasAbout ? { guide: match?.guide ?? HOW_TO_PLAY_BY_MODE.frontier, open: follow } : null,
+    build: RUNNING_BUILD && { ...RUNNING_BUILD, open: follow },
+    hasShortcuts: match !== undefined && !isCoarsePointer(),
+    open,
+    toggle,
+    signIn: () => signIn(),
+    install: offered ? () => void install() : null,
+    leaveGame: match?.leave,
+    close: onClose,
+  };
+  return (
+    <>
+      {match ? <MatchSheet view={view} /> : <SettingsDialog asked={settingsSheet(view)} />}
+      {reading}
+    </>
   );
-  return reading;
 };
 
-const Question = ({ asked }: { asked: SmallWindow }) => {
+const MatchSheet = ({ view }: { view: Parameters<typeof settingsSheet>[0] }) => {
+  useFrameSheet({
+    label: words.profile.settings,
+    close: view.close,
+    size: "tall",
+    build: ({ look, width, height }) =>
+      settingsSheet(view, look).dialog({ width, height, phone: look.phone, seated: true }),
+  });
+  return null;
+};
+
+const SettingsDialog = ({ asked }: { asked: SmallWindow }) => {
   useSmallWindow(asked);
   return null;
 };

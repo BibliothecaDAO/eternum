@@ -15,6 +15,7 @@ import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-clien
 import { message, type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
+import { useEffect } from "react";
 
 import { teacherAspectOf } from "../opening/opening";
 import { dayQuestFace } from "./day-quest-face";
@@ -39,6 +40,10 @@ const questSpeaker = (ownAspect?: AspectId | null): AspectId => {
 
 export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const props = useDailyQuest(realm, closeQuestDock);
+  const collected = props?.standing === "collected";
+  useEffect(() => {
+    if (collected) closeQuestDock();
+  }, [collected]);
   return props && <QuestDockView {...props} />;
 };
 

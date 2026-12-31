@@ -7,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { HUD_PART } from "../frame/frame-marks";
 
-const WIDEST = 620;
 const ROOM = 10;
 
 interface QuestPanel {
@@ -20,15 +19,14 @@ interface QuestPanel {
   body: UiChildren;
 }
 
-export const questBodyWidth = (look: HudLook, width: number): number =>
-  Math.min(WIDEST, width) - (look.frame.sheet + ROOM) * 2 - 30;
+export const questBodyWidth = (look: HudLook, width: number): number => width - (look.frame.sheet + ROOM) * 2 - 30;
 
 export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiBox => {
   const { mark, title, label, close, controls, attributes, body } = panel;
   const kit = kitOf(look);
   return kit.panel({
-    face: "panel",
-    width: Math.min(WIDEST, width),
+    face: "bare",
+    width: width,
     section: true,
     label,
     layer: close && { modal: false, close, closesOutside: !look.phone },
@@ -43,13 +41,11 @@ export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiB
             }),
           column(
             [
-              row(
-                [
-                  column([text(title, look.type.strong, look.tone.gold)], { grow: 1 }),
-                  look.phone && close && questClose(close, look),
-                ],
-                { gap: 4, align: "center", element: { tag: "div", dragDown: close } },
-              ),
+              row([column([text(title, look.type.strong, look.tone.gold)], { grow: 1 })], {
+                gap: 4,
+                align: "center",
+                element: { tag: "div", dragDown: close },
+              }),
               ...body,
             ],
             { gap: look.phone ? 4 : 2, grow: 1 },

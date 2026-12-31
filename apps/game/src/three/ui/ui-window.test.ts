@@ -523,7 +523,7 @@ it.each([
   expect(tall).toBeLessThanOrEqual(400);
 });
 
-it.each([true, false])("keeps a title on desktop and a dismiss control on touch (phone %s)", (phone) => {
+it.each([true, false])("keeps the match title and close together (phone %s)", (phone) => {
   const closeOrder = vi.fn();
   const order = kitOf(hudLook("frontier", phone)).frame({
     title: "North",
@@ -533,13 +533,13 @@ it.each([true, false])("keeps a title on desktop and a dismiss control on touch 
     closing: { label: "Back", close: closeOrder },
   });
   view.show(() => overPage(PAGE, order));
-  expect(dialog("North")!.querySelector("h2")?.textContent).toBe(phone ? undefined : "North");
+  expect(dialog("North")!.querySelector("h2")?.textContent).toBe("North");
   const sheet = placeWindow(overPage(PAGE, order), PAGE);
   const scroller = sheet.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect(scroller.height).toBeGreaterThanOrEqual(phone ? 270 : 300);
+  expect(scroller.height).toBeGreaterThanOrEqual(phone ? 289 : 281);
   expect(surface.querySelector("[data-cut-words]")).toBeNull();
   const back = dialog("North")!.querySelector<HTMLButtonElement>('button[aria-label="Back"]');
-  expect(back !== null).toBe(phone);
+  expect(back).not.toBeNull();
   back?.click();
-  expect(closeOrder).toHaveBeenCalledTimes(phone ? 1 : 0);
+  expect(closeOrder).toHaveBeenCalledOnce();
 });

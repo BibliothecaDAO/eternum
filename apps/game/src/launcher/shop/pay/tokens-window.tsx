@@ -21,8 +21,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failureText } from "../../windows/failure-text";
 import { PasskeyWindow } from "../../windows/passkey-window";
 import { serviceFailure, useReportedFailure } from "../../windows/service-failure";
-import { smallWindow } from "../../windows/small-window";
-import { useSmallWindow } from "../../windows/window-slot";
+import { shopWindow } from "../shop-window";
 import { OwnerWindow } from "./owner-window";
 import { payingFrom, tokenRow } from "./token-row";
 
@@ -157,8 +156,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
 };
 
 const PlainWindow = ({ title, body, onClose }: { title: string; body: UiChildren; onClose: () => void }) => {
-  useSmallWindow(smallWindow({ title, close: onClose, body: () => body }));
-  return null;
+  return shopWindow({ title, close: onClose, body: () => body });
 };
 
 const tokenRows = (

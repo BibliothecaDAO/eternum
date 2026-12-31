@@ -1,5 +1,6 @@
 import { act, type ReactElement } from "react";
 
+import { DrawnSheet } from "./frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "./game-interface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "./launcher-page";
 
@@ -11,7 +12,17 @@ export const openWindowInTestPage = async (
   height?: number,
 ) => {
   standGameInterfaceInTestPage();
-  const { leave } = await openLauncherPage({ "*": window }, { at, width, height, land: false, ownHistory });
+  const { leave } = await openLauncherPage(
+    {
+      "*": (
+        <>
+          <DrawnSheet />
+          {window}
+        </>
+      ),
+    },
+    { at, width, height, land: false, ownHistory },
+  );
   const dialog = () =>
     [...document.body.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')].at(-1) ?? null;
   const field = (label: string) => dialog()?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);

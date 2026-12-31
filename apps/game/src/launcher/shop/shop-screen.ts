@@ -1,11 +1,11 @@
-import type { UiPageSize } from "@/three/ui/parts/page";
+import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlaceScreen } from "@/three/launcher/place";
 import {
   read,
-  appLook,
+  kitOf,
+  placePicture,
   button,
   iconButton,
-  frame,
   loadingRows,
   notice,
   panel,
@@ -60,11 +60,11 @@ const shopPlace = (
     screen,
   );
 
-const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean): UiBox | false =>
+const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, { look }: FrameSpace): UiBox | false =>
   sellsInDollars &&
-  tabs({
+  kitOf(look).tabs({
     label: words.app.shop,
-    phone,
+    phone: look.phone,
     chosen: tab,
     choose: chooseTab,
     choices: (Object.keys(words.shop.tabs) as ShopTab[]).map((key) => ({ key, label: words.shop.tabs[key] })),
@@ -83,8 +83,6 @@ const newsOf = ({ unread, waiting, notice: line }: ShopView): UiBox[] => [
   ...(unread ? [serviceFailure("season", unread.retry)] : []),
   ...(line === null ? [] : [notice({ tint: "muted", line })]),
 ];
-
-const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask, { inline: true });
 
 const COUNTER_PAD = { phone: [10, 14, 14, 14], desktop: [12, 20, 20, 20] } as const;
 const SCROLL_ROOM = 12;
@@ -192,30 +190,36 @@ const closedShop = (line: string, askCode: () => void): UiBox[] => [
   codeLine(askCode),
 ];
 
-export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>
-  frame({
-    phone: size.phone,
+export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: FrameSpace): UiBox =>
+  kitOf(size.look).frame({
+    iconUrl: placePicture("shop"),
+    fullHeight: true,
     title: words.shop.title,
     closing: { label: words.close, close },
     width: size.width,
     maxHeight: size.height,
     attributes: { "data-shop-page": "" },
-    over: view.closedLine === null && view.state !== "loading" ? [shopTabs(view, size.phone)] : [],
+    over: view.closedLine === null && view.state !== "loading" ? [shopTabs(view, size)] : [],
     body: [
       column(
         view.closedLine === null
-          ? sheetShelf(view, links, { width: size.width - 2 * appLook().skin.window.inside, phone: true })
+          ? sheetShelf(view, links, { width: size.width - 2 * size.look.skin.window.inside, phone: true }, size.look)
           : closedShop(view.closedLine, links.askCode),
         { gap: SHELF_GAP },
       ),
     ],
   });
 
-const sheetShelf = (view: ShopView, links: ShopLinks, room: { width: number; phone: boolean }): UiChildren =>
+const sheetShelf = (
+  view: ShopView,
+  links: ShopLinks,
+  room: { width: number; phone: boolean },
+  look: FrameSpace["look"],
+): UiChildren =>
   view.state === "loading"
-    ? [loadingRows(words.homeStep.loading, "ring")]
+    ? [kitOf(look).loadingRows(words.homeStep.loading, "ring")]
     : [
         ...newsOf(view),
-        ...(view.state === "ready" ? shelfRows(view, links, room) : []),
-        row([codeButton(links.askCode)], { justify: "center" }),
+        ...(view.state === "ready" ? shelfRows(view, links, room, look) : []),
+        row([kitOf(look).button(words.sealCode.haveCode, links.askCode, { inline: true })], { justify: "center" }),
       ];

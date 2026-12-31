@@ -10,8 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
-import { smallWindow } from "../windows/small-window";
-import { useSmallWindow } from "../windows/window-slot";
+import { shopWindow } from "./shop-window";
 import { rewardRows } from "./reward-rows";
 import type { ShopView } from "./use-shop-view";
 
@@ -49,46 +48,43 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
     if (shown.current === sealFor) onClose();
   };
   const title = sealFor === "gift" ? words.shop.giftPass : words.shop.pass;
-  useSmallWindow(
-    smallWindow({
-      title,
-      over: (phone) => phone && [read(title, { align: "center" })],
-      close: onClose,
-      body: (width, _height, phone) => [
-        sales.me &&
-          sales.gift &&
-          tabs({
-            label: words.shop.pass,
-            phone,
-            chosen: sealFor,
-            choose,
-            choices: [
-              { key: "me", label: words.shop.forMe },
-              { key: "gift", label: words.shop.asGift },
-            ],
-          }),
-        read(words.shop.passOptional, { align: "center" }),
-        ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
-        sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
-        paysInFragments && read(words.shop.youHave(fragments), { align: "center" }),
-        paysInFragments &&
-          button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
-            kind: paymentKind,
-            iconUrl: iconUrl("fragment"),
-            disabled: isShort,
-            busy: sale.busy ?? undefined,
-          }),
-        sale?.dollars &&
-          button(
-            words.fragmentsPage.pay(SEAL_PRICE_CENTS),
-            () => {
-              onClose();
-              payDollars?.();
-            },
-            { kind: paymentKind, disabled: payDollars === null },
-          ),
-      ],
-    }),
-  );
-  return null;
+  return shopWindow({
+    title,
+    over: (phone) => phone && [read(title, { align: "center" })],
+    close: onClose,
+    body: (width, _height, phone) => [
+      sales.me &&
+        sales.gift &&
+        tabs({
+          label: words.shop.pass,
+          phone,
+          chosen: sealFor,
+          choose,
+          choices: [
+            { key: "me", label: words.shop.forMe },
+            { key: "gift", label: words.shop.asGift },
+          ],
+        }),
+      read(words.shop.passOptional, { align: "center" }),
+      ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
+      sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
+      paysInFragments && read(words.shop.youHave(fragments), { align: "center" }),
+      paysInFragments &&
+        button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
+          kind: paymentKind,
+          iconUrl: iconUrl("fragment"),
+          disabled: isShort,
+          busy: sale.busy ?? undefined,
+        }),
+      sale?.dollars &&
+        button(
+          words.fragmentsPage.pay(SEAL_PRICE_CENTS),
+          () => {
+            onClose();
+            payDollars?.();
+          },
+          { kind: paymentKind, disabled: payDollars === null },
+        ),
+    ],
+  });
 };

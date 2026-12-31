@@ -7,8 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../windows/failure-text";
-import { smallWindow } from "../windows/small-window";
-import { useSmallWindow } from "../windows/window-slot";
+import { shopWindow } from "./shop-window";
 import { useItemPurchase } from "./use-item-purchase";
 import type { ShopView } from "./use-shop-view";
 
@@ -22,22 +21,19 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
   const purchase = useItemPurchase(kind, view.buyItem);
   const isBought = purchase.outcome === "bought";
   const title = isBought ? words.shop.itemBought(kind) : words.shop.items[kind].name;
-  useSmallWindow(
-    smallWindow({
-      title,
-      over: (phone) => phone && [read(title, { align: "center" })],
-      close: onClose,
-      body: () =>
-        isBought
-          ? [button(words.shop.done, onClose, { kind: "send", size: "large" })]
-          : [
-              read(words.shop.items[kind].detail, { align: "center" }),
-              failureText(purchase.outcome === "failed" ? words.shop.itemFailed : null),
-              ...payNodes(),
-            ],
-    }),
-  );
-  return null;
+  return shopWindow({
+    title,
+    over: (phone) => phone && [read(title, { align: "center" })],
+    close: onClose,
+    body: () =>
+      isBought
+        ? [button(words.shop.done, onClose, { kind: "send", size: "large" })]
+        : [
+            read(words.shop.items[kind].detail, { align: "center" }),
+            failureText(purchase.outcome === "failed" ? words.shop.itemFailed : null),
+            ...payNodes(),
+          ],
+  });
 
   function payNodes(): UiChildren {
     const missing = purchase.price - view.fragments;

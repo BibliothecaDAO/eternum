@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { onceOffClosedSheets } from "@/utils/page-layers";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms } from "@/shell/chat/app-chat-place";
+import { appLook } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
@@ -48,11 +49,12 @@ const ChatAtLowerRight = () => {
   const { status } = useIdentitySession();
   const called = useChatKey(openChat, status === "signed-in");
   const [room] = useAppChatRooms();
-  const strip = useChatStrip({
+  const drawStrip = useChatStrip({
     zoneId: room!.zoneId,
     isOpen: open,
     press: toggleChat,
   });
+  const strip = (width: number) => drawStrip(width, appLook());
   if (!open) return status !== "loading" && !isUnderTheMist && <ClosedChat strip={strip} />;
   return (
     <ChatStand.Provider value={{ place: "launcher", docked: true, called, strip }}>

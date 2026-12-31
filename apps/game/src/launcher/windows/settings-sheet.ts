@@ -1,7 +1,8 @@
 import { LANGUAGE, LANGUAGE_NAMES, languages, type Language } from "@bibliothecadao/types";
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
-import { button, card, loadingRows, paneGroup, paneLine, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import type { UiLook } from "@/three/ui/ui-look";
+import { kitOf, appLook, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, LANGUAGE_FLAGS, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -58,179 +59,185 @@ interface SettingsSheet {
   close: () => void;
 }
 
-export const settingsSheet = (view: SettingsSheet): SmallWindow =>
-  smallWindow({
-    title: words.profile.settings,
-    close: view.close,
-    computerWidth: COMPUTER_WIDTH,
-    actions: view.leaveGame && [
-      view.links && guideAction(view.links),
-      button(words.settings.leaveGame, view.leaveGame, { grow: 1, iconUrl: iconUrl("exit") }),
-    ],
-    body: (width, _height, phone) => [
-      column([...playGroups(view, phone), ...playerGroups(view, width)], { gap: GROUPS_GAP }),
-    ],
-  });
+export const settingsSheet = (view: SettingsSheet, look: UiLook = appLook()): SmallWindow => {
+  const { button, card, loadingRows, paneGroup, paneLine, portrait } = kitOf(look);
+  const { tone: TONE, type: TYPE } = look;
+  const guideAction = ({ guide, open }: NonNullable<SettingsSheet["links"]>) =>
+    button(words.profile.guide, () => open(guide), { grow: 1, iconUrl: iconUrl("guide"), href: guide });
 
-const guideAction = ({ guide, open }: NonNullable<SettingsSheet["links"]>) =>
-  button(words.profile.guide, () => open(guide), { grow: 1, iconUrl: iconUrl("guide"), href: guide });
-
-const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
-  foldLine(
-    view,
-    "language",
-    {
-      lead: REALMS_MARK.small,
-      title: words.settings.language,
-      mark: image(LANGUAGE_FLAGS[LANGUAGE], 32, { height: 24 }),
-    },
-    () => languageChoices(view.language),
-  ),
-  view.sound,
-  paneGroup(words.settings.graphics, [
-    ...view.graphics(phone),
-    view.hasShortcuts &&
-      foldLine(view, "shortcuts", { lead: iconUrl("info"), title: words.settings.shortcuts }, shortcutLines),
-  ]),
-];
-
-const languageChoices = ({ choice, choose }: SettingsSheet["language"]): UiChildren => {
-  const loading = choice?.status === "loading";
-  const columns = 4;
-  const choices = languages.map((code) => ({
-    ...card({
-      title: LANGUAGE_NAMES[code],
-      pictureUrl: LANGUAGE_FLAGS[code],
-      pictureOnly: true,
-      pictureSize: 40,
-      chosen: code === LANGUAGE,
-      attributes: { lang: code },
-      press: loading ? undefined : () => void choose(code),
-    }),
-    grow: 1,
-  }));
-  return [
-    loading && loadingRows(words.homeStep.loading + " · " + LANGUAGE_NAMES[choice.code], "ring"),
-    choice?.status === "failed" &&
-      button(words.tryAgain + " · " + LANGUAGE_NAMES[choice.code], () => void choose(choice.code)),
-    ...Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
-      row(choices.slice(index * columns, (index + 1) * columns), { gap: 6 }),
+  const playGroups = (view: SettingsSheet, phone: boolean): UiChildren => [
+    foldLine(
+      view,
+      "language",
+      {
+        lead: REALMS_MARK.small,
+        title: words.settings.language,
+        mark: image(LANGUAGE_FLAGS[LANGUAGE], 32, { height: 24 }),
+      },
+      () => languageChoices(view.language),
     ),
-  ];
-};
-
-const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
-  const player = view.player && "retry" in view.player ? null : view.player;
-  return [
-    paneGroup(words.settings.account, accountLines(view, width)),
-    paneGroup(words.footer.realms, [
-      view.install && installLine(view.install),
-      view.links && aboutLine(view, view.links),
-      player && signOutLine(player),
-      player && deletionLine(view, player, width),
-      view.build && buildLine(view.build),
+    view.sound,
+    paneGroup(words.settings.graphics, [
+      ...view.graphics(phone),
+      view.hasShortcuts &&
+        foldLine(view, "shortcuts", { lead: iconUrl("info"), title: words.settings.shortcuts }, shortcutLines),
     ]),
   ];
-};
 
-type LineOptions = Parameters<typeof paneLine>[0];
-
-const foldLine = (
-  { open, toggle }: SettingsSheet,
-  fold: SettingsFold,
-  line: LineOptions,
-  body: () => UiChildren,
-): UiBox => paneLine({ ...line, key: fold, fold: { open: open === fold, toggle: () => toggle(fold), body } });
-
-const told = (word: string, tint = TONE.muted): UiNode => text(word, TYPE.labelStrong, tint, { lines: 1 });
-
-const accountLines = (view: SettingsSheet, width: number): UiChildren => {
-  const { player } = view;
-  if (player && "retry" in player)
-    return [player.retry ? serviceFailure("identity", player.retry) : loadingRows(words.homeStep.loading, 2)];
-  if (player === null)
-    return [
-      paneLine({
-        lead: iconUrl("person"),
-        title: words.app.signIn,
-        detail: words.settings.signInLine,
-        press: view.signIn,
+  const languageChoices = ({ choice, choose }: SettingsSheet["language"]): UiChildren => {
+    const loading = choice?.status === "loading";
+    const columns = 4;
+    const choices = languages.map((code) => ({
+      ...card({
+        title: LANGUAGE_NAMES[code],
+        pictureUrl: LANGUAGE_FLAGS[code],
+        pictureOnly: true,
+        pictureSize: 40,
+        chosen: code === LANGUAGE,
+        attributes: { lang: code },
+        press: loading ? undefined : () => void choose(code),
       }),
+      grow: 1,
+    }));
+    return [
+      loading && loadingRows(words.homeStep.loading + " · " + LANGUAGE_NAMES[choice.code], "ring"),
+      choice?.status === "failed" &&
+        button(words.tryAgain + " · " + LANGUAGE_NAMES[choice.code], () => void choose(choice.code)),
+      ...Array.from({ length: Math.ceil(choices.length / columns) }, (_, index) =>
+        row(choices.slice(index * columns, (index + 1) * columns), { gap: 6 }),
+      ),
     ];
-  return [
+  };
+
+  const playerGroups = (view: SettingsSheet, width: number): UiChildren => {
+    const player = view.player && "retry" in view.player ? null : view.player;
+    return [
+      paneGroup(words.settings.account, accountLines(view, width)),
+      paneGroup(words.footer.realms, [
+        view.install && installLine(view.install),
+        view.links && aboutLine(view, view.links),
+        player && signOutLine(player),
+        player && deletionLine(view, player, width),
+        view.build && buildLine(view.build),
+      ]),
+    ];
+  };
+
+  type LineOptions = Parameters<typeof paneLine>[0];
+
+  const foldLine = (
+    { open, toggle }: SettingsSheet,
+    fold: SettingsFold,
+    line: LineOptions,
+    body: () => UiChildren,
+  ): UiBox => paneLine({ ...line, key: fold, fold: { open: open === fold, toggle: () => toggle(fold), body } });
+
+  const told = (word: string, tint = TONE.muted): UiNode => text(word, TYPE.labelStrong, tint, { lines: 1 });
+
+  const accountLines = (view: SettingsSheet, width: number): UiChildren => {
+    const { player } = view;
+    if (player && "retry" in player)
+      return [player.retry ? serviceFailure("identity", player.retry) : loadingRows(words.homeStep.loading, 2)];
+    if (player === null)
+      return [
+        paneLine({
+          lead: iconUrl("person"),
+          title: words.app.signIn,
+          detail: words.settings.signInLine,
+          press: view.signIn,
+        }),
+      ];
+    return [
+      foldLine(
+        view,
+        "name",
+        { lead: portrait(player.portraitUrl, false, FACE), title: player.name, detail: words.settings.nameLine },
+        () => profileForm(player.profile, width - FOLD_SIDES),
+      ),
+      signInLine(player),
+      foldLine(
+        view,
+        "alerts",
+        {
+          lead: iconUrl("notifications"),
+          title: words.profile.notifications,
+          detail: words.settings.alertsLine,
+          end: [deviceControl(player.alerts.device, words.profile.notifications)],
+        },
+        () => alertLines(player.alerts),
+      ),
+      foldLine(
+        view,
+        "devices",
+        {
+          lead: iconUrl("lock"),
+          title: words.profile.devices,
+          detail: words.settings.devicesLine,
+          mark: deviceCount(player.devices),
+        },
+        () => deviceLines(player.devices, player.askRemoval),
+      ),
+    ];
+  };
+
+  const signInLine = ({ methods, email }: SettingsPlayer): UiBox =>
+    paneLine({
+      lead: iconUrl("person"),
+      title: words.profile.signInMethods,
+      detail: methods.map(({ icon, name }) => (icon === "mail" ? email : name)).join(", ") || undefined,
+    });
+
+  const deviceCount = ({ devices }: DevicesView): UiNode | undefined =>
+    devices ? told(devices.length === 0 ? words.settings.noDevice : String(devices.length)) : undefined;
+
+  const installLine = (install: () => void): UiBox =>
+    paneLine({
+      lead: iconUrl("download"),
+      title: words.profile.install,
+      detail: words.settings.installLine,
+      press: install,
+    });
+
+  const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsSheet["links"]>): UiBox =>
     foldLine(
       view,
-      "name",
-      { lead: portrait(player.portraitUrl, false, FACE), title: player.name, detail: words.settings.nameLine },
-      () => profileForm(player.profile, width - FOLD_SIDES),
-    ),
-    signInLine(player),
-    foldLine(
-      view,
-      "alerts",
+      "about",
       {
-        lead: iconUrl("notifications"),
-        title: words.profile.notifications,
-        detail: words.settings.alertsLine,
-        end: [deviceControl(player.alerts.device, words.profile.notifications)],
+        lead: iconUrl("info"),
+        title: words.settings.aboutRealms,
+        detail: view.leaveGame ? undefined : words.settings.aboutLine,
       },
-      () => alertLines(player.alerts),
-    ),
-    foldLine(
-      view,
-      "devices",
-      {
-        lead: iconUrl("lock"),
-        title: words.profile.devices,
-        detail: words.settings.devicesLine,
-        mark: deviceCount(player.devices),
-      },
-      () => deviceLines(player.devices, player.askRemoval),
-    ),
-  ];
-};
+      () => linkLines(view.leaveGame ? null : guide, open),
+    );
 
-const signInLine = ({ methods, email }: SettingsPlayer): UiBox =>
-  paneLine({
-    lead: iconUrl("person"),
-    title: words.profile.signInMethods,
-    detail: methods.map(({ icon, name }) => (icon === "mail" ? email : name)).join(", ") || undefined,
-  });
+  const buildLine = ({ name, address, open }: NonNullable<SettingsSheet["build"]>): UiBox =>
+    paneLine({ lead: iconUrl("info"), title: words.settings.version, mark: told(name), press: () => open(address) });
 
-const deviceCount = ({ devices }: DevicesView): UiNode | undefined =>
-  devices ? told(devices.length === 0 ? words.settings.noDevice : String(devices.length)) : undefined;
+  const signOutLine = ({ askSignOut }: SettingsPlayer): UiBox =>
+    paneLine({
+      lead: iconUrl("exit"),
+      title: words.profile.signOut,
+      press: askSignOut,
+    });
 
-const installLine = (install: () => void): UiBox =>
-  paneLine({
-    lead: iconUrl("download"),
-    title: words.profile.install,
-    detail: words.settings.installLine,
-    press: install,
-  });
-
-const aboutLine = (view: SettingsSheet, { guide, open }: NonNullable<SettingsSheet["links"]>): UiBox =>
-  foldLine(
-    view,
-    "about",
+  const deletionLine = (view: SettingsSheet, { deletion }: SettingsPlayer, width: number): UiBox =>
+    foldLine(view, "deletion", { lead: iconUrl("trash"), title: words.accountDeletion.title, danger: true }, () =>
+      deletionLines(deletion, width - FOLD_SIDES),
+    );
+  return smallWindow(
     {
-      lead: iconUrl("info"),
-      title: words.settings.aboutRealms,
-      detail: view.leaveGame ? undefined : words.settings.aboutLine,
+      title: words.profile.settings,
+      iconUrl: placePicture("settings"),
+      close: view.close,
+      computerWidth: COMPUTER_WIDTH,
+      actions: view.leaveGame && [
+        view.links && guideAction(view.links),
+        button(words.settings.leaveGame, view.leaveGame, { grow: 1, iconUrl: iconUrl("exit") }),
+      ],
+      body: (width, _height, phone) => [
+        column([...playGroups(view, phone), ...playerGroups(view, width)], { gap: GROUPS_GAP }),
+      ],
     },
-    () => linkLines(view.leaveGame ? null : guide, open),
+    look,
   );
-
-const buildLine = ({ name, address, open }: NonNullable<SettingsSheet["build"]>): UiBox =>
-  paneLine({ lead: iconUrl("info"), title: words.settings.version, mark: told(name), press: () => open(address) });
-
-const signOutLine = ({ askSignOut }: SettingsPlayer): UiBox =>
-  paneLine({
-    lead: iconUrl("exit"),
-    title: words.profile.signOut,
-    press: askSignOut,
-  });
-
-const deletionLine = (view: SettingsSheet, { deletion }: SettingsPlayer, width: number): UiBox =>
-  foldLine(view, "deletion", { lead: iconUrl("trash"), title: words.accountDeletion.title, danger: true }, () =>
-    deletionLines(deletion, width - FOLD_SIDES),
-  );
+};

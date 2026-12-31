@@ -259,19 +259,13 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
 };
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {
-  const pad = look.phone ? 10 : 8;
+  const pad = 8;
   return kitOf(look).panel({
     face: "panel",
     width,
     layer: { modal: false, close, closesOutside: true },
     attributes: HUD_PART,
     body: [
-      look.phone &&
-        row([kitOf(look).iconButton(words.close, iconUrl("close"), close, { kind: "close" })], {
-          justify: "end",
-          pad: [4, 4, 0, 4],
-          element: { tag: "div", dragDown: close },
-        }),
       column(
         layers.map((layer) => layerRow(look, layer, close)),
         {
@@ -289,10 +283,10 @@ export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: nu
 };
 
 const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => {
-  const { type, tone, phone } = look;
+  const { type, tone } = look;
   const { label, icon, line, depth, selected, locked, choose } = layer;
   return kitOf(look).panel({
-    face: "bare",
+    face: selected ? "panel" : "bare",
     chosen: selected,
     key: `layer-${layer.key}`,
     label,
@@ -310,10 +304,10 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
     body: [
       row(
         [
-          image(locked ? placeMarks.lock : layerPicture(icon), phone ? 26 : 18, { opacity: locked ? 0.6 : 1 }),
+          image(locked ? placeMarks.lock : layerPicture(icon), 22, { opacity: locked ? 0.6 : 1 }),
           column(
             [
-              text(label, phone ? type.heading : type.strong, locked ? tone.muted : tone.ink),
+              text(label, type.strong, locked ? tone.muted : tone.ink),
               line !== undefined && text(line, type.label, tone.muted),
             ],
             { gap: 2, grow: 1 },
@@ -321,9 +315,9 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
           selected && art("check", 16),
         ],
         {
-          height: line === undefined ? (phone ? 48 : 36) : undefined,
-          gap: phone ? 12 : 8,
-          pad: phone ? [6, 8, 6, 8] : [4, 8, 4, 8],
+          height: line === undefined ? 44 : undefined,
+          gap: 8,
+          pad: [6, 8, 6, 8],
           align: "center",
         },
       ),

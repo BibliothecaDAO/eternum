@@ -17,8 +17,7 @@ import { column, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../../windows/failure-text";
-import { smallWindow } from "../../windows/small-window";
-import { useSmallWindow } from "../../windows/window-slot";
+import { shopWindow } from "../shop-window";
 import { RefusedWindow } from "./refused-window";
 import { payingFrom, tokenRow } from "./token-row";
 
@@ -65,17 +64,14 @@ const ConnectWindow = ({
   onSwitch: () => void;
   onClose: () => void;
 }) => {
-  useSmallWindow(
-    smallWindow({
-      title: words.fragmentsPage.connectWalletHeading,
-      close: onClose,
-      body: () => [
-        button(words.fragmentsPage.chooseWallet, connect, { kind: "send", size: "large" }),
-        button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { size: "large" }),
-      ],
-    }),
-  );
-  return null;
+  return shopWindow({
+    title: words.fragmentsPage.connectWalletHeading,
+    close: onClose,
+    body: () => [
+      button(words.fragmentsPage.chooseWallet, connect, { kind: "send", size: "large" }),
+      button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { size: "large" }),
+    ],
+  });
 };
 
 const WalletPays = ({
@@ -130,15 +126,12 @@ export interface OtherTokensWindowProps {
 export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
   const { wallet, view, onSwitch, onClose } = props;
   const isSending = view.kind === "pick" && view.sending;
-  useSmallWindow(
-    smallWindow({
-      title: words.fragmentsPage.walletPay.pick,
-      close: onClose,
-      body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],
-      actions: view.kind === "pick" ? [payButton(props, view.sending)] : undefined,
-    }),
-  );
-  return null;
+  return shopWindow({
+    title: words.fragmentsPage.walletPay.pick,
+    close: onClose,
+    body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],
+    actions: view.kind === "pick" ? [payButton(props, view.sending)] : undefined,
+  });
 };
 
 const payButton = ({ cents, onPay }: OtherTokensWindowProps, isSending: boolean): UiNode =>

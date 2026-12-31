@@ -821,7 +821,6 @@ it.each([740, 832])("keeps the order above the keyboard and leaves map space on 
 it.each([
   ["phone", 360, 740],
   ["phone", 390, 844],
-  ["tablet", 820, 1100],
 ] as const)("keeps a tray-sized forecast below the centre of a %s at %i by %i", (form, width, height) => {
   const view: FrameView = {
     ...desktop,
@@ -1067,4 +1066,43 @@ it("pans the map during a chat update without rebuilding the frame", async () =>
     forgetCameraView();
     vi.unstubAllGlobals();
   }
+});
+
+it.each([
+  ["desktop", 1440, 900, 420, 16],
+  ["tablet", 820, 1100, 384, 8],
+  ["phone", 390, 844, 374, 8],
+  ["phone", 360, 591, 344, 8],
+] as const)("docks one titled sheet on %s at %i by %i", (form, width, height, rail, edge) => {
+  const style = form === "phone" ? phoneLook : look;
+  const close = vi.fn();
+  const view: FrameView = {
+    ...desktop,
+    form,
+    safe: { left: edge, right: edge, top: edge, bottom: edge },
+    groups: { ...EMPTY, places: () => standing(words.menu, form === "phone" ? 64 : 150) },
+    partIn: (name) =>
+      name === "page"
+        ? {
+            size: "tall",
+            build: (space) =>
+              kitOf(space.look).frame({
+                title: words.research,
+                closing: { label: words.close, close },
+                width: space.width,
+                maxHeight: space.height,
+                body: [standing(words.build, 80)],
+              }),
+          }
+        : null,
+  };
+  const drawn = drawPart(style, frameScreen(style, view, width, height));
+  clear = drawn.clear;
+  const sheet = drawn.surface.querySelector<HTMLElement>("[data-kit-sheet]")!;
+  const bounds = stoodAt(sheet);
+  expect([bounds.right - bounds.left, width - bounds.right]).toEqual([rail, edge]);
+  if (form === "tablet") expect(bounds.top).toBeGreaterThan(150);
+  expect(sheet.querySelector("h2")?.textContent).toBe(words.research);
+  sheet.querySelector("button")!.click();
+  expect(close).toHaveBeenCalledOnce();
 });

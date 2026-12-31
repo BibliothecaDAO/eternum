@@ -20,7 +20,7 @@ export const MatchShop = ({ onClose }: { onClose: () => void }) => {
   const isDesktop = useHudLayout() === "desktop";
   const paying = useInGameShopCheckoutStore(({ request }) => request !== null);
   const windowOpen = useIsWindowOpen();
-  const stepAside = isDesktop && (paying || windowOpen);
+  const stepAside = paying || windowOpen;
   const { askSeal, askItem, windows } = useShopWindows(view);
   const [isAskingCode, askCode] = useState(false);
   const enterCode = () => (visitor.state === "stranger" ? visitor.signIn() : askCode(true));
@@ -59,7 +59,7 @@ const ShopSheet = ({
     size: "tall",
     openSound: "shop.open",
     close: onClose,
-    build: ({ width, height }) => shopSheet(view, links, onClose, { width, height, phone: !isDesktop }),
+    build: (space) => shopSheet(view, links, onClose, space),
   });
   return null;
 };

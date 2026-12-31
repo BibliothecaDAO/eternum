@@ -9,9 +9,11 @@ import { APP_LOOK } from "./ui-look";
 const NEVER_CHOSEN = new Set(["sheet", "play", "danger", "own", "ally", "foe", "news", "pane", "send"]);
 const FACES = [...Object.entries(KIT_FACES.surface), ...Object.entries(KIT_FACES.disc)] as const;
 
-it.each([true, false])("uses the same painted faces in a match and the launcher (phone %s)", (phone) => {
+it.each([true, false])("uses glass sheets and silk selections over the shared controls (phone %s)", (phone) => {
   const look = hudLook("frontier", phone);
-  expect(look.surface).toEqual(APP_LOOK.surface);
+  expect(look.surface.pane.rest.fillTo?.[3]).toBe(0.81);
+  expect(look.surface.sheet.chosen.rendered?.tile.face).toBe("silk");
+  expect(look.surface).toEqual({ ...APP_LOOK.surface, sheet: look.surface.pane, pane: look.surface.pane });
   expect(look.disc).toEqual(APP_LOOK.disc);
   expect(nonEmpty(FACES.flatMap(([, face]) => face.rest.rendered ?? [])).map(({ tile }) => tile.face)).toContain(
     "violet",

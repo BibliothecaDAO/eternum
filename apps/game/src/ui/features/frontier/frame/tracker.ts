@@ -41,21 +41,16 @@ export const tracker = (
   if (quest)
     tasks.push({
       title: words.dayBanner.quest,
-      objective:
-        quest.standing === "collected"
-          ? words.dayBanner.claimed
-          : quest.badge?.value && quest.waits
-            ? quest.badge.value
-            : quest.label,
+      objective: quest.badge?.value && quest.waits ? quest.badge.value : quest.label,
       icon: quest.iconUrl,
       press: quest.press,
       attributes: questAttributes(quest),
       content: quest.open ? card : null,
     });
   const narrow = look.phone;
-  const head = narrow ? 64 : 72;
+  const head = narrow ? 49 : 62;
   const room = Math.max(0, height - tasks.length * (head + GAP));
-  const span = narrow || notice || tasks.some((task) => task.content) ? width : Math.min(width, 232);
+  const span = notice || tasks.some((task) => task.content) ? width : Math.min(width, narrow ? 160 : 232);
   return column([notice, ...tasks.map((task) => taskRow(look, task, span, head, room))], {
     width: span,
     gap: GAP,
@@ -71,7 +66,8 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
   const open = task.content !== null;
   const compact = look.phone;
   const heading = kit.panel({
-    face: "panel",
+    face: open ? "panel" : "bare",
+    chosen: open,
     width,
     height,
     justify: "center",
@@ -85,8 +81,8 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
           image(task.icon, compact ? 22 : 30),
           column(
             [
-              text(task.title, compact ? type.labelStrong : type.strong, tone.ink, { lines: 1, shrink: true }),
-              !open && text(task.objective, type.label, tone.gold, { lines: 2, shrink: true }),
+              text(task.title, type.task, tone.ink, { lines: 1, shrink: true }),
+              text(task.objective, type.objective, tone.gold, { lines: 1, shrink: true }),
             ],
             { grow: 1 },
           ),
@@ -96,6 +92,5 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
       ),
     ],
   });
-  if (!task.content) return heading;
-  return column([heading, task.content.build({ look, width, height: room })], { width });
+  return kit.panel({ face: "pane", width, body: [heading, task.content?.build({ look, width, height: room })] });
 };

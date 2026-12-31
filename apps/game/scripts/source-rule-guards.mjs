@@ -145,6 +145,10 @@ const RULES = {
     "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name=/^(APP_LOOK|SKIN_LOOK|KIT_FACES|UI_SKIN|matchLook|useMatchLook|lookNow)$/]",
     "A launcher screen names no look: it takes the kit's parts, TONE or appLook() from three/ui/ui-kit.ts for the shared look.",
   ),
+  "match-uses-frame-kit": selectorRule(
+    "ImportDeclaration[importKind='value'][source.value=/ui-kit$/] > :matches(ImportNamespaceSpecifier, ImportSpecifier[importKind='value']:not([imported.name=/^(kitOf|courtArt|courtMark|placePicture|dayMark|sceneTarget|icon)$/]))",
+    "Match screens take their parts from kitOf(look) using the look supplied by the frame.",
+  ),
   "match-look-keeps-its-least-letter": selectorRule(
     "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name='hudLook']",
     "A match's screen takes its look from matchLook (three/game-ui/match-look.ts) or useMatchLook, which keep its letters readable at the screen's scale.",
@@ -165,6 +169,17 @@ const RENDERER_STARTERS = [
 const plugins = { "source-rule": { rules: RULES } };
 
 export const sourceRuleGuardConfigs = [
+  {
+    files: [
+      "apps/game/src/ui/features/frontier/**/*.{ts,tsx}",
+      "apps/game/src/launcher/match-chat/**/*.{ts,tsx}",
+      "apps/game/src/launcher/windows/match-*.tsx",
+      "apps/game/src/launcher/shop/shop-shelf.ts",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
+    plugins,
+    rules: { "source-rule/match-uses-frame-kit": "error" },
+  },
   {
     files: ["apps/game/src/**/*.{ts,tsx}"],
     ignores: [

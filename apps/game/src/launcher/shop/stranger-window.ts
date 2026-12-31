@@ -5,8 +5,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
-import { smallWindow } from "../windows/small-window";
-import { useSmallWindow } from "../windows/window-slot";
+import { shopWindow } from "./shop-window";
 import { rewardRows } from "./reward-rows";
 import type { WantedPurchase } from "./wanted-purchase";
 
@@ -53,23 +52,20 @@ const contentsOf = (wanted: WantedPurchase | null, questBonusPercent: number | n
 export const StrangerWindow = ({ visitor, wanted, questBonusPercent, onClose }: StrangerWindowProps) => {
   const title = askedFor(wanted);
   const contents = contentsOf(wanted, questBonusPercent);
-  useSmallWindow(
-    smallWindow({
-      title,
-      close: onClose,
-      body: (_width, _height, phone) =>
-        visitor.state === "loading"
-          ? [loadingRows(words.homeStep.loading, 1)]
-          : [
-              phone && wanted && read(title),
-              contents.length > 0 && column(contents),
-              visitor.line !== null && read(visitor.line),
-            ],
-      actions:
-        visitor.state === "loading"
-          ? undefined
-          : [button(visitor.verb, visitor.signIn, { kind: "send", size: "large", iconUrl: iconUrl("person") })],
-    }),
-  );
-  return null;
+  return shopWindow({
+    title,
+    close: onClose,
+    body: (_width, _height, phone) =>
+      visitor.state === "loading"
+        ? [loadingRows(words.homeStep.loading, 1)]
+        : [
+            phone && wanted && read(title),
+            contents.length > 0 && column(contents),
+            visitor.line !== null && read(visitor.line),
+          ],
+    actions:
+      visitor.state === "loading"
+        ? undefined
+        : [button(visitor.verb, visitor.signIn, { kind: "send", size: "large", iconUrl: iconUrl("person") })],
+  });
 };

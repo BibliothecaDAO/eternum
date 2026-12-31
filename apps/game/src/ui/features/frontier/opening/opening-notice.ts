@@ -6,7 +6,7 @@ import { useFramePart } from "@/hooks/use-frame-part";
 import type { FramePart } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
@@ -49,7 +49,7 @@ const LessonNotice = ({ lesson: shown, offer: made, resume }: OpeningNoticeProps
           tracker: { objective: words.opening.resume, open: expanded, toggle },
           build: ({ look, width }) =>
             kitOf(look).panel({
-              face: "panel",
+              face: "bare",
               width,
               pad: [8, 8, 8, 8],
               body: [kitOf(look).button(words.opening.resume, resume, { kind: "primary" })],
@@ -76,7 +76,7 @@ const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): Ui
       problem !== null && text(problem, type.label, tone.warn, { shrink: true }),
       row(
         [
-          kit.button(accept, onAccept, { size: "small", disabled: busy }),
+          kit.button(accept, onAccept, { kind: "primary", disabled: busy }),
           kit.button(decline, onDecline, { kind: "quiet", size: "small", disabled: busy }),
         ],
         { gap: 8 },
@@ -84,8 +84,11 @@ const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): Ui
     ],
     { gap: 6, grow: 1, shrink: true },
   );
-  return column([kit.notice({ face: "boxed", tint: "gold", iconUrl: iconUrl("notifications"), line: asked })], {
+  return kit.panel({
+    face: "panel",
     width,
-    element: { tag: "div", attributes: { "data-site-alert-offer": "" } },
+    pad: [10, 12, 10, 12],
+    attributes: { "data-site-alert-offer": "" },
+    body: [row([image(iconUrl("notifications"), 20), asked], { gap: 8 })],
   });
 };

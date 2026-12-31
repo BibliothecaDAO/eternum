@@ -444,7 +444,7 @@ describe("the tutorial's lesson", () => {
     const { skipAll } = teach({ moment: "barracks", phone: true }, words.build);
     expect(dock()!.dataset.tutorialForm).toBe("strip");
     expect(dock()!.textContent).toContain(words.opening.inSheet.barracks(OPENING_RULES));
-    expect(button(words.close)).toBeDefined();
+    expect(button(words.close)).toBeUndefined();
     expect(button(words.opening.skipTutorial)).toBeUndefined();
     press(words.opening.showLesson);
     press(words.opening.skipTutorial);
@@ -455,11 +455,10 @@ describe("the tutorial's lesson", () => {
   });
 
   it("folds to one line over any other sheet, opens again on a press, and folds under the next sheet", () => {
-    const { dismiss } = teach({ moment: "barracks", phone: true }, words.settingsWord);
+    teach({ moment: "barracks", phone: true }, words.settingsWord);
     expect(dock()!.dataset.tutorialForm).toBe("reminder");
     expect(dock()!.textContent).toContain(words.opening.titles.barracks());
-    press(words.close);
-    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(button(words.close)).toBeUndefined();
 
     press(words.opening.showLesson);
     expect(dock()!.dataset.tutorialForm).toBe("card");

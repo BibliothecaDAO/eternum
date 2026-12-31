@@ -1,6 +1,7 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { placePicture, icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import type { UiLook } from "@/three/ui/ui-look";
+import { placePicture, icon, kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -18,7 +19,11 @@ interface ChatStripProps {
   press: () => void;
 }
 
-export const useChatStrip = ({ zoneId, isOpen, press: toggle }: ChatStripProps): ((width: number) => UiBox) => {
+export const useChatStrip = ({
+  zoneId,
+  isOpen,
+  press: toggle,
+}: ChatStripProps): ((width: number, look: UiLook) => UiBox) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -29,7 +34,7 @@ export const useChatStrip = ({ zoneId, isOpen, press: toggle }: ChatStripProps):
     "signed-in": toggle,
   }[status];
   const press = isOpen ? toggle : open;
-  return (width) => chatStrip({ isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width);
+  return (width, look) => chatStrip({ isOpen, line, unread: status === "signed-in" ? unread : 0, press }, width, look);
 };
 
 interface StripView {
@@ -39,9 +44,12 @@ interface StripView {
   press?: () => void;
 }
 
-const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, width: number): UiBox =>
-  panel({
-    face: "button",
+const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, width: number, look: UiLook): UiBox => {
+  const { name: nameMark, panel } = kitOf(look);
+  const { tone: TONE, type: TYPE } = look;
+  return panel({
+    face: "phone" in look ? "panel" : "button",
+    chosen: isOpen,
     label: words.chatWord,
     width,
     height: DOCKED_CHAT.strip,
@@ -56,7 +64,7 @@ const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, w
       row(
         [
           icon(placePicture("chat"), ICON),
-          text(words.chatWord, TYPE.strong, TONE.ink, { lines: 1, silent: true }),
+
           from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
             lines: from ? 1 : 2,
@@ -69,3 +77,4 @@ const chatStrip = ({ isOpen, line: { from, said }, unread, press }: StripView, w
       ),
     ],
   });
+};

@@ -868,7 +868,7 @@ const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
   return {
     text: panel?.textContent,
     collect: [...(panel?.querySelectorAll('button') ?? [])].some((button) => button.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !button.disabled),
-    collected: Boolean(panel?.querySelector('[data-quest-check]')),
+    collected: Boolean(document.querySelector('[data-quest-standing="collected"]')) && !document.querySelector('[data-daily-quest-chip]'),
   };
 })())`;
 

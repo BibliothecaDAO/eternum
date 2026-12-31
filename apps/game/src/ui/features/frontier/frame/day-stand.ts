@@ -6,7 +6,7 @@ import type { BoonToday } from "../day/boon-face";
 
 import { HUD_PART } from "./frame-marks";
 import { CREST, TOOL_FOOT } from "@/three/game-ui/frame-places";
-import { type DayView, dayPlate } from "./top-bar";
+import { type DayView, type QuestView, dayPlate } from "./top-bar";
 
 const PICTURE = 40;
 const boonPiece = (look: HudLook, boon: BoonToday, day: DayView) => {
@@ -32,10 +32,13 @@ const boonPiece = (look: HudLook, boon: BoonToday, day: DayView) => {
     press: day.press,
   });
 };
-export const dayStand = (look: HudLook, { day, boons }: { day: DayView; boons: readonly BoonToday[] }): UiBox =>
+export const dayStand = (
+  look: HudLook,
+  { day, boons, quest = null }: { day: DayView; quest?: QuestView | null; boons: readonly BoonToday[] },
+): UiBox =>
   column(
     [
-      dayPlate(look, day, null),
+      dayPlate(look, day, quest),
       boons.length > 0 &&
         row(
           boons.map((boon) => boonPiece(look, boon, day)),

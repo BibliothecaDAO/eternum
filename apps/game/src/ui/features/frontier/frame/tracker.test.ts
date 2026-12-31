@@ -42,7 +42,7 @@ it.each([true, false])("keeps the active task inline with both controls (phone %
     clear = drawn.clear;
     const guide = drawn.surface.querySelector<HTMLButtonElement>("[data-tracker-tutorial]")!;
     const chip = drawn.surface.querySelector<HTMLButtonElement>("[data-daily-quest-chip]")!;
-    if (phone) expect(stoodAt(guide).right - stoodAt(guide).left).toBe(344);
+    if (phone) expect(stoodAt(guide).right - stoodAt(guide).left).toBe(open || reading ? 344 : 160);
     expect(guide.getAttribute("aria-expanded")).toBe(String(reading && !open));
     expect(chip.getAttribute("aria-expanded")).toBe(String(open));
     expect([...drawn.surface.querySelectorAll("section")].map((node) => node.getAttribute("aria-label"))).toEqual(

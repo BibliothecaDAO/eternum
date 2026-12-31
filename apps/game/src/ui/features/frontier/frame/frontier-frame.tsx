@@ -208,7 +208,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             if (!wide) return finished ? finishedPill(look, finished) : dayPlate(look, day, quest);
             return finished
               ? column([finishedPill(look, finished)], { pad: [32, 0, 0, 0] })
-              : dayStand(look, { day, boons: desktop ? boons : [] });
+              : dayStand(look, { day, quest, boons: desktop ? boons : [] });
           },
           visitors: visitors.length > 0 ? () => visitors : null,
           switch: desktop

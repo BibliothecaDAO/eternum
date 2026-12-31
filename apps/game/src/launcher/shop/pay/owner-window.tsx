@@ -11,8 +11,7 @@ import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
 
 import { failureText } from "../../windows/failure-text";
 import { PendingSend } from "../../windows/passkey-window";
-import { smallWindow } from "../../windows/small-window";
-import { useSmallWindow } from "../../windows/window-slot";
+import { shopWindow } from "../shop-window";
 import { RefusedWindow } from "./refused-window";
 import { WaitingWindow } from "./waiting-window";
 
@@ -126,6 +125,5 @@ const OwnerPays = ({
 };
 
 const OwnerQuestion = ({ title, body, onClose }: { title: string; body: UiChildren; onClose: () => void }) => {
-  useSmallWindow(smallWindow({ title, close: onClose, body: () => body }));
-  return null;
+  return shopWindow({ title, close: onClose, body: () => body });
 };
