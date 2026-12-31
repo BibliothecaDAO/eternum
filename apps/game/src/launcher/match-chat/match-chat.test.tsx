@@ -1,5 +1,6 @@
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
-import { MatchSheetSlot, useCoveredBySheet } from "@/ui/layouts/match-sheet-slot";
+import { HudHeaderLayout } from "@/ui/features/world/containers/top-header/hud-header-layout";
+import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,13 +112,6 @@ const otherRealms = (facts: NativeFactStore) => {
   ];
 };
 
-const ChatTab = ({ open }: { open: () => void }) =>
-  useCoveredBySheet() === "phone" ? null : (
-    <button type="button" onClick={open}>
-      tab
-    </button>
-  );
-
 const Match = ({ docked }: { docked: boolean }) => {
   useKeyboardInset();
   const [open, setOpen] = useState(false);
@@ -130,7 +124,18 @@ const Match = ({ docked }: { docked: boolean }) => {
   ) : (
     <MatchSheetSlot>
       {chat}
-      <ChatTab open={() => setOpen(true)} />
+      <HudHeaderLayout
+        lane="portrait"
+        identity={null}
+        clock={null}
+        stock={null}
+        viewControls={null}
+        attention={null}
+        settings={null}
+      />
+      <button type="button" onClick={() => setOpen(true)}>
+        tab
+      </button>
     </MatchSheetSlot>
   );
 };
@@ -386,10 +391,12 @@ it("opens as a window on a phone, with no strip, and leaves the keyboard down un
   vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(844);
   await enterMatch(390);
   expect(strip()).toBeNull();
+  const header = page().querySelector<HTMLElement>(`header[aria-label="${words.hud.gameControls}"]`)!;
+  expect(header.hidden).toBe(false);
   await press(page(), "tab");
   expect(chat.lineIds()).toEqual(["m1"]);
   expect(document.activeElement).not.toBe(field());
-  expect(buttonSaying(page(), "tab")).toBeUndefined();
+  expect(header.hidden).toBe(true);
   await act(async () => {
     field().focus();
     visual.height -= 336;
@@ -401,7 +408,7 @@ it("opens as a window on a phone, with no strip, and leaves the keyboard down un
   expect(field().value).toBe("");
   await press(page(), words.close);
   expect(pane()).toBeNull();
-  expect(buttonSaying(page(), "tab")).toBeDefined();
+  expect(header.hidden).toBe(false);
 });
 
 describe("places and players of the game", () => {
