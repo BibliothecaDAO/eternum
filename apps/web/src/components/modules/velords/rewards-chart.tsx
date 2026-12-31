@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/chart";
 import { Label } from "@/components/ui/label";
 import { getVelordsSourceLabel } from "@/lib/velords-sources";
+import { formatAddress } from "@/utils/utils";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Bar, BarChart, CartesianGrid, Line, XAxis, YAxis } from "recharts";
 import { formatUnits } from "viem";
@@ -120,10 +121,10 @@ export function VeLordsRewardsChart({
       };
 
       const formattedAmount = Number(formatUnits(BigInt(item.amount), 18));
-      const senderLabel = getVelordsSourceLabel(item.sender);
+      const sender = formatAddress(item.sender);
 
       const weekData = allWeeks[week];
-      weekData.amounts[senderLabel] = (weekData.amounts[senderLabel] || 0) + formattedAmount;
+      weekData.amounts[sender] = (weekData.amounts[sender] || 0) + formattedAmount;
       weekData.total_amount += formattedAmount;
       weekData.apy = totalSupply && totalSupply > 0 ? ((weekData.total_amount * 52) / totalSupply) * 100 : 0;
     });
@@ -133,25 +134,20 @@ export function VeLordsRewardsChart({
       .sort((a, b) => a.week.localeCompare(b.week));
   }, [data, totalSupplyRaw]);
 
-  const allSenderLabels = useMemo(
-    () => Array.from(new Set(data?.map((item) => getVelordsSourceLabel(item.sender)) ?? [])),
-    [data],
-  );
+  const allSenders = useMemo(() => Array.from(new Set(data?.map((item) => formatAddress(item.sender)) ?? [])), [data]);
 
-  // Build dynamic chart config using labels
+  // Series are keyed by address: a label may hold dots, which the chart reads as a path.
   const dynamicChartConfig: Record<string, { label: string; color: string; icon?: typeof LordsIcon }> &
     typeof chartConfig = {
     ...chartConfig,
     ...Object.fromEntries(
-      allSenderLabels.map((label, index) => [
-        `amounts.${label}`,
+      allSenders.map((sender, index) => [
+        `amounts.${sender}`,
         {
-          label,
-          color: (() => {
-            const senderAddress = data?.find((item) => getVelordsSourceLabel(item.sender) === label)?.sender;
-            const knownColor = senderAddress ? sourceColors[senderAddress as keyof typeof sourceColors] : undefined;
-            return knownColor ?? fallbackSourceColors[index % fallbackSourceColors.length];
-          })(),
+          label: getVelordsSourceLabel(sender),
+          color:
+            sourceColors[sender as keyof typeof sourceColors] ??
+            fallbackSourceColors[index % fallbackSourceColors.length],
         },
       ]),
     ),
@@ -159,7 +155,7 @@ export function VeLordsRewardsChart({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div>Lords Rewards per Week</div>
         <div className="flex items-center space-x-4">
           <Label htmlFor="time-period" className="text-sm font-medium">
@@ -188,7 +184,7 @@ export function VeLordsRewardsChart({
         </div>
       </CardHeader>
 
-      <ChartContainer config={dynamicChartConfig} className="max-h-[800px] w-full overflow-x-auto">
+      <ChartContainer config={dynamicChartConfig} className="max-h-[800px] min-h-[260px] w-full overflow-x-auto">
         {errorMessage ? (
           <div className="text-destructive p-6 text-sm">{errorMessage}</div>
         ) : isLoading ? (
@@ -212,7 +208,8 @@ export function VeLordsRewardsChart({
                 value: "Total Lords Rewards",
                 angle: -90,
                 position: "insideLeft",
-                offset: 18,
+                offset: 6,
+                style: { textAnchor: "middle" },
               }}
             />
             <YAxis
@@ -229,16 +226,16 @@ export function VeLordsRewardsChart({
             <ChartTooltip content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
 
-            {/* Stacked bars for each source (using labels) */}
-            {allSenderLabels.map((label, index) => (
+            {/* Stacked bars for each source */}
+            {allSenders.map((sender, index) => (
               <Bar
-                key={label}
-                dataKey={`amounts.${label}`}
+                key={sender}
+                dataKey={`amounts.${sender}`}
                 stackId="rewards"
                 yAxisId="amount"
-                fill={dynamicChartConfig[`amounts.${label}`].color}
-                stroke={dynamicChartConfig[`amounts.${label}`].color}
-                radius={index === allSenderLabels.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                fill={dynamicChartConfig[`amounts.${sender}`].color}
+                stroke={dynamicChartConfig[`amounts.${sender}`].color}
+                radius={index === allSenders.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
               />
             ))}
 

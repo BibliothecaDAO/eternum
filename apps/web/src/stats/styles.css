@@ -927,8 +927,7 @@
 
     .price-value {
       font-size: 1.25rem;
-      flex-direction: column;
-      gap: 0.25rem;
+      flex-wrap: nowrap;
     }
 
     .price-change {

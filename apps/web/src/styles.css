@@ -323,7 +323,7 @@
     scroll-margin-top: 5rem;
     color: var(--foreground);
     font-family: var(--face-display);
-    font-size: 1.5rem;
+    font-size: 1.375rem;
     font-weight: 400;
     letter-spacing: var(--tracking-title);
     text-transform: uppercase;
@@ -336,7 +336,7 @@
     padding-bottom: 0.5rem;
     color: var(--primary);
     font-family: var(--face-display);
-    font-size: 1.375rem;
+    font-size: 1.25rem;
     font-weight: 400;
     letter-spacing: var(--tracking-title);
     text-transform: uppercase;
@@ -347,7 +347,7 @@
     scroll-margin-top: 5rem;
     color: var(--foreground);
     font-family: var(--face-display);
-    font-size: 1.25rem;
+    font-size: 1.125rem;
     font-weight: 400;
     letter-spacing: var(--tracking-title);
     text-transform: uppercase;
@@ -358,7 +358,7 @@
     scroll-margin-top: 5rem;
     color: var(--foreground);
     font-family: var(--face-display);
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 400;
     letter-spacing: var(--tracking-title);
     text-transform: uppercase;

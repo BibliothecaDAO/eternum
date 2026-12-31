@@ -151,7 +151,7 @@ function RouteComponent() {
     >
       <SidebarInset className="px-6">
         <PageHeader eyebrow="Realms" title="Starknet Bridge" className="mt-6" />
-        <div className="mb-6 flex items-center justify-center gap-3">
+        <div className="mb-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <div className="realm-subtle-panel flex items-center gap-2 rounded-lg px-4 py-2.5">
             <span className="text-muted-foreground text-sm">From</span>
             {selectedAsset === "Ethereum" ? (

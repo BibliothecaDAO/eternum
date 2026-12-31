@@ -274,7 +274,7 @@ function RouteComponent() {
                 <TabsTrigger value="trends">Trends</TabsTrigger>
               </TabsList>
               <TabsContent value="overview">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-1">
                   <VelordsSourceBreakdown
                     data={rewardsSeriesQuery.data?.sources ?? []}
                     isLoading={rewardsSeriesQuery.isLoading}

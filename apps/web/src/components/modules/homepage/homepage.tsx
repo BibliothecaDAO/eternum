@@ -239,7 +239,7 @@ export function Homepage({ address }: { address: `0x${string}` }) {
                 </Link>
               </div>
             </CardContent>
-            <CardFooter className="flex gap-2 pt-0">
+            <CardFooter className="flex flex-wrap gap-2 pt-0">
               <Button
                 onClick={() => claimRealmsRewards()}
                 className="flex-1"

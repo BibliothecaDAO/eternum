@@ -37,7 +37,9 @@ export function VelordsSourceBreakdown({ data, isLoading }: { data: SourceBreakd
                 <TableRow key={item.sender}>
                   <TableCell>
                     <div className="font-medium">{getVelordsSourceLabel(item.sender)}</div>
-                    <div className="text-muted-foreground text-xs">{shortenAddress(item.sender)}</div>
+                    {getVelordsSourceLabel(item.sender) !== shortenAddress(item.sender) && (
+                      <div className="text-muted-foreground text-xs">{shortenAddress(item.sender)}</div>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {formatNumber(Number(formatUnits(BigInt(item.totalWei), 18)))}
