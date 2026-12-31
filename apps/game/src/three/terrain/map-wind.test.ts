@@ -1,20 +1,40 @@
 import { Scene, InstancedMesh, MeshBasicMaterial, Matrix4 } from "three";
+import { windAppearance } from "../effects/weather-nodes";
 import { WindPlanes } from "../effects/wind-planes";
 import { nonEmpty } from "@/testing/non-empty";
 import { getHexesWithinRadius } from "@bibliothecadao/types";
 import { expeditionCenter, expeditionRing } from "@bibliothecadao/eternum/expeditions";
 import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
-import { vec2 } from "three/tsl";
+import { float, vec2 } from "three/tsl";
 import { afterEach, expect, it } from "vitest";
 import { evaluateTsl } from "@/testing/terrain/tsl-evaluate";
 import { underworldLight } from "../materials/figure-light";
 import { latticeToWorld } from "../utils/hex-lattice";
+import { groundNumber } from "./terrain-biome-map";
+import type { TerrainGround } from "./terrain-palette";
 import { crossRings, MAP_RINGS, ringExposure, ringLight, windyCell } from "./map-rings";
 
 afterEach(() => {
   MAP_RINGS.on.value = 0;
   MAP_RINGS.centre.value.set(0, 0);
   underworldLight.value = 0;
+});
+
+it.each([false, true])("keeps dust on sand and ring wind cool on green ground and snow (high %s)", (high) => {
+  const sample = (ground: TerrainGround, stream: number) => {
+    const { color, opacity } = windAppearance(float(groundNumber(ground)), float(stream), float(1), high);
+    return { color: evaluateTsl(color), opacity: evaluateTsl(opacity)[0] };
+  };
+  const breeze = high ? 0.07 : 0.11;
+  for (const ground of ["grass", "forest"] as const) {
+    expect(sample(ground, 0).opacity).toBe(0);
+    expect(sample(ground, 1)).toEqual({ color: [0.55, 0.65, 0.7], opacity: breeze });
+  }
+  expect(sample("snow", 1)).toEqual({ color: [0.73, 0.85, 0.98], opacity: breeze });
+  expect(sample("sand", 0)).toEqual({
+    color: high ? [0.85, 0.75, 0.55] : [0.7, 0.6, 0.4],
+    opacity: high ? 0.4 : 0.52,
+  });
 });
 
 it.each([0, 1, 2])("lights and bends every tile by its actual expedition ring at depth %i", (depth) => {
