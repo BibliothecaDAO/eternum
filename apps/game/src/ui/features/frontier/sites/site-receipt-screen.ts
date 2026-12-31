@@ -3,7 +3,6 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, resourceName } from "@bibliothecadao/types";
 
@@ -45,7 +44,7 @@ export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): U
       reward &&
         row(
           [
-            image(courtIcon(resourceMeaning(reward.resourceId)), 28),
+            image(courtIcon(reward.resourceId), 28),
             text(formatCharge(reward.amount), type.strong, tone.ink),
             text(resourceName(reward.resourceId, true), type.body, tone.ink),
           ],

@@ -3,7 +3,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import type { WordsFace } from "@/three/world-words";
-import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { ResourcesIds } from "@bibliothecadao/types";
 
 type HoveredBuilding =
@@ -54,7 +53,7 @@ export const hoveredBuildingFace =
       body: [
         row(
           [
-            building.kind === "resource" && image(courtIcon(resourceMeaning(building.resourceId)), ICON),
+            building.kind === "resource" && image(courtIcon(building.resourceId), ICON),
             column(
               [
                 text(building.buildingName, look.type.strong, look.tone.ink),

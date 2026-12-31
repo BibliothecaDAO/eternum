@@ -4,7 +4,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
   type AchievementName,
@@ -68,7 +68,7 @@ export const achievementsPage = (
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-season-achievements": "" },
     actions: openPrizes && [
-      kitOf(look).button(words.prizes.title, openPrizes, { iconUrl: courtIcon(resourceMeaning(ResourcesIds.Lords)) }),
+      kitOf(look).button(words.prizes.title, openPrizes, { iconUrl: courtIcon(ResourcesIds.Lords) }),
     ],
     body: [
       tabs,

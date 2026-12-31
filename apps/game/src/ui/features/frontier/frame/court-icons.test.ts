@@ -19,5 +19,7 @@ it.each(
 
 it.each(TROOP_TYPES)("shows %s resources with the plain army portrait", (troop) => {
   const art = armyFaceMeaning({ troop, order: null, aspect: null, skin: undefined });
-  expect(courtIcon(resourceMeaning(getTroopResourceId(troop, TroopTier.T1)), 128)).toBe(iconUrl(art, 128));
+  const id = getTroopResourceId(troop, TroopTier.T1);
+  expect(courtIcon(id, 128)).toBe(iconUrl(art, 128));
+  expect(courtIcon(resourceMeaning(id), 128)).toBe(iconUrl(art, 128));
 });

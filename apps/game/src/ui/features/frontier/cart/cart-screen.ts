@@ -3,17 +3,15 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, text, type UiBox } from "@/three/ui/ui-node";
-import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { RealmCart } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/types";
 
 const SIGN = 30;
-const DONKEY = resourceMeaning(ResourcesIds.Donkey);
 
 export const cartChip = (secondsLeft: number | undefined, open: boolean, press: () => void, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayLeftCompact(secondsLeft), {
-    start: image(courtIcon(DONKEY), look.chip.height - 2),
+    start: image(courtIcon(ResourcesIds.Donkey), look.chip.height - 2),
     tint: "bad",
     label: words.cart.title,
     press,
@@ -40,7 +38,7 @@ export const cartSheet = (
           ...waiting.map(({ resource, amount }) =>
             kitOf(look).listRow({
               key: String(resource),
-              lead: [image(courtIcon(resourceMeaning(resource)), SIGN)],
+              lead: [image(courtIcon(resource), SIGN)],
               title: resourceName(resource, true),
               end: [text(formatAmount(Number(amount) / RESOURCE_PRECISION), look.type.strong, look.tone.ink)],
             }),

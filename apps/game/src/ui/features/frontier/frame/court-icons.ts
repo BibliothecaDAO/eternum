@@ -1,4 +1,4 @@
-import { TROOP_TYPES, TroopTier, getTroopResourceId, type RealmLevels } from "@bibliothecadao/types";
+import { TROOP_TYPES, TroopTier, getTroopResourceId, type RealmLevels, type ResourcesIds } from "@bibliothecadao/types";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { StoreKind } from "../stores";
 import { HUD_SHEET, MIST_HEX, STOCK_HEX, VEIL_GOLD } from "@/tokens";
@@ -301,7 +301,8 @@ const portraits = new Map(
   TROOP_TYPES.map((troop) => [resourceMeaning(getTroopResourceId(troop, TroopTier.T1)), troopTypeMeaning(troop)]),
 );
 
-export const courtIcon = (name: IconMeaning | StoreKind, pixels?: IconPixels): string => {
+export const courtIcon = (meaning: IconMeaning | StoreKind | ResourcesIds, pixels?: IconPixels): string => {
+  const name = typeof meaning === "number" ? resourceMeaning(meaning) : meaning;
   if (name === "archers" || name === "scouts") return stock[name];
   return marks[name] ?? iconUrl(portraits.get(name) ?? name, pixels);
 };

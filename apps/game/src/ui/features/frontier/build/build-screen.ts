@@ -4,7 +4,7 @@ import type { PlotFigure } from "./plot-effect";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtMark, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Wait } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
@@ -267,7 +267,7 @@ const figuresRow = (figures: readonly PlotFigure[], bane: BaneCut | null, look: 
           bane && index === 0
             ? cutFigure(look, said, look.type.strong, bane)
             : text(said, look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good, { lines: 1 }),
-          image(courtIcon(resourceMeaning(resource)), SMALL_ICON),
+          image(courtIcon(resource), SMALL_ICON),
         ],
         { gap: 2, align: "center" },
       ),
