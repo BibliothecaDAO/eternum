@@ -532,7 +532,6 @@ export const {
   frame,
   confirm,
   messageCard,
-  switch: switchNode,
   typingField,
   codeBoxes,
   sizeRow,
