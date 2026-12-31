@@ -603,7 +603,6 @@ function makeWords() {
         SHOP_ITEM_WORDS_OathReroll_name: SHOP_ITEM_WORDS.OathReroll.name,
         held: heldCount(held),
       }),
-    rerollsHeld: (held: number) => heldCount(held),
     rerollQuestion: (oath: string) => message("kit.OATH_PICK.rerollQuestion", { oath }),
     rerollPays: (price: string) => message("kit.OATH_PICK.rerollPays", { price }),
     rerollPaysItem: message("kit.OATH_PICK.rerollPaysItem", {
