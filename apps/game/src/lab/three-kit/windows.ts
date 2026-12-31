@@ -1,4 +1,4 @@
-import { column, image } from "@/three/ui/ui-node";
+import { column, image, row } from "@/three/ui/ui-node";
 import type { PartSamples } from "./gallery";
 
 const LINES = Array.from({ length: 12 }, (_, index) => `Line ${index + 1} of what the window holds.`);
@@ -87,10 +87,20 @@ export const eventStageSamples: PartSamples = ({ kit, width, phone }) => {
   return [{ ...stage, element: undefined }];
 };
 
-export const revealSamples: PartSamples = ({ kit, pictureUrl }) =>
-  [0.25, 0.5, 1].map((share) =>
-    column([image(pictureUrl, 60)], {
-      height: 100,
-      view: () => kit.revealAt({ isStill: () => false, shown: () => share }, 0, 60, 60),
-    }),
-  );
+export const revealSamples: PartSamples = ({ kit, pictureUrl }) => [
+  row(
+    [0.25, 0.5, 1].map((share) =>
+      column(
+        [
+          column([image(pictureUrl, 60)], {
+            height: 92,
+            view: () => kit.revealAt({ isStill: () => false, shown: () => share }, 0, 60, 60),
+          }),
+          kit.read(`${share * 100}%`),
+        ],
+        { align: "center" },
+      ),
+    ),
+    { gap: 16 },
+  ),
+];
