@@ -77,9 +77,10 @@ pub fn read_board(key: ResourceKey, level: u8) -> Board {
     let radius = Into::<u8, u32>::into(level) + 1;
     let plots = standing_plots(key, radius);
     let mut housed_bps = 0;
+    let cap = crate::research::pasture_cap_for_level(level);
     let mut pastures = 0;
     for plot in plots {
-        if *plot.category == crate::research::PASTURE && pastures < crate::research::MAX_PASTURES {
+        if *plot.category == crate::research::PASTURE && pastures < cap {
             housed_bps += crate::logic::construction::pets::fill_bps(key, *plot.coord);
             pastures += 1;
         }

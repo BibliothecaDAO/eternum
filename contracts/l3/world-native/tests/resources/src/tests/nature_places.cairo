@@ -119,12 +119,17 @@ fn only_adjacent_matching_support_scales_with_architecture() {
 }
 
 #[test]
-fn a_fifth_pasture_requires_removing_one_first() {
-    let (d, home) = research_world();
-    for direction in 0_u8..4 {
-        build(d, home, crate::research::PASTURE, array![direction].span(), NOW);
+fn each_castle_rank_opens_one_more_pasture() {
+    let (d, home) = building_world();
+    for level in 0_u8..4 {
+        if level > 0 {
+            level_up(d, home, NOW);
+        }
+        build(d, home, crate::research::PASTURE, array![level].span(), NOW);
+        let mut refused = snforge_std::spy_events();
+        assert!(!execute(d, build_toward(home, crate::research::PASTURE, level + 1), NOW));
+        assert_eq!(super::play_fixture::rejection(ref refused, d.games).reason, "pasture limit reached");
     }
-    assert_terminal_rejection(d, build_toward(home, crate::research::PASTURE, 4), NOW);
     demolish(d, home, coord_of(array![0_u8].span()), NOW);
     build(d, home, crate::research::PASTURE, array![4_u8].span(), NOW);
 }

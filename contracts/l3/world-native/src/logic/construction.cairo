@@ -345,7 +345,7 @@ pub mod ConstructionLogic {
         fn assert_board_category(self: @ContractState, key: ResourceKey, category: u8) {
             let level = self.data.structures.structures.entry((key.game_id, key.entity_id)).base.read().level;
             if category == crate::research::PASTURE {
-                assert!(self.standing(key, category) < crate::research::MAX_PASTURES, "pasture limit reached");
+                assert!(self.standing(key, category) < crate::research::pasture_cap_for_level(level), "pasture limit reached");
             }
             assert!(level >= super::opens_at(category), "building needs a higher realm level");
         }

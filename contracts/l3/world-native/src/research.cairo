@@ -63,6 +63,14 @@ pub struct Research {
     pub troop: u8,
 }
 
+pub fn pasture_cap_for_level(level: u8) -> u8 {
+    if level >= MAX_PASTURES {
+        MAX_PASTURES
+    } else {
+        level + 1
+    }
+}
+
 pub fn output_research(category: u8) -> Option<u8> {
     if category == FARM {
         Some(FIELDS_RESEARCH)

@@ -169,6 +169,28 @@ fn housed_pets_boost_distant_producers() {
 }
 
 #[test]
+fn a_saved_pasture_starts_giving_output_when_the_castle_opens_it() {
+    let (d, home) = building_world();
+    build(d, home, FARM, array![4_u8].span(), NOW);
+    build(d, home, PASTURE, array![1_u8].span(), NOW);
+    super::building_commands::restore_east_plot(d, home, PASTURE);
+    for direction in 0_u8..4 {
+        if direction >= 2 {
+            level_up(d, home, NOW);
+            build(d, home, PASTURE, array![direction].span(), NOW);
+        }
+        let id = Into::<u8, u64>::into(direction) + 1;
+        give(d, home, id, HERD_PET);
+        send(d, home, id, Some(coord_of(array![direction].span())));
+        if direction == 1 {
+            assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, 200));
+            level_up(d, home, NOW);
+        }
+        assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, 200 * id));
+    }
+}
+
+#[test]
 fn a_saved_fifth_pasture_gives_nothing_and_releases_its_pets_when_removed() {
     let (d, home) = research_world();
     for direction in 1_u8..5 {
