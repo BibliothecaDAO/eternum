@@ -12,7 +12,7 @@ import {
   type WalletPayProblem,
   type WalletPayView,
 } from "@/shell/shop/use-wallet-pay";
-import { button, loadingRows, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { column, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -68,8 +68,8 @@ const ConnectWindow = ({
     title: words.fragmentsPage.connectWalletHeading,
     close: onClose,
     body: () => [
-      button(words.fragmentsPage.chooseWallet, connect, { kind: "send", size: "large" }),
-      button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { size: "large" }),
+      windowKit().button(words.fragmentsPage.chooseWallet, connect, { kind: "send", size: "large" }),
+      windowKit().button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { size: "large" }),
     ],
   });
 };
@@ -135,7 +135,7 @@ export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
 };
 
 const payButton = ({ cents, onPay }: OtherTokensWindowProps, isSending: boolean): UiNode =>
-  button(words.fragmentsPage.pay(cents), onPay, {
+  windowKit().button(words.fragmentsPage.pay(cents), onPay, {
     kind: "send",
     size: "large",
     busy: isSending ? words.wallet.checkWallet : undefined,
@@ -144,16 +144,16 @@ const payButton = ({ cents, onPay }: OtherTokensWindowProps, isSending: boolean)
 const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTokensWindowProps): UiChildren => {
   switch (view.kind) {
     case "reading":
-      return [loadingRows(words.fragmentsPage.walletPending, 2)];
+      return [windowKit().loadingRows(words.fragmentsPage.walletPending, 2)];
     case "readFailed":
       return [failed(words.fragmentsPage.walletPay.readFailed, onRetry)];
     case "nothing":
       return [
         failureText(words.fragmentsPage.walletPay.nothingPayable(cents)),
-        button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
+        windowKit().button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
       ];
     case "notice":
-      return [notice({ tint: "warn", line: view.line, urgent: true })];
+      return [windowKit().notice({ tint: "warn", line: view.line, urgent: true })];
     case "pick": {
       const chosen = view.options.find(({ key }) => key === view.chosen) ?? view.options[0]!;
       return [
@@ -183,7 +183,7 @@ const optionRow = (option: WalletPayOption, chosen: boolean, disabled: boolean, 
   });
 
 const failed = (line: string, retry: () => void): UiNode =>
-  notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
+  windowKit().notice({ tint: "bad", line, action: windowKit().button(words.tryAgain, retry), urgent: true });
 
 const problemNode = (problem: WalletPayProblem, chain: string, retry: () => void): UiNode => {
   switch (problem.kind) {
@@ -192,10 +192,10 @@ const problemNode = (problem: WalletPayProblem, chain: string, retry: () => void
     case "walletFailed":
       return failed(words.fragmentsPage.checkoutFailed.wallet, retry);
     case "declined":
-      return notice({ tint: "warn", line: words.fragmentsPage.walletPay.declined, urgent: true });
+      return windowKit().notice({ tint: "warn", line: words.fragmentsPage.walletPay.declined, urgent: true });
     case "switchChain":
-      return notice({ tint: "warn", line: words.fragmentsPage.walletPay.switchChain(chain), urgent: true });
+      return windowKit().notice({ tint: "warn", line: words.fragmentsPage.walletPay.switchChain(chain), urgent: true });
     case "notice":
-      return notice({ tint: "warn", line: problem.line, urgent: true });
+      return windowKit().notice({ tint: "warn", line: problem.line, urgent: true });
   }
 };

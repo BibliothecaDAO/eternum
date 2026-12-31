@@ -2,7 +2,7 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { COMMUNITY } from "@/shell/community";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
-import { paneGroup, paneLine, panel, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -45,13 +45,13 @@ const QUIET_LINKS = [
 ];
 
 const linkRow = (lead: string, title: string, detail: string, to: string, open: Open): UiBox =>
-  paneLine({
+  windowKit().paneLine({
     lead,
     title,
     detail,
     href: to,
     press: () => open(to),
-    mark: text(words.news.open, TYPE.labelStrong, TONE.gold),
+    mark: text(words.news.open, windowKit().look.type.labelStrong, windowKit().look.tone.gold),
   });
 
 const placeRows = (group: "talk" | "behind", open: Open): UiBox[] =>
@@ -70,7 +70,7 @@ const placeRows = (group: "talk" | "behind", open: Open): UiBox[] =>
 const quietLine = (open: Open): UiBox =>
   row(
     QUIET_LINKS.map(({ word, to }) =>
-      panel({
+      windowKit().panel({
         key: word,
         face: "bare",
         height: LINE_HEIGHT,
@@ -78,7 +78,7 @@ const quietLine = (open: Open): UiBox =>
         href: to,
         press: () => open(to),
         voice: "click",
-        body: [text(word, TYPE.label, TONE.muted, { lines: 1 })],
+        body: [text(word, windowKit().look.type.label, windowKit().look.tone.muted, { lines: 1 })],
       }),
     ),
     { justify: "between" },
@@ -87,13 +87,14 @@ const quietLine = (open: Open): UiBox =>
 export const linkLines = (guide: string | null, open: Open): UiChildren => {
   const { learn, talk, behind, guide: guideWords } = words.footer;
   return [
-    guide !== null && paneGroup(learn, [linkRow(iconUrl("book"), guideWords.word, guideWords.line, guide, open)]),
-    paneGroup(talk, placeRows("talk", open)),
-    paneGroup(behind, [
+    guide !== null &&
+      windowKit().paneGroup(learn, [linkRow(iconUrl("book"), guideWords.word, guideWords.line, guide, open)]),
+    windowKit().paneGroup(talk, placeRows("talk", open)),
+    windowKit().paneGroup(behind, [
       ...placeRows("behind", open),
       linkRow(REALMS_MARK.small, REALMS_WORLD.word, words.footer.home, REALMS_WORLD.to, open),
     ]),
-    column([rule(), quietLine(open)], { key: "quiet" }),
+    column([windowKit().rule(), quietLine(open)], { key: "quiet" }),
   ];
 };
 

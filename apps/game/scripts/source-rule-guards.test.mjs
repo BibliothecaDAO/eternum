@@ -22,6 +22,12 @@ const rulesHit = async (source, path) => {
 describe("the rules the client's source tests read from its text, held as lint guards", () => {
   it.each([
     [
+      "a shared settings group importing launcher type",
+      'import { TYPE } from "@/three/ui/ui-kit";',
+      "apps/game/src/launcher/windows/link-lines.ts",
+      "source-rule/match-uses-frame-kit",
+    ],
+    [
       "a match screen importing a launcher panel",
       'import { panel as draw } from "@/three/ui/ui-kit";',
       "apps/game/src/ui/features/frontier/frame/zz-guard-fixture.ts",

@@ -1,7 +1,7 @@
 import { formatDuration } from "@bibliothecadao/types";
 import { useState } from "react";
 
-import { TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatMap, useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
@@ -127,7 +127,11 @@ export const RoomWindow = ({
     if (chat.readOnly) return [chatLine(words.chat.registeredWrite)];
     if (chat.timeoutLeft !== null)
       return [chatLine(words.chat.writeAgainIn(formatDuration(chat.timeoutLeft))), chatLine(words.chat.timeoutReason)];
-    return [chat.refusal && text(REFUSALS[chat.refusal], TYPE.label, TONE.bad), calls.jump, ...composer()];
+    return [
+      chat.refusal && text(REFUSALS[chat.refusal], windowKit().look.type.label, windowKit().look.tone.bad),
+      calls.jump,
+      ...composer(),
+    ];
   };
 
   const latest = { nearOldest: drawn.nearOldest, moved: calls.moved };

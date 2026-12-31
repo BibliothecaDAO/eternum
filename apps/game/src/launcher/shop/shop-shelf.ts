@@ -11,25 +11,19 @@ import type { MomentPack } from "@/shell/shop/open-moment-packs";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { PLATE_LETTERS } from "@/three/ui/ui-look";
+
 import { column, image, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { bundleOffers, giftLine, packOffer, passBenefit, spokenPrice } from "./offers";
 
-import { shelfHead } from "../shelf-head";
 import { isSealSold, type PackId, type ShopView } from "./use-shop-view";
 
 export interface ShopLinks {
   askSeal: () => void;
   askItem: (kind: ShopItemKind) => void;
   askCode: () => void;
-}
-
-interface ShelfRoom {
-  width: number;
-  phone: boolean;
 }
 
 interface Ware {
@@ -49,30 +43,24 @@ interface Ware {
 
 export const SHELF_GAP = 6;
 const ACROSS = 3;
-export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, look: HudLook): UiBox[] => {
-  const { notice, panel, price } = kitOf(look);
+export const shelfRows = (view: ShopView, links: ShopLinks, shelfWidth: number, look: HudLook): UiBox[] => {
+  const { notice, panel, price, paneGroup } = kitOf(look);
   const { tone: TONE, type: TYPE } = look;
   const CARD = {
-    phone: {
-      height: 186,
-      picture: 74,
-      name: PLATE_LETTERS.phone.state,
-      under: PLATE_LETTERS.phone.line,
-      tagHeight: 34,
-    },
-    desktop: { height: 286, picture: 164, name: TYPE.strong, under: TYPE.label, tagHeight: 46 },
+    height: 186,
+    picture: 74,
+    name: TYPE.labelStrong,
+    under: TYPE.tile,
+    tagHeight: 34,
   } as const;
   const CARD_PAD = [12, 4, 12, 4] as const;
   const ROW = {
-    phone: {
-      height: 68,
-      sealHeight: 88,
-      picture: 58,
-      name: PLATE_LETTERS.phone.name,
-      line: PLATE_LETTERS.phone.line,
-      tag: 84,
-    },
-    desktop: { height: 94, sealHeight: 94, picture: 80, name: TYPE.strongLarge, line: TYPE.label, tag: 104 },
+    height: 68,
+    sealHeight: 88,
+    picture: 58,
+    name: TYPE.strong,
+    line: TYPE.tile,
+    tag: 84,
   } as const;
   const WIDE_ROW_PAD = [6, 24, 6, 24] as const;
   const SNUG_ROW_PAD = [10, 10, 10, 10] as const;
@@ -80,13 +68,12 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
   const TAG_SIDES = 20;
   const NOT_FOR_SALE = 0.6;
 
-  const layoutOf = ({ phone }: ShelfRoom) => (phone ? "phone" : "desktop");
   const tagState = ({ buy, owned = false }: Ware): "owned" | "off" | undefined => {
     if (buy === null) return "off";
     return owned ? "owned" : undefined;
   };
 
-  const tagOf = (ware: Ware, tag: { width: number; height: 46 | 38 | 34 }): UiBox =>
+  const tagOf = (ware: Ware, tag: { width: number; height: 38 | 34 }): UiBox =>
     price({
       value: ware.price,
       iconUrl: ware.inFragments ? iconUrl("fragment") : undefined,
@@ -104,8 +91,8 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
     attributes: { ...attributes, ...(owned && { "data-owned": "" }) },
   });
 
-  const wareCard = (ware: Ware, room: ShelfRoom, width: number, height?: number): UiBox => {
-    const { picture, name, under, tagHeight } = CARD[layoutOf(room)];
+  const wareCard = (ware: Ware, width: number, height?: number): UiBox => {
+    const { picture, name, under, tagHeight } = CARD;
     return panel({
       ...pressOf(ware),
       key: ware.key,
@@ -130,32 +117,29 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
     });
   };
 
-  const cardLine = (wares: readonly Ware[], room: ShelfRoom): UiBox => {
-    const width = (room.width - SHELF_GAP * (ACROSS - 1)) / ACROSS;
-    const height = Math.max(
-      CARD[layoutOf(room)].height,
-      ...wares.map((ware) => sizeWithin(wareCard(ware, room, width), width).height),
-    );
+  const cardLine = (wares: readonly Ware[]): UiBox => {
+    const width = (shelfWidth - SHELF_GAP * (ACROSS - 1)) / ACROSS;
+    const height = Math.max(CARD.height, ...wares.map((ware) => sizeWithin(wareCard(ware, width), width).height));
     return row(
-      wares.map((ware) => wareCard(ware, room, width, height)),
+      wares.map((ware) => wareCard(ware, width, height)),
       { gap: SHELF_GAP },
     );
   };
 
-  const cards = (wares: readonly Ware[], room: ShelfRoom): UiBox[] =>
+  const cards = (wares: readonly Ware[]): UiBox[] =>
     Array.from({ length: Math.ceil(wares.length / ACROSS) }, (_, line) =>
-      cardLine(wares.slice(line * ACROSS, (line + 1) * ACROSS), room),
+      cardLine(wares.slice(line * ACROSS, (line + 1) * ACROSS)),
     );
 
-  const wareRow = (ware: Ware, room: ShelfRoom, least: number, allowWidePad = false): UiBox => {
-    const { picture, name, line, tag } = ROW[layoutOf(room)];
+  const wareRow = (ware: Ware, least: number, allowWidePad = false): UiBox => {
+    const { picture, name, line, tag } = ROW;
     const caption = ware.owned ? words.shop.owned : ware.saving;
     const rowOf = (height?: number, widePad = false) =>
       panel({
         ...pressOf(ware),
         key: ware.key,
         face: "block",
-        width: room.width,
+        width: shelfWidth,
         height,
         justify: "center",
         pad: widePad ? WIDE_ROW_PAD : SNUG_ROW_PAD,
@@ -180,12 +164,12 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
           ),
         ],
       });
-    const heightOf = (widePad: boolean) => Math.max(least, sizeWithin(rowOf(undefined, widePad), room.width).height);
+    const heightOf = (widePad: boolean) => Math.max(least, sizeWithin(rowOf(undefined, widePad), shelfWidth).height);
     const fitsWidePad = allowWidePad && heightOf(true) === least;
     return rowOf(heightOf(fitsWidePad), fitsWidePad);
   };
 
-  const sealRow = (view: ShopView, ask: () => void, room: ShelfRoom): UiBox => {
+  const sealRow = (view: ShopView, ask: () => void): UiBox => {
     const { owned, sellsInDollars } = view;
     const seal: Ware = {
       key: "seal",
@@ -200,7 +184,7 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
       buy: isSealSold(view) ? ask : null,
       attributes: { "data-shop-seal": "" },
     };
-    return wareRow(seal, room, ROW[layoutOf(room)].sealHeight, true);
+    return wareRow(seal, ROW.sealHeight, true);
   };
 
   const packWare = (view: ShopView, packId: PackId): Ware => {
@@ -217,7 +201,7 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
     attributes: { "data-shop-pack-closed": packId },
   });
 
-  const itemRow = (view: ShopView, kind: ShopItemKind, ask: ShopLinks["askItem"], room: ShelfRoom): UiBox => {
+  const itemRow = (view: ShopView, kind: ShopItemKind, ask: ShopLinks["askItem"]): UiBox => {
     const held = view.itemsHeld?.[kind];
     const item: Ware = {
       key: kind,
@@ -230,33 +214,28 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom, loo
       buy: view.buyItem ? () => ask(kind) : null,
       attributes: { "data-shop-supply": kind },
     };
-    return wareRow(item, room, ROW[layoutOf(room)].height);
+    return wareRow(item, ROW.height);
   };
 
-  const packsShelf = (view: ShopView, room: ShelfRoom): UiBox[] => [
-    ...(["Welcome", ...view.packs] as const).map((packId) =>
-      wareRow(packWare(view, packId), room, ROW[layoutOf(room)].height),
-    ),
+  const packsShelf = (view: ShopView): UiBox[] => [
+    ...(["Welcome", ...view.packs] as const).map((packId) => wareRow(packWare(view, packId), ROW.height)),
     ...(view.closedPacks.length === 0
       ? []
-      : [
-          shelfHead({ key: "later", title: words.shop.milestonePacks }, room.width, room),
-          ...cards(view.closedPacks.map(laterPackWare), room),
-        ]),
+      : [paneGroup(words.shop.milestonePacks, cards(view.closedPacks.map(laterPackWare)))!]),
   ];
 
-  const items = () => view.items.map((kind) => itemRow(view, kind, links.askItem, room));
+  const items = () => view.items.map((kind) => itemRow(view, kind, links.askItem));
   const seal = () => [
-    sealRow(view, links.askSeal, room),
+    sealRow(view, links.askSeal),
     ...(view.sealFailure === null ? [] : [notice({ tint: "bad", line: view.sealFailure, urgent: true })]),
   ];
-  const gift = view.gift ? [giftLine(view.gift, room)] : [];
+  const gift = view.gift ? [giftLine(view.gift, { phone: true }, look)] : [];
   if (!view.sellsInDollars) return [...seal(), ...items()];
   switch (view.tab) {
     case "packs":
-      return [...gift, ...seal(), ...packsShelf(view, room)];
+      return [...gift, ...seal(), ...packsShelf(view)];
     case "fragments":
-      return [...gift, ...cards(bundleOffers(view), room)];
+      return [...gift, ...cards(bundleOffers(view))];
     case "items":
       return [...gift, ...items()];
   }

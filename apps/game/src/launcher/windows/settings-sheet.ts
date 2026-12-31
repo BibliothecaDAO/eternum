@@ -2,7 +2,8 @@ import { LANGUAGE, LANGUAGE_NAMES, languages, type Language } from "@bibliotheca
 import type { BuildVersion } from "@/config/build-version";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import type { UiLook } from "@/three/ui/ui-look";
-import { kitOf, appLook, placePicture } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, LANGUAGE_FLAGS, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -59,7 +60,7 @@ interface SettingsSheet {
   close: () => void;
 }
 
-export const settingsSheet = (view: SettingsSheet, look: UiLook = appLook()): SmallWindow => {
+export const settingsSheet = (view: SettingsSheet, look: UiLook = windowKit().look): SmallWindow => {
   const { button, card, loadingRows, paneGroup, paneLine, portrait } = kitOf(look);
   const { tone: TONE, type: TYPE } = look;
   const guideAction = ({ guide, open }: NonNullable<SettingsSheet["links"]>) =>

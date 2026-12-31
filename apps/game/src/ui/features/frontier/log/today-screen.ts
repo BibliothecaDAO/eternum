@@ -67,7 +67,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
                 [
                   dayBar(view.clock, look),
                   view.quest && questDockScreen(view.quest, look, width - 2 * look.skin.window.inside),
-                  look.phone && boonsOf(view.boons, look),
+                  boonsOf(view.boons, look),
                   questsOf(view, look),
                   kitOf(look).rule(),
                   gainsOf(view.gains, look),

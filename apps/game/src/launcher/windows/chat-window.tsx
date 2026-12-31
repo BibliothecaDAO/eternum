@@ -3,7 +3,8 @@ import { useEffect } from "react";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAppChatRooms, useChatShown } from "@/shell/chat/app-chat-place";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { button, emptyState, placePicture, loadingRows } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { placePicture } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useShownPlace } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
@@ -48,11 +49,11 @@ const VisitorChat = ({ status, onClose }: { status: "loading" | "anonymous"; onC
   const signIn = useRequestSignIn();
   const list = [
     status === "loading"
-      ? loadingRows(words.chat.loadingChat)
-      : emptyState(
+      ? windowKit().loadingRows(words.chat.loadingChat)
+      : windowKit().emptyState(
           placePicture("chat"),
           words.chat.signInToChat,
-          button(words.app.signIn, () => signIn(), { kind: "send" }),
+          windowKit().button(words.app.signIn, () => signIn(), { kind: "send" }),
         ),
   ];
   return (

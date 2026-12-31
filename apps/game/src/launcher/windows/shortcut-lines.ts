@@ -1,4 +1,4 @@
-import { chip, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { SceneName } from "@/three/types/common";
 import { words } from "@/ui/design-system/kit/words";
@@ -33,7 +33,7 @@ export const shortcutLines = (): UiBox[] => {
     ...everywhere.map(shortcutRow),
     ...VIEWS.flatMap(({ scene, word }) => {
       const inView = shortcuts.filter((shortcut) => shortcut.scene === scene);
-      return inView.length === 0 ? [] : [rule({ word }), ...inView.map(shortcutRow)];
+      return inView.length === 0 ? [] : [windowKit().rule({ word }), ...inView.map(shortcutRow)];
     }),
   ];
 };
@@ -51,9 +51,15 @@ const keyNamed = (key: string, modifiers: Shortcut["modifiers"]): string =>
 
 const shortcutRow = ({ key, modifiers, description }: Pick<Shortcut, "key" | "modifiers" | "description">): UiBox => {
   const named = keyNamed(key, modifiers);
-  return row([row([chip(named)], { width: KEY_WIDTH }), text(description, TYPE.body, TONE.ink)], {
-    gap: 12,
-    align: "center",
-    element: { tag: "div", attributes: { "data-shortcut": named } },
-  });
+  return row(
+    [
+      row([windowKit().chip(named)], { width: KEY_WIDTH }),
+      text(description, windowKit().look.type.body, windowKit().look.tone.ink),
+    ],
+    {
+      gap: 12,
+      align: "center",
+      element: { tag: "div", attributes: { "data-shortcut": named } },
+    },
+  );
 };

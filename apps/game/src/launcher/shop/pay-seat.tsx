@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext } from "react";
 
 import { purchaseSummary, purchaseTitle } from "@/shell/shop/fragment-payment";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
-import { panel, TYPE, TONE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { stack, text } from "@/three/ui/ui-node";
@@ -44,7 +44,11 @@ const LEAST_STEP_ABOVE = 60;
 
 const paymentDetails = (order: ShopOrder) => {
   const { cents } = purchaseSummary(order);
-  return text(words.shop.listed([purchaseTitle(order), words.fragmentsPage.price(cents)]), TYPE.strong, TONE.gold);
+  return text(
+    words.shop.listed([purchaseTitle(order), words.fragmentsPage.price(cents)]),
+    windowKit().look.type.strong,
+    windowKit().look.tone.gold,
+  );
 };
 
 const seated =
@@ -61,7 +65,7 @@ const seated =
       const own = sizeWithin(step, inside).height;
       const height = room - own < LEAST_STEP_ABOVE ? room : own;
       const inFront = stack([step], { width, height, justify: "center" });
-      return panel({ face: "pane", width, height, body: [inFront] });
+      return windowKit().panel({ face: "pane", width, height, body: [inFront] });
     },
   });
 

@@ -1,7 +1,8 @@
 import type { WindowStand } from "../use-place-view";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import type { UiLook } from "@/three/ui/ui-look";
-import { appLook, confirm, kitOf } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiNode, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -35,7 +36,7 @@ const widthIn = ({ width, phone }: UiPageSize, computerWidth = WINDOW_WIDTH): nu
 
 export const smallWindow = (
   { close, body, over, computerWidth, gap = 12, ...options }: WindowOptions,
-  look: UiLook = appLook(),
+  look: UiLook = windowKit().look,
 ): SmallWindow => ({
   close,
   dialog: (size) => {
@@ -77,7 +78,7 @@ export const questionWindow = ({
 }: Question): SmallWindow => ({
   close: keep,
   dialog: (size) =>
-    confirm({
+    windowKit().confirm({
       title,
       lines: [line],
       verb,

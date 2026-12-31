@@ -44,10 +44,10 @@ afterEach(() => {
   clear = undefined;
 });
 
-const drawToday = (props: Partial<TodayView> = {}): HTMLElement => {
+const drawToday = (props: Partial<TodayView> = {}, style = look, width = 374): HTMLElement => {
   clear?.();
   const view: TodayView = { day: 12, clock: CLOCK, quest: null, boons: [], gains, close: vi.fn(), ...props };
-  const drawn = drawPart(look, todaySheet(view, { look, width: 374, height: 700 }));
+  const drawn = drawPart(style, todaySheet(view, { look: style, width, height: 700 }));
   clear = drawn.clear;
   return drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.todayWord}"]`)!;
 };
@@ -124,39 +124,43 @@ describe("Today", () => {
     expect(drawToday().textContent).toContain(`${words.day} 12`);
   });
 
-  it("holds the day's quest and its boons on a phone, whose top bar has no room for them", () => {
+  it.each([374, 384])("holds the day's quest and its boons on a %i px rail", (width) => {
     const press = vi.fn();
-    const sheet = drawToday({
-      quest: {
-        ...QUEST_DOCK_CASES["Quest done, Claim waits"],
-        rewards: [],
-        overflowLine: null,
-        confirming: false,
-        collect: press,
-        cancel: vi.fn(),
-        confirm: vi.fn(),
+    const sheet = drawToday(
+      {
+        quest: {
+          ...QUEST_DOCK_CASES["Quest done, Claim waits"],
+          rewards: [],
+          overflowLine: null,
+          confirming: false,
+          collect: press,
+          cancel: vi.fn(),
+          confirm: vi.fn(),
+        },
+        boons: [
+          {
+            kind: "Worker",
+            name: "Worker",
+            mark: "▲",
+            iconUrl: dayMark("Worker", "boon"),
+            line: "",
+            onItsDay: "Farms give 50% more",
+            effect: "boon",
+          },
+          {
+            kind: "Hunter",
+            name: "Hunter",
+            mark: "▾",
+            iconUrl: dayMark("Hunter", "bane"),
+            line: "",
+            onItsDay: "Rifts give 50% less",
+            effect: "bane",
+          },
+        ],
       },
-      boons: [
-        {
-          kind: "Worker",
-          name: "Worker",
-          mark: "▲",
-          iconUrl: dayMark("Worker", "boon"),
-          line: "",
-          onItsDay: "Farms give 50% more",
-          effect: "boon",
-        },
-        {
-          kind: "Hunter",
-          name: "Hunter",
-          mark: "▾",
-          iconUrl: dayMark("Hunter", "bane"),
-          line: "",
-          onItsDay: "Rifts give 50% less",
-          effect: "bane",
-        },
-      ],
-    });
+      hudLook("frontier", width === 374),
+      width,
+    );
     expect(sheet.querySelector("[data-daily-quest-chip]")).toBeNull();
     const card = sheet.querySelector<HTMLElement>("[data-daily-quest]")!;
     const expected = QUEST_DOCK_CASES["Quest done, Claim waits"];

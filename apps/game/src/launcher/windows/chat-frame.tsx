@@ -8,7 +8,8 @@ import type { useChatStrip } from "../match-chat/chat-strip";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
 import { matchHeaderHeight } from "@/three/ui/ui-window";
 import type { UiLook } from "@/three/ui/ui-look";
-import { kitOf, appLook, placePicture, button, chatFrame, COMPUTER_BAR, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { kitOf, placePicture, COMPUTER_BAR } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -199,10 +200,10 @@ const chatPanel = (
 ): UiBox => {
   const { title, close, tabs } = content;
   const closing = inPlaceOfClose === undefined ? { label: words.close, close } : undefined;
-  return chatFrame({
+  return windowKit().chatFrame({
     phone,
     label: title,
-    head: [tabs && row([tabs(phone, appLook())], { grow: 1 }), inPlaceOfClose],
+    head: [tabs && row([tabs(phone, windowKit().look)], { grow: 1 }), inPlaceOfClose],
     closing,
     width,
     height,
@@ -254,7 +255,10 @@ export const useChatTabs = (
 
 const useOnlineCount = (): UiNode | false => {
   const online = useRealtimeChatSelector((state) => Object.keys(state.onlinePlayers).length);
-  return online > 0 && text(`${online} ${words.chat.online}`, TYPE.label, TONE.muted, { lines: 1 });
+  return (
+    online > 0 &&
+    text(`${online} ${words.chat.online}`, windowKit().look.type.label, windowKit().look.tone.muted, { lines: 1 })
+  );
 };
 
 export const useMessageCalls = (newestId: string | undefined) => {
@@ -278,14 +282,24 @@ export const useMessageCalls = (newestId: string | undefined) => {
     moved: (atLatest: boolean) => setLeftAt(atLatest ? null : (newestId ?? "")),
     jump:
       hasNewer &&
-      row([button(words.chat.newMessages, () => show(newestId), { size: "small", iconUrl: iconUrl("arrow-down") })], {
-        justify: "center",
-      }),
+      row(
+        [
+          windowKit().button(words.chat.newMessages, () => show(newestId), {
+            size: "small",
+            iconUrl: iconUrl("arrow-down"),
+          }),
+        ],
+        {
+          justify: "center",
+        },
+      ),
   };
 };
 
 export const chatLine = (line: string): UiNode =>
-  text(line, TYPE.body, TONE.muted, { element: { tag: "p", attributes: { role: "status" } } });
+  text(line, windowKit().look.type.body, windowKit().look.tone.muted, {
+    element: { tag: "p", attributes: { role: "status" } },
+  });
 
 export const historyFailure = (line: string, retry: () => void): UiBox =>
-  notice({ tint: "bad", line, action: button(words.tryAgain, retry) });
+  windowKit().notice({ tint: "bad", line, action: windowKit().button(words.tryAgain, retry) });

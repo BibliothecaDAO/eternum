@@ -2,19 +2,7 @@ import { type AspectId, aspectName, formatClockTime } from "@bibliothecadao/type
 import type { ReadPlace } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { placeKey, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
 import { linkWords, mentions, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
-import {
-  appLook,
-  button,
-  chip,
-  name as nameMark,
-  portrait,
-  TONE,
-  TYPE,
-  paragraph,
-  quote,
-  rule,
-  speech,
-} from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
@@ -73,10 +61,10 @@ interface LinesView {
 type MessageParts = ReturnType<typeof messageParts>;
 
 export const aspectTint = (aspect: AspectId | null, otherwise: UiTint): UiTint =>
-  aspect === null ? otherwise : appLook().aspect[aspect];
+  aspect === null ? otherwise : windowKit().look.aspect[aspect];
 
 export const chatLines = (view: LinesView): UiNode[] =>
-  view.lines.flatMap((line) => [...(line.day ? [rule({ word: line.day })] : []), chatLine(line, view)]);
+  view.lines.flatMap((line) => [...(line.day ? [windowKit().rule({ word: line.day })] : []), chatLine(line, view)]);
 
 const chatLine = (line: ChatLine, view: LinesView): UiBox => {
   const { from, quote: quoted } = line;
@@ -94,10 +82,10 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
     ],
     { gap: 4, grow: 1 },
   );
-  return speech({
+  return windowKit().speech({
     key: line.id,
     said,
-    answer: !isOpened && reply ? button(words.chat.reply, reply, { size: "small" }) : undefined,
+    answer: !isOpened && reply ? windowKit().button(words.chat.reply, reply, { size: "small" }) : undefined,
     lit: isOpened || view.litId === line.id,
     press,
     showWhen: view.call?.id === line.id ? String(view.call.times) : undefined,
@@ -110,15 +98,15 @@ const isPlaceAlone = ({ place, content }: ChatLine): boolean => place?.name === 
 const senderLine = (from: ChatPlayer & { time: string }, press: () => void): UiBox =>
   row(
     [
-      portrait(from.portraitUrl, false, FACE, { press, label: from.name }),
+      windowKit().portrait(from.portraitUrl, false, FACE, { press, label: from.name }),
       playerName(from),
-      text(from.time, TYPE.label, TONE.muted),
+      text(from.time, windowKit().look.type.label, windowKit().look.tone.muted),
     ],
     { gap: 6, align: "center" },
   );
 
 export const playerName = ({ name, aspect, sealed }: Pick<ChatPlayer, "name" | "aspect" | "sealed">): UiBox =>
-  nameMark({
+  windowKit().name({
     name,
     tint: aspectTint(aspect, "gold"),
     seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
@@ -129,16 +117,21 @@ export const playerName = ({ name, aspect, sealed }: Pick<ChatPlayer, "name" | "
   });
 
 const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, press: () => void): UiBox =>
-  quote({
+  windowKit().quote({
     press,
     told: [
-      nameMark({ name, size: "small", tint: aspectTint(aspect, "gold") }),
-      text(excerpt, TYPE.label, TONE.muted, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
+      windowKit().name({ name, size: "small", tint: aspectTint(aspect, "gold") }),
+      text(excerpt, windowKit().look.type.label, windowKit().look.tone.muted, {
+        lines: 1,
+        shrink: true,
+        grow: 1,
+        writtenByPlayer: true,
+      }),
     ],
   });
 
 const saidIn = (line: ChatLine, parts: MessageParts, view: LinesView, press: () => void): UiNode[] => {
-  if (line.isMuted) return [text(words.chat.muted, TYPE.body, TONE.muted)];
+  if (line.isMuted) return [text(words.chat.muted, windowKit().look.type.body, windowKit().look.tone.muted)];
   return [
     ...(parts.length > 0 ? [wordsOf(parts, view, press)] : []),
     ...parts.flatMap((part) => (part.type === "link" ? [linkButton(part.url, view.openLink)] : [])),
@@ -147,7 +140,7 @@ const saidIn = (line: ChatLine, parts: MessageParts, view: LinesView, press: () 
 };
 
 const wordsOf = (parts: MessageParts, { me, aspectByName }: LinesView, press: () => void): UiBox =>
-  paragraph({
+  windowKit().paragraph({
     press,
     parts: parts.map((part) => {
       if (part.type === "text") return part.text;
@@ -158,20 +151,20 @@ const wordsOf = (parts: MessageParts, { me, aspectByName }: LinesView, press: ()
   });
 
 const linkButton = (url: URL, open: (url: URL) => void): UiBox =>
-  row([button(linkWords(url), () => open(url), { size: "small", iconUrl: iconUrl("external-link") })]);
+  row([windowKit().button(linkWords(url), () => open(url), { size: "small", iconUrl: iconUrl("external-link") })]);
 
 export const placeChip = (place: SharedPlace, readPlace: ReadPlace): UiBox => {
   const { name, icon, open, gone, elsewhere } = readPlace(place);
   const why = elsewhere ? `${words.chat.inGame} ${place.game.name}` : gone ? words.chat.placeGone : undefined;
   return row(
     [
-      chip(name, {
+      windowKit().chip(name, {
         iconUrl: iconUrl(icon),
         press: open ?? undefined,
         disabled: open === null,
         attributes: { "data-place-key": placeKey(place), ...(elsewhere && { "data-elsewhere": "" }) },
       }),
-      why !== undefined && text(why, TYPE.label, TONE.muted),
+      why !== undefined && text(why, windowKit().look.type.label, windowKit().look.tone.muted),
     ],
     { gap: 6, align: "center", wrap: true },
   );
@@ -180,9 +173,9 @@ export const placeChip = (place: SharedPlace, readPlace: ReadPlace): UiBox => {
 const actionButtons = ({ reply, message, mute, realm }: LineActions, readPlace: ReadPlace): UiBox =>
   row(
     [
-      reply && button(words.chat.reply, reply, { size: "small" }),
-      message && button(words.chat.message, message, { size: "small" }),
-      mute && button(mute.muted ? words.chat.unmute : words.chat.mute, mute.toggle, { size: "small" }),
+      reply && windowKit().button(words.chat.reply, reply, { size: "small" }),
+      message && windowKit().button(words.chat.message, message, { size: "small" }),
+      mute && windowKit().button(mute.muted ? words.chat.unmute : words.chat.mute, mute.toggle, { size: "small" }),
       realm && placeChip(realm, readPlace),
     ],
     { gap: 8, wrap: true, align: "center" },

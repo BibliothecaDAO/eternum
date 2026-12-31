@@ -1,5 +1,5 @@
 import type { HallVisitor } from "@/launcher/hall/use-hall-visitor";
-import { button, loadingRows, read } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { column, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -37,13 +37,13 @@ const contentsOf = (wanted: WantedPurchase | null, questBonusPercent: number | n
   switch (wanted?.kind) {
     case "seal":
       return [
-        read(words.shop.passOptional, { align: "center" }),
+        windowKit().read(words.shop.passOptional, { align: "center" }),
         ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
       ];
     case "pack":
       return rewardRows(purchaseItems(wanted, questBonusPercent));
     case "item":
-      return [read(words.shop.items[wanted.item].detail, { align: "center" })];
+      return [windowKit().read(words.shop.items[wanted.item].detail, { align: "center" })];
     default:
       return [];
   }
@@ -57,15 +57,21 @@ export const StrangerWindow = ({ visitor, wanted, questBonusPercent, onClose }: 
     close: onClose,
     body: (_width, _height, phone) =>
       visitor.state === "loading"
-        ? [loadingRows(words.homeStep.loading, 1)]
+        ? [windowKit().loadingRows(words.homeStep.loading, 1)]
         : [
-            phone && wanted && read(title),
+            phone && wanted && windowKit().read(title),
             contents.length > 0 && column(contents),
-            visitor.line !== null && read(visitor.line),
+            visitor.line !== null && windowKit().read(visitor.line),
           ],
     actions:
       visitor.state === "loading"
         ? undefined
-        : [button(visitor.verb, visitor.signIn, { kind: "send", size: "large", iconUrl: iconUrl("person") })],
+        : [
+            windowKit().button(visitor.verb, visitor.signIn, {
+              kind: "send",
+              size: "large",
+              iconUrl: iconUrl("person"),
+            }),
+          ],
   });
 };

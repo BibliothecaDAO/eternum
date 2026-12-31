@@ -597,9 +597,7 @@ export function raceBoardSteps() {
         for (let attempt = 0; attempt < 16 && state.lessons.length > 0; attempt += 1) {
           const lesson = state.lessons[0];
           told.push(lesson);
-          browser.read(
-            `(() => { document.querySelector('[data-tutorial-dock] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
-          );
+          browser.click(wordAt("ok"));
           state = await readUntil(
             () => browser.read(OPENING_STATE),
             (shown) => shown.lessons[0] !== lesson,

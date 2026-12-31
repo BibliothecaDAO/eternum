@@ -1,7 +1,7 @@
 import { MESSAGE_MAX_LENGTH } from "@bibliothecadao/types";
 import { useContext, useState } from "react";
 
-import { button, iconButton, menu, name as nameMark, TONE, TYPE, typingField, quote } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -80,7 +80,7 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
   return () => [
     answered && answeredLine(answered, forgetAnswered),
     mention.choices.length > 0 &&
-      menu({
+      windowKit().menu({
         id: MENTIONS,
         label: words.chat.mention,
         active: mention.active,
@@ -96,11 +96,11 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
         row(
           [
             map &&
-              iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
+              windowKit().iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
                 kind: "quiet",
                 disabled: disabled || !map.selected,
               }),
-            typingField({
+            windowKit().typingField({
               label: `${words.chat.message} ${to}`,
               labelUnseen: true,
               placeholder: away ? words.offlineBanner.reconnecting : `${words.chat.message} ${to}`,
@@ -120,7 +120,7 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
           ],
           { grow: 1, align: "end" },
         ),
-        button(words.chat.send, send, { kind: "send", disabled: disabled || !content }),
+        windowKit().button(words.chat.send, send, { kind: "send", disabled: disabled || !content }),
       ],
       { gap: 4, align: "end" },
     ),
@@ -163,17 +163,25 @@ const metadataOf = (answered: Answered | null, place: SharedPlace | null): Recor
   answered || place ? { ...(answered && replyMetadata(answered)), ...(place && placeMetadata(place)) } : undefined;
 
 const placeLine = (chip: UiBox, remove: () => void): UiBox =>
-  row([chip, iconButton(words.chat.removePlace, iconUrl("close"), remove, { kind: "quiet", size: "small" })], {
-    gap: 6,
-    align: "center",
-  });
+  row(
+    [chip, windowKit().iconButton(words.chat.removePlace, iconUrl("close"), remove, { kind: "quiet", size: "small" })],
+    {
+      gap: 6,
+      align: "center",
+    },
+  );
 
 const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
-  quote({
+  windowKit().quote({
     strong: true,
     told: [
-      nameMark({ name, size: "small", tint: "gold" }),
-      text(content, TYPE.label, TONE.muted, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
-      iconButton(words.chat.cancelReply, iconUrl("close"), forget, { kind: "quiet", size: "small" }),
+      windowKit().name({ name, size: "small", tint: "gold" }),
+      text(content, windowKit().look.type.label, windowKit().look.tone.muted, {
+        lines: 1,
+        shrink: true,
+        grow: 1,
+        writtenByPlayer: true,
+      }),
+      windowKit().iconButton(words.chat.cancelReply, iconUrl("close"), forget, { kind: "quiet", size: "small" }),
     ],
   });

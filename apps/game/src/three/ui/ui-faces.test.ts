@@ -13,7 +13,9 @@ it.each([true, false])("uses glass sheets and silk selections over the shared co
   const look = hudLook("frontier", phone);
   expect(look.surface.pane.rest.fillTo?.[3]).toBe(0.81);
   expect(look.surface.sheet.chosen.rendered?.tile.face).toBe("silk");
-  expect(look.surface).toEqual({ ...APP_LOOK.surface, sheet: look.surface.pane, pane: look.surface.pane });
+  expect(look.surface.pane.chosen.rendered?.tile.face).toBe("metal");
+  expect(look.surface.sheet.rest).toEqual(look.surface.pane.rest);
+  expect(look.surface).toEqual({ ...APP_LOOK.surface, sheet: look.surface.sheet, pane: look.surface.pane });
   expect(look.disc).toEqual(APP_LOOK.disc);
   expect(nonEmpty(FACES.flatMap(([, face]) => face.rest.rendered ?? [])).map(({ tile }) => tile.face)).toContain(
     "violet",

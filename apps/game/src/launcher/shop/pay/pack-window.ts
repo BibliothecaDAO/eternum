@@ -1,6 +1,6 @@
 import { purchaseShowcase, purchaseSummary } from "@/shell/shop/fragment-payment";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
-import { button, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { words } from "@/ui/design-system/kit/words";
 
 import { shopWindow } from "../shop-window";
@@ -18,7 +18,15 @@ export const PackWindow = ({ order, questBonusPercent, pay, onClose }: PackWindo
   return shopWindow({
     title,
     close: onClose,
-    body: () => [...rewardRows(rewards), order.gift && notice({ tint: "muted", line: words.shop.giftNote })],
-    actions: [button(words.fragmentsPage.pay(purchaseSummary(order).cents), pay, { kind: "primary", size: "large" })],
+    body: () => [
+      ...rewardRows(rewards),
+      order.gift && windowKit().notice({ tint: "muted", line: words.shop.giftNote }),
+    ],
+    actions: [
+      windowKit().button(words.fragmentsPage.pay(purchaseSummary(order).cents), pay, {
+        kind: "primary",
+        size: "large",
+      }),
+    ],
   });
 };

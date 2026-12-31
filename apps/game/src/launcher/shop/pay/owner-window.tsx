@@ -3,7 +3,8 @@ import { useState } from "react";
 
 import { useUncertainSend } from "@/shell/value/passkey-send";
 import { type OwnerSendAsk, useOwnerSend } from "@/shell/value/use-owner-send";
-import { button, icon, listRow, loadingRows, notice, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -73,11 +74,14 @@ const OwnerPays = ({
         ...body,
         failureText(lastFailed && refusal === null ? words.value.lastSendFailed : null),
         outcome?.kind === "no-strk" &&
-          notice({
+          windowKit().notice({
             tint: "warn",
             iconUrl: iconUrl("strk"),
             line: words.value.noStrk,
-            action: button(words.value.swapOnAvnu, () => void window.open(AVNU_SWAP, "_blank", "noopener,noreferrer")),
+            action: windowKit().button(
+              words.value.swapOnAvnu,
+              () => void window.open(AVNU_SWAP, "_blank", "noopener,noreferrer"),
+            ),
           }),
         ...actionNodes(),
       ]}
@@ -85,16 +89,16 @@ const OwnerPays = ({
   );
 
   function actionNodes(): UiChildren {
-    if (holder === undefined) return [loadingRows(words.fragmentsPage.walletPending, 1)];
+    if (holder === undefined) return [windowKit().loadingRows(words.fragmentsPage.walletPending, 1)];
     const isOpening = wallet.pending !== null && !wallet.signing;
     if (holder === null)
       return [
-        text(words.wallet.chooseWallet, TYPE.label, TONE.muted),
+        text(words.wallet.chooseWallet, windowKit().look.type.label, windowKit().look.tone.muted),
         ...STARKNET_WALLETS.flatMap((choice) => {
           const connector = connectors.find(({ id }) => id === choice.id);
           return connector?.available()
             ? [
-                listRow({
+                windowKit().listRow({
                   key: choice.id,
                   lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
                   title: choice.name,
@@ -105,12 +109,16 @@ const OwnerPays = ({
               ]
             : [];
         }),
-        isOpening && text(words.wallet.nothingOpened, TYPE.label, TONE.muted, { align: "center" }),
+        isOpening &&
+          text(words.wallet.nothingOpened, windowKit().look.type.label, windowKit().look.tone.muted, {
+            align: "center",
+          }),
         failureText(refusal),
       ];
     return [
-      isOpening && text(words.wallet.checkWallet, TYPE.label, TONE.muted, { align: "center" }),
-      button(verb, () => void wallet.open(holder), {
+      isOpening &&
+        text(words.wallet.checkWallet, windowKit().look.type.label, windowKit().look.tone.muted, { align: "center" }),
+      windowKit().button(verb, () => void wallet.open(holder), {
         kind: "send",
         size: "large",
         busy:

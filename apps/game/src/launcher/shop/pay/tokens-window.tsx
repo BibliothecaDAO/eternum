@@ -14,7 +14,7 @@ import { useDollarsHold } from "@/shell/shop/payments-waiting";
 import type { StarknetPayer } from "@/shell/shop/use-shop-checkout";
 import { costOf, isAffordable, unitsOf, useTokenPayments } from "@/shell/shop/use-token-payments";
 import type { WalletToken } from "@/shell/value/token-balance";
-import { button, loadingRows, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiChildren, UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -76,13 +76,13 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
         body={[
           head,
           refusal === null
-            ? notice({
+            ? windowKit().notice({
                 tint: "bad",
                 line: words.fragmentsPage.checkoutFailed.price,
-                action: button(words.tryAgain, () => void price.refetch()),
+                action: windowKit().button(words.tryAgain, () => void price.refetch()),
                 urgent: true,
               })
-            : notice({ tint: "warn", line: refusal, urgent: true }),
+            : windowKit().notice({ tint: "warn", line: refusal, urgent: true }),
         ]}
       />
     );
@@ -142,7 +142,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
     if (reading.failure) return [];
     if (reading.paymentError) return [serviceFailure("market", reading.retry)];
     if (reading.pending || (paying && !payment))
-      return [loadingRows(quote ? words.fragmentsPage.pricingTokens : words.fragmentsPage.pricing, 1)];
+      return [windowKit().loadingRows(quote ? words.fragmentsPage.pricingTokens : words.fragmentsPage.pricing, 1)];
     return [
       failureText(
         words.fragmentsPage.tooLittle(
@@ -150,7 +150,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
           (paying ? [paying] : tokens).map(({ symbol }) => symbol),
         ),
       ),
-      button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
+      windowKit().button(words.fragmentsPage.walletPay.switchWallet, onSwitch, { kind: "send", size: "large" }),
     ];
   }
 };

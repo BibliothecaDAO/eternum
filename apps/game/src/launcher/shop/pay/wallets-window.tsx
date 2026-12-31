@@ -5,7 +5,8 @@ import { StarknetProvider } from "@/hooks/context/starknet-provider";
 import { otherWalletChainsOf } from "@/shell/shop/fragment-payment";
 import type { Paying } from "@/shell/shop/use-shop-checkout";
 import { useWalletAction } from "@/shell/value/use-wallet-action";
-import { icon, loadingRows, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -65,8 +66,10 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
     body: () => [
       methods?.stripe &&
         walletRow("stripe", words.fragmentsPage.methods.stripe, "brand-card", () => pick({ rail: "stripe" })),
-      takesStarknet && payer.pending && loadingRows(words.fragmentsPage.walletPending, 1),
-      takesStarknet && payer.controller && text(words.wallet.controllerShop, TYPE.body, TONE.muted),
+      takesStarknet && payer.pending && windowKit().loadingRows(words.fragmentsPage.walletPending, 1),
+      takesStarknet &&
+        payer.controller &&
+        text(words.wallet.controllerShop, windowKit().look.type.body, windowKit().look.tone.muted),
       takesStarknet && payer.failed && walletUnread(payer.retry),
       ...(takesStarknet ? payer.sources : []).map((source) =>
         walletRow(
@@ -87,7 +90,8 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
         .map((chain) =>
           walletRow(chain, CHAIN_MARKS[chain].name, CHAIN_MARKS[chain].mark, () => pick({ rail: chain })),
         ),
-      isOpening && text(words.wallet.nothingOpened, TYPE.label, TONE.muted, { align: "center" }),
+      isOpening &&
+        text(words.wallet.nothingOpened, windowKit().look.type.label, windowKit().look.tone.muted, { align: "center" }),
       failureText(wallet.error),
     ],
   });
@@ -100,7 +104,7 @@ const walletRow = (
   press: () => void,
   { detail, end }: { detail?: string; end?: string } = {},
 ): UiBox =>
-  panel({
+  windowKit().panel({
     key,
     face: "bare",
     height: 56,
@@ -115,12 +119,12 @@ const walletRow = (
           icon(iconUrl(mark), WALLET_ICON),
           column(
             [
-              text(title, TYPE.strong, TONE.ink, { lines: 1 }),
-              detail !== undefined && text(detail, TYPE.label, TONE.muted),
+              text(title, windowKit().look.type.strong, windowKit().look.tone.ink, { lines: 1 }),
+              detail !== undefined && text(detail, windowKit().look.type.label, windowKit().look.tone.muted),
             ],
             { grow: 1 },
           ),
-          end !== undefined && text(end, TYPE.label, TONE.muted),
+          end !== undefined && text(end, windowKit().look.type.label, windowKit().look.tone.muted),
         ],
         { gap: 14, align: "center" },
       ),

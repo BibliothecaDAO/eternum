@@ -1,4 +1,4 @@
-import { button, read } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 
 import { words } from "@/ui/design-system/kit/words";
 
@@ -17,9 +17,9 @@ export const RefusedWindow = ({ title, line, again, other, onClose }: RefusedWin
     title,
     close: onClose,
     body: () => [
-      read(line, { align: "center", element: { tag: "p", attributes: { role: "alert" } } }),
-      again && button(words.wallet.tryAgain, again, { kind: "send", size: "large" }),
-      other && button(other.word, other.press, { tint: again ? "ink" : "gold", size: "large" }),
+      windowKit().read(line, { align: "center", element: { tag: "p", attributes: { role: "alert" } } }),
+      again && windowKit().button(words.wallet.tryAgain, again, { kind: "send", size: "large" }),
+      other && windowKit().button(other.word, other.press, { tint: again ? "ink" : "gold", size: "large" }),
     ],
   });
 };

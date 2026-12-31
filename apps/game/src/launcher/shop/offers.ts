@@ -1,6 +1,7 @@
 import { packSavingsPercent, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { formatExact, GIFT_ARCHER_SKIN, STORE_PRODUCTS } from "@bibliothecadao/types";
-import { notice, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { fragmentBundleArt, shopPackArt, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -66,14 +67,18 @@ export const passBenefit = ({ owned, questBonusPercent }: ShopView): string => {
   return words.shop.listed([skins!.figure, words.shop.bonusOf(null)]);
 };
 
-export const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>, { phone }: { phone: boolean }): UiBox => {
+export const giftLine = (
+  { isPaid }: NonNullable<ShopView["gift"]>,
+  { phone }: { phone: boolean },
+  look = windowKit().look,
+): UiBox => {
   const { title, onItsWay, line } = words.shop.firstPurchase;
-  const told = notice({
+  const told = kitOf(look).notice({
     face: "washed",
     tint: "gold",
     iconUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
     title,
-    line: text(isPaid ? onItsWay : line, phone ? TYPE.tile : TYPE.label, TONE.ink),
+    line: text(isPaid ? onItsWay : line, phone ? look.type.tile : look.type.label, look.tone.ink),
   });
   return { ...told, key: "gift", element: { tag: "div", attributes: { "data-shop-gift": "" } } };
 };

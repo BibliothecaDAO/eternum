@@ -728,7 +728,15 @@ it.each([1920, 390])(
         const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
-        await act(async () => host.querySelector<HTMLButtonElement>("[data-tracker-tutorial]")!.click());
+        const fold = host.querySelector<HTMLButtonElement>("[data-tracker-tutorial]")!;
+        await act(async () => fold.click());
+        expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+        await act(async () => fold.click());
+        const lesson = host.querySelector<HTMLElement>("[data-tutorial-dock]")!;
+        expect(lesson.dataset.tutorialDock).toBe(told.at(-1));
+        await act(async () =>
+          [...lesson.querySelectorAll("button")].find((button) => button.textContent === wordTable.ok)!.click(),
+        );
         await vi.waitFor(() =>
           expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
             told.at(-1),

@@ -10,7 +10,7 @@ import {
   writeGraphicsPreferences,
 } from "@/three/graphics-preferences";
 import { settledGraphics, subscribeGraphics } from "@/three/render-profile";
-import { button, paneLine, switchNode, tabs } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -29,8 +29,8 @@ export const useGraphicsLines = (): ((phone: boolean) => UiChildren) => {
   const { settings } = words;
   return (phone) => [
     column([
-      paneLine({ lead: iconUrl("eye"), title: settings.quality }),
-      tabs({
+      windowKit().paneLine({ lead: iconUrl("eye"), title: settings.quality }),
+      windowKit().tabs({
         label: settings.quality,
         phone,
         choices: GRAPHICS_QUALITIES.map((key) => ({ key, label: settings.qualities[key] })),
@@ -42,10 +42,10 @@ export const useGraphicsLines = (): ((phone: boolean) => UiChildren) => {
     switchLine("waves", settings.reducedMotion, reducedMotion, setReducedMotion, settings.reducedMotionLine),
     canPlayHaptics() && switchLine("activity", settings.haptics, haptics, setHaptics),
     isWaiting &&
-      paneLine({
+      windowKit().paneLine({
         lead: iconUrl("refresh"),
         title: settings.appliesAfterReload,
-        end: [button(settings.reload, () => pageNavigation.reload(), { kind: "send", size: "small" })],
+        end: [windowKit().button(settings.reload, () => pageNavigation.reload(), { kind: "send", size: "small" })],
       }),
   ];
 };
@@ -74,4 +74,5 @@ const switchLine = (
   on: boolean,
   change: (on: boolean) => void,
   detail?: string,
-): UiBox => paneLine({ lead: iconUrl(lead), title: label, detail, end: [switchNode({ label, on, change })] });
+): UiBox =>
+  windowKit().paneLine({ lead: iconUrl(lead), title: label, detail, end: [windowKit().switch({ label, on, change })] });

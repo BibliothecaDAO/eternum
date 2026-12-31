@@ -146,7 +146,7 @@ const RULES = {
     "A launcher screen names no look: it takes the kit's parts, TONE or appLook() from three/ui/ui-kit.ts for the shared look.",
   ),
   "match-uses-frame-kit": selectorRule(
-    "ImportDeclaration[importKind='value'][source.value=/ui-kit$/] > :matches(ImportNamespaceSpecifier, ImportSpecifier[importKind='value']:not([imported.name=/^(kitOf|courtArt|courtMark|placePicture|dayMark|sceneTarget|icon)$/]))",
+    "ImportDeclaration[importKind='value'][source.value=/ui-kit$/] > :matches(ImportNamespaceSpecifier, ImportSpecifier[importKind='value']:not([imported.name=/^(kitOf|courtArt|courtMark|placePicture|dayMark|sceneTarget|icon|COMPUTER_BAR|PANE_LEAD)$/]))",
     "Match screens take their parts from kitOf(look) using the look supplied by the frame.",
   ),
   "match-look-keeps-its-least-letter": selectorRule(
@@ -174,7 +174,9 @@ export const sourceRuleGuardConfigs = [
       "apps/game/src/ui/features/frontier/**/*.{ts,tsx}",
       "apps/game/src/launcher/match-chat/**/*.{ts,tsx}",
       "apps/game/src/launcher/windows/match-*.tsx",
-      "apps/game/src/launcher/shop/shop-shelf.ts",
+      "apps/game/src/launcher/shop/{shop-shelf,shop-screen,shop-window,reward-rows,offers,pay-seat,*-window}.{ts,tsx}",
+      "apps/game/src/launcher/shop/pay/**/*.{ts,tsx}",
+      "apps/game/src/launcher/windows/{chat-*,messages-window,room-window,use-composer,settings-sheet,small-window,link-lines,device-lines,graphics-lines,alert-lines,deletion-lines,shortcut-lines,service-failure}.{ts,tsx}",
     ],
     ignores: ["**/*.test.{ts,tsx}"],
     plugins,

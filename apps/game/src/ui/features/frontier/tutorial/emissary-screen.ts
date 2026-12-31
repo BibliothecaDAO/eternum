@@ -90,6 +90,10 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
           segment: progress.total,
           height: 4,
         }),
+      !lesson.completed &&
+        !progress &&
+        !shortcut &&
+        !asking && { ...kit.button(words.ok, lesson.close, { kind: "primary" }), height: 44 },
       shortcut && {
         ...kit.button(shortcut.label, shortcut.press, { spoken: shortcut.spoken, kind: "primary" }),
         height: 44,

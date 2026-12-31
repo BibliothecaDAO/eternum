@@ -1,7 +1,7 @@
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import { bundleForFragments, formatDollars } from "@bibliothecadao/types";
 
-import { button, read } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,13 +23,13 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
   const title = isBought ? words.shop.itemBought(kind) : words.shop.items[kind].name;
   return shopWindow({
     title,
-    over: (phone) => phone && [read(title, { align: "center" })],
+    over: (phone) => phone && [windowKit().read(title, { align: "center" })],
     close: onClose,
     body: () =>
       isBought
-        ? [button(words.shop.done, onClose, { kind: "send", size: "large" })]
+        ? [windowKit().button(words.shop.done, onClose, { kind: "send", size: "large" })]
         : [
-            read(words.shop.items[kind].detail, { align: "center" }),
+            windowKit().read(words.shop.items[kind].detail, { align: "center" }),
             failureText(purchase.outcome === "failed" ? words.shop.itemFailed : null),
             ...payNodes(),
           ],
@@ -37,11 +37,11 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
 
   function payNodes(): UiChildren {
     const missing = purchase.price - view.fragments;
-    const held = read(words.shop.youHave(view.fragments), { align: "center" });
+    const held = windowKit().read(words.shop.youHave(view.fragments), { align: "center" });
     if (missing <= 0)
       return [
         held,
-        button(words.shop.payFragments(purchase.price), purchase.buy, {
+        windowKit().button(words.shop.payFragments(purchase.price), purchase.buy, {
           kind: "primary",
           size: "large",
           iconUrl: iconUrl("fragment"),
@@ -50,11 +50,14 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
       ];
     const bundle = view.canBuyNow ? bundleForFragments(missing) : null;
     if (!bundle)
-      return [held, button(words.shop.payFragments(purchase.price), null, { size: "large", disabled: true })];
+      return [
+        held,
+        windowKit().button(words.shop.payFragments(purchase.price), null, { size: "large", disabled: true }),
+      ];
     const payBundle = view.inDollars(bundle.fragments);
     return [
       failureText(words.shop.short(view.fragments, bundle.fragments, bundle.cents)),
-      button(
+      windowKit().button(
         words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)),
         () => {
           onClose();

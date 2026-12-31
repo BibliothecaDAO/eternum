@@ -1,6 +1,6 @@
 import { chooseLanguage } from "@/language";
 import { act } from "react";
-import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onTestFinished, afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   const build = { VITE_PUBLIC_ENVIRONMENT: "production" };
@@ -132,6 +132,9 @@ const openShop = async (
     },
     { at: PLACE, width, ownHistory },
   );
+  gameLayers.resize({ width, height: window.innerHeight });
+  const leave = gameLayers.standIn(page);
+  onTestFinished(leave);
   await act(async () => {
     forwardLayers.bring(gameLayers);
   });

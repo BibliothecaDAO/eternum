@@ -1,4 +1,5 @@
-import { button, icon, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -13,12 +14,12 @@ export const payingFrom = (name: string, address: string, change: (() => void) |
     [
       column(
         [
-          text(name, TYPE.strong, TONE.ink, { lines: 1 }),
-          text(shortAddress(address), TYPE.label, TONE.muted, { lines: 1 }),
+          text(name, windowKit().look.type.strong, windowKit().look.tone.ink, { lines: 1 }),
+          text(shortAddress(address), windowKit().look.type.label, windowKit().look.tone.muted, { lines: 1 }),
         ],
         { gap: 2, shrink: true },
       ),
-      button(words.fragmentsPage.walletPay.switchWallet, change, {
+      windowKit().button(words.fragmentsPage.walletPay.switchWallet, change, {
         size: "small",
         disabled: change === null,
       }),
@@ -49,7 +50,7 @@ export const tokenRow = ({
   disabled,
   choose,
 }: TokenRow): UiNode =>
-  panel({
+  windowKit().panel({
     key,
     face: chosen ? "lit" : "bare",
     height: LINE_HEIGHT,
@@ -70,12 +71,22 @@ export const tokenRow = ({
           chain && icon(iconUrl(chain), CHAIN_ICON, disabled ? 0.5 : 1),
           column(
             [
-              text(title, TYPE.strong, chosen ? TONE.gold : disabled ? TONE.muted : TONE.ink, { lines: 1 }),
-              detail !== undefined && text(detail, TYPE.label, TONE.muted, { lines: 1 }),
+              text(
+                title,
+                windowKit().look.type.strong,
+                chosen
+                  ? windowKit().look.tone.gold
+                  : disabled
+                    ? windowKit().look.tone.muted
+                    : windowKit().look.tone.ink,
+                { lines: 1 },
+              ),
+              detail !== undefined &&
+                text(detail, windowKit().look.type.label, windowKit().look.tone.muted, { lines: 1 }),
             ],
             { grow: 1 },
           ),
-          price !== undefined && text(price, TYPE.strong, TONE.ink),
+          price !== undefined && text(price, windowKit().look.type.strong, windowKit().look.tone.ink),
         ],
         { gap: 10, align: "center" },
       ),

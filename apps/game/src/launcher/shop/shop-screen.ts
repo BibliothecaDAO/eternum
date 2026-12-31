@@ -1,6 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { read, kitOf, placePicture, appLook, iconButton, loadingRows, panel, tabs } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiImage } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -58,7 +59,7 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, { look }: FrameS
     choices: (Object.keys(words.shop.tabs) as ShopTab[]).map((key) => ({ key, label: words.shop.tabs[key] })),
   });
 
-const waitingPayment = ({ title, line, show }: NonNullable<ShopView["waiting"]>, look = appLook()): UiBox =>
+const waitingPayment = ({ title, line, show }: NonNullable<ShopView["waiting"]>, look = windowKit().look): UiBox =>
   kitOf(look).notice({
     tint: "gold",
     title,
@@ -66,7 +67,7 @@ const waitingPayment = ({ title, line, show }: NonNullable<ShopView["waiting"]>,
     action: show ? kitOf(look).button(words.value.checkAgain, show, { size: "small" }) : undefined,
   });
 
-const newsOf = ({ unread, waiting, notice: line }: ShopView, look = appLook()): UiBox[] => [
+const newsOf = ({ unread, waiting, notice: line }: ShopView, look = windowKit().look): UiBox[] => [
   ...(waiting ? [waitingPayment(waiting, look)] : []),
   ...(unread ? [serviceFailure("season", unread.retry, look)] : []),
   ...(line === null ? [] : [kitOf(look).notice({ tint: "muted", line })]),
@@ -75,7 +76,7 @@ const newsOf = ({ unread, waiting, notice: line }: ShopView, look = appLook()): 
 const COUNTER_PAD = { phone: [10, 14, 14, 14], desktop: [12, 20, 20, 20] } as const;
 const SCROLL_ROOM = 12;
 
-const codeLine = (askCode: () => void, look = appLook()): UiBox =>
+const codeLine = (askCode: () => void, look = windowKit().look): UiBox =>
   kitOf(look).button(words.sealCode.haveCode, askCode, { kind: "bare", size: "small" });
 
 const counterHead = ({ sellsInDollars, tab, chooseTab }: ShopView, askCode: () => void, phone: boolean): UiBox =>
@@ -84,7 +85,7 @@ const counterHead = ({ sellsInDollars, tab, chooseTab }: ShopView, askCode: () =
       sellsInDollars &&
         row(
           [
-            tabs({
+            windowKit().tabs({
               label: words.app.shop,
               phone,
               chosen: tab === "packs" ? "packs" : "fragments",
@@ -115,13 +116,16 @@ const counter = (
       : closedShop(view.closedLine, askCode);
   if (phone)
     overShelf[0] = row(
-      [column([overShelf[0]], { grow: 1 }), iconButton(words.close, iconUrl("close"), leave, { kind: "close" })],
+      [
+        column([overShelf[0]], { grow: 1 }),
+        windowKit().iconButton(words.close, iconUrl("close"), leave, { kind: "close" }),
+      ],
       {
         align: "center",
         gap: 4,
       },
     );
-  else overShelf.unshift(read(words.app.shop, "title"));
+  else overShelf.unshift(windowKit().read(words.app.shop, "title"));
   const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, inside).height + SHELF_GAP, 0);
   const shelfTall = height - taken - pad[0] - pad[2];
   const rowsIn = (shelf: number) =>
@@ -131,7 +135,7 @@ const counter = (
   const rows = scrolls ? rowsIn(inside - SCROLL_ROOM) : rowsIn(inside);
   const drawnTall = (phone && view.closedLine === null) || scrolls ? height : height - shelfTall + whole;
   return {
-    ...panel({
+    ...windowKit().panel({
       face: "pane",
       section: true,
       label: words.app.shop,
@@ -166,9 +170,13 @@ export const shopScreen = (
 };
 
 export const loadingShop = (facts: ShopFrame, screen: PlaceScreen): UiBox =>
-  shopPlace(facts, (room) => [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)], screen);
+  shopPlace(
+    facts,
+    (room) => [inTheMiddle(windowKit().loadingRows(words.homeStep.loading, "ring"), screen, room)],
+    screen,
+  );
 
-const closedShop = (line: string, askCode: () => void, look = appLook()): UiBox[] => [
+const closedShop = (line: string, askCode: () => void, look = windowKit().look): UiBox[] => [
   column([
     text(line, look.type.strongLarge, look.tone.gold, {
       element: { tag: "h2" },
@@ -191,19 +199,14 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
     body: [
       column(
         view.closedLine === null
-          ? sheetShelf(view, links, { width: size.width - 2 * size.look.skin.window.inside, phone: true }, size.look)
+          ? sheetShelf(view, links, size.width - 2 * size.look.skin.window.inside, size.look)
           : closedShop(view.closedLine, links.askCode, size.look),
         { gap: SHELF_GAP },
       ),
     ],
   });
 
-const sheetShelf = (
-  view: ShopView,
-  links: ShopLinks,
-  room: { width: number; phone: boolean },
-  look: FrameSpace["look"],
-): UiChildren =>
+const sheetShelf = (view: ShopView, links: ShopLinks, room: number, look: FrameSpace["look"]): UiChildren =>
   view.state === "loading"
     ? [kitOf(look).loadingRows(words.homeStep.loading, "ring")]
     : [

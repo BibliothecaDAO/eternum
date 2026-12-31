@@ -4,4 +4,8 @@ import { HUD_QUERIES } from "@/tokens";
 
 import { matchLook } from "./match-look";
 
-export const lookNow = (): HudLook => matchLook(getGameModeId(), !window.matchMedia(HUD_QUERIES.desktop).matches);
+export const lookNow = (): HudLook =>
+  matchLook(
+    getGameModeId(),
+    !window.matchMedia(HUD_QUERIES.desktop).matches && !window.matchMedia(HUD_QUERIES.tablet).matches,
+  );

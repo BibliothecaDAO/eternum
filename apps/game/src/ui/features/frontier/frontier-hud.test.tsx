@@ -390,29 +390,24 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-it.each([1440, 820])("switches directly from Settings to each other pennant at %i px", async (width) => {
-  const height = window.innerHeight;
-  window.innerHeight = width === 820 ? 1100 : 900;
-  try {
-    viewport.set(width);
-    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-    await renderHud();
-    for (const [label, marker] of [
-      [words.shop.title, "[data-shop-page]"],
-      [words.research, "[data-research-tree]"],
-      [words.seasonWord, "[data-season-board]"],
-      [words.todayWord, "[data-today]"],
-    ] as const) {
-      await pressPlace(words.settingsWord);
-      await vi.waitFor(() => expect(surfaceNamed(words.settingsWord)).not.toBeNull());
-      if (label === words.todayWord) await pressSun();
-      else await pressPlace(label);
-      expect(surfaceNamed(words.settingsWord)).toBeNull();
-      await vi.waitFor(() => expect(host.querySelector(marker)).not.toBeNull());
-    }
-  } finally {
-    window.innerHeight = height;
-  }
+it.each(
+  [1440, 820].flatMap((width) => (["shop", "research", "season", "day"] as const).map((key) => ({ width, key }))),
+)("switches from Settings to $key at $width px", async ({ width, key }) => {
+  viewport.set(width);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await pressPlace(words.settingsWord);
+  expect(surfaceNamed(words.settingsWord)).not.toBeNull();
+  if (key === "day") await pressSun();
+  else await act(async () => host.querySelector<HTMLButtonElement>(`[data-place-key="${key}"]`)!.click());
+  expect(surfaceNamed(words.settingsWord)).toBeNull();
+  const target = {
+    shop: "[data-shop-page]",
+    research: "[data-research-tree]",
+    season: "[data-season-board]",
+    day: "[data-today]",
+  };
+  expect(host.querySelector(target[key])).not.toBeNull();
 });
 
 it("keeps Guide and Leave game inside Settings on desktop", async ({ onTestFinished }) => {

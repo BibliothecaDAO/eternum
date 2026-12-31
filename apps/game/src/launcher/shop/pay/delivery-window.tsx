@@ -9,7 +9,7 @@ import { orderOfPaid } from "@/shell/shop/fragments-route";
 import type { PaymentInFlight } from "@/shell/shop/payment-in-flight";
 import { deliveryLine, isWalletAsked } from "@/shell/shop/payments-waiting";
 import { useDelivery } from "@/shell/shop/use-delivery";
-import { bar, button, figure, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { column, row, text } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -106,12 +106,18 @@ const OnItsWay = ({
   const { line, value, max, isSent } = progressOf(inFlight, payment);
   return shopWindow({
     title: label,
-    over: (phone) => phone && [text(label, TYPE.strong, TONE.gold)],
+    over: (phone) => phone && [text(label, windowKit().look.type.strong, windowKit().look.tone.gold)],
     close: onClose,
     body: () => [
-      text(line, TYPE.strong, TONE.ink, { align: "center", element: { tag: "p", attributes: { role: "status" } } }),
-      row([bar({ label: line, value, max, tint: "gold", grow: 1 })]),
-      isSent && text(words.fragmentsPage.safeToClose, TYPE.label, TONE.muted, { align: "center" }),
+      text(line, windowKit().look.type.strong, windowKit().look.tone.ink, {
+        align: "center",
+        element: { tag: "p", attributes: { role: "status" } },
+      }),
+      row([windowKit().bar({ label: line, value, max, tint: "gold", grow: 1 })]),
+      isSent &&
+        text(words.fragmentsPage.safeToClose, windowKit().look.type.label, windowKit().look.tone.muted, {
+          align: "center",
+        }),
     ],
   });
 };
@@ -143,14 +149,14 @@ const DeliveredWindow = ({ order, questBonusPercent, onDone }: DeliveredWindowPr
   const { revealTitle, rewards } = purchaseShowcase(order, questBonusPercent);
   return shopWindow({
     title: revealTitle,
-    over: (phone) => phone && [text(revealTitle, TYPE.strong, TONE.gold)],
+    over: (phone) => phone && [text(revealTitle, windowKit().look.type.strong, windowKit().look.tone.gold)],
     close: onDone,
     body: () => [
       column(rewardRows(rewards), {
         element: { tag: "div", attributes: { "data-fragments-delivered": deliveredAs(order) } },
       }),
     ],
-    actions: [button(words.shop.collect, onDone, { kind: "primary", size: "large" })],
+    actions: [windowKit().button(words.shop.collect, onDone, { kind: "primary", size: "large" })],
   });
 };
 
@@ -174,10 +180,10 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
   const { revealTitle } = purchaseShowcase(order, null);
   return shopWindow({
     title: revealTitle,
-    over: (phone) => phone && [text(revealTitle, TYPE.strong, TONE.gold)],
+    over: (phone) => phone && [text(revealTitle, windowKit().look.type.strong, windowKit().look.tone.gold)],
     close: onDone,
     body: () => [
-      figure({
+      windowKit().figure({
         value: code ?? words.shop.gifting,
         caption: words.shop.giftCodeOf(name),
         well: true,
@@ -186,11 +192,11 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
       code !== null &&
         row(
           [
-            button(copied("code") ? words.shop.copied : words.shop.copyCode, () => copy("code", code), {
+            windowKit().button(copied("code") ? words.shop.copied : words.shop.copyCode, () => copy("code", code), {
               iconUrl: iconUrl("copy"),
               grow: 1,
             }),
-            button(
+            windowKit().button(
               copied("link") ? words.shop.copied : words.shop.copyLink,
               () => copy("link", giftSealShareUrl(code)),
               {
@@ -203,8 +209,8 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
           { gap: 10 },
         ),
       failureText(failed ? words.invite.copyFailed : null),
-      code === null && read(words.fragmentsPage.safeToClose, { align: "center" }),
-      button(words.shop.done, onDone, { size: "large" }),
+      code === null && windowKit().read(words.fragmentsPage.safeToClose, { align: "center" }),
+      windowKit().button(words.shop.done, onDone, { size: "large" }),
     ],
   });
 };

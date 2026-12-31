@@ -2,7 +2,7 @@ import { nativeFragmentConstants, SEAL_PRICE_CENTS } from "@bibliothecadao/etern
 
 import { useEffect, useRef } from "react";
 
-import { button, notice, read, tabs } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -16,7 +16,7 @@ import type { ShopView } from "./use-shop-view";
 
 const { SEAL_FRAGMENTS } = nativeFragmentConstants;
 
-const giftNote = () => notice({ tint: "muted", line: words.shop.giftNote });
+const giftNote = () => windowKit().notice({ tint: "muted", line: words.shop.giftNote });
 
 interface SealWindowProps {
   view: ShopView;
@@ -50,12 +50,12 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
   const title = sealFor === "gift" ? words.shop.giftPass : words.shop.pass;
   return shopWindow({
     title,
-    over: (phone) => phone && [read(title, { align: "center" })],
+    over: (phone) => phone && [windowKit().read(title, { align: "center" })],
     close: onClose,
     body: (width, _height, phone) => [
       sales.me &&
         sales.gift &&
-        tabs({
+        windowKit().tabs({
           label: words.shop.pass,
           phone,
           chosen: sealFor,
@@ -65,19 +65,19 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
             { key: "gift", label: words.shop.asGift },
           ],
         }),
-      read(words.shop.passOptional, { align: "center" }),
+      windowKit().read(words.shop.passOptional, { align: "center" }),
       ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
       sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
-      paysInFragments && read(words.shop.youHave(fragments), { align: "center" }),
+      paysInFragments && windowKit().read(words.shop.youHave(fragments), { align: "center" }),
       paysInFragments &&
-        button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
+        windowKit().button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
           kind: paymentKind,
           iconUrl: iconUrl("fragment"),
           disabled: isShort,
           busy: sale.busy ?? undefined,
         }),
       sale?.dollars &&
-        button(
+        windowKit().button(
           words.fragmentsPage.pay(SEAL_PRICE_CENTS),
           () => {
             onClose();

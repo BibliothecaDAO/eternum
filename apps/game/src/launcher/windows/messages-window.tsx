@@ -1,4 +1,5 @@
-import { badge, button, emptyState, placePicture, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { placePicture } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -39,25 +40,29 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
 
   const list = (phone: boolean): UiChildren => {
     if (!known) return [chatLine(words.chat.loading)];
-    if (isEmpty) return [emptyState(placePicture("chat"), words.chat.noMessages)];
+    if (isEmpty) return [windowKit().emptyState(placePicture("chat"), words.chat.noMessages)];
     return [
       ...conversations.map(({ other, last, unreadCount }) =>
-        listRow({
+        windowKit().listRow({
           ...personOf(other, phone),
-          detail: text(last.content, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
+          detail: text(last.content, windowKit().look.type.label, windowKit().look.tone.muted, {
+            lines: 1,
+            writtenByPlayer: true,
+          }),
           end: [
             unreadCount > 0
-              ? badge({ word: String(unreadCount), label: words.unreadChatMessages(unreadCount) })
-              : text(whenSent(last.createdAt), TYPE.label, TONE.muted),
+              ? windowKit().badge({ word: String(unreadCount), label: words.unreadChatMessages(unreadCount) })
+              : text(whenSent(last.createdAt), windowKit().look.type.label, windowKit().look.tone.muted),
           ],
           press: () => actions.openConversation(other),
         }),
       ),
-      muted.length > 0 && text(words.chat.muted, TYPE.label, TONE.muted, { element: { tag: "h2" } }),
+      muted.length > 0 &&
+        text(words.chat.muted, windowKit().look.type.label, windowKit().look.tone.muted, { element: { tag: "h2" } }),
       ...muted.map((id) =>
-        listRow({
+        windowKit().listRow({
           ...personOf(id, phone),
-          controls: [button(words.chat.unmute, () => unmute(id), { size: "small" })],
+          controls: [windowKit().button(words.chat.unmute, () => unmute(id), { size: "small" })],
         }),
       ),
     ];
