@@ -226,10 +226,9 @@ export const formatToTheTenth = (value: number): string => formats.tenths.format
  */
 export const formatPercent = (fraction: number | undefined, { signed = false } = {}): string => {
   if (fraction === undefined) return sharedWords.unknown;
-  const percent = fraction * 100;
-  const digits = Math.abs(percent) >= 10 ? WHOLE : ONE_PLACE;
-  const text = signed ? SIGN(digits).format(percent) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(percent);
-  return `${text}%`;
+  const digits = Math.abs(fraction) >= 0.1 ? WHOLE : ONE_PLACE;
+  const options = { ...digits, style: "percent" } as const;
+  return (signed ? SIGN(options) : new Intl.NumberFormat(NUMBER_LOCALE, options)).format(fraction);
 };
 
 export const formatRate = (perSecond: number | undefined): string =>

@@ -9,6 +9,7 @@ import { expect, it, vi } from "vitest";
 import {
   configManager,
   getBuildingQuantity,
+  readDailyQuest,
   readRealmBoard,
   isInTheDark,
   readExpeditionRules,
@@ -22,6 +23,11 @@ import { layerArrivals } from "./ethereal-depths-scenario";
 import { chainOf, wire } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
+
+it("gives the actions benchmark a daily quest to open", () => {
+  const game = LAB_SCENARIOS.actions!();
+  expect(readDailyQuest(game.store, 1, 7, game.startsAt)?.day).toBe(0);
+});
 
 // Each lab game writes its facts over the spire's: a row written twice under two keys stops the game from opening.
 // The settle game's player has no realm until they found it.

@@ -9,6 +9,7 @@ import { type InstallPrompt, useInstallState } from "@/pwa/install-state";
 import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { setTouchScreen } from "@/shell/frame/test-viewport";
+import { areApart, stoodAt } from "@/testing/stood-at";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
@@ -180,6 +181,7 @@ it("saves a quality at once, says it applies after a reload until undone, and re
 });
 
 it("applies Reduced motion with nothing to reload, and offers Haptics only where the device vibrates", async () => {
+  settleGraphics(webgl);
   device({ touch: true, vibrates: true });
   await openInMatch();
   const before = isOn(words.settings.reducedMotion);
@@ -192,6 +194,16 @@ it("applies Reduced motion with nothing to reload, and offers Haptics only where
   device({ touch: true });
   await openInMatch();
   expect(switchNamed(words.settings.haptics)).toBeNull();
+});
+
+it.each([openInMatch, openAtHome])("separates the Alerts disclosure from the device switch %#", async (open) => {
+  await open();
+  const toggle = switchNamed(words.profile.notifications)!;
+  const disclosure = page.button(words.profile.notifications)!;
+  expect(areApart(stoodAt(disclosure), stoodAt(toggle))).toBe(true);
+  expect(disclosure.getAttribute("aria-expanded")).toBe("false");
+  await page.click(disclosure);
+  expect(switchNamed(RESTED)).not.toBeNull();
 });
 
 it("offers Try again on a failed read of the alerts, then saves the next switch pressed", async () => {

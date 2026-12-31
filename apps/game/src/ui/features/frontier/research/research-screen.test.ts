@@ -2,6 +2,7 @@ import { RESEARCH_ROWS } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
 import {
+  languages,
   formatCharge,
   formatFigure,
   frontierTroopName,
@@ -40,7 +41,8 @@ const SPACES = {
   small: { width: 344, height: 360, look: hudLook("frontier", true) },
   phone: { width: 390, height: 640, look: hudLook("frontier", true) },
   tablet: { width: 804, height: 850, look: hudLook("frontier", true) },
-  desktop: { width: 440, height: 760, look: hudLook("frontier", false) },
+  desktop: { width: 440, height: 760, look: hudLook("frontier", false, 12) },
+  laptop: { width: 440, height: 720, look: hudLook("frontier", false, 14) },
 };
 const tree = words.researchTree;
 const FIELDS = `row-${research.FIELDS_RESEARCH}`;
@@ -299,14 +301,16 @@ it("finishes Troop recovery once every troop comes home, with nothing left to bu
   expect(seenText(card(HOMECOMING))).toContain(`100%${tree.caption.homecoming}${tree.states.done}`);
 });
 
-it("wraps French research names without cutting words on a narrow phone", async () => {
-  await chooseLanguage("fr");
+it.each(languages)("keeps research names, effects and prerequisites whole in %s", async (language) => {
+  await chooseLanguage(language);
   try {
-    const { nodes } = show(MID_REALM, {}, "small");
-    for (const node of nonEmpty(nodes!)) {
-      const tile = card(node.key);
-      expect(seenText(tile)).toContain(node.name);
-      expect([...tile.querySelectorAll("[data-cut-words]")].map((part) => part.textContent)).toEqual([]);
+    for (const space of ["small", "phone", "tablet", "laptop", "desktop"] as const) {
+      const { nodes } = show(MID_REALM, {}, space);
+      for (const node of nonEmpty(nodes!)) {
+        const tile = card(node.key);
+        expect(seenText(tile)).toContain(node.name);
+        expect([...tile.querySelectorAll("[data-cut-words]")].map((part) => part.textContent)).toEqual([]);
+      }
     }
   } finally {
     await chooseLanguage("en");

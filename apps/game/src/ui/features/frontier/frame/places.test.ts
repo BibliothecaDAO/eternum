@@ -126,7 +126,7 @@ const paintedPennants = (view: UiView) => {
 };
 
 const checkPennants = (width: number) => {
-  const look = hudLook("frontier", false);
+  const look = hudLook("frontier", false, width === 1280 ? 14 : 12);
   const places = placesFor(true, vi.fn());
   const surface = document.createElement("div");
   Object.defineProperty(surface, "clientWidth", { value: width });
@@ -136,6 +136,7 @@ const checkPennants = (width: number) => {
       for (const selected of [false, true]) {
         const tools = places.map((place) => ({ ...place, current: selected && place === target }));
         view.show((available) => placeDoors(look, tools, available));
+        expect([...surface.querySelectorAll("[data-cut-words]")].map((node) => node.textContent)).toEqual([]);
         const button = surface.querySelector<HTMLElement>(`[data-place-key="${target.key}"]`)!;
         button.dispatchEvent(
           Object.assign(new MouseEvent("pointermove", { bubbles: true }), { pointerId: 1, pointerType: "mouse" }),
@@ -154,6 +155,7 @@ it.each(languages)("keeps every hovered and selected pennant whole in %s", async
   await chooseLanguage(language);
   try {
     checkPennants(820);
+    checkPennants(1280);
     checkPennants(1440);
   } finally {
     await chooseLanguage("en");

@@ -17,7 +17,7 @@ import {
   type RealmResearchFacts,
 } from "./research-tree";
 import { words } from "@/ui/design-system/kit/words";
-import { formatExact, formatFigure, formatToTheTenth, rankName, RealmLevels } from "@bibliothecadao/types";
+import { formatPercent, formatFigure, formatToTheTenth, rankName, RealmLevels } from "@bibliothecadao/types";
 
 const node = (realm: RealmResearchFacts, key: string) => readResearchTree(realm).find((item) => item.key === key)!;
 const rowNode = (realm: RealmResearchFacts, row: number) => node(realm, `row-${row}`);
@@ -142,7 +142,7 @@ it("opens the second Oath slot level at a Kingdom", () => {
 });
 
 it("says what each lore finds", () => {
-  const wellPercent = formatExact(nativeRuleConstants.WELL_REFILL_PERCENT);
+  const wellPercent = formatPercent(nativeRuleConstants.WELL_REFILL_PERCENT / 100);
   const { loreEffects, loreDescriptions } = words.researchTree;
   expect(researchEffectLine(node(EARLY_REALM, "well"))).toBe(loreEffects.well(wellPercent));
   expect(researchEffectLine(node(EARLY_REALM, "shrine"))).toBe(loreEffects.shrine);
@@ -184,7 +184,7 @@ it("keeps the site on a lore card and names the action it unlocks", () => {
   expect(lore.map((node) => [node.figure.now, node.caption])).toEqual([
     [
       words.researchTree.caption.atSite(words.well),
-      words.researchTree.caption.well(String(nativeRuleConstants.WELL_REFILL_PERCENT)),
+      words.researchTree.caption.well(formatPercent(nativeRuleConstants.WELL_REFILL_PERCENT / 100)),
     ],
     [words.researchTree.caption.atSite(words.shrine), words.oathPick.title],
     [words.researchTree.caption.atSite(words.spireWord), words.researchTree.caption.spire],

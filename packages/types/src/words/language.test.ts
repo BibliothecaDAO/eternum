@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, expect, it } from "vitest";
 import { aspectName, aspectSlug, catalogOrder, orderSlug } from "../constants/orders";
-import { formatExact, formatTypedNumber, readTypedNumber } from "./amount";
+import { formatPercent, formatExact, formatTypedNumber, readTypedNumber } from "./amount";
 import { siteBeastOf } from "./nouns";
 import { formatCount } from "./count";
 import identical from "./identical.json";
@@ -93,6 +93,29 @@ it("selects all three Russian integer forms", () => {
       (form, index) => [1, 2, 5, 11, 21][index] + " " + catalog["faction.FACTION." + form],
     ),
   );
+});
+
+it("uses the singular noun after Turkish fragment counts and the plural in isolation", () => {
+  setLanguage("tr", read("tr"));
+  const fragments = sharedWords.fragments;
+  expect([200, 500].map((count) => formatCount(count, fragments))).toEqual(
+    [200, 500].map((count) => count + " " + fragments.one),
+  );
+  expect(fragments.other).not.toBe(fragments.one);
+});
+
+it.each(["fr", "tr", "de", "ru"] as const)("places the percent sign and bonus sign for %s", (code) => {
+  setLanguage(code, read(code));
+  for (const signed of [true, false]) {
+    const expected = new Intl.NumberFormat(code, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      signDisplay: signed ? "exceptZero" : "auto",
+    });
+    expect([1, 0.4, 0.2, 0.025].map((value) => formatPercent(value, { signed }))).toEqual(
+      [1, 0.4, 0.2, 0.025].map(expected.format),
+    );
+  }
 });
 
 it("renames the beasts on existing ring and fourth-layer sites", () => {

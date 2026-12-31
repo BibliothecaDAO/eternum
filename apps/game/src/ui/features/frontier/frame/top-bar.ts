@@ -124,12 +124,13 @@ const stockChip = ({ tone, type, phone }: HudLook, cell: CardCell, compact: bool
     cell.valueColor === tone.warn ? tone.bad : (cell.valueColor ?? tone.ink),
     {
       lines: 1,
+      leastSize: 10,
       shrink: true,
     },
   );
   return row([joltedSign(cell, size), amount], {
     align: "center",
-    gap: phone ? 4 : 8,
+    gap: phone ? 2 : 8,
     untouched: true,
     shrink: true,
     element: { tag: "span", label: cell.label, tip: cell.label, attributes: { role: "img", ...cell.attributes } },

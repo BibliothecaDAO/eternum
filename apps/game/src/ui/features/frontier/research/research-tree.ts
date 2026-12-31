@@ -273,7 +273,7 @@ export const doctrineMoveLine = (
 };
 
 function loreNodes(realm: RealmResearchFacts): TreeNode[] {
-  const wellPercent = formatExact(nativeRuleConstants.WELL_REFILL_PERCENT);
+  const wellPercent = formatPercent(nativeRuleConstants.WELL_REFILL_PERCENT / 100);
   const { loreNames, loreEffects, caption, loreDescriptions } = words.researchTree;
   const ladder = [
     {

@@ -227,13 +227,13 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
             column(
               [
                 image(placeMarks[key], 27),
-                text(label, look.type.strong, current ? look.tone.gold : look.tone.ink, {
+                text(label, { ...look.type.strong, spacing: -0.5 }, current ? look.tone.gold : look.tone.ink, {
                   lines: 1,
                   shrink: true,
-                  leastSize: 11,
+                  leastSize: 10,
                 }),
               ],
-              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 4, 0, 4] },
+              { width: side, height: 70, align: "center", justify: "center", gap: 4, pad: [0, 2, 0, 2] },
             ),
             count && { ...kit.badge({ word: count.value, label: count.label }), offset: [side - 20, 2] },
           ],

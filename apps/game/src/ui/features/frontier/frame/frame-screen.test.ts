@@ -22,7 +22,9 @@ import { hudScaleFor } from "@/three/game-ui/hud-scale";
 import { DESKTOP_MIN_PX, HUD_LAYOUT, HUD_MAP_LEAST_SHARE } from "@/tokens";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
-import { layerName, sharedWords } from "@bibliothecadao/types";
+import { seenText } from "@/testing/frontier/drawn-sheet";
+import { chooseLanguage } from "@/language";
+import { formatShort, layerName, sharedWords } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { cartChip } from "../cart/cart-screen";
@@ -397,6 +399,24 @@ it.each(sharedWords.layerNames)("keeps %s clear of the full day stand at the nar
   const control = rect("[data-place-switch]");
   expect(control.top).toBeGreaterThanOrEqual(rect(`[aria-label="${bar.name}"]`).foot);
   expect(control.right).toBeLessThanOrEqual(rect('section[aria-label="dial"]').left);
+});
+
+it.each(["ru", "de"] as const)("shows four large balances on the phone in %s", async (language) => {
+  await chooseLanguage(language);
+  try {
+    const { bar } = topBarFacts();
+    const amounts = [108000, 143000, 129000, 0].map((value) => formatShort(value));
+    const stores = amounts.map((value, i) => ({ ...bar.stores[i % bar.stores.length]!, key: String(i), value }));
+    const drawn = drawPart(
+      phoneLook,
+      stockStrip(phoneLook, { ...bar, stores }, 290, () => {}),
+    );
+    clear = drawn.clear;
+    expect([...drawn.surface.querySelectorAll("[data-store]")].map(seenText)).toEqual(amounts);
+    expect(drawn.surface.querySelector("[data-cut-words]")).toBeNull();
+  } finally {
+    await chooseLanguage("en");
+  }
 });
 
 it("keeps the stores and the day whole at the top of a phone held sideways", () => {

@@ -15,4 +15,4 @@ export const formatCount = (count: number, forms: PluralForms, locale = NUMBER_L
   joinWords([exactIn(locale).format(count), nounFor(count, forms, locale)]);
 
 export const nounFor = (count: number, forms: PluralForms, locale = NUMBER_LOCALE): string =>
-  forms[cardinalIn(locale).select(count)] ?? forms.other;
+  forms[locale === "tr" ? "one" : cardinalIn(locale).select(count)] ?? forms.other;

@@ -13,7 +13,7 @@ export const DESKTOP_RAIL = {
 } as const;
 
 export const CREST = { width: 114, height: 117 } as const;
-export const PENNANT = { ...TOOL_PENNANT_SIZE, gap: 4, daySpace: CREST.width + 36, top: 64 } as const;
+export const PENNANT = { ...TOOL_PENNANT_SIZE, gap: 4, daySpace: CREST.width + 4, top: 64 } as const;
 export const TOOL_FOOT = PENNANT.top + PENNANT.height;
 
 export const matchRailTop = (width: number) => {

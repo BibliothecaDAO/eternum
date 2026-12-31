@@ -58,7 +58,7 @@ const CARD = {
   },
   desktop: { height: 286, picture: 164, name: TYPE.strong, under: TYPE.label, tagHeight: 46 },
 } as const;
-const CARD_PAD = [12, 10, 12, 10] as const;
+const CARD_PAD = [12, 4, 12, 4] as const;
 const ROW = {
   phone: {
     height: 68,
@@ -116,8 +116,8 @@ const wareCard = (ware: Ware, room: ShelfRoom, width: number, height?: number): 
       column(
         [
           image(ware.pictureUrl, picture, { opacity: ware.buy ? 1 : NOT_FOR_SALE }),
-          text(ware.name, name, TONE.ink, { align: "center" }),
-          ware.holds !== undefined && text(ware.holds, under, TONE.muted, { align: "center" }),
+          text(ware.name, name, TONE.ink, { align: "center", lines: 2, leastSize: 10 }),
+          ware.holds !== undefined && text(ware.holds, under, TONE.muted, { align: "center", leastSize: 10 }),
         ],
         { gap: 2, align: "center" },
       ),
@@ -161,7 +161,7 @@ const wareRow = (ware: Ware, room: ShelfRoom, least: number, allowWidePad = fals
             image(ware.pictureUrl, picture, { opacity: ware.buy ? 1 : NOT_FOR_SALE }),
             column(
               [
-                text(ware.name, name, TONE.ink, { lines: 2 }),
+                text(ware.name, name, TONE.ink, { lines: 2, leastSize: 10 }),
                 ware.holds !== undefined && text(ware.holds, line, TONE.muted),
                 ware.note && text(ware.note, line, TONE.gold),
               ],

@@ -11,7 +11,7 @@ import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
 import { warriorBaneScenario, workerBaneScenario } from "./boon-scenario";
 import { staminaScenario } from "./stamina-scenario";
-import { QUEST_SCENARIOS, questScenario } from "./quest-scenario";
+import { labQuestRulesFact, QUEST_SCENARIOS, questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
 import { deepScenario, deepSpireScenario } from "./deep-scenario";
 import { expiredRaceScenario, finishingRaceScenario, raceScenario } from "./race-scenario";
@@ -149,7 +149,11 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "army-skins-dusk": () => surfaceArmySkinsScenario(true, 0.95),
   "army-skins-dusk-none": () => surfaceArmySkinsScenario(false, 0.95),
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"], entersFromHome: true }),
-  actions: actionsScenario,
+  actions: () => {
+    const scenario = actionsScenario();
+    scenario.store.applyFacts([labQuestRulesFact()]);
+    return scenario;
+  },
   "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,
   town: townScenario,

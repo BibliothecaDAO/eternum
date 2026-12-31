@@ -10,6 +10,8 @@ import { ARMY_LABEL_POINT } from "./plates.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { aspects, layerName, ordersOfAspect } from "@bibliothecadao/types";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
+import { performAction } from "../run-panel-sweep.mjs";
+import panels from "../../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
@@ -1926,4 +1928,16 @@ describe("the places a player passes on the way to the game", () => {
       "the client did not report which places stood as the first screen lifted",
     );
   });
+});
+
+it("opens the tablet Shop directly from its pennant", async () => {
+  const pressed = [];
+  const browser = {
+    press: vi.fn(),
+    read: () => true,
+    tapPlace: (word) => pressed.push(word),
+  };
+  const { local, selector } = panels.shop;
+  await performAction(browser, null, local, "tablet", selector);
+  expect(pressed).toEqual([wordAt("shop.title")]);
 });

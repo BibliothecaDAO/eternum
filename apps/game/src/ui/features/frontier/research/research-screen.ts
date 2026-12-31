@@ -166,12 +166,12 @@ const researchFoot = (node: TreeNode, look: HudLook): UiBox => {
         ],
         line,
       )
-    : text(node.caption, type.label, tone.ink, centered);
+    : text(node.caption, type.label, tone.ink, { ...centered, lines: 2 });
   return column(
     [
       row(
         [
-          text(now, type.label, after ? tone.muted : tone.ink, centered),
+          text(now, type.label, after ? tone.muted : tone.ink, { ...centered, lines: after ? 1 : 2 }),
           after && text(after, type.strong, tone.good, centered),
         ],
         line,

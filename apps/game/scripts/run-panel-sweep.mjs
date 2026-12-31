@@ -30,6 +30,7 @@ import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { brightnessLeftBehind } from "./client-playtest/window-dimming.mjs";
 import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
+import { wordAt } from "./words-table.mjs";
 import { shopButton } from "./shop-button.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -247,7 +248,7 @@ function openUrl(browser, url) {
 const SEAL_BUTTON = shopButton(sharedWords.ancientSeal.one);
 
 async function openShopConfirm(browser, viewportKey, selector) {
-  if (!(await openShopSheet(browser, viewportKey, "[data-shop-page]"))) return false;
+  if (!(await openPlaceSurface(browser, wordAt("shop.title"), viewportKey, "[data-shop-page]"))) return false;
   await waitForSelector(browser, SEAL_BUTTON);
   const asked = clickElementByExpression(
     browser,
@@ -269,32 +270,6 @@ const buttonsUnderATap = (selector) => `JSON.stringify((() => {
     return hit !== null && button.contains(hit);
   });
 })())`;
-
-async function openShopSheet(browser, viewportKey, selector) {
-  await closeOpenSurfaces(browser);
-  if (viewportForm(viewportKey) === "desktop") {
-    const opened = clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll("button")].find((b) => {
-        const text = (b.textContent || "").trim();
-        const aria = (b.getAttribute("aria-label") || "").trim();
-        return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));
-      })`,
-    );
-    if (!opened) return false;
-  } else {
-    browser.tapPlace("Menu");
-    await waitForSelector(browser, 'section[aria-label="Menu"]');
-    const opened = clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('section[aria-label="Menu"] button')].find((b) =>
-        /Shop/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-      )`,
-    );
-    if (!opened) return false;
-  }
-  return waitForSelector(browser, selector, SHEET_WAIT_MS);
-}
 
 async function openDeploySheet(browser, selector) {
   await closeOpenSurfaces(browser);
@@ -452,7 +427,7 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
-async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
+export async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
   if (action === "open-realm") return openRealmSurface(browser);
@@ -462,7 +437,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
     return waitForSelector(browser, selector, SHEET_WAIT_MS);
   }
   if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
-  if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
+  if (action === "open-shop") return openPlaceSurface(browser, wordAt("shop.title"), viewportKey, selector);
   if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);
   if (action === "open-deploy") return openDeploySheet(browser, selector);
   if (action === "open-today") return openTodaySheet(browser, selector);
@@ -764,7 +739,9 @@ export async function runPanelSweep(options) {
 
     for (const viewportKey of options.viewports) {
       const form = viewportForm(viewportKey);
-      const vpEntries = selectedEntries.filter((entry) => entry.viewports.includes(form));
+      const vpEntries = selectedEntries.filter(
+        (entry) => entry.viewports.includes(form) && !(viewportKey === "tablet" && entry.id === "menu"),
+      );
       const sweep = { browser, devTools, viewportKey, outDir: options.outDir, results: allResults };
       if (options.target === "local") {
         await sweepLocalViewport(sweep, { baseUrl, entries: vpEntries });

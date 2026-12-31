@@ -1,7 +1,6 @@
 import { type UiLook, withPaneLetters } from "../ui-look";
-import { column, image, row, stack, text, type UiBox, type UiChildren, type UiElement, type UiNode } from "../ui-node";
-import { CHEVRON_SIDE, chevronOf } from "./chevron";
-import { sizeWithin } from "../ui-layout";
+import { column, image, row, text, type UiBox, type UiChildren, type UiElement, type UiNode } from "../ui-node";
+import { chevronOf } from "./chevron";
 import { foldOf } from "./fold";
 import { ruleOf } from "./rule";
 
@@ -114,9 +113,7 @@ export const paneOf = (look: UiLook) => {
     const press = fold?.toggle ?? options.press;
     const isPressed = press !== undefined || href !== undefined;
     const details = typeof detail === "string" ? [detail] : (detail ?? []);
-    const controls = row(end, { gap: GAP, align: "center" });
     const isWhole = titleWidth === undefined;
-    const besideControls = isPressed && controls.children.length > 0;
     const named = row(
       [
         row([typeof lead === "string" ? image(lead, PANE_LEAD, { opacity: faint ? FAINT : 1 }) : lead], {
@@ -133,13 +130,12 @@ export const paneOf = (look: UiLook) => {
           { width: titleWidth, grow: isWhole ? 1 : undefined, justify: "center" },
         ),
         mark,
-        besideControls && row([], { width: sizeWithin(controls, Infinity).width }),
         fold && signOf(fold),
       ],
       {
         gap: GAP,
         align: "center",
-        pad: [4, end.length > 0 && !besideControls ? 0 : SIDE, 4, SIDE],
+        pad: [4, end.length > 0 ? 0 : SIDE, 4, SIDE],
         grow: isWhole ? 1 : undefined,
         hover: isPressed ? look.bare.hover : undefined,
         element: isPressed
@@ -153,12 +149,7 @@ export const paneOf = (look: UiLook) => {
           : undefined,
       },
     );
-    const line = besideControls
-      ? stack([named, { ...controls, offset: [-SIDE - (fold ? CHEVRON_SIDE + GAP : 0), 0] }], {
-          align: "center",
-          justify: "end",
-        })
-      : row([named, ...end], { gap: GAP, align: "center", pad: [0, end.length > 0 ? SIDE : 0, 0, 0] });
+    const line = row([named, ...end], { gap: GAP, align: "center", pad: [0, end.length > 0 ? SIDE : 0, 0, 0] });
     return overItsFold(key, line, fold);
   };
 

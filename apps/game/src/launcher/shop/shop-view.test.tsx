@@ -1,3 +1,4 @@
+import { chooseLanguage } from "@/language";
 import { LAB_CONTROLLER_CLASS } from "@/shell/lab/lab-wallet";
 import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
@@ -643,6 +644,18 @@ it.each<[string, Partial<MomentRows>]>([
 
 const closedPacksOn = (page: Element) =>
   [...page.querySelectorAll<HTMLElement>("[data-later]")].map(({ dataset }) => dataset.later!);
+
+it.each(["de", "ru"] as const)("fits milestone pack names and requirements in %s", async (language) => {
+  await chooseLanguage(language);
+  try {
+    playerWith({ castle: RealmLevels.City, claimed: ["City"] });
+    const { page } = await openShop("/shop", 390);
+    await settled(() => expect(closedPacksOn(page)).toContain("Boon"));
+    expect([...page.querySelectorAll("[data-later] [data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
+  } finally {
+    await chooseLanguage("en");
+  }
+});
 
 it("says when each pack not open yet opens, shows what it holds, and sells none of them", async () => {
   playerWith({ castle: RealmLevels.City, claimed: ["City"] });

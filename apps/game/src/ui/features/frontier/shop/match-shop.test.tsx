@@ -1,3 +1,4 @@
+import { chooseLanguage } from "@/language";
 import { act } from "react";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -302,6 +303,25 @@ it("asks this match's own checkout for a pack and for the Seal in dollars", asyn
   await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: { kind: "seal" } });
 });
+
+it.each(["de", "ru"] as const)(
+  "shows each milestone pack and its opening condition on a narrow phone in %s",
+  async (language) => {
+    await chooseLanguage(language);
+    try {
+      signsIn();
+      const { page } = await openShop(undefined, { width: 360 });
+      await settled(() =>
+        expect(page.querySelector('[data-shop-pack-closed="Boon"]')?.textContent).toContain(
+          words.shop.packOpensWhen.Boon,
+        ),
+      );
+      expect([...page.querySelectorAll("[data-shop-page] [data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
+    } finally {
+      await chooseLanguage("en");
+    }
+  },
+);
 
 it("offers the first purchase's gift and this game's milestone packs", async () => {
   const read = signsIn();

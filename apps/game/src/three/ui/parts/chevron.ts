@@ -2,7 +2,7 @@ import type { UiLook } from "../ui-look";
 import { image, type UiColor, type UiImage } from "../ui-node";
 import { cssOf, drawnUrl } from "./drawn";
 
-export const CHEVRON_SIDE = 22;
+const CHEVRON_SIDE = 22;
 const POINTS = {
   up: "M5 14l6-6 6 6",
   down: "M5 8l6 6 6-6",

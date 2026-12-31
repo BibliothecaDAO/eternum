@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { languages, sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { chooseLanguage } from "@/language";
 import { nonEmpty } from "@/testing/non-empty";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
@@ -525,18 +525,26 @@ describe("the build sheet", () => {
     sheet.close();
   });
 
-  it("shows whole French building names in the phone grid", async () => {
-    await chooseLanguage("fr");
+  it.each(languages)("shows whole building names on phone, tablet and desktop in %s", async (language) => {
+    await chooseLanguage(language);
     try {
-      const { store, realm } = realmBoard();
-      const sheet = open(store, realm, hudLook("frontier", true), 360);
-      for (const category of nonEmpty(FRONTIER_BUILDING_TYPES)) {
-        const name = buildingName(category, true);
-        const tile = sheet.card(name);
-        expect(seenText(tile)).toContain(name);
-        expect(tile.querySelector("[data-cut-words]")).toBeNull();
+      for (const [width, phone] of [
+        [360, true],
+        [390, true],
+        [820, true],
+        [1280, false],
+        [1440, false],
+      ] as const) {
+        const { store, realm } = realmBoard();
+        const sheet = open(store, realm, hudLook("frontier", phone), width);
+        for (const category of nonEmpty(FRONTIER_BUILDING_TYPES)) {
+          const name = buildingName(category, true);
+          const tile = sheet.card(name);
+          expect(seenText(tile)).toContain(name);
+          expect(tile.querySelector("[data-cut-words]")).toBeNull();
+        }
+        sheet.close();
       }
-      sheet.close();
     } finally {
       await chooseLanguage("en");
     }
