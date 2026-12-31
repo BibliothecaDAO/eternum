@@ -42,6 +42,8 @@ const icons = {
 };
 export const courtIconGuard = {
   files: [
+    "apps/game/src/three/managers/strategic-marker-layer.ts",
+    "apps/game/src/three/utils/labels/hex-hover-label.ts",
     "apps/game/src/ui/features/debug/kit-lab/hud-lab.tsx",
     "apps/game/src/ui/features/event-feed/feed-screen.ts",
     "apps/game/src/{launcher,three/ui,ui/features/frontier}/**/*.{ts,tsx}",

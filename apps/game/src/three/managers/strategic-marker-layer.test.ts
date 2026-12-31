@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { Color, Texture } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -29,7 +30,11 @@ describe("StrategicMarkerLayer", () => {
   it("draws each far-view pool in its structure's own painting: a bank as the bank, never a chest", () => {
     const { layer, loads } = createLayer();
     expect(loads).toContain(iconUrl(structureMeaning(StructureType.Bank)));
-    expect(loads).not.toContain(iconUrl("chest"));
+    expect(loads.filter((url) => url.startsWith("data:image/svg"))).toEqual([
+      courtIcon(structureMeaning(StructureType.Mine)),
+      courtIcon(structureMeaning(StructureType.Village)),
+      courtIcon("army"),
+    ]);
     layer.dispose();
   });
 
