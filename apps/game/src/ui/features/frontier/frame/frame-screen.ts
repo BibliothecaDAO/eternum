@@ -31,7 +31,6 @@ const UNDER_BAR_GAP = 8;
 const { edge: EDGE, bar: BAR } = DESKTOP_RAIL;
 const RAIL = DESKTOP_RAIL.width;
 const SIDEWAYS_FOOT = 72;
-const CHAT_LEAST = 260;
 const COLUMN_GAP = 16;
 const TABLET_RAIL = DESKTOP_RAIL.tablet;
 const SIDE_COLUMN = 360;
@@ -498,7 +497,7 @@ const desktopFrame = (
   const chatLeast = (): number => {
     const width = DOCKED_CHAT.match;
     const drawn = nodesOf(chat!, { width, room: railHeight, upright: true });
-    return Math.min(CHAT_LEAST, ...drawn.map((node) => heightWithin(node, width)));
+    return Math.min(DOCKED_CHAT.minimum, ...drawn.map((node) => heightWithin(node, width)));
   };
   const openedRoom = railHeight - (chat ? chatLeast() + COLUMN_GAP : 0);
   const drawnOnce = new Map<HudGroup, readonly UiNode[]>();

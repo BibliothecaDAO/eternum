@@ -174,6 +174,7 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   const draw = useMatchChatPanel(content);
   const { matchStrip } = useContext(ChatStand);
   useFramePart("chat", {
+    size: "tall",
     build: (space) =>
       column([draw({ ...space, height: aboveStrip(space.height) }), matchStrip!(space.width, space.look)], {
         gap: GAP,

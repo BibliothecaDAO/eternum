@@ -4,4 +4,5 @@ export const DOCKED_CHAT = {
   match: DESKTOP_RAIL.width,
   height: 460,
   strip: 48,
+  minimum: 260,
 } as const;
