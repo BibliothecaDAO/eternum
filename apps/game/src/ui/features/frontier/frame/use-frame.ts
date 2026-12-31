@@ -3,16 +3,18 @@ import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-compact-hud";
+import { useOpenGameView } from "@/hooks/use-game-view";
 import { useMatchLook } from "@/hooks/helpers/use-match-look";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
-import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
+import { useKeyboardHeightOn } from "@/hooks/use-keyboard-inset";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { framePlaces, type FramePlaceName } from "@/three/game-ui/frame-places";
-import { openGameView } from "@/three/game-ui/game-layers";
+import { gameLayers } from "@/three/game-ui/game-layers";
 import { subscribeCameraView } from "@/three/scenes/worldmap-camera-view";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
+import type { UiView } from "@/three/ui/ui-view";
 import type { HudMode } from "@/tokens";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 
@@ -33,10 +35,10 @@ export const useFrameForm = (): FrameForm => {
 export const useFrameLook = (mode: HudMode, form: FrameForm): HudLook =>
   useMatchLook(mode, form === "phone" || form === "sideways");
 
-type OpenedFrame = ReturnType<typeof openGameView> & {
+interface FrameEdges {
   room: ReturnType<typeof followFrameRoom>;
   safeAreaAt: ReturnType<typeof readSafeArea>;
-};
+}
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
@@ -47,25 +49,23 @@ export const useFrame = (
   sheetOpen: boolean,
   tipTurned?: (isOpen: boolean) => void,
 ): void => {
-  const opened = useRef<OpenedFrame | null>(null);
   const style = useMemo(() => ({ ...kitOf(look).viewStyle, isStill: wantsLessMotion, tipTurned }), [look, tipTurned]);
-  const keyboard = useKeyboardHeight();
+  const opened = useOpenGameView("frame", style);
+  const edges = useRef<FrameEdges | null>(null);
+  const keyboard = useKeyboardHeightOn(gameLayers);
   const noticeFoot = useNoticeBandStore((state) => state.foot);
 
   useLayoutEffect(tellHudRoomChanged, [noticeFoot]);
   useLayoutEffect(() => {
-    const frame = openGameView("frame", style);
-    const room = followFrameRoom(frame.surface);
-    opened.current = { ...frame, room, safeAreaAt: readSafeArea(frame.surface) };
-    return () => {
-      room.stop();
-      frame.close();
-      opened.current = null;
-    };
-  }, [style]);
+    const { surface } = opened.current!;
+    const room = followFrameRoom(surface);
+    edges.current = { room, safeAreaAt: readSafeArea(surface) };
+    return () => room.stop();
+  }, [opened]);
 
   useLayoutEffect(() => {
-    const { view, room, surface, safeAreaAt } = opened.current!;
+    const { view, surface } = opened.current!;
+    const { room, safeAreaAt } = edges.current!;
     markHudCovered(surface, sheetOpen);
     const parts = liveParts(view);
     let screen: UiBox | undefined;
@@ -97,10 +97,10 @@ export const useFrame = (
       stopPlaces();
       stopCamera();
     };
-  }, [style, look, draw, keyboard, noticeFoot, roll, sheetOpen]);
+  }, [opened, style, look, draw, keyboard, noticeFoot, roll, sheetOpen]);
 };
 
-const liveParts = (view: OpenedFrame["view"]) => {
+const liveParts = (view: UiView) => {
   const updates = new Map<FramePlaceName, () => boolean>();
   let refreshMap: (() => void) | undefined;
   const partIn: FrameView["partIn"] = (name) => {

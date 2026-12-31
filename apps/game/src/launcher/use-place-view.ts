@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
-import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
+import { useKeyboardHeightOn } from "@/hooks/use-keyboard-inset";
 import { HUD_QUERIES } from "@/tokens";
 import {
   forwardLayers,
@@ -98,7 +98,7 @@ export const usePlaceWindow = (
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
   useCountsAsOpen(useContext(WindowSeat) !== null);
   const belowHead = useContext(PhoneWindowHead);
-  const keyboard = useKeyboardHeight();
+  const keyboard = useKeyboardHeightOn(layers);
   const drawn = useCallback<PageDrawing>(
     (page) => {
       const isOverBar = page.phone && onPhoneBar && keyboard === 0;
@@ -123,7 +123,9 @@ export const usePlaceWindow = (
         page: rail,
         width,
         height,
-      } = matchWindow({ ...aboveKeyboard, footInset: aboveKeyboard.footInset + DOCKED_CHAT.strip }, page.phone);
+      } = keyboard > 0
+        ? matchWindow(aboveKeyboard, page.phone, 0)
+        : matchWindow({ ...aboveKeyboard, footInset: aboveKeyboard.footInset + DOCKED_CHAT.strip }, page.phone);
       return column([overPage(rail, dialog({ ...screen, width, height }), close)]);
     },
     [dialog, close, keyboard, hang, onPhoneBar, layers, belowHead],

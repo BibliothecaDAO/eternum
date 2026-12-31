@@ -59,6 +59,7 @@ interface GameLayer extends UiLayer {
 interface GameView {
   view: UiView;
   surface: HTMLElement;
+  restyle(style: UiViewStyle): void;
   close(): void;
 }
 
@@ -75,6 +76,7 @@ export class GameLayers {
   private size: Size = { width: 0, height: 0 };
   private changed = false;
   private stand = 0;
+  private readonly sizeFollowers = new Set<() => void>();
 
   constructor(
     private readonly hostStyle: string,
@@ -148,6 +150,12 @@ export class GameLayers {
     this.host.style.width = `${size.width}px`;
     this.host.style.height = `${size.height}px`;
     for (const { layer } of this.open) layer.fit?.();
+    for (const changed of this.sizeFollowers) changed();
+  }
+
+  followSize(changed: () => void): () => void {
+    this.sizeFollowers.add(changed);
+    return () => this.sizeFollowers.delete(changed);
   }
 
   setShown(shown: boolean): void {
@@ -196,9 +204,10 @@ export const forwardLayers = {
 
 const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) => {
   const surface = layers.surfaceFor(name);
-  const view = new UiView(surface, { ...style, onVoice: layers.sounds.onVoice, onPoint: layers.sounds.onPoint });
+  const heard = (worn: UiViewStyle) => ({ ...worn, onVoice: layers.sounds.onVoice, onPoint: layers.sounds.onPoint });
+  const view = new UiView(surface, heard(style));
   let next: UiView | null = null;
-  const undraw = layers.add(name, {
+  const layer: GameLayer = {
     look: style.look,
     draw: (painter) => {
       const scaled = scaledPainter(painter, layers.scale);
@@ -207,20 +216,26 @@ const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) 
     takeStale: () => view.takeStale(),
     advance: (seconds) => view.advance(seconds),
     fit: () => layers.fitSurface(surface),
-  });
+  };
+  const undraw = layers.add(name, layer);
+  const restyle = (worn: UiViewStyle) => {
+    layer.look = worn.look;
+    view.restyle(heard(worn));
+  };
   const letGo = () => {
     view.dispose();
     surface.remove();
   };
   const standUntil = (replacing: UiView) => (next = replacing);
-  return { view, surface, letGo, undraw, standUntil };
+  return { view, surface, restyle, letGo, undraw, standUntil };
 };
 
 export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
-  const { view, surface, letGo, undraw } = standView(name, style, layers);
+  const { view, surface, restyle, letGo, undraw } = standView(name, style, layers);
   return {
     view,
     surface,
+    restyle,
     close: () => {
       letGo();
       undraw();
@@ -244,7 +259,7 @@ export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView
   const isStill = style.isStill?.() ?? false;
   let replaced = windowsLeftJustNow(layers);
   const move = new WindowMove({ startsOpen: isStill || replaced.length > 0 });
-  const { view, surface, letGo, undraw, standUntil } = standView("popup", style, layers);
+  const { view, surface, restyle, letGo, undraw, standUntil } = standView("popup", style, layers);
   replaced.forEach((leaving) => leaving.standUntil(view));
   const forgetReplaced = () => {
     replaced.forEach((leaving) => leaving.forget());
@@ -286,6 +301,7 @@ export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView
   return {
     view,
     surface,
+    restyle,
     close: () => {
       const wasSeen = !view.isComing;
       letGo();

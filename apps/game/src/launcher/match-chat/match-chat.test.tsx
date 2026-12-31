@@ -385,6 +385,30 @@ it("asks a signed-out player to sign in from the strip, and opens no chat", asyn
   expect(pane()).toBeNull();
 });
 
+it("takes the strip away while the keyboard is up, whatever is typed into, and brings it back", async () => {
+  const visual = Object.assign(new EventTarget(), { height: 900, offsetTop: 0, scale: 1 });
+  vi.stubGlobal("visualViewport", visual);
+  vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(900);
+  await enterMatch(1440, true, <input aria-label="elsewhere" />);
+  const raise = (keyboard: number) =>
+    act(async () => {
+      visual.height = 900 - keyboard;
+      visual.dispatchEvent(new Event("resize"));
+    });
+  await act(async () => page().querySelector<HTMLInputElement>('[aria-label="elsewhere"]')!.focus());
+  expect(strip()).not.toBeNull();
+  await raise(400);
+  expect(strip()).toBeNull();
+  await raise(0);
+  expect(strip()).not.toBeNull();
+  await openStrip();
+  await act(async () => field().focus());
+  await raise(400);
+  expect([pane() !== null, strip()]).toEqual([true, null]);
+  await raise(0);
+  expect([pane() !== null, strip() !== null]).toEqual([true, true]);
+});
+
 it("opens as a window on a phone, with no strip, and leaves the keyboard down until the field is touched", async () => {
   const visual = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
   vi.stubGlobal("visualViewport", visual);

@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { giveTestPageAnInterfaceSurface, testLetters } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
 import { hudLook } from "./hud-look";
 import { button, kitOf, appViewStyle } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, stack, type UiBox, type UiInput, type UiText } from "./ui-node";
+import { column, stack, text, type UiBox, type UiInput, type UiText } from "./ui-node";
+import { forgetTextMeasures } from "./ui-type";
 import { UiView } from "./ui-view";
 
 const { confirm } = kitOf(APP_LOOK);
@@ -49,6 +50,8 @@ beforeEach(() => {
 afterEach(() => {
   view.dispose();
   surface.remove();
+  testLetters.share = 0.5;
+  forgetTextMeasures();
   vi.restoreAllMocks();
 });
 
@@ -166,6 +169,152 @@ it("scrolls to the part it calls the focus to", async () => {
     const top = topOf("Row 29");
     expect([top > 0, top < 100]).toEqual([true, true]);
   });
+});
+
+it.each([0, 150, 260])("keeps the typed field in sight when its rows get shorter, %i px down them", async (above) => {
+  const show = (rows: number) =>
+    view.show(() =>
+      stack(
+        [
+          column(
+            [
+              column([], { height: above }),
+              typingField({ label: "Name", value: "", onType: () => {} }),
+              column([], { height: 400 }),
+            ],
+            { scroll: {}, height: rows },
+          ),
+        ],
+        PAGE,
+      ),
+    );
+  const hintTop = () => {
+    let top = Number.NaN;
+    view.draw({ ...NOTHING_DRAWN, line: (_x, y, text) => void (text === "Name" && (top = y)) });
+    return top;
+  };
+  show(340);
+  await vi.waitFor(() => expect(hintTop()).not.toBeNaN());
+  surface.querySelector<HTMLInputElement>("input")!.focus();
+  view.advance(10);
+  show(120);
+  view.advance(10);
+  expect(hintTop()).toBeGreaterThanOrEqual(0);
+  expect(hintTop() + 20).toBeLessThanOrEqual(120);
+});
+
+const underWords = (words: string) =>
+  view.show(() =>
+    stack(
+      [
+        column(
+          [
+            column([], { height: 132 }),
+            text(words, APP_LOOK.type.body, APP_LOOK.tone.muted, { width: 266 }),
+            typingField({ label: "Name", labelUnseen: true, value: "Maelis", onType: () => {} }),
+            column([], { height: 400 }),
+          ],
+          { scroll: {}, height: 200 },
+        ),
+      ],
+      PAGE,
+    ),
+  );
+
+const fieldEdges = () => {
+  const { top, height } = surface.querySelector<HTMLElement>("input")!.style;
+  const slid = Number(/translateY\((-?[\d.]+)px\)/.exec(surface.innerHTML)?.[1] ?? 0);
+  return { top: parseFloat(top) + slid, foot: parseFloat(top) + parseFloat(height) + slid };
+};
+
+const loadsHeld = () => {
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  vi.spyOn(document.fonts, "load").mockImplementation(() => held.then(() => []));
+  return async (share: number) => {
+    const topOfField = () => surface.querySelector("input")!.style.top;
+    const before = topOfField();
+    testLetters.share = share;
+    arrive();
+    await vi.waitFor(() => expect(topOfField()).not.toBe(before));
+    view.advance(10);
+  };
+};
+
+const ONE_LINE = "x".repeat(16) + " " + "x".repeat(15);
+
+it("keeps the typed field and its selection when a line over it wraps in the face that comes after the window's size", async () => {
+  underWords(ONE_LINE);
+  await vi.waitFor(() => expect(drawn().words.map(({ text }) => text)).toContain("Maelis"));
+  const input = surface.querySelector<HTMLInputElement>("input")!;
+  input.focus();
+  input.setSelectionRange(1, 3);
+  view.advance(10);
+  const before = fieldEdges();
+  const faceComes = loadsHeld();
+  window.dispatchEvent(new Event("resize"));
+  view.restyle(appViewStyle());
+  underWords(ONE_LINE);
+  view.advance(10);
+  expect(fieldEdges()).toEqual(before);
+  await faceComes(0.6);
+  expect(drawn().words.filter(({ text }) => text.startsWith("x"))).toHaveLength(2);
+  expect(fieldEdges().top).toBeGreaterThanOrEqual(0);
+  expect(fieldEdges().foot).toBeLessThanOrEqual(200);
+  expect([document.activeElement, input.value, input.selectionStart, input.selectionEnd]).toEqual([
+    input,
+    "Maelis",
+    1,
+    3,
+  ]);
+});
+
+it("draws every letter, typed ones too, in the first drawing after the window's size and the style change", async () => {
+  underWords("Two words");
+  await vi.waitFor(() => expect(drawn().words).not.toEqual([]));
+  const before = drawn().words;
+  loadsHeld();
+  window.dispatchEvent(new Event("resize"));
+  view.restyle(appViewStyle());
+  underWords("Two words");
+  expect(drawn().words).toEqual(before);
+});
+
+it("draws what stands in the place of a typed field that goes, whose focus the browser takes as it leaves", () => {
+  view.show(() =>
+    stack([column([typingField({ label: "Name", value: "", onType: () => {} })], { scroll: {}, height: 200 })], PAGE),
+  );
+  surface.querySelector<HTMLInputElement>("input")!.focus();
+  const { remove } = Element.prototype;
+  vi.spyOn(Element.prototype, "remove").mockImplementation(function (this: Element) {
+    const focused = document.activeElement;
+    if (this.contains(focused)) (focused as HTMLElement).blur();
+    remove.call(this);
+  });
+  view.show(() => stack([button("Back", () => {})], PAGE));
+  expect(surface.querySelector("input")).toBeNull();
+  expect(surface.querySelector("button")).not.toBeNull();
+});
+
+it("leaves the rows where the player scrolled them, in a new style and when its faces come", async () => {
+  underWords(ONE_LINE);
+  await vi.waitFor(() => expect(drawn().words).not.toEqual([]));
+  surface.querySelector<HTMLInputElement>("input")!.focus();
+  view.advance(10);
+  surface
+    .querySelector("input")!
+    .dispatchEvent(new WheelEvent("wheel", { deltaY: 300, bubbles: true, cancelable: true, clientX: 50, clientY: 50 }));
+  view.advance(10);
+  const scrolled = fieldEdges();
+  expect(scrolled.foot).toBeLessThan(0);
+  const faceComes = loadsHeld();
+  window.dispatchEvent(new Event("resize"));
+  view.restyle(appViewStyle());
+  underWords(ONE_LINE);
+  view.advance(10);
+  expect(fieldEdges()).toEqual(scrolled);
+  await faceComes(0.6);
+  expect(fieldEdges().foot).toBeLessThan(0);
 });
 
 it("puts the focus on a question's keep word when it opens, and only then", () => {

@@ -26,8 +26,8 @@ export interface MatchPage {
   footInset: number;
 }
 
-export const matchWindow = (page: MatchPage, phone: boolean) => {
-  const { edge, width, tools } = DESKTOP_RAIL;
+export const matchWindow = (page: MatchPage, phone: boolean, tools: number = DESKTOP_RAIL.tools) => {
+  const { edge, width } = DESKTOP_RAIL;
   const tablet = phone && page.width >= TABLET_MIN_PX && page.height >= page.width;
   const bottomSheet = phone && !tablet;
   const headInset = bottomSheet ? page.headInset : page.headInset + matchRailTop(page.width) - edge;

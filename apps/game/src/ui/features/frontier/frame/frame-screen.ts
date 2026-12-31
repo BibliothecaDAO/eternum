@@ -492,7 +492,8 @@ const desktopFrame = (
   const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
   const liftOver = (side: number): number =>
     foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
-  const railHeight = height - top - EDGE - liftOver(railWidth);
+  const railLift = (side: number): number => Math.max(view.keyboard, liftOver(side));
+  const railHeight = height - top - EDGE - railLift(railWidth);
   const chat = standing.find(({ group }) => group === "chat");
   const chatLeast = (): number => {
     const width = DOCKED_CHAT.match;
@@ -589,7 +590,7 @@ const desktopFrame = (
         ? height - top + BADGE_RISE
         : at === "bottomLeft"
           ? lowerEdge
-          : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
+          : height - EDGE - (side === "middle" ? 0 : railLift(sizeWithin(held, Infinity).width)),
       clipped: atTop,
       offset: [0, atTop ? top - BADGE_RISE : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
