@@ -1,3 +1,4 @@
+import design from "../constants/kit/look.json";
 import { FONTS, HUD_PHONE, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 
 import { APP_LOOK, displayRolesOf, LIGHT, lookOf, type UiLook } from "./ui-look";
@@ -63,7 +64,7 @@ const tone = {
   enemy: colorOf(HUD_SHEET.enemy),
   neutral: colorOf(HUD_SHEET.neutral),
   selected: colorOf(HUD_SHEET.selected),
-  bane: colorOf(HUD_SHEET.bane),
+  bane: colorOf(design.day.bane),
   poison: colorOf(HUD_SHEET.poison),
   cue: withAlpha(SKIN_TONES.accent, 0.6),
 } satisfies Record<string, UiColor>;

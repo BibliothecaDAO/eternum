@@ -564,7 +564,8 @@
     "mask": {
       "metal": "#ff0000",
       "face": "#00ff00",
-      "clear": "#000000"
+      "clear": "#000000",
+      "glyph": "#ffffff"
     },
     "clear": "rgba(7,20,32,.8)",
     "chosen": "rgba(255,204,104,.2)"
@@ -578,11 +579,11 @@
   },
   "poster": {
     "shade": "8 6 4",
-    "headlineEdge": "0 0 0"
+    "headlineEdge": "0 0 0",
+    "rim": "#f6c297"
   },
-  "hud": {
-    "green": "#66ddab",
-    "red": "#ff7b6b",
-    "peach": "#f6c297"
+  "day": {
+    "boon": "#66ddab",
+    "bane": "#ff7b6b"
   }
 }

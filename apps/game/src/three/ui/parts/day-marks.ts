@@ -3,8 +3,8 @@ import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 
 import { courtMark } from "./court";
 
-const boon = (path: string) => courtMark(path, design.hud.green);
-const bane = (path: string) => courtMark(path, design.hud.red);
+const boon = (path: string) => courtMark(path, design.day.boon);
+const bane = (path: string) => courtMark(path, design.day.bane);
 
 const marks = {
   Traveller: {

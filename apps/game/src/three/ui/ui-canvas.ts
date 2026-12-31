@@ -30,6 +30,7 @@ import {
 import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu";
 
 import { MIST_HEX } from "@/tokens";
+import design from "../constants/kit/look.json";
 
 import { areasOf, drawnPixels, type UiBounds } from "./changed-areas";
 import { cssOf } from "./parts/drawn";
@@ -326,7 +327,7 @@ export class UiCanvas implements UiPainter {
     const height = Math.ceil(style.line * raster);
     const beyond = Math.ceil((Math.max(0, letterSizeOf(style) * TALLEST_LETTERS - style.line) / 2) * raster);
     const write = (pen: CanvasRenderingContext2D, left: number, top: number) => {
-      pen.fillStyle = "#ffffff";
+      pen.fillStyle = design.tile.mask.glyph;
       writeLine(pen, line, style, raster, left, top);
     };
     const key = `${typeKeyOf(style, raster)}|${style.line}|${line}`;
@@ -340,7 +341,7 @@ export class UiCanvas implements UiPainter {
         pen.beginPath();
         pen.rect(0, 0, wide, tall);
         pen.clip();
-        pen.shadowColor = "#ffffff";
+        pen.shadowColor = design.tile.mask.glyph;
         pen.shadowBlur = blur;
         pen.shadowOffsetX = wide;
         write(pen, before + reach - wide, reach);

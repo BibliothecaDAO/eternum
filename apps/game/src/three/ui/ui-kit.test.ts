@@ -2,10 +2,32 @@ import { expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { button, iconButton, panel } from "./ui-kit";
+import { HUD_SHEET } from "@/tokens";
+import design from "../constants/kit/look.json";
+import { button, dayMark, iconButton, kitOf, panel } from "./ui-kit";
 import { UiLayout, type UiPlaced } from "./ui-layout";
 import { column, row, type UiBox, type UiText } from "./ui-node";
 import { APP_LOOK } from "./ui-look";
+
+const drawing = (url: string) =>
+  new DOMParser().parseFromString(decodeURIComponent(url.split(",")[1]!), "image/svg+xml");
+
+it("keeps the day marks in the same colors as the HUD figures", () => {
+  const fill = (effect: "boon" | "bane") =>
+    drawing(dayMark("Traveller", effect)).querySelector("path")?.getAttribute("fill");
+  expect([fill("boon"), fill("bane")]).toEqual([HUD_SHEET.good, HUD_SHEET.bane]);
+});
+
+it("uses the chosen silk and the same full chevron for all phone offer layers", () => {
+  const { silk, glass, sheen } = kitOf(APP_LOOK).offerBanner(358, 136, true, 48);
+  const layers = [silk, glass, sheen].map(({ url }) => drawing(url));
+  const outlines = layers.map((layer) => layer.querySelector("path")?.getAttribute("d"));
+  expect(outlines).toEqual(Array(3).fill("M1 12L12 1H342L357 68L342 135H12L1 124Z"));
+  expect(layers.slice(0, 2).map((layer) => layer.querySelector("#cloth stop")?.getAttribute("stop-color"))).toEqual([
+    design.court.offerSilk,
+    design.court.glass.foot,
+  ]);
+});
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
   const drawn = [panel({ title: "Race", body: [] }), panel({ label: "Bane", chosen: true, body: [] })];

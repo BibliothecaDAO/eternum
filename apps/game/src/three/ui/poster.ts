@@ -44,7 +44,7 @@ interface PosterGround {
 
 const SHADE = colorOf(design.poster.shade);
 const HEADLINE_EDGE = colorOf(design.poster.headlineEdge, 0.6);
-const RIM = colorOf(design.hud.peach);
+const RIM = colorOf(design.poster.rim);
 const RIM_PX = 4;
 const PAINTING_BRIGHT = 0.62;
 const LEAST_LETTERS = 0.4;
