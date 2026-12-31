@@ -48,7 +48,7 @@ export const iconMeanings = Object.keys(meanings) as IconMeaning[];
 type Meaning = { label: string; family: string; orderId?: number; aspectId?: number } & (
   | { vector: boolean; art?: never; token?: never; rewardChest?: never; army?: never }
   | { art: string; token?: never; rewardChest?: never; army?: never }
-  | { token: string; art?: never; rewardChest?: never; army?: never }
+  | { token: string; monochrome?: boolean; art?: never; rewardChest?: never; army?: never }
   | { rewardChest: string; art?: never; token?: never; army?: never }
   | { army: string; art?: never; token?: never; rewardChest?: never }
 );
@@ -80,6 +80,11 @@ export function troopPortraitMeaning(troops: { category: string; tier: string })
   const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
   if (iconDefinition(name).family !== "Troops") throw new Error(`Unknown troop icon: ${name}`);
   return portraitOf(name);
+}
+
+export function isIconSign(name: IconMeaning): boolean {
+  const definition = iconDefinition(name);
+  return marks[name] !== undefined || ("monochrome" in definition && definition.monochrome === true);
 }
 
 export function compactIconUrl(name: IconMeaning): string {

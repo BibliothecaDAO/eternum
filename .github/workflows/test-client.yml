@@ -62,6 +62,7 @@ jobs:
             apps/game/public/models/terrain-flora
             apps/game/public/models/troops
             apps/game/public/models/units
+            apps/game/public/tokens
             apps/game/scripts/client-playtest/fixtures
             scripts/icons/fixtures
 

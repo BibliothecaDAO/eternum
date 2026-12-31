@@ -10,6 +10,7 @@ import {
   iconMeanings,
   iconDefinition,
   iconUrl,
+  isIconSign,
 } from "./icon-meaning";
 
 it.each(
@@ -27,6 +28,13 @@ it("uses the official token files for LORDS and STRK", () => {
   expect(iconUrl("lords")).toBe("/tokens/lords.svg");
   expect(iconUrl(ResourcesIds.Lords)).toBe("/tokens/lords.svg");
   expect(iconUrl("strk")).toBe("/tokens/strk.png");
+});
+
+it("inks monochrome signs on paper and preserves token colours", () => {
+  expect(isIconSign("lords")).toBe(true);
+  expect(isIconSign("arrow-right")).toBe(true);
+  expect(isIconSign("strk")).toBe(false);
+  expect(isIconSign("brand-usdc")).toBe(false);
 });
 
 it.each(iconMeanings.filter(isCourtMark))("draws %s as a Court vector", (name) => {

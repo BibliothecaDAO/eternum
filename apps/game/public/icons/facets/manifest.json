@@ -314,6 +314,7 @@
     },
     "lords": {
       "token": "lords.svg",
+      "monochrome": true,
       "label": "LORDS",
       "family": "Resources",
       "resourceId": 37
@@ -1396,26 +1397,31 @@
     },
     "brand-x": {
       "token": "brand-x.svg",
+      "monochrome": true,
       "label": "X",
       "family": "Brands"
     },
     "brand-discord": {
       "token": "brand-discord.svg",
+      "monochrome": true,
       "label": "Discord",
       "family": "Brands"
     },
     "brand-telegram": {
       "token": "brand-telegram.svg",
+      "monochrome": true,
       "label": "Telegram",
       "family": "Brands"
     },
     "brand-github": {
       "token": "brand-github.svg",
+      "monochrome": true,
       "label": "GitHub",
       "family": "Brands"
     },
     "brand-coingecko": {
       "token": "brand-coingecko.svg",
+      "monochrome": true,
       "label": "CoinGecko",
       "family": "Brands"
     },
@@ -1461,6 +1467,7 @@
     },
     "brand-bramble": {
       "token": "brand-bramble.svg",
+      "monochrome": true,
       "label": "Bramble",
       "family": "Brands"
     },
@@ -1476,6 +1483,7 @@
     },
     "brand-apple": {
       "token": "brand-apple.svg",
+      "monochrome": true,
       "label": "Apple",
       "family": "Brands"
     },
@@ -1960,6 +1968,7 @@
     },
     "brand-clash-of-coins": {
       "token": "brand-clash-of-coins.svg",
+      "monochrome": true,
       "label": "Clash of Coins",
       "family": "Brands"
     },
