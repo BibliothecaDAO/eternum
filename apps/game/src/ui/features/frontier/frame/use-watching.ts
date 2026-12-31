@@ -79,7 +79,7 @@ export const useViewerView = (
     label: words.topBar.account,
     open,
     press: () => toggle(IDENTITY_POPOVER_ID),
-    home: state.kind === "spectating" ? () => navigate(HOME_PATH) : undefined,
+    home: state.kind === "spectating" || state.kind === "signed-out" ? () => navigate(HOME_PATH) : undefined,
     panel: open ? panelOf(state) : null,
   };
 };
