@@ -4,10 +4,33 @@ Both Trusted Web Activities load the live game in Chrome at `https://play.realms
 `/?channel=android-apk` with the Shop enabled. Play opens `/?channel=play` with web checkout closed pending Play
 Billing. The two packages install side by side. They share Chrome storage, passkeys and web updates.
 
-## Build and sign
+## Owner setup
 
 Use JDK 17 and set `ANDROID_HOME` to an Android SDK with platform 36. Run these commands from `apps/android`. Keep
 keystores outside the repository, mode 0600, with offline backups. Use separate direct signing and Play upload keys.
+
+Use an organization Play developer account with a D-U-N-S number. Personal accounts created after November 2023 require
+a 14-day closed test with at least 12 testers before production.
+
+Set `PRIVATE_DIR` to the absolute path of the production private directory described in `deploy/first/README.md`. Create
+each missing key once on the owner's machine. Keep existing keys and aliases when updating an app.
+
+```bash
+umask 077
+mkdir -p "${PRIVATE_DIR:?}/android"
+export DIRECT_KEYSTORE="$PRIVATE_DIR/android/direct.keystore" DIRECT_KEY_ALIAS=direct
+export PLAY_UPLOAD_KEYSTORE="$PRIVATE_DIR/android/upload.keystore" PLAY_UPLOAD_ALIAS=upload
+test -f "$DIRECT_KEYSTORE" || keytool -genkeypair -keystore "$DIRECT_KEYSTORE" -alias "$DIRECT_KEY_ALIAS" \
+  -keyalg RSA -keysize 2048 -validity 10000
+test -f "$PLAY_UPLOAD_KEYSTORE" || keytool -genkeypair -keystore "$PLAY_UPLOAD_KEYSTORE" -alias "$PLAY_UPLOAD_ALIAS" \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Create `party.realms.play` in Play Console and enroll in Play App Signing with the first manual upload of the signed
+bundle below. Google signs installed builds. Request a replacement through Play Console if the upload key is lost or
+leaked.
+
+## Build and sign
 
 For sideloads export `DIRECT_KEYSTORE` (absolute path), `DIRECT_STORE_PASSWORD`, `DIRECT_KEY_ALIAS` and
 `DIRECT_KEY_PASSWORD` from your private environment. Keep the same signing key for updates.
@@ -25,8 +48,22 @@ prompts.
 
 ```bash
 ./gradlew bundlePlayRelease
+bundle=app/build/outputs/bundle/playRelease/app-play-release.aab
+```
+
+Alternatively set `RUN_ID` to the Android workflow run for the release commit and download its unsigned artifact.
+
+```bash
+bundle_dir=$(mktemp -d)
+gh run download "$RUN_ID" --name android-bundle-unsigned --dir "$bundle_dir"
+bundle="$bundle_dir/app-play-release.aab"
+```
+
+Sign and verify the selected bundle locally.
+
+```bash
 jarsigner -keystore "$PLAY_UPLOAD_KEYSTORE" -signedjar /tmp/realms-play.aab \
-  app/build/outputs/bundle/playRelease/app-play-release.aab "$PLAY_UPLOAD_ALIAS"
+  "$bundle" "$PLAY_UPLOAD_ALIAS"
 jarsigner -verify /tmp/realms-play.aab
 ```
 
