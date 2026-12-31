@@ -296,7 +296,7 @@ export const racePartsOf = (look: UiLook) => {
 
   const ownRow = (entry: RosterRow, rank: UiBox, player: UiBox): UiBox =>
     panel({
-      face: "button",
+      face: "fold",
       height: OWN_ROW,
       pad: OWN_ROW_SIDES,
       press: entry.open,

@@ -1,4 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,7 +24,7 @@ export const menuPage = (
   look: HudLook,
   { width, height }: { width: number; height: number },
 ): UiBox => {
-  const { panel, badge } = kitOf(look);
+  const { panel, badge, iconButton } = kitOf(look);
   const entries = tiles.map(({ label, key, press, badge: news }) =>
     panel({
       face: "bare",
@@ -55,6 +56,11 @@ export const menuPage = (
     width,
     maxHeight: height,
     layer: { modal: false, close, closesOutside: true },
-    body: [row(entries, { gap: 4 })],
+    body: [
+      row([...entries, iconButton(words.close, courtIcon("close"), close, { kind: "close" })], {
+        gap: 2,
+        align: "center",
+      }),
+    ],
   });
 };

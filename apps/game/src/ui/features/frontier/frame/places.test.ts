@@ -1,3 +1,4 @@
+import { courtIcon } from "@/three/ui/parts/court-icons";
 import { MemoryRouter } from "react-router-dom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -172,7 +173,7 @@ it.each(DEEP_LAYER_TIERS)("shows the gold depth mark in the switch for layer %i"
   const places = { ...switcher, layer };
   const phone = footBar(hudLook("frontier", true), { places: [], switcher: places }, { width: 390, upright: true });
   const desktop = placePlate(hudLook("frontier", false), places);
-  const mark = [placeMarks.surface, placeMarks.veil, placeMarks.hollow, placeMarks.deep][depth];
+  const mark = courtIcon(layer.icon);
   expect(picturesOf(phone)).toContain(mark);
   expect(picturesOf(desktop)).toContain(mark);
 });

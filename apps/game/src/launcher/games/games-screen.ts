@@ -85,7 +85,6 @@ const signOf = (mode: GameModeName, game: OpenGame | undefined, { phone }: Place
   return panel({
     key: `sign-${mode}`,
     face: "pane",
-
     pad,
     press,
     voice: "click",
@@ -115,7 +114,6 @@ const choiceSign = (
   return panel({
     key: "sign-choice",
     face: "pane",
-
     pad: [4, 4, 4, 4],
     width: CHOICE.width[phone ? "phone" : "desktop"],
     steps: { left: stepBy(-1), right: stepBy(1) },

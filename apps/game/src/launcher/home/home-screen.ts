@@ -126,7 +126,6 @@ const islandSigns = (
     const { word, iconUrl: picture, news, href, press } = doors[thing];
     const tile = panel({
       face: "pane",
-
       chosen: lit === thing,
       attributes: { "data-island": thing },
       disabled: !press,

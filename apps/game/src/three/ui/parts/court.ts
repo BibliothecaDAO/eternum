@@ -45,7 +45,7 @@ const pennant = (width: number, height: number) =>
 <circle cx="57" cy="27" r="29" fill="url(#sun)"/></g>`,
   );
 
-const supply = (path: string, line: string, width = 398, height = 64) =>
+const supply = (path: string, line = "", width = 398, height = 64) =>
   drawnUrl(
     width,
     height,
@@ -79,8 +79,8 @@ export const courtArt = {
     64,
     `<defs><radialGradient id="warm" cx=".5" cy="1" r=".65"><stop stop-color="#efab3f" stop-opacity=".28"/><stop offset="1" stop-color="#efab3f" stop-opacity="0"/></radialGradient></defs><path fill="url(#warm)" d="M0 0H100V64H0Z"/>`,
   ),
-  STORES: supply("M0 0H398V64H36Z", ""),
-  TROOPS: supply("M0 0H398L362 64H0Z", ""),
+  STORES: supply("M0 0H398V64H36Z"),
+  TROOPS: supply("M0 0H398L362 64H0Z"),
   BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),
 };
 

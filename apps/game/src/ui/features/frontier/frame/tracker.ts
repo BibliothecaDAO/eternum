@@ -8,6 +8,7 @@ import { HUD_PART } from "./frame-marks";
 import { questAttributes, type QuestView } from "./top-bar";
 
 const GAP = 4;
+const OPEN_HEAD = 40;
 
 interface Task {
   title: string;
@@ -68,7 +69,7 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
   const heading = kit.panel({
     face: "bare",
     width,
-    height: open ? 40 : height,
+    height: open ? OPEN_HEAD : height,
     justify: "center",
     pad: compact ? [0, 6, 0, 8] : [0, 14, 0, 14],
     label: task.title,
@@ -93,7 +94,7 @@ const taskRow = (look: HudLook, task: Task, width: number, height: number, room:
       ),
     ],
   });
-  const body = task.content?.build({ look, width: width - 2, height: room + height - 40 });
+  const body = task.content?.build({ look, width: width - 2, height: room + height - OPEN_HEAD });
   return kit.panel({
     face: "pane",
     chosen: open,

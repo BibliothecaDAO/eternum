@@ -1,6 +1,6 @@
 import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtArt, courtMark, kitOf, placePicture } from "@/three/ui/ui-kit";
+import { courtArt, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { courtIcon } from "@/three/ui/parts/court-icons";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -13,18 +13,14 @@ import type { PlaceView } from "./use-place-views";
 const HEIGHT = DESKTOP_RAIL.tools;
 export const placeMarks = {
   realm: courtIcon("realm"),
-  surface: courtIcon("map"),
-  veil: courtIcon("depth-1"),
-  hollow: courtIcon("depth-2"),
-  deep: courtIcon("depth-3"),
   lock: courtIcon("lock"),
   chat: placePicture("chat"),
-  menu: courtMark("M2 9l8 5 6-10 6 10 8-5-4 14H6zM6 25h20v3H6zM13 18l3 3 3-3-3-3z"),
+  menu: courtIcon("menu"),
   season: placePicture("season"),
   shop: placePicture("shop"),
   research: courtIcon("research"),
   settings: placePicture("settings"),
-} satisfies Record<PlaceView["key"] | "realm" | "surface" | "veil" | "hollow" | "deep" | "lock", string>;
+} satisfies Record<PlaceView["key"] | "realm" | "lock", string>;
 
 export interface LayerView {
   key: string;

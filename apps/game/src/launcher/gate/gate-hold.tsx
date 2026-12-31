@@ -32,7 +32,7 @@ interface GateWays {
 const { doorway } = words;
 const big = (
   word: string,
-  icon: Parameters<typeof iconUrl>[0],
+  icon: Parameters<typeof courtIcon>[0],
   press: () => void,
   kind: "primary" | "secondary",
 ): UiBox => button(word, press, { kind, iconUrl: courtIcon(icon) });

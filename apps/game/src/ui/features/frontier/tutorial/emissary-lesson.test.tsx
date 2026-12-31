@@ -375,7 +375,7 @@ describe("the tutorial's lesson", () => {
   it.each(aspects)("has $name teach its own player", ({ id }) => {
     teach({ moment: "day-end", rules: { ...OPENING_RULES, ownAspect: id } });
     expect(dock()!.dataset.tutorialAspect).toBe(String(id));
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(courtIcon("help"));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(courtIcon("info"));
   });
 
   it("draws nothing for a player's own Aspect while it is unknown", () => {

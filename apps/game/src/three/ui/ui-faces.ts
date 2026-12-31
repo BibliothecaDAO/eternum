@@ -22,7 +22,7 @@ export const insideFrame = (edge: number, [top, right, bottom, left]: UiInsets, 
 ];
 
 export const groundOf = ({ surface }: Pick<UiFaces, "surface">, pressable: boolean): UiFace =>
-  surface[pressable ? "quiet" : "row"];
+  pressable ? { ...surface.row, hover: surface.row.chosen } : surface.row;
 
 const colourOf = (given: string | undefined) => (given === undefined ? undefined : colorOf(given));
 

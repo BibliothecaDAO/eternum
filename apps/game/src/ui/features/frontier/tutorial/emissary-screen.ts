@@ -126,25 +126,25 @@ const lessonHeading = (lesson: EmissaryLesson, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { picture, aspect, shownTitle, completed, form } = lesson;
   const expanded = form === "card";
-  const portrait = picture
-    ? courtIcon(picture, expanded ? 256 : 64)
-    : expanded
-      ? courtIcon(ASPECT_EMISSARY_PORTRAITS[aspect], 256)
-      : courtIcon("help");
+  const portrait = picture ?? (expanded ? ASPECT_EMISSARY_PORTRAITS[aspect] : null);
+  const art = portrait && image(courtIcon(portrait, expanded ? 256 : 64), 44);
+  const show = !completed && !expanded;
   return row(
     [
-      completed || expanded
-        ? image(portrait, 44)
-        : kitOf(look).panel({
-            face: "bare",
-            label: words.opening.showLesson,
-            press: lesson.unfold,
-            body: [image(portrait, 44)],
-          }),
+      art &&
+        (show
+          ? kitOf(look).panel({ face: "bare", label: words.opening.showLesson, press: lesson.unfold, body: [art] })
+          : art),
       column([text(shownTitle, type.strong, completed ? tone.good : tone.gold), instruction(lesson, look)], {
         grow: 1,
         gap: 2,
       }),
+      !art &&
+        show &&
+        kitOf(look).iconButton(words.opening.showLesson, courtIcon("info"), lesson.unfold, {
+          kind: "quiet",
+          size: "small",
+        }),
       completed &&
         kitOf(look).panel({
           face: "bare",
