@@ -7,7 +7,6 @@ const BUTTON_CLIP_TOLERANCE_PX = 1;
 const TILE_OVERFLOW_TOLERANCE_PX = 1;
 const TILE_OVERLAP_TOLERANCE_PX = 1;
 const VIEWPORT_TOLERANCE_PX = 2;
-const STRIP_ROW_TOLERANCE_PX = 4;
 const CARD_ROW_TOP_TOLERANCE_PX = 4;
 const CARD_HEIGHT_TOLERANCE_PX = 1.5;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
@@ -353,10 +352,10 @@ export function buildPanelAuditExpression(selector) {
     for (const strip of panel.querySelectorAll("[data-oath-slots]")) {
       if (!isShown(strip)) continue;
       if (strip.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
-      const items = [...strip.children]
+      const items = [...strip.querySelectorAll("[data-filled], [data-open]")]
         .filter((child) => isShown(child) && !child.matches('[role="status"], [role="tooltip"]'))
-        .map((child) => ({ label: describeElement(child), rect: toBox(child.getBoundingClientRect()) }));
-      if (items.length >= 2) {
+        .map((child) => ({ label: describeElement(child), open:child.hasAttribute("data-open"), rect: toBox(child.getBoundingClientRect()) }));
+      if (items.length) {
         strips.push({ label: describeElement(strip), items });
       }
     }
@@ -795,21 +794,16 @@ function findTabletLayoutFailures(snapshot, category) {
   return failures;
 }
 
-function findStripWrapFailures(strips) {
+function findTacticOverlapFailures(strips) {
   const failures = [];
-  for (const strip of strips ?? []) {
-    const items = (strip.items ?? []).filter((item) => item?.rect && item.rect.width >= 1 && item.rect.height >= 1);
-    if (items.length < 2) continue;
-    const middles = items.map(({ rect }) => rect.top + rect.height / 2);
-    const spreadPx = Math.round((Math.max(...middles) - Math.min(...middles)) * 10) / 10;
-    if (spreadPx > STRIP_ROW_TOLERANCE_PX) {
-      failures.push({
-        kind: "strip-wrapped",
-        strip: strip.label,
-        spreadPx,
-        itemCount: items.length,
-        message: `Single-row strip "${strip.label}" wrapped across vertical rows (${items.length} items, middles ${spreadPx}px apart > ${STRIP_ROW_TOLERANCE_PX}px)`,
-      });
+  for (const { items, label } of strips) {
+    for (let i = 1; i < items.length; i++) {
+      const before = items[i - 1];
+      const after = items[i];
+      const horizontal = before.open && after.open;
+      const room = horizontal ? after.rect.left - before.rect.right : after.rect.top - before.rect.bottom;
+      if (room < -OVERLAP_TOLERANCE_PX)
+        failures.push({ kind: "tactic-overlap", strip: label, message: `Tactics in "${label}" overlap by ${-room}px` });
     }
   }
   return failures;
@@ -1016,7 +1010,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findViewportFailures(snapshot, category),
     ...findCardGridHeightFailures(snapshot.cardGrids ?? []),
     ...findTabletLayoutFailures(snapshot, category),
-    ...findStripWrapFailures(snapshot.strips ?? []),
+    ...findTacticOverlapFailures(snapshot.strips ?? []),
     ...findTabBarOverlapFailures(snapshot, category),
     ...findClippedControlFailures(snapshot.clippedControls ?? []),
     ...findFloatingOverflowFailures(snapshot.floating ?? [], snapshot.viewport),

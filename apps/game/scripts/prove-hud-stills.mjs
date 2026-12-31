@@ -159,7 +159,7 @@ const OPEN_OATH = {
   name: "oath-pick",
   act: press("[data-oath-waiting]"),
   shows: present("[data-oath-card]"),
-  side: "[data-oath-pick]",
+  centered: "[data-oath-pick]",
   whole: true,
 };
 const CONFIRM_OATH = {
@@ -246,7 +246,7 @@ const FLOWS = {
     OPEN_OATH,
     { name: "reroll", act: press('[data-reroll-oath="1"] button') },
     CONFIRM_OATH,
-    { name: "swear", act: press("[data-oath-swear] button") },
+    { name: "swear", act: press("[data-oath-swear] button"), centered: "[data-replacing]" },
     { name: "replace", act: press("[data-replace-oath]") },
     CONFIRM_OATH,
   ],
@@ -365,6 +365,17 @@ const playFlow = async (b, devTools, out, record, size) => {
         check: `the ${step.name} step's surface is drawn, its words counted`,
         ok: words !== null,
         words,
+      });
+    }
+    if (step.centered) {
+      const box = b.evaluate(
+        `document.querySelector(${JSON.stringify(step.centered)})?.getBoundingClientRect().toJSON() ?? null`,
+      );
+      const width = b.evaluate("innerWidth");
+      record.checks.push({
+        check: `${step.name} is centered over the map`,
+        ok: !!box && box.width > 0 && box.left >= 0 && Math.abs(box.left + box.right - width) <= 2,
+        box,
       });
     }
     if (step.side && !size.phone) record.checks.push(sideCheck(b, step));

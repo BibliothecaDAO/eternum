@@ -5,7 +5,12 @@ import type { UiLook } from "../ui-look";
 import { colorOf, stack, type UiBox, type UiElement, type UiMove } from "../ui-node";
 import { courtArt } from "./court";
 
-export const revealAt = (roll: FigureRoll, index: number, width: number, height: number): UiMove => {
+export const revealAt = (
+  roll: Pick<FigureRoll, "shown" | "isStill">,
+  index: number,
+  width: number,
+  height: number,
+): UiMove => {
   const left = roll.isStill() ? 0 : 1 - (roll.shown(`opening-${index}`) ?? 0);
   const scale = 1 - 0.15 * left;
   return { x: (width * (1 - scale)) / 2, y: (height * (1 - scale)) / 2 + 32 * left, scale, strength: 1 - left };

@@ -23,7 +23,6 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   pictureUrl?: string;
   pictureAt?: "top" | "side" | "plaque" | "compact";
   pictureSize?: number;
-  pictureWhole?: boolean;
   pictureMark?: UiNode;
   pictureOnly?: boolean;
   kicker?: string;
@@ -157,11 +156,11 @@ export const cardsOf = (look: UiLook) => {
     return row([inside], { align: "stretch" });
   };
 
-  const sidePicture = ({ pictureUrl, pictureWhole }: UiCardOptions, size: number): UiBox => {
-    const filling = pictureWhole ? undefined : { height: 0, fill: true, cut: PICTURE_CUT };
+  const sidePicture = ({ pictureUrl }: UiCardOptions, size: number): UiBox => {
+    const filling = { height: 0, fill: true, cut: PICTURE_CUT };
     return row([pictureUrl !== undefined && image(pictureUrl, size, filling)], {
       width: size,
-      align: pictureWhole ? "center" : "stretch",
+      align: "stretch",
     });
   };
 

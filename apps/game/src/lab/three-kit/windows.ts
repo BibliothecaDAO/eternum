@@ -1,4 +1,4 @@
-import { column } from "@/three/ui/ui-node";
+import { column, image } from "@/three/ui/ui-node";
 import type { PartSamples } from "./gallery";
 
 const LINES = Array.from({ length: 12 }, (_, index) => `Line ${index + 1} of what the window holds.`);
@@ -77,3 +77,20 @@ export const chatFrameSamples: PartSamples = ({ kit, width, phone }) => [
     height: 200,
   }),
 ];
+
+export const eventStageSamples: PartSamples = ({ kit, width, phone }) => {
+  const stage = kit.eventStage(
+    { width, height: 220, headInset: 0, footInset: 0 },
+    (size) => kit.frame({ ...size, phone, title: "A choice", body: [kit.read(LINES[0]!)] }),
+    { close: press },
+  );
+  return [{ ...stage, element: undefined }];
+};
+
+export const revealSamples: PartSamples = ({ kit, pictureUrl }) =>
+  [0.25, 0.5, 1].map((share) =>
+    column([image(pictureUrl, 60)], {
+      height: 100,
+      view: () => kit.revealAt({ isStill: () => false, shown: () => share }, 0, 60, 60),
+    }),
+  );

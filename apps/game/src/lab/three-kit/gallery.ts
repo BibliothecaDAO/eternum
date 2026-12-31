@@ -21,7 +21,14 @@ import { markSamples, turnSignSamples } from "./mark";
 import { nameSamples } from "./name";
 import { shelfSamples } from "./shelf";
 import { tabsSamples } from "./tabs";
-import { chatFrameSamples, confirmSamples, frameSamples, messageCardSamples } from "./windows";
+import {
+  eventStageSamples,
+  revealSamples,
+  chatFrameSamples,
+  confirmSamples,
+  frameSamples,
+  messageCardSamples,
+} from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
@@ -98,6 +105,8 @@ const GALLERY = {
   paneLine: paneLineSamples,
   paneGroup: paneGroupSamples,
   frame: frameSamples,
+  eventStage: eventStageSamples,
+  revealAt: revealSamples,
   confirm: confirmSamples,
   messageCard: messageCardSamples,
   tip: tipSamples,
