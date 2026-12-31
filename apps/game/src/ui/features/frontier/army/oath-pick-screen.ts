@@ -46,6 +46,7 @@ interface OathCard {
 
 const CARD_GAP = 16;
 const STACK_BELOW = 580;
+const PHONE_SLIDE = 6;
 const crestSize = (narrow: boolean) => (narrow ? 64 : 120);
 const crestInset = (narrow: boolean) => (narrow ? 16 : 34);
 const EFFECT_ICON = 16;
@@ -76,6 +77,7 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
       title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
       width,
       narrow,
+      slide: narrow ? PHONE_SLIDE : 0,
       roll,
       closeButton: kit.iconButton(words.close, courtIcon("close"), close, { kind: "quiet" }),
       context: pickContext(view, look, width),
@@ -273,7 +275,6 @@ const banner = (w: number, h: number, narrow: boolean) => {
     { height: h },
   );
   const cloth = (lit: boolean) => {
-    const corners = narrow ? "" : `M0 0h46L16 9L0 44ZM${w} 0h-46l30 9 16 35ZM${x} ${h - 34}l10 12-10 14-10-14Z`;
     const spokes = Array.from(
       { length: 24 },
       (_, i) => `<path transform="rotate(${i * 15})" d="M-3 -${r}L0 -${r + (i % 2 ? 10 : 22)}L3 -${r}Z"/>`,
@@ -292,7 +293,7 @@ const banner = (w: number, h: number, narrow: boolean) => {
     <g transform="translate(${x} ${y})" fill="url(#metal)">${lit ? spokes : ""}
     <circle r="${r}" fill="${design.bar.track}" stroke="url(#metal)" stroke-width="${lit ? 4 : 1}"/>
     <circle r="${r - 5}" fill="none" stroke="url(#metal)" stroke-opacity=".6"/></g>
-    <path fill="url(#metal)" d="${corners}"/></g>`,
+    <path fill="url(#metal)" opacity="${narrow ? 0 : 1}" d="M0 0h46L16 9L0 44ZM${w} 0h-46l30 9 16 35ZM${x} ${h - 34}l10 12-10 14-10-14Z"/></g>`,
       ),
       w,
       { height: h },
@@ -392,7 +393,7 @@ const animatedBanner = (
       return {
         strength: (enter.strength ?? 1) * (1 - change),
         scale,
-        x: (width * (1 - scale)) / 2 + (narrow ? 6 * light() : 0),
+        x: (width * (1 - scale)) / 2 + (narrow ? PHONE_SLIDE * light() : 0),
         y: enter.y + (height * (enter.scale - scale)) / 2 - (narrow ? 0 : 12 * light()),
       };
     },

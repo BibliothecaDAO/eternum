@@ -25,6 +25,7 @@ interface OpenStage {
   title: string;
   width: number;
   narrow: boolean;
+  slide: number;
   closeButton: UiBox;
   context: UiBox;
   offers: UiBox;
@@ -57,7 +58,7 @@ const staged = (page: MatchPage, stage: OpenStage, look: UiLook) => {
   const { title, width, narrow, context, offers, footer, roll, attributes } = stage;
   const share = (index: number) => (roll.isStill() ? 1 : (roll.shown(`opening-${index}`) ?? 0));
   const fade = (index: number) => () => ({ x: 0, y: 0, scale: 1, strength: share(index) });
-  const gutter = narrow ? 8 : 0;
+  const gutter = stage.slide;
   const body = column(
     [
       column([headline(stage, look), context], { gap: 6, view: fade(0) }),
