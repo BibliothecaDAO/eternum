@@ -8,7 +8,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 
 import { pricesOf } from "../sites/site-card-screen";
-import { TARGET_MARKS } from "../sites/site-marks";
 import { iconLine, troopChange } from "./army-parts";
 
 interface ReinforceLimit {
@@ -44,7 +43,7 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
   const raises = order !== undefined && order.amount.most > 0;
   return kitOf(look).frame({
     title: view.title,
-    heading: post?.name ?? words.reinforce.verb,
+    heading: post?.name ?? words.army,
     over: order && [armyGain(order, width, look)],
     closing: { label: words.close, close: view.onClose },
     width,
@@ -114,7 +113,6 @@ const source = ({ army, stock }: ReinforceOrder, post: ReinforceView["post"], lo
   row(
     [
       iconLine(army.art, words.reinforce.stockReady(formatExact(stock)), look),
-      post && iconLine(TARGET_MARKS.VeilBoss.icon, post.name, look),
       post && iconLine("hourglass", post.endsIn, look),
     ],
     { gap: 12, wrap: true, align: "center", justify: "between" },

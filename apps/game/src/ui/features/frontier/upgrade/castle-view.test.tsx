@@ -2,7 +2,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
-import { formatCharge, PET_KINDS } from "@bibliothecadao/types";
+import { pastureCapForLevel } from "@bibliothecadao/eternum";
+import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { buildingForms } from "../build/building-names";
+import { BuildingType, REALM_LEVELS, formatCharge, PET_KINDS } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
@@ -78,6 +81,41 @@ it("opens the collection beside the levels even when a full store would fall sho
   act(() => collection.click());
   expect(clearing.open).toHaveBeenCalledOnce();
   expect(host.textContent).toContain(words.needsOverLimit(formatCharge(amount), words.labor, "1"));
+  act(() => root.unmount());
+  host.remove();
+});
+
+it("compares the Pasture cap for every castle upgrade", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const rank = (level: number) => ({ ...side, level, art: realmMeaning(level) });
+  for (let level = 0; level < REALM_LEVELS.length - 1; level++) {
+    act(() =>
+      root.render(
+        <>
+          <DrawnSheet />
+          <CastleView
+            now={rank(level)}
+            laborRate="+1/min"
+            lore={[]}
+            onLore={vi.fn()}
+            onClose={vi.fn()}
+            upgrade={{ next: rank(level + 1), prices: [], refusal: undefined, sending: false, onUpgrade: vi.fn() }}
+          />
+        </>,
+      ),
+    );
+    const row = [...host.querySelectorAll("[data-compare-row]")].find(
+      (entry) => entry.querySelector("[data-compare-word]")?.textContent === buildingForms(BuildingType.Pasture).other,
+    );
+    expect([...row!.querySelectorAll("[data-compare-figure]")].map(seenText)).toEqual(
+      [level, level + 1].map((n) => String(pastureCapForLevel(n))),
+    );
+    expect([...host.querySelectorAll("[data-compare-head] [data-compare-figure]")].map(seenText)).toEqual(
+      REALM_LEVELS.slice(level, level + 2),
+    );
+  }
   act(() => root.unmount());
   host.remove();
 });
