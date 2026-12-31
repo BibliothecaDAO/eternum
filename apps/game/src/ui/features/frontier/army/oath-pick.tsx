@@ -1,3 +1,4 @@
+import { useCountsAsOpen } from "@/launcher/windows/open-windows";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { useDockArmies, type DockArmy } from "../hud/dock-armies";
@@ -75,6 +76,7 @@ const ArmyOathPick = ({
   fragments: number | null;
   rerollsHeld: number;
 }) => {
+  useCountsAsOpen();
   const pick = useOathPick(army, progress, fragments, rerollsHeld);
   const select = useUIStore((state) => state.selectOnMap);
   const baseFor = usePickEffectBase(army.explorerId);

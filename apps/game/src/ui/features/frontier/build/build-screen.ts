@@ -126,9 +126,14 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
   const locked = standing.kind === "level";
   const wait = standing.kind === "price" ? standing.short?.wait : undefined;
   const chosen = key === view.chosen;
+  const unavailable = isOutOfReach(tile);
   const { type, tone } = look;
   const limit = tile.count
-    ? text(`${tile.count.standing}/${tile.count.cap}`, type.labelStrong, tone.gold)
+    ? text(
+        `${tile.count.standing}/${tile.count.cap}`,
+        type.labelStrong,
+        tile.count.standing >= tile.count.cap ? tone.bad : tone.gold,
+      )
     : locked
       ? needsRank(standing.level, look)
       : typeof wait === "number"
@@ -136,10 +141,10 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
         : undefined;
   const line = row(
     [
-      image(tile.pictureUrl ?? iconUrl(icon, 64), 42),
+      image(tile.pictureUrl ?? iconUrl(icon, 64), 42, unavailable ? { opacity: 0.5 } : undefined),
       column(
         [
-          text(name, type.strong, chosen ? tone.gold : tone.ink, { shrink: true }),
+          text(name, type.strong, unavailable ? tone.muted : chosen ? tone.gold : tone.ink, { shrink: true }),
           makes && madeRate(makes, view.bane, type.labelStrong, look),
           adds && bonusLine(adds, tile, look),
         ],
@@ -161,7 +166,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
       "aria-pressed": String(chosen),
       "data-build-card": name,
       "data-build-group": tile.group,
-      ...(isOutOfReach(tile) && { "data-locked": "" }),
+      ...(unavailable && { "data-locked": "" }),
     },
   });
   return chosen ? { ...panel, element: { ...panel.element!, showWhen: key } } : panel;

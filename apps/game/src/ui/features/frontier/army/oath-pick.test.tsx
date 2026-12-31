@@ -1,3 +1,4 @@
+import { useIsWindowOpen } from "@/launcher/windows/open-windows";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
@@ -80,6 +81,7 @@ let root: Root;
 
 const pickArmy = (explorerId: number | null) =>
   act(() => useUIStore.setState((ui) => ({ entityActions: { ...ui.entityActions, selectedEntityId: explorerId } })));
+const WindowState = () => <output>{String(useIsWindowOpen())}</output>;
 const draw = () =>
   act(() =>
     root.render(
@@ -88,6 +90,7 @@ const draw = () =>
         systemCalls={{ choose_oath: state.chooseOath, reroll_oath: state.rerollOath } as never}
         player={state.signer.address}
       >
+        <WindowState />
         <FrontierOathPick realm={{ game_id: 1 } as never} />
       </InGame>,
     ),
@@ -162,6 +165,7 @@ it("waits while the clear's Victory burst is due at the blow and while it plays,
       >
         <>
           <VictoryBurst />
+          <WindowState />
           <FrontierOathPick realm={{ game_id: 1 } as never} />
         </>
       </InGame>,
@@ -443,4 +447,12 @@ it("keeps Discard idle when a pending reroll confirmation closes", async () => {
   } finally {
     await act(async () => finish());
   }
+});
+
+it("steps the phone HUD aside while a Tactic choice is open", () => {
+  setViewportWidth(390);
+  draw();
+  expect(host.querySelector("output")?.textContent).toBe("true");
+  pickArmy(null);
+  expect(host.querySelector("output")?.textContent).toBe("false");
 });
