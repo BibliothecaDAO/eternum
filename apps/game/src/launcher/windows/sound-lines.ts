@@ -3,13 +3,13 @@ import { withPaneLetters } from "@/three/ui/ui-look";
 import { AudioCategory, useAudio } from "@/audio";
 import { AMBIENT_CATEGORIES } from "@/audio/config/volumes";
 import { setAppMusic, useAppMusic } from "@/shell/app-music";
-import { paneLine, sizeRow, switchNode, TONE, TYPE } from "@/three/ui/ui-kit";
-import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { paneGroup, paneLine, sizeRow, switchNode, TONE, TYPE } from "@/three/ui/ui-kit";
+import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { isCoarsePointer } from "@/utils/pointer";
 
-const titleLetters = withPaneLetters({ type: TYPE }).title;
+const letters = withPaneLetters({ type: TYPE });
 const FIGURE_WIDTH = 28;
 
 const EFFECTS = Object.values(AudioCategory).filter(
@@ -24,7 +24,7 @@ interface Volume {
   playing?: { on: boolean; change: (on: boolean) => void };
 }
 
-export const useSoundLines = (inMatch: boolean): UiChildren => {
+export const useSoundLines = (inMatch: boolean): UiBox | null => {
   const { audioState, setMasterVolume, setCategoryVolume, setMuted } = useAudio();
   const appMusic = useAppMusic();
   const shareOf = (category: AudioCategory) => audioState?.categoryVolumes[category] ?? 0;
@@ -55,22 +55,25 @@ export const useSoundLines = (inMatch: boolean): UiChildren => {
       change: (share) => AMBIENT_CATEGORIES.forEach((category) => setCategoryVolume(category, share)),
     },
   ];
-  const labelWidth = Math.ceil(Math.max(...volumes.map(({ label }) => textWidth(label, titleLetters))));
-  return [
-    paneLine({
-      lead: iconUrl("mute"),
-      title: words.settings.mute,
-      end: [
-        switchNode({
-          label: words.settings.mute,
-          on: audioState?.muted ?? false,
-          disabled: !audioState,
-          change: setMuted,
-        }),
-      ],
-    }),
-    ...volumes.map((volume) => volumeLine(volume, !audioState, labelWidth)),
-  ];
+  const labelWidth = Math.ceil(Math.max(...volumes.map(({ label }) => textWidth(label, letters.title))));
+  const heading = row(
+    [
+      text(words.settings.sound, letters.head, TONE.gold, { element: { tag: "h2" } }),
+      text(words.settings.mute, letters.title, TONE.ink, { grow: 1, align: "end", lines: 2 }),
+      switchNode({
+        label: words.settings.mute,
+        on: audioState?.muted ?? false,
+        disabled: !audioState,
+        change: setMuted,
+      }),
+    ],
+    { align: "center", gap: 10, pad: [0, 6, 0, 6] },
+  );
+  return paneGroup(
+    words.settings.sound,
+    volumes.map((volume) => volumeLine(volume, !audioState, labelWidth)),
+    { heading },
+  );
 };
 
 const volumeLine = ({ label, lead, share, change, playing }: Volume, unread: boolean, titleWidth: number): UiBox => {
