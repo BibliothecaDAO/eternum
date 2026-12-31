@@ -89,7 +89,7 @@ cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing lab-cosmetics --width 1 --out "$FLOW_TMP/playtest"'
 
 [land]
-kinds = "sizes gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout herald-rs ci-static-knip ci-client-test-client-1-2 ci-client-test-client-2-2 ci-client-test-client-checks ci-client-test-client-assets ci-herald-readers ci-services-workers-realms ci-services-workers-services ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
+kinds = "desktop sizes gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout herald-rs ci-static-knip ci-client-test-client-1-2 ci-client-test-client-2-2 ci-client-test-client-checks ci-client-test-client-assets ci-herald-readers ci-services-workers-realms ci-services-workers-services ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
 forbid = 'co-authored-by|claude|anthropic|codex|openai|generated with|session|^(feat|fix|chore|refactor|style|docs|test|perf|build|ci)\([^)]*\)!?: '
 staged = 'node_modules/.bin/prettier --check --ignore-unknown'
 
@@ -126,6 +126,9 @@ paths = "flow.toml contracts/l3/"
 
 [kind.test-deep-alerts]
 cmd = "pnpm run build:packages && pnpm --dir apps/realms typecheck && pnpm --dir packages/notifications test && pnpm --dir packages/core test src/sync/subscription-scope.test.ts && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-alert.test.ts src/ui/features/frontier/deep/deep-site-card.test.tsx src/shell/profile/notifications.test.tsx src/pwa && pnpm --dir apps/realms test server/shard-notifier.test.ts server/deep-site-watch.test.ts -t 'Deep site opportunity'"
+
+[kind.desktop]
+cmd = "pnpm --dir apps/desktop typecheck && pnpm --dir apps/desktop test"
 
 [kind.workflow-parity]
 cmd = "bun scripts/ci/flow.ts --check && bun test scripts/ci"

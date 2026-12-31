@@ -1,0 +1,29 @@
+{
+  "name": "@realms-world/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Play Realms on desktop",
+  "author": "Realms",
+  "main": "dist/main.js",
+  "desktopName": "realms.desktop",
+  "scripts": {
+    "dev": "pnpm build && electron .",
+    "dev:staging": "pnpm build && electron . --dev",
+    "build": "pnpm typecheck && esbuild src/main.ts src/preload.ts --platform=node --bundle --external:electron --external:./preload.js --outdir=dist && node icon.mjs",
+    "test": "esbuild src/policy.test.ts --platform=node --bundle --outfile=dist/policy.test.js && node --test dist/policy.test.js",
+    "typecheck": "tsc --noEmit",
+    "prove": "pnpm build && node prove.mjs",
+    "pack:linux": "pnpm build && electron-builder --linux",
+    "pack:win": "pnpm build && electron-builder --win",
+    "pack:mac": "pnpm build && electron-builder --mac"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.58.0",
+    "sharp": "^0.34.3",
+    "typescript": "catalog:web",
+    "esbuild": "0.27.3"
+  }
+}

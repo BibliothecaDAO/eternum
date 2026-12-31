@@ -82,6 +82,9 @@ jobs:
       - name: Check the world's codec and the value relay decode with identifiers, never balance numbers
         run: pnpm check:decoders-balance
 
+      - name: Check desktop policy
+        run: pnpm --dir apps/desktop typecheck && pnpm --dir apps/desktop test
+
       - name: Check formatting
         run: pnpm run format:check
 

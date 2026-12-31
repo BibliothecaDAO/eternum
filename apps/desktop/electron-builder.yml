@@ -1,0 +1,26 @@
+appId: party.realms.desktop
+productName: Realms
+beforePack: ./build/entitlements.js
+directories:
+  output: release
+npmRebuild: false
+files:
+  - "!**/node_modules/**"
+  - dist/main.js
+  - dist/preload.js
+  - dist/icon.png
+icon: dist/icon.png
+protocols:
+  - name: Realms
+    schemes: [realms]
+win:
+  target: [nsis, portable]
+mac:
+  target: [dmg, zip]
+  hardenedRuntime: true
+  entitlements: dist/entitlements.mac.plist
+linux:
+  executableName: realms
+  syncDesktopName: true
+  target: AppImage
+  category: Game
