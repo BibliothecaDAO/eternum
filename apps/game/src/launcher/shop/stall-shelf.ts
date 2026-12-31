@@ -27,7 +27,7 @@ import {
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/ui-node";
 import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 

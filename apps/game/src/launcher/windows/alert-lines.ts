@@ -1,6 +1,6 @@
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiBox, UiChildren, UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ALERT_ICONS, type AlertSettings } from "@/shell/profile/alert-settings";

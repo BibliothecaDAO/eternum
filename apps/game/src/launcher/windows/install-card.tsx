@@ -3,7 +3,7 @@ import { useInstallState } from "@/pwa/install-state";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

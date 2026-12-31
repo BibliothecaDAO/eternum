@@ -2,7 +2,7 @@ import { placeMarks } from "./places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

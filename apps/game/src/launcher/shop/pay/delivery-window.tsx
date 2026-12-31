@@ -11,7 +11,7 @@ import { deliveryLine, isWalletAsked } from "@/shell/shop/payments-waiting";
 import { useDelivery } from "@/shell/shop/use-delivery";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, row, text } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useBackupOffer } from "../../windows/use-backup-offer";

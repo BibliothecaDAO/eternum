@@ -2,7 +2,7 @@ import { useEmailCode } from "@/shell/profile/email-code";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 

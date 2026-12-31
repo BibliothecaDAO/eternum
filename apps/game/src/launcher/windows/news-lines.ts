@@ -6,7 +6,7 @@ import { PATCH_KINDS, type PatchChange, type PatchNote } from "@/shell/news/patc
 import { windowKit } from "@/three/game-ui/window-kit";
 import { PANE_LEAD } from "@/three/ui/ui-kit";
 import { image, column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { iconDefinition, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

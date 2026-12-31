@@ -2,7 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import { VEIL_BOSSES, type VeilBossKind } from "@bibliothecadao/types";

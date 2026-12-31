@@ -1,6 +1,6 @@
 import { STOCK_HEX } from "@/tokens";
 import { iconUrl, type IconMeaning, type IconPixels } from "@/ui/design-system/icon-meaning";
-import { courtArt, courtMark, placePicture } from "./court";
+import { courtArt, courtMark, placePicture } from "@/three/ui/ui-kit";
 
 const attack = courtMark(
   "M2 2l7 2 15 15 3-3 3 3-4 4 5 5-3 3-5-5-4 4-3-3 3-3L4 9zM30 2l-2 7-7 7-5-5 7-7zM2 19l3-3 3 3 3-3 5 5-3 3 3 3-3 3-4-4-5 5-3-3 5-5z",

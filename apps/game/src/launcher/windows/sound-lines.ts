@@ -5,7 +5,7 @@ import { AMBIENT_CATEGORIES } from "@/audio/config/volumes";
 import { setAppMusic, useAppMusic } from "@/shell/app-music";
 import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { isCoarsePointer } from "@/utils/pointer";

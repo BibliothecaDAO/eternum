@@ -6,7 +6,7 @@ import { type OwnerSendAsk, useOwnerSend } from "@/shell/value/use-owner-send";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
 

@@ -1,7 +1,7 @@
 import { aspectName, type AspectId, ordersOfAspect } from "@bibliothecadao/types";
 
 import { button, card, cardGrid, read } from "@/three/ui/ui-kit";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

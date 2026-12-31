@@ -32,7 +32,7 @@ import type { ShownCastle } from "@/three/launcher/castle-model";
 import type { RealmColours, SoldierSkins } from "@/three/launcher/skins";
 import type { SkinsSight } from "@/three/launcher/skins-stand";
 import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { castlePictureUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

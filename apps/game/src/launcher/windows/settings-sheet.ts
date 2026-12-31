@@ -5,7 +5,7 @@ import type { UiLook } from "@/three/ui/ui-look";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { LANGUAGE_FLAGS, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

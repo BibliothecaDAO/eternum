@@ -1,6 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { AttackedSite } from "./guard-attack";

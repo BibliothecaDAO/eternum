@@ -10,7 +10,7 @@ import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { drawsOnAPhone } from "@/three/render-profile";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 

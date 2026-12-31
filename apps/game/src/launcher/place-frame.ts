@@ -19,7 +19,7 @@ import {
 } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiMove } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { PLACE_BAR, type PlaceDoorName, words } from "@/ui/design-system/kit/words";
 
 import { HOME_PATH } from "./places-route";

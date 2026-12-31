@@ -1,6 +1,6 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";

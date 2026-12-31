@@ -2,7 +2,7 @@ import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-place
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, kitOf, placePicture } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

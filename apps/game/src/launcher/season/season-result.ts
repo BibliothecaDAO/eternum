@@ -3,7 +3,7 @@ import { aspectName } from "@bibliothecadao/types";
 import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { button, figure, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";

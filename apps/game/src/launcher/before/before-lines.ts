@@ -5,7 +5,7 @@ import { PREREGISTRATION_RULES_PATH } from "@/shell/play/preregistration-route";
 import { read as readText, bigButton, button, notice, paneLine, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiColor, type UiImage } from "@/three/ui/ui-node";
 import { fragmentsArt } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

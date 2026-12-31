@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";

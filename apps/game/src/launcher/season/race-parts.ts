@@ -15,7 +15,7 @@ import {
   unseen,
 } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";

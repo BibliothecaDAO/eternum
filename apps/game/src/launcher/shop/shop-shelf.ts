@@ -14,7 +14,7 @@ import { sizeWithin } from "@/three/ui/ui-layout";
 
 import { column, image, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { bundleOffers, giftLine, packOffer, passBenefit, spokenPrice } from "./offers";
 

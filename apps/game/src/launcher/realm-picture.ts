@@ -1,4 +1,4 @@
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 
 export const realmPicture = (map: string | null) => {
   const crest = courtIcon("realm");

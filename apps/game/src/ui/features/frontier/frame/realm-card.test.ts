@@ -1,5 +1,5 @@
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtArt, dayMark } from "@/three/ui/ui-kit";
 import type { UiImage, UiNode } from "@/three/ui/ui-node";

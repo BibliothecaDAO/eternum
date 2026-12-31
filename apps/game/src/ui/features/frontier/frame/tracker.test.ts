@@ -4,7 +4,7 @@ import { stoodAt } from "@/testing/stood-at";
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 
 import { words } from "@/ui/design-system/kit/words";
 import { tracker } from "./tracker";

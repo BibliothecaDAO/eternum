@@ -3,7 +3,7 @@ import { CONVERT_TARGETS, MAINNET_TOKENS } from "@realms-world/chain";
 import type { Holding } from "@/shell/profile/wallet-holdings";
 import { PAY_TOKEN_ICONS } from "@/shell/shop/pay-tokens";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { holdingRow } from "./holding-row";

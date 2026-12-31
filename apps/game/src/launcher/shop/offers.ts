@@ -4,7 +4,7 @@ import { windowKit } from "@/three/game-ui/window-kit";
 import { kitOf } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { fragmentBundleArt, shopPackArt, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { packOrder, type ShopView, type PackId } from "./use-shop-view";

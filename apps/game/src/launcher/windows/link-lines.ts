@@ -4,7 +4,7 @@ import { COMMUNITY } from "@/shell/community";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

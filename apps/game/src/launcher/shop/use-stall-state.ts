@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { button, read } from "@/three/ui/ui-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "../windows/failure-text";

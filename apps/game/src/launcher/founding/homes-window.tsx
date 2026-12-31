@@ -2,7 +2,7 @@ import { aspectName, aspects, type AspectId, catalogOrder } from "@bibliothecada
 import { useState } from "react";
 
 import { icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

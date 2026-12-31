@@ -1,4 +1,4 @@
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 
 import { drawPart } from "@/testing/drawn-part";
 import { nonEmpty } from "@/testing/non-empty";

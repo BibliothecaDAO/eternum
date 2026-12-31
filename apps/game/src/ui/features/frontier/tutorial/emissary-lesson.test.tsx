@@ -1,4 +1,4 @@
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { act } from "react";

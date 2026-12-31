@@ -7,7 +7,7 @@ import { readWalletStandingAgain, useWalletStanding } from "@/hooks/context/wall
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { callOf } from "@/ui/modules/identity/wallet-send";
 import { lazyComponent } from "@/utils/lazy-component";

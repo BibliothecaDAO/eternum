@@ -2,7 +2,7 @@ import { aspectName } from "@bibliothecadao/types";
 
 import { button, notice, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
 

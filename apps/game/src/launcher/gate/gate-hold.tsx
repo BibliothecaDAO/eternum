@@ -6,7 +6,7 @@ import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/acco
 import { useWallClockSeconds } from "@/shell/use-now";
 import { button, read } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { clockLine } from "@/ui/design-system/kit/clock-line";
 import { words } from "@/ui/design-system/kit/words";
 import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view";

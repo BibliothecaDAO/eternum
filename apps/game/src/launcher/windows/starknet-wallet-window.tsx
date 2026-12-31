@@ -7,7 +7,7 @@ import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { IS_MOBILE } from "@/ui/config";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_WALLETS, WALLET_TO_GET } from "@/ui/modules/identity/starknet-wallets";
 import { walletProofForAccount } from "@/ui/modules/identity/wallet-proof";

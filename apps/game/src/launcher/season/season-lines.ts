@@ -4,7 +4,7 @@ import { LORDS_PICTURE } from "@/three/constants/kit-pictures";
 import { read, button, paneGroup, paneLine, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { POOL_SIGNS, wholeLords, wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";

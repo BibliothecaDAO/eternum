@@ -13,7 +13,7 @@ import {
 import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiButtonKind } from "@/three/ui/ui-look";
 import { text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { WalletChangeProof, WalletFee } from "@/ui/modules/identity/wallet-send";
 

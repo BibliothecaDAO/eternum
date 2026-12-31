@@ -3,7 +3,7 @@ import { useContext, useState } from "react";
 
 import { windowKit } from "@/three/game-ui/window-kit";
 import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatMap, useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import {

@@ -1,7 +1,7 @@
 import type { HallVisitor } from "@/launcher/hall/use-hall-visitor";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 

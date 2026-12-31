@@ -8,7 +8,7 @@ import { badge, button, iconButton, loadingRows, panel, read, shelf, tabs, TONE,
 import { heightWithin } from "@/three/ui/ui-layout";
 import { FINGER_PRESS, PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";

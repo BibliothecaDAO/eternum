@@ -2,7 +2,7 @@ import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 
 import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { useEmailCode } from "@/shell/profile/email-code";

@@ -2,7 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { courtArt, courtMark, kitOf } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName } from "@bibliothecadao/types";

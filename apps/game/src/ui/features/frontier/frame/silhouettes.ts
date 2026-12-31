@@ -1,7 +1,7 @@
 import { HUD_SHEET, STOCK_HEX, VEIL_GOLD } from "@/tokens";
 import { courtMark } from "@/three/ui/ui-kit";
 import homes from "@/ui/design-system/home-icons.json";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { RealmLevels } from "@bibliothecadao/types";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "../stores";

@@ -8,7 +8,7 @@ import { COINS_PICTURE } from "@/three/constants/kit-pictures";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 

@@ -6,7 +6,7 @@ import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { button, read, mark } from "@/three/ui/ui-kit";
 import { row, type UiBox } from "@/three/ui/ui-node";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type SmallWindow, smallWindow } from "../windows/small-window";

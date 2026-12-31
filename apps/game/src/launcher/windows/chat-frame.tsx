@@ -11,7 +11,7 @@ import type { UiLook } from "@/three/ui/ui-look";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { kitOf, placePicture, COMPUTER_BAR } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import {

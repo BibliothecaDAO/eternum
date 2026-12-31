@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";

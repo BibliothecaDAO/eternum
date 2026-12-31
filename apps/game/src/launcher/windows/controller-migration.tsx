@@ -3,7 +3,7 @@ import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { text } from "@/three/ui/ui-node";
 import { windowKit } from "@/three/game-ui/window-kit";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { CONTROLLER_MIGRATION_HOST, words } from "@/ui/design-system/kit/words";
 
 import { useWalletCopy } from "./wallet-tokens-window";

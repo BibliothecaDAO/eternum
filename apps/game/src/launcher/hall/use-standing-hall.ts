@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ASPECT_HEX } from "@/tokens";
 import type { GreatHall, HallShown } from "@/three/launcher/hall";
 import type { HallView } from "@/three/launcher/hall-stands";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 
 import { useBuiltPlace } from "../standing";

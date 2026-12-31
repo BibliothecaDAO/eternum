@@ -3,7 +3,7 @@ import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 import { purchaseShowcase } from "@/shell/shop/fragment-payment";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { icon } from "@/three/ui/ui-kit";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { OfferItem } from "@/ui/features/frontier/value/shop-items";
 

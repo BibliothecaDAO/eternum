@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { windowKit } from "@/three/game-ui/window-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
-import { courtIcon } from "@/three/ui/parts/court-icons";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { words } from "@/ui/design-system/kit/words";
 import type { SealFor } from "@/shell/shop/seal-sales";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
