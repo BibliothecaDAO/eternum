@@ -2,11 +2,12 @@ import { expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { HUD_SHEET } from "@/tokens";
+import { HUD_COLORS, HUD_SHEET } from "@/tokens";
 import design from "../constants/kit/look.json";
+import { posterOf } from "./poster";
 import { button, dayMark, iconButton, kitOf, panel } from "./ui-kit";
 import { UiLayout, type UiPlaced } from "./ui-layout";
-import { column, row, type UiBox, type UiText } from "./ui-node";
+import { colorOf, column, row, type UiBox, type UiText } from "./ui-node";
 import { APP_LOOK } from "./ui-look";
 
 const drawing = (url: string) =>
@@ -15,7 +16,12 @@ const drawing = (url: string) =>
 it("keeps the day marks in the same colors as the HUD figures", () => {
   const fill = (effect: "boon" | "bane") =>
     drawing(dayMark("Traveller", effect)).querySelector("path")?.getAttribute("fill");
-  expect([fill("boon"), fill("bane")]).toEqual([HUD_SHEET.good, HUD_SHEET.bane]);
+  expect([fill("boon"), fill("bane")]).toEqual([HUD_SHEET.good, HUD_SHEET.bad]);
+});
+
+it("matches the shared portrait rim on the day poster", () => {
+  const portrait = posterOf(APP_LOOK).rimmedPortrait("/portrait.webp", 80, null);
+  expect(portrait.children[0]).toMatchObject({ paint: { fill: colorOf(HUD_COLORS.peach) } });
 });
 
 it("uses the chosen silk and the same full chevron for all phone offer layers", () => {

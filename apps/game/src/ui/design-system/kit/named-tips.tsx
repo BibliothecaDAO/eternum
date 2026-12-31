@@ -10,7 +10,6 @@ import { type RankedWords } from "./words";
  * button that already carries its name for a screen reader. A new chip is named by being a chip.
  */
 const NAMED = '[data-tip], [role="img"][aria-label], [role="meter"][aria-label], button[aria-label]';
-const BANE_CUT = "[data-tip-bane]";
 const OWN_OVERLAY = "[data-own-overlay]";
 
 /** A press this long on a touch screen asks for the name; a shorter one is the tap it always was. */
@@ -22,7 +21,7 @@ const LINGER_MS = 1_600;
 /** Within this much of the screen's top a name has no room above its thing. */
 const TOP_EDGE_PX = 96;
 
-type Named = { anchor: HTMLElement; line: RankedWords | string | null; icon: IconMeaning | null; bane: string[] };
+type Named = { anchor: HTMLElement; line: RankedWords | string; icon: IconMeaning | null };
 
 /** A name on the tooltip, in the HUD sheet's tip line (the tooltip wraps it inside a phone's width), its ranks as gems. */
 export const TipLine = ({ line, icon = null }: { line: RankedWords | string; icon?: IconMeaning | null }) => (
@@ -30,17 +29,6 @@ export const TipLine = ({ line, icon = null }: { line: RankedWords | string; ico
     {icon && <Icon name={icon} size={16} />}
     <HudRanked words={line} />
   </span>
-);
-
-const NamedTip = ({ line, icon, bane }: Pick<Named, "line" | "icon" | "bane">) => (
-  <>
-    {line !== null && <TipLine line={line} icon={icon} />}
-    {bane.map((note) => (
-      <span key={note} className="ui-tip__line" data-tone="bane">
-        {note}
-      </span>
-    ))}
-  </>
 );
 
 /** A thing's own line: its ranked words where the kit's rankedTip wrote them, else its plain words. */
@@ -82,12 +70,6 @@ const ownWords = (anchor: HTMLElement): RankedWords | string | null => {
   return anchor.getAttribute("role") === "meter" ? meterLine(anchor, name) : name;
 };
 
-const baneNotes = (anchor: HTMLElement): string[] => {
-  const around = anchor.closest<HTMLElement>(BANE_CUT);
-  const cut = [...(around ? [around] : []), ...anchor.querySelectorAll<HTMLElement>(BANE_CUT)];
-  return [...new Set(cut.map((figure) => figure.dataset.tipBane!))];
-};
-
 /**
  * The line an element under the pointer shows: its own `data-tip`, else its accessible name. Words the element
  * already shows whole (a button reading "Deploy", an event row's own sentence) are not said twice; words cut off at
@@ -96,12 +78,12 @@ const baneNotes = (anchor: HTMLElement): string[] => {
 const namedAt = (target: EventTarget | null): Named | null => {
   const element = target instanceof Element ? target : null;
   if (element?.closest(OWN_OVERLAY)) return null;
-  const anchor = element?.closest<HTMLElement>(NAMED) ?? element?.closest<HTMLElement>(BANE_CUT);
+  const anchor = element?.closest<HTMLElement>(NAMED);
   if (!anchor || coversScreen(anchor)) return null;
   const line = ownWords(anchor);
-  const bane = baneNotes(anchor);
-  const icon = line !== null && anchor.dataset.tipIcon ? (anchor.dataset.tipIcon as IconMeaning) : null;
-  return line === null && bane.length === 0 ? null : { anchor, line, icon, bane };
+  if (line === null) return null;
+  const icon = anchor.dataset.tipIcon ? (anchor.dataset.tipIcon as IconMeaning) : null;
+  return { anchor, line, icon };
 };
 
 /** A name sits above its thing, clear of the finger; under it when the thing is at the top of the screen. */
@@ -120,11 +102,11 @@ export const useNamedTips = (): void => {
     let linger: number | undefined;
     let heldThisPress = false;
 
-    const show = ({ anchor, line, icon, bane }: Named, held: boolean) => {
+    const show = ({ anchor, line, icon }: Named, held: boolean) => {
       window.clearTimeout(linger);
       shown = anchor;
       setTooltip({
-        content: <NamedTip line={line} icon={icon} bane={bane} />,
+        content: <TipLine line={line} icon={icon} />,
         anchorElement: anchor,
         position: sideFor(anchor),
         held,
