@@ -1,4 +1,5 @@
-import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -47,5 +48,5 @@ const summaryOf = (lines: readonly DayLine[]) =>
 
 it("signs an army raised with the army itself, once", () => {
   const added = summaryOf([raised]).filter((url) => !summaryOf([]).includes(url));
-  expect(added).toEqual([courtIcon("knight-t1")]);
+  expect(added).toEqual([iconUrl(troopTypeMeaning("Knight"))]);
 });

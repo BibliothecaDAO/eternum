@@ -38,6 +38,17 @@ const mine = courtMark("M2 23l8-16 5 5 5-9 10 20H21v-4a5 5 0 0 0-10 0v4z");
 const ingot = (fill: string) => courtMark("M1 20l5-10h20l5 10-5 6H6zm7-7-2 5h20l-2-5z", fill);
 const crystal = (fill: string) =>
   courtMark("M1 11l7-8h16l7 8-15 19zm5 2 8 11-3-11zm12 11 8-11h-5zM12 10h8l-4-5z", fill);
+const strength = courtMark("M30 2l-2 8-12 12 4 4-3 3-5-5-6 6-4-4 6-6-5-5 3-3 4 4L22 4z");
+const move = courtMark("M16 1l7 7h-5v6h6V9l7 7-7 7v-5h-6v6h5l-7 7-7-7h5v-6H8v5l-7-7 7-7v5h6V8H9z");
+const beasts = courtMark("M3 6l9 5h8l9-5-3 15-10 8L6 21zm4 7 6 6v-4zm18 0-6 2v4z");
+const map = courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z");
+const explore = courtMark("M16 1a15 15 0 1 0 .01 0M16 4a12 12 0 1 0 .01 0M24 8l-5 11-11 5 5-11zm-8 5-3 3 3 3 3-3z");
+const moon = courtMark("M19 2a14 14 0 1 0 11 19A13 13 0 0 1 19 2");
+const skull = courtMark(
+  "M3 17V9l7-7h12l7 7v11l-6 3v7h-4v-5h-2v5h-3v-5h-2v5H9v-7l-6-3zm4-6v6h6v-3zm18 0-6 3v3h6zm-9 6-3 5h6z",
+);
+const eye = courtMark("M1 16Q16-8 31 16 16 40 1 16M16 8a8 8 0 1 0 .01 0M16 12a4 4 0 1 0 .01 0");
+const bow = courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6");
 const marks: Partial<Record<IconMeaning, string>> = {
   "pack-load": courtMark("M10 8V5q0-3 3-3h6q3 0 3 3v3h5l3 9h-11v-3h-6v3H2l3-9zm3 0h6V5h-6zM3 19h10v3h6v-3h10v10H3z"),
   architecture: courtMark("M1 11l15-10 15 10zM4 13h5v12H4zm10 0h4v12h-4zm9 0h5v12h-5zM2 27h28v3H2z"),
@@ -61,7 +72,25 @@ const marks: Partial<Record<IconMeaning, string>> = {
     "M3 30Q3 18 10 12Q3 9 2 1Q10 1 14 10L16 10Q14 4 19 0Q24 4 21 11L24 15L31 23L29 29L24 30L15 24L13 30ZM17 14L18 18L22 17L21 14ZM25 23V26H28V23Z",
   ),
 
-  mine: mine,
+  mine,
+  "combat-blade": strength,
+  "combat-bow": bow,
+  "bane-world": courtMark(
+    "M16 1a15 15 0 1 0 .01 0M5 13h5l3-7Q7 7 5 13m0 5q2 7 8 8l-3-8zm10-5h3l-2-6zm0 5 1 7 2-7zm5-12 3 7h4q-1-5-7-7m0 20q6-2 7-8h-4z",
+  ),
+  "bane-blood-moon": attack,
+  "bane-mist-tide": move,
+  "bane-ash-fall": wheat,
+  "bane-altar-curse": beasts,
+  "bane-stand": defend,
+  "bane-lights": courtArt.SUN,
+  "bane-cull": skull,
+  "quest-pathfinders": explore,
+  "quest-cartographers": map,
+  "triumph-clear-mist": eye,
+  "triumph-second-wind": move,
+  "triumph-pale-moon": moon,
+  "triumph-spoils": beasts,
   fields: wheat,
   tools: labor,
   drill: attack,
@@ -118,7 +147,7 @@ const marks: Partial<Record<IconMeaning, string>> = {
   attack,
   automation: courtMark("M16 1l4 4-4 4-4-4zM4 13h24v14H4zm5 4v5h4v-5zm10 0v5h4v-5z"),
   backpack: courtMark("M4 29V13l4-6h3V2h10v5h3l4 6v16zm10-22h4V5h-4zm-5 9v9h14v-9zm2 3h10v2H11z"),
-  beasts: courtMark("M3 6l9 5h8l9-5-3 15-10 8L6 21zm4 7 6 6v-4zm18 0-6 2v4z"),
+  beasts,
   book: research,
   bug: courtMark(
     "M7 2l3-1 3 4h6l3-4 3 1-4 6 3 4 6-2v4l-5 2v3l5 2v4l-6-2-5 7h-6l-5-7-6 2v-4l5-2v-3l-5-2v-4l6 2 3-4zm8 11v13h2V13z",
@@ -152,9 +181,9 @@ const marks: Partial<Record<IconMeaning, string>> = {
   essence: courtMark("M16 1l4 10 8 4-2 9-10 7-10-7-2-9 8-4zm0 9-6 9 6 7 6-7z", STOCK_HEX.essence),
   exit: courtMark("M3 3h14v4H7v18h10v4H3zm17 4 11 9-11 9v-7H10v-4h10z"),
   expand: courtMark("M3 3h10v4H7v6H3zm16 0h10v10h-4V7h-6zM3 19h4v6h6v4H3zm22 0h4v10H19v-4h6z"),
-  explore: courtMark("M16 1a15 15 0 1 0 .01 0M16 4a12 12 0 1 0 .01 0M24 8l-5 11-11 5 5-11zm-8 5-3 3 3 3 3-3z"),
+  explore,
   "external-link": courtMark("M15 2h15v15l-6-6-10 10-3-3 10-10zM3 6h9v4H7v15h15v-5h4v9H3z"),
-  eye: courtMark("M1 16Q16-8 31 16 16 40 1 16M16 8a8 8 0 1 0 .01 0M16 12a4 4 0 1 0 .01 0"),
+  eye,
   flag,
   flame: courtMark("M13 29Q0 22 8 11l2 6Q17 10 13 1q10 5 9 14l4-5q7 13-7 19l-3-12z"),
   fragment: courtMark("M16 0l6 9-6 22-6-22zM2 11l7 3 4 15-9-7zm28 0-7 3-4 15 9-7z", STOCK_HEX.fragments),
@@ -177,15 +206,15 @@ const marks: Partial<Record<IconMeaning, string>> = {
     "M7 13V10a9 9 0 0 1 18 0v3h3v16H4V13zm4 0h10v-3a5 5 0 0 0-10 0zm5 3a3 3 0 0 0-2 5v4h4v-4a3 3 0 0 0-2-5z",
   ),
   mail: placePicture("inbox"),
-  map: courtMark("M1 22l10-15 4 6 6-10 10 19-9-6-4 3-6-6zM3 24l13 3 13-3-13 7z"),
+  map,
   menu: courtMark("M2 9l8 5 6-10 6 10 8-5-4 14H6zM6 25h20v3H6zM13 18l3 3 3-3-3-3z"),
   "merge-troops": courtMark("M3 29V19l11-8V8H8l8-8 8 8h-6v3l11 8v10h-5v-8l-8-6-8 6v8z"),
   military: attack,
   minus: courtMark("M5 14h22v4H5z"),
   monitor: courtMark("M1 3h30v20H18v3h6v3H8v-3h6v-3H1zm4 4v12h22V7z"),
-  moon: courtMark("M19 2a14 14 0 1 0 11 19A13 13 0 0 1 19 2"),
+  moon,
   mountain: courtMark("M1 28 15 2l6 11 4-6 6 21zM15 10l-5 9 5-2 5 2z"),
-  move: courtMark("M16 1l7 7h-5v6h6V9l7 7-7 7v-5h-6v6h5l-7 7-7-7h5v-6H8v5l-7-7 7-7v5h6V8H9z"),
+  move,
   music: courtMark("M10 6l18-5v20a6 5 0 1 1-4-5V9l-10 3v13a6 5 0 1 1-4-5z"),
   mute: courtMark("M2 11h6l9-8v26l-9-8H2zm18 2 2-2 3 3 3-3 2 2-3 3 3 3-2 2-3-3-3 3-2-2 3-3z"),
   navigation,
@@ -226,14 +255,12 @@ const marks: Partial<Record<IconMeaning, string>> = {
   ),
   skins: placePicture("skins"),
   skip: courtMark("M3 4l18 12L3 28zm20 0h5v24h-5z"),
-  skull: courtMark(
-    "M3 17V9l7-7h12l7 7v11l-6 3v7h-4v-5h-2v5h-3v-5h-2v5H9v-7l-6-3zm4-6v6h6v-3zm18 0-6 3v3h6zm-9 6-3 5h6z",
-  ),
+  skull,
   spire: courtMark("M16 1l7 14-4 9 10-6-4 7-9 5-9-5-4-7 10 6-4-9z"),
   stamina: courtMark("M15 2h13L18 13h10L7 31l6-12H3z"),
   star: courtMark("M16 1l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z"),
   step: courtMark("M2 6l12 10L2 26zm14 0 13 10-13 10z"),
-  strength: courtMark("M30 2l-2 8-12 12 4 4-3 3-5-5-6 6-4-4 6-6-5-5 3-3 4 4L22 4z"),
+  strength,
   sun: courtArt.SUN,
   swap,
   target: courtMark(
@@ -267,7 +294,7 @@ const marks: Partial<Record<IconMeaning, string>> = {
 };
 
 const stock = {
-  archers: courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6"),
+  archers: bow,
   scouts: courtMark("M3 20l5-6 2-7 8-2 3-4 1 6q10 6 6 22H9l8-12-10 7zM12 11l4 1v-3z"),
 } satisfies Record<Exclude<StoreKind, IconMeaning>, string>;
 const portraits = new Map(

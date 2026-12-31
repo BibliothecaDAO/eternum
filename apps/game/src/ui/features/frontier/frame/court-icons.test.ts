@@ -6,9 +6,21 @@ import { courtIcon } from "./court-icons";
 
 it.each(
   iconMeanings.filter((name) =>
-    ["Controls", "Places", "Statuses", "Actions", "Shell", "Resources", "Minimap", "Research", "HUD"].includes(
-      iconDefinition(name).family,
-    ),
+    [
+      "Controls",
+      "Places",
+      "Statuses",
+      "Actions",
+      "Shell",
+      "Resources",
+      "Minimap",
+      "Research",
+      "HUD",
+      "Combat",
+      "Banes",
+      "Quests",
+      "Triumphs",
+    ].includes(iconDefinition(name).family),
   ),
 )("draws %s as a Court vector", (name) => {
   const svg = decodeURIComponent(courtIcon(name));

@@ -206,7 +206,7 @@ const NEED_ICONS = { essence: "essence", castle: "realm" } as const satisfies Re
 const openNeed = (need: Need, reason: string, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(need.kind === "node" ? courtIcon(need.icon) : courtIcon(NEED_ICONS[need.kind]), SMALL_ICON),
+      image(courtIcon(need.kind === "node" ? need.icon : NEED_ICONS[need.kind]), SMALL_ICON),
       text(reason, type.label, tone.bad, { shrink: true }),
     ],
     { gap: 4, align: "center", shrink: true, element: { tag: "span", attributes: { "data-lock-reason": "" } } },

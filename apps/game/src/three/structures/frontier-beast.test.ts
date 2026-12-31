@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { iconDefinition } from "@/ui/design-system/icon-meaning";
+import { iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
 import {
   BEASTS,
@@ -280,7 +280,7 @@ describe("Frontier guard identity", () => {
   it("gives every species its own model and portrait delivery", () => {
     const species = Object.keys(FRONTIER_BEASTS) as (keyof typeof FRONTIER_BEASTS)[];
     expect(new Set(Object.values(FRONTIER_BEASTS).map((beast) => beast.path)).size).toBe(species.length);
-    expect(new Set(species.map((beast) => iconDefinition(beastMeaning(beast)).art)).size).toBe(species.length);
+    expect(new Set(species.map((beast) => iconUrl(beastMeaning(beast)))).size).toBe(species.length);
   });
   it("does not turn ordinary neutral holdings into Frontier beasts", () => {
     expect(readStandingFrontierBeast(without(facts(StructureType.Camp), "ExpeditionSite"), 1, 9)).toBeUndefined();

@@ -11,6 +11,10 @@ const chrome = new Set([
   "Minimap",
   "Research",
   "HUD",
+  "Combat",
+  "Banes",
+  "Quests",
+  "Triumphs",
 ]);
 const badge = (name) => meanings[name]?.family === "Troops" && name.endsWith("-t1");
 const icons = {
