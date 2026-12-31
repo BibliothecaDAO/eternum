@@ -85,17 +85,3 @@ export const courtArt = {
   TROOPS: supply("M0 0H398L362 64H0Z", "M0 63.5H362"),
   BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),
 };
-
-const PLACES = {
-  chat: courtMark("M2 5h28v17h-9l-10 7v-7H2zM7 12v3h3v-3zm7 0v3h3v-3zm7 0v3h3v-3z"),
-  shop: courtMark("M4 3h24l3 10q-3 6-7 1-4 5-8 0-4 5-8 0-4 5-7-1zM4 18h4v7h6v-7h14v11H4zm14 2v5h6v-5z"),
-  season: courtMark("M2 7l8 6 6-11 6 11 8-6-4 15H6zm4 18h20v4H6zm10-13-3 5 3 3 3-3z"),
-  skins: courtMark("M3 3h26v3H3zM6 8h20v15l-10 7-10-7zm10 1-2 6-5 2 5 2 2 6 2-6 5-2-5-2z"),
-  inbox: courtMark("M2 5h28v2L16 17 2 7zm0 6 14 10 14-10v16H2z"),
-  settings: courtMark(
-    "M13 1h6l1 5 3 1 4-2 3 5-4 4v4l4 4-3 5-5-2-2 1-1 5h-6l-1-5-3-1-4 2-3-5 4-4v-4l-4-4 3-5 4 2 3-1zM16 10a6 6 0 1 0 .01 0",
-  ),
-  about: courtMark("M16 1a15 15 0 1 0 .01 0M16 4a12 12 0 1 0 .01 0M14 8h4v4h-4zm0 6h4v10h-4z"),
-  veil: courtMark("M16 1Q36 14 19 31Q25 16 16 8Q7 16 13 31Q-4 14 16 1M16 14l3 8-3 8-3-8z"),
-} as const;
-export const placePicture = (place: keyof typeof PLACES): string => PLACES[place];

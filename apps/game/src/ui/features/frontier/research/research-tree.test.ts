@@ -1,4 +1,4 @@
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl } from "@/ui/design-system/icon-meaning";
 import { oathSlotsAt, RESEARCH_ROWS } from "@bibliothecadao/eternum";
 import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeResearchConstants as research, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
@@ -192,5 +192,5 @@ it("keeps the site on a lore card and names the action it unlocks", () => {
 
 it("has a compact silhouette for every research node", () => {
   for (const { icon } of readResearchTree(COMPLETE_ROWS_REALM))
-    expect(iconUrl(icon), icon).toMatch(/^data:image\/svg\+xml,/);
+    expect(compactIconUrl(icon), icon).toMatch(/^data:image\/svg\+xml,/);
 });

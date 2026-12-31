@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
 import type { Fix } from "@/ui/design-system/kit/refusal";
@@ -122,7 +122,7 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const mark = markOf(node);
   const card = kitOf(look).card({
     title: node.name,
-    pictureUrl: iconUrl(node.icon),
+    pictureUrl: compactIconUrl(node.icon),
     chosen: node.key === view.picked,
     press: () => view.pick(node.key),
     attributes: { "data-node": node.key, "data-state": node.state },
@@ -204,7 +204,7 @@ const NEED_ICONS = { essence: "essence", castle: "realm" } as const satisfies Re
 const openNeed = (need: Need, reason: string, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(iconUrl(need.kind === "node" ? need.icon : NEED_ICONS[need.kind]), SMALL_ICON),
+      image(compactIconUrl(need.kind === "node" ? need.icon : NEED_ICONS[need.kind]), SMALL_ICON),
       text(reason, type.label, tone.bad, { shrink: true }),
     ],
     { gap: 4, align: "center", shrink: true, element: { tag: "span", attributes: { "data-lock-reason": "" } } },
@@ -232,7 +232,7 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
   return [
     row(
       [
-        image(iconUrl(node.icon), 40),
+        image(compactIconUrl(node.icon), 40),
         column(
           [
             text(summary, type.strong, tone.gold, {

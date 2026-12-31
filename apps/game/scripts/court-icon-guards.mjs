@@ -1,6 +1,22 @@
 import meanings from "../asset-sources/facets/semantic-map.json" with { type: "json" };
 
 export const COURT_ICON_RULE = "court/icons";
+const chrome = new Set([
+  "Controls",
+  "Places",
+  "Statuses",
+  "Actions",
+  "Shell",
+  "Resources",
+  "Minimap",
+  "Research",
+  "HUD",
+  "Combat",
+  "Banes",
+  "Quests",
+  "Triumphs",
+]);
+export const isCourtMark = (name) => meanings[name]?.vector || chrome.has(meanings[name]?.family);
 const badge = (name) => meanings[name]?.family === "Troops" && name.endsWith("-t1");
 const icons = {
   create(context) {

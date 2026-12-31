@@ -551,4 +551,4 @@ export const {
 } = APP_KIT;
 
 export { dayMark } from "./parts/day-marks";
-export { courtArt, courtMark, placePicture } from "./parts/court";
+export { courtArt, courtMark } from "./parts/court";

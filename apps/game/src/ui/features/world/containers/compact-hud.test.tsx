@@ -1,3 +1,4 @@
+import { nonEmpty } from "@/testing/non-empty";
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -87,7 +88,7 @@ it("draws the Details tab's empty state with the explore painting, not a broken 
   )!;
   expect(painting.dataset.icon).toBe("explore");
   expect(painting.getAttribute("src")).toBe(iconUrl("explore", 64));
-  for (const image of sheet.querySelectorAll("img"))
+  for (const image of nonEmpty(sheet.querySelectorAll("img")))
     expect(image.getAttribute("src")).toMatch(/^(\/|data:image\/svg\+xml,)/);
 });
 

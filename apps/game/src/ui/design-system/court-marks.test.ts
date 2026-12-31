@@ -1,3 +1,4 @@
+import { isCourtMark } from "../../../scripts/court-icon-guards.mjs";
 import { armyFaceMeaning } from "./army-face";
 import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
@@ -10,34 +11,13 @@ import {
   iconUrl,
 } from "./icon-meaning";
 
-const chrome = new Set([
-  "Controls",
-  "Places",
-  "Statuses",
-  "Actions",
-  "Shell",
-  "Resources",
-  "Minimap",
-  "Research",
-  "HUD",
-  "Combat",
-  "Banes",
-  "Quests",
-  "Triumphs",
-]);
-it.each(iconMeanings.filter((name) => chrome.has(iconDefinition(name).family)))(
-  "draws %s as a Court vector",
-  (name) => {
-    const svg = decodeURIComponent(iconUrl(name));
-    expect(svg).toMatch(/^data:image\/svg\+xml,.*<path [^>]*d="M[^"]+"/);
-  },
-);
+it.each(iconMeanings.filter(isCourtMark))("draws %s as a Court vector", (name) => {
+  const svg = decodeURIComponent(iconUrl(name));
+  expect(svg).toMatch(/^data:image\/svg\+xml,.*<path [^>]*d="M[^"]+"/);
+});
 it.each(
   iconMeanings.filter(
-    (name) =>
-      ["Armies", "Rewards", "Beasts", "Orders", "Aspects", "Brands", "Relics"].includes(iconDefinition(name).family) ||
-      (iconDefinition(name).family === "Structures" && !!iconDefinition(name).art) ||
-      (name.startsWith("pack-") && iconDefinition(name).family === "Shop"),
+    (name) => !isCourtMark(name) && iconDefinition(name).family !== "Troops" && !name.startsWith("item-"),
   ),
 )("keeps the original art for %s", (name) => {
   const entry = iconDefinition(name);
