@@ -1,3 +1,4 @@
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { TroopType } from "@bibliothecadao/types";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -93,7 +94,7 @@ describe("the map's layers", () => {
       ["Hollow", "true", false],
       ["Deep", "false", true],
     ]);
-    expect(tabNamed("Hollow").querySelector("img")?.getAttribute("src")).toContain("depth-2");
+    expect(tabNamed("Hollow").querySelector("img")?.getAttribute("src")).toBe(iconUrl("depth-2"));
 
     pressTab("Veil");
     expect(go).toHaveBeenCalledWith(1);

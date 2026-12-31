@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -67,7 +67,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
 const costLine = (look: HudLook, { icon, label, covered, value, wait }: OrderCostView): UiNode[] => {
   if (covered)
     return [
-      row([kitOf(look).icon(iconUrl(icon), 20), text(value, look.type.strong, look.tone.ink)], {
+      row([kitIcon(iconUrl(icon), 20), text(value, look.type.strong, look.tone.ink)], {
         gap: 4,
         align: "center",
         element: { tag: "span", label: `${label} ${value}`, attributes: { role: "img" } },

@@ -1,6 +1,6 @@
 import { DESKTOP_RAIL, PENNANT, matchRailTop } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtArt, kitOf } from "@/three/ui/ui-kit";
+import { courtArt, icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -292,7 +292,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
             ],
             { gap: 2, grow: 1 },
           ),
-          selected && kitOf(look).icon(iconUrl("check"), 16),
+          selected && kitIcon(iconUrl("check"), 16),
         ],
         {
           height: line === undefined ? 44 : undefined,

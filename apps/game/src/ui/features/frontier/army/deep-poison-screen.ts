@@ -4,7 +4,7 @@ import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/
 import { formatDuration, formatShortDuration, RESOURCE_PRECISION, tierNumeral } from "@bibliothecadao/types";
 
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
@@ -19,7 +19,7 @@ export const deepPoison = (drain: DeepArmyLife, look: HudLook): UiBox => {
   const line = words.deep.poisonPanel(loss, formatShortDuration(drain.tickSeconds), formatDuration(drain.secondsLeft));
   return row(
     [
-      kitOf(look).icon(iconUrl("poison"), 16),
+      kitIcon(iconUrl("poison"), 16),
       text(line, type.label, tone.poison, { grow: 1, shrink: true }),
       drain.breakdown &&
         kitOf(look).mark({

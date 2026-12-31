@@ -1,4 +1,5 @@
-import { iconUrl, armyFaceMeaning } from "@/ui/design-system/icon-meaning";
+import { armyFaceMeaning } from "@/ui/design-system/army-face";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { HudHeaderLayout } from "@/ui/features/world/containers/top-header/hud-header-layout";
 import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";

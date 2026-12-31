@@ -4,6 +4,7 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { runProof } from "../../apps/game/scripts/prove-run.mjs";
 
+import { tsImport } from "tsx/esm/api";
 import { isUtility } from "./validate.mjs";
 
 const pages = [
@@ -112,26 +113,12 @@ export async function proveMinimapEmblems(b, out, records, url) {
   await b.run("open", "about:blank");
 }
 
-/** Expected bytes come from the checkout being proved, not the server's own manifest. */
-function utilityDeliveries() {
-  const source = new URL("../../apps/game/asset-sources/facets/", import.meta.url);
-  const meanings = JSON.parse(readFileSync(new URL("semantic-map.json", source), "utf8"));
-  const utilities = Object.entries(meanings).filter(([, entry]) => isUtility(entry));
-  const hashes = {};
-  for (const [, entry] of utilities) {
-    for (const size of [64, 128, 256]) {
-      const url = `/icons/facets/${size}/${entry.art}.webp`;
-      if (!hashes[url])
-        hashes[url] = createHash("sha256")
-          .update(readFileSync(new URL(`../../apps/game/public${url}`, import.meta.url)))
-          .digest("hex");
-    }
-  }
-  return { hashes, meanings: utilities.map(([name]) => name) };
-}
+const { iconUrl, iconDefinition } = await tsImport(
+  "../../apps/game/src/ui/design-system/icon-meaning.ts",
+  import.meta.url,
+);
 
 export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages, missingSvg = false) {
-  const delivery = utilityDeliveries();
   mkdirSync(out, { recursive: true });
   for (const [layout, width, height] of [
     ["desktop", 1440, 1000],
@@ -155,15 +142,10 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
         })()`);
       }
       const state = await b.evaluate(`(async () => {
-        const {meanings} = await (await fetch('/icons/facets/manifest.json')).json();
-        const utilityMeanings = ${JSON.stringify(delivery.meanings)};
         const icons = await Promise.all([...document.querySelectorAll('img[data-icon],image[data-icon]')].map(async element => {
           const html = element instanceof HTMLImageElement;
           const url = element.getAttribute(html ? 'src' : 'href');
-          const meaning = element.dataset.icon, entry = meanings[meaning];
-          const pixels = url?.split('/')[3] ?? '64';
-          const expected = entry?.token ? '/tokens/'+entry.token+'.svg' : entry?.rewardChest ? '/images/blitz-chests/'+entry.rewardChest+'.webp' : entry?.army ? '/images/armies/'+entry.army+'.webp' : '/icons/facets/'+pixels+'/'+entry?.art+'.webp';
-          const result = {meaning, kind: html ? 'html' : 'svg', url, expected, loaded: false, utility: utilityMeanings.includes(meaning)};
+          const result = {meaning: element.dataset.icon, kind: html ? 'html' : 'svg', url, loaded: false};
           try {
             if (!url) throw new Error('Missing artwork URL');
             result.resolvedUrl = new URL(url, document.baseURI).href;
@@ -173,12 +155,6 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
             result.loaded = image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
             result.width = image.naturalWidth;
             result.height = image.naturalHeight;
-            if (result.utility) {
-              const response = await fetch(url);
-              if (!response.ok) throw new Error('Icon request failed: ' + response.status);
-              const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
-              result.sha256 = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-            }
           } catch (error) {
             result.error = String(error);
           }
@@ -190,20 +166,22 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
       record.state = state;
       record.checks.push({
         check: "All rendered HTML and SVG icon URLs decode as semantic artwork",
-        ok: state.icons.length > 0 && state.icons.every((i) => i.loaded && i.url === i.expected),
+        ok:
+          state.icons.length > 0 &&
+          state.icons.every((i) => i.loaded && i.url === iconUrl(i.meaning, Number(i.url.split("/")[3]) || 64)),
       });
-      const utilities = state.icons.filter((icon) => icon.utility);
+      const utilities = state.icons.filter((icon) => isUtility(iconDefinition(icon.meaning)));
       record.checks.push({
-        check: "Rendered UI glyphs use the reviewed catalog delivery bytes",
+        check: "UI glyphs match the Court drawings",
         ok:
           utilities.length > 0 &&
-          utilities.every((icon) => typeof icon.sha256 === "string" && delivery.hashes[icon.url] === icon.sha256),
+          utilities.every((icon) => icon.url.startsWith("data:image/svg+xml,") && icon.url === iconUrl(icon.meaning)),
       });
       const lords = state.icons.filter((icon) => icon.meaning === "lords");
       if (name === "catalog") {
         record.checks.push({
-          check: "LORDS displays the official token mark",
-          ok: lords.length > 0 && lords.every((icon) => icon.loaded && icon.url === "/tokens/lords.svg"),
+          check: "LORDS uses its resource mark",
+          ok: lords.length > 0 && lords.every((icon) => icon.loaded && icon.url === iconUrl("lords")),
         });
       }
       record.checks.push({ check: "Page fits viewport width", ok: !state.overflow });
@@ -324,6 +302,18 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
 }
 
 export async function proveResourceIcons(b, out, records, baseUrl) {
+  const study = JSON.parse(
+    readFileSync(new URL("../../apps/game/asset-sources/rss-icons/manifest.json", import.meta.url)),
+  );
+  const resources = JSON.parse(
+    readFileSync(new URL("../../apps/game/asset-sources/facets/resources.json", import.meta.url)),
+  );
+  const names = new Set([
+    ...Object.values(resources).map(({ meaning }) => meaning),
+    ...study.kept,
+    ...study.changes.map(({ meaning }) => meaning),
+  ]);
+  const current = Object.fromEntries([...names].map((name) => [name, { 64: iconUrl(name), 128: iconUrl(name, 128) }]));
   mkdirSync(out, { recursive: true });
   for (const [layout, width, height] of [
     ["desktop", 1440, 1000],
@@ -366,7 +356,8 @@ export async function proveResourceIcons(b, out, records, baseUrl) {
         section + ": exact source, before and production mappings",
         `(async()=>{
         const study=await(await fetch('/lab/rss-icons/manifest.json')).json();
-        const {meanings,resources}=await(await fetch('/icons/facets/manifest.json')).json();
+        const {resources}=await(await fetch('/icons/facets/manifest.json')).json();
+        const current=${JSON.stringify(current)};
         const section=${JSON.stringify(section)};
         const expected=section==='Kept'?study.kept:section==='Inventory'?Object.values(resources).map(r=>r.meaning):study.changes.filter(e=>e.group===section).map(e=>e.meaning);
         const rows=[...document.querySelectorAll('[data-resource-comparison]')];
@@ -380,7 +371,7 @@ export async function proveResourceIcons(b, out, records, baseUrl) {
             const images=[...group.querySelectorAll('.rss-sizes img')];
             return images.length===4 && images.every((i,n)=>{
               const size=[16,24,32,40][n],pixels=size>32?128:64;
-              const url=version==='old'?'/lab/rss-icons/history/'+meaning+'.png':version==='before'?'/lab/rss-icons/before/'+pixels+'/'+meaning+'.webp':meanings[meaning].token?'/tokens/lords.svg':'/icons/facets/'+pixels+'/'+meanings[meaning].art+'.webp';
+              const url=version==='old'?'/lab/rss-icons/history/'+meaning+'.png':version==='before'?'/lab/rss-icons/before/'+pixels+'/'+meaning+'.webp':current[meaning][pixels];
               return i.width===size && i.getAttribute('src')===url;
             });
           });

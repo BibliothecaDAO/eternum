@@ -1,7 +1,7 @@
+import { armyFaceMeaning } from "./army-face";
 import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import {
-  armyFaceMeaning,
   compactIconUrl,
   troopPortraitMeaning,
   resourceMeaning,

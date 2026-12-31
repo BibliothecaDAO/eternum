@@ -27,7 +27,6 @@ STATIC = [
     ".github/workflows/ios.yml",
 ]
 GAME_ICONS = [
-    "apps/game/src/ui/design-system/army-face.ts",
     "apps/game/src/ui/design-system/court-marks.ts",
     "apps/game/src/ui/design-system/home-icons.json",
     "apps/game/src/ui/design-system/icon-meaning.ts",
@@ -302,6 +301,7 @@ AREAS = {
         "apps/game/src/config/game-modes/resolved-mode.ts",
         "apps/game/src/shell/frame/environment.ts",
         "apps/game/asset-sources/facets/**",
+        "apps/game/src/ui/design-system/army-face.ts",
         "apps/game/src/ui/design-system/domain-icon-meaning.ts",
         "apps/game/src/ui/design-system/home-icons.ts",
         *GAME_ICONS,

@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { tsImport } from "tsx/esm/api";
 import { proveIcons, proveResourceIcons } from "./prove.mjs";
 import { problemsOf } from "../../apps/game/scripts/prove-run.mjs";
 
@@ -41,28 +42,20 @@ for (const failure of [null, "decode", "mapping", "navigation", "chip size"]) {
   });
 }
 
-for (const failure of [null, "old artwork", "missing digest"]) {
-  test(`app proof collector ${failure ? `rejects ${failure}` : "accepts approved Ivory delivery"}`, async () => {
+for (const failure of [null, "old artwork", "wrong mark"]) {
+  test(`app proof collector ${failure ? `rejects ${failure}` : "accepts the Court mark"}`, async () => {
     const out = await mkdtemp(join(tmpdir(), "app-icon-proof-"));
     try {
       const records = [];
-      const { createHash } = await import("node:crypto");
-      const { readFile } = await import("node:fs/promises");
-      const bytes = await readFile(new URL("../../apps/game/public/icons/facets/64/play.webp", import.meta.url));
-      const sha256 =
-        failure === "missing digest"
-          ? undefined
-          : failure === "old artwork"
-            ? "old"
-            : createHash("sha256").update(bytes).digest("hex");
-      const url = "/icons/facets/64/play.webp";
+      const { iconUrl } = await tsImport("../../apps/game/src/ui/design-system/icon-meaning.ts", import.meta.url);
+      const url = failure === "old artwork" ? "/icons/facets/64/play.webp" : iconUrl(failure ? "pause" : "play");
       await proveIcons(
         {
           run() {},
           evaluate() {
             return {
               overflow: false,
-              icons: [{ meaning: "play", url, expected: url, loaded: true, utility: true, sha256 }],
+              icons: [{ meaning: "play", url, loaded: true }],
             };
           },
         },
@@ -74,7 +67,7 @@ for (const failure of [null, "old artwork", "missing digest"]) {
       );
       assert.equal(records.length, 1);
       const problems = problemsOf(records, (record) => ({ name: record.name }));
-      assert.equal(problems.length, failure ? 1 : 0);
+      assert.equal(problems.length, failure ? 2 : 0);
       assert.equal(records[0].checks[1].ok, !failure);
     } finally {
       await rm(out, { recursive: true, force: true });

@@ -211,7 +211,6 @@ it("lays the player's bag out, the Seal with the season's items only, and opens 
     const mark = iconUrl(meaning);
     expect(mark).toMatch(/^data:image\/svg/);
     expect(images).toContain(mark);
-    expect(images).not.toContain(iconUrl(meaning));
   }
   const items = [...held.querySelectorAll<HTMLElement>("[data-bag-item]")];
   expect(items.map((item) => item.getAttribute("data-bag-item"))).toEqual([...SHOP_ITEM_KINDS]);

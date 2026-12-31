@@ -56,7 +56,6 @@ it("lists what waits at the gate and says it is lost when the day ends", () => {
   const donkey = resourceMeaning(ResourcesIds.Donkey);
   const chip = cartChip(3600, false, vi.fn(), hudLook("frontier", true));
   expect(picturesOf(chip)).toContain(iconUrl(donkey));
-  expect(picturesOf(chip)).not.toContain(iconUrl(donkey));
   expect(picturesInFramePlace("sheet", { phone: true })).toContain(iconUrl(resourceMeaning(ResourcesIds.Wheat)));
   const said = sheet()!.textContent!;
   expect(said.startsWith(words.cart.title)).toBe(true);

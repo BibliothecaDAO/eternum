@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
 import { nonEmpty } from "../src/testing/non-empty";
-import { ARMY_FACES, armyFaceName } from "../src/ui/design-system/army-face";
-import { armyFaceMeaning, golemPortraitUrl, iconUrl } from "../src/ui/design-system/icon-meaning";
+import { ARMY_FACES, armyFaceMeaning, armyFaceName } from "../src/ui/design-system/army-face";
+import { golemPortraitUrl, iconUrl } from "../src/ui/design-system/icon-meaning";
 import { TROOP_SKINS } from "@bibliothecadao/types";
 import { ARMY_FACE_LIGHT, armyFaceRecipe } from "../src/ui/features/debug/kit-lab/army-face-recipe";
 import { armyFaceDrawnFrom, pictureSha256 } from "./army-face-hash.mjs";

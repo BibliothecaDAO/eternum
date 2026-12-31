@@ -191,5 +191,6 @@ it("keeps the site on a lore card and names the action it unlocks", () => {
 });
 
 it("has a compact silhouette for every research node", () => {
-  for (const { icon } of readResearchTree(COMPLETE_ROWS_REALM)) expect(iconUrl(icon), icon).not.toBe(iconUrl(icon));
+  for (const { icon } of readResearchTree(COMPLETE_ROWS_REALM))
+    expect(iconUrl(icon), icon).toMatch(/^data:image\/svg\+xml,/);
 });

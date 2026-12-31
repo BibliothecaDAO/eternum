@@ -1,6 +1,6 @@
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { HudLook } from "@/three/ui/hud-look";
-import { courtArt, kitOf } from "@/three/ui/ui-kit";
+import { courtArt, icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
 import { words } from "@/ui/design-system/kit/words";
@@ -62,8 +62,8 @@ const openDoor = (slot: OpenSlotView): SlotFrame => {
   };
 };
 
-const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number): UiBox =>
-  row([kitOf(look).icon(iconUrl(icon), size)], {
+const oathMark = ({ icon, label, tip }: NamedMark, size: number): UiBox =>
+  row([kitIcon(iconUrl(icon), size)], {
     element: { tag: "span", label, tip, attributes: { role: "img" } },
   });
 
@@ -94,7 +94,7 @@ const drainToldIn = (look: HudLook, { fullestFirst }: DrainView, room: number) =
 const drainMark = (look: HudLook, drain: DrainView, bar: number, top: number): UiBox => {
   const { said, drop, sidePad } = drainToldIn(look, drain, bar);
   const told = [
-    drop && kitOf(look).icon(iconUrl("poison"), DRAIN.drop),
+    drop && kitIcon(iconUrl("poison"), DRAIN.drop),
     text(said, look.type.labelStrong, look.tone.bad, { lines: 1 }),
   ];
   const plate = kitOf(look).mapLabel.tag([row(told, { gap: DRAIN.gap, align: "center" })], {
@@ -120,7 +120,7 @@ const ARMIES = part({
 
 const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
   row(
-    oaths.map((oath) => oathMark(look, oath, KEPT_OATH.size)),
+    oaths.map((oath) => oathMark(oath, KEPT_OATH.size)),
     { gap: 2, height: KEPT_OATH.height, align: "center" },
   );
 

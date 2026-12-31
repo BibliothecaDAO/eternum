@@ -87,10 +87,8 @@ it("draws the Details tab's empty state with the explore painting, not a broken 
   )!;
   expect(painting.dataset.icon).toBe("explore");
   expect(painting.getAttribute("src")).toBe(iconUrl("explore", 64));
-  // Every painting the sheet draws loads from an address, never from a meaning's bare name.
-  expect([...sheet.querySelectorAll("img")].map((img) => img.getAttribute("src")?.startsWith("/"))).not.toContain(
-    false,
-  );
+  for (const image of sheet.querySelectorAll("img"))
+    expect(image.getAttribute("src")).toMatch(/^(\/|data:image\/svg\+xml,)/);
 });
 
 it("tells a player out of the game so in the Empire sheet, which a spectator has no tab for", () => {

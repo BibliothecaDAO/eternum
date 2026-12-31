@@ -1,6 +1,6 @@
 import type { StoreKind } from "../stores";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { icon as kitIcon, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiColor, type UiImage, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -89,7 +89,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number, roo
     [
       view.aspect && crestMark(look, view, 32),
       text(standingOf(view), look.type.strong, look.tone.gold, { grow: 1, lines: 1 }),
-      view.sealed && kitOf(look).icon(iconUrl("final-seal"), 22),
+      view.sealed && kitIcon(iconUrl("final-seal"), 22),
     ],
     { align: "center", gap: 8 },
   );
@@ -163,7 +163,7 @@ const cardCell = (look: HudLook, cell: CardCell): UiBox => {
             cell.reading &&
             text(cell.reading.text, type.label, caption?.color ?? cell.reading.color, { lines: 1 }),
           !open && caption?.sign,
-          open && kitOf(look).icon(iconUrl("check"), 16),
+          open && kitIcon(iconUrl("check"), 16),
           value !== undefined && text(value, type.strong, valueColor ?? tone.ink, { lines: 1 }),
         ],
         { gap: 8, align: "center" },

@@ -1,6 +1,4 @@
 import { compactMarks, marks } from "./court-marks";
-import { armyFaceName, type ArmyFace } from "./army-face";
-import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 import meanings from "../../../asset-sources/facets/semantic-map.json";
 import resources from "../../../asset-sources/facets/resources.json";
 import type { AspectId, Language, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -73,23 +71,15 @@ export function aspectMeaning(aspect: AspectId): IconMeaning {
   return meaning;
 }
 
-export const armyFaceMeaning = (face: ArmyFace): IconMeaning => {
-  const meaning = `army-${armyFaceName(face)}` as IconMeaning;
-  iconDefinition(meaning);
-  return meaning;
+const portraitOf = (name: IconMeaning): IconMeaning => {
+  if (!name.endsWith("-t1") || iconDefinition(name).family !== "Troops") return name;
+  return `army-${name.slice(0, -3)}-plain-none` as IconMeaning;
 };
-
-const portraits = new Map(
-  TROOP_TYPES.map((troop) => [
-    resourceMeaning(getTroopResourceId(troop, TroopTier.T1)),
-    armyFaceMeaning({ troop, order: null, aspect: null, skin: undefined }),
-  ]),
-);
 
 export function troopPortraitMeaning(troops: { category: string; tier: string }): IconMeaning {
   const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
   if (iconDefinition(name).family !== "Troops") throw new Error(`Unknown troop icon: ${name}`);
-  return portraits.get(name) ?? name;
+  return portraitOf(name);
 }
 
 export function compactIconUrl(name: IconMeaning): string {
@@ -100,7 +90,7 @@ export function iconUrl(meaning: IconMeaning | ResourcesIds, pixels: IconPixels 
   const name = typeof meaning === "number" ? resourceMeaning(meaning) : meaning;
   const mark = marks[name];
   if (mark) return mark;
-  const definition = iconDefinition(portraits.get(name) ?? name);
+  const definition = iconDefinition(portraitOf(name));
   if ("vector" in definition) throw new Error(`Missing Court mark: ${name}`);
   if (definition.rewardChest) return `/images/blitz-chests/${definition.rewardChest}.webp`;
   if (definition.army) return `/images/armies/${definition.army}.webp`;

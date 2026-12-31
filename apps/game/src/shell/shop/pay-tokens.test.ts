@@ -63,8 +63,11 @@ const burnLords = { contractAddress: VELORDS, entrypoint: "burn_lords", calldata
 afterEach(() => vi.clearAllMocks());
 
 it("draws every token the shop takes with an icon the app ships", () => {
-  for (const key of Object.keys(MAINNET_TOKENS) as MainnetToken[])
-    expect(existsSync(resolve("public", iconUrl(PAY_TOKEN_ICONS[key]).slice(1))), key).toBe(true);
+  for (const key of Object.keys(MAINNET_TOKENS) as MainnetToken[]) {
+    const url = iconUrl(PAY_TOKEN_ICONS[key]);
+    if (url.startsWith("data:")) expect(decodeURIComponent(url)).toMatch(/^data:image\/svg\+xml,.*<path /);
+    else expect(existsSync(resolve("public", url.slice(1))), key).toBe(true);
+  }
 });
 
 it("offers every token on production's LORDS, and only the quote's own token elsewhere", () => {

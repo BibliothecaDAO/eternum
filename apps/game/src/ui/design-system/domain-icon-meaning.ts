@@ -1,3 +1,4 @@
+import { armyFaceMeaning } from "./army-face";
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
   ARMY_RELIC_KINDS,
@@ -38,14 +39,7 @@ import {
   type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import {
-  troopPortraitMeaning,
-  iconUrl,
-  armyFaceMeaning,
-  iconDefinition,
-  resourceMeaning,
-  type IconMeaning,
-} from "./icon-meaning";
+import { troopPortraitMeaning, iconUrl, iconDefinition, resourceMeaning, type IconMeaning } from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
 const archivedStoryMeanings = {
