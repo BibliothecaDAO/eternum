@@ -23,7 +23,6 @@ import { shelfSamples } from "./shelf";
 import { tabsSamples } from "./tabs";
 import {
   eventStageSamples,
-  offerBannerSamples,
   revealSamples,
   chatFrameSamples,
   confirmSamples,
@@ -107,7 +106,6 @@ const GALLERY = {
   paneGroup: paneGroupSamples,
   frame: frameSamples,
   eventStage: eventStageSamples,
-  offerBanner: offerBannerSamples,
   revealAt: revealSamples,
   confirm: confirmSamples,
   messageCard: messageCardSamples,

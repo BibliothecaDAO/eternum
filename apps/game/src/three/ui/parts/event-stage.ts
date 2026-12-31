@@ -5,7 +5,7 @@ import type { MatchPage } from "../../game-ui/frame-places";
 import type { FigureRoll } from "../figure-roll";
 import type { UiLook } from "../ui-look";
 import { colorOf, column, image, row, stack, text, type UiBox, type UiElement, type UiMove } from "../ui-node";
-import { courtArt } from "./court";
+import { courtArt, offerBanner } from "./court";
 
 const revealAt = (
   roll: Pick<FigureRoll, "shown" | "isStill">,
@@ -112,5 +112,6 @@ export const eventStageOf = (look: UiLook) => {
       element: { tag: "div", layer: { modal: true, ...layer } },
     });
   };
+  eventStage.offerBanner = offerBanner;
   return { revealAt, eventStage };
 };

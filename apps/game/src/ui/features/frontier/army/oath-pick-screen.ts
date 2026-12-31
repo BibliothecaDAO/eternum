@@ -4,7 +4,7 @@ import { formatAmount, formatShort, frontierTroopName } from "@bibliothecadao/ty
 import type { MatchPage } from "@/three/game-ui/frame-places";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { kitOf, type OfferBanner } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
@@ -45,8 +45,6 @@ interface OathCard {
 const CARD_GAP = 16;
 const STACK_BELOW = 580;
 const PHONE_SLIDE = 6;
-const crestSize = (narrow: boolean) => (narrow ? 64 : 120);
-const crestInset = (narrow: boolean) => (narrow ? 16 : 34);
 const EFFECT_ICON = 16;
 const EFFECT_GAP = 4;
 const REROLL_ICON = courtIcon("refresh");
@@ -257,9 +255,10 @@ const rerollButton = (
 const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boolean, look: HudLook): UiBox => {
   const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar } = card;
   const { type, tone } = look;
-  const height = narrow ? 136 : 392;
+  const banner = kitOf(look).eventStage.offerBanner(width, narrow);
+  const { height, crestInset, crestSize } = banner;
   const inside = narrow ? width - (bar ? 180 : 110) : width - 24;
-  const crest = image(courtIcon(orderMeaning(id), 128), crestSize(narrow), faded ? { opacity: FADED } : undefined);
+  const crest = image(courtIcon(orderMeaning(id), 128), crestSize, faded ? { opacity: FADED } : undefined);
   const title = oathName(id);
   const details = column(
     [
@@ -298,10 +297,10 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
   const content = (narrow ? row : column)([pressable, bar], {
     width,
     height,
-    pad: narrow ? [0, 20, 0, crestInset(narrow)] : [crestInset(narrow), 6, 48, 6],
+    pad: narrow ? [0, 20, 0, crestInset] : [crestInset, 6, 48, 6],
     align: narrow ? "center" : "stretch",
   });
-  return animatedBanner(view, card, content, index, narrow, look);
+  return animatedBanner(view, card, content, index, banner, look);
 };
 
 const animatedBanner = (
@@ -309,17 +308,15 @@ const animatedBanner = (
   card: OathCard,
   content: UiBox,
   index: number,
-  narrow: boolean,
+  { narrow, height, silk, glass, sheen }: OfferBanner,
   look: HudLook,
 ) => {
   const { id, width, chosen, shut, marks } = card;
-  const height = content.height!;
   const { roll, pick } = view;
-  const { revealAt, offerBanner } = kitOf(look);
+  const { revealAt } = kitOf(look);
   const focus = `focus-${id}`;
   roll.aim(focus, chosen ? 1 : 0, { lastsMs: 320 });
   const light = () => roll.shown(focus) ?? 0;
-  const { silk, glass, sheen } = offerBanner(width, height, narrow, crestInset(narrow) + crestSize(narrow) / 2);
   const revealed = () => (pick.replacing || roll.isStill() ? 1 : (roll.shown(`reroll-${index}`) ?? 1));
   const pulse = () =>
     chosen && pick.tactic === "choose" && !roll.isStill() ? Math.sin(Math.PI * (roll.shown("selection") ?? 1)) : 0;

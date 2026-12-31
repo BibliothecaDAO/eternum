@@ -42,7 +42,13 @@ const DEPLOY = drawnUrl(
   `<path d="M40 2L78 40L40 78L2 40Z" fill="${veil}" fill-opacity=".85" stroke="${deployEdge}"/><path d="M29 40H51M40 29V51" stroke="${design.tone.gold}" stroke-width="4"/>`,
 );
 
-export const offerBanner = (w: number, h: number, narrow: boolean, center: number) => {
+export type OfferBanner = ReturnType<typeof offerBanner>;
+
+export const offerBanner = (w: number, narrow: boolean) => {
+  const h = narrow ? 136 : 392;
+  const crestSize = narrow ? 64 : 120;
+  const crestInset = narrow ? 16 : 34;
+  const center = crestInset + crestSize / 2;
   const x = narrow ? center : w / 2;
   const y = narrow ? h / 2 : center;
   const r = narrow ? 35 : 65;
@@ -83,7 +89,7 @@ export const offerBanner = (w: number, h: number, narrow: boolean, center: numbe
       { height: h },
     );
   };
-  return { sheen, silk: fabric(true), glass: fabric(false) };
+  return { narrow, height: h, crestInset, crestSize, sheen, silk: fabric(true), glass: fabric(false) };
 };
 
 const hangShadow = (width: number) =>

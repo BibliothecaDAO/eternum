@@ -19,7 +19,7 @@ it("keeps the day marks in the same colors as the HUD figures", () => {
 });
 
 it("uses the chosen silk and the same full chevron for all phone offer layers", () => {
-  const { silk, glass, sheen } = kitOf(APP_LOOK).offerBanner(358, 136, true, 48);
+  const { silk, glass, sheen } = kitOf(APP_LOOK).eventStage.offerBanner(358, true);
   const layers = [silk, glass, sheen].map(({ url }) => drawing(url));
   const outlines = layers.map((layer) => layer.querySelector("path")?.getAttribute("d"));
   expect(outlines).toEqual(Array(3).fill("M1 12L12 1H342L357 68L342 135H12L1 124Z"));

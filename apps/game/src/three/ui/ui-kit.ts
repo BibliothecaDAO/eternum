@@ -1,4 +1,3 @@
-import { offerBanner } from "./parts/court";
 import { eventStageOf } from "./parts/event-stage";
 import { APP_SHEET } from "@/tokens";
 
@@ -453,7 +452,6 @@ export const kitOf = (look: UiLook) => {
 
   const windows = windowsOf(look, (label) => read(label, "title"));
   return {
-    offerBanner,
     viewStyle,
     read,
     panel,
@@ -540,4 +538,4 @@ export const {
 } = APP_KIT;
 
 export { dayMark } from "./parts/day-marks";
-export { courtArt, courtMark } from "./parts/court";
+export { type OfferBanner, courtArt, courtMark } from "./parts/court";

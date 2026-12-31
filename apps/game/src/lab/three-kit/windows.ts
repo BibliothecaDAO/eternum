@@ -84,14 +84,8 @@ export const eventStageSamples: PartSamples = ({ kit, width, phone }) => {
     (size) => kit.frame({ ...size, phone, title: "A choice", body: [kit.read(LINES[0]!)] }),
     { close: press },
   );
-  return [{ ...stage, element: undefined }];
-};
-
-export const offerBannerSamples: PartSamples = ({ kit, width, phone }) => {
-  const { glass, silk } = phone
-    ? kit.offerBanner(width, 136, true, 48)
-    : kit.offerBanner(Math.floor((width - 12) / 2), 280, false, 94);
-  return [glass, silk];
+  const { glass, silk } = kit.eventStage.offerBanner(phone ? width : Math.floor((width - 12) / 2), phone);
+  return [{ ...stage, element: undefined }, (phone ? column : row)([glass, silk], { gap: 12 })];
 };
 
 export const revealSamples: PartSamples = ({ kit, pictureUrl }) => [
