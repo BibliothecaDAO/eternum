@@ -23,7 +23,6 @@ import { tellBackupStarts } from "./wallet-backup-watch";
 import { deliverWalletNotices } from "./wallet-changes";
 import { resendWalletNotices } from "./wallet-notices";
 import { finishRecoveries } from "./wallet-recovery";
-import { checkRecoveriesWhenDue, recoveryCheckWorldOf } from "./wallet-recovery-check";
 import { deliverRecoveryPushes } from "./wallet-recovery-push";
 
 type CronSteps = Readonly<Record<string, () => Promise<unknown>>>;
@@ -35,7 +34,6 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "tell backup wallet starts": () => tellBackupStarts({ ...walletChainServicesOf(env), db: env.DB, now: Date.now }),
   "deliver wallet notices": () => Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env))),
   "deliver recovery pushes": () => deliverRecoveryPushes(env),
-  "check wallet recoveries": () => checkRecoveriesWhenDue(recoveryCheckWorldOf(env)),
   "forget past sign-in mails": () => forgetPastSignInMails(env.DB),
   "finish account deletions": () => finishAccountDeletions(env),
   "mint bought gift Seals": () => mintBoughtGiftSeals(giftSealWorldOf(env, fetch)),

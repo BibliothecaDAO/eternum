@@ -181,22 +181,12 @@ A player's report that an action failed: every play the stamping RPC refuses is 
 
 ## Wallet recovery check
 
-The identity Worker reads every Realms wallet's recovery on chain every six hours and emails the alert address, on
-production only, at most four times in 24 hours. It shows on no status page.
-
-- **"A wallet is in recovery that we did not start":** the row number is `default_wallets.rowid` in the identity D1. The
-  wallet's passkey can cancel until the date in the email. One email goes out per recovery.
-  1. `SELECT rowid, * FROM default_wallets WHERE rowid = <row>` and `SELECT * FROM wallet_recoveries` for its
-     `realms_id`: a row there with another passkey, or none, confirms it.
-  2. Call `get_escape_and_status` on the wallet's address for the new owner it names.
-- **"The wallet recovery check cannot read the wallets":** its reads have failed for ten minutes; it tries every five.
-  `wrangler tail` the identity Worker for `identity_cron_step_failed` with step `check wallet recoveries`; an RPC quota
-  is the usual cause. One email goes out per outage, and none when it ends: `SELECT * FROM wallet_recovery_check` shows
-  `failing_since` empty again.
+When a player opens the app, it checks their wallet for an active recovery. To investigate a report, look up the wallet
+address in the identity D1 with `SELECT address FROM default_wallets WHERE realms_id = ?`. Call `get_escape_and_status`
+on that address on L2 and compare the recovery with the player's `wallet_recoveries` row.
 
 ## Changing the alert address
 
 Edit `alertEmail` in production's `inputs.json`, then run
-`pnpm run setup production "$HOME/.realms-production" --apply`. Setup re-sends a Worker secret whose value changed, so
-the status monitor's and the identity Worker's `ALERT_EMAIL` are replaced in place and alerts never stop.
-`deploy:cloudflare` installs the identity Worker's alone. Dev has no alert address.
+`pnpm run setup production "$HOME/.realms-production" --apply`. Setup replaces the status monitor's `ALERT_EMAIL` in
+place. Dev has no alert address.
