@@ -1,14 +1,14 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { compactMarkUrl } from "../frame/silhouettes";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatShort, frontierTroopName } from "@bibliothecadao/types";
 
 import type { MatchPage } from "@/three/game-ui/frame-places";
-import { eventStage, revealAt } from "@/three/ui/parts/event-stage";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { drawnUrl } from "@/utils/svg";
 import design from "@/three/constants/kit/look.json";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { eventStage, revealAt, kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -48,7 +48,7 @@ interface OathCard {
 const CARD_GAP = 12;
 const EFFECT_ICON = 16;
 const EFFECT_GAP = 4;
-const REROLL_ICON = compactMarkUrl("refresh");
+const REROLL_ICON = courtIcon("refresh");
 const PRICE_ICON = 16;
 const REROLL_HEIGHT = 34;
 const FADED = 0.45;

@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -115,7 +115,7 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
 const sendButton = ({ verb, valid, sending, send, hasAsked }: TransferOrder, look: HudLook): UiBox =>
   kitOf(look).button(verb, send, {
     kind: "primary",
-    iconUrl: compactMarkUrl("merge-troops"),
+    iconUrl: courtIcon("merge-troops"),
     disabled: !valid,
     focusWhen: hasAsked ? "asked" : undefined,
     busy: sending ? words.transferTroops.sending : undefined,
@@ -138,7 +138,7 @@ const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>
   row(
     [
       armySide(from, look),
-      row([image(compactMarkUrl("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
+      row([image(courtIcon("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
       armySide(to, look),
     ],
     { gap: 8, align: "start" },
@@ -175,7 +175,7 @@ const staminaLeft = ({ now, max, after }: NonNullable<TransferSide["stamina"]>, 
   const falls = after !== undefined && after < now;
   return row(
     [
-      image(compactMarkUrl("stamina"), 16),
+      image(courtIcon("stamina"), 16),
       text(`${formatAmount(now)}/${formatAmount(max)}`, type.label, tone.muted),
       ...(falls ? [arrow(look), text(formatAmount(after), type.label, tone.bad)] : []),
     ],

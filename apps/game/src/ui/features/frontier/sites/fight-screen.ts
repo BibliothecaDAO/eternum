@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { TroopSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -39,7 +39,7 @@ export const fightPortrait = (
     side,
     marks: {
       topLeft: aspect && { iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect), size: 20 as const },
-      bottomRight: mark && { iconUrl: compactMarkUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 as const },
+      bottomRight: mark && { iconUrl: courtIcon(mark.icon), label: mark.label, tip: mark.tip, size: 20 as const },
     },
   };
   return kitOf(look).portrait(
@@ -54,7 +54,7 @@ export const fightArena = (ours: FightSideView | undefined, theirs: FightSideVie
   row(
     [
       ours && fightSide("ours", ours, look),
-      ours && theirs && image(compactMarkUrl("attack"), 22),
+      ours && theirs && image(courtIcon("attack"), 22),
       theirs && fightSide("theirs", theirs, look),
     ],
     { gap: 8, align: "center" },
@@ -109,7 +109,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
 };
 
 export const attackStamina = (stamina: number, look: HudLook): UiBox =>
-  row([image(compactMarkUrl("stamina"), 16), text(formatCharge(stamina), look.type.strong, look.tone.ink)], {
+  row([image(courtIcon("stamina"), 16), text(formatCharge(stamina), look.type.strong, look.tone.ink)], {
     gap: 2,
     align: "center",
     element: { tag: "span", attributes: { "data-attack-stamina": String(stamina) } },

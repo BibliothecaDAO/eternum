@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -36,7 +36,7 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
   const { name, icon } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
-    iconUrl: compactMarkUrl(icon),
+    iconUrl: courtIcon(icon),
     closing: { label: words.close, close: card.onClose },
     width,
     maxHeight: height,

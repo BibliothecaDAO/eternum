@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { COINS_PICTURE } from "@/three/constants/kit-pictures";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -109,13 +109,10 @@ const poolRow = ({ name, lords, share }: PrizePoolStanding, look: UiLook): UiBox
 };
 
 const wayIn = (name: PrizePoolName, { type, tone }: UiLook): UiBox =>
-  row(
-    [image(compactMarkUrl(WAITS[name]), 16), text(words.prizes.joins[name], type.label, tone.ink, { shrink: true })],
-    {
-      gap: 6,
-      align: "center",
-    },
-  );
+  row([image(courtIcon(WAITS[name]), 16), text(words.prizes.joins[name], type.label, tone.ink, { shrink: true })], {
+    gap: 6,
+    align: "center",
+  });
 
 const ownShare = (share: bigint, { type, tone }: UiLook): UiBox =>
   row(

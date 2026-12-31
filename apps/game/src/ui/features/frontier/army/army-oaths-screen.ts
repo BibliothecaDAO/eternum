@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
@@ -63,7 +63,7 @@ const lockSign = (look: HudLook): UiBox =>
   row(
     [
       kitOf(look).mark({
-        iconUrl: compactMarkUrl("lock"),
+        iconUrl: courtIcon("lock"),
         label: words.researchTree.oathLocked,
         size: 24,
         state: "locked",
@@ -100,7 +100,7 @@ const freeLine = (free: number, press: (() => void) | undefined, look: HudLook):
   const line = row(
     [
       ...Array.from({ length: free }, () =>
-        row([image(compactMarkUrl("plus"), PICTURE)], { element: { tag: "span", attributes: { "data-open": "" } } }),
+        row([image(courtIcon("plus"), PICTURE)], { element: { tag: "span", attributes: { "data-open": "" } } }),
       ),
       text(words.armyInspect.openOathSlot, look.type.strong, look.tone.ink, { lines: 1 }),
     ],

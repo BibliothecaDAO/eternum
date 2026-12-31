@@ -550,3 +550,5 @@ export const {
 
 export { dayMark } from "./parts/day-marks";
 export { courtArt, courtMark, placePicture } from "./parts/court";
+
+export { eventStage, revealAt } from "./parts/event-stage";

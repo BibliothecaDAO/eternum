@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { formatDuration, layerName, sharedWords, TroopType } from "@bibliothecadao/types";
@@ -39,7 +39,7 @@ const stats = (army: Partial<ArmyView>) => {
     close: () => {},
   } as const;
   const panel = armyPanel(view, { look: LOOK, width: 380, height: 700 });
-  if (army.stamina) expect(picturesOf(panel)).toContain(compactMarkUrl("stamina"));
+  if (army.stamina) expect(picturesOf(panel)).toContain(courtIcon("stamina"));
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
   return drawn.surface.querySelector('[data-army-step="stats"]')!;

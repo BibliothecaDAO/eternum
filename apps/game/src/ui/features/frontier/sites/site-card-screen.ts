@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -6,7 +6,7 @@ import { column, image, row, text, type UiBox, type UiChildren, type UiNode } fr
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type Price, PRICE_FACES } from "@/ui/design-system/kit/price-faces";
 import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -140,7 +140,7 @@ export const siteCard = (
         boss
           ? kitOf(look).chip(VEIL_BOSSES[boss.kind].name, {
               label: mark.word,
-              iconUrl: compactMarkUrl("help"),
+              iconUrl: courtIcon("help"),
               tint: "gold",
               expanded: help.expanded,
               press: help.toggle,
@@ -342,12 +342,12 @@ export const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, look: HudLook)
     [
       pay &&
         chip(formatShort(isCutShort(pay) ? pay.fits : pay.amount, { signed: true }), {
-          iconUrl: compactMarkUrl(pay.icon),
+          iconUrl: courtIcon(pay.icon),
           tint: "good",
         }),
       pay && isCutShort(pay) && chip(words.restDidNotFit, { label: words.storage, tint: "bad" }),
-      holdsOath && chip(words.siteOath.label, { iconUrl: compactMarkUrl("shrine"), tip: words.siteOath.rule }),
-      opensPost && chip(words.supplyPost.chip, { iconUrl: compactMarkUrl("flag"), tip: words.supplyPost.rule }),
+      holdsOath && chip(words.siteOath.label, { iconUrl: courtIcon("shrine"), tip: words.siteOath.rule }),
+      opensPost && chip(words.supplyPost.chip, { iconUrl: courtIcon("flag"), tip: words.supplyPost.rule }),
     ],
     {
       gap: 8,
@@ -436,7 +436,7 @@ const siteMark = (card: SiteCard, look: HudLook): UiBox =>
     height: SITE_MARK,
     align: "center",
     justify: "center",
-    body: [image(iconUrl(card.beast ? guardIconOf(card) : TARGET_MARKS[card.site].icon), 36)],
+    body: [image(courtIcon(card.beast ? guardIconOf(card) : TARGET_MARKS[card.site].icon), 36)],
   });
 
 interface VerbFoot {
@@ -458,9 +458,9 @@ export const siteVerbFoot = (
     line: verbLine(verb, site, look),
     note: footNote(verb, site, look),
     actions: [
-      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: compactMarkUrl("realm") }),
+      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: courtIcon("realm") }),
       verb.kind === "move"
-        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: compactMarkUrl("move") })
+        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: courtIcon("move") })
         : attackButton(verb, look, lost),
     ],
   };
@@ -470,7 +470,7 @@ const attackButton = (verb: Exclude<SiteOrder, { kind: "move" }>, look: HudLook,
   const attacks = verb.kind === "attack";
   return kitOf(look).button(words.attack, attacks ? verb.onAttack : () => {}, {
     kind: lost ? "danger" : "primary",
-    iconUrl: compactMarkUrl("attack"),
+    iconUrl: courtIcon("attack"),
     busy: attacks ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined,
     disabled: !attacks,
     end: attacks ? attackStamina(verb.stamina, look) : undefined,
@@ -518,7 +518,7 @@ export const pricesOf = (
       const { word, icon } = PRICE_FACES[of];
       if (!icon) throw new Error(`A price in ${of} has no icon`);
       return {
-        iconUrl: compactMarkUrl(icon),
+        iconUrl: courtIcon(icon),
         value: formatCharge(amount),
         label: word,
         short: short ? words.researchTree.states.short : undefined,

@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -502,7 +502,7 @@ describe("a guarded site's card with no army chosen", () => {
       );
       const reward = document.querySelector("section[role=dialog] [data-fight-reward]")!;
       expect(seenText(reward)).toBe(holdsOath ? `+3.6K${wordTable.siteOath.label}` : "+3.6K");
-      expect(pictures().includes(compactMarkUrl("shrine"))).toBe(holdsOath);
+      expect(pictures().includes(courtIcon("shrine"))).toBe(holdsOath);
     }
   });
 

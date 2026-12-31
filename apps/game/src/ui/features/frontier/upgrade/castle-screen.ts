@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { compactMarkUrl } from "../frame/silhouettes";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -150,7 +151,7 @@ const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): 
   return kitOf(look).panel({
     face: "bare",
     body: [
-      row([image(compactMarkUrl(node.icon), LORE_ART), mark && image(compactMarkUrl(mark), LORE_MARK)], {
+      row([image(compactMarkUrl(node.icon), LORE_ART), mark && image(courtIcon(mark), LORE_MARK)], {
         align: "center",
         gap: 4,
       }),

@@ -1,10 +1,9 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { MatchPage } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { eventStage, kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { eventStage } from "@/three/ui/parts/event-stage";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { CardSize } from "@/utils/card-image";
@@ -103,7 +102,7 @@ const cardPicture = (
 
 const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: number): UiBox[] => {
   const steps = [
-    verb(take, look, { iconUrl: compactMarkUrl("copy"), step: 1 }),
+    verb(take, look, { iconUrl: courtIcon("copy"), step: 1 }),
     verb(post, look, { iconUrl: iconUrl("brand-x"), step: 2, isMain: !share }),
   ];
   if (!look.phone) return steps;
@@ -111,7 +110,7 @@ const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: numb
   return [
     column(
       [
-        share && verb(share, look, { iconUrl: compactMarkUrl("share"), isMain: true }),
+        share && verb(share, look, { iconUrl: courtIcon("share"), isMain: true }),
         ...(inARow ? [row(steps, { gap: 8 })] : steps),
       ],
       { gap: 8, grow: 1 },

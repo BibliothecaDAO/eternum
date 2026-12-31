@@ -1,12 +1,11 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type MatchPage } from "@/three/game-ui/frame-places";
 import { cubicBezier } from "framer-motion";
 
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
-import { kitOf } from "@/three/ui/ui-kit";
+import { eventStage, revealAt, kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, image, text, type UiBox } from "@/three/ui/ui-node";
-import { eventStage, revealAt } from "@/three/ui/parts/event-stage";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -106,7 +105,7 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
                 activity.map(({ icon, value, name }) =>
                   row(
                     [
-                      image(compactMarkUrl(icon), 18),
+                      image(courtIcon(icon), 18),
                       text(value, look.type.strong, look.tone.gold),
                       text(name, look.type.label, look.tone.muted, { shrink: true }),
                     ],
@@ -122,7 +121,7 @@ const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox =
           ),
         ],
         actions: [
-          onShare && button(words.dayShare.share, onShare, { iconUrl: compactMarkUrl("share"), disabled: !takesPress }),
+          onShare && button(words.dayShare.share, onShare, { iconUrl: courtIcon("share"), disabled: !takesPress }),
           continueButton(view, look),
         ],
       }),
@@ -134,7 +133,7 @@ const continueButton = ({ newDay, takesPress, onContinue }: ShownSummary, look: 
   const word = newDay === undefined ? words.continue : words.dayDone.beginDay(newDay);
   const go = kitOf(look).button(word, onContinue, {
     kind: "primary",
-    iconUrl: compactMarkUrl("play"),
+    iconUrl: courtIcon("play"),
     disabled: !takesPress,
   });
   if (!takesPress) return go;

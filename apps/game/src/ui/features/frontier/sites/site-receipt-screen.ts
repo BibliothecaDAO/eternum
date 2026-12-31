@@ -1,9 +1,9 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, resourceName } from "@bibliothecadao/types";
 
@@ -38,14 +38,14 @@ export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): U
   const { type, tone } = look;
   return column(
     [
-      row([image(compactMarkUrl("flag"), 24), text(words.siteCleared.cleared(cleared), type.strong, tone.ink)], {
+      row([image(courtIcon("flag"), 24), text(words.siteCleared.cleared(cleared), type.strong, tone.ink)], {
         gap: 8,
         align: "center",
       }),
       reward &&
         row(
           [
-            image(iconUrl(resourceMeaning(reward.resourceId)), 28),
+            image(courtIcon(resourceMeaning(reward.resourceId)), 28),
             text(formatCharge(reward.amount), type.strong, tone.ink),
             text(resourceName(reward.resourceId, true), type.body, tone.ink),
           ],

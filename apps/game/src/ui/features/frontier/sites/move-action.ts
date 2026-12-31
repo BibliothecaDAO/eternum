@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -25,6 +25,6 @@ export const moveActionOf = ({ stamina, wheat, target }: ArmyOrder): MoveAction 
 export const moveButton = ({ prices, onMove }: MoveAction, look: HudLook): UiBox =>
   kitOf(look).button(words.move, onMove, {
     kind: "primary",
-    iconUrl: compactMarkUrl("move"),
+    iconUrl: courtIcon("move"),
     end: pricesOf(prices, look),
   });

@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlotFigure } from "./plot-effect";
 import { compactMarkUrl } from "../frame/silhouettes";
@@ -172,7 +173,7 @@ const isOutOfReach = ({ standing, count }: BuildTile): boolean =>
 const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
   row(
     [
-      image(compactMarkUrl("lock"), 12),
+      image(courtIcon("lock"), 12),
       text(rankName(level), type.label, tone.gold, { lines: 1, leastSize: 10, shrink: true }),
     ],
     {
@@ -194,10 +195,7 @@ const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
 
 const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
   row(
-    [
-      image(compactMarkUrl("hourglass"), 12),
-      text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true }),
-    ],
+    [image(courtIcon("hourglass"), 12), text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true })],
     {
       gap: 2,
       align: "center",
@@ -252,7 +250,7 @@ const figuresRow = (figures: readonly PlotFigure[], bane: BaneCut | null, look: 
           bane && index === 0
             ? cutFigure(look, said, look.type.strong, bane)
             : text(said, look.type.strong, perSecond < 0 ? look.tone.bad : look.tone.good, { lines: 1 }),
-          image(compactMarkUrl(resourceMeaning(resource)), SMALL_ICON),
+          image(courtIcon(resourceMeaning(resource)), SMALL_ICON),
         ],
         { gap: 2, align: "center" },
       ),

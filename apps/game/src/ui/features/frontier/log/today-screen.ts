@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -82,7 +82,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     actions: [
       view.guide?.chapter === null && dayHeading(view, look),
       view.openRecap &&
-        kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: compactMarkUrl("arrow-right") }),
+        kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: courtIcon("arrow-right") }),
     ],
   });
 
@@ -153,7 +153,7 @@ const titleOf = ({ day, lastDay }: TodayView): string =>
 const timeLeft = ({ secondsLeft, tone }: DayClock, look: HudLook): UiBox => {
   const left = words.dayLeft(secondsLeft);
   return kitOf(look).chip(left.reading, {
-    iconUrl: compactMarkUrl("hourglass"),
+    iconUrl: courtIcon("hourglass"),
     tint: CLOCK_TINTS[tone],
     tip: words.phraseText(left),
     attributes: { "data-tone": tone },
@@ -202,7 +202,7 @@ const questsOf = ({ week, questFragments }: TodayView, look: HudLook): UiNode | 
 
 const fragmentsPaid = (fragments: QuestFragmentDrip, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayBanner.questFragmentDrip(fragments), {
-    iconUrl: compactMarkUrl("fragment"),
+    iconUrl: courtIcon("fragment"),
     tint: "gold",
   });
 
@@ -221,9 +221,9 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
     named: isToday ? { word: words.todayWord, width: 40 } : undefined,
     badge:
       done && !waits
-        ? { iconUrl: compactMarkUrl("check"), tint: "good", face: "filled" }
+        ? { iconUrl: courtIcon("check"), tint: "good", face: "filled" }
         : missed
-          ? { iconUrl: compactMarkUrl("close"), tint: "muted", face: "outlined" }
+          ? { iconUrl: courtIcon("close"), tint: "muted", face: "outlined" }
           : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
@@ -242,7 +242,7 @@ const gain = (total: string, icon: IconMeaning, value: string, name: string, loo
   kitOf(look).figure({
     value,
     caption: name,
-    iconUrl: compactMarkUrl(icon),
+    iconUrl: courtIcon(icon),
     size: "small",
     grow: 1,
     label: `${name} ${value}`,

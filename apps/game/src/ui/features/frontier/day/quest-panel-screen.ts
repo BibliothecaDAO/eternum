@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiTint } from "@/three/ui/ui-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -34,7 +34,7 @@ export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiB
 };
 
 export const questDone = (label: string, look: HudLook, tint: UiTint = "good"): UiBox =>
-  row([kitOf(look).badge({ iconUrl: compactMarkUrl("check"), label, tint, size: "large" })], {
+  row([kitOf(look).badge({ iconUrl: courtIcon("check"), label, tint, size: "large" })], {
     element: { tag: "span", attributes: { "data-quest-check": "" } },
   });
 
