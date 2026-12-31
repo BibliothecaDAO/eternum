@@ -761,7 +761,7 @@ describe("12-locale cross-category collision guard", () => {
     es: [/\b(?:reliquias?|tácticas?|dádivas?|plagas?|azotes?|levas?|renombres?)\b/i, /atados a la guerra/i],
     "pt-BR": [/\b(?:relíquias?|táticas?|dádivas?|pragas?|flagelos?|alistamentos?|renomes?)\b/i, /vinculados à guerra/i],
     de: [/\b(?:relikt(?:e|en|es|s)?|taktik(?:en)?|kriegsgebundene|gunst|plage|aushebung|wehrpflicht|königreich)\b/i],
-    ru: [/реликви|тактик|связанные войной|напаст|известност|королевств/i],
+    ru: [/реликви|клятви|тактик|связанные войной|напаст|известност|королевств/i],
     ja: [/遺物|レリック|戦術|戦縛の民|恩恵|災厄|災い|徴兵|名声|王国/],
     ko: [/유물|성물|전술|전쟁 결속단|은혜|재앙|징병|명성|왕국/],
     "zh-Hans": [/圣物|遗物|战术|战缚者|恩赐|灾厄|征兵|声望|王国/],
