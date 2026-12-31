@@ -3,7 +3,6 @@
   "apps/game/src/ui/features/frontier/achievements/prizes-screen.ts": 3,
   "apps/game/src/ui/features/frontier/army/army-oaths-screen.ts": 3,
   "apps/game/src/ui/features/frontier/army/army-screen.ts": 6,
-  "apps/game/src/ui/features/frontier/army/oath-pick-screen.ts": 6,
   "apps/game/src/ui/features/frontier/army/reinforce-screen.ts": 2,
   "apps/game/src/ui/features/frontier/army/transfer-screen.ts": 4,
   "apps/game/src/ui/features/frontier/build/build-screen.ts": 3,

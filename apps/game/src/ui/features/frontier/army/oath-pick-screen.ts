@@ -10,14 +10,14 @@ import design from "@/three/constants/kit/look.json";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, image, row, withAlpha, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
 import type { PickEffectBase } from "../pick-effect-format";
-import { heroText, oathName, oathRule, oathStatBadge } from "./oath-details";
+import { heroText, oathEffectDescription, oathName, oathRule, oathStatBadge } from "./oath-details";
 import { type Asking, type CardReroll, REDRAW_COST, redrawPrice, type useOathPick } from "./use-oath-pick";
 
 interface OathPickView {
@@ -53,12 +53,6 @@ const PRICE_ICON = 16;
 const REROLL_HEIGHT = 44;
 const FADED = 0.45;
 
-const veil = drawnUrl(
-  240,
-  240,
-  `<defs><radialGradient id="veil" r=".72"><stop stop-color="#122533" stop-opacity=".96"/><stop offset=".62" stop-color="#020810" stop-opacity=".89"/><stop offset=".86" stop-color="#020810" stop-opacity=".67"/><stop offset="1" stop-color="#020810" stop-opacity=".92"/></radialGradient></defs><path fill="url(#veil)" d="M0 0H240V240H0Z"/>`,
-);
-
 const rule = drawnUrl(
   120,
   16,
@@ -72,10 +66,6 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
   const height = page.height - page.headInset - page.footInset - 20;
   const title = replacing ? words.oathPick.replaceTitle : words.oathPick.title;
   const opening = () => (roll.isStill() ? 1 : (roll.shown("opening-0") ?? 0));
-  const backdrop = stack([image(veil, page.width, { height: page.height })], {
-    element: { tag: "div", press: close, attributes: { "aria-hidden": "true" } },
-    view: () => ({ x: 0, y: 0, scale: 1, strength: 0.7 + 0.3 * opening() }),
-  });
   const header = column(
     [
       headline(title, width, look, close),
@@ -98,40 +88,34 @@ export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPag
         paint: { fill: look.tone.ground, border: look.tone.lineStrong, borderWidth: 1 },
       })
     : row(pickVerbs(pick, look), { justify: "center" });
-  const stage = column([header, cardsOf(view, width, look), stack([footer], { justify: "center" })], {
-    width,
-    gap: width < 580 ? 16 : 32,
-    pad: [6, 0, 6, 0],
-    scroll: { maxHeight: height },
-    element: {
-      tag: "section",
-      label: title,
-      attributes: {
-        role: "dialog",
-        tabindex: "-1",
-        "data-oath-pick": String(progress.oath_pick),
-        "data-oath-held": String(progress.oaths),
-        ...(replacing && { "data-replacing": "" }),
-      },
-    },
-  });
-  return stack(
+  const stage = column(
     [
-      backdrop,
-      stack([stage], {
-        width: page.width,
-        height: page.height,
-        pad: [page.headInset, 0, page.footInset, 0],
-        align: "center",
+      header,
+      cardsOf(view, width, look),
+      stack([footer], {
         justify: "center",
+        view: () => ({ x: 0, y: 0, scale: 1, strength: roll.isStill() ? 1 : (roll.shown("opening-2") ?? 0) }),
       }),
     ],
     {
-      width: page.width,
-      height: page.height,
-      element: { tag: "div", layer: { modal: true, close } },
+      width,
+      gap: width < 580 ? 16 : 32,
+      pad: [6, 0, 6, 0],
+      scroll: { maxHeight: height },
+      element: {
+        tag: "section",
+        label: title,
+        attributes: {
+          role: "dialog",
+          tabindex: "-1",
+          "data-oath-pick": String(progress.oath_pick),
+          "data-oath-held": String(progress.oaths),
+          ...(replacing && { "data-replacing": "" }),
+        },
+      },
     },
   );
+  return kitOf(look).openStage(page, stage, close, opening);
 };
 
 const headline = (title: string, width: number, { type, tone }: HudLook, close: () => void) => {
@@ -142,7 +126,7 @@ const headline = (title: string, width: number, { type, tone }: HudLook, close: 
   const letters = { ...type.heading, size, line: size + 8, spacing: small ? 1 : 2 };
   const heading = text(
     title,
-    fitting(title, [letters, type.day, type.heading, type.strong], width - 2 * side - 100),
+    fitting(title, [letters, { ...letters, size: small ? 18 : 30 }, type.heading], width - 2 * side - 100),
     tone.gold,
     { align: "center", shrink: true },
   );
@@ -163,14 +147,13 @@ const headline = (title: string, width: number, { type, tone }: HudLook, close: 
 };
 
 const incoming = (view: OathPickView, id: number, width: number, look: HudLook) => {
-  const { hero, unit } = oathStatBadge(id, view.baseFor(id));
   return row(
     [
       image(courtIcon(orderMeaning(id), 128), 56),
       column(
         [
           text(oathName(id), look.type.heading, look.tone.gold),
-          text([heroText(hero), unit].join(" "), look.type.strong, look.tone.ink),
+          text(oathEffectDescription(id, view.baseFor(id)), look.type.strong, look.tone.ink),
         ],
         { shrink: true },
       ),
@@ -307,7 +290,7 @@ const rerollButton = (
   });
 };
 
-const banner = (w: number, h: number, narrow: boolean, lit: boolean) => {
+const banner = (w: number, h: number, narrow: boolean) => {
   const { metal } = design.court;
   const x = narrow ? 48 : w / 2;
   const y = narrow ? h / 2 : 94;
@@ -315,16 +298,26 @@ const banner = (w: number, h: number, narrow: boolean, lit: boolean) => {
   const outline = narrow
     ? `M1 12L12 1H${w - 16}L${w - 1} ${h / 2}L${w - 16} ${h - 1}H12L1 ${h - 12}Z`
     : `M1 16L16 1H${w - 16}L${w - 1} 16V${h - 38}L${w / 2} ${h - 2}L1 ${h - 38}Z`;
-  const rim = lit ? "url(#metal)" : metal.start;
-  const spokes = Array.from(
-    { length: 24 },
-    (_, i) => `<path transform="rotate(${i * 15})" d="M-3 -${r}L0 -${r + (i % 2 ? 10 : 22)}L3 -${r}Z"/>`,
-  ).join("");
-  return image(
+  const sheen = image(
     drawnUrl(
       w,
       h,
-      `<defs>
+      `<defs><linearGradient id="shine" x2="1" y2=".6"><stop stop-color="${metal.start}" stop-opacity=".1"/><stop offset=".5" stop-color="${metal.light}" stop-opacity=".88"/><stop offset="1" stop-color="${metal.end}" stop-opacity=".1"/></linearGradient></defs><path d="${outline}" fill="url(#shine)"/>`,
+    ),
+    w,
+    { height: h },
+  );
+  const cloth = (lit: boolean) => {
+    const rim = lit ? "url(#metal)" : metal.start;
+    const spokes = Array.from(
+      { length: 24 },
+      (_, i) => `<path transform="rotate(${i * 15})" d="M-3 -${r}L0 -${r + (i % 2 ? 10 : 22)}L3 -${r}Z"/>`,
+    ).join("");
+    return image(
+      drawnUrl(
+        w,
+        h,
+        `<defs>
     <linearGradient id="metal" x2=".4" y2="1"><stop stop-color="${metal.light}"/><stop offset=".34" stop-color="${metal.end}"/><stop offset=".58" stop-color="#fff5bb"/><stop offset=".92" stop-color="${metal.start}"/><stop offset="1" stop-color="${metal.light}"/></linearGradient>
     <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="${lit ? "#b72821" : "#0b202e"}"/><stop offset="1" stop-color="${lit ? "#46091d" : "#06131e"}"/></linearGradient>
     <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r * 2.7}"><stop stop-color="${lit ? "#fff179" : "#286079"}"/><stop offset="1" stop-color="${lit ? "#ff8612" : "#1d3d54"}" stop-opacity="0"/></radialGradient>
@@ -335,17 +328,19 @@ const banner = (w: number, h: number, narrow: boolean, lit: boolean) => {
     <circle r="${r}" fill="#030b13" stroke="${rim}" stroke-width="${lit ? 4 : 1}"/>
     <circle r="${r - 5}" fill="none" stroke="${rim}" stroke-opacity=".6"/></g>
     ${narrow ? "" : `<path fill="${rim}" d="M0 0h46L16 9L0 44ZM${w} 0h-46l30 9 16 35ZM${x} ${h - 34}l10 12-10 14-10-14Z"/>`}</g>`,
-    ),
-    w,
-    { height: h },
-  );
+      ),
+      w,
+      { height: h },
+    );
+  };
+  return { sheen, silk: cloth(true), glass: cloth(false) };
 };
 
 const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boolean, look: HudLook): UiBox => {
-  const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar, marks } = card;
+  const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar } = card;
   const { type, tone } = look;
   const height = narrow ? 136 : 392;
-  const inside = narrow ? width - (bar ? 180 : 120) : width - 24;
+  const inside = narrow ? width - (bar ? 180 : 110) : width - 24;
   const crest = image(courtIcon(orderMeaning(id), 128), narrow ? 64 : 120, faded ? { opacity: FADED } : undefined);
   const title = oathName(id);
   const details = column(
@@ -367,7 +362,7 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
   const pressable = kitOf(look).panel({
     face: "bare",
     grow: 1,
-    align: "center",
+    align: narrow ? "start" : "center",
     justify: narrow ? "center" : "start",
     gap: 10,
     label,
@@ -388,46 +383,55 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
     pad: narrow ? [0, 20, 0, 16] : [34, 6, 46, 6],
     align: narrow ? "center" : "stretch",
   });
+  return animatedBanner(view, card, content, index, narrow, look);
+};
+
+const animatedBanner = (
+  view: OathPickView,
+  card: OathCard,
+  content: UiBox,
+  index: number,
+  narrow: boolean,
+  look: HudLook,
+) => {
+  const { id, width, chosen, shut, marks } = card;
+  const height = content.height!;
   const { roll, pick } = view;
+  const { revealAt } = kitOf(look);
   const focus = `focus-${id}`;
   roll.aim(focus, chosen ? 1 : 0, { lastsMs: 320 });
   const light = () => roll.shown(focus) ?? 0;
-  const silk = banner(width, height, narrow, true);
+  const { silk, glass, sheen } = banner(width, height, narrow);
   const revealed = () => (pick.replacing || roll.isStill() ? 1 : (roll.shown(`reroll-${index}`) ?? 1));
   const pulse = () =>
     chosen && pick.tactic === "choose" && !roll.isStill() ? Math.sin(Math.PI * (roll.shown("selection") ?? 1)) : 0;
-  const flash = stack([silk], { view: () => ({ x: 0, y: 0, scale: 1, strength: light() }) });
-  const sheen = column([], { width, height, paint: { fill: withAlpha(tone.gold, 0.75) } });
+  const selected = stack([silk], { view: () => ({ x: 0, y: 0, scale: 1, strength: light() }) });
+
   const glint = stack([sheen], {
-    view: () => ({ x: 0, y: 0, scale: 1, strength: Math.sin(Math.PI * revealed()) + pulse() }),
-  });
-  return stack(
-    [
-      banner(width, height, narrow, false),
-      flash,
-      !shut && !chosen && stack([silk], { whenPointed: true }),
-      content,
-      glint,
-    ],
-    {
-      key: `oath-${id}`,
-      width,
-      height,
-      pointedInside: true,
-      element: { tag: "div", attributes: marks },
-      view: () => {
-        const enter = kitOf(look).revealAt(roll, index, width, height);
-        const change = 1 - revealed();
-        const scale = enter.scale - 0.45 * change + 0.05 * pulse();
-        return {
-          strength: (enter.strength ?? 1) * (1 - change),
-          scale,
-          x: (width * (1 - scale)) / 2 + (narrow ? 6 * light() : 0),
-          y: enter.y + (height * (enter.scale - scale)) / 2 - (narrow ? 0 : 12 * light()),
-        };
-      },
+    view: () => {
+      const share = revealed();
+      const strength = (share < 1 ? Math.sin(Math.PI * share) : 0) + pulse();
+      return strength > 0 ? { x: 0, y: 0, scale: 1, strength } : null;
     },
-  );
+  });
+  return stack([glass, selected, !shut && !chosen && stack([silk], { whenPointed: true }), content, glint], {
+    key: `oath-${id}`,
+    width,
+    height,
+    pointedInside: true,
+    element: { tag: "div", attributes: marks },
+    view: () => {
+      const enter = revealAt(roll, index, width, height);
+      const change = 1 - revealed();
+      const scale = enter.scale - 0.45 * change + 0.05 * pulse();
+      return {
+        strength: (enter.strength ?? 1) * (1 - change),
+        scale,
+        x: (width * (1 - scale)) / 2 + (narrow ? 6 * light() : 0),
+        y: enter.y + (height * (enter.scale - scale)) / 2 - (narrow ? 0 : 12 * light()),
+      };
+    },
+  });
 };
 
 const oathEffect = (
@@ -439,7 +443,7 @@ const oathEffect = (
   const { type, tone } = look;
   const { hero, unit, icon } = oathStatBadge(id, base);
   const figure = heroText(hero);
-  const letters = [narrow ? type.value : type.hero, type.value, type.title, type.strong, type.label];
+  const letters = [narrow ? type.value : type.hero, type.title, type.strong, type.label];
   const ink = faded ? tone.muted : tone.ink;
   return kitOf(look).panel({
     face: "bare",

@@ -6,7 +6,7 @@ import { formatCount, formatPercent, formatShort, sharedWords } from "@bibliothe
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { oathName } from "./oath-details";
+import { oathEffectDescription, oathName } from "./oath-details";
 
 import { nativeFragmentConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import type { DockArmy } from "../hud/dock-armies";
@@ -222,6 +222,9 @@ it("asks which held Oath the card replaces when every slot is held, and swears i
   state.progress.oaths = 1 << (oaths.GIANTS - 1);
   draw();
   await act(async () => swear().click());
+  const incoming = document.querySelector<HTMLElement>("[data-incoming-oath]");
+  expect(incoming?.dataset.incomingOath).toBe(String(oaths.POWER));
+  expect(incoming?.textContent).toBe(oathName(oaths.POWER) + oathEffectDescription(oaths.POWER, state.pickBase));
   const replaceButton = document.querySelector<HTMLButtonElement>(`[data-replace-oath="${oaths.GIANTS}"]`)!;
   expect(replaceButton.getAttribute("aria-label")).toBe("Replace Giants");
   await act(async () => replaceButton.click());

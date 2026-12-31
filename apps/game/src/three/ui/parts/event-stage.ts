@@ -1,8 +1,9 @@
+import { drawnUrl } from "@/utils/svg";
 import { HUD_SHEET } from "@/tokens";
 import type { MatchPage } from "../../game-ui/frame-places";
 import type { FigureRoll } from "../figure-roll";
 import type { UiLook } from "../ui-look";
-import { colorOf, stack, type UiBox, type UiElement, type UiMove } from "../ui-node";
+import { colorOf, image, stack, type UiBox, type UiElement, type UiMove } from "../ui-node";
 import { courtArt } from "./court";
 
 const revealAt = (
@@ -16,24 +17,43 @@ const revealAt = (
   return { x: (width * (1 - scale)) / 2, y: (height * (1 - scale)) / 2 + 32 * left, scale, strength: 1 - left };
 };
 
+type StageActions = Pick<NonNullable<UiElement["layer"]>, "close" | "back">;
+
+const centerStage = (page: MatchPage, body: UiBox, layer: StageActions, backdrop?: UiBox) =>
+  stack([backdrop, body], {
+    width: page.width,
+    height: page.height,
+    pad: [page.headInset, 0, page.footInset, 0],
+    justify: "center",
+    align: "center",
+    paint: backdrop ? undefined : { fill: colorOf(HUD_SHEET.night, 0.78) },
+    element: { tag: "div", layer: { modal: true, ...layer } },
+  });
+
 export const eventStageOf = (look: UiLook) => ({
   revealAt,
+  openStage: (page: MatchPage, body: UiBox, close: () => void, opening: () => number) => {
+    const { width, height } = page;
+    const veil = drawnUrl(
+      240,
+      (240 * height) / width,
+      `<defs><radialGradient id="veil" r=".72"><stop stop-color="#122533" stop-opacity=".96"/><stop offset=".62" stop-color="#020810" stop-opacity=".91"/><stop offset=".86" stop-color="#020810" stop-opacity=".73"/><stop offset="1" stop-color="#020810" stop-opacity=".92"/></radialGradient></defs><rect fill="url(#veil)" width="100%" height="100%"/>`,
+    );
+    const backdrop = stack([image(veil, width, { height, fill: true })], {
+      offset: [0, (page.footInset - page.headInset) / 2],
+      silent: true,
+      view: () => ({ x: 0, y: 0, scale: 1, strength: 0.7 + 0.3 * opening() }),
+    });
+    return centerStage(page, body, { close }, backdrop);
+  },
   eventStage: (
     page: MatchPage,
     frame: (size: { width: number; maxHeight: number; iconUrl: string }, inside: number) => UiBox,
-    layer: Pick<NonNullable<UiElement["layer"]>, "close" | "back">,
+    layer: StageActions,
   ): UiBox => {
     const width = Math.min(780, page.width - 24);
     const maxHeight = page.height - page.headInset - page.footInset - 24;
     const dialog = frame({ iconUrl: courtArt.SUN, width, maxHeight }, width - 2 * look.skin.window.inside);
-    return stack([dialog], {
-      width: page.width,
-      height: page.height,
-      pad: [page.headInset, 0, page.footInset, 0],
-      justify: "center",
-      align: "center",
-      paint: { fill: colorOf(HUD_SHEET.night, 0.78) },
-      element: { tag: "div", layer: { modal: true, ...layer } },
-    });
+    return centerStage(page, dialog, layer);
   },
 });
