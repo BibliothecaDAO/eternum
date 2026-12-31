@@ -8,7 +8,7 @@ import type { FigureRoll } from "@/three/ui/figure-roll";
 import { drawnUrl } from "@/utils/svg";
 import design from "@/three/constants/kit/look.json";
 import type { HudLook } from "@/three/ui/hud-look";
-import { eventStage, revealAt, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -56,9 +56,8 @@ const FADED = 0.45;
 export const oathPickScreen = (view: OathPickView, look: HudLook, page: MatchPage): UiBox => {
   const { progress, pick, rerollsHeld } = view;
   const { replacing, asking, offersReroll } = pick;
-  return eventStage(
+  return kitOf(look).eventStage(
     page,
-    look,
     (size, inner) =>
       kitOf(look).frame({
         ...size,
@@ -279,6 +278,7 @@ const oathCard = (card: OathCard, view: OathPickView, index: number, narrow: boo
     align: narrow ? "center" : "stretch",
   });
   const { roll, pick } = view;
+  const { revealAt } = kitOf(look);
   return stack(
     [stack([image(pennant(width, height, narrow, !!chosen), width, { height }), content], { width, height })],
     {

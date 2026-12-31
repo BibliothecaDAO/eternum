@@ -1,3 +1,4 @@
+import { eventStageOf } from "./parts/event-stage";
 import { APP_SHEET } from "@/tokens";
 
 import { type BadgeOptions, badgeOf, cornerBadgeOf } from "./parts/badge";
@@ -490,6 +491,7 @@ export const kitOf = (look: UiLook) => {
     turnSign,
     ...fieldsOf(look),
     ...windows,
+    ...eventStageOf(look),
     confirm: confirmOf(look, button, iconButton, windows.frame),
     messageCard: messageCardOf(look, button, windows.frame),
   };
@@ -550,5 +552,3 @@ export const {
 
 export { dayMark } from "./parts/day-marks";
 export { courtArt, courtMark, placePicture } from "./parts/court";
-
-export { eventStage, revealAt } from "./parts/event-stage";

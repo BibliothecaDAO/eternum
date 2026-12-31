@@ -4,7 +4,7 @@ import { cubicBezier } from "framer-motion";
 
 import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
-import { eventStage, revealAt, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, image, text, type UiBox } from "@/three/ui/ui-node";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -86,10 +86,9 @@ const skipButton = (skip: () => void, look: HudLook, { width, height, headInset,
 const daySummary = (view: ShownSummary, look: HudLook, page: MatchPage): UiBox => {
   const { endedDay, onShare, takesPress, roll, gains } = view;
   const activity = dayTotalCells(gains).filter(({ total }) => total === "reveals" || total === "cleared");
-  const { button } = kitOf(look);
+  const { button, eventStage, revealAt } = kitOf(look);
   return eventStage(
     page,
-    look,
     (size, width) =>
       kitOf(look).frame({
         ...size,

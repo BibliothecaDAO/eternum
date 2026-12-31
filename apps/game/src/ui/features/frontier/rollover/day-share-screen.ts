@@ -1,7 +1,7 @@
 import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { MatchPage } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { eventStage, kitOf } from "@/three/ui/ui-kit";
+import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -31,9 +31,8 @@ const LEAST_PICTURE = 160;
 const ROUND = 12;
 
 export const dayShareScreen = (view: DayShareView, look: HudLook, page: MatchPage): UiBox => {
-  return eventStage(
+  return kitOf(look).eventStage(
     page,
-    look,
     ({ width, maxHeight: tallest }) => {
       const [, right, , left] = look.window.bodyPad;
       const besideThePicture = right + left;

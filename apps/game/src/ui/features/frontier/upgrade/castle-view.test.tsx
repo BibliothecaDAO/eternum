@@ -1,3 +1,4 @@
+import { nonEmpty } from "@/testing/non-empty";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -90,7 +91,7 @@ it("compares the Pasture cap for every castle upgrade", () => {
   document.body.append(host);
   const root = createRoot(host);
   const rank = (level: number) => ({ ...side, level, art: realmMeaning(level) });
-  for (let level = 0; level < REALM_LEVELS.length - 1; level++) {
+  for (const level of nonEmpty(REALM_LEVELS.slice(0, -1).keys())) {
     act(() =>
       root.render(
         <>
