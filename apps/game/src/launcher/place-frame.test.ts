@@ -1,3 +1,5 @@
+import { languages } from "@bibliothecadao/types";
+import { chooseLanguage } from "@/language";
 import { beforeEach, expect, it } from "vitest";
 
 import { PROFILE_PATH } from "@/shell/profile/settings-route";
@@ -23,15 +25,37 @@ const SCREENS = [
   { width: 1100, height: 820, phone: false },
 ];
 
+const destinations = (surface: HTMLElement) =>
+  nonEmpty([...surface.querySelectorAll<HTMLElement>('[role="navigation"] a')]).sort(
+    (a, b) => stoodAt(a).left - stoodAt(b).left,
+  );
+
+it.each(languages)("shows every phone destination in full in %s", async (language) => {
+  await chooseLanguage(language);
+  const bar = placeOnBar(
+    { ways: WAYS, purse: null, chosen: WAYS.doors.skins.href, body: () => [] },
+    { width: 360, height: 591, phone: true },
+  );
+  const { surface, clear } = drawPart(APP_LOOK, bar);
+  try {
+    expect(destinations(surface).map((link) => link.textContent)).toEqual(
+      PLACE_BAR.inOrder.map((name) => words.placeBar[name]),
+    );
+    expect(surface.querySelector('[role="navigation"] [data-cut-words]')).toBeNull();
+  } finally {
+    clear();
+    await chooseLanguage("en");
+  }
+});
+
 it.each(SCREENS)("leads home from the middle of the bar of every place, at $width wide", (screen) => {
   const { surface, clear } = drawPart(
     APP_LOOK,
     placeOnBar({ ways: WAYS, purse: null, chosen: WAYS.doors.shop.href, body: () => [] }, screen),
   );
-  const links = nonEmpty([...surface.querySelectorAll<HTMLElement>('[role="navigation"] a')]);
-  const ordered = links.sort((a, b) => stoodAt(a).left - stoodAt(b).left);
+  const links = destinations(surface);
   const expected = screen.phone ? PLACE_BAR.inOrder.map((name) => words.placeBar[name]) : [words.launcherVictory.home];
-  expect(ordered.map((link) => link.textContent)).toEqual(expected);
+  expect(links.map((link) => link.textContent)).toEqual(expected);
   if (screen.phone)
     expect(links.at(-1)?.getAttribute("aria-label")).toBe(`${words.placeBar.chat}, ${WAYS.doors.chat.count}`);
   if (!screen.phone) {

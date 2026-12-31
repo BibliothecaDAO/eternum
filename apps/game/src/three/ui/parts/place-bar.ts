@@ -39,10 +39,10 @@ const DESKTOP = { width: 202, height: 76, letters: 26, sidePad: 18 } as const;
 const PHONE = {
   width: 374,
   rail: 66,
-  middle: { width: 106, height: 74, letters: 20, sidePad: 10 },
+  middle: { width: 98, height: 74, letters: 20, sidePad: 10 },
   door: { icon: 24, letters: 14, gap: 4, inset: 4 },
 } as const;
-const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 102, letters: 19 } } as const;
+const NARROW_PHONE = { ...PHONE, width: 348, middle: { ...PHONE.middle, width: 88, letters: 19 } } as const;
 const NARROW_UNDER = 376;
 const LEAST_LETTERS = 12;
 const LINE_SHARE = 1.2;
@@ -133,7 +133,7 @@ export const placeBarOf = (look: UiLook) => {
     const style: UiTextStyle = { ...type.labelStrong, size: letters, line: Math.round(letters + 2) };
     const inside = [
       stack([image(iconUrl, icon, { bright: isOpen ? LIT_ICON : 1 })], { width: icon, height: icon, lifts: true }),
-      text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1 }),
+      text(word, outlinedIn(look)(style), isOpen ? tone.gold : tone.ink, { lines: 1, leastSize: 10 }),
     ];
     const seat = { gap, align: "center", justify: "center", grow: 1 } as const;
     const size = { width: width - (cut ? inset : 0), height: rail - inset * 2 };

@@ -24,7 +24,7 @@ import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { chooseLanguage } from "@/language";
-import { formatShort, layerName, sharedWords } from "@bibliothecadao/types";
+import { formatShort, languages, layerName, sharedWords } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { cartChip } from "../cart/cart-screen";
@@ -399,6 +399,29 @@ it.each(sharedWords.layerNames)("keeps %s clear of the full day stand at the nar
   const control = rect("[data-place-switch]");
   expect(control.top).toBeGreaterThanOrEqual(rect(`[aria-label="${bar.name}"]`).foot);
   expect(control.right).toBeLessThanOrEqual(rect('section[aria-label="dial"]').left);
+});
+
+it.each(languages)("shows the full two-digit day beside a waiting gift at 360px in %s", async (language) => {
+  await chooseLanguage(language);
+  try {
+    const { day } = topBarFacts();
+    const clock = { ...day.clock, day: 50 };
+    const view: FrameView = {
+      ...desktop,
+      form: "phone",
+      partIn: () => null,
+      groups: { ...EMPTY, clock: () => dayPlate(phoneLook, { ...day, clock, giftWaits: true }, null) },
+    };
+    const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, 360, 591));
+    clear = drawn.clear;
+    const crest = drawn.surface.querySelector('[role="timer"]')!.closest("button")!;
+    const title = [...crest.querySelectorAll("span")].find((line) => line.textContent === words.dayName(clock.day))!;
+    const gift = crest.querySelector<HTMLElement>('[role="img"]')!;
+    expect(stoodAt(gift).foot).toBeLessThan(stoodAt(title).top);
+    expect(crest.querySelector("[data-cut-words]")).toBeNull();
+  } finally {
+    await chooseLanguage("en");
+  }
 });
 
 it.each(["ru", "de"] as const)("shows four large balances on the phone in %s", async (language) => {

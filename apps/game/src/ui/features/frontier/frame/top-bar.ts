@@ -168,7 +168,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
   const told = column(
     [
       image(courtArt.SUN, look.phone ? 30 : 38),
-      text(day, look.type.day, look.tone.ink, { lines: 1, shrink: true }),
+      text(day, look.type.day, look.tone.ink, { lines: 1, shrink: true, leastSize: 12 }),
       left &&
         text(
           left,
@@ -185,7 +185,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
           },
         ),
     ],
-    { width, pad: look.phone ? [6, 8, 0, 8] : [8, 0, 0, 0], align: "center" },
+    { width, pad: look.phone ? [6, 4, 0, 4] : [8, 0, 0, 0], align: "center" },
   );
   return panel({
     key: "day",

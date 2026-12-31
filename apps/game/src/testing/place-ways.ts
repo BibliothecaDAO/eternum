@@ -12,11 +12,13 @@ const doorTo = (place: "skins" | "season" | "shop" | "chat" | "about" | "setting
   href: `/${place}`,
 });
 export const WAYS = {
-  doors: {
-    skins: doorTo("skins", words.launcherHome.skins),
-    season: doorTo("season", words.app.season),
-    shop: doorTo("shop", words.app.shop),
-    chat: { ...doorTo("chat", words.chat.chat), count: 3 },
+  get doors() {
+    return {
+      skins: doorTo("skins", words.placeBar.skins),
+      season: doorTo("season", words.placeBar.season),
+      shop: doorTo("shop", words.placeBar.shop),
+      chat: { ...doorTo("chat", words.placeBar.chat), count: 3 },
+    };
   },
   about: doorTo("about", words.launcherHome.about),
   settings: doorTo("settings", words.profile.settings),
