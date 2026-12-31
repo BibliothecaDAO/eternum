@@ -125,8 +125,7 @@ function FrontierHudBodyView({
   // armies the HUD shows; no order renders for a realm the player does not own.
   const visit = useRealmVisit();
   const visited = useVisitedRealm(visit);
-  const own = visit || spectating ? null : realm;
-  const shown = visit ? visited : own;
+  const shown = visit ? visited : realm;
   // The visit's way in and out lives here, above the two layouts, so switching layout replays no visit.
   useRealmVisitNavigation(realm);
   // A spectator watches their own realm when they have one this season, else the leader; the strip reads it.
@@ -165,6 +164,7 @@ function FrontierHudBodyView({
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   usePlaceChangeClosesSurface(isMapView, setSurface, isMapView && surface === "army");
   const unreadChat = useRealtimeChatSelector(chatUnread);
+  const own = realm && !visit ? realm : null;
   const progress = useSeasonProgress(own);
   const goToPlace = useGoToFrontierPlace(shown);
   const questOpen = useQuestDockOpen();

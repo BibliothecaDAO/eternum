@@ -102,7 +102,7 @@ const buildingGrid = (view: BuildScreen, width: number, look: HudLook): UiBox =>
 const PAW = courtMark(
   "M16 14C11 14 4 22 5 26C6 31 12 28 16 28C20 28 26 31 27 26C28 22 21 14 16 14ZM1 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0M8 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0M18 7a3 5 0 1 0 6 0a3 5 0 1 0-6 0M25 13a3 4 0 1 0 6 0a3 4 0 1 0-6 0",
 );
-const bonusLine = (adds: string, targets: BuildTile["targets"] = [], { type, tone }: HudLook): UiBox =>
+const bonusLine = (adds: string, { targets = [], does }: BuildTile, { type, tone }: HudLook): UiBox =>
   row(
     [
       text(adds, type.labelStrong, tone.good, { align: "center", lines: 1, leastSize: 10, shrink: true }),
@@ -111,8 +111,7 @@ const bonusLine = (adds: string, targets: BuildTile["targets"] = [], { type, ton
             image(PAW, 16, {
               element: {
                 tag: "span",
-                label: words.places.freePets,
-                tip: words.places.freePets,
+                label: rankedText(does),
                 attributes: { role: "img" },
               },
             }),
@@ -152,7 +151,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
     foot: column(
       [
         makes && madeRate(makes, view.bane, look.type.labelStrong, look),
-        adds && bonusLine(adds, tile.targets, look),
+        adds && bonusLine(adds, tile, look),
         cardPrice(standing, look),
       ],
       { gap: 2, align: "center" },
