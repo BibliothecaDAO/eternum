@@ -2333,13 +2333,6 @@
       "prompt": "prompts/discord.txt"
     },
     {
-      "id": "strk",
-      "label": "STRK",
-      "family": "Brands",
-      "prompt": "prompts/strk.txt",
-      "retained": true
-    },
-    {
       "id": "picks",
       "label": "Choose skill",
       "family": "HUD",

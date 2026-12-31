@@ -313,7 +313,7 @@
       "resourceId": 22
     },
     "lords": {
-      "token": "lords",
+      "token": "lords.svg",
       "label": "LORDS",
       "family": "Resources",
       "resourceId": 37
@@ -1285,7 +1285,7 @@
       "family": "Brands"
     },
     "strk": {
-      "art": "strk",
+      "token": "strk.png",
       "label": "STRK",
       "family": "Brands"
     },
@@ -1395,87 +1395,87 @@
       "family": "Beasts"
     },
     "brand-x": {
-      "token": "brand-x",
+      "token": "brand-x.svg",
       "label": "X",
       "family": "Brands"
     },
     "brand-discord": {
-      "token": "brand-discord",
+      "token": "brand-discord.svg",
       "label": "Discord",
       "family": "Brands"
     },
     "brand-telegram": {
-      "token": "brand-telegram",
+      "token": "brand-telegram.svg",
       "label": "Telegram",
       "family": "Brands"
     },
     "brand-github": {
-      "token": "brand-github",
+      "token": "brand-github.svg",
       "label": "GitHub",
       "family": "Brands"
     },
     "brand-coingecko": {
-      "token": "brand-coingecko",
+      "token": "brand-coingecko.svg",
       "label": "CoinGecko",
       "family": "Brands"
     },
     "brand-eth": {
-      "token": "brand-eth",
+      "token": "brand-eth.svg",
       "label": "ETH",
       "family": "Brands"
     },
     "brand-usdc": {
-      "token": "brand-usdc",
+      "token": "brand-usdc.svg",
       "label": "USDC",
       "family": "Brands"
     },
     "brand-sol": {
-      "token": "brand-sol",
+      "token": "brand-sol.svg",
       "label": "SOL",
       "family": "Brands"
     },
     "brand-card": {
-      "token": "brand-card",
+      "token": "brand-card.svg",
       "label": "Card",
       "family": "Brands"
     },
     "brand-apple-pay": {
-      "token": "brand-apple-pay",
+      "token": "brand-apple-pay.svg",
       "label": "Apple Pay",
       "family": "Brands"
     },
     "brand-google-pay": {
-      "token": "brand-google-pay",
+      "token": "brand-google-pay.svg",
       "label": "Google Pay",
       "family": "Brands"
     },
     "brand-ready": {
-      "token": "brand-ready",
+      "token": "brand-ready.svg",
       "label": "Ready",
       "family": "Brands"
     },
     "brand-braavos": {
-      "token": "brand-braavos",
+      "token": "brand-braavos.svg",
       "label": "Braavos",
       "family": "Brands"
     },
     "brand-bramble": {
-      "token": "brand-bramble",
+      "token": "brand-bramble.svg",
       "label": "Bramble",
       "family": "Brands"
     },
     "brand-survivor": {
-      "token": "brand-survivor",
+      "token": "brand-survivor.svg",
       "label": "SURVIVOR",
       "family": "Brands"
     },
     "brand-google": {
-      "token": "brand-google",
+      "token": "brand-google.svg",
       "label": "Google",
       "family": "Brands"
     },
     "brand-apple": {
-      "token": "brand-apple",
+      "token": "brand-apple.svg",
       "label": "Apple",
       "family": "Brands"
     },
@@ -1949,37 +1949,37 @@
       "family": "Triumphs"
     },
     "brand-usdt": {
-      "token": "brand-usdt",
+      "token": "brand-usdt.svg",
       "label": "USDT",
       "family": "Brands"
     },
     "brand-base": {
-      "token": "brand-base",
+      "token": "brand-base.svg",
       "label": "Base",
       "family": "Brands"
     },
     "brand-clash-of-coins": {
-      "token": "brand-clash-of-coins",
+      "token": "brand-clash-of-coins.svg",
       "label": "Clash of Coins",
       "family": "Brands"
     },
     "brand-arbitrum": {
-      "token": "brand-arbitrum",
+      "token": "brand-arbitrum.svg",
       "label": "Arbitrum",
       "family": "Brands"
     },
     "brand-optimism": {
-      "token": "brand-optimism",
+      "token": "brand-optimism.svg",
       "label": "Optimism",
       "family": "Brands"
     },
     "brand-polygon": {
-      "token": "brand-polygon",
+      "token": "brand-polygon.svg",
       "label": "Polygon",
       "family": "Brands"
     },
     "brand-bnb": {
-      "token": "brand-bnb",
+      "token": "brand-bnb.svg",
       "label": "BNB Chain",
       "family": "Brands"
     },

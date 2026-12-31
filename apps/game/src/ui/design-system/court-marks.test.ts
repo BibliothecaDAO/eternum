@@ -1,6 +1,7 @@
 import { isCourtMark } from "../../../scripts/court-icon-guards.mjs";
 import { armyFaceMeaning } from "./army-face";
-import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
+import { compactMarks, marks } from "./court-marks";
+import { ResourcesIds, TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import {
   compactIconUrl,
@@ -10,6 +11,23 @@ import {
   iconDefinition,
   iconUrl,
 } from "./icon-meaning";
+
+it.each(
+  iconMeanings.filter((name) => {
+    const entry = iconDefinition(name);
+    return entry.token || entry.family === "Brands";
+  }),
+)("keeps %s clear of both Court mark sets", (name) => {
+  expect(marks).not.toHaveProperty(name);
+  expect(compactMarks.has(name)).toBe(false);
+  expect(compactIconUrl(name)).toBe(iconUrl(name));
+});
+
+it("uses the official token files for LORDS and STRK", () => {
+  expect(iconUrl("lords")).toBe("/tokens/lords.svg");
+  expect(iconUrl(ResourcesIds.Lords)).toBe("/tokens/lords.svg");
+  expect(iconUrl("strk")).toBe("/tokens/strk.png");
+});
 
 it.each(iconMeanings.filter(isCourtMark))("draws %s as a Court vector", (name) => {
   const svg = decodeURIComponent(iconUrl(name));
@@ -26,7 +44,7 @@ it.each(
     entry.army
       ? `/images/armies/${entry.army}.webp`
       : entry.token
-        ? `/tokens/${entry.token}.svg`
+        ? `/tokens/${entry.token}`
         : entry.rewardChest
           ? `/images/blitz-chests/${entry.rewardChest}.webp`
           : `/icons/facets/128/${entry.art}.webp`,

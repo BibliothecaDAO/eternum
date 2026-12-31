@@ -3,7 +3,7 @@ export const isUtility = (entry) => utilityFamilies.has(entry.family);
 
 export function validateIcons({ icons, meanings, resources, verdicts }) {
   const paintings = new Set(icons.map((icon) => icon.id));
-  if (meanings.lords?.token !== "lords" || "art" in meanings.lords || "rotation" in meanings.lords)
+  if (meanings.lords?.token !== "lords.svg" || "art" in meanings.lords || "rotation" in meanings.lords)
     throw new Error("LORDS must use the unmodified official token mark, not a painting.");
   if (resources[37]?.meaning !== "lords") throw new Error("Resource 37 must use the LORDS token meaning.");
   if (paintings.has("lords")) throw new Error("Remove the painted LORDS asset from the Facets catalog.");
@@ -73,8 +73,8 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
   for (const kind of ["knight", "archer", "paladin"])
     for (const tier of [1, 2, 3])
       if (!paintings.has(`${kind}-t${tier}`)) throw new Error(`Missing soldier portrait: ${kind} T${tier}`);
-  const marks = Object.values(meanings).flatMap((entry) =>
-    entry.token ? [[entry.label, `official/${entry.token}`]] : [],
+  const marks = Object.entries(meanings).flatMap(([name, entry]) =>
+    entry.token ? [[entry.label, `official/${name}`]] : [],
   );
   for (const [id, key] of [...icons.map(({ id }) => [id, `faceted/${id}`]), ...marks]) {
     const review = verdicts[key];
@@ -83,9 +83,5 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
   }
 }
 
-/**
- * An official mark shown as its owner publishes it, never painted: the LORDS token, and the brands the footer links
- * (`brand-<name>`, its own file). Each still needs its review.
- */
 const isOfficialMark = (name, entry) =>
-  name === "lords" || (entry.family === "Brands" && name.startsWith("brand-") && entry.token === name);
+  (name === "lords" || entry.family === "Brands") && [`${name}.svg`, `${name}.png`].includes(entry.token);

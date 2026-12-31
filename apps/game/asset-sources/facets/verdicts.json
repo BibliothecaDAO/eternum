@@ -747,9 +747,9 @@
     "verdict": "equal",
     "reason": "Order of Gods: repaint preserves the original emblem silhouette and colour at 24 and 32 px. The rejected wheat motif is removed."
   },
-  "faceted/strk": {
+  "official/strk": {
     "verdict": "equal",
-    "reason": "Retained the token brand mark without a decorative frame; unchanged identity at 24 and 32 px."
+    "reason": "The Starknet token file preserves the star and swoosh without the painted rim."
   },
   "faceted/discord": {
     "verdict": "beats shipped",

@@ -94,7 +94,7 @@ export function iconUrl(meaning: IconMeaning | ResourcesIds, pixels: IconPixels 
   if ("vector" in definition) throw new Error(`Missing Court mark: ${name}`);
   if (definition.rewardChest) return `/images/blitz-chests/${definition.rewardChest}.webp`;
   if (definition.army) return `/images/armies/${definition.army}.webp`;
-  return definition.token ? `/tokens/${definition.token}.svg` : `/icons/facets/${pixels}/${definition.art}.webp`;
+  return definition.token ? `/tokens/${definition.token}` : `/icons/facets/${pixels}/${definition.art}.webp`;
 }
 
 export const mapPortraitUrl = {

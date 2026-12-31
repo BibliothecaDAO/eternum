@@ -10,7 +10,7 @@ const resources = read("resources");
 const verdicts = Object.fromEntries(
   [
     ...icons.map(({ id }) => `faceted/${id}`),
-    ...Object.values(meanings).flatMap((entry) => (entry.token ? [`official/${entry.token}`] : [])),
+    ...Object.entries(meanings).flatMap(([name, entry]) => (entry.token ? [`official/${name}`] : [])),
   ].map((key) => [key, { verdict: "equal", reason: "Validation fixture" }]),
 );
 const valid = () => structuredClone({ icons, meanings, resources, verdicts });
@@ -89,10 +89,10 @@ test("LORDS rejects a rotated mark, a redirected resource and a leftover paintin
 
 test("an official mark ships only as a brand of its own name, and only reviewed", () => {
   const stray = valid();
-  stray.meanings.gold = { token: "gold", label: "Gold", family: "Resources" };
+  stray.meanings.gold = { token: "gold.svg", label: "Gold", family: "Resources" };
   assert.throws(() => validateIcons(stray), /Unexpected token mark: gold/);
   const renamed = valid();
-  renamed.meanings["brand-x"].token = "brand-discord";
+  renamed.meanings["brand-x"].token = "brand-discord.svg";
   assert.throws(() => validateIcons(renamed), /Unexpected token mark: brand-x/);
   const unreviewed = valid();
   delete unreviewed.verdicts["official/brand-telegram"];

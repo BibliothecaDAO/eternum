@@ -16,7 +16,10 @@ const chrome = new Set([
   "Quests",
   "Triumphs",
 ]);
-export const isCourtMark = (name) => meanings[name]?.vector || chrome.has(meanings[name]?.family);
+export const isCourtMark = (name) => {
+  const entry = meanings[name];
+  return !entry?.token && entry?.family !== "Brands" && (entry?.vector || chrome.has(entry?.family));
+};
 const badge = (name) => meanings[name]?.family === "Troops" && name.endsWith("-t1");
 const icons = {
   create(context) {

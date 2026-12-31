@@ -15,7 +15,7 @@ const [{ icons }, meanings, resources, verdicts] = await Promise.all([
 ]);
 validateIcons({ icons, meanings, resources, verdicts });
 for (const { token, label } of Object.values(meanings).filter((entry) => entry.token))
-  await assertOfficialMark(`${repo}/apps/game/public/tokens/${token}.svg`, `official ${label}`);
+  await assertOfficialMark(`${repo}/apps/game/public/tokens/${token}`, `official ${label}`);
 const rewardIds = [
   ...new Set(Object.values(meanings).flatMap((entry) => (entry.rewardChest ? [entry.rewardChest] : []))),
 ];

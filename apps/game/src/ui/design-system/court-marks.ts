@@ -130,7 +130,6 @@ export const marks: Partial<Record<IconMeaning, string>> = {
   fish: courtMark("M1 16Q12 1 24 13l7-6v18l-7-6Q12 31 1 16M10 12a2 2 0 1 0 .01 0"),
   build: labor,
   produce: wheat,
-  lords: courtMark("M16 1l14 8v14l-14 8-14-8V9zm0 4L6 11v10l10 6 10-6V11zm-5 4h4v10h7v4H11z"),
   "s-a-t": courtMark("M16 1l14 27H2zm0 9-7 14h14z"),
   "final-seal": courtMark("M16 1l5 4 7 1-1 7 3 5-6 4-2 7-6-3-6 3-2-7-6-4 3-5-1-7 7-1zm0 6-7 8 7 8 7-8z"),
   dragonhide: courtMark("M3 3l8 3 5-5 5 5 8-3-4 11 4 11-9-1-4 7-4-7-9 1 4-11z"),
