@@ -4,7 +4,6 @@ import { formatShort } from "@bibliothecadao/types";
 import { useEffect, useRef } from "react";
 
 import { type StoreReading, storeLine, storeRateText, storeText } from "../hud/status-strip";
-import { FRONTIER_STORES } from "../stores";
 import type { BaneCut } from "./bane-cut";
 import type { StoreFigure } from "./store-figures";
 
@@ -35,7 +34,6 @@ export const useRolledStores = (stores: readonly StoreReading[], roll: FigureRol
 
 export const storeFigure = (store: StoreReading, roll: FigureRoll, cut: BaneCut | undefined): StoreFigure => ({
   kind: store.kind,
-  icon: FRONTIER_STORES[store.kind].icon,
   value: store.amount === undefined ? formatShort(undefined) : storeText(roll.shown(store.flyTarget) ?? store.amount),
   line: storeLine(store),
   tone: store.tone,

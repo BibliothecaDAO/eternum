@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -14,7 +15,6 @@ import { dayOf, readExpeditionRules, setBlockTimestampSource } from "@bibliothec
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { formatExact, ResourcesIds, resourceName } from "@bibliothecadao/types";
 
-import { compactMarkUrl } from "../frame/silhouettes";
 import { cartChip } from "./cart-screen";
 import { CartSheet } from "./cart-sheet";
 
@@ -56,9 +56,9 @@ it("lists what waits at the gate and says it is lost when the day ends", () => {
   openAt((end) => end - 3_600);
   const donkey = resourceMeaning(ResourcesIds.Donkey);
   const chip = cartChip(3600, false, vi.fn(), hudLook("frontier", true));
-  expect(picturesOf(chip)).toContain(compactMarkUrl(donkey));
+  expect(picturesOf(chip)).toContain(courtIcon(donkey));
   expect(picturesOf(chip)).not.toContain(iconUrl(donkey));
-  expect(picturesInFramePlace("sheet", { phone: true })).toContain(iconUrl(resourceMeaning(ResourcesIds.Wheat)));
+  expect(picturesInFramePlace("sheet", { phone: true })).toContain(courtIcon(resourceMeaning(ResourcesIds.Wheat)));
   const said = sheet()!.textContent!;
   expect(said.startsWith(words.cart.title)).toBe(true);
   for (const [resource, amount] of [

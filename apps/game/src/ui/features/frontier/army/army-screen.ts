@@ -16,7 +16,7 @@ import {
 } from "@/three/ui/ui-node";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import { type SeatSide, type Side } from "@/tokens";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { aspectName, type AspectId, formatDuration, formatExact, layerName } from "@bibliothecadao/types";
@@ -64,7 +64,7 @@ const armyIdentity = (view: ArmyPanelView, look: HudLook, strength?: UiNode) => 
   const { army, label } = view;
   return row(
     [
-      image(iconUrl(army.art, 128), 48),
+      image(courtIcon(army.art, 128), 48),
       column(
         [text(`${army.kind ?? label} · ${layerName(army.ethereal ?? 0)}`, look.type.strong, look.tone.gold), strength],
         { grow: 1 },
@@ -148,7 +148,7 @@ const ownerName = ({ reading, nameAspect, sealed }: ArmyOwner, look: HudLook): U
   kitOf(look).name({
     ...writtenPlayerName(reading),
     tint: nameAspect === null ? look.tone.ink : look.aspect[nameAspect],
-    seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
+    seal: sealed ? { iconUrl: courtIcon("final-seal"), label: words.shop.sealHolder } : undefined,
   });
 
 const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox => {
@@ -158,7 +158,7 @@ const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox =>
     [
       seat && seatMark(seat, reading.text, look),
       ownerName(owner, look),
-      aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
+      aspect !== null && image(courtIcon(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
       relation(side, look),
     ],

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { GLOBAL_CHAT_CHANNEL_ID, TroopTier, TroopType } from "@bibliothecadao/types";
+import { GLOBAL_CHAT_CHANNEL_ID, TroopType } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -17,7 +17,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useStandingPrompt } from "@/shell/standing-prompts";
-import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -81,7 +81,7 @@ describe("unknown-before-known transient state contract", () => {
     }
   });
 
-  it("T2: preloads exact iconPixelsForSize(FIGHT_PORTRAIT_SIZE) troop URLs for every TroopType x TroopTier", () => {
+  it("T2: preloads exact iconPixelsForSize(FIGHT_PORTRAIT_SIZE) troop URLs for every TroopType", () => {
     const loaded: string[] = [];
     class FakeImage {
       decoding = "";
@@ -91,10 +91,8 @@ describe("unknown-before-known transient state contract", () => {
     }
     vi.stubGlobal("Image", FakeImage);
     preloadTroopPortraits();
-    const expected = Object.values(TroopType).flatMap((category) =>
-      Object.values(TroopTier).map((tier) =>
-        iconUrl(troopMeaning({ category, tier }), iconPixelsForSize(FIGHT_PORTRAIT_SIZE)),
-      ),
+    const expected = Object.values(TroopType).map((category) =>
+      iconUrl(troopTypeMeaning(category), iconPixelsForSize(FIGHT_PORTRAIT_SIZE)),
     );
     expect(loaded).toEqual(expected);
     vi.unstubAllGlobals();

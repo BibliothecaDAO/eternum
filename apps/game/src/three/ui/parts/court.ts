@@ -30,6 +30,8 @@ const DEPLOY = drawnUrl(
 const SUN = courtMark(
   "M16 0l3 7 8-2-2 8 7 3-7 3 2 8-8-2-3 7-3-7-8 2 2-8-7-3 7-3-2-8 8 2zM16 8a8 8 0 1 0 .01 0M16 10a6 6 0 1 1-.01 0",
 );
+const hangShadow = (width: number) =>
+  `<defs><linearGradient id="hang" x2="0" y2="1"><stop stop-color="#020911" stop-opacity=".55"/><stop offset="1" stop-color="#020911" stop-opacity="0"/></linearGradient></defs><rect width="${width}" height="10" fill="url(#hang)"/>`;
 const pennant = (width: number, height: number) =>
   drawnUrl(
     width,
@@ -42,15 +44,15 @@ const pennant = (width: number, height: number) =>
 <g transform="scale(${width / 114} ${height / 117})">
 <path d="M0 0H114V98L57 117L0 98Z" fill="url(#gold)"/>
 <path d="M2 0H112V96L57 114L2 96Z" fill="url(#silk)"/>
-<circle cx="57" cy="27" r="29" fill="url(#sun)"/></g>`,
+<circle cx="57" cy="27" r="29" fill="url(#sun)"/></g>${height === toolHeight ? hangShadow(width) : ""}`,
   );
 
-const supply = (path: string, line = "", width = 398, height = 64) =>
+const supply = (path: string, line: string, width = 398, height = 64) =>
   drawnUrl(
     width,
     height,
     `<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="${glass.top}" stop-opacity="${glass.topAlpha}"/><stop offset="1" stop-color="${glass.foot}" stop-opacity="${glass.footAlpha}"/></linearGradient></defs>
-<path d="${path}" fill="url(#ink)"/><path d="${line}" fill="none" stroke="${hairline.color}" stroke-opacity="${hairline.alpha}"/>`,
+<path d="${path}" fill="url(#ink)"/><path d="${line}" fill="none" stroke="${hairline.color}" stroke-opacity="${hairline.alpha}"/>${height === toolHeight ? hangShadow(width) : ""}`,
   );
 
 const { height: toolHeight } = TOOL_PENNANT_SIZE;
@@ -79,8 +81,8 @@ export const courtArt = {
     64,
     `<defs><radialGradient id="warm" cx=".5" cy="1" r=".65"><stop stop-color="#efab3f" stop-opacity=".28"/><stop offset="1" stop-color="#efab3f" stop-opacity="0"/></radialGradient></defs><path fill="url(#warm)" d="M0 0H100V64H0Z"/>`,
   ),
-  STORES: supply("M0 0H398V64H36Z"),
-  TROOPS: supply("M0 0H398L362 64H0Z"),
+  STORES: supply("M0 0H398V64H36Z", "M36 63.5H398"),
+  TROOPS: supply("M0 0H398L362 64H0Z", "M0 63.5H362"),
   BAND: supply("M0 0H398V64H0Z", "M0 63.5H398"),
 };
 

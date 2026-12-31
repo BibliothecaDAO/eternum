@@ -1,3 +1,4 @@
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { researchRow } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset as preset } from "../../../../../../../config/source/frontier/season-one";
 
@@ -69,7 +70,7 @@ export const PRESET_TROOP_FIGURES: TroopFigures = {
 };
 
 export const VETERAN_ARMY: ArmyView = {
-  art: "knight-t1",
+  art: troopTypeMeaning(TroopType.Knight),
   troops: 1_240,
   category: TroopType.Knight,
   figures: PRESET_TROOP_FIGURES,

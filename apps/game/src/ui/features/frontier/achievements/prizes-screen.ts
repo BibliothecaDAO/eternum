@@ -4,7 +4,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
   formatExact,
@@ -82,7 +82,7 @@ const poolRow = ({ name, lords, share }: PrizePoolStanding, look: UiLook): UiBox
   const { type, tone } = look;
   return row(
     [
-      image(iconUrl(POOL_SIGNS[name], 128), SIGN),
+      image(courtIcon(POOL_SIGNS[name], 128), SIGN),
       column(
         [
           text(words.prizes.pools[name], type.strong, tone.ink),
@@ -117,7 +117,7 @@ const wayIn = (name: PrizePoolName, { type, tone }: UiLook): UiBox =>
 const ownShare = (share: bigint, { type, tone }: UiLook): UiBox =>
   row(
     [
-      image(iconUrl(resourceMeaning(ResourcesIds.Lords)), 20),
+      image(courtIcon(resourceMeaning(ResourcesIds.Lords)), 20),
       text(wholeLords(share), type.value, tone.gold, {
         element: { tag: "span", label: inLords(share), attributes: { role: "img" } },
       }),

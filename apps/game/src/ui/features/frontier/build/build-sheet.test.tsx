@@ -560,6 +560,9 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
     const cards = [...sheet.host.querySelectorAll<HTMLElement>("[data-build-card]")];
+    expect([...sheet.host.querySelectorAll("[data-build-heading]")].map((heading) => heading.textContent)).toEqual(
+      Object.values(words.buildGroups),
+    );
     expect(cards.map((card) => card.dataset.buildGroup)).toEqual(
       Object.keys(words.buildGroups).flatMap((group) =>
         FRONTIER_BUILDING_TYPES.filter((category) => buildGroupOf(category) === group).map(() => group),

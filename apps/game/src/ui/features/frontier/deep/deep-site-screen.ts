@@ -5,8 +5,8 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { TroopSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { beastMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { aspectName, beastModel, DEEP_BEASTS, deepSites, formatExact, frontierTroopName } from "@bibliothecadao/types";
@@ -125,7 +125,7 @@ const isAttacked = (view: DeepSiteView): boolean => view.fight !== undefined || 
 const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): UiBox =>
   row(
     [
-      image(iconUrl(aspectMeaning(aspectId)), 16),
+      image(courtIcon(aspectMeaning(aspectId)), 16),
       text(words.deep.side[side], look.type.labelStrong, look.tone[SIDE_TONES[side]]),
       text(ownerName, look.type.labelStrong, look.aspect[aspectId], { shrink: true, lines: 1 }),
       text(`· ${aspectName(aspectId)}`, look.type.label, look.tone.muted),
@@ -186,7 +186,7 @@ const fightPreview = (
   const isBeast = guard.kind === "beast";
   const front = guard.kind === "taken" ? inFightOrder(guard.slots)[0] : undefined;
   const defender = isBeast ? beastOf(site).name : (front?.ownerName ?? deepSiteName(site));
-  const defenderArt = isBeast ? beastArt(site) : (front?.art ?? troopMeaning(defenderTroops));
+  const defenderArt = isBeast ? beastArt(site) : (front?.art ?? troopTypeMeaning(defenderTroops.category));
   const defenderCategory = isBeast ? guard.category : defenderTroops.category;
   return fightArena(
     {

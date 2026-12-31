@@ -3,7 +3,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { relicMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { heldOaths } from "@bibliothecadao/eternum";
 import { formatDuration } from "@bibliothecadao/types";
@@ -29,7 +29,7 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
     body: [
       row(
         [
-          portrait(iconUrl(subject.art, 128), false, PORTRAIT, {
+          portrait(courtIcon(subject.art, 128), false, PORTRAIT, {
             side: "none",
             marks: { bottomRight: { iconUrl: courtIcon(mark), label: role, size: 20 } },
           }),

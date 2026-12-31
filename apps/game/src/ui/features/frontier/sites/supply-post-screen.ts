@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
@@ -106,7 +106,7 @@ const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: Hu
     body: [
       row(
         [
-          kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own" }),
+          kitOf(look).portrait(courtIcon(art, 128), false, PORTRAIT, { side: "own" }),
           column([text(name, type.strong, tone.ink), troops && troopChange(troops.now, troops.most, look)], {
             gap: 2,
             grow: 1,

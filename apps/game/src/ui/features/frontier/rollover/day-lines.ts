@@ -1,6 +1,6 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { ProcessedStoryEvent, ReadableStory } from "@/hooks/store/use-story-events-store";
-import { realmMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { realmMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { fightVerdict, type QuestId, rankName, scaledToUnits } from "@bibliothecadao/types";
@@ -50,19 +50,17 @@ const MOMENTS: Record<ReadableStory, DayMoment> = {
 interface ArmiesGone {
   armies: number;
   troops: number;
-  category: string;
-  tier: string;
+  category: NativeRows["ExplorerTroops"]["troops"]["category"];
 }
 
 export const armiesGone = (ended: readonly Pick<NativeRows["ExplorerTroops"], "troops">[]): ArmiesGone | null => {
   const [largest] = ended.toSorted((a, b) => Number(b.troops.count - a.troops.count));
   if (!largest) return null;
-  const { category, tier } = largest.troops;
+  const { category } = largest.troops;
   return {
     armies: ended.length,
     troops: ended.reduce((total, { troops }) => total + Math.floor(scaledToUnits(troops.count)), 0),
     category,
-    tier,
   };
 };
 
@@ -145,7 +143,7 @@ const youDid = (did: string): ToldPart[] => [{ name: words.you, aspect: null, mi
 
 const castleLine = (level: number): DayBestLine => ({
   best: "castle",
-  pictureUrl: iconUrl(realmMeaning(level)),
+  pictureUrl: courtIcon(realmMeaning(level)),
   parts: youDid(words.dayDone.upgradedTo(rankName(level))),
 });
 
@@ -155,8 +153,8 @@ const questLine = (quest: QuestId): DayBestLine => ({
   parts: youDid(words.dayDone.finishedQuest),
 });
 
-const armiesLine = ({ armies, troops, category, tier }: ArmiesGone): DayBestLine => ({
+const armiesLine = ({ armies, troops, category }: ArmiesGone): DayBestLine => ({
   best: "armies",
-  pictureUrl: iconUrl(troopMeaning({ category, tier })),
+  pictureUrl: courtIcon(troopTypeMeaning(category)),
   parts: [words.dayDone.armiesGone(armies, troops)],
 });

@@ -14,7 +14,6 @@ import {
   TroopTier,
   TROOP_SKINS,
   TroopType,
-  getTroopResourceId,
 } from "@bibliothecadao/types";
 import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
@@ -34,7 +33,6 @@ import {
   shopPackMeaning,
   storyMeaning,
   structureMeaning,
-  troopMeaning,
   troopSkinMeaning,
   troopTypeMeaning,
   type RelicKind,
@@ -231,15 +229,13 @@ describe("Season 1 relic and item icon meanings", () => {
     });
   });
 
-  it("maps every TroopType through one canonical unit-icon table aligned with troopMeaning and resources", () => {
+  it("shows every troop in its plain army portrait", () => {
     const types = Object.values(TroopType);
     const resolved = types.map((type) => troopTypeMeaning(type));
     expect(new Set(resolved).size).toBe(types.length);
     for (const type of types) {
       const meaning = troopTypeMeaning(type);
-      expect(meaning).not.toBe("troops");
-      expect(meaning).toBe(troopMeaning({ category: type, tier: TroopTier.T1 }));
-      expect(meaning).toBe(resourceMeaning(getTroopResourceId(type, TroopTier.T1)));
+      expect(meaning).toBe(armyFaceMeaning({ troop: type, order: null, aspect: null, skin: undefined }));
       expect(iconDefinition(meaning)).toBeDefined();
     }
   });

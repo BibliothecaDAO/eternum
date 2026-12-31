@@ -1,12 +1,29 @@
 import meanings from "../asset-sources/facets/semantic-map.json" with { type: "json" };
 
 export const COURT_ICON_RULE = "court/icons";
-const chrome = new Set(["Controls", "Places", "Statuses", "Actions", "Shell"]);
+const chrome = new Set([
+  "Controls",
+  "Places",
+  "Statuses",
+  "Actions",
+  "Shell",
+  "Resources",
+  "Minimap",
+  "Research",
+  "HUD",
+]);
+const badge = (name) => meanings[name]?.family === "Troops" && name.endsWith("-t1");
 const icons = {
   create(context) {
     const names = new Set(["iconUrl"]);
     return {
+      Literal(node) {
+        if (badge(node.value))
+          context.report({ node, message: "Use troopTypeMeaning or readTroopMeaning for army portraits." });
+      },
       ImportSpecifier(node) {
+        if (node.imported.name === "troopMeaning")
+          context.report({ node, message: "Use troopTypeMeaning or readTroopMeaning for army portraits." });
         if (node.imported.name === "iconUrl") names.add(node.local.name);
       },
       CallExpression(node) {

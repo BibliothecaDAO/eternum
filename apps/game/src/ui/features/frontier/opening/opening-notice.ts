@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { AspectId } from "@bibliothecadao/types";
 import { createElement, useEffect, useState } from "react";
 
@@ -7,7 +8,6 @@ import type { FramePart } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 
@@ -89,6 +89,6 @@ const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): Ui
     width,
     pad: [10, 12, 10, 12],
     attributes: { "data-site-alert-offer": "" },
-    body: [row([image(iconUrl("notifications"), 20), asked], { gap: 8 })],
+    body: [row([image(courtIcon("notifications"), 20), asked], { gap: 8 })],
   });
 };

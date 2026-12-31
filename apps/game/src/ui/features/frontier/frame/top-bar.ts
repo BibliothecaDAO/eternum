@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { LEAST_MARGIN } from "./safe-area";
 import { CREST } from "@/three/game-ui/frame-places";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
@@ -12,7 +13,6 @@ import type { DayClock } from "../hud/day-clock";
 import { HUD_PART, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { type CardCell, type RealmCardView } from "./realm-card";
-import { compactMarkUrl } from "./silhouettes";
 
 const PHONE_CREST = { width: 80, height: 98 } as const;
 export const belowPhoneBar = (inset: number) => Math.max(LEAST_MARGIN, inset) + PHONE_CREST.height;
@@ -101,7 +101,7 @@ const joltedSign = ({ icon, jolt = 1, flyTarget }: CardCell, size: number): UiBo
   const shift = (-(scale - 1) * size) / 2;
   return stack(
     [
-      stack([image(compactMarkUrl(icon), size)], {
+      stack([image(courtIcon(icon), size)], {
         width: size,
         height: size,
         view: () => ({ x: shift, y: shift, scale }),

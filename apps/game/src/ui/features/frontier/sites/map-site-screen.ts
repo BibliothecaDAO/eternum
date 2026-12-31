@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
@@ -70,7 +70,7 @@ const siteButton = (action: SiteAction, look: HudLook): UiNode | null => {
 const shrineTaker = ({ art, label, tiles, nearest }: SiteTaker, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(iconUrl(art), 32),
+      image(courtIcon(art), 32),
       column([text(label, type.strong, tone.ink), text(words.siteUse.armyAt(tiles, nearest), type.label, tone.muted)], {
         grow: 1,
       }),
@@ -91,7 +91,7 @@ const wellUser = ({ art, label, stamina }: DockArmy, gain: number | undefined, l
   const after = stamina && lands !== undefined ? stamina.current + lands : undefined;
   return row(
     [
-      image(iconUrl(art), 40),
+      image(courtIcon(art), 40),
       column(
         [
           text(label, type.strong, tone.ink),

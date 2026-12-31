@@ -1,11 +1,10 @@
 import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { PlotFigure } from "./plot-effect";
-import { compactMarkUrl } from "../frame/silhouettes";
 import type { HudLook } from "@/three/ui/hud-look";
 import { courtMark, kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Wait } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
@@ -93,10 +92,23 @@ export const buildScreen = (view: BuildScreen, space: FrameSpace): UiBox => {
 };
 
 const buildingLedger = (view: BuildScreen, look: HudLook): UiBox => {
-  const cards = GROUPS.flatMap((group) =>
-    view.tiles.filter((tile) => tile.group === group).toSorted((a, b) => a.opensAt - b.opensAt),
-  ).map((tile) => buildCard(tile, view, look));
-  return column(kitOf(look).ruled(cards), { gap: 2 });
+  const groups = GROUPS.flatMap((group) => {
+    const cards = view.tiles
+      .filter((tile) => tile.group === group)
+      .toSorted((a, b) => a.opensAt - b.opensAt)
+      .map((tile) => buildCard(tile, view, look));
+    if (!cards.length) return [];
+    const heading = row(
+      [
+        text(words.buildGroups[group], look.type.labelStrong, look.tone.gold, {
+          element: { tag: "span", attributes: { "data-build-heading": group } },
+        }),
+      ],
+      { pad: [8, 6, 2, 6] },
+    );
+    return [heading, ...kitOf(look).ruled(cards)];
+  });
+  return column(groups, { gap: 4 });
 };
 
 const PAW = courtMark(
@@ -116,7 +128,7 @@ const bonusLine = (adds: string, { targets = [], does }: BuildTile, { type, tone
               },
             }),
           ]
-        : targets.map((target) => image(compactMarkUrl(target), 14))),
+        : targets.map((target) => image(courtIcon(target), 14))),
     ],
     { gap: 2, align: "center", justify: "center" },
   );
@@ -128,20 +140,20 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
   const chosen = key === view.chosen;
   const unavailable = isOutOfReach(tile);
   const { type, tone } = look;
-  const limit = tile.count
-    ? text(
-        `${tile.count.standing}/${tile.count.cap}`,
-        type.labelStrong,
-        tile.count.standing >= tile.count.cap ? tone.bad : tone.gold,
-      )
-    : locked
-      ? needsRank(standing.level, look)
+  const limit = locked
+    ? needsRank(standing.level, look)
+    : tile.count
+      ? text(
+          `${tile.count.standing}/${tile.count.cap}`,
+          type.labelStrong,
+          tile.count.standing >= tile.count.cap ? tone.bad : tone.gold,
+        )
       : typeof wait === "number"
         ? waitFor(wait, look)
         : undefined;
   const line = row(
     [
-      image(tile.pictureUrl ?? iconUrl(icon, 64), 42, unavailable ? { opacity: 0.5 } : undefined),
+      image(tile.pictureUrl ?? courtIcon(icon, 64), 42, unavailable ? { opacity: 0.5 } : undefined),
       column(
         [
           text(name, type.strong, unavailable ? tone.muted : chosen ? tone.gold : tone.ink, { shrink: true }),

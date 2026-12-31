@@ -1,3 +1,4 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { HUD_NOTICE_MARK } from "@/three/utils/labels/hud-clearance";
 import { useEffect, useState } from "react";
 
@@ -7,7 +8,6 @@ import type { PlayScene } from "@/play/navigation/play-route";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { pageNavigation, type UnaskedReopen, unaskedReopen } from "@/utils/page-navigation";
 
@@ -61,4 +61,4 @@ const sceneNotDrawn = (scene: PlayScene, look: HudLook): UiBox => {
 };
 
 const openedAgain = (cause: UnaskedReopen, look: HudLook): UiBox =>
-  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: iconUrl("refresh"), line: words.reopened[cause] });
+  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: courtIcon("refresh"), line: words.reopened[cause] });

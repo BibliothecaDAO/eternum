@@ -4,15 +4,14 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
-import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
-import { frontierTroopName, rankName, TROOP_TYPES, TroopTier, type TroopType } from "@bibliothecadao/types";
+import { frontierTroopName, rankName, TROOP_TYPES, type TroopType } from "@bibliothecadao/types";
 
-import { compactMarkUrl } from "../frame/silhouettes";
 import { pricesOf } from "../sites/site-card-screen";
 import { isPrice, type PerHour, researchPrices, researchReason } from "./research-reason";
 import {
@@ -125,7 +124,7 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const mark = markOf(node);
   const card = kitOf(look).card({
     title: node.name,
-    pictureUrl: compactMarkUrl(node.icon),
+    pictureUrl: courtIcon(node.icon),
     chosen: node.key === view.picked,
     press: () => view.pick(node.key),
     attributes: { "data-node": node.key, "data-state": node.state },
@@ -156,7 +155,7 @@ const researchFoot = (node: TreeNode, look: HudLook): UiBox => {
   const effect = node.loreReward
     ? row(
         [
-          image(compactMarkUrl(node.loreReward), 14),
+          image(courtIcon(node.loreReward), 14),
           text(node.caption, type.labelStrong, tone.good, { ...centered, lines: 2 }),
         ],
         line,
@@ -207,7 +206,7 @@ const NEED_ICONS = { essence: "essence", castle: "realm" } as const satisfies Re
 const openNeed = (need: Need, reason: string, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(need.kind === "node" ? compactMarkUrl(need.icon) : courtIcon(NEED_ICONS[need.kind]), SMALL_ICON),
+      image(need.kind === "node" ? courtIcon(need.icon) : courtIcon(NEED_ICONS[need.kind]), SMALL_ICON),
       text(reason, type.label, tone.bad, { shrink: true }),
     ],
     { gap: 4, align: "center", shrink: true, element: { tag: "span", attributes: { "data-lock-reason": "" } } },
@@ -235,7 +234,7 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
   return [
     row(
       [
-        image(compactMarkUrl(node.icon), 40),
+        image(courtIcon(node.icon), 40),
         column(
           [
             text(summary, type.strong, tone.gold, {
@@ -298,7 +297,7 @@ const troopChoice = (kind: TroopType, chosen: boolean, pick: (troop: TroopType) 
     body: [
       column(
         [
-          image(iconUrl(troopMeaning({ category: kind, tier: TroopTier.T1 })), TROOP_ICON),
+          image(courtIcon(troopTypeMeaning(kind)), TROOP_ICON),
           text(name, look.type.labelStrong, look.tone.ink, { lines: 1 }),
         ],
         { gap: 2, align: "center" },

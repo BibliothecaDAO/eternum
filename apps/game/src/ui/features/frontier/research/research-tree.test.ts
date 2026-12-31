@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { oathSlotsAt, RESEARCH_ROWS } from "@bibliothecadao/eternum";
 import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
@@ -192,6 +192,5 @@ it("keeps the site on a lore card and names the action it unlocks", () => {
 });
 
 it("has a compact silhouette for every research node", () => {
-  for (const { icon } of readResearchTree(COMPLETE_ROWS_REALM))
-    expect(compactMarkUrl(icon), icon).not.toBe(iconUrl(icon));
+  for (const { icon } of readResearchTree(COMPLETE_ROWS_REALM)) expect(courtIcon(icon), icon).not.toBe(iconUrl(icon));
 });

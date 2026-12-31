@@ -1,9 +1,10 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { ActionFailure } from "@/ui/features/event-feed/notify";
 import { layerName } from "@bibliothecadao/types";
@@ -82,9 +83,9 @@ const wayLine = ({ depth, why }: SpireWay, look: HudLook): UiBox =>
 const armyAt = ({ art, label, stamina }: NonNullable<OwnSpireView["army"]>, { type, tone }: HudLook): UiBox =>
   row(
     [
-      image(iconUrl(art), LINE_PICTURE),
+      image(courtIcon(art), LINE_PICTURE),
       text(label, type.strong, tone.ink, { lines: 1, grow: 1, shrink: true }),
-      stamina !== undefined && image(iconUrl("stamina"), 18),
+      stamina !== undefined && image(courtIcon("stamina"), 18),
       stamina !== undefined && text(stamina, type.strong, tone.ink, { lines: 1 }),
     ],
     { gap: 6, align: "center" },
@@ -99,7 +100,7 @@ export const enterButton = (
   const label = words.spire.enterLayer(layerName(depth));
   return kitOf(look).button(label, press, {
     kind: "crossing",
-    iconUrl: iconUrl(reachMark(depth)),
+    iconUrl: courtIcon(reachMark(depth)),
     disabled: order !== undefined,
     busy: order === "enter" ? words.onItsWay : undefined,
     spoken: label,

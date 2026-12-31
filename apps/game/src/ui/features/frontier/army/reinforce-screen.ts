@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 
@@ -76,7 +76,7 @@ const reinforceButton = (
 const armyGain = ({ army, adding }: ReinforceOrder, width: number, look: HudLook): UiBox =>
   row(
     [
-      kitOf(look).portrait(iconUrl(army.art, 128), false, PORTRAIT, { side: "own" }),
+      kitOf(look).portrait(courtIcon(army.art, 128), false, PORTRAIT, { side: "own" }),
       column(
         [
           text(army.name, look.windowTitle(width), look.tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),

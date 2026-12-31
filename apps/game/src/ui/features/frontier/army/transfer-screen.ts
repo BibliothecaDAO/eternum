@@ -3,7 +3,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { TransferLoadout } from "@bibliothecadao/eternum";
 import { formatAmount } from "@bibliothecadao/types";
@@ -155,7 +155,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
     pad: [0, 8, 0, 8],
     attributes: { "data-transfer-side": "" },
     body: [
-      portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),
+      portrait(courtIcon(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),
       text(name, type.strong, tone.ink, { align: "center" }),
       stamina && staminaLeft(stamina, look),
       row(

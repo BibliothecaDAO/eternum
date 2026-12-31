@@ -1,9 +1,9 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
@@ -105,7 +105,7 @@ const deployButton = (
 const wheatSpent = ({ now, after, paysNextTile }: WheatChange, look: HudLook): UiBox =>
   row(
     [
-      image(compactMarkUrl("wheat"), WHEAT_SIGN),
+      image(courtIcon("wheat"), WHEAT_SIGN),
       amountChange(
         {
           now,
@@ -138,9 +138,9 @@ const troopChoices = (
 
 const troopPortrait = ({ category, art }: DeployTroopChoice, look: HudLook): UiBox => {
   const mark = combatMarkOf(category);
-  return kitOf(look).portrait(iconUrl(art, 128), false, TROOP_PORTRAIT, {
+  return kitOf(look).portrait(courtIcon(art, 128), false, TROOP_PORTRAIT, {
     side: "none",
-    marks: { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, size: 20 } },
+    marks: { bottomRight: { iconUrl: courtIcon(mark.icon), label: mark.label, size: 20 } },
   });
 };
 
@@ -269,7 +269,7 @@ const keptOaths = (oaths: number, look: HudLook): UiBox => {
     [
       row(
         held.map((oath) =>
-          image(iconUrl(orderMeaning(oath)), OATH_SIZE, {
+          image(courtIcon(orderMeaning(oath)), OATH_SIZE, {
             element: {
               tag: "span",
               label: oathName(oath),
@@ -289,7 +289,7 @@ const keptOaths = (oaths: number, look: HudLook): UiBox => {
 const deployActions = (view: DeployScreen, look: HudLook): UiBox[] | undefined => {
   if (offersDeploy(view)) return [deployButton(view, look)];
   if (view.troopsAtHome === 0 && view.troopsWait === undefined)
-    return [kitOf(look).button(words.build, view.onGoToRealm, { kind: "primary", iconUrl: iconUrl("barracks") })];
+    return [kitOf(look).button(words.build, view.onGoToRealm, { kind: "primary", iconUrl: courtIcon("barracks") })];
   return undefined;
 };
 
@@ -307,7 +307,7 @@ const deployRefusal = (view: DeployScreen, look: HudLook): UiBox | undefined => 
   return notice({
     tint: "bad",
     face: "plain",
-    iconUrl: compactMarkUrl("wheat"),
+    iconUrl: courtIcon("wheat"),
     line: shortfallLine({ kind: "short", of: "wheat", held, need: perTroop, wait }),
     action: kitOf(look).button(words.getWheat, view.onGoToRealm, { size: "small" }),
   });

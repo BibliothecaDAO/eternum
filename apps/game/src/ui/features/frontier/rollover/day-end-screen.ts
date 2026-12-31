@@ -7,7 +7,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, image, text, type UiBox } from "@/three/ui/ui-node";
 import type { FigureRoll } from "@/three/ui/figure-roll";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { isPicture, storyFace, toldLine } from "../../event-feed/feed-screen";
@@ -161,7 +160,7 @@ const plainFace = (told: ToldStory, look: HudLook) => {
   const sign = told.parts.find(isPicture);
   if (!sign) return storyFace(told, look);
   const parts = told.parts.filter((part) => part !== sign);
-  return { ...storyFace({ ...told, parts }, look), pictureUrl: iconUrl(sign.picture) };
+  return { ...storyFace({ ...told, parts }, look), pictureUrl: courtIcon(sign.picture) };
 };
 
 const dayLines = (lines: readonly DayLine[], look: HudLook): UiBox | false =>

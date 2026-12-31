@@ -1,4 +1,4 @@
-import { compactMarkUrl } from "../frame/silhouettes";
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { STAMINA_SEGMENT } from "@/tokens";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -60,7 +60,7 @@ export const iconLine = (
   { type, tone }: HudLook,
   attributes?: UiElement["attributes"],
 ): UiBox =>
-  row([image(compactMarkUrl(icon), 16), text(line, type.label, tone.muted, { shrink: true })], {
+  row([image(courtIcon(icon), 16), text(line, type.label, tone.muted, { shrink: true })], {
     gap: 6,
     align: "center",
     element: { tag: "p", attributes },

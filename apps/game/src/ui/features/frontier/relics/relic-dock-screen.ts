@@ -1,8 +1,8 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import type { HudLook } from "@/three/ui/hud-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
 import { relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
 import { INFO_MARK } from "../frame/frame-marks";
@@ -73,7 +73,7 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook): UiBox
     },
     body: [
       row(
-        [image(iconUrl(relicMeaning(kind)), 28, { opacity: empty ? NOT_HELD : 1 }), tier && rankGem(look, tier, 20)],
+        [image(courtIcon(relicMeaning(kind)), 28, { opacity: empty ? NOT_HELD : 1 }), tier && rankGem(look, tier, 20)],
         {
           gap: 2,
           align: "center",

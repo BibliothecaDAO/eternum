@@ -1,54 +1,10 @@
-import { HUD_SHEET, STOCK_HEX, VEIL_GOLD } from "@/tokens";
+import type { RealmLevels } from "@bibliothecadao/types";
 import { courtMark } from "@/three/ui/ui-kit";
 import homes from "@/ui/design-system/home-icons.json";
 import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
-import type { RealmLevels } from "@bibliothecadao/types";
-import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "../stores";
-
-const STOCK_MARKS = {
-  essence: courtIcon("essence"),
-  labor: courtIcon("labor"),
-  wheat: courtIcon("wheat"),
-  troops: courtMark("M4 5l12-4 12 4-2 15-10 11L6 20zM16 5v21l7-8 1-10z"),
-  archers: courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6"),
-  scouts: courtMark("M3 20l5-6 2-7 8-2 3-4 1 6q10 6 6 22H9l8-12-10 7zM12 11l4 1v-3z"),
-} satisfies Record<StoreKind, string>;
-
-const keeps = [
-  courtMark("M3 25 16 4l13 21H19l-3-10-3 10z"),
-  courtMark("M3 13 16 3l13 10zM6 16h20v10h-7v-7h-6v7H6z"),
-  courtMark("M4 8h5v5h4V8h6v5h4V8h5v9l-3 2v8h-6v-6a3 3 0 0 0-6 0v6H7v-8l-3-2z"),
-  courtMark("M3 14l4-7 4 7v3h2V8l3-6 4 6v9h2v-3l4-7 3 7-2 12h-8v-6h-6v6H5z"),
-] as const satisfies Record<RealmLevels, string>;
-
 const emblems = {
-  "pack-load": courtMark("M10 8V5q0-3 3-3h6q3 0 3 3v3h5l3 9h-11v-3h-6v3H2l3-9zm3 0h6V5h-6zM3 19h10v3h6v-3h10v10H3z"),
-  architecture: courtMark("M1 11l15-10 15 10zM4 13h5v12H4zm10 0h4v12h-4zm9 0h5v12h-5zM2 27h28v3H2z"),
-  "troop-capacity": courtMark("M2 5h5v5h5V5h8v5h5V5h5v11l-3 3v10h-8v-7a3 3 0 0 0-6 0v7H5V19l-3-3z"),
-  "item-stamina-refill": courtMark(
-    "M10 1h12v4H10zM12 7h8v3a11 11 0 1 1-8 0zM16 12l-6 10h5l-1 7 9-12h-6l3-5z",
-    VEIL_GOLD,
-  ),
-  "item-oath-reroll": courtMark(
-    "M12 0l9 5-9 5V7Q2 12 7 23Q-4 12 12 3zM20 32l-9-5 9-5v3q10-5 5-16 11 11-5 20zM16 9l6 6-6 8-6-8z",
-    STOCK_HEX.fragments,
-  ),
-  "item-fill-relics": courtMark(
-    "M16 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM3 8h4l4 4H5v5h22v-5h-6l4-4h4l2 4v5h-2v13H3V17H1v-5zM3 18h26v2H3zM12 20h8v5h-8z",
-    HUD_SHEET.good,
-  ),
-  fields: STOCK_MARKS.wheat,
-  tools: STOCK_MARKS.labor,
-  "map-army": courtMark("M4 20V13a12 11 0 0 1 24 0v7l-8 7 2-10 5-4-9 2-2 14-2-14-9-2 5 4 2 10z"),
-  "map-village": courtMark("M2 16l8-8 4 4 6-8 10 12h-3v9h-5v-6h-4v6H6v-9z"),
-  "hyperstructure-sign": courtMark("M5 18Q-2 27 14 22T27 8Q39 18 17 26T5 18M16 5a7 7 0 1 0 .01 0"),
   portal: courtMark("M16 2a12 14 0 1 0 .01 0M16 7a7 9 0 1 0 .01 0M16 10l3 6-3 6-3-6z"),
-  donkey: courtMark(
-    "M3 30Q3 18 10 12Q3 9 2 1Q10 1 14 10L16 10Q14 4 19 0Q24 4 21 11L24 15L31 23L29 29L24 30L15 24L13 30ZM17 14L18 18L22 17L21 14ZM25 23V26H28V23Z",
-  ),
-
-  mine: courtMark("M2 23l8-16 5 5 5-9 10 20H21v-4a5 5 0 0 0-10 0v4z"),
   rift: courtMark("M5 10 18 2l-7 15h5L9 28l-6-8zm19-5 5 8-2 10-13 7 8-16h-5z"),
   bank: courtMark("M2 11l14-8 14 8zm4 3h4v9H6zm8 0h4v9h-4zm8 0h4v9h-4zM5 25h22v3H5z"),
   ruin: courtMark("M5 24V10l7-4v18zm10 0V13l4-3v14zm7 0V8l5 4v12zM4 26h24v3H4z"),
@@ -76,11 +32,9 @@ const emblems = {
 } satisfies Partial<Record<IconMeaning, string>> & Record<Extract<IconMeaning, `beast-${string}`>, string>;
 
 const byMeaning = new Map<string, string>(Object.entries(emblems));
-for (const kind of STORE_KINDS) byMeaning.set(FRONTIER_STORES[kind].icon, STOCK_MARKS[kind]);
 for (const family of Object.values(homes)) {
   for (const [level, name] of Object.entries(family)) {
-    const key = family === homes.realm ? `map-${name}` : name;
-    byMeaning.set(key, keeps[Number(level)]);
+    if (family !== homes.realm) byMeaning.set(name, courtIcon(`map-realm-${Number(level) as RealmLevels}`));
   }
 }
 

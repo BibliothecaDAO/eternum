@@ -22,7 +22,6 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
-import { compactMarkUrl } from "./silhouettes";
 import { storeCard } from "./store-card";
 import { stockStrip } from "./top-bar";
 import { realmCard, realmCardInside } from "./realm-card";
@@ -94,7 +93,7 @@ it.each([true, false])("shows amounts alone on the strip and the rates and walle
       const shown = plate.surface.querySelector<HTMLElement>(`[data-store="${cell.key}"]`)!;
       expect(shown.getAttribute("aria-label")).toBe(cell.label);
       expect(seenText(shown)).toBe(cell.value);
-      const mark = compactMarkUrl(cell.icon);
+      const mark = courtIcon(cell.icon);
       expect(mark).toMatch(/^data:image\/svg/);
       expect(compact).toContain(mark);
       expect(expanded).toContain(mark);
@@ -210,7 +209,7 @@ it("lays the player's bag out, the Seal with the season's items only, and opens 
   const images = picturesOf(card);
   for (const kind of ["StaminaRefill", "OathReroll", "FillRelics"] as const) {
     const meaning = shopItemMeaning(kind);
-    const mark = compactMarkUrl(meaning);
+    const mark = courtIcon(meaning);
     expect(mark).toMatch(/^data:image\/svg/);
     expect(images).toContain(mark);
     expect(images).not.toContain(iconUrl(meaning));

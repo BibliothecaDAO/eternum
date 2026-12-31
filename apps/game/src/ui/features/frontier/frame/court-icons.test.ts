@@ -1,10 +1,14 @@
+import { TROOP_TYPES, TroopTier, getTroopResourceId } from "@bibliothecadao/types";
+import { armyFaceMeaning } from "@/ui/design-system/army-face";
 import { expect, it } from "vitest";
-import { iconMeanings, iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
+import { resourceMeaning, iconMeanings, iconDefinition, iconUrl } from "@/ui/design-system/icon-meaning";
 import { courtIcon } from "./court-icons";
 
 it.each(
   iconMeanings.filter((name) =>
-    ["Controls", "Places", "Statuses", "Actions", "Shell"].includes(iconDefinition(name).family),
+    ["Controls", "Places", "Statuses", "Actions", "Shell", "Resources", "Minimap", "Research", "HUD"].includes(
+      iconDefinition(name).family,
+    ),
   ),
 )("draws %s as a Court vector", (name) => {
   const svg = decodeURIComponent(courtIcon(name));
@@ -12,8 +16,13 @@ it.each(
 });
 it.each(
   iconMeanings.filter((name) =>
-    ["Troops", "Beasts", "Orders", "Aspects", "Brands", "Relics", "Shop"].includes(iconDefinition(name).family),
+    ["Armies", "Rewards", "Beasts", "Orders", "Aspects", "Brands", "Relics"].includes(iconDefinition(name).family),
   ),
 )("keeps the original art for %s", (name) => {
   expect(courtIcon(name, 128)).toBe(iconUrl(name, 128));
+});
+
+it.each(TROOP_TYPES)("shows %s resources with the plain army portrait", (troop) => {
+  const art = armyFaceMeaning({ troop, order: null, aspect: null, skin: undefined });
+  expect(courtIcon(resourceMeaning(getTroopResourceId(troop, TroopTier.T1)), 128)).toBe(iconUrl(art, 128));
 });

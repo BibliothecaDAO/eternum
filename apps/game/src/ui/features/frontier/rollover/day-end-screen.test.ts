@@ -1,7 +1,7 @@
+import { courtIcon } from "@/ui/features/frontier/frame/court-icons";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { beforeEach, expect, it } from "vitest";
 
@@ -47,5 +47,5 @@ const summaryOf = (lines: readonly DayLine[]) =>
 
 it("signs an army raised with the army itself, once", () => {
   const added = summaryOf([raised]).filter((url) => !summaryOf([]).includes(url));
-  expect(added).toEqual([iconUrl("knight-t1")]);
+  expect(added).toEqual([courtIcon("knight-t1")]);
 });

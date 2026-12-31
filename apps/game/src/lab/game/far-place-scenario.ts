@@ -1,4 +1,4 @@
-import { readStructureMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readStructureMeaning, readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { entityHomeNamespace, expeditionRealmSite, getEntityName, readExpeditionRules } from "@bibliothecadao/eternum";
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 
@@ -64,7 +64,7 @@ export const farPlaceScenario = (): LabScenario => {
       kind: "army",
       entityId: NEIGHBOUR_ARMY,
       name: getEntityName(NEIGHBOUR_ARMY, game.store),
-      icon: troopMeaning(own.troops),
+      icon: readTroopMeaning(game.store, { game_id: realm.game_id, home: realm.entity_id, troops: own.troops }),
       tile: armyTile,
     }),
   ];

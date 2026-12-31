@@ -1,5 +1,8 @@
-import { STOCK_HEX } from "@/tokens";
-import { iconUrl, type IconMeaning, type IconPixels } from "@/ui/design-system/icon-meaning";
+import { TROOP_TYPES, TroopTier, getTroopResourceId, type RealmLevels } from "@bibliothecadao/types";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
+import type { StoreKind } from "../stores";
+import { HUD_SHEET, STOCK_HEX, VEIL_GOLD } from "@/tokens";
+import { resourceMeaning, iconUrl, type IconMeaning, type IconPixels } from "@/ui/design-system/icon-meaning";
 import { courtArt, courtMark, placePicture } from "@/three/ui/ui-kit";
 
 const attack = courtMark(
@@ -14,7 +17,95 @@ const research = courtMark(
 );
 const swap = courtMark("M3 8h17V2l10 8-10 8v-6H3zm26 12H12v-6L2 22l10 8v-6h17z");
 
+const keeps = [
+  courtMark("M3 25 16 4l13 21H19l-3-10-3 10z"),
+  courtMark("M3 13 16 3l13 10zM6 16h20v10h-7v-7h-6v7H6z"),
+  courtMark("M4 8h5v5h4V8h6v5h4V8h5v9l-3 2v8h-6v-6a3 3 0 0 0-6 0v6H7v-8l-3-2z"),
+  courtMark("M3 14l4-7 4 7v3h2V8l3-6 4 6v9h2v-3l4-7 3 7-2 12h-8v-6h-6v6H5z"),
+] as const satisfies Record<RealmLevels, string>;
+
+const labor = courtMark("M4 8l7-6 17 10-4 8-8-5-8 15-5-3 10-14z", STOCK_HEX.labor);
+const wheat = courtMark(
+  "M16 0q7 8 0 12-7-4 0-12M5 6q10 3 10 11Q6 16 5 6m22 0q-10 3-10 11Q26 16 27 6M5 15q10 3 10 10Q6 24 5 15m22 0q-10 3-10 10Q26 24 27 15M15 26h2v6h-2z",
+  STOCK_HEX.wheat,
+);
+const pickaxe = courtMark("M6 6Q24 3 29 24l-10-9L8 28l-5-5 12-12z");
+const realm = courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z");
+const helmet = courtMark("M4 20V13a12 11 0 0 1 24 0v7l-8 7 2-10 5-4-9 2-2 14-2-14-9-2 5 4 2 10z");
+const village = courtMark("M2 16l8-8 4 4 6-8 10 12h-3v9h-5v-6h-4v6H6v-9z");
+const mine = courtMark("M2 23l8-16 5 5 5-9 10 20H21v-4a5 5 0 0 0-10 0v4z");
+
+const ingot = (fill: string) => courtMark("M1 20l5-10h20l5 10-5 6H6zm7-7-2 5h20l-2-5z", fill);
+const crystal = (fill: string) =>
+  courtMark("M1 11l7-8h16l7 8-15 19zm5 2 8 11-3-11zm12 11 8-11h-5zM12 10h8l-4-5z", fill);
 const marks: Partial<Record<IconMeaning, string>> = {
+  "pack-load": courtMark("M10 8V5q0-3 3-3h6q3 0 3 3v3h5l3 9h-11v-3h-6v3H2l3-9zm3 0h6V5h-6zM3 19h10v3h6v-3h10v10H3z"),
+  architecture: courtMark("M1 11l15-10 15 10zM4 13h5v12H4zm10 0h4v12h-4zm9 0h5v12h-5zM2 27h28v3H2z"),
+  "troop-capacity": courtMark("M2 5h5v5h5V5h8v5h5V5h5v11l-3 3v10h-8v-7a3 3 0 0 0-6 0v7H5V19l-3-3z"),
+  "item-stamina-refill": courtMark(
+    "M10 1h12v4H10zM12 7h8v3a11 11 0 1 1-8 0zM16 12l-6 10h5l-1 7 9-12h-6l3-5z",
+    VEIL_GOLD,
+  ),
+  "item-oath-reroll": courtMark(
+    "M12 0l9 5-9 5V7Q2 12 7 23Q-4 12 12 3zM20 32l-9-5 9-5v3q10-5 5-16 11 11-5 20zM16 9l6 6-6 8-6-8z",
+    STOCK_HEX.fragments,
+  ),
+  "item-fill-relics": courtMark(
+    "M16 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM3 8h4l4 4H5v5h22v-5h-6l4-4h4l2 4v5h-2v13H3V17H1v-5zM3 18h26v2H3zM12 20h8v5h-8z",
+    HUD_SHEET.good,
+  ),
+  "map-army": helmet,
+  "map-village": village,
+  "hyperstructure-sign": courtMark("M5 18Q-2 27 14 22T27 8Q39 18 17 26T5 18M16 5a7 7 0 1 0 .01 0"),
+  donkey: courtMark(
+    "M3 30Q3 18 10 12Q3 9 2 1Q10 1 14 10L16 10Q14 4 19 0Q24 4 21 11L24 15L31 23L29 29L24 30L15 24L13 30ZM17 14L18 18L22 17L21 14ZM25 23V26H28V23Z",
+  ),
+
+  mine: mine,
+  fields: wheat,
+  tools: labor,
+  drill: attack,
+  rations: courtMark("M1 14h30l-5 12H6zM9 28h14v3H9zM8 11Q4 7 9 1q-1 6 3 10zm9 0Q13 7 18 1q-1 6 3 10z"),
+  picks: pickaxe,
+  "map-mine": mine,
+  "map-realm": realm,
+  "map-realm-0": keeps[0],
+  "map-realm-1": keeps[1],
+  "map-realm-2": keeps[2],
+  "map-realm-3": keeps[3],
+  village,
+  army: helmet,
+  troops: courtMark("M4 5l12-4 12 4-2 15-10 11L6 20zM16 5v21l7-8 1-10z"),
+
+  stone: courtMark("M1 23l7-15 13-5 10 18-7 7H7zm6-3 9-9 5-4-10 4z"),
+  wood: courtMark("M2 12L19 2l9 5-18 10zm0 3 7 5v10l-7-5zm10 5 18-11v10L12 30z"),
+  fish: courtMark("M1 16Q12 1 24 13l7-6v18l-7-6Q12 31 1 16M10 12a2 2 0 1 0 .01 0"),
+  build: labor,
+  produce: wheat,
+  lords: courtMark("M16 1l14 8v14l-14 8-14-8V9zm0 4L6 11v10l10 6 10-6V11zm-5 4h4v10h7v4H11z"),
+  "s-a-t": courtMark("M16 1l14 27H2zm0 9-7 14h14z"),
+  "final-seal": courtMark("M16 1l5 4 7 1-1 7 3 5-6 4-2 7-6-3-6 3-2-7-6-4 3-5-1-7 7-1zm0 6-7 8 7 8 7-8z"),
+  dragonhide: courtMark("M3 3l8 3 5-5 5 5 8-3-4 11 4 11-9-1-4 7-4-7-9 1 4-11z"),
+  hartwood: courtMark("M3 2l9 7 2-7 2 11 2-11 2 7 9-7-4 12-7 5v11h-4V19l-7-5z"),
+  ironwood: courtMark("M16 1L4 16h6L1 25h13v6h4v-6h13l-9-9h6z"),
+  ignium: courtMark("M16 1l6 13 5-6q10 18-11 23Q-5 26 5 8l5 6zm0 14-5 9 5 4 5-4z"),
+
+  coal: ingot("#9da9b7"),
+  obsidian: ingot("#b694df"),
+  copper: ingot("#ed9966"),
+  gold: ingot("#ffd35f"),
+  silver: ingot("#e2ecff"),
+  mithral: ingot("#79e5e9"),
+  "alchemical-silver": ingot("#cce8b0"),
+  "cold-iron": ingot("#95b9de"),
+  "deep-crystal": crystal("#c894ff"),
+  ruby: crystal("#ff6767"),
+  diamonds: crystal("#dcfeff"),
+  "twilight-quartz": crystal("#ed9edd"),
+  "true-ice": crystal("#86dbff"),
+  adamantine: crystal("#8deaaa"),
+  sapphire: crystal("#649fff"),
+  "ethereal-silica": crystal("#e2c6ff"),
   activity: courtMark("M1 14h7L14 1l5 19 3-6h9v4h-6l-7 13-5-19-3 6H1z"),
   anchor: courtMark(
     "M16 1a6 6 0 0 1 2 12v10l7-3-3-3h9l-3 9-2-3-10 8-10-8-2 3-3-9h9l-3 3 7 3V13a6 6 0 0 1 2-12M16 5a2 2 0 1 0 .01 0",
@@ -78,7 +169,7 @@ const marks: Partial<Record<IconMeaning, string>> = {
   hourglass: courtMark("M5 2h22v4h-2v5l-6 5 6 5v5h2v4H5v-4h2v-5l6-5-6-5V6H5zm5 4v4l6 5 6-5V6zm0 20h12l-6-6z"),
   info: placePicture("about"),
   keeper: courtMark("M4 3h24v8l-9 5v14h-6V16l-9-5zm5 3v3l7 4 7-4V6z"),
-  labor: courtMark("M4 8l7-6 17 10-4 8-8-5-8 15-5-3 10-14z", STOCK_HEX.labor),
+  labor,
   layers: courtMark("M1 9l15-8 15 8-15 8zm0 5 15 7 15-7-3 6-12 5-12-5zm2 9 13 5 13-5-13 9z"),
   leaderboard: courtMark("M2 14h8v14H2zm10-11h8v25h-8zm10 16h8v9h-8z"),
   location,
@@ -108,14 +199,14 @@ const marks: Partial<Record<IconMeaning, string>> = {
     "M16 2a6 6 0 1 0 .01 0M7 29q0-13 9-13t9 13zM2 8h6v7H2zm28 0h-6v7h6zM1 25v-6l7-2-4 8zm30 0v-6l-7-2 4 8z",
   ),
   person: courtMark("M16 2a7 7 0 1 0 .01 0M3 29q0-11 13-11t13 11z"),
-  pickaxe: courtMark("M6 6Q24 3 29 24l-10-9L8 28l-5-5 12-12z"),
+  pickaxe,
   pin: location,
   play: courtMark("M7 2l23 14L7 30z"),
   plus: courtMark("M14 5h4v9h9v4h-9v9h-4v-9H5v-4h9z"),
   poison: courtMark("M9 2h14v4h-3v4l9 13-3 6H6l-3-6 9-13V6H9zm6 4v5l-5 8h12l-5-8V6zm-4 15v4h4v-4z"),
   production: courtMark("M3 28V12l10 5V9l9 6V3h6v25zm4-8v4h4v-4zm8 0v4h4v-4z"),
   raid: courtMark("M1 5l10 4 5-7 5 7 10-4-4 13-5-5-6 16-6-16-5 5z"),
-  realm: courtMark("M2 26V9l3 2 3-2v6h3V8l5-7 5 7v7h3V9l3 2 3-2v17l-11 4V20a3 3 0 0 0-6 0v10zM15 10v5h2v-5z"),
+  realm,
   refresh: courtMark("M28 2v12H16l5-5A9 9 0 1 0 25 18h5A14 14 0 1 1 24 6z"),
   relics: courtMark("M16 1l11 12-11 18L5 13zm0 7-5 6 5 10 5-10z"),
   research,
@@ -171,11 +262,19 @@ const marks: Partial<Record<IconMeaning, string>> = {
   well: courtMark(
     "M2 4h3V2h4v2h14V2h4v2h3v4h-3v10h-4V8h-6v4h3l-1 6h-6l-1-6h3V8H9v10H5V8H2zM2 20h28v4H2zM4 26h11v4H4zM17 26h11v4H17z",
   ),
-  wheat: courtMark(
-    "M16 0q7 8 0 12-7-4 0-12M5 6q10 3 10 11Q6 16 5 6m22 0q-10 3-10 11Q26 16 27 6M5 15q10 3 10 10Q6 24 5 15m22 0q-10 3-10 10Q26 24 27 15M15 26h2v6h-2z",
-    STOCK_HEX.wheat,
-  ),
+  wheat,
   wrench: courtMark("M29 3l-7 7-3-1-1-3 6-6Q11-1 12 12L1 24l7 7 12-12Q32 19 29 3"),
 };
 
-export const courtIcon = (name: IconMeaning, pixels?: IconPixels): string => marks[name] ?? iconUrl(name, pixels);
+const stock = {
+  archers: courtMark("M2 25Q3 3 18 7L27 3l-2 9-2-3-14 15 4 3-11 3 2-10 3 2 13-14Q8 7 2 25M27 6q7 22-20 23Q28 24 27 6"),
+  scouts: courtMark("M3 20l5-6 2-7 8-2 3-4 1 6q10 6 6 22H9l8-12-10 7zM12 11l4 1v-3z"),
+} satisfies Record<Exclude<StoreKind, IconMeaning>, string>;
+const portraits = new Map(
+  TROOP_TYPES.map((troop) => [resourceMeaning(getTroopResourceId(troop, TroopTier.T1)), troopTypeMeaning(troop)]),
+);
+
+export const courtIcon = (name: IconMeaning | StoreKind, pixels?: IconPixels): string => {
+  if (name === "archers" || name === "scouts") return stock[name];
+  return marks[name] ?? iconUrl(portraits.get(name) ?? name, pixels);
+};
