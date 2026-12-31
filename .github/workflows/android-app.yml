@@ -42,10 +42,10 @@ jobs:
           cache: gradle
       - name: Build the release bundle
         working-directory: apps/android
-        run: ./gradlew bundleRelease --no-daemon
+        run: ./gradlew bundlePlayRelease --no-daemon
       - name: Upload the unsigned bundle
         uses: actions/upload-artifact@v7
         with:
           name: android-bundle-unsigned
-          path: apps/android/app/build/outputs/bundle/release/app-release.aab
+          path: apps/android/app/build/outputs/bundle/playRelease/app-play-release.aab
           if-no-files-found: error

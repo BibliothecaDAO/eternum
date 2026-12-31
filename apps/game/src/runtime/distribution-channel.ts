@@ -1,17 +1,22 @@
 import {
   decodeFirstTouch,
+  DISTRIBUTION_CHANNELS,
   encodeFirstTouch,
   FIRST_TOUCH_TAGS,
   type DistributionChannel,
   type FirstTouch,
 } from "@realms-world/identity";
 
-/**
- * Where this client runs: on the web (an installed PWA included), inside the Android app on Google Play (a Trusted Web
- * Activity) or inside the iOS app on the App Store (a Capacitor shell). Both apps load the live site, so the page tells
- * them apart itself, once, at boot. Every surface that differs by app asks here; no other module reads the signs below.
- */
-/** What the page shows of its launch: its user agent, its address's query, its referrer and the tab's session. */
+import { distributions } from "../../../android/twa-manifest.json";
+
+const policy: Record<DistributionChannel, { allowsWebCheckout: boolean; opensThirdPartySignIn: boolean }> = {
+  web: { allowsWebCheckout: true, opensThirdPartySignIn: true },
+  desktop: { allowsWebCheckout: true, opensThirdPartySignIn: true },
+  "android-apk": { allowsWebCheckout: true, opensThirdPartySignIn: true },
+  play: { allowsWebCheckout: false, opensThirdPartySignIn: true },
+  "app-store": { allowsWebCheckout: false, opensThirdPartySignIn: false },
+};
+
 export interface LaunchSigns {
   userAgent: string;
   search: string;
@@ -22,14 +27,6 @@ export interface LaunchSigns {
   now: number;
 }
 
-/** The iOS shell appends this to its web view's user agent; nothing else sends it, so it wins over every other sign. */
-const APP_STORE_USER_AGENT = "RealmsApp/ios";
-/** The Android app launches `/?channel=play`. */
-const PLAY_LAUNCH_PARAM = "channel";
-const PLAY_LAUNCH_VALUE = "play";
-/** A Trusted Web Activity's first page is referred by its app. */
-const PLAY_REFERRER = "android-app://party.realms.play";
-/** The Android app's launch, kept for the tab's session: its later pages, and a reload, carry neither sign. */
 const SESSION_KEY = "realms:distribution-channel";
 const FIRST_TOUCH_KEY = "realms:first-touch";
 
@@ -44,18 +41,25 @@ const resolveLaunch = (signs: LaunchSigns): Launch => {
   return { channel, firstTouch: kept ?? keepFirstTouch(signs.browser, encodeFirstTouch(firstTouchOf(signs, channel))) };
 };
 
-/** The channel these signs name: the iOS user agent first, then the Android app's launch or its session, else web. */
 export const resolveDistributionChannel = (signs: LaunchSigns): DistributionChannel => {
-  if (signs.userAgent.includes(APP_STORE_USER_AGENT)) return "app-store";
-  if (isPlayLaunch(signs)) {
-    rememberPlayLaunch(signs.session);
-    return "play";
-  }
-  return readSession(signs.session) === PLAY_LAUNCH_VALUE ? "play" : "web";
+  const stored = readSession(signs.session);
+  const channel = launchChannel(signs, stored);
+  if (channel !== "web" && channel !== stored) rememberLaunch(signs.session, channel);
+  return channel;
 };
 
-const isPlayLaunch = ({ search, referrer }: LaunchSigns) =>
-  new URLSearchParams(search).get(PLAY_LAUNCH_PARAM) === PLAY_LAUNCH_VALUE || referrer.startsWith(PLAY_REFERRER);
+const launchChannel = ({ userAgent, search, referrer }: LaunchSigns, stored: string | null): DistributionChannel => {
+  if (userAgent.includes("RealmsApp/ios") || stored === "app-store") return "app-store";
+  const app = parseUrl(referrer);
+  const android = app?.protocol === "android-app:" ? app.host : null;
+  const channels = new URLSearchParams(search).getAll("channel");
+  if (stored === "play" || android === distributions.play.packageId || channels.includes("play")) return "play";
+  if (android === distributions.direct.packageId) return "android-apk";
+  if (userAgent.includes("RealmsDesktop/")) return "desktop";
+  const [query] = channels;
+  if (query === "desktop" || query === "android-apk") return query;
+  return DISTRIBUTION_CHANNELS.find((channel) => channel === stored) ?? "web";
+};
 
 const firstTouchOf = (signs: LaunchSigns, channel: DistributionChannel): FirstTouch => {
   const query = new URLSearchParams(signs.search);
@@ -64,15 +68,15 @@ const firstTouchOf = (signs: LaunchSigns, channel: DistributionChannel): FirstTo
 };
 
 const referrerHostOf = ({ referrer, host }: LaunchSigns): string | null => {
-  const referrerHost = hostnameOf(referrer);
+  const referrerHost = parseUrl(referrer)?.hostname ?? "";
   return referrerHost === "" || referrerHost === host ? null : referrerHost;
 };
 
-const hostnameOf = (address: string): string => {
+const parseUrl = (address: string) => {
   try {
-    return new URL(address).hostname;
+    return new URL(address);
   } catch {
-    return "";
+    return null;
   }
 };
 
@@ -94,9 +98,9 @@ const keepFirstTouch = (browser: LaunchSigns["browser"], firstTouch: string): st
   }
 };
 
-const rememberPlayLaunch = (session: LaunchSigns["session"]) => {
+const rememberLaunch = (session: LaunchSigns["session"], channel: DistributionChannel) => {
   try {
-    session?.setItem(SESSION_KEY, PLAY_LAUNCH_VALUE);
+    session?.setItem(SESSION_KEY, channel);
   } catch {
     // Without session storage the launch page is still the app's; a later page reads as the web.
   }
@@ -141,6 +145,6 @@ export const distributionChannel = (): DistributionChannel => readLaunch().chann
 
 export const firstTouch = (): string => readLaunch().firstTouch;
 
-export const opensThirdPartySignIn = (): boolean => distributionChannel() !== "app-store";
+export const opensThirdPartySignIn = (): boolean => policy[distributionChannel()].opensThirdPartySignIn;
 
-export const allowsWebCheckout = (): boolean => distributionChannel() === "web";
+export const allowsWebCheckout = (): boolean => policy[distributionChannel()].allowsWebCheckout;

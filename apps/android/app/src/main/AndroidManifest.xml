@@ -14,13 +14,7 @@
      limitations under the License.
 -->
 
-<!-- The "package" attribute is rewritten by the Gradle build with the value of applicationId.
-     It is still required here, as it is used to derive paths, for instance when referring
-     to an Activity by ".MyActivity" instead of the full name. If more Activities are added to the
-     application, the package attribute will need to reflect the correct path in order to use
-     the abbreviated format. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="party.realms.play">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     
         <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -119,7 +113,7 @@
                 android:value="@integer/splashScreenFadeOutDuration"/>
 
             <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY"
-                android:value="@string/providerAuthority"/>
+                android:value="${applicationId}.fileprovider"/>
 
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
@@ -167,7 +161,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="@string/providerAuthority"
+            android:authorities="${applicationId}.fileprovider"
             android:grantUriPermissions="true"
             android:exported="false">
             <meta-data

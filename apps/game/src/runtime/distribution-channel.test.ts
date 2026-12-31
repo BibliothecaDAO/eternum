@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { decodeFirstTouch } from "@realms-world/identity";
+import { distributions } from "../../../android/twa-manifest.json";
 import { resolveDistributionChannel, type LaunchSigns } from "./distribution-channel";
 
 const SAFARI =
@@ -29,6 +30,11 @@ const page = (signs: Partial<LaunchSigns>): LaunchSigns => ({
 });
 
 describe("resolveDistributionChannel", () => {
+  it.each(Object.values(distributions))("agrees with the Android launcher for $packageId", ({ packageId, channel }) => {
+    expect(resolveDistributionChannel(page({ search: `?channel=${channel}` }))).toBe(channel);
+    expect(resolveDistributionChannel(page({ referrer: `android-app://${packageId}/` }))).toBe(channel);
+  });
+
   it("reads a browser with no app's sign as the web", () => {
     expect(resolveDistributionChannel(page({}))).toBe("web");
     expect(resolveDistributionChannel(page({ userAgent: SAFARI, search: "?channel=web" }))).toBe("web");
@@ -43,6 +49,40 @@ describe("resolveDistributionChannel", () => {
     expect(resolveDistributionChannel(page({ search: "?channel=play" }))).toBe("play");
     expect(resolveDistributionChannel(page({ search: "?rendererMode=webgpu-auto&channel=play" }))).toBe("play");
     expect(resolveDistributionChannel(page({ referrer: "android-app://party.realms.play/" }))).toBe("play");
+  });
+
+  it.each([
+    ["desktop", { userAgent: "Chrome RealmsDesktop/1" }],
+    ["desktop", { search: "?channel=desktop" }],
+    ["android-apk", { referrer: "android-app://party.realms.direct/path" }],
+    ["android-apk", { search: "?channel=android-apk" }],
+  ] as const)("keeps %s after launch with %o", (channel, signs) => {
+    const session = tab();
+    expect(resolveDistributionChannel(page({ ...signs, session }))).toBe(channel);
+    expect(resolveDistributionChannel(page({ session }))).toBe(channel);
+  });
+
+  it.each([
+    "android-app://party.realms.play.fake/",
+    "android-app://party.realms.play@other/",
+    "android-app://party.realms.direct:123/",
+    "https://party.realms.play/",
+  ])("ignores an unrelated referrer %s", (referrer) => {
+    expect(resolveDistributionChannel(page({ referrer }))).toBe("web");
+  });
+
+  it.each(["desktop", "android-apk", "web"])("never unlocks a store launch with channel=%s", (channel) => {
+    const search = `?channel=${channel}`;
+    const session = tab();
+    expect(resolveDistributionChannel(page({ session, search, referrer: "android-app://party.realms.play" }))).toBe(
+      "play",
+    );
+    expect(resolveDistributionChannel(page({ session, search, userAgent: "RealmsDesktop/1" }))).toBe("play");
+    expect(resolveDistributionChannel(page({ search: search + "&channel=play" }))).toBe("play");
+    expect(resolveDistributionChannel(page({ session, search, userAgent: "RealmsApp/ios" }))).toBe("app-store");
+    expect(resolveDistributionChannel(page({ session, search, referrer: "android-app://party.realms.direct" }))).toBe(
+      "app-store",
+    );
   });
 
   it("puts the iOS user agent before any Android sign", () => {
@@ -175,17 +215,24 @@ describe("the page's channel", () => {
     expect(later.firstTouch()).toBe(kept);
   });
 
-  it("opens third-party sign-in (a social provider, a wallet) everywhere but the iOS app", async () => {
-    expect((await boot(CHROME_ANDROID)).opensThirdPartySignIn()).toBe(true);
-    expect((await boot(CHROME_ANDROID, "/?channel=play")).opensThirdPartySignIn()).toBe(true);
-    const ios = await boot(`${SAFARI} RealmsApp/ios`);
-    expect(ios.distributionChannel()).toBe("app-store");
-    expect(ios.opensThirdPartySignIn()).toBe(false);
+  it.each(["desktop", "android-apk"])("keeps the first %s attribution when Play closes checkout", async (channel) => {
+    const first = await touchAt(`/?channel=${channel}`);
+    expect(first?.channel).toBe(channel);
+    const play = await boot(CHROME_ANDROID, "/?channel=play");
+    expect(play.allowsWebCheckout()).toBe(false);
+    expect(decodeFirstTouch(play.firstTouch())).toEqual(first);
   });
 
-  it("allows web checkout only on the web, hiding it inside Google Play and App Store shells", async () => {
-    expect((await boot(CHROME_ANDROID)).allowsWebCheckout()).toBe(true);
-    expect((await boot(CHROME_ANDROID, "/?channel=play")).allowsWebCheckout()).toBe(false);
-    expect((await boot(`${SAFARI} RealmsApp/ios`)).allowsWebCheckout()).toBe(false);
+  it.each([
+    ["web", CHROME_ANDROID, true, true],
+    ["desktop", CHROME_ANDROID, true, true],
+    ["android-apk", CHROME_ANDROID, true, true],
+    ["play", CHROME_ANDROID, false, true],
+    ["app-store", `${SAFARI} RealmsApp/ios`, false, false],
+  ] as const)("applies the %s policy", async (channel, agent, checkout, signIn) => {
+    const client = await boot(agent, `/?channel=${channel}`);
+    expect(client.distributionChannel()).toBe(channel);
+    expect(client.allowsWebCheckout()).toBe(checkout);
+    expect(client.opensThirdPartySignIn()).toBe(signIn);
   });
 });

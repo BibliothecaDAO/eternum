@@ -1,4 +1,4 @@
-export const DISTRIBUTION_CHANNELS = ["web", "play", "app-store"] as const;
+export const DISTRIBUTION_CHANNELS = ["web", "desktop", "android-apk", "play", "app-store"] as const;
 export type DistributionChannel = (typeof DISTRIBUTION_CHANNELS)[number];
 
 export const FIRST_TOUCH_HEADER = "x-realms-first-touch";
