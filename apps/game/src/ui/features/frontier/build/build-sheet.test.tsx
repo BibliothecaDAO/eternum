@@ -5,6 +5,8 @@ import { languages, sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecad
 import { chooseLanguage } from "@/language";
 import { nonEmpty } from "@/testing/non-empty";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { picturesInFramePlace } from "@/testing/game-interface";
+import { BUILDING_IMAGES_PATH } from "@/ui/features/settlement/construction/building-thumbnail";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
@@ -560,6 +562,9 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
     const cards = [...sheet.host.querySelectorAll<HTMLElement>("[data-build-card]")];
+    const pictures = picturesInFramePlace("sheet", { phone: false });
+    expect(pictures).toContain(BUILDING_IMAGES_PATH[BuildingType.Armory]);
+    expect(pictures).toContain(BUILDING_IMAGES_PATH[BuildingType.DonkeyStable]);
     expect([...sheet.host.querySelectorAll("[data-build-heading]")].map((heading) => heading.textContent)).toEqual(
       Object.values(words.buildGroups),
     );

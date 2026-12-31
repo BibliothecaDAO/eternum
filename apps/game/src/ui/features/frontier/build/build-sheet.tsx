@@ -211,8 +211,7 @@ const buildTile = (
   group: option.group,
   opensAt: option.opensAt,
   icon: buildingIcon(option.category),
-  pictureUrl:
-    "mark" in iconDefinition(buildingIcon(option.category)) ? BUILDING_IMAGES_PATH[option.category] : undefined,
+  pictureUrl: !iconDefinition(buildingIcon(option.category)).art ? BUILDING_IMAGES_PATH[option.category] : undefined,
   name: buildingName(option.category),
   ...buildingOutput(option.effect, here),
   storage:

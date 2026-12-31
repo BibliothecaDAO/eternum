@@ -1,5 +1,6 @@
 import design from "../../constants/kit/look.json";
 import { TOOL_PENNANT_SIZE } from "@/tokens";
+import { iconUrl } from "../../../ui/design-system/icon-meaning";
 import { markUrl, drawnUrl } from "../../../utils/svg";
 const { glass, hairline, metal, silk, glow } = design.court;
 export const courtMark = (path: string, fill = "#ffdb8d") => markUrl(path, fill);
@@ -27,9 +28,6 @@ const DEPLOY = drawnUrl(
   '<path d="M40 2L78 40L40 78L2 40Z" fill="#061320" fill-opacity=".85" stroke="#d6b274"/><path d="M29 40H51M40 29V51" stroke="#ffdc8a" stroke-width="4"/>',
 );
 
-const SUN = courtMark(
-  "M16 0l3 7 8-2-2 8 7 3-7 3 2 8-8-2-3 7-3-7-8 2 2-8-7-3 7-3-2-8 8 2zM16 8a8 8 0 1 0 .01 0M16 10a6 6 0 1 1-.01 0",
-);
 const hangShadow = (width: number) =>
   `<defs><linearGradient id="hang" x2="0" y2="1"><stop stop-color="#020911" stop-opacity=".55"/><stop offset="1" stop-color="#020911" stop-opacity="0"/></linearGradient></defs><rect width="${width}" height="10" fill="url(#hang)"/>`;
 const pennant = (width: number, height: number) =>
@@ -64,7 +62,7 @@ export const courtArt = {
   POINTER,
   DEPLOY,
   SHADE,
-  SUN,
+  SUN: iconUrl("sun"),
   PENNANT: pennant(114, 117),
   PHONE_PENNANT: pennant(80, 98),
   tool: (toolWidth: number, active: boolean) =>
