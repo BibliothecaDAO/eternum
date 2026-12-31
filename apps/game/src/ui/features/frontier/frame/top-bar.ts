@@ -166,7 +166,7 @@ export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayVi
   const { width, height } = crestSize(look);
   const told = column(
     [
-      image(courtArt.SUN, look.phone ? 30 : 38),
+      image(iconUrl("sun"), look.phone ? 30 : 38),
       text(day, look.type.day, look.tone.ink, { lines: 1, shrink: true, leastSize: 12 }),
       left &&
         text(

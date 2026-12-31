@@ -33,8 +33,11 @@ it.each(iconMeanings.filter((name) => chrome.has(iconDefinition(name).family)))(
   },
 );
 it.each(
-  iconMeanings.filter((name) =>
-    ["Armies", "Rewards", "Beasts", "Orders", "Aspects", "Brands", "Relics"].includes(iconDefinition(name).family),
+  iconMeanings.filter(
+    (name) =>
+      ["Armies", "Rewards", "Beasts", "Orders", "Aspects", "Brands", "Relics"].includes(iconDefinition(name).family) ||
+      (iconDefinition(name).family === "Structures" && !!iconDefinition(name).art) ||
+      (name.startsWith("pack-") && iconDefinition(name).family === "Shop"),
   ),
 )("keeps the original art for %s", (name) => {
   const entry = iconDefinition(name);

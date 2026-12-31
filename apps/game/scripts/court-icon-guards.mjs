@@ -32,15 +32,18 @@ const icons = {
       CallExpression(node) {
         if (inline.has(node.callee.name ?? node.callee.property?.name)) reject(node);
       },
-      ObjectExpression(node) {
-        if (!frontier || !node.properties.length) return;
+      VariableDeclarator(node) {
+        if (!frontier) return;
+        let table = node.init;
+        while (table?.type === "TSAsExpression" || table?.type === "TSSatisfiesExpression") table = table.expression;
+        if (table?.type !== "ObjectExpression" || !table.properties.length) return;
         if (
-          node.properties.every(
+          table.properties.every(
             ({ value }) =>
               value?.type === "CallExpression" && resolvers.has(value.callee.name ?? value.callee.property?.name),
           )
         )
-          reject(node);
+          reject(table);
       },
     };
   },
