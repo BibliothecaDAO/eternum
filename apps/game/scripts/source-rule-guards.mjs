@@ -176,7 +176,7 @@ export const sourceRuleGuardConfigs = [
     ],
     ignores: [
       "**/*.test.{ts,tsx}",
-      "apps/game/src/launcher/windows/{launcher-chat.tsx,sound-lines.ts}",
+      "apps/game/src/launcher/windows/launcher-chat.tsx",
       "apps/game/src/launcher/shop/{stall-shelf,use-stall-state}.ts",
     ],
     plugins,
