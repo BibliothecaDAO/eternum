@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
-import { button, portrait, typingField } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -84,7 +84,7 @@ export const ProfileWindow = ({
 export const profileForm = (form: ProfileForm, width: number): UiChildren => {
   const empty = form.typed.trim() === "";
   return [
-    typingField({
+    windowKit().typingField({
       label: words.signIn.yourName,
       labelUnseen: true,
       autofill: "nickname",
@@ -101,7 +101,7 @@ export const profileForm = (form: ProfileForm, width: number): UiChildren => {
     }),
     failureText(form.refusal),
     portraitGrid(form.face, form.choose, width),
-    button(words.profile.save, form.save, {
+    windowKit().button(words.profile.save, form.save, {
       kind: "send",
       disabled: !form.canSave,
       busy: form.saving ? words.signIn.saving : undefined,
@@ -113,7 +113,7 @@ const portraitGrid = (chosen: string | null, choose: (portrait: string) => void,
   const size = Math.floor((width - PORTRAIT_GAP * (PORTRAITS_ACROSS - 1)) / PORTRAITS_ACROSS);
   return row(
     IDENTITY_PORTRAITS.map((id) =>
-      portrait(playerPortraitUrl(null, id) ?? null, false, size, {
+      windowKit().portrait(playerPortraitUrl(null, id) ?? null, false, size, {
         press: () => choose(id),
         label: `${words.signIn.portrait} ${id}`,
         chosen: chosen === id,

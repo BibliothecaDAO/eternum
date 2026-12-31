@@ -2,7 +2,8 @@ import type { MainnetToken } from "@realms-world/chain";
 
 import { useCopy } from "@/hooks/use-copy";
 import type { useHoldings } from "@/shell/profile/wallet-holdings";
-import { button, icon, iconButton, listRow, loadingRows } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -43,9 +44,9 @@ export const TokensWindow = ({
             ? holdingRow(holding, { choose: () => choose(holding.key), chosen: holding.key === chosen })
             : holdingRow(holding),
         ),
-        reading.pending.length > 0 && loadingRows(words.wallet.holdings, reading.pending.length),
+        reading.pending.length > 0 && windowKit().loadingRows(words.wallet.holdings, reading.pending.length),
         reading.unread && walletUnread(reading.retry),
-        convert && button(words.wallet.convert, convert, { iconUrl: iconUrl("swap") }),
+        convert && windowKit().button(words.wallet.convert, convert, { iconUrl: iconUrl("swap") }),
       ],
     }),
   );
@@ -66,12 +67,12 @@ export const useWalletCopy = (address: string) => {
 export const useWalletRow = (address: string, title: string, canCopy = true) => {
   const copy = useWalletCopy(address);
   return () => [
-    listRow({
+    windowKit().listRow({
       key: "address",
       lead: [icon(iconUrl("backpack"), WALLET_ICON)],
       title,
       detail: shortAddress(address),
-      controls: canCopy ? [iconButton(copy.label, copy.iconUrl, copy.press)] : undefined,
+      controls: canCopy ? [windowKit().iconButton(copy.label, copy.iconUrl, copy.press)] : undefined,
     }) satisfies UiBox,
     copy.failure,
   ];

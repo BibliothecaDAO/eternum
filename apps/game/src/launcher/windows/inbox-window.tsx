@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 
 import { frontierNotes, markNewestNoteRead, useNewestNoteRead } from "@/shell/news/newest-note";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
-import { COMPUTER_BAR, COMPUTER_CORNER, frame, tabs } from "@/three/ui/ui-kit";
+import type { UiBox } from "@/three/ui/ui-node";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { COMPUTER_BAR, COMPUTER_CORNER } from "@/three/ui/ui-kit";
 import { words } from "@/ui/design-system/kit/words";
 
 import { placeMeasures } from "../place-frame";
@@ -53,7 +55,7 @@ export const InboxWindow = ({ tab: opensAt, isReading = false, onClose }: InboxO
   useSmallWindow(
     hungWindow(onClose, {
       head: (phone) =>
-        tabs({
+        windowKit().tabs({
           label: words.inbox.title,
           phone,
           choices: [
@@ -88,7 +90,7 @@ const hangsAt = (phone: boolean) => {
 
 const hungWindow = (
   close: () => void,
-  { head, body }: { head: (phone: boolean) => ReturnType<typeof tabs>; body: () => ReturnType<typeof newsLines> },
+  { head, body }: { head: (phone: boolean) => UiBox; body: () => ReturnType<typeof newsLines> },
 ): SmallWindow => ({
   close,
   hang: hangsAt,
@@ -96,7 +98,7 @@ const hungWindow = (
     const { side, top } = hangsAt(phone);
     const { foot } = placeMeasures(phone);
     const most = phone ? PHONE_HEIGHT : COMPUTER.most;
-    return frame({
+    return windowKit().frame({
       phone,
       reading: true,
       title: words.inbox.title,

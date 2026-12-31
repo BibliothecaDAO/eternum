@@ -1,5 +1,6 @@
 import { useEmailCode } from "@/shell/profile/email-code";
-import { listRow, icon, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -51,7 +52,7 @@ export const WalletCodeWindow = ({
       body: (width) => [
         ...whatChanges(change),
         ...emailCodeNodes(entry, width),
-        entry.busy && change.kind === "link" && notice({ tint: "accent", line: words.wallet.checkWallet }),
+        entry.busy && change.kind === "link" && windowKit().notice({ tint: "accent", line: words.wallet.checkWallet }),
       ],
     }),
   );
@@ -59,10 +60,10 @@ export const WalletCodeWindow = ({
 };
 
 const whatChanges = (change: WalletChange): UiChildren => {
-  if (change.kind === "unlink") return [notice({ tint: "gold", line: words.wallet.nothingPaysOut })];
+  if (change.kind === "unlink") return [windowKit().notice({ tint: "gold", line: words.wallet.nothingPaysOut })];
   if (change.kind !== "link") return [];
   return [
-    listRow({
+    windowKit().listRow({
       key: "wallet",
       lead: [icon(iconUrl("backpack"), WALLET_ICON)],
       title: words.wallet.starknetWallet,

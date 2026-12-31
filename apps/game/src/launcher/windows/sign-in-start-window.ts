@@ -2,7 +2,7 @@ import type { SocialProvider } from "@realms-world/identity";
 import { useState } from "react";
 
 import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
-import { button, loadingRows, TONE, TYPE, typingField, rule } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -31,7 +31,7 @@ export const StartWindow = (props: StartWindowProps) => {
       close: onClose,
       body: () =>
         providers === null
-          ? [loadingRows(words.homeStep.loading), failureText(props.error)]
+          ? [windowKit().loadingRows(words.homeStep.loading), failureText(props.error)]
           : startLines(props, providers, email),
     }),
   );
@@ -44,8 +44,8 @@ const startLines = (
   email: ReturnType<typeof useTypedEmail>,
 ): UiChildren => [
   ...providers.map((provider, index) => providerButton(props, provider, index === 0)),
-  providers.length > 0 && rule({ word: words.signIn.or }),
-  typingField({
+  providers.length > 0 && windowKit().rule({ word: words.signIn.or }),
+  windowKit().typingField({
     label: words.signIn.email,
     iconUrl: iconUrl("mail"),
     keyboard: "email",
@@ -61,12 +61,15 @@ const startLines = (
       return true;
     },
   }),
-  button(words.signIn.sendCode, email.send, {
+  windowKit().button(words.signIn.sendCode, email.send, {
     kind: providers.length > 0 ? "secondary" : "primary",
     size: "largeOnPhone",
     busy: props.sending ? words.signIn.sending : undefined,
   }),
-  text(words.signIn.firstSignIn, TYPE.label, TONE.muted, { align: "center", element: { tag: "p" } }),
+  text(words.signIn.firstSignIn, windowKit().look.type.label, windowKit().look.tone.muted, {
+    align: "center",
+    element: { tag: "p" },
+  }),
   failureText(props.error),
 ];
 
@@ -96,7 +99,7 @@ const providerButton = (
   provider: SocialProvider,
   first: boolean,
 ): UiBox => ({
-  ...button(words.signIn.continueWith(provider), () => onProvider(provider), {
+  ...windowKit().button(words.signIn.continueWith(provider), () => onProvider(provider), {
     kind: first ? "primary" : "secondary",
     iconUrl: iconUrl(SIGN_IN_PROVIDER_MARKS[provider]),
     size: "largeOnPhone",

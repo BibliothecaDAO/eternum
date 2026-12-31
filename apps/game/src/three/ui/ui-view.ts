@@ -1,3 +1,4 @@
+import type { UiLook } from "./ui-look";
 import { LETTERS_OF_EVERY_FACE } from "@/tokens";
 import { settledGraphics } from "@/three/render-profile";
 import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutside } from "@/utils/page-layers";
@@ -58,6 +59,7 @@ export interface UiPainter {
 export type UiScreen = (width: number, height: number, footInset: number, headInset: number) => UiNode;
 
 export interface UiViewStyle {
+  look?: UiLook;
   focus: UiColor;
   scrollbar: UiColor;
   tip: (words: string) => UiNode;

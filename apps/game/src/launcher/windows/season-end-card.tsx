@@ -9,7 +9,8 @@ import { resultsHref } from "@/shell/season-tab/results-link";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { awaitsWallet, rewardWindowProgress, type SeasonEnd } from "@/shell/value/season-reward";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
-import { bar, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { text, type UiNode, type UiText } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -56,15 +57,17 @@ const nextStep = ({ game, reward }: SeasonEnd, leaveFor: (path: string) => () =>
 };
 
 const rewardRows = (reward: SeasonRewardState): UiNode[] => [
-  listRow({
+  windowKit().listRow({
     key: "lords",
     lead: [icon(iconUrl("lords"), LORDS)],
-    title: text(lordsSaid(reward), TYPE.heading, TONE.gold),
+    title: text(lordsSaid(reward), windowKit().look.type.heading, windowKit().look.tone.gold),
     detail: lordsNote(reward),
     attributes: { "data-lords": reward.status },
   }),
   ...(reward.status === "waiting" ? timeLeftRows(reward) : []),
-  ...(awaitsWallet(reward) ? [centred(walletNote(reward), TYPE.label, TONE.muted)] : []),
+  ...(awaitsWallet(reward)
+    ? [centred(walletNote(reward), windowKit().look.type.label, windowKit().look.tone.muted)]
+    : []),
 ];
 
 const lordsSaid = (reward: SeasonRewardState): string => {
@@ -84,8 +87,17 @@ const walletNote = (reward: SeasonRewardState): string =>
   reward.status === "waiting" && reward.urgent ? words.seasonReward.urgentSub : words.seasonReward.automaticLine;
 
 const timeLeftRows = ({ secondsLeft, urgent }: Extract<SeasonRewardState, { status: "waiting" }>): UiNode[] => [
-  bar({ value: rewardWindowProgress(secondsLeft), max: 100, tint: urgent ? "bad" : "gold", height: TIME_BAR }),
-  centred(words.seasonReward.timeLeftToLink(formatDuration(secondsLeft)), TYPE.strong, urgent ? TONE.bad : TONE.ink),
+  windowKit().bar({
+    value: rewardWindowProgress(secondsLeft),
+    max: 100,
+    tint: urgent ? "bad" : "gold",
+    height: TIME_BAR,
+  }),
+  centred(
+    words.seasonReward.timeLeftToLink(formatDuration(secondsLeft)),
+    windowKit().look.type.strong,
+    urgent ? windowKit().look.tone.bad : windowKit().look.tone.ink,
+  ),
 ];
 
 const centred = (line: string, letters: UiText["style"], color: UiText["color"]): UiNode =>

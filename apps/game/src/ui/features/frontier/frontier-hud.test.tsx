@@ -28,6 +28,7 @@ import {
   host,
   root,
   shownStore,
+  shownIn,
   keepStore,
   remountRoot,
   renderHud,
@@ -38,19 +39,25 @@ import {
 } from "@/testing/frontier/frontier-hud-page";
 
 const wire = vi.hoisted(() => ({ made: 0, close: vi.fn() }));
-vi.mock("@bibliothecadao/types", async (original) => ({
-  ...(await original<typeof import("@bibliothecadao/types")>()),
-  RealtimeClient: class {
-    constructor() {
-      wire.made += 1;
-    }
-    close = wire.close;
-    setSeenRoom = vi.fn();
-    setRooms = vi.fn();
-    askRoomsAgain = vi.fn();
-    reconnectNow = vi.fn();
-  },
-}));
+vi.mock("@bibliothecadao/types", async (original) => {
+  const types = await original<typeof import("@bibliothecadao/types")>();
+  return {
+    ...types,
+    get LANGUAGE() {
+      return types.LANGUAGE;
+    },
+    RealtimeClient: class {
+      constructor() {
+        wire.made += 1;
+      }
+      close = wire.close;
+      setSeenRoom = vi.fn();
+      setRooms = vi.fn();
+      askRoomsAgain = vi.fn();
+      reconnectNow = vi.fn();
+    },
+  };
+});
 const identity = vi.hoisted(() => ({
   status: "signed-in" as "signed-in" | "anonymous",
   session: { user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" } },
@@ -397,13 +404,13 @@ it.each(
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await pressPlace(words.settingsWord);
-  expect(surfaceNamed(words.settingsWord)).not.toBeNull();
+  await shownIn(`section[aria-label="${words.settingsWord}"]`);
   if (key === "day") await pressSun();
   else await act(async () => host.querySelector<HTMLButtonElement>(`[data-place-key="${key}"]`)!.click());
   expect(surfaceNamed(words.settingsWord)).toBeNull();
   const target = {
     shop: "[data-shop-page]",
-    research: "[data-research-tree]",
+    research: `section[aria-label="${words.research}"]`,
     season: "[data-season-board]",
     day: "[data-today]",
   };

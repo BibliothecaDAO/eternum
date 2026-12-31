@@ -13,7 +13,8 @@ import type { Call } from "starknet";
 import { useOwnWallet } from "@/hooks/context/default-wallet";
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { readWalletStandingAgain, useWalletStanding } from "@/hooks/context/wallet-standing";
-import { icon, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -84,7 +85,7 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
     return {
       id: `update:${address}:${replacement.to}`,
       title: words.wallet.update.title,
-      body: read(words.wallet.update.line),
+      body: windowKit().read(words.wallet.update.line),
       call: callOf(coSignerReplacement(address, replacement.from, replacement.to)),
       change: {},
     };
@@ -92,8 +93,14 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
 };
 
 const warningLine = (line: string): UiBox =>
-  row([icon(iconUrl("warning"), WARNING_ICON), text(line, TYPE.strong, TONE.ink, { shrink: true })], {
-    gap: 12,
-    align: "center",
-    element: { tag: "div", attributes: { role: "alert" } },
-  });
+  row(
+    [
+      icon(iconUrl("warning"), WARNING_ICON),
+      text(line, windowKit().look.type.strong, windowKit().look.tone.ink, { shrink: true }),
+    ],
+    {
+      gap: 12,
+      align: "center",
+      element: { tag: "div", attributes: { role: "alert" } },
+    },
+  );

@@ -51,6 +51,7 @@ const GAME_LAYERS = ["labels", "losses", "frame", "panel", "popup", "notice", "t
 type GameLayerName = (typeof GAME_LAYERS)[number];
 
 interface GameLayer extends UiLayer {
+  look?: UiViewStyle["look"];
   advance?(seconds: number): void;
   fit?(): void;
 }
@@ -83,6 +84,10 @@ export class GameLayers {
 
   private get host(): HTMLElement {
     return (this.kept ??= createHost(this.hostStyle));
+  }
+
+  get frameLook() {
+    return this.open.findLast(({ name, layer }) => name === "frame" && layer.look !== undefined)?.layer.look;
   }
 
   get shown(): readonly UiLayer[] {
@@ -194,6 +199,7 @@ const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) 
   const view = new UiView(surface, { ...style, onVoice: layers.sounds.onVoice, onPoint: layers.sounds.onPoint });
   let next: UiView | null = null;
   const undraw = layers.add(name, {
+    look: style.look,
     draw: (painter) => {
       const scaled = scaledPainter(painter, layers.scale);
       if (!next?.comesWhole(scaled)) view.draw(scaled);

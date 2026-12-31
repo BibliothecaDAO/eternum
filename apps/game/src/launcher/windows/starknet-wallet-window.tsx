@@ -3,7 +3,8 @@ import { useConnect } from "@starknet-react/core";
 
 import { StarknetProvider } from "@/hooks/context/starknet-provider";
 import { useWalletAction } from "@/shell/value/use-wallet-action";
-import { icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { IS_MOBILE } from "@/ui/config";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -45,21 +46,28 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
       body: () => [
         ...found.map(
           ({ choice, connector }): UiBox =>
-            listRow({
+            windowKit().listRow({
               key: choice.id,
               lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
               title: choice.name,
               detail: words.wallet.extension,
               wraps: true,
-              end: [wallet.pending === choice.id && text(words.wallet.opening, TYPE.label, TONE.muted)],
+              end: [
+                wallet.pending === choice.id &&
+                  text(words.wallet.opening, windowKit().look.type.label, windowKit().look.tone.muted),
+              ],
               press: () => void wallet.open(connector),
               disabled: wallet.signing,
             }),
         ),
-        found.length === 0 && text(words.wallet.noneHere, TYPE.body, TONE.muted),
+        found.length === 0 && text(words.wallet.noneHere, windowKit().look.type.body, windowKit().look.tone.muted),
         !IS_MOBILE && walletToGet(),
-        opening && text(words.wallet.nothingOpened, TYPE.label, TONE.muted, { align: "center" }),
-        wallet.signing && text(words.wallet.checkWallet, TYPE.label, TONE.muted, { align: "center" }),
+        opening &&
+          text(words.wallet.nothingOpened, windowKit().look.type.label, windowKit().look.tone.muted, {
+            align: "center",
+          }),
+        wallet.signing &&
+          text(words.wallet.checkWallet, windowKit().look.type.label, windowKit().look.tone.muted, { align: "center" }),
         failureText(wallet.error),
       ],
     }),
@@ -68,7 +76,7 @@ const WalletChoices = ({ onProof, onClose }: StarknetWalletWindowProps) => {
 };
 
 const walletToGet = (): UiBox =>
-  listRow({
+  windowKit().listRow({
     key: "get",
     lead: [icon(iconUrl(WALLET_TO_GET.icon), WALLET_ICON)],
     title: words.wallet.getWallet(WALLET_TO_GET.name),

@@ -2,7 +2,7 @@ import { isSameStarknetAddress } from "@realms-world/identity";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { text } from "@/three/ui/ui-node";
-import { button, TYPE, TONE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { CONTROLLER_MIGRATION_HOST, words } from "@/ui/design-system/kit/words";
 
@@ -28,12 +28,12 @@ export const ControllerDestination = ({ address, close }: { address: string; clo
       title: words.wallet.controllerAssets,
       close,
       body: () => [
-        text(words.wallet.controllerDestination, TYPE.body, TONE.ink),
+        text(words.wallet.controllerDestination, windowKit().look.type.body, windowKit().look.tone.ink),
         wholeAddress(address),
-        button(copy.label, copy.press, { kind: "primary", iconUrl: copy.iconUrl }),
+        windowKit().button(copy.label, copy.press, { kind: "primary", iconUrl: copy.iconUrl }),
         copy.failure,
-        realms && text(words.wallet.controllerTokens, TYPE.body, TONE.gold),
-        button(words.wallet.migrate, move, { iconUrl: iconUrl("external-link") }),
+        realms && text(words.wallet.controllerTokens, windowKit().look.type.body, windowKit().look.tone.gold),
+        windowKit().button(words.wallet.migrate, move, { iconUrl: iconUrl("external-link") }),
       ],
     }),
   );

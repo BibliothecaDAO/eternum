@@ -1,5 +1,5 @@
 import type { MessageCardOptions } from "@/three/ui/parts/message-card";
-import { messageCard } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useSmallWindow } from "./window-slot";
@@ -16,7 +16,7 @@ export const MessageCard = ({ name, action, dismiss = words.notNow, close, ...sa
   useSmallWindow({
     close,
     dialog: (page) =>
-      messageCard(
+      windowKit().messageCard(
         {
           ...said,
           action: action ?? { label: words.ok, press: close },

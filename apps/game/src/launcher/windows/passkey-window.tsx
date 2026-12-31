@@ -10,7 +10,7 @@ import {
   useSendAgain,
   useUncertainSend,
 } from "@/shell/value/passkey-send";
-import { button, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiButtonKind } from "@/three/ui/ui-look";
 import { text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -48,14 +48,19 @@ const WaitingQuestion = ({ title, body, onClose, retry }: PasskeyQuestion & { re
     smallWindow({
       title,
       close: onClose,
-      body: () => [...body, retry ? walletUnread(retry) : loadingRows(words.wallet.pricing, 1)],
+      body: () => [...body, retry ? walletUnread(retry) : windowKit().loadingRows(words.wallet.pricing, 1)],
     }),
   );
   return null;
 };
 
 export const walletUnread = (retry: () => void): UiNode =>
-  notice({ tint: "bad", line: words.wallet.walletUnread, action: button(words.wallet.tryAgain, retry), urgent: true });
+  windowKit().notice({
+    tint: "bad",
+    line: words.wallet.walletUnread,
+    action: windowKit().button(words.wallet.tryAgain, retry),
+    urgent: true,
+  });
 
 const OwnerQuestion = ({ wallet, ...question }: PasskeyQuestion & { wallet: DefaultWallet }) => {
   const uncertain = useUncertainSend(wallet.address);
@@ -94,14 +99,14 @@ export const PendingSend = ({
       title,
       close: onClose,
       body: () => [
-        notice({ tint: "gold", line: words.value.onItsWay }),
+        windowKit().notice({ tint: "gold", line: words.value.onItsWay }),
         failureText(error),
-        button(words.value.checkAgain, () => void uncertain.check(), {
+        windowKit().button(words.value.checkAgain, () => void uncertain.check(), {
           kind: "primary",
           iconUrl: iconUrl("refresh"),
           disabled: busy,
         }),
-        again && button(words.value.sendAgain, again, { busy: busy ? words.value.confirming : undefined }),
+        again && windowKit().button(words.value.sendAgain, again, { busy: busy ? words.value.confirming : undefined }),
       ],
     }),
   );
@@ -127,7 +132,7 @@ const ReadyQuestion = ({
         ...body,
         failureText(lastFailed && send.state.kind === "ready" ? words.value.lastSendFailed : null),
         ...confirmNodes(send, verb, kind),
-        onCancel && button(words.cancel, onCancel, { size: "large" }),
+        onCancel && windowKit().button(words.cancel, onCancel, { size: "large" }),
       ],
     }),
   );
@@ -144,12 +149,16 @@ const confirmNodes = (
       failureText(
         priced.kind === "short" ? words.wallet.leaveForFee(lordsCentsTextOf(priced.fee.max, "up")) : priced.line,
       ),
-      button(words.wallet.tryAgain, priceAgain, { kind: "primary", size: "large", iconUrl: iconUrl("refresh") }),
+      windowKit().button(words.wallet.tryAgain, priceAgain, {
+        kind: "primary",
+        size: "large",
+        iconUrl: iconUrl("refresh"),
+      }),
     ];
   return [
     failureText(state.kind === "failed" ? state.line : null),
     priced.kind === "priced" && feeLine(priced.fee),
-    button(verb, confirm, { kind, size: "large", busy: busyWord(priced.kind, state.kind, isHeld) }),
+    windowKit().button(verb, confirm, { kind, size: "large", busy: busyWord(priced.kind, state.kind, isHeld) }),
   ];
 };
 
@@ -169,7 +178,7 @@ const feeLine = (fee: WalletFee | null): UiNode =>
     fee
       ? words.wallet.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))
       : words.wallet.feeSponsored,
-    TYPE.label,
-    TONE.muted,
+    windowKit().look.type.label,
+    windowKit().look.tone.muted,
     { align: "center" },
   );

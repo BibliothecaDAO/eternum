@@ -164,6 +164,7 @@ export const kitOf = (look: UiLook) => {
     largeOnPhone: { height: LARGE_CONTROL, sidePad: 16, iconSize: look.button.iconSize },
   };
   const viewStyle: UiViewStyle = {
+    look,
     focus: look.focus,
     scrollbar: withAlpha(TONE.muted, 0.45),
     tip: (words) =>

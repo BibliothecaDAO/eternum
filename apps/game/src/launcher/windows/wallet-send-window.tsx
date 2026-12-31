@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { symbolOf, useHoldings } from "@/shell/profile/wallet-holdings";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
-import { button, loadingRows, read, notice, typingField } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -40,7 +40,7 @@ const UnreadSend = ({ retry, onClose }: { retry: (() => void) | null; onClose: (
     smallWindow({
       title: words.wallet.send,
       close: onClose,
-      body: () => [retry ? walletUnread(retry) : loadingRows(words.wallet.holdings, 3)],
+      body: () => [retry ? walletUnread(retry) : windowKit().loadingRows(words.wallet.holdings, 3)],
     }),
   );
   return null;
@@ -83,7 +83,7 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
       return (
         <PasskeyWindow
           title={stage.review.title}
-          body={[read(stage.review.line), wholeAddress(stage.review.to)]}
+          body={[windowKit().read(stage.review.line), wholeAddress(stage.review.to)]}
           calls={stage.review.calls}
           onLanded={landed}
           onCancel={toForm}
@@ -94,7 +94,7 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
       return (
         <PasskeyWindow
           title={words.wallet.convert}
-          body={[read(stage.review.line)]}
+          body={[windowKit().read(stage.review.line)]}
           calls={stage.review.calls}
           onLanded={landed}
           onCancel={() => setStage({ kind: "convert" })}
@@ -122,8 +122,8 @@ const SentWindow = ({ onClose }: { onClose: () => void }) => {
       title: words.wallet.send,
       close: onClose,
       body: () => [
-        notice({ tint: "good", iconUrl: iconUrl("check"), line: words.wallet.sent }),
-        button(words.close, onClose, { kind: "primary", size: "large" }),
+        windowKit().notice({ tint: "good", iconUrl: iconUrl("check"), line: words.wallet.sent }),
+        windowKit().button(words.close, onClose, { kind: "primary", size: "large" }),
       ],
     }),
   );
@@ -147,7 +147,7 @@ const SendForm = ({ form, reading, openTokens, onReview, onClose }: SendFormProp
       gap: 16,
       body: () => [
         reading.unread && walletUnread(reading.retry),
-        waiting ? loadingRows(words.wallet.holdings, 3) : null,
+        waiting ? windowKit().loadingRows(words.wallet.holdings, 3) : null,
         ...(waiting ? [] : sendFields(form, openTokens, onReview)),
       ],
     }),
@@ -169,8 +169,8 @@ const sendFields = (
   return [
     form.holding
       ? holdingRow(form.holding, { open: openTokens })
-      : button(words.wallet.holdings, openTokens, { iconUrl: iconUrl("backpack") }),
-    typingField({
+      : windowKit().button(words.wallet.holdings, openTokens, { iconUrl: iconUrl("backpack") }),
+    windowKit().typingField({
       label: words.wallet.sendTo,
       placeholder: "0x…",
       autofill: "off",
@@ -182,7 +182,7 @@ const sendFields = (
     }),
     row(
       [
-        typingField({
+        windowKit().typingField({
           label: words.wallet.sendAmount,
           keyboard: "decimal",
           autofill: "off",
@@ -191,12 +191,12 @@ const sendFields = (
           onType: form.typeAmount,
           onKey,
         }),
-        button(words.wallet.sendMax, form.most, { disabled: form.holding === undefined }),
+        windowKit().button(words.wallet.sendMax, form.most, { disabled: form.holding === undefined }),
       ],
       { gap: 8, align: "end" },
     ),
     failureText(form.amountError),
-    button(words.wallet.review, review && (() => onReview(review)), {
+    windowKit().button(words.wallet.review, review && (() => onReview(review)), {
       kind: "primary",
       size: "large",
       disabled: !review,

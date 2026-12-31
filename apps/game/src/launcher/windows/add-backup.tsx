@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { readWalletStandingAgain } from "@/hooks/context/wallet-standing";
 import { PrivyWallets, useConnectedEthereum } from "@/shell/shop/privy-wallet";
-import { button, loadingRows, read } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
@@ -43,7 +43,7 @@ const BackupSteps = ({ wallet, offered, onDone, onClose }: Omit<AddBackupProps, 
   return (
     <PasskeyWindow
       title={words.wallet.backup.addTitle}
-      body={[read(words.wallet.backup.confirmLine(shortAddress(proven.backup)))]}
+      body={[windowKit().read(words.wallet.backup.confirmLine(shortAddress(proven.backup)))]}
       calls={[callOf(backupAddCall(wallet.address, proven.backup))]}
       change={{ backupProof: proven.proof }}
       onLanded={() => {
@@ -88,7 +88,7 @@ const ChooseBackup = ({
     if (isLost) onClose();
   }, [isLost, onClose]);
   const confirmUse = (verb: string) =>
-    button(verb, () => void use(), {
+    windowKit().button(verb, () => void use(), {
       kind: "primary",
       size: "large",
       busy: asking ? words.wallet.checkWallet : undefined,
@@ -96,21 +96,21 @@ const ChooseBackup = ({
   const offer = (): UiChildren =>
     wallet
       ? [
-          read(words.wallet.backup.offer(shortAddress(wallet.address))),
+          windowKit().read(words.wallet.backup.offer(shortAddress(wallet.address))),
           failureText(declined ? words.wallet.backup.declined : null),
           confirmUse(words.wallet.backup.offerYes),
-          button(words.wallet.backup.offerNo, onClose, { size: "large", disabled: asking }),
+          windowKit().button(words.wallet.backup.offerNo, onClose, { size: "large", disabled: asking }),
         ]
-      : [loadingRows(words.wallet.backup.title, 2)];
+      : [windowKit().loadingRows(words.wallet.backup.title, 2)];
   const choice = (): UiChildren => [
-    read(words.wallet.backup.why),
-    read(words.wallet.backup.care),
-    wallet && read(words.wallet.backup.connected(shortAddress(wallet.address))),
+    windowKit().read(words.wallet.backup.why),
+    windowKit().read(words.wallet.backup.care),
+    wallet && windowKit().read(words.wallet.backup.connected(shortAddress(wallet.address))),
     failureText(declined ? words.wallet.backup.declined : null),
     wallet
       ? confirmUse(words.wallet.backup.use)
-      : button(words.wallet.backup.choose, pick, { kind: "primary", size: "large" }),
-    wallet && button(words.wallet.backup.chooseAnother, pick, { size: "large", disabled: asking }),
+      : windowKit().button(words.wallet.backup.choose, pick, { kind: "primary", size: "large" }),
+    wallet && windowKit().button(words.wallet.backup.chooseAnother, pick, { size: "large", disabled: asking }),
   ];
   useSmallWindow(
     smallWindow({

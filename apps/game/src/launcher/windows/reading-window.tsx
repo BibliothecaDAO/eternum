@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { LEGAL_TEXTS } from "@/shell/legal";
 import { type LegalPage, legalPageAt } from "@/shell/legal-pages";
 import { text } from "@/three/ui/ui-node";
-import { tabs, TYPE, TONE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { words } from "@/ui/design-system/kit/words";
 
 import { useIsMatchInFront } from "../use-place-view";
@@ -52,7 +52,11 @@ const OpenPage = ({ page, turn, read, close }: Reading) => {
       reading: true,
       over: (phone) => FOOTER_PAGES.some((each) => each === page) && [footerTabs(page, turn, phone)],
       body: (_width, _height, phone) => [
-        text(`${phone ? `${title} · ` : ""}${words.news.updated} ${updated}`, TYPE.label, TONE.muted),
+        text(
+          `${phone ? `${title} · ` : ""}${words.news.updated} ${updated}`,
+          windowKit().look.type.label,
+          windowKit().look.tone.muted,
+        ),
         ...readingLines(sections, follow),
       ],
     }),
@@ -61,7 +65,7 @@ const OpenPage = ({ page, turn, read, close }: Reading) => {
 };
 
 const footerTabs = (page: LegalPage, turn: (page: LegalPage) => void, phone: boolean) =>
-  tabs<LegalPage>({
+  windowKit().tabs<LegalPage>({
     phone,
     label: words.footer.legal,
     choices: FOOTER_PAGES.map((key) => ({ key, label: words.footer.short[key] })),

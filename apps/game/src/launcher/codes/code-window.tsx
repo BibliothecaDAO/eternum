@@ -1,6 +1,6 @@
 import { useCopy } from "@/hooks/use-copy";
 import { useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
-import { notice, read, TYPE, TONE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { text } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -33,13 +33,13 @@ const CodeForm = ({ owner, onClose, reading }: CodeWindowProps & { reading: Code
       title: words.sealCode.haveCode,
       close: onClose,
       body: () => [
-        read(words.sealCode.line),
+        windowKit().read(words.sealCode.line),
         unread && serviceFailure("season", unread),
-        heldLine !== null && notice({ tint: "good", iconUrl: iconUrl("final-seal"), line: heldLine }),
+        heldLine !== null && windowKit().notice({ tint: "good", iconUrl: iconUrl("final-seal"), line: heldLine }),
         ...(entry ? codeEntry(words.sealCode.label, entry) : []),
-        gifts.length > 0 && text(words.shop.giftedCodesTitle, TYPE.strong, TONE.gold),
+        gifts.length > 0 && text(words.shop.giftedCodesTitle, windowKit().look.type.strong, windowKit().look.tone.gold),
         ...gifts.map((gift) => giftRow(gift, copying)),
-        copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
+        copying.failed && windowKit().notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
       ],
     }),
   );

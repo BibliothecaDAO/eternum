@@ -1,5 +1,6 @@
 import { useWallClockSeconds } from "@/shell/use-now";
-import { button, chip, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-line";
@@ -10,7 +11,8 @@ import { smallWindow } from "./small-window";
 import { useCodeBoxes } from "./use-code-boxes";
 import { useSmallWindow } from "./window-slot";
 
-export const checkingLine = (): UiNode => text(words.signIn.checking, TYPE.strong, TONE.muted);
+export const checkingLine = (): UiNode =>
+  text(words.signIn.checking, windowKit().look.type.strong, windowKit().look.tone.muted);
 
 export const CodeWindow = ({
   email,
@@ -39,7 +41,7 @@ export const CodeWindow = ({
   const boxes = useCodeBoxes(onCode, onTyping);
   const expired = expiresAt !== undefined && now >= expiresAt;
   const newCode = () =>
-    button(words.signIn.newCode, onNewCode, {
+    windowKit().button(words.signIn.newCode, onNewCode, {
       kind: "primary",
       iconUrl: iconUrl("mail"),
       busy: sending ? words.signIn.sending : undefined,
@@ -54,7 +56,7 @@ export const CodeWindow = ({
       title: words.signIn.codeSent,
       close: onClose,
       body: (width, _height, phone) => [
-        listRow({
+        windowKit().listRow({
           key: "email",
           lead: [icon(iconUrl("mail"), 24)],
           title: phone ? words.signIn.codeSent : words.signIn.email,
@@ -78,4 +80,4 @@ export const CodeWindow = ({
 };
 
 const expiryChip = (at: number, now: number): UiBox =>
-  chip(clockLine("expires", at, now), { iconUrl: iconUrl(clockIcon({ prefix: "expires", at, now })) });
+  windowKit().chip(clockLine("expires", at, now), { iconUrl: iconUrl(clockIcon({ prefix: "expires", at, now })) });

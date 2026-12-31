@@ -1,7 +1,8 @@
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 
 import { purchaseShowcase } from "@/shell/shop/fragment-payment";
-import { icon, listRow } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { OfferItem } from "@/ui/features/frontier/value/shop-items";
@@ -33,7 +34,7 @@ export const RewardCard = ({ title, reason, rewards, onCollect }: RewardCardProp
 );
 
 const rewardRow = ({ icon: picture, figure, label, reason }: Reward, index: number) =>
-  listRow({
+  windowKit().listRow({
     key: `${label}-${index}`,
     lead: [icon(iconUrl(picture, 128), REWARD_ICON)],
     title: reason ? `${figure} ${label}` : figure,

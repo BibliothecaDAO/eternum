@@ -14,7 +14,8 @@ import { useAccountOpening } from "@/shell/standing-prompts";
 import { reachMoments } from "@/ui/features/frontier/opening/opening-store";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
-import { button, icon, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { column, row, text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -139,7 +140,7 @@ const OpeningWallets = ({ onClose }: { onClose: () => void }) => {
     smallWindow({
       title: words.wallet.chooseWallet,
       close: onClose,
-      body: () => [loadingRows(words.wallet.opening, 3)],
+      body: () => [windowKit().loadingRows(words.wallet.opening, 3)],
     }),
   );
   return null;
@@ -156,10 +157,10 @@ const useRecoveryButton = ({ start, cancel }: Recovery) => {
   return (): UiNode | null => {
     if (!wallet || !escape) return null;
     if (isRecoveryStanding(escape))
-      return button(words.wallet.cancelRecovery, cancel, { kind: "danger", iconUrl: iconUrl("warning") });
+      return windowKit().button(words.wallet.cancelRecovery, cancel, { kind: "danger", iconUrl: iconUrl("warning") });
     return isEscapeStanding(escape)
       ? null
-      : button(words.wallet.lostPasskey, start, { kind: "quiet", iconUrl: iconUrl("help") });
+      : windowKit().button(words.wallet.lostPasskey, start, { kind: "quiet", iconUrl: iconUrl("help") });
   };
 };
 
@@ -191,15 +192,17 @@ const ChooseWindow = ({
       close: onClose,
       gap: 16,
       body: () => [
-        text(words.wallet.prizesQuestion, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+        text(words.wallet.prizesQuestion, windowKit().look.type.heading, windowKit().look.tone.gold, {
+          element: { tag: "h2" },
+        }),
         ...waiting,
-        migrating && text(words.wallet.controllerNFTs, TYPE.body, TONE.gold),
+        migrating && text(words.wallet.controllerNFTs, windowKit().look.type.body, windowKit().look.tone.gold),
         failed && walletUnread(retry),
         ...(isRealmsLinked
           ? []
           : [
               answer(words.wallet.realmsWallet, words.wallet.realmsWalletLine),
-              button(words.wallet.createWallet, creation.create, {
+              windowKit().button(words.wallet.createWallet, creation.create, {
                 kind: "primary",
                 size: "large",
                 iconUrl: iconUrl("lock"),
@@ -211,7 +214,7 @@ const ChooseWindow = ({
         ...(opensThirdPartySignIn()
           ? [
               answer(words.wallet.ownWallet, words.wallet.ownWalletLine),
-              button(words.wallet.linkOwnWallet, pick, { size: "large", iconUrl: iconUrl("backpack") }),
+              windowKit().button(words.wallet.linkOwnWallet, pick, { size: "large", iconUrl: iconUrl("backpack") }),
             ]
           : []),
         recoveryButton(),
@@ -225,18 +228,24 @@ const isLinkedRealmsWallet = (wallet: DefaultWallet | null | undefined, linked: 
   !!wallet && linked !== null && isSameStarknetAddress(wallet.address, linked);
 
 const answer = (title: string, line: string): UiNode =>
-  column([text(title, TYPE.strong, TONE.ink), text(line, TYPE.body, TONE.muted)], { gap: 4 });
+  column(
+    [
+      text(title, windowKit().look.type.strong, windowKit().look.tone.ink),
+      text(line, windowKit().look.type.body, windowKit().look.tone.muted),
+    ],
+    { gap: 4 },
+  );
 
 const useWaitingPrize = (): UiChildren => {
   const reward = useCurrentSeasonReward();
   if (reward?.status !== "waiting") return [];
   return [
-    notice({
+    windowKit().notice({
       tint: "gold",
       iconUrl: iconUrl("lords"),
       line: words.seasonReward.waitingPanelNote(lordsTextOf(reward.lords), formatDate(reward.deadline)),
     }),
-    text(words.wallet.newWalletWaits(HOLD_HOURS), TYPE.label, TONE.muted),
+    text(words.wallet.newWalletWaits(HOLD_HOURS), windowKit().look.type.label, windowKit().look.tone.muted),
   ];
 };
 
@@ -275,17 +284,21 @@ const LinkedWindow = ({
       body: () => [
         failed && walletUnread(retry),
         ...linkedRow(),
-        text(controller ? words.wallet.controllerPayout : words.wallet.prizesGoHere, TYPE.body, TONE.muted),
-        resume && button(words.wallet.controllerAssets, resume, { iconUrl: iconUrl("backpack") }),
+        text(
+          controller ? words.wallet.controllerPayout : words.wallet.prizesGoHere,
+          windowKit().look.type.body,
+          windowKit().look.tone.muted,
+        ),
+        resume && windowKit().button(words.wallet.controllerAssets, resume, { iconUrl: iconUrl("backpack") }),
         ...(wallet && !isRealms && !controller ? realmsRow() : []),
         row(
           [
             hasAnotherChoice &&
-              button(words.wallet.replace, replace, {
+              windowKit().button(words.wallet.replace, replace, {
                 kind: controller ? "primary" : "secondary",
                 iconUrl: iconUrl("refresh"),
               }),
-            button(words.wallet.unlink, unlink, {
+            windowKit().button(words.wallet.unlink, unlink, {
               kind: controller ? "secondary" : "danger",
               iconUrl: iconUrl("lock"),
             }),
@@ -293,12 +306,20 @@ const LinkedWindow = ({
           { gap: 8, wrap: true },
         ),
         controller &&
-          button(words.wallet.migrationSite, openMigration, { kind: "bare", iconUrl: iconUrl("external-link") }),
+          windowKit().button(words.wallet.migrationSite, openMigration, {
+            kind: "bare",
+            iconUrl: iconUrl("external-link"),
+          }),
         recoveryButton(),
         row(
           [
             icon(iconUrl("clock"), 22),
-            text(words.wallet.newWalletPaidAfter(HOLD_HOURS), TYPE.label, TONE.muted, { shrink: true }),
+            text(
+              words.wallet.newWalletPaidAfter(HOLD_HOURS),
+              windowKit().look.type.label,
+              windowKit().look.tone.muted,
+              { shrink: true },
+            ),
           ],
           { gap: 8, align: "center" },
         ),

@@ -1,6 +1,6 @@
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 
-import { button, codeBoxes, notice } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -11,8 +11,11 @@ import { failureText } from "./failure-text";
 export const emailCodeNodes = (entry: ReturnType<typeof useEmailCode>, width: number): UiChildren => {
   const shut = !entry.sent || entry.busy;
   return [
-    notice({ tint: "accent", line: entry.sent ? `${words.wallet.codeSentTo} ${entry.email}` : words.wallet.sending }),
-    codeBoxes({
+    windowKit().notice({
+      tint: "accent",
+      line: entry.sent ? `${words.wallet.codeSentTo} ${entry.email}` : words.wallet.sending,
+    }),
+    windowKit().codeBoxes({
       label: words.wallet.stepCode,
       value: entry.code,
       length: SIGN_IN_CODE_LENGTH,
@@ -23,7 +26,7 @@ export const emailCodeNodes = (entry: ReturnType<typeof useEmailCode>, width: nu
       onType: entry.type,
     }),
     failureText(entry.error),
-    row([button(words.wallet.newCode, entry.resend, { kind: "quiet", iconUrl: iconUrl("refresh") })], {
+    row([windowKit().button(words.wallet.newCode, entry.resend, { kind: "quiet", iconUrl: iconUrl("refresh") })], {
       justify: "center",
     }),
   ];

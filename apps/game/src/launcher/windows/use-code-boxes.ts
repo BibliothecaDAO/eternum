@@ -1,7 +1,7 @@
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { useState } from "react";
 
-import { codeBoxes } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 
 export const useCodeBoxes = (onCode: (code: string) => Promise<boolean>, onTyping: () => void) => {
@@ -13,5 +13,5 @@ export const useCodeBoxes = (onCode: (code: string) => Promise<boolean>, onTypin
     if (digits.length === SIGN_IN_CODE_LENGTH) void onCode(digits).then((signedIn) => signedIn || setCode(""));
   };
   return (boxes: { label: string; most: number; refused: boolean; disabled: boolean }): UiBox =>
-    codeBoxes({ ...boxes, value: code, length: SIGN_IN_CODE_LENGTH, focusWhen: "open", onType: type });
+    windowKit().codeBoxes({ ...boxes, value: code, length: SIGN_IN_CODE_LENGTH, focusWhen: "open", onType: type });
 };

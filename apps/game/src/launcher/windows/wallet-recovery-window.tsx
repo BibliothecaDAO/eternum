@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
-import { button, loadingRows, read } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -27,7 +27,7 @@ const UnreadWallet = ({ retry, onClose }: { retry: (() => void) | null; onClose:
     smallWindow({
       title: words.wallet.recoverTitle,
       close: onClose,
-      body: () => [retry ? walletUnread(retry) : loadingRows(words.wallet.realmsWallet, 2)],
+      body: () => [retry ? walletUnread(retry) : windowKit().loadingRows(words.wallet.realmsWallet, 2)],
     }),
   );
   return null;
@@ -67,15 +67,15 @@ const NewPasskeyWindow = ({
       title: words.wallet.recoverTitle,
       close: onClose,
       body: () => [
-        read(words.wallet.recoverLine),
+        windowKit().read(words.wallet.recoverLine),
         failureText(error),
-        button(words.wallet.makeNewPasskey, make, {
+        windowKit().button(words.wallet.makeNewPasskey, make, {
           kind: "primary",
           size: "large",
           iconUrl: iconUrl("lock"),
           busy: busy ? words.wallet.confirmPasskey : undefined,
         }),
-        button(words.cancel, onClose, { size: "large" }),
+        windowKit().button(words.cancel, onClose, { size: "large" }),
       ],
     }),
   );

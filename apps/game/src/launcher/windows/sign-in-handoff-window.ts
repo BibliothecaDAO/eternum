@@ -1,7 +1,8 @@
 import type { SocialProvider } from "@realms-world/identity";
 
 import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
-import { button, icon, read } from "@/three/ui/ui-kit";
+import { windowKit } from "@/three/game-ui/window-kit";
+import { icon } from "@/three/ui/ui-kit";
 import { column, row } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -41,7 +42,7 @@ export const HandoffWindow = ({
       close: onClose,
       gap: 20,
       body: (width) => [
-        row([icon(mark, 28), read(words.signIn.handoff(provider), { grow: 1, element: { tag: "p" } })], {
+        row([icon(mark, 28), windowKit().read(words.signIn.handoff(provider), { grow: 1, element: { tag: "p" } })], {
           gap: 12,
           align: "center",
         }),
@@ -58,11 +59,12 @@ export const HandoffWindow = ({
           ],
           { gap: 12, align: "center" },
         ),
-        button(words.signIn.tryAgain(provider), onRetry, {
+        windowKit().button(words.signIn.tryAgain(provider), onRetry, {
           iconUrl: mark,
           busy: preparing ? words.signIn.preparing : undefined,
         }),
-        onBrowser && button(words.signIn.continueInBrowser, onBrowser, { iconUrl: iconUrl("external-link") }),
+        onBrowser &&
+          windowKit().button(words.signIn.continueInBrowser, onBrowser, { iconUrl: iconUrl("external-link") }),
       ],
     }),
   );
