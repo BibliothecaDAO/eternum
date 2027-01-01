@@ -82,7 +82,6 @@ export function collectTheQuest(
   const day = Number(command.fields.day);
   const quest = readDailyQuest(chain, 1, home, now);
   if (home !== 7 || day !== quest?.day || !quest.reading.known) throw new Error("Quest is not collectible");
-  if (quest.reading.known.state === "collected") return [];
   if (quest.reading.known.state !== "done") throw new Error("Quest is not complete");
   const { reward } = quest.reading.known;
   const amount = reward.labor;

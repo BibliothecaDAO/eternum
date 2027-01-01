@@ -78,7 +78,7 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
         ),
     );
     assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
-    assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
+    assert!(!execute_in_game(d, game_id, claim, FIXTURE_START));
     interact_with_state(
         d.games,
         || {
@@ -540,7 +540,7 @@ fn a_quest_stores_one_hundred_and_carts_nine_hundred_once_even_on_retry() {
     observe(d, home, crate::quests::MAP, map_target(1));
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
-    assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
+    assert!(!execute_in_game(d, game_id, claim, FIXTURE_START));
     interact_with_state(
         d.games,
         || {
@@ -685,7 +685,7 @@ fn held_quest_fragments(held: Held, reward: u128) -> u128 {
     assert_eq!(collect_at(d, key, 1), paid(reward));
     let home = key.entity_id;
     assert!(
-        execute_in_game(
+        !execute_in_game(
             d, game_id, Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home, day: 0 }), FIXTURE_START,
         ),
     );
@@ -873,7 +873,7 @@ fn seal_mid_day_catch_up_pays_todays_drip_once_and_pre_claim_seal_does_not_pay_e
     );
     assert_eq!((labor_after, essence_after), (labor_before, essence_before));
     assert!(grant_seal(d_catchup, game_catchup, d_catchup.actor));
-    assert!(execute_in_game(d_catchup, game_catchup, claim, FIXTURE_START + 120));
+    assert!(!execute_in_game(d_catchup, game_catchup, claim, FIXTURE_START + 120));
     interact_with_state(
         d_catchup.games,
         || crate::logic::quests::grant_daily_fragment_drip(game_catchup, d_catchup.actor, 0, FIXTURE_START + 120),

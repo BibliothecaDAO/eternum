@@ -189,11 +189,10 @@ pub mod QuestState {
             let progress = super::read(home, day);
             assert!(progress.completed_level != 0, "daily quest is unfinished");
             let key = (game_id, command.home, day);
-            if self.data.entry.home_labor_grants.read(key).is_none() {
-                let grant = self.grant_reward(home, actor, progress.completed_level, context);
-                crate::logic::entry::record_labor_grant(day, grant);
-                super::grant_daily_fragment_drip(game_id, actor, day, context.timestamp);
-            }
+            assert!(self.data.entry.home_labor_grants.read(key).is_none(), "daily quest already claimed");
+            let grant = self.grant_reward(home, actor, progress.completed_level, context);
+            crate::logic::entry::record_labor_grant(day, grant);
+            super::grant_daily_fragment_drip(game_id, actor, day, context.timestamp);
         }
     }
 

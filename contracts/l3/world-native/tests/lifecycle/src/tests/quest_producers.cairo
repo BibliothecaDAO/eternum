@@ -173,8 +173,8 @@ fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
             )
         },
     );
-    for _ in 0_u8..2 {
-        assert!(execute_in_game(d, key.game_id, claim, FIXTURE_START));
+    for accepted in array![true, false] {
+        assert_eq!(execute_in_game(d, key.game_id, claim, FIXTURE_START), accepted);
         interact_with_state(
             d.games,
             || {
@@ -330,7 +330,7 @@ fn a_purchase_of_today_or_the_three_days_before_is_paid_once() {
         assert_eq!(quest(d, home, 4), crate::quests::QuestProgress { progress: 1, completed_level: 1 });
         let labor = labor_held(d, home);
         assert!(labor > 0);
-        assert!(claims(d, home, 4, today));
+        assert!(!claims(d, home, 4, today));
         assert_eq!(labor_held(d, home), labor);
     }
 }
