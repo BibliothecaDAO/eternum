@@ -14,6 +14,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 }));
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { endedOn } from "@/shell/season";
 import { appQueryClient } from "@/runtime/query-client";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -234,7 +235,7 @@ it.each([
   shard.isListed = true;
   Object.assign(prized, { is: isPrized, rank: 1 });
   const page = await open(LISTED);
-  const under = [ahead, `${words.play.ended} 20 Nov`].filter(Boolean).join(" · ");
+  const under = [ahead, endedOn(LISTED_SEASON)].filter(Boolean).join(" · ");
   await settled(() =>
     expect(page.querySelector("[data-outcome]")?.textContent).toMatch(new RegExp(`Season 1${under}$`)),
   );

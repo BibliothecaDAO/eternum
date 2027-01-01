@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import type { DirectoryGame } from "@/shell/herald";
+import { gameRefOf, type DirectoryGame } from "@/shell/herald";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
 
@@ -146,10 +146,11 @@ import { COMPUTER_WINDOWS, expectChatBeside } from "@/testing/chat-beside";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, settled } from "@/testing/launcher-page";
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { archivedSeason } from "@/shell/season-tab/archive/archive";
+import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
+import { archivedSeason, ARCHIVED_SEASONS, SEASON_ZERO } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { raceTowersOf } from "@/shell/aspect-cards";
-import { aspectRaceStandings } from "@/shell/season";
+import { aspectRaceStandings, endedOn } from "@/shell/season";
 import { LauncherChat } from "../windows/launcher-chat";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -313,6 +314,7 @@ const entry = (address: string, rank: number, sites: number) => ({
   deepest_depth: 0,
   level: 0,
 });
+const playtest = ARCHIVED_SEASONS.find((game) => archivedSeason(gameRefOf(game))?.name === words.season.playtest)!;
 const ENDED_AT = Date.UTC(2026, 9, 31, 9, 46) / 1000;
 /** A Frontier season that has ended: the directory lists it until it settles, the history after. */
 const ended = (game_id: number, season_number: number, end_at: number, status = "Settled") => ({
@@ -392,13 +394,13 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
   const { container, unmount } = await mount(390);
   try {
     expect(raceStatus(container)).toContain(
-      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${words.play.ended} 13 Dec`,
+      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${endedOn(SEASON_ONE)}`,
     );
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov`,
-        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct`,
+        `Season 0${words.aspectPage.won("Kestrel")}${endedOn(SEASON_ZERO)}`,
+        `Playtest${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
       ]),
     );
   } finally {
@@ -591,10 +593,10 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        `Season 1${words.aspectPage.won("Havoc")}Ended 13 Dec`,
-        `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov`,
-        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov`,
-        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct`,
+        `Season 1${words.aspectPage.won("Havoc")}${endedOn(SEASON_ONE)}`,
+        `Season 2${words.aspectPage.won("djizus")}${endedOn(seasonTwo())}`,
+        `Season 0${words.aspectPage.won("Kestrel")}${endedOn(SEASON_ZERO)}`,
+        `Playtest${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
       ]),
     );
     press(container.querySelectorAll<HTMLElement>("[data-past-seasons] [data-row] button")[1]!);
@@ -661,7 +663,7 @@ it("keeps the last season's final standings while the next is only announced", a
   const { container, unmount } = await mount(390);
   try {
     expect(raceStatus(container)).toContain(
-      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${words.play.ended} 15 Dec`,
+      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${endedOn(endedRace())}`,
     );
     expect(container.querySelector('[data-aspect-id="1"]')?.getAttribute("data-height")).toBe("7500");
   } finally {
@@ -680,7 +682,7 @@ it("tells no winning margin for a season that ended with no Faction at the finis
   reads.settled = answered([unwon]);
   const { container, unmount } = await mount(1440);
   try {
-    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${words.play.ended} 15 Dec`);
+    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${endedOn(endedRace())}`);
   } finally {
     await unmount();
   }
@@ -704,12 +706,12 @@ it("names a past season's winner only by the ledger's receipt once winners are f
       await unmount();
     }
   };
-  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}Ended 20 Nov`);
+  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}${endedOn(seasonTwo())}`);
   await expectPastRow(
     fixed(3, [{ rank: 1, address: "0x510f", lords: "150" }]),
-    `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov`,
+    `Season 2${words.aspectPage.won("djizus")}${endedOn(seasonTwo())}`,
   );
-  await expectPastRow(fixed(0, []), "Season 2Ended 20 Nov");
+  await expectPastRow(fixed(0, []), `Season 2${endedOn(seasonTwo())}`);
 });
 
 it("merges Aspect rosters into one global Glory leaderboard sorted by compareAspectMembers", () => {
