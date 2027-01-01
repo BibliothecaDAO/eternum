@@ -2,8 +2,6 @@ import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { StructureType } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/config/game-modes", () => ({ getGameModeId: () => "frontier" }));
-
 const ui = {
   structureEntityId: 0,
   isSpectating: false,
@@ -33,7 +31,7 @@ vi.mock("@/shell/herald", () => ({
 vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
   Position: (await importOriginal<typeof import("@bibliothecadao/eternum")>()).Position,
   // The real map centre: a site's contract hex and the hex the map shows differ by it.
-  configManager: { getActiveGameId: () => 1, getMapCenter: () => 2147483646 },
+  configManager: { isFrontier: () => true, getActiveGameId: () => 1, getMapCenter: () => 2147483646 },
   structureEntryPosition: (_store: unknown, structure: { entity_id: number }) => ({
     x: structure.entity_id,
     y: 8850,

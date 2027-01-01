@@ -62,7 +62,7 @@ const mounted = (store = new NativeFactStore()) => {
 
 const legacyHud = () => {
   const store = new NativeFactStore();
-  store.setSnapshot({ gameId: 1, complete: true, timestamp: 1 });
+  store.setSnapshot({ gameId: 1, actor: null, complete: true, timestamp: 1 });
   return mounted(store);
 };
 
