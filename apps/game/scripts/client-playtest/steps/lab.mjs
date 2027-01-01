@@ -642,7 +642,9 @@ export const seasonProgressStep = {
     const goal = release.definition.economy.race_goal.height;
     const winner = inThePlace(`[data-aspect-id][data-height="${goal}"]`);
     const finished = await readUntil(
-      () => browser.read(`Boolean(document.querySelector(${JSON.stringify(winner)}))`),
+      () =>
+        browser.read(`Boolean(document.querySelector(${JSON.stringify(winner)})) &&
+          getComputedStyle(document.getElementById("boot-shell")).visibility === "hidden"`),
       Boolean,
       PLAYABLE_WAIT_MS,
     );
