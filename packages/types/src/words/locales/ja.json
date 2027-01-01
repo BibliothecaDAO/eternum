@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "1つのアカウントのレーティングを指定してください。",
   "table.REVERT.pastureFull": "この牧場は満員です。別の牧場を選ぶか、ペットを移動させてください。",
   "table.REVERT.noPasture": "そこには牧場がありません。牧場を選んでください。",
+  "table.REVERT.questClaimed": "今日のクエストはすでに受取済みです。",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "裂け目",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "裂け目",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "フラグメント鉱山",

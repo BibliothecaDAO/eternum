@@ -1380,27 +1380,30 @@ it("requires the selected Aspect in both the founding command and its membership
     );
 });
 
-it("requires one quest command, its exact receipt, both balances credited by it whatever they held, and the collected UI", () => {
+it("requires one quest command, its exact receipt, stored and carted balances, and the cart UI", () => {
   const verify = STEP_SETS["lab-daily-quest"].steps[1].verify;
   const sent = {
     command: { fields: { home: "7", day: "0" } },
     answered: [
       { model: "LaborGrant", value: { home: "7", day: "0", amount: "1000000000000", essence: "1000000000000" } },
-      { model: "ResourceBalance", value: { resource_type: 23, balance: "1500000000000" } },
+      { model: "ResourceBalance", value: { resource_type: 23, balance: "10000000000000" } },
+      { model: "RealmCart", value: { labor: "900000000000" } },
       { model: "ResourceBalance", value: { resource_type: 38, balance: "1000000000000" } },
     ],
-    before: [null, { balance: "500000000000" }, null],
+    before: [null, { balance: "9900000000000" }, null, null],
   };
-  const played = { ready: { collect: true }, collected: true, grants: [sent] };
+  const cart = { sheet: wordAt("cart.title"), text: "900" };
+  const played = { ready: { collect: true }, collected: true, grants: [sent], cart };
   expect(verify({ played }).status).toBe("completed");
   const produced = {
     ...sent,
     answered: [
       sent.answered[0],
-      { model: "ResourceBalance", value: { resource_type: 23, balance: "1777000000000" } },
-      { model: "ResourceBalance", value: { resource_type: 38, balance: "1000000000000" } },
+      { model: "ResourceBalance", value: { resource_type: 23, balance: "877000000000" } },
+      sent.answered[2],
+      sent.answered[3],
     ],
-    before: [null, { balance: "777000000000" }, null],
+    before: [null, { balance: "777000000000" }, null, null],
   };
   expect(verify({ played: { ...played, grants: [produced] } }).status).toBe("completed");
   for (const failed of [
@@ -1410,6 +1413,8 @@ it("requires one quest command, its exact receipt, both balances credited by it 
     { ...played, grants: [{ ...sent, command: { fields: { home: "8", day: "0" } } }] },
     { ...played, grants: [{ ...sent, command: { fields: { home: "7", day: "1" } } }] },
     { ...played, grants: [{ ...sent, answered: sent.answered.slice(0, 1) }] },
+    { ...played, grants: [{ ...sent, answered: sent.answered.filter(({ model }) => model !== "RealmCart") }] },
+    { ...played, cart: { sheet: wordAt("cart.title"), text: "0" } },
     {
       ...played,
       grants: [

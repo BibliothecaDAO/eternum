@@ -412,6 +412,7 @@ function makeSharedWords() {
     pastureLimit: message("table.REVERT.pastureLimit"),
     pastureFull: message("table.REVERT.pastureFull"),
     noPasture: message("table.REVERT.noPasture"),
+    questClaimed: message("table.REVERT.questClaimed"),
   } as const;
   const MINE_NAMES = {
     [RIFT_MINE_KIND]: {

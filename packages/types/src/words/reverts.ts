@@ -40,6 +40,7 @@ function reasons() {
     "this is not your camp": REVERT.campNotYours,
     "skin not held for slot": REVERT.skinUnavailable,
     "invalid account": REVERT.notOneAccount,
+    "daily quest already claimed": REVERT.questClaimed,
   };
 }
 export let CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = reasons();

@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "한 계정의 레이팅만 요청하세요.",
   "table.REVERT.pastureFull": "이 목장은 가득 찼습니다. 다른 목장을 선택하거나 먼저 펫을 이동시키세요.",
   "table.REVERT.noPasture": "그곳에 목장이 없습니다. 목장을 선택하세요.",
+  "table.REVERT.questClaimed": "오늘의 퀘스트는 이미 수령했습니다.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "균열",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "균열",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "파편 광산",

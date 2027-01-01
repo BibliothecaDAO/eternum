@@ -399,6 +399,7 @@
   "table.REVERT.notOneAccount": "Запросите рейтинг одного аккаунта.",
   "table.REVERT.pastureFull": "Пастбище заполнено. Выберите другое или сначала уберите питомца.",
   "table.REVERT.noPasture": "Там нет Пастбища. Выберите Пастбище.",
+  "table.REVERT.questClaimed": "Задание дня уже получено.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Разлом",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Разломы",
   "table.MINE_NAMES.RIFT_MINE_KIND.few": "Разлома",

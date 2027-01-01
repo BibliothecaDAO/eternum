@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Demandez le classement d'un seul compte.",
   "table.REVERT.pastureFull": "Ce Pâturage est plein. Choisissez-en un autre ou retirez d'abord un compagnon.",
   "table.REVERT.noPasture": "Aucun Pâturage ne se trouve ici. Choisissez un Pâturage.",
+  "table.REVERT.questClaimed": "La quête du jour a déjà été réclamée.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Faille",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Failles",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Mine de Fragments",

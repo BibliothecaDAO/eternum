@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Consulta la puntuación de una sola cuenta.",
   "table.REVERT.pastureFull": "Este Pastizal está lleno. Elige otro o mueve una mascota primero.",
   "table.REVERT.noPasture": "No hay ningún Pastizal ahí. Elige un Pastizal.",
+  "table.REVERT.questClaimed": "La misión de hoy ya fue reclamada.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Grieta",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Grietas",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Mina de Fragmentos",

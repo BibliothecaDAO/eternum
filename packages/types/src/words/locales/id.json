@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Minta peringkat untuk satu akun.",
   "table.REVERT.pastureFull": "Padang rumput ini penuh. Pilih yang lain, atau pindahkan pet terlebih dahulu.",
   "table.REVERT.noPasture": "Tidak ada Padang rumput di sana. Pilih Padang rumput.",
+  "table.REVERT.questClaimed": "Misi hari ini sudah diklaim.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Celah",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Celah",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Tambang Fragmen",

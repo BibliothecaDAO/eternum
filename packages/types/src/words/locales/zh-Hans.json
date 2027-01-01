@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "请查询单个账号的评分。",
   "table.REVERT.pastureFull": "此牧场已满，请选择其他牧场或先移出一只宠物。",
   "table.REVERT.noPasture": "此处没有牧场，请选择一个牧场。",
+  "table.REVERT.questClaimed": "今日任务已领取。",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "裂隙",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "裂隙",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "碎片矿井",

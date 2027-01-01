@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Tek bir hesabın derecesini iste.",
   "table.REVERT.pastureFull": "Bu Mera dolu. Başka birini seç veya önce bir evcil çıkar.",
   "table.REVERT.noPasture": "Orada Mera yok. Bir Mera seç.",
+  "table.REVERT.questClaimed": "Bugünün görevi zaten alındı.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Yarık",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Yarıklar",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Parça Madeni",

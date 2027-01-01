@@ -71,3 +71,8 @@ it("tells a player whose castle is too low for a building or a research to raise
     expect(await noticeFor("REJECTED", reason)).toBe(sharedWords.revert.castleFirst);
   }
 });
+
+it("tells a player who claims today's quest twice that it was already claimed", async () => {
+  expect(contractRefusals()).toContain("daily quest already claimed");
+  expect(await noticeFor("REJECTED", "daily quest already claimed")).toBe(sharedWords.revert.questClaimed);
+});

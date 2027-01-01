@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Frage die Wertung eines einzelnen Kontos ab.",
   "table.REVERT.pastureFull": "Diese Weide ist voll. Wähle eine andere oder entferne zuerst einen Begleiter.",
   "table.REVERT.noPasture": "Dort steht keine Weide. Wähle eine Weide.",
+  "table.REVERT.questClaimed": "Die heutige Quest wurde bereits abgeholt.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Riss",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Risse",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Fragmentmine",

@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Chỉ yêu cầu hạng của một tài khoản.",
   "table.REVERT.pastureFull": "Bãi chăn thả đã đầy. Chọn bãi khác hoặc chuyển bớt thú cưng ra.",
   "table.REVERT.noPasture": "Không có Bãi chăn thả ở đó. Hãy chọn một Bãi chăn thả.",
+  "table.REVERT.questClaimed": "Nhiệm vụ hôm nay đã được nhận.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Vết nứt",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Vết nứt",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Mỏ Mảnh",

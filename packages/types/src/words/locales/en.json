@@ -305,6 +305,7 @@
   "table.REVERT.notOneAccount": "Ask for one account's rating.",
   "table.REVERT.pastureFull": "This Pasture is full. Pick another, or move a pet out first.",
   "table.REVERT.noPasture": "No Pasture stands there. Pick a Pasture.",
+  "table.REVERT.questClaimed": "Today's quest was already claimed.",
   "table.MINE_NAMES.RIFT_MINE_KIND.one": "Rift",
   "table.MINE_NAMES.RIFT_MINE_KIND.other": "Rifts",
   "table.MINE_NAMES.FRAGMENT_MINE_KIND.one": "Fragment Mine",
