@@ -51,17 +51,18 @@ export const nativeRingConstants = {
   "VEIL_BOSS_POINTS_LIMIT": 30,
   "VEIL_BOSS_TROOPS_PER_POINT": 1000,
   "VEIL_BOSS_FIRST_RING_PERCENT": 50,
-  "VENOM_TROOPS_PER_POINT": 1,
-  "DRAIN_STAMINA_PER_POINT": 1,
-  "CHARM_BPS_PER_POINT": 50,
-  "EXECUTION_BPS_PER_POINT": 100,
+  "VENOM_BPS_PER_POINT": 10,
+  "RIPTIDE_BPS_PER_POINT": 15,
+  "CHARM_BPS_PER_POINT": 20,
+  "GAZE_BPS_PER_POINT": 50,
   "INFERNO_BPS_PER_POINT": 50,
   "INFERNO_STEPS": 3,
-  "THICK_HIDE_BPS_PER_POINT": 100,
+  "THICK_HIDE_BPS_PER_POINT": 25,
   "DEEP_SHADOW_GUARDS_PERCENT": 50,
   "DEEP_SHADOW_DEAD_PERCENT": 50,
   "DEEP_SHADOW_STRAGGLER_PERCENT": 50,
-  "STRAGGLERS_PER_RELIC": 20
+  "AMBUSH_PERCENT": 20,
+  "STRAGGLERS_PER_RELIC": 10
 } as const;
 export const nativeQuestConstants = {
   "DEPLOY": 0,
@@ -974,4 +975,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "6e946bc5e449ad3d85b7c556017b4eca813da98dc8669dbd9f68cbffcdca973f";
+export const nativeBalanceIdentity = "bdb1e58084bfde806a2de0fc4d9884ff124cfbb6ef12a44bdfb58e5799b5d01a";
