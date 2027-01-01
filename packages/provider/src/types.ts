@@ -92,7 +92,7 @@ export enum TransactionType {
   BURN_RESOURCE_FOR_RESOURCE_PRODUCTION = "burn_resource_for_resource_production",
 
   // Structures & Ownership
-  SET_REALM_SKIN = "set_realm_skin",
+  SET_ACCOUNT_SKIN = "set_account_skin",
   HOUSE_PET = "house_pet",
 
   // Realms & Settlement

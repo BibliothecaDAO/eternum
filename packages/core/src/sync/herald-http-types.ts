@@ -79,6 +79,7 @@ export interface HeraldPlayerGameState {
   fragments: number | null;
   ancient_seal: boolean;
   eternal_glory?: string;
+  equipped_skins?: Readonly<Record<number, number>>;
   skins?: readonly number[];
   welcome_pack?: boolean;
 }
@@ -176,6 +177,7 @@ export interface HeraldFrontierLeaderboardEntry {
   has_wonder?: boolean;
   realm_skin?: number;
   ancient_seal?: boolean;
+  equipped_skins?: Readonly<Record<number, number>>;
   skins?: readonly number[];
   address: string;
   structure_id: string;

@@ -7,9 +7,9 @@ export interface SystemSigner {
   signer: AccountInterface | Account;
 }
 
-export interface SetRealmSkinProps extends SystemSigner {
-  entity_id: BigNumberish;
-  family: number;
+export interface SetAccountSkinProps extends SystemSigner {
+  slot: number;
+  skin: number;
 }
 
 export interface HousePetProps extends SystemSigner {

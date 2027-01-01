@@ -573,11 +573,11 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async set_realm_skin(props: SystemProps.SetRealmSkinProps) {
+  public async set_account_skin(props: SystemProps.SetAccountSkinProps) {
     return this.submitCommand(
       props.signer,
-      { kind: "SetRealmSkin", value: { entity_id: props.entity_id, family: props.family } },
-      TransactionType.SET_REALM_SKIN,
+      { kind: "SetAccountSkin", value: { slot: props.slot, skin: props.skin } },
+      TransactionType.SET_ACCOUNT_SKIN,
     );
   }
 

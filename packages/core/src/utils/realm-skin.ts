@@ -4,10 +4,10 @@ import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/
 import type { NativeFactStore } from "../client/native-fact-store";
 
 export const REALM_SKIN_FAMILIES = nativeIdentifiers.realmSkin;
-export const REALM_SKIN_MODELS = ["RealmSkin", "AccountSkin", "HomeAspect", "GameRegistry"] as const;
+export const REALM_SKIN_MODELS = ["RealmSkin", "AccountSkin", "EquippedSkin", "HomeAspect", "GameRegistry"] as const;
 
 export const realmSkinEnabled = (commandMask: bigint): boolean =>
-  (commandMask & BigInt(nativeCommandBits.SetRealmSkin)) !== 0n;
+  (commandMask & BigInt(nativeCommandBits.SetAccountSkin)) !== 0n;
 
 const {
   DEFAULT_REALM_SKIN,
@@ -64,9 +64,11 @@ export const wornRealmSkinFamily = (realm: RealmSkinHolding, equipped: number): 
 
 export const equippedRealmSkin = (
   store: Pick<NativeFactStore, "get">,
-  realm: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
+  realm: Pick<NativeRows["Structure"], "game_id" | "entity_id" | "owner">,
 ): number =>
-  store.get("RealmSkin", { game_id: realm.game_id, entity_id: realm.entity_id })?.family ?? DEFAULT_REALM_SKIN;
+  store.get("EquippedSkin", { account: realm.owner, slot: 0 })?.skin ??
+  store.get("RealmSkin", { game_id: realm.game_id, entity_id: realm.entity_id })?.family ??
+  DEFAULT_REALM_SKIN;
 
 type RealmSkinStructure = Pick<NativeRows["Structure"], "game_id" | "entity_id" | "owner"> & {
   readonly metadata: Pick<NativeRows["Structure"]["metadata"], "has_wonder" | "order">;

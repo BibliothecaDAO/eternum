@@ -597,7 +597,7 @@ export class WorldSpatialProjection {
         for (const source of [change.previous, change.current]) {
           if (source && source.entity_id !== 0n) this.applyStructureEntityUpdate(source);
         }
-      } else if (change.model === "AccountSkin") {
+      } else if (change.model === "EquippedSkin" || change.model === "AccountSkin") {
         const row = change.current ?? change.previous;
         if (!row) continue;
         for (const [, structure] of this.store.entries("Structure")) {
