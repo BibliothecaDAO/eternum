@@ -47,7 +47,7 @@ const play = (pastures: readonly HexPosition[], housed: number, waiting: readonl
     ...waiting.map((id) => petFact(id, { col: 0, row: 0 })),
   ] as never);
   const outcomes: (() => void)[] = [];
-  const house_pet = vi.fn(async ({ pet_id }: { pet_id: bigint; pasture: HexPosition }) => ({
+  const house_pet = vi.fn(async ({ pet_id }: { pet_id: bigint; pasture: HexPosition | null }) => ({
     transaction_hash: `0x${pet_id}`,
   }));
   installActiveGameClient({
@@ -80,16 +80,16 @@ afterEach(() => {
   useUIStore.setState({ selectedBuildingHex: null });
 });
 
-it("sends each move of a fill after the game applied the one before", async () => {
-  const { realm, orders, sentInTurn, outcomes } = play([FIRST], 0, [8, 9]);
+it("waits for a resident to leave before sending its replacement", async () => {
+  const { realm, orders, sentInTurn, outcomes } = play([FIRST], 4, [9]);
   void movePets(realm, [
-    { id: 8n, pasture: FIRST },
+    { id: 4n, pasture: null },
     { id: 9n, pasture: FIRST },
   ]);
   await vi.waitFor(() => expect(outcomes).toHaveLength(1));
-  expect(orders()).toEqual([[8, FIRST]]);
+  expect(orders()).toEqual([[4, null]]);
   await sentInTurn([
-    [8, FIRST],
+    [4, null],
     [9, FIRST],
   ]);
 });

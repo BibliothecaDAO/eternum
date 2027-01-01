@@ -30,7 +30,7 @@ export interface RealmBoard {
 
 export interface PetMove {
   id: bigint;
-  pasture: HexPosition;
+  pasture: HexPosition | null;
 }
 
 export interface PlaceFill {
@@ -128,15 +128,28 @@ export const placeFill = (rules: PlaceRules, board: RealmBoard, place: StandingP
   return { taken: board.pets.filter((pet) => isSamePlot(pet, place)).length, rooms: rules.rooms };
 };
 
+const strongestFirst = (one: RealmPet, other: RealmPet) =>
+  other.strengthBps - one.strengthBps || Number(one.id - other.id);
+
 export const waitingPets = ({ pets }: RealmBoard): RealmPet[] =>
-  pets.filter(({ col }) => col === 0).toSorted((one, other) => Number(one.id - other.id));
+  pets.filter(({ col }) => col === 0).sort(strongestFirst);
 
 export const petsToHouse = (rules: PlaceRules, board: RealmBoard, place: StandingPlot): PetMove[] => {
   const fill = placeFill(rules, board, place);
   if (!fill) return [];
-  return waitingPets(board)
-    .slice(0, fill.rooms - fill.taken)
-    .map(({ id }) => ({ id, pasture: { col: place.col, row: place.row } }));
+  const residents = board.pets.filter((pet) => isSamePlot(pet, place)).sort(strongestFirst);
+  const pasture = { col: place.col, row: place.row };
+  const moves: PetMove[] = [];
+  const vacancies = fill.rooms - fill.taken;
+  for (const [index, pet] of waitingPets(board).entries()) {
+    if (index >= vacancies) {
+      const weakest = residents.pop();
+      if (!weakest || weakest.strengthBps >= pet.strengthBps) break;
+      moves.push({ id: weakest.id, pasture: null });
+    }
+    moves.push({ id: pet.id, pasture });
+  }
+  return moves;
 };
 
 export const placesGain = (rules: PlaceRules, board: Pick<RealmBoard, "plots">, plot: StandingPlot): number => {

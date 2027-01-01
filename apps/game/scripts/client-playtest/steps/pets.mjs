@@ -76,7 +76,7 @@ const housePets = (number, expectedIds, expectedCard) => {
     verify: ({ played }) =>
       played?.moved?.length === number && played.expected.every((id, index) => played.moved[index] === id)
         ? step.verify({ played })
-        : failed("expected each waiting pet to move exactly once in the order they were freed", played),
+        : failed("expected the strongest waiting pets first, oldest first on ties", played),
   };
 };
 
@@ -138,5 +138,5 @@ export const MEADOW_STEPS = [
   ready("back-at-pasture", press(backTo(pasture)), chosenPasture),
   ready("ask-delete", press(wordAt("buildingPanel.delete")), [wordAt("buildingPanel.confirmDelete"), wordAt("cancel")]),
   ready("keep-pasture", press(wordAt("cancel")), chosenPasture),
-  housePets(4, () => [4, 5, 6, 7], [occupancy(4, 4), waiting(11), collection(9), meadow]),
+  housePets(4, () => [8, 9, 11, 17], [occupancy(4, 4), waiting(11), collection(9), meadow]),
 ];

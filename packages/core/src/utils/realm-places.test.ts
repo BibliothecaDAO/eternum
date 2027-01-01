@@ -6,7 +6,7 @@ import { collectionGain, petsToHouse, type PlaceRules, type RealmBoard, waitingP
 const pet = (id: bigint, col = 0) => ({ id, kind: 1, strengthBps: 200, looks: 0n, col, row: col });
 const board = (pets: RealmBoard["pets"]): RealmBoard => ({ level: 1, plots: [], pets });
 
-it("calls waiting pets in the order they were freed", () => {
+it("breaks ties between waiting pets in the order they were freed", () => {
   expect(waitingPets(board([pet(1n, 11), pet(4n), pet(3n), pet(2n)])).map((p) => p.id)).toEqual([2n, 3n, 4n]);
   expect(waitingPets(board([pet(1n, 11)]))).toEqual([]);
 });
@@ -26,7 +26,7 @@ const housedIn = ({ col, row }: typeof FIRST, ids: readonly bigint[]) => ids.map
 const roomsFrom = (place: typeof FIRST, pets: RealmBoard["pets"]) =>
   petsToHouse(rules, { ...board(pets), plots: [FIELD, FIRST, SECOND] }, place).map(({ id, pasture }) => [
     id,
-    pasture.col,
+    pasture?.col ?? null,
   ]);
 
 it("fills only free rooms in the chosen Pasture", () => {
@@ -68,4 +68,45 @@ it("counts only housed pets in the first four Pastures in castle ring order", ()
 it("sums the saved strengths of three pets in the same Pasture", () => {
   const pets = housedIn(FIRST, [1n, 2n, 3n]).map((pet, i) => ({ ...pet, strengthBps: (i + 1) * 100 }));
   expect(collectionGain({ ...board(pets), plots: [FIRST] })).toBe(600);
+});
+
+it("fills vacancies before replacing only strictly weaker residents", () => {
+  const pets = [
+    ...housedIn(FIRST, [1n, 2n]),
+    { ...housedIn(FIRST, [3n])[0]!, strengthBps: 100 },
+    pet(4n),
+    pet(5n),
+    { ...pet(6n), strengthBps: 300 },
+  ];
+  expect(roomsFrom(FIRST, pets)).toEqual([
+    [6n, FIRST.col],
+    [3n, null],
+    [4n, FIRST.col],
+  ]);
+});
+
+it("upgrades all sixteen occupied rooms through both higher tiers", () => {
+  const plots = getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1])
+    .slice(0, 4)
+    .map(({ col, row }) => ({ col, row, category: PASTURE }));
+  const pets = plots.flatMap((plot, index) =>
+    housedIn(
+      plot,
+      [1n, 2n, 3n, 4n].map((id) => id + BigInt(index * 4)),
+    ).map((resident) => ({ ...resident, strengthBps: 100 })),
+  );
+  const realm = { level: 3, plots, pets };
+  expect(collectionGain(realm)).toBe(1600);
+  for (const strengthBps of [200, 300]) {
+    const arrivals = pets.slice(0, 16).map(({ id }) => ({ ...pet(id + BigInt(pets.length)), strengthBps }));
+    pets.push(...arrivals);
+    for (const plot of plots) {
+      const moves = petsToHouse(rules, realm, plot);
+      expect(moves).toHaveLength(8);
+      for (const { id, pasture } of moves) Object.assign(pets.find((p) => p.id === id)!, pasture ?? { col: 0, row: 0 });
+      expect(petsToHouse(rules, realm, plot)).toEqual([]);
+    }
+    expect(collectionGain(realm)).toBe(16 * strengthBps);
+    expect(waitingPets(realm)).toHaveLength(pets.length - 16);
+  }
 });

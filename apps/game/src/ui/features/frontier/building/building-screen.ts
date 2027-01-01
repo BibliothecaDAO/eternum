@@ -6,7 +6,7 @@ import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
-import type { PlaceFill } from "@bibliothecadao/eternum";
+import type { PetMove, PlaceFill } from "@bibliothecadao/eternum";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { clearingButton, type ClearingEntry } from "./clearing-button";
@@ -29,7 +29,7 @@ export interface CardMakes {
 export interface PastureOrders {
   clearing: ClearingEntry;
   meadow?: () => void;
-  housing?: { pets: number; busy: boolean; house: () => void };
+  housing?: { moves: readonly PetMove[]; busy: boolean; house: () => void };
 }
 
 export interface BuildingOrders {
@@ -136,7 +136,8 @@ const buildingFoot = (next: TreeNode | undefined, orders: BuildingOrders, look: 
 
 const pastureFoot = ({ housing }: PastureOrders, removal: UiBox, look: HudLook): Foot => {
   if (!housing) return { inline: removal };
-  const fill = kitOf(look).button(words.places.fill(housing.pets), housing.house, {
+  const incoming = housing.moves.filter((move) => move.pasture !== null).length;
+  const fill = kitOf(look).button(words.places.fill(incoming), housing.house, {
     kind: "primary",
     busy: housing.busy ? words.places.housing : undefined,
   });

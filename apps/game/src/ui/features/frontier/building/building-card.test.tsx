@@ -154,11 +154,17 @@ it("reserves Architecture previews for adjacency buildings", () => {
 });
 
 it.each([
-  { taken: 1, waiting: 0 },
-  { taken: 4, waiting: 3 },
+  { taken: 1, waiting: 0, swap: false },
+  { taken: 4, waiting: 3, swap: false },
+  { taken: 4, waiting: 1, swap: true },
 ])(
-  "keeps the collection available with $taken housed and $waiting waiting when none can move",
-  ({ taken, waiting }) => {
+  "keeps the collection available with $taken housed and $waiting waiting (swap $swap)",
+  ({ taken, waiting, swap }) => {
+    const house = vi.fn();
+    const moves = [
+      { id: 1n, pasture: null },
+      { id: 2n, pasture: { col: 11, row: 13 } },
+    ];
     const open = vi.fn();
     const meadow = vi.fn();
     const fill = { of: "pets" as const, taken, rooms: 4 };
@@ -176,7 +182,7 @@ it.each([
             sending: false,
             fix: () => undefined,
             onResearch: vi.fn(),
-            pasture: { clearing: { count, open }, meadow },
+            pasture: { clearing: { count, open }, meadow, housing: swap ? { moves, busy: false, house } : undefined },
             removal: { asking: false, busy: false, refund: undefined, ask: vi.fn(), keep: vi.fn(), remove: vi.fn() },
           }}
           onClose={vi.fn()}
@@ -191,7 +197,12 @@ it.each([
     act(() => view.click());
     expect(meadow).toHaveBeenCalledOnce();
     expect(open).not.toHaveBeenCalled();
-    expect([...card().querySelectorAll("button")].map(seenText)).not.toContain(words.places.fill(0));
+    if (swap) {
+      act(() => buttonSeen(host, words.places.fill(1))!.click());
+      expect(house).toHaveBeenCalledOnce();
+    } else {
+      expect([...card().querySelectorAll("button")].map(seenText)).not.toContain(words.places.fill(0));
+    }
     act(() => collection.click());
     expect(open).toHaveBeenCalledOnce();
   },

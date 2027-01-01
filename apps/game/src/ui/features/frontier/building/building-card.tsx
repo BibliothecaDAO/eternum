@@ -155,7 +155,7 @@ const useHousing = (realm: NativeRows["Structure"], moves: readonly PetMove[]): 
   const moving = useAllInFlight("pet");
   if (moves.length === 0) return undefined;
   return {
-    pets: moves.length,
+    moves,
     busy: moves.some(({ id }) => moving.has(String(id))),
     house: () => void movePets(realm, moves),
   };
