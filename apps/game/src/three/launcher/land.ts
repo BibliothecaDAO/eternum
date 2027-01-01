@@ -90,7 +90,7 @@ const withoutGroundLight = (kit: Object3D): void => {
 };
 
 export interface LandPlace extends Place {
-  dressTroops(skins: SoldierSkins): void;
+  dress(skins: SoldierSkins): void;
 }
 
 export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles<LandPlace> => {
@@ -529,7 +529,7 @@ async function buildLand(
 
   return {
     scene,
-    dressTroops(skins) {
+    dress(skins) {
       for (const troop of standing) troop.skin = skins.get(troop.category);
     },
     things: things && { ...things, at: (...where) => (isStill ? things!.at(...where) : null) },

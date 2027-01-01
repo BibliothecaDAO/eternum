@@ -2,7 +2,9 @@ import { canonicalRealm } from "@bibliothecadao/eternum";
 import { type GameRef, settledRealmBonus } from "@bibliothecadao/eternum/game-client";
 import { useCosmeticStanding } from "@/shell/cosmetics/cosmetic-facts";
 import { wornWardrobeFamily } from "@/three/cosmetics/realm-skins";
-import { castlePicture } from "../skins/use-skins-view";
+import { useBuiltPlace } from "../standing";
+import { useSoldiers } from "../skins/use-own-look";
+import { castlePicture, soldierSkins } from "../skins/use-skins-view";
 import { RealmLevels, aspectName, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -36,6 +38,8 @@ export interface FoundingChoice {
   order: number | null;
   devRealm: number | null;
 }
+
+const FOUNDING_PLACE = "founding";
 
 interface RealmFoundingProps {
   game: GameRef;
@@ -106,6 +110,8 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     failure,
   } = useSeasonSide(game, choosesAspect, location.search);
 
+  const place = useBuiltPlace(FOUNDING_PLACE);
+  useSoldiers(place, cosmetics && soldierSkins(cosmetics, null));
   if (!stands) return null;
 
   const registered =
@@ -208,7 +214,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
 
   return (
     <FoundingContext.Provider value={facts}>
-      <PlacePage name="founding" />
+      <PlacePage name={FOUNDING_PLACE} />
       {asksSide && home && (
         <SideWindow
           side={side}

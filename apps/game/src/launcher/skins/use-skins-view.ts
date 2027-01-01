@@ -158,7 +158,7 @@ const armyName = (skin: TroopSkin) => {
 const initialArmySkin = (facts: RealmSkinFacts) =>
   TROOP_SKINS.find((skin) => isWorn(skin, facts)) ?? ASPECT_KNIGHT_SKINS[facts.aspect ?? DEFAULT_PREVIEW_ASPECT];
 
-const soldierSkins = (facts: RealmSkinFacts, chosen: TroopSkin | null): SoldierSkins => {
+export const soldierSkins = (facts: RealmSkinFacts, chosen: TroopSkin | null): SoldierSkins => {
   const soldiers = new Map(TROOP_SKINS.filter((skin) => isWorn(skin, facts)).map((skin) => [skin.troop, skin]));
   if (chosen) soldiers.set(chosen.troop, chosen);
   return soldiers;

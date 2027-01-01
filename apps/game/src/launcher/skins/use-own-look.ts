@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { useCosmeticStanding } from "@/shell/cosmetics/cosmetic-facts";
 import type { ShownCastle } from "@/three/launcher/castle-model";
-import type { HomePlace } from "@/three/launcher/skins";
+import type { HomePlace, SoldierSkins } from "@/three/launcher/skins";
 
 import { ownLookOf } from "./use-skins-view";
 
@@ -32,9 +32,13 @@ export const useOwnLook = (place: HomePlace | null): void => {
   const own = standing ? ownLookOf(standing) : null;
   useShownCastle(place, own?.castle);
   useOwnColours(place);
+  useSoldiers(place, own?.soldiers);
+};
+
+export const useSoldiers = (place: Pick<HomePlace, "dress"> | null, soldiers: SoldierSkins | undefined) => {
   useEffect(() => {
-    if (own) place?.dress(own.soldiers);
-  });
+    if (soldiers) place?.dress(soldiers);
+  }, [place, soldiers]);
 };
 
 const NO_CASTLE = { code: null, aspect: null, rank: null } as const;
