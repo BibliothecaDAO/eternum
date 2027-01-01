@@ -171,7 +171,7 @@ fn a_city_before_or_between_the_same_quests_ends_at_the_same_glory() {
 fn a_claimed_quest_counts_once() {
     let (d, home, _) = realm();
     finish_quest(d, home, 0);
-    finish_quest(d, home, 0);
+    assert!(!super::quest_producers::claims(d, home, 0, day_start(d, home.game_id, 0)));
     assert_eq!(renown(d, home), Renown { earned: 0, quests: 1 });
 }
 

@@ -56,7 +56,7 @@ fn target(kind: u8, castle: u8) -> u128 {
     crate::logic::quests::target(kind, castle)
 }
 
-fn claims(d: Deployment, home: ResourceKey, day: u64, at: u64) -> bool {
+pub fn claims(d: Deployment, home: ResourceKey, day: u64, at: u64) -> bool {
     execute_in_game(
         d, home.game_id, Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day }), at,
     )
