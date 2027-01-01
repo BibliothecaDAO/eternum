@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Silmeyi onayla",
   "kit.BUILDING_PANEL.delete": "Sil",
   "kit.BUILDING_PANEL.refund": "{labor} {LABOR} geri alırsın.",
-  "kit.BUILDING_PANEL.refundCart": "Fazlayı yer açılana veya gün bitene kadar eşekler taşır.",
+  "kit.BUILDING_PANEL.refundCart": "Fazlası eşeklerde bekler, depoda yer açılınca boşaltılır. Gün bitince kaybolur.",
   "kit.TILE_PANEL.loadingStructure": "Yapı yükleniyor…",
   "kit.TILE_PANEL.lookAt": "{map} görünümüne bak",
   "kit.TILE_PANEL.simulateTip": "Bu biyomda savaş simüle et",

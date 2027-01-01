@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Löschen bestätigen",
   "kit.BUILDING_PANEL.delete": "Löschen",
   "kit.BUILDING_PANEL.refund": "Du erhältst {labor} {LABOR} zurück.",
-  "kit.BUILDING_PANEL.refundCart": "Esel tragen den Überschuss, bis Platz frei wird oder der Tag endet.",
+  "kit.BUILDING_PANEL.refundCart": "Esel am Tor laden Überschuss ab, sobald Platz im Lager ist. Verfällt bei Tagesende.",
   "kit.TILE_PANEL.loadingStructure": "Lade Struktur…",
   "kit.TILE_PANEL.lookAt": "Blick auf {map}",
   "kit.TILE_PANEL.simulateTip": "Einen Kampf in diesem Biom simulieren",

@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "确认删除",
   "kit.BUILDING_PANEL.delete": "删除",
   "kit.BUILDING_PANEL.refund": "返还 {labor} {LABOR}。",
-  "kit.BUILDING_PANEL.refundCart": "多余的部分由驴队暂存，直到仓库有空位或当天结束。",
+  "kit.BUILDING_PANEL.refundCart": "多余的部分由驴队暂存，仓库有空位时自动卸货，今日结束时清空。",
   "kit.TILE_PANEL.loadingStructure": "正在加载建筑…",
   "kit.TILE_PANEL.lookAt": "查看{map}",
   "kit.TILE_PANEL.simulateTip": "在此地形模拟战斗",

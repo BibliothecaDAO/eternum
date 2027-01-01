@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Confirmer",
   "kit.BUILDING_PANEL.delete": "Supprimer",
   "kit.BUILDING_PANEL.refund": "Récupéré : {labor} {LABOR}.",
-  "kit.BUILDING_PANEL.refundCart": "Les ânes gardent le surplus jusqu’à ce qu’il y ait de la place ou que la journée se termine.",
+  "kit.BUILDING_PANEL.refundCart": "Les ânes gardent le surplus et déchargent dès que le stockage se libère. Perdu à la fin du jour.",
   "kit.TILE_PANEL.loadingStructure": "Chargement…",
   "kit.TILE_PANEL.lookAt": "Regarder : {map}",
   "kit.TILE_PANEL.simulateTip": "Simuler un combat sur ce biome",

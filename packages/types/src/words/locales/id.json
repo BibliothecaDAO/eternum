@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Konfirmasi hapus",
   "kit.BUILDING_PANEL.delete": "Hapus",
   "kit.BUILDING_PANEL.refund": "Kamu mendapat {labor} {LABOR} kembali.",
-  "kit.BUILDING_PANEL.refundCart": "Keledai membawa kelebihan hingga ada ruang atau hari berakhir.",
+  "kit.BUILDING_PANEL.refundCart": "Kelebihannya dibawa keledai dan dibongkar saat penyimpanan tersedia. Hilang saat hari berakhir.",
   "kit.TILE_PANEL.loadingStructure": "Memuat struktur…",
   "kit.TILE_PANEL.lookAt": "Lihat {map}",
   "kit.TILE_PANEL.simulateTip": "Simulasikan pertempuran di bioma ini",

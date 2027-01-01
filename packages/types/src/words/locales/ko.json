@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "삭제 확인",
   "kit.BUILDING_PANEL.delete": "삭제",
   "kit.BUILDING_PANEL.refund": "{LABOR} {labor} 환급.",
-  "kit.BUILDING_PANEL.refundCart": "남는 양은 공간이 생기거나 하루가 끝날 때까지 당나귀가 보관합니다.",
+  "kit.BUILDING_PANEL.refundCart": "남는 양은 당나귀가 보관하며, 저장소에 공간이 생기면 하역됩니다. 일차 종료 시 사라집니다.",
   "kit.TILE_PANEL.loadingStructure": "구조물 불러오는 중…",
   "kit.TILE_PANEL.lookAt": "{map} 보기",
   "kit.TILE_PANEL.simulateTip": "이 지형에서 전투 시뮬레이션",

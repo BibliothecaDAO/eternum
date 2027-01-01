@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Confirmar",
   "kit.BUILDING_PANEL.delete": "Eliminar",
   "kit.BUILDING_PANEL.refund": "Recuperas {labor} de {LABOR}.",
-  "kit.BUILDING_PANEL.refundCart": "Los burros guardan el excedente hasta que haya espacio o termine el día.",
+  "kit.BUILDING_PANEL.refundCart": "Los burros guardan el excedente y descargan cuando hay espacio. Se pierde al final del día.",
   "kit.TILE_PANEL.loadingStructure": "Cargando estructura…",
   "kit.TILE_PANEL.lookAt": "Mirar {map}",
   "kit.TILE_PANEL.simulateTip": "Simular una batalla en este bioma",

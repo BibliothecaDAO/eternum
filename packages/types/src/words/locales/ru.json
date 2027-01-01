@@ -2506,7 +2506,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Подтвердить удаление",
   "kit.BUILDING_PANEL.delete": "Удалить",
   "kit.BUILDING_PANEL.refund": "Вернётся: {labor} ({LABOR}).",
-  "kit.BUILDING_PANEL.refundCart": "Ослы держат излишки, пока не освободится место или не закончится день.",
+  "kit.BUILDING_PANEL.refundCart": "Ослы держат излишки и разгрузятся, когда появится место на складе. Пропадут в конце дня.",
   "kit.TILE_PANEL.loadingStructure": "Загрузка постройки…",
   "kit.TILE_PANEL.lookAt": "Смотреть: {map}",
   "kit.TILE_PANEL.simulateTip": "Смоделировать бой в этом биоме",

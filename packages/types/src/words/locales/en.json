@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Confirm delete",
   "kit.BUILDING_PANEL.delete": "Delete",
   "kit.BUILDING_PANEL.refund": "You get {labor} {LABOR} back.",
-  "kit.BUILDING_PANEL.refundCart": "Donkeys hold extra Labor until space opens or the day ends.",
+  "kit.BUILDING_PANEL.refundCart": "Extra waits on donkeys and unloads when storage has space. Lost when the day ends.",
   "kit.TILE_PANEL.loadingStructure": "Loading structure…",
   "kit.TILE_PANEL.lookAt": "Look at the {map}",
   "kit.TILE_PANEL.simulateTip": "Simulate a battle in this biome",

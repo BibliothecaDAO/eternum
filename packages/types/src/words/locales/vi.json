@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "Xác nhận xóa",
   "kit.BUILDING_PANEL.delete": "Xóa",
   "kit.BUILDING_PANEL.refund": "Hoàn lại {labor} {LABOR}.",
-  "kit.BUILDING_PANEL.refundCart": "Lừa giữ phần dư đến khi có chỗ trống hoặc hết ngày.",
+  "kit.BUILDING_PANEL.refundCart": "Lừa giữ phần dư và tự dỡ hàng khi kho còn chỗ. Mất khi hết ngày.",
   "kit.TILE_PANEL.loadingStructure": "Đang tải công trình…",
   "kit.TILE_PANEL.lookAt": "Xem {map}",
   "kit.TILE_PANEL.simulateTip": "Mô phỏng trận đánh tại địa hình này",
