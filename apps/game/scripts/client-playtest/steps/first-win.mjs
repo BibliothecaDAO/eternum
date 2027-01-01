@@ -32,7 +32,6 @@ import { readUntil } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 
 const MOST_TILES = 8;
-const MOST_ATTACKS = 6;
 const LESSON_WAIT_MS = 12_000;
 const ANSWER_WAIT_MS = 15_000;
 const QUIET_MS = 3_000;
@@ -229,28 +228,22 @@ const FIGHT_TOLD = `(() => {
       (BigInt(count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US"));
 })()`;
 
-async function attackUntilWon({ browser, extraScreenshot }) {
+async function winFirstBattle({ browser, extraScreenshot }) {
   const startedAt = Date.now();
   browser.eval(WATCH_THE_WIN);
   const lesson = await lessonIs(browser, "attack");
   extraScreenshot("attack-lesson");
   const enemyShown = await showTheEnemy({ browser, extraScreenshot });
-  const fights = [];
-  while (fights.length < MOST_ATTACKS && browser.read(FIRST_SITE)?.clear === null) {
-    const before = browser.read(LAB_CHAIN_LENGTH);
-    const attackStands = browser.read(FIGHT_OFFERED).attacks;
-    if (attackStands) browser.click("Attack");
-    else {
-      if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
-      await attackFromTheSiteCard({ browser });
-    }
-    const sent = await answered(browser, before);
-    fights.push({ attackStands, sent: sent - before, lesson: browser.read(LESSON)?.text });
-    if (sent === before) break;
-    extraScreenshot(`after-attack-${fights.length}`);
-    await readUntil(() => browser.read(FIGHT_TOLD), Boolean, ANSWER_WAIT_MS);
-    await cameraAtRest(browser);
+  const before = browser.read(LAB_CHAIN_LENGTH);
+  if (browser.read(FIGHT_OFFERED).attacks) browser.click("Attack");
+  else {
+    if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
+    await attackFromTheSiteCard({ browser });
   }
+  await answered(browser, before);
+  extraScreenshot("after-attack");
+  await readUntil(() => browser.read(FIGHT_TOLD), Boolean, ANSWER_WAIT_MS);
+  await cameraAtRest(browser);
   const won = await readUntil(
     () => browser.read(WIN_TOLD),
     ({ word, reward }) => word && reward !== "",
@@ -261,8 +254,9 @@ async function attackUntilWon({ browser, extraScreenshot }) {
     lesson,
     enemyShown,
     won,
-    fights,
-    attacks: fights.length,
+    attacks: browser.read(
+      `(window.__labChain?.sent ?? []).slice(${before}).filter(({ command }) => command.kind === "BattleGuard").length`,
+    ),
     clear: browser.read(FIRST_SITE)?.clear,
     tookMs: Date.now() - startedAt,
   };
@@ -271,6 +265,7 @@ async function attackUntilWon({ browser, extraScreenshot }) {
 const gainOf = ({ amount }) => formatGain(Number(amount) / RESOURCE_PRECISION);
 
 const wonWithItsReward = ({ played }) =>
+  played.attacks === 1 &&
   played.clear?.reward &&
   played.won?.word &&
   played.won.reward.includes(gainOf(played.clear.reward)) &&
@@ -334,7 +329,7 @@ const FIRST_WIN_STEPS = [
   },
   { name: "too-far", play: tapADarkTileTooFar, watchMs: 0, verify: armyReleased },
   { name: "explore", play: exploreTheLitTiles, watchMs: 0, verify: enemyFoundNearHome },
-  { name: "attack", play: attackUntilWon, watchMs: 0, verify: wonWithItsReward },
+  { name: "attack", play: winFirstBattle, watchMs: 0, verify: wonWithItsReward },
   { name: "next", play: whatComesNext, watchMs: 0, verify: tutorialRestsAfterTheWin },
 ];
 
