@@ -651,7 +651,7 @@ const angerFuryCost = netAttackCost(oathMask(oaths.ANGER, oaths.FURY));
 const sitePayPct = (mask: number, clean: boolean) => Number(oathSitePay(mask, 1000n, clean)) / 10;
 const ragePct = sitePayPct(oathMask(oaths.RAGE), true);
 const perfectionPct = sitePayPct(oathMask(oaths.PERFECTION), true);
-const ragePerfectionPct = sitePayPct(oathMask(oaths.RAGE, oaths.PERFECTION), true).toFixed(1);
+const ragePerfectionPct = n(Number(sitePayPct(oathMask(oaths.RAGE, oaths.PERFECTION), true).toFixed(1)));
 const deepBeastNames = (bow: boolean) =>
   deepFamilies
     .filter((site) => site.bow === bow)
@@ -1046,7 +1046,7 @@ export const FRONTIER = {
     rows: oathRows,
     pairs: [
       {
-        job: `Clear ${n(breakTarget)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} guarding a Deep site (attacking ${sharedWords.frontierTroopNames[TroopType.Knight].other}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
+        job: `Clear ${n(breakTarget)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} guarding a Deep site (attacking ${sharedWords.frontierTroopNames[TroopType.Knight].other}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent allied ${sharedWords.frontierTroopNames[TroopType.Knight].one} army that takes 0 losses)`,
         none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
         first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
         second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,

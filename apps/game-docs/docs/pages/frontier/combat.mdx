@@ -1,6 +1,6 @@
 ---
 title: Combat
-description: The combat formula, melee vs ranged first strike, worked fight examples, and troop against mark
+description: The combat formula, opening volleys and melee rounds, worked fight examples, and troop against mark
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -30,22 +30,22 @@ only in [the Deep](/frontier/deep), and allies of the same Faction can never att
 Each attack costs {FRONTIER.stamina.attack} stamina ({FRONTIER.oaths.angerAttack} with the Anger Oath). Defending costs
 {FRONTIER.stamina.defenseReq} stamina. The battle resolves in one attack.
 
-Attacking {FRONTIER.troops.archer} fire an opening volley worth {FRONTIER.combat.volley} of their troop count before
-damage modifiers. Defending {FRONTIER.troops.archer} fire back at the same time only against other
+Attacking {FRONTIER.troops.archer} fire an opening volley based on {FRONTIER.combat.volley} of their troop count, scaled
+by active damage modifiers. Defending {FRONTIER.troops.archer} fire back at the same time only against other
 {FRONTIER.troops.archer}. Shields absorb damage first.
 
 If both sides survive, they fight simultaneous melee rounds until one or both fall. Each round uses the troops still
 standing. Each side deals **{FRONTIER.combat.formula}**, with a minimum of one troop before shields.
 
-1. **Troop kind:** {FRONTIER.troops.archer} deal {FRONTIER.attributes.archerDamageReduction} less damage and
+1. **Troop kind:** in melee, {FRONTIER.troops.archer} deal {FRONTIER.attributes.archerDamageReduction} less damage and
    {FRONTIER.troops.scout} deal {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}.
 2. **Active elixirs:** a Blade elixir adds to damage dealt and an Armor elixir lowers damage taken
    ([Elixirs](/frontier/relics)).
-3. **Oaths** such as Power, Skill, Giants and Protection multiply together. With Twins, the largest adjacent army of
-   your troop type on your side fires a free opening volley worth {FRONTIER.oaths.twinsPercent} of its own count. Your
-   own armies and those of your Faction can help. [Skill](/frontier/oaths#how-key-oaths-work) adds
-   {FRONTIER.oaths.skillDamagePercent} damage and finishes a defender below {FRONTIER.oaths.skillThreshold} of its
-   starting troop count after the volley or any melee round.
+3. **Oaths:** combat Oaths (Power, Skill, Giants, and Protection) multiply together. With Twins, the largest adjacent
+   army of the same troop type (yours or a Faction teammate's) fires a free opening volley for
+   {FRONTIER.oaths.twinsPercent} of its troops before melee. [Skill](/frontier/oaths#how-key-oaths-work) adds
+   {FRONTIER.oaths.skillDamagePercent} damage on attack and defense, and when attacking finishes any defender left below
+   {FRONTIER.oaths.skillThreshold} of its starting troops after the opening volley or any melee round.
 
 ## Melee vs ranged
 
@@ -54,15 +54,15 @@ Every troop and every guard carries a **mark** on its map token and portrait: ei
 | Troop                        | Mark   | Damage dealt                                                                       | Special                                                                                            |
 | ---------------------------- | ------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | **{FRONTIER.troops.knight}** | Melee  | **Full damage**                                                                    | —                                                                                                  |
-| **{FRONTIER.troops.archer}** | Ranged | **{FRONTIER.attributes.archerDamageReduction} less** than {FRONTIER.troops.knight} | **Fires first** when attacking melee enemies                                                       |
+| **{FRONTIER.troops.archer}** | Ranged | **{FRONTIER.attributes.archerDamageReduction} less** than {FRONTIER.troops.knight} | Fires a **{FRONTIER.combat.volley}** opening volley when attacking                                 |
 | **{FRONTIER.troops.scout}**  | Melee  | **{FRONTIER.attributes.scoutDamageReduction} less** than {FRONTIER.troops.knight}  | Explores tiles for **{FRONTIER.stamina.scoutReveal}** stamina instead of {FRONTIER.stamina.reveal} |
 
-| Attacker | Defender | Who strikes first                                              |
-| -------- | -------- | -------------------------------------------------------------- |
-| Ranged   | Melee    | **Attacker (ranged)** — defender hits back only with survivors |
-| Melee    | Ranged   | **Simultaneous** — both sides start in melee                   |
-| Ranged   | Ranged   | **Simultaneous** — both sides hit at the same time             |
-| Melee    | Melee    | **Simultaneous** — both sides hit at the same time             |
+| Attacker | Defender | Strike order                                                                              |
+| -------- | -------- | ----------------------------------------------------------------------------------------- |
+| Ranged   | Melee    | **Attacker fires first:** opening volley hits before melee starts                         |
+| Melee    | Ranged   | **Simultaneous:** both sides start in melee (defending ranged does not volley)            |
+| Ranged   | Ranged   | **Simultaneous:** both sides fire an opening volley, then surviving troops fight in melee |
+| Melee    | Melee    | **Simultaneous:** both sides fight in melee                                               |
 
 Against melee enemies such as {FRONTIER.combat.bladeDeepBeasts}, send {FRONTIER.troops.archer} to thin their ranks
 before they can hit you. Against ranged enemies such as {FRONTIER.combat.bowDeepBeasts}, {FRONTIER.troops.knight} can

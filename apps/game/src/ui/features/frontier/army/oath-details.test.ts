@@ -123,7 +123,7 @@ const RULE_FIGURES: Record<number, readonly string[]> = {
   [oaths.FURY]: [percent(oaths.FURY_REFUND_PERCENT)],
   [oaths.REFLECTION]: [percent(oaths.REFLECTION_WELL_PERCENT), percent(rules.WELL_REFILL_PERCENT)],
   [oaths.DETECTION]: [String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)],
-  [oaths.SKILL]: [percent(oaths.SKILL_EXECUTION_PERCENT), percent(oaths.SKILL_DAMAGE_PERCENT)],
+  [oaths.SKILL]: [percent(oaths.SKILL_DAMAGE_PERCENT), percent(oaths.SKILL_EXECUTION_PERCENT)],
   [oaths.BRILLIANCE]: [percent(oaths.BRILLIANCE_PAY_PERCENT - 100)],
   [oaths.PROTECTION]: [percent(oaths.PROTECTION_REDUCTION_PERCENT)],
   [oaths.POWER]: [percent(oaths.POWER_DAMAGE_PERCENT), oathName(oaths.TWINS)],

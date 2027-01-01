@@ -296,9 +296,9 @@ export const frontierPhrases = (
       phrases: [
         `${sharedWords.frontierTroopNames[TroopType.Knight].other} ${buildingName(nativeResearch.BARRACKS, true)} ${sharedWords.combatClass.blade}`,
         `${sharedWords.frontierTroopNames[TroopType.Archer].other} ${buildingName(nativeResearch.RANGE, true)} (castle level ${buildingOpensAtLevel(nativeResearch.RANGE) + 1} (${rankName(buildingOpensAtLevel(nativeResearch.RANGE))})) ${sharedWords.combatClass.bow}`,
-        `Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
+        `Fires a ${nativeRules.FRONTIER_VOLLEY_PERCENT}% opening volley when attacking. Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other} in melee.`,
         `${sharedWords.frontierTroopNames[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE) + 1} (${rankName(buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE))})) ${sharedWords.combatClass.blade}`,
-        `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
+        `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other} in melee.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
         `Exploring a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
@@ -456,8 +456,8 @@ export const frontierPhrases = (
           (order) =>
             `${order.orderName} ${aspects.find((a) => a.id === order.aspect).name} ${oathEffectDescription(order.orderId, pickBase)}.`,
         ),
-        `refunds ${n(nativeOaths.FURY_REFUND_PERCENT)}% of the winning attack's cost only — ${n(furyBase)} stamina on a normal attack, or ${n(furyAnger)} stamina with Anger.`,
-        `Skill adds +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage. When you attack, it finishes a defender below ${n(nativeOaths.SKILL_EXECUTION_PERCENT)}% of its starting troops after the opening volley or any melee round.`,
+        `refunds ${n(nativeOaths.FURY_REFUND_PERCENT)}% of the winning attack's cost only: ${n(furyBase)} stamina on a normal attack, or ${n(furyAnger)} stamina with Anger.`,
+        `Skill: adds +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage on attack and defense. When attacking, it finishes any defender left below ${n(nativeOaths.SKILL_EXECUTION_PERCENT)}% of its starting troops after the opening volley or any melee round.`,
         `so an army with Titans holds ${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `discarding skips the offered Oaths with no reward.`,
         rerollRule,
@@ -475,9 +475,11 @@ export const frontierPhrases = (
         (() => {
           const rage = orders.find((o) => o.orderId === nativeOaths.RAGE).orderName;
           const perfection = orders.find((o) => o.orderId === nativeOaths.PERFECTION).orderName;
-          const both = (
-            Number(oathSitePay(bit(nativeOaths.RAGE) | bit(nativeOaths.PERFECTION), 1000n, true)) / 10
-          ).toFixed(1);
+          const both = n(
+            Number(
+              (Number(oathSitePay(bit(nativeOaths.RAGE) | bit(nativeOaths.PERFECTION), 1000n, true)) / 10).toFixed(1),
+            ),
+          );
           return `${rage}: ${n(Number(oathSitePay(bit(nativeOaths.RAGE), 1000n, true)) / 10)}% ${perfection}: ${n(Number(oathSitePay(bit(nativeOaths.PERFECTION), 1000n, true)) / 10)}% ${both}%`;
         })(),
       ],
