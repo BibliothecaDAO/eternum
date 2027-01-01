@@ -137,7 +137,12 @@ const realm = (over: Partial<HeraldPlayerStructure>): HeraldPlayerStructure => (
 
 const { SEASON_ONE_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN, STARKNET_REALM_SKIN } = REALM_SKIN_FAMILIES;
 
-const season = (structures: HeraldPlayerStructure[], skins: readonly number[], dev_mode_on = false) => ({
+const season = (
+  structures: HeraldPlayerStructure[],
+  skins: readonly number[],
+  dev_mode_on = false,
+  equipped_skins?: Record<number, number>,
+) => ({
   chainId: "0x52",
   game_id: 1,
   name: seasonGameName(NOW - 1_000),
@@ -146,7 +151,7 @@ const season = (structures: HeraldPlayerStructure[], skins: readonly number[], d
   dev_mode_on,
   realm_skin_enabled: true,
   clock: { start_main_at: NOW - 1_000, end_at: NOW + 100_000 },
-  player_state: { registered: true, settled: true, structures, fragments: null, skins },
+  player_state: { registered: true, settled: true, structures, fragments: null, skins, equipped_skins },
 });
 
 let shown: LauncherPage | null = null;
@@ -323,12 +328,12 @@ describe("the army skins beside the castle's", () => {
 });
 
 describe("the skins at the castle", () => {
-  it("owns only Base for a player the season knows nothing of and wears none without a realm", async () => {
+  it("owns and wears Base by default for a player the season knows nothing of", async () => {
     directory.games = [];
     const container = await open();
     expect(stood(container)).toBe("base");
     expect(container.querySelector('[data-skin="wonder"]')?.textContent).toBe(words.cosmetics.states.wonder);
-    expect(worn(container)).toBeUndefined();
+    expect(worn(container)).toBe("base");
     expect(standings(container)).toEqual({
       base: "owned",
       "season-1": "season",
@@ -337,6 +342,18 @@ describe("the skins at the castle", () => {
       starknet: "wallet",
       wonder: "wonder",
     });
+  });
+
+  it("opens on an owned castle skin without a Realm when no account slot is set yet", async () => {
+    player.signedIn = true;
+    directory.games = [season([], [DEVCON_REALM_SKIN], false, {})];
+    const container = await open();
+    expect(stood(container)).toBe("devcon");
+    expect(worn(container)).toBe("devcon");
+    expect(buttonNamed(container, words.cosmetics.useBase)).toBeDefined();
+    expect(buttonNamed(container, words.cosmetics.useAuto)).toBeUndefined();
+    await pick(container, "base");
+    expect(buttonNamed(container, words.cosmetics.equip)).toBeDefined();
   });
 
   it("marks as locked every castle and soldier a player does not own, signed in or out, and none they own", async () => {
@@ -578,9 +595,8 @@ describe("the skins at the castle", () => {
     await press(container, words.cosmetics.equip);
     expect(buttonNamed(container, words.cosmetics.equipping)?.disabled).toBe(true);
 
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
+    directory.games = [season([home], [], false, { 0: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })];
     await drawAgain();
-    expect(worn(container)).toBe("base");
     expect(worn(container)).toBe("base");
     expect(buttonNamed(container, words.cosmetics.useAuto)?.disabled).toBe(false);
   });
@@ -650,8 +666,8 @@ describe("the skins at the castle", () => {
 
   it("falls back to Base for a Wonder realm without an Aspect and offers no reset action when Base matches automatic selection", async () => {
     player.signedIn = true;
-    const home = realm({ has_wonder: true, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN });
-    directory.games = [season([home], [])];
+    const home = realm({ has_wonder: true });
+    directory.games = [season([home], [], false, { 0: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })];
     const container = await open();
     expect(standings(container).wonder).toBe("wonder");
     expect(stood(container)).toBe("base");
@@ -673,7 +689,7 @@ describe("the skins at the castle", () => {
       { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
     ]);
 
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
+    directory.games = [season([home], [], false, { 0: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })];
     directory.confirmedBlock = 15;
     await drawAgain();
     await pick(container, "base");
@@ -683,7 +699,7 @@ describe("the skins at the castle", () => {
       { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN },
     ]);
 
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN }], [])];
+    directory.games = [season([home], [], false, { 0: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN })];
     directory.confirmedBlock = 20;
     await drawAgain();
     await pick(container, "wonder");
@@ -691,7 +707,7 @@ describe("the skins at the castle", () => {
     expect(buttonNamed(container, words.cosmetics.useBase)).toBeDefined();
 
     player.refused = true;
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
+    directory.games = [season([home], [], false, { 0: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })];
     directory.confirmedBlock = 25;
     await drawAgain();
     await pick(container, "wonder");
@@ -732,7 +748,7 @@ describe("the skins at the castle", () => {
       { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN },
     ]);
 
-    directory.games = [season([realm({ entity_id: 7, aspect: 2, realm_skin: DEVCON_REALM_SKIN })], both)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], both, false, { 0: DEVCON_REALM_SKIN })];
     directory.confirmedBlock = 15;
     await drawAgain();
     expect(worn(container)).toBe("devcon");

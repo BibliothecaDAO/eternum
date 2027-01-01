@@ -17,7 +17,6 @@ import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import {
-  BASE_WARDROBE_FAMILY,
   DEFAULT_PREVIEW_ASPECT,
   REALM_RANKS,
   type RealmSkinFacts,
@@ -26,7 +25,6 @@ import {
   wardrobeFamilySkin,
   wardrobeFamilyStanding,
   type WardrobeSkinFamily,
-  wearsDefaultSkin,
   wornWardrobeFamily,
 } from "@/three/cosmetics/realm-skins";
 import type { ShownCastle } from "@/three/launcher/castle-model";
@@ -217,14 +215,14 @@ const useOpenedSection = () => {
 
 export const useSkinsView = (): SkinsView => {
   const standing = useCosmeticStanding();
-  const { facts, rank, game, realm } = standing ?? NO_FACTS;
+  const { facts, rank, game } = standing ?? NO_FACTS;
   usePicturesAtHand(standing?.facts.aspect);
   const [chosenFamily, chooseFamily] = useState<WardrobeSkinFamily | null>(null);
   const [section, openSection] = useOpenedSection();
   const [chosenArmy, chooseArmy] = useState<TroopSkin | null>(null);
   const [chosenRank, chooseRank] = useState<RealmLevels | null>(null);
-  const worn = realm || facts.slots?.[0] !== undefined || facts.equipped ? previewFamily(facts) : undefined;
-  const picked = chosenFamily ?? worn ?? BASE_WARDROBE_FAMILY;
+  const worn = previewFamily(facts);
+  const picked = chosenFamily ?? worn;
   const ownRank = isRank(rank) ? rank : RealmLevels.Kingdom;
   const shownRank = chosenRank ?? ownRank;
   const shownAspect = picked.aspectMatched ? (facts.aspect ?? DEFAULT_PREVIEW_ASPECT) : null;
@@ -233,7 +231,7 @@ export const useSkinsView = (): SkinsView => {
     family: picked,
     facts,
     armySkin,
-    worn: armySkin ? isWorn(armySkin, facts) : picked.code === worn?.code,
+    worn: armySkin ? isWorn(armySkin, facts) : picked.code === worn.code,
     equipping: useAccountSkinEquip(game, facts, armySkin ? troopSkinSlot(armySkin.troop) : 0),
   });
   if (!standing) return { state: "loading", section };
@@ -253,7 +251,7 @@ export const useSkinsView = (): SkinsView => {
       name: family.name,
       pictureUrl: castlePicture(family, facts.aspect, shownRank),
       standing: wardrobeFamilyStanding(family, facts),
-      worn: family.code === worn?.code,
+      worn: family.code === worn.code,
       picked: armySkin === null && family.code === picked.code,
       pick: () => chooseFamily(family),
     })),
@@ -301,7 +299,10 @@ function useSkinAction({
   const identity = useIdentitySession();
   const requestSignIn = useRequestSignIn();
   const accountState = useAccountStore((state) => state.provisioningError);
-  const automatic = !armySkin && !facts.slots?.[0] && wearsDefaultSkin(facts);
+  const automatic =
+    !armySkin &&
+    previewFamily(facts).code ===
+      wornWardrobeFamily({ ...facts, equipped: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN }).code;
   const resetCode = automatic ? REALM_SKIN_FAMILIES.BASE_REALM_SKIN : REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN;
   const wanted = worn ? resetCode : (armySkin?.skin ?? family.code);
   const canRetry = accountState === DEVICE_LIMIT_REACHED && equip !== null && sending === null && failed === wanted;

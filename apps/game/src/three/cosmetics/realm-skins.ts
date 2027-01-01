@@ -176,8 +176,6 @@ const WARDROBE_FAMILY_BY_CODE = {
   },
 } as const satisfies Record<DrawnRealmSkin, WardrobeSkinFamily>;
 
-export const BASE_WARDROBE_FAMILY: WardrobeSkinFamily = WARDROBE_FAMILY_BY_CODE[REALM_SKIN_FAMILIES.BASE_REALM_SKIN];
-
 export const WARDROBE_SKIN_FAMILIES: readonly WardrobeSkinFamily[] = DRAWN_REALM_SKINS.map(
   (code) => WARDROBE_FAMILY_BY_CODE[code],
 ).sort((left, right) => left.order - right.order);
@@ -220,6 +218,3 @@ const wornRealmSkin = (facts: RealmSkinFacts): RealmSkin => {
 
 export const wornWardrobeFamily = (facts: RealmSkinFacts): WardrobeSkinFamily =>
   WARDROBE_FAMILY_BY_CODE[wornRealmSkin(facts).code];
-
-export const wearsDefaultSkin = (facts: RealmSkinFacts): boolean =>
-  wornRealmSkin(facts).code === wornRealmSkin({ ...facts, equipped: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN }).code;
