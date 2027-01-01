@@ -21,7 +21,7 @@ import { plateRows } from "@/three/map-plates/map-plate-rows";
 import {
   BEASTS,
   STRAGGLERS,
-  formatExact,
+  formatPercent,
   formatPoints,
   formatShort,
   frontierSiteName,
@@ -86,8 +86,8 @@ describe("the Veil boss's card", () => {
   const { veilBoss } = wordTable;
   const wins = veilBoss.wins.Hydra(1.8);
 
-  it("tells the venom's loss for a whole minute when the game's tick is shorter", () => {
-    expect(wins).toContain(formatExact(72));
+  it("shows the share of starting troops dealt on each melee strike", () => {
+    expect(wins).toContain(formatPercent(boss.now.power / 100));
   });
 
   it("shows today's worth beside the most when no army is selected, its troops as they stand", () => {

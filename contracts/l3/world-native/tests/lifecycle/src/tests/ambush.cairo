@@ -286,18 +286,23 @@ fn a_shield_takes_an_ambush_without_a_reply() {
 #[test]
 fn ranged_guards_ambush_in_every_ring_except_the_boss_and_the_deep() {
     let scene = scene(TroopType::Knight, 1_000);
-    interact_with_state(scene.d.games, || {
-        let spacing = crate::logic::settlement::spacing();
-        for depth in 0_u32..4 {
-            let center = Coord { y: scene.center.y + spacing * depth, ..scene.center };
-            for distance in array![1_u32, 6, 11, 16] {
-                let tile = out(center, 0, distance);
-                assert_eq!(crate::logic::expeditions::ambushes(tile, TroopType::Archer), depth != 3);
-                assert_eq!(crate::logic::expeditions::ambushes(tile, TroopType::Knight), depth != 3 && distance == 16);
+    interact_with_state(
+        scene.d.games,
+        || {
+            let spacing = crate::logic::settlement::spacing();
+            for depth in 0_u32..4 {
+                let center = Coord { y: scene.center.y + spacing * depth, ..scene.center };
+                for distance in array![1_u32, 6, 11, 16] {
+                    let tile = out(center, 0, distance);
+                    assert_eq!(crate::logic::expeditions::ambushes(tile, TroopType::Archer), depth != 3);
+                    assert_eq!(
+                        crate::logic::expeditions::ambushes(tile, TroopType::Knight), depth != 3 && distance == 16,
+                    );
+                }
+                if depth == 1 {
+                    assert!(!crate::logic::expeditions::ambushes(center, TroopType::Archer));
+                }
             }
-            if depth == 1 {
-                assert!(!crate::logic::expeditions::ambushes(center, TroopType::Archer));
-            }
-        }
-    });
+        },
+    );
 }

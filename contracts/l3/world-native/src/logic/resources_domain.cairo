@@ -87,8 +87,7 @@ pub mod ResourcesLogic {
             };
             self.resources.destroy(key);
             crate::logic::expeditions::clear_site(
-                key,
-                crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
             );
             if depth == crate::expeditions::VEIL {
                 crate::logic::veil_boss::guard_beaten(home, site, coord, context);
