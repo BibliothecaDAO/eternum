@@ -2338,7 +2338,7 @@
   "kit.BUILDING_PANEL.confirmDelete": "削除を確定",
   "kit.BUILDING_PANEL.delete": "削除",
   "kit.BUILDING_PANEL.refund": "{LABOR}{labor}が返還されます。",
-  "kit.BUILDING_PANEL.refundCart": "余った分は空きができるか、その日が終わるまでロバが運びます。",
+  "kit.BUILDING_PANEL.refundCart": "空きができるか、その日が終わるまで、余りはロバが保管します。",
   "kit.TILE_PANEL.loadingStructure": "拠点を読込中…",
   "kit.TILE_PANEL.lookAt": "{map}を表示",
   "kit.TILE_PANEL.simulateTip": "この地形での戦闘をシミュレート",
