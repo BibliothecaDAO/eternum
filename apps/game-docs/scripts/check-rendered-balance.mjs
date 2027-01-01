@@ -176,9 +176,9 @@ export const frontierPhrases = (
   const aspectOrders = orders.filter((order) => order.aspect !== null);
   const aspectOrderCount = aspectOrders.length;
   const rateOf = (buildingId) =>
-    n(Math.round(config.resources.productionByComplexRecipeOutputs[getProducedResource(buildingId)] * 3600));
+    n(config.resources.productionByComplexRecipeOutputs[getProducedResource(buildingId)] * 60);
   const castleLaborRate = (level) =>
-    n(Math.round(config.resources.productionByComplexRecipeOutputs[23] * contract.castleLaborStep ** level * 3600));
+    n(config.resources.productionByComplexRecipeOutputs[23] * contract.castleLaborStep ** level * 60);
   const commandOn = (name) => (preset.commandMask & BigInt(commandBits[name])) !== 0n;
   const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandOn(name));
   const staminaAtSix = stamina.staminaKnightMax + researchStamina(6);
@@ -355,7 +355,7 @@ export const frontierPhrases = (
       phrases: [
         `You can build ${caps.map((_, level) => n(pastureCapForLevel(level))).join(" / ")} Pastures at ${caps.map((_, level) => rankName(level)).join(" / ")}, respectively.`,
         `Buildings are sorted by group: ${buildGroupsList}.`,
-        `Your castle makes ${castleLaborRate(0)} labor per hour at castle level 1 (${rankName(0)}) and doubles it at each level.`,
+        `Your castle makes ${castleLaborRate(0)} labor per minute at castle level 1 (${rankName(0)}) and doubles it at each level.`,
         ...FRONTIER_BUILDING_TYPES.map((id) => buildingName(id, true)),
         [1, 2, 3, 4, 5, 6]
           .map(
@@ -378,10 +378,10 @@ export const frontierPhrases = (
               )
               .join(" ")}`,
         ),
-        `Farm Wheat (${rateOf(BuildingType.ResourceWheat)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceWheat)}`,
-        `${buildingName(BuildingType.ResourceKnightT1, true)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (${rateOf(BuildingType.ResourceKnightT1)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceKnightT1)}`,
-        `${buildingName(BuildingType.ResourceArcherT1, true)} ${sharedWords.frontierTroopNames[TroopType.Archer].other} (${rateOf(BuildingType.ResourceArcherT1)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceArcherT1)}`,
-        `${buildingName(BuildingType.ScoutsLodge, true)} ${sharedWords.frontierTroopNames[TroopType.Paladin].other} (${rateOf(BuildingType.ScoutsLodge)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ScoutsLodge)}`,
+        `Farm Wheat (${rateOf(BuildingType.ResourceWheat)}/min) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceWheat)}`,
+        `${buildingName(BuildingType.ResourceKnightT1, true)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (${rateOf(BuildingType.ResourceKnightT1)}/min) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceKnightT1)}`,
+        `${buildingName(BuildingType.ResourceArcherT1, true)} ${sharedWords.frontierTroopNames[TroopType.Archer].other} (${rateOf(BuildingType.ResourceArcherT1)}/min) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceArcherT1)}`,
+        `${buildingName(BuildingType.ScoutsLodge, true)} ${sharedWords.frontierTroopNames[TroopType.Paladin].other} (${rateOf(BuildingType.ScoutsLodge)}/min) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ScoutsLodge)}`,
       ],
     },
     {

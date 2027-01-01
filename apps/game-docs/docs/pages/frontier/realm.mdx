@@ -23,18 +23,19 @@ cannot trade or send resources to another player.
 
 Upgrade your castle for {FRONTIER.realm.castleLabor[0]}, {FRONTIER.realm.castleLabor[1]}, then
 {FRONTIER.realm.castleLabor[2]} labor. Raising your castle opens another ring of plots, makes room for one more Pasture,
-raises the max troops per deploy, doubles its labor per hour, and raises its base store.
+raises the max troops per deploy, doubles its labor per minute, and raises its base store.
 
 The base store is the same for wheat, for labor, and for all your troops together: {FRONTIER.troops.knight},
 {FRONTIER.troops.archer}, and {FRONTIER.troops.scout} share one troop storage. Each {FRONTIER.names.stable} adds
 {FRONTIER.realm.stableBonus} of base capacity to both wheat and labor. Each level of {FRONTIER.names.packLoad} adds
-another {FRONTIER.realm.storeStep} per {FRONTIER.names.stable}. Extra wheat and labor your armies bring home wait on
-donkeys at the gate until day end and unload as soon as storage has space. Realm production, quest rewards, and refunds
-past full storage are lost at once. Your base store covers the first two upgrades. To save enough Labor for
-{FRONTIER.realm.castleLevelInline[3]} without {FRONTIER.names.packLoad}, build {FRONTIER.realm.stablesFor[2]}
-{FRONTIER.names.stable}s at {FRONTIER.realm.castleLevelInline[2]}.
+another {FRONTIER.realm.storeStep} per {FRONTIER.names.stable}. Extra wheat and labor from expeditions, tile reveals,
+Daily Quests and building refunds wait on donkeys at the gate. They unload as soon as storage has space. Anything still
+on the cart at day end is lost. Production from your realm and Deep Mines stops at the storage limit. Your base store
+covers the first two upgrades. To save enough Labor for {FRONTIER.realm.castleLevelInline[3]} without
+{FRONTIER.names.packLoad}, build {FRONTIER.realm.stablesFor[2]} {FRONTIER.names.stable}s at
+{FRONTIER.realm.castleLevelInline[2]}.
 
-| Castle level                     | Plots                     | Pastures                    | Troops per deploy              | Castle labor/h                       | Base store                  |
+| Castle level                     | Plots                     | Pastures                    | Troops per deploy              | Castle labor/min                     | Base store                  |
 | -------------------------------- | ------------------------- | --------------------------- | ------------------------------ | ------------------------------------ | --------------------------- |
 | {FRONTIER.realm.castleLevels[0]} | {FRONTIER.realm.plots[0]} | {FRONTIER.places.limits[0]} | {FRONTIER.realm.deployCaps[0]} | {FRONTIER.realm.castleLaborRates[0]} | {FRONTIER.realm.storage[0]} |
 | {FRONTIER.realm.castleLevels[1]} | {FRONTIER.realm.plots[1]} | {FRONTIER.places.limits[1]} | {FRONTIER.realm.deployCaps[1]} | {FRONTIER.realm.castleLaborRates[1]} | {FRONTIER.realm.storage[1]} |
@@ -61,7 +62,7 @@ unlock or afford stays disabled, with any short Essence amount shown in red.
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------- | -------------------------------------- |
 | <GameIcon name="wheat" /> Fields                                  | +{FRONTIER.research.outputStep} wheat from every {FRONTIER.names.farm}                                                                                                                                                                                                        | {FRONTIER.research.fields.first.opensAt}        | {FRONTIER.research.fields.first.essence} Essence        | {FRONTIER.research.fields.last}        |
 | <GameIcon name="labor" /> Tools                                   | +{FRONTIER.research.outputStep} labor from every {FRONTIER.names.workshop}                                                                                                                                                                                                    | {FRONTIER.research.tools.first.opensAt}         | {FRONTIER.research.tools.first.essence} Essence         | {FRONTIER.research.tools.last}         |
-| <GameIcon name="troops" /> Recruitment                            | +{FRONTIER.research.outputStep} troops an hour from every {FRONTIER.names.barracks}, {FRONTIER.names.range}, and {FRONTIER.names.scoutsLodge}                                                                                                                                 | {FRONTIER.research.conscription.first.opensAt}  | {FRONTIER.research.conscription.first.essence} Essence  | {FRONTIER.research.conscription.last}  |
+| <GameIcon name="troops" /> Recruitment                            | +{FRONTIER.research.outputStep} troops per minute from every {FRONTIER.names.barracks}, {FRONTIER.names.range}, and {FRONTIER.names.scoutsLodge}                                                                                                                              | {FRONTIER.research.conscription.first.opensAt}  | {FRONTIER.research.conscription.first.essence} Essence  | {FRONTIER.research.conscription.last}  |
 | <GameIcon name="troops" /> {FRONTIER.names.trainingFocus}         | {FRONTIER.research.doctrineStep} more troops per level for {FRONTIER.troops.knight}, {FRONTIER.troops.archer}, or {FRONTIER.troops.scout} (production only, no change in fights; multiplies Recruitment and nature places too). The whole bonus goes to the kind picked last. | {FRONTIER.research.doctrine.first.opensAt}      | {FRONTIER.research.doctrine.first.essence} Essence      | {FRONTIER.research.doctrine.last}      |
 | <GameIcon name="stamina" /> Stamina                               | +{FRONTIER.stamina.researchStep} to the stamina bar of every army                                                                                                                                                                                                             | {FRONTIER.research.stamina.first.opensAt}       | {FRONTIER.research.stamina.first.essence} Essence       | {FRONTIER.research.stamina.last}       |
 | <GameIcon name="wheat" /> Rations                                 | {FRONTIER.realm.rationStep} less deploy wheat per troop (from {FRONTIER.realm.deployWheat} wheat down to {FRONTIER.research.leastDeployWheat})                                                                                                                                | {FRONTIER.research.rations.first.opensAt}       | {FRONTIER.research.rations.first.essence} Essence       | {FRONTIER.research.rations.last}       |

@@ -83,7 +83,7 @@ import { useGameView } from "@/hooks/use-game-view";
 import { column } from "@/three/ui/ui-node";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
 import { questDockScreen } from "@/ui/features/frontier/day/quest-dock-screen";
-import { useQuestCard } from "@/ui/features/frontier/day/quest-dock-view";
+import { questCard } from "@/ui/features/frontier/day/quest-dock-view";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
 const HOUR = 3_600;
@@ -596,7 +596,7 @@ const noop = () => undefined;
 const LAB_BAR = 64;
 const LAB_FLOAT = 72;
 const LabQuestCard = ({ quest }: { quest: keyof typeof QUEST_DOCK_CASES }) => {
-  const card = useQuestCard(QUEST_DOCK_CASES[quest]);
+  const card = questCard(QUEST_DOCK_CASES[quest]);
   useGameView("frame", "frontier", (look, { width, height }) =>
     column([questDockScreen(card, look, width - 16)], { width, height, pad: [LAB_BAR, 8, 0, 8] }),
   );
@@ -898,7 +898,7 @@ const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS })
         removal: {
           asking: false,
           busy: false,
-          refund: { back: 1_500, storageFull: false },
+          refund: 1_500,
           ask: noop,
           keep: noop,
           remove: noop,

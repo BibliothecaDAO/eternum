@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GameProvider } from "@/hooks/context/game-context";
+import { questScenario } from "@/lab/game/quest-scenario";
 import { cartScenario } from "@/lab/game/cart-scenario";
 import { onChainClock } from "@/testing/chain-clock";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
@@ -32,8 +33,7 @@ afterEach(() => {
   setBlockTimestampSource(null);
 });
 
-const openAt = (timeOf: (dayEnd: number) => number) => {
-  const { store, startsAt } = cartScenario();
+const openAt = (timeOf: (dayEnd: number) => number, { store, startsAt } = cartScenario()) => {
   const { end } = dayOf(readExpeditionRules(store, 1)!, startsAt)!;
   onChainClock(timeOf(end));
   const onClose = vi.fn();
@@ -67,6 +67,23 @@ it("lists what waits at the gate and says it is lost when the day ends", () => {
     expect(said).toContain(formatExact(amount));
   }
   expect(said).toContain(words.cart.lost(words.dayLeftCompact(3_600)));
+});
+
+it("shows only the excess Labor from a quest and its expiry", () => {
+  const game = questScenario();
+  game.store.applyFacts(
+    game.answer(
+      { kind: "ClaimDailyQuest", fields: { home: "7", day: "0" }, span: [] },
+      game.store,
+      game.startsAt,
+    ) as never,
+  );
+  openAt((end) => end - 600, game);
+  const said = sheet()!.textContent!;
+  expect(said).toContain(resourceName(ResourcesIds.Labor, true));
+  expect(said).toContain(formatExact(900));
+  expect(said).not.toContain(resourceName(ResourcesIds.Wheat, true));
+  expect(said).toContain(words.cart.lost(words.dayLeftCompact(600)));
 });
 
 it("closes once the day has ended and the cart is gone", () => {

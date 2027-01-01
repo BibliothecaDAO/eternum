@@ -27,7 +27,7 @@ import { readStanding } from "../build/plot-effect";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
-import { formatPercent, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { formatPercent, formatRate, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { troopFigures } from "../deploy/troop-figures";
 import { useResearchActions } from "../research/research-actions";
 import { buildingResearch, useResearchTree } from "../research/research-facts";
@@ -62,7 +62,7 @@ export const BuildingCard = ({
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
-  const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building, tick) };
+  const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building) };
   const plot = useMemo(
     () => ({ col: building.innerCol, row: building.innerRow, category: building.category }),
     [building.innerCol, building.innerRow, building.category],
@@ -144,11 +144,11 @@ const removalRefund = (
   store: NativeFactStore,
   { game_id, entity_id }: NativeRows["Structure"],
   { innerCol, innerRow }: TappedBuilding,
-  tick: number,
 ): BuildingOrders["removal"]["refund"] => {
   const placed = store.get("Building", { game_id, structure_id: entity_id, inner_col: innerCol, inner_row: innerRow });
-  const refund = placed && new ResourceManager(store, safeInteger(entity_id), game_id).demolitionRefund(placed, tick);
-  return refund && { ...refund, back: Number(refund.back / RESOURCE_PRECISION_BIGINT) };
+  const refund =
+    placed && new ResourceManager(store, safeInteger(entity_id), game_id).demolitionRefund(placed.labor_paid);
+  return refund === undefined ? undefined : Number(refund) / RESOURCE_PRECISION;
 };
 
 const useHousing = (realm: NativeRows["Structure"], moves: readonly PetMove[]): PastureOrders["housing"] => {

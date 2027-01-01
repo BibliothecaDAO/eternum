@@ -6,8 +6,8 @@ import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-i
 import { onGameSecond } from "@/testing/chain-clock";
 import { chainOf } from "@/testing/frontier/facts";
 import { questScenario } from "@/lab/game/quest-scenario";
-import { configManager, questRewardOverflow, readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
-import { type AspectId, rankName, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
+import { readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
+import { type AspectId, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { QuestDock } from "./quest-dock";
@@ -198,7 +198,7 @@ describe("the quest's reward and orb", () => {
     expect(drawsAspect(aspect)).toBe(false);
   });
 
-  it("displays Seal + Welcome Pack Fragments and requires two-tap confirmation when Labor is at storage cap", async () => {
+  it("displays Seal + Welcome Pack Fragments and claims once when Labor is at storage cap", async () => {
     const game = fixture();
     const laborEntry = [...game.store.entries("ResourceBalance")].find(
       ([, row]) => row.entity_id === 7n && row.resource_type === ResourcesIds.Labor,
@@ -217,85 +217,10 @@ describe("the quest's reward and orb", () => {
     game.draw();
 
     expect(reward("Fragments")).toBe(words.dayBanner.fragmentReward({ min: 40, max: 40 }));
-    expect(frame!.surface.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
-      words.dayBanner.storageOverflow({ labor: 1_500, essence: 0 }),
-    );
-
-    await act(async () => collect()!.click());
-    expect(game.submit).not.toHaveBeenCalled();
-    const cancel = () => [...frame!.surface.querySelectorAll("button")].find((b) => b.textContent === words.cancel);
-    expect(cancel()).toBeDefined();
-    expect(collect()?.disabled).toBe(false);
-
-    act(() =>
-      game.store.applyFacts([
-        {
-          model: "ResourceBalance",
-          key: laborEntry[0],
-          value: { ...laborEntry[1], balance: 0n },
-        },
-      ] as never),
-    );
-    expect(frame!.surface.querySelector("[data-quest-cap-warning]")).toBeNull();
-    expect(cancel()).toBeUndefined();
-
-    act(() =>
-      game.store.applyFacts([
-        {
-          model: "ResourceBalance",
-          key: laborEntry[0],
-          value: { ...laborEntry[1], balance: full },
-        },
-      ] as never),
-    );
-    await act(async () => collect()!.click());
-    expect(game.submit).not.toHaveBeenCalled();
-    expect(cancel()).toBeDefined();
+    expect(frame!.surface.querySelector('[role="alert"]')).toBeNull();
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
+    expect(game.submit).toHaveBeenCalledWith(expect.objectContaining({ home: 7, day: 0 }));
     await act(async () => game.finish());
-  });
-
-  it.each([
-    { labor: 4_000, line: "the upgrade first" },
-    { labor: 1_000_000, line: "the full storage" },
-  ])("warns of $line when City costs $labor Labor and the reward does not fit", ({ labor }) => {
-    const game = fixture();
-    configManager.setActiveGame(1);
-    configManager.setStore(game.store);
-    const holding = (resource_type: ResourcesIds, balance: bigint) => ({
-      model: "ResourceBalance",
-      key: game.store.wireKeyOf("ResourceBalance", { game_id: 1, entity_id: 7, resource_type })!,
-      value: { game_id: 1, entity_id: 7, resource_type, balance },
-    });
-    const cityCosts = {
-      model: "UpgradeRecipe",
-      key: game.store.wireKeyOf("UpgradeRecipe", { game_id: 1, level: RealmLevels.City }) ?? "0xe103",
-      value: {
-        game_id: 1,
-        level: RealmLevels.City,
-        costs: [{ resource_type: ResourcesIds.Labor, amount: BigInt(labor) * RESOURCE_PRECISION_BIGINT }],
-      },
-    };
-    const [key, home] = [...game.store.entries("Structure")].find(([, row]) => row.entity_id === 7n)!;
-    const settlement = { ...home, base: { ...home.base, level: RealmLevels.Settlement } };
-    game.store.applyFacts([{ model: "Structure", key, value: settlement }] as never);
-    const full = new ResourceManager(game.store, 7).storeLimit(ResourcesIds.Labor)!;
-    game.store.applyFacts([holding(ResourcesIds.Labor, full), cityCosts] as never);
-    game.draw();
-    const lost = questRewardOverflow(
-      game.store,
-      1,
-      7,
-      readDailyQuest(game.store, 1, 7, NOW)!.reading.known!.reward,
-      NOW,
-    );
-    expect(lost.labor).toBeGreaterThan(0);
-    const canPay = labor < Number(full / RESOURCE_PRECISION_BIGINT);
-    expect(frame!.surface.querySelector("[data-quest-cap-warning]")?.textContent).toBe(
-      canPay
-        ? words.dayBanner.upgradeBeforeClaim(rankName(RealmLevels.City), lost)
-        : words.dayBanner.storageOverflow(lost),
-    );
   });
 });

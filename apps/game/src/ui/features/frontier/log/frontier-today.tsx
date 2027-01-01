@@ -16,7 +16,7 @@ import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 import { useDayShare } from "../rollover/day-share-sheet";
 import { useDailyQuest } from "../day/quest-dock";
 import { useBoonsToday } from "../day/boon-face";
-import { useQuestCard } from "../day/quest-dock-view";
+import { questCard } from "../day/quest-dock-view";
 
 import { usePartShown } from "../opening/opening-context";
 import { questStanding, type QuestStanding } from "../day/quest-standing";
@@ -76,7 +76,7 @@ export const FrontierToday = (props: TodayProps) => {
 };
 
 const TodayWithQuest = (props: TodayProps & { realm: NativeRows["Structure"] }) => {
-  const quest = useQuestCard(useDailyQuest(props.realm));
+  const quest = questCard(useDailyQuest(props.realm));
   return <Today {...props} quest={quest} />;
 };
 

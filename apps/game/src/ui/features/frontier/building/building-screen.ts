@@ -7,7 +7,7 @@ import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import type { PetMove, PlaceFill } from "@bibliothecadao/eternum";
-import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
+import { formatFullAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { clearingButton, type ClearingEntry } from "./clearing-button";
 import { compareTable } from "../compare-table";
@@ -40,7 +40,7 @@ export interface BuildingOrders {
   removal: {
     asking: boolean;
     busy: boolean;
-    refund: { back: number; storageFull: boolean } | undefined;
+    refund: number | undefined;
     ask: () => void;
     keep: () => void;
     remove: () => void;
@@ -170,14 +170,11 @@ const removalQuestion = ({ busy, refund, keep, remove }: BuildingOrders["removal
   };
 };
 
-const refundLine = (
-  { back, storageFull }: NonNullable<BuildingOrders["removal"]["refund"]>,
-  { type, tone }: HudLook,
-): UiNode =>
+const refundLine = (back: number, { type, tone }: HudLook): UiNode =>
   column(
     [
-      text(words.buildingPanel.refund(formatAmount(back)), type.labelStrong, tone.gold),
-      storageFull && text(words.buildingPanel.refundStorageFull, type.label, tone.bad),
+      text(words.buildingPanel.refund(formatFullAmount(back)), type.labelStrong, tone.gold),
+      text(words.buildingPanel.refundCart, type.label, tone.muted),
     ],
     { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
   );

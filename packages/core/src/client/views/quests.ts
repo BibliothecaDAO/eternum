@@ -3,7 +3,6 @@ import {
   type FragmentSpendCommand,
   dailyQuests,
   questRewardPercent,
-  ResourcesIds,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
@@ -13,7 +12,7 @@ import {
   nativeQuestConstants,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { RESOURCE_PRODUCTION_MODELS, ResourceManager } from "../../managers/resource-manager";
+
 import { presentOrKnownAbsent } from "../known-fact";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 import { dayAtIndex, dayOf, type SeasonCalendar } from "../../utils/days";
@@ -32,8 +31,6 @@ export const DAILY_QUEST_MODELS = [
   "SettledRealm",
   "QuestBoost",
 ] as const;
-
-export const QUEST_DOCK_MODELS = [...DAILY_QUEST_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
 
 export interface QuestBonusPercents {
   full: number;
@@ -85,10 +82,6 @@ export interface QuestFragmentDrip {
 }
 const NO_FRAGMENT_DRIP: QuestFragmentDrip = { min: 0, max: 0 };
 type Reward = { labor: bigint; essence: bigint; fragments: QuestFragmentDrip };
-export interface QuestRewardOverflow {
-  labor: number;
-  essence: number;
-}
 interface QuestReading {
   quest: (typeof dailyQuests)[number];
   target: bigint;
@@ -96,7 +89,6 @@ interface QuestReading {
   state: "running" | "done" | "collected";
   /** Resource precision for the next collection, or the exact received total once nothing waits. */
   reward: Reward;
-  /** The actual amounts, in resource precision, including storage-cap clipping. */
   receipt: NativeRows["LaborGrant"] | undefined;
   boost: { source: QuestBonusSource; percent: number } | null;
 }
@@ -357,54 +349,6 @@ export function readDailyQuestFragmentDrip(
     if ((!claimedToday || boostStart > dayStart!) && used.min < WELCOME_BOOST_DAYS) welcomeMax = welcomeDrip;
   }
   return { known: { min: sealMin + welcomeMin, max: sealMax + welcomeMax } };
-}
-
-export function questRewardOverflow(
-  store: NativeFactStore,
-  gameId: number,
-  home: number,
-  reward: Pick<Reward, "labor" | "essence">,
-  timestamp: number,
-): QuestRewardOverflow {
-  const manager = new ResourceManager(store, home, gameId);
-  const lost = (resource: ResourcesIds, amount: bigint) =>
-    overflowOf(manager.storeLimit(resource), heldAt(manager, resource, timestamp), amount);
-  return { labor: lost(ResourcesIds.Labor, reward.labor), essence: lost(ResourcesIds.Essence, reward.essence) };
-}
-
-export function questFitsAfterUpgrade(
-  store: NativeFactStore,
-  gameId: number,
-  home: number,
-  costs: readonly { resource: number; amount: number }[],
-  timestamp: number,
-): boolean {
-  const at = questCalendar(store, gameId, home, timestamp);
-  if (!at) return false;
-  const level = at.structure.base.level + 1;
-  const upgraded = { ...at, structure: { ...at.structure, base: { ...at.structure.base, level } } };
-  const reading = readQuestOnDay(store, upgraded).known;
-  if (reading?.state !== "done") return false;
-  const manager = new ResourceManager(store, home, gameId);
-  const fits = (resource: ResourcesIds, reward: bigint) => {
-    const held = heldAt(manager, resource, timestamp);
-    const cost = costs.find((each) => each.resource === resource)?.amount ?? 0;
-    const left = held === undefined ? undefined : held - BigInt(Math.ceil(cost)) * RESOURCE_PRECISION_BIGINT;
-    return overflowOf(manager.storeLimitAt(level, resource), left, reward) === 0;
-  };
-  return fits(ResourcesIds.Labor, reading.reward.labor) && fits(ResourcesIds.Essence, reading.reward.essence);
-}
-
-function heldAt(manager: ResourceManager, resource: ResourcesIds, timestamp: number): bigint | undefined {
-  const held = manager.balanceWithProduction(timestamp, resource);
-  return held && BigInt(Math.floor(held.balance));
-}
-
-function overflowOf(limit: bigint | undefined, held: bigint | undefined, amount: bigint): number {
-  if (amount <= 0n || limit === undefined || held === undefined) return 0;
-  const room = limit > held ? limit - held : 0n;
-  if (amount <= room) return 0;
-  return Number((amount - room) / RESOURCE_PRECISION_BIGINT);
 }
 
 function questReward(

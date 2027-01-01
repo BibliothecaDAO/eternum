@@ -7,20 +7,17 @@ import {
   nativeFragmentConstants,
   nativeOffers,
   nativeQuestConstants,
-  nativeResearchConstants,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { dailyQuest } from "../../utils/daily-quest";
 import { dayAtIndex } from "../../utils/days";
-import { setBuildingCount } from "../../utils/packed-data";
+
 import { NativeFactStore } from "../native-fact-store";
 import {
   fragmentCommandSold,
   fragmentsSold,
-  questFitsAfterUpgrade,
-  questRewardOverflow,
   readDailyQuest,
   readDailyQuestFragmentDrip,
   visibleFragmentsBalance,
@@ -38,9 +35,6 @@ const SEED = 1n;
 const questTargets = (kind: number) =>
   frontierSeasonOnePreset.dailyQuest.baseCounts.slice(kind * 4, kind * 4 + 4).map(BigInt);
 const MAP_TARGETS = questTargets(nativeQuestConstants.MAP);
-const BOARD = release.definition.structures.board.Some;
-const SETTLEMENT_LABOR = BigInt(BOARD.settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
-
 function chainBonusSources(): string[] {
   const source = readFileSync(
     new URL("../../../../../contracts/l3/world-native/src/logic/quests.cairo", import.meta.url),
@@ -322,7 +316,7 @@ describe("Upgrade, read from the Realm's last purchase", () => {
   });
 });
 
-it("keeps a cap-clipped receipt below one whole unit exact", () => {
+it("keeps a historical receipt below one whole unit exact", () => {
   const { store, read, progress } = fixture();
   progress(Number(MAP_TARGETS[0]), 1);
   store.applyFacts([
@@ -555,130 +549,27 @@ describe("daily quest fragment drip", () => {
   });
 });
 
-describe("quest reward storage overflow", () => {
-  const reward = (labor: number, essence = 1500) => ({
-    labor: BigInt(labor) * RESOURCE_PRECISION_BIGINT,
-    essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
-  });
-
-  function cappedFixture(laborBalance: bigint, stables = 0) {
-    const { store } = fixture();
-    const counts = setBuildingCount(nativeResearchConstants.DONKEY_STABLE, [0n, 0n, 0n, 0n], stables);
-    store.applyFacts([
-      {
-        model: "StructureBuildingsMore",
-        key: "0xe006",
-        value: { game_id: 1, entity_id: 7, packed_counts_4: counts[3]! },
-      },
-      {
-        model: "BoardRules",
-        key: "0xe001",
-        value: { ...BOARD, game_id: 1 },
-      },
-      {
-        model: "StructureBuildings",
-        key: "0xe002",
-        value: {
-          game_id: 1,
-          entity_id: 7,
-          packed_counts_1: counts[0]!,
-          packed_counts_2: counts[1]!,
-          packed_counts_3: counts[2]!,
-          population: { current: 0, max: 0 },
-        },
-      },
-      {
-        model: "ResourceWeight",
-        key: "0xe003",
-        value: { game_id: 1, entity_id: 7, capacity: (1n << 128n) - 1n, weight: 0n },
-      },
-      {
-        model: "ResourceBalance",
-        key: "0xe004",
-        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: laborBalance },
-      },
-      {
-        model: "ResourceBalance",
-        key: "0xe005",
-        value: {
-          game_id: 1,
-          entity_id: 7,
-          resource_type: ResourcesIds.Essence,
-          balance: 5000n * RESOURCE_PRECISION_BIGINT,
-        },
-      },
-    ] as never);
-    return store;
-  }
-
-  it("reports exact lost labor at cap, partial overflow, and zero when room or a stable fits the reward", () => {
-    expect(questRewardOverflow(cappedFixture(SETTLEMENT_LABOR), 1, 7, reward(1500), 100)).toEqual({
-      labor: 1500,
-      essence: 0,
-    });
-    expect(
-      questRewardOverflow(cappedFixture(SETTLEMENT_LABOR - 800n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100),
-    ).toEqual({
-      labor: 700,
-      essence: 0,
-    });
-    expect(questRewardOverflow(cappedFixture(500n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100)).toEqual({
-      labor: 0,
-      essence: 0,
-    });
-    expect(questRewardOverflow(cappedFixture(SETTLEMENT_LABOR, 1), 1, 7, reward(1500), 100)).toEqual({
-      labor: 0,
-      essence: 0,
-    });
-  });
-
-  it("tells whether the reward fits once the next castle is paid, by its cost and its storage", () => {
-    const costs = [{ resource: ResourcesIds.Labor, amount: 4_000 }];
-    const store = cappedFixture(SETTLEMENT_LABOR);
-    const today = readDailyQuest(store, 1, 7, 100)!;
-    const done = (completed_level: number) =>
-      store.applyFacts([
-        {
-          model: "QuestProgress",
-          key: "1:7:0",
-          value: { game_id: 1, home: 7, day: today.day, progress: 0, completed_level },
-        },
-      ] as never);
-    done(0);
-    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(false);
-    done(1);
-    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(true);
-    const full = SETTLEMENT_LABOR * 10n;
-    store.applyFacts([
-      {
-        model: "ResourceBalance",
-        key: "0xe004",
-        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: full },
-      },
-    ] as never);
-    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(false);
-  });
-
-  it("ignores sub-unit dust and handles a larger reward or missing board rules safely", () => {
-    expect(
-      questRewardOverflow(
-        cappedFixture(SETTLEMENT_LABOR - 1500n * RESOURCE_PRECISION_BIGINT + 400_000_000n),
-        1,
-        7,
-        reward(1500),
-        100,
-      ),
-    ).toEqual({
-      labor: 0,
-      essence: 0,
-    });
-    expect(
-      questRewardOverflow(cappedFixture(SETTLEMENT_LABOR - 2000n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(3000), 100),
-    ).toEqual({
-      labor: 1000,
-      essence: 0,
-    });
-    const { store } = fixture();
-    expect(questRewardOverflow(store, 1, 7, reward(1500), 100)).toEqual({ labor: 0, essence: 0 });
+it("reads the entire quest receipt when only a hundred Labor fits in the store", () => {
+  const { store, read, progress } = fixture();
+  progress(Number(MAP_TARGETS[0]), 1);
+  const unit = RESOURCE_PRECISION_BIGINT;
+  const amount = 1_000n * unit;
+  store.applyFacts([
+    {
+      model: "ResourceBalance",
+      key: "1:7:23",
+      value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: 10_000n * unit },
+    },
+    { model: "RealmCart", key: "1:7", value: { game_id: 1, structure_id: 7, day: 0, wheat: 0n, labor: 900n * unit } },
+    {
+      model: "LaborGrant",
+      key: "1:7:0",
+      value: { game_id: 1, home: 7, day: 0, account: "0x111", amount, essence: amount },
+    },
+  ]);
+  expect(read()?.reading.known).toMatchObject({
+    state: "collected",
+    reward: { labor: amount, essence: amount },
+    receipt: { amount },
   });
 });

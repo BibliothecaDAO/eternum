@@ -107,7 +107,7 @@ const n = (value: number) => value.toLocaleString("en-US");
 const pct = (bps: number) => `${n(bps / 100)}%`;
 const range = (lower: number, upper: number) => `${n(lower)}–${n(upper)}`;
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-const perHour = (ratePerSecond: number) => n(Math.round(ratePerSecond * 3600));
+const perMinute = (ratePerSecond: number) => n(ratePerSecond * 60);
 const listAnd = (items: readonly string[]) =>
   items.length > 2
     ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
@@ -235,11 +235,11 @@ const oathRows = aspectOrders.map((order) => ({
 }));
 
 const buildingRate = (id: BuildingType): string | null => {
-  if (id === research.WORKSHOP) return perHour(frontierPreset.board.workshopRate);
+  if (id === research.WORKSHOP) return perMinute(frontierPreset.board.workshopRate);
   const produced = getProducedResource(id);
   if (produced === undefined) return null;
   const rate = config.resources.productionByComplexRecipeOutputs[produced];
-  return rate > 0 ? perHour(rate) : null;
+  return rate > 0 ? perMinute(rate) : null;
 };
 
 const commandEnabled = (name: keyof typeof nativeCommandBits) =>
@@ -322,7 +322,7 @@ const frontierBuildings = FRONTIER_BUILDING_TYPES.map((id) => {
   const rate = buildingRate(id);
   return {
     name: buildingName(id, true),
-    makes: rate ? `${buildingMakes(id)} (${rate}/h)` : buildingMakes(id),
+    makes: rate ? `${buildingMakes(id)} (${rate}/min)` : buildingMakes(id),
     icon: buildingMeaning(id, true),
     opens: castleLevelLabel(buildingOpensAtLevel(id)),
     price: priceOf(config.buildings.simpleBuildingCost[id]),
@@ -744,7 +744,7 @@ export const FRONTIER = {
     stableBonus: pct(stableBps),
     stablesFor: Array.from({ length: config.realmMaxLevel - 1 }, (_, level) => n(storeCopiesFor(level))),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
-      perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
+      perMinute(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
     ),
     rationStep: String(frontierPreset.board.rationStep),
     copyMultipliers: [1, 2, 3, 4, 5, 6].map(copyMultiplierLabel).join(", "),

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { dailyQuests, questLine, rankName, RealmLevels } from "@bibliothecadao/types";
+import { dailyQuests, questLine } from "@bibliothecadao/types";
 
 import { QUEST_DOCK_CASES } from "./quest-dock-fixtures";
 import { QuestDockView, type QuestDockProps } from "./quest-dock-view";
@@ -133,7 +133,7 @@ describe("the quest dock", () => {
     draw(QUEST_DOCK_CASES["Quest done, Claim waits"]);
     expect(reward("Fragments")).toBeUndefined();
 
-    draw(QUEST_DOCK_CASES["Quest done, storage full"]);
+    draw(QUEST_DOCK_CASES["Quest done, Fragments"]);
     expect(reward("Fragments")).toBe(words.dayBanner.fragmentReward({ min: 40, max: 40 }));
     expect(frame.surface.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
       words.dayBanner.fragmentRewardShort({ min: 40, max: 40 }),
@@ -141,9 +141,9 @@ describe("the quest dock", () => {
     expect(picturesInFramePlace("quest", { phone: false })).toContain(iconUrl("fragment"));
 
     draw({
-      ...QUEST_DOCK_CASES["Quest done, storage full"],
+      ...QUEST_DOCK_CASES["Quest done, Fragments"],
       reading: {
-        ...QUEST_DOCK_CASES["Quest done, storage full"].reading,
+        ...QUEST_DOCK_CASES["Quest done, Fragments"].reading,
         reward: { labor: 1_500, essence: 1_500, fragments: { min: 20, max: 40 } },
       },
     });
@@ -151,66 +151,5 @@ describe("the quest dock", () => {
     expect(frame.surface.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
       words.dayBanner.fragmentRewardShort({ min: 20, max: 40 }),
     );
-  });
-
-  it("names the way out before the loss when an upgrade makes room, and asks again as the plain warning does", () => {
-    const full = QUEST_DOCK_CASES["Quest done, storage full"];
-    const onCollect = vi.fn();
-    const city = rankName(RealmLevels.City);
-    draw({ ...full, reading: { ...full.reading, upgradeFirst: city }, onCollect });
-    expect(frame.surface.querySelector('[data-quest-cap-warning] [role="alert"]')?.textContent).toBe(
-      words.dayBanner.upgradeBeforeClaim(city, full.reading.overflow),
-    );
-    act(() => button(words.dayBanner.claim)!.click());
-    expect(onCollect).not.toHaveBeenCalled();
-    act(() => button(words.dayBanner.claim)!.click());
-    expect(onCollect).toHaveBeenCalledOnce();
-  });
-
-  it("warns before claiming at storage cap and guards Claim with a two-tap confirmation", () => {
-    const onCollect = vi.fn();
-    draw({ ...QUEST_DOCK_CASES["Quest done, storage full"], onCollect });
-    const warning = frame.surface.querySelector('[data-quest-cap-warning] [role="alert"]');
-    expect(warning?.textContent).toContain(
-      words.dayBanner.storageOverflow(QUEST_DOCK_CASES["Quest done, storage full"].reading.overflow),
-    );
-    expect(frame.surface.querySelector('[role="meter"]')).toBeNull();
-    expect(frame.surface.querySelector("[data-quest-objective]")).not.toBeNull();
-
-    act(() => button(words.dayBanner.claim)!.click());
-    expect(onCollect).not.toHaveBeenCalled();
-    expect(button(words.cancel)).toBeDefined();
-    expect(claims()).toHaveLength(1);
-
-    act(() => button(words.cancel)!.click());
-    expect(onCollect).not.toHaveBeenCalled();
-    expect(button(words.cancel)).toBeUndefined();
-
-    act(() => button(words.dayBanner.claim)!.click());
-    act(() => button(words.dayBanner.claim)!.click());
-    expect(onCollect).toHaveBeenCalledTimes(1);
-
-    draw({
-      ...QUEST_DOCK_CASES["Quest done, storage full"],
-      reading: {
-        ...QUEST_DOCK_CASES["Quest done, storage full"].reading,
-        overflow: { labor: 1_500, essence: 500 },
-      },
-      onCollect,
-    });
-    expect(frame.surface.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
-      words.dayBanner.storageOverflow({ labor: 1_500, essence: 500 }),
-    );
-
-    draw({
-      ...QUEST_DOCK_CASES["Quest done, storage full"],
-      reading: {
-        ...QUEST_DOCK_CASES["Quest done, storage full"].reading,
-        state: "running",
-      },
-      onCollect,
-    });
-    expect(frame.surface.querySelector("[data-quest-cap-warning]")).toBeNull();
-    expect(frame.surface.querySelector("[data-quest-objective]")).not.toBeNull();
   });
 });

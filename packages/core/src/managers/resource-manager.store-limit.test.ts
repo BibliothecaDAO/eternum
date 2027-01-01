@@ -164,27 +164,11 @@ describe("a board realm's store limits", () => {
 describe("the Labor a removed building gives back", () => {
   const paid = 1_001n * RESOURCE_PRECISION_BIGINT;
   const half = paid / 2n;
-  const refund = (manager: ResourceManager, category: number = research.FARM) =>
-    manager.demolitionRefund({ category, labor_paid: paid }, 100);
-
-  it("is half of what was paid, or what the store still has room for", () => {
+  it("returns the full half even with no room, including a fractional unit", () => {
     const { store, manager } = boardRealm();
-    const cap = BASE_STORES[0]!;
-    hold(store, Labor, 0n);
-    expect(refund(manager)).toEqual({ back: half, storageFull: false });
-    hold(store, Labor, cap - half);
-    expect(refund(manager)).toEqual({ back: half, storageFull: false });
-    hold(store, Labor, cap - 10n * RESOURCE_PRECISION_BIGINT);
-    expect(refund(manager)).toEqual({ back: 10n * RESOURCE_PRECISION_BIGINT, storageFull: true });
-    hold(store, Labor, cap);
-    expect(refund(manager)).toEqual({ back: 0n, storageFull: true });
-  });
-
-  it("counts the room left once a removed stable no longer holds any", () => {
-    const { store, manager } = boardRealm();
-    store.applyFacts(upsert("0x6", standing({ [research.DONKEY_STABLE]: 1 })));
     hold(store, Labor, BASE_STORES[0]!);
-    expect(refund(manager)).toEqual({ back: half, storageFull: false });
-    expect(refund(manager, research.DONKEY_STABLE)).toEqual({ back: 0n, storageFull: true });
+    expect(manager.demolitionRefund(paid)).toBe(half);
+    store.applyFacts([{ model: "BoardRules", key: "0x2", value: null }]);
+    expect(manager.demolitionRefund(paid)).toBeUndefined();
   });
 });

@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { QuestFragmentDrip, QuestRewardOverflow } from "@bibliothecadao/eternum";
+import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
 import type { QuestBonusSource } from "@bibliothecadao/eternum/game-client";
 import { formatFullAmount, formatShort, type QuestLine, ResourcesIds } from "@bibliothecadao/types";
 
@@ -20,8 +19,6 @@ export interface DayQuestReading {
   progress: number;
   target: number;
   reward: { labor: number; essence: number; fragments?: QuestFragmentDrip };
-  overflow?: QuestRewardOverflow;
-  upgradeFirst?: string;
   state: "running" | "done" | "collected";
   boost?: QuestBoost | null;
 }
@@ -45,48 +42,26 @@ export interface QuestDockProps {
 }
 
 export const QuestDockView = (props: QuestDockProps) => {
-  const card = useQuestCard(props);
+  const card = questCard(props);
   useFramePart("quest", { build: ({ look, width }) => questDockScreen(card, look, width) });
   return null;
 };
 
-export function useQuestCard(props: QuestDockProps): QuestCard;
-export function useQuestCard(props: QuestDockProps | null): QuestCard | null;
-export function useQuestCard(props: QuestDockProps | null): QuestCard | null {
-  const [askedOver, setAskedOver] = useState<string | null>(null);
-  if (!props) {
-    if (askedOver !== null) setAskedOver(null);
-    return null;
-  }
+export function questCard(props: QuestDockProps): QuestCard;
+export function questCard(props: QuestDockProps | null): QuestCard | null;
+export function questCard(props: QuestDockProps | null): QuestCard | null {
+  if (!props) return null;
   const { quest, reading, standing, collecting, onCollect, onClose } = props;
-  const collectable = reading?.state === "done";
-  const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
-  const overflowLine = overflow && lossLine(overflow, reading?.upgradeFirst);
-  if (askedOver !== null && (askedOver !== overflowLine || collecting)) setAskedOver(null);
   return {
     quest,
     reading,
     rewards: reading ? questRewards(reading) : [],
-    overflowLine,
     standing,
     collecting,
-    confirming: askedOver !== null,
-    collect: overflow === null ? onCollect : () => setAskedOver(overflowLine),
-    confirm: () => {
-      setAskedOver(null);
-      onCollect();
-    },
-    cancel: () => setAskedOver(null),
+    collect: onCollect,
     close: onClose,
   };
 }
-
-const lossLine = (overflow: QuestRewardOverflow, upgradeFirst: string | undefined): string =>
-  upgradeFirst === undefined
-    ? words.dayBanner.storageOverflow(overflow)
-    : words.dayBanner.upgradeBeforeClaim(upgradeFirst, overflow);
-
-const hasStorageOverflow = (overflow: QuestRewardOverflow) => overflow.labor > 0 || overflow.essence > 0;
 
 const questRewards = (reading: DayQuestReading): QuestReward[] => [
   resourceReward(ResourcesIds.Labor, reading.reward.labor),

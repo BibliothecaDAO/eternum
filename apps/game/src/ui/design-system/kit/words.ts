@@ -15,7 +15,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { AttackRefusal, CombatMark, Land, QuestRewardOverflow } from "@bibliothecadao/eternum";
+import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
 import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import {
   nativeAchievementConstants,
@@ -1172,20 +1172,6 @@ function makeWords() {
   } as const satisfies Record<QuestBonusSource, string>;
   const boonOnItsDay = (name: string, figure: string, percent: number) =>
     message("kit.boonOnItsDay", { name, figure, percent: formatExact(percent) });
-  const lostReward = ({ labor, essence }: QuestRewardOverflow): string =>
-    [
-      labor > 0
-        ? message("kit.lostReward.0", { labor: formatExact(labor), value: resourceName(ResourcesIds.Labor, false) })
-        : null,
-      essence > 0
-        ? message("kit.lostReward.1", {
-            essence: formatExact(essence),
-            value: resourceName(ResourcesIds.Essence, false),
-          })
-        : null,
-    ]
-      .filter((part): part is string => part !== null)
-      .join(message("kit.lostReward"));
   const DAY_BANNER_WORDS = {
     today: message("kit.DAY_BANNER.today"),
     quest: message("kit.DAY_BANNER.quest"),
@@ -1234,13 +1220,6 @@ function makeWords() {
           : message("kit.DAY_BANNER.fragmentRewardShort.3", { max: formatExact(max) }),
     questFragmentDrip: (drip: { min: number; max: number }) =>
       message("kit.DAY_BANNER.questFragmentDrip", { drip: DAY_BANNER_WORDS.fragmentReward(drip) }),
-    storageOverflow: (lost: QuestRewardOverflow) =>
-      message("kit.DAY_BANNER.storageOverflow", { lost: lostReward(lost) }),
-    upgradeBeforeClaim: (level: string, lost: QuestRewardOverflow) =>
-      message("kit.DAY_BANNER.upgradeBeforeClaim", {
-        level: CASTLE_UPGRADE_WORDS.upgradeTo(level),
-        lost: lostReward(lost),
-      }),
   } as const;
   const firstFightLine = (attacks: number | null | undefined): string => {
     if (attacks === null) return message("kit.firstFightLine");
@@ -3323,7 +3302,7 @@ function makeWords() {
     confirmDelete: message("kit.BUILDING_PANEL.confirmDelete"),
     delete: message("kit.BUILDING_PANEL.delete"),
     refund: (labor: string) => message("kit.BUILDING_PANEL.refund", { labor, LABOR }),
-    refundStorageFull: message("kit.BUILDING_PANEL.refundStorageFull"),
+    refundCart: message("kit.BUILDING_PANEL.refundCart"),
   } as const;
   const TILE_PANEL_WORDS = {
     loadingStructure: message("kit.TILE_PANEL.loadingStructure"),

@@ -3,8 +3,7 @@ import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { toast } from "@/ui/features/event-feed/notify";
-import { useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
-import { QUEST_DOCK_MODELS, questFitsAfterUpgrade, questRewardOverflow, readDailyQuest } from "@bibliothecadao/eternum";
+import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { message, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
@@ -37,19 +36,14 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
 export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => void): QuestDockProps | null => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
-  useNativeRevision(QUEST_DOCK_MODELS);
+  useNativeRevision(DAILY_QUEST_MODELS);
   const home = safeInteger(realm.entity_id);
-  const levelUp = useRealmLevelUp(home);
+
   const today = useAsBeforeTheBlow(readDailyQuest(setup.store, realm.game_id, home, now));
   const key = today ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
   const collecting = useInFlight("quest", key) !== undefined;
   if (!today) return null;
   const reading = today.reading.known;
-  const overflow =
-    reading?.state === "done" ? questRewardOverflow(setup.store, realm.game_id, home, reading.reward, now) : undefined;
-  const upgradeSavesReward =
-    levelUp?.ready === true && questFitsAfterUpgrade(setup.store, realm.game_id, home, levelUp.requirements, now);
-  const upgradeFirst = upgradeSavesReward ? (levelUp.nextLevelName ?? undefined) : undefined;
   const collect = () => {
     if (reading?.state !== "done" || key === null) return;
     return sendOnce("quest", key, true, () =>
@@ -64,7 +58,7 @@ export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => vo
   };
   return {
     quest: reading ? dayQuestFace(reading.quest.id) : null,
-    reading: reading ? { ...questReading(reading, overflow), upgradeFirst } : null,
+    reading: reading ? questReading(reading) : null,
     standing: reading ? questStanding(reading) : "running",
     collecting,
     onCollect: collect,
@@ -72,7 +66,7 @@ export const useDailyQuest = (realm: NativeRows["Structure"], onClose?: () => vo
   };
 };
 
-const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRewardOverflow> | undefined) => ({
+const questReading = (reading: QuestReading) => ({
   progress: safeInteger(reading.progress),
   target: safeInteger(reading.target),
   reward: {
@@ -80,7 +74,6 @@ const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRe
     essence: Number(reading.reward.essence) / RESOURCE_PRECISION,
     fragments: reading.reward.fragments,
   },
-  overflow,
   state: reading.state,
   boost: reading.boost,
 });

@@ -27,7 +27,7 @@ const FOUR_FARMS = {
     removal: {
       asking: true,
       busy: false,
-      refund: { back: 150, storageFull: false },
+      refund: 150,
       ask: () => {},
       keep: () => {},
       remove: () => {},
@@ -48,26 +48,7 @@ it("writes how many stand in full on a small phone, beside a long rate and the b
   const drawn = linesIn(layout.place(card, 0, 0, SMALL_PHONE.width, SMALL_PHONE.height));
   expect(drawn).toContain(words.buildingFigures.standing(FOUR_FARMS.standing));
   expect(drawn).toContain(FOUR_FARMS.makes.rate);
-});
-
-it("says the store is full when the Labor given back does not all fit", () => {
-  giveTestPageAnInterfaceSurface();
-  const drawnFor = (storageFull: boolean) => {
-    const orders = {
-      ...FOUR_FARMS.orders,
-      removal: { ...FOUR_FARMS.orders.removal, refund: { back: 10, storageFull } },
-    };
-    const card = buildingScreen({ ...FOUR_FARMS, orders }, { look: hudLook("frontier", true), ...SMALL_PHONE });
-    const layout = new UiLayout(
-      () => ({ first: 0, held: null }),
-      () => column([]),
-    );
-    return linesIn(layout.place(card, 0, 0, SMALL_PHONE.width, SMALL_PHONE.height)).join(" ");
-  };
-  const { refund, refundStorageFull } = words.buildingPanel;
-  expect(drawnFor(true)).toContain(`${refund("10")} ${refundStorageFull}`);
-  expect(drawnFor(false)).toContain(refund("10"));
-  expect(drawnFor(false)).not.toContain(refundStorageFull);
+  expect(drawn.join(" ")).toContain(words.buildingPanel.refund("150") + " " + words.buildingPanel.refundCart);
 });
 
 it.each([

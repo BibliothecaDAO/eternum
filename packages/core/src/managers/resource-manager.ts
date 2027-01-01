@@ -267,30 +267,17 @@ export class ResourceManager {
     return this.storeLimitAt(structure.base.level, resourceId);
   }
 
-  public demolitionRefund(
-    building: Pick<NativeRows["Building"], "category" | "labor_paid">,
-    currentTick: number,
-  ): { back: bigint; storageFull: boolean } | undefined {
+  public demolitionRefund(laborPaid: bigint): bigint | undefined {
     const board = this.store.get("BoardRules", { game_id: this.gameId });
-    const structure = this.store.get("Structure", { game_id: this.gameId, entity_id: this.entityId });
-    const held = this.balanceWithProduction(currentTick, ResourcesIds.Labor);
-    if (!board || !structure || !held) return undefined;
-    const storesLost = building.category === research.DONKEY_STABLE ? 1 : 0;
-    const limit = this.storeLimitAt(structure.base.level, ResourcesIds.Labor, storesLost);
-    if (limit === undefined) return undefined;
-    const labor = (building.labor_paid * BigInt(board.demolition_refund_bps)) / 10_000n;
-    const left = limit - BigInt(held.balance);
-    const room = left > 0n ? left : 0n;
-    const storageFull = room < labor;
-    return { back: storageFull ? room : labor, storageFull };
+    return board && (laborPaid * BigInt(board.demolition_refund_bps)) / 10_000n;
   }
 
-  public storeLimitAt(level: number, resourceId: ResourcesIds, storesLost = 0): bigint | undefined {
+  public storeLimitAt(level: number, resourceId: ResourcesIds): bigint | undefined {
     const board = this.store.get("BoardRules", { game_id: this.gameId });
     if (!board || !hasCastleLimit(resourceId)) return undefined;
     const goods = STABLE_GOODS.includes(resourceId);
     const copies = goods
-      ? this.buildingCount(research.DONKEY_STABLE) - storesLost
+      ? this.buildingCount(research.DONKEY_STABLE)
       : troopBuildings.reduce((sum, category) => sum + this.buildingCount(category), 0);
     const base = castleStore(board, level);
     if (!copies) return base;

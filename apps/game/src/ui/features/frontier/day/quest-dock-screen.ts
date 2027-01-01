@@ -25,13 +25,9 @@ export interface QuestCard {
   quest: DayQuestFace | null;
   reading: DayQuestReading | null;
   rewards: readonly QuestReward[];
-  overflowLine: string | null;
   standing: QuestStanding;
   collecting: boolean;
-  confirming: boolean;
   collect: () => void;
-  confirm: () => void;
-  cancel: () => void;
   close?: () => void;
 }
 
@@ -69,9 +65,7 @@ const questBody = (card: QuestCard, tone: UiColor, look: HudLook, width: number)
     questLine(
       [said(questWordsOf(quest, reading.target))],
       card.close,
-      card.overflowLine
-        ? undefined
-        : text(words.dayBanner.fractionFull(reading.progress, reading.target), type.labelStrong, colours.ink),
+      text(words.dayBanner.fractionFull(reading.progress, reading.target), type.labelStrong, colours.ink),
     ),
     ...(quest.detail
       ? [
@@ -80,7 +74,7 @@ const questBody = (card: QuestCard, tone: UiColor, look: HudLook, width: number)
           }),
         ]
       : []),
-    card.overflowLine ? overflowWarning(card.overflowLine, look) : questMeter(reading, quest, tone, look),
+    questMeter(reading, quest, tone, look),
     rewardsRow(card, tone, look, width),
   ];
 };
@@ -92,19 +86,6 @@ const questMeter = ({ progress, target }: DayQuestReading, quest: DayQuestFace, 
     max: target,
     tint: tone,
   });
-
-const overflowWarning = (line: string, look: HudLook): UiNode =>
-  row(
-    [
-      {
-        ...kitOf(look).notice({ face: "plain", tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true }),
-        grow: 1,
-      },
-    ],
-    {
-      element: { tag: "div", attributes: { "data-quest-cap-warning": "" } },
-    },
-  );
 
 const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiBox => {
   const { rewards, reading } = card;
@@ -148,14 +129,11 @@ const claimEnd = (card: QuestCard, tone: UiColor, look: HudLook): UiNode[] => {
     const label = words.dayBanner.claimed;
     return [text(label, look.type.labelStrong, tone), questDone(label, look, tone)];
   }
-  const { button } = kitOf(look);
-  const claim = (label: string, press: () => void) =>
-    button(label, press, {
+  return [
+    kitOf(look).button(words.dayBanner.claim, card.collect, {
       kind: "primary",
       size: "small",
       busy: card.collecting ? words.dayBanner.claiming : undefined,
-    });
-  if (card.confirming)
-    return [button(words.cancel, card.cancel, { size: "small" }), claim(words.dayBanner.claim, card.confirm)];
-  return [claim(words.dayBanner.claim, card.collect)];
+    }),
+  ];
 };

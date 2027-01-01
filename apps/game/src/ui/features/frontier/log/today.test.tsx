@@ -131,11 +131,7 @@ describe("Today", () => {
         quest: {
           ...QUEST_DOCK_CASES["Quest done, Claim waits"],
           rewards: [],
-          overflowLine: null,
-          confirming: false,
           collect: press,
-          cancel: vi.fn(),
-          confirm: vi.fn(),
         },
         boons: [
           {

@@ -1,4 +1,4 @@
-import { readDailyQuest } from "@bibliothecadao/eternum";
+import { readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
 import { dailyQuest, nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { dailyQuests, ResourcesIds, RESOURCE_PRECISION_BIGINT, type QuestId } from "@bibliothecadao/types";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
@@ -38,7 +38,7 @@ export function questScenario(seed?: bigint, completed = true): LabScenario {
   const { store, startsAt } = scenario;
   openTheQuest(store, seed);
   store.applyFacts([
-    resource(store, ResourcesIds.Labor, 500n * RESOURCE_PRECISION_BIGINT),
+    resource(store, ResourcesIds.Labor, laborLimit(store) - 100n * RESOURCE_PRECISION_BIGINT),
     resource(store, ResourcesIds.Essence, 0n),
   ]);
   if (completed) store.applyFacts([completedQuest(store, startsAt)]);
@@ -66,6 +66,12 @@ export function openTheQuest(store: LabScenario["store"], seed?: bigint) {
   ]);
 }
 
+function laborLimit(store: LabScenario["store"]) {
+  const limit = new ResourceManager(store, 7, 1).storeLimit(ResourcesIds.Labor);
+  if (limit === undefined) throw new Error("Missing quest home storage");
+  return limit;
+}
+
 export function collectTheQuest(
   command: LabCommand,
   chain: LabScenario["store"],
@@ -81,18 +87,37 @@ export function collectTheQuest(
   const { reward } = quest.reading.known;
   const amount = reward.labor;
   const essence = reward.essence;
+  const held = chain.require("ResourceBalance", {
+    game_id: 1,
+    entity_id: home,
+    resource_type: ResourcesIds.Labor,
+  }).balance;
+  const room = laborLimit(chain) - held;
+  const stored = room <= 0n ? 0n : room < amount ? room : amount;
+  const cart = chain.get("RealmCart", { game_id: 1, structure_id: home });
+  const waiting = cart?.day === BigInt(day) ? cart : undefined;
   return [
     {
       model: "LaborGrant",
       key: "0xa72",
       value: wire({ game_id: 1, home, day, account: player, amount, essence }),
     },
-    resource(
-      chain,
-      ResourcesIds.Labor,
-      chain.require("ResourceBalance", { game_id: 1, entity_id: home, resource_type: ResourcesIds.Labor }).balance +
-        amount,
-    ),
+    resource(chain, ResourcesIds.Labor, held + stored),
+    ...(stored < amount
+      ? [
+          {
+            model: "RealmCart",
+            key: chain.wireKeyOf("RealmCart", { game_id: 1, structure_id: home }) ?? "0xa73",
+            value: wire({
+              game_id: 1,
+              structure_id: home,
+              day,
+              wheat: waiting?.wheat ?? 0n,
+              labor: (waiting?.labor ?? 0n) + amount - stored,
+            }),
+          },
+        ]
+      : []),
     resource(
       chain,
       ResourcesIds.Essence,

@@ -390,13 +390,17 @@ export const DAILY_QUEST_STEPS = [
       const grants = browser.read(
         `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
       );
-      return { ...claim, grants };
+      const cart = claim.collected && (await openTheCart({ browser, extraScreenshot })).state;
+      return { ...claim, grants, cart };
     },
     watchMs: 0,
     verify: ({ played }) => {
       const [sent] = played.grants ?? [];
       const receipt = sent?.answered.find(({ model }) => model === "LaborGrant")?.value;
       const balances = sent?.answered.filter(({ model }) => model === "ResourceBalance") ?? [];
+      const waiting = sent?.answered.find(({ model }) => model === "RealmCart")?.value;
+      const stored = 100n * BigInt(RESOURCE_PRECISION);
+      const excess = BigInt(QUEST_LABOR_GRANT) - stored;
       return played.ready?.collect &&
         played.collected &&
         played.grants?.length === 1 &&
@@ -407,7 +411,10 @@ export const DAILY_QUEST_STEPS = [
         receipt?.amount === QUEST_LABOR_GRANT &&
         receipt?.essence === QUEST_ESSENCE_GRANT &&
         balances.length === 2 &&
-        balanceChange(sent, ResourcesIds.Labor) === BigInt(receipt.amount) &&
+        balanceChange(sent, ResourcesIds.Labor) === stored &&
+        waiting?.labor === String(excess) &&
+        played.cart?.sheet === CART &&
+        played.cart.text.includes(formatExact(Number(excess) / RESOURCE_PRECISION)) &&
         balanceChange(sent, ResourcesIds.Essence) === BigInt(receipt.essence)
         ? completed(played)
         : failed("Claim must send the exact home/day and display its confirmed reward receipt", played);

@@ -77,7 +77,7 @@ const draw = (
                 removal: {
                   asking: false,
                   busy: false,
-                  refund: { back: 150, storageFull: false },
+                  refund: 150,
                   ask: onAsk,
                   keep: vi.fn(),
                   remove: vi.fn(),
@@ -229,7 +229,7 @@ it("asks before it deletes, keeps the building on Cancel, and deletes on Delete"
           removal: {
             asking: true,
             busy: false,
-            refund: { back: 1_500, storageFull: false },
+            refund: 1_500,
             ask: vi.fn(),
             keep,
             remove,
@@ -239,7 +239,9 @@ it("asks before it deletes, keeps the building on Cancel, and deletes on Delete"
       />,
     ),
   );
-  expect(seenText(host.querySelector("[data-removal-refund]")!)).toBe(words.buildingPanel.refund("1,500"));
+  expect(seenText(host.querySelector("[data-removal-refund]")!)).toBe(
+    words.buildingPanel.refund("1,500") + words.buildingPanel.refundCart,
+  );
   act(() => buttonSeen(host, words.cancel)!.click());
   expect([keep.mock.calls.length, remove.mock.calls.length]).toEqual([1, 0]);
   act(() =>

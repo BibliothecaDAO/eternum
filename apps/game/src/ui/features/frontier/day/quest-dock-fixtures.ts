@@ -47,7 +47,7 @@ export const QUEST_DOCK_CASES = {
       boost: { source: "seal", percent: QUESTS.bonus_percent - 100 },
     },
   },
-  "Quest done, storage full": {
+  "Quest done, Fragments": {
     ...base,
     standing: "completed",
     quest: hunt,
@@ -55,7 +55,6 @@ export const QUEST_DOCK_CASES = {
       progress: 2,
       target: 2,
       reward: { ...sealed, fragments: { min: 40, max: 40 } },
-      overflow: { labor: sealed.labor, essence: 0 },
       state: "done",
     },
   },
