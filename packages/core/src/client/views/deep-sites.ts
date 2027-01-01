@@ -161,8 +161,12 @@ function siteProgress(
   ring: number,
 ): number {
   if (family === "altar") {
-    const { altar_progress } = store.require("DeepProgress", { game_id: rules.game_id });
-    return Number(altar_progress) / RESOURCE_PRECISION;
+    const key = { game_id: rules.game_id };
+    const progress = store.get("DeepProgress", key);
+    if (progress) return Number(progress.altar_progress) / RESOURCE_PRECISION;
+    const scope = store.absenceKnown("DeepProgress", key);
+    if (!scope.known) throw new Error(scope.unknown);
+    return 0;
   }
   if (family !== "foundation") return 0;
   return ring === 0 ? rules.building_pay.center : rules.building_pay.ring;

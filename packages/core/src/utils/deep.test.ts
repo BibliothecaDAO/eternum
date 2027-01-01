@@ -202,6 +202,16 @@ describe("the ring table of a sized Deep", () => {
     return deep;
   };
 
+  it("keeps Altars unpaid on releases without a Deep Progress rule", () => {
+    const { rows, store } = ringed(2);
+    rows.DeepProgress = [];
+    rows.TileOccupancy!.push({ game_id: 7, entity_id: 20n, col: 512, row: 3584, alt: false });
+    rows.DeepSite = [
+      { game_id: 7, entity_id: 20n, kind: nativeRuleConstants.DEEP_ALTAR_TRAVELLER, ring: 2, day: 0n, aspect: 0 },
+    ];
+    expect(readDeepSite(store, 420, 20n, 7)?.progressPerTick).toBe(0);
+  });
+
   it("reads personal Progress from the release for each site family", () => {
     const { rows, store } = ringed(2);
     rows.TileOccupancy!.push({ game_id: 7, entity_id: 20n, col: 512, row: 3584, alt: false });
