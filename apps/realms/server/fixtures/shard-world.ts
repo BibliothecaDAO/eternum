@@ -21,8 +21,9 @@ import { dayAtIndex } from "../../../../packages/core/src/utils/days";
 
 const deep = DEEP_RULES;
 
-export const siteGuardTroops = (ticksUntilClear: number, clearableTroops = 1200) =>
-  clearableTroops + ticksUntilClear * (Number(deepRingRates(1, 2).poison) / RESOURCE_PRECISION);
+export const SITE_ARMY_TROOPS = 1500;
+export const siteGuardTroops = (ticksUntilClear: number, attackingTroops = SITE_ARMY_TROOPS) =>
+  attackingTroops + (ticksUntilClear - 1) * (Number(deepRingRates(1, 2).poison) / RESOURCE_PRECISION);
 
 export const GAME_ID = 1;
 export const RELEASE = NATIVE_RELEASES.frontier.release;
@@ -305,7 +306,7 @@ export function siteSnapshot(
   });
   const bar = { amount: 120, settledAt: readAt, day: TODAY };
   const armies = [armyRow(ARMY, HOME, bar), armyRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)];
-  armies[0]!.value.troops.count = String(1500 * RESOURCE_PRECISION);
+  armies[0]!.value.troops.count = String(SITE_ARMY_TROOPS * RESOURCE_PRECISION);
   armies[1]!.value.troops.count = String(site.troops * RESOURCE_PRECISION);
   put("ExplorerTroops", armies);
   put("RealmSlot", [armySlotRow(ARMY, HOME, bar), armySlotRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)]);

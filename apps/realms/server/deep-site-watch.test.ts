@@ -15,13 +15,14 @@ import {
 
 const player = { gameId: GAME_ID, actor: PLAYER_ACCOUNT, owner: PLAYER_ACCOUNT };
 
-function equalArmies(lastTarget: number | undefined, guardTroops = siteGuardTroops(1, 800)) {
+function equalArmies(lastTarget: number | undefined) {
+  const troops = 1000;
   const timestamp = Math.floor(Date.now() / 1000);
   const bar = { amount: 120, settledAt: timestamp, day: TODAY };
   const facts = siteSnapshot(
     snapshot(bar, bar, null, [], null),
     {
-      troops: guardTroops,
+      troops: siteGuardTroops(1, troops),
       aspect: 2,
       lore: true,
       lastTick: Math.floor(timestamp / ARMIES_TICK_SECONDS),
@@ -51,7 +52,7 @@ function equalArmies(lastTarget: number | undefined, guardTroops = siteGuardTroo
     {
       model: "ExplorerTroops",
       key: `0x${ARMY.toString(16)}`,
-      value: { ...army, troops: { ...army.troops, count: 1000n * BigInt(RESOURCE_PRECISION) } },
+      value: { ...army, troops: { ...army.troops, count: BigInt(troops * RESOURCE_PRECISION) } },
     },
   ]);
   store.setSnapshot({ gameId: GAME_ID, actor: PLAYER_ACCOUNT, complete: true, timestamp });
@@ -86,7 +87,7 @@ it("skips the game on this pass when the next Deep day precedes the notifier clo
 });
 
 it("uses the attacker's held damage Oaths when planning a Deep alert", () => {
-  const { store, timestamp } = equalArmies(0, siteGuardTroops(1, 800));
+  const { store, timestamp } = equalArmies(0);
   const army = [...store.inGame("ExplorerTroops", GAME_ID)].find(({ explorer_id }) => explorer_id === BigInt(ARMY))!;
   const progress = store.require("ArmyProgress", army);
   store.applyFacts([

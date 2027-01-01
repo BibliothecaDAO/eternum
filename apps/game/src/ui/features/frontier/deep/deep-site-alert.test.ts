@@ -1,5 +1,5 @@
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
-import { siteGuardTroops } from "../../../../../../realms/server/fixtures/shard-world";
+import { SITE_ARMY_TROOPS, siteGuardTroops } from "../../../../../../realms/server/fixtures/shard-world";
 import { expect, it } from "vitest";
 import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
@@ -43,7 +43,7 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
   change(
     "ExplorerTroops",
     { game_id: 1, explorer_id: 201 },
-    { troops: { ...army.troops, count: 1500n * RESOURCE_PRECISION_BIGINT } },
+    { troops: { ...army.troops, count: BigInt(SITE_ARMY_TROOPS) * RESOURCE_PRECISION_BIGINT } },
   );
   change("RealmSlot", realmSlotKey(army, 0), { stamina: { amount: 120n, settled_at: startsAt, remainder: 0 } });
   change("HomeAspect", { game_id: 1, home: 9 }, { aspect: 2 });
@@ -84,7 +84,8 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
 it("forecasts every rival garrison in order with the same surviving attacker", () => {
   const single = fixture();
   expect(single.plan()).toHaveLength(1);
-  expect(single.plan()[0]!.dueAt).toBe(single.startsAt * 1000);
+  const tickSeconds = Number(single.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
+  expect(single.plan()[0]!.dueAt).toBe((Math.floor(single.startsAt / tickSeconds) + 1) * tickSeconds * 1000);
   const pair = fixture([siteGuardTroops(1), siteGuardTroops(1)]);
   const watches = pair.plan();
   expect(watches).toHaveLength(1);
@@ -173,7 +174,7 @@ it("uses the largest army across all of the player's homes without substituting 
 });
 
 it("forecasts the same opportunity regardless of the last attacked target", () => {
-  const f = fixture([siteGuardTroops(1, 800), 1]);
+  const f = fixture([siteGuardTroops(1, 1000), 1]);
   const rules = f.store.require("SliceRules", { game_id: 1 });
   f.change(
     "SliceRules",
