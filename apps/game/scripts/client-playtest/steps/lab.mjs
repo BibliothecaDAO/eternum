@@ -1592,10 +1592,6 @@ const ARMY_BEFORE_REINFORCE = 1_498;
 
 const WHEAT_PER_TROOP = 2n;
 
-const LEAST_REINFORCED = 404n * BigInt(RESOURCE_PRECISION);
-
-const WHEAT_FOR_REVEALS = 192n * BigInt(RESOURCE_PRECISION);
-
 const REALM_TILE_BELOW_TOKEN_PX = [70, 50, 90];
 
 const REINFORCE_STATE = `JSON.stringify({
@@ -2195,16 +2191,24 @@ function armyReinforced({ played }) {
     knights: balanceChange(after.reinforced, ResourcesIds.Knight),
     wheat: balanceChange(after.reinforced, ResourcesIds.Wheat),
   };
-  const wheatLeft = BigInt(
-    after.reinforced?.answered.find(
-      ({ model, value }) => model === "ResourceBalance" && Number(value.resource_type) === ResourcesIds.Wheat,
-    )?.value.balance ?? -1,
-  );
+  const balanceLeft = (resource) =>
+    BigInt(
+      after.reinforced.answered.find(
+        ({ model, value }) => model === "ResourceBalance" && Number(value.resource_type) === resource,
+      )?.value.balance ?? -1,
+    );
+  const wheatLeft = balanceLeft(ResourcesIds.Wheat);
+  const army = after.reinforced.answered.find(({ model }) => model === "ExplorerTroops")?.value.troops;
+  if (!army?.stamina.Inline) return failed("Missing the reinforced army's stamina", played);
+  const rules = release.definition.rules.troop_stamina_config;
+  const reveals = BigInt(army.stamina.Inline.amount) / BigInt(rules.stamina_explore_stamina_cost);
+  const wheatForReveals = BigInt(troops) * reveals * BigInt(rules.stamina_explore_wheat_cost);
   if (
-    !(moved >= LEAST_REINFORCED) ||
+    moved !== BigInt(troops - ARMY_BEFORE_REINFORCE) * BigInt(RESOURCE_PRECISION) ||
+    balanceLeft(ResourcesIds.Knight) !== 0n ||
     paid.knights !== -moved ||
     paid.wheat !== -WHEAT_PER_TROOP * moved ||
-    wheatLeft < WHEAT_FOR_REVEALS
+    wheatLeft < wheatForReveals
   )
     return failed(
       `the chain moved ${moved} troops for ${paid.knights} knights and ${paid.wheat} wheat, leaving ${wheatLeft} wheat`,
