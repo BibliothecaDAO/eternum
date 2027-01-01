@@ -1,7 +1,6 @@
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { configManager } from "@bibliothecadao/eternum";
 import { readHerald, requireShard } from "@bibliothecadao/eternum/game-client";
-import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@tanstack/react-query";
 
 import { ownRank } from "./standings";
@@ -14,21 +13,19 @@ const REFRESH_MS = 30_000;
  * Frontier's season board from Herald's read model: sites cleared, then deepest depth, then who reached the count
  * first. Herald ranks; the client only reads, and an unknown board shows as "—".
  */
-export const useSeasonBoard = (enabled = true) => useFrontierBoard((board) => board.entries, enabled);
-
-/** Herald's Frontier board for the active game, its entries and prizes, read through `select`. */
-const useFrontierBoard = <T,>(select: (board: HeraldFrontierLeaderboard) => T, enabled = true) => {
+export const useSeasonBoard = () => {
   // A Season 1 game races Aspects: Herald serves no player ranking for it, so nothing asks.
   const races = useRacesAspects();
   const shard = requireShard();
   const gameId = configManager.getActiveGameId();
-  return useQuery({
-    enabled: enabled && races === false,
+  const board = useQuery({
+    enabled: races === false,
     queryKey: ["frontierSeasonBoard", shard.url, gameId],
     queryFn: () => readHerald(shard.url, "leaderboard", { id: gameId }),
-    select,
+    select: (result) => result.entries,
     refetchInterval: REFRESH_MS,
   });
+  return { data: races ? [] : board.data, isError: board.isError };
 };
 
 const useSeasonViewer = () => useAccountStore((state) => state.account?.address ?? null);

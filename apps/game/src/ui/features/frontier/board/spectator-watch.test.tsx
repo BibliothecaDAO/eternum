@@ -7,12 +7,21 @@ const { startVisit, leader, board, signedIn, watching } = vi.hoisted(() => {
   return {
     startVisit: vi.fn(),
     leader,
-    board: { data: [leader] as unknown[] },
+    board: { data: [leader] as unknown[], races: false as boolean | undefined },
     signedIn: { player: null as string | null },
     watching: { visit: null as { player: string } | null },
   };
 });
-vi.mock("./season-board", () => ({ useSeasonBoard: () => board }));
+vi.mock("../aspect/races-aspects", () => ({ useRacesAspects: () => board.races }));
+vi.mock("../aspect/aspect-page", () => ({ useAspectBoard: vi.fn() }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQuery: ({ enabled }: { enabled: boolean }) => ({ data: enabled ? board.data : undefined }),
+}));
+vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
+  requireShard: () => ({ url: "https://example.test" }),
+}));
 vi.mock("@/sync/active-game-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   startRealmVisit: startVisit,
@@ -20,7 +29,11 @@ vi.mock("@/sync/active-game-client", async (importOriginal) => ({
 }));
 vi.mock("@/shell/herald", () => ({ useRealmsPlayer: () => ({ data: signedIn.player }) }));
 
-import { resetEntryDestination, whenEntryDestinationSettled } from "@/game-entry/entry-destination";
+import {
+  isEntryDestinationSettled,
+  resetEntryDestination,
+  whenEntryDestinationSettled,
+} from "@/game-entry/entry-destination";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { useSpectatorWatch } from "./spectator-watch";
@@ -54,6 +67,24 @@ describe("a spectator", () => {
     useAccountStore.setState({ account: null });
     mount()();
     expect(startVisit).toHaveBeenCalledWith({ player: "0xa1", structureId: 7, opensOn: "map" });
+  });
+
+  it("waits for the rules and opens the map without a player ranking in an Aspect race", async () => {
+    resetEntryDestination();
+    useAccountStore.setState({ account: null });
+    startVisit.mockClear();
+    board.races = undefined;
+    const hud = mounted();
+    try {
+      expect(isEntryDestinationSettled()).toBe(false);
+      board.races = true;
+      hud.redraw();
+      expect(startVisit).not.toHaveBeenCalled();
+      await expect(whenEntryDestinationSettled()).resolves.toBeNull();
+    } finally {
+      hud.stop();
+      board.races = false;
+    }
   });
 
   it("leaves the map nothing to open on when the season has no leader to watch", async () => {
