@@ -1084,7 +1084,7 @@ export function labCosmeticsSteps() {
     { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
     shopShelfStep,
     shortPageStep,
-    { name: "resume-wearing-base", ...resumeWithSkin("base", "realm", ASPECT_KNIGHT_SKINS[1].paint) },
+    { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
       play: equipFromHome("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
@@ -1092,11 +1092,30 @@ export function labCosmeticsSteps() {
       verify: wornInTheSkins,
     },
     { name: "resume-wearing-the-wonder", ...resumeWithSkin("wonder", "wonder") },
+    {
+      name: "deployed-knight",
+      watchMs: 0,
+      play: async (context) => {
+        const picked = await pickTheSpireArmy(context);
+        const paint = await readUntil(
+          () =>
+            context.browser.read(
+              `JSON.stringify(window.__eternumMapSelection?.drawnArmySkins?.()?.[${PICKED_ARMY}] ?? null)`,
+            ),
+          (paint) => paint === EQUIPPED_KNIGHT,
+          SKIN_WAIT_MS,
+        );
+        return { ...picked, paint };
+      },
+      verify: ({ played }) =>
+        played.army && played.paint === EQUIPPED_KNIGHT
+          ? completed(played)
+          : failed("the selected army must wear the Knight skin equipped at Home", played),
+    },
   ];
 }
 
 const REALM_APPEARANCE = `JSON.stringify({
-  knight: window.__eternumMapSelection?.drawnArmySkins?.()?.[${PICKED_ARMY}],
   model: window.__eternumMapSelection?.drawnRealmSkin?.(${LAB_HOME_REALM}) ?? null,
   mark: document.querySelector("[data-realm-mark]")?.dataset.realmMark ?? null,
 })`;
@@ -1104,11 +1123,8 @@ const REALM_APPEARANCE = `JSON.stringify({
 const wornSkin = (card) =>
   `JSON.stringify(document.querySelector(${JSON.stringify(`${card}[data-equipped]`)}) !== null)`;
 
-const resumeWithSkin = (family, icon, knight) => {
-  const matches = (appearance) =>
-    appearance?.model === family &&
-    appearance.mark?.startsWith(`${icon}-`) &&
-    (knight === undefined || appearance.knight === knight);
+const resumeWithSkin = (family, icon) => {
+  const matches = (appearance) => appearance?.model === family && appearance.mark?.startsWith(`${icon}-`);
   return {
     play: async (context) => ({
       ...(await resumeFromHome(context)),
@@ -1149,6 +1165,7 @@ async function equipCastle(browser, skin, word, wornCards) {
   return { pressed: word, wornCards, worn };
 }
 
+const EQUIPPED_KNIGHT = ASPECT_KNIGHT_SKINS[1].paint;
 const LAB_SEAL_HOLDERS_ASPECT = 3;
 const ARMY_SKIN_LINES = [
   { paint: ASPECT_KNIGHT_SKINS[LAB_SEAL_HOLDERS_ASPECT].paint, line: wordAt("cosmetics.equipped") },
@@ -1183,7 +1200,7 @@ async function readTheArmySkins({ browser, extraScreenshot }) {
   if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SHEET_WAIT_MS)))
     return { missing: "no Knight equip button" };
   browser.click(equip);
-  const selected = ASPECT_KNIGHT_SKINS[1].paint;
+  const selected = EQUIPPED_KNIGHT;
   const worn = await readUntil(
     () => browser.read(`JSON.stringify(document.querySelector('[data-army-skin="${selected}"][data-worn]') !== null)`),
     Boolean,
