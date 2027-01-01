@@ -1,5 +1,5 @@
 import { inlineTroops } from "../../managers/troop-stamina";
-import { deepSites, layerName, TroopType } from "@bibliothecadao/types";
+import { deepSites, RESOURCE_PRECISION, layerName, TroopType } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../native-fact-store";
@@ -21,7 +21,7 @@ export interface DeepSiteView {
   position: { x: number; y: number; alt: boolean };
   ring: number;
   settled: boolean;
-  buildingPay: number;
+  progressPerTick: number;
   rates: DeepRates;
   day: number;
   beastTroops: bigint;
@@ -128,7 +128,12 @@ function deepSiteView(
     position: entityMapPosition(store, gameId, site.entity_id),
     ring: site.ring,
     settled: current,
-    buildingPay: sitePay(today.rules.building_pay, site.ring),
+    progressPerTick:
+      kind.family === "altar"
+        ? Number(store.require("DeepProgress", { game_id: gameId }).altar_progress) / RESOURCE_PRECISION
+        : kind.family === "foundation"
+          ? sitePay(today.rules.building_pay, site.ring)
+          : 0,
     rates,
     day: today.index,
     beastTroops: troops,

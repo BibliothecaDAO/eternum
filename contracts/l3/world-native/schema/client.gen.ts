@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "d906e9beb545780434897fb8d1850930e8ccd8c60a084b749efe11c34620c8b6";
+export const nativeFactSchemaIdentity = "1411a81e3e7e2b03d51cc319ee336686fce7b19d67a193db54259ac4925c540c";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -328,7 +328,8 @@ export interface NativeRows {
   TeamBane: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly source: number; readonly issued_day: bigint; readonly quest: number };
   AltarBar: { readonly game_id: number; readonly aspect: number; readonly charge: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
-  DeepRules: { readonly game_id: number; readonly ring_spacing: number; readonly growth: readonly (number)[]; readonly edge_rings: number; readonly beasts: readonly ({ readonly count: bigint; readonly bow: boolean })[]; readonly loss_per_tick: bigint; readonly core_per_tick: bigint; readonly mine_per_tick: bigint; readonly building_pay: { readonly center: number; readonly ring: number }; readonly altar_progress: bigint; readonly altar_threshold: number };
+  DeepProgress: { readonly game_id: number; readonly altar_progress: bigint };
+  DeepRules: { readonly game_id: number; readonly ring_spacing: number; readonly growth: readonly (number)[]; readonly edge_rings: number; readonly beasts: readonly ({ readonly count: bigint; readonly bow: boolean })[]; readonly loss_per_tick: bigint; readonly core_per_tick: bigint; readonly mine_per_tick: bigint; readonly building_pay: { readonly center: number; readonly ring: number }; readonly altar_threshold: number };
   DeepRing: { readonly game_id: number; readonly size: number; readonly ring: number; readonly guard: bigint; readonly poison: bigint; readonly pay: bigint; readonly sites: readonly (number)[] };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
   FrontierPrize: { readonly game_id: number; readonly pool: bigint; readonly issued: bigint; readonly count: (number) | null };
@@ -470,6 +471,7 @@ export interface NativeKeys {
   TeamBane: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   AltarBar: { readonly game_id: number; readonly aspect: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
+  DeepProgress: { readonly game_id: number };
   DeepRules: { readonly game_id: number };
   DeepRing: { readonly game_id: number; readonly size: number; readonly ring: number };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
@@ -1530,6 +1532,16 @@ export const nativeFactModels = {
       "essence": "u128"
     }
   },
+  "DeepProgress": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "altar_progress": "u128"
+    }
+  },
   "DeepRules": {
     "keys": [
       "game_id"
@@ -1555,7 +1567,6 @@ export const nativeFactModels = {
         "center": "u32",
         "ring": "u32"
       },
-      "altar_progress": "u128",
       "altar_threshold": "u32"
     }
   },
@@ -3355,6 +3366,7 @@ export const nativeSyncScopes = {
   "BatchProgress": "actor",
   "ChestRules": "shared",
   "DeepRules": "shared",
+  "DeepProgress": "shared",
   "DeepRing": "shared",
   "LordsBudget": "shared",
   "FrontierPrize": "shared",

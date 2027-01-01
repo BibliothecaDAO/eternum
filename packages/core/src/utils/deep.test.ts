@@ -11,7 +11,7 @@ import {
 } from "@bibliothecadao/types";
 import { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
-import { DEEP_RULES, deepRingRates, deepRingRows } from "../test-support/deep-rules";
+import { DEEP_PROGRESS, DEEP_RULES, deepRingRates, deepRingRows } from "../test-support/deep-rules";
 import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -170,7 +170,7 @@ describe("the shared Deep", () => {
     expect(held).toMatchObject({
       settled: true,
       aspect: 2,
-      buildingPay: 2,
+      progressPerTick: 2,
       garrisons: [
         { slot: 3, home: 1n, troops: { count: 18n * RESOURCE_PRECISION_BIGINT } },
         { slot: 1, home: 3n, troops: { count: 8n * RESOURCE_PRECISION_BIGINT } },
@@ -190,6 +190,7 @@ describe("the shared Deep", () => {
 describe("the ring table of a sized Deep", () => {
   const ringed = (size: number) => {
     const deep = fixture();
+    deep.rows.DeepProgress = [{ game_id: 7, altar_progress: BigInt(DEEP_PROGRESS.altar_progress) }];
     deep.rows.DeepRules = [{ game_id: 7, ...DEEP_RULES, loss_per_tick: 0n, core_per_tick: 0n, mine_per_tick: 0n }];
     deep.rows.DeepRing = deepRingRows(7).map((row) => ({
       ...row,
@@ -200,6 +201,21 @@ describe("the ring table of a sized Deep", () => {
     deep.rows.DeepDay = [{ game_id: 7, day: 0n, size, points: [0, 1, 2, 3] }];
     return deep;
   };
+
+  it("reads personal Progress from the release for each site family", () => {
+    const { rows, store } = ringed(2);
+    rows.TileOccupancy!.push({ game_id: 7, entity_id: 20n, col: 512, row: 3584, alt: false });
+    for (const [kind, ring, amount] of [
+      [nativeRuleConstants.DEEP_FOUNDATION, 0, 4],
+      [nativeRuleConstants.DEEP_FOUNDATION, 1, 1],
+      [nativeRuleConstants.DEEP_ALTAR_TRAVELLER, 2, 0.2],
+      [nativeRuleConstants.DEEP_CORE, 3, 0],
+      [nativeRuleConstants.DEEP_MINE, 3, 0],
+    ] as const) {
+      rows.DeepSite = [{ game_id: 7, entity_id: 20n, kind, ring, day: 0n, aspect: 0 }];
+      expect(readDeepSite(store, 420, 20n, 7)?.progressPerTick).toBe(amount);
+    }
+  });
 
   it("projects the contract's troops for a tile of each ring, a gate and the Dark, at both sizes", () => {
     const fields = readFileSync(

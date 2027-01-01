@@ -73,7 +73,7 @@ export {
 } from "./views/achievements";
 export {
   compareAspectMembers,
-  gloryAmount,
+  raceAmount,
   rankRaceStandings,
   readAltarBar,
   readRaceBoard,

@@ -162,6 +162,7 @@ export class MapSiteManager {
           change.model === "DeepTick" ||
           change.model === "DeepDay" ||
           change.model === "DeepRules" ||
+          change.model === "DeepProgress" ||
           change.model === "RaceGoal" ||
           change.model === "BoonRules" ||
           change.model === "HomeAspect" ||

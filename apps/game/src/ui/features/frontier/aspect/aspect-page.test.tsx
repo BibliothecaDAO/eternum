@@ -88,6 +88,24 @@ describe("the race board from native facts", () => {
     expect(page.ownHome).toBe("7");
   });
 
+  it("keeps Altar shares above the Faction height out of the standings", () => {
+    const { read, store } = fixture();
+    const member = store.require("RaceMember", { game_id: 1, entity_id: 7n });
+    const extra = store.require("DeepProgress", { game_id: 1 }).altar_progress / 2n;
+    store.applyFacts([
+      {
+        model: "RaceMember",
+        key: store.wireKeyOf("RaceMember", member)!,
+        value: wire({ ...member, contribution: member.contribution + extra }),
+      },
+    ]);
+    const board = read().known!.race!;
+    expect(board.own!.members.reduce((total, row) => total + row.contribution, 0n)).toBe(
+      52_000n * RESOURCE_PRECISION_BIGINT + RESOURCE_PRECISION_BIGINT / 10n,
+    );
+    expect(board.standings.find((row) => row.aspect === 1)?.height).toBe(52_000);
+  });
+
   it("recovers the exact board and each Aspect's height after a complete snapshot reload", () => {
     const { store, read, startsAt, player } = fixture();
     const restored = new NativeFactStore();

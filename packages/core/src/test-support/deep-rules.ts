@@ -2,7 +2,9 @@ import release from "../../../../contracts/l3/world-native/schema/release-defini
 
 const { deep, deep_rings } = release.definition.economy;
 
-export const DEEP_RULES = deep.Some;
+const { altar_progress, ...rules } = deep.Some;
+export const DEEP_RULES = rules;
+export const DEEP_PROGRESS = { altar_progress };
 
 export const deepRingRows = (game_id: number) =>
   deep_rings.flatMap((rings, index) => rings.map((rates, ring) => ({ game_id, size: index + 1, ring, ...rates })));

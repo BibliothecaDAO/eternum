@@ -1,5 +1,5 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
-import { gloryAmount, settledRealmBonus } from "@bibliothecadao/eternum/game-client";
+import { raceAmount, settledRealmBonus } from "@bibliothecadao/eternum/game-client";
 import {
   type AspectId,
   aspectName,
@@ -84,7 +84,7 @@ const useSeasonHome = (
   const hasNoRealm = games !== undefined && (own || (everyRosterRead && !standing));
   return {
     place: place === null ? null : formatOrdinal(place),
-    glory: member ? formatAmount(gloryAmount(member.glory)) : null,
+    glory: member ? formatAmount(raceAmount(member.glory)) : null,
     realm: name ? { name, rank: level === undefined ? null : rankName(level) } : hasNoRealm ? "none" : null,
     order: order ?? (member ? realmHomeOf(member.realm_id).order : null),
     sealed: held?.ancient_seal ?? false,

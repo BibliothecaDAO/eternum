@@ -478,6 +478,7 @@ describe("the Deep's sites on the map", () => {
           seed: 1n,
         },
       ],
+      DeepProgress: [{ game_id: gameId, altar_progress: RESOURCE_PRECISION_BIGINT / 5n }],
       DeepRules: [
         {
           game_id: gameId,
@@ -598,12 +599,12 @@ describe("the Deep's sites on the map", () => {
       [{ type: "archer", tier: null, count: 5_000, beast: lich }],
     ]);
     expect(
-      deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
+      deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, progressPerTick: 3 }),
     ).toBe(words.deep.foundationPlate(3));
     rows.BoonRules = [];
     rows.RaceGoal = [];
     expect(
-      deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
+      deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, progressPerTick: 3 }),
     ).toBeUndefined();
     const noRulesManager = new MapSiteManager(
       new Scene(),

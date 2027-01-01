@@ -1,6 +1,6 @@
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
-import { gloryAmount, type NativeModelName } from "@bibliothecadao/eternum/game-client";
+import { raceAmount, type NativeModelName } from "@bibliothecadao/eternum/game-client";
 import {
   HISTORY_PAGE_LIMIT,
   readGameRows,
@@ -9,7 +9,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { formatExact, layerName, rankName, type AspectId } from "@bibliothecadao/types";
+import { formatExact, formatTypedNumber, layerName, rankName, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -31,7 +31,7 @@ export type Tally = { count: number; more: boolean };
 
 export type RaceDeeds = {
   home: number;
-  height: number;
+  progress: number;
   level: number;
   deepest: number;
   quests: number;
@@ -62,7 +62,7 @@ const homeFacts = (snapshot: HeraldGameSnapshot, home: number) => {
   const { level } = structure.base as { level: unknown };
   const { deepest_depth } = structure.metadata as { deepest_depth: unknown };
   return {
-    height: member ? Math.floor(gloryAmount(String(member.contribution))) : 0,
+    progress: member ? raceAmount(String(member.contribution)) : 0,
     level: numberOf(level),
     deepest: numberOf(deepest_depth),
     quests: rowsOf(snapshot, "QuestProgress").filter((row) => ofHome(row) && numberOf(row.completed_level) > 0).length,
@@ -165,7 +165,7 @@ const raceHomeOf = (
 };
 
 export const gloryOf = ({ glory }: Pick<HeraldAspectRosterMember, "glory">): number => {
-  const shown = gloryAmount(glory);
+  const shown = raceAmount(glory);
   return shown < 1 ? 0 : shown;
 };
 
@@ -176,7 +176,12 @@ const tallyText = ({ count, more }: Tally): string =>
 
 export const deedsOf = (home: RaceHome): Deed[] =>
   [
-    { icon: "hyperstructure", value: formatExact(home.height), label: words.recap.heightAdded, done: home.height > 0 },
+    {
+      icon: "hyperstructure",
+      value: formatTypedNumber(home.progress),
+      label: words.recap.heightAdded,
+      done: home.progress > 0,
+    },
     { icon: "attack", value: tallyText(home.battles), label: words.recap.battles, done: home.battles.count > 0 },
     { icon: "explore", value: tallyText(home.tiles), label: words.recap.tiles, done: home.tiles.count > 0 },
     {
@@ -189,5 +194,5 @@ export const deedsOf = (home: RaceHome): Deed[] =>
     { icon: realmMeaning(home.level), value: rankName(home.level), label: words.recap.realm, done: true },
   ].flatMap(({ done, ...deed }) => (done ? [deed as Deed] : []));
 
-export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
-  [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);
+export const hasDeeds = ({ glory, progress, sites, battles, tiles, quests }: RaceHome): boolean =>
+  [glory, progress, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);

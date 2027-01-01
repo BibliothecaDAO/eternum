@@ -4376,6 +4376,29 @@
       "valueLength": 3
     },
     {
+      "name": "DeepProgress",
+      "identity": "0x4465657050726f6772657373",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "altar_progress",
+          "type": "core::integer::u128",
+          "id": "0x616c7461725f70726f6772657373",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1,
+      "derivedFrom": "preset"
+    },
+    {
       "name": "DeepRules",
       "identity": "0x4465657052756c6573",
       "scope": "game",
@@ -4434,12 +4457,6 @@
           "type": "world_native::deep::DeepPay",
           "id": "0x6275696c64696e675f706179",
           "feltLength": 2
-        },
-        {
-          "name": "altar_progress",
-          "type": "core::integer::u128",
-          "id": "0x616c7461725f70726f6772657373",
-          "feltLength": 1
         },
         {
           "name": "altar_threshold",
@@ -10224,10 +10241,6 @@
           "type": "world_native::deep::DeepPay"
         },
         {
-          "name": "altar_progress",
-          "type": "core::integer::u128"
-        },
-        {
           "name": "altar_threshold",
           "type": "core::integer::u32"
         }
@@ -14090,5 +14103,5 @@
       ]
     }
   },
-  "identity": "d906e9beb545780434897fb8d1850930e8ccd8c60a084b749efe11c34620c8b6"
+  "identity": "1411a81e3e7e2b03d51cc319ee336686fce7b19d67a193db54259ac4925c540c"
 }

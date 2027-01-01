@@ -1,4 +1,4 @@
-import { compareAspectMembers, gloryAmount, type RaceMemberRow } from "@bibliothecadao/eternum/game-client";
+import { compareAspectMembers, raceAmount, type RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import { formatAmount, type AspectId } from "@bibliothecadao/types";
 
@@ -102,7 +102,7 @@ export const gloryRowOf = (
     owner: member.owner,
     gloryRank: gloryRankOf(member.eternal_glory),
     own,
-    glory: formatAmount(gloryAmount(member.glory)),
+    glory: formatAmount(raceAmount(member.glory)),
   };
 };
 

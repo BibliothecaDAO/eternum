@@ -86,6 +86,18 @@ const realm = (aspect: number, glory: bigint, progress: bigint, bosses: number, 
   });
 
 describe("racePoolsOf", () => {
+  it.each([
+    [2n, 150_000n],
+    [1n, 100_000n],
+    [null, 100_000n],
+  ] as const)("pays an Altar-only Realm for half a minute's share with winner %s", (winner, amount) => {
+    const pools = racePoolsOf({ ...threePoolRace, winner }, realm(2, 0n, GLORY / 10n, 0));
+    expect(raceRewards(pools, 0n)).toEqual({
+      total: amount * LORDS,
+      rewards: [{ home: 5n, amount: amount * LORDS }],
+    });
+  });
+
   it("refuses rows that cannot be a race", () => {
     const [home] = realm(1, 1n, 1n, 1).of("HomeAspect");
     expect(() => racePoolsOf(threePoolRace, rowsOf({ HomeAspect: [home!, home!] }))).toThrow("race_member_duplicated");

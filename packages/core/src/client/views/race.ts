@@ -148,7 +148,7 @@ function readOwnAspect(
   return { known: { own: { aspect, members } } };
 }
 
-export const gloryAmount = (raw: bigint | string): number => Number(BigInt(raw)) / RESOURCE_PRECISION;
+export const raceAmount = (raw: bigint | string): number => Number(BigInt(raw)) / RESOURCE_PRECISION;
 
 export const compareAspectMembers = (a: { glory: bigint; home: bigint }, b: { glory: bigint; home: bigint }): number =>
   a.glory === b.glory ? (a.home < b.home ? -1 : 1) : a.glory > b.glory ? -1 : 1;

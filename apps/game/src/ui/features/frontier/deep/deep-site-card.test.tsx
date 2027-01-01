@@ -283,7 +283,7 @@ describe("the Deep site's live native binding", () => {
       const outer = hud.store.require("DeepRing", { game_id: 1, size: 1, ring: 2 });
       const tick = hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds;
       const perTick = (amount: bigint) => Number(amount / RESOURCE_PRECISION_BIGINT);
-      const rate = (kind: string) => hud.seen(`[data-rate='${kind}']`)?.match(/^\+[\d,]+/)?.[0];
+      const rate = (kind: string) => hud.seen(`[data-rate='${kind}']`)?.match(/^\+[\d,.]+/)?.[0];
       const sites = deepSitesInLab(hud.store, scenario.startsAt, 1);
       act(() => useUIStore.getState().selectOnMap(null));
       for (const site of sites) {
@@ -296,10 +296,13 @@ describe("the Deep site's live native binding", () => {
         if (site.kind === nativeRuleConstants.DEEP_MINE) expect(rate("labor")).toBe(`+${perTick(BigInt(pay))}`);
         else if (site.kind === nativeRuleConstants.DEEP_CORE) expect(rate("essence")).toBe(`+${perTick(BigInt(pay))}`);
         if (site.kind === nativeRuleConstants.DEEP_FOUNDATION) expect(rate("height")).toBe(`+${building}`);
-        if (deepSiteFamily(site.kind) === "altar")
+        if (deepSiteFamily(site.kind) === "altar") {
+          expect(rate("personal")).toBe("+0.2");
+          expect(rate("height")).toBeUndefined();
           expect(hud.host.querySelector("[data-rate='bar']")?.textContent).toContain(
             words.deep.bar(900, rules.altar_threshold),
           );
+        }
       }
       hud.render(
         <DeepSiteCard site={sites.find((site) => site.kind === nativeRuleConstants.DEEP_MINE)!} onClose={() => {}} />,

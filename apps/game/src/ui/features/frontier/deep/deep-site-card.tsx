@@ -88,6 +88,7 @@ const MODELS = [
   ...STAMINA_MODELS,
   ...GUARD_MODELS,
   "DeepSite",
+  "DeepProgress",
   "DeepDay",
   "DeepTick",
   "GarrisonSlot",
@@ -464,12 +465,13 @@ function siteRates(
   if (pays.includes("bar") && holder !== undefined) {
     const reading = readAltarBar(store, game_id, holder);
     if (!reading.known) return null;
-    bar = { perTick: site.buildingPay, ...altarFill(reading.known.minutes, reading.known.full) };
+    bar = altarFill(reading.known.minutes, reading.known.full);
   }
   return {
     tickSeconds: Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds),
     baseDrain: Number(poison) / RESOURCE_PRECISION,
-    height: pays.includes("height") ? site.buildingPay : 0,
+    personal: pays.includes("personal") ? site.progressPerTick : 0,
+    height: pays.includes("height") ? site.progressPerTick : 0,
     essence: pays.includes("essence") ? Number(pay) / RESOURCE_PRECISION : 0,
     labor: pays.includes("labor") ? Number(pay) / RESOURCE_PRECISION : 0,
     bar,

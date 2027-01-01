@@ -1,4 +1,4 @@
-import { type AchievementCounts, achievementCountsOf, gloryAmount } from "@bibliothecadao/eternum/game-client";
+import { type AchievementCounts, achievementCountsOf, raceAmount } from "@bibliothecadao/eternum/game-client";
 import { type HeraldPlayerStructure, readGameRows } from "@bibliothecadao/eternum/game-sync";
 import { type AspectId, aspects } from "@bibliothecadao/types";
 import { useQuery } from "@tanstack/react-query";
@@ -62,7 +62,7 @@ const readSeason = async (player: string, played: PlayedSeason): Promise<SeasonR
   return {
     season,
     rank,
-    glory: member ? gloryAmount(String(member.glory)) : 0,
+    glory: member ? raceAmount(String(member.glory)) : 0,
     counts: achievementCountsOf(counted, member ? BigInt(String(member.contribution)) : 0n),
   };
 };

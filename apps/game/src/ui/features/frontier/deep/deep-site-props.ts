@@ -11,10 +11,11 @@ import type { UnitRelicBoost } from "../troops/unit-details";
 
 export interface DeepRates {
   tickSeconds: number;
+  personal: number;
   height: number;
   essence: number;
   labor: number;
-  bar: { perTick: number; charge: number; threshold: number } | null;
+  bar: { charge: number; threshold: number } | null;
   baseDrain: number;
 }
 

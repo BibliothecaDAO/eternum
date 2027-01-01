@@ -45,6 +45,7 @@ export function readDeepSitePays(
   const family = deepSiteFamily(kind);
   const pays: (DeepPay | false)[] = [
     Boolean(race) && family === "foundation" && "height",
+    Boolean(race) && family === "altar" && "personal",
     family === "core" && "essence",
     family === "mine" && "labor",
     Boolean(boons) && family === "altar" && "bar",
@@ -55,11 +56,11 @@ export function readDeepSitePays(
 export function deepSitePlatePay(
   store: Pick<NativeFactStore, "get" | "absenceKnown">,
   game_id: number,
-  site: Pick<DeepSiteView, "kind" | "buildingPay">,
+  site: Pick<DeepSiteView, "kind" | "progressPerTick">,
 ): string | undefined {
   const pays = readDeepSitePays(store, game_id, site.kind);
   if (!pays) return undefined;
-  if (pays.includes("height")) return words.deep.foundationPlate(site.buildingPay);
+  if (pays.includes("height")) return words.deep.foundationPlate(site.progressPerTick);
   if (pays.includes("essence")) return words.deep.purpose.core;
   if (pays.includes("labor")) return words.deep.purpose.mine;
   if (pays.includes("bar")) return words.deep.altarPlate;

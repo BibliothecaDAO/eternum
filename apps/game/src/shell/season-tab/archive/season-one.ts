@@ -1,6 +1,6 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRosterMember, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
-import { gloryAmount } from "@bibliothecadao/eternum/game-client";
+import { raceAmount } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { StructureType, type AspectId } from "@bibliothecadao/types";
 
@@ -87,14 +87,14 @@ export const seasonOneRoster = (aspect: AspectId): HeraldAspectRosterMember[] =>
 export const seasonOneStanding = (row: number): { glory: number; rank: number | null } => {
   const { aspect, glory } = realmOfRow(row);
   const member = seasonOneRoster(aspect).find(({ entity_id }) => entity_id === String(row));
-  return { glory: gloryAmount(glory.toString()), rank: glory > 0n ? (member?.rank ?? null) : null };
+  return { glory: raceAmount(glory.toString()), rank: glory > 0n ? (member?.rank ?? null) : null };
 };
 
 export const seasonOneDeeds = (row: number): RaceDeeds => {
   const { contribution, level, deepest, quests, battles, tiles, sites } = realmOfRow(row);
   return {
     home: row,
-    height: Math.floor(gloryAmount(contribution.toString())),
+    progress: raceAmount(contribution),
     level,
     deepest,
     quests,

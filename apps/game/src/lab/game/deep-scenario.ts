@@ -1,4 +1,5 @@
 import {
+  DEEP_PROGRESS,
   DEEP_RULES,
   deepBoardKinds,
   deepRingRates,
@@ -73,6 +74,7 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
         },
       }),
     },
+    { model: "DeepProgress", key: "0xdee00", value: { game_id: 1, ...DEEP_PROGRESS } },
     { model: "DeepRules", key: "0xdee0", value: { game_id: 1, ...DEEP_RULES } },
     ...deepRingRows(1).map((row, index) => ({ model: "DeepRing", key: `0xdeef${index}`, value: row })),
     { model: "DeepDay", key: "0xdee10", value: wire({ game_id: 1, day: 0n, size: 1, points: [0, 1, 2, 3] }) },

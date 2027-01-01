@@ -1091,6 +1091,7 @@ function makeWords() {
     poisonTotalRate: (troops: number, cadence: string) =>
       message("kit.DEEP.poisonTotalRate", { troops: formatExact(troops), cadence }),
     kinds: {
+      personal: message("kit.RECAP.heightAdded"),
       height: message("kit.DEEP.kinds.height", { FACTION_one: FACTION.one }),
       essence: ESSENCE,
       labor: LABOR,

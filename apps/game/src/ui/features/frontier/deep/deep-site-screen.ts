@@ -8,7 +8,15 @@ import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-m
 import { iconUrl, aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { aspectName, beastModel, DEEP_BEASTS, deepSites, formatExact, frontierTroopName } from "@bibliothecadao/types";
+import {
+  aspectName,
+  beastModel,
+  DEEP_BEASTS,
+  deepSites,
+  formatExact,
+  formatTypedNumber,
+  frontierTroopName,
+} from "@bibliothecadao/types";
 
 import { transferLoadout } from "../army/transfer-loadout";
 import type { PickEffectBase } from "../pick-effect-format";
@@ -132,8 +140,9 @@ const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): Ui
     { gap: 4, align: "center", element: { tag: "div", attributes: { "data-deep-holder": "", "data-side": side } } },
   );
 
-type RateKind = "height" | "essence" | "labor" | "bar";
+type RateKind = keyof typeof words.deep.kinds;
 const RATE_ICONS = {
+  personal: "hyperstructure",
   height: "hyperstructure",
   essence: "essence",
   labor: "labor",
@@ -142,12 +151,13 @@ const RATE_ICONS = {
 
 const periodOf = ({ tickSeconds }: DeepRates): string => ratePeriod(tickSeconds);
 
-const ratesOf = ({ essence, labor, height, bar }: DeepRates): { kind: RateKind; amount: number }[] => {
+const ratesOf = ({ essence, labor, height, personal, bar }: DeepRates): { kind: RateKind; amount: number }[] => {
   const paid: { kind: RateKind; amount: number }[] = [
     { kind: "essence", amount: essence },
     { kind: "labor", amount: labor },
     { kind: "height", amount: height },
-    { kind: "bar", amount: bar?.perTick ?? 0 },
+    { kind: "personal", amount: personal },
+    { kind: "bar", amount: bar ? 1 : 0 },
   ];
   return paid.filter(({ amount }) => amount > 0);
 };
@@ -159,7 +169,7 @@ const rateStrip = (rates: DeepRates, look: HudLook): UiBox =>
       return row(
         [
           image(iconUrl(RATE_ICONS[kind]), 16),
-          text(`+${formatExact(amount)}`, look.type.strong, look.tone.good),
+          text(`+${formatTypedNumber(amount)}`, look.type.strong, look.tone.good),
           text(`${words.deep.perTick(periodOf(rates))}${filled}`, look.type.label, look.tone.muted),
         ],
         {

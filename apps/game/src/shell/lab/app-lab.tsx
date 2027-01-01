@@ -361,7 +361,7 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
 const LAB_RACE_RECAP_SCREENS: ReadonlySet<LabScreen> = new Set(["season-over", "season-over-one", "season-over-two"]);
 
 const LAB_RACE_DEEDS: Omit<RaceDeeds, "home"> = {
-  height: 640,
+  progress: 640.2,
   level: 3,
   deepest: 2,
   quests: 9,

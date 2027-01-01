@@ -1,6 +1,10 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
-import { DEEP_RULES, deepRingRates } from "../../../../../../../packages/core/src/test-support/deep-rules";
+import {
+  DEEP_PROGRESS,
+  DEEP_RULES,
+  deepRingRates,
+} from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
@@ -48,6 +52,7 @@ const knights = { category: "Knight", tier: "T1" } as const;
 const base = { onClose: noop, ring: 0 };
 const rates = {
   tickSeconds: TICK_SECONDS,
+  personal: 0,
   height: 0,
   essence: 0,
   labor: 0,
@@ -56,7 +61,8 @@ const rates = {
 };
 const altarRates = {
   ...rates,
-  bar: { perTick: DEEP_RULES.building_pay.ring, charge: 48, threshold: DEEP_RULES.altar_threshold },
+  personal: Number(DEEP_PROGRESS.altar_progress) / RESOURCE_PRECISION,
+  bar: { charge: 48, threshold: DEEP_RULES.altar_threshold },
 };
 
 const ownAndAlly = [
