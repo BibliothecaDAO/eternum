@@ -575,18 +575,15 @@ const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
 })())`;
 
 async function openSeasonFold(browser, title) {
-  const selector = inThePlace("[data-season-race] button[aria-expanded]");
-  const point = await readUntil(
-    () =>
-      browser.read(`JSON.stringify((()=>{
-    const button = [...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent.trim().startsWith(${JSON.stringify(title)}));
+  const selector = inThePlace("button[aria-expanded]");
+  const centre = `JSON.stringify((() => {
+    const buttons = [...document.querySelectorAll(${JSON.stringify(selector)})];
+    const button = buttons.find((node) => node.textContent.trim().startsWith(${JSON.stringify(title)}));
     if (!button) return null;
-    const box=button.getBoundingClientRect();
-    return [Math.round(box.x + box.width/2 - innerWidth/2), Math.round(box.y + box.height/2 - innerHeight/2)];
-  })())`),
-    Boolean,
-    PLAYABLE_WAIT_MS,
-  );
+    const box = button.getBoundingClientRect();
+    return [Math.round(box.x + box.width / 2 - innerWidth / 2), Math.round(box.y + box.height / 2 - innerHeight / 2)];
+  })())`;
+  const point = await readUntil(() => browser.read(centre), Boolean, PLAYABLE_WAIT_MS);
   if (!point) throw new Error(`No Season row for ${title}`);
   browser.tap(point);
 }
