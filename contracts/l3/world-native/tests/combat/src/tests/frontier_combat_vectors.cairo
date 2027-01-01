@@ -1,9 +1,8 @@
 use core::dict::Felt252DictTrait;
 use snforge_std::fs::{FileTrait, read_txt};
-use crate::boss_powers::{Power, PowerEffects, after_exchange, drained, strength};
+use crate::boss_powers::{Power, PowerEffects, after_exchange, strength};
 use crate::combat::{CombatContext, TroopsTrait};
 use crate::logic::expedition_rules::boss_power_rules;
-use crate::logic::family_combat::drain;
 use crate::rules::{TroopDamageConfig, TroopStaminaConfig};
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{Stamina, TroopBoosts, TroopTier, TroopType, Troops};
@@ -140,17 +139,11 @@ fn resolve_exchange(
             tick_interval.try_into().unwrap(),
         );
     let attacker_after = after_exchange(
-        attacker_effects, attacker_power, attacker_struck, DEFENDER, defender_power, defender_struck, 0, rules,
+        attacker_effects, attacker_power, attacker_struck, DEFENDER, defender_struck, rules,
     );
     let defender_after = after_exchange(
-        defender_effects, defender_power, defender_struck, ATTACKER, attacker_power, attacker_struck, 0, rules,
+        defender_effects, defender_power, defender_struck, ATTACKER, attacker_struck, rules,
     );
-    if exchange.attacker.army && attacker_struck.hit {
-        drain(ref attacker, drained(defender_power, rules));
-    }
-    if exchange.defender.army && defender_struck.hit {
-        drain(ref defender, drained(attacker_power, rules));
-    }
     Outcome {
         attacker_loss: exchange.attacker.count - attacker.count,
         defender_loss: exchange.defender.count - defender.count,

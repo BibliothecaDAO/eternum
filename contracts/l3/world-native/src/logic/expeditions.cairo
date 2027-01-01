@@ -89,8 +89,12 @@ pub fn holds_spire(coord: Coord) -> bool {
 }
 
 pub fn ambushes(coord: Coord, troop: crate::troops::TroopType) -> bool {
-    let ring = ring_at(coord);
-    ring == DARK || (ring == 3 && troop == crate::troops::TroopType::Archer)
+    let spacing = crate::logic::settlement::spacing();
+    let depth = layer(coord, spacing);
+    if depth == DEEP || (depth == VEIL && coord == region_center(coord, spacing)) {
+        return false;
+    }
+    ring_at(coord) == DARK || troop == crate::troops::TroopType::Archer
 }
 
 pub fn landing_corner(spire: Coord, below: Coord) -> Coord {

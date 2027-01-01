@@ -50,10 +50,10 @@ pub impl PowerEffectsPacking of starknet::storage_access::StorePacking<PowerEffe
 
 #[derive(Copy, Drop)]
 pub struct BossPowerRules {
-    pub venom_troops: u32,
-    pub drain_stamina: u32,
+    pub venom_bps: u32,
+    pub riptide_bps: u32,
     pub charm_bps: u32,
-    pub execution_bps: u32,
+    pub gaze_bps: u32,
     pub inferno_bps: u32,
     pub inferno_steps: u8,
     pub thick_hide_bps: u32,
@@ -72,19 +72,15 @@ pub struct Fighter {
     pub home: u64,
 }
 
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+#[derive(Copy, Drop, Serde, Debug, PartialEq, Default)]
 pub struct Strength {
-    pub damage_bps: u32,
+    pub venom_bps: u32,
+    pub riptide_bps: u32,
+    pub charm_bps: u32,
     pub inferno_bps: u32,
     pub inferno_hits: u8,
-    pub execution_bps: u32,
+    pub gaze_bps: u32,
     pub shield: u128,
-}
-
-pub impl StrengthDefault of Default<Strength> {
-    fn default() -> Strength {
-        Strength { damage_bps: 10_000, inferno_bps: 0, inferno_hits: 0, execution_bps: 0, shield: 0 }
-    }
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -97,10 +93,7 @@ pub struct Struck {
 #[starknet::interface]
 pub trait IBossPowers<T> {
     fn strengths(self: @T, game_id: u32, fighters: (Fighter, Fighter)) -> (Strength, Strength);
-    fn leave_effects(
-        ref self: T, game_id: u32, fighters: (Fighter, Fighter), struck: (Struck, Struck), tick: u64,
-    ) -> (u64, u64);
-    fn settle_guard(ref self: T, key: crate::guards::GuardKey, tick: u64) -> crate::guards::Guard;
+    fn leave_effects(ref self: T, game_id: u32, fighters: (Fighter, Fighter), struck: (Struck, Struck));
 }
 
 pub fn points_of(power: Option<Power>, kind: VeilBossKind) -> u8 {
@@ -121,38 +114,25 @@ pub fn strength(power: Option<Power>, effects: PowerEffects, foe: u64, rules: Bo
         0
     };
     let inferno_bps = share_bps(points_of(power, VeilBossKind::Wyvern), rules.inferno_bps);
-    let charm = share_bps(effects.charm, rules.charm_bps);
     Strength {
-        damage_bps: 10_000 - charm,
+        venom_bps: share_bps(points_of(power, VeilBossKind::Hydra), rules.venom_bps),
+        riptide_bps: share_bps(points_of(power, VeilBossKind::Kappa), rules.riptide_bps),
+        charm_bps: share_bps(points_of(power, VeilBossKind::Kitsune), rules.charm_bps),
         inferno_bps,
         inferno_hits: steps,
-        execution_bps: share_bps(points_of(power, VeilBossKind::Basilisk), rules.execution_bps),
+        gaze_bps: share_bps(points_of(power, VeilBossKind::Basilisk), rules.gaze_bps),
         shield: effects.shield,
     }
 }
 
-pub fn troops_lost(count: u128, shield: u128, dealt: u128, execution_bps: u32) -> (u128, u128) {
+pub fn troops_lost(count: u128, shield: u128, dealt: u128) -> (u128, u128) {
     let left = shield - core::cmp::min(shield, dealt);
     let lost = core::cmp::min(count, dealt - (shield - left));
-    if execution_bps != 0 && lost != 0 && lost * BPS >= count * (BPS - execution_bps.into()) {
-        (count, left)
-    } else {
-        (lost, left)
-    }
+    (lost, left)
 }
 
-fn suffer(effects: PowerEffects, by: Option<Power>, tick: u64) -> PowerEffects {
-    let venom = core::cmp::max(effects.venom, points_of(by, VeilBossKind::Hydra));
-    PowerEffects {
-        venom,
-        venom_tick: if venom == 0 {
-            0
-        } else {
-            tick
-        },
-        charm: core::cmp::max(effects.charm, points_of(by, VeilBossKind::Kitsune)),
-        ..effects,
-    }
+pub fn portion(count: u128, bps: u32) -> u128 {
+    count / RESOURCE_PRECISION * bps.into() / BPS * RESOURCE_PRECISION
 }
 
 fn count_hit(
@@ -177,34 +157,26 @@ pub fn after_exchange(
     power: Option<Power>,
     struck: Struck,
     foe: u64,
-    foe_power: Option<Power>,
     foe_struck: Struck,
-    tick: u64,
     rules: BossPowerRules,
 ) -> PowerEffects {
     let mut effects = PowerEffects { shield: struck.shield, ..before };
     if foe_struck.hit {
         effects = count_hit(effects, power, foe, foe_struck.lives, rules);
     }
-    if struck.hit {
-        effects = suffer(effects, foe_power, tick);
-    }
     effects
 }
 
-pub fn drained(by: Option<Power>, rules: BossPowerRules) -> u64 {
-    points_of(by, VeilBossKind::Kappa).into() * rules.drain_stamina.into()
-}
-
-pub fn venom_loss(points: u8, rules: BossPowerRules) -> u128 {
-    points.into() * rules.venom_troops.into() * RESOURCE_PRECISION
-}
-
 pub fn thick_hide(power: Option<Power>, count: u128, rules: BossPowerRules) -> u128 {
-    let bps: u128 = share_bps(points_of(power, VeilBossKind::Ammit), rules.thick_hide_bps).into();
-    count * bps / BPS / RESOURCE_PRECISION * RESOURCE_PRECISION
+    portion(count, share_bps(points_of(power, VeilBossKind::Ammit), rules.thick_hide_bps))
 }
 
 fn share_bps(points: u8, bps_per_point: u32) -> u32 {
     points.into() * bps_per_point
+}
+
+pub fn reinforced_shield(power: Option<Power>, remaining: u128, total: u128, added: u128, rules: BossPowerRules) -> u128 {
+    let maximum = thick_hide(power, total, rules);
+    let increase = maximum - thick_hide(power, total - added, rules);
+    core::cmp::min(maximum, remaining + increase)
 }

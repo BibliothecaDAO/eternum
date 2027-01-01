@@ -95,7 +95,7 @@ fn leave_standing(site: ResourceKey, troops: u128, sent: u128) {
     expeditions::recount_site(site, row.initial_guard_count - counted, left);
 }
 
-pub fn site_fell(key: ResourceKey, site: ExpeditionSite, by: SiteClear, tick: u64) {
+pub fn site_fell(key: ResourceKey, site: ExpeditionSite, by: SiteClear, _tick: u64) {
     let coord = Coord { alt: site.alt, x: site.col, y: site.row };
     if expeditions::depth_at(key.game_id, coord) != crate::expeditions::HOLLOW {
         return;
@@ -106,7 +106,7 @@ pub fn site_fell(key: ResourceKey, site: ExpeditionSite, by: SiteClear, tick: u6
         fall(shadow_key, shadow);
     } else if !shadow.beaten {
         let standing = ResourceKey { game_id: key.game_id, entity_id: shadow.site_id };
-        if weaken(standing, straggler_share(site.initial_guard_count), tick) == 0 {
+        if weaken(standing, straggler_share(site.initial_guard_count)) == 0 {
             expeditions::close_site(standing, SiteClear { reward: None, ..by });
             fall(shadow_key, shadow);
         }
@@ -121,8 +121,8 @@ fn straggler_share(troops: u128) -> u128 {
     troops / RESOURCE_PRECISION * deep_shadow_rules().straggler_percent.into() / 100 * RESOURCE_PRECISION
 }
 
-fn weaken(site: ResourceKey, troops: u128, tick: u64) -> u128 {
-    let standing = crate::logic::boss_powers::settle_guard(expeditions::site_slot(site), tick).troops.count;
+fn weaken(site: ResourceKey, troops: u128) -> u128 {
+    let standing = crate::logic::guards::guard(expeditions::site_slot(site)).troops.count;
     let left = standing - core::cmp::min(standing, troops);
     expeditions::write_site_troops(site, left);
     left

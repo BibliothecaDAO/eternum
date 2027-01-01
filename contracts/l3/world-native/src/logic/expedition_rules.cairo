@@ -33,10 +33,10 @@ pub fn veil_boss_rules() -> VeilBossRules {
 
 pub fn boss_power_rules() -> BossPowerRules {
     BossPowerRules {
-        venom_troops: crate::balance::expeditions::VENOM_TROOPS_PER_POINT,
-        drain_stamina: crate::balance::expeditions::DRAIN_STAMINA_PER_POINT,
+        venom_bps: crate::balance::expeditions::VENOM_BPS_PER_POINT,
+        riptide_bps: crate::balance::expeditions::RIPTIDE_BPS_PER_POINT,
         charm_bps: crate::balance::expeditions::CHARM_BPS_PER_POINT,
-        execution_bps: crate::balance::expeditions::EXECUTION_BPS_PER_POINT,
+        gaze_bps: crate::balance::expeditions::GAZE_BPS_PER_POINT,
         inferno_bps: crate::balance::expeditions::INFERNO_BPS_PER_POINT,
         inferno_steps: crate::balance::expeditions::INFERNO_STEPS,
         thick_hide_bps: crate::balance::expeditions::THICK_HIDE_BPS_PER_POINT,

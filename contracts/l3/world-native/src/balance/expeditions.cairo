@@ -66,19 +66,19 @@ pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = 1000;
 
 pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = 50;
 
-pub const VENOM_TROOPS_PER_POINT: u32 = 1;
+pub const VENOM_BPS_PER_POINT: u32 = 10;
 
-pub const DRAIN_STAMINA_PER_POINT: u32 = 1;
+pub const RIPTIDE_BPS_PER_POINT: u32 = 15;
 
-pub const CHARM_BPS_PER_POINT: u32 = 50;
+pub const CHARM_BPS_PER_POINT: u32 = 20;
 
-pub const EXECUTION_BPS_PER_POINT: u32 = 100;
+pub const GAZE_BPS_PER_POINT: u32 = 50;
 
 pub const INFERNO_BPS_PER_POINT: u32 = 50;
 
 pub const INFERNO_STEPS: u8 = 3;
 
-pub const THICK_HIDE_BPS_PER_POINT: u32 = 100;
+pub const THICK_HIDE_BPS_PER_POINT: u32 = 25;
 
 pub const DEEP_SHADOW_GUARDS_PERCENT: u8 = 50;
 
@@ -86,7 +86,9 @@ pub const DEEP_SHADOW_DEAD_PERCENT: u8 = 50;
 
 pub const DEEP_SHADOW_STRAGGLER_PERCENT: u8 = 50;
 
-pub const STRAGGLERS_PER_RELIC: u8 = 20;
+pub const AMBUSH_PERCENT: u8 = 20;
+
+pub const STRAGGLERS_PER_RELIC: u8 = 10;
 
 pub const RING_RULES: [RingRules; 12] = [
     RingRules {

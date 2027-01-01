@@ -71,12 +71,8 @@ pub mod RelicsLogic {
             game_id: u32,
             fighters: (crate::boss_powers::Fighter, crate::boss_powers::Fighter),
             struck: (crate::boss_powers::Struck, crate::boss_powers::Struck),
-            tick: u64,
-        ) -> (u64, u64) {
-            crate::logic::boss_powers::leave_effects(game_id, fighters, struck, tick)
-        }
-        fn settle_guard(ref self: ContractState, key: crate::guards::GuardKey, tick: u64) -> crate::guards::Guard {
-            crate::logic::boss_powers::settle_guard(key, tick)
+        ) {
+            crate::logic::boss_powers::leave_effects(game_id, fighters, struck)
         }
     }
 

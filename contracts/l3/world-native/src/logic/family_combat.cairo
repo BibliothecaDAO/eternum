@@ -1,7 +1,7 @@
 use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use starknet::ContractAddress;
 pub use crate::boss_powers::Fighter;
-use crate::boss_powers::{IBossPowersDispatcherTrait, Struck, troops_lost};
+use crate::boss_powers::{IBossPowersDispatcherTrait, Struck, portion, troops_lost};
 use crate::combat::{CombatContext, TroopsTrait};
 use crate::commands::ExecutionContext;
 use crate::logic::combat::{GuardFight, GuardSource};
@@ -68,7 +68,7 @@ fn damage_rate(
 fn empowered_rate(rate: Fixed, strength: crate::boss_powers::Strength, hits: u8) -> Fixed {
     let steps = core::cmp::min(strength.inferno_hits + hits, crate::balance::expeditions::INFERNO_STEPS);
     let inferno = strength.inferno_bps * steps.into();
-    rate * bps_multiplier(strength.damage_bps * (10_000 + inferno) / 10_000)
+    rate * bps_multiplier(10_000 + inferno)
 }
 
 fn hit(count: u128, rate: Fixed) -> u128 {
@@ -91,6 +91,13 @@ pub fn resolve_hits(
     assert!(bravo.count != 0, "the defender has no troops");
     assert!(context.defender_biome != crate::biome::Biome::None, "biome is not set");
 
+    if context.ambush {
+        let damage = rounded_share(alpha.count, crate::balance::expeditions::AMBUSH_PERCENT.into() * 100);
+        let left = Struck { hit: false, lives: true, shield: context.attacker_strength.shield };
+        let mut right = Struck { hit: false, lives: true, shield: context.defender_strength.shield };
+        strike(ref bravo, ref right, damage);
+        return ((left, right), 0, 0);
+    }
     let now: u32 = context.timestamp.try_into().unwrap();
     alpha.update_timer(now);
     bravo.update_timer(now);
@@ -108,11 +115,7 @@ pub fn resolve_hits(
         .stamina
         .refill(ref bravo.boosts, bravo.category, bravo.tier, troop_stamina_config, tick_seconds, context.timestamp);
 
-    let attack_stamina = if context.ambush {
-        0
-    } else {
-        crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req)
-    };
+    let attack_stamina = crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req);
     assert!(
         alpha.stamina.inline().amount >= attack_stamina.into(),
         "you have {} stamina, but need {} to launch attack",
@@ -126,6 +129,19 @@ pub fn resolve_hits(
     bravo.battle_cooldown_end += cooldown_seconds;
 
     (wounds, attack_stamina.into(), defense)
+}
+
+fn rounded_share(count: u128, bps: u32) -> u128 {
+    (count / RESOURCE_PRECISION * bps.into() + 5_000) / 10_000 * RESOURCE_PRECISION
+}
+
+fn melee_hit(count: u128, rate: Fixed, venom: u128, gaze: u32, round: u8) -> u128 {
+    let damage = if round == 1 && gaze != 0 {
+        rate * bps_multiplier(10_000 + gaze)
+    } else {
+        rate
+    };
+    core::cmp::max(RESOURCE_PRECISION, hit(count, damage)) + venom
 }
 
 fn take_losses(
@@ -162,9 +178,13 @@ fn take_losses(
         let volley = TroopsTrait::_combat_percent_multiplier(crate::rules::FRONTIER_VOLLEY_PERCENT.into());
         outgoing += hit(alpha.count, empowered_rate(attack, a, 0) * volley);
         if bravo.category == crate::troops::TroopType::Archer {
-            incoming = hit(bravo.count, empowered_rate(defend, b, 0) * volley);
+            incoming += hit(bravo.count, empowered_rate(defend, b, 0) * volley);
         }
     }
+    outgoing += rounded_share(alpha.count, a.riptide_bps);
+    incoming += rounded_share(bravo.count, b.riptide_bps);
+    let venom_a = portion(alpha.count, a.venom_bps);
+    let venom_b = portion(bravo.count, b.venom_bps);
     let opening_a = if outgoing > 0 {
         1_u8
     } else {
@@ -183,11 +203,17 @@ fn take_losses(
         if round != 0 {
             let melee_a = empowered_rate(attack, a, round - 1 + opening_a) * base * type_a;
             let melee_b = empowered_rate(defend, b, round - 1 + opening_b) * base * type_b;
-            outgoing = core::cmp::max(RESOURCE_PRECISION, hit(alpha.count, melee_a));
-            incoming = core::cmp::max(RESOURCE_PRECISION, hit(bravo.count, melee_b));
+            outgoing = melee_hit(alpha.count, melee_a, venom_a, a.gaze_bps, round);
+            incoming = melee_hit(bravo.count, melee_b, venom_b, b.gaze_bps, round);
+            if round == 1 {
+                let turned_a = portion(incoming, a.charm_bps);
+                let turned_b = portion(outgoing, b.charm_bps);
+                outgoing = outgoing - turned_b + turned_a;
+                incoming = incoming - turned_a + turned_b;
+            }
         }
-        strike(ref alpha, ref left, incoming, b.execution_bps);
-        strike(ref bravo, ref right, outgoing, a.execution_bps);
+        strike(ref alpha, ref left, incoming);
+        strike(ref bravo, ref right, outgoing);
         if execute && bravo.count * 100 < starting * crate::oaths::SKILL_EXECUTION_PERCENT.into() {
             bravo.count = 0;
             right.lives = false;
@@ -199,31 +225,14 @@ fn take_losses(
     (left, right)
 }
 
-fn strike(ref troops: Troops, ref wound: Struck, damage: u128, execution_bps: u32) {
-    let (lost, shield) = troops_lost(troops.count, wound.shield, damage, execution_bps);
+fn strike(ref troops: Troops, ref wound: Struck, damage: u128) {
+    let (lost, shield) = troops_lost(troops.count, wound.shield, damage);
     troops.count -= lost;
     wound = Struck { hit: wound.hit || damage != 0, lives: troops.count != 0, shield };
 }
 
-pub fn leave_effects(
-    game_id: u32,
-    fighters: (Fighter, Fighter),
-    wounds: Wounds,
-    ref attacker: Troops,
-    ref defender: Troops,
-    context: ExecutionContext,
-) {
-    let (attacker_drained, defender_drained) = crate::logic::boss_powers::dispatcher(game_id)
-        .leave_effects(game_id, fighters, wounds, crate::logic::boss_powers::tick_of(context));
-    drain(ref attacker, attacker_drained);
-    drain(ref defender, defender_drained);
-}
-
-pub fn drain(ref troops: Troops, stamina: u64) {
-    if stamina != 0 {
-        let held = troops.stamina.inline().amount;
-        troops.stamina.set_amount(held - core::cmp::min(held, stamina));
-    }
+pub fn leave_effects(game_id: u32, fighters: (Fighter, Fighter), wounds: Wounds) {
+    crate::logic::boss_powers::dispatcher(game_id).leave_effects(game_id, fighters, wounds);
 }
 
 #[inline(always)]

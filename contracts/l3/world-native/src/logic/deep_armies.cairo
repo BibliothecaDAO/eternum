@@ -31,15 +31,10 @@ pub fn is_dead(key: ExplorerKey, army: ExplorerTroops, context: ExecutionContext
 }
 
 fn projected_count(key: ExplorerKey, army: ExplorerTroops, context: ExecutionContext) -> Option<(u128, u64)> {
-    let (venom, venom_tick) = crate::logic::boss_powers::army_venom(key);
-    let deep_tick = deep_tick(key);
-    if deep_tick.is_none() {
+    let Some(last_tick) = deep_tick(key) else {
         assert!(!crate::logic::deep::contains(key.game_id, army.coord), "Deep army has no tick");
-        if venom == 0 {
-            return None;
-        }
-    }
-    let last_tick = deep_tick.unwrap_or(venom_tick);
+        return None;
+    };
     let day = crate::logic::army_days::require(key);
     let nightfall = crate::logic::army_days::nightfall(context.game.unbox(), day);
     let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
@@ -47,11 +42,7 @@ fn projected_count(key: ExplorerKey, army: ExplorerTroops, context: ExecutionCon
     if tick <= last_tick {
         return None;
     }
-    let poison = if deep_tick.is_some() {
-        crate::logic::deep::poison_at(key.game_id, day, army.coord)
-    } else {
-        0
-    };
+    let poison = crate::logic::deep::poison_at(key.game_id, day, army.coord);
     let oaths = crate::logic::progression::require(key).oaths;
     let (antidote_rank, expiry_tick) =
         match crate::logic::army_relics::effect(
@@ -63,7 +54,7 @@ fn projected_count(key: ExplorerKey, army: ExplorerTroops, context: ExecutionCon
         None => (0, 0),
     };
     let after = crate::army_relics::deep_troops_after_ticks(
-        army.troops.count, oaths, poison + venom, antidote_rank, last_tick, expiry_tick, tick,
+        army.troops.count, oaths, poison, antidote_rank, last_tick, expiry_tick, tick,
     );
     Some((after, tick))
 }
@@ -76,11 +67,7 @@ fn drained(
     key: ExplorerKey, army: ExplorerTroops, before: u128, tick: u64, context: ExecutionContext,
 ) -> ExplorerTroops {
     if army.troops.count != 0 {
-        if deep_tick(key).is_some() {
-            write_tick(key, tick);
-        } else {
-            crate::logic::boss_powers::army_settled_to(key, tick);
-        }
+        write_tick(key, tick);
     }
     crate::logic::combat::combat_troops(key.game_id)
         .finish_battle(key, army, before, crate::commands::action_context(context));

@@ -1,5 +1,5 @@
 {
-  "release": 76,
+  "release": 78,
   "definition": {
     "rules": {
       "battle_config": {
@@ -1902,20 +1902,21 @@
           "first_ring_percent": 50
         },
         "boss_powers": {
-          "venom_troops": 1,
-          "drain_stamina": 1,
-          "charm_bps": 50,
-          "execution_bps": 100,
+          "venom_bps": 10,
+          "riptide_bps": 15,
+          "charm_bps": 20,
+          "gaze_bps": 50,
           "inferno_bps": 50,
           "inferno_steps": 3,
-          "thick_hide_bps": 100
+          "thick_hide_bps": 25
         },
         "deep_shadow": {
           "guards_percent": 50,
           "dead_percent": 50,
           "straggler_percent": 50
         },
-        "stragglers_per_relic": 20,
+        "ambush_percent": 20,
+        "stragglers_per_relic": 10,
         "rules": [
           [
             {

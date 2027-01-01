@@ -73,6 +73,11 @@ pub fn end_guard_fight(fight: GuardFight, army_after: Troops, guard_after: Troop
     let guard_before = fight.guard.army.troops.count;
     let army = ExplorerTroops { troops: army_after, ..fight.army };
     let guard = GuardDefender { army: ExplorerTroops { troops: guard_after, ..fight.guard.army }, ..fight.guard };
+    if fight.ambush {
+        combat_troops(key.game_id).finish_battle(key, army, army_before, crate::commands::action_context(context));
+        emit_guard_battle(GuardFight { army, ..fight }, army_before, guard_before, context);
+        return;
+    }
     if crate::rules::DEEP_IN_PLAY && target.structure.is_none() {
         count_killed(key.game_id, army.owner, army_before - army_after.count, context);
         count_killed(key.game_id, guard.home, guard_before - guard_after.count, context);
@@ -148,7 +153,7 @@ pub fn guard_defender(
     } else {
         0
     };
-    let row = crate::logic::boss_powers::settled_guard(key, context);
+    let row = crate::logic::guards::guard(key);
     let army = ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops: row.troops };
     if home != 0 {
         let player = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home });
@@ -349,7 +354,7 @@ pub fn guard_attack(
     let guard_key = crate::guards::GuardKey {
         game_id, structure_id: command.guard.structure_id, slot: command.guard.slot,
     };
-    let mut guard = crate::logic::boss_powers::settled_guard(guard_key, context);
+    let mut guard = crate::logic::guards::guard(guard_key);
     let defender_key = ExplorerKey { game_id, explorer_id: command.explorer_id };
     let mut defender = active_explorer(defender_key, context);
     let defender_owner = explorer_owner(defender_key, defender);
@@ -600,7 +605,7 @@ pub fn resolve_battle(
             rules.tick_config.armies_tick_in_seconds,
             rules.battle_config.cooldown_seconds,
         );
-    family::leave_effects(game_id, fighters, wounds, ref attacker, ref defender, game_context);
+    family::leave_effects(game_id, fighters, wounds);
     (attacker, defender)
 }
 

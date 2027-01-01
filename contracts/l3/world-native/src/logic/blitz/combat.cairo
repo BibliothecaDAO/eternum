@@ -45,9 +45,6 @@ pub fn leave_effects(
     _game_id: u32,
     _fighters: (Fighter, Fighter),
     _wounds: Wounds,
-    ref attacker: Troops,
-    ref defender: Troops,
-    _context: ExecutionContext,
 ) {}
 
 #[inline(always)]

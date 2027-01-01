@@ -442,7 +442,7 @@ pub mod TroopsLogic {
                     crate::commands::resource_context(game_context),
                 );
             crate::logic::troops::TroopState::update_troops(key, explorer.troops);
-            crate::logic::boss_powers::fill_army_shield(key, explorer.owner, explorer.troops.count);
+            crate::logic::boss_powers::reinforce_shield(key, explorer.owner, explorer.troops.count, command.amount);
         }
     }
 
