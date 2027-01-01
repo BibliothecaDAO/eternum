@@ -631,7 +631,7 @@ async function openSeasonFold(browser, title) {
   browser.tap(point);
 }
 
-const personalProgress = (text) => text.includes(`640.2${wordAt("recap.heightAdded")}`);
+const personalProgress = (text) => text.includes(`4.2${wordAt("recap.heightAdded")}`);
 
 export const seasonProgressStep = {
   name: "season-personal-progress",

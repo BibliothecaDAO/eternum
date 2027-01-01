@@ -9,7 +9,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { formatExact, formatTypedNumber, layerName, rankName, type AspectId } from "@bibliothecadao/types";
+import { formatExact, formatFigure, layerName, rankName, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -178,7 +178,7 @@ export const deedsOf = (home: RaceHome): Deed[] =>
   [
     {
       icon: "hyperstructure",
-      value: formatTypedNumber(home.progress),
+      value: formatFigure(home.progress),
       label: words.recap.heightAdded,
       done: home.progress > 0,
     },

@@ -15,6 +15,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { gameRefOf } from "@/shell/herald";
+import { deedsOf, type RaceHome } from "@/shell/season-tab/race-home";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { appQueryClient } from "@/runtime/query-client";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
@@ -189,7 +190,7 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
     ["458", words.aspectPage.glory],
     ["5,228", sharedWords.lords],
     ["340", words.result.sitesCleared],
-    ["347.248852903", words.recap.heightAdded],
+    ["347", words.recap.heightAdded],
     ["598", words.recap.battles],
     ["3,286", words.recap.tiles],
     [layerName(3), words.result.deepest],
@@ -199,6 +200,32 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
   expect(share.mock.calls).toEqual([
     [{ text: `Season 1 · #18 ${field}`, url: new URL(SEASON_ONE, window.location.origin).href }],
   ]);
+});
+
+it("rounds personal Progress for display without hiding small Altar shares", () => {
+  const base: RaceHome = {
+    home: 1,
+    progress: 0,
+    level: 1,
+    deepest: 3,
+    quests: 0,
+    sites: { total: 0, Camp: 0, Rift: 0, Ruin: 0, Beasts: 0, VeilBoss: 0, DeepShadow: 0 },
+    battles: { count: 0, more: false },
+    tiles: { count: 0, more: false },
+    player: "player",
+    aspect: 1,
+    rank: 1,
+    members: 1,
+    glory: 0,
+    lords: 0,
+  };
+  const shown = (progress: number) =>
+    deedsOf({ ...base, progress }).find(({ label }) => label === words.recap.heightAdded)?.value;
+  expect(shown(347.248852903)).toBe("347");
+  expect(shown(4.2)).toBe("4.2");
+  expect(shown(0.2)).toBe("0.2");
+  expect(shown(66_666_666 / 1e9)).toBe("0.067");
+  expect(shown(0)).toBeUndefined();
 });
 
 it("draws the Playtest from its saved board, with no Aspect race and no season number", async () => {

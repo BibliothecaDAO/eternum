@@ -14,7 +14,7 @@ import {
   DEEP_BEASTS,
   deepSites,
   formatExact,
-  formatTypedNumber,
+  formatFigure,
   frontierTroopName,
 } from "@bibliothecadao/types";
 
@@ -169,7 +169,7 @@ const rateStrip = (rates: DeepRates, look: HudLook): UiBox =>
       return row(
         [
           image(iconUrl(RATE_ICONS[kind]), 16),
-          text(`+${formatTypedNumber(amount)}`, look.type.strong, look.tone.good),
+          text(formatFigure(amount, { signed: true }), look.type.strong, look.tone.good),
           text(`${words.deep.perTick(periodOf(rates))}${filled}`, look.type.label, look.tone.muted),
         ],
         {
