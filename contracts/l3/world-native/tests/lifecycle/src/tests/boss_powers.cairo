@@ -255,18 +255,19 @@ fn ammit_shields_a_realm_until_nightfall(points: u8) {
     }
 
     world_test_support::tests::play_fixture::raise_army_cap(d, veil.home, 3);
-    grant(d, veil.home, crate::resources::WHEAT, whole(5_000));
-    for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
-        grant(d, veil.home, crate::troops::troop_resource(category, 0), whole(2_000));
-    }
+    let added = whole(1_000);
+    let troops = army(d, key).troops;
+    grant(d, veil.home, crate::resources::WHEAT, 2 * (added + whole(1_500)));
+    grant(d, veil.home, crate::troops::stock_resource(troops.category, troops.tier), added);
     stand(d, key, out(veil.center, 0, 1));
     rest(veil, 1_000);
     interact_with_state(d.games, || crate::logic::boss_powers::remove_army(key));
     assert_eq!(effects(d, key).shield, 0);
-    applied(d, game_id, recruit(key, boss(veil).site_id, whole(1_000)), veil.now);
+    applied(d, game_id, recruit(key, boss(veil).site_id, added), veil.now);
     assert_eq!(left(d, key), whole(2_000));
-    assert_eq!(effects(d, key).shield, share_of(whole(1_000), points));
+    assert_eq!(effects(d, key).shield, share_of(added, points));
 
+    grant(d, veil.home, crate::troops::troop_resource(TroopType::Knight, 0), whole(1_500));
     applied(d, game_id, muster(veil.home.entity_id, 2, 2, 1_000), veil.now);
     let slot = RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 2 };
     let third = ExplorerKey { game_id, explorer_id: slot_army(d, slot) };
