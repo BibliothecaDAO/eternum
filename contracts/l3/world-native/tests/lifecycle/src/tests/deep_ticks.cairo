@@ -249,6 +249,19 @@ fn two_allies_garrisoning_a_mine_share_its_labor_by_their_troops() {
         assert_eq!(balance(d, *homes.at(index), crate::resources::LABOR) - *before.at(index), *expected.at(index));
     }
     assert!(*expected.at(1) > 0 && *expected.at(0) > *expected.at(1), "the larger garrison earns more");
+
+    let home = *homes.at(0);
+    let limit = world_test_support::tests::building_commands::store_limit(d, home, crate::resources::LABOR);
+    world_test_support::tests::frontier_economy::store_exactly(d, home, crate::resources::LABOR, limit);
+    applied(
+        d,
+        game_id,
+        Command::SetEntityName(crate::names::SetEntityName { entity_id: home.entity_id, name: 'full' }),
+        boundary + interval,
+    );
+    assert_eq!(balance(d, home, crate::resources::LABOR), limit);
+    let cart = interact_with_state(d.games, || crate::logic::stores::cart(home, boundary + interval));
+    assert_eq!((cart.wheat, cart.labor), (0, 0));
 }
 
 pub fn waiting_oath(d: Deployment, key: ExplorerKey, offered: u8) -> crate::oaths::ChooseOath {

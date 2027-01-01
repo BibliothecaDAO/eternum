@@ -18,7 +18,7 @@ fn map_target(castle: u8) -> u128 {
     crate::logic::quests::target(crate::quests::MAP, castle)
 }
 
-fn quest_game() -> (Deployment, u32) {
+pub fn quest_game() -> (Deployment, u32) {
     super::aspects::setup_aspects(QUEST_SEED)
 }
 
@@ -532,10 +532,11 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
 }
 
 #[test]
-fn a_full_labor_store_still_collects_essence_and_records_the_actual_grant_once() {
+fn a_quest_stores_one_hundred_and_carts_nine_hundred_once_even_on_retry() {
     let (d, game_id) = quest_game();
     let home = found(d, game_id);
-    fund(d, home, crate::resources::LABOR, 1000000 * crate::rules::RESOURCE_PRECISION);
+    let unit = crate::rules::RESOURCE_PRECISION;
+    world_test_support::tests::frontier_economy::store_exactly(d, home, crate::resources::LABOR, 9_900 * unit);
     observe(d, home, crate::quests::MAP, map_target(1));
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
@@ -545,7 +546,12 @@ fn a_full_labor_store_still_collects_essence_and_records_the_actual_grant_once()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 0, PLAIN * crate::rules::RESOURCE_PRECISION)),
+                granted(d.actor, PLAIN),
+            );
+            assert_eq!(crate::logic::resources::balance(home, crate::resources::LABOR), 10_000 * unit);
+            assert_eq!(
+                crate::logic::stores::cart(home, FIXTURE_START),
+                crate::resources::RealmCart { day: 0, wheat: 0, labor: 900 * unit },
             );
         },
     );

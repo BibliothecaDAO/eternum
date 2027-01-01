@@ -1,13 +1,15 @@
 use snforge_std::{EventSpyTrait, EventsFilterTrait, interact_with_state, spy_events};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::building_commands::{level_up, store_limit};
-use world_test_support::tests::frontier_economy::{base_store, build, rate, settle, spend, store_exactly, stored};
+use world_test_support::tests::frontier_economy::{
+    base_store, build, demolish, rate, settle, spend, store_exactly, stored,
+};
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::registrar::{day_start, ring_rules_at, stand_in_ring};
 use world_test_support::tests::resource_commands::{assert_executes, execute_in_game, grant, set_fixture};
 use crate::commands::Command;
 use crate::discovery::Discovery;
-use crate::research::{DONKEY_STABLE, FARM};
+use crate::research::{DONKEY_STABLE, FARM, WORKSHOP};
 use crate::resources::{
     ESSENCE, IResourceOperationsSafeDispatcher, IResourceOperationsSafeDispatcherTrait, LABOR, RealmCart, ResourceKey,
     WHEAT,
@@ -36,7 +38,11 @@ fn whole(amount: u128) -> u128 {
 }
 
 fn scene(castle: u8) -> Scene {
-    let (d, game_id) = super::aspects::setup_aspects(95);
+    setup(super::aspects::setup_aspects(95), castle)
+}
+
+fn setup(game: (Deployment, u32), castle: u8) -> Scene {
+    let (d, game_id) = game;
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     let key = ExplorerKey {
         game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 }),
@@ -202,6 +208,62 @@ fn labor_past_the_store_waits_on_the_cart_and_a_building_paid_from_the_store_let
     spend(scene.d, scene.home, LABOR, whole(4_000), NOW);
     assert_eq!(stored(scene.d, scene.home, LABOR), limit - price - whole(1_000));
     assert_eq!(on_cart(scene, NOW), (0, 0));
+}
+
+#[test]
+fn the_quest_reveal_camp_and_demolition_share_one_cart() {
+    let scene = setup(super::quests::quest_game(), SETTLEMENT);
+    let home = scene.home;
+    let limit = base_store(SETTLEMENT);
+    grant(scene.d, home, LABOR, limit);
+    let before = stored(scene.d, home, LABOR);
+    assert_executes(scene.d, home.game_id, build(home, FARM, 0), FIXTURE_START);
+    let refund = (before - stored(scene.d, home, LABOR)) / 2;
+    assert!(refund > 0);
+    hold(scene, LABOR, limit, NOW);
+    swell(scene.d, scene.key, TroopType::Knight, ARMY);
+    explore(scene.d, scene.key, 0, Discovery::None, NOW);
+    let reveal = whole(ARMY) * ring_rules_at(scene.d, army(scene.d, scene.key).coord).reveal_percent.into() / 100;
+    assert_eq!(on_cart(scene, NOW), (0, reveal));
+    let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
+    assert_executes(scene.d, home.game_id, claim, NOW);
+    let claimed = reveal + whole(crate::balance::quests::LABOR_AMOUNT);
+    assert_eq!(on_cart(scene, NOW), (0, claimed));
+    let site = uncover(scene, Discovery::Camp, whole(4_000));
+    clear(scene, site);
+    let camp = claimed + whole(4_000);
+    assert_eq!(on_cart(scene, NOW), (0, camp));
+    assert_executes(scene.d, home.game_id, demolish(home, 0), NOW);
+    assert_eq!((stored(scene.d, home, LABOR), on_cart(scene, NOW)), (limit, (0, camp + refund)));
+    spend(scene.d, home, LABOR, whole(500), NOW);
+    assert_eq!((stored(scene.d, home, LABOR), on_cart(scene, NOW)), (limit, (0, camp + refund - whole(500))));
+}
+
+#[test]
+fn demolishing_a_store_uses_the_smaller_limit_for_its_refund() {
+    let scene = scene(KINGDOM);
+    let limit = base_store(KINGDOM);
+    grant(scene.d, scene.home, LABOR, limit);
+    assert_executes(scene.d, scene.home.game_id, build(scene.home, DONKEY_STABLE, 0), NOW);
+    let refund = (limit - stored(scene.d, scene.home, LABOR)) / 2;
+    assert!(refund > 0);
+    assert!(store_limit(scene.d, scene.home, LABOR) > limit);
+    hold(scene, LABOR, limit, NOW);
+    assert_executes(scene.d, scene.home.game_id, demolish(scene.home, 0), NOW);
+    assert_eq!(store_limit(scene.d, scene.home, LABOR), limit);
+    assert_eq!((stored(scene.d, scene.home, LABOR), on_cart(scene, NOW)), (limit, (0, refund)));
+}
+
+#[test]
+fn workshop_labor_stops_at_the_store_limit() {
+    let scene = scene(KINGDOM);
+    let limit = base_store(KINGDOM);
+    grant(scene.d, scene.home, LABOR, limit);
+    assert_executes(scene.d, scene.home.game_id, build(scene.home, WORKSHOP, 0), FIXTURE_START);
+    assert!(rate(scene.d, scene.home, LABOR) > 0);
+    hold(scene, LABOR, limit, FIXTURE_START);
+    settle(scene.d, scene.home, LABOR, NOW);
+    assert_eq!((stored(scene.d, scene.home, LABOR), on_cart(scene, NOW)), (limit, (0, 0)));
 }
 
 #[test]
