@@ -1,3 +1,4 @@
+import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { StructureType } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,8 +16,7 @@ const ui = {
 };
 
 vi.mock("@/hooks/store/use-ui-store", () => ({ useUIStore: { getState: () => ui } }));
-const spectateSession = vi.fn(() => false);
-vi.mock("@/utils/spectator-session", () => ({ isExplicitSpectateSession: () => spectateSession() }));
+
 // The signed-in player as the session and the guardian name them: none until a test signs one in.
 const signedIn = { player: null as string | null, listeners: new Set<() => void>() };
 const signIn = (player: string | null) => {
@@ -160,7 +160,7 @@ describe("initial structure", () => {
 
   it("keeps a session entered to spectate a spectator, with an account held and no player signed in", () => {
     Object.assign(ui, { structureEntityId: 0, isSpectating: false });
-    spectateSession.mockReturnValue(true);
+    overrideSpectateIntent(true);
     setAccount({ address: PLAYER });
     const store = factStore();
     const stop = followInitialStructure({ store } as never);
@@ -168,14 +168,14 @@ describe("initial structure", () => {
 
     expect(ui).toMatchObject({ structureEntityId: 5, isSpectating: true });
     stop();
-    spectateSession.mockReturnValue(false);
+    overrideSpectateIntent(false);
   });
 
   describe("a signed-in player watching a game they played (live-qa-night P3-10)", () => {
     let stopFollowing = () => {};
     const enterToSpectate = () => {
       Object.assign(ui, { structureEntityId: 0, isSpectating: false });
-      spectateSession.mockReturnValue(true);
+      overrideSpectateIntent(true);
       setAccount(null);
       const store = factStore();
       stopFollowing = followInitialStructure({ store } as never);
@@ -184,7 +184,7 @@ describe("initial structure", () => {
     afterEach(() => {
       stopFollowing();
       signIn(null);
-      spectateSession.mockReturnValue(false);
+      overrideSpectateIntent(false);
     });
 
     it("opens on their own realm, still a spectator", () => {

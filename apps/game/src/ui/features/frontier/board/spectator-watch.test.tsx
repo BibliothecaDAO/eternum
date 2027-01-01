@@ -1,3 +1,7 @@
+import { InGame } from "@/testing/in-game";
+import { raceGoalFact } from "@/lab/game/race-scenario";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { configManager } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,13 +11,11 @@ const { startVisit, leader, board, signedIn, watching } = vi.hoisted(() => {
   return {
     startVisit: vi.fn(),
     leader,
-    board: { data: [leader] as unknown[], races: false as boolean | undefined },
+    board: { data: [leader] as unknown[] },
     signedIn: { player: null as string | null },
     watching: { visit: null as { player: string } | null },
   };
 });
-vi.mock("../aspect/races-aspects", () => ({ useRacesAspects: () => board.races }));
-vi.mock("../aspect/aspect-page", () => ({ useAspectBoard: vi.fn() }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: ({ enabled }: { enabled: boolean }) => ({ data: enabled ? board.data : undefined }),
@@ -43,17 +45,25 @@ const Hud = () => {
   return null;
 };
 
-const mount = () => {
+const mounted = (store = new NativeFactStore()) => {
+  configManager.setActiveGame(1);
   const root = createRoot(document.createElement("div"));
-  act(() => root.render(<Hud />));
-  return () => act(() => root.unmount());
+  const redraw = () =>
+    act(() =>
+      root.render(
+        <InGame store={store}>
+          <Hud />
+        </InGame>,
+      ),
+    );
+  redraw();
+  return { redraw, stop: () => act(() => root.unmount()) };
 };
 
-/** A mounted HUD that draws again, as it does when the session or the visit changes. */
-const mounted = () => {
-  const root = createRoot(document.createElement("div"));
-  act(() => root.render(<Hud />));
-  return { redraw: () => act(() => root.render(<Hud />)), stop: () => act(() => root.unmount()) };
+const legacyHud = () => {
+  const store = new NativeFactStore();
+  store.setSnapshot({ gameId: 1, complete: true, timestamp: 1 });
+  return mounted(store);
 };
 
 describe("a spectator", () => {
@@ -61,11 +71,11 @@ describe("a spectator", () => {
     resetEntryDestination();
     startVisit.mockClear();
     useAccountStore.setState({ account: { address: "0x111" } as never });
-    mount()();
+    legacyHud().stop();
     expect(startVisit).not.toHaveBeenCalled();
 
     useAccountStore.setState({ account: null });
-    mount()();
+    legacyHud().stop();
     expect(startVisit).toHaveBeenCalledWith({ player: "0xa1", structureId: 7, opensOn: "map" });
   });
 
@@ -73,17 +83,17 @@ describe("a spectator", () => {
     resetEntryDestination();
     useAccountStore.setState({ account: null });
     startVisit.mockClear();
-    board.races = undefined;
-    const hud = mounted();
+    const store = new NativeFactStore();
+    const hud = mounted(store);
     try {
       expect(isEntryDestinationSettled()).toBe(false);
-      board.races = true;
-      hud.redraw();
+      act(() => {
+        store.applyFacts([raceGoalFact()]);
+      });
       expect(startVisit).not.toHaveBeenCalled();
       await expect(whenEntryDestinationSettled()).resolves.toBeNull();
     } finally {
       hud.stop();
-      board.races = false;
     }
   });
 
@@ -93,7 +103,7 @@ describe("a spectator", () => {
     board.data = [];
     startVisit.mockClear();
 
-    mount()();
+    legacyHud().stop();
 
     expect(startVisit).not.toHaveBeenCalled();
     await expect(whenEntryDestinationSettled()).resolves.toBeNull();
@@ -112,7 +122,7 @@ describe("a spectator", () => {
     it("watches the season's leader", () => {
       enterToSpectate();
       try {
-        mount()();
+        legacyHud().stop();
         expect(startVisit).toHaveBeenCalledWith({ player: "0xa1", structureId: 7, opensOn: "map" });
       } finally {
         overrideSpectateIntent(false);
@@ -123,7 +133,7 @@ describe("a spectator", () => {
       enterToSpectate();
       board.data = [];
       try {
-        mount()();
+        legacyHud().stop();
         expect(startVisit).not.toHaveBeenCalled();
         await expect(whenEntryDestinationSettled()).resolves.toBeNull();
       } finally {
@@ -139,11 +149,11 @@ describe("a spectator", () => {
     const entered = window.location.href;
     try {
       window.history.replaceState(null, "", "/g/0x4445/1/map?col=-1968759586&row=-2000471286&spectate=true");
-      mount()();
+      legacyHud().stop();
       expect(startVisit).toHaveBeenCalledWith({ player: "0xa1", structureId: 7, opensOn: null });
 
       window.history.replaceState(null, "", "/g/0x4445/1/map?spectate=true");
-      mount()();
+      legacyHud().stop();
       expect(startVisit).toHaveBeenLastCalledWith({ player: "0xa1", structureId: 7, opensOn: "map" });
     } finally {
       window.history.replaceState(null, "", entered);
@@ -170,14 +180,14 @@ describe("a spectator", () => {
     it("watches their own realm, not the leader", () => {
       enterToSpectate();
       signedIn.player = "0xb0b";
-      mount()();
+      legacyHud().stop();
       expect(startVisit).toHaveBeenCalledTimes(1);
       expect(startVisit).toHaveBeenCalledWith({ player: "0x0b0b", structureId: 42, opensOn: "map" });
     });
 
     it("moves from the leader to their own realm once the session names them", () => {
       enterToSpectate();
-      const hud = mounted();
+      const hud = legacyHud();
       expect(startVisit).toHaveBeenLastCalledWith({ player: "0xa1", structureId: 7, opensOn: "map" });
       watching.visit = { player: "0xa1" };
 
@@ -191,7 +201,7 @@ describe("a spectator", () => {
     it("keeps a realm they chose to watch", () => {
       enterToSpectate();
       watching.visit = { player: "0xc3" };
-      const hud = mounted();
+      const hud = legacyHud();
       signedIn.player = "0xb0b";
       hud.redraw();
 
