@@ -150,9 +150,9 @@ import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
 import { archivedSeason, SEASON_ZERO } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { raceTowersOf } from "@/shell/aspect-cards";
-import { aspectRaceStandings, endedOn } from "@/shell/season";
+import { aspectRaceStandings } from "@/shell/season";
 import { LauncherChat } from "../windows/launcher-chat";
-import { playtest } from "@/testing/archived-playtest";
+import { expectedEnd, playtest } from "@/testing/season-dates";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -394,13 +394,13 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
   const { container, unmount } = await mount(390);
   try {
     expect(raceStatus(container)).toContain(
-      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${endedOn(SEASON_ONE)}`,
+      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${expectedEnd(SEASON_ONE)}`,
     );
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        `Season 0${words.aspectPage.won("Kestrel")}${endedOn(SEASON_ZERO)}`,
-        `${words.season.playtest}${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
+        `Season 0${words.aspectPage.won("Kestrel")}${expectedEnd(SEASON_ZERO)}`,
+        `${words.season.playtest}${words.aspectPage.won("Volcanic")}${expectedEnd(playtest)}`,
       ]),
     );
   } finally {
@@ -593,10 +593,10 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        `Season 1${words.aspectPage.won("Havoc")}${endedOn(SEASON_ONE)}`,
-        `Season 2${words.aspectPage.won("djizus")}${endedOn(seasonTwo())}`,
-        `Season 0${words.aspectPage.won("Kestrel")}${endedOn(SEASON_ZERO)}`,
-        `${words.season.playtest}${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
+        `Season 1${words.aspectPage.won("Havoc")}${expectedEnd(SEASON_ONE)}`,
+        `Season 2${words.aspectPage.won("djizus")}${expectedEnd(seasonTwo())}`,
+        `Season 0${words.aspectPage.won("Kestrel")}${expectedEnd(SEASON_ZERO)}`,
+        `${words.season.playtest}${words.aspectPage.won("Volcanic")}${expectedEnd(playtest)}`,
       ]),
     );
     press(container.querySelectorAll<HTMLElement>("[data-past-seasons] [data-row] button")[1]!);
@@ -663,7 +663,7 @@ it("keeps the last season's final standings while the next is only announced", a
   const { container, unmount } = await mount(390);
   try {
     expect(raceStatus(container)).toContain(
-      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${endedOn(endedRace())}`,
+      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${expectedEnd(endedRace())}`,
     );
     expect(container.querySelector('[data-aspect-id="1"]')?.getAttribute("data-height")).toBe("7500");
   } finally {
@@ -682,7 +682,7 @@ it("tells no winning margin for a season that ended with no Faction at the finis
   reads.settled = answered([unwon]);
   const { container, unmount } = await mount(1440);
   try {
-    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${endedOn(endedRace())}`);
+    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${expectedEnd(endedRace())}`);
   } finally {
     await unmount();
   }
@@ -706,12 +706,12 @@ it("names a past season's winner only by the ledger's receipt once winners are f
       await unmount();
     }
   };
-  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}${endedOn(seasonTwo())}`);
+  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}${expectedEnd(seasonTwo())}`);
   await expectPastRow(
     fixed(3, [{ rank: 1, address: "0x510f", lords: "150" }]),
-    `Season 2${words.aspectPage.won("djizus")}${endedOn(seasonTwo())}`,
+    `Season 2${words.aspectPage.won("djizus")}${expectedEnd(seasonTwo())}`,
   );
-  await expectPastRow(fixed(0, []), `Season 2${endedOn(seasonTwo())}`);
+  await expectPastRow(fixed(0, []), `Season 2${expectedEnd(seasonTwo())}`);
 });
 
 it("merges Aspect rosters into one global Glory leaderboard sorted by compareAspectMembers", () => {

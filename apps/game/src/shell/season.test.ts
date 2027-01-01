@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { dayAtIndex } from "@bibliothecadao/eternum";
 import { seasonDay } from "@/ui/features/frontier/hud/day-clock";
 import type { DirectoryGame } from "./herald";
 import {
   directoryDay,
+  endedOn,
   endedSeasons,
   isAccelerated,
   seasonDaysOf,
@@ -83,6 +84,19 @@ describe("the player's own rank", () => {
     expect(ownGloryTier([rehearsal, ended])).toBe("gold");
     expect(ownGloryTier([season(3, 100, true)])).toBeUndefined();
   });
+});
+
+it("adds the year to a season's actual end date when the calendar turns", () => {
+  const game = season(1, 1, false);
+  game.clock.end_at = new Date(2026, 11, 30, 12).getTime() / 1000;
+  try {
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    expect(endedOn(game)).toBe(`${words.play.ended} 30 Dec`);
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+    expect(endedOn(game)).toBe(`${words.play.ended} 30 Dec 2026`);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 describe("the season a screen shows", () => {
