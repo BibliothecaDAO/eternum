@@ -363,7 +363,7 @@ fn venom_leaves_one_troop_to_a_beast_so_that_a_hit_takes_its_site() {
     let d = veil.expedition.d;
     kill_boss(veil);
     let beast = beast_apart(veil);
-    face(second_expedition(veil), beast, 100, 150);
+    face(second_expedition(veil), beast, 66, 133);
     assert_eq!(guard_troops(veil, beast), whole(100));
     let slot = GuardKey { game_id: veil.home.game_id, structure_id: beast, slot: 0 };
     let tick = veil.now / interval(d, veil.home.game_id);
@@ -744,7 +744,7 @@ fn venom_leaves_one_troop_to_a_straggler_and_to_the_deep_shadow_so_that_a_hit_be
         let targets = hunts(realm, army_in(realm, 1), 150);
         let hunt = *targets.at(index);
         empower(hunt, VeilBossKind::Hydra, 10);
-        assert_eq!(hit(hunt, 100, 150), (whole(100), whole(50)));
+        assert_eq!(hit(hunt, 66, 133), (whole(66), whole(33)));
         let slot = guard_of(hunt);
         for (minutes, troops) in array![(5_u64, 50_u128), (30, 1), (60, 1)] {
             let settled = interact_with_state(

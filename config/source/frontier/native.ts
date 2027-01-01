@@ -1,5 +1,4 @@
 import { BuildingType } from "../../../packages/types/src/constants";
-import { PET_KINDS } from "../../../packages/types/src/words/nouns";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
@@ -93,7 +92,7 @@ const petRules = {
   chanceBps: pets.chancePercent * 100,
   newChanceBps: pets.newKindChancePercent * 100,
   newByWin: pets.newKindByWin,
-  kindStrengthsBps: PET_KINDS.map((_, index) => pets.strengthPercent[index]! * 100),
+  kindStrengthsBps: pets.strengthPercent.map((percent) => percent * 100),
 };
 
 export const frontierPreset = {

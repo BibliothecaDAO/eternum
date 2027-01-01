@@ -1,3 +1,4 @@
+import { PET_KINDS, type PetModel } from "../../../packages/types/src/words/nouns";
 import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
 
 const { Settlement, City, Kingdom } = RealmLevels;
@@ -77,6 +78,25 @@ const natureGainPercent = {
   [BuildingType.Tavern]: { [BuildingType.ResourceLabor]: adjacentPercent },
 } satisfies Partial<Record<BuildingType, Partial<Record<ProducingBuilding, number>>>>;
 
+const petStrengthPercent = {
+  cyclops: 1,
+  hydra: 3,
+  tarrasque: 2,
+  wraith: 1,
+  banshee: 2,
+  lich: 2,
+  troll: 1,
+  golem: 1,
+  ettin: 2,
+  "dark-fey": 1,
+  kappa: 3,
+  kitsune: 3,
+  wyvern: 3,
+  ammit: 3,
+  minotaur: 2,
+  basilisk: 3,
+} satisfies Record<PetModel, 1 | 2 | 3>;
+
 export const seasonOneDesign = {
   clock: {
     armyTickSeconds: 60,
@@ -106,7 +126,7 @@ export const seasonOneDesign = {
     chancePercent: 10,
     newKindChancePercent: 25,
     newKindByWin: 4,
-    strengthPercent: [1, 3, 2, 1, 2, 2, 1, 1, 2, 1, 3, 3, 3, 3, 2, 3],
+    strengthPercent: PET_KINDS.map(({ model }) => petStrengthPercent[model]),
   },
   ratesPerHour: {
     farmWheat: 240,
