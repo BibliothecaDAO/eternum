@@ -5,6 +5,7 @@ description: Surface, Veil, and Hollow maps, explore pay, explore odds, the Veil
 
 import { FRONTIER } from "@/utils/frontier";
 import { GameIcon } from "@/components/GameIcon";
+import { PipeTable } from "@/components/PipeTable";
 import { Shot, Video } from "@/components/Media";
 
 # The expedition
@@ -74,10 +75,10 @@ resources:
 | <GameIcon name="well" /> Well                                                       | Needs Unlock Wells (opens at {FRONTIER.research.lore[0].opensAt}). Stands on the tile until an adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the well.      |
 | Nothing found                                                                       | Empty tile. On the {FRONTIER.depths[0].name} (including the Dark), the explore still pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor; in the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} it pays nothing. |
 
-Check the loss range on **Explore** before sending a small army into the fog. Ranged guards on any ring and every guard
-in the Dark strike once when you uncover them. That hit costs you {FRONTIER.discovery.ambush} of the guard’s troop
-count, after your shield absorbs what it can. Your army can fall without striking back. You pay only the Explore stamina
-cost, and the guard stays at full strength.
+Ranged guards on any ring and every guard in the Dark ambush once when you uncover them. That strike deals
+{FRONTIER.discovery.ambush} of the guard's troops, reduced by any shield your army holds. Your army does not strike back
+and can fall on the spot. You pay only the Explore cost, and the guard stays at full strength. Check the loss range on
+**Explore** before sending a small army into the fog.
 
 After {FRONTIER.discovery.emptyRevealLimit} empty explores in a row, an army's next new tile always holds something. The
 Detection Oath lowers that limit to {FRONTIER.oaths.detectionLimit}. The count carries down when the army descends and
@@ -95,7 +96,7 @@ The {FRONTIER.depths[2].name} has no {FRONTIER.beastFamilies[0].name}, {FRONTIER
 straggler or nothing (after {FRONTIER.discovery.emptyRevealLimit} empty explores in a row, the next new tile always
 holds one). Starting troops vary by {FRONTIER.rings.spread} more or less. {FRONTIER.discovery.hollow.scouts} deal
 {FRONTIER.discovery.hollow.scoutDamage} melee damage and {FRONTIER.discovery.hollow.archers} deal
-{FRONTIER.discovery.hollow.archerDamage}. {FRONTIER.discovery.hollow.archers} are ranged and attack you when you uncover
+{FRONTIER.discovery.hollow.archerDamage}. {FRONTIER.discovery.hollow.archers} are ranged and ambush you when you uncover
 them. Stragglers pay no resources and open no Oath pick. One in {FRONTIER.discovery.hollow.dropEvery} defeated drops an
 elixir to the army that lands the last hit ([Elixirs](/frontier/relics)).
 
@@ -121,6 +122,11 @@ Damage to the boss stays between fights, and the boss never ambushes. Defeating 
 pet for your [Pet collection](/frontier/buildings#pastures-and-pet-collection), pays no resources, and turns its tile
 into your realm's Outpost until day end. If your army and the boss fall together, your realm still gets the win and
 rewards, while the army stays lost.
+
+Each Veil Boss carries a combat power scaled by its points. The boss uses this power while it lives; defeating it grants
+the power to all your realm's armies until day end.
+
+<PipeTable headers={["Boss", "Power per point", "Effect"]}>{FRONTIER.veilBoss.powersTable}</PipeTable>
 
 ## Outpost
 
@@ -149,8 +155,8 @@ beside your Spire and press **Enter the {FRONTIER.depths[1].name}** (or **Enter 
 day. In the {FRONTIER.depths[1].name}, the Spire stands where your army lands, so you can go down again at once without
 searching. In the {FRONTIER.depths[2].name}, the Spire stands at the centre of the map and leads to
 [the {FRONTIER.names.deep}](/frontier/deep), but the way stays closed until your Faction defeats today's Deep Shadow.
-Send {FRONTIER.troops.scout} into ring 3 of the {FRONTIER.depths[0].name} to find today's Spire cheaply, then move your
-fighting armies through it.
+{FRONTIER.troops.scout} explore for half stamina, so they find today's Spire in ring 3 of the {FRONTIER.depths[0].name}
+faster. Bring enough troops to survive a ring 3 ambush, then move your fighting armies through the Spire.
 
 <Shot
   name="frontier/places"

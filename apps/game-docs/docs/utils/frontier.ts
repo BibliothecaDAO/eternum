@@ -11,6 +11,7 @@ import {
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
   ACTION_ANSWER_WINDOW_MS,
+  bossPowerStrength,
   deepGateRadius,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
@@ -84,6 +85,8 @@ import {
   rankName,
   resourceName,
   troopOfResource,
+  VEIL_BOSSES,
+  type VeilBossKind,
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
 import { PAYOUT_WALLET } from "./payout-wallet";
@@ -801,6 +804,17 @@ export const FRONTIER = {
     lastPoints: n(frontierRings.veilBoss.lastPoints),
     troopsPerPoint: n(frontierRings.veilBoss.troopsPerPoint),
     firstRingCount: `${n(frontierRings.veilBoss.firstRingCountPercent)}%`,
+    powersTable: (Object.keys(VEIL_BOSSES) as VeilBossKind[])
+      .map((kind) => {
+        const perPoint = bossPowerStrength({ kind, points: 1 });
+        const active = words.veilBoss.active(kind, perPoint);
+        return [
+          VEIL_BOSSES[kind].name,
+          words.veilBoss.powerOf[kind](perPoint),
+          active ? active[0]!.toUpperCase() + active.slice(1) : active,
+        ].join(" | ");
+      })
+      .join("\n"),
   },
   surfacePay: {
     rings: RING_NAMES.map((name, ring) => ({
