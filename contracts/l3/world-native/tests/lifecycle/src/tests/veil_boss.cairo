@@ -187,6 +187,7 @@ pub fn wound_the_boss_beside_a_twin(d: Deployment, key: ExplorerKey, home: Resou
         d.games,
         || {
             let mut guard = crate::logic::guards::guard(slot);
+            guard.troops.category = crate::troops::TroopType::Knight;
             guard.troops.count = WOUNDED_BOSS * RESOURCE_PRECISION;
             crate::logic::guards::GuardState::save(slot, guard);
         },

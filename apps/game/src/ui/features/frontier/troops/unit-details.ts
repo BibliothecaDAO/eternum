@@ -138,13 +138,8 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
       const strike = resolveFirstStrike(subject.vsCategory, subject.category);
       rows.push({
         label: words.unitDetails.rows.matchup,
-        value:
-          strike === "attacker"
-            ? words.unitDetails.matchup.attacker
-            : strike === "defender"
-              ? words.unitDetails.matchup.defender
-              : words.unitDetails.matchup.simultaneous,
-        tone: strike === "attacker" ? "good" : strike === "defender" ? "warn" : undefined,
+        value: strike === "attacker" ? words.unitDetails.matchup.attacker : words.unitDetails.matchup.simultaneous,
+        tone: strike === "attacker" ? "good" : undefined,
       });
     }
   }

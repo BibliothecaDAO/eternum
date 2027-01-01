@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} de vigor por hexágono",
   "kit.UNIT_DETAILS.staminaCost": "{cost} de vigor",
   "kit.UNIT_DETAILS.matchup.attacker": "Você ataca primeiro",
-  "kit.UNIT_DETAILS.matchup.defender": "Inimigo ataca primeiro",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Ataque simultâneo",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: detalhes da unidade",
   "kit.SIZE_ROW.fewer": "Um a menos",

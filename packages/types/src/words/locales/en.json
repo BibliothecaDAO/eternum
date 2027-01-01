@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} stamina per tile",
   "kit.UNIT_DETAILS.staminaCost": "{cost} stamina",
   "kit.UNIT_DETAILS.matchup.attacker": "You strike first",
-  "kit.UNIT_DETAILS.matchup.defender": "Enemy strikes first",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Simultaneous strike",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: unit details",
   "kit.SIZE_ROW.fewer": "One fewer",

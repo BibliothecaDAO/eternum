@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "Kare başına {cost} dayanıklılık",
   "kit.UNIT_DETAILS.staminaCost": "{cost} dayanıklılık",
   "kit.UNIT_DETAILS.matchup.attacker": "İlk sen vurursun",
-  "kit.UNIT_DETAILS.matchup.defender": "İlk düşman vurur",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Eş zamanlı vuruş",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: birim detayları",
   "kit.SIZE_ROW.fewer": "Bir azalt",

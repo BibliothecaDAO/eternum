@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} Ausdauer pro Feld",
   "kit.UNIT_DETAILS.staminaCost": "{cost} Ausdauer",
   "kit.UNIT_DETAILS.matchup.attacker": "Du schlägst zuerst zu",
-  "kit.UNIT_DETAILS.matchup.defender": "Feind schlägt zuerst zu",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Gleichzeitiger Schlag",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: Einheitendetails",
   "kit.SIZE_ROW.fewer": "Eins weniger",

@@ -42,11 +42,6 @@ import {
   ZERO,
 } from "./cubit-fixed";
 
-/**
- * One combat exchange exactly as the contract resolves it (logic/combat.cairo damage_with_context and
- * attack_with_context), in the contract's own fixed-point arithmetic, and a fight forecast built from repeated
- * exchanges. Nothing here estimates: a forecast is the contract's result for the same inputs.
- */
 export type ExchangeTroops = Troops;
 export type TroopDamageConfig = NativeRows["SliceRules"]["troop_damage_config"];
 
@@ -131,7 +126,7 @@ interface ExchangeContext {
 
 export type ExchangeRefusal = "no-troops" | "cooldown" | "insufficient-stamina";
 
-type FirstStrikeSide = "attacker" | "defender" | null;
+type FirstStrikeSide = "attacker" | null;
 
 export type CombatMark = "blade" | "bow";
 

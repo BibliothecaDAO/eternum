@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} stamina per petak",
   "kit.UNIT_DETAILS.staminaCost": "{cost} stamina",
   "kit.UNIT_DETAILS.matchup.attacker": "Kamu menyerang dulu",
-  "kit.UNIT_DETAILS.matchup.defender": "Musuh menyerang dulu",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Serangan bersamaan",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: detail unit",
   "kit.SIZE_ROW.fewer": "Kurang satu",

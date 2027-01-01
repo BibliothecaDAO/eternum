@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} endurance par case",
   "kit.UNIT_DETAILS.staminaCost": "{cost} endurance",
   "kit.UNIT_DETAILS.matchup.attacker": "Vous frappez en premier",
-  "kit.UNIT_DETAILS.matchup.defender": "L'ennemi frappe en premier",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Frappe simultanée",
   "kit.UNIT_DETAILS.inspectLabel": "{name} : détails de l'unité",
   "kit.SIZE_ROW.fewer": "Un de moins",

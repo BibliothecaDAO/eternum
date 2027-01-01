@@ -426,8 +426,10 @@ fn an_army_the_living_kitsune_charmed_deals_less_to_a_beast_and_loses_as_much() 
 
 #[test]
 fn the_living_basilisk_kills_all_from_its_share_and_not_one_troop_earlier() {
-    for (points, enough, extra) in array![(10_u8, 18_000_u128, 501_u128), (30, 14_000, 1501)] {
-        for (guard, lost) in array![(enough, 5_000_u128), (enough - 2, 5_000 + extra)] {
+    for (points, enough, short, extra) in array![
+        (10_u8, 24_000_u128, 23_998_u128, 501_u128), (30, 18_666, 18_664, 1_501),
+    ] {
+        for (guard, lost) in array![(enough, 5_000_u128), (short, 5_000 + extra)] {
             let veil = at_points(1, VeilBossKind::Basilisk, points);
             assert_eq!(face(veil, boss(veil).site_id, 10_000, guard), (whole(10_000), whole(lost)));
         }

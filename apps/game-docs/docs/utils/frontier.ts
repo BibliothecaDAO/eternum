@@ -479,21 +479,18 @@ const markRow = (guardCount: number, bow: boolean) => {
 };
 
 const matchupGuardSizes = [campMid, 10_000] as const;
-const advantageMultipliers = [exampleMultiplier, 2, 3] as const;
 const archersBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const send = Math.round(guardCount * exampleMultiplier);
   const archers = runFight("Archer", send, "Knight", guardCount);
   const knights = runFight("Knight", send, "Knight", guardCount);
   return archers.wins && archers.kept > knights.kept;
 });
-const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
-  advantageMultipliers.every((multiplier) => {
-    const send = Math.round(guardCount * multiplier);
-    const knights = runFight("Knight", send, "Archer", guardCount);
-    const archers = runFight("Archer", send, "Archer", guardCount);
-    return knights.wins && knights.kept > archers.kept;
-  }),
-);
+const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) => {
+  const send = Math.round(guardCount * exampleMultiplier);
+  const knights = runFight("Knight", send, "Archer", guardCount);
+  const archers = runFight("Archer", send, "Archer", guardCount);
+  return knights.wins && archers.wins && knights.kept > archers.kept;
+});
 const knightsBeatEvenSmallBow = runFight("Knight", campMid, "Archer", campMid).wins;
 if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsBeatEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");

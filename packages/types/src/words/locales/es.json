@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} de energía por casilla",
   "kit.UNIT_DETAILS.staminaCost": "{cost} de energía",
   "kit.UNIT_DETAILS.matchup.attacker": "Atacas primero",
-  "kit.UNIT_DETAILS.matchup.defender": "El enemigo ataca primero",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Golpe simultáneo",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: detalles de unidad",
   "kit.SIZE_ROW.fewer": "Uno menos",

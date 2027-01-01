@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "{cost} thể lực mỗi ô",
   "kit.UNIT_DETAILS.staminaCost": "{cost} thể lực",
   "kit.UNIT_DETAILS.matchup.attacker": "Bạn đánh trước",
-  "kit.UNIT_DETAILS.matchup.defender": "Địch đánh trước",
   "kit.UNIT_DETAILS.matchup.simultaneous": "Đánh cùng lúc",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: chi tiết đơn vị",
   "kit.SIZE_ROW.fewer": "Giảm một",

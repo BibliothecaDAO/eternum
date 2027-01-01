@@ -1743,7 +1743,6 @@ function makeWords() {
     staminaCost: (cost: number) => message("kit.UNIT_DETAILS.staminaCost", { cost: formatExact(cost) }),
     matchup: {
       attacker: message("kit.UNIT_DETAILS.matchup.attacker"),
-      defender: message("kit.UNIT_DETAILS.matchup.defender"),
       simultaneous: message("kit.UNIT_DETAILS.matchup.simultaneous"),
     },
     inspectLabel: (name: string) => message("kit.UNIT_DETAILS.inspectLabel", { name }),

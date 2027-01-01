@@ -1301,7 +1301,6 @@
   "kit.UNIT_DETAILS.staminaPerTile": "타일당 기력 {cost}",
   "kit.UNIT_DETAILS.staminaCost": "기력 {cost}",
   "kit.UNIT_DETAILS.matchup.attacker": "선공",
-  "kit.UNIT_DETAILS.matchup.defender": "후공",
   "kit.UNIT_DETAILS.matchup.simultaneous": "동시 공격",
   "kit.UNIT_DETAILS.inspectLabel": "{name}: 유닛 상세",
   "kit.SIZE_ROW.fewer": "하나 줄이기",
