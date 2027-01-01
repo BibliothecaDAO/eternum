@@ -446,22 +446,24 @@ pub mod GamesFixture {
                 context,
             )
         }
-        fn realm_skin(self: @TContractState, key: crate::resources::ResourceKey) -> crate::names::RealmSkin {
-            crate::names::INamesDispatcherTrait::realm_skin(
-                crate::names::INamesLibraryDispatcher {
-                    class_hash: fixture_class(key.game_id, crate::slots::STRUCTURES),
-                },
-                key,
+        fn equipped_skin(
+            self: @TContractState, game_id: u32, account: starknet::ContractAddress, slot: u8,
+        ) -> Option<u16> {
+            crate::names::INamesDispatcherTrait::equipped_skin(
+                crate::names::INamesLibraryDispatcher { class_hash: fixture_class(game_id, crate::slots::STRUCTURES) },
+                game_id,
+                account,
+                slot,
             )
         }
-        fn set_realm_skin(
+        fn set_account_skin(
             ref self: TContractState,
             game_id: u32,
             actor: starknet::ContractAddress,
-            command: crate::names::SetRealmSkin,
+            command: crate::names::SetAccountSkin,
             context: crate::commands::ActionContext,
         ) {
-            crate::names::INamesDispatcherTrait::set_realm_skin(
+            crate::names::INamesDispatcherTrait::set_account_skin(
                 crate::names::INamesLibraryDispatcher { class_hash: fixture_class(game_id, crate::slots::STRUCTURES) },
                 game_id,
                 actor,

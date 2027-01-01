@@ -61,9 +61,9 @@ test("a Blitz command keeps its family and stays out of the Frontier routes", ()
   assert.throws(() => assignWireIds("commands", blitz), /Allocate a permanent commands wire ID for SeatBlitzRoster/);
   assert.throws(() => assignWireIds("commands", frontier.slice(1)), /must match the live wire registry/);
   assert.doesNotThrow(() => assignWireIds("commands", frontier));
-  assert.equal(assignWireIds("commands", frontier).find(({ name }) => name === "SetRealmSkin").wireId, 79);
+  assert.equal(assignWireIds("commands", frontier).find(({ name }) => name === "SetAccountSkin").wireId, 93);
   assert.equal(
-    assignWireIds("commands", blitz, "blitz").some(({ name }) => name === "SetRealmSkin"),
+    assignWireIds("commands", blitz, "blitz").some(({ name }) => name === "SetAccountSkin"),
     false,
   );
   const moved = structuredClone(wireIds);

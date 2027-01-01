@@ -400,7 +400,7 @@
     {
       "id": 79,
       "name": "SetRealmSkin",
-      "retired": false,
+      "retired": true,
       "family": "frontier"
     },
     {
@@ -479,6 +479,12 @@
       "id": 92,
       "name": "KeepFish",
       "retired": true,
+      "family": "frontier"
+    },
+    {
+      "id": 93,
+      "name": "SetAccountSkin",
+      "retired": false,
       "family": "frontier"
     }
   ],

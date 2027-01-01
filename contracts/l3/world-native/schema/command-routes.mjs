@@ -190,9 +190,9 @@ export const commandRoutes = [
     entrypoint: "interact_site",
   },
   {
-    name: "SetRealmSkin",
+    name: "SetAccountSkin",
     logic: "structures",
-    entrypoint: "set_realm_skin",
+    entrypoint: "set_account_skin",
   },
   {
     name: "HousePet",

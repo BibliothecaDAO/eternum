@@ -47,9 +47,9 @@ pub struct RealmSkin {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct SetRealmSkin {
-    pub entity_id: u64,
-    pub family: u8,
+pub struct SetAccountSkin {
+    pub slot: u8,
+    pub skin: u16,
 }
 
 #[starknet::interface]
@@ -64,12 +64,12 @@ pub trait INames<T> {
         context: crate::commands::ActionContext,
     );
     #[cfg(feature: "test_support")]
-    fn realm_skin(self: @T, key: crate::resources::ResourceKey) -> RealmSkin;
-    fn set_realm_skin(
+    fn equipped_skin(self: @T, game_id: u32, account: ContractAddress, slot: u8) -> Option<u16>;
+    fn set_account_skin(
         ref self: T,
         game_id: u32,
         actor: ContractAddress,
-        command: SetRealmSkin,
+        command: SetAccountSkin,
         context: crate::commands::ActionContext,
     );
 }

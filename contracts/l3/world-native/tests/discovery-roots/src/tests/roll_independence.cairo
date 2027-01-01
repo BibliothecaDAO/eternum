@@ -128,7 +128,7 @@ fn typed_commands() -> Array<Command> {
                 explorer_id: 999999, coord: crate::troops::Coord { alt: false, x: 2000000, y: 2000000 },
             },
         ),
-        Command::SetRealmSkin(crate::names::SetRealmSkin { entity_id: 999999, family: crate::names::BASE_REALM_SKIN }),
+        Command::SetAccountSkin(crate::names::SetAccountSkin { slot: 0, skin: crate::names::BASE_REALM_SKIN.into() }),
         Command::HousePet(crate::pets::HousePet { structure_id: 999999, pet_id: 571, pasture: None }),
     ]
 }

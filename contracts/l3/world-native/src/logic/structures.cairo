@@ -1,5 +1,5 @@
 use starknet::ContractAddress;
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
+use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::resources::ResourceKey;
 use crate::structures::{Structure, StructureRecord};
 
@@ -33,32 +33,6 @@ pub fn structure(key: ResourceKey) -> Option<Structure> {
             metadata: record.metadata,
         },
     )
-}
-
-pub fn realm_holds_skin(
-    key: ResourceKey, owner: ContractAddress, has_wonder: bool, dev_mode_on: bool, family: u8,
-) -> bool {
-    crate::names::holds_realm_skin(
-        crate::logic::skins::holds(owner, family.into()),
-        crate::state::read().settlements.home_aspects.read((key.game_id, key.entity_id)),
-        has_wonder,
-        dev_mode_on,
-        family,
-    )
-}
-
-pub fn write_realm_skin(key: ResourceKey, family: u8) {
-    crate::state::write().structure_rules.realm_skins.write((key.game_id, key.entity_id), family);
-    StructureState::emit(
-        StructureState::Event::RowSet(
-            crate::events::RowSet {
-                version: 1,
-                model: 'RealmSkin',
-                keys: array![key.game_id.into(), key.entity_id.into()].span(),
-                values: array![family.into()].span(),
-            },
-        ),
-    );
 }
 
 pub mod StructureState {
@@ -524,31 +498,19 @@ pub mod StructuresLogic {
                 );
         }
         #[cfg(feature: "test_support")]
-        fn realm_skin(self: @ContractState, key: ResourceKey) -> crate::names::RealmSkin {
-            crate::names::RealmSkin { family: self.data.structure_rules.realm_skins.read((key.game_id, key.entity_id)) }
+        fn equipped_skin(self: @ContractState, game_id: u32, account: ContractAddress, slot: u8) -> Option<u16> {
+            self.data.entry.equipped_skins.read((account, slot))
         }
-        fn set_realm_skin(
+        fn set_account_skin(
             ref self: ContractState,
             game_id: u32,
             actor: ContractAddress,
-            command: crate::names::SetRealmSkin,
+            command: crate::names::SetAccountSkin,
             context: crate::commands::ActionContext,
         ) {
             let context = crate::commands::execution_context(game_id, context);
 
-            let game = context.game.unbox();
-            assert_playing(game, context.timestamp);
-            let key = ResourceKey { game_id, entity_id: command.entity_id };
-            let record = crate::logic::structures::record(key);
-            assert!(record.owner == actor, "actor does not own realm");
-            assert!(record.base.category == crate::taxonomy::REALM_CATEGORY, "not a realm");
-            assert!(
-                crate::logic::structures::realm_holds_skin(
-                    key, actor, record.metadata.has_wonder, game.dev_mode_on, command.family,
-                ),
-                "realm skin not held",
-            );
-            crate::logic::structures::write_realm_skin(key, command.family);
+            crate::logic::skins::equip(game_id, actor, command, context.game.unbox().dev_mode_on);
         }
     }
     #[abi(embed_v0)]
