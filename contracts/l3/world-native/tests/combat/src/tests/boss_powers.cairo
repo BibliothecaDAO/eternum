@@ -1,14 +1,11 @@
 use world_test_support::tests::combat_formula::*;
 use crate::boss_powers::{
-    Power, PowerEffects, Strength, Struck, after_exchange, drained, strength, thick_hide, venom_loss,
+    Power, PowerEffects, Strength, Struck, reinforced_shield, strength, thick_hide,
 };
 use crate::logic::expedition_rules::boss_power_rules;
 use crate::veil_boss::VeilBossKind;
 
 const FOE: u64 = 2;
-const TICK: u64 = 50;
-const POINTS: [u8; 2] = [10, 30];
-
 fn stamina() -> TroopStaminaConfig {
     TroopStaminaConfig { damage_stamina_refund: false, stamina_defense_req: 0, ..stamina_config() }
 }
@@ -33,71 +30,64 @@ fn strength_of(power: Option<Power>, effects: PowerEffects) -> Strength {
 }
 
 #[test]
-fn charm_takes_five_or_fifteen_percent_of_what_a_foe_deals_and_leaves_what_it_loses() {
-    for (points, dealt) in array![(10_u8, 9_500_u128), (30, 8_500)] {
-        let charmed = strength_of(None, PowerEffects { charm: points, ..Default::default() });
-        let (army_lost, foe_lost, _, _) = strike(20_000, 50_000, charmed, Default::default());
-        assert_eq!((army_lost, foe_lost), (20_000, dealt));
-    }
-}
-
-#[test]
-fn inferno_grows_for_three_hits_on_one_foe_and_starts_again_on_another() {
-    for (points, expected) in array![
-        (10_u8, array![10_000_u128, 10_500, 11_000, 11_500, 11_500]),
-        (30, array![10_000, 11_500, 13_000, 14_500, 14_500]),
+fn every_power_works_on_either_side_and_mirrored_powers_tie() {
+    for (kind, left) in array![
+        (VeilBossKind::Ammit, 1_500_u128),
+        (VeilBossKind::Basilisk, 1_437),
+        (VeilBossKind::Kappa, 1_374),
+        (VeilBossKind::Kitsune, 1_300),
+        (VeilBossKind::Hydra, 1_250),
+        (VeilBossKind::Wyvern, 1_000),
     ] {
-        let wyvern = power(VeilBossKind::Wyvern, points);
-        let mut effects: PowerEffects = Default::default();
-        for dealt in expected {
-            let (_, foe_lost, struck, foe_struck) = strike(
-                20_000, 50_000, strength_of(wyvern, effects), Default::default(),
-            );
-            assert_eq!(foe_lost, dealt);
-            effects = after_exchange(effects, wyvern, struck, FOE, None, foe_struck, TICK, boss_power_rules());
-        }
-        let another = strength(wyvern, effects, FOE + 1, boss_power_rules());
-        let (_, foe_lost, struck, foe_struck) = strike(20_000, 50_000, another, Default::default());
-        assert_eq!(foe_lost, 10_000);
-        effects = after_exchange(effects, wyvern, struck, FOE + 1, None, foe_struck, TICK, boss_power_rules());
-        assert_eq!((effects.inferno_foe, effects.inferno_hits), (FOE + 1, 1));
-        let (_, foe_lost, _, _) = strike(20_000, 50_000, strength_of(wyvern, effects), Default::default());
-        assert_eq!(foe_lost, 10_000);
+        let held = power(kind, 20);
+        let shield = thick_hide(held, 10_000 * RESOURCE_PRECISION, boss_power_rules());
+        let side = strength_of(held, PowerEffects { shield, ..Default::default() });
+        let (a, b, _, _) = strike(10_000, 10_000, side, Default::default());
+        assert_eq!((a, b), (10_000 - left, 10_000));
+        let (a, b, _, _) = strike(10_000, 10_000, Default::default(), side);
+        assert_eq!((a, b), (10_000, 10_000 - left));
+        let (a, b, _, _) = strike(10_000, 10_000, side, side);
+        assert_eq!((a, b), (10_000, 10_000));
     }
 }
 
 #[test]
-fn execution_kills_all_from_its_share_and_one_troop_less_does_not() {
-    for (points, enough) in array![(10_u8, 18_000_u128), (30, 14_000)] {
-        let basilisk = strength_of(power(VeilBossKind::Basilisk, points), Default::default());
-        let (lost, foe_lost, _, foe_struck) = strike(enough, 10_000, basilisk, Default::default());
-        assert_eq!((lost, foe_lost, foe_struck.lives), (5000, 10_000, false));
-        let (lost, foe_lost, _, _) = strike(enough - 2, 10_000, basilisk, Default::default());
-        assert_eq!((lost, foe_lost), (5001 + (10_000 - enough / 2) / 2, 10_000));
-    }
+fn splitting_reinforcements_preserves_rounding_and_never_restores_spent_hide() {
+    let rules = boss_power_rules();
+    let held = power(VeilBossKind::Ammit, 20);
+    let unit = RESOURCE_PRECISION;
+    let once = reinforced_shield(held, 3 * unit, 1_020 * unit, 20 * unit, rules);
+    let first = reinforced_shield(held, 3 * unit, 1_019 * unit, 19 * unit, rules);
+    assert_eq!(first, 3 * unit);
+    assert_eq!(once, 4 * unit);
+    assert_eq!(reinforced_shield(held, first, 1_020 * unit, unit, rules), once);
+    assert_eq!(reinforced_shield(held, 90 * unit, 1_020 * unit, unit, rules), 51 * unit);
 }
 
 #[test]
-fn execution_counts_the_troops_a_hit_kills_and_never_those_its_shield_took() {
-    let basilisk = strength_of(power(VeilBossKind::Basilisk, 10), Default::default());
-    let shielded = Strength { shield: RESOURCE_PRECISION, ..Default::default() };
-    let (lost, _, _, foe_struck) = strike(18_000, 10_000, basilisk, shielded);
-    assert_eq!((lost, foe_struck.shield), (5_501, 0));
-    let (lost, _, _, _) = strike(18_002, 10_000, basilisk, shielded);
-    assert_eq!(lost, 5_000);
+fn riptide_stacks_with_the_volley_before_charm_can_turn_a_melee_strike() {
+    let mut archers = test_troops(TroopType::Archer, TroopTier::T1, 10_000, 100);
+    let mut knights = test_troops(TroopType::Knight, TroopTier::T1, 3_300, 100);
+    let battle = CombatContext {
+        attacker_strength: strength_of(power(VeilBossKind::Kappa, 20), Default::default()),
+        defender_strength: strength_of(power(VeilBossKind::Kitsune, 20), Default::default()),
+        ..context(Biome::Underground),
+    };
+    archers.attack_with_context(ref knights, battle, stamina(), crate::balance::rules::TROOP_DAMAGE_CONFIG, 120, 0);
+    assert_eq!((archers.count, knights.count), (10_000 * RESOURCE_PRECISION, 0));
 }
 
 #[test]
 fn a_shield_takes_the_first_losses_and_keeps_the_rest_of_itself() {
-    for (points, shield) in array![(10_u8, 1_000_u128), (30, 3_000)] {
+    for (points, shield) in array![(10_u8, 250_u128), (30, 750)] {
         let ammit = power(VeilBossKind::Ammit, points);
         let given = thick_hide(ammit, 10_000 * RESOURCE_PRECISION, boss_power_rules());
         assert_eq!(given, shield * RESOURCE_PRECISION);
         let hidden = Strength { shield: given, ..Default::default() };
         let (_, foe_lost, _, foe_struck) = strike(8_000, 20_000, Default::default(), hidden);
         assert_eq!((foe_lost, foe_struck.shield), (4_000 - shield, 0));
-        let (_, foe_lost, _, foe_struck) = strike(1_000, 10_000, Default::default(), hidden);
-        assert_eq!((foe_lost, foe_struck.shield), (0, given - 500 * RESOURCE_PRECISION));
+        let (_, foe_lost, _, foe_struck) = strike(400, 10_000, Default::default(), hidden);
+        assert_eq!((foe_lost, foe_struck.shield), (0, given - 200 * RESOURCE_PRECISION));
     }
 }
 
@@ -114,33 +104,6 @@ fn a_shield_absorbs_the_volley_then_the_first_melee_losses() {
     assert_eq!(knights.count, 8_975 * RESOURCE_PRECISION);
     assert_eq!(struck.shield, 0);
     assert_eq!(archers.count, 0);
-}
-
-#[test]
-fn venom_and_charm_never_stack_and_the_larger_one_stays() {
-    let struck = Struck { hit: true, lives: true, shield: 0 };
-    let rules = boss_power_rules();
-    for (first, second) in array![(10_u8, 30_u8), (30, 10)] {
-        let mut effects: PowerEffects = Default::default();
-        for points in array![first, second] {
-            for kind in array![VeilBossKind::Hydra, VeilBossKind::Kitsune] {
-                effects = after_exchange(effects, None, struck, FOE, power(kind, points), struck, TICK, rules);
-            }
-        }
-        assert_eq!(effects, PowerEffects { venom: 30, venom_tick: TICK, charm: 30, ..Default::default() });
-    }
-    for points in POINTS.span() {
-        assert_eq!(venom_loss(*points, rules), (*points).into() * RESOURCE_PRECISION);
-        assert_eq!(drained(power(VeilBossKind::Kappa, *points), rules), (*points).into());
-    }
-}
-
-#[test]
-fn a_hit_that_deals_nothing_leaves_no_effect() {
-    let missed = Struck { hit: false, lives: true, shield: 0 };
-    let hydra = power(VeilBossKind::Hydra, 30);
-    let effects = after_exchange(Default::default(), None, missed, FOE, hydra, missed, TICK, boss_power_rules());
-    assert_eq!(effects, Default::default());
 }
 
 #[test]

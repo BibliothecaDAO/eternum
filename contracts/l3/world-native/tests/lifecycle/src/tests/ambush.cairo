@@ -2,7 +2,7 @@ use snforge_std::{EventSpyTrait, EventsFilterTrait, interact_with_state, spy_eve
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::resource_commands::{grant, set_explorer_fixture};
-use crate::boss_powers::{PowerEffects, PowerEffectsKey};
+use crate::boss_powers::PowerEffectsKey;
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
@@ -107,8 +107,8 @@ pub fn battles(ref events: snforge_std::EventSpy, d: Deployment) -> Array<Battle
     battles
 }
 
-fn half(strength: u128) -> u128 {
-    (strength + 1) / 2
+fn fifth(strength: u128) -> u128 {
+    (strength + 2) / 5
 }
 
 fn assert_spent_the_new_tile_only(scene: Scene) {
@@ -116,52 +116,36 @@ fn assert_spent_the_new_tile_only(scene: Scene) {
     assert_eq!(bar(scene).stamina.amount, (stamina.stamina_knight_max - stamina.stamina_explore_stamina_cost).into());
 }
 
-#[test]
-fn a_ranged_foe_of_the_third_ring_strikes_first_dies_and_leaves_its_site_taken_and_paid() {
+fn ranged_ambush(distance: u32, low: u128, high: u128) {
     let scene = scene(TroopType::Knight, 25_000);
     let mut events = spy_events();
-    let essence = interact_with_state(
-        scene.d.games, || crate::logic::resources::balance(scene.home, crate::resources::ESSENCE),
-    );
-    let (origin, tile) = uncover(scene, RING_THREE, Discovery::Rift);
+    let (origin, tile) = uncover(scene, distance, Discovery::Rift);
 
     let battles = battles(ref events, scene.d);
     assert_eq!(battles.len(), 1);
     let battle = battles.at(0);
     let site = ResourceKey { game_id: scene.key.game_id, entity_id: *battle.attacker_id };
     let foe = *battle.attacker.before / RESOURCE_PRECISION;
-    assert!(foe >= 3_600 && foe <= 4_400, "a third ring foe is 4,000, 10% more or less");
-    let lost = (3 * foe + 4) / 10 + (3 * foe + 4) / 8;
-    assert!(lost >= 2_430 && lost <= 2_970);
+    let lost = fifth(foe);
+    assert!(lost >= low && lost <= high);
 
     let left = army(scene.d, scene.key);
     assert_eq!(left.troops.count, (25_000 - lost) * RESOURCE_PRECISION);
     assert_eq!(left.coord, origin);
     assert_spent_the_new_tile_only(scene);
-    assert_eq!(guard_left(scene, site.entity_id), 0);
-    assert_eq!(site_at(scene, tile), None);
-
-    let clear = interact_with_state(scene.d.games, || crate::logic::expeditions::expedition_site(site))
-        .unwrap()
-        .clear
-        .unwrap();
-    assert_eq!((clear.explorer_id, clear.home_id), (scene.key.explorer_id, scene.home.entity_id));
-    let paid = clear.reward.unwrap();
-    assert_eq!(paid.resource_type, crate::resources::ESSENCE);
-    assert!(paid.amount != 0);
-    let after = interact_with_state(
-        scene.d.games, || crate::logic::resources::balance(scene.home, crate::resources::ESSENCE),
-    );
-    assert!(after >= essence + paid.amount, "the site's pay reaches the home");
+    assert_eq!(guard_left(scene, site.entity_id), *battle.attacker.before);
+    assert_eq!(site_at(scene, tile), Some(site.entity_id));
+    let row = interact_with_state(scene.d.games, || crate::logic::expeditions::expedition_site(site)).unwrap();
+    assert!(row.clear.is_none());
 
     assert_eq!(*battle.attacker_owner, 0);
     assert_eq!(*battle.attacker.player, 0.try_into().unwrap());
-    assert_eq!(*battle.attacker.after, 0);
+    assert_eq!(*battle.attacker.after, *battle.attacker.before);
     assert_eq!((*battle.defender_id, *battle.defender_owner), (scene.key.explorer_id, scene.home.entity_id));
     assert_eq!(*battle.defender.player, scene.d.actor);
     assert_eq!(*battle.defender.before, 25_000 * RESOURCE_PRECISION);
     assert_eq!(*battle.defender.after, left.troops.count);
-    assert_eq!(*battle.winner_id, scene.home.entity_id);
+    assert_eq!(*battle.winner_id, 0);
     assert_eq!(*battle.coord, tile);
     assert_eq!(
         interact_with_state(scene.d.games, || crate::logic::army_combat::read(scene.key).unwrap()).last_target, 0,
@@ -180,8 +164,11 @@ fn assert_waits_at_full_size(distance: u32, find: Discovery) {
 }
 
 #[test]
-fn a_ranged_foe_of_the_second_ring_waits_at_full_size() {
-    assert_waits_at_full_size(RING_TWO, Discovery::Rift);
+fn only_archers_ambush_outside_the_dark() {
+    assert_waits_at_full_size(2, Discovery::Camp);
+    assert_waits_at_full_size(RING_TWO, Discovery::Camp);
+    ranged_ambush(RING_TWO, 360, 440);
+    ranged_ambush(RING_THREE, 720, 880);
 }
 
 #[test]
@@ -195,11 +182,11 @@ fn a_melee_ambush_in_the_dark_resolves_before_the_army_moves() {
         let foe = *fights.at(0).attacker.before / RESOURCE_PRECISION;
         assert!(foe >= 7_200 && foe <= 8_800);
         let left = army(scene.d, scene.key);
-        assert_eq!(left.troops.count, (25_000 - half(foe)) * RESOURCE_PRECISION);
+        assert_eq!(left.troops.count, (25_000 - fifth(foe)) * RESOURCE_PRECISION);
         assert_eq!(left.coord, origin);
         assert_spent_the_new_tile_only(scene);
-        assert_eq!(site_at(scene, tile), None);
-        assert_eq!(*fights.at(0).attacker.after, 0);
+        assert_eq!(site_at(scene, tile), Some(*fights.at(0).attacker_id));
+        assert_eq!(*fights.at(0).attacker.after, *fights.at(0).attacker.before);
     }
 }
 
@@ -211,7 +198,7 @@ fn an_army_too_small_to_live_through_the_ambush_falls_and_the_foe_stays() {
     assert_eq!(interact_with_state(scene.d.games, || crate::logic::troops::explorer(scene.key)).is_none(), true);
     assert_eq!(site_at(scene, origin), None);
     let site = site_at(scene, tile).unwrap();
-    assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile) - 500);
+    assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile));
     let slot = bar(scene);
     assert_eq!((slot.explorer_id, slot.stamina.amount), (0, 0));
     let battles = battles(ref events, scene.d);
@@ -267,37 +254,31 @@ fn a_spire_starts_no_fight() {
 }
 
 #[test]
-fn a_fallen_army_leaves_its_venom_on_the_ambusher() {
-    let scene = scene(TroopType::Knight, 1_000);
-    give_power(scene.d, scene.key, VeilBossKind::Hydra, 10, true);
-    let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
-    let site = site_at(scene, tile).unwrap();
-    assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile) - 500);
-    let interval = crate::tests::context(scene.d.games, scene.key.game_id)
-        .rules
-        .unbox()
-        .tick_config
-        .armies_tick_in_seconds;
-    assert_eq!(
-        carried(scene.d, PowerEffectsKey { game_id: scene.key.game_id, entity_id: site, slot: 0 }),
-        PowerEffects { venom: 10, venom_tick: NOW / interval, ..Default::default() },
-    );
-    assert_eq!(effects(scene.d, scene.key), Default::default());
+fn small_scout_armies_cannot_answer_even_with_venom() {
+    for count in array![100_u128, 200, 300] {
+        let scene = scene(TroopType::Paladin, count);
+        give_power(scene.d, scene.key, VeilBossKind::Hydra, 10, true);
+        let (_, tile) = uncover(scene, RING_TWO, Discovery::Rift);
+        let site = site_at(scene, tile).unwrap();
+        assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile));
+        assert_eq!(carried(scene.d, PowerEffectsKey { game_id: scene.key.game_id, entity_id: site, slot: 0 }), Default::default());
+        assert!(interact_with_state(scene.d.games, || crate::logic::troops::explorer(scene.key)).is_none());
+    }
 }
 
 #[test]
-fn a_shield_takes_an_ambush_and_the_army_answers_with_all_its_troops() {
-    let scene = scene(TroopType::Knight, 20_000);
+fn a_shield_takes_an_ambush_without_a_reply() {
+    let scene = scene(TroopType::Knight, 25_000);
     give_power(scene.d, scene.key, VeilBossKind::Ammit, 30, true);
     interact_with_state(
         scene.d.games,
-        || crate::logic::boss_powers::fill_army_shield(scene.key, scene.home.entity_id, 20_000 * RESOURCE_PRECISION),
+        || crate::logic::boss_powers::fill_army_shield(scene.key, scene.home.entity_id, 25_000 * RESOURCE_PRECISION),
     );
     let mut events = spy_events();
     let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
     let fights = battles(ref events, scene.d);
     let foe = *fights.at(0).attacker.before / RESOURCE_PRECISION;
-    assert_eq!(army(scene.d, scene.key).troops.count, 20_000 * RESOURCE_PRECISION);
-    assert_eq!(effects(scene.d, scene.key).shield, (6_000 - half(foe)) * RESOURCE_PRECISION);
-    assert_eq!(site_at(scene, tile), None);
+    assert_eq!(army(scene.d, scene.key).troops.count, 25_000 * RESOURCE_PRECISION);
+    assert_eq!(effects(scene.d, scene.key).shield, (1_875 - fifth(foe)) * RESOURCE_PRECISION);
+    assert_eq!(site_at(scene, tile), Some(*fights.at(0).attacker_id));
 }

@@ -54,9 +54,9 @@ fn defending_archers_only_deal_melee_damage_against_knights() {
 #[test]
 fn an_automatic_ambush_resolves_even_with_an_empty_bar() {
     for (foe, count, army, lost, killed) in array![
-        (TroopType::Archer, 4_000_u128, TroopType::Knight, 2_700_u128, 4_000_u128),
-        (TroopType::Knight, 8_000, TroopType::Knight, 4_000, 8_000),
-        (TroopType::Knight, 8_000, TroopType::Archer, 4_000, 8_000),
+        (TroopType::Archer, 4_000_u128, TroopType::Knight, 800_u128, 0_u128),
+        (TroopType::Knight, 8_000, TroopType::Knight, 1_600, 0),
+        (TroopType::Knight, 8_000, TroopType::Archer, 1_600, 0),
     ] {
         let mut ambusher = test_troops(foe, TroopTier::T1, count, 0);
         let mut defender = test_troops(army, TroopTier::T1, 25_000, 100);

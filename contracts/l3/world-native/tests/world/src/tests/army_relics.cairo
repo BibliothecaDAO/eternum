@@ -161,20 +161,31 @@ fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {
 }
 
 #[test]
-fn one_straggler_in_twenty_drops_a_relic_of_its_rings_rank_and_the_four_kinds_come_alike() {
+fn one_straggler_in_ten_drops_a_relic_of_its_rings_rank_and_the_four_kinds_come_alike() {
     let odds = crate::balance::expeditions::STRAGGLERS_PER_RELIC;
+    assert_eq!(odds, 10);
+    let mut seen: core::dict::Felt252Dict<bool> = Default::default();
     let kills = 2_000_u32;
     let mut drops = 0_u32;
     let mut kinds: core::dict::Felt252Dict<u32> = Default::default();
     for seed in 0..kills {
         let ring: u8 = (seed % 4 + 1).try_into().unwrap();
-        if let Some(relic) = crate::army_relics::straggler_relic(seed.into(), ring, odds) {
+        let residue = crate::random::range(seed.into(), 'straggler relic', odds.into());
+        seen.insert(residue.into(), true);
+        let drop = crate::army_relics::straggler_relic(seed.into(), ring, odds);
+        assert_eq!(drop.is_some(), residue == 0);
+        if let Some(relic) = drop {
+            assert_ne!(crate::army_relics::kind_id(relic.kind), 2);
             assert_eq!(relic.rank, ring + 1);
             drops += 1;
             let kind = crate::army_relics::kind_id(relic.kind).into();
             kinds.insert(kind, kinds.get(kind) + 1);
         }
     }
+    for residue in 0_u8..odds {
+        assert!(seen.get(residue.into()));
+    }
+    assert_eq!(crate::army_relics::RELIC_KINDS.span().len(), 4);
     println!("{} relics from {} stragglers", drops, kills);
     let expected = kills / odds.into();
     assert!(drops * 10 >= expected * 7 && drops * 10 <= expected * 13, "the drop odds are off");
