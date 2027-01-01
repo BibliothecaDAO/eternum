@@ -132,7 +132,7 @@ const BridgeSidebar: React.FC<BridgeSidebarProps> = ({ disabled, selectedRows, s
             ))}
           </div>
           {!l1Address ? (
-            <EthereumConnect label="Connect Ethereum To Bridge" />
+            <p className="text-muted-foreground text-sm">Connect your Ethereum wallet above to bridge</p>
           ) : !l2Address ? (
             <StarknetWalletButton label="Connect Starknet To Bridge" variant="reference" />
           ) : selectedAsset === "Ethereum" && !isApprovedForAll ? (

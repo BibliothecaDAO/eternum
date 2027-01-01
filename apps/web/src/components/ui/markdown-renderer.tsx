@@ -24,6 +24,13 @@ const everyNode = (node: TreeNode): TreeNode[] => [node, ...(node.children ?? []
 
 const LONGEST_ADDRESS = 60;
 
+/** A file on IPFS as a gateway serves it: its code after /ipfs/ in the path, or before .ipfs. in the host. */
+const IPFS_PATH = /\/ipfs\/(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|baf[a-z2-7]{5,})(?:\/|$)/;
+const IPFS_HOST = /^baf[a-z2-7]{5,}\.ipfs\./;
+
+/** Stands for this site, whichever address it has: it only completes an address that names no host. */
+const THIS_SITE = new URL("https://this-site.invalid");
+
 /** An address short enough to be read out: its host and path. */
 function spokenAddress(href: string) {
   if (href === "" || href.startsWith("#")) return "this page";
@@ -31,10 +38,11 @@ function spokenAddress(href: string) {
   let address = href.replace(/[?#].*/s, "");
   if (address === "/") return "the home page";
   try {
-    const url = new URL(href);
-    address = url.host + url.pathname;
+    const url = new URL(href, THIS_SITE);
+    if (IPFS_PATH.test(url.pathname) || IPFS_HOST.test(url.hostname)) return "a file on IPFS";
+    if (url.host !== THIS_SITE.host) address = url.host + url.pathname;
   } catch {
-    // An address on this site has no host to name.
+    // A browser cannot follow this address either, so it is read as written.
   }
 
   // An address that is only a query has no path to name.
@@ -65,15 +73,21 @@ function nameBareLinks(tree: TreeNode) {
   }
 }
 
-/** The sanitizer drops an address it does not know, so an ipfs:// link or image is given its gateway's first. */
-function withGatewayAddresses(node: TreeNode) {
+/**
+ * The sanitizer drops an address it does not know, or one with a space before it. So every address is trimmed first,
+ * and an ipfs:// one is given its gateway's.
+ */
+function withReadyAddresses(node: TreeNode) {
   for (const name of ["href", "src"]) {
     const address = node.properties?.[name];
-    if (node.properties && typeof address === "string" && address.startsWith("ipfs://")) {
-      node.properties[name] = resolveIpfsMediaUrl(address, env.VITE_PUBLIC_IPFS_GATEWAY);
-    }
+    if (!node.properties || typeof address !== "string") continue;
+
+    const trimmed = address.trim();
+    node.properties[name] = trimmed.startsWith("ipfs://")
+      ? resolveIpfsMediaUrl(trimmed, env.VITE_PUBLIC_IPFS_GATEWAY)
+      : trimmed;
   }
-  node.children?.forEach(withGatewayAddresses);
+  node.children?.forEach(withReadyAddresses);
 }
 
 export function MarkdownRenderer({ content, className }: MarkdownRendererProps) {
@@ -81,7 +95,7 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
     <div className={cn("wrap-break-word", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, () => withGatewayAddresses, rehypeSanitize, () => nameBareLinks]}
+        rehypePlugins={[rehypeRaw, () => withReadyAddresses, rehypeSanitize, () => nameBareLinks]}
         components={{
           h1: ({ node: _node, ...props }) => <h1 className="realm-prose-h1" {...props} />,
           h2: ({ node: _node, ...props }) => <h2 className="realm-prose-h2 first:mt-0" {...props} />,

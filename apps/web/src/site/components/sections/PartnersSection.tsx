@@ -21,14 +21,14 @@ export function PartnersSection() {
         >
           <h2 className="realm-title text-center text-2xl sm:text-3xl md:text-4xl">Partners</h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 max-w-4xl mx-auto">
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-6 max-w-4xl mx-auto">
             {partners.map((partner, index) => (
               <motion.a
                 key={partner.id}
                 href={partner.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col items-center gap-3 rounded-lg border border-primary/20 bg-black/30 p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/55"
+                className="group flex w-[calc(50%-0.5rem)] sm:w-52 flex-col items-center gap-3 rounded-lg border border-primary/20 bg-black/30 p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/55"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + index * 0.07, duration: 0.4 }}

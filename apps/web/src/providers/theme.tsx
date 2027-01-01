@@ -1,6 +1,6 @@
 import type { Theme } from "@/lib/theme";
 import { createContext, useContext, useLayoutEffect, useState } from "react";
-import { drawnTheme, THEME_STORAGE_KEY } from "@/lib/theme";
+import { chosenTheme, DEFAULT_THEME, drawnTheme, THEME_STORAGE_KEY } from "@/lib/theme";
 
 interface ThemeProviderProps {
   children: React.ReactNode;
@@ -21,14 +21,11 @@ const initialState: ThemeProviderState = {
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({ children, routeId }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
   // Both effects run before the paint: a page is never drawn in the default theme or in that of the page before it.
   // The server has no saved choice, so it is read here.
   useLayoutEffect(() => {
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme) {
-      setTheme(savedTheme as Theme);
-    }
+    setTheme(chosenTheme(localStorage.getItem(THEME_STORAGE_KEY)));
   }, []);
 
   useLayoutEffect(() => {

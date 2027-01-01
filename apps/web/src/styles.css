@@ -97,6 +97,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: oklch(0.98 0 0);
     --foreground: oklch(0.24 0 0);
     --card: oklch(0.99 0 0);
@@ -163,6 +164,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: oklch(0.18 0 0);
     --foreground: oklch(0.95 0 0);
     --card: oklch(0.16 0.006 260);

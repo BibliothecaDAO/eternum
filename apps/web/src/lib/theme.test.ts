@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { drawnTheme, firstPaintScript, THEME_STORAGE_KEY } from "./theme";
+import { chosenTheme, drawnTheme, firstPaintScript, THEME_STORAGE_KEY } from "./theme";
 
 const SITE_PAGES = ["/", "/games/", "/games/$slug", "/blitz", "/eternum"];
 const OTHER_PAGES = ["/account/", "/velords/", "/proposal/$id", "/stats/revenue", "/eternum-stats", "__root__"];
@@ -41,4 +41,17 @@ it.each(OTHER_PAGES)("draws %s in the chosen theme, and in the device's for Syst
     expect(drawnTheme(page, theme, prefersDark)).toBe(drawn);
   }
   expect(firstPaint(page, null, false)).toBe("dark");
+});
+
+it.each(["", "blue", "Light", '"light"', "null"])("takes %j, which is no theme, for nothing saved", (saved) => {
+  for (const prefersDark of [true, false]) {
+    for (const page of ["/", "/account/"]) {
+      expect(firstPaint(page, saved, prefersDark)).toBe(firstPaint(page, null, prefersDark));
+      expect(drawnTheme(page, chosenTheme(saved), prefersDark)).toBe(firstPaint(page, null, prefersDark));
+    }
+  }
+});
+
+it("keeps a saved choice", () => {
+  expect(["light", "dark", "system"].map(chosenTheme)).toEqual(["light", "dark", "system"]);
 });

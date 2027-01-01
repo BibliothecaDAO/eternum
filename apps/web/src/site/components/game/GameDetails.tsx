@@ -258,7 +258,8 @@ export function GameDetails({ game }: { game: Game }) {
                   <iframe
                     src={game.video}
                     title={`${game.title} Trailer`}
-                    className="h-full w-full"
+                    // A frame on a dark page is drawn white until its own page has loaded, unless it keeps the normal scheme.
+                    className="h-full w-full scheme-normal"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />

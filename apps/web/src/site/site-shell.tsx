@@ -1,8 +1,9 @@
-import { Outlet, useLocation } from "@tanstack/react-router";
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Outlet, useRouterState } from "@tanstack/react-router";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TopBar } from "@/site/components/layout/TopBar";
 // import { WaveformBackground } from "@/site/components/WaveformBackground";
 import { motion } from "framer-motion";
+import { shownPathname } from "@/site/lib/shown-pathname";
 import { cn } from "@/site/lib/utils";
 // import AsciiArt from "@/site/components/ascii";
 
@@ -55,11 +56,17 @@ function DeferredFooter() {
   );
 }
 
+const scrollToTop = () => window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+
 export function SiteShell() {
-  const location = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, [location.pathname]);
+  const pathname = useRouterState({ select: shownPathname });
+  // The page after this one starts at its top, and so does this one, unless its address names a section, where the
+  // router goes by itself. Both happen before the paint.
+  useLayoutEffect(() => {
+    const section = document.getElementById(window.location.hash.slice(1));
+    if (!section) scrollToTop();
+    return scrollToTop;
+  }, [pathname]);
 
   return (
     <div className="site-shell min-h-screen">

@@ -139,7 +139,7 @@ export function FooterSection() {
               <span className="hidden md:inline text-[var(--realm-border-etched)]">/</span>
               <span className="hidden md:inline">Onchain since 2021</span>
             </div>
-            <div className="flex flex-wrap items-center justify-center md:justify-end gap-5 text-xs text-muted-foreground/50">
+            <div className="flex flex-wrap items-center justify-center md:justify-end gap-5 text-xs text-muted-foreground/80">
               <a
                 href={appUrl("/scroll")}
                 className="hover:text-[var(--realm-accent-brass)] transition-colors duration-200"

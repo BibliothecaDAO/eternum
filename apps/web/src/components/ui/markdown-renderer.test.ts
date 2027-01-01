@@ -4,7 +4,8 @@ import { expect, it, vi } from "vitest";
 
 import { MarkdownRenderer } from "./markdown-renderer";
 
-vi.mock("env", () => ({ env: { VITE_PUBLIC_IPFS_GATEWAY: "https://gateway.test/ipfs/" } }));
+const env = vi.hoisted(() => ({ VITE_PUBLIC_IPFS_GATEWAY: "https://gateway.test/ipfs/" }));
+vi.mock("env", () => ({ env }));
 
 const render = (content: string) => renderToString(createElement(MarkdownRenderer, { content, className: "outer" }));
 
@@ -58,18 +59,22 @@ it("sends a plain ipfs link and an HTML image to the gateway", () => {
   expect(imageSources(render('<img src="ipfs://QmMap" alt="A map">'))).toEqual([gateway("QmMap")]);
 });
 
+const IPFS_CODE = "QmSLowoHFTCm3AmxNBDtLpjmsKg8rsPw9QgG9JfHhJemwi";
 const linkNames = (html: string) => [...html.matchAll(/<a [^>]*aria-label="([^"]*)"/g)].map(([, name]) => name);
 const descriptions = (html: string) => [...html.matchAll(/<img[^>]* alt="([^"]*)"/g)].map(([, text]) => text);
 
 it.each([
   ["a picture", "[![](ipfs://QmImage)](https://forum.test/t/1)", "forum.test/t/1"],
-  ["an ipfs page", "[![](ipfs://QmImage)](ipfs://QmPage)", "gateway.test/ipfs/QmPage"],
+  ["an ipfs file", `[![](ipfs://QmImage)](ipfs://${IPFS_CODE})`, "a file on IPFS"],
+  ["a named ipfs file", `[![](ipfs://QmImage)](https://other.test/ipfs/${IPFS_CODE}/map.pdf?x=1)`, "a file on IPFS"],
   ["HTML", '<a href="https://forum.test"><img src="ipfs://QmImage"></a>', "forum.test"],
   ["a comment", '<a href="https://forum.test/t/1"><!-- banner --><img src="ipfs://QmImage"></a>', "forum.test/t/1"],
   ["a blank description", '<a href="https://forum.test/t/1"><img src="ipfs://QmImage" alt=" "></a>', "forum.test/t/1"],
   ["a query", "[![](ipfs://QmImage)](https://forum.test/t/1?utm_source=mail&id=2#reply)", "forum.test/t/1"],
   ["a place on this page", "[![](ipfs://QmImage)](#votes)", "this page"],
   ["an empty address", "[![](ipfs://QmImage)]()", "this page"],
+  ["an address of only spaces", '<a href="  "><img src="ipfs://QmImage"></a>', "this page"],
+  ["spaces round an address", '<a href=" /games "><img src="ipfs://QmImage"></a>', "/games"],
   ["the home page", "[![](ipfs://QmImage)](/)", "the home page"],
   ["the home page with a query", "[![](ipfs://QmImage)](/?start=true)", "the home page"],
   ["another page of the site", "[![](ipfs://QmImage)](/games/?tab=live)", "/games"],
@@ -79,6 +84,66 @@ it.each([
 
   expect(linkNames(html)).toEqual([`Leads to ${address}`]);
   expect(descriptions(html)).toEqual([""]);
+});
+
+it.each([
+  `https://other.test/ipfs/${IPFS_CODE}`,
+  `https://other.test/ipfs/${IPFS_CODE}/picture.png`,
+  `https://other.test/ipfs/${IPFS_CODE}?filename=map.png`,
+  "https://other.test/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+  "https://other.test/ipfs/bafkqaatine",
+  `//other.test/ipfs/${IPFS_CODE}`,
+  "https://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi.ipfs.other.test/",
+  "https://bafkqaatine.ipfs.other.test/a/b",
+  `https://other.test/public/ipfs/${IPFS_CODE}`,
+  `/ipfs/${IPFS_CODE}`,
+])("says that %s is a file on IPFS", (address) => {
+  expect(linkNames(render(`[![](ipfs://QmImage)](${address})`))).toEqual(["Leads to a file on IPFS"]);
+});
+
+it.each([
+  ["https://other.test/ipfs/bafkqaatine.html", "other.test/ipfs/bafkqaatine.html"],
+  [`https://o.test/ipfs/${IPFS_CODE}.html`, `o.test/ipfs/${IPFS_CODE}.h…`],
+  [`https://o.test/ipfs/${IPFS_CODE}x`, `o.test/ipfs/${IPFS_CODE}x`],
+  [`https://o.test/ipfs/0${IPFS_CODE.slice(1)}`, `o.test/ipfs/0${IPFS_CODE.slice(1)}`],
+  [`https://o.test/?from=/ipfs/${IPFS_CODE}`, "o.test"],
+  ["https://docs.ipfs.test/ipfs/install", "docs.ipfs.test/ipfs/install"],
+  ["https://docs.ipfs.tech/concepts/", "docs.ipfs.tech/concepts"],
+  [`https://${IPFS_CODE}.ipfs.o.test`, `${IPFS_CODE.toLowerCase()}.ipfs.o.test`],
+  ["https://bafkqaatine.ipfs.docs@forum.test/t", "forum.test/t"],
+  ["bafkqaatine.ipfs.png", "bafkqaatine.ipfs.png"],
+  [`?from=/ipfs/${IPFS_CODE}`, `?from=/ipfs/${IPFS_CODE}`],
+  [`#/ipfs/${IPFS_CODE}`, "this page"],
+  [`https://o.test/#/ipfs/${IPFS_CODE}`, "o.test"],
+  ["https://github.com/ipfs/kubo", "github.com/ipfs/kubo"],
+  ["https://github.com/ipfs/baffled", "github.com/ipfs/baffled"],
+  ["//forum.test/t/1?x=1", "forum.test/t/1"],
+])("does not say that %s is a file on IPFS", (address, spoken) => {
+  expect(linkNames(render(`[![](ipfs://QmImage)](${address})`))).toEqual([`Leads to ${spoken}`]);
+});
+
+it("knows a file on IPFS at a gateway that has a path of its own", () => {
+  const { VITE_PUBLIC_IPFS_GATEWAY } = env;
+  env.VITE_PUBLIC_IPFS_GATEWAY = "https://gateway.test/public/ipfs/";
+  try {
+    const html = render(`[![](ipfs://QmImage)](ipfs://${IPFS_CODE})`);
+
+    expect(html).toContain(`href="https://gateway.test/public/ipfs/${IPFS_CODE}"`);
+    expect(linkNames(html)).toEqual(["Leads to a file on IPFS"]);
+  } finally {
+    env.VITE_PUBLIC_IPFS_GATEWAY = VITE_PUBLIC_IPFS_GATEWAY;
+  }
+});
+
+it.each([
+  ["https://ipfs.io/ipfs/", "https://ipfs.io/ipfs/"],
+  ["ipfs://", gateway("")],
+])("trims an address that starts with %s before anything reads it", (written, kept) => {
+  const html = render(`<a href="  ${written}${IPFS_CODE} "><img src=" ${written}${IPFS_CODE}  "></a>`);
+
+  expect(html).toContain(`href="${kept}${IPFS_CODE}"`);
+  expect(imageSources(html)).toEqual([gateway(IPFS_CODE)]);
+  expect(linkNames(html)).toEqual(["Leads to a file on IPFS"]);
 });
 
 it("names a link in a browser that has no URL.canParse", () => {
@@ -104,12 +169,15 @@ it("cuts the name of a very long address", () => {
   expect(name).toBe(`Leads to forum.test/${"a".repeat(49)}…`);
 });
 
-it("gives no name to a link the sanitizer left without an address", () => {
-  const html = render('<a href="javascript:alert(1)"><img src="ipfs://QmImage"></a>');
+it.each(["javascript:alert(1)", "  javascript:alert(1)", "&#160;&#9;javascript:alert(1)"])(
+  "refuses %j, and gives its link no name",
+  (address) => {
+    const html = render(`<a href="${address}"><img src="ipfs://QmImage"></a>`);
 
-  expect(imageSources(html)).toEqual([gateway("QmImage")]);
-  expect(html).not.toContain("Leads to");
-});
+    expect(imageSources(html)).toEqual([gateway("QmImage")]);
+    expect(html).not.toMatch(/href|javascript|Leads to/);
+  },
+);
 
 it("keeps the name a link or a picture already has", () => {
   expect(render("[![A map](ipfs://QmImage)](https://forum.test)")).toContain('alt="A map"');
