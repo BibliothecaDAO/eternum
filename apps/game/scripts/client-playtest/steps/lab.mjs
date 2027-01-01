@@ -582,6 +582,7 @@ async function openARivalsPage({ browser, extraScreenshot }) {
     Boolean,
     PLAYABLE_WAIT_MS,
   );
+  extraScreenshot("season-factions");
   browser.click(wordAt("season.gloryLeaderboard"));
   await readUntil(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
@@ -599,6 +600,8 @@ async function openARivalsPage({ browser, extraScreenshot }) {
   return { row: row?.text ?? null, page, path, board, shot };
 }
 
+const personalProgress = (text) => text.includes(`640.2${wordAt("recap.heightAdded")}`);
+
 export const PLAYER_PAGE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   {
@@ -614,6 +617,26 @@ export const PLAYER_PAGE_STEPS = [
         return failed(`the player's page address ${played.path} is not a base-36 key short of an address`, played);
       return completed(played);
     },
+  },
+  {
+    name: "season-personal-progress",
+    watchMs: 0,
+    play: async ({ browser, extraScreenshot }) => {
+      const game = browser.read("JSON.stringify(location.href)");
+      browser.run(["open", `${new URL(game).origin}/lab/app/season-over/results/0x5245414c4d53-3`]);
+      await pressOnceDrawn(browser, "button", wordAt("recap.season"));
+      const text = await readUntil(
+        () => browser.read(`JSON.stringify(document.querySelector('[data-result="read"]')?.textContent ?? "")`),
+        personalProgress,
+        PLAYABLE_WAIT_MS,
+      );
+      extraScreenshot("season-personal-progress");
+      browser.run(["open", game]);
+      await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
+      return { text };
+    },
+    verify: ({ played }) =>
+      personalProgress(played.text) ? completed(played) : failed("Season results lost the fractional Progress", played),
   },
 ];
 

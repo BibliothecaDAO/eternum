@@ -909,6 +909,45 @@ export const deepBoardSteps = (label, assertBoard, frame) => [
 
 const seasonDeep = release.definition.economy.deep.Some;
 
+export const deepProgressStep = {
+  name: "deep-progress",
+  watchMs: 0,
+  play: async ({ browser, extraScreenshot }) => {
+    const sites = browser.read("window.__eternumMapSelection.siteHexes");
+    const heart = sites[HEART_KEY];
+    const layout = deepLayout(release.definition.settlement.spacing, seasonDeep, 2);
+    const inner = layout.findIndex(({ ring }) => ring === 1);
+    const archive = { ...layout[inner], entity: heart.entity + inner };
+    const visits = [];
+    for (const [name, site, kind, rate] of [
+      ["heart", heart, "height", seasonDeep.building_pay.center],
+      ["altar", sites[HELD_SITE.key], "personal", Number(seasonDeep.altar_progress) / RESOURCE_PRECISION],
+      ["archive", archive, "height", seasonDeep.building_pay.ring],
+    ]) {
+      await panToHex(browser, site);
+      const face = `document.querySelector('${labelFace("deep-site:" + site.entity)}')`;
+      const token = () => browser.read(tileOfFace(face, SITE_MODEL_BELOW_PLATE));
+      if (!onADesktop()) {
+        await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], token);
+        await panInto(browser, 1, ABOVE_THE_CARD_PX, ["KeyW", "KeyS"], token);
+      }
+      const target = await readUntilStill(token, SHEET_WAIT_MS);
+      if (target) browser.tap(target);
+      const expected = `+${rate}${wordTemplateAt("deep.perTick", ["min"])}`;
+      const read = () =>
+        browser.read(`JSON.stringify(document.querySelector('[data-rate="${kind}"]')?.textContent ?? null)`);
+      const shown = await readUntil(read, (value) => value === expected, SHEET_WAIT_MS);
+      extraScreenshot("progress-" + name);
+      visits.push({ name, expected, shown });
+    }
+    return visits;
+  },
+  verify: ({ played }) =>
+    played.every(({ expected, shown }) => expected === shown)
+      ? completed(played)
+      : failed("A Deep site showed the wrong Progress per minute", played),
+};
+
 export const grownGatesMatch = ({ day, gates, spacing }) =>
   day?.size === 2 &&
   deepGateTiles(seasonDeep, { size: 2, points: [2, 0, 3, 1] }, spacing).every(

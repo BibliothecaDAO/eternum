@@ -109,6 +109,7 @@ import {
   EVERY_DEEP_SITE,
   OATH_SLOTS_STEPS,
   deepBoardSteps,
+  deepProgressStep,
   HELD_SITE_POISON,
   deepSiteKindsVisible,
   deepSitesSteps,
@@ -716,7 +717,10 @@ export const STEP_SETS = {
   },
   "lab-deep-grown": {
     game: labSpireGame("deep-grown"),
-    steps: deepBoardSteps("size-2", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 2), showDeepBoard),
+    steps: [
+      ...deepBoardSteps("size-2", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 2), showDeepBoard),
+      deepProgressStep,
+    ],
   },
   "lab-deep-settling": {
     game: labSpireGame("deep-settling"),

@@ -9,12 +9,12 @@ import { deepTakeScenario } from "./deep-take-scenario";
 import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
-import { warriorBaneScenario, workerBaneScenario } from "./boon-scenario";
+import { boonDayFacts, warriorBaneScenario, workerBaneScenario } from "./boon-scenario";
 import { staminaScenario } from "./stamina-scenario";
 import { labQuestRulesFact, QUEST_SCENARIOS, questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
 import { deepScenario, deepSpireScenario } from "./deep-scenario";
-import { expiredRaceScenario, finishingRaceScenario, raceScenario } from "./race-scenario";
+import { expiredRaceScenario, finishingRaceScenario, raceGoalFact, raceScenario } from "./race-scenario";
 import { mapSitesScenario } from "./map-sites-scenario";
 import { raceCrowdedScenario } from "./race-crowded-scenario";
 import { aspects } from "@bibliothecadao/types";
@@ -107,7 +107,11 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "spire-two-rings": spireTwoRingsScenario,
   "site-effects": siteEffectsScenario,
   deep: () => deepScenario(),
-  "deep-grown": () => deepScenario("grown"),
+  "deep-grown": () => {
+    const scenario = deepScenario("grown");
+    scenario.store.applyFacts([raceGoalFact(), ...boonDayFacts(scenario.store, 1, 1, {})]);
+    return scenario;
+  },
   "deep-settling": () => deepScenario("settling"),
   "deep-spire-settling": () => deepSpireScenario(),
   "deep-unopened": () => deepScenario("unopened"),
