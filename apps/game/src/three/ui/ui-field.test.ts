@@ -280,6 +280,80 @@ it("draws every letter, typed ones too, in the first drawing after the window's 
   expect(drawn().words).toEqual(before);
 });
 
+it.each([
+  { rows: 200, shows: "the line too" },
+  { rows: 60, shows: "the field alone" },
+])("brings a typed field's error line into sight with it in rows of $rows: $shows", ({ rows }) => {
+  const show = (error?: string) =>
+    view.show(() =>
+      stack(
+        [
+          column(
+            [
+              column([], { height: 300 }),
+              typingField({ label: "Name", labelUnseen: true, value: "M", error, onType: () => {} }),
+              column([], { height: 400 }),
+            ],
+            { scroll: {}, height: rows },
+          ),
+        ],
+        PAGE,
+      ),
+    );
+  show();
+  surface.querySelector<HTMLInputElement>("input")!.focus();
+  view.advance(10);
+  show("Too short");
+  view.advance(10);
+  const { top, foot } = fieldEdges();
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(foot).toBeLessThanOrEqual(rows);
+  const line = 6 + APP_LOOK.type.label.line;
+  if (rows === 200) expect(foot + line).toBeLessThanOrEqual(rows);
+});
+
+it.each([
+  { what: "its line stays whole", from: 12, by: 48 },
+  { what: "its line stays clear of the fade", from: 12, by: 36 },
+  { what: "the field stays clear of the fade", from: 60, by: -48 },
+])("gives up nothing of a typed field and its error line that was in sight, gaining another: $what", ({ from, by }) => {
+  const ROWS = 124;
+  const show = (above: number) =>
+    view.show(() =>
+      stack(
+        [
+          column(
+            [
+              column([], { height: above }),
+              typingField({ label: "Name", labelUnseen: true, value: "M", error: "Too short", onType: () => {} }),
+              column([], { height: 400 }),
+            ],
+            { scroll: {}, height: ROWS },
+          ),
+        ],
+        PAGE,
+      ),
+    );
+  show(300);
+  surface.querySelector<HTMLInputElement>("input")!.focus();
+  view.advance(10);
+  const scrolled = new WheelEvent("wheel", {
+    deltaY: fieldEdges().top - from,
+    bubbles: true,
+    cancelable: true,
+    clientX: 50,
+    clientY: 50,
+  });
+  surface.dispatchEvent(scrolled);
+  view.advance(10);
+  expect(fieldEdges().top).toBe(from);
+  show(300 + by);
+  view.advance(10);
+  const { top, foot } = fieldEdges();
+  expect(top).toBeGreaterThanOrEqual(20);
+  expect(foot + 6 + APP_LOOK.type.label.line).toBeLessThanOrEqual(ROWS - 12);
+});
+
 it("draws what stands in the place of a typed field that goes, whose focus the browser takes as it leaves", () => {
   view.show(() =>
     stack([column([typingField({ label: "Name", value: "", onType: () => {} })], { scroll: {}, height: 200 })], PAGE),

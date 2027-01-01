@@ -143,9 +143,24 @@ interface Found {
   shift: number;
   slid: number;
   scrollers: string[];
+  ownFoot: number;
 }
 
-const SIGHT = { cut: 0, whole: 1, clearOfFades: 2 } as const;
+interface Showing {
+  clearOfHeadFade: boolean;
+  clearOfFootFade: boolean;
+  withLine: boolean;
+}
+
+const SHOWN_BEST: Showing = { clearOfHeadFade: true, clearOfFootFade: true, withLine: true };
+const SHOWN_WHOLE: Showing = { clearOfHeadFade: false, clearOfFootFade: false, withLine: false };
+const WAYS_SHOWN: readonly Showing[] = [
+  SHOWN_WHOLE,
+  { ...SHOWN_WHOLE, clearOfHeadFade: true },
+  { ...SHOWN_WHOLE, clearOfFootFade: true },
+  { ...SHOWN_WHOLE, withLine: true },
+  { ...SHOWN_WHOLE, withLine: true, clearOfFootFade: true },
+];
 
 const TOP_ROWS: RowsInView = { first: 0, held: null };
 const DRAG_START_PX = 8;
@@ -432,7 +447,7 @@ export class UiView {
     if (!this.build || this.listening.signal.aborted) return;
     const node = withSent(this.build(this.width, this.height, this.footInset, this.headInset), this.sending);
     this.loadFonts(node);
-    const sight = this.sightOfTyped();
+    const shownBefore = this.waysTypedIsShown();
     if (this.wasSeen) this.stoodBefore = this.asItStands();
     this.wasSeen = false;
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
@@ -453,7 +468,8 @@ export class UiView {
       this.moveTo(placed.id, offset);
     });
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
-    if (this.focused && this.sightOfTyped() < sight) this.reveal(this.focused);
+    const shownNow = this.waysTypedIsShown();
+    if (this.focused && shownBefore.some((way) => !shownNow.includes(way))) this.reveal(this.focused);
     if (this.tipped && !this.find(this.tipped)?.placed.tip) this.setTip(null);
     this.startRunningOut(this.root);
     this.showLayers();
@@ -904,19 +920,27 @@ export class UiView {
     this.tipOwner = owner;
   }
 
-  /** How well the field being typed into is seen once its rows have come to rest. No layout leaves it seen less well. */
-  private sightOfTyped(): number {
+  /**
+   * The ways the field being typed into is seen once its rows have come to rest: whole, clear of each fade, and with the
+   * line that says what is wrong with it. A layout that loses any of them brings the field back.
+   */
+  private waysTypedIsShown(): readonly Showing[] {
     const typed = this.focused ? this.find(this.focused)?.placed : null;
-    if (!typed || !isInput(typed)) return SIGHT.cut;
-    const isShown = (fades: number) =>
-      this.restsShowingField(typed.id, fades).every(({ scroller, rest }) => Math.abs(rest - scroller.target) < 0.5);
-    if (!isShown(0)) return SIGHT.cut;
-    return isShown(1) ? SIGHT.clearOfFades : SIGHT.whole;
+    if (!typed || !isInput(typed)) return [];
+    const isShown = (way: Showing) =>
+      this.restsShowingField(typed.id, way).every(({ scroller, rest }) => Math.abs(rest - scroller.target) < 0.5);
+    return WAYS_SHOWN.filter(isShown);
   }
 
   private find(id: string, at: "offset" | "target" = "offset"): Found | null {
-    const search = (placed: UiPlaced, shift: number, slid: number, scrollers: string[]): Found | null => {
-      if (placed.id === id) return { placed, shift, slid, scrollers };
+    const search = (
+      placed: UiPlaced,
+      shift: number,
+      slid: number,
+      scrollers: string[],
+      block: UiPlaced | null,
+    ): Found | null => {
+      if (placed.id === id) return { placed, shift, slid, scrollers, ownFoot: footOf(block ?? placed) };
       if (!id.startsWith(`${placed.id}/`)) return null;
       const scroller = this.scrollers.get(placed.id);
       const pinned = scroller ? pinnedIn(placed) : null;
@@ -925,13 +949,14 @@ export class UiView {
       const inside = scroller ? [placed.id, ...scrollers] : scrollers;
       const offset = scroller?.[at] ?? 0;
       const [down, across] = slidesAcross(placed) ? [0, offset] : [offset, 0];
+      const around = placed.node.kind === "box" && placed.node.fieldWithLine ? placed : scroller ? null : block;
       for (const child of placed.children) {
-        const found = search(child, shift - down + pin, slid - across, inside);
+        const found = search(child, shift - down + pin, slid - across, inside, around);
         if (found) return found;
       }
       return null;
     };
-    return this.root ? search(this.root, 0, 0, []) : null;
+    return this.root ? search(this.root, 0, 0, [], null) : null;
   }
 
   private listen(): void {
@@ -1315,8 +1340,14 @@ export class UiView {
     }
   }
 
-  /** Where the rows around a field come to rest to show it whole, clear of their fades as far as there is room. */
-  private restsShowingField(id: string, fades = 1): { scroller: Scroller; rest: number }[] {
+  /**
+   * Where the rows around a field come to rest to show it whole, clear of their fades as far as there is room, and with
+   * the line that says what is wrong with it where both fit.
+   */
+  private restsShowingField(
+    id: string,
+    { clearOfHeadFade, clearOfFootFade, withLine } = SHOWN_BEST,
+  ): { scroller: Scroller; rest: number }[] {
     const field = this.find(id, "target")!;
     const moved: Travel = { across: 0, down: 0 };
     return field.scrollers.map((scrollerId) => {
@@ -1324,13 +1355,15 @@ export class UiView {
       const scroller = this.scrollers.get(scrollerId)!;
       const axis = slidesAcross(view.placed) ? "across" : "down";
       const [part, seen] = [stretchOf(field, axis), stretchOf(view, axis)];
+      const toLine = field.ownFoot - field.placed.y;
+      if (withLine && axis === "down" && toLine <= seen.long) part.long = toLine;
       const before = FADE_PX[axis].before;
       const after = axis === "down" ? bottomFade(seen.long) : FADE_PX[axis].after;
-      const clear = fades * clamp((seen.long - part.long) / (before + after), 0, 1);
+      const clear = clamp((seen.long - part.long) / (before + after), 0, 1);
       const from = part.from - moved[axis];
       const move = shortestMove(
-        from - before * clear - seen.from,
-        from + part.long + after * clear - (seen.from + seen.long),
+        from - (clearOfHeadFade ? before * clear : 0) - seen.from,
+        from + part.long + (clearOfFootFade ? after * clear : 0) - (seen.from + seen.long),
       );
       const rest = clamp(scroller.target + move, 0, scrollRoom(scroller.placed));
       moved[axis] += rest - scroller.target;
@@ -1392,6 +1425,8 @@ const travelOf = (direction: Drag["moved"], distance: number): Travel => ({
   across: direction === "across" ? distance : 0,
   down: direction === "down" ? distance : 0,
 });
+
+const footOf = ({ y, height }: UiPlaced): number => y + height;
 
 const stretchOf = ({ placed, shift, slid }: Found, axis: keyof Travel): { from: number; long: number } =>
   axis === "across" ? { from: placed.x + slid, long: placed.width } : { from: placed.y + shift, long: placed.height };

@@ -1,15 +1,19 @@
+import { nameRuleViolation } from "@realms-world/identity";
 import { act, type ReactElement, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { configManager } from "@bibliothecadao/eternum";
+import { message } from "@bibliothecadao/types";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
+import { identityClient } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { drawLayersAtTheirSize } from "@/testing/interface-surface";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { openLauncherPage } from "@/testing/launcher-page";
 import { InGame } from "@/testing/in-game";
 import { giveTestPageAKeyboard, KeyboardReader } from "@/testing/on-screen-keyboard";
+import { signInTestPlayer } from "@/testing/realms-wallet";
 import { areApart, stoodAt } from "@/testing/stood-at";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { matchRailTop } from "@/three/game-ui/frame-places";
@@ -20,12 +24,14 @@ import { column, stack } from "@/three/ui/ui-node";
 import type { FrameGroups } from "@/ui/features/frontier/frame/frame-screen";
 import { useFrame, useFrameLook } from "@/ui/features/frontier/frame/use-frame";
 import { MatchSheetSlot } from "@/ui/layouts/match-sheet-slot";
+import { words } from "@/ui/design-system/kit/words";
 
 import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { ChatCorner } from "./match-chat/chat-corner";
 import { useAtLowerRight } from "./windows/chat-frame";
 import { DOCKED_CHAT } from "./windows/chat-size";
+import { SettingsWindow } from "./windows/settings-window";
 import { smallWindow } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
@@ -217,11 +223,23 @@ const openOn = async (typedIn: ReactElement, layers: typeof gameLayers, [width, 
       return { top, foot, left, right };
     },
     footOnScreen: (label: string) => (stoodAt(named(label)).foot + scrolledBy(named(label))) * layers.scale,
-    type: async (label: string) => {
+    press: async (words: string) => {
+      const button = [...page.querySelectorAll("button")].find(({ textContent }) => textContent?.includes(words))!;
+      await act(async () => button.click());
+      await settled();
+    },
+    /** What shows of a part through the rows it scrolls in: its place on the screen, and where those rows end. */
+    inRows: (part: HTMLElement) => {
+      let rows = part.parentElement!;
+      while (rows.style.overflow !== "clip") rows = rows.parentElement!;
+      const [{ top, foot }, seen, slid] = [stoodAt(part), stoodAt(rows), scrolledBy(part)];
+      return { top: top + slid, foot: foot + slid, rowsTop: seen.top, rowsFoot: seen.foot };
+    },
+    type: async (label: string, draft = "half a word") => {
       const input = named(label) as HTMLInputElement;
       await act(async () => {
         input.focus();
-        input.value = "half a word";
+        input.value = draft;
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
       input.setSelectionRange(2, 6);
@@ -366,3 +384,70 @@ it.each([
     expect(foot - top).toBe(tall);
   },
 );
+
+it.each(
+  (
+    [
+      [1_024, 768, 300],
+      [1_024, 768, 400],
+      [1_280, 720, 400],
+      [390, 844, 336],
+    ] as const
+  ).flatMap((screen) => [
+    { screen, name: "ab", why: "a name too short", line: nameRuleViolation("ab")!, role: null },
+    { screen, name: "Borrowed", why: "a save refused", line: message("notice.nameTaken"), role: "alert" },
+  ]),
+)(
+  "shows why a name is refused with its field on $screen, $why",
+  async ({ screen: [width, height, keyboard], name, line, role }) => {
+    const player = signInTestPlayer();
+    vi.spyOn(identityClient, "updateUser").mockRejectedValue(new Error("NAME_TAKEN"));
+    const screen = await openOn(<SettingsWindow onClose={() => {}} />, launcherLayers, [width, height]);
+    await screen.press(words.settings.nameLine);
+    await screen.type(words.signIn.yourName, name);
+    await screen.raise(keyboard);
+    const field = document.activeElement as HTMLInputElement;
+    await act(async () => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    await screen.raise(keyboard);
+    const said = [...document.querySelectorAll<HTMLElement>("[role=dialog] *")].findLast(
+      ({ children, textContent }) => children.length === 0 && textContent === line,
+    )!;
+    const [typed, reason] = [screen.inRows(field), screen.inRows(said)];
+    expect(typed.top).toBeGreaterThanOrEqual(typed.rowsTop);
+    expect(reason.foot).toBeLessThanOrEqual(reason.rowsFoot);
+    expect(reason.rowsFoot * launcherLayers.scale).toBeLessThanOrEqual(height - keyboard);
+    expect(said.getAttribute("role")).toBe(role);
+    player.leave();
+  },
+);
+
+it.each([
+  { next: "ab", why: "a name too short", said: nameRuleViolation("ab")! },
+  { next: "Maelis", why: "a name that may be used", said: null },
+])("says nothing of a refused name once $why stands in its place", async ({ next, said }) => {
+  const player = signInTestPlayer();
+  let refuse = (_cause: Error) => {};
+  vi.spyOn(identityClient, "updateUser").mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+  const screen = await openOn(<SettingsWindow onClose={() => {}} />, launcherLayers, PHONE);
+  await screen.press(words.settings.nameLine);
+  await screen.type(words.signIn.yourName, "Borrowed");
+  const field = document.activeElement as HTMLInputElement;
+  await act(async () => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  expect(identityClient.updateUser).toHaveBeenCalledWith(expect.objectContaining({ name: "Borrowed" }));
+  await screen.type(words.signIn.yourName, next);
+  await act(async () => refuse(new Error("NAME_TAKEN")));
+  expect(field.value).toBe(next);
+  expect(field.getAttribute("aria-description")).toBe(said);
+  expect(document.querySelector("[role=dialog]")!.textContent).not.toContain(message("notice.nameTaken"));
+  expect(document.querySelector("[role=dialog] [role=alert]")).toBeNull();
+  player.leave();
+});
+
+it("says done on the return key that saves a name", async () => {
+  const player = signInTestPlayer();
+  const screen = await openOn(<SettingsWindow onClose={() => {}} />, launcherLayers, PHONE);
+  await screen.press(words.settings.nameLine);
+  await screen.type(words.signIn.yourName);
+  expect(document.activeElement!.getAttribute("enterkeyhint")).toBe("done");
+  player.leave();
+});
