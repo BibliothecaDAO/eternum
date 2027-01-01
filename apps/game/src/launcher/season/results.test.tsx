@@ -85,7 +85,11 @@ const signIn = () =>
     },
   });
 
+/** A day inside Season 2. */
+const NOW = Date.UTC(2027, 0, 20, 12);
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   names.row = null;
   Object.assign(prized, { is: false, rank: 2 });
   Object.assign(shard, { isListed: false, isRace: false, isDown: false });
@@ -126,9 +130,13 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await leaveLauncherPages();
-  vi.unstubAllGlobals();
-  useIdentitySessionStore.setState({ status: "loading", session: null });
+  try {
+    await leaveLauncherPages();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    useIdentitySessionStore.setState({ status: "loading", session: null });
+  }
 });
 
 const open = async (at: string, width?: number) =>
@@ -201,7 +209,7 @@ it("draws the Playtest from its saved board, with no Aspect race and no season n
   const page = await open(PLAYTEST);
   await openOn(page, words.standings);
   await settled(() => expect(page.querySelectorAll("[data-roster] ol > li").length).toBeGreaterThan(0));
-  expect(page.textContent).toContain(`${words.seasonBoard.sitesAhead(30)} · ${words.play.ended} 31 Oct`);
+  expect(page.textContent).toContain(`${words.seasonBoard.sitesAhead(30)} · ${words.play.ended} 31 Oct 2026`);
   expect(page.querySelector("[data-outcome]")?.textContent).not.toMatch(/Season \d/);
   expect(page.querySelectorAll("[data-aspect-id]")).toHaveLength(0);
   expect(boardIn(page)).toContain(`166${words.result.sitesCleared}`);
@@ -234,7 +242,7 @@ it.each([
   shard.isListed = true;
   Object.assign(prized, { is: isPrized, rank: 1 });
   const page = await open(LISTED);
-  const under = [ahead, `${words.play.ended} 20 Nov`].filter(Boolean).join(" · ");
+  const under = [ahead, `${words.play.ended} 20 Nov 2026`].filter(Boolean).join(" · ");
   await settled(() =>
     expect(page.querySelector("[data-outcome]")?.textContent).toMatch(new RegExp(`Season 1${under}$`)),
   );

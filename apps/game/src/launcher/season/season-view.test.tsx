@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
@@ -122,7 +122,11 @@ vi.mock("@/shell/herald", async (importOriginal) => {
     useRealmsPlayer: () => ({ data: reads.player }),
   };
 });
+/** A day inside Season 2. */
+const NOW = Date.UTC(2027, 0, 20, 12);
+beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
 afterEach(() => {
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
   reads.directory = DIRECTORY_DOWN;
   reads.board = BOARD_WAITING;
@@ -213,8 +217,8 @@ it("keeps the Season it knows when a later read of the games fails", async () =>
   }
 });
 
-/** Frontier's live season 1, on its 4th day, with no realm on its board. */
-const FRONTIER_END = Math.floor(Date.now() / 1000) + 30 * 86_400;
+/** Frontier's live season 2, on its 4th day, with no realm on its board. */
+const FRONTIER_END = NOW / 1000 + 30 * 86_400;
 const FRONTIER = {
   chainId: "0x52",
   game_id: 1,
@@ -222,9 +226,9 @@ const FRONTIER = {
   mode: "frontier",
   status: "Live",
   clock_scale: 1,
-  season_number: 1,
+  season_number: 2,
   day_index: 3,
-  day_ends_at: Math.floor(Date.now() / 1000) + 3600,
+  day_ends_at: NOW / 1000 + 3600,
   clock: { start_settling_at: 0, start_main_at: 1, scheduled_end_at: FRONTIER_END, end_at: FRONTIER_END },
   player_count: 0,
   aspect_members: { 1: 0, 2: 0, 3: 0, 4: 0 },
@@ -246,7 +250,7 @@ it("names the season's day, and says when nobody is on the board", async () => {
   const { container, unmount } = await mount(1440);
   try {
     expect(raceStatus(container)).toContain("Day 4 of 30");
-    expect(sectionNamed(container, "Season 1")).not.toBeNull();
+    expect(sectionNamed(container, "Season 2")).not.toBeNull();
     await openBoard(container);
     await vi.waitFor(() =>
       expect(container.querySelector("[data-roster]")?.textContent).toContain(words.season.boardEmpty),
@@ -285,7 +289,7 @@ it.each([
   reads.settled = answered(season.status === "Settled" ? [season] : []);
   const { container, unmount } = await mount(1440);
   try {
-    expect(sectionNamed(container, "Season 1")).not.toBeNull();
+    expect(sectionNamed(container, "Season 2")).not.toBeNull();
     expect(raceStatus(container)!.includes(goalOfTheRace)).toBe(tellsTheGoal);
     expect(container.textContent).not.toContain(words.seasonBoard.raise);
   } finally {
@@ -340,7 +344,7 @@ const SEASON_TWO_BOARD = {
   isPending: false,
 };
 const endedRace = () => ({
-  ...ended(1, 2, ENDED_AT + 45 * 86_400),
+  ...ended(1, 1, ENDED_AT + 45 * 86_400),
   player_count: 2,
   aspect_members: { 1: 2, 2: 0, 3: 0, 4: 0 },
   aspect_race: {
@@ -392,13 +396,13 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
   const { container, unmount } = await mount(390);
   try {
     expect(raceStatus(container)).toContain(
-      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${words.play.ended} 13 Dec`,
+      `${words.seasonBoard.progressAhead(5_075, "Luminary")} · ${words.play.ended} 13 Dec 2026`,
     );
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov`,
-        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct`,
+        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov 2026`,
+        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct 2026`,
       ]),
     );
   } finally {
@@ -591,10 +595,10 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
     await openPast(container);
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
-        `Season 1${words.aspectPage.won("Havoc")}Ended 13 Dec`,
-        `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov`,
-        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov`,
-        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct`,
+        `Season 1${words.aspectPage.won("Havoc")}Ended 13 Dec 2026`,
+        `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov 2026`,
+        `Season 0${words.aspectPage.won("Kestrel")}Ended 6 Nov 2026`,
+        `Playtest${words.aspectPage.won("Volcanic")}Ended 31 Oct 2026`,
       ]),
     );
     press(container.querySelectorAll<HTMLElement>("[data-past-seasons] [data-row] button")[1]!);
@@ -646,11 +650,11 @@ it("opens a player's own season in place once it ended, and offers a watcher non
 
 it("keeps the last season's final standings while the next is only announced", async () => {
   openShard();
-  const start = ENDED_AT + 60 * 86_400;
+  const start = NOW / 1000 + 86_400;
   const announced = {
     ...FRONTIER,
     game_id: 2,
-    season_number: 3,
+    season_number: 2,
     status: "Registration",
     day_index: null,
     day_ends_at: null,
@@ -661,7 +665,7 @@ it("keeps the last season's final standings while the next is only announced", a
   const { container, unmount } = await mount(390);
   try {
     expect(raceStatus(container)).toContain(
-      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${words.play.ended} 15 Dec`,
+      `${words.seasonBoard.progressAhead(3_400, "Luminary")} · ${words.play.ended} 15 Dec 2026`,
     );
     expect(container.querySelector('[data-aspect-id="1"]')?.getAttribute("data-height")).toBe("7500");
   } finally {
@@ -680,7 +684,7 @@ it("tells no winning margin for a season that ended with no Faction at the finis
   reads.settled = answered([unwon]);
   const { container, unmount } = await mount(1440);
   try {
-    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${words.play.ended} 15 Dec`);
+    expect(raceStatus(container)).toBe(`${words.aspectPage.noFinisher}${words.play.ended} 15 Dec 2026`);
   } finally {
     await unmount();
   }
@@ -704,12 +708,12 @@ it("names a past season's winner only by the ledger's receipt once winners are f
       await unmount();
     }
   };
-  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}Ended 20 Nov`);
+  await expectPastRow(fixed(3, []), `Season 2${words.prizeUnheld.awarding}Ended 20 Nov 2026`);
   await expectPastRow(
     fixed(3, [{ rank: 1, address: "0x510f", lords: "150" }]),
-    `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov`,
+    `Season 2${words.aspectPage.won("djizus")}Ended 20 Nov 2026`,
   );
-  await expectPastRow(fixed(0, []), "Season 2Ended 20 Nov");
+  await expectPastRow(fixed(0, []), "Season 2Ended 20 Nov 2026");
 });
 
 it("merges Aspect rosters into one global Glory leaderboard sorted by compareAspectMembers", () => {
@@ -930,7 +934,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
 });
 
 it.each([1440, 390])(
-  "draws Season 1's goal and 4 Aspect cards from the directory without calling the Season 0 leaderboard at %ipx",
+  "draws Season 2's goal and 4 Aspect cards from the directory without calling the Season 0 leaderboard at %ipx",
   async (width) => {
     openShard();
     reads.directory = {
@@ -1219,7 +1223,7 @@ it("says each Aspect's status is loading between a day's end and the directory's
     4: NO_BOON,
   };
   const aspect_race = { ...FRONTIER.aspect_race, boons };
-  const day_ends_at = Math.floor(Date.now() / 1000) - 60;
+  const day_ends_at = NOW / 1000 - 60;
   reads.directory = answered({ games: [{ ...FRONTIER, aspect_race, day_ends_at }] });
   const { container, unmount } = await mount(390);
   try {
