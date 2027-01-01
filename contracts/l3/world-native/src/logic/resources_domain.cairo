@@ -6,7 +6,7 @@ pub mod ResourcesLogic {
     use crate::logic::release::ReleaseState;
     use crate::logic::resources::ResourceState;
     use crate::ownership::StoryEvent;
-    use crate::resources::ResourceKey;
+    use crate::resources::{ResourceAmount, ResourceKey};
     use crate::troops::ExplorerKey;
 
     component!(path: crate::logic::mines::MineState, storage: mines, event: MineEvent);
@@ -80,15 +80,7 @@ pub mod ResourcesLogic {
                     crate::logic::progression::held_oaths(explorer, context), reward.amount * hunter / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
-                let stored = self
-                    .grant_resource(
-                        home,
-                        reward.resource_type,
-                        reward.amount,
-                        context.timestamp,
-                        crate::commands::resource_context(context),
-                    );
-                let amount = crate::logic::stores::bring_home(home, reward, stored, context.timestamp);
+                let amount = self.credit_with_cart(home, reward, context.timestamp);
                 Some(crate::resources::ResourceAmount { amount, ..reward })
             } else {
                 None
@@ -173,8 +165,7 @@ pub mod ResourcesLogic {
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) -> u128 {
-            let rule = crate::logic::resources::rule(resource_type);
-            self.resources.grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap())
+            self.credit_store(key, ResourceAmount { resource_type, amount }, timestamp)
         }
         fn spend_resource(
             ref self: ContractState,
@@ -324,17 +315,16 @@ pub mod ResourcesLogic {
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) {
-            let rule = crate::logic::resources::rule(resource_type);
-            let stored = self
-                .resources
-                .grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
-            let haul = crate::resources::ResourceAmount { resource_type, amount };
-            crate::logic::stores::bring_home(key, haul, stored, timestamp);
+            self.credit_with_cart(key, ResourceAmount { resource_type, amount }, timestamp);
         }
     }
     #[cfg(not(feature: "blitz"))]
     #[abi(embed_v0)]
     impl RealmStores of crate::resources::IRealmStores<ContractState> {
+        fn credit_with_cart(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
+            let stored = self.credit_store(key, haul, timestamp);
+            crate::logic::stores::bring_home(key, haul, stored, timestamp)
+        }
         fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
             self.resources.unload_cart(key, timestamp.try_into().unwrap());
         }
@@ -377,6 +367,17 @@ pub mod ResourcesLogic {
 
     #[generate_trait]
     impl Internal of InternalTrait {
+        #[cfg(feature: "blitz")]
+        fn credit_with_cart(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
+            self.credit_store(key, haul, timestamp)
+        }
+        fn credit_store(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
+            let rule = crate::logic::resources::rule(haul.resource_type);
+            self
+                .resources
+                .grant_resource(key, haul.resource_type, haul.amount, rule.unit_weight, timestamp.try_into().unwrap())
+        }
+
         fn pay_troop_recipe(
             ref self: ContractState,
             key: ResourceKey,

@@ -173,6 +173,7 @@ pub fn troops_coming_home(survivors: u128, level: u16, step_bps: u16) -> u128 {
 
 #[starknet::interface]
 pub trait IRealmStores<T> {
+    fn credit_with_cart(ref self: T, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128;
     fn unload_cart(ref self: T, key: ResourceKey, timestamp: u64);
     fn bring_troops_home(ref self: T, home: ResourceKey, day: u64, survivors: Span<ReturningArmy>);
 }

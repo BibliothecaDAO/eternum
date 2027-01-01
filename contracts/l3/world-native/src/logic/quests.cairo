@@ -107,7 +107,10 @@ fn settled_realm(home: ResourceKey, owner: starknet::ContractAddress) -> Option<
 pub mod QuestState {
     use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
     use crate::quests::{ClaimDailyQuest, QuestProgress};
-    use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLibraryDispatcher, ResourceKey};
+    use crate::resources::{
+        IRealmStoresDispatcherTrait, IRealmStoresLibraryDispatcher, IResourceOperationsDispatcherTrait,
+        IResourceOperationsLibraryDispatcher, ResourceAmount, ResourceKey,
+    };
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
     pub struct Storage {
@@ -204,25 +207,18 @@ pub mod QuestState {
             context: crate::commands::ExecutionContext,
         ) -> crate::entry::LaborGrant {
             let (labor, essence) = super::reward(super::quest_bonus(home, actor, context.timestamp), level);
-            let resources = IResourceOperationsLibraryDispatcher {
-                class_hash: crate::logic::release::class_of(home.game_id, crate::slots::RESOURCES),
+            let class_hash = crate::logic::release::class_of(home.game_id, crate::slots::RESOURCES);
+            let reward = ResourceAmount {
+                resource_type: crate::resources::LABOR, amount: labor * crate::rules::RESOURCE_PRECISION,
             };
-            let resource_context = crate::commands::resource_context(context);
-            let amount = resources
-                .grant_resource(
-                    home,
-                    crate::resources::LABOR,
-                    labor * crate::rules::RESOURCE_PRECISION,
-                    context.timestamp,
-                    resource_context,
-                );
-            let essence = resources
+            let amount = IRealmStoresLibraryDispatcher { class_hash }.credit_with_cart(home, reward, context.timestamp);
+            let essence = IResourceOperationsLibraryDispatcher { class_hash }
                 .grant_resource(
                     home,
                     crate::resources::ESSENCE,
                     essence * crate::rules::RESOURCE_PRECISION,
                     context.timestamp,
-                    resource_context,
+                    crate::commands::resource_context(context),
                 );
             crate::entry::LaborGrant { game_id: home.game_id, account: actor, home: home.entity_id, amount, essence }
         }

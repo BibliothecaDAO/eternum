@@ -22,7 +22,10 @@ pub mod ConstructionLogic {
     use crate::logic::structures::StructureState;
     use crate::map::TileKey;
     use crate::ownership::StoryEvent;
-    use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLibraryDispatcher, ResourceKey};
+    use crate::resources::{
+        IRealmStoresDispatcherTrait, IRealmStoresLibraryDispatcher, IResourceOperationsDispatcherTrait,
+        IResourceOperationsLibraryDispatcher, ResourceAmount, ResourceKey,
+    };
     use crate::structures::StructureBase;
     use crate::troops::Coord;
     component!(path: BuildingState, storage: buildings, event: BuildingEvent);
@@ -125,7 +128,7 @@ pub mod ConstructionLogic {
             self.buildings.write_building(location, Building { labor_paid, ..building });
             self.buildings.turn(location, command.facing);
             if command.category == crate::research::DONKEY_STABLE {
-                self.unload_cart(key, context);
+                self.realm_stores(key.game_id).unload_cart(key, context.timestamp);
             }
             if base.category == crate::taxonomy::REALM_CATEGORY {
                 record_board(key, board);
@@ -156,9 +159,8 @@ pub mod ConstructionLogic {
             let board = crate::logic::buildings::board();
             self.refresh_board(key, base, context);
             let refund = crate::math::PercentageImpl::get(building.labor_paid, board.demolition_refund_bps.into());
-            self
-                .resources_dispatcher(game_id)
-                .grant_resource(key, 23, refund, context.timestamp, crate::commands::resource_context(context));
+            let labor = ResourceAmount { resource_type: crate::resources::LABOR, amount: refund };
+            self.realm_stores(game_id).credit_with_cart(key, labor, context.timestamp);
             crate::logic::buildings::emit_building_change(
                 key, actor, coord, building.category, crate::ownership::BuildingChange::Destroyed, context.timestamp,
             );
@@ -251,7 +253,7 @@ pub mod ConstructionLogic {
             }
             self.refresh_board(key, base, context);
             if command.row == crate::research::PACK_LOAD_RESEARCH {
-                self.unload_cart(key, context);
+                self.realm_stores(key.game_id).unload_cart(key, context.timestamp);
             }
             crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
@@ -282,7 +284,7 @@ pub mod ConstructionLogic {
                 self.refresh_board(key, StructureBase { level: next_level, ..record.base }, context);
                 crate::logic::achievements::record_best(key, crate::achievements::CROWN, next_level.into());
             }
-            self.unload_cart(key, context);
+            self.realm_stores(key.game_id).unload_cart(key, context.timestamp);
             crate::logic::upgrades::emit_level_up(key, actor, next_level, context.timestamp);
             ()
         }
@@ -310,14 +312,10 @@ pub mod ConstructionLogic {
                 .resources_dispatcher(key.game_id)
                 .settle_production(key, context.timestamp, crate::commands::resource_context(context));
         }
-        fn unload_cart(ref self: ContractState, key: ResourceKey, context: crate::commands::ExecutionContext) {
-            crate::resources::IRealmStoresDispatcherTrait::unload_cart(
-                crate::resources::IRealmStoresLibraryDispatcher {
-                    class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
-                },
-                key,
-                context.timestamp,
-            );
+        fn realm_stores(self: @ContractState, game_id: u32) -> IRealmStoresLibraryDispatcher {
+            IRealmStoresLibraryDispatcher {
+                class_hash: crate::logic::release::class_of(game_id, crate::slots::RESOURCES),
+            }
         }
         fn erect_building(
             ref self: ContractState,
