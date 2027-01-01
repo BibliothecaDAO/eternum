@@ -305,19 +305,13 @@ export const ASPECT_SETTLE_INVITED_STEPS = [
 
 export const ASPECT_SETTLE_STEPS = [
   {
-    name: "equip-before-founding",
-    watchMs: 0,
-    play: async ({ browser, extraScreenshot }) => {
-      const equipped = await equipCastle(browser, "base", wordAt("cosmetics.equip"), '[data-skin="base"]');
-      extraScreenshot("base-before-founding");
-      await goHome(browser);
-      return equipped;
-    },
-    verify: wornInTheSkins,
-  },
-  {
     name: "found-in-chosen-aspect",
     play: async ({ browser, owner, extraScreenshot, devTools }) => {
+      await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
+      const equipped = await equipCastle(browser, "base", wordAt("cosmetics.equip"), '[data-skin="base"]');
+      extraScreenshot("base-before-founding");
+      if (!equipped.worn) return { equipped };
+      await goHome(browser);
       await playFromHome({ browser, owner });
       const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
       const sent = browser.read(ASPECT_SETTLES).length;
@@ -342,14 +336,15 @@ export const ASPECT_SETTLE_STEPS = [
         (shown) => shown.model === "base" && shown.mark?.startsWith("realm-"),
         SKIN_WAIT_MS,
       );
-      return { choices, sent, choosing, order, opensOnRealm, founded, deploy, appearance };
+      return { equipped, choices, sent, choosing, order, opensOnRealm, founded, deploy, appearance };
     },
     watchMs: 0,
     verify: ({ played, seen }) => {
       const [founded] = played.founded ?? [];
       const home = founded?.answered.find(({ model }) => model === "HomeAspect")?.value;
       const members = founded?.answered.find(({ model }) => model === "AspectMembers")?.value;
-      return played.sent === 0 &&
+      return played.equipped?.worn &&
+        played.sent === 0 &&
         askedForAnAspect(played.choices) &&
         played.opensOnRealm &&
         played.appearance?.model === "base" &&
@@ -1164,7 +1159,11 @@ async function readTheArmySkins({ browser, extraScreenshot }) {
     const card = `[data-army-skin="${paint}"]`;
     const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
     if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
-    browser.run(["click", card]);
+    if (paint === GIFT_ARCHER_SKIN.paint) {
+      browser.run(["focus", '[data-army-skin][aria-pressed="true"]']);
+      browser.press("End");
+      browser.press("Enter");
+    } else browser.run(["click", card]);
     const header = await readUntil(
       () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
       (text) => text.includes(line),
