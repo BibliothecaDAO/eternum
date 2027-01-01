@@ -29,9 +29,9 @@ use super::the_dark::{explore, out};
 const RING_ONE: u32 = 12;
 pub const RING_TWO: u32 = 7;
 const STRONG: u128 = 200_000;
-pub const SMALL_ARMY: u128 = 30;
-const LARGE_TWIN: u128 = 480;
-const WOUNDED_BOSS: u128 = 150;
+pub const SMALL_ARMY: u128 = 10;
+const LARGE_TWIN: u128 = 40;
+const WOUNDED_BOSS: u128 = 20;
 
 #[derive(Copy, Drop)]
 pub struct Veil {
@@ -188,6 +188,7 @@ pub fn wound_the_boss_beside_a_twin(d: Deployment, key: ExplorerKey, home: Resou
         || {
             let mut guard = crate::logic::guards::guard(slot);
             guard.troops.category = crate::troops::TroopType::Knight;
+            crate::logic::boss_powers::remove_guard(slot);
             guard.troops.count = WOUNDED_BOSS * RESOURCE_PRECISION;
             crate::logic::guards::GuardState::save(slot, guard);
         },

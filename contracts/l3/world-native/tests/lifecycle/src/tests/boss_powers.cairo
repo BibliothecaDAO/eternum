@@ -408,6 +408,7 @@ fn the_powers_work_in_the_hollow(scale: u8, points: u8) {
         for hunt in array![Hunt { key: second, ..*targets.at(0) }, *targets.at(1)] {
             empower(hunt, *kind, points);
             let lost = match *kind {
+                VeilBossKind::Kappa => 5_000 - 45 * points.into() / 2,
                 VeilBossKind::Kitsune => 5_000 - 10 * points.into(),
                 VeilBossKind::Ammit => {
                     interact_with_state(

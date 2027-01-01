@@ -391,7 +391,7 @@ fn every_troop_killed_in_fights_with_the_shadow_fills_breaker_and_its_fall_fills
 }
 
 #[test]
-fn a_tile_opened_in_the_dark_fills_explorer_and_its_guard_fills_fighter() {
+fn a_dark_ambush_counts_only_the_explore_until_the_army_attacks() {
     let (d, home, key) = realm();
     let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
     let center = crate::expeditions::region_center(army(d, key).coord, spacing);
@@ -407,6 +407,9 @@ fn a_tile_opened_in_the_dark_fills_explorer_and_its_guard_fills_fighter() {
     let fights = super::ambush::battles(ref events, d);
     assert_eq!(fights.len(), 1);
     let troops = *fights.at(0).attacker.before;
+    assert_only(d, home, array![(EXPLORER, 2)].span());
+    let site = ResourceKey { game_id: home.game_id, entity_id: *fights.at(0).attacker_id };
+    applied(d, home.game_id, fight(key, site), now + 120);
     assert_only(d, home, array![(EXPLORER, 2), (FIGHTER, 1), (CHAMPION, troops), (KEEPER, 1)].span());
 }
 
