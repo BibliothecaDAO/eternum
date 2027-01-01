@@ -288,10 +288,10 @@ function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rin
       first_ring_percent: rings.veilBoss.firstRingCountPercent,
     },
     boss_powers: {
-      venom_troops: rings.bossPowers.venomTroopsPerPoint,
-      drain_stamina: rings.bossPowers.drainStaminaPerPoint,
+      venom_bps: rings.bossPowers.venomBpsPerPoint,
+      riptide_bps: rings.bossPowers.riptideBpsPerPoint,
       charm_bps: rings.bossPowers.charmPercentPerPoint * 100,
-      execution_bps: rings.bossPowers.executionPercentPerPoint * 100,
+      gaze_bps: rings.bossPowers.gazePercentPerPoint * 100,
       inferno_bps: rings.bossPowers.infernoPercentPerPoint * 100,
       inferno_steps: rings.bossPowers.infernoSteps,
       thick_hide_bps: rings.bossPowers.thickHidePercentPerPoint * 100,
@@ -301,6 +301,7 @@ function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rin
       dead_percent: rings.deepShadow.deadPercent,
       straggler_percent: rings.deepShadow.stragglerPercent,
     },
+    ambush_percent: rings.ambushPercent,
     stragglers_per_relic: rings.stragglersPerRelic,
     rules: rings.layers.map((layer) =>
       layer.guards.map((troops, ring) => ({

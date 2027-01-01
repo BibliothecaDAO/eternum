@@ -253,10 +253,10 @@ function generatedSeasonOne(): Design {
         firstRingCountPercent: rings.veil_boss.first_ring_percent,
       },
       bossPowers: {
-        venomTroopsPerPoint: rings.boss_powers.venom_troops,
-        drainStaminaPerPoint: rings.boss_powers.drain_stamina,
+        venomBpsPerPoint: rings.boss_powers.venom_bps,
+        riptideBpsPerPoint: rings.boss_powers.riptide_bps,
         charmPercentPerPoint: rings.boss_powers.charm_bps / 100,
-        executionPercentPerPoint: rings.boss_powers.execution_bps / 100,
+        gazePercentPerPoint: rings.boss_powers.gaze_bps / 100,
         infernoPercentPerPoint: rings.boss_powers.inferno_bps / 100,
         infernoSteps: rings.boss_powers.inferno_steps,
         thickHidePercentPerPoint: rings.boss_powers.thick_hide_bps / 100,
@@ -266,6 +266,7 @@ function generatedSeasonOne(): Design {
         deadPercent: rings.deep_shadow.dead_percent,
         stragglerPercent: rings.deep_shadow.straggler_percent,
       },
+      ambushPercent: rings.ambush_percent,
       stragglersPerRelic: rings.stragglers_per_relic,
     },
     fragments: {

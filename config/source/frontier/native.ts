@@ -22,6 +22,7 @@ const frontierRings = {
   veilBoss: seasonOneDesign.beasts.veilBoss,
   bossPowers: seasonOneDesign.beasts.bossPowers,
   deepShadow: seasonOneDesign.beasts.deepShadow,
+  ambushPercent: seasonOneDesign.beasts.ambushPercent,
   stragglersPerRelic: seasonOneDesign.beasts.stragglersPerRelic,
   layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
     guards,

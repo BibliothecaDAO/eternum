@@ -136,15 +136,16 @@ export interface NativePreset {
     emptyRevealLimit: number;
     veilBoss: { firstPoints: number; lastPoints: number; troopsPerPoint: number; firstRingCountPercent: number };
     bossPowers: {
-      venomTroopsPerPoint: number;
-      drainStaminaPerPoint: number;
+      venomBpsPerPoint: number;
+      riptideBpsPerPoint: number;
       charmPercentPerPoint: number;
-      executionPercentPerPoint: number;
+      gazePercentPerPoint: number;
       infernoPercentPerPoint: number;
       infernoSteps: number;
       thickHidePercentPerPoint: number;
     };
     deepShadow: { deepGuardsPercent: number; deadPercent: number; stragglerPercent: number };
+    ambushPercent: number;
     stragglersPerRelic: number;
     layers: ReadonlyArray<{
       guards: readonly number[];
