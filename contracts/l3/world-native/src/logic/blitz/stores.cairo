@@ -1,10 +1,15 @@
 use core::num::traits::{Bounded, Zero};
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
-use crate::resources::{IResourceOperationsDispatcherTrait, ResourceKey, SettledResource};
+use crate::resources::{IResourceOperationsDispatcherTrait, ResourceAmount, ResourceKey, SettledResource};
 
 pub fn store_limit(_key: ResourceKey, _resource_type: u8) -> Option<u128> {
     None
+}
+
+#[inline(always)]
+pub fn bring_home(_home: ResourceKey, _haul: ResourceAmount, stored: u128, _timestamp: u64) -> u128 {
+    stored
 }
 
 #[inline(always)]

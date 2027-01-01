@@ -80,7 +80,7 @@ pub mod ResourcesLogic {
                     crate::logic::progression::held_oaths(explorer, context), reward.amount * hunter / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
-                let amount = self.credit_with_cart(home, reward, context.timestamp);
+                let amount = self.credit_payout(home, reward, context.timestamp);
                 Some(crate::resources::ResourceAmount { amount, ..reward })
             } else {
                 None
@@ -315,15 +315,14 @@ pub mod ResourcesLogic {
             timestamp: u64,
             game_context: crate::commands::ResourceContext,
         ) {
-            self.credit_with_cart(key, ResourceAmount { resource_type, amount }, timestamp);
+            self.credit_payout(key, ResourceAmount { resource_type, amount }, timestamp);
         }
     }
     #[cfg(not(feature: "blitz"))]
     #[abi(embed_v0)]
     impl RealmStores of crate::resources::IRealmStores<ContractState> {
         fn credit_with_cart(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
-            let stored = self.credit_store(key, haul, timestamp);
-            crate::logic::stores::bring_home(key, haul, stored, timestamp)
+            self.credit_payout(key, haul, timestamp)
         }
         fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
             self.resources.unload_cart(key, timestamp.try_into().unwrap());
@@ -367,9 +366,9 @@ pub mod ResourcesLogic {
 
     #[generate_trait]
     impl Internal of InternalTrait {
-        #[cfg(feature: "blitz")]
-        fn credit_with_cart(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
-            self.credit_store(key, haul, timestamp)
+        fn credit_payout(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
+            let stored = self.credit_store(key, haul, timestamp);
+            crate::logic::stores::bring_home(key, haul, stored, timestamp)
         }
         fn credit_store(ref self: ContractState, key: ResourceKey, haul: ResourceAmount, timestamp: u64) -> u128 {
             let rule = crate::logic::resources::rule(haul.resource_type);
