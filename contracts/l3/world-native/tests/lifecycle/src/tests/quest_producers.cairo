@@ -13,7 +13,7 @@ use crate::troops::{ExplorerKey, RealmSlotKey};
 use super::army_activity::{army, found, kill, muster, slot_army};
 use super::deep_sites::applied;
 
-fn setup(kind: u8) -> (Deployment, ExplorerKey) {
+pub fn setup(kind: u8) -> (Deployment, ExplorerKey) {
     setup_on(kind, 0)
 }
 
@@ -96,7 +96,7 @@ fn open_empty_tile(d: Deployment, key: ExplorerKey, at: u64) {
     }
 }
 
-fn home(d: Deployment, key: ExplorerKey) -> ResourceKey {
+pub fn home(d: Deployment, key: ExplorerKey) -> ResourceKey {
     ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner }
 }
 

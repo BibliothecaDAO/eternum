@@ -18,7 +18,7 @@ fn map_target(castle: u8) -> u128 {
     crate::logic::quests::target(crate::quests::MAP, castle)
 }
 
-pub fn quest_game() -> (Deployment, u32) {
+fn quest_game() -> (Deployment, u32) {
     super::aspects::setup_aspects(QUEST_SEED)
 }
 

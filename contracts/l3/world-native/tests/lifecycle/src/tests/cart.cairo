@@ -38,11 +38,7 @@ fn whole(amount: u128) -> u128 {
 }
 
 fn scene(castle: u8) -> Scene {
-    setup(super::aspects::setup_aspects(95), castle)
-}
-
-fn setup(game: (Deployment, u32), castle: u8) -> Scene {
-    let (d, game_id) = game;
+    let (d, game_id) = super::aspects::setup_aspects(95);
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     let key = ExplorerKey {
         game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 }),
@@ -212,31 +208,32 @@ fn labor_past_the_store_waits_on_the_cart_and_a_building_paid_from_the_store_let
 
 #[test]
 fn the_quest_reveal_camp_and_demolition_share_one_cart() {
-    let scene = setup(super::quests::quest_game(), SETTLEMENT);
-    let home = scene.home;
+    let (d, key) = super::quest_producers::setup(crate::quests::HUNT);
+    let home = super::quest_producers::home(d, key);
+    let scene = Scene { d, key, home };
     let limit = base_store(SETTLEMENT);
-    grant(scene.d, home, LABOR, limit);
-    let before = stored(scene.d, home, LABOR);
-    assert_executes(scene.d, home.game_id, build(home, FARM, 0), FIXTURE_START);
-    let refund = (before - stored(scene.d, home, LABOR)) / 2;
+    grant(d, home, LABOR, limit);
+    let before = stored(d, home, LABOR);
+    assert_executes(d, home.game_id, build(home, FARM, 0), FIXTURE_START);
+    let refund = (before - stored(d, home, LABOR)) / 2;
     assert!(refund > 0);
     hold(scene, LABOR, limit, NOW);
-    swell(scene.d, scene.key, TroopType::Knight, ARMY);
-    explore(scene.d, scene.key, 0, Discovery::None, NOW);
-    let reveal = whole(ARMY) * ring_rules_at(scene.d, army(scene.d, scene.key).coord).reveal_percent.into() / 100;
+    swell(d, key, TroopType::Knight, ARMY);
+    explore(d, key, 0, Discovery::None, NOW);
+    let reveal = whole(ARMY) * ring_rules_at(d, army(d, key).coord).reveal_percent.into() / 100;
     assert_eq!(on_cart(scene, NOW), (0, reveal));
-    let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
-    assert_executes(scene.d, home.game_id, claim, NOW);
-    let claimed = reveal + whole(crate::balance::quests::LABOR_AMOUNT);
-    assert_eq!(on_cart(scene, NOW), (0, claimed));
     let site = uncover(scene, Discovery::Camp, whole(4_000));
     clear(scene, site);
-    let camp = claimed + whole(4_000);
+    let camp = reveal + whole(4_000);
     assert_eq!(on_cart(scene, NOW), (0, camp));
-    assert_executes(scene.d, home.game_id, demolish(home, 0), NOW);
-    assert_eq!((stored(scene.d, home, LABOR), on_cart(scene, NOW)), (limit, (0, camp + refund)));
-    spend(scene.d, home, LABOR, whole(500), NOW);
-    assert_eq!((stored(scene.d, home, LABOR), on_cart(scene, NOW)), (limit, (0, camp + refund - whole(500))));
+    let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
+    assert_executes(d, home.game_id, claim, NOW);
+    let claimed = camp + whole(crate::balance::quests::LABOR_AMOUNT);
+    assert_eq!(on_cart(scene, NOW), (0, claimed));
+    assert_executes(d, home.game_id, demolish(home, 0), NOW);
+    assert_eq!((stored(d, home, LABOR), on_cart(scene, NOW)), (limit, (0, claimed + refund)));
+    spend(d, home, LABOR, whole(500), NOW);
+    assert_eq!((stored(d, home, LABOR), on_cart(scene, NOW)), (limit, (0, claimed + refund - whole(500))));
 }
 
 #[test]
