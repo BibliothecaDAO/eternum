@@ -506,7 +506,7 @@ function assertBlitzSwitches(rules: PresetDefinition["rules"]): void {
 function deepModule(deep: DeepRow, sizes: DeepRings, spacing: number): string {
   assertDeepPlayable(deep, spacing);
   assertDeepRingsPlayable(deep, sizes);
-  const { ring_spacing, building_pay, altar_threshold, growth, beasts } = deep;
+  const { ring_spacing, building_pay, altar_progress, altar_threshold, growth, beasts } = deep;
   let first = 0;
   const rows = sizes.flat().map(({ sites, ...amounts }) => {
     const row = { first, count: sites.length, ...amounts };
@@ -517,7 +517,13 @@ function deepModule(deep: DeepRow, sizes: DeepRings, spacing: number): string {
     record(
       "DEEP_SETTINGS",
       "crate::deep::DeepSettings",
-      { ring_spacing, growth_count: growth.length, building_pay, altar_threshold } as unknown as CairoRow,
+      {
+        ring_spacing,
+        growth_count: growth.length,
+        building_pay,
+        altar_progress,
+        altar_threshold,
+      } as unknown as CairoRow,
       { building_pay: "crate::deep::DeepPay" },
     ),
     list("DEEP_GROWTH", "u32", growth.map(String)),
@@ -543,6 +549,7 @@ function raceModule(goal: PresetDefinition["economy"]["race_goal"]): string {
 
 type DeepRow = {
   ring_spacing: number;
+  altar_progress: bigint;
   altar_threshold: number;
   growth: number[];
   beasts: CairoRow[];

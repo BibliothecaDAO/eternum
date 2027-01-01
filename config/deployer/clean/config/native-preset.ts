@@ -552,6 +552,7 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
     core_per_tick: 0n,
     mine_per_tick: 0n,
     building_pay: deep.buildingPay,
+    altar_progress: scaled(deep.altarProgress),
     altar_threshold: deep.altarThreshold,
   });
 }
@@ -578,6 +579,7 @@ function validateDeep(deep: DeepPreset, spacing: number) {
   const poisons = [...deep.sizes.flat().map(({ poison }) => poison), deep.gatePoison, deep.darkPoison];
   if (
     ![...poisons, buildingPay.center, buildingPay.ring, altarThreshold].every((value) => whole(value)) ||
+    !whole(deep.altarProgress * RESOURCE_PRECISION) ||
     buildingPay.ring > buildingPay.center
   )
     throw new Error("Invalid Deep tick amounts");

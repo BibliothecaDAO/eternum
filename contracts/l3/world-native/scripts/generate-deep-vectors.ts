@@ -372,7 +372,7 @@ function finishVectors() {
       winner: 4,
     },
     {
-      before: near(5, 3, 5, 1),
+      before: near(5, deep.buildingPay.center, 5, 1),
       sites: [
         { place: "heart", aspect: 2, guards: [[21, 500]] },
         { place: "first", aspect: 4, guards: [[41, 400]] },
@@ -381,7 +381,7 @@ function finishVectors() {
       winner: 4,
     },
     {
-      before: near(1, 4, 5, 5),
+      before: near(1, deep.buildingPay.center + 1, 5, 5),
       sites: [
         { place: "heart", aspect: 2, guards: [[21, 500]] },
         { place: "first", aspect: 1, guards: [[11, 700]] },
@@ -407,7 +407,7 @@ function finishVectors() {
       winner: 4,
     },
     {
-      before: near(3, 5, 1, 1),
+      before: near(deep.buildingPay.center, 5, 1, 1),
       sites: [
         { place: "heart", aspect: 1, guards: [[11, 500]] },
         { place: "first", aspect: 3, guards: [[31, 400]] },
@@ -461,7 +461,8 @@ function finishRow(root: bigint, { before, sites, winner }: FinishCase, goal: nu
     const amount = buildingPay(index);
     const height = kind === archive ? Math.min(amount, goal - after[aspect - 1]!) : 0;
     after[aspect - 1]! += height;
-    const contribution = split(whole(height), guards);
+    const progress = kind === archive ? whole(height) : BigInt(deep.altarProgress * RESOURCE_PRECISION);
+    const contribution = split(progress, guards);
     guards.forEach(([home], place) => paid.set(home, contribution[place]!));
   }
   const payouts = [...paid].sort(([left], [right]) => left - right);

@@ -408,6 +408,7 @@ export const factWireTypes = [
       { name: "core_per_tick", type: "core::integer::u128" },
       { name: "mine_per_tick", type: "core::integer::u128" },
       { name: "building_pay", type: "world_native::deep::DeepPay" },
+      { name: "altar_progress", type: "core::integer::u128" },
       { name: "altar_threshold", type: "core::integer::u32" },
     ],
   },

@@ -889,6 +889,7 @@ test("an optional Deep preset serializes its growth, its kinds in order and each
       core_per_tick: 0n,
       mine_per_tick: 0n,
       building_pay: deep.buildingPay,
+      altar_progress: BigInt(deep.altarProgress * RESOURCE_PRECISION),
       altar_threshold: deep.altarThreshold,
     });
     const table = built.economy.deep_rings!.map((rings) =>
@@ -938,6 +939,7 @@ test("the Deep codec refuses fractional or empty amounts", () => {
     { ...fixture, ringSpacing: source.spacing },
     { ...fixture, gatePoison: 0.5 },
     { ...fixture, darkPoison: 0 },
+    { ...fixture, altarProgress: 0 },
     { ...fixture, buildingPay: { center: 2, ring: 0 } },
     { ...fixture, buildingPay: { center: 2, ring: 3 } },
     { ...fixture, buildingPay: { center: 2.5, ring: 1 } },

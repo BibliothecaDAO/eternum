@@ -303,7 +303,8 @@ fn pay_sites(held: Held, ref payouts: Payouts) -> Held {
             payouts.altars.hold(*site.aspect, kind);
             payouts.altars.give_filled(*site.aspect, held.day, payouts.race.heights());
             let minute = crate::race::split_payment(crate::rules::RESOURCE_PRECISION, shares);
-            (minute, array![].span(), array![].span())
+            let progress = crate::race::split_payment(crate::logic::deep_rules::rules().altar_progress, shares);
+            (minute, progress, array![].span())
         } else {
             let progress = payouts.race.build_archive(*site.aspect, shares, *site.pay);
             (array![].span(), progress, array![].span())

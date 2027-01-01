@@ -300,6 +300,7 @@ function generatedSeasonOne(): Design {
       poisonPerTick: deepRings.map((rings) => rings.map(({ poison }) => whole(poison))),
       payPerTick: deepRings.map((rings) => siteRings(rings).map(({ pay }) => whole(pay))),
       buildingPay: deep.building_pay,
+      altarProgress: whole(deep.altar_progress),
       slots: rules.DEEP_GUARD_SLOTS,
     },
     race: { height: raceGoal.height },

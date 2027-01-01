@@ -96,6 +96,7 @@ export interface NativePreset {
     gatePoison: number;
     darkPoison: number;
     buildingPay: { center: number; ring: number };
+    altarProgress: number;
     altarThreshold: number;
   };
   boons: null | {

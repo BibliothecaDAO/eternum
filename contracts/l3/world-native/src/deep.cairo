@@ -141,6 +141,7 @@ pub struct DeepSettings {
     pub ring_spacing: u32,
     pub growth_count: u8,
     pub building_pay: DeepPay,
+    pub altar_progress: u128,
     pub altar_threshold: u32,
 }
 
