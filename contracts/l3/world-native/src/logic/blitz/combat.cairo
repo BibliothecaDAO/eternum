@@ -68,7 +68,7 @@ pub fn clear_with_the_last_army(
     _target: Structure,
     _context: ExecutionContext,
 ) {
-    crate::logic::combat::clear_for_nobody(key, 0);
+    crate::logic::combat::clear_for_nobody(key);
 }
 
 #[inline(always)]

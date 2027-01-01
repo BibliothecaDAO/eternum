@@ -95,7 +95,7 @@ fn leave_standing(site: ResourceKey, troops: u128, sent: u128) {
     expeditions::recount_site(site, row.initial_guard_count - counted, left);
 }
 
-pub fn site_fell(key: ResourceKey, site: ExpeditionSite, by: SiteClear, _tick: u64) {
+pub fn site_fell(key: ResourceKey, site: ExpeditionSite, by: SiteClear) {
     let coord = Coord { alt: site.alt, x: site.col, y: site.row };
     if expeditions::depth_at(key.game_id, coord) != crate::expeditions::HOLLOW {
         return;

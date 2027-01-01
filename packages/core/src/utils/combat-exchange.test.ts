@@ -224,6 +224,17 @@ describe("an exchange resolves as the contract resolves it", () => {
   it("resolves every recorded Frontier fight in one action", () => {
     for (const { attacker, defender, context, expected } of cases) {
       const { attackerLoss, defenderLoss } = expected;
+      if (context.ambush) {
+        expect(forecastFight(attacker, defender, context, rules)).toMatchObject({
+          exchanges: 1,
+          attackerLoss: 0n,
+          defenderLoss,
+          firstExchange: { attackerLoss: 0n, defenderLoss },
+          staminaSpent: 0n,
+          outcome: defenderLoss === defender.count ? "wins" : "stalls",
+        });
+        continue;
+      }
       expect(forecastFight(attacker, defender, context, rules)).toMatchObject({
         exchanges: 1,
         attackerLoss,

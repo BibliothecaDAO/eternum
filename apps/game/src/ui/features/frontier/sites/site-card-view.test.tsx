@@ -1,3 +1,4 @@
+import { nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -777,7 +778,7 @@ it("says what a straggler's site takes off the Deep Shadow, and only its relic o
           guard={1_000}
           fight={{ troopsLost: 325, guardLeft: 0 }}
           pay={null}
-          straggler={{ shadowCut, sitesPerRelic: 20 }}
+          straggler={{ shadowCut, sitesPerRelic: nativeRingConstants.STRAGGLERS_PER_RELIC }}
           verb={{ kind: "attack", stamina: 10, onAttack: () => {} }}
           onClose={() => {}}
         />,
@@ -788,7 +789,9 @@ it("says what a straggler's site takes off the Deep Shadow, and only its relic o
   expect(draw(1_250).textContent).toContain(wordTable.straggler.shadowCut("1,250"));
   expect(draw(1_250).textContent).not.toContain(wordTable.fight.slotRestarts);
   expect(draw(undefined).textContent).not.toContain(wordTable.straggler.shadowCut("1,250"));
-  expect(draw(undefined).textContent).toContain(wordTable.straggler.relicOdds(20));
+  expect(draw(undefined).textContent).toContain(
+    wordTable.straggler.relicOdds(nativeRingConstants.STRAGGLERS_PER_RELIC),
+  );
 });
 
 it("says in how many attacks the army wins, and that the guard survives where it cannot", () => {

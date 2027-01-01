@@ -4,7 +4,7 @@ import { deepArmyBattleScenario, deepBattleTargetScenario, RIVAL_DEEP_ARMY } fro
 import { HELD_SITE } from "@/lab/game/deep-scenario";
 import { layerSitesScenario } from "@/lab/game/layer-sites-scenario";
 import { chainOf } from "@/testing/frontier/facts";
-import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { nativeOathConstants as oaths, nativeRingConstants } from "@bibliothecadao/eternum/game-client";
 import { realmSlotKey, resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
@@ -209,14 +209,17 @@ it("says a straggler takes half of its own first troops off the standing Deep Sh
     return readSiteCard(chain, atDawn === undefined ? site : { ...site, initial_guard_count: atDawn }, structure, null)
       .straggler;
   };
-  expect(worthOf(970n, 1_001n * RESOURCE_PRECISION_BIGINT)).toEqual({ shadowCut: 500, sitesPerRelic: 20 });
+  expect(worthOf(970n, 1_001n * RESOURCE_PRECISION_BIGINT)).toEqual({
+    shadowCut: 500,
+    sitesPerRelic: nativeRingConstants.STRAGGLERS_PER_RELIC,
+  });
   expect(worthOf(960n)).toBeUndefined();
 
   const [standing] = chain.inGame("DeepShadow", 1);
   chain.applyFacts([
     { model: "DeepShadow", key: chain.wireKeyOf("DeepShadow", standing)!, value: { ...standing, beaten: true } },
   ]);
-  expect(worthOf(970n)).toEqual({ shadowCut: undefined, sitesPerRelic: 20 });
+  expect(worthOf(970n)).toEqual({ shadowCut: undefined, sitesPerRelic: nativeRingConstants.STRAGGLERS_PER_RELIC });
 });
 
 it("says a band holds an Oath, as the contract offers a pick on its clear, and a herd of the same size none", () => {

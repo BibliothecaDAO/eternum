@@ -18,10 +18,10 @@ pub fn create_site(key: crate::resources::ResourceKey, initial_guard_count: u128
     );
 }
 
-pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear, tick: u64) {
+pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
     let site = close_site(key, result);
     if crate::rules::DEEP_IN_PLAY {
-        crate::logic::deep_shadow::site_fell(key, site, result, tick);
+        crate::logic::deep_shadow::site_fell(key, site, result);
     }
 }
 

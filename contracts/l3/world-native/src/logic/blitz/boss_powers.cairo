@@ -21,8 +21,3 @@ pub fn fill_boss_shield(_site: ResourceKey, _boss: VeilBoss) {}
 
 #[inline(always)]
 pub fn fill_home_shields(_home: ResourceKey, _day: u64, _boss: VeilBoss, _context: ExecutionContext) {}
-
-#[inline(always)]
-pub fn tick_of(_context: ExecutionContext) -> u64 {
-    0
-}

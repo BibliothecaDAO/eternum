@@ -57,7 +57,7 @@ pub mod ResourcesLogic {
         ) -> () {
             let context = crate::commands::execution_context(key.game_id, context);
             if crate::rules::DEEP_IN_PLAY && home_id == 0 {
-                crate::logic::combat::clear_for_nobody(key, crate::logic::boss_powers::tick_of(context));
+                crate::logic::combat::clear_for_nobody(key);
                 return;
             }
             let site = crate::logic::expeditions::expedition_site(key).expect('missing expedition site');
@@ -89,7 +89,6 @@ pub mod ResourcesLogic {
             crate::logic::expeditions::clear_site(
                 key,
                 crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
-                crate::logic::boss_powers::tick_of(context),
             );
             if depth == crate::expeditions::VEIL {
                 crate::logic::veil_boss::guard_beaten(home, site, coord, context);

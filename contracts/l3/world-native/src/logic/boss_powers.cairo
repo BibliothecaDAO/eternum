@@ -144,10 +144,6 @@ pub fn dispatcher(game_id: u32) -> IBossPowersLibraryDispatcher {
     IBossPowersLibraryDispatcher { class_hash: crate::logic::release::class_of(game_id, crate::slots::RELICS) }
 }
 
-pub fn tick_of(context: ExecutionContext) -> u64 {
-    context.timestamp / context.rules.unbox().tick_config.armies_tick_in_seconds
-}
-
 pub fn reinforce_shield(key: ExplorerKey, home: u64, total: u128, added: u128) {
     let day = crate::logic::army_days::require(key);
     let power = won_power(boss_of(ResourceKey { game_id: key.game_id, entity_id: home }, day));

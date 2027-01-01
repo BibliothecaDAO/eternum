@@ -54,7 +54,7 @@ pub fn battle_guard(game_id: u32, actor: ContractAddress, command: Battle, conte
     assert!(attacker.troops.count != 0, "aggressor has no troops");
     assert_battle_immunity(game_id, attacker.owner, rules, context.timestamp, context);
     assert_structure_range(attacker.coord, target.coord);
-    let guard = guard_defender(target, actor, attacker, context);
+    let guard = guard_defender(target, actor);
     if let GuardSource::Empty = guard.source {
         assert_claimable(target);
         attacker = combat_troops(game_id)
@@ -132,9 +132,7 @@ fn guard_target(
     GuardTarget { key, coord: crate::structures::structure_coord(key), structure: Some(structure) }
 }
 
-pub fn guard_defender(
-    target: GuardTarget, actor: ContractAddress, attacker: ExplorerTroops, context: ExecutionContext,
-) -> GuardDefender {
+pub fn guard_defender(target: GuardTarget, actor: ContractAddress) -> GuardDefender {
     let (owner, maximum) = match target.structure {
         Some(structure) => (structure.owner, structure.base.troop_max_guard_count),
         None => (0.try_into().unwrap(), crate::rules::DEEP_GUARD_SLOTS),
@@ -444,9 +442,9 @@ fn clear_site_left_unguarded(
     family::clear_with_the_last_army(explorer_key, fallen, key, target, context);
 }
 
-pub fn clear_for_nobody(key: ResourceKey, tick: u64) {
+pub fn clear_for_nobody(key: ResourceKey) {
     crate::logic::expeditions::clear_site(
-        key, crate::expeditions::SiteClear { explorer_id: 0, home_id: 0, reward: None }, tick,
+        key, crate::expeditions::SiteClear { explorer_id: 0, home_id: 0, reward: None },
     );
 }
 

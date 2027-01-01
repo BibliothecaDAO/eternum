@@ -392,7 +392,7 @@ pub fn ambush(actor: ContractAddress, key: ExplorerKey, site: u64, context: Exec
     let target = crate::logic::combat::GuardTarget {
         key: site, coord: crate::structures::structure_coord(site), structure: Some(structure),
     };
-    let guard = crate::logic::combat::guard_defender(target, actor, army, context);
+    let guard = crate::logic::combat::guard_defender(target, actor);
     let combat = CombatContext {
         ambush: true,
         attacker_oaths: guard.oaths,
