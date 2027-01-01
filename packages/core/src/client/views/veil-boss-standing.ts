@@ -44,7 +44,6 @@ export interface VeilBossStanding {
   most: VeilBossWorth;
   troopsToNextPoint: number | null;
   leavesAt: number;
-  tickSeconds: number;
 }
 
 export function readVeilBossStanding(
@@ -65,7 +64,6 @@ export function readVeilBossStanding(
     most: worthAt(kind, rules.VEIL_BOSS_POINTS_LIMIT),
     troopsToNextPoint: beaten || points >= rules.VEIL_BOSS_POINTS_LIMIT ? null : troopsMissing(boss.troops_counted),
     leavesAt: today.end,
-    tickSeconds: Number(store.require("SliceRules", { game_id: realm.game_id }).tick_config.armies_tick_in_seconds),
   };
 }
 

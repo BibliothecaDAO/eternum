@@ -11,7 +11,7 @@ import {
   computeTravelFoodCosts,
   type OrderRefusal,
 } from "@bibliothecadao/eternum";
-import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
+import type { AmbushRisk } from "@bibliothecadao/eternum/expeditions";
 import type { Troops } from "@bibliothecadao/types";
 
 type TileOrder = {
@@ -21,7 +21,7 @@ type TileOrder = {
   /** The food the order burns from the army's realm (orderFood). */
   food: OrderFood;
   guardGrowth?: number;
-  ambush?: AmbushingFoes;
+  ambush?: AmbushRisk;
   /** Whether the tile has been revealed. */
   explored: boolean;
   /** Why the planner gave the selected army no order here (ActionPaths.getRefusals). */
@@ -113,7 +113,7 @@ const orderOf = ({
   return {
     line,
     cost: pieces.length > 0 ? joinPieces(pieces) : null,
-    warning: actionType === ActionType.Explore && ambush ? words.ambush[ambush] : undefined,
+    warning: actionType === ActionType.Explore && ambush ? words.ambush(ambush) : undefined,
   };
 };
 

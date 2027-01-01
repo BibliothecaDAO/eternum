@@ -1,10 +1,11 @@
 import { Biome, type BiomeClimateConfig } from "./biome/biome";
 import { siteBeastFamily } from "./frontier-beast";
+import { ambushDamage, powerEffects, takeHit } from "./boss-powers";
 import { currentArmy } from "./deep";
 import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
 import { reachableDepth } from "./realm-research";
-import { BiomeType, MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, BiomeType, MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { nativeReleaseConstants, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { gameReleaseReached } from "./game-release";
@@ -154,19 +155,42 @@ export const isNearHome = (rules: Pick<ExpeditionRules, "spacing">, tile: Expedi
 export const isInTheDark = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): boolean =>
   expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH && expeditionRing(rules, tile) === nativeRingConstants.DARK;
 
-export type AmbushingFoes = "every" | "ranged";
+export type AmbushRisk = { low: number; high: number; wipe: "certain" | "possible" | "none" };
 
-export const ambushingFoesAt = (
+export function ambushRisk(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   tile: ExpeditionTile,
-): AmbushingFoes | undefined => {
+  army: { explorer_id: bigint; troops: { count: bigint } },
+): AmbushRisk | undefined {
   const rules = readExpeditionRules(store, gameId);
   if (!rules) return undefined;
-  if (isInTheDark(rules, tile)) return "every";
-  const outsideTheDeep = expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH;
-  return outsideTheDeep && expeditionRing(rules, tile) === nativeRingConstants.RING_COUNT ? "ranged" : undefined;
-};
+  const layer = expeditionDepth(rules, { y: tile.row });
+  const ring = expeditionRing(rules, tile);
+  const center = expeditionCenter(rules, tile);
+  if (layer >= DEEP_DEPTH || (layer === VEIL_DEPTH && tile.col === center.col && tile.row === center.row))
+    return undefined;
+  const row = store.get("RingRules", { game_id: gameId, layer, ring });
+  if (!row) return undefined;
+  if (ring !== nativeRingConstants.DARK) {
+    if (layer === 0 && !row.discovery.band_bps && !row.discovery.rift_bps) return undefined;
+    if (layer === HOLLOW_DEPTH && ring !== nativeRingConstants.RING_COUNT) return undefined;
+  }
+  const growth = darkGrowthPercent(store, gameId, tile) ?? 0;
+  const base = Math.floor((row.troops * (100 + growth)) / 100);
+  const spread = Math.floor((base * row.spread_percent) / 100);
+  const shield = powerEffects(store, gameId, { id: army.explorer_id, slot: 0 })?.shield ?? 0n;
+  const count = army.troops.count;
+  const loss = (guards: number) =>
+    takeHit(count, shield, ambushDamage(BigInt(guards) * RESOURCE_PRECISION_BIGINT)).lost;
+  const low = loss(base - spread);
+  const high = loss(base + spread);
+  return {
+    low: Number(low / RESOURCE_PRECISION_BIGINT),
+    high: Number(high / RESOURCE_PRECISION_BIGINT),
+    wipe: low === count ? "certain" : high === count ? "possible" : "none",
+  };
+}
 
 export const DARK_GROWTH_MODELS = [
   "ExpeditionDark",

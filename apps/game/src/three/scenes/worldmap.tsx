@@ -110,7 +110,7 @@ import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/
 import { PLACE_VIEW_REQUEST_EVENT, type PlaceViewRequest } from "@/three/scenes/worldmap-place-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { LeftView } from "@/types";
-import { ambushingFoesAt, darkGrowthPercent, isNearHome } from "@bibliothecadao/eternum/expeditions";
+import { ambushRisk, darkGrowthPercent, isNearHome } from "@bibliothecadao/eternum/expeditions";
 import {
   armyOaths,
   armyRealmSpire,
@@ -2478,7 +2478,7 @@ export default class WorldmapScene extends WarpTravel {
         : 0,
       food: armyTroops ? orderFood(path, armyTroops) : { wheat: 0, fish: 0 },
       guardGrowth: darkGrowthPercent(this.game.store, gameId, tile),
-      ambush: ambushingFoesAt(this.game.store, gameId, tile),
+      ambush: army ? ambushRisk(this.game.store, gameId, tile, army) : undefined,
       explored: this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true,
       refusal,
       short: this.refusedNeedHeld(refusal),

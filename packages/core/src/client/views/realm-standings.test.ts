@@ -109,11 +109,10 @@ describe("the Veil boss of the day", () => {
       kind: "Hydra",
       siteId: 90n,
       beaten: false,
-      now: { points: 18, troops: 18_000, fragments: 18, power: 18 },
-      most: { points: 30, troops: 30_000, fragments: 30, power: 30 },
+      now: { points: 18, troops: 18_000, fragments: 18, power: 1.8 },
+      most: { points: 30, troops: 30_000, fragments: 30, power: 3 },
       troopsToNextPoint: 600,
       leavesAt: today.end,
-      tickSeconds: release.definition.rules.tick_config.armies_tick_in_seconds,
     });
   });
 
@@ -126,12 +125,12 @@ describe("the Veil boss of the day", () => {
 
   it("gives each power the strength the rules name at 10 and at 30 points", () => {
     const strengths: Record<VeilBossKind, [number, number]> = {
-      Hydra: [10, 30],
+      Hydra: [1, 3],
       Wyvern: [5, 15],
-      Ammit: [10, 30],
-      Kappa: [10, 30],
-      Kitsune: [5, 15],
-      Basilisk: [90, 70],
+      Ammit: [2.5, 7.5],
+      Kappa: [1.5, 4.5],
+      Kitsune: [2, 6],
+      Basilisk: [5, 15],
     };
     for (const [kind, expected] of Object.entries(strengths) as [VeilBossKind, [number, number]][])
       expect(

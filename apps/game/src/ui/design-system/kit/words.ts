@@ -16,7 +16,7 @@ import {
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
 import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
-import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
+import type { AmbushRisk } from "@bibliothecadao/eternum/expeditions";
 import {
   nativeAchievementConstants,
   nativeFragmentConstants,
@@ -739,32 +739,34 @@ function makeWords() {
     moves: message("kit.CART.moves"),
     lost: (left: string) => message("kit.CART.lost", { left }),
   } as const;
-  const SECONDS_A_MINUTE = 60;
+  const armyFalls = message("kit.ambush.certain");
+  const armyMayFall = message("kit.ambush.possible");
+  const ambushLoss = (losses: string) => message("kit.ambush.loss", { losses });
+  const powerPercent = (amount: number) => formatPercent(amount / 100, { maximumFractionDigits: 2 });
   const VEIL_BOSS_WORDS = {
     now: message("kit.VEIL_BOSS.now"),
     most: message("kit.VEIL_BOSS.most"),
     power: message("kit.VEIL_BOSS.power"),
     powerOf: {
-      Hydra: (n) => message("kit.VEIL_BOSS.powerOf.Hydra", { n: formatExact(n) }),
-      Wyvern: (n) => message("kit.VEIL_BOSS.powerOf.Wyvern", { n: ofAHundred(n) }),
-      Ammit: (n) => message("kit.VEIL_BOSS.powerOf.Ammit", { n: ofAHundred(n) }),
-      Kappa: (n) => message("kit.VEIL_BOSS.powerOf.Kappa", { n: formatExact(n) }),
-      Kitsune: (n) => message("kit.VEIL_BOSS.powerOf.Kitsune", { n: ofAHundred(n) }),
-      Basilisk: (n) => message("kit.VEIL_BOSS.powerOf.Basilisk", { n: ofAHundred(n) }),
+      Hydra: (n) => message("kit.VEIL_BOSS.powerOf.Hydra", { n: powerPercent(n) }),
+      Wyvern: (n) => message("kit.VEIL_BOSS.powerOf.Wyvern", { n: powerPercent(n) }),
+      Ammit: (n) => message("kit.VEIL_BOSS.powerOf.Ammit", { n: powerPercent(n) }),
+      Kappa: (n) => message("kit.VEIL_BOSS.powerOf.Kappa", { n: powerPercent(n) }),
+      Kitsune: (n) => message("kit.VEIL_BOSS.powerOf.Kitsune", { n: powerPercent(n) }),
+      Basilisk: (n) => message("kit.VEIL_BOSS.powerOf.Basilisk", { n: powerPercent(n) }),
     } satisfies Record<VeilBossKind, (strength: number) => string>,
     wins: {
-      Hydra: (n, tickSeconds) =>
-        message("kit.VEIL_BOSS.wins.Hydra", { value: formatExact((n * SECONDS_A_MINUTE) / tickSeconds) }),
+      Hydra: (n) => message("kit.VEIL_BOSS.wins.Hydra", { value: powerPercent(n) }),
       Wyvern: (n) =>
         message("kit.VEIL_BOSS.wins.Wyvern", {
-          n: ofAHundred(n),
+          n: powerPercent(n),
           value: formatExact(nativeRingConstants.INFERNO_STEPS),
         }),
-      Ammit: (n) => message("kit.VEIL_BOSS.wins.Ammit", { n: ofAHundred(n) }),
-      Kappa: (n) => message("kit.VEIL_BOSS.wins.Kappa", { n: formatExact(n) }),
-      Kitsune: (n) => message("kit.VEIL_BOSS.wins.Kitsune", { n: ofAHundred(n) }),
-      Basilisk: (n) => message("kit.VEIL_BOSS.wins.Basilisk", { n: ofAHundred(n) }),
-    } satisfies Record<VeilBossKind, (strength: number, tickSeconds: number) => string>,
+      Ammit: (n) => message("kit.VEIL_BOSS.wins.Ammit", { n: powerPercent(n) }),
+      Kappa: (n) => message("kit.VEIL_BOSS.wins.Kappa", { n: powerPercent(n) }),
+      Kitsune: (n) => message("kit.VEIL_BOSS.wins.Kitsune", { n: powerPercent(n) }),
+      Basilisk: (n) => message("kit.VEIL_BOSS.wins.Basilisk", { n: powerPercent(n) }),
+    } satisfies Record<VeilBossKind, (strength: number) => string>,
     against: message("kit.VEIL_BOSS.against"),
     grows: (troops: number, inTheFirstRing: number) =>
       message("kit.VEIL_BOSS.grows", {
@@ -3613,8 +3615,7 @@ function makeWords() {
     supplyPost: SUPPLY_POST,
     veilBoss: {
       ...VEIL_BOSS_WORDS,
-      active: (kind: VeilBossKind, power: number, tickSeconds: number) =>
-        VEIL_BOSS_WORDS.wins[kind](power, tickSeconds).replace(/^[^:：]+[:：]\s*/u, ""),
+      active: (kind: VeilBossKind, power: number) => VEIL_BOSS_WORDS.wins[kind](power).replace(/^[^:：]+[:：]\s*/u, ""),
     },
     cart: CART,
     achievements: ACHIEVEMENTS,
@@ -3629,10 +3630,16 @@ function makeWords() {
     explore: EXPLORE,
     guardsLarger: (percent: number) =>
       message("kit.guardsLarger", { value: formatPercent(percent / 100, { signed: true }) }),
-    ambush: {
-      every: message("kit.ambush.every"),
-      ranged: message("kit.ambush.ranged"),
-    } satisfies Record<AmbushingFoes, string>,
+    armyFalls,
+    armyMayFall,
+    ambushLoss,
+    ambush: ({ low, high, wipe }: AmbushRisk) => {
+      const losses = low === high ? formatExact(low) : `${formatExact(low)}–${formatExact(high)}`;
+      const warning = ambushLoss(losses);
+      if (wipe === "certain") return `${warning} · ${armyFalls}`;
+      if (wipe === "possible") return `${warning} · ${armyMayFall}`;
+      return warning;
+    },
     move: MOVE,
     cancel: CANCEL,
     unexplored: UNEXPLORED,

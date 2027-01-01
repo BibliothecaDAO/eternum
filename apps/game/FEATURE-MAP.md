@@ -57,6 +57,10 @@ opens both.
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.
 
+Select an army and hover or tap fog beside it. Explore shows the possible losses after shields and warns when the whole
+army could fall. Run `pnpm --dir apps/game playtest:landing lab-rings-surface lab-rings-veil lab-rings-hollow` to check
+the warning before and after the Dark grows.
+
 A fight on the map says **You will win**, how many attacks it takes, **The guard will survive** or **You will lose this
 army**; Events say **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a site by its one
 name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84, guard 154 to 0",

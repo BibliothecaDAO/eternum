@@ -224,10 +224,16 @@ export const formatToTheTenth = (value: number): string => formats.tenths.format
  * A share as a percent, from its fraction: whole from ten percent up, one place below ("45%", "2.5%"), signed when it is
  * a bonus or a malus ("+10%", "-5%").
  */
-export const formatPercent = (fraction: number | undefined, { signed = false } = {}): string => {
+export const formatPercent = (
+  fraction: number | undefined,
+  { signed = false, maximumFractionDigits }: { signed?: boolean; maximumFractionDigits?: number } = {},
+): string => {
   if (fraction === undefined) return sharedWords.unknown;
   const digits = Math.abs(fraction) >= 0.1 ? WHOLE : ONE_PLACE;
-  const options = { ...digits, style: "percent" } as const;
+  const options = {
+    maximumFractionDigits: maximumFractionDigits ?? digits.maximumFractionDigits,
+    style: "percent",
+  } as const;
   return (signed ? SIGN(options) : new Intl.NumberFormat(NUMBER_LOCALE, options)).format(fraction);
 };
 

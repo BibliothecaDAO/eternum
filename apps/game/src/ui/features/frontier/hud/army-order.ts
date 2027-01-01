@@ -19,8 +19,8 @@ import {
   StaminaManager,
 } from "@bibliothecadao/eternum";
 import {
-  type AmbushingFoes,
-  ambushingFoesAt,
+  type AmbushRisk,
+  ambushRisk,
   DARK_GROWTH_MODELS,
   darkGrowthPercent,
 } from "@bibliothecadao/eternum/expeditions";
@@ -28,7 +28,7 @@ import { resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/t
 import { ResourcesIds, type Troops } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS, ...DARK_GROWTH_MODELS] as const;
+const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS, ...DARK_GROWTH_MODELS, "PowerEffects"] as const;
 
 /** A cost the army or its realm pays, held against what it has, with the exact wait when it is short. */
 export type Cost = { cost: number; held: number | undefined; wait: Wait | undefined };
@@ -40,7 +40,7 @@ export type ArmyOrder = {
   stamina: Cost;
   wheat: Cost;
   guardGrowth?: number;
-  ambush?: AmbushingFoes;
+  ambush?: AmbushRisk;
 };
 
 /** Whether a cost is covered now; unknown is never covered. */
@@ -115,7 +115,7 @@ const readOrderAt = (
     },
     wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat, wheatCost) },
     guardGrowth: explore ? darkGrowthPercent(store, gameId, contractHexOf(target)) : undefined,
-    ambush: explore ? ambushingFoesAt(store, gameId, contractHexOf(target)) : undefined,
+    ambush: explore ? ambushRisk(store, gameId, contractHexOf(target), army) : undefined,
   };
 };
 

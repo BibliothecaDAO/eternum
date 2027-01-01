@@ -62,7 +62,7 @@ const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("section[
 
 describe("the Veil boss's card", () => {
   const worth = (points: number, power: number) => ({ points, troops: points * 1_000, fragments: points, power });
-  const boss = { kind: "Hydra" as const, now: worth(18, 18), most: worth(30, 30), tickSeconds: 15 };
+  const boss = { kind: "Hydra" as const, now: worth(18, 1.8), most: worth(30, 3) };
   const show = (card: Partial<SiteCard>) =>
     act(() =>
       root.render(
@@ -83,7 +83,7 @@ describe("the Veil boss's card", () => {
   const dialog = () => document.querySelector("section[role=dialog]")!;
   const rows = () => [...dialog().querySelectorAll("li")].map((row) => row.textContent);
   const { veilBoss } = wordTable;
-  const wins = veilBoss.wins.Hydra(18, 15);
+  const wins = veilBoss.wins.Hydra(1.8);
 
   it("tells the venom's loss for a whole minute when the game's tick is shorter", () => {
     expect(wins).toContain(formatExact(72));
@@ -96,8 +96,8 @@ describe("the Veil boss's card", () => {
     expect(rows()).toHaveLength(3);
     expect(rows()[0]).toContain("5,000");
     expect(rows()[0]).toContain("30,000");
-    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(18));
-    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(1.8));
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(3));
     expect(rows()[2]).toContain("18");
     expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
   });
@@ -112,7 +112,7 @@ describe("the Veil boss's card", () => {
     expect(rows()).toEqual([]);
     press(TARGET_MARKS.VeilBoss.word);
     expect(rows()[0]).toContain("30,000");
-    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(3));
     expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
     expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
     expect(dialog().querySelector('button[aria-expanded="true"]')).toBeTruthy();
@@ -128,7 +128,7 @@ describe("the Veil boss's card", () => {
       verb: { kind: "attack", stamina: 30, onAttack: () => {} },
     });
     expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
-    expect(dialog().textContent).toContain(veilBoss.powerOf.Hydra(18));
+    expect(dialog().textContent).toContain(veilBoss.powerOf.Hydra(1.8));
     showsItsWorthBehindTheQuestionMark();
   });
 

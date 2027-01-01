@@ -6,7 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import { formatExact, sharedWords } from "@bibliothecadao/types";
 
-export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most" | "tickSeconds">;
+export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most">;
 
 const SIGN = 24;
 
@@ -28,7 +28,7 @@ export const bossWorths = (
   expanded: boolean,
   look: HudLook,
 ): UiBox => {
-  const { kind, now, most, tickSeconds } = boss;
+  const { kind, now, most } = boss;
   const { type, tone } = look;
   const rows = [
     { sign: standing.art, name: words.troops, now: formatExact(standing.troops), most: formatExact(most.troops) },
@@ -66,7 +66,7 @@ export const bossWorths = (
         visibleRows: rows.length,
         rowHeight: look.control,
       }),
-      text(words.veilBoss.wins[kind](now.power, tickSeconds), type.labelStrong, tone.ink, { element: { tag: "p" } }),
+      text(words.veilBoss.wins[kind](now.power), type.labelStrong, tone.ink, { element: { tag: "p" } }),
       ...(expanded ? bossRules(look) : []),
     ],
     { gap: 8 },

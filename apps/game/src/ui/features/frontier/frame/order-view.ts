@@ -32,7 +32,7 @@ export const orderView = (
     costView("wheat", words.wheat, wheat, () => `−${formatShort(wheat.cost)}`),
   ],
   risk: guardGrowth ? words.guardsLarger(guardGrowth) : undefined,
-  warning: ambush && words.ambush[ambush],
+  warning: ambush && words.ambush(ambush),
   refill: isCovered(stamina) ? undefined : refill,
   go: isCovered(stamina) && isCovered(wheat) ? go : undefined,
   cancel,

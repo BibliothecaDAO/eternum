@@ -1008,19 +1008,37 @@ export const LAYER_LOOK_STEPS = [
 
 export const ringsSteps = (depth) => [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theOrderWarnsThenTheTileCloses },
-  { name: "explore-dark-again", play: exploreBesideArmy, watchMs: 2_500, verify: theGuardsGrewAsTheTileClosed(depth) },
+  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theOrderWarnsThenTheTileCloses(depth, 0) },
+  {
+    name: "explore-dark-again",
+    play: exploreBesideArmy,
+    watchMs: 2_500,
+    verify: theOrderWarnsThenTheTileCloses(depth, 1),
+  },
   { name: "rings-wide", play: zoomCloser(-3), watchMs: 2_000, verify: inScene("map") },
 ];
 
 const DARK_RING = 3;
 const { rules: RING_RULES } = release.definition.settlement.rings;
 
-function theOrderWarnsThenTheTileCloses(context) {
-  const warning = wordAt("ambush.every");
-  return context.played.order?.includes(warning)
-    ? theTileLeftBehindClosed(context)
-    : failed(`the order into the Dark does not say "${warning}"`, context.played);
+function theOrderWarnsThenTheTileCloses(depth, opened) {
+  const ring = RING_RULES[depth][DARK_RING];
+  const growth = ring.growth_percent * opened;
+  const guard = Math.floor((ring.troops * (100 + growth)) / 100);
+  const spread = Math.floor((guard * ring.spread_percent) / 100);
+  const losses = (size) =>
+    Math.min(1_498, Math.round((size * release.definition.settlement.rings.ambush_percent) / 100));
+  const low = losses(guard - spread);
+  const high = losses(guard + spread);
+  const range = low === high ? formatExact(low) : `${formatExact(low)}–${formatExact(high)}`;
+  const warning = wordTemplateAt("ambushLoss", [range]);
+  const risk = wordAt(low === high ? "armyFalls" : "armyMayFall");
+  const expected = [`${warning} · ${risk}`];
+  if (growth) expected.push(wordTemplateAt("guardsLarger", [`+${growth}%`]));
+  return (context) =>
+    expected.every((line) => context.played.order?.includes(line))
+      ? theTileLeftBehindClosed(context)
+      : failed("the order into the Dark has the wrong ambush forecast", { expected, ...context.played });
 }
 
 async function theTileLeftBehindClosed(context) {
@@ -1037,14 +1055,6 @@ async function theTileLeftBehindClosed(context) {
   return change >= REVEALED_TILE_CHANGE_MIN
     ? completed({ change })
     : failed(`the tile the army left did not visibly close (${change})`, { change });
-}
-
-function theGuardsGrewAsTheTileClosed(depth) {
-  const words = wordTemplateAt("guardsLarger", [`+${RING_RULES[depth][DARK_RING].growth_percent}%`]);
-  return (context) =>
-    context.played.order?.includes(words)
-      ? theTileLeftBehindClosed(context)
-      : failed(`the order after one tile opened does not say "${words}"`, context.played);
 }
 
 function backOutThen(play) {

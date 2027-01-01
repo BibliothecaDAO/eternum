@@ -791,6 +791,7 @@ export const FRONTIER = {
     surfaceOdds,
     veilOdds,
     hollow,
+    ambush: `${n(frontierRings.ambushPercent)}%`,
     emptyRevealLimit: n(frontierRings.emptyRevealLimit),
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),
     spireStep: `${n(100 / rule.SPIRE_REVEAL_LIMIT)}%`,

@@ -728,18 +728,24 @@ describe("the powers of the Veil bosses in the forecast", () => {
     expect(losses()).toEqual([troops(20_250), troops(30_000)]);
   });
 
-  it("gives the living boss its power against the army that attacks it", () => {
-    const { boss, losses } = facing(8_000, 20_000, "Archer");
-    expect(losses()).toEqual([troops(8000), troops(4250)]);
-    boss({ kind: "Basilisk", points: 10, beaten: false });
-    expect(losses()).toEqual([troops(8000), troops(4000)]);
-  });
-
-  it("takes the losses from the shield first and lets a charmed foe deal less", () => {
-    const { carries, losses } = facing(30_000, 30_000);
-    carries(ARMY, { shield: troops(3_000) });
-    carries(GUARD, { charm: 10 });
-    expect(losses()).toEqual([troops(21_047), troops(30_000)]);
+  it("matches all six powers on a living boss and on the army that won them", () => {
+    const survivors = {
+      Ammit: 1500,
+      Basilisk: 1437,
+      Kappa: 1374,
+      Kitsune: 1300,
+      Hydra: 1250,
+      Wyvern: 1000,
+    } satisfies Record<VeilBossKind, number>;
+    for (const kind of Object.keys(survivors) as VeilBossKind[]) {
+      for (const beaten of [true, false]) {
+        const { boss, carries, losses } = facing(10000, 10000);
+        boss({ kind, points: 20, beaten });
+        if (kind === "Ammit") carries(beaten ? ARMY : GUARD, { shield: troops(500) });
+        const lost = troops(10000 - survivors[kind]);
+        expect(losses()).toEqual(beaten ? [lost, troops(10000)] : [troops(10000), lost]);
+      }
+    }
   });
 
   it("fights with the troops Venom has left, and leaves a guard its last one", () => {

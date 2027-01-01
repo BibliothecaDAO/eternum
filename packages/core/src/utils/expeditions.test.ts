@@ -41,7 +41,7 @@ import {
   darkGrowthPercent,
   isInTheDark,
   isNearHome,
-  ambushingFoesAt,
+  ambushRisk,
   isCurrentExpeditionArmy,
 } from "./expeditions";
 import { deepCenter } from "./deep-geometry";
@@ -547,25 +547,35 @@ describe("the Dark past a map's three rings", () => {
     for (const depth of [1, 2, 3]) expect(isNearHome({ spacing }, across(depth, 1))).toBe(false);
   });
 
-  it("holds ranged foes that strike first in the third ring, every foe in the Dark, and none in the Deep", () => {
-    const at = (depth: number, steps: number) => ambushingFoesAt(storeWith(season), 7, across(depth, steps));
-    expect([1, 10, 11, 15, 16, 90].map((steps) => at(0, steps))).toEqual([
-      undefined,
-      undefined,
-      "ranged",
-      "ranged",
-      "every",
-      "every",
-    ]);
-    for (const depth of [1, 2])
-      expect([1, 5, 6, 15, 16].map((steps) => at(depth, steps))).toEqual([
-        "ranged",
-        "ranged",
-        undefined,
-        undefined,
-        "every",
-      ]);
-    expect([1, 12, 90].map((steps) => at(3, steps))).toEqual([undefined, undefined, undefined]);
+  it("previews only possible guards with the current spread, growth, shield and wipe risk", () => {
+    const risk = (depth: number, steps: number, troops: number, army = 10000, opened = 0, shield = 0) => {
+      const unit = RESOURCE_PRECISION_BIGINT;
+      const store = storeWith({
+        ...season,
+        ExpeditionDark: { opened },
+        PowerEffects: { shield: BigInt(shield) * unit },
+        RingRules: {
+          troops,
+          spread_percent: 10,
+          growth_percent: depth ? 10 : 5,
+          discovery: { band_bps: steps > 5 ? 100 : 0, rift_bps: 0 },
+        },
+      });
+      return ambushRisk(store, 7, across(depth, steps), { explorer_id: 1n, troops: { count: BigInt(army) * unit } });
+    };
+    expect(risk(0, 5, 1000)).toBeUndefined();
+    expect(risk(0, 6, 2000)).toEqual({ low: 360, high: 440, wipe: "none" });
+    expect(risk(0, 11, 4000)).toEqual({ low: 720, high: 880, wipe: "none" });
+    expect(risk(0, 16, 8000)).toEqual({ low: 1440, high: 1760, wipe: "none" });
+    expect(risk(0, 6, 2000, 300)).toEqual({ low: 300, high: 300, wipe: "certain" });
+    expect(risk(0, 6, 2000, 400)).toEqual({ low: 360, high: 400, wipe: "possible" });
+    expect(risk(0, 6, 2000, 400, 0, 400)).toEqual({ low: 0, high: 40, wipe: "none" });
+    expect(risk(1, 0, 8000)).toBeUndefined();
+    for (const steps of [1, 6, 11]) expect(risk(1, steps, 2000)).toEqual({ low: 360, high: 440, wipe: "none" });
+    expect(risk(2, 1, 8000)).toEqual({ low: 1440, high: 1760, wipe: "none" });
+    expect(risk(2, 6, 4000)).toBeUndefined();
+    expect(risk(2, 16, 16000, 10000, 2)).toEqual({ low: 3456, high: 4224, wipe: "none" });
+    expect(risk(3, 16, 16000)).toBeUndefined();
   });
 
   it("grows the next guards by the ring's percent for each tile opened there today", () => {

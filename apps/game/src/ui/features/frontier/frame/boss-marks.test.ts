@@ -11,8 +11,7 @@ import { powerBadge, type StandingBoss } from "./boss-marks";
 const look = hudLook("frontier", true);
 const bossOf = (points: number): StandingBoss => ({
   kind: "Hydra",
-  tickSeconds: 15,
-  now: { points, troops: points * 1_000, fragments: points, power: points },
+  now: { points, troops: points * 1_000, fragments: points, power: points / 10 },
 });
 
 beforeAll(giveTestPageAnInterfaceSurface);
@@ -31,13 +30,13 @@ it("says the power a beaten boss left and the time it still lasts", () => {
   expect(badge.element?.tip).toBe(
     [
       VEIL_BOSSES.Hydra.name,
-      words.veilBoss.powerOf.Hydra(18),
-      words.veilBoss.active("Hydra", 18, 15),
+      words.veilBoss.powerOf.Hydra(1.8),
+      words.veilBoss.active("Hydra", 1.8),
       words.dayLeftCompact(10_800),
     ].join(" · "),
   );
-  expect(badge.element?.tip).not.toContain(words.veilBoss.wins.Hydra(18, 15));
+  expect(badge.element?.tip).not.toContain(words.veilBoss.wins.Hydra(1.8));
   const surface = draw(badge);
-  expect(surface.textContent).toContain(words.veilBoss.powerOf.Hydra(18));
+  expect(surface.textContent).toContain(words.veilBoss.powerOf.Hydra(1.8));
   expect(surface.textContent).toContain(words.dayLeftCompact(10_800));
 });

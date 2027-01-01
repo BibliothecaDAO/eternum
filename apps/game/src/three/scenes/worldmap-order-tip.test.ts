@@ -6,7 +6,7 @@ import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons"
 import { words } from "@/ui/design-system/kit/words";
 import { followFrameRoom } from "@/ui/features/frontier/frame/frame-room";
 import { type ActionPath, ActionType, type OrderRefusal } from "@bibliothecadao/eternum";
-import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
+import type { AmbushRisk } from "@bibliothecadao/eternum/expeditions";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PointerOrderTip } from "./worldmap-order-tip";
@@ -14,7 +14,7 @@ import { PointerOrderTip } from "./worldmap-order-tip";
 const NOTHING = {
   path: undefined as ActionPath[] | undefined,
   refusal: undefined as OrderRefusal | undefined,
-  ambush: undefined as AmbushingFoes | undefined,
+  ambush: undefined as AmbushRisk | undefined,
   at: { x: 200, y: 200 } as { x: number; y: number } | null,
 };
 const tile = { ...NOTHING };
@@ -191,10 +191,10 @@ describe("the line under a still pointer", () => {
   });
 
   it("warns of the foes that may attack first before a step that explores, and leaves the press to the map", () => {
-    Object.assign(tile, { path: step(ActionType.Explore), ambush: "every" });
+    Object.assign(tile, { path: step(ActionType.Explore), ambush: { low: 360, high: 440, wipe: "none" } });
     pointer.point({ col: 1, row: 0 });
     expect(shownLine()).toContain(words.explore);
-    expect(shownLine()).toContain(words.ambush.every);
+    expect(shownLine()).toContain(words.ambush({ low: 360, high: 440, wipe: "none" }));
     expect(shown()!.style.pointerEvents).toBe("none");
 
     tile.path = move(2);
