@@ -1,9 +1,6 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use starknet::storage_access::StorePacking;
-use crate::boss_powers::{
-    Fighter, IBossPowersLibraryDispatcher, Power, PowerEffects, PowerEffectsKey, Strength,
-    Struck,
-};
+use crate::boss_powers::{Fighter, IBossPowersLibraryDispatcher, Power, PowerEffects, PowerEffectsKey, Strength, Struck};
 use crate::commands::ExecutionContext;
 use crate::expeditions::ExpeditionDiscoveryKey;
 use crate::guards::GuardKey;

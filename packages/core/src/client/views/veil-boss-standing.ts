@@ -10,15 +10,14 @@ import { seasonCalendar } from "./season-calendar";
 export const VEIL_BOSS_MODELS = ["VeilBoss", "GameRegistry", "SliceRules"] as const;
 
 const BPS_PER_PERCENT = 100;
-const WHOLE_PERCENT = 100;
 
 const POWER_STRENGTH = {
-  Hydra: (points) => points * rules.VENOM_TROOPS_PER_POINT,
+  Hydra: (points) => (points * rules.VENOM_BPS_PER_POINT) / BPS_PER_PERCENT,
   Wyvern: (points) => (points * rules.INFERNO_BPS_PER_POINT) / BPS_PER_PERCENT,
   Ammit: (points) => (points * rules.THICK_HIDE_BPS_PER_POINT) / BPS_PER_PERCENT,
-  Kappa: (points) => points * rules.DRAIN_STAMINA_PER_POINT,
+  Kappa: (points) => (points * rules.RIPTIDE_BPS_PER_POINT) / BPS_PER_PERCENT,
   Kitsune: (points) => (points * rules.CHARM_BPS_PER_POINT) / BPS_PER_PERCENT,
-  Basilisk: (points) => WHOLE_PERCENT - (points * rules.EXECUTION_BPS_PER_POINT) / BPS_PER_PERCENT,
+  Basilisk: (points) => (points * rules.GAZE_BPS_PER_POINT) / BPS_PER_PERCENT,
 } as const satisfies Record<VeilBossKind, (points: number) => number>;
 
 export const bossPowerStrength = ({ kind, points }: BossPower): number => POWER_STRENGTH[kind](points);

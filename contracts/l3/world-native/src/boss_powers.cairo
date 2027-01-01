@@ -153,12 +153,7 @@ fn count_hit(
 }
 
 pub fn after_exchange(
-    before: PowerEffects,
-    power: Option<Power>,
-    struck: Struck,
-    foe: u64,
-    foe_struck: Struck,
-    rules: BossPowerRules,
+    before: PowerEffects, power: Option<Power>, struck: Struck, foe: u64, foe_struck: Struck, rules: BossPowerRules,
 ) -> PowerEffects {
     let mut effects = PowerEffects { shield: struck.shield, ..before };
     if foe_struck.hit {
@@ -175,7 +170,9 @@ fn share_bps(points: u8, bps_per_point: u32) -> u32 {
     points.into() * bps_per_point
 }
 
-pub fn reinforced_shield(power: Option<Power>, remaining: u128, total: u128, added: u128, rules: BossPowerRules) -> u128 {
+pub fn reinforced_shield(
+    power: Option<Power>, remaining: u128, total: u128, added: u128, rules: BossPowerRules,
+) -> u128 {
     let maximum = thick_hide(power, total, rules);
     let increase = maximum - thick_hide(power, total - added, rules);
     core::cmp::min(maximum, remaining + increase)

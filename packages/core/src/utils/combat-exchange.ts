@@ -22,7 +22,19 @@ import {
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { readTroopStaminaRules, staminaAt, type TroopStaminaRules } from "../managers/troop-stamina";
-import { NO_STANCE, sameStance, staminaDrained, stanceAfter, strengthBps, takeHit, type Stance } from "./boss-powers";
+import {
+  NO_STANCE,
+  sameStance,
+  ambushDamage,
+  gazeBps,
+  reflected,
+  riptide,
+  venomDamage,
+  stanceAfter,
+  strengthBps,
+  takeHit,
+  type Stance,
+} from "./boss-powers";
 import { landEdge } from "./land-edge";
 import {
   add,
@@ -174,6 +186,19 @@ export const resolveExchange = (
   if (attacker.count === 0n || defender.count === 0n) return { ok: false, refusal: "no-troops" };
   const now = context.timestamp;
   const { attackerStance = NO_STANCE, defenderStance = NO_STANCE } = context;
+  if (context.ambush && rules.family === nativeFamilyConstants.FRONTIER) {
+    const { lost, shield } = takeHit(defender.count, defenderStance.shield, ambushDamage(attacker.count));
+    return {
+      ok: true,
+      firstStrike: "attacker",
+      attackerLoss: 0n,
+      defenderLoss: lost,
+      attacker,
+      defender: { ...defender, count: defender.count - lost },
+      attackerStance,
+      defenderStance: { ...defenderStance, shield },
+    };
+  }
   const attackerCooldownEnd = Math.max(attacker.battle_cooldown_end, now);
   const defenderCooldownEnd = Math.max(defender.battle_cooldown_end, now);
   if (attackerCooldownEnd > now) return { ok: false, refusal: "cooldown" };
@@ -206,8 +231,6 @@ export const resolveExchange = (
   const { attackerHit, defenderHit, attackerDamage, defenderDamage } = damage;
   const attackerLoss = attackerHit.lost;
   const defenderLoss = defenderHit.lost;
-  const attackerDrain = defenderDamage > 0n ? staminaDrained(attackerStance, defenderStance) : 0n;
-  const defenderDrain = attackerDamage > 0n ? staminaDrained(defenderStance, attackerStance) : 0n;
   if (defenderLoss === defender.count && attackerLoss < attacker.count) {
     const refund = BigInt(oathFuryRefund(context.attackerOaths, Number(attackStamina)));
     attackerStaminaLoss -= refund < attackerStaminaLoss ? refund : attackerStaminaLoss;
@@ -220,7 +243,7 @@ export const resolveExchange = (
     attacker: afterExchange(
       attacker,
       attackerLoss,
-      drain(attackerStamina - attackerStaminaLoss, attackerDrain),
+      attackerStamina - attackerStaminaLoss,
       attackerBar,
       attackerCooldownEnd +
         (frontier ? rules.cooldownSeconds : exchangeCooldown(rules.cooldownSeconds, damage.attacker, damage.defender)),
@@ -228,27 +251,23 @@ export const resolveExchange = (
     defender: afterExchange(
       defender,
       defenderLoss,
-      drain(defenderStamina - defenderStaminaLoss, defenderDrain),
+      defenderStamina - defenderStaminaLoss,
       defenderBar,
       defenderCooldownEnd +
         (frontier ? rules.cooldownSeconds : exchangeCooldown(rules.cooldownSeconds, damage.defender, damage.attacker)),
     ),
-    attackerStance: stanceAfter(attackerStance, defenderStance, {
+    attackerStance: stanceAfter(attackerStance, {
       shield: attackerHit.shield,
-      struck: defenderDamage > 0n,
       hit: attackerDamage > 0n,
       foeLives: defenderLoss < defender.count,
     }),
-    defenderStance: stanceAfter(defenderStance, attackerStance, {
+    defenderStance: stanceAfter(defenderStance, {
       shield: defenderHit.shield,
-      struck: attackerDamage > 0n,
       hit: defenderDamage > 0n,
       foeLives: attackerLoss < attacker.count,
     }),
   };
 };
-
-const drain = (stamina: bigint, drained: bigint): bigint => (stamina > drained ? stamina - drained : 0n);
 
 const afterExchange = (
   troops: ExchangeTroops,
@@ -326,8 +345,8 @@ const blitzExchange = (
     firstStrike: null,
     attackerDamage: outgoing,
     defenderDamage: incoming,
-    attackerHit: takeHit(attacker.count, 0n, incoming, NO_STANCE),
-    defenderHit: takeHit(defender.count, 0n, outgoing, NO_STANCE),
+    attackerHit: takeHit(attacker.count, 0n, incoming),
+    defenderHit: takeHit(defender.count, 0n, outgoing),
   };
 };
 
@@ -387,6 +406,10 @@ function frontierBattle(attacker: Troops, defender: Troops, context: ExchangeCon
     outgoing += hit(attacker.count, mul(empowered(attack, a, 0), volley));
     if (defender.category === TroopType.Archer) incoming = hit(defender.count, mul(empowered(defend, b, 0), volley));
   }
+  outgoing += riptide(attacker.count, a);
+  incoming += riptide(defender.count, b);
+  const venomA = venomDamage(attacker.count, a);
+  const venomB = venomDamage(defender.count, b);
   const openingA = Number(outgoing > 0n),
     openingB = Number(incoming > 0n);
   let left = attacker.count,
@@ -400,13 +423,21 @@ function frontierBattle(attacker: Troops, defender: Troops, context: ExchangeCon
     if (round) {
       const meleeA = melee(empowered(attack, a, round - 1 + openingA), attacker.category);
       const meleeB = melee(empowered(defend, b, round - 1 + openingB), defender.category);
-      outgoing = hit(left, meleeA) || RESOURCE_PRECISION_BIGINT;
-      incoming = hit(right, meleeB) || RESOURCE_PRECISION_BIGINT;
+      const rateA = round === 1 ? mul(meleeA, bps(10_000 + gazeBps(a))) : meleeA;
+      const rateB = round === 1 ? mul(meleeB, bps(10_000 + gazeBps(b))) : meleeB;
+      outgoing = (hit(left, rateA) || RESOURCE_PRECISION_BIGINT) + venomA;
+      incoming = (hit(right, rateB) || RESOURCE_PRECISION_BIGINT) + venomB;
+      if (round === 1) {
+        const turnedA = reflected(incoming, a);
+        const turnedB = reflected(outgoing, b);
+        outgoing += turnedA - turnedB;
+        incoming += turnedB - turnedA;
+      }
     }
     attackerDamage += outgoing;
     defenderDamage += incoming;
-    const lossA = takeHit(left, shieldA, incoming, b);
-    const lossB = takeHit(right, shieldB, outgoing, a);
+    const lossA = takeHit(left, shieldA, incoming);
+    const lossB = takeHit(right, shieldB, outgoing);
     shieldA = lossA.shield;
     shieldB = lossB.shield;
     left -= lossA.lost;

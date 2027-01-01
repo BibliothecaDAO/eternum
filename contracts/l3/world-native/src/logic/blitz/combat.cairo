@@ -41,11 +41,7 @@ pub fn resolve_hits(
 }
 
 #[inline(always)]
-pub fn leave_effects(
-    _game_id: u32,
-    _fighters: (Fighter, Fighter),
-    _wounds: Wounds,
-) {}
+pub fn leave_effects(_game_id: u32, _fighters: (Fighter, Fighter), _wounds: Wounds) {}
 
 #[inline(always)]
 pub fn at_range(combat: CombatContext, attacker: Coord, defender: Coord) -> CombatContext {

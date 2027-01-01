@@ -53,7 +53,9 @@ function bossNumber(kind: (typeof VEIL_BOSS_KINDS)[number]): number {
 }
 
 const shieldOf = (boss: number, troops: number, points: number): bigint =>
-  boss === bossNumber("Ammit") ? BigInt(Math.floor((troops * points) / 100)) * 1_000_000_000n : 0n;
+  boss === bossNumber("Ammit")
+    ? BigInt(Math.floor((troops * points * nativeRingConstants.THICK_HIDE_BPS_PER_POINT) / 10_000)) * 1_000_000_000n
+    : 0n;
 
 const BIOMES = [1, 4, 7, 11, 17];
 const POINTS = { base: 10, limit: 30 };
@@ -119,7 +121,7 @@ function buildInputs(): string {
     const points = POINTS.base + draw(POINTS.limit - POINTS.base + 1);
     const shield = shieldOf(kind, troops, points);
     const hits = VEIL_BOSS_KINDS[kind - 1] === "Wyvern" ? draw(4) : 0;
-    const charm = draw(2) * draw(POINTS.limit + 1);
+    const charm = 0;
     const cost = Number(rules.troop_stamina_config.stamina_attack_req);
     const stamina = cost + draw(fullStamina[category]! - cost + 1);
     const held = [category, 0, BigInt(troops) * 1_000_000_000n, stamina, tick, 0];

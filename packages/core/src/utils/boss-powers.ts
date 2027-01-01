@@ -32,34 +32,40 @@ const BPS = 10_000;
 const pointsOf = (power: BossPower | undefined, kind: VeilBossKind): number =>
   power?.kind === kind ? power.points : 0;
 
-export const strengthBps = ({ power, charm, hitsInARow }: Stance, hits = 0): number => {
+export const strengthBps = ({ power, hitsInARow }: Stance, hits = 0): number => {
   const inferno =
     pointsOf(power, "Wyvern") * rules.INFERNO_BPS_PER_POINT * Math.min(rules.INFERNO_STEPS, hitsInARow + hits);
-  return Math.floor(((BPS + inferno) * (BPS - charm * rules.CHARM_BPS_PER_POINT)) / BPS);
+  return BPS + inferno;
 };
 
-export function takeHit(count: bigint, shield: bigint, dealt: bigint, by: Stance): { lost: bigint; shield: bigint } {
+export const gazeBps = ({ power }: Stance) => pointsOf(power, "Basilisk") * rules.GAZE_BPS_PER_POINT;
+
+const portion = (count: bigint, bps: number, rounding = 0n) =>
+  (((count / RESOURCE_PRECISION_BIGINT) * BigInt(bps) + rounding) / BigInt(BPS)) * RESOURCE_PRECISION_BIGINT;
+
+export const venomDamage = (count: bigint, { power }: Stance) =>
+  portion(count, pointsOf(power, "Hydra") * rules.VENOM_BPS_PER_POINT);
+
+export const riptide = (count: bigint, { power }: Stance) =>
+  portion(count, pointsOf(power, "Kappa") * rules.RIPTIDE_BPS_PER_POINT, 5000n);
+
+export const reflected = (damage: bigint, { power }: Stance) =>
+  portion(damage, pointsOf(power, "Kitsune") * rules.CHARM_BPS_PER_POINT);
+
+export const ambushDamage = (count: bigint) => portion(count, rules.AMBUSH_PERCENT * 100, 5000n);
+
+export function takeHit(count: bigint, shield: bigint, dealt: bigint): { lost: bigint; shield: bigint } {
   const left = shield > dealt ? shield - dealt : 0n;
   const through = dealt - (shield - left);
   const lost = through < count ? through : count;
-  const execution = pointsOf(by.power, "Basilisk") * rules.EXECUTION_BPS_PER_POINT;
-  const executed = execution !== 0 && lost !== 0n && lost * BigInt(BPS) >= count * BigInt(BPS - execution);
-  return { lost: executed ? count : lost, shield: left };
+  return { lost, shield: left };
 }
 
-export const staminaDrained = (stance: Stance, by: Stance): bigint =>
-  stance.army ? BigInt(pointsOf(by.power, "Kappa") * rules.DRAIN_STAMINA_PER_POINT) : 0n;
-
-export function stanceAfter(
-  stance: Stance,
-  foe: Stance,
-  exchange: { shield: bigint; struck: boolean; hit: boolean; foeLives: boolean },
-): Stance {
+export function stanceAfter(stance: Stance, exchange: { shield: bigint; hit: boolean; foeLives: boolean }): Stance {
   const inARow = pointsOf(stance.power, "Wyvern") > 0 && exchange.hit ? stance.hitsInARow + 1 : stance.hitsInARow;
   return {
     ...stance,
     shield: exchange.shield,
-    charm: exchange.struck ? Math.max(stance.charm, pointsOf(foe.power, "Kitsune")) : stance.charm,
     hitsInARow: exchange.foeLives ? Math.min(inARow, rules.INFERNO_STEPS) : 0,
   };
 }
@@ -67,8 +73,7 @@ export function stanceAfter(
 export const sameStance = (left: Stance, right: Stance): boolean =>
   left.charm === right.charm && left.shield === right.shield && left.hitsInARow === right.hitsInARow;
 
-export const venomLoss = (points: number): bigint =>
-  BigInt(points * rules.VENOM_TROOPS_PER_POINT) * RESOURCE_PRECISION_BIGINT;
+export const venomLoss = (points: number): bigint => BigInt(points) * RESOURCE_PRECISION_BIGINT;
 
 export const powerEffects = (
   store: Pick<NativeFactStore, "get">,
