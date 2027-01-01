@@ -1,4 +1,5 @@
 import {
+  ASPECT_KNIGHT_SKINS,
   aspectSlug,
   aspects,
   orderSlug,
@@ -48,6 +49,10 @@ export const ARMY_FACES: readonly ArmyFace[] = Object.values(TroopType).flatMap(
 
 const allegianceOf = (face: ArmyFace): string => {
   if (bearsItsOrder(face)) return face.order === null ? "none" : orderSlug(face.order);
+  if (face.skin && face.troop === TroopType.Knight) {
+    const painted = aspects.find(({ id }) => ASPECT_KNIGHT_SKINS[id] === face.skin);
+    if (painted) return aspectSlug(painted.id);
+  }
   return face.aspect === null ? "none" : aspectSlug(face.aspect);
 };
 

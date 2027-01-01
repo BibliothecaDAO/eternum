@@ -70,6 +70,10 @@ export const realmDrawingRules: DrawingRules = {
     const row = current ?? previous;
     if (row?.game_id === gameId && row.home === realmId && current?.aspect !== previous?.aspect) return "grid";
   },
+  EquippedSkin(view, current, previous) {
+    const row = current ?? previous;
+    if (row && current?.skin !== previous?.skin && shownStructure(view)?.owner === row.account) return "grid";
+  },
   AccountSkin(view, current, previous) {
     const row = current ?? previous;
     if (row && current?.held !== previous?.held && shownStructure(view)?.owner === row.account) return "grid";

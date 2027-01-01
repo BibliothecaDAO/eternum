@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "Base",
   "kit.COSMETICS.useAuto": "Auto",
   "kit.COSMETICS.signInToEquip": "Connectez-vous pour équiper",
-  "kit.COSMETICS.settleToEquip": "Créez un Royaume pour équiper",
-  "kit.COSMETICS.needsRealmAspect": "Requiert un Royaume dans une {FACTION_one}",
   "kit.COSMETICS.equipUnavailable": "Impossible d'équiper des apparences ici",
   "kit.COSMETICS.seasonOneHolders": "Détenteurs du {sharedWords_ancientSeal_one} en {value} uniquement",
   "kit.COSMETICS.eventExclusive": "Exclusivité événement",

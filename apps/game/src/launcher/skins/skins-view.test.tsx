@@ -80,7 +80,7 @@ vi.mock("@/init/bootstrap", () => ({
       setup: {
         network: { provider: { provider: testSigner } },
         systemCalls: {
-          set_realm_skin: async (command: unknown) => {
+          set_account_skin: async (command: unknown) => {
             player.sent.push({ context, command });
             return { transaction_hash: "0x1" };
           },
@@ -228,8 +228,10 @@ describe("the army skins beside the castle's", () => {
   const lineOf = async (container: HTMLElement, paint: string) => {
     const button = armySkin(container, paint);
     await act(async () => (button.closest("button") ?? button.querySelector("button") ?? button).click());
-    const { withTheSeal, withFirstPurchase, matches, equipped } = words.armySkins;
-    return [withTheSeal, withFirstPurchase, matches, equipped].filter((line) => container.textContent!.includes(line));
+    const { withTheSeal, withFirstPurchase } = words.armySkins;
+    return [withTheSeal, withFirstPurchase, words.cosmetics.equipped].filter((line) =>
+      container.textContent!.includes(line),
+    );
   };
 
   it("opens on the side its address names, the castle's or the army's, and turns to the other by its tab", async () => {
@@ -247,16 +249,40 @@ describe("the army skins beside the castle's", () => {
     expect(lit(container)).toEqual([words.cosmetics.castle]);
   });
 
-  it("offers one Knight and one Archer skin with their unlocks to a player who holds neither", async () => {
+  it("offers every catalog skin with their unlocks to a player who holds neither", async () => {
     directory.games = [season([realm({ aspect: 3 })], [])];
     const container = await openArmy();
     const shownSkins = [...container.querySelectorAll<HTMLElement>("[data-army-skin]")];
     expect(shownSkins.map(({ dataset }) => [dataset.armySkin, dataset.held])).toEqual(
-      [ASPECT_KNIGHT_SKINS[3], GIFT_ARCHER_SKIN].map(({ paint }) => [paint, "false"]),
+      TROOP_SKINS.map(({ paint }) => [paint, "false"]),
     );
     expect(worn(container)).toEqual([]);
     expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.withTheSeal]);
     expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.withFirstPurchase]);
+  });
+
+  it.each(TROOP_SKINS)("equips and resets $paint without a Realm", async (skin) => {
+    player.signedIn = true;
+    const slot = skin === GIFT_ARCHER_SKIN ? 3 : 1;
+    const game = season([], [skin.skin]);
+    const wearing = (code: number) => [
+      { ...game, player_state: { ...game.player_state, equipped_skins: { [slot]: code } } },
+    ];
+    directory.games = wearing(0);
+    const container = await openArmy();
+    await lineOf(container, skin.paint);
+    await press(container, words.cosmetics.equip);
+    directory.games = wearing(skin.skin);
+    await drawAgain();
+    expect(worn(container)).toEqual([skin.paint]);
+    await press(container, words.cosmetics.useBase);
+    directory.games = wearing(0);
+    await drawAgain();
+    expect(worn(container)).toEqual([]);
+    expect(player.sent.map(({ command }) => command)).toEqual([
+      { signer: testSigner, slot, skin: skin.skin },
+      { signer: testSigner, slot, skin: 0 },
+    ]);
   });
 
   it.each(COMPUTER_WINDOWS)("stands beside the chat, closed and open, on a %ix%i window", async (width, height) => {
@@ -278,7 +304,7 @@ describe("the army skins beside the castle's", () => {
     ]);
   });
 
-  it.each(aspects)("shows only the Realm's $name Knight and the Archer without a Faction picker", async ({ id }) => {
+  it.each(aspects)("defaults to the Realm's $name Knight and the Archer until a slot is chosen", async ({ id }) => {
     directory.games = [
       season(
         [realm({ aspect: id })],
@@ -288,11 +314,11 @@ describe("the army skins beside the castle's", () => {
     const container = await openArmy();
     const knight = ASPECT_KNIGHT_SKINS[id].paint;
     expect(worn(container)).toEqual([knight, GIFT_ARCHER_SKIN.paint]);
-    expect(container.querySelectorAll("[data-army-skin]")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-army-skin]")).toHaveLength(TROOP_SKINS.length);
     expect(container.querySelectorAll('[data-skins] [role="tab"]')).toHaveLength(2);
     expect(armySkin(container, knight).getAttribute("aria-pressed")).toBe("true");
-    expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.equipped]);
-    expect(await lineOf(container, knight)).toEqual([words.armySkins.matches]);
+    expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.cosmetics.equipped]);
+    expect(await lineOf(container, knight)).toEqual([words.cosmetics.equipped]);
   });
 });
 
@@ -323,7 +349,7 @@ describe("the skins at the castle", () => {
     directory.games = [];
     const signedOut = await open();
     expect(lockedCastles(signedOut).toSorted()).toEqual(["devcon", "devcon-golden", "season-1", "starknet", "wonder"]);
-    expect(await lockedSoldiers(signedOut)).toHaveLength(2);
+    expect(await lockedSoldiers(signedOut)).toHaveLength(TROOP_SKINS.length);
 
     await leave();
     player.signedIn = true;
@@ -331,7 +357,7 @@ describe("the skins at the castle", () => {
     const holder = await open();
     expect(lockedCastles(holder).toSorted()).toEqual(["devcon", "devcon-golden", "season-1", "wonder"]);
     const soldiers = await lockedSoldiers(holder);
-    expect(soldiers).toEqual([ASPECT_KNIGHT_SKINS[2].paint]);
+    expect(soldiers).toEqual(Object.values(ASPECT_KNIGHT_SKINS).map(({ paint }) => paint));
     expect(soldiers).not.toContain(GIFT_ARCHER_SKIN.paint);
   });
 
@@ -355,19 +381,21 @@ describe("the skins at the castle", () => {
     expect(owned.sort()).toEqual(["base", "season-1", "wonder"]);
   });
 
-  it("distinguishes no settled realm from a realm without an Aspect when equipping Season 1", async () => {
+  it("equips Season 1 before founding and previews it without an Aspect", async () => {
     player.signedIn = true;
-    directory.games = [season([], [SEASON_ONE_REALM_SKIN])];
+    const game = season([], [SEASON_ONE_REALM_SKIN]);
+    directory.games = [game];
     const container = await open();
-    expect(standings(container)["season-1"]).toBe("owned");
     await pick(container, "season-1");
-    expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
-    expect(container.textContent).toContain(words.cosmetics.settleToEquip);
-
-    directory.games = [season([realm({ entity_id: 7, aspect: null })], [SEASON_ONE_REALM_SKIN])];
+    await press(container, words.cosmetics.equip);
+    expect(player.sent.map(({ command }) => command)).toEqual([
+      { signer: testSigner, slot: 0, skin: SEASON_ONE_REALM_SKIN },
+    ]);
+    directory.games = [
+      { ...game, player_state: { ...game.player_state, equipped_skins: { 0: SEASON_ONE_REALM_SKIN } } },
+    ];
     await drawAgain();
-    expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
-    expect(container.textContent).toContain(words.cosmetics.needsRealmAspect);
+    expect(worn(container)).toBe("season-1");
   });
 
   it("opens on the player's worn family at their realm rank and follows the directory until they pick one", async () => {
@@ -410,7 +438,7 @@ describe("the skins at the castle", () => {
     expect(buttonNamed(container, words.cosmetics.signInToEquip)?.disabled).toBe(false);
   });
 
-  it("joins the season shard from a fresh tab and equips a family through SetRealmSkin", async () => {
+  it("joins the season shard from a fresh tab and equips a family through SetAccountSkin", async () => {
     player.signedIn = true;
     directory.games = [season([realm({ entity_id: 7, aspect: 3, has_wonder: true })], [])];
     const container = await open();
@@ -421,7 +449,7 @@ describe("the skins at the castle", () => {
     expect(player.sent).toEqual([
       {
         context: expect.objectContaining({ chainId: "0x52", gameId: 1, intent: "play" }),
-        command: { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
+        command: { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
       },
     ]);
   });
@@ -438,7 +466,7 @@ describe("the skins at the castle", () => {
     expect(player.sent).toEqual([
       {
         context: expect.objectContaining({ gameId: 2 }),
-        command: { signer: testSigner, entity_id: 8, family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
+        command: { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
       },
     ]);
   });
@@ -454,7 +482,7 @@ describe("the skins at the castle", () => {
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 8, family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
     ]);
   });
 
@@ -642,7 +670,7 @@ describe("the skins at the castle", () => {
     expect(buttonNamed(container, words.cosmetics.useAuto)).toBeUndefined();
     await press(container, words.cosmetics.useBase);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
     ]);
 
     directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
@@ -651,8 +679,8 @@ describe("the skins at the castle", () => {
     await pick(container, "base");
     await press(container, words.cosmetics.useAuto);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN },
     ]);
 
     directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN }], [])];
@@ -701,7 +729,7 @@ describe("the skins at the castle", () => {
     await pick(container, "devcon");
     await press(container, words.cosmetics.equip);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN },
     ]);
 
     directory.games = [season([realm({ entity_id: 7, aspect: 2, realm_skin: DEVCON_REALM_SKIN })], both)];
@@ -712,8 +740,8 @@ describe("the skins at the castle", () => {
     await pick(container, "devcon-golden");
     await press(container, words.cosmetics.equip);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN },
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN },
     ]);
   });
 
@@ -743,8 +771,8 @@ describe("the skins at the castle", () => {
     await pick(container, "wonder");
     await press(container, words.cosmetics.equip);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN },
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN },
     ]);
   });
 
@@ -772,7 +800,7 @@ describe("the skins at the castle", () => {
     await pick(owned, "starknet");
     await press(owned, words.cosmetics.equip);
     expect(player.sent.map(({ command }) => command)).toEqual([
-      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN },
+      { signer: testSigner, slot: 0, skin: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN },
     ]);
   });
 });

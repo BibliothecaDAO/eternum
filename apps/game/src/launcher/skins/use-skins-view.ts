@@ -1,11 +1,12 @@
-import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import { REALM_SKIN_FAMILIES, selectedTroopSkin, troopSkinSlot } from "@bibliothecadao/eternum";
 import {
   ASPECT_KNIGHT_SKINS,
   GIFT_ARCHER_SKIN,
   RealmLevels,
   rankName,
   TROOP_SKINS,
-  troopSkinFor,
+  aspects,
+  aspectName,
   type AspectId,
   type TroopSkin,
 } from "@bibliothecadao/types";
@@ -39,7 +40,7 @@ import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/acco
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { type CosmeticStanding, useCosmeticStanding } from "@/shell/cosmetics/cosmetic-facts";
 import { ARMY_SKINS_HASH } from "@/shell/cosmetics/cosmetics-route";
-import { useRealmSkinEquip } from "@/shell/cosmetics/realm-skin-equip";
+import { useAccountSkinEquip } from "@/shell/cosmetics/account-skin-equip";
 
 export interface SkinCard {
   id: string;
@@ -73,7 +74,6 @@ export type SkinAction =
   | { kind: "loading" }
   | { kind: "note"; line: string }
   | { kind: "locked" }
-  | { kind: "army" }
   | { kind: "seal" }
   | { kind: "gift" }
   | { kind: "wallet" }
@@ -143,18 +143,20 @@ const lockLineOf = (family: WardrobeSkinFamily, facts: RealmSkinFacts): string |
 const isHeld = (skin: TroopSkin, facts: RealmSkinFacts) => facts.skins.includes(skin.skin);
 
 const isWorn = (skin: TroopSkin, facts: RealmSkinFacts) =>
-  isHeld(skin, facts) && troopSkinFor(skin.troop, facts.aspect) === skin;
+  isHeld(skin, facts) && selectedTroopSkin(skin.troop, facts.aspect, facts.slots?.[troopSkinSlot(skin.troop)]) === skin;
 
 const armySkinLine = (skin: TroopSkin, facts: RealmSkinFacts): string => {
-  const held = isHeld(skin, facts);
-  if (skin === GIFT_ARCHER_SKIN) return held ? words.armySkins.equipped : words.armySkins.withFirstPurchase;
-  return held ? words.armySkins.matches : words.armySkins.withTheSeal;
+  if (isHeld(skin, facts)) return isWorn(skin, facts) ? words.cosmetics.equipped : words.cosmetics.states.owned;
+  return skin === GIFT_ARCHER_SKIN ? words.armySkins.withFirstPurchase : words.armySkins.withTheSeal;
 };
 
-const armyAction = (skin: TroopSkin, facts: RealmSkinFacts): SkinAction => {
-  if (isHeld(skin, facts)) return { kind: "army" };
-  return { kind: skin === GIFT_ARCHER_SKIN ? "gift" : "seal" };
+const armyName = (skin: TroopSkin) => {
+  const aspect = aspects.find(({ id }) => ASPECT_KNIGHT_SKINS[id] === skin);
+  return aspect ? aspectName(aspect.id) : words.armySkins.archer;
 };
+
+const soldierFamily = (facts: RealmSkinFacts) =>
+  TROOP_SKINS.find((skin) => isWorn(skin, facts)) ?? ASPECT_KNIGHT_SKINS[facts.aspect ?? DEFAULT_PREVIEW_ASPECT];
 
 const soldierSkins = (facts: RealmSkinFacts, chosen: TroopSkin | null): SoldierSkins => {
   const soldiers = new Map(TROOP_SKINS.filter((skin) => isWorn(skin, facts)).map((skin) => [skin.troop, skin]));
@@ -171,8 +173,12 @@ interface OwnLook {
 }
 
 export const ownLookOf = ({ facts, rank, realm }: CosmeticStanding): OwnLook => {
-  const { code, aspectMatched } = wornWardrobeFamily(facts);
-  const castle = realm && isRank(rank) ? { code, aspect: aspectMatched ? facts.aspect : null, rank } : null;
+  const { code, aspectMatched } = previewFamily(facts);
+  const castle = {
+    code,
+    aspect: aspectMatched ? (facts.aspect ?? DEFAULT_PREVIEW_ASPECT) : null,
+    rank: isRank(rank) ? rank : RealmLevels.Kingdom,
+  };
   const colours = realm && { order: realm.order || undefined, aspect: realm.aspect };
   return { castle, soldiers: soldierSkins(facts, null), colours };
 };
@@ -182,8 +188,12 @@ const castlePicture = (family: WardrobeSkinFamily, aspect: AspectId | null, rank
 
 const armyPicture = (skin: TroopSkin): string => iconUrl(troopSkinMeaning(skin), 256);
 
-const armyChoices = (aspect: AspectId | null) =>
-  [ASPECT_KNIGHT_SKINS[aspect ?? DEFAULT_PREVIEW_ASPECT], GIFT_ARCHER_SKIN] as const;
+const previewFamily = (facts: RealmSkinFacts) =>
+  wornWardrobeFamily(
+    facts.equipped === REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN && facts.aspect === null
+      ? { ...facts, aspect: DEFAULT_PREVIEW_ASPECT }
+      : facts,
+  );
 
 const usePicturesAtHand = (aspect: AspectId | null | undefined): void => {
   useEffect(() => {
@@ -191,7 +201,7 @@ const usePicturesAtHand = (aspect: AspectId | null | undefined): void => {
     const castles = REALM_RANKS.flatMap((rank) =>
       WARDROBE_SKIN_FAMILIES.map((family) => castlePicture(family, aspect, rank)),
     );
-    const held = [...castles, ...armyChoices(aspect).map(armyPicture)].map((url) => {
+    const held = [...castles, ...TROOP_SKINS.map(armyPicture)].map((url) => {
       const picture = new Image();
       picture.src = url;
       return picture;
@@ -211,26 +221,22 @@ export const useSkinsView = (): SkinsView => {
   usePicturesAtHand(standing?.facts.aspect);
   const [chosenFamily, chooseFamily] = useState<WardrobeSkinFamily | null>(null);
   const [section, openSection] = useOpenedSection();
-  const [showArcher, chooseArcher] = useState(false);
+  const [chosenArmy, chooseArmy] = useState<TroopSkin | null>(null);
   const [chosenRank, chooseRank] = useState<RealmLevels | null>(null);
-  const worn = realm ? wornWardrobeFamily(facts) : undefined;
+  const worn = realm || facts.equipped ? previewFamily(facts) : undefined;
   const picked = chosenFamily ?? worn ?? BASE_WARDROBE_FAMILY;
   const ownRank = isRank(rank) ? rank : RealmLevels.Kingdom;
   const shownRank = chosenRank ?? ownRank;
   const shownAspect = picked.aspectMatched ? (facts.aspect ?? DEFAULT_PREVIEW_ASPECT) : null;
+  const armySkin = section === "army" ? (chosenArmy ?? soldierFamily(facts)) : null;
   const action = useSkinAction({
     family: picked,
     facts,
-    worn: picked.code === worn?.code,
-    hasRealm: realm !== null,
-    equipping: useRealmSkinEquip(game, realm),
+    armySkin,
+    worn: armySkin ? isWorn(armySkin, facts) : picked.code === worn?.code,
+    equipping: useAccountSkinEquip(game, facts, armySkin ? troopSkinSlot(armySkin.troop) : 0),
   });
   if (!standing) return { state: "loading", section };
-  const armies = armyChoices(facts.aspect);
-  const [knight] = armies;
-  const preview = showArcher ? GIFT_ARCHER_SKIN : knight;
-  const armySkin = section === "army" ? preview : null;
-  const armyName = (army: TroopSkin) => (army === knight ? words.armySkins.knight : words.armySkins.archer);
 
   const skin = wardrobeFamilySkin(picked, shownAspect);
   return {
@@ -238,7 +244,7 @@ export const useSkinsView = (): SkinsView => {
     section,
     open: (next) => {
       openSection(next);
-      chooseArcher(false);
+      chooseArmy(null);
     },
     name: armySkin ? armyName(armySkin) : picked.name,
     line: armySkin ? armySkinLine(armySkin, facts) : (lockLineOf(picked, facts) ?? picked.subtitle),
@@ -251,15 +257,15 @@ export const useSkinsView = (): SkinsView => {
       picked: armySkin === null && family.code === picked.code,
       pick: () => chooseFamily(family),
     })),
-    armySkins: armies.map((army) => ({
+    armySkins: TROOP_SKINS.map((army) => ({
       id: army.paint,
       name: armyName(army),
       pictureUrl: armyPicture(army),
       held: isHeld(army, facts),
-      inSeal: army === knight,
+      inSeal: army !== GIFT_ARCHER_SKIN,
       worn: isWorn(army, facts),
       picked: army === armySkin,
-      pick: () => chooseArcher(army === GIFT_ARCHER_SKIN),
+      pick: () => chooseArmy(army),
     })),
     shown: {
       code: picked.code,
@@ -275,7 +281,7 @@ export const useSkinsView = (): SkinsView => {
       picked: each === shownRank,
       pick: () => chooseRank(each),
     })),
-    action: armySkin ? armyAction(armySkin, facts) : action,
+    action,
   };
 };
 
@@ -283,33 +289,31 @@ function useSkinAction({
   family,
   facts,
   worn,
-  hasRealm,
+  armySkin,
   equipping: { equip, sending, failed },
 }: {
   family: WardrobeSkinFamily;
   facts: RealmSkinFacts;
   worn: boolean;
-  hasRealm: boolean;
-  equipping: ReturnType<typeof useRealmSkinEquip>;
+  armySkin: TroopSkin | null;
+  equipping: ReturnType<typeof useAccountSkinEquip>;
 }): SkinAction {
   const identity = useIdentitySession();
   const requestSignIn = useRequestSignIn();
   const accountState = useAccountStore((state) => state.provisioningError);
-  const resetCode = wearsDefaultSkin(facts)
-    ? REALM_SKIN_FAMILIES.BASE_REALM_SKIN
-    : REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN;
-  const wanted = worn ? resetCode : family.code;
+  const resetCode =
+    !armySkin && wearsDefaultSkin(facts) ? REALM_SKIN_FAMILIES.BASE_REALM_SKIN : REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN;
+  const wanted = worn ? resetCode : (armySkin?.skin ?? family.code);
   const canRetry = accountState === DEVICE_LIMIT_REACHED && equip !== null && sending === null && failed === wanted;
   const prompt = useAccountStatePrompt(canRetry ? () => void equip(wanted) : undefined);
 
-  const standing = wardrobeFamilyStanding(family, facts);
+  if (armySkin && !isHeld(armySkin, facts)) return { kind: armySkin === GIFT_ARCHER_SKIN ? "gift" : "seal" };
+  const standing = armySkin ? "owned" : wardrobeFamilyStanding(family, facts);
   if (standing === "wallet") return { kind: "wallet" };
   if (standing !== "owned") return { kind: "locked" };
   if (identity.status === "loading") return { kind: "loading" };
   if (identity.status !== "signed-in") return { kind: "sign-in", press: () => requestSignIn() };
   if (prompt) return { kind: "account", prompt };
-  if (!hasRealm) return note(words.cosmetics.settleToEquip);
-  if (family.aspectMatched && facts.aspect === null) return note(words.cosmetics.needsRealmAspect);
   if (!equip) return note(words.cosmetics.equipUnavailable);
 
   const buttonFor = (code: number, label: string): EquipButton => ({
@@ -318,7 +322,8 @@ function useSkinAction({
     disabled: sending !== null,
     press: () => void equip(code),
   });
-  if (!worn) return { kind: "equip", button: buttonFor(family.code, words.cosmetics.equip) };
+  if (!worn) return { kind: "equip", button: buttonFor(wanted, words.cosmetics.equip) };
+  if (armySkin) return { kind: "worn", reset: buttonFor(resetCode, words.cosmetics.useBase) };
   if (!wearsDefaultSkin(facts)) return { kind: "worn", reset: buttonFor(resetCode, words.cosmetics.useAuto) };
   return {
     kind: "worn",

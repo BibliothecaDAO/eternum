@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "Pakai Dasar",
   "kit.COSMETICS.useAuto": "Otomatis",
   "kit.COSMETICS.signInToEquip": "Masuk untuk memasang",
-  "kit.COSMETICS.settleToEquip": "Buat Negeri untuk memasang",
-  "kit.COSMETICS.needsRealmAspect": "Perlu Negeri di sebuah {FACTION_one}",
   "kit.COSMETICS.equipUnavailable": "Kamu tidak bisa memasang tampilan di game ini",
   "kit.COSMETICS.seasonOneHolders": "Khusus pemilik {sharedWords_ancientSeal_one} di {value}",
   "kit.COSMETICS.eventExclusive": "Eksklusif acara",

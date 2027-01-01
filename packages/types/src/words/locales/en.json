@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "Use Base",
   "kit.COSMETICS.useAuto": "Auto",
   "kit.COSMETICS.signInToEquip": "Sign in to equip",
-  "kit.COSMETICS.settleToEquip": "Create a Realm to equip",
-  "kit.COSMETICS.needsRealmAspect": "Needs a Realm in a {FACTION_one}",
   "kit.COSMETICS.equipUnavailable": "You cannot equip skins in this game",
   "kit.COSMETICS.seasonOneHolders": "{sharedWords_ancientSeal_one} holders in {value} only",
   "kit.COSMETICS.eventExclusive": "Event exclusive",

@@ -650,8 +650,6 @@
   "kit.COSMETICS.useBase": "Обычный",
   "kit.COSMETICS.useAuto": "Авто",
   "kit.COSMETICS.signInToEquip": "Войдите, чтобы надеть",
-  "kit.COSMETICS.settleToEquip": "Создайте Царство, чтобы надеть",
-  "kit.COSMETICS.needsRealmAspect": "{FACTION_one}: требуется Царство",
   "kit.COSMETICS.equipUnavailable": "В этой игре нельзя надевать облики",
   "kit.COSMETICS.seasonOneHolders": "Только для владельцев пропуска «{sharedWords_ancientSeal_one}» ({value})",
   "kit.COSMETICS.eventExclusive": "Только за событие",

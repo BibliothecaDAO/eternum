@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "基本を使用",
   "kit.COSMETICS.useAuto": "自動",
   "kit.COSMETICS.signInToEquip": "装備するにはサインイン",
-  "kit.COSMETICS.settleToEquip": "装備するにはレルムを作成",
-  "kit.COSMETICS.needsRealmAspect": "{FACTION_one}所属のレルムが必要",
   "kit.COSMETICS.equipUnavailable": "このゲームではスキンを装備できません",
   "kit.COSMETICS.seasonOneHolders": "{value}の{sharedWords_ancientSeal_one}保持者限定",
   "kit.COSMETICS.eventExclusive": "イベント限定",

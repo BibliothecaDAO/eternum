@@ -242,7 +242,7 @@ export function troopSkinMeaning({ paint }: Pick<TroopSkin, "paint">): IconMeani
   return meaning;
 }
 
-export const TROOP_MEANING_MODELS = ["Structure", "HomeAspect", "AccountSkin"] as const;
+export const TROOP_MEANING_MODELS = ["Structure", "HomeAspect", "AccountSkin", "EquippedSkin"] as const;
 
 export function readTroopMeaning(
   store: Pick<NativeFactStore, "get">,

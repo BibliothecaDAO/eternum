@@ -54,3 +54,23 @@ describe("the skin an army wears", () => {
     expect([7n, 8n].map(skinAt)).toEqual([ASPECT_KNIGHT_SKINS[3], undefined]);
   });
 });
+
+it("updates every deployed Knight of one account and keeps a reset distinct from no selection", () => {
+  const skins = Object.values(ASPECT_KNIGHT_SKINS);
+  let selected: number = ASPECT_KNIGHT_SKINS[2].skin;
+  const store = {
+    get: (model: string, key: { account?: bigint; slot?: number; skin?: number }) => {
+      if (model === "EquippedSkin" && key.account === OWNER && key.slot === 1) return { skin: selected };
+      if (model === "AccountSkin") return { held: skins.some(({ skin }) => skin === key.skin) };
+    },
+  } as never;
+  const read = () =>
+    [OWNER, OWNER, 98n].map((owner, index) =>
+      wornTroopSkin(store, { owner, troop: TroopType.Knight, aspect: index === 0 ? 1 : 3 }),
+    );
+  expect(read()).toEqual([skins[1], skins[1], skins[2]]);
+  selected = ASPECT_KNIGHT_SKINS[4].skin;
+  expect(read()).toEqual([skins[3], skins[3], skins[2]]);
+  selected = 0;
+  expect(read()).toEqual([undefined, undefined, skins[2]]);
+});

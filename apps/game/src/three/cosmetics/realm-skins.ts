@@ -32,6 +32,7 @@ export interface RealmSkinFacts {
   readonly aspect: AspectId | null;
   readonly hasWonder: boolean;
   readonly equipped: number;
+  readonly slots?: Readonly<Record<number, number>>;
   readonly devUnlocked?: boolean;
 }
 

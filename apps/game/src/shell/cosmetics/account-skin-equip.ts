@@ -1,6 +1,6 @@
 import { waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 import { DeviceLimitError, DeviceRemovedError } from "@bibliothecadao/eternum";
-import type { HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
+import type { RealmSkinFacts } from "@/three/cosmetics/realm-skins";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { create } from "zustand";
 
@@ -14,7 +14,7 @@ import { gameplaySignerFor } from "../gameplay-signer";
 import { type DirectoryGame, useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { lateLoads } from "@/utils/late-loads";
 
-type EquipRequest = { id: symbol; family: number; sessionId: string } & (
+type EquipRequest = { id: symbol; slot: number; skin: number; sessionId: string } & (
   | { phase: "preparing" | "sending" | "failed" }
   | { phase: "applied"; block?: number; receiptWait?: AbortController }
 );
@@ -35,14 +35,14 @@ function updateEquipRequest(scope: string, id: symbol, request?: EquipRequest) {
   }, true);
 }
 
-export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlayerStructure | null) => {
+export const useAccountSkinEquip = (game: DirectoryGame | null, facts: RealmSkinFacts, slot: number) => {
   const identity = useIdentitySession();
   const directory = useDirectory();
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const active = useRef<{ id: symbol; controller: AbortController } | null>(null);
   const sessionId = identity.status === "signed-in" ? identity.session.session.id : undefined;
   const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : undefined;
-  const scope = game && realm ? JSON.stringify([game.chainId, game.game_id, realm.entity_id]) : null;
+  const scope = game && realmsId ? JSON.stringify([game.chainId, realmsId]) : null;
   const pending = useEquipRequests((requests) => (scope ? requests[scope] : undefined));
 
   useLayoutEffect(() => {
@@ -60,11 +60,11 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
   }, [identity.status, scope, sessionId]);
 
   const confirmedBlock = directory.data?.confirmedBlock;
-  const equipped = realm?.realm_skin;
+  const equipped = pending && (pending.slot === 0 ? facts.equipped : facts.slots?.[pending.slot]);
   useEffect(() => {
     if (!scope || pending?.phase !== "applied") return;
     if (
-      equipped === pending.family ||
+      equipped === pending.skin ||
       (pending.block !== undefined && confirmedBlock !== undefined && confirmedBlock >= pending.block)
     ) {
       pending.receiptWait?.abort();
@@ -74,12 +74,12 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
   }, [scope, pending, confirmedBlock, equipped]);
 
   const equip =
-    game?.status === "Live" && game.realm_skin_enabled === true && realm && scope && sessionId && realmsId
-      ? async (family: number) => {
+    game?.realm_skin_enabled === true && scope && sessionId && realmsId
+      ? async (skin: number) => {
           const previous = useEquipRequests.getState()[scope];
           if (previous && previous.phase !== "failed") return;
           const id = Symbol();
-          const request = { id, family, sessionId, phase: "preparing" } as const;
+          const request = { id, slot, skin, sessionId, phase: "preparing" } as const;
           const controller = new AbortController();
           active.current = { id, controller };
           const isCurrent = () =>
@@ -109,7 +109,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
                 updateEquipRequest(scope, id, { ...request, phase: "sending" });
                 markEquip("attached");
                 resumeTap();
-                const sent = client.setup.systemCalls.set_realm_skin({ signer, entity_id: realm.entity_id, family });
+                const sent = client.setup.systemCalls.set_account_skin({ signer, slot, skin });
                 void sent.then(
                   () => markEquip("sent"),
                   () => undefined,
@@ -150,7 +150,8 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           }
         }
       : null;
-  const sending = pending && pending.phase !== "failed" ? pending.family : null;
-  const failed = pending?.phase === "failed" && pending.sessionId === sessionId ? pending.family : null;
+  const sending = pending && pending.phase !== "failed" ? (pending.slot === slot ? pending.skin : undefined) : null;
+  const failed =
+    pending?.phase === "failed" && pending.sessionId === sessionId && pending.slot === slot ? pending.skin : null;
   return { equip, sending, failed };
 };

@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "기본 사용",
   "kit.COSMETICS.useAuto": "자동",
   "kit.COSMETICS.signInToEquip": "장착하려면 로그인하세요",
-  "kit.COSMETICS.settleToEquip": "장착하려면 영지를 생성하세요",
-  "kit.COSMETICS.needsRealmAspect": "{FACTION_one} 소속 영지 필요",
   "kit.COSMETICS.equipUnavailable": "이 게임에서는 스킨을 장착할 수 없습니다",
   "kit.COSMETICS.seasonOneHolders": "{value}의 {sharedWords_ancientSeal_one} 보유자 전용",
   "kit.COSMETICS.eventExclusive": "이벤트 한정",

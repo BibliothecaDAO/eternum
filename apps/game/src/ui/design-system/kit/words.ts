@@ -398,8 +398,6 @@ function makeWords() {
     useBase: message("kit.COSMETICS.useBase"),
     useAuto: message("kit.COSMETICS.useAuto"),
     signInToEquip: message("kit.COSMETICS.signInToEquip"),
-    settleToEquip: message("kit.COSMETICS.settleToEquip"),
-    needsRealmAspect: message("kit.COSMETICS.needsRealmAspect", { FACTION_one: FACTION.one }),
     equipUnavailable: message("kit.COSMETICS.equipUnavailable"),
     seasonOneHolders: message("kit.COSMETICS.seasonOneHolders", {
       sharedWords_ancientSeal_one: sharedWords.ancientSeal.one,

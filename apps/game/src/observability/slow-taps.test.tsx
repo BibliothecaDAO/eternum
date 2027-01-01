@@ -231,12 +231,12 @@ it("times a command its button readied first from the tap, when the button held 
   press(document.querySelector("#player")!, 41_000);
   vi.advanceTimersByTime(500);
   resumeTap();
-  reach("5:1", "command", 41_500, "SetRealmSkin");
+  reach("5:1", "command", 41_500, "SetAccountSkin");
   reach("5:1", "settled", 42_500);
   vi.advanceTimersByTime(45_000);
 
   expect(reports().map(({ control, command, ms }) => ({ control, command, ms }))).toEqual([
-    { control: `${words.chat.send} in ${words.players.title}`, command: "SetRealmSkin", ms: 2_500 },
+    { control: `${words.chat.send} in ${words.players.title}`, command: "SetAccountSkin", ms: 2_500 },
   ]);
 });
 

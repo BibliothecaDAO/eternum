@@ -246,7 +246,6 @@ function actionButton(action: SkinAction, fragments: number | null, links: Skins
     case "loading":
     case "note":
     case "locked":
-    case "army":
     case "account":
       return null;
   }

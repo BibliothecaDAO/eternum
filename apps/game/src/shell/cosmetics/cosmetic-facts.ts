@@ -22,7 +22,8 @@ const cosmeticStandingOf = (game: DirectoryGame | undefined): CosmeticStanding =
       skins: game?.player_state?.skins ?? [],
       aspect: realm?.aspect ?? null,
       hasWonder: realm?.has_wonder ?? false,
-      equipped: realm?.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
+      slots: game?.player_state?.equipped_skins,
+      equipped: game?.player_state?.equipped_skins?.[0] ?? realm?.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
       devUnlocked: devCosmeticsUnlocked(game),
     },
     rank: realm?.level ?? null,
@@ -36,11 +37,15 @@ export const useCosmeticStanding = (): CosmeticStanding | null => {
   if (directory === undefined) return null;
   const games = directory.games;
   const held = games.filter(hasSeasonRealm);
-  const playable = held.filter((game) => game.realm_skin_enabled === true && game.status === "Live");
+  const playable = games.filter((game) => game.realm_skin_enabled === true);
   const active = getActiveGame();
   const lastPlayed =
     active && playable.find((game) => game.mode === "frontier" && gameKey(gameRefOf(game)) === gameKey(active));
   return cosmeticStandingOf(
-    lastPlayed || playedSeasonGame(playable) || playedSeasonGame(held) || playedSeasonGame(games),
+    lastPlayed ||
+      playedSeasonGame(playable.filter(hasSeasonRealm)) ||
+      playedSeasonGame(playable) ||
+      playedSeasonGame(held) ||
+      playedSeasonGame(games),
   );
 };

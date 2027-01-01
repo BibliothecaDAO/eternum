@@ -1,4 +1,6 @@
-import { canonicalRealm } from "@bibliothecadao/eternum";
+import { heldSkin } from "./held-skin-scenario";
+import { withSkinEquip } from "./wonder-skin-scenario";
+import { canonicalRealm, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { orders, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 
 import frontierConfig from "../../../../../config/generated/frontier.madara.json";
@@ -10,7 +12,7 @@ import { settleScenario } from "./settle-scenario";
 
 /** The real founding screen and provider, with the contract's membership result supplied by the lab chain. */
 export const aspectSettleScenario = (): LabScenario => {
-  const scenario = settleScenario();
+  const scenario = withSkinEquip(settleScenario());
   const laborKey = { game_id: 1, resource_type: ResourcesIds.Labor };
   const labor = scenario.store.require("ResourceRule", laborKey);
   const laborRate = BigInt(
@@ -19,6 +21,7 @@ export const aspectSettleScenario = (): LabScenario => {
     ),
   );
   scenario.store.applyFacts([
+    heldSkin(BigInt(scenario.player), REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN),
     {
       model: "ResourceRule",
       key: scenario.store.wireKeyOf("ResourceRule", laborKey)!,

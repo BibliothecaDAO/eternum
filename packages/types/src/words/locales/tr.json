@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "Varsayılanı kullan",
   "kit.COSMETICS.useAuto": "Otomatik",
   "kit.COSMETICS.signInToEquip": "Kuşanmak için giriş yap",
-  "kit.COSMETICS.settleToEquip": "Kuşanmak için bir Diyar oluştur",
-  "kit.COSMETICS.needsRealmAspect": "Bir {FACTION_one} içinde Diyar gerekir",
   "kit.COSMETICS.equipUnavailable": "Bu oyunda görünüm kuşanılmaz",
   "kit.COSMETICS.seasonOneHolders": "Yalnızca {value} içindeki {sharedWords_ancientSeal_one} sahipleri",
   "kit.COSMETICS.eventExclusive": "Etkinliğe özel",

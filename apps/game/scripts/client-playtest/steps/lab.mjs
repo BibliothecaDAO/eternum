@@ -305,6 +305,17 @@ export const ASPECT_SETTLE_INVITED_STEPS = [
 
 export const ASPECT_SETTLE_STEPS = [
   {
+    name: "equip-before-founding",
+    watchMs: 0,
+    play: async ({ browser, extraScreenshot }) => {
+      const equipped = await equipCastle(browser, "base", wordAt("cosmetics.equip"), '[data-skin="base"]');
+      extraScreenshot("base-before-founding");
+      await goHome(browser);
+      return equipped;
+    },
+    verify: wornInTheSkins,
+  },
+  {
     name: "found-in-chosen-aspect",
     play: async ({ browser, owner, extraScreenshot, devTools }) => {
       await playFromHome({ browser, owner });
@@ -326,7 +337,12 @@ export const ASPECT_SETTLE_STEPS = [
       await goTo("Map", "map")({ browser });
       const deploy = await offeredDeploy(browser);
       extraScreenshot("deploy-offered");
-      return { choices, sent, choosing, order, opensOnRealm, founded, deploy };
+      const appearance = await readUntil(
+        () => browser.read(REALM_APPEARANCE),
+        (shown) => shown.model === "base" && shown.mark?.startsWith("realm-"),
+        SKIN_WAIT_MS,
+      );
+      return { choices, sent, choosing, order, opensOnRealm, founded, deploy, appearance };
     },
     watchMs: 0,
     verify: ({ played, seen }) => {
@@ -336,6 +352,8 @@ export const ASPECT_SETTLE_STEPS = [
       return played.sent === 0 &&
         askedForAnAspect(played.choices) &&
         played.opensOnRealm &&
+        played.appearance?.model === "base" &&
+        played.appearance.mark?.startsWith("realm-") &&
         played.founded?.length === 1 &&
         founded.command.span.slice(1).map(Number).join(",") === `1,0,${played.order?.order}` &&
         Number(home?.home) === 7 &&
@@ -1111,25 +1129,30 @@ const equipFromHome =
   (skin, word, wornCards) =>
   async ({ browser, owner }) => {
     const left = await leaveByBack({ browser, owner });
-    if (!(await openFromHome(browser, SKINS_DOOR))) return { left, missing: "home shows no way to the skins" };
-    const card = await readUntil(
-      () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
-      Boolean,
-      SKIN_WAIT_MS,
-    );
-    if (!card) return { left, missing: `the skins show no ${skin} skin` };
-    browser.run(["click", `[data-skin="${skin}"]`]);
-    const offered = await readUntil(() => browser.read(buttonNamed(word)), Boolean, SHEET_WAIT_MS);
-    if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
-    browser.click(word);
-    const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
+    const equipped = await equipCastle(browser, skin, word, wornCards);
     await goHome(browser);
-    return { left, pressed: word, wornCards, worn };
+    return { left, ...equipped };
   };
+
+async function equipCastle(browser, skin, word, wornCards) {
+  if (!(await openFromHome(browser, SKINS_DOOR))) return { missing: "home shows no way to the skins" };
+  const card = await readUntil(
+    () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
+    Boolean,
+    SKIN_WAIT_MS,
+  );
+  if (!card) return { missing: `the skins show no ${skin} skin` };
+  browser.run(["click", `[data-skin="${skin}"]`]);
+  const offered = await readUntil(() => browser.read(buttonNamed(word)), Boolean, SHEET_WAIT_MS);
+  if (!offered) return { missing: `the ${skin} skin offers no ${word}` };
+  browser.click(word);
+  const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
+  return { pressed: word, wornCards, worn };
+}
 
 const LAB_SEAL_HOLDERS_ASPECT = 3;
 const ARMY_SKIN_LINES = [
-  { paint: ASPECT_KNIGHT_SKINS[LAB_SEAL_HOLDERS_ASPECT].paint, line: wordAt("armySkins.matches") },
+  { paint: ASPECT_KNIGHT_SKINS[LAB_SEAL_HOLDERS_ASPECT].paint, line: wordAt("cosmetics.equipped") },
   { paint: GIFT_ARCHER_SKIN.paint, line: wordAt("armySkins.withFirstPurchase") },
 ];
 

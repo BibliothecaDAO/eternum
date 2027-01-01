@@ -97,7 +97,7 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   get [TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION]() {
     return message("transaction.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION");
   },
-  get [TransactionType.SET_REALM_SKIN]() {
+  get [TransactionType.SET_ACCOUNT_SKIN]() {
     return words.cosmetics.equipped;
   },
   get [TransactionType.HOUSE_PET]() {

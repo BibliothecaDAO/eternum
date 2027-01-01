@@ -258,6 +258,11 @@ const playerState = (chain: NativeFactStore, player: string) => {
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
     fragments: visibleFragmentsBalance(Number(fragmentsHeldBy(chain, player)), fragmentsSold(chain, LAB_GAME.gameId)),
+    equipped_skins: Object.fromEntries(
+      [...chain.rows("EquippedSkin")]
+        .filter(({ account }) => BigInt(account) === BigInt(player))
+        .map(({ slot, skin }) => [slot, skin]),
+    ),
     skins: accountSkins(chain, BigInt(player)),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
     eternal_glory: String(chain.get("AccountGlory", { account: BigInt(player) })?.won ?? 0n),

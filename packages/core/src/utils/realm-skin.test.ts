@@ -184,3 +184,20 @@ describe("the family a realm wears, which the game draws", () => {
     );
   });
 });
+
+it("overrides old Realm rows for all homes of the selected account, even after reset", () => {
+  let skin: number = DEVCON_REALM_SKIN;
+  const store = {
+    get: (model: string, key: { account?: bigint; slot?: number }) => {
+      if (model === "EquippedSkin" && key.account === 99n && key.slot === 0) return { skin };
+      if (model === "RealmSkin") return { family: BASE_REALM_SKIN };
+    },
+  } as never;
+  const read = () =>
+    [realm(false), { ...realm(false), game_id: 2, entity_id: 8n }, realm(false, 1, 98n)].map((home) =>
+      equippedRealmSkin(store, home),
+    );
+  expect(read()).toEqual([DEVCON_REALM_SKIN, DEVCON_REALM_SKIN, BASE_REALM_SKIN]);
+  skin = DEFAULT_REALM_SKIN;
+  expect(read()).toEqual([DEFAULT_REALM_SKIN, DEFAULT_REALM_SKIN, BASE_REALM_SKIN]);
+});

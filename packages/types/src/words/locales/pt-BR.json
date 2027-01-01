@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "Usar Base",
   "kit.COSMETICS.useAuto": "Auto",
   "kit.COSMETICS.signInToEquip": "Entre para equipar",
-  "kit.COSMETICS.settleToEquip": "Crie um Reino para equipar",
-  "kit.COSMETICS.needsRealmAspect": "Requer um Reino em uma {FACTION_one}",
   "kit.COSMETICS.equipUnavailable": "Não é possível equipar visuais neste jogo",
   "kit.COSMETICS.seasonOneHolders": "Apenas titulares de {sharedWords_ancientSeal_one} em {value}",
   "kit.COSMETICS.eventExclusive": "Exclusivo de evento",

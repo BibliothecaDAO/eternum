@@ -1,8 +1,14 @@
-import { accountSkins, devCosmeticsUnlocked, holdsRealmSkin, holdsWonder } from "@bibliothecadao/eternum";
+import {
+  accountSkins,
+  devCosmeticsUnlocked,
+  holdsRealmSkin,
+  holdsWonder,
+  troopSkinSlot,
+} from "@bibliothecadao/eternum";
 
-import { ASPECT_KNIGHT_SKINS } from "@bibliothecadao/types";
+import { ASPECT_KNIGHT_SKINS, TROOP_SKINS } from "@bibliothecadao/types";
 
-import { type LabScenario, wire } from "@/testing/frontier/facts";
+import { type LabScenario, wire, wireKey } from "@/testing/frontier/facts";
 import { heldSkin } from "./held-skin-scenario";
 import { withBarracks } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
@@ -21,23 +27,39 @@ export const wonderSkinScenario = (): LabScenario => {
     { model: "HomeAspect", key: "0x5c11", value: wire({ game_id: HOME.game_id, home: HOME.entity_id, aspect: 3 }) },
     ...Object.values(ASPECT_KNIGHT_SKINS).map(({ skin }) => heldSkin(BigInt(realm.owner), skin)),
   ]);
+  return withSkinEquip(scenario);
+};
+
+export function withSkinEquip(scenario: LabScenario): LabScenario {
   return {
     ...scenario,
     entersFromHome: true,
     answer: (command, chain, now) => {
-      if (command.kind !== "SetRealmSkin") return scenario.answer(command, chain, now);
-      const entity_id = Number(command.fields.entity_id);
-      const family = Number(command.fields.family);
-      const home = chain.require("Structure", { game_id: 1, entity_id });
-      if (BigInt(home.owner) !== BigInt(scenario.player)) throw new Error("actor does not own realm");
+      if (command.kind !== "SetAccountSkin") return scenario.answer(command, chain, now);
+      const slot = Number(command.fields.slot);
+      const skin = Number(command.fields.skin);
+      const account = BigInt(scenario.player);
+      const home = chain.get("Structure", HOME);
       const holding = {
-        skins: accountSkins(chain, home.owner),
-        aspect: chain.get("HomeAspect", { game_id: 1, home: home.entity_id })?.aspect ?? null,
-        hasWonder: holdsWonder(home),
+        skins: accountSkins(chain, account),
+        aspect: 1,
+        hasWonder: !!home && home.owner === account && holdsWonder(home),
         devUnlocked: devCosmeticsUnlocked(chain.get("GameRegistry", { game_id: 1 })),
       };
-      if (!holdsRealmSkin(holding, family)) throw new Error("realm skin not held");
-      return [{ model: "RealmSkin", key: "0x5c10", value: wire({ game_id: 1, entity_id, family }) }];
+      const held =
+        slot === 0
+          ? holdsRealmSkin(holding, skin)
+          : skin === 0 ||
+            (holding.skins.includes(skin) &&
+              TROOP_SKINS.some((item) => item.skin === skin && troopSkinSlot(item.troop) === slot));
+      if (!held) throw new Error("skin not held for slot");
+      return [
+        {
+          model: "EquippedSkin",
+          key: wireKey("EquippedSkin", `${account}:${slot}`),
+          value: wire({ account, slot, skin }),
+        },
+      ];
     },
   };
-};
+}

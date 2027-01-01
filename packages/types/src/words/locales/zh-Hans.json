@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "使用基础外观",
   "kit.COSMETICS.useAuto": "自动",
   "kit.COSMETICS.signInToEquip": "登录后装备",
-  "kit.COSMETICS.settleToEquip": "创建领地后装备",
-  "kit.COSMETICS.needsRealmAspect": "需要{FACTION_one}中的领地",
   "kit.COSMETICS.equipUnavailable": "本局无法装备皮肤",
   "kit.COSMETICS.seasonOneHolders": "仅限{value}中持有{sharedWords_ancientSeal_one}的玩家",
   "kit.COSMETICS.eventExclusive": "活动限定",

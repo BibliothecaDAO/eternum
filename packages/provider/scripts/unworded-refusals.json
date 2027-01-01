@@ -304,7 +304,7 @@
   "realm catalogue is append only",
   "realm has no production traits",
   "realm pool index out of range",
-  "realm skin not held",
+  "skin not held for slot",
   "recipient explorer has no owner",
   "recipient is not stationary",
   "registration must open before settling",

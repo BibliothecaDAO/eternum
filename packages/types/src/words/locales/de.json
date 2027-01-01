@@ -506,8 +506,6 @@
   "kit.COSMETICS.useBase": "Basis nutzen",
   "kit.COSMETICS.useAuto": "Auto",
   "kit.COSMETICS.signInToEquip": "Zum Anlegen anmelden",
-  "kit.COSMETICS.settleToEquip": "Reich erstellen zum Anlegen",
-  "kit.COSMETICS.needsRealmAspect": "Benötigt ein Reich in einer {FACTION_one}",
   "kit.COSMETICS.equipUnavailable": "In diesem Spiel kannst du keine Skins anlegen",
   "kit.COSMETICS.seasonOneHolders": "Nur für {sharedWords_ancientSeal_one}-Inhaber in {value}",
   "kit.COSMETICS.eventExclusive": "Event-exklusiv",

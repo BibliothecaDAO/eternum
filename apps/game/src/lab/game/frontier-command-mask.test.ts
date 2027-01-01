@@ -141,7 +141,7 @@ describe("Frontier command mask completeness", () => {
       "ManageTroops",
       "RerollOath",
       "Research",
-      "SetRealmSkin",
+      "SetAccountSkin",
       "UseItem",
     ] satisfies CommandName[]) {
       expect(uiInvoked).toContain(expected);
