@@ -11,6 +11,7 @@ import { RESOURCE_PRECISION, StructureType, TileOccupier } from "@bibliothecadao
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import {
+  DEEP_PROGRESS,
   DEEP_RULES,
   deepBoardKinds,
   deepRingRates,
@@ -325,6 +326,7 @@ export function siteSnapshot(
     site.lore ? [row(HOME, { structure_id: HOME, row: research.LORE_RESEARCH, level: research.LORE_SPIRES })] : [],
   );
   put("DeepRules", [row(1, deep)]);
+  put("DeepProgress", [row(1, DEEP_PROGRESS)]);
   put(
     "DeepRing",
     deepRingRows(GAME_ID).map((ring, index) => row(index + 1, ring)),

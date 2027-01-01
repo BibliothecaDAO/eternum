@@ -1,4 +1,10 @@
-import { readDeepMap, NativeFactStore, type DeepSiteView, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  DEEP_SITE_MODELS,
+  readDeepMap,
+  NativeFactStore,
+  type DeepSiteView,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { readGameFacts, type ReleaseCatalogue } from "./game-facts";
 import { dayOf, expeditionDepth, readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
@@ -131,17 +137,7 @@ export async function readDeepAlerts(
   const store = await readGameFacts(
     shardUrl,
     player.gameId,
-    [
-      ...STAMINA_MODELS,
-      "PlayerEntry",
-      "RealmResearch",
-      "ArmyRelicEffect",
-      "DeepSite",
-      "DeepDay",
-      "DeepTick",
-      "GarrisonSlot",
-      "Guard",
-    ],
+    [...STAMINA_MODELS, "PlayerEntry", "RealmResearch", "ArmyRelicEffect", ...DEEP_SITE_MODELS],
     now,
     { actor: player.actor, owned: OWN_MODELS },
     catalogue,

@@ -9,6 +9,7 @@ import {
 } from "@bibliothecadao/eternum";
 import {
   isAspectAlly,
+  DEEP_SITE_MODELS,
   deepGateTiles,
   readDeepMap,
   viewerAspects,
@@ -52,13 +53,7 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
     "SliceRules",
     "SettlementRules",
     "HomeAspect",
-    "DeepSite",
-    "DeepDay",
-    "DeepRules",
-    "DeepRing",
-    "DeepTick",
-    "Guard",
-    "GarrisonSlot",
+    ...DEEP_SITE_MODELS,
     "TileOccupancy",
   ],
   clock: (store) => deepClock(store),

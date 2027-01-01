@@ -41,6 +41,7 @@ export { armyDrain, deepArmyLife, deepTroopsLife, type DeepArmyLife } from "../u
 export {
   homeAspect,
   isBesideDeepSite,
+  DEEP_SITE_MODELS,
   deepSiteHolder,
   readDeepSite,
   readDeepSiteDefender,

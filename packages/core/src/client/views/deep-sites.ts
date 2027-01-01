@@ -13,6 +13,17 @@ import { entityMapPosition } from "../../utils/tile";
 import { deepSiteCount, latestDeepDay } from "../../utils/deep-geometry";
 import { journeyDistance } from "../../utils/travel";
 
+export const DEEP_SITE_MODELS = [
+  "DeepSite",
+  "DeepRules",
+  "DeepProgress",
+  "DeepRing",
+  "DeepDay",
+  "DeepTick",
+  "Guard",
+  "GarrisonSlot",
+] as const;
+
 export interface DeepSiteView {
   gameId: number;
   id: bigint;

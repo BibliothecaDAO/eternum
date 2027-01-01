@@ -1,5 +1,5 @@
 import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
-import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
+import { DEEP_SITE_MODELS, GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
@@ -87,11 +87,7 @@ import { playOnApplied } from "@/audio/sound-cues";
 const MODELS = [
   ...STAMINA_MODELS,
   ...GUARD_MODELS,
-  "DeepSite",
-  "DeepProgress",
-  "DeepDay",
-  "DeepTick",
-  "GarrisonSlot",
+  ...DEEP_SITE_MODELS,
   "ArmyRelicEffect",
   "ArmyRelics",
   "AltarMinutes",
