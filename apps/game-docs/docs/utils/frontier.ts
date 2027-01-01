@@ -978,6 +978,8 @@ export const FRONTIER = {
   },
   deep: {
     sizes: deepSizes,
+    guardsShare: `${frontierRings.deepShadow.deepGuardsPercent}%`,
+    lostShare: `${frontierRings.deepShadow.deadPercent}%`,
     firstGuards: n((firstDeepGuards * frontierRings.deepShadow.deepGuardsPercent) / 100),
     guardSlots: n(rule.DEEP_GUARD_SLOTS),
     darkPoison: n(deepPreset.darkPoison),

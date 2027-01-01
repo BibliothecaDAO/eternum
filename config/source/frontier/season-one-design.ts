@@ -126,7 +126,7 @@ export const seasonOneDesign = {
     chancePercent: 10,
     newKindChancePercent: 25,
     newKindByWin: 4,
-    strengthPercent: PET_KINDS.map(({ model }) => petStrengthPercent[model]),
+    strengthPercent: PET_KINDS.map<number>(({ model }) => petStrengthPercent[model]),
   },
   ratesPerHour: {
     farmWheat: 240,

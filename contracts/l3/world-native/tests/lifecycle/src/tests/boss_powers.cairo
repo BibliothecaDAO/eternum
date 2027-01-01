@@ -768,8 +768,8 @@ fn venom_adds_to_the_poison_of_a_deep_garrison_and_can_kill_it() {
     let held = seize(at.rival, at.prey, mine, 1);
     super::deep_sites::wound_beast(at.d, mine, 2_500);
     give_power(at.d, at.hunter, VeilBossKind::Hydra, 10, true);
-    let other = army_in(realm_of(at.d, at.hunter, 1), 1);
-    descend(at.d, other, FIXTURE_START);
+    let home = army(at.d, at.hunter).owner;
+    let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Poison' });
     ready(at.d, at.hunter, 1_000, FIXTURE_START);
     applied(at.d, at.game_id, super::deep_sites::fight(at.hunter, mine), FIXTURE_START);
     let guard = PowerEffectsKey { game_id: at.game_id, entity_id: held.structure_id, slot: held.slot };
@@ -777,10 +777,10 @@ fn venom_adds_to_the_poison_of_a_deep_garrison_and_can_kill_it() {
     let before = garrisoned(at.d, held);
     assert_eq!(before, whole(2_000));
     let first = next_tick(at.d, at.game_id, FIXTURE_START);
-    advance(at.d, other, 0, first);
+    applied(at.d, at.game_id, touch, first);
     assert_eq!(garrisoned(at.d, held), before - ring_of(at.d, mine).poison - whole(10));
     super::deep_sites::wound_beast(at.d, mine, 5);
-    advance(at.d, other, 0, first + interval(at.d, at.game_id));
+    applied(at.d, at.game_id, touch, first + interval(at.d, at.game_id));
     assert_eq!((garrisoned(at.d, held), holder(at.d, held)), (0, 0));
     assert_eq!(carried(at.d, guard), Default::default());
 }

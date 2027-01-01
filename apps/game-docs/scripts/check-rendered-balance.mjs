@@ -339,7 +339,7 @@ export const frontierPhrases = (
     {
       page: "frontier/realm",
       phrases: [
-        `A new realm starts with ${start(26)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
+        `A new realm starts with ${start(26)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} Labor.`,
         `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the ${seasonPass}, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...caps.map(
           (cap, index) =>
