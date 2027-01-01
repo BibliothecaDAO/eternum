@@ -1033,12 +1033,14 @@ function theOrderWarnsThenTheTileCloses(depth, opened) {
   const high = losses(guard + spread);
   const range = low === high ? formatExact(low) : `${formatExact(low)}–${formatExact(high)}`;
   const warning = wordTemplateAt("ambushLoss", [range]);
-  const risk = low === siteArmy.troops ? "armyFalls" : high === siteArmy.troops ? "armyMayFall" : undefined;
-  const expected = [risk ? `${warning} · ${wordAt(risk)}` : warning];
+  const certain = wordAt("armyFalls");
+  const possible = wordAt("armyMayFall");
+  const risk = low === siteArmy.troops ? certain : high === siteArmy.troops ? possible : undefined;
+  const expected = [risk ? `${warning} · ${risk}` : warning];
   if (growth) expected.push(wordTemplateAt("guardsLarger", [`+${growth}%`]));
   return (context) =>
     expected.every((line) => context.played.order?.includes(line)) &&
-    ["armyFalls", "armyMayFall"].every((key) => context.played.order?.includes(wordAt(key)) === (key === risk))
+    [certain, possible].every((phrase) => context.played.order?.includes(phrase) === (phrase === risk))
       ? theTileLeftBehindClosed(context)
       : failed("the order into the Dark has the wrong ambush forecast", { expected, ...context.played });
 }
