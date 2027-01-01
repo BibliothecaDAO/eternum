@@ -177,7 +177,6 @@ export interface HeraldFrontierLeaderboardEntry {
   has_wonder?: boolean;
   realm_skin?: number;
   ancient_seal?: boolean;
-  equipped_skins?: Readonly<Record<number, number>>;
   skins?: readonly number[];
   address: string;
   structure_id: string;

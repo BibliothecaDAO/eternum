@@ -52,6 +52,7 @@
     "entry.current_season": "u32",
     "entry.deposit_receipts": "Map<(u32, u64), Option<(felt252, ContractAddress, u128, bool)>>",
     "entry.deposit_sources": "Map<u32, Option<(felt252, ContractAddress, felt252, u64)>>",
+    "entry.equipped_skins": "Map<(ContractAddress, u8), Option<u16>>",
     "entry.fragment_credits": "Map<(u32, felt252), Option<(ContractAddress, u128)>>",
     "entry.fragments": "Map<(u32, ContractAddress), u128>",
     "entry.gift_seal_buyers": "Map<(u32, u64), ContractAddress>",

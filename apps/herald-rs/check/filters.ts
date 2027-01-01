@@ -19,6 +19,7 @@ const HELD_SHARED_MODELS: Record<string, string> = {
   Seal: "account",
   AccountGlory: "account",
   AccountSkin: "account",
+  EquippedSkin: "account",
 };
 
 interface Served {

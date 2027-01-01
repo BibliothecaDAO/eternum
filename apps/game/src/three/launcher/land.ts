@@ -21,7 +21,10 @@ import {
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { playLauncherSound } from "@/audio/launcher-sounds";
-import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import {
+  ClipTroopArmyLayer,
+  type ClipTroopArmyPresentation,
+} from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { settledRenderProfile } from "@/three/render-profile";
 import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
@@ -61,6 +64,7 @@ import type { Fronted, LandSet, LandStop, Piece } from "./land-set";
 import { blendMoods, type Mood, MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
+import type { SoldierSkins } from "./skins";
 import type { LandStops, Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 import { standThings, type ThingName, type Things } from "./things";
 
@@ -85,7 +89,11 @@ const withoutGroundLight = (kit: Object3D): void => {
   lit.forEach((light) => light.removeFromParent());
 };
 
-export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles => {
+export interface LandPlace extends Place {
+  dressTroops(skins: SoldierSkins): void;
+}
+
+export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles<LandPlace> => {
   let loading: Promise<LandParts> | null = null;
   const load = () => (loading ??= loadLand(set).catch(forgetFailure));
   const forget = () => {
@@ -167,7 +175,7 @@ async function buildLand(
   set: LandSet,
   { models, land, growth }: LandParts,
   stand: (screen: PlaceScreen) => Pose,
-): Promise<Place> {
+): Promise<LandPlace> {
   const mood = MOODS[set.mood];
   const { lightModels, keepsLandShadow, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
@@ -430,20 +438,22 @@ async function buildLand(
   scene.add(parade);
   const troops = new ClipTroopArmyLayer(parade, compile);
   releases.push(() => troops.dispose());
+  const standing: ClipTroopArmyPresentation[] = [];
   const standTroops = async () => {
     troops.setShadowsEnabled(true);
     await troops.prewarmTemplates(new Set(set.troops.map(({ category }) => category)));
-    const standing = set.troops.map((troop) => ({
-      entityId: troop.id,
-      category: troop.category,
-      tier: TroopTier.T1,
-      motion: "idle" as const,
-      groundSpeed: 0,
-      position: spotOf(troop).divideScalar(troopScale),
-      skin: troop.skin,
-      rotation: new Euler(0, troop.yaw ?? 0, 0),
-      color: troop.color,
-    }));
+    for (const troop of set.troops)
+      standing.push({
+        entityId: troop.id,
+        category: troop.category,
+        tier: TroopTier.T1,
+        motion: "idle" as const,
+        groundSpeed: 0,
+        position: spotOf(troop).divideScalar(troopScale),
+        skin: troop.skin,
+        rotation: new Euler(0, troop.yaw ?? 0, 0),
+        color: troop.color,
+      });
     updates.push((delta) => {
       troops.sync(standing);
       troops.update(delta);
@@ -519,6 +529,9 @@ async function buildLand(
 
   return {
     scene,
+    dressTroops(skins) {
+      for (const troop of standing) troop.skin = skins.get(troop.category);
+    },
     things: things && { ...things, at: (...where) => (isStill ? things!.at(...where) : null) },
     stops,
     stand: () => viewOf(stoodAt).rest,

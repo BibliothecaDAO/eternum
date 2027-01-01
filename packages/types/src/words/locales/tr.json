@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "Kılıçlar ve Kalkanlar sezon mağazasında satılır.",
   "table.REVERT.noBlitzSeason": "Açık bir Blitz sezonu yok.",
   "table.REVERT.campNotYours": "Yalnızca kampın sahibi buraya yerleşebilir.",
+  "table.REVERT.skinUnavailable": "Bu yuva için sahip olduğun bir görünümü seç.",
   "table.REVERT.notOneAccount": "Tek bir hesabın derecesini iste.",
   "table.REVERT.pastureFull": "Bu Mera dolu. Başka birini seç veya önce bir evcil çıkar.",
   "table.REVERT.noPasture": "Orada Mera yok. Bir Mera seç.",

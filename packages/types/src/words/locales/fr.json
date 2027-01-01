@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "Les Épées et Boucliers se vendent dans la boutique de la saison.",
   "table.REVERT.noBlitzSeason": "Aucune saison Blitz n'est ouverte.",
   "table.REVERT.campNotYours": "Seul le détenteur du camp peut l'établir.",
+  "table.REVERT.skinUnavailable": "Choisissez une apparence que vous possédez pour cet emplacement.",
   "table.REVERT.notOneAccount": "Demandez le classement d'un seul compte.",
   "table.REVERT.pastureFull": "Ce Pâturage est plein. Choisissez-en un autre ou retirez d'abord un compagnon.",
   "table.REVERT.noPasture": "Aucun Pâturage ne se trouve ici. Choisissez un Pâturage.",

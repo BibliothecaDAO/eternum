@@ -3,6 +3,7 @@ import { create } from "zustand";
 
 import type { GamesPlace } from "@/three/launcher/games";
 import type { HomeWithHall } from "@/three/launcher/home";
+import type { LandPlace } from "@/three/launcher/land";
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
@@ -92,6 +93,7 @@ export const waitsForAPlace = ({ wanted, opened, standing }: StandingState): boo
 export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flies);
 
 interface PlacesOfTheirOwn {
+  founding: LandPlace;
   hall: HomeWithHall;
   games: GamesPlace;
   gate: GamesPlace;

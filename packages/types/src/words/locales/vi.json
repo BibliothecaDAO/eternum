@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "Kiếm và Khiên được bán trong cửa hàng mùa.",
   "table.REVERT.noBlitzSeason": "Chưa có mùa Blitz nào mở.",
   "table.REVERT.campNotYours": "Chỉ chủ doanh trại mới có thể thiết lập nó.",
+  "table.REVERT.skinUnavailable": "Chọn trang phục bạn sở hữu cho ô này.",
   "table.REVERT.notOneAccount": "Chỉ yêu cầu hạng của một tài khoản.",
   "table.REVERT.pastureFull": "Bãi chăn thả đã đầy. Chọn bãi khác hoặc chuyển bớt thú cưng ra.",
   "table.REVERT.noPasture": "Không có Bãi chăn thả ở đó. Hãy chọn một Bãi chăn thả.",

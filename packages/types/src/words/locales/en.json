@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "Swords and Shields are sold in the season's shop.",
   "table.REVERT.noBlitzSeason": "No Blitz season is open.",
   "table.REVERT.campNotYours": "Only the camp's holder can settle it.",
+  "table.REVERT.skinUnavailable": "Choose a skin you own for this slot.",
   "table.REVERT.notOneAccount": "Ask for one account's rating.",
   "table.REVERT.pastureFull": "This Pasture is full. Pick another, or move a pet out first.",
   "table.REVERT.noPasture": "No Pasture stands there. Pick a Pasture.",

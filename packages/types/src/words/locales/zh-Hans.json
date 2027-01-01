@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "利剑与坚盾仅在赛季商店出售。",
   "table.REVERT.noBlitzSeason": "当前没有开启的 Blitz 赛季。",
   "table.REVERT.campNotYours": "只有营地持有者才能将其定居为领地。",
+  "table.REVERT.skinUnavailable": "请为此栏位选择你拥有的皮肤。",
   "table.REVERT.notOneAccount": "请查询单个账号的评分。",
   "table.REVERT.pastureFull": "此牧场已满，请选择其他牧场或先移出一只宠物。",
   "table.REVERT.noPasture": "此处没有牧场，请选择一个牧场。",

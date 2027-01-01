@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "Las Espadas y Escudos se venden en la tienda de temporada.",
   "table.REVERT.noBlitzSeason": "No hay ninguna temporada Blitz abierta.",
   "table.REVERT.campNotYours": "Solo quien controla el campamento puede asentarlo.",
+  "table.REVERT.skinUnavailable": "Elige un aspecto que tengas para este espacio.",
   "table.REVERT.notOneAccount": "Consulta la puntuación de una sola cuenta.",
   "table.REVERT.pastureFull": "Este Pastizal está lleno. Elige otro o mueve una mascota primero.",
   "table.REVERT.noPasture": "No hay ningún Pastizal ahí. Elige un Pastizal.",

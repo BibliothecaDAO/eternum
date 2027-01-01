@@ -1,6 +1,9 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { type GameRef, settledRealmBonus } from "@bibliothecadao/eternum/game-client";
-import { aspectName, type AspectId, catalogOrder } from "@bibliothecadao/types";
+import { useCosmeticStanding } from "@/shell/cosmetics/cosmetic-facts";
+import { wornWardrobeFamily } from "@/three/cosmetics/realm-skins";
+import { castlePicture } from "../skins/use-skins-view";
+import { RealmLevels, aspectName, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -80,6 +83,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const location = useLocation();
   const here = returnPathOf(location);
   const purse = usePurse();
+  const cosmetics = useCosmeticStanding()?.facts;
   const stands = useGateAsks(asking);
   const [picked, setPicked] = useState<number | null>(null);
   const [answer, setAnswer] = useState<FoundingMode | null>(null);
@@ -175,6 +179,8 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     return chosen.wonder ? words.homeStep.freeIsFinal.wonder : words.homeStep.freeIsFinal.realm;
   };
 
+  const previewAspect = preview && choosesAspect ? aspectOfOrder(preview.order) : chosenAspect;
+  const castle = cosmetics && wornWardrobeFamily({ ...cosmetics, aspect: previewAspect, hasWonder: !!preview?.wonder });
   const facts: FoundingFacts = {
     purse,
     ways,
@@ -188,7 +194,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
           : words.homeStep.realm(preview.realmId),
       wonder: preview.wonder,
       bonus: homeBonus > 0 ? words.homeStep.questBonus(homeBonus) : null,
-      map: preview.map,
+      map: preview.map ?? (castle && isFrontier ? castlePicture(castle, previewAspect, RealmLevels.Settlement) : null),
       change: registered === null && homes.length > 1 && !founding ? () => setListing(true) : null,
     },
     aspects: offersFree ? { chosen: chosenAspect, offered, choose: founding || !known ? null : askOrder } : null,

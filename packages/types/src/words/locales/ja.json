@@ -301,6 +301,7 @@
   "table.REVERT.seasonShopOnly": "剣と盾はシーズンショップで販売されています。",
   "table.REVERT.noBlitzSeason": "開催中の Blitz シーズンがありません。",
   "table.REVERT.campNotYours": "野営地を開拓できるのは所有者のみです。",
+  "table.REVERT.skinUnavailable": "このスロットに使える所持スキンを選んでください。",
   "table.REVERT.notOneAccount": "1つのアカウントのレーティングを指定してください。",
   "table.REVERT.pastureFull": "この牧場は満員です。別の牧場を選ぶか、ペットを移動させてください。",
   "table.REVERT.noPasture": "そこには牧場がありません。牧場を選んでください。",

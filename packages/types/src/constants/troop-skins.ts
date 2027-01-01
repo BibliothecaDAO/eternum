@@ -1,5 +1,6 @@
 import { NativeTroopType, nativeIdentifiers } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { AspectId, TroopType } from "../types";
+import { aspects } from "./aspects";
 
 const {
   PROWESS_KNIGHT_SKIN,
@@ -43,6 +44,9 @@ export const GIFT_ARCHER_SKIN: ArcherSkin = {
 };
 
 export const TROOP_SKINS: readonly TroopSkin[] = [...Object.values(ASPECT_KNIGHT_SKINS), GIFT_ARCHER_SKIN];
+
+export const knightSkinAspect = (skin: TroopSkin): AspectId | undefined =>
+  aspects.find(({ id }) => ASPECT_KNIGHT_SKINS[id] === skin)?.id;
 
 export const troopSkinFor = (troop: TroopType, aspect: AspectId | null): TroopSkin | undefined => {
   if (troop === GIFT_ARCHER_SKIN.troop) return GIFT_ARCHER_SKIN;

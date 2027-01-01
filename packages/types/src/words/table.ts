@@ -407,6 +407,7 @@ function makeSharedWords() {
     seasonShopOnly: message("table.REVERT.seasonShopOnly"),
     noBlitzSeason: message("table.REVERT.noBlitzSeason"),
     campNotYours: message("table.REVERT.campNotYours"),
+    skinUnavailable: message("table.REVERT.skinUnavailable"),
     notOneAccount: message("table.REVERT.notOneAccount"),
     pastureLimit: message("table.REVERT.pastureLimit"),
     pastureFull: message("table.REVERT.pastureFull"),

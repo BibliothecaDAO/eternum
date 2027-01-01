@@ -38,6 +38,7 @@ function reasons() {
     "swords and shields are sold in the season's shop": REVERT.seasonShopOnly,
     "no Blitz season is open": REVERT.noBlitzSeason,
     "this is not your camp": REVERT.campNotYours,
+    "skin not held for slot": REVERT.skinUnavailable,
     "invalid account": REVERT.notOneAccount,
   };
 }
