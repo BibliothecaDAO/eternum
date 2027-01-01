@@ -133,7 +133,7 @@ fn ranged_ambush(distance: u32, low: u128, high: u128) {
     assert_eq!(left.troops.count, (25_000 - lost) * RESOURCE_PRECISION);
     assert_eq!(left.coord, origin);
     assert_spent_the_new_tile_only(scene);
-    assert_eq!(guard_left(scene, site.entity_id), *battle.attacker.before);
+    assert_eq!(guard_left(scene, site.entity_id), foe);
     assert_eq!(site_at(scene, tile), Some(site.entity_id));
     let row = interact_with_state(scene.d.games, || crate::logic::expeditions::expedition_site(site)).unwrap();
     assert!(row.clear.is_none());

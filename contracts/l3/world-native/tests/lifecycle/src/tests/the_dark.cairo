@@ -109,7 +109,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
     now += 60;
     explore(d, second, 3, Discovery::None, now);
     assert_eq!(opened(d, game_id, out(center, 3, 16)), 5);
-    assert!(!is_open(d, game_id, out(center, 0, 17)));
+    assert_eq!(found_guard(d, game_id, out(center, 0, 17)), count);
 }
 
 #[test]
