@@ -1,4 +1,7 @@
+import { StructureType } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/config/game-modes", () => ({ getGameModeId: () => "frontier" }));
 
 const ui = {
   structureEntityId: 0,
@@ -51,7 +54,7 @@ const PLAYER = "0x7d79";
 const structure = (entity_id: number, owner: string) => ({
   entity_id,
   owner: BigInt(owner),
-  base: { category: 1 },
+  base: { category: StructureType.Realm },
 });
 
 type Scope = { actor?: string; visit?: string; expedition?: object };
@@ -271,6 +274,19 @@ describe("initial structure", () => {
       store.applyScope({ actor: PLAYER, expedition: {} }, []);
 
       expect(await settled()).toBeNull();
+      stop();
+    });
+
+    it("does not claim the spectator destination for a camp while the season board loads", async () => {
+      Object.assign(ui, { structureEntityId: 0, isSpectating: false, worldMapReturnPosition: null });
+      setAccount(null);
+      const store = factStore();
+      const stop = followInitialStructure({ store } as never);
+      store.applyScope({ expedition: {} }, [{ ...structure(3, "0x0"), base: { category: StructureType.Camp } }]);
+      expect(ui.structureEntityId).toBe(0);
+      expect(await settled()).toBe("waiting");
+      store.applyScope({ expedition: {}, visit: "0x99" }, [structure(5, "0x99")]);
+      expect(shown(await settled())).toEqual(siteOf(5));
       stop();
     });
 

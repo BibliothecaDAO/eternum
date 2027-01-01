@@ -1,3 +1,5 @@
+import { getGameModeId } from "@/config/game-modes";
+import { StructureType } from "@bibliothecadao/types";
 import { useUIStore, type AppStore } from "@/hooks/store/use-ui-store";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
@@ -25,10 +27,12 @@ interface InitialSelectableStructure {
 
 const readInitialSelectableStructures = (setup: SetupResult, owner?: bigint): InitialSelectableStructure[] => {
   const gameId = configManager.getActiveGameId();
+  const realmsOnly = getGameModeId() === "frontier";
   const structures =
     owner === undefined ? setup.store.inGame("Structure", gameId) : setup.store.structuresOwnedBy(gameId, owner);
   return [...structures]
     .flatMap((structure) => {
+      if (realmsOnly && structure.base.category !== StructureType.Realm) return [];
       const position = structureEntryPosition(setup.store, structure);
       if (!position) return [];
       return [

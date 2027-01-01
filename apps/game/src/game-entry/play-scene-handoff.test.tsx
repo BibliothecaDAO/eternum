@@ -35,6 +35,7 @@ import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-st
 import { configManager, Position, setBuildingCount } from "@bibliothecadao/eternum";
 import { BuildingType, StructureType } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { normalizePlayBootLocation } from "@/play/navigation/play-route-boot-normalization";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { PlaySceneHandoff } from "./play-scene-handoff";
 
@@ -127,6 +128,26 @@ it("hands a spectator off to the realm they watch when it arrives after the map 
     expect([ui.where().searchParams.get("col"), ui.where().searchParams.get("row")]).toEqual(["3", "4"]);
   } finally {
     boot.snapshot = { ...boot.snapshot, resolvedRequest: { entryMode: "player", resumeScene: "hex" } };
+    await ui.unmount();
+  }
+});
+
+it("returns a spectator hex link to the map when the season has no realm", async () => {
+  convergedMap();
+  const entry = normalizePlayBootLocation(
+    { pathname: `${GAME}/hex`, search: "?spectate=true" },
+    { worldmapReady: false },
+  )!;
+  const previous = boot.snapshot;
+  boot.snapshot = { ...previous, resolvedRequest: { entryMode: "spectator", resumeScene: "hex" } };
+  const ui = await mountHandoff(entry);
+  try {
+    expect(ui.where().searchParams.get("resumeScene")).toBe("hex");
+    await entryOpens(null);
+    expect(`${ui.where().pathname}${ui.where().search}`).toBe(`${GAME}/map?spectate=true`);
+  } finally {
+    boot.snapshot = previous;
+    overrideSpectateIntent(false);
     await ui.unmount();
   }
 });

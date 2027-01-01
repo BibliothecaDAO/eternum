@@ -6,7 +6,6 @@ import { compactIconUrl, iconUrl, type IconMeaning } from "@/ui/design-system/ic
 import { words } from "@/ui/design-system/kit/words";
 
 import { HUD_PART } from "./frame-marks";
-import type { MenuTile } from "./menu-page";
 import type { PlaceView } from "./use-place-views";
 
 const HEIGHT = DESKTOP_RAIL.tools;
@@ -188,7 +187,6 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
       label: spoken,
       press,
       voice: "tab",
-      tip: label,
       attributes: {
         "data-place-key": key,
         ...(current && { "aria-current": "page" }),
@@ -221,17 +219,14 @@ export const placeDoors = (look: HudLook, places: readonly PlaceView[], width: n
         ),
       ],
     });
-  const slot = (key: MenuTile["key"]) => {
-    const place = places.find((item) => item.key === key);
-    return place ? door(place) : row([], { width: side });
-  };
-  const wing = (left: MenuTile["key"], right: MenuTile["key"]) =>
-    row([slot(left), slot(right)], {
+  const wing = (keys: PlaceView["key"][], justify: "start" | "end") =>
+    row(places.filter(({ key }) => keys.includes(key)).map(door), {
       gap: TOOL_GAP,
       width: 2 * side + TOOL_GAP,
+      justify,
       element: { tag: "div", attributes: HUD_PART },
     });
-  return row([wing("research", "season"), wing("shop", "settings")], {
+  return row([wing(["research", "season"], "end"), wing(["shop", "settings"], "start")], {
     element: { tag: "div", label: words.hud.places, attributes: { role: "navigation" } },
     gap: DAY_SPACE,
     pad: [BAND_HEIGHT, 0, 0, 0],

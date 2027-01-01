@@ -253,18 +253,17 @@ it.each([
   expect(read.filter((key) => key !== null)).toEqual([lit]);
 });
 
-it("reserves each pennant's place around Day when a door is missing", () => {
+it("keeps the visible pennants next to Day and speaks each name once", () => {
   const look = hudLook("frontier", false);
   const places = placesFor(true, vi.fn());
   const positions = (shown: PlaceView[]) => {
     const drawn = drawPart(look, placeDoors(look, shown, 600));
     try {
-      return Object.fromEntries(
-        [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")].map((button) => [
-          button.dataset.placeKey,
-          pageLeft(button),
-        ]),
+      const buttons = [...drawn.surface.querySelectorAll<HTMLElement>("[data-place-key]")];
+      expect(buttons.map((button) => [button.ariaLabel, button.textContent])).toEqual(
+        shown.map(({ spoken, label }) => [spoken, label]),
       );
+      return Object.fromEntries(buttons.map((button) => [button.dataset.placeKey, pageLeft(button)]));
     } finally {
       drawn.clear();
     }
@@ -274,6 +273,6 @@ it("reserves each pennant's place around Day when a door is missing", () => {
   expect(positions(early)).toEqual({ season: full.season, shop: full.shop, settings: full.settings });
   expect(positions(early.filter((place) => place.key !== "shop"))).toEqual({
     season: full.season,
-    settings: full.settings,
+    settings: full.shop,
   });
 });
