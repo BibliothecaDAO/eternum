@@ -427,9 +427,6 @@ function makeWords() {
     archer: GIFT_ARCHER_NAME,
     knight: message("kit.ARMY_SKIN.knight", { FACTION_one: FACTION.one, KNIGHTS_other: KNIGHTS.other }),
     matches: message("kit.ARMY_SKIN.matches", { FACTION_one: FACTION.one }),
-    equipped: message("kit.ARMY_SKIN.equipped", {
-      sharedWords_frontierTroopNames_Archer_other: sharedWords.frontierTroopNames.Archer.other,
-    }),
     withTheSeal: message("kit.ARMY_SKIN.withTheSeal", { sharedWords_ancientSeal_one: sharedWords.ancientSeal.one }),
     withFirstPurchase: message("kit.ARMY_SKIN.withFirstPurchase", { WITH_FIRST_PAYMENT }),
     army: message("kit.ARMY_SKIN.army"),
