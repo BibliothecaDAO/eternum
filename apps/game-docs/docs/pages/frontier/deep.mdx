@@ -123,7 +123,10 @@ mine). Each site's payout is one pool, shared among its surviving guards by troo
   elixir effects, and poison rate.
 - **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in the garrison are lost.
 - **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} Progress per tick, and a ring Archive adds
-  {FRONTIER.deep.payRing} (the whole Faction gains it).
-- **Altars:** each Altar your Faction holds adds 1 minute to its Blessing bar for every minute held. A full bar
-  ({FRONTIER.deep.altarThreshold} minutes) gives a Blessing to your Faction and a Curse to a rival for the next game day
+  {FRONTIER.deep.payRing} (the whole Faction gains it). Guards share the same amount as personal Progress in proportion
+  to their surviving troops.
+- **Altars:** guards share {FRONTIER.deep.altarProgress} personal Progress per minute by surviving troop count. This
+  counts toward the Progress pool and the winners' bonus. Only Archives advance the Faction race. Each Altar your
+  Faction holds adds 1 minute to its Blessing bar for every minute held. A full bar ({FRONTIER.deep.altarThreshold}
+  minutes) gives a Blessing to your Faction and a Curse to a rival for the next game day
   ([Blessings and Curses](/frontier/banes)).
