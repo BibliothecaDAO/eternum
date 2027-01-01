@@ -574,16 +574,27 @@ const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
   return open && name ? { path: location.pathname, name } : null;
 })())`;
 
-async function openARivalsPage({ browser, extraScreenshot }) {
-  const game = browser.read("JSON.stringify(location.href)");
-  browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
-  await readUntil(
-    () => browser.read(`Boolean(document.querySelector("[data-season-race]"))`),
+async function openSeasonFold(browser, title) {
+  const selector = inThePlace("[data-season-race] button[aria-expanded]");
+  const point = await readUntil(
+    () =>
+      browser.read(`JSON.stringify((()=>{
+    const button = [...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent.trim().startsWith(${JSON.stringify(title)}));
+    if (!button) return null;
+    const box=button.getBoundingClientRect();
+    return [Math.round(box.x + box.width/2 - innerWidth/2), Math.round(box.y + box.height/2 - innerHeight/2)];
+  })())`),
     Boolean,
     PLAYABLE_WAIT_MS,
   );
-  extraScreenshot("season-factions");
-  browser.click(wordAt("season.gloryLeaderboard"));
+  if (!point) throw new Error(`No Season row for ${title}`);
+  browser.tap(point);
+}
+
+async function openARivalsPage({ browser, extraScreenshot }) {
+  const game = browser.read("JSON.stringify(location.href)");
+  browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
+  await openSeasonFold(browser, wordAt("season.gloryLeaderboard"));
   await readUntil(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
     Boolean,
@@ -624,7 +635,7 @@ export const PLAYER_PAGE_STEPS = [
     play: async ({ browser, extraScreenshot }) => {
       const game = browser.read("JSON.stringify(location.href)");
       browser.run(["open", `${new URL(game).origin}/lab/app/season-over/results/0x5245414c4d53-3`]);
-      await pressOnceDrawn(browser, "button", wordAt("recap.season"));
+      await openSeasonFold(browser, wordAt("recap.season"));
       const text = await readUntil(
         () => browser.read(`JSON.stringify(document.querySelector('[data-result="read"]')?.textContent ?? "")`),
         personalProgress,

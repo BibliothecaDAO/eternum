@@ -918,10 +918,11 @@ export const deepProgressStep = {
     const layout = deepLayout(release.definition.settlement.spacing, seasonDeep, 2);
     const inner = layout.findIndex(({ ring }) => ring === 1);
     const archive = { ...layout[inner], entity: heart.entity + inner };
+    const altar = DEEP_SITE_NAMES.find(({ id }) => id === rules.DEEP_ALTAR_WARRIOR);
     const visits = [];
     for (const [name, site, kind, rate] of [
       ["heart", heart, "height", seasonDeep.building_pay.center],
-      ["altar", sites[HELD_SITE.key], "personal", Number(seasonDeep.altar_progress) / RESOURCE_PRECISION],
+      ["altar", sites[altar.key], "personal", Number(seasonDeep.altar_progress) / RESOURCE_PRECISION],
       ["archive", archive, "height", seasonDeep.building_pay.ring],
     ]) {
       await panToHex(browser, site);
@@ -933,7 +934,7 @@ export const deepProgressStep = {
       }
       const target = await readUntilStill(token, SHEET_WAIT_MS);
       if (target) browser.tap(target);
-      const expected = `+${rate}${wordTemplateAt("deep.perTick", ["min"])}`;
+      const expected = `+${rate}${wordTemplateAt("deep.perTick", ["min"])}${wordAt(`deep.kinds.${kind}`)}`;
       const read = () =>
         browser.read(`JSON.stringify(document.querySelector('[data-rate="${kind}"]')?.textContent ?? null)`);
       const shown = await readUntil(read, (value) => value === expected, SHEET_WAIT_MS);
