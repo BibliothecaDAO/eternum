@@ -6,7 +6,8 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { insidePanel, type PlaceDoors, placeUnderHead } from "../place-frame";
+import { insidePanel, type PlaceDoors, placeUnderHead, underHead } from "../place-frame";
+import { HOME_PATH } from "../places-route";
 import { realmPicture } from "../realm-picture";
 import type { Purse } from "../use-purse";
 
@@ -58,6 +59,7 @@ const homeRows = ({ name, line, bonus, map, wonder, change }: NonNullable<Foundi
 export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { mode, home, aspects, line, linkWallet, failure, refusal, realmNumber, create } = facts;
+  const { side, top } = underHead(phone);
   const inside = Math.min(WIDTH, width - MARGIN);
   const sheetRoom = insidePanel(inside, SHEET);
   const plate = failure && failurePlate(failure);
@@ -147,7 +149,13 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
     {
       ways: facts.ways,
       purse: facts.purse,
-      body: () => [stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" })],
+      body: () => [
+        {
+          ...button(words.launcherVictory.home, () => facts.ways.follow(HOME_PATH), { href: HOME_PATH }),
+          offset: [side, top],
+        },
+        stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
+      ],
     },
     screen,
   );

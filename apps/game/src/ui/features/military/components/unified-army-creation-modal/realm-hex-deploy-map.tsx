@@ -59,8 +59,8 @@ const tileName = (tile: DeployTile, pixel: { x: number; y: number }): string => 
       : pixel.y > 1
         ? words.armyCreation.lower(side)
         : isLeft
-          ? words.armyCreation.left
-          : words.armyCreation.right;
+          ? words.direction.left
+          : words.direction.right;
   const state = tile.open ? words.armyCreation.free : tile.explored ? "occupied" : "unexplored";
   return words.armyCreation.tileName(place, state);
 };

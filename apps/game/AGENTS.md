@@ -142,7 +142,8 @@ families share (`shared.mjs`). The build needs no RPC key.
   there), the HUD's layout, map idle, pan (WASD), zoom out and in, the season (its board drawn, then closed: from a
   desktop's Season pennant or a phone's Menu), visits to the board's second and third realms in turn (each by Visit, its
   realm, then the map on it, in the same page, that realm selected and the camera on it), then a minute of watching.
-  Home beside Spectating leaves the match. Realm stays locked until a watched realm loads.
+  Home beside Spectating leaves the match. Realm stays locked until a watched realm loads. A spectator Realm link stays
+  on the map when the season has no realms.
 - **As a player** (`--player <email>`), entering through home's **Play** and the games' **Enter**, a link to its own
   game, with the browser's own clicks, and past a new day's summary (Continue): enter on the map (a realm with no
   Barracks yet must open on the Realm first, then the map is pressed), select the army with the most stamina, open and
@@ -303,6 +304,9 @@ one at least, and never more than `--width` (default one for every two cores). E
 fails (exit 1) naming each play that failed. A change to the ponds or the nature places plays `lab-nature-places` by
 name, which no landing plays. Scene names play those alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`, on
 every screen each is made for (`SCENARIO_VIEWPORTS`).
+
+On Create your Realm, Home leaves before founding. Choose a Faction to open Choose your Order, then choose an Order and
+confirm. `pnpm --dir apps/game playtest:landing lab-aspect-settle` exercises the choice.
 
 Play `pnpm --dir apps/game playtest:landing lab-meadow lab-pet-win` for the pet collection. From a Pasture open the
 collection, pick a beast and press Back to Pasture. View pets returns the same way. From the Castle or the map notice

@@ -23,7 +23,8 @@ const orderWindow = ({ aspect, picked, pick, confirm, close }: OrderWindowFacts)
   return smallWindow({
     title: words.preseason.orderTitle,
     close,
-    body: (width) => [
+    body: (width, _height, phone) => [
+      phone && read(words.preseason.orderTitle, "title"),
       read(words.preseason.orderLine(aspectName(aspect))),
       read(words.aspectStep.orderBinds),
       cardGrid(

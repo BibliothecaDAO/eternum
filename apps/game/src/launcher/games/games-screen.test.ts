@@ -107,6 +107,18 @@ it("shows the picked game with its state, and its arrows pick the games beside i
   expect(enter).not.toHaveBeenCalled();
 });
 
+it("distinguishes both directions when each arrow leads to the same game", () => {
+  const other = gameNamed(2);
+  stand({ games: { ...FACTS.games!, frontier: [ONE, other] } });
+  for (const side of ["left", "right"] as const) {
+    const control = arrow(side)!;
+    expect(control.getAttribute("aria-label")).toBe(`${words.direction[side]}, ${other.name}, ${other.state}`);
+    control.click();
+  }
+  expect(pick.mock.calls).toEqual([[other.key], [other.key]]);
+  expect(enter).not.toHaveBeenCalled();
+});
+
 it("gives one game its sign alone, with no arrow to press", () => {
   stand({});
   expect(signSaying(`${frontier}, ${ONE.sign}`)?.textContent).toBe(ONE.sign);

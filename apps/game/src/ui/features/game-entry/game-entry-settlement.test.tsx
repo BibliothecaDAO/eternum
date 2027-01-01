@@ -86,6 +86,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
+import { HOME_PATH } from "@/launcher/places-route";
 import { GameEntryModal } from "./game-entry-modal";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -99,7 +100,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 /** Opens the entry for a Frontier account with nothing to choose; returns its page and a way to close it. */
-const openEntry = async (entryIntent: "play" | "settle") => {
+const openEntry = async (entryIntent: "play" | "settle", width = 1440) => {
   state.navigate.mockClear();
   state.milestone.mockClear();
   useAccountStore.setState({ account: { address: "0x111" } as never });
@@ -115,7 +116,7 @@ const openEntry = async (entryIntent: "play" | "settle") => {
   vi.stubGlobal("fetch", async () => Response.json({}));
   const { page: host } = await openLauncherPage(
     { "/": <GameEntryModal isOpen game={{ chainId: "0xa1", gameId: 8 }} entryIntent={entryIntent} /> },
-    { at: "/", land: false },
+    { at: "/", land: false, width },
   );
   await act(async () => vi.advanceTimersByTimeAsync(0));
   await act(async () => vi.advanceTimersByTimeAsync(100));
@@ -229,13 +230,13 @@ it("opens a returning player's session on the map", async () => {
   }
 });
 
-it("asks a Season 1 free home for its Aspect, then its Order, and founds into the map as that Order is confirmed", async () => {
+it.each([390, 1440])("shows the Order title at %i px and founds only after confirmation", async (width) => {
   state.settled = false;
   state.founded = [];
   const joined = vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
   const kept = vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
   state.entry = { ...state.entry, aspect_members: { 1: 12, 2: 9, 3: 0, 4: 31 } };
-  const { host, close } = await openEntry("settle");
+  const { host, close } = await openEntry("settle", width);
   try {
     await act(async () => vi.advanceTimersByTimeAsync(100));
     const settle = () => act(async () => vi.advanceTimersByTimeAsync(100));
@@ -244,6 +245,9 @@ it("asks a Season 1 free home for its Aspect, then its Order, and founds into th
     const havoc = ordersOfAspect(3);
     await press(host, aspectName(3));
     await settle();
+    expect([...dialogIn(host)!.querySelectorAll("h2")].map((node) => node.textContent)).toEqual([
+      words.preseason.orderTitle,
+    ]);
     const crests = havoc.map(({ fullOrderName }) => buttonSaying(dialogIn(host)!, fullOrderName));
     expect(crests.every((crest) => crest?.disabled === false)).toBe(true);
     await press(dialogIn(host)!, havoc[2]!.fullOrderName);
@@ -282,6 +286,11 @@ it("shows Create waiting while the kept Order is read, and off, never spinning, 
     await act(async () => vi.advanceTimersByTimeAsync(20_000));
     expect(host.textContent).toContain(words.aspectStep.keptUnread);
     expect(createLook()).toEqual([true, null]);
+    const home = buttonSaying(host, words.launcherVictory.home)!;
+    expect(home.getAttribute("href")).toBe(HOME_PATH);
+    await act(async () => home.click());
+    expect(state.navigate.mock.calls).toEqual([[HOME_PATH]]);
+    expect(state.founded).toEqual([]);
   } finally {
     await close();
     joined.mockRestore();

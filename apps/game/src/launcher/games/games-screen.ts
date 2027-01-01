@@ -106,9 +106,10 @@ const choiceSign = (
   { phone }: PlaceScreen,
 ): UiBox => {
   const at = all.indexOf(picked);
-  const stepBy = (step: number) => {
+  const stepBy = (side: "left" | "right") => {
+    const step = side === "left" ? -1 : 1;
     const game = all[(at + step + all.length) % all.length]!;
-    return { label: spokenAs(game), press: () => pick(game.key) };
+    return { label: `${words.direction[side]}, ${spokenAs(game)}`, press: () => pick(game.key) };
   };
   const look = appLook();
   return panel({
@@ -116,7 +117,7 @@ const choiceSign = (
     face: "pane",
     pad: [4, 4, 4, 4],
     width: CHOICE.width[phone ? "phone" : "desktop"],
-    steps: { left: stepBy(-1), right: stepBy(1) },
+    steps: { left: stepBy("left"), right: stepBy("right") },
     body: [
       text(picked.name, { ...look.type.heading, ...CHOICE.name }, look.tone.ink, { lines: 1 }),
       picked.state && text(picked.state, look.type.label, look.tone.ink, { lines: 1 }),
