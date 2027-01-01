@@ -14,6 +14,8 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 }));
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { gameRefOf } from "@/shell/herald";
+import { resultsHref } from "@/shell/season-tab/results-link";
 import { endedOn } from "@/shell/season";
 import { appQueryClient } from "@/runtime/query-client";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
@@ -22,10 +24,11 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ResultsPage } from "../results-page";
 import { VictoryView } from "../victory/victory-view";
+import { playtest } from "@/testing/archived-playtest";
 import { SeasonView } from "./season-view";
 
 const SEASON_ONE = "/results/0x50524f44554354494f4e5f31386564363065633966633533656334-1";
-const PLAYTEST = "/results/0x50524f44554354494f4e5f31386530376435323330633539393933-1";
+
 const LISTED = "/results/0x52-3";
 const REALMS_ID = "0x2";
 const GUARDIAN = { accountClassHash: "0x4", approver: "0x3" };
@@ -199,10 +202,10 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
 });
 
 it("draws the Playtest from its saved board, with no Aspect race and no season number", async () => {
-  const page = await open(PLAYTEST);
+  const page = await open(resultsHref(gameRefOf(playtest)));
   await openOn(page, words.standings);
   await settled(() => expect(page.querySelectorAll("[data-roster] ol > li").length).toBeGreaterThan(0));
-  expect(page.textContent).toContain(`${words.seasonBoard.sitesAhead(30)} · ${words.play.ended} 31 Oct`);
+  expect(page.textContent).toContain(`${words.seasonBoard.sitesAhead(30)} · ${endedOn(playtest)}`);
   expect(page.querySelector("[data-outcome]")?.textContent).not.toMatch(/Season \d/);
   expect(page.querySelectorAll("[data-aspect-id]")).toHaveLength(0);
   expect(boardIn(page)).toContain(`166${words.result.sitesCleared}`);

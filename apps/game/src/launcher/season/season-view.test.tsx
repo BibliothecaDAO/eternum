@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import { gameRefOf, type DirectoryGame } from "@/shell/herald";
+import type { DirectoryGame } from "@/shell/herald";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
 
@@ -147,11 +147,12 @@ import { buttonSaying, leaveLauncherPages, openLauncherPage, settled } from "@/t
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
-import { archivedSeason, ARCHIVED_SEASONS, SEASON_ZERO } from "@/shell/season-tab/archive/archive";
+import { archivedSeason, SEASON_ZERO } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { raceTowersOf } from "@/shell/aspect-cards";
 import { aspectRaceStandings, endedOn } from "@/shell/season";
 import { LauncherChat } from "../windows/launcher-chat";
+import { playtest } from "@/testing/archived-playtest";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -314,7 +315,6 @@ const entry = (address: string, rank: number, sites: number) => ({
   deepest_depth: 0,
   level: 0,
 });
-const playtest = ARCHIVED_SEASONS.find((game) => archivedSeason(gameRefOf(game))?.name === words.season.playtest)!;
 const ENDED_AT = Date.UTC(2026, 9, 31, 9, 46) / 1000;
 /** A Frontier season that has ended: the directory lists it until it settles, the history after. */
 const ended = (game_id: number, season_number: number, end_at: number, status = "Settled") => ({
@@ -400,7 +400,7 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
         `Season 0${words.aspectPage.won("Kestrel")}${endedOn(SEASON_ZERO)}`,
-        `Playtest${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
+        `${words.season.playtest}${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
       ]),
     );
   } finally {
@@ -596,7 +596,7 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
         `Season 1${words.aspectPage.won("Havoc")}${endedOn(SEASON_ONE)}`,
         `Season 2${words.aspectPage.won("djizus")}${endedOn(seasonTwo())}`,
         `Season 0${words.aspectPage.won("Kestrel")}${endedOn(SEASON_ZERO)}`,
-        `Playtest${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
+        `${words.season.playtest}${words.aspectPage.won("Volcanic")}${endedOn(playtest)}`,
       ]),
     );
     press(container.querySelectorAll<HTMLElement>("[data-past-seasons] [data-row] button")[1]!);
