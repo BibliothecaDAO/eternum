@@ -33,6 +33,7 @@ export const DEEP_PAYOUT_MODELS = [
   "GarrisonSlot",
   "Guard",
   "PowerEffects",
+  "GameRelease",
   "RaceResult",
   "GameRegistry",
   "SliceRules",

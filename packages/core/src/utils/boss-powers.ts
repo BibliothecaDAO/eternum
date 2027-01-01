@@ -1,10 +1,11 @@
 import type { VeilBossKind } from "@bibliothecadao/types";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeRingConstants as rules } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { gameReleaseReached } from "./game-release";
+import { nativeReleaseConstants, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore, ReadKeys } from "../client/native-fact-store";
 
-export const BOSS_POWER_MODELS = ["VeilBoss", "PowerEffects"] as const;
+export const BOSS_POWER_MODELS = ["VeilBoss", "PowerEffects", "GameRelease"] as const;
 
 export interface BossPower {
   kind: VeilBossKind;
@@ -79,7 +80,12 @@ export const powerEffects = (
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   { id, slot }: Pick<Fighter, "id" | "slot">,
-): NativeRows["PowerEffects"] | undefined => store.get("PowerEffects", { game_id: gameId, entity_id: id, slot });
+): NativeRows["PowerEffects"] | undefined => {
+  const effects = store.get("PowerEffects", { game_id: gameId, entity_id: id, slot });
+  if (!effects || (!effects.venom && !effects.charm)) return effects;
+  if (!gameReleaseReached(store, gameId, nativeReleaseConstants.FIGHT_POWERS_RELEASE)) return effects;
+  return { ...effects, venom: 0, venom_tick: 0n, charm: 0 };
+};
 
 export const armyVenom = (
   store: Pick<NativeFactStore, "get">,

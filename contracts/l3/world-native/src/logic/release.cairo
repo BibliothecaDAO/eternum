@@ -1,6 +1,7 @@
 pub const SEAL_RELEASE: u32 = 10;
 pub const ALLIED_GARRISONS_RELEASE: u32 = 40;
 pub const SURFACE_LAND_RELEASE: u32 = 62;
+pub const FIGHT_POWERS_RELEASE: u32 = 78;
 
 pub use games_storage::release::Release;
 use starknet::ClassHash;

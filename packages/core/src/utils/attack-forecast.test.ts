@@ -12,6 +12,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import {
+  nativeReleaseConstants,
   nativeTilePackingConstants,
   type NativeModelName,
 } from "../../../../contracts/l3/world-native/schema/client.gen";
@@ -717,7 +718,13 @@ describe("the powers of the Veil bosses in the forecast", () => {
       if (forecast?.outcome !== "fights") throw new Error(`No fight: ${refusalOf(forecast)}`);
       return [forecast.exchange.attackerLoss, forecast.exchange.defenderLoss];
     };
-    return { boss, carries, losses };
+    const pin = (release_id: number) =>
+      world.write("GameRelease", {
+        game_id: GAME_ID,
+        release_id,
+        created_release_id: release_id,
+      });
+    return { boss, carries, losses, pin };
   };
 
   it("gives an army the power its Realm won today and nothing while the boss stands", () => {
@@ -748,12 +755,15 @@ describe("the powers of the Veil bosses in the forecast", () => {
     }
   });
 
-  it("fights with the troops Venom has left, and leaves a guard its last one", () => {
-    const { carries, losses } = facing(30_000, 30_000);
+  it("settles stored Venom only on older releases", () => {
+    const { carries, losses, pin } = facing(30_000, 30_000);
+    pin(nativeReleaseConstants.FIGHT_POWERS_RELEASE - 2);
     carries(GUARD, { venom: 30, venom_tick: TICK - 100n });
     carries(ARMY, { venom: 30, venom_tick: TICK - 200n });
     expect(losses()).toEqual([troops(24_000), troops(18_750)]);
     carries(GUARD, { venom: 30, venom_tick: TICK - 5_000n });
     expect(losses()).toEqual([troops(1), troops(1)]);
+    pin(nativeReleaseConstants.FIGHT_POWERS_RELEASE);
+    expect(losses()).toEqual([troops(30_000), troops(30_000)]);
   });
 });
