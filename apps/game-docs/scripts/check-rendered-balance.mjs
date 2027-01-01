@@ -442,6 +442,7 @@ export const frontierPhrases = (
         `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
         `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
         `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
+        `${n(preset.deep.altarProgress)} personal Progress per minute (shared by guards), plus 1 minute on the Blessing bar per minute held (full at ${n(preset.deep.altarThreshold)})`,
         `guards share ${n(preset.deep.altarProgress)} personal Progress per minute by surviving troop count.`,
         `A full bar (${n(preset.deep.altarThreshold)} minutes) gives a Blessing to your Faction`,
         ...deepFamilies.map((family) => DEEP_BEASTS[family].name),

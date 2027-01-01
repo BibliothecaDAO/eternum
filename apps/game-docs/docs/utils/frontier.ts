@@ -608,7 +608,7 @@ const deepSitePays: Record<DeepSiteFamily, string> = {
   foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in Progress per tick`,
   core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
   mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
-  altar: `${n(deepPreset.altarProgress)} personal Progress per minute, plus 1 minute on the Blessing bar per minute held (full at ${n(deepPreset.altarThreshold)})`,
+  altar: `${n(deepPreset.altarProgress)} personal Progress per minute (shared by guards), plus 1 minute on the Blessing bar per minute held (full at ${n(deepPreset.altarThreshold)})`,
 };
 const deepFamilies = [...new Set(deepSites.map(({ family }) => family))].map((family) => {
   const members = deepSites.filter((site) => site.family === family && deepRingsHolding([site.key]).length > 0);

@@ -1589,7 +1589,7 @@ function makeWords() {
     paidTo: (players: string) => message("kit.SEASON_BOARD.paidTo", { players }),
     firstTo: (finish: number) =>
       message("kit.SEASON_BOARD.firstTo", { FACTION_one: FACTION.one, finish: raceProgress(finish) }),
-    raise: message("kit.SEASON_BOARD.raise", { DEEP }),
+    raise: message("kit.SEASON_BOARD.raise", { DEEP, FACTION_one: FACTION.one }),
     player: PLAYER,
   } as const;
   const RESEARCHING = message("kit.RESEARCHING");
