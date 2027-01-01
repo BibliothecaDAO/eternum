@@ -42,11 +42,6 @@ pub fn holds_realm_skin(account_held: bool, aspect: u8, has_wonder: bool, dev_un
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct RealmSkin {
-    pub family: u8,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct SetAccountSkin {
     pub slot: u8,
     pub skin: u16,

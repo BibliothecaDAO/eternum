@@ -54,8 +54,10 @@ fn blitz_buy_seal_and_move_dispatch_to_their_handlers() {
 }
 
 #[test]
-fn frontier_realm_skin_tag_has_no_blitz_route() {
-    let values = array![79, 7, crate::names::BASE_REALM_SKIN.into()];
-    assert_eq!(crate::commands::route_command(values.span()).unwrap_err(), 'INVALID_COMMAND');
-    assert!(!crate::rules::command_enabled(crate::balance::rules::SWITCHES.command_mask, 79));
+fn neither_skin_tag_has_a_blitz_route() {
+    for tag in array![79_u128, 93] {
+        let values = array![tag.into(), 0, crate::names::BASE_REALM_SKIN.into()];
+        assert_eq!(crate::commands::route_command(values.span()).unwrap_err(), 'INVALID_COMMAND');
+        assert!(!crate::rules::command_enabled(crate::balance::rules::SWITCHES.command_mask, tag));
+    }
 }
