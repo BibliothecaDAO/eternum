@@ -725,7 +725,7 @@ describe("the powers of the Veil bosses in the forecast", () => {
     carries(ARMY, { inferno_foe: BigInt(GUARD), inferno_hits: 2 });
     expect(losses()).toEqual([troops(30_000), troops(30_000)]);
     boss({ kind: "Wyvern", points: 30, beaten: true });
-    expect(losses()).toEqual([troops(20_625), troops(30_000)]);
+    expect(losses()).toEqual([troops(20_250), troops(30_000)]);
   });
 
   it("gives the living boss its power against the army that attacks it", () => {

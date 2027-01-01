@@ -14,8 +14,8 @@ raises your armies' stamina bar, lowers troop deploy wheat, unlocks extra Oath s
 all {FRONTIER.buildingsCount} buildings and copy prices, see [Buildings](/frontier/buildings).
 
 A new realm starts with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting at home (no army is deployed yet),
-{FRONTIER.realm.wheat} wheat, and {FRONTIER.realm.labor} labor. That starting labor buys
-{FRONTIER.realm.firstMinuteSummary}. You cannot trade or send resources to another player.
+{FRONTIER.realm.wheat} wheat, and {FRONTIER.realm.labor} Labor. You can build {FRONTIER.realm.firstMinuteSummary}. You
+cannot trade or send resources to another player.
 
 <Video name="frontier/new-realm" caption={`A new realm rises from open land at ${FRONTIER.realm.castleLevels[0]}.`} />
 
@@ -30,9 +30,9 @@ The base store is the same for wheat, for labor, and for all your troops togethe
 {FRONTIER.realm.stableBonus} of base capacity to both wheat and labor. Each level of {FRONTIER.names.packLoad} adds
 another {FRONTIER.realm.storeStep} per {FRONTIER.names.stable}. Extra wheat and labor your armies bring home wait on
 donkeys at the gate until day end and unload as soon as storage has space. Realm production, quest rewards, and refunds
-past full storage are lost at once. To hold the labor for the next upgrade, you need {FRONTIER.realm.stablesFor[1]}
-{FRONTIER.names.stable} at {FRONTIER.realm.castleLevelInline[1]} and, without {FRONTIER.names.packLoad},
-{FRONTIER.realm.stablesFor[2]} at {FRONTIER.realm.castleLevelInline[2]}.
+past full storage are lost at once. Your base store covers the first two upgrades. To save enough Labor for
+{FRONTIER.realm.castleLevelInline[3]} without {FRONTIER.names.packLoad}, build {FRONTIER.realm.stablesFor[2]}
+{FRONTIER.names.stable} buildings at {FRONTIER.realm.castleLevelInline[2]}.
 
 | Castle level                     | Plots                     | Pastures                    | Troops per deploy              | Castle labor/h                       | Base store                  |
 | -------------------------------- | ------------------------- | --------------------------- | ------------------------------ | ------------------------------------ | --------------------------- |

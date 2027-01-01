@@ -267,11 +267,11 @@ const starterBuildings = FRONTIER_BUILDING_TYPES.filter((id) => buildingOpensAtL
   name: buildingName(id, true),
   labor: config.buildings.simpleBuildingCost[id][0].amount as number,
 }));
-const starterLabor = starterBuildings.reduce((total, { labor }) => total + labor, 0);
 const startingLabor = config.startingResources.find((r: { resource: number }) => r.resource === LABOR).amount;
-if (starterLabor > startingLabor) {
-  throw new Error(`Starter buildings (${starterLabor}) exceed starting labor (${startingLabor})`);
-}
+const firstCost = starterBuildings[0]!.labor;
+if (!firstCost || starterBuildings.some(({ labor }) => labor !== firstCost))
+  throw new Error("Opening building prices differ");
+const affordable = Math.min(starterBuildings.length, Math.floor(startingLabor / firstCost));
 const baseStore = frontierPreset.board.resourceStoreCaps;
 const stableBps = research.STABLE_STALLS * frontierPreset.board.storageStepBps;
 const storeCopiesFor = (level: number): number =>
@@ -726,7 +726,7 @@ export const FRONTIER = {
     troops: n(config.startingResources.find((r: { resource: number }) => r.resource === KNIGHT).amount),
     wheat: n(config.startingResources.find((r: { resource: number }) => r.resource === WHEAT).amount),
     labor: n(config.startingResources.find((r: { resource: number }) => r.resource === LABOR).amount),
-    firstMinuteSummary: `${starterBuildings.map(({ name, labor }) => `${name} (${n(labor)})`).join(" + ")} = ${n(starterLabor)} labor`,
+    firstMinuteSummary: `any ${n(affordable)} different buildings from ${listAnd(starterBuildings.map(({ name }) => name))} at ${n(firstCost)} Labor each`,
     castleLevels: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelLabel(level)),
     castleLevelInline: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelInline(level)),
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),

@@ -470,7 +470,7 @@ fn ammit_shields_a_realm_until_nightfall(points: u8) {
     }
 
     world_test_support::tests::play_fixture::raise_army_cap(d, veil.home, 3);
-    grant(d, veil.home, crate::resources::LABOR, whole(1_000));
+    grant(d, veil.home, crate::resources::WHEAT, whole(3_002));
     for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
         grant(d, veil.home, crate::troops::troop_resource(category, 0), whole(2_000));
     }
@@ -816,20 +816,39 @@ fn meet_again(at: Rivals, realms: (Realm, Realm), now: u64) -> Rivals {
     Rivals { hunter, prey, ..at }
 }
 
+fn expires_at_nightfall(kind: VeilBossKind) {
+    let at = rivals(317);
+    let realms = (realm_of(at.d, at.hunter, 1), realm_of(at.rival, at.prey, 2));
+    let plain = exchange(rivals(318), FIXTURE_START, kind);
+    give_power(at.d, at.hunter, kind, 30, true);
+    assert_ne!(exchange(at, FIXTURE_START, kind), plain);
+    let now = day_start(at.d, at.game_id, 1);
+    let fresh = meet_again(at, realms, now);
+    assert_eq!(day_of(at.d, fresh.hunter), 1);
+    assert_eq!(exchange(fresh, now, kind), plain);
+}
+
 #[test]
-fn each_of_the_five_other_powers_ends_at_nightfall() {
-    for kind in crate::veil_boss::VEIL_BOSS_KINDS.span() {
-        if *kind == VeilBossKind::Ammit {
-            continue;
-        }
-        let at = rivals(317);
-        let realms = (realm_of(at.d, at.hunter, 1), realm_of(at.rival, at.prey, 2));
-        let plain = exchange(rivals(318), FIXTURE_START, *kind);
-        give_power(at.d, at.hunter, *kind, 30, true);
-        assert_ne!(exchange(at, FIXTURE_START, *kind), plain);
-        let now = day_start(at.d, at.game_id, 1);
-        let fresh = meet_again(at, realms, now);
-        assert_eq!(day_of(at.d, fresh.hunter), 1);
-        assert_eq!(exchange(fresh, now, *kind), plain);
-    }
+fn hydra_power_ends_at_nightfall() {
+    expires_at_nightfall(VeilBossKind::Hydra);
+}
+
+#[test]
+fn kappa_power_ends_at_nightfall() {
+    expires_at_nightfall(VeilBossKind::Kappa);
+}
+
+#[test]
+fn kitsune_power_ends_at_nightfall() {
+    expires_at_nightfall(VeilBossKind::Kitsune);
+}
+
+#[test]
+fn basilisk_power_ends_at_nightfall() {
+    expires_at_nightfall(VeilBossKind::Basilisk);
+}
+
+#[test]
+fn wyvern_power_ends_at_nightfall() {
+    expires_at_nightfall(VeilBossKind::Wyvern);
 }
