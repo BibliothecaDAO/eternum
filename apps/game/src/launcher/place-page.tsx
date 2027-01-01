@@ -36,7 +36,7 @@ const VIEWS: Record<PlaceName, ComponentType> = {
   games: GamesView,
   gate: GamesView,
   before: BeforeView,
-  founding: FoundingView,
+  creation: FoundingView,
   victory: VictoryView,
   shop: ShopView,
   skins: SkinsView,

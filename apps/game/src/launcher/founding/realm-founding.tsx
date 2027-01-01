@@ -39,7 +39,7 @@ export interface FoundingChoice {
   devRealm: number | null;
 }
 
-const FOUNDING_PLACE = "founding";
+const CREATION_PLACE = "creation";
 
 interface RealmFoundingProps {
   game: GameRef;
@@ -110,7 +110,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     failure,
   } = useSeasonSide(game, choosesAspect, location.search);
 
-  const place = useBuiltPlace(FOUNDING_PLACE);
+  const place = useBuiltPlace(CREATION_PLACE);
   useSoldiers(place, cosmetics && soldierSkins(cosmetics, null));
   if (!stands) return null;
 
@@ -214,7 +214,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
 
   return (
     <FoundingContext.Provider value={facts}>
-      <PlacePage name={FOUNDING_PLACE} />
+      <PlacePage name={CREATION_PLACE} />
       {asksSide && home && (
         <SideWindow
           side={side}

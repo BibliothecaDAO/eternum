@@ -15,7 +15,7 @@ export const PLACE_TITLES: Record<PlaceName, string> = {
   get before() {
     return words.app.season;
   },
-  get founding() {
+  get creation() {
     return words.homeStep.title;
   },
   get victory() {

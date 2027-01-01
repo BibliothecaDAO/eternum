@@ -23,7 +23,7 @@ export type PlaceName =
   | "games"
   | "gate"
   | "before"
-  | "founding"
+  | "creation"
   | "victory"
   | "shop"
   | "skins"
@@ -38,7 +38,7 @@ const PLACE_FILES = {
   games: gamesFiles,
   gate: gamesFiles,
   before: homeFiles,
-  founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
+  creation: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
   victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
   shop: homeFiles,
   skins: homeFiles,
@@ -51,7 +51,7 @@ const stopOf = (name: PlaceName): string => SAME_STOP[name] ?? name;
 
 const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
   home: ["games", "shop", "season", "hall"],
-  founding: ["gate"],
+  creation: ["gate"],
 };
 const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
 const ENTRANCES: readonly PlaceName[] = ["home", "skins", ...neighboursOf("home")];
@@ -93,7 +93,7 @@ export const waitsForAPlace = ({ wanted, opened, standing }: StandingState): boo
 export const useHasLanded = (): boolean => useStandingPlace(({ flies }) => !flies);
 
 interface PlacesOfTheirOwn {
-  founding: LandPlace;
+  creation: LandPlace;
   hall: HomeWithHall;
   games: GamesPlace;
   gate: GamesPlace;
@@ -315,7 +315,7 @@ const giveVisitedPlacesBack = (walker: Launcher | null): void => {
 const GATE_WAITS_AT_MOST_MS = 15_000;
 
 const layMeadow = async (isWanted: () => boolean): Promise<void> => {
-  const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.founding()]);
+  const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES.creation()]);
   if (isWanted()) await walker.showBehind(files, isWanted);
 };
 

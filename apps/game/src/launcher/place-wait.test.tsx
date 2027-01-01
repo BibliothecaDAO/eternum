@@ -95,7 +95,7 @@ it("offers no way Home where Home itself failed", async () => {
 const askAndWait = (order: "the wait first" | "the window first") => () => {
   const [asks, setAsks] = useState(true);
   const ask = asks && <Ask key="ask" close={() => setAsks(false)} />;
-  const wait = <PlaceWait key="wait" name="founding" />;
+  const wait = <PlaceWait key="wait" name="creation" />;
   return order === "the wait first" ? [wait, ask] : [ask, wait];
 };
 const Ask = ({ close }: { close: () => void }) => {
@@ -125,7 +125,7 @@ it.each([
     expect(loadingPlace()).toBeUndefined();
     await pressEscape();
     expect(page.querySelector('[role="dialog"]')).toBeNull();
-    expect(loadingPlace()).toBe(PLACE_TITLES.founding);
+    expect(loadingPlace()).toBe(PLACE_TITLES.creation);
     await pressEscape();
     expect(presses(page)).toEqual([words.app.shop]);
   },
