@@ -81,6 +81,7 @@ import {
   LAB_WHEAT_SHORT_STEPS,
   LAYER_LOOK_STEPS,
   PLAYER_PAGE_STEPS,
+  seasonProgressStep,
   RELIC_FORECAST_STEPS,
   ringsSteps,
   SCOUT_DEPLOY_STEPS,
@@ -720,6 +721,7 @@ export const STEP_SETS = {
     steps: [
       ...deepBoardSteps("size-2", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 2), showDeepBoard),
       deepProgressStep,
+      seasonProgressStep,
     ],
   },
   "lab-deep-settling": {

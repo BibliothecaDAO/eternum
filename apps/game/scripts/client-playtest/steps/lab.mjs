@@ -574,24 +574,15 @@ const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
   return open && name ? { path: location.pathname, name } : null;
 })())`;
 
-async function openSeasonFold(browser, title) {
-  const selector = inThePlace("button[aria-expanded]");
-  const centre = `JSON.stringify((() => {
-    const buttons = [...document.querySelectorAll(${JSON.stringify(selector)})];
-    const button = buttons.find((node) => node.textContent.trim().startsWith(${JSON.stringify(title)}));
-    if (!button) return null;
-    const box = button.getBoundingClientRect();
-    return [Math.round(box.x + box.width / 2 - innerWidth / 2), Math.round(box.y + box.height / 2 - innerHeight / 2)];
-  })())`;
-  const point = await readUntil(() => browser.read(centre), Boolean, PLAYABLE_WAIT_MS);
-  if (!point) throw new Error(`No Season row for ${title}`);
-  browser.tap(point);
-}
-
 async function openARivalsPage({ browser, extraScreenshot }) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
-  await openSeasonFold(browser, wordAt("season.gloryLeaderboard"));
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector("[data-season-race]"))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  browser.click(wordAt("season.gloryLeaderboard"));
   await readUntil(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
     Boolean,
@@ -607,8 +598,6 @@ async function openARivalsPage({ browser, extraScreenshot }) {
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
   return { row: row?.text ?? null, page, path, board, shot };
 }
-
-const personalProgress = (text) => text.includes(`640.2${wordAt("recap.heightAdded")}`);
 
 export const PLAYER_PAGE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -626,27 +615,53 @@ export const PLAYER_PAGE_STEPS = [
       return completed(played);
     },
   },
-  {
-    name: "season-personal-progress",
-    watchMs: 0,
-    play: async ({ browser, extraScreenshot }) => {
-      const game = browser.read("JSON.stringify(location.href)");
-      browser.run(["open", `${new URL(game).origin}/lab/app/season-over/results/0x5245414c4d53-3`]);
-      await openSeasonFold(browser, wordAt("recap.season"));
-      const text = await readUntil(
-        () => browser.read(`JSON.stringify(document.querySelector('[data-result="read"]')?.textContent ?? "")`),
-        personalProgress,
-        PLAYABLE_WAIT_MS,
-      );
-      extraScreenshot("season-personal-progress");
-      browser.run(["open", game]);
-      await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
-      return { text };
-    },
-    verify: ({ played }) =>
-      personalProgress(played.text) ? completed(played) : failed("Season results lost the fractional Progress", played),
-  },
 ];
+
+async function openSeasonFold(browser, title) {
+  const selector = inThePlace("button[aria-expanded]");
+  const centre = `JSON.stringify((() => {
+    const buttons = [...document.querySelectorAll(${JSON.stringify(selector)})];
+    const button = buttons.find((node) => node.textContent.trim().startsWith(${JSON.stringify(title)}));
+    if (!button) return null;
+    const box = button.getBoundingClientRect();
+    return [Math.round(box.x + box.width / 2 - innerWidth / 2), Math.round(box.y + box.height / 2 - innerHeight / 2)];
+  })())`;
+  const point = await readUntil(() => browser.read(centre), Boolean, PLAYABLE_WAIT_MS);
+  if (!point) throw new Error(`No Season row for ${title}`);
+  browser.tap(point);
+}
+
+const personalProgress = (text) => text.includes(`640.2${wordAt("recap.heightAdded")}`);
+
+export const seasonProgressStep = {
+  name: "season-personal-progress",
+  watchMs: 0,
+  play: async ({ browser, extraScreenshot }) => {
+    const game = browser.read("JSON.stringify(location.href)");
+    browser.run(["open", `${new URL(game).origin}/lab/app/season-over/results/0x5245414c4d53-3`]);
+    const goal = release.definition.economy.race_goal.height;
+    const winner = inThePlace(`[data-aspect-id][data-height="${goal}"]`);
+    const finished = await readUntil(
+      () => browser.read(`Boolean(document.querySelector(${JSON.stringify(winner)}))`),
+      Boolean,
+      PLAYABLE_WAIT_MS,
+    );
+    if (!finished) throw new Error("The winning Faction did not reach the race goal");
+    extraScreenshot("season-factions");
+    await openSeasonFold(browser, wordAt("recap.season"));
+    const text = await readUntil(
+      () => browser.read(`JSON.stringify(document.querySelector('[data-result="read"]')?.textContent ?? "")`),
+      personalProgress,
+      PLAYABLE_WAIT_MS,
+    );
+    extraScreenshot("season-personal-progress");
+    browser.run(["open", game]);
+    await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
+    return { text };
+  },
+  verify: ({ played }) =>
+    personalProgress(played.text) ? completed(played) : failed("Season results lost the fractional Progress", played),
+};
 
 const openTheRealmsBuildSheet = async (browser) => {
   await goTo("Realm", "hex")({ browser });
