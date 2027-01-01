@@ -6,6 +6,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { questScenario } from "@/lab/game/quest-scenario";
 import { cartScenario } from "@/lab/game/cart-scenario";
 import { onChainClock } from "@/testing/chain-clock";
+import { chainOf } from "@/testing/frontier/facts";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { picturesInFramePlace, picturesOf } from "@/testing/game-interface";
 import { hudLook } from "@/three/ui/hud-look";
@@ -71,14 +72,11 @@ it("lists what waits at the gate and says it is lost when the day ends", () => {
 
 it("shows only the excess Labor from a quest and its expiry", () => {
   const game = questScenario();
-  game.store.applyFacts(
-    game.answer(
-      { kind: "ClaimDailyQuest", fields: { home: "7", day: "0" }, span: [] },
-      game.store,
-      game.startsAt,
-    ) as never,
-  );
-  openAt((end) => end - 600, game);
+  const store = chainOf(game);
+  const claim = { kind: "ClaimDailyQuest", fields: { home: "7", day: "0" }, span: [] };
+  store.applyFacts(game.answer(claim, store, game.startsAt) as never);
+  expect(() => game.answer(claim, store, game.startsAt)).toThrow("Quest is not complete");
+  openAt((end) => end - 600, { ...game, store });
   const said = sheet()!.textContent!;
   expect(said).toContain(resourceName(ResourcesIds.Labor, true));
   expect(said).toContain(formatExact(900));

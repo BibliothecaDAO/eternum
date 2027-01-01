@@ -127,13 +127,11 @@ export function collectTheQuest(
 }
 
 function resource(store: LabScenario["store"], resource: ResourcesIds, balance: bigint) {
-  const key = [...store.entries("ResourceBalance")].find(
-    ([, row]) => row.entity_id === 7n && row.resource_type === resource,
-  )?.[0];
+  const slot = { game_id: 1, entity_id: 7, resource_type: resource };
   return {
     model: "ResourceBalance",
-    key: key ?? `0xa8${resource.toString(16)}`,
-    value: wire({ game_id: 1, entity_id: 7, resource_type: resource, balance }),
+    key: store.wireKeyOf("ResourceBalance", slot) ?? `0xa8${resource.toString(16)}`,
+    value: wire({ ...slot, balance }),
   };
 }
 
