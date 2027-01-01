@@ -4436,6 +4436,12 @@
           "feltLength": 2
         },
         {
+          "name": "altar_progress",
+          "type": "core::integer::u128",
+          "id": "0x616c7461725f70726f6772657373",
+          "feltLength": 1
+        },
+        {
           "name": "altar_threshold",
           "type": "core::integer::u32",
           "id": "0x616c7461725f7468726573686f6c64",
@@ -10218,6 +10224,10 @@
           "type": "world_native::deep::DeepPay"
         },
         {
+          "name": "altar_progress",
+          "type": "core::integer::u128"
+        },
+        {
           "name": "altar_threshold",
           "type": "core::integer::u32"
         }
@@ -14080,5 +14090,5 @@
       ]
     }
   },
-  "identity": "60193cc1cef810ca7ce53746094be3a3c0d7975b7473aa984d668f3262cc6b1c"
+  "identity": "d906e9beb545780434897fb8d1850930e8ccd8c60a084b749efe11c34620c8b6"
 }

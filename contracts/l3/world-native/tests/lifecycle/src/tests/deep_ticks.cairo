@@ -92,7 +92,7 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
                     crate::logic::race::member(archive).contribution,
                     Into::<u32, u128>::into(built) * RESOURCE_PRECISION,
                 );
-                assert_eq!(crate::logic::race::member(altar).contribution, 0);
+                assert_eq!(crate::logic::race::member(altar).contribution, 3 * rules.altar_progress);
                 assert_eq!(altar_minutes(altar), 3 * RESOURCE_PRECISION);
                 let bar = crate::logic::altars::minutes(crate::race::AspectKey { game_id, aspect: 1 });
                 assert_eq!(bar, crate::boons::AltarMinutes { traveller: 3, hunter: 0, worker: 0, warrior: 0 });

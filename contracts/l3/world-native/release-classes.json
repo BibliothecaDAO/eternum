@@ -1,27 +1,27 @@
 {
   "frontier": {
-    "release": 72,
+    "release": 74,
     "logic": {
       "season": "0x7fc96c955bf28d67a0a85bb7fe924440290c58c858248fbe9d78e12981624a8",
-      "map": "0x43f0901230eb354e608b6ffeb56181babf0f5f2f82e97615663a279883d6340",
+      "map": "0x2b138f4804ae8ac8850e927d61c9146640ad48c1a111042606844d49af5ab7",
       "placement": "0x6f325ca5802f3f629ae1e122e377ec818db7143aee5743cb1ec995bae499585",
       "construction": "0x92dfe7e8569c6c3da4e3bc605f482981962174775a3acf0a0fac79570d3b88",
       "production": "0x23632b9681658efa52720a0e8101194c78cdca976eee3db9d9165969ad8b78e",
-      "structures": "0x54d0798bd5d329af0762d36ca5e50caf150c051b7434d42537504ce951dec8f",
-      "troops": "0x7959c3750e7fe530c9457a47442cde3db24a67604ca20cdb9a80c6950b4a55",
+      "structures": "0x61e5b37a621cb6248d15559eb016cb2fcbbd61cb64b20bbc838028cdb18e511",
+      "troops": "0x427a9ae17a922f263afc509830ca513aaaeafd18c2adfb305e1705466b69084",
       "settlement": "0xef9962faefd9b30cf32b4d969ae11c8922930e7c1e04ccbd94bd7bf075279c",
       "resources": "0x1d9fc95a6a8a393edfb1e953f17e8ea6b1650d619e8680027cdabb0d9a25bde",
-      "economy": "0x3bc20de1bbf5439d9bd4e803bd4009f0708e1f1f3e4a0a8f9a9cb36404c5264",
-      "prizes": "0x1408b3f6076a251cfbbd9f3a5f900d49f84eb3c5a3dff31a4a1df9d52c047aa",
+      "economy": "0x44108b1b2b9b7dce45b8294bee91bdd5e72fb13e6a49febb3dc34b6ca2e3d65",
+      "prizes": "0xa30df8df21721b17c806ca72471cbfe909682403bf382e56f4b6e0280280d9",
       "registry": "0x4508a00cbf1440ae694d921d8b5e4a8938e5a28857ea63781fcaa23bb6b096b",
       "combat": "0x5a39b7cab4325ae4b9244d2b7af68afb4c6118e99445239fb61f540da8bf225",
       "bridge": "0x57fda04927d02f09466df91b648c35459f1aa3a0bb1403a84430215abcddb6",
       "relics": "0x485deba8e4f55c9bc8a2802cfdea947e01c5e6b1d70cd4b65a09c80b7616b75",
-      "movement": "0x7851706590ff711df65b2bc5c83ae7aea2236b0c349b21ca40916759a72a6d3"
+      "movement": "0x33453171b3d93b00e67f205bb154cda924c02188bc9d3aca53aeed2fdc8172"
     }
   },
   "blitz": {
-    "release": 73,
+    "release": 75,
     "logic": {
       "season": "0x715c28e15760a6d8503ee96ce5491228b72ec9b098b8d5c03ee5af67749a7e2",
       "map": "0x1d63e121595283c5b80aa0e64e82acd2ecabfc3ea2ced6c7cc203412231e991",

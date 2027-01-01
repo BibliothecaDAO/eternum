@@ -1396,25 +1396,27 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
     }
     assert_first_root_draw(d, game_id, 2, root);
     assert_eq!(paid(d, game_id), final_now / TICK);
-    let (height, altar) = interact_with_state(
+    let (progress, altar) = interact_with_state(
         d.games,
         || {
-            let mut height = 0;
+            let mut progress = 0;
             for member in homes {
                 let row = crate::logic::race::member(ResourceKey { game_id, entity_id: *member });
-                height += row.contribution;
+                progress += row.contribution;
             }
-            (height, altar_minutes(game_id, 1))
+            (progress, altar_minutes(game_id, 1))
         },
     );
     let (expected_charge, expected_height) = played_day_pay(game_id, 20);
-    assert_eq!(height, expected_height * ticks.into() * crate::rules::RESOURCE_PRECISION);
+    let per_tick = expected_height * crate::rules::RESOURCE_PRECISION
+        + expected_charge * crate::logic::deep_rules::rules().altar_progress;
+    assert_eq!(progress, per_tick * ticks.into());
     assert_eq!(altar.into(), expected_charge * ticks.into());
     for member in homes {
         let row = interact_with_state(
             d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: *member }),
         );
-        assert_eq!(row.contribution, height / 2);
+        assert_eq!(row.contribution, progress / 2);
     }
     let digest = turn_digest(d, game_id, guards, homes);
     measured_root(owner, game_id, nudge(home), final_now, 9999);
@@ -1974,13 +1976,52 @@ fn site_of_ring(d: Deployment, game_id: u32, kind: u8, ring: u8) -> ResourceKey 
 }
 
 #[test]
-fn a_hundred_minutes_give_progress_at_the_archives_and_none_at_an_altar_a_core_or_a_mine() {
+fn two_survivors_share_the_last_minute_and_only_archives_raise_the_faction() {
+    let (d, game_id, owner, home, start) = grown_deep(14);
+    let unit = crate::rules::RESOURCE_PRECISION;
+    let sites = array![
+        (crate::rules::DEEP_FOUNDATION, 0_u8, 2 * unit), (crate::rules::DEEP_FOUNDATION, 1, unit / 2),
+        (crate::rules::DEEP_ALTAR_TRAVELLER, 2, unit / 10),
+    ]
+        .span();
+    let mut holder = 8_000_000;
+    for (kind, ring, _) in sites {
+        let site = site_of_ring(d, game_id, *kind, *ring);
+        hold_site(d, site, home);
+        let poison = poison_a_tick(d, site);
+        for place in 0_u8..3 {
+            distinct_home(d, game_id, home, holder);
+            seat_garrison(d, slot(site, place), holder, if place == 1 {
+                poison
+            } else {
+                2 * poison
+            });
+            holder += 1;
+        }
+    }
+    let end = (start / TICK + 1) * TICK;
+    end_season_at(d, game_id, end);
+    play_until_caught_up(owner, game_id, home, end);
+    let mut holder = 8_000_000;
+    for (_, _, share) in sites {
+        assert_eq!(progress_of(d, game_id, holder), *share);
+        assert_eq!(progress_of(d, game_id, holder + 1), 0);
+        assert_eq!(progress_of(d, game_id, holder + 2), *share);
+        holder += 3;
+    }
+    assert_eq!(aspect_progress(d, game_id), 5);
+    assert_eq!(interact_with_state(d.games, || altar_minutes(game_id, 1)), 1);
+    assert_eq!(interact_with_state(d.games, || crate::logic::race::result(game_id).unwrap().winner), None);
+}
+
+#[test]
+fn a_hundred_minutes_give_progress_at_archives_and_altars_only() {
     let (d, game_id, owner, home, start) = grown_deep(14);
     let pay = crate::balance::deep::DEEP_SETTINGS.building_pay;
     let minutes: u32 = 100;
     let held = array![
         (crate::rules::DEEP_FOUNDATION, 0_u8, minutes * pay.center),
-        (crate::rules::DEEP_FOUNDATION, 1, minutes * pay.ring), (crate::rules::DEEP_ALTAR_TRAVELLER, 2, 0),
+        (crate::rules::DEEP_FOUNDATION, 1, minutes * pay.ring), (crate::rules::DEEP_ALTAR_TRAVELLER, 2, 20),
         (crate::rules::DEEP_CORE, 3, 0), (crate::rules::DEEP_MINE, 3, 0),
     ]
         .span();
@@ -2004,7 +2045,9 @@ fn a_hundred_minutes_give_progress_at_the_archives_and_none_at_an_altar_a_core_o
         holder += 1;
     }
     assert_eq!(aspect_progress(d, game_id), minutes * (pay.center + pay.ring));
-    assert_eq!(contributed, Into::<u32, u128>::into(aspect_progress(d, game_id)) * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(
+        contributed, Into::<u32, u128>::into(aspect_progress(d, game_id) + 20) * crate::rules::RESOURCE_PRECISION,
+    );
 }
 
 #[test]
