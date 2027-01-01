@@ -87,7 +87,7 @@ export const seasonOneRoster = (aspect: AspectId): HeraldAspectRosterMember[] =>
 export const seasonOneStanding = (row: number): { glory: number; rank: number | null } => {
   const { aspect, glory } = realmOfRow(row);
   const member = seasonOneRoster(aspect).find(({ entity_id }) => entity_id === String(row));
-  return { glory: raceAmount(glory.toString()), rank: glory > 0n ? (member?.rank ?? null) : null };
+  return { glory: raceAmount(glory), rank: glory > 0n ? (member?.rank ?? null) : null };
 };
 
 export const seasonOneDeeds = (row: number): RaceDeeds => {

@@ -3,6 +3,7 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { DEEP_RULES } from "../../../../../../packages/core/src/test-support/deep-rules";
 import { gameRegistryRow } from "../../../../../../packages/core/src/test-support/game-registry";
 import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
@@ -44,7 +45,7 @@ describe("an army's effect figures", () => {
         model: "DeepRules",
         key: "0x2",
         value: {
-          ...release.definition.economy.deep.Some,
+          ...DEEP_RULES,
           game_id: 1,
           loss_per_tick: String(350n * RESOURCE_PRECISION_BIGINT),
         },

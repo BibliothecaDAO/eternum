@@ -1,5 +1,5 @@
 import { inlineTroops } from "../../managers/troop-stamina";
-import { deepSites, RESOURCE_PRECISION, layerName, TroopType } from "@bibliothecadao/types";
+import { type DeepSiteFamily, deepSites, RESOURCE_PRECISION, layerName, TroopType } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../native-fact-store";
@@ -128,12 +128,7 @@ function deepSiteView(
     position: entityMapPosition(store, gameId, site.entity_id),
     ring: site.ring,
     settled: current,
-    progressPerTick:
-      kind.family === "altar"
-        ? Number(store.require("DeepProgress", { game_id: gameId }).altar_progress) / RESOURCE_PRECISION
-        : kind.family === "foundation"
-          ? sitePay(today.rules.building_pay, site.ring)
-          : 0,
+    progressPerTick: siteProgress(store, today.rules, kind.family, site.ring),
     rates,
     day: today.index,
     beastTroops: troops,
@@ -148,8 +143,18 @@ export function deepSiteHolder(store: NativeFactStore, site: DeepSiteView): bigi
   return site.aspect === 0 ? 0n : store.require("Structure", { game_id: site.gameId, entity_id: site.id }).owner;
 }
 
-export function sitePay(pay: NativeRows["DeepRules"]["building_pay"], ring: number): number {
-  return ring === 0 ? pay.center : pay.ring;
+function siteProgress(
+  store: NativeFactStore,
+  rules: NativeRows["DeepRules"],
+  family: DeepSiteFamily,
+  ring: number,
+): number {
+  if (family === "altar") {
+    const { altar_progress } = store.require("DeepProgress", { game_id: rules.game_id });
+    return Number(altar_progress) / RESOURCE_PRECISION;
+  }
+  if (family !== "foundation") return 0;
+  return ring === 0 ? rules.building_pay.center : rules.building_pay.ring;
 }
 
 function todaysBeast(

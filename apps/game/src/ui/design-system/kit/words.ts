@@ -1024,6 +1024,7 @@ function makeWords() {
     cooldown: message("kit.ATTACK_REFUSAL.cooldown"),
     "insufficient-stamina": message("kit.ATTACK_REFUSAL.insufficient-stamina"),
   } as const satisfies Record<AttackRefusal, string>;
+  const PERSONAL_PROGRESS = message("kit.RECAP.heightAdded");
   const BOON_BAR = message("kit.BOON_BAR");
   const DEEP_WORDS = {
     siteAdvice: message("kit.DEEP.siteAdvice", { DEEP }),
@@ -1091,7 +1092,7 @@ function makeWords() {
     poisonTotalRate: (troops: number, cadence: string) =>
       message("kit.DEEP.poisonTotalRate", { troops: formatExact(troops), cadence }),
     kinds: {
-      personal: message("kit.RECAP.heightAdded"),
+      personal: PERSONAL_PROGRESS,
       height: message("kit.DEEP.kinds.height", { FACTION_one: FACTION.one }),
       essence: ESSENCE,
       labor: LABOR,
@@ -1833,7 +1834,7 @@ function makeWords() {
     ofAspectRealms: (field: string, aspect: string) => message("kit.RECAP.ofAspectRealms", { field, aspect }),
     prize: message("kit.RECAP.prize"),
     season: message("kit.RECAP.season"),
-    heightAdded: message("kit.RECAP.heightAdded"),
+    heightAdded: PERSONAL_PROGRESS,
     battles: message("kit.RECAP.battles"),
     tiles: message("kit.RECAP.tiles"),
     quests: message("kit.RECAP.quests"),

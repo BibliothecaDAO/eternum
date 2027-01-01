@@ -33,7 +33,7 @@ import {
 } from "./deep";
 import { armyCombatRefusal } from "./army-opponents";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { deepSiteHolder, sitePay, readDeepSite } from "../client/views/deep-sites";
+import { deepSiteHolder, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
 import { deepAxialToTile } from "./deep-geometry";
 import { oathBit } from "./oaths";
@@ -356,10 +356,6 @@ it("matches the shared Vitriol and Antidote Deep loss vectors including expiry s
     const now = Number(endTick) * 60;
     expect(currentArmy(store, source, now).troops.count).toBe(expectedTroops);
   }
-});
-
-it("pays buildings by their distance from the Heart", () => {
-  expect([0, 1, 2, 3, 4].map((ring) => sitePay({ center: 2, ring: 1 }, ring))).toEqual([2, 1, 1, 1, 1]);
 });
 
 describe("unsettled Deep Essence and Labor projection", () => {

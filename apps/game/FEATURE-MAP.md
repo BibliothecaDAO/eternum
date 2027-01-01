@@ -1288,11 +1288,13 @@ poison is `frontierSeasonOnePreset.deep.darkPoison`.
 Select a site to see its **Heart** or **Ring** tag, per-tick pay, defender, and guard slots in attack order. Archive
 guards share the Progress their Faction gains (`DeepRules.building_pay`). Altar guards share personal Progress
 (`DeepProgress.altar_progress`) while the Faction gains a minute toward its bar (`DeepRules.altar_threshold`). Only
-Archives advance the race. With an army beside a held site, press **Guard** or **Withdraw** as appropriate. Allies can
-garrison Archives or Altars. The owner garrisons Essence cores and Labor mines. The Spire offers **Enter** on unopened
-and settling days, when sending an order can advance the rollover. Enter waits during sync, and site attacks and
-garrison transfers wait until the day is ready. Use `/lab/game?scenario=deep` for size 1, `deep-grown` for size 2,
-`deep-settling` for rollover, `deep-crowded` for gate occupancy, and `deep-spire-settling` for the Spire row.
+Archives advance the race. Run `pnpm --dir apps/game playtest:landing lab-deep-grown lab-player-page` to open the Heart,
+an Altar, a ring Archive, the Season board and personal Results. With an army beside a held site, press **Guard** or
+**Withdraw** as appropriate. Allies can garrison Archives or Altars. The owner garrisons Essence cores and Labor mines.
+The Spire offers **Enter** on unopened and settling days, when sending an order can advance the rollover. Enter waits
+during sync, and site attacks and garrison transfers wait until the day is ready. Use `/lab/game?scenario=deep` for size
+1, `deep-grown` for size 2, `deep-settling` for rollover, `deep-crowded` for gate occupancy, and `deep-spire-settling`
+for the Spire row.
 
 Each Faction’s tower height appears on **Season, Factions**. The towers have no map entities.
 
