@@ -531,7 +531,7 @@ export const frontierPhrases = (
       phrases: [
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
         `on ${barPlaces.home}, press the ${barPlaces.shop} sign.`,
-        `On ${barPlaces.home}, press the ${barPlaces.skins} sign to view your Realm skins and preview every castle rank.`,
+        `On ${barPlaces.home}, press the ${barPlaces.skins} sign to preview every castle rank and equip castle and army skins for your account at any time, even before you create a Realm.`,
         `three tabs (${shopTabsAnd})`,
         `Once you own one of these, buying it again gives you a gift code: ${giftOffersAnd}.`,
         `Your first payment also gives you ${shopWords.firstPurchase.line}, once per account.`,

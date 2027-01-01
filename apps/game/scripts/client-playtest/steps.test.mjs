@@ -1305,7 +1305,13 @@ it("requires an unread note to wait while the match stands, then to open on Home
 
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
-  const choice = { sent: 0, choices: aspects.map(({ name }) => ({ name, open: true })), opensOnRealm: true };
+  const choice = {
+    equipped: { worn: true },
+    sent: 0,
+    choices: aspects.map(({ name }) => ({ name, open: true })),
+    opensOnRealm: true,
+    appearance: { model: "base", mark: "realm-base" },
+  };
   const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
   const order = { name: ordersOfAspect(3)[0].fullOrderName, order: "3" };
   const release = JSON.parse(
@@ -1333,6 +1339,11 @@ it("requires the selected Aspect in both the founding command and its membership
   expect(verify({ seen, played: { order, ...choice, deploy, founded: [] } }).status).toBe("failed");
   const played = { order, ...choice, deploy, founded: [founded] };
   expect(verify({ seen, played: { ...played, opensOnRealm: false } }).status).toBe("failed");
+  expect(verify({ seen, played: { ...played, equipped: { worn: false } } }).status).toBe("failed");
+  expect(verify({ seen, played: { ...played, appearance: { model: "season-1", mark: "realm-base" } } }).status).toBe(
+    "failed",
+  );
+  expect(verify({ seen, played: { ...played, appearance: { model: "base", mark: "wonder" } } }).status).toBe("failed");
   expect(verify({ seen: { ...seen, rendered: "hex" }, played }).status).toBe("failed");
   for (const shown of [
     undefined,
