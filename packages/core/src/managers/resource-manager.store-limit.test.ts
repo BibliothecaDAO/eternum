@@ -117,7 +117,7 @@ describe("a board realm's store limits", () => {
         RealmResearch: { game_id: 1, structure_id: 7, row: research.TROOP_CAPACITY_RESEARCH, level: 2 },
       }),
     ]);
-    expect(manager.storeLimitAt(2, Labor)).toBe(96000n * RESOURCE_PRECISION_BIGINT);
+    expect(manager.storeLimitAt(2, Labor)).toBe((base * 24n) / 10n);
     for (const resource of TROOPS) expect(manager.storeLimitAt(3, resource)).toBe((BASE_STORES[3]! * 16n) / 10n);
     expect(manager.storageOfOneMore(research.DONKEY_STABLE, 2)).toBe((base * 7n) / 10n);
     expect(manager.storageOfOneMore(research.RANGE, 3)).toBe(BASE_STORES[3]! / 5n);

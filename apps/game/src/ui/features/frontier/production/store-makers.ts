@@ -82,7 +82,7 @@ export const plotRate = (
 ): number | undefined => {
   const rules = readPlaceRules(store, realm);
   const gains = [placesGain(rules, board, plot)];
-  return buildingRate(store, realm, resource, now, gains, collectionGain(rules, board));
+  return buildingRate(store, realm, resource, now, gains, collectionGain(board));
 };
 
 export const buildingRate = (
@@ -91,7 +91,7 @@ export const buildingRate = (
   resource: MadeResource,
   now: number,
   placeGains: readonly number[] = [],
-  collectionBps = collectionGain(readPlaceRules(store, realm), readRealmBoard(store, realm)),
+  collectionBps = collectionGain(readRealmBoard(store, realm)),
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);

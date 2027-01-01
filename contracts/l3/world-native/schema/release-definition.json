@@ -1,5 +1,5 @@
 {
-  "release": 68,
+  "release": 70,
   "definition": {
     "rules": {
       "battle_config": {
@@ -33,7 +33,7 @@
       },
       "troop_damage_config": {
         "damage_biome_bonus_num": 0,
-        "damage_scaling_factor": "6148914691236517205",
+        "damage_scaling_factor": "9223372036854775808",
         "t1_damage_value": "1844674407370955161600",
         "t2_damage_multiplier": "55340232221128654848",
         "t3_damage_multiplier": "166020696663385964544"
@@ -47,13 +47,13 @@
         "stamina_knight_max": 240,
         "stamina_paladin_max": 240,
         "stamina_archer_max": 240,
-        "stamina_attack_req": 30,
+        "stamina_attack_req": 50,
         "stamina_defense_req": 0,
         "stamina_explore_stamina_cost": 20,
         "stamina_travel_stamina_cost": 10,
-        "stamina_explore_wheat_cost": 20000000,
+        "stamina_explore_wheat_cost": 10000000,
         "stamina_explore_fish_cost": 0,
-        "stamina_travel_wheat_cost": 20000000,
+        "stamina_travel_wheat_cost": 10000000,
         "stamina_travel_fish_cost": 0
       },
       "troop_limit_config": {
@@ -1041,9 +1041,9 @@
           "ration_step": "100000000",
           "troop_store_deploys": 0,
           "settlement_resource_cap": 10000,
-          "city_resource_cap": 20000,
-          "kingdom_resource_cap": 40000,
-          "empire_resource_cap": 80000
+          "city_resource_cap": 25000,
+          "kingdom_resource_cap": 50000,
+          "empire_resource_cap": 100000
         }
       },
       "research_rules": {
@@ -1181,22 +1181,22 @@
           "kind_bps": 0,
           "family_bps": 0,
           "kind_strengths_bps": [
+            100,
+            300,
+            200,
+            100,
             200,
             200,
+            100,
+            100,
             200,
+            100,
+            300,
+            300,
+            300,
+            300,
             200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200,
-            200
+            300
           ]
         }
       },
@@ -1768,7 +1768,7 @@
           "costs": [
             {
               "resource_type": 23,
-              "amount": "4000000000000"
+              "amount": "5000000000000"
             }
           ]
         },
@@ -1784,7 +1784,7 @@
           "costs": [
             {
               "resource_type": 23,
-              "amount": "90000000000000"
+              "amount": "100000000000000"
             }
           ]
         }
@@ -1911,8 +1911,8 @@
           "thick_hide_bps": 100
         },
         "deep_shadow": {
-          "guards_percent": 100,
-          "dead_percent": 100,
+          "guards_percent": 50,
+          "dead_percent": 50,
           "straggler_percent": 50
         },
         "stragglers_per_relic": 20,
@@ -2141,7 +2141,7 @@
           },
           {
             "resource_type": 23,
-            "amount": "4000000000000"
+            "amount": "3000000000000"
           }
         ],
         "starting_troops": [

@@ -92,7 +92,7 @@ const generatedPets = () => {
     chancePercent: percent(pets.chance_bps),
     newKindChancePercent: percent(pets.new_chance_bps),
     newKindByWin: pets.new_by_win,
-    strengthPercent: percent(pets.kind_strengths_bps[0]!),
+    strengthPercent: pets.kind_strengths_bps.map(percent),
   };
 };
 const hasPopulation = () =>
@@ -182,6 +182,7 @@ function generatedSeasonOne(): Design {
       damageFactor: fixed(damage.damage_scaling_factor),
       terrainBonus: damage.damage_biome_bonus_num,
       archerDamagePercent: rules.FRONTIER_ARCHER_DAMAGE_PERCENT,
+      volleyPercent: rules.FRONTIER_VOLLEY_PERCENT,
       scoutDamagePercent: rules.FRONTIER_SCOUT_DAMAGE_PERCENT,
       scoutRevealStamina: rules.SCOUT_EXPLORE_STAMINA,
     },
@@ -197,12 +198,12 @@ function generatedSeasonOne(): Design {
       count: definition.settlement.order_aspects.length,
       powerDamagePercent: oaths.POWER_DAMAGE_PERCENT,
       skillDamagePercent: oaths.SKILL_DAMAGE_PERCENT,
-      skillBelowStamina: oaths.SKILL_BELOW_STAMINA,
+      skillExecutionPercent: oaths.SKILL_EXECUTION_PERCENT,
       twinsDamagePercent: oaths.TWINS_DAMAGE_PERCENT,
       giantsReductionPercent: oaths.GIANTS_REDUCTION_PERCENT,
       protectionReductionPercent: oaths.PROTECTION_REDUCTION_PERCENT,
       vitriolReductionTroops: oaths.VITRIOL_TROOPS_PER_TICK,
-      angerAttackStamina: oaths.ANGER_ATTACK_STAMINA,
+      angerAttackDiscount: oaths.ANGER_ATTACK_DISCOUNT,
       furyRefundPercent: oaths.FURY_REFUND_PERCENT,
       titansStamina: oaths.TITANS_STAMINA,
       enlightenmentStaminaPerHour:
@@ -213,7 +214,6 @@ function generatedSeasonOne(): Design {
       brilliancePayPercent: oaths.BRILLIANCE_PAY_PERCENT,
       ragePayPercent: oaths.RAGE_PAY_PERCENT,
       perfectionPayPercent: oaths.PERFECTION_PAY_PERCENT,
-      perfectionLossPercent: oaths.PERFECTION_LOSS_PERCENT,
     },
     relics: {
       bladePercentPerTier: percent(rules.RELIC_BLADE_BPS),
@@ -334,14 +334,15 @@ describe("the Season 1 release against the design of record", () => {
     expect(definition.structures.nature_rules.Some.gains).toHaveLength(5);
   });
 
-  test("every pet gives two percent when housed and no separate kind or family bonus", () => {
+  test("housed pets have three strengths and no separate kind or family bonus", () => {
     expect(definition.structures.pet_rules.Some).toMatchObject({ kind_bps: 0, family_bps: 0 });
-    expect(definition.structures.pet_rules.Some.kind_strengths_bps.every((bps) => bps === 200)).toBe(true);
+    expect(new Set(definition.structures.pet_rules.Some.kind_strengths_bps)).toEqual(new Set([100, 200, 300]));
   });
 
-  test("the starting labor covers one of each building a Settlement opens", () => {
+  test("the starting Labor buys three of the four opening buildings", () => {
     const { opensAt: castleOf, firstLaborByCastle: firstLabor } = generated.buildings;
     const settlementKinds = Object.values(castleOf).filter((castle) => castle === RealmLevels.Settlement).length;
-    expect(generated.start.labor).toBeGreaterThanOrEqual(settlementKinds * firstLabor[RealmLevels.Settlement]!);
+    expect(settlementKinds).toBe(4);
+    expect(generated.start.labor).toBe(3 * firstLabor[RealmLevels.Settlement]!);
   });
 });

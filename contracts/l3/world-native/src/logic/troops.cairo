@@ -859,7 +859,11 @@ pub fn twins_companion(
             continue;
         }
         let twin = active_explorer(twin_key, context.timestamp, context);
-        if twin.troops.count == 0 || crate::logic::combat::explorer_owner(twin_key, twin) != owner {
+        if twin.troops.count == 0 || twin.troops.category != attacker.troops.category {
+            continue;
+        }
+        if crate::logic::combat::explorer_owner(twin_key, twin) != owner
+            && !crate::logic::aspects::same_aspect(key.game_id, attacker.owner, twin.owner) {
             continue;
         }
         let larger = match largest {

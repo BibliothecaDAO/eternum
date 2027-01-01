@@ -56,7 +56,7 @@ const foxBadge = (base: PickEffectBase): OathStatBadge => ({
 const angerBadge = (base: PickEffectBase): OathStatBadge => ({
   hero:
     base.attackStamina === undefined
-      ? formatExact(oaths.ANGER_ATTACK_STAMINA)
+      ? formatExact(-oaths.ANGER_ATTACK_DISCOUNT)
       : fromTo(
           formatExact(base.attackStamina),
           formatExact(oathAttackStamina(oathBit(oaths.ANGER), base.attackStamina)),
@@ -163,7 +163,7 @@ const OATH_BADGES: Record<number, (base: PickEffectBase) => OathStatBadge> = {
   [oaths.FOX]: foxBadge,
   [oaths.SKILL]: (base) => ({
     hero: signedPercent(oaths.SKILL_DAMAGE_PERCENT),
-    unit: words.pickEffect.skillDamage(formatExact(oaths.SKILL_BELOW_STAMINA)),
+    unit: words.pickEffect.skillDamage(percentOf(oaths.SKILL_EXECUTION_PERCENT)),
     icon: attackIcon(base),
   }),
   [oaths.FURY]: furyBadge,
@@ -174,7 +174,7 @@ const OATH_BADGES: Record<number, (base: PickEffectBase) => OathStatBadge> = {
   }),
   [oaths.PERFECTION]: () => ({
     hero: signedPercent(oaths.PERFECTION_PAY_PERCENT - 100),
-    unit: words.pickEffect.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100)),
+    unit: words.pickEffect.siteRewardsNoLoss,
     icon: "crown",
   }),
 };
@@ -183,8 +183,7 @@ const percentOf = (percent: number) => formatPercent(percent / 100);
 
 const OATH_RULES: Record<number, () => string> = {
   [oaths.GIANTS]: () => words.oathRule.giants(percentOf(oaths.GIANTS_REDUCTION_PERCENT)),
-  [oaths.PERFECTION]: () =>
-    words.oathRule.perfection(percentOf(oaths.PERFECTION_PAY_PERCENT - 100), percentOf(oaths.PERFECTION_LOSS_PERCENT)),
+  [oaths.PERFECTION]: () => words.oathRule.perfection(percentOf(oaths.PERFECTION_PAY_PERCENT - 100)),
   [oaths.RAGE]: () => words.oathRule.rage(percentOf(oaths.RAGE_PAY_PERCENT - 100)),
   [oaths.FOX]: () => words.oathRule.fox(percentOf(oaths.FOX_REVEAL_DISCOUNT_PERCENT)),
   [oaths.TWINS]: () => words.oathRule.twins(percentOf(oaths.TWINS_DAMAGE_PERCENT)),
@@ -193,13 +192,13 @@ const OATH_RULES: Record<number, () => string> = {
     words.oathRule.reflection(percentOf(oaths.REFLECTION_WELL_PERCENT), percentOf(rules.WELL_REFILL_PERCENT)),
   [oaths.DETECTION]: () => words.oathRule.detection(formatExact(oaths.DETECTION_EMPTY_REVEAL_LIMIT)),
   [oaths.SKILL]: () =>
-    words.oathRule.skill(formatExact(oaths.SKILL_BELOW_STAMINA), percentOf(oaths.SKILL_DAMAGE_PERCENT)),
+    words.oathRule.skill(percentOf(oaths.SKILL_EXECUTION_PERCENT), percentOf(oaths.SKILL_DAMAGE_PERCENT)),
   [oaths.BRILLIANCE]: () => words.oathRule.brilliance(percentOf(oaths.BRILLIANCE_PAY_PERCENT - 100)),
   [oaths.PROTECTION]: () => words.oathRule.protection(percentOf(oaths.PROTECTION_REDUCTION_PERCENT)),
   [oaths.POWER]: () => words.oathRule.power(percentOf(oaths.POWER_DAMAGE_PERCENT), oathName(oaths.TWINS)),
   [oaths.TITANS]: () => words.oathRule.titans(formatExact(oaths.TITANS_STAMINA)),
   [oaths.VITRIOL]: () => words.oathRule.vitriol(formatExact(oaths.VITRIOL_TROOPS_PER_TICK)),
-  [oaths.ANGER]: () => words.oathRule.anger(formatExact(oaths.ANGER_ATTACK_STAMINA)),
+  [oaths.ANGER]: () => words.oathRule.anger(formatExact(oaths.ANGER_ATTACK_DISCOUNT)),
   [oaths.ENLIGHTENMENT]: () => words.oathRule.enlightenment(formatFigure(oaths.ENLIGHTENMENT_REGEN_STAMINA / 60)),
 };
 

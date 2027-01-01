@@ -32,8 +32,9 @@ const BPS = 10_000;
 const pointsOf = (power: BossPower | undefined, kind: VeilBossKind): number =>
   power?.kind === kind ? power.points : 0;
 
-export const strengthBps = ({ power, charm, hitsInARow }: Stance): number => {
-  const inferno = pointsOf(power, "Wyvern") * rules.INFERNO_BPS_PER_POINT * hitsInARow;
+export const strengthBps = ({ power, charm, hitsInARow }: Stance, hits = 0): number => {
+  const inferno =
+    pointsOf(power, "Wyvern") * rules.INFERNO_BPS_PER_POINT * Math.min(rules.INFERNO_STEPS, hitsInARow + hits);
   return Math.floor(((BPS + inferno) * (BPS - charm * rules.CHARM_BPS_PER_POINT)) / BPS);
 };
 

@@ -562,8 +562,8 @@ describe("the Deploy sheet", () => {
     ] as never);
     const { host, root } = render(store, row);
     click(host.querySelector('button[aria-label="Army 2"]')!);
-    expect(wheatLine(host)).toEqual({ line: words.maxKeepsWheat("7", 7) });
-    expect([slider(host).max, count(host)]).toEqual(["54", "50"]);
+    expect(wheatLine(host)).toEqual({ line: words.maxKeepsWheat("4", 7) });
+    expect([slider(host).max, count(host)]).toEqual(["54", "52"]);
     typeCount(host, 30);
     expect([wheatLine(host), foot(host)]).toEqual([null, ["60 Wheat", "Deploy 30"]]);
     expect(wheatChange(host)).toEqual(["108→48", "pays"]);
@@ -579,7 +579,7 @@ describe("the Deploy sheet", () => {
     typeCount(host, 49);
     expect(wheatLine(host)).toBeNull();
     press(host, "Max");
-    expect([count(host), wheatLine(host)?.line]).toEqual(["50", words.maxKeepsWheat("7", 7)]);
+    expect([count(host), wheatLine(host)?.line]).toEqual(["52", words.maxKeepsWheat("4", 7)]);
     act(() => root.unmount());
     host.remove();
   });
@@ -633,12 +633,12 @@ describe("the Deploy sheet", () => {
     const { host, root, draw } = render(store, row, onClose);
     click(host.querySelector('button[aria-label="Army 2"]')!);
     expect([count(host), slider(host).max, foot(host)]).toEqual(["8", "9", ["16 Wheat", "Deploy 8"]]);
-    expect(wheatLine(host)).toEqual({ line: words.maxKeepsWheat("2", 7) });
+    expect(wheatLine(host)).toEqual({ line: words.maxKeepsWheat("1", 7) });
 
     setClock(13);
     draw();
     expect([count(host), slider(host).max, foot(host)]).toEqual(["9", "10", ["18 Wheat", "Deploy 9"]]);
-    expect(wheatLine(host)?.line).toBe(words.maxKeepsWheat("2", 7));
+    expect(wheatLine(host)?.line).toBe(words.maxKeepsWheat("1", 7));
 
     typeCount(host, 5);
     setClock(23);
@@ -647,7 +647,7 @@ describe("the Deploy sheet", () => {
 
     expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Build")).toBe(false);
     press(host, "Max");
-    expect([count(host), wheatLine(host)]).toEqual(["10", { line: words.maxKeepsWheat("2", 7) }]);
+    expect([count(host), wheatLine(host)]).toEqual(["10", { line: words.maxKeepsWheat("1", 7) }]);
     act(() => root.unmount());
     host.remove();
   });

@@ -640,6 +640,7 @@ fn a_same_day_deep_army_killed_by_poison_frees_its_slot_at_zero_for_same_day_red
     let survivor_id = super::army_activity::slot_army(d, slot_one);
     let survivor_key = ExplorerKey { game_id, explorer_id: survivor_id };
     super::deep_sites::descend(d, survivor_key, FIXTURE_START);
+    grant(d, ResourceKey { game_id, entity_id: home }, crate::resources::LABOR, 1_000 * RESOURCE_PRECISION);
     assert!(
         execute_in_game(
             d,

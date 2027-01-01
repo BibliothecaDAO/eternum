@@ -28,8 +28,9 @@ pub fn freed(home: ResourceKey) -> PetsFreed {
 pub fn fill_bps(home: ResourceKey, coord: Coord) -> u16 {
     let mut gain = 0;
     for room in 0..PLACE_NUMBERS.rooms {
-        if room_at(home, coord, room) != 0 {
-            gain += *PET_STRENGTHS.span().at(0);
+        let pet_id = room_at(home, coord, room);
+        if pet_id != 0 {
+            gain += pet(PetKey { game_id: home.game_id, pet_id }).unwrap().strength_bps;
         }
     }
     gain

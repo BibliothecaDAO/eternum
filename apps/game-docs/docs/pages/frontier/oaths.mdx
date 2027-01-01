@@ -98,13 +98,9 @@ The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discov
 ### How key Oaths work
 
 - **Fury:** refunds {FRONTIER.oaths.furyPercent} of the winning attack's cost only — {FRONTIER.oaths.furyRefundBase}
-  stamina on a normal attack, or {FRONTIER.oaths.furyRefundAnger} stamina with Anger. Earlier attacks on the same target
-  are not refunded ({FRONTIER.oaths.furyExampleAttacks} attacks on a guard cost {FRONTIER.oaths.furyExampleTotal}
-  stamina and refund {FRONTIER.oaths.furyRefundBase}, not {FRONTIER.oaths.furyExampleWrong}).
-- **Skill and Fury together:** Skill checks the army's stamina after paying the attack cost and before any Fury refund.
-  An army attacking from {FRONTIER.oaths.skillExampleStart} stamina drops to {FRONTIER.oaths.skillExampleAfter} (below
-  {FRONTIER.oaths.skillThreshold}), gains Skill's {FRONTIER.oaths.skillDamagePercent} damage, and if that attack clears
-  the target, Fury refunds {FRONTIER.oaths.furyRefundBase} stamina so the army ends on {FRONTIER.oaths.skillExampleEnd}.
+  stamina on a normal attack, or {FRONTIER.oaths.furyRefundAnger} stamina with Anger.
+- **Skill** adds {FRONTIER.oaths.skillDamagePercent} damage. When you attack, it finishes a defender below
+  {FRONTIER.oaths.skillThreshold} of its starting troops after the opening volley or any melee round.
 - **Titans and Stamina:** Titans adds a flat {FRONTIER.oaths.titansBonus} to the stamina bar on top of Stamina research
   (it does not double the bar and is not capped at {FRONTIER.oaths.titansBaseMax}). Stamina research adds
   {FRONTIER.stamina.researchStep} per level to the base {FRONTIER.stamina.max} bar for newly deployed armies, so an army

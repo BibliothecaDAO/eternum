@@ -169,7 +169,7 @@ const fightSides = (host: HTMLElement) =>
 const toldLine = (host: HTMLElement) => host.querySelector('[role="status"]')?.textContent;
 const prediction = (host: HTMLElement) => host.querySelector("[data-fight-outcome]")?.textContent;
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
-const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.golem.name} 1,100 → 601, −499 · 45% lost`];
+const FORECAST = ["Army 1,498 → 772, −726 · 48% lost", `${BEASTS.golem.name} 1,100 → 0, −1,100 · 100% lost`];
 
 describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
@@ -183,7 +183,7 @@ describe("the tile card", () => {
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
       expect(host.querySelector("[data-site-head]")).toBeNull();
-      expect(prediction(host)).toEqual(words.opening.winsIn(3));
+      expect(prediction(host)).toEqual(words.fight.willWin);
       expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-description")).toBe(words.fight.forecast);
       expect(
         [...host.querySelectorAll('[data-fight-side] [role="meter"]')].map((meter) => [
@@ -191,8 +191,8 @@ describe("the tile card", () => {
           meter.getAttribute("aria-valuemax"),
         ]),
       ).toEqual([
-        ["1131", "1498"],
-        ["601", "1100"],
+        ["772", "1498"],
+        ["0", "1100"],
       ]);
       expect(fightSides(host)).toEqual(FORECAST);
       expect(button("Attack")?.disabled).toBe(false);
@@ -294,7 +294,7 @@ describe("the tile card", () => {
   it("forecasts the fight for an army out of reach with no order leading beside it, Attack held back as too far", () => {
     const beside = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-    expect(prediction(beside.host)).toEqual(words.opening.winsIn(3));
+    expect(prediction(beside.host)).toEqual(words.fight.willWin);
     beside.unmount();
 
     const { host, button, unmount } = renderCard("far");
@@ -302,7 +302,7 @@ describe("the tile card", () => {
     // Owner, 31 October 2026: "I should still have the projection even if I'm too far I think". The attack its army
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
-    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.opening.winsIn(3));
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.willWin);
     expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
@@ -635,8 +635,8 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
     expect(fightSides(host)).toEqual(FORECAST);
     act(() => store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]));
     expect(fightSides(host)).toEqual([
-      "Army 1,498 → 1,150, −348 · 23% lost",
-      `${BEASTS.golem.name} 1,100 → 551, −549 · 50% lost`,
+      "Army 1,498 → 844, −654 · 44% lost",
+      `${BEASTS.golem.name} 1,100 → 0, −1,100 · 100% lost`,
     ]);
   } finally {
     unmount();

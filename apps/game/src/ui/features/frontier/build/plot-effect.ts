@@ -1,4 +1,5 @@
 import {
+  pastureGain,
   isSamePlot,
   placeFill,
   placesGain,
@@ -66,7 +67,7 @@ export const readPlotEffect = (
 
 export const placeStrength = (rules: PlaceRules, board: RealmBoard, plot: StandingPlot): number => {
   const fill = placeFill(rules, board, plot);
-  if (fill) return fill.taken * rules.petBps;
+  if (fill) return pastureGain(board, plot);
   return rules.gains.find(({ place }) => place === plot.category)?.gain_bps ?? 0;
 };
 

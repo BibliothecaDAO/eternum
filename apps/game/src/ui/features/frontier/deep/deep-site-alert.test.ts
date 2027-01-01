@@ -84,8 +84,7 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
 it("forecasts every rival garrison in order with the same surviving attacker", () => {
   const single = fixture();
   expect(single.plan()).toHaveLength(1);
-  const tickSeconds = Number(single.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
-  expect(single.plan()[0]!.dueAt).toBe((Math.floor(single.startsAt / tickSeconds) + 1) * tickSeconds * 1000);
+  expect(single.plan()[0]!.dueAt).toBe(single.startsAt * 1000);
   const pair = fixture([siteGuardTroops(1), siteGuardTroops(1)]);
   const watches = pair.plan();
   expect(watches).toHaveLength(1);
@@ -143,7 +142,8 @@ it("clears four weak slots without resetting the attacker and closes the watch a
   const four = fixture([100, 100, 100, 100]);
   const watches = four.plan();
   expect(watches).toHaveLength(1);
-  expect(watches[0]!.dueAt).toBe(four.startsAt * 1000);
+  const tick = Number(four.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
+  expect(watches[0]!.dueAt).toBe((Math.floor(four.startsAt / tick) + 1) * tick * 1000);
   expect(four.plan(watches[0]!.until / 1000)).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
 use starknet::ContractAddress;
-use crate::combat::CombatContext;
+use crate::combat::{CombatContext, TroopsTrait};
 use crate::commands::ExecutionContext;
 use crate::logic::combat::{GuardFight, GuardSource};
 use crate::map::TileKey;
@@ -21,12 +21,23 @@ pub fn empowered(_game_id: u32, _fighters: (Fighter, Fighter), combat: CombatCon
     combat
 }
 
-#[inline(always)]
-pub fn take_losses(
-    ref alpha: Troops, ref bravo: Troops, alpha_damage: u128, bravo_damage: u128, _context: CombatContext,
-) -> Wounds {
-    alpha.count -= core::cmp::min(alpha.count, alpha_damage);
-    bravo.count -= core::cmp::min(bravo.count, bravo_damage);
+#[inline(never)]
+pub fn resolve_hits(
+    ref alpha: Troops,
+    ref bravo: Troops,
+    context: CombatContext,
+    troop_stamina_config: crate::rules::TroopStaminaConfig,
+    troop_damage_config: crate::rules::TroopDamageConfig,
+    tick_seconds: u64,
+    cooldown_seconds: u32,
+) -> (Wounds, u64, u64) {
+    let (outgoing, incoming, attack, defense) = alpha
+        .damage_with_context(
+            ref bravo, context, troop_stamina_config, troop_damage_config, tick_seconds, cooldown_seconds,
+        );
+    alpha.count -= core::cmp::min(alpha.count, incoming);
+    bravo.count -= core::cmp::min(bravo.count, outgoing + context.attacker_twin_damage);
+    ((), attack, defense)
 }
 
 #[inline(always)]

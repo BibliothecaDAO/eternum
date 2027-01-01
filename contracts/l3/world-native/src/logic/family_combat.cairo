@@ -2,7 +2,7 @@ use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use starknet::ContractAddress;
 pub use crate::boss_powers::Fighter;
 use crate::boss_powers::{IBossPowersDispatcherTrait, Struck, troops_lost};
-use crate::combat::CombatContext;
+use crate::combat::{CombatContext, TroopsTrait};
 use crate::commands::ExecutionContext;
 use crate::logic::combat::{GuardFight, GuardSource};
 use crate::map::TileKey;
@@ -43,37 +43,166 @@ pub fn bps_multiplier(bps: u32) -> Fixed {
     FixedTrait::new(bps.into(), false) / FixedTrait::new(10_000, false)
 }
 
-pub fn fraction_after_first_strike(
-    count: u128, troops: Fixed, damage: Fixed, shield: u128, execution_bps: u32,
+fn damage_rate(
+    mut troops: Troops,
+    mut target: Troops,
+    biome: crate::biome::Biome,
+    damage: crate::rules::TroopDamageConfig,
+    timestamp: u64,
+    oaths: u16,
+    enemy: u16,
+    guarding: bool,
 ) -> Fixed {
-    if execution_bps != 0 {
-        let dealt = damage.round().try_into().unwrap() * RESOURCE_PRECISION;
-        let (lost, _) = troops_lost(count, shield, dealt, execution_bps);
-        if lost == count {
-            return FixedTrait::ZERO();
+    let mut rate = troops._tier_bonus(damage) * troops._biome_damage_bonus(biome, damage) / target._tier_bonus(damage);
+    let blade = troops.boosts.incr_damage_dealt_end_at;
+    if blade == 0 || crate::relics::bonus_active(blade, timestamp) {
+        rate += rate * troops.boosts.incr_damage_dealt_percent_num.into() / 10000_u16.into();
+    }
+    let armor = target.boosts.decr_damage_gotten_end_at;
+    if armor == 0 || crate::relics::bonus_active(armor, timestamp) {
+        rate -= rate * target.boosts.decr_damage_gotten_percent_num.into() / 10000_u16.into();
+    }
+    rate * crate::oaths::damage_multiplier(oaths, enemy, guarding) * crate::oaths::skill_multiplier(oaths)
+}
+
+fn empowered_rate(rate: Fixed, strength: crate::boss_powers::Strength, hits: u8) -> Fixed {
+    let steps = core::cmp::min(strength.inferno_hits + hits, crate::balance::expeditions::INFERNO_STEPS);
+    let inferno = strength.inferno_bps * steps.into();
+    rate * bps_multiplier(strength.damage_bps * (10_000 + inferno) / 10_000)
+}
+
+fn hit(count: u128, rate: Fixed) -> u128 {
+    let troops: Fixed = (count / RESOURCE_PRECISION).into();
+    let loss: u128 = (troops * rate).round().try_into().unwrap();
+    loss * RESOURCE_PRECISION
+}
+
+#[inline(never)]
+pub fn resolve_hits(
+    ref alpha: Troops,
+    ref bravo: Troops,
+    context: CombatContext,
+    troop_stamina_config: crate::rules::TroopStaminaConfig,
+    troop_damage_config: crate::rules::TroopDamageConfig,
+    tick_seconds: u64,
+    cooldown_seconds: u32,
+) -> (Wounds, u64, u64) {
+    assert!(alpha.count != 0, "you have no troops");
+    assert!(bravo.count != 0, "the defender has no troops");
+    assert!(context.defender_biome != crate::biome::Biome::None, "biome is not set");
+
+    let now: u32 = context.timestamp.try_into().unwrap();
+    alpha.update_timer(now);
+    bravo.update_timer(now);
+
+    assert!(
+        alpha.battle_cooldown_end <= now,
+        "you need to wait {} seconds before you can attack",
+        alpha.battle_cooldown_end - now,
+    );
+
+    alpha
+        .stamina
+        .refill(ref alpha.boosts, alpha.category, alpha.tier, troop_stamina_config, tick_seconds, context.timestamp);
+    bravo
+        .stamina
+        .refill(ref bravo.boosts, bravo.category, bravo.tier, troop_stamina_config, tick_seconds, context.timestamp);
+
+    let attack_stamina = if context.ambush {
+        0
+    } else {
+        crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req)
+    };
+    assert!(
+        alpha.stamina.inline().amount >= attack_stamina.into(),
+        "you have {} stamina, but need {} to launch attack",
+        alpha.stamina.inline().amount,
+        attack_stamina,
+    );
+
+    let defense = core::cmp::min(bravo.stamina.inline().amount, troop_stamina_config.stamina_defense_req.into());
+    let wounds = take_losses(ref alpha, ref bravo, context, troop_damage_config);
+    alpha.battle_cooldown_end += cooldown_seconds;
+    bravo.battle_cooldown_end += cooldown_seconds;
+
+    (wounds, attack_stamina.into(), defense)
+}
+
+fn take_losses(
+    ref alpha: Troops, ref bravo: Troops, context: CombatContext, damage: crate::rules::TroopDamageConfig,
+) -> Wounds {
+    let a = context.attacker_strength;
+    let b = context.defender_strength;
+    let attack = damage_rate(
+        alpha,
+        bravo,
+        context.attacker_biome,
+        damage,
+        context.timestamp,
+        context.attacker_oaths,
+        context.defender_oaths,
+        context.defender_is_structure_guard,
+    );
+    let defend = damage_rate(
+        bravo,
+        alpha,
+        context.defender_biome,
+        damage,
+        context.timestamp,
+        context.defender_oaths,
+        context.attacker_oaths,
+        context.attacker_is_structure_guard,
+    );
+    let base = FixedTrait::new(damage.damage_scaling_factor, false);
+    let type_a = alpha._outgoing_damage_multiplier();
+    let type_b = bravo._outgoing_damage_multiplier();
+    let mut outgoing = context.attacker_twin_damage;
+    let mut incoming = 0;
+    if alpha.category == crate::troops::TroopType::Archer {
+        let volley = TroopsTrait::_combat_percent_multiplier(crate::rules::FRONTIER_VOLLEY_PERCENT.into());
+        outgoing += hit(alpha.count, empowered_rate(attack, a, 0) * volley);
+        if bravo.category == crate::troops::TroopType::Archer {
+            incoming = hit(bravo.count, empowered_rate(defend, b, 0) * volley);
         }
     }
-    let shield: Fixed = (shield / RESOURCE_PRECISION).into();
-    if damage <= shield {
-        FixedTrait::ONE()
+    let opening_a = if outgoing > 0 {
+        1_u8
     } else {
-        crate::combat::TroopsTrait::_surviving_fraction(troops, damage - shield)
+        0
+    };
+    let opening_b = if incoming > 0 {
+        1_u8
+    } else {
+        0
+    };
+    let mut left = Struck { hit: false, lives: true, shield: a.shield };
+    let mut right = Struck { hit: false, lives: true, shield: b.shield };
+    let starting = bravo.count;
+    let execute = crate::oaths::held(context.attacker_oaths, crate::oaths::SKILL);
+    for round in 0..=64_u8 {
+        if round != 0 {
+            let melee_a = empowered_rate(attack, a, round - 1 + opening_a) * base * type_a;
+            let melee_b = empowered_rate(defend, b, round - 1 + opening_b) * base * type_b;
+            outgoing = core::cmp::max(RESOURCE_PRECISION, hit(alpha.count, melee_a));
+            incoming = core::cmp::max(RESOURCE_PRECISION, hit(bravo.count, melee_b));
+        }
+        strike(ref alpha, ref left, incoming, b.execution_bps);
+        strike(ref bravo, ref right, outgoing, a.execution_bps);
+        if execute && bravo.count * 100 < starting * crate::oaths::SKILL_EXECUTION_PERCENT.into() {
+            bravo.count = 0;
+            right.lives = false;
+        }
+        if !left.lives || !right.lives {
+            break;
+        }
     }
+    (left, right)
 }
 
-pub fn take_losses(
-    ref alpha: Troops, ref bravo: Troops, alpha_damage: u128, bravo_damage: u128, context: CombatContext,
-) -> Wounds {
-    (
-        strike(ref alpha, alpha_damage, context.attacker_strength.shield, context.defender_strength.execution_bps),
-        strike(ref bravo, bravo_damage, context.defender_strength.shield, context.attacker_strength.execution_bps),
-    )
-}
-
-fn strike(ref troops: Troops, damage: u128, shield: u128, execution_bps: u32) -> Struck {
-    let (lost, shield) = troops_lost(troops.count, shield, damage, execution_bps);
+fn strike(ref troops: Troops, ref wound: Struck, damage: u128, execution_bps: u32) {
+    let (lost, shield) = troops_lost(troops.count, wound.shield, damage, execution_bps);
     troops.count -= lost;
-    Struck { hit: damage != 0, lives: troops.count != 0, shield }
+    wound = Struck { hit: wound.hit || damage != 0, lives: troops.count != 0, shield };
 }
 
 pub fn leave_effects(

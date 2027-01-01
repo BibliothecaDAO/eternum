@@ -373,7 +373,15 @@ fn every_troop_killed_in_fights_with_the_shadow_fills_breaker_and_its_fall_fills
     super::deep_sites::stand_beside_the_shadow(d, key);
     let before = counts(d, home);
     let first = super::deep_sites::beast(d, shadow);
-    strike(d, key, shadow, 90_000, now);
+    let second = ExplorerKey {
+        game_id: home.game_id,
+        explorer_id: super::army_activity::slot_army(
+            d, crate::troops::RealmSlotKey { game_id: home.game_id, structure_id: home.entity_id, slot: 1 },
+        ),
+    };
+    super::expedition_spires::stand(d, second, crate::geometry::neighbor(army(d, key).coord, 0));
+    super::deep_sites::stand_beside_the_shadow(d, second);
+    strike(d, second, shadow, 30_000, now);
     let left = super::deep_sites::beast(d, shadow);
     assert!(left != 0 && left < first);
     assert_gained(d, home, before, array![(BREAKER, first - left)].span());
@@ -394,11 +402,11 @@ fn a_tile_opened_in_the_dark_fills_explorer_and_its_guard_fills_fighter() {
     stand(d, key, out(center, 0, 15));
     explore(d, key, 0, Discovery::None, now + 60);
     super::ambush::swell(d, key, crate::troops::TroopType::Knight, 25_000);
-    let site = found_ahead(d, key, Discovery::Camp, 0, now + 120);
-    assert_only(d, home, array![(EXPLORER, 2)].span());
-    let troops = guard_size(d, site);
-    strong_frontier_army(d, home.game_id, key);
-    applied(d, home.game_id, fight(key, site), now + 180);
+    let mut events = snforge_std::spy_events();
+    explore(d, key, 0, Discovery::Camp, now + 120);
+    let fights = super::ambush::battles(ref events, d);
+    assert_eq!(fights.len(), 1);
+    let troops = *fights.at(0).attacker.before;
     assert_only(d, home, array![(EXPLORER, 2), (FIGHTER, 1), (CHAMPION, troops), (KEEPER, 1)].span());
 }
 

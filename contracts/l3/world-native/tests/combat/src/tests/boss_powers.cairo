@@ -36,8 +36,8 @@ fn strength_of(power: Option<Power>, effects: PowerEffects) -> Strength {
 fn charm_takes_five_or_fifteen_percent_of_what_a_foe_deals_and_leaves_what_it_loses() {
     for (points, dealt) in array![(10_u8, 9_500_u128), (30, 8_500)] {
         let charmed = strength_of(None, PowerEffects { charm: points, ..Default::default() });
-        let (army_lost, foe_lost, _, _) = strike(30_000, 30_000, charmed, Default::default());
-        assert_eq!((army_lost, foe_lost), (10_000, dealt));
+        let (army_lost, foe_lost, _, _) = strike(20_000, 50_000, charmed, Default::default());
+        assert_eq!((army_lost, foe_lost), (20_000, dealt));
     }
 }
 
@@ -51,29 +51,29 @@ fn inferno_grows_for_three_hits_on_one_foe_and_starts_again_on_another() {
         let mut effects: PowerEffects = Default::default();
         for dealt in expected {
             let (_, foe_lost, struck, foe_struck) = strike(
-                30_000, 30_000, strength_of(wyvern, effects), Default::default(),
+                20_000, 50_000, strength_of(wyvern, effects), Default::default(),
             );
             assert_eq!(foe_lost, dealt);
             effects = after_exchange(effects, wyvern, struck, FOE, None, foe_struck, TICK, boss_power_rules());
         }
         let another = strength(wyvern, effects, FOE + 1, boss_power_rules());
-        let (_, foe_lost, struck, foe_struck) = strike(30_000, 30_000, another, Default::default());
+        let (_, foe_lost, struck, foe_struck) = strike(20_000, 50_000, another, Default::default());
         assert_eq!(foe_lost, 10_000);
         effects = after_exchange(effects, wyvern, struck, FOE + 1, None, foe_struck, TICK, boss_power_rules());
         assert_eq!((effects.inferno_foe, effects.inferno_hits), (FOE + 1, 1));
-        let (_, foe_lost, _, _) = strike(30_000, 30_000, strength_of(wyvern, effects), Default::default());
+        let (_, foe_lost, _, _) = strike(20_000, 50_000, strength_of(wyvern, effects), Default::default());
         assert_eq!(foe_lost, 10_000);
     }
 }
 
 #[test]
 fn execution_kills_all_from_its_share_and_one_troop_less_does_not() {
-    for (points, enough) in array![(10_u8, 27_000_u128), (30, 21_000)] {
+    for (points, enough) in array![(10_u8, 18_000_u128), (30, 14_000)] {
         let basilisk = strength_of(power(VeilBossKind::Basilisk, points), Default::default());
-        let (_, foe_lost, _, foe_struck) = strike(enough, 10_000, basilisk, Default::default());
-        assert_eq!((foe_lost, foe_struck.lives), (10_000, false));
-        let (_, foe_lost, _, foe_struck) = strike(enough - 3, 10_000, basilisk, Default::default());
-        assert_eq!((foe_lost, foe_struck.lives), (enough / 3 - 1, true));
+        let (lost, foe_lost, _, foe_struck) = strike(enough, 10_000, basilisk, Default::default());
+        assert_eq!((lost, foe_lost, foe_struck.lives), (5000, 10_000, false));
+        let (lost, foe_lost, _, _) = strike(enough - 2, 10_000, basilisk, Default::default());
+        assert_eq!((lost, foe_lost), (5001 + (10_000 - enough / 2) / 2, 10_000));
     }
 }
 
@@ -81,10 +81,10 @@ fn execution_kills_all_from_its_share_and_one_troop_less_does_not() {
 fn execution_counts_the_troops_a_hit_kills_and_never_those_its_shield_took() {
     let basilisk = strength_of(power(VeilBossKind::Basilisk, 10), Default::default());
     let shielded = Strength { shield: RESOURCE_PRECISION, ..Default::default() };
-    let (_, foe_lost, _, foe_struck) = strike(27_000, 10_000, basilisk, shielded);
-    assert_eq!((foe_lost, foe_struck.shield), (8_999, 0));
-    let (_, foe_lost, _, _) = strike(27_003, 10_000, basilisk, shielded);
-    assert_eq!(foe_lost, 10_000);
+    let (lost, _, _, foe_struck) = strike(18_000, 10_000, basilisk, shielded);
+    assert_eq!((lost, foe_struck.shield), (5_501, 0));
+    let (lost, _, _, _) = strike(18_002, 10_000, basilisk, shielded);
+    assert_eq!(lost, 5_000);
 }
 
 #[test]
@@ -94,15 +94,15 @@ fn a_shield_takes_the_first_losses_and_keeps_the_rest_of_itself() {
         let given = thick_hide(ammit, 10_000 * RESOURCE_PRECISION, boss_power_rules());
         assert_eq!(given, shield * RESOURCE_PRECISION);
         let hidden = Strength { shield: given, ..Default::default() };
-        let (_, foe_lost, _, foe_struck) = strike(12_000, 10_000, Default::default(), hidden);
+        let (_, foe_lost, _, foe_struck) = strike(8_000, 20_000, Default::default(), hidden);
         assert_eq!((foe_lost, foe_struck.shield), (4_000 - shield, 0));
-        let (_, foe_lost, _, foe_struck) = strike(1_500, 10_000, Default::default(), hidden);
+        let (_, foe_lost, _, foe_struck) = strike(1_000, 10_000, Default::default(), hidden);
         assert_eq!((foe_lost, foe_struck.shield), (0, given - 500 * RESOURCE_PRECISION));
     }
 }
 
 #[test]
-fn a_first_strike_the_shield_takes_whole_leaves_the_answer_at_full_strength() {
+fn a_shield_absorbs_the_volley_then_the_first_melee_losses() {
     let mut archers = test_troops(TroopType::Archer, TroopTier::T1, 3_000, 100);
     let mut knights = test_troops(TroopType::Knight, TroopTier::T1, 10_000, 100);
     let shield = 1_000 * RESOURCE_PRECISION;
@@ -111,8 +111,8 @@ fn a_first_strike_the_shield_takes_whole_leaves_the_answer_at_full_strength() {
     };
     let (_, struck) = archers
         .attack_with_context(ref knights, battle, stamina(), crate::balance::rules::TROOP_DAMAGE_CONFIG, 120, 0);
-    assert_eq!(knights.count, 10_000 * RESOURCE_PRECISION);
-    assert_eq!(struck.shield, shield - 800 * RESOURCE_PRECISION);
+    assert_eq!(knights.count, 8_975 * RESOURCE_PRECISION);
+    assert_eq!(struck.shield, 0);
     assert_eq!(archers.count, 0);
 }
 

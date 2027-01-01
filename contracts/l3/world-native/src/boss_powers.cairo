@@ -75,13 +75,15 @@ pub struct Fighter {
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct Strength {
     pub damage_bps: u32,
+    pub inferno_bps: u32,
+    pub inferno_hits: u8,
     pub execution_bps: u32,
     pub shield: u128,
 }
 
 pub impl StrengthDefault of Default<Strength> {
     fn default() -> Strength {
-        Strength { damage_bps: 10_000, execution_bps: 0, shield: 0 }
+        Strength { damage_bps: 10_000, inferno_bps: 0, inferno_hits: 0, execution_bps: 0, shield: 0 }
     }
 }
 
@@ -118,10 +120,12 @@ pub fn strength(power: Option<Power>, effects: PowerEffects, foe: u64, rules: Bo
     } else {
         0
     };
-    let inferno = share_bps(points_of(power, VeilBossKind::Wyvern), rules.inferno_bps) * steps.into();
+    let inferno_bps = share_bps(points_of(power, VeilBossKind::Wyvern), rules.inferno_bps);
     let charm = share_bps(effects.charm, rules.charm_bps);
     Strength {
-        damage_bps: (10_000 + inferno) * (10_000 - charm) / 10_000,
+        damage_bps: 10_000 - charm,
+        inferno_bps,
+        inferno_hits: steps,
         execution_bps: share_bps(points_of(power, VeilBossKind::Basilisk), rules.execution_bps),
         shield: effects.shield,
     }

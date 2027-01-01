@@ -93,7 +93,7 @@ const petRules = {
   chanceBps: pets.chancePercent * 100,
   newChanceBps: pets.newKindChancePercent * 100,
   newByWin: pets.newKindByWin,
-  kindStrengthsBps: PET_KINDS.map(() => pets.strengthPercent * 100),
+  kindStrengthsBps: PET_KINDS.map((_, index) => pets.strengthPercent[index]! * 100),
 };
 
 export const frontierPreset = {

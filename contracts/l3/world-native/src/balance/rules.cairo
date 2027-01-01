@@ -22,7 +22,7 @@ pub const TICK_CONFIG: crate::rules::TickConfig = crate::rules::TickConfig {
 
 pub const TROOP_DAMAGE_CONFIG: crate::rules::TroopDamageConfig = crate::rules::TroopDamageConfig {
     damage_biome_bonus_num: 0,
-    damage_scaling_factor: 6148914691236517205,
+    damage_scaling_factor: 9223372036854775808,
     t1_damage_value: 1844674407370955161600,
     t2_damage_multiplier: 55340232221128654848,
     t3_damage_multiplier: 166020696663385964544,
@@ -37,13 +37,13 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     stamina_knight_max: 240,
     stamina_paladin_max: 240,
     stamina_archer_max: 240,
-    stamina_attack_req: 30,
+    stamina_attack_req: 50,
     stamina_defense_req: 0,
     stamina_explore_stamina_cost: 20,
     stamina_travel_stamina_cost: 10,
-    stamina_explore_wheat_cost: 20000000,
+    stamina_explore_wheat_cost: 10000000,
     stamina_explore_fish_cost: 0,
-    stamina_travel_wheat_cost: 20000000,
+    stamina_travel_wheat_cost: 10000000,
     stamina_travel_fish_cost: 0,
 };
 

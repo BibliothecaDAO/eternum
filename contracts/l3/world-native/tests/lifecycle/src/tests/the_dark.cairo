@@ -94,10 +94,12 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
     }
 
     super::ambush::swell(d, key, crate::troops::TroopType::Knight, 25_000);
+    let mut events = snforge_std::spy_events();
     explore(d, key, 3, Discovery::Camp, now);
     assert_eq!(army(d, key).coord, out(center, 0, 18));
     assert_eq!(opened(d, game_id, center), 4);
-    let count = found_guard(d, game_id, out(center, 0, 17));
+    let fights = super::ambush::battles(ref events, d);
+    let count = *fights.at(0).attacker.before / crate::rules::RESOURCE_PRECISION;
     assert!(count >= 9_200 - 920 && count <= 9_200 + 920, "the Dark guard after three tiles is 8,000 and 15%");
 
     let second = ExplorerKey {
@@ -107,7 +109,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
     now += 60;
     explore(d, second, 3, Discovery::None, now);
     assert_eq!(opened(d, game_id, out(center, 3, 16)), 5);
-    assert!(is_open(d, game_id, out(center, 0, 17)));
+    assert!(!is_open(d, game_id, out(center, 0, 17)));
 }
 
 #[test]

@@ -117,11 +117,9 @@ fn surface_rival_army_battle_applies_first_strike_by_mark() {
     set_troop_category(d, defender, crate::troops::TroopType::Knight);
     let expected = expected_exchange(d, attacker, defender, false);
     assert!(execute(d, battle_command(attacker, defender), NOW));
-    let (after_attacker, after_defender) = (
-        troop(d, attacker).unwrap().troops.count, troop(d, defender).unwrap().troops.count,
-    );
-    assert_eq!((after_attacker, after_defender), expected);
-    assert!(after_attacker > after_defender);
+    assert!(troop(d, defender).is_none());
+    assert_eq!((troop(d, attacker).unwrap().troops.count, 0), expected);
+    assert_eq!(expected, (446 * RESOURCE_PRECISION, 0));
 }
 
 #[test]
@@ -132,11 +130,9 @@ fn deep_rival_army_battle_applies_first_strike() {
     set_troop_category(d, defender, crate::troops::TroopType::Knight);
     let expected_field = expected_exchange(d, attacker, defender, false);
     assert!(execute(d, battle_command(attacker, defender), NOW));
-    let (after_attacker, after_defender) = (
-        troop(d, attacker).unwrap().troops.count, troop(d, defender).unwrap().troops.count,
-    );
-    assert_eq!((after_attacker, after_defender), expected_field);
-    assert!(after_attacker > after_defender);
+    assert!(troop(d, defender).is_none());
+    assert_eq!((troop(d, attacker).unwrap().troops.count, 0), expected_field);
+    assert_eq!(expected_field, (446 * RESOURCE_PRECISION, 0));
 }
 
 #[test]
@@ -162,11 +158,11 @@ fn a_first_strike_that_kills_exactly_every_defender_is_fought_like_any_other() {
 }
 
 #[test]
-fn an_army_a_guards_first_strike_kills_exactly_falls_without_hurting_it() {
+fn defending_archers_take_melee_losses_when_they_defeat_knights() {
     let (d, attacker, site) = against_guard((TroopType::Knight, 1000), (TroopType::Archer, 3750));
     super::resource_commands::assert_executes(d, 3, guard_battle(attacker, site), NOW);
     assert!(troop(d, attacker).is_none());
-    assert_eq!(guard(d, site, 0).troops.count, 3750 * RESOURCE_PRECISION);
+    assert_eq!(guard(d, site, 0).troops.count, 3250 * RESOURCE_PRECISION);
 }
 
 #[test]
@@ -262,7 +258,9 @@ fn season_one_allows_back_to_back_attacks_without_a_cooldown() {
     assert_eq!(crate::balance::rules::BATTLE_CONFIG.cooldown_seconds, 0);
     let (d, _, _, attacker, _) = setup_with_counts((1000, 1));
     let site = camp(d, attacker);
-    set_guard(d, site, 0, 1000);
+    limit_guards(d, site, 2);
+    set_guard(d, site, 0, 100);
+    set_guard(d, site, 1, 100);
     let attack = Command::BattleGuard(crate::commands::Battle { attacker_id: attacker, defender_id: site.entity_id });
     super::resource_commands::assert_executes(d, 3, attack, NOW);
     assert!(troop(d, attacker).is_some() && guard(d, site, 0).troops.count != 0);

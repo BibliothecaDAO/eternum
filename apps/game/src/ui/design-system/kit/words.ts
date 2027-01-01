@@ -3097,7 +3097,7 @@ function makeWords() {
     battleDamageDealt: message("kit.PICK_EFFECT.battleDamageDealt"),
     battleDamageTaken: message("kit.PICK_EFFECT.battleDamageTaken"),
     damageTakenGuarding: message("kit.PICK_EFFECT.damageTakenGuarding"),
-    siteRewardsUnderLoss: (loss: string) => message("kit.PICK_EFFECT.siteRewardsUnderLoss", { loss }),
+    siteRewardsNoLoss: message("kit.PICK_EFFECT.siteRewardsNoLoss"),
     siteRewards: message("kit.PICK_EFFECT.siteRewards"),
     revealTileStamina: message("kit.PICK_EFFECT.revealTileStamina", { STAMINA }),
     twinsDamage: message("kit.PICK_EFFECT.twinsDamage"),
@@ -3106,7 +3106,7 @@ function makeWords() {
     wellRefill: message("kit.PICK_EFFECT.wellRefill", { WELL, STAMINA }),
     detectionHero: (count: string) => message("kit.PICK_EFFECT.detectionHero", { count }),
     detectionUnit: message("kit.PICK_EFFECT.detectionUnit"),
-    skillDamage: (below: string) => message("kit.PICK_EFFECT.skillDamage", { below, STAMINA }),
+    skillDamage: (below: string) => message("kit.PICK_EFFECT.skillDamage", { below }),
     revealRewards: message("kit.PICK_EFFECT.revealRewards"),
     titansMax: (from: string, to: string) =>
       message("kit.PICK_EFFECT.titansMax", { STAMINA, from: figureStep(from, to) }),
@@ -3120,7 +3120,7 @@ function makeWords() {
   } as const;
   const OATH_RULE_WORDS = {
     giants: (less: string) => message("kit.OATH_RULE.giants", { less, DEEP }),
-    perfection: (more: string, loss: string) => message("kit.OATH_RULE.perfection", { loss, more, DEEP }),
+    perfection: (more: string) => message("kit.OATH_RULE.perfection", { more, DEEP }),
     rage: (more: string) => message("kit.OATH_RULE.rage", { more, DEEP }),
     fox: (less: string) => message("kit.OATH_RULE.fox", { less, STAMINA }),
     twins: (share: string) => message("kit.OATH_RULE.twins", { share, STAMINA }),
@@ -3128,7 +3128,7 @@ function makeWords() {
     reflection: (oathRefill: string, baseRefill: string) =>
       message("kit.OATH_RULE.reflection", { WELL, STAMINA, oathRefill, baseRefill }),
     detection: (count: string) => message("kit.OATH_RULE.detection", { count }),
-    skill: (below: string, more: string) => message("kit.OATH_RULE.skill", { below, STAMINA, more }),
+    skill: (below: string, more: string) => message("kit.OATH_RULE.skill", { below, more }),
     brilliance: (more: string) => message("kit.OATH_RULE.brilliance", { more, DEEP }),
     protection: (less: string) => message("kit.OATH_RULE.protection", { less, DEEP }),
     power: (more: string, twins: string) => message("kit.OATH_RULE.power", { more, twins }),

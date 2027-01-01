@@ -148,11 +148,11 @@ the season's end, whose takes alone lay the Mist.
   take frame by frame on a fixed clock and a seeded random, and encodes each to `<take>-<frame>.mp4` (H.264, CRF 14)
   with `transcript.json`. Rerun it for the same clip; recordings are evidence, never committed.
 
-`/lab/game?scenario=battle-target` sends Archers through two attacks on a melee beast; `deep-battle-target` faces
-Knights in a guard slot. Select the army, open the site card and Attack twice. The scenes `lab-battle-target` and
-`lab-deep-battle-target` drive those paths on desktop and phone, compare the exact preview and resulting facts with the
-native-tested `frontier-marks.txt` receipts, and retain screenshots. Site cards show the guard's Melee/Ranged mark from
-its troop fact. These are lab proofs.
+`/lab/game?scenario=battle-target` sends Archers against a melee beast. `deep-battle-target` faces Knights in a guard
+slot. Select the army, open the site card and Attack once. The scenes `lab-battle-target` and `lab-deep-battle-target`
+drive those paths on desktop and phone, compare the exact preview and resulting facts with the native-tested
+`frontier-marks.txt` receipts, and retain screenshots. Site cards show the guard's Melee/Ranged mark from its troop
+fact. These are lab proofs.
 
 Frontier town: open the Realm, tap a free plot and choose Range from City. The Range produces Archers for Deploy. The
 painted-buildings lab includes every building a Frontier castle opens.

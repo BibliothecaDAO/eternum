@@ -1,7 +1,7 @@
 use snforge_std::{EventSpyTrait, EventsFilterTrait, interact_with_state, spy_events};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
+use world_test_support::tests::resource_commands::{grant, set_explorer_fixture};
 use crate::boss_powers::{PowerEffects, PowerEffectsKey};
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
@@ -107,8 +107,8 @@ pub fn battles(ref events: snforge_std::EventSpy, d: Deployment) -> Array<Battle
     battles
 }
 
-fn third(strength: u128) -> u128 {
-    (2 * strength + 3) / 6
+fn half(strength: u128) -> u128 {
+    (strength + 1) / 2
 }
 
 fn assert_spent_the_new_tile_only(scene: Scene) {
@@ -131,8 +131,8 @@ fn a_ranged_foe_of_the_third_ring_strikes_first_dies_and_leaves_its_site_taken_a
     let site = ResourceKey { game_id: scene.key.game_id, entity_id: *battle.attacker_id };
     let foe = *battle.attacker.before / RESOURCE_PRECISION;
     assert!(foe >= 3_600 && foe <= 4_400, "a third ring foe is 4,000, 10% more or less");
-    let lost = (2 * foe * 80 + 300) / 600;
-    assert!(lost >= 960 && lost <= 1_174);
+    let lost = (3 * foe + 4) / 10 + (3 * foe + 4) / 8;
+    assert!(lost >= 2_430 && lost <= 2_970);
 
     let left = army(scene.d, scene.key);
     assert_eq!(left.troops.count, (25_000 - lost) * RESOURCE_PRECISION);
@@ -185,39 +185,22 @@ fn a_ranged_foe_of_the_second_ring_waits_at_full_size() {
 }
 
 #[test]
-fn a_melee_foe_of_the_third_ring_waits_at_full_size() {
-    assert_waits_at_full_size(RING_THREE, Discovery::Camp);
-}
-
-#[test]
-fn a_melee_foe_of_the_dark_strikes_first_and_lives_on_its_tile_until_the_army_attacks_it() {
-    let scene = scene(TroopType::Knight, 25_000);
-    let (origin, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
-    let foe = found_guard(scene.d, scene.key.game_id, tile);
-    assert!(foe >= 7_200 && foe <= 8_800, "the first Dark foe is 8,000, 10% more or less");
-    let left = army(scene.d, scene.key);
-    assert_eq!(left.troops.count, (25_000 - third(foe)) * RESOURCE_PRECISION);
-    assert_eq!(left.coord, origin);
-    assert_spent_the_new_tile_only(scene);
-    let site = site_at(scene, tile).unwrap();
-    let killed = (2 * (75_000 - foe) + 9) / 18;
-    assert!(killed < foe);
-    assert_eq!(guard_left(scene, site), foe - killed);
-
-    let strike = crate::commands::Battle { attacker_id: scene.key.explorer_id, defender_id: site };
-    assert!(execute_in_game(scene.d, scene.key.game_id, crate::commands::Command::BattleGuard(strike), NOW));
-    assert_eq!(guard_left(scene, site), 0);
-}
-
-#[test]
-fn ambushed_archers_lose_their_first_strike() {
-    let scene = scene(TroopType::Archer, 25_000);
-    let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
-    let foe = found_guard(scene.d, scene.key.game_id, tile);
-    assert_eq!(army(scene.d, scene.key).troops.count, (25_000 - third(foe)) * RESOURCE_PRECISION);
-    let killed = (2 * (75_000 - foe) * 80 + 900) / 1_800;
-    assert!(killed < foe);
-    assert_eq!(guard_left(scene, site_at(scene, tile).unwrap()), foe - killed);
+fn a_melee_ambush_in_the_dark_resolves_before_the_army_moves() {
+    for category in array![TroopType::Knight, TroopType::Archer] {
+        let scene = scene(category, 25_000);
+        let mut events = spy_events();
+        let (origin, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
+        let fights = battles(ref events, scene.d);
+        assert_eq!(fights.len(), 1);
+        let foe = *fights.at(0).attacker.before / RESOURCE_PRECISION;
+        assert!(foe >= 7_200 && foe <= 8_800);
+        let left = army(scene.d, scene.key);
+        assert_eq!(left.troops.count, (25_000 - half(foe)) * RESOURCE_PRECISION);
+        assert_eq!(left.coord, origin);
+        assert_spent_the_new_tile_only(scene);
+        assert_eq!(site_at(scene, tile), None);
+        assert_eq!(*fights.at(0).attacker.after, 0);
+    }
 }
 
 #[test]
@@ -228,7 +211,7 @@ fn an_army_too_small_to_live_through_the_ambush_falls_and_the_foe_stays() {
     assert_eq!(interact_with_state(scene.d.games, || crate::logic::troops::explorer(scene.key)).is_none(), true);
     assert_eq!(site_at(scene, origin), None);
     let site = site_at(scene, tile).unwrap();
-    assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile));
+    assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile) - 500);
     let slot = bar(scene);
     assert_eq!((slot.explorer_id, slot.stamina.amount), (0, 0));
     let battles = battles(ref events, scene.d);
@@ -284,14 +267,12 @@ fn a_spire_starts_no_fight() {
 }
 
 #[test]
-fn an_ambushed_army_that_lives_leaves_its_venom_on_the_foe() {
-    let scene = scene(TroopType::Knight, 20_000);
+fn a_fallen_army_leaves_its_venom_on_the_ambusher() {
+    let scene = scene(TroopType::Knight, 1_000);
     give_power(scene.d, scene.key, VeilBossKind::Hydra, 10, true);
     let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
-    let foe = found_guard(scene.d, scene.key.game_id, tile);
     let site = site_at(scene, tile).unwrap();
-    assert_eq!(army(scene.d, scene.key).troops.count, (20_000 - third(foe)) * RESOURCE_PRECISION);
-    assert_eq!(guard_left(scene, site), foe - (2 * (60_000 - foe) + 9) / 18);
+    assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile) - 500);
     let interval = crate::tests::context(scene.d.games, scene.key.game_id)
         .rules
         .unbox()
@@ -312,9 +293,11 @@ fn a_shield_takes_an_ambush_and_the_army_answers_with_all_its_troops() {
         scene.d.games,
         || crate::logic::boss_powers::fill_army_shield(scene.key, scene.home.entity_id, 20_000 * RESOURCE_PRECISION),
     );
+    let mut events = spy_events();
     let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
-    let foe = found_guard(scene.d, scene.key.game_id, tile);
+    let fights = battles(ref events, scene.d);
+    let foe = *fights.at(0).attacker.before / RESOURCE_PRECISION;
     assert_eq!(army(scene.d, scene.key).troops.count, 20_000 * RESOURCE_PRECISION);
-    assert_eq!(effects(scene.d, scene.key).shield, (6_000 - third(foe)) * RESOURCE_PRECISION);
-    assert_eq!(guard_left(scene, site_at(scene, tile).unwrap()), foe - 6_667);
+    assert_eq!(effects(scene.d, scene.key).shield, (6_000 - half(foe)) * RESOURCE_PRECISION);
+    assert_eq!(site_at(scene, tile), None);
 }

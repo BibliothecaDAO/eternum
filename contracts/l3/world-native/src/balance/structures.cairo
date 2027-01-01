@@ -13,9 +13,9 @@ pub const BOARD: BoardRules = BoardRules {
     ration_step: 100000000,
     troop_store_deploys: 0,
     settlement_resource_cap: 10000,
-    city_resource_cap: 20000,
-    kingdom_resource_cap: 40000,
-    empire_resource_cap: 80000,
+    city_resource_cap: 25000,
+    kingdom_resource_cap: 50000,
+    empire_resource_cap: 100000,
 };
 
 pub const BUILDINGS: [BuildingRow; 56] = [
@@ -132,7 +132,7 @@ pub const PETS: PetNumbers = PetNumbers {
     chance_bps: 1000, new_chance_bps: 2500, new_by_win: 4, kind_bps: 0, family_bps: 0,
 };
 
-pub const PET_STRENGTHS: [u16; 16] = [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200];
+pub const PET_STRENGTHS: [u16; 16] = [100, 300, 200, 100, 200, 200, 100, 100, 200, 100, 300, 300, 300, 300, 200, 300];
 
 pub const CAMP_LABOR_RATE: u64 = 500000000;
 
@@ -146,7 +146,7 @@ pub const UPGRADES: [UpgradeRow; 3] = [
 ];
 
 pub const UPGRADE_COSTS: [ResourceAmount; 3] = [
-    ResourceAmount { resource_type: 23, amount: 4000000000000 },
+    ResourceAmount { resource_type: 23, amount: 5000000000000 },
     ResourceAmount { resource_type: 23, amount: 25000000000000 },
-    ResourceAmount { resource_type: 23, amount: 90000000000000 },
+    ResourceAmount { resource_type: 23, amount: 100000000000000 },
 ];

@@ -1,4 +1,11 @@
-import { oathAttackStamina, oathDamageMultiplier, oathFuryRefund, oathSkillMultiplier, oathTwinDamage } from "./oaths";
+import {
+  holdsOath,
+  oathAttackStamina,
+  oathDamageMultiplier,
+  oathFuryRefund,
+  oathSkillMultiplier,
+  oathTwinDamage,
+} from "./oaths";
 import {
   BiomeType,
   CONTRACT,
@@ -8,7 +15,11 @@ import {
   TroopType,
 } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeOathConstants as oaths,
+  nativeFamilyConstants,
+  nativeRuleConstants,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { readTroopStaminaRules, staminaAt, type TroopStaminaRules } from "../managers/troop-stamina";
 import { NO_STANCE, sameStance, staminaDrained, stanceAfter, strengthBps, takeHit, type Stance } from "./boss-powers";
@@ -44,7 +55,6 @@ interface FamilyCombat {
   knightOnGuardPercent: number;
   guardingKnightPercent: number;
   tiredDefenderPercent: number;
-  bowsStrikeFirst: boolean;
   dividesBySize: boolean;
 }
 
@@ -60,7 +70,6 @@ const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
     knightOnGuardPercent: FULL_PERCENT,
     guardingKnightPercent: FULL_PERCENT,
     tiredDefenderPercent: FULL_PERCENT,
-    bowsStrikeFirst: true,
     dividesBySize: false,
   },
   [nativeFamilyConstants.BLITZ]: {
@@ -72,7 +81,6 @@ const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
     knightOnGuardPercent: CONTRACT.blitzKnightOnGuardPercent,
     guardingKnightPercent: CONTRACT.blitzGuardingKnightPercent,
     tiredDefenderPercent: CONTRACT.blitzTiredDefenderPercent,
-    bowsStrikeFirst: false,
     dividesBySize: true,
   },
 };
@@ -137,7 +145,7 @@ export const resolveFirstStrike = (attacker: TroopType, defender: TroopType): Fi
   const attackerBow = troopMark(attacker) === "bow";
   const defenderBow = troopMark(defender) === "bow";
   if (attackerBow && !defenderBow) return "attacker";
-  if (defenderBow && !attackerBow) return "defender";
+
   return null;
 };
 
@@ -188,33 +196,19 @@ export const resolveExchange = (
   let defenderStaminaLoss = defenderStamina < defenderStaminaRequired ? defenderStamina : defenderStaminaRequired;
   let attackerStaminaLoss = attackStamina;
 
-  const defenderCooldownMultiplier = defenderCooldownEnd > now ? percent(85) : ONE;
-  const defenderStaminaMultiplier =
-    defenderStamina < defenderStaminaRequired ? percent(familyCombat(rules.family).tiredDefenderPercent) : ONE;
-  const damage = exchangeDamage(attacker, defender, context, rules, {
-    defenderCooldownMultiplier,
-    defenderStaminaMultiplier,
-    attackerSkillMultiplier: oathSkillMultiplier(context.attackerOaths, attackerStamina - attackStamina),
-  });
-  const twin = context.attackerTwin
-    ? exchangeDamage(context.attackerTwin, defender, { ...withoutPowers(context), attackerOaths: 0 }, rules, {
-        defenderCooldownMultiplier,
-        defenderStaminaMultiplier,
-        attackerSkillMultiplier: ONE,
-      }).attacker
-    : ZERO;
-
-  if (rules.stamina.damage_stamina_refund) {
+  const frontier = rules.family === nativeFamilyConstants.FRONTIER;
+  const damage = frontier
+    ? frontierBattle(attacker, defender, context, rules)
+    : blitzExchange(attacker, defender, context, rules, {
+        defenderCooldownMultiplier: defenderCooldownEnd > now ? percent(85) : ONE,
+        defenderStaminaMultiplier:
+          defenderStamina < defenderStaminaRequired ? percent(familyCombat(rules.family).tiredDefenderPercent) : ONE,
+      });
+  if (!frontier && rules.stamina.damage_stamina_refund) {
     attackerStaminaLoss -= staminaRefund(attackerStaminaLoss, damage.attacker, damage.defender);
     defenderStaminaLoss -= staminaRefund(defenderStaminaLoss, damage.defender, damage.attacker);
   }
-
-  const attackerDamage =
-    toWhole(round(damage.attacker)) * RESOURCE_PRECISION_BIGINT +
-    oathTwinDamage(context.attackerOaths, toWhole(round(twin)) * RESOURCE_PRECISION_BIGINT);
-  const defenderDamage = toWhole(round(damage.defender)) * RESOURCE_PRECISION_BIGINT;
-  const attackerHit = takeHit(attacker.count, attackerStance.shield, defenderDamage, defenderStance);
-  const defenderHit = takeHit(defender.count, defenderStance.shield, attackerDamage, attackerStance);
+  const { attackerHit, defenderHit, attackerDamage, defenderDamage } = damage;
   const attackerLoss = attackerHit.lost;
   const defenderLoss = defenderHit.lost;
   const attackerDrain = defenderDamage > 0n ? staminaDrained(attackerStance, defenderStance) : 0n;
@@ -233,14 +227,16 @@ export const resolveExchange = (
       attackerLoss,
       drain(attackerStamina - attackerStaminaLoss, attackerDrain),
       attackerBar,
-      attackerCooldownEnd + exchangeCooldown(rules.cooldownSeconds, damage.attacker, damage.defender),
+      attackerCooldownEnd +
+        (frontier ? rules.cooldownSeconds : exchangeCooldown(rules.cooldownSeconds, damage.attacker, damage.defender)),
     ),
     defender: afterExchange(
       defender,
       defenderLoss,
       drain(defenderStamina - defenderStaminaLoss, defenderDrain),
       defenderBar,
-      defenderCooldownEnd + exchangeCooldown(rules.cooldownSeconds, damage.defender, damage.attacker),
+      defenderCooldownEnd +
+        (frontier ? rules.cooldownSeconds : exchangeCooldown(rules.cooldownSeconds, damage.defender, damage.attacker)),
     ),
     attackerStance: stanceAfter(attackerStance, defenderStance, {
       shield: attackerHit.shield,
@@ -256,12 +252,6 @@ export const resolveExchange = (
     }),
   };
 };
-
-const withoutPowers = (context: ExchangeContext): ExchangeContext => ({
-  ...context,
-  attackerStance: NO_STANCE,
-  defenderStance: NO_STANCE,
-});
 
 const drain = (stamina: bigint, drained: bigint): bigint => (stamina > drained ? stamina - drained : 0n);
 
@@ -286,7 +276,7 @@ const exchangeCooldown = (seconds: number, dealt: Fixed, taken: Fixed): number =
   Number(toWhole(mul(unscaled(seconds), sub(ONE, refundMultiplier(dealt, taken)))));
 
 /** Both sides' damage in fixed point, before rounding, in the contract's order of operations. */
-const exchangeDamage = (
+const blitzExchange = (
   attacker: ExchangeTroops,
   defender: ExchangeTroops,
   context: ExchangeContext,
@@ -294,7 +284,6 @@ const exchangeDamage = (
   multipliers: {
     defenderCooldownMultiplier: Fixed;
     defenderStaminaMultiplier: Fixed;
-    attackerSkillMultiplier: Fixed;
   },
 ) => {
   const family = familyCombat(rules.family);
@@ -334,55 +323,112 @@ const exchangeDamage = (
   defenderDamage = sub(defenderDamage, div(mul(defenderDamage, unscaled(attackerBoosts.gotten)), BPS_100));
   attackerDamage = sub(attackerDamage, div(mul(attackerDamage, unscaled(defenderBoosts.gotten)), BPS_100));
 
-  attackerDamage = mul(
+  const outgoing = wholeDamage(attackerDamage);
+  const incoming = wholeDamage(defenderDamage);
+  return {
+    attacker: attackerDamage,
+    defender: defenderDamage,
+    firstStrike: null,
+    attackerDamage: outgoing,
+    defenderDamage: incoming,
+    attackerHit: takeHit(attacker.count, 0n, incoming, NO_STANCE),
+    defenderHit: takeHit(defender.count, 0n, outgoing, NO_STANCE),
+  };
+};
+
+const wholeDamage = (damage: Fixed) => toWhole(round(damage)) * RESOURCE_PRECISION_BIGINT;
+
+function damageRate(
+  troops: Troops,
+  target: Troops,
+  biome: BiomeType,
+  rules: CombatRules,
+  timestamp: number,
+  held: number,
+  enemy: number,
+  guarding: boolean,
+) {
+  let rate = div(
+    mul(tierBonus(troops.tier, rules.damage), biomeBonus(troops.category, biome, rules)),
+    tierBonus(target.tier, rules.damage),
+  );
+  rate = add(rate, div(mul(rate, unscaled(activeBoosts(troops, timestamp).dealt)), BPS_100));
+  rate = sub(rate, div(mul(rate, unscaled(activeBoosts(target, timestamp).gotten)), BPS_100));
+  return [oathDamageMultiplier(held, enemy, guarding), oathSkillMultiplier(held)].reduce(mul, rate);
+}
+
+const hit = (count: bigint, rate: Fixed) => wholeDamage(mul(unscaled(count / RESOURCE_PRECISION_BIGINT), rate));
+
+function frontierBattle(attacker: Troops, defender: Troops, context: ExchangeContext, rules: CombatRules) {
+  const { attackerStance: a = NO_STANCE, defenderStance: b = NO_STANCE, attackerTwin: twin } = context;
+  const attack = damageRate(
+    attacker,
+    defender,
+    context.attackerBiome,
+    rules,
+    context.timestamp,
+    context.attackerOaths,
+    context.defenderOaths,
+    context.defenderIsStructureGuard,
+  );
+  const defend = damageRate(
+    defender,
+    attacker,
+    context.defenderBiome,
+    rules,
+    context.timestamp,
+    context.defenderOaths,
+    context.attackerOaths,
+    context.attackerIsStructureGuard,
+  );
+  const base = fixed(rules.damage.damage_scaling_factor);
+  const melee = (rate: Fixed, category: TroopType) =>
+    mul(mul(rate, base), percent(familyCombat(rules.family).outgoingPercent[category]));
+  const empowered = (rate: Fixed, stance: Stance, hits: number) => mul(rate, bps(strengthBps(stance, hits)));
+  let outgoing = twin?.category === attacker.category ? oathTwinDamage(context.attackerOaths, twin.count) : 0n;
+  let incoming = 0n;
+  if (attacker.category === TroopType.Archer) {
+    const volley = percent(nativeRuleConstants.FRONTIER_VOLLEY_PERCENT);
+    outgoing += hit(attacker.count, mul(empowered(attack, a, 0), volley));
+    if (defender.category === TroopType.Archer) incoming = hit(defender.count, mul(empowered(defend, b, 0), volley));
+  }
+  const openingA = Number(outgoing > 0n),
+    openingB = Number(incoming > 0n);
+  let left = attacker.count,
+    right = defender.count,
+    shieldA = a.shield,
+    shieldB = b.shield;
+  let attackerDamage = 0n,
+    defenderDamage = 0n;
+  const execute = holdsOath(context.attackerOaths, oaths.SKILL);
+  for (let round = 0; round <= 64; round++) {
+    if (round) {
+      const meleeA = melee(empowered(attack, a, round - 1 + openingA), attacker.category);
+      const meleeB = melee(empowered(defend, b, round - 1 + openingB), defender.category);
+      outgoing = hit(left, meleeA) || RESOURCE_PRECISION_BIGINT;
+      incoming = hit(right, meleeB) || RESOURCE_PRECISION_BIGINT;
+    }
+    attackerDamage += outgoing;
+    defenderDamage += incoming;
+    const lossA = takeHit(left, shieldA, incoming, b);
+    const lossB = takeHit(right, shieldB, outgoing, a);
+    shieldA = lossA.shield;
+    shieldB = lossB.shield;
+    left -= lossA.lost;
+    right -= lossB.lost;
+    if (execute && right * 100n < defender.count * BigInt(oaths.SKILL_EXECUTION_PERCENT)) right = 0n;
+    if (!left || !right) break;
+  }
+  return {
+    attacker: attack,
+    defender: defend,
+    firstStrike: resolveFirstStrike(attacker.category, defender.category),
     attackerDamage,
-    oathDamageMultiplier(context.attackerOaths, context.defenderOaths, context.defenderIsStructureGuard),
-  );
-  attackerDamage = mul(attackerDamage, multipliers.attackerSkillMultiplier);
-  defenderDamage = mul(
     defenderDamage,
-    oathDamageMultiplier(context.defenderOaths, context.attackerOaths, context.attackerIsStructureGuard),
-  );
-  const { attackerStance = NO_STANCE, defenderStance = NO_STANCE } = context;
-  attackerDamage = mul(attackerDamage, bps(strengthBps(attackerStance)));
-  defenderDamage = mul(defenderDamage, bps(strengthBps(defenderStance)));
-  const firstStrike = firstStrikeOf(attacker, defender, context, family);
-  if (firstStrike === "attacker") {
-    defenderDamage = mul(
-      defenderDamage,
-      fractionAfterFirstStrike(defender.count, defenderStance.shield, attackerDamage, attackerStance),
-    );
-  } else if (firstStrike === "defender") {
-    attackerDamage = mul(
-      attackerDamage,
-      fractionAfterFirstStrike(attacker.count, attackerStance.shield, defenderDamage, defenderStance),
-    );
-  }
-  return { attacker: attackerDamage, defender: defenderDamage, firstStrike };
-};
-
-const firstStrikeOf = (
-  attacker: ExchangeTroops,
-  defender: ExchangeTroops,
-  context: ExchangeContext,
-  family: FamilyCombat,
-): FirstStrikeSide => {
-  if (context.ambush) return "attacker";
-  return family.bowsStrikeFirst ? resolveFirstStrike(attacker.category, defender.category) : null;
-};
-
-const fractionAfterFirstStrike = (count: bigint, shield: bigint, damage: Fixed, by: Stance): Fixed => {
-  if (by.power?.kind === "Basilisk") {
-    const dealt = toWhole(round(damage)) * RESOURCE_PRECISION_BIGINT;
-    if (takeHit(count, shield, dealt, by).lost === count) return ZERO;
-  }
-  const absorbed = unscaled(shield / RESOURCE_PRECISION_BIGINT);
-  if (lte(damage, absorbed)) return ONE;
-  return survivingFraction(unscaled(count / RESOURCE_PRECISION_BIGINT), sub(damage, absorbed));
-};
-
-const survivingFraction = (troops: Fixed, damage: Fixed): Fixed =>
-  gte(damage, troops) ? ZERO : div(sub(troops, damage), troops);
+    attackerHit: { lost: attacker.count - left, shield: shieldA },
+    defenderHit: { lost: defender.count - right, shield: shieldB },
+  };
+}
 
 const tierBonus = (tier: TroopTier, damage: TroopDamageConfig): Fixed => {
   const t1 = fixed(damage.t1_damage_value);
@@ -462,7 +508,7 @@ export const forecastFight = (
   let stoppedBy: ExchangeRefusal | undefined;
   let attackerLoss = first.attackerLoss;
   let defenderLoss = first.defenderLoss;
-  while (state.attacker.count > 0n && state.defender.count > 0n) {
+  while (rules.family === nativeFamilyConstants.BLITZ && state.attacker.count > 0n && state.defender.count > 0n) {
     const { attackerStance, defenderStance } = state;
     const next = resolveExchange(state.attacker, state.defender, { ...context, attackerStance, defenderStance }, rules);
     if (!next.ok) {

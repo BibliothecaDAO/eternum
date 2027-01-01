@@ -19,6 +19,7 @@ export interface RealmPet extends HexPosition {
   id: bigint;
   kind: number;
   looks: bigint;
+  strengthBps: number;
 }
 
 export interface RealmBoard {
@@ -39,7 +40,7 @@ export interface PlaceFill {
 
 export interface PlaceRules {
   rooms: number;
-  petBps: number;
+  petBps: readonly number[];
   gains: NativeRows["NatureRules"]["gains"];
 }
 
@@ -56,7 +57,7 @@ export const readPlaceRules = (
   const step = (level ?? 0) * nativeResearchConstants.ARCHITECTURE_STEP_BPS;
   return {
     rooms: store.require("PlaceRules", { game_id }).rooms,
-    petBps: store.require("PetRules", { game_id }).kind_strengths_bps[0]!,
+    petBps: store.require("PetRules", { game_id }).kind_strengths_bps,
     gains: store.require("NatureRules", { game_id }).gains.map((gain) => ({ ...gain, gain_bps: gain.gain_bps + step })),
   };
 };
@@ -69,8 +70,9 @@ export const readRealmBoard = (store: Pick<NativeFactStore, "inGame">, realm: Na
     .filter((plot) => !isSamePlot(plot, CASTLE_PLOT)),
   pets: [...store.inGame("Pet", realm.game_id)]
     .filter(({ home_id }) => home_id === realm.entity_id)
-    .map(({ pet_id, kind, looks, inner_col, inner_row }) => ({
+    .map(({ pet_id, kind, looks, strength_bps, inner_col, inner_row }) => ({
       id: pet_id,
+      strengthBps: strength_bps,
       kind,
       looks,
       col: inner_col,
@@ -100,11 +102,14 @@ function activePastures(board: RealmBoard): StandingPlot[] {
   return active;
 }
 
-export const collectionGain = (rules: PlaceRules, board: RealmBoard): number => {
+export const collectionGain = (board: RealmBoard): number => {
   if (!board.pets.length) return 0;
   const active = activePastures(board);
-  return board.pets.filter((pet) => active.some((plot) => isSamePlot(plot, pet))).length * rules.petBps;
+  return active.reduce((sum, plot) => sum + pastureGain(board, plot), 0);
 };
+
+export const pastureGain = (board: RealmBoard, plot: StandingPlot) =>
+  board.pets.reduce((sum, pet) => (isSamePlot(plot, pet) ? sum + pet.strengthBps : sum), 0);
 
 export const raisedOn = (board: RealmBoard, raised: StandingPlot): RealmBoard => ({
   ...board,

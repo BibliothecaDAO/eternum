@@ -14,15 +14,15 @@ import { realmStock } from "../hud/army-order";
 import { castleUpgradeCost } from "./castle-upgrade";
 
 const { board, upgrades } = release.definition.structures;
-const CITY_STORE = board.Some.city_resource_cap;
-const KINGDOM_PRICE = Number(upgrades[RealmLevels.Kingdom - 1]!.costs[0]!.amount) / RESOURCE_PRECISION;
+const CITADEL_STORE = board.Some.kingdom_resource_cap;
+const EMPIRE_PRICE = Number(upgrades[RealmLevels.Empire - 1]!.costs[0]!.amount) / RESOURCE_PRECISION;
 const HOME = { game_id: 1, entity_id: 7 };
 const NOW = 350;
 
 afterEach(() => setBlockTimestampSource(null));
 
-const cityHolding = (labor: number, stables = 0) => {
-  const { store, row } = frontierDay(RealmLevels.City);
+const citadelHolding = (labor: number, stables = 0) => {
+  const { store, row } = frontierDay(RealmLevels.Kingdom);
   const counts = setBuildingCount(research.DONKEY_STABLE, [0n, 0n, 0n, 0n], stables);
   const stock = { ...HOME, resource_type: ResourcesIds.Labor };
   store.applyFacts([
@@ -48,8 +48,8 @@ const cityHolding = (labor: number, stables = 0) => {
   return { store, row };
 };
 
-const castleLine = ({ store, row }: ReturnType<typeof cityHolding>) => {
-  const levelUp = { requirements: [{ resource: ResourcesIds.Labor, amount: KINGDOM_PRICE }], refusal: undefined };
+const castleLine = ({ store, row }: ReturnType<typeof citadelHolding>) => {
+  const levelUp = { requirements: [{ resource: ResourcesIds.Labor, amount: EMPIRE_PRICE }], refusal: undefined };
   const { refusal } = castleUpgradeCost(store, row, levelUp as never, NOW);
   return refusal && reasonLine(refusal.reason);
 };
@@ -60,33 +60,33 @@ const overTheStore = (need: number, limit: number) => {
 };
 
 it("says a full store cannot hold the castle's price, never a wait that does not end", () => {
-  expect(castleLine(cityHolding(CITY_STORE))).toBe(overTheStore(KINGDOM_PRICE, CITY_STORE));
+  expect(castleLine(citadelHolding(CITADEL_STORE))).toBe(overTheStore(EMPIRE_PRICE, CITADEL_STORE));
 });
 
-it("waits for the castle's price once a stable can hold it, and refuses nothing once it is held", () => {
-  expect(castleLine(cityHolding(CITY_STORE, 1))).toBe(
+it("waits for the castle's price once stables can hold it, and refuses nothing once it is held", () => {
+  expect(castleLine(citadelHolding(CITADEL_STORE, 3))).toBe(
     shortfallLine({
       kind: "short",
       of: "labor",
-      held: CITY_STORE,
-      need: KINGDOM_PRICE,
-      wait: KINGDOM_PRICE - CITY_STORE,
+      held: CITADEL_STORE,
+      need: EMPIRE_PRICE,
+      wait: EMPIRE_PRICE - CITADEL_STORE,
     }),
   );
-  expect(castleLine(cityHolding(KINGDOM_PRICE, 1))).toBeUndefined();
+  expect(castleLine(citadelHolding(EMPIRE_PRICE, 3))).toBeUndefined();
 });
 
 it("says the same of a building whose price has risen past the store", () => {
-  const { store } = cityHolding(CITY_STORE);
+  const { store } = citadelHolding(CITADEL_STORE);
   const refusal = buildRefusal({
-    cost: [{ resource: ResourcesIds.Labor, amount: CITY_STORE * 2 }],
+    cost: [{ resource: ResourcesIds.Labor, amount: CITADEL_STORE * 2 }],
     stockOf: (resource: number) => realmStock(store, HOME.entity_id, resource, NOW),
   } as never)!;
-  expect(reasonLine(refusal.reason)).toBe(overTheStore(CITY_STORE * 2, CITY_STORE));
+  expect(reasonLine(refusal.reason)).toBe(overTheStore(CITADEL_STORE * 2, CITADEL_STORE));
 });
 
 it("checks each part of the castle price against its own store", () => {
-  const { store, row } = cityHolding(1_000);
+  const { store, row } = citadelHolding(1_000);
   const cost = (wheat: number) =>
     castleUpgradeCost(
       store,

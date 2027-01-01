@@ -263,7 +263,6 @@ export const frontierPhrases = (
   const angerAttack = oathAttackStamina(bit(nativeOaths.ANGER), stamina.staminaAttackReq);
   const furyBase = oathFuryRefund(bit(nativeOaths.FURY), stamina.staminaAttackReq);
   const furyAnger = oathFuryRefund(bit(nativeOaths.FURY) | bit(nativeOaths.ANGER), angerAttack);
-  const skillAfter = Math.floor(nativeOaths.SKILL_BELOW_STAMINA / 2);
   const pickBase = {
     attackStamina: stamina.staminaAttackReq,
     revealStamina: stamina.staminaExploreStaminaCost,
@@ -314,7 +313,7 @@ export const frontierPhrases = (
     {
       page: "frontier/combat",
       phrases: [
-        `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
+        `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Defending costs ${stamina.staminaDefenseReq} stamina. The battle resolves in one attack.`,
         `round(strength ÷ ${n(Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor)))})`,
         `${sharedWords.frontierTroopNames[TroopType.Archer].other} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${sharedWords.frontierTroopNames[TroopType.Paladin].other} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
         deepBeastNames(false),
@@ -458,7 +457,7 @@ export const frontierPhrases = (
             `${order.orderName} ${aspects.find((a) => a.id === order.aspect).name} ${oathEffectDescription(order.orderId, pickBase)}.`,
         ),
         `refunds ${n(nativeOaths.FURY_REFUND_PERCENT)}% of the winning attack's cost only — ${n(furyBase)} stamina on a normal attack, or ${n(furyAnger)} stamina with Anger.`,
-        `An army attacking from ${n(stamina.staminaAttackReq + skillAfter)} stamina drops to ${n(skillAfter)} (below ${n(nativeOaths.SKILL_BELOW_STAMINA)}), gains Skill's +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage, and if that attack clears the target, Fury refunds ${n(furyBase)} stamina so the army ends on ${n(skillAfter + furyBase)}.`,
+        `Skill adds +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage. When you attack, it finishes a defender below ${n(nativeOaths.SKILL_EXECUTION_PERCENT)}% of its starting troops after the opening volley or any melee round.`,
         `so an army with Titans holds ${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `discarding skips the offered Oaths with no reward.`,
         rerollRule,

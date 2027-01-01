@@ -148,7 +148,7 @@ it("shows Enlightenment as its share of the game's regen, and Perfection's loss 
   const regenShare = oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / state.pickBase.staminaPerSecond;
   expect(cards().map((card) => card.querySelector("[data-oath-figure]")?.textContent)).toEqual([
     `${formatPercent(regenShare, { signed: true })}${words.pickEffect.oathStaminaRegen}`,
-    `${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })}${words.pickEffect.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}`,
+    `${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })}${words.pickEffect.siteRewardsNoLoss}`,
     `${formatPercent((oaths.RAGE_PAY_PERCENT - 100) / 100, { signed: true })}${words.pickEffect.siteRewards}`,
   ]);
 });

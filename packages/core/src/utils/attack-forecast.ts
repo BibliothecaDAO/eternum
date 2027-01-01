@@ -305,13 +305,19 @@ function twinsCompanion(
 ): Troops | null {
   if (attacker.guarding || !holdsOath(attacker.oaths, oathRules.TWINS)) return null;
   const owner = store.require("Structure", { game_id: gameId, entity_id: attacker.home }).owner;
+  const aspect = store.get("HomeAspect", { game_id: gameId, home: attacker.home })?.aspect;
   let largest: Troops | null = null;
   for (const { col, row } of getLayerNeighborHexes(attacker.tile.col, attacker.tile.row, attacker.tile.alt)) {
     const occupant = store.get("TileOccupancy", { game_id: gameId, alt: attacker.tile.alt, col, row });
     if (!occupant || occupant.is_structure || !isTileOccupierArmy(occupant.category)) continue;
     const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: occupant.entity_id });
     if (!army || !isArmyCurrent(store, gameId, army.explorer_id, chainSecond)) continue;
-    if (store.require("Structure", { game_id: gameId, entity_id: army.owner }).owner !== owner) continue;
+    if (army.troops.category !== attacker.troops.category) continue;
+    if (
+      store.require("Structure", { game_id: gameId, entity_id: army.owner }).owner !== owner &&
+      (!aspect || store.get("HomeAspect", { game_id: gameId, home: army.owner })?.aspect !== aspect)
+    )
+      continue;
     const troops = resolveExplorerCombatTroops(store, army, chainSecond);
     if (troops && troops.count > 0n && (!largest || largest.count < troops.count)) largest = troops;
   }

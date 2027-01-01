@@ -3,7 +3,7 @@ import release from "../../../../contracts/l3/world-native/schema/release-defini
 import { BUILDINGS_CENTER, getNeighborHexes } from "@bibliothecadao/types";
 import { collectionGain, petsToHouse, type PlaceRules, type RealmBoard, waitingPets } from "./realm-places";
 
-const pet = (id: bigint, col = 0) => ({ id, kind: 1, looks: 0n, col, row: col });
+const pet = (id: bigint, col = 0) => ({ id, kind: 1, strengthBps: 200, looks: 0n, col, row: col });
 const board = (pets: RealmBoard["pets"]): RealmBoard => ({ level: 1, plots: [], pets });
 
 it("calls waiting pets in the order they were freed", () => {
@@ -17,7 +17,7 @@ const { nature_rules, place_rules, pet_rules } = release.definition.structures;
 const rules: PlaceRules = {
   rooms: place_rules.Some.rooms,
   gains: nature_rules.Some.gains,
-  petBps: pet_rules.Some.kind_strengths_bps[0]!,
+  petBps: pet_rules.Some.kind_strengths_bps,
 };
 const FIRST = { col: 11, row: 13, category: PASTURE };
 const SECOND = { col: 12, row: 13, category: PASTURE };
@@ -51,16 +51,21 @@ it("counts only housed pets in the first four Pastures in castle ring order", ()
     .map((plot) => ({ ...plot, category: PASTURE }))
     .reverse();
   const pets = [...housedIn(plots[0]!, [1n, 2n]), ...housedIn(plots[1]!, [3n]), pet(4n)];
-  expect(collectionGain(rules, { level: 3, plots, pets })).toBe(200);
+  expect(collectionGain({ level: 3, plots, pets })).toBe(200);
   expect(petsToHouse(rules, { level: 3, plots, pets }, plots[0]!)).toEqual([]);
-  expect(collectionGain(rules, { level: 3, plots: plots.slice(0, 4), pets })).toBe(600);
+  expect(collectionGain({ level: 3, plots: plots.slice(0, 4), pets })).toBe(600);
   const full = plots.flatMap((plot, i) =>
     housedIn(
       plot,
       [1n, 2n, 3n, 4n].map((id) => id + BigInt(i * 4)),
     ),
   );
-  expect([0, 1, 2, 3, 4].map((level) => collectionGain(rules, { level, plots, pets: full }))).toEqual([
+  expect([0, 1, 2, 3, 4].map((level) => collectionGain({ level, plots, pets: full }))).toEqual([
     800, 1600, 2400, 3200, 3200,
   ]);
+});
+
+it("sums the saved strengths of three pets in the same Pasture", () => {
+  const pets = housedIn(FIRST, [1n, 2n, 3n]).map((pet, i) => ({ ...pet, strengthBps: (i + 1) * 100 }));
+  expect(collectionGain({ ...board(pets), plots: [FIRST] })).toBe(600);
 });

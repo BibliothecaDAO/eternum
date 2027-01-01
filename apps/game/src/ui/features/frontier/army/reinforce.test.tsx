@@ -242,9 +242,9 @@ it("stops Max where the wheat left still feeds the whole army revealing its bar"
   ] as never);
   render(fixture);
   await press("Max");
-  expect(troops()).toBe("600 → 619");
-  expect(wheat()).toBe("38 Wheat");
-  expect(host.textContent).toContain(words.maxKeepsWheat("62", 5));
+  expect(troops()).toBe("600 → 634");
+  expect(wheat()).toBe("68 Wheat");
+  expect(host.textContent).toContain(words.maxKeepsWheat("32", 5));
 });
 
 it("still sends a count above Max that the wheat pays for, as the contract takes it", async () => {
@@ -268,7 +268,7 @@ it("still sends a count above Max that the wheat pays for, as the contract takes
   ] as never);
   const { add } = render(fixture);
   await press("Max");
-  expect(troops()).toBe("600 → 600");
+  expect(troops()).toBe("600 → 609");
   give(slider(), "25");
   expect(troops()).toBe("600 → 625");
   expect(wheat()).toBe("50 Wheat");

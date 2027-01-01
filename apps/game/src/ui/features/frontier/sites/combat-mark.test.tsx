@@ -23,7 +23,7 @@ it("marks every beast's class as Melee or Ranged, its tip telling strike order a
 
 it("marks Ranged as hitting first only against Melee through the core rule", () => {
   expect(resolveFirstStrike("Archer", "Knight")).toBe("attacker");
-  expect(resolveFirstStrike("Knight", "Archer")).toBe("defender");
+  expect(resolveFirstStrike("Knight", "Archer")).toBeNull();
   expect(resolveFirstStrike("Knight", "Knight")).toBeNull();
   expect(resolveFirstStrike("Archer", "Archer")).toBeNull();
 });

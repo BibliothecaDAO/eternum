@@ -1,7 +1,7 @@
 use core::num::traits::Zero;
 use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use crate::biome::Biome;
-use crate::logic::family_combat::{Wounds, take_losses};
+use crate::logic::family_combat::{Wounds, resolve_hits};
 use crate::math::PercentageValueImpl;
 use crate::rules::{RESOURCE_PRECISION, TroopDamageConfig, TroopStaminaConfig};
 use crate::stamina::StaminaSourceTrait;
@@ -123,14 +123,6 @@ pub impl TroopsImpl of TroopsTrait {
         }
 
         return (ratio - _2_POINT_5) / (_10_POINT_0 - _2_POINT_5);
-    }
-
-    fn _surviving_fraction(troops: Fixed, damage: Fixed) -> Fixed {
-        if damage >= troops {
-            FixedTrait::ZERO()
-        } else {
-            (troops - damage) / troops
-        }
     }
 
     fn _effective_beta() -> Fixed {
@@ -341,218 +333,6 @@ pub impl TroopsImpl of TroopsTrait {
         )
     }
 
-    #[cfg(not(feature: "blitz"))]
-    #[inline(never)]
-    fn damage_with_context(
-        ref self: Troops,
-        ref bravo: Troops,
-        context: CombatContext,
-        troop_stamina_config: TroopStaminaConfig,
-        troop_damage_config: TroopDamageConfig,
-        tick_seconds: u64,
-        cooldown_seconds: u32,
-    ) -> (u128, u128, u64, u64) {
-        assert!(self.count.is_non_zero(), "you have no troops");
-        assert!(bravo.count.is_non_zero(), "the defender has no troops");
-        assert!(context.defender_biome != Biome::None, "biome is not set");
-
-        let mut alpha = self;
-
-        // update alpha and bravo's battle cooldown timers
-        let now: u32 = context.timestamp.try_into().unwrap();
-        alpha.update_timer(now);
-        bravo.update_timer(now);
-
-        // ensure alpha is ready to attack
-        assert!(
-            alpha.battle_cooldown_end <= now,
-            "you need to wait {} seconds before you can attack",
-            alpha.battle_cooldown_end - now,
-        );
-
-        // update alpha and bravo's staminas
-        alpha
-            .stamina
-            .refill(
-                ref alpha.boosts, alpha.category, alpha.tier, troop_stamina_config, tick_seconds, context.timestamp,
-            );
-        bravo
-            .stamina
-            .refill(
-                ref bravo.boosts, bravo.category, bravo.tier, troop_stamina_config, tick_seconds, context.timestamp,
-            );
-
-        // ensure alpha has enough stamina to launch attack
-        let attack_stamina = if context.ambush {
-            0
-        } else {
-            crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req)
-        };
-        assert!(
-            alpha.stamina.inline().amount >= attack_stamina.into(),
-            "you have {} stamina, but need {} to launch attack",
-            alpha.stamina.inline().amount,
-            attack_stamina,
-        );
-
-        // calculate alpha's stamina lost
-        let mut ALPHA_STAMINA_LOSS = attack_stamina;
-        let ALPHA_STAMINA_BONUS_DAMAGE_MULTIPLIER: Fixed = 1_u8.into();
-        let ALPHA_BATTLE_TIMER_DAMAGE_MULTIPLIER: Fixed = 1_u8.into();
-
-        let mut BRAVO_STAMINA_LOSS: u128 = core::cmp::min(
-            bravo.stamina.inline().amount.into(), troop_stamina_config.stamina_defense_req.into(),
-        );
-
-        // calculate bravo's battle timer based damage penalty
-        let mut BRAVO_BATTLE_TIMER_DAMAGE_MULTIPLIER: Fixed = 1_u8.into();
-        if bravo.battle_cooldown_end > now {
-            // 15% loss so the multiplier is 0.85
-            BRAVO_BATTLE_TIMER_DAMAGE_MULTIPLIER = FixedTrait::new(85, false) / FixedTrait::new(100, false); // 0.85
-        }
-
-        // calculate damage dealt from alpha to bravo and vice versa
-        let BASE_DAMAGE_FACTOR: Fixed = FixedTrait::new(troop_damage_config.damage_scaling_factor, false);
-        let ALPHA_NUM_TROOPS: Fixed = (self.count / RESOURCE_PRECISION).into();
-        let ALPHA_TIER_BONUS: Fixed = self._tier_bonus(troop_damage_config).into();
-        let ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = alpha
-            ._biome_damage_bonus(context.attacker_biome, troop_damage_config);
-        let BRAVO_NUM_TROOPS: Fixed = (bravo.count / RESOURCE_PRECISION).into();
-        let BRAVO_TIER_BONUS: Fixed = bravo._tier_bonus(troop_damage_config).into();
-        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = bravo
-            ._biome_damage_bonus(context.defender_biome, troop_damage_config);
-        let mut BRAVO_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
-            * BRAVO_NUM_TROOPS
-            * BRAVO_TIER_BONUS
-            * BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER
-            * BRAVO_BATTLE_TIMER_DAMAGE_MULTIPLIER
-            / ALPHA_TIER_BONUS);
-
-        let mut ALPHA_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
-            * ALPHA_NUM_TROOPS
-            * ALPHA_TIER_BONUS
-            * ALPHA_STAMINA_BONUS_DAMAGE_MULTIPLIER
-            * ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER
-            * ALPHA_BATTLE_TIMER_DAMAGE_MULTIPLIER
-            / BRAVO_TIER_BONUS);
-
-        ALPHA_DAMAGE_DEALT *= alpha._outgoing_damage_multiplier();
-        BRAVO_DAMAGE_DEALT *= bravo._outgoing_damage_multiplier();
-
-        /////////////////////////////////////////////////
-        /// APPLY BATTLE DAMAGE BOOST/REDUCTION EFFECTS
-        //////////////////////////////////////////////////
-
-        // A zero end second marks a derived attribute bonus with no expiry.
-        if alpha.boosts.incr_damage_dealt_end_at != 0
-            && !crate::relics::bonus_active(alpha.boosts.incr_damage_dealt_end_at, context.timestamp) {
-            alpha.boosts.incr_damage_dealt_percent_num = 0;
-        }
-        if alpha.boosts.decr_damage_gotten_end_at != 0
-            && !crate::relics::bonus_active(alpha.boosts.decr_damage_gotten_end_at, context.timestamp) {
-            alpha.boosts.decr_damage_gotten_percent_num = 0;
-        }
-
-        if bravo.boosts.incr_damage_dealt_end_at != 0
-            && !crate::relics::bonus_active(bravo.boosts.incr_damage_dealt_end_at, context.timestamp) {
-            bravo.boosts.incr_damage_dealt_percent_num = 0;
-        }
-        if bravo.boosts.decr_damage_gotten_end_at != 0
-            && !crate::relics::bonus_active(bravo.boosts.decr_damage_gotten_end_at, context.timestamp) {
-            bravo.boosts.decr_damage_gotten_percent_num = 0;
-        }
-
-        ALPHA_DAMAGE_DEALT += ALPHA_DAMAGE_DEALT
-            * alpha.boosts.incr_damage_dealt_percent_num.into()
-            / PercentageValueImpl::_100().into();
-
-        BRAVO_DAMAGE_DEALT += BRAVO_DAMAGE_DEALT
-            * bravo.boosts.incr_damage_dealt_percent_num.into()
-            / PercentageValueImpl::_100().into();
-
-        BRAVO_DAMAGE_DEALT -= BRAVO_DAMAGE_DEALT
-            * alpha.boosts.decr_damage_gotten_percent_num.into()
-            / PercentageValueImpl::_100().into();
-
-        ALPHA_DAMAGE_DEALT -= ALPHA_DAMAGE_DEALT
-            * bravo.boosts.decr_damage_gotten_percent_num.into()
-            / PercentageValueImpl::_100().into();
-
-        ALPHA_DAMAGE_DEALT *=
-            crate::oaths::damage_multiplier(
-                context.attacker_oaths, context.defender_oaths, context.defender_is_structure_guard,
-            );
-        ALPHA_DAMAGE_DEALT *=
-            crate::oaths::skill_multiplier(
-                context.attacker_oaths, alpha.stamina.inline().amount - attack_stamina.into(),
-            );
-        BRAVO_DAMAGE_DEALT *=
-            crate::oaths::damage_multiplier(
-                context.defender_oaths, context.attacker_oaths, context.attacker_is_structure_guard,
-            );
-        ALPHA_DAMAGE_DEALT *= crate::logic::family_combat::bps_multiplier(context.attacker_strength.damage_bps);
-        BRAVO_DAMAGE_DEALT *= crate::logic::family_combat::bps_multiplier(context.defender_strength.damage_bps);
-        let alpha_bow = alpha.category == TroopType::Archer;
-        let bravo_bow = bravo.category == TroopType::Archer;
-        if context.ambush || (alpha_bow && !bravo_bow) {
-            BRAVO_DAMAGE_DEALT *=
-                crate::logic::family_combat::fraction_after_first_strike(
-                    bravo.count,
-                    BRAVO_NUM_TROOPS,
-                    ALPHA_DAMAGE_DEALT,
-                    context.defender_strength.shield,
-                    context.attacker_strength.execution_bps,
-                );
-        } else if bravo_bow && !alpha_bow {
-            ALPHA_DAMAGE_DEALT *=
-                crate::logic::family_combat::fraction_after_first_strike(
-                    alpha.count,
-                    ALPHA_NUM_TROOPS,
-                    BRAVO_DAMAGE_DEALT,
-                    context.attacker_strength.shield,
-                    context.defender_strength.execution_bps,
-                );
-        }
-
-        ////////////////////////////////////
-        /// STAMINA REFUND
-        ////////////////////////////////////
-
-        let alpha_refund_ratio = Self::_refund_multiplier(ALPHA_DAMAGE_DEALT, BRAVO_DAMAGE_DEALT);
-        let mut alpha_stamina_loss_fixed: Fixed = ALPHA_STAMINA_LOSS.into();
-        let alpha_refunded_stamina: Fixed = (alpha_stamina_loss_fixed * alpha_refund_ratio).ceil();
-        if troop_stamina_config.damage_stamina_refund {
-            ALPHA_STAMINA_LOSS -= alpha_refunded_stamina.try_into().unwrap();
-        }
-
-        let bravo_refund_ratio = Self::_refund_multiplier(BRAVO_DAMAGE_DEALT, ALPHA_DAMAGE_DEALT);
-        let mut bravo_stamina_loss_fixed: Fixed = BRAVO_STAMINA_LOSS.into();
-        let bravo_refunded_stamina: Fixed = (bravo_stamina_loss_fixed * bravo_refund_ratio).ceil();
-        if troop_stamina_config.damage_stamina_refund {
-            BRAVO_STAMINA_LOSS -= bravo_refunded_stamina.try_into().unwrap();
-        }
-
-        ////////////////////////////////////
-        /// BATTLE TIMER REFUND
-        ////////////////////////////////////
-        let cooldown_seconds_fixed: Fixed = cooldown_seconds.into();
-        let alpha_additional_timer_length: Fixed = cooldown_seconds_fixed * (FixedTrait::ONE() - alpha_refund_ratio);
-        alpha.battle_cooldown_end += alpha_additional_timer_length.try_into().unwrap();
-
-        let bravo_additional_timer_length: Fixed = cooldown_seconds_fixed * (FixedTrait::ONE() - bravo_refund_ratio);
-        bravo.battle_cooldown_end += bravo_additional_timer_length.try_into().unwrap();
-
-        self = alpha;
-
-        (
-            ALPHA_DAMAGE_DEALT.round().try_into().unwrap() * RESOURCE_PRECISION,
-            BRAVO_DAMAGE_DEALT.round().try_into().unwrap() * RESOURCE_PRECISION,
-            ALPHA_STAMINA_LOSS.try_into().unwrap(),
-            BRAVO_STAMINA_LOSS.try_into().unwrap(),
-        )
-    }
-
-
     fn attack_with_context(
         ref self: Troops,
         ref bravo: Troops,
@@ -562,17 +342,10 @@ pub impl TroopsImpl of TroopsTrait {
         tick_seconds: u64,
         cooldown_seconds: u32,
     ) -> Wounds {
-        let (alpha_damage_dealt, bravo_damage_dealt, mut alpha_stamina_loss, bravo_stamina_loss) = self
-            .damage_with_context(
-                ref bravo, context, troop_stamina_config, troop_damage_config, tick_seconds, cooldown_seconds,
-            );
-
-        let mut alpha = self;
-
-        // deduct dead troops from each side
-        let wounds = take_losses(
-            ref alpha, ref bravo, bravo_damage_dealt, alpha_damage_dealt + context.attacker_twin_damage, context,
+        let (wounds, mut alpha_stamina_loss, bravo_stamina_loss) = resolve_hits(
+            ref self, ref bravo, context, troop_stamina_config, troop_damage_config, tick_seconds, cooldown_seconds,
         );
+        let mut alpha = self;
         if bravo.count == 0 && alpha.count != 0 {
             let cost = crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req);
             alpha_stamina_loss -=

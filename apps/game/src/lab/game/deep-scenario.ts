@@ -66,7 +66,11 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
         ...slot,
         day,
         explorer_id: army.explorer_id,
-        stamina: { amount: 40n, settled_at: startsAt - tickSeconds, remainder: 0 },
+        stamina: {
+          amount: BigInt(slice.troop_stamina_config.stamina_attack_req),
+          settled_at: startsAt - tickSeconds,
+          remainder: 0,
+        },
       }),
     },
     { model: "DeepRules", key: "0xdee0", value: { game_id: 1, ...DEEP_RULES } },

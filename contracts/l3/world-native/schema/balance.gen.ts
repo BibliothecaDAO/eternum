@@ -6,7 +6,8 @@ export const nativeRuleConstants = {
   "STAMINA_REGEN_RELIC_STEP_PERCENT": 20,
   "ATTRIBUTE_CAP": 5,
   "SCOUT_EXPLORE_STAMINA": 10,
-  "FRONTIER_ARCHER_DAMAGE_PERCENT": 80,
+  "FRONTIER_ARCHER_DAMAGE_PERCENT": 75,
+  "FRONTIER_VOLLEY_PERCENT": 30,
   "FRONTIER_SCOUT_DAMAGE_PERCENT": 80,
   "BLITZ_SCOUT_DAMAGE_PERCENT": 70,
   "RESEARCH_STEP_STAMINA": 10,
@@ -57,8 +58,8 @@ export const nativeRingConstants = {
   "INFERNO_BPS_PER_POINT": 50,
   "INFERNO_STEPS": 3,
   "THICK_HIDE_BPS_PER_POINT": 100,
-  "DEEP_SHADOW_GUARDS_PERCENT": 100,
-  "DEEP_SHADOW_DEAD_PERCENT": 100,
+  "DEEP_SHADOW_GUARDS_PERCENT": 50,
+  "DEEP_SHADOW_DEAD_PERCENT": 50,
   "DEEP_SHADOW_STRAGGLER_PERCENT": 50,
   "STRAGGLERS_PER_RELIC": 20
 } as const;
@@ -259,18 +260,17 @@ export const nativeOathConstants = {
   "PROTECTION_REDUCTION_PERCENT": 10,
   "REFLECTION_WELL_PERCENT": 80,
   "DETECTION_EMPTY_REVEAL_LIMIT": 4,
-  "BRILLIANCE_PAY_PERCENT": 125,
+  "BRILLIANCE_PAY_PERCENT": 200,
   "RAGE_PAY_PERCENT": 125,
-  "ANGER_ATTACK_STAMINA": 20,
+  "ANGER_ATTACK_DISCOUNT": 20,
   "TITANS_STAMINA": 60,
   "ENLIGHTENMENT_REGEN_STAMINA": 30,
   "FOX_REVEAL_DISCOUNT_PERCENT": 20,
-  "SKILL_DAMAGE_PERCENT": 30,
-  "SKILL_BELOW_STAMINA": 10,
+  "SKILL_DAMAGE_PERCENT": 10,
+  "SKILL_EXECUTION_PERCENT": 10,
   "FURY_REFUND_PERCENT": 50,
-  "PERFECTION_PAY_PERCENT": 150,
-  "PERFECTION_LOSS_PERCENT": 15,
-  "TWINS_DAMAGE_PERCENT": 30,
+  "PERFECTION_PAY_PERCENT": 200,
+  "TWINS_DAMAGE_PERCENT": 25,
   "REROLLED": 4096
 } as const;
 export const nativeResearchConstants = {
@@ -395,22 +395,22 @@ export const nativeStructureConstants = {
   ],
   "GROWING_PLACES": [],
   "PET_STRENGTHS": [
+    100,
+    300,
+    200,
+    100,
     200,
     200,
+    100,
+    100,
     200,
+    100,
+    300,
+    300,
+    300,
+    300,
     200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200,
-    200
+    300
   ]
 } as const;
 export const nativeRealmSkinConstants = {
@@ -974,4 +974,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "2a76700638594379c3c671a0a991fb57aa5265fe62cf70e1405ca4b41df51066";
+export const nativeBalanceIdentity = "6e946bc5e449ad3d85b7c556017b4eca813da98dc8669dbd9f68cbffcdca973f";

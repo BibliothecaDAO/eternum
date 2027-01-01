@@ -4,8 +4,14 @@ import { words } from "../../../design-system/kit/words";
 
 export const formatBps = (bps: number): string => formatPercent(bps / 10_000, { signed: true });
 
+export const petGainRange = ({ petBps }: PlaceRules) =>
+  [...new Set(petBps)]
+    .sort((a, b) => a - b)
+    .map(formatBps)
+    .join(" / ");
+
 export const placeGainLine = (rules: PlaceRules, place: BuildingType): string | undefined => {
-  if (place === BuildingType.Pasture) return words.places.housed(formatBps(rules.petBps), rules.rooms);
+  if (place === BuildingType.Pasture) return words.places.housed(petGainRange(rules), rules.rooms);
   const raised = rules.gains.filter((gain) => gain.place === place);
   const [first] = raised;
   if (first === undefined) return undefined;

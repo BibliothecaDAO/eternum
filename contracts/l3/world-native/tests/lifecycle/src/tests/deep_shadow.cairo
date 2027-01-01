@@ -22,7 +22,7 @@ use super::expedition_spires::{occupier, refused, stand};
 use super::the_dark::out;
 use super::veil_boss::place_beast;
 
-const FIRST_SHADOW: u128 = 170_000;
+const FIRST_SHADOW: u128 = 85_000;
 const STRONG: u128 = 2_000_000;
 pub const NOW: u64 = FIXTURE_START + 600;
 
@@ -139,10 +139,11 @@ fn a_day_of_the_shadow(scale: u8, last_blow_by_a_straggler: bool) {
     assert_eq!(standing(first, 0), whole(FIRST_SHADOW - 2_000));
     assert_eq!(standing(rival, 0), whole(FIRST_SHADOW));
 
-    stand_beside_the_shadow(first.d, one);
-    strike(first, one, shadow_site(first, 0), 90_000, NOW);
+    stand_beside_the_shadow(rival.d, three);
+    strike(rival, three, shadow_site(rival, 0), 30_000, NOW);
+    assert_eq!(standing(rival, 0), whole(FIRST_SHADOW - 15_000));
     let hurt = standing(ally, 0);
-    assert_eq!(hurt, whole(FIRST_SHADOW - 2_000 - 30_000));
+    assert_eq!(hurt, whole(FIRST_SHADOW - 2_000));
     assert_eq!(at_dawn(first, 0), whole(FIRST_SHADOW));
     assert_closed(ally, two, NOW);
 
@@ -160,7 +161,7 @@ fn a_day_of_the_shadow(scale: u8, last_blow_by_a_straggler: bool) {
 
     assert_open(first, one, NOW);
     assert_open(ally, two, NOW);
-    assert_closed(rival, three, NOW);
+    assert!(!shadow(rival, 0).beaten);
 
     let tomorrow = day_start(d, game_id, 1);
     let fresh = mustered(first, tomorrow);
@@ -190,7 +191,7 @@ fn the_warriors_boon_sends_the_shadow_with_fewer_troops_and_its_bane_with_more()
     let warrior = crate::boons::BoonKind::Warrior;
     super::boons::give_boon(d, game_id, 1, 0, warrior);
     super::boons::send_bane(d, game_id, 2, 0, warrior, 1);
-    for (salt, aspect, troops) in array![(9411, 1_u8, 144_500_u128), (9412, 2, 195_500), (9413, 3, FIRST_SHADOW)] {
+    for (salt, aspect, troops) in array![(9411, 1_u8, 72_250_u128), (9412, 2, 97_750), (9413, 3, FIRST_SHADOW)] {
         let member = realm(player(d, salt), game_id, aspect);
         land_in_hollow(member.d, army_in(member, 0), NOW);
         assert_eq!((standing(member, 0), at_dawn(member, 0)), (whole(troops), whole(FIRST_SHADOW)));
@@ -198,9 +199,9 @@ fn the_warriors_boon_sends_the_shadow_with_fewer_troops_and_its_bane_with_more()
 }
 
 #[test]
-fn the_dawn_troops_are_the_guards_of_the_days_deep() {
-    for (size, troops) in array![(1_u8, FIRST_SHADOW), (2, 385_000)] {
-        assert_eq!(crate::logic::deep_shadow::site_guards(size), whole(troops));
+fn the_dawn_troops_are_half_the_guards_of_the_days_deep() {
+    for (size, troops) in array![(1_u8, FIRST_SHADOW), (2, 192_500)] {
+        assert_eq!(crate::logic::deep_shadow::site_guards(size) / 2, whole(troops));
     }
 }
 
@@ -235,7 +236,7 @@ fn a_night_in_the_deep(scale: u8, homecoming: u16, realm_acts_first: bool) -> (u
     let target = site(d, game_id, crate::rules::DEEP_MINE);
     beside(d, key, target, 0);
     assert_eq!(poison_under(d, key), ring.poison);
-    wound_beast(d, target, 9_000);
+    wound_beast(d, target, 5_500);
     applied(d, game_id, fight(key, target), evening);
     assert_eq!(army(d, key).troops.count, whole(7_000));
     assert_eq!(shadow(owner, 0).joining, whole(7_000));
@@ -247,7 +248,7 @@ fn a_night_in_the_deep(scale: u8, homecoming: u16, realm_acts_first: bool) -> (u
     }
     land_in_hollow(ally.d, mustered(ally, tomorrow), tomorrow);
     if !realm_acts_first {
-        assert_eq!(at_dawn(ally, 1), whole(FIRST_SHADOW + 7_000));
+        assert_eq!(at_dawn(ally, 1), whole(FIRST_SHADOW + 3_500));
         give_a_knight(owner);
         act();
     }
@@ -258,7 +259,7 @@ fn a_night_in_the_deep(scale: u8, homecoming: u16, realm_acts_first: bool) -> (u
 #[test]
 fn troops_lost_to_poison_or_left_at_nightfall_join_tomorrows_shadow_and_the_killed_do_not() {
     for scale in array![1_u8, 12] {
-        let expected = whole(FIRST_SHADOW + 7_000);
+        let expected = whole(FIRST_SHADOW + 3_500);
         assert_eq!(a_night_in_the_deep(scale, 0, true), (expected, expected));
         assert_eq!(a_night_in_the_deep(scale, 0, false), (expected, expected));
     }
@@ -267,7 +268,7 @@ fn troops_lost_to_poison_or_left_at_nightfall_join_tomorrows_shadow_and_the_kill
 #[test]
 fn troops_that_come_home_leave_the_shadow_alike_whichever_realm_acts_first() {
     for scale in array![1_u8, 12] {
-        let expected = whole(FIRST_SHADOW + 6_250);
+        let expected = whole(FIRST_SHADOW + 3_125);
         assert_eq!(a_night_in_the_deep(scale, 5, true), (expected, expected));
         assert_eq!(a_night_in_the_deep(scale, 5, false), (expected, expected));
     }
@@ -290,7 +291,7 @@ fn a_late_homecoming_never_beats_the_shadow() {
     interact_with_state(d.games, || crate::logic::deep_shadow::came_home(owner.home, 0, whole(750)));
     assert_eq!(standing(ally, 1), whole(1));
     assert!(!shadow(ally, 1).beaten);
-    assert_eq!(at_dawn(ally, 1), whole(FIRST_SHADOW + 1_000 - 99));
+    assert_eq!(at_dawn(ally, 1), whole(FIRST_SHADOW + 500 - 99));
 }
 
 #[test]
@@ -307,7 +308,7 @@ fn guards_left_in_a_deep_site_join_tomorrows_shadow() {
     applied(d, game_id, garrison(d, key, slot(target, 0), army(d, key).troops.count), FIXTURE_START);
     let tomorrow = day_start(d, game_id, 1);
     land_in_hollow(d, mustered(owner, tomorrow), tomorrow);
-    assert_eq!(standing(owner, 1), whole(FIRST_SHADOW + 1_000));
+    assert_eq!(standing(owner, 1), whole(FIRST_SHADOW + 500));
 }
 
 fn root_with(game_id: u32, drops: bool) -> (u256, Option<ArmyRelic>) {

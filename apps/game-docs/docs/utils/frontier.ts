@@ -295,7 +295,7 @@ const placeRulesData = frontierPreset.placeRules!;
 const placeRules = {
   gains: frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
   rooms: placeRulesData.rooms,
-  petBps: frontierPreset.petRules!.kindStrengthsBps[0]!,
+  petBps: frontierPreset.petRules!.kindStrengthsBps,
 };
 const petRules = frontierPreset.petRules!;
 const petFamilyIds = [...new Set(PET_KINDS.flatMap((pet) => ("family" in pet ? [pet.family] : [])))];
@@ -414,7 +414,6 @@ const runFight = (
     wins: forecast.outcome === "wins",
     kept: Number(forecast.attacker.count / PRECISION),
     lost: Number(forecast.attackerLoss / PRECISION),
-    exchanges: forecast.exchanges,
   };
 };
 
@@ -495,8 +494,8 @@ const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
     return knights.wins && knights.kept > archers.kept;
   }),
 );
-const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Archer", campMid).wins;
-if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
+const knightsBeatEvenSmallBow = runFight("Knight", campMid, "Archer", campMid).wins;
+if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsBeatEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -541,8 +540,6 @@ if (hollowRings.findPercents.some(({ herd, ...others }) => !herd || Object.value
   throw new Error("The Hollow holds more than stragglers; update what a Hollow reveal can find");
 if (frontierRings.deepShadow.stragglerPercent !== 50)
   throw new Error("A straggler no longer takes half its troops from the Deep Shadow; update The Deep Shadow");
-if (rule.FRONTIER_ARCHER_DAMAGE_PERCENT !== rule.FRONTIER_SCOUT_DAMAGE_PERCENT)
-  throw new Error("Scouts and Archers deal different damage; update the Hollow's stragglers");
 const stragglers = [TroopType.Paladin, TroopType.Knight, TroopType.Archer].map(
   (troop) => sharedWords.stragglerNames[troop].other,
 );
@@ -551,7 +548,8 @@ const darkGrowth = `+${hollowRings.darkGrowthPercent}% per Dark tile`;
 const hollow = {
   scouts: sharedWords.stragglerNames[TroopType.Paladin].other,
   archers: sharedWords.stragglerNames[TroopType.Archer].other,
-  damage: `${rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
+  archerDamage: `${rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
+  scoutDamage: `${rule.FRONTIER_SCOUT_DAMAGE_PERCENT}%`,
   dropEvery: n(frontierRings.stragglersPerRelic),
   rows: hollowRings.findPercents.map(({ herd }, ring) => ({
     where: `${sharedWords.layerNames[2]}, ${RING_NAMES[ring]}`,
@@ -651,8 +649,6 @@ const angerAttackCost = oathAttackStamina(oathMask(oaths.ANGER), stamina.stamina
 const angerCost = netAttackCost(oathMask(oaths.ANGER));
 const furyRefundBaseValue = oathFuryRefund(oathMask(oaths.FURY), stamina.staminaAttackReq);
 const furyRefundAngerValue = oathFuryRefund(oathMask(oaths.FURY, oaths.ANGER), angerAttackCost);
-const furyExampleAttacks = 3;
-const skillExampleAfterValue = Math.floor(oaths.SKILL_BELOW_STAMINA / 2);
 const baseFuryCost = netAttackCost(oathMask(oaths.FURY));
 const angerFuryCost = netAttackCost(oathMask(oaths.ANGER, oaths.FURY));
 const sitePayPct = (mask: number, clean: boolean) => Number(oathSitePay(mask, 1000n, clean)) / 10;
@@ -781,6 +777,7 @@ export const FRONTIER = {
   },
   combat: {
     formula: combatFormula,
+    volley: `${rule.FRONTIER_VOLLEY_PERCENT}%`,
     bladeDeepBeasts,
     bowDeepBeasts,
     exampleLabel: `${beastOf("camp", 0).name} on the ${sharedWords.layerNames[0]}`,
@@ -789,10 +786,8 @@ export const FRONTIER = {
     exampleSent: n(campAttacker),
     exampleArchersKept: n(exampleArchers.kept),
     exampleArchersLost: n(exampleArchers.lost),
-    exampleArchersExchanges: n(exampleArchers.exchanges),
     exampleKnightsKept: n(exampleKnights.kept),
     exampleKnightsLost: n(exampleKnights.lost),
-    exampleKnightsExchanges: n(exampleKnights.exchanges),
     markRows: matchupGuardSizes.flatMap((size) => [markRow(size, false), markRow(size, true)]),
   },
   discovery: {
@@ -878,8 +873,8 @@ export const FRONTIER = {
     rooms: n(placeRules.rooms),
     limits: Array.from({ length: config.realmMaxLevel }, (_, level) => n(pastureCapForLevel(level))),
     step: pct(research.ARCHITECTURE_STEP_BPS),
-    housed: pct(placeRules.petBps),
-    max: pct(placeRules.petBps * placeRules.rooms * research.MAX_PASTURES),
+    housed: listOr([...new Set(placeRules.petBps)].sort((a, b) => a - b).map((value) => pct(value))),
+    max: pct(Math.max(...placeRules.petBps) * placeRules.rooms * research.MAX_PASTURES),
   },
   pets: {
     totalKinds: n(PET_KINDS.length),
@@ -1043,14 +1038,8 @@ export const FRONTIER = {
     furyPercent: `${n(oaths.FURY_REFUND_PERCENT)}%`,
     furyRefundBase: n(furyRefundBaseValue),
     furyRefundAnger: n(furyRefundAngerValue),
-    furyExampleAttacks: n(furyExampleAttacks),
-    furyExampleTotal: n(furyExampleAttacks * stamina.staminaAttackReq),
-    furyExampleWrong: n(furyExampleAttacks * furyRefundBaseValue),
-    skillThreshold: n(oaths.SKILL_BELOW_STAMINA),
+    skillThreshold: `${n(oaths.SKILL_EXECUTION_PERCENT)}%`,
     skillDamagePercent: `+${n(oaths.SKILL_DAMAGE_PERCENT)}%`,
-    skillExampleStart: n(stamina.staminaAttackReq + skillExampleAfterValue),
-    skillExampleAfter: n(skillExampleAfterValue),
-    skillExampleEnd: n(skillExampleAfterValue + furyRefundBaseValue),
     twinsPercent: `${n(oaths.TWINS_DAMAGE_PERCENT)}%`,
     titansBonus: `+${n(oaths.TITANS_STAMINA)}`,
     titansBaseMax: n(stamina.staminaKnightMax + oaths.TITANS_STAMINA),
@@ -1085,7 +1074,7 @@ export const FRONTIER = {
         both: `${n(attackChainCount * angerFuryCost)} stamina`,
       },
       {
-        job: `Cleared-site payout on a clean win (<${n(oaths.PERFECTION_LOSS_PERCENT)}% lost)`,
+        job: `Cleared-site payout with no troops lost`,
         none: `${n(sitePayPct(0, true))}%`,
         first: `${oathName(oaths.RAGE)}: ${n(ragePct)}%`,
         second: `${oathName(oaths.PERFECTION)}: ${n(perfectionPct)}%`,

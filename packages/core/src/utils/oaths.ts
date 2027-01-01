@@ -90,16 +90,14 @@ export function oathDeepLossPerTick(oaths: number, base: bigint): bigint {
   return base > reduction ? base - reduction : 0n;
 }
 
-export function oathSkillMultiplier(oaths: number, barAfterCost: bigint): Fixed {
-  return holdsOath(oaths, oathRules.SKILL) && barAfterCost < BigInt(oathRules.SKILL_BELOW_STAMINA)
-    ? div(unscaled(100 + oathRules.SKILL_DAMAGE_PERCENT), unscaled(100))
-    : ONE;
+export function oathSkillMultiplier(oaths: number): Fixed {
+  return holdsOath(oaths, oathRules.SKILL) ? div(unscaled(100 + oathRules.SKILL_DAMAGE_PERCENT), unscaled(100)) : ONE;
 }
 
-export function oathTwinDamage(oaths: number, companionDamage: bigint): bigint {
+export function oathTwinDamage(oaths: number, companionCount: bigint): bigint {
   if (!holdsOath(oaths, oathRules.TWINS)) return 0n;
   return (
-    ((companionDamage * BigInt(oathRules.TWINS_DAMAGE_PERCENT)) / 100n / RESOURCE_PRECISION_BIGINT) *
+    ((companionCount * BigInt(oathRules.TWINS_DAMAGE_PERCENT)) / 100n / RESOURCE_PRECISION_BIGINT) *
     RESOURCE_PRECISION_BIGINT
   );
 }
@@ -109,7 +107,7 @@ export function oathFuryRefund(oaths: number, cost: number): number {
 }
 
 export function oathAttackStamina(oaths: number, base: number): number {
-  return holdsOath(oaths, oathRules.ANGER) ? Math.min(base, oathRules.ANGER_ATTACK_STAMINA) : base;
+  return holdsOath(oaths, oathRules.ANGER) ? Math.max(0, base - oathRules.ANGER_ATTACK_DISCOUNT) : base;
 }
 
 export function oathStaminaBonus(oaths: number): number {
@@ -138,7 +136,7 @@ export function oathRevealPay(oaths: number, amount: bigint): bigint {
 }
 
 export function isCleanWin(before: bigint, after: bigint): boolean {
-  return (before - after) * 100n < before * BigInt(oathRules.PERFECTION_LOSS_PERCENT);
+  return after === before;
 }
 
 export function oathSitePay(oaths: number, amount: bigint, clean: boolean): bigint {

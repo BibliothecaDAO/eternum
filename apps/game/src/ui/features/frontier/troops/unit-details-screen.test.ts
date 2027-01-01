@@ -59,7 +59,7 @@ describe("a unit's details", () => {
   );
 
   it.each([
-    { role: "beast", category: TroopType.Archer, against: TroopType.Knight, mark: "bow", matchup: "defender" },
+    { role: "beast", category: TroopType.Archer, against: TroopType.Knight, mark: "bow", matchup: "simultaneous" },
     { role: "deepBeast", category: TroopType.Knight, against: TroopType.Archer, mark: "blade", matchup: "attacker" },
     {
       role: "enemyGuard",
@@ -90,7 +90,7 @@ describe("a unit's details", () => {
       `${oathName(oaths.ENLIGHTENMENT)}${formatPercent(oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / staminaPerSecond, { signed: true })} ${words.pickEffect.oathStaminaRegen}${oathRule(oaths.ENLIGHTENMENT)}`,
     );
     expect(rowOf(oaths.PERFECTION)).toBe(
-      `${oathName(oaths.PERFECTION)}${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })} ${words.pickEffect.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}${oathRule(oaths.PERFECTION)}`,
+      `${oathName(oaths.PERFECTION)}${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })} ${words.pickEffect.siteRewardsNoLoss}${oathRule(oaths.PERFECTION)}`,
     );
   });
 

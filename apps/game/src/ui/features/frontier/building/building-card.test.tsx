@@ -146,7 +146,7 @@ it("shows the short price next to the disabled upgrade and keeps deletion availa
 it("reserves Architecture previews for adjacency buildings", () => {
   const rules = {
     rooms: 4,
-    petBps: 100,
+    petBps: [100],
     gains: [{ place: BuildingType.Pond, building: BuildingType.ResourceWheat, gain_bps: 2000 }],
   };
   expect(buildingResearch(BuildingType.Pond, rules)).toBe(research.ARCHITECTURE_RESEARCH);

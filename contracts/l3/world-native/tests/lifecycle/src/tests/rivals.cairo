@@ -19,12 +19,10 @@ use super::deep_sites::{
     applied, beside, claim, deployed, descend, fight, fill_stamina, garrison, garrisoned, holding, land_in_hollow,
     seize, site, slot, stand_beside_the_shadow, wound_beast,
 };
-use super::deep_ticks::waiting_oath;
-use super::expedition_spires::stand;
 
 const ARMY: u128 = 30_000;
 const HALF: u128 = 15_000;
-const HALF_HITS_FOR: u128 = 5_000;
+const HALF_HITS_FOR: u128 = 7_500;
 const KILLS_HALF_POINTS: u8 = 40;
 const RAIDERS: u128 = 80_000;
 
@@ -64,7 +62,7 @@ fn ready_to_execute(d: Deployment, key: ExplorerKey, shield: u128) {
 }
 
 fn beats_half(at: Rivals, foe: u128, lost: u128) {
-    ready_to_execute(at.d, at.hunter, foe / 3 - lost);
+    ready_to_execute(at.d, at.hunter, (foe + 1) / 2 - lost);
     ready(at.rival, at.prey, foe, FIXTURE_START);
     attack(at.d, at.hunter, at.prey);
     assert_eq!(left(at.d, at.hunter), whole(ARMY - lost));
@@ -95,47 +93,17 @@ fn one_hit_counts_for_tactician_with_14_percent_lost_and_not_with_15_or_16_nor_a
     }
 }
 
-fn three_hits(seed: felt252, lost_a_hit: u128) -> u128 {
-    let at = rivals(seed);
-    let home = home_of(at.d, at.hunter);
-    ready(at.d, at.hunter, ARMY, FIXTURE_START);
-    for foe in array![ARMY, ARMY, 8_400] {
-        let before = left(at.d, at.hunter);
-        ready(at.rival, at.prey, foe, FIXTURE_START);
-        fill_stamina(at.d, at.hunter, FIXTURE_START);
-        arm(at.d, at.hunter, foe / 3 - lost_a_hit);
-        attack(at.d, at.hunter, at.prey);
-        assert_eq!(before - left(at.d, at.hunter), whole(lost_a_hit));
+#[test]
+fn tactician_counts_losses_across_both_rounds_and_starts_fresh_against_another_foe() {
+    for (seed, lost, wins) in array![(605_felt252, 4_200_u128, 1_u128), (606, 4_500, 0)] {
+        let at = rivals(seed);
+        let home = home_of(at.d, at.hunter);
+        arm(at.d, at.hunter, 8_500 - lost);
+        assert_eq!(duel(at, ARMY, 16_000), (whole(lost), whole(16_000)));
+        assert_eq!(counted(at.d, home, TACTICIAN), wins);
+        beats_half(second_rival(at, 60700), HALF, 4_200);
+        assert_eq!(counted(at.d, home, TACTICIAN), wins + 1);
     }
-    assert_fallen(at.d, at.prey);
-    counted(at.d, home, TACTICIAN)
-}
-
-#[test]
-fn over_three_hits_the_losses_add_up() {
-    assert_eq!(three_hits(605, 1_400), 1);
-    assert_eq!(three_hits(606, 1_600), 0);
-}
-
-#[test]
-fn a_hit_on_another_foe_starts_the_measure_again() {
-    let at = rivals(607);
-    let home = home_of(at.d, at.hunter);
-    duel(at, ARMY, ARMY);
-    let mine = site(at.d, at.game_id, crate::rules::DEEP_MINE);
-    fill_stamina(at.d, at.hunter, FIXTURE_START);
-    applied(at.d, at.game_id, fight(at.hunter, mine), FIXTURE_START);
-    beats_half(at, HALF, 4_200);
-    assert_eq!(counted(at.d, home, TACTICIAN), 1);
-}
-
-#[test]
-fn a_foe_hit_too_hard_the_first_time_does_not_count_when_it_falls_later() {
-    let at = rivals(608);
-    let home = home_of(at.d, at.hunter);
-    duel(at, ARMY, ARMY);
-    beats_half(at, HALF, 1_000);
-    assert_eq!(counted(at.d, home, TACTICIAN), 0);
 }
 
 #[test]
@@ -164,7 +132,7 @@ fn a_rivals_garrison_of_half_the_army_counts_for_tactician_under_15_percent_lost
         ready(at.rival, at.prey, guard, FIXTURE_START);
         let held = seize(at.rival, at.prey, mine, 1);
         assert_eq!((holding(at.d, mine), garrisoned(at.d, held)), (2, whole(guard)));
-        ready_to_execute(at.d, at.hunter, guard / 3 - lost);
+        ready_to_execute(at.d, at.hunter, (guard + 1) / 2 - lost);
         applied(at.d, at.game_id, fight(at.hunter, mine), FIXTURE_START);
         assert_eq!(left(at.d, at.hunter), whole(ARMY - lost));
         assert_eq!((holding(at.d, mine), garrisoned(at.d, held)), (1, 0));
@@ -179,22 +147,13 @@ fn a_rivals_garrison_of_half_the_army_counts_for_tactician_under_15_percent_lost
 fn two_armies_that_fall_in_one_hit_have_each_beaten_the_other_and_neither_is_a_tactician() {
     let at = rivals(621);
     let (home, rival_home) = (home_of(at.d, at.hunter), home_of(at.d, at.prey));
-    let place = RealmSlotKey { game_id: at.game_id, structure_id: home.entity_id, slot: 1 };
-    let twin = ExplorerKey { game_id: at.game_id, explorer_id: slot_army(at.d, place) };
-    descend(at.d, twin, FIXTURE_START);
-    stand(at.d, twin, crate::geometry::neighbor(army(at.d, at.hunter).coord, 0));
-    applied(at.d, at.game_id, Command::ChooseOath(waiting_oath(at.d, at.hunter, crate::oaths::TWINS)), FIXTURE_START);
-    for key in array![at.hunter, at.prey] {
-        give_power(at.d, key, VeilBossKind::Basilisk, 30, true);
-    }
-    ready(at.d, twin, 12_000, FIXTURE_START);
     ready(at.d, at.hunter, 1_000, FIXTURE_START);
-    ready(at.rival, at.prey, 2_100, FIXTURE_START);
+    ready(at.rival, at.prey, 1_000, FIXTURE_START);
     attack(at.d, at.hunter, at.prey);
     assert_fallen(at.d, at.hunter);
     assert_fallen(at.d, at.prey);
     assert_eq!((counted(at.d, home, DUELIST), counted(at.d, rival_home, DUELIST)), (1, 1));
-    assert_eq!((counted(at.d, home, WARLORD), counted(at.d, rival_home, WARLORD)), (whole(2_100), whole(1_000)));
+    assert_eq!((counted(at.d, home, WARLORD), counted(at.d, rival_home, WARLORD)), (whole(1_000), whole(1_000)));
     assert_eq!((counted(at.d, home, TACTICIAN), counted(at.d, rival_home, TACTICIAN)), (0, 0));
 }
 
@@ -223,13 +182,10 @@ fn the_deep_shadow_never_counts_for_tactician() {
 fn troops_killed_from_one_rival_stop_at_ten_thousand_and_the_side_that_strikes_back_counts_its_own() {
     let at = rivals(612);
     let (hunter, prey) = (home_of(at.d, at.hunter), home_of(at.d, at.prey));
-    assert_eq!(duel(at, 18_000, 24_000), (whole(8_000), whole(6_000)));
-    assert_eq!(counted(at.d, hunter, WARLORD), whole(6_000));
-    assert_eq!(counted(at.d, prey, WARLORD), whole(8_000));
-    assert_eq!(duel(at, 27_000, 24_000), (whole(8_000), whole(9_000)));
+    assert_eq!(duel(at, 24_000, 24_000), (whole(24_000), whole(24_000)));
     assert_eq!(counted(at.d, hunter, WARLORD), whole(10_000));
     assert_eq!(counted(at.d, prey, WARLORD), whole(10_000));
-    assert_eq!((counted(at.d, hunter, DUELIST), counted(at.d, prey, DUELIST)), (0, 0));
+    assert_eq!((counted(at.d, hunter, DUELIST), counted(at.d, prey, DUELIST)), (1, 1));
 }
 
 fn crush(at: Rivals) {
@@ -254,8 +210,8 @@ fn face(at: Rivals, next: Rivals) -> Rivals {
 fn six_thousand_from_each_of_two_rivals_count_twelve_thousand() {
     let at = rivals(613);
     let home = home_of(at.d, at.hunter);
-    duel(at, 18_000, 24_000);
-    duel(second_rival(at, 61300), 18_000, 24_000);
+    duel(at, 18_000, 6_000);
+    duel(second_rival(at, 61300), 18_000, 6_000);
     assert_eq!(counted(at.d, home, WARLORD), whole(12_000));
 }
 

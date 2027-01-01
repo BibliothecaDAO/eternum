@@ -784,13 +784,13 @@ fn prizes_match_the_client_vectors_with_and_without_their_oaths() {
 #[test]
 fn fight_rules_match_the_client_vectors_with_and_without_their_oaths() {
     let data = read_txt(@FileTrait::new("../fixtures/oath-fight.txt"));
-    assert_eq!(data.len(), 140);
+    assert_eq!(data.len(), 126);
     let mut fields = data.span();
     while !fields.is_empty() {
-        let (oaths, bar, skill, cost, refund): (u16, u64, u128, u16, u64) = Serde::deserialize(ref fields).unwrap();
+        let (oaths, skill, cost, refund): (u16, u128, u16, u64) = Serde::deserialize(ref fields).unwrap();
         let (before, after, clean, amount, pay): (u128, u128, bool, u128, u128) = Serde::deserialize(ref fields)
             .unwrap();
-        assert_eq!(crate::oaths::skill_multiplier(oaths, bar).mag, skill);
+        assert_eq!(crate::oaths::skill_multiplier(oaths).mag, skill);
         assert_eq!(crate::oaths::fury_refund(oaths, cost), refund);
         assert_eq!(crate::oaths::clean_win(before, after), clean);
         assert_eq!(crate::oaths::site_pay(oaths, amount, clean), pay);
@@ -808,12 +808,13 @@ fn detection_finds_a_camp_brilliance_raises_an_empty_tiles_pay_and_rage_and_perf
     let army_troops = 2000 * precision;
     let reveal_base = army_troops / 100;
     for (oaths, found, reveal_percent, clear_percent) in array![
-        (detection, true, 0_u128, 100_u128), (0, false, 100, 0), (brilliance, false, 125, 0),
-        (detection | brilliance | rage, true, 0, 125), (perfection, true, 0, 150),
+        (detection, true, 0_u128, 100_u128), (0, false, 100, 0), (brilliance, false, 200, 0),
+        (detection | brilliance | rage, true, 0, 125), (perfection, true, 0, 200),
     ] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         let mut army = super::registrar::strong_frontier_army(d, game_id, key);
         army.troops.count = army_troops;
+        army.troops.category = crate::troops::TroopType::Archer;
         super::resource_commands::set_explorer_fixture(d.games, key, army);
         snforge_std::interact_with_state(
             d.games,
@@ -962,7 +963,7 @@ fn root_with_spire_draw_from(game_id: u32, lowest: u128) -> u256 {
 }
 
 #[test]
-fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_adds_nothing() {
+fn the_twins_fire_a_quarter_of_the_adjacent_army_in_whole_troops() {
     let discovery = world_test_support::tests::frontier_discovery::rules();
     let detection = crate::oaths::bit(crate::oaths::DETECTION);
     let twins = detection | crate::oaths::bit(crate::oaths::TWINS);
@@ -1029,7 +1030,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
         left.append(standing);
     }
     assert!(*left[0] != 0);
-    assert!(*left[1] < *left[0]);
+    assert_eq!(*left[0] - *left[1], 75 * precision);
     assert_eq!(*left[2], *left[0]);
 }
 
@@ -1130,7 +1131,7 @@ fn taking_titans_adds_sixty_stamina_now_on_a_bar_sixty_higher() {
 }
 
 #[test]
-fn anger_lets_an_army_with_twenty_stamina_attack_where_the_base_cost_refuses_it() {
+fn anger_lets_an_army_with_thirty_stamina_attack_where_the_base_cost_refuses_it() {
     for anger in array![false, true] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         let army = super::registrar::strong_frontier_army(d, game_id, key);
@@ -1139,7 +1140,7 @@ fn anger_lets_an_army_with_twenty_stamina_attack_where_the_base_cost_refuses_it(
         } else {
             0
         };
-        set_stamina(d, key, oaths, Option::None, Some(20));
+        set_stamina(d, key, oaths, Option::None, Some(30));
         let home = crate::resources::ResourceKey { game_id, entity_id: army.owner };
         let site = crate::geometry::neighbor(army.coord, 0);
         let camp = super::registrar::place_camp(d, home, site, 123, FIXTURE_START + 10).entity_id;

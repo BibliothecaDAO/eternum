@@ -38,7 +38,7 @@ import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import type { BuildTile, PlotLines } from "./build-screen";
-import { facesASide, formatBps } from "./place-gain";
+import { facesASide, formatBps, petGainRange } from "./place-gain";
 import { placeStrength, readPlotEffect } from "./plot-effect";
 import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
@@ -163,7 +163,7 @@ export const BuildSheet = ({
       return { adds: formatShort(effect.adds, { signed: true }), targets };
     }
     if (effect.kind !== "raises") return {};
-    if (category === BuildingType.Pasture) return { adds: formatBps(rules.petBps), targets: "pets" };
+    if (category === BuildingType.Pasture) return { adds: petGainRange(rules), targets: "pets" };
     const raised = { col: plot.col, row: plot.row, category };
     const targets = rules.gains.flatMap(({ place, building }) => {
       const store = place === category && storeMadeBy(building);

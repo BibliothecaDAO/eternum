@@ -54971,7 +54971,8 @@
   },
   {
     "releases": [
-      66
+      66,
+      68
     ],
     "definition": {
       "rules": {
@@ -57679,7 +57680,8 @@
   },
   {
     "releases": [
-      67
+      67,
+      69
     ],
     "definition": {
       "rules": {

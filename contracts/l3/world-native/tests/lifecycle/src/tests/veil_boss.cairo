@@ -30,7 +30,7 @@ const RING_ONE: u32 = 12;
 pub const RING_TWO: u32 = 7;
 const STRONG: u128 = 200_000;
 pub const SMALL_ARMY: u128 = 30;
-const LARGE_TWIN: u128 = 2_000;
+const LARGE_TWIN: u128 = 480;
 const WOUNDED_BOSS: u128 = 150;
 
 #[derive(Copy, Drop)]
@@ -197,6 +197,11 @@ pub fn wound_the_boss_beside_a_twin(d: Deployment, key: ExplorerKey, home: Resou
     applied(d, key.game_id, Command::ChooseOath(waiting_oath(d, key, crate::oaths::TWINS)), now);
 }
 
+pub fn second_expedition(veil: Veil) -> Veil {
+    let key = second_army(veil.expedition.d, veil.home);
+    Veil { expedition: Expedition { key, ..veil.expedition }, ..veil }
+}
+
 fn second_army(d: Deployment, home: ResourceKey) -> ExplorerKey {
     let slot = RealmSlotKey { game_id: home.game_id, structure_id: home.entity_id, slot: 1 };
     ExplorerKey { game_id: home.game_id, explorer_id: slot_army(d, slot) }
@@ -223,7 +228,7 @@ fn whole_day_at(scale: u8) {
     assert_eq!(guard_troops(veil, raised.site_id), first * RESOURCE_PRECISION);
     assert_eq!(occupier(d, game_id, veil.center).unwrap().category, crate::taxonomy::VEIL_BOSS_OCCUPIER);
 
-    fight(veil, raised.site_id, out(veil.center, 0, 1), 4_000);
+    fight(second_expedition(veil), raised.site_id, out(veil.center, 0, 1), 4_000);
     let hurt = guard_troops(veil, raised.site_id);
     assert!(hurt != 0 && hurt < first * RESOURCE_PRECISION, "the boss loses some of its troops");
 
@@ -298,7 +303,7 @@ fn a_full_kingdom_army_with_its_strongest_blade_beats_a_boss_on_its_first_mornin
 
 #[test]
 fn archers_whose_first_strike_kills_a_boss_exactly_beat_it_through_its_shield_or_without() {
-    for (kind, archers) in array![(VeilBossKind::Hydra, 37_500_u128), (VeilBossKind::Ammit, 41_250)] {
+    for (kind, archers) in array![(VeilBossKind::Hydra, 33_334_u128), (VeilBossKind::Ammit, 36_667)] {
         assert_boss_falls_to_archers(landed_before(1, Some(kind)), 10_000, archers);
     }
 }
@@ -315,7 +320,7 @@ fn a_twin_that_alone_would_kill_every_foe_still_adds_its_share() {
     let veil = landed_before(1, Some(VeilBossKind::Hydra));
     let d = veil.expedition.d;
     wound_the_boss_beside_a_twin(d, veil.expedition.key, veil.home, veil.center, veil.now);
-    swell(d, second_army(d, veil.home), crate::troops::TroopType::Archer, 3_750);
+    swell(d, second_army(d, veil.home), crate::troops::TroopType::Knight, 4_000);
     let site_id = boss(veil).site_id;
     super::deep_sites::wound_beast(d, ResourceKey { entity_id: site_id, ..veil.home }, 1_000);
     fight(veil, site_id, out(veil.center, 0, 1), 2_100);

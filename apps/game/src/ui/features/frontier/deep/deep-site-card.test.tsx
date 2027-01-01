@@ -687,47 +687,44 @@ it("prices Deep movement from the troops left at the requested second", () => {
   );
 });
 
-it("previews the Deep garrison's opening and repeated exchange before sending each attack", async () => {
+it("previews the complete Deep garrison battle before sending one attack", async () => {
   const hud = draw(undefined, deepBattleTargetScenario());
   const labels = () =>
     [...hud.host.querySelectorAll("[data-fight-side]")].map((node) => node.getAttribute("aria-label"));
   try {
-    for (const [before, ownLeft, enemyLeft] of [
-      [1000, 756, 733],
-      [756, 579, 531],
-    ]) {
-      expect(labels().some((label) => label?.includes(`→ ${ownLeft},`))).toBe(true);
-      expect(labels().some((label) => label?.includes(`→ ${enemyLeft},`))).toBe(true);
-      expect(hud.button(words.deep.attack)?.disabled).toBe(false);
-      await act(async () => hud.button(words.deep.attack)!.click());
-      const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
-      const answer = hud.scenario.answer(
-        {
-          kind: "BattleGuard",
-          fields: { attacker_id: "201", defender_id: String(site.id) },
-          span: [],
-        },
-        hud.store,
-        hud.scenario.startsAt,
-      );
-      expect(answer.filter(({ model }) => model === "ArmyCombat")).toHaveLength(before === 1000 ? 1 : 0);
-      act(() =>
-        hud.store.applyFacts(
-          answer
-            .filter(({ model }) => model !== "BattleEvent")
-            .map((fact) => ({ ...fact, value: fact.value === null ? null : wire(fact.value) })),
-        ),
-      );
-      hud.render();
-      expect(hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).troops.count).toBe(
-        BigInt(ownLeft!) * RESOURCE_PRECISION_BIGINT,
-      );
-      expect(hud.store.require("Guard", { game_id: 1, structure_id: site.id, slot: 1 }).troops.count).toBe(
-        BigInt(enemyLeft!) * RESOURCE_PRECISION_BIGINT,
-      );
-      expect(hud.store.require("ArmyCombat", { game_id: 1, explorer_id: 201 }).last_target).toBe(site.id);
-    }
-    expect(hud.attack).toHaveBeenCalledTimes(2);
+    const ownLeft = 446,
+      enemyLeft = 0;
+    expect(labels().some((label) => label?.includes(`→ ${ownLeft},`))).toBe(true);
+    expect(labels().some((label) => label?.includes(`→ ${enemyLeft},`))).toBe(true);
+    expect(hud.button(words.deep.attack)?.disabled).toBe(false);
+    await act(async () => hud.button(words.deep.attack)!.click());
+    const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+    const answer = hud.scenario.answer(
+      {
+        kind: "BattleGuard",
+        fields: { attacker_id: "201", defender_id: String(site.id) },
+        span: [],
+      },
+      hud.store,
+      hud.scenario.startsAt,
+    );
+    expect(answer.filter(({ model }) => model === "ArmyCombat")).toHaveLength(1);
+    act(() =>
+      hud.store.applyFacts(
+        answer
+          .filter(({ model }) => model !== "BattleEvent")
+          .map((fact) => ({ ...fact, value: fact.value === null ? null : wire(fact.value) })),
+      ),
+    );
+    hud.render();
+    expect(hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).troops.count).toBe(
+      BigInt(ownLeft!) * RESOURCE_PRECISION_BIGINT,
+    );
+    expect(hud.store.require("Guard", { game_id: 1, structure_id: site.id, slot: 1 }).troops.count).toBe(
+      BigInt(enemyLeft!) * RESOURCE_PRECISION_BIGINT,
+    );
+    expect(hud.store.require("ArmyCombat", { game_id: 1, explorer_id: 201 }).last_target).toBe(site.id);
+    expect(hud.attack).toHaveBeenCalledTimes(1);
   } finally {
     hud.unmount();
   }

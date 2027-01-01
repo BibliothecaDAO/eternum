@@ -165,7 +165,7 @@ fn stables_raise_both_goods_and_training_buildings_need_research() {
     let (d, home) = castle(3);
     let base = base_store(3);
     for kind in array![LABOR, WHEAT] {
-        assert_eq!(store_limit(d, home, kind), base * 26 / 10);
+        assert_eq!(store_limit(d, home, kind), base * 22 / 10);
     }
     build(d, home, BARRACKS, 0, BUILT);
     build(d, home, RANGE, 1, BUILT);
@@ -175,8 +175,8 @@ fn stables_raise_both_goods_and_training_buildings_need_research() {
     for row in array![crate::research::PACK_LOAD_RESEARCH, crate::research::TROOP_CAPACITY_RESEARCH] {
         assert!(execute(d, world_test_support::tests::building_commands::research(home, row), BUILT));
     }
-    assert_eq!(store_limit(d, home, LABOR), base * 3);
-    assert_eq!(store_limit(d, home, WHEAT), base * 3);
+    assert_eq!(store_limit(d, home, LABOR), base * 25 / 10);
+    assert_eq!(store_limit(d, home, WHEAT), base * 25 / 10);
     assert_eq!(store_limit(d, home, ARCHERS), base * 13 / 10);
     demolish(d, home, 1, BUILT);
     assert_eq!(store_limit(d, home, SCOUTS), base * 12 / 10);
@@ -202,21 +202,19 @@ fn production_before_a_stable_is_built_or_demolished_keeps_the_old_limit() {
 }
 
 #[test]
-fn a_castle_past_city_pays_the_next_level_only_with_stables() {
-    for level in 1_u8..3 {
-        let (d, home) = castle(level);
-        let upgrade = Command::LevelUp(home.entity_id);
-        let next = (*crate::logic::upgrades::recipe(level + 1).costs.at(0)).amount;
-        assert!(store_limit(d, home, LABOR) < next);
-        grant(d, home, LABOR, next);
-        assert_terminal_rejection(d, upgrade, FIXTURE_START);
-        build_stables(d, home, FIXTURE_START);
-        assert_eq!(store_limit(d, home, LABOR), base_store(level) * if level == 1 {
-            14
-        } else {
-            26
-        } / 10);
-        grant(d, home, LABOR, next);
-        assert!(execute(d, upgrade, FIXTURE_START));
-    }
+fn only_empire_needs_stables_to_hold_the_upgrade_price() {
+    let (d, home) = castle(1);
+    let upgrade = Command::LevelUp(home.entity_id);
+    let citadel = (*crate::logic::upgrades::recipe(2).costs.at(0)).amount;
+    assert_eq!(store_limit(d, home, LABOR), citadel);
+    grant(d, home, LABOR, citadel);
+    assert!(execute(d, upgrade, FIXTURE_START));
+    let empire = (*crate::logic::upgrades::recipe(3).costs.at(0)).amount;
+    assert!(store_limit(d, home, LABOR) < empire);
+    grant(d, home, LABOR, empire);
+    assert_terminal_rejection(d, upgrade, FIXTURE_START);
+    build_stables(d, home, FIXTURE_START);
+    assert_eq!(store_limit(d, home, LABOR), base_store(2) * 22 / 10);
+    grant(d, home, LABOR, empire);
+    assert!(execute(d, upgrade, FIXTURE_START));
 }

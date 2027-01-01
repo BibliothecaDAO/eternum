@@ -20,7 +20,6 @@ const rules: CombatRules = {
   },
   stamina: {
     ...release.definition.rules.troop_stamina_config,
-    stamina_attack_req: 10,
     stamina_defense_req: 0,
     damage_stamina_refund: false,
   },
@@ -44,21 +43,15 @@ const simulate = (attacker: Army, defender: Army) =>
   simulator.simulateBattle(100, attacker, defender, BiomeType.None, {});
 
 describe("battle lab exchange", () => {
-  it("shows exact losses and stamina across two attacks", () => {
+  it("shows exact losses and stamina in one battle", () => {
     expect(simulate(army, army)).toEqual({
       ok: true,
-      attackerDamage: 333,
-      defenderDamage: 333,
-      attackerStamina: 90,
+      attackerDamage: 1000,
+      defenderDamage: 1000,
+      attackerStamina: 50,
       defenderStamina: 100,
       attackerCooldownEnd: 100,
       defenderCooldownEnd: 100,
-    });
-    expect(simulate({ ...army, troopCount: 667, stamina: 90 }, { ...army, troopCount: 667 })).toMatchObject({
-      ok: true,
-      attackerDamage: 222,
-      defenderDamage: 222,
-      attackerStamina: 80,
     });
   });
 
@@ -74,12 +67,12 @@ describe("battle lab exchange", () => {
     });
   });
 
-  it("deals 80% with Archers and Scouts", () => {
+  it("resolves Scout melee and simultaneous Archer volleys", () => {
     const scout = { ...army, troopType: TroopType.Paladin };
     const archer = { ...army, troopType: TroopType.Archer };
-    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 267, defenderDamage: 333 });
-    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 333, defenderDamage: 267 });
-    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 267, defenderDamage: 267 });
+    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 680, defenderDamage: 1000 });
+    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 1000, defenderDamage: 680 });
+    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 1000, defenderDamage: 1000 });
   });
 
   it("returns a refusal instead of a battle prediction when the attack cannot execute", () => {

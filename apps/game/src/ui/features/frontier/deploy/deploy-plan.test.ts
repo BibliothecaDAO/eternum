@@ -80,7 +80,7 @@ describe("Frontier's deploy", () => {
     expect(rangeOf(plan)).toMatchObject({ troopsMax: Math.min(420, plan.troops!.cap) });
     expect(rangeOf({ ...plan, troops: { ...plan.troops!, cap: 300 } }).max).toBe(300);
     holdWheat(store, 100);
-    expect(rangeOf(planOf(store, row)!)).toMatchObject({ wheatMax: 50, max: 46 });
+    expect(rangeOf(planOf(store, row)!)).toMatchObject({ wheatMax: 50, max: 48 });
     expect(rangeOf({ ...plan, troops: null }).max).toBe(0);
     expect(deployRange(plan, undefined).max).toBe(0);
   });
@@ -118,12 +118,12 @@ describe("Frontier's deploy", () => {
     const bar = plan.open[0]!.start!;
     const reveals = Math.floor(bar.current / bar.perExplore);
     const range = deployRange(plan, marchOn(bar, 0));
-    expect([reveals, range.troopsMax, range.wheatMax, range.max]).toEqual([7, 2_970, 2_970, 2_775]);
+    expect([reveals, range.troopsMax, range.wheatMax, range.max]).toEqual([7, 2_970, 2_970, 2_869]);
     const left = plan.raise!.wheat - previewDeploy(plan, marchOn(bar, 0), range.max).wheatCost;
     const perReveal = (troops: number) =>
       computeExploreFoodCosts({ category: TroopType.Knight, count: BigInt(troops) * RESOURCE_PRECISION_BIGINT })
         .wheatPayAmount;
-    expect(left).toBe(390);
+    expect(left).toBe(202);
     expect(left).toBeGreaterThanOrEqual(perReveal(range.max) * reveals);
     expect(plan.raise!.wheat - plan.raise!.wheatFor(range.max + 1)).toBeLessThan(perReveal(range.max + 1) * reveals);
     expect(previewDeploy(plan, marchOn(bar, 0), 2_970)).toMatchObject({ count: 2_970, wheatCost: 5_940 });
@@ -207,7 +207,7 @@ it("selects Scouts from their own stock, price and Scouting bar without taking K
   expect(plan.open[0]?.start).toEqual({ current: 150, max: 150, perExplore: 10 });
   const march = marchOn(plan.open[0]!.start!, 0);
   expect(previewDeploy(plan, march, 400)).toMatchObject({ count: 400, wheatCost: 800 });
-  expect(deployRange(plan, march).max).toBe(434);
+  expect(deployRange(plan, march).max).toBe(465);
   const actions = { createExplorerArmy: vi.fn() };
   deployArmy(actions, row, plan.troops!, 400, 0, 1);
   expect(actions.createExplorerArmy).toHaveBeenCalledWith({

@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "764ea67a2a5404dd8032f12d0300df4f3efe72422fafe541063727c336ec9c63";
+export const nativeFactSchemaIdentity = "a99bafc99ae0a8925abb88eae7b9fdbd538a23c2428ed9a8d2447a6a0adb86ce";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -147,22 +147,22 @@ export const nativeIdentifiers = {
   "structure": {
     "GROWING_PLACES": [],
     "PET_STRENGTHS": [
+      100,
+      300,
+      200,
+      100,
       200,
       200,
+      100,
+      100,
       200,
+      100,
+      300,
+      300,
+      300,
+      300,
       200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200,
-      200
+      300
     ]
   },
   "realmSkin": {

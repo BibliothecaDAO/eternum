@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from "react";
-import { type StandingPlot, collectionGain, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
+import { type StandingPlot, collectionGain, readRealmBoard } from "@bibliothecadao/eternum";
 import { Vector3 } from "three";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
@@ -81,10 +81,7 @@ function Clearing({ realm, origin, leave }: Omit<PetVisitProps, "from"> & { orig
   }, [layout, selected]);
   const now = useCurrentBlockTimestamp();
   const count = readCollectionCount(store, realm);
-  const summary = words.clearing.summary(
-    count,
-    formatBps(collectionGain(readPlaceRules(store, realm), readRealmBoard(store, realm))),
-  );
+  const summary = words.clearing.summary(count, formatBps(collectionGain(readRealmBoard(store, realm))));
   const pet = rows[selected - 1];
   const hint = pet && petHint(store, realm, pet, now);
   useLayoutEffect(() => {

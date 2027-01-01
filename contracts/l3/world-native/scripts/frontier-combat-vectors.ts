@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { buildNativePreset } from "../../../../config/deployer/clean/config/native-preset";
 import { loadNativePresetConfiguration } from "../../../../config/deployer/clean/registrar/native-preset";
-import { FRONTIER_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
+import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativeRingConstants } from "../schema/balance.gen";
 import { VEIL_BOSS_KINDS } from "../../../../packages/core/src/utils/veil-boss";
 
@@ -60,8 +60,8 @@ const POINTS = { base: 10, limit: 30 };
 
 function buildInputs(): string {
   const { rules } = buildNativePreset(
-    loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
-    FRONTIER_PRESET_ID,
+    loadNativePresetConfiguration("madara.frontier", FRONTIER_S1_PRESET_ID),
+    FRONTIER_S1_PRESET_ID,
   );
   const header = [
     4,
@@ -120,7 +120,8 @@ function buildInputs(): string {
     const shield = shieldOf(kind, troops, points);
     const hits = VEIL_BOSS_KINDS[kind - 1] === "Wyvern" ? draw(4) : 0;
     const charm = draw(2) * draw(POINTS.limit + 1);
-    const stamina = 30 + draw(fullStamina[category]! - 29);
+    const cost = Number(rules.troop_stamina_config.stamina_attack_req);
+    const stamina = cost + draw(fullStamina[category]! - cost + 1);
     const held = [category, 0, BigInt(troops) * 1_000_000_000n, stamina, tick, 0];
     return [...held, kind, kind && points, charm, shield, hits, army];
   };

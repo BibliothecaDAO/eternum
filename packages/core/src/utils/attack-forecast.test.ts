@@ -499,9 +499,9 @@ describe("one attack forecast for every combat surface", () => {
       game.army(10, 1, beside(site, options.steps ?? 1), { count: 2_000, stamina: options.stamina });
       return game.toWin(10, 60);
     };
-    expect(against(1_000)).toBe(2);
-    expect(against(1_000, { steps: 4 })).toBe(2);
-    expect(against(1_000, { stamina: 0n })).toBe(2);
+    expect(against(1_000)).toBe(1);
+    expect(against(1_000, { steps: 4 })).toBe(1);
+    expect(against(1_000, { stamina: 0n })).toBe(1);
     expect(against(100)).toBe(1);
     expect(against(20_000)).toBeNull();
   });
@@ -536,7 +536,7 @@ describe("one attack forecast for every combat surface", () => {
     field.army(20, 2, site, { category: "Paladin" });
     field.army(10, 1, beside(site));
     const ratio = Number(guardLoss(stormed)) / Number(guardLoss(field.forecast(10, 20)));
-    expect(ratio).toBeCloseTo(1.15, 2);
+    expect(ratio).toBe(126 / 109);
   });
 
   it("refuses a structure's guard attacking an army, which stands in the open, from any distance (8f626c)", () => {
@@ -564,33 +564,26 @@ describe("one attack forecast for every combat surface", () => {
     expect(bladed!).toBeGreaterThan(plain!);
   });
 
-  it("adds the Twins' share of the largest own army beside the attacker that is current today (3dc2f8)", () => {
+  it("chooses the largest current adjacent ally of the same troop type for Twins", () => {
     const game = frontier();
     game.home(1, PLAYER, 1);
     game.home(2, RIVAL, 2);
-    game.deepSite(50, DEEP, 100_000);
+    game.home(3, RIVAL, 1);
+    game.deepSite(50, DEEP, 100000);
     const at = beside(DEEP);
-    const [first, second, third, fourth] = getNeighborHexes(at.col, at.row).filter(
-      ({ col, row }) => col !== DEEP.col || row !== DEEP.row,
-    );
-    game.army(30, 1, at, { count: 2_000 });
-    const companion = guardLoss(game.forecast(30, 50))!;
-    game.army(30, 1, beside(DEEP, 4), { count: 2_000 });
-    const twins = 1 << (nativeOathConstants.TWINS - 1);
-    game.army(10, 1, at, { oaths: twins });
-    const alone = guardLoss(game.forecast(10, 50))!;
-    const share =
-      ((companion * BigInt(nativeOathConstants.TWINS_DAMAGE_PERCENT)) / 100n / RESOURCE_PRECISION_BIGINT) *
-      RESOURCE_PRECISION_BIGINT;
-    expect(share).toBeGreaterThan(0n);
-    game.army(30, 1, first!, { count: 2_000 });
-    expect(guardLoss(game.forecast(10, 50))).toBe(alone + share);
-    game.army(31, 1, second!, { count: 1_000 });
-    game.army(20, 2, third!, { count: 5_000 });
-    game.army(32, 1, fourth!, { count: 5_000, day: 1 });
-    expect(guardLoss(game.forecast(10, 50))).toBe(alone + share);
+    const tiles = getNeighborHexes(at.col, at.row).filter(({ col, row }) => col !== DEEP.col || row !== DEEP.row);
+    game.army(10, 1, at, { oaths: 1 << (nativeOathConstants.TWINS - 1) });
+    const loss = () => guardLoss(game.forecast(10, 50));
+    expect(loss()).toBe(troops(500));
+    game.army(30, 1, tiles[0]!, { count: 2000 });
+    expect(loss()).toBe(troops(1000));
+    game.army(31, 3, tiles[1]!, { count: 4000 });
+    game.army(32, 2, tiles[2]!, { count: 6000 });
+    game.army(33, 1, tiles[3]!, { count: 6000, day: 1 });
+    game.army(34, 1, tiles[4]!, { count: 6000, category: "Archer" });
+    expect(loss()).toBe(troops(1500));
     game.army(10, 1, at);
-    expect(guardLoss(game.forecast(10, 50))).toBe(alone);
+    expect(loss()).toBe(troops(500));
   });
 
   it("reads the attacking army's own stamina maximum, above its troop's base bar (4587f1)", () => {
@@ -665,7 +658,7 @@ describe("one attack forecast for every combat surface", () => {
     if (refilled?.outcome === "fights" && readyWithSkill?.outcome === "fights") {
       expect(endingProjected!.exchange.attackerLoss).toBe(refilled.exchange.attackerLoss);
       expect(endingProjected!.exchange.defenderLoss).toBe(refilled.exchange.defenderLoss);
-      expect(endingProjected!.exchange.defenderLoss).toBeLessThan(readyWithSkill.exchange.defenderLoss);
+      expect(endingProjected!.exchange.defenderLoss).toBe(readyWithSkill.exchange.defenderLoss);
     }
 
     const slotted = { slotted: true, settledAt: nearDayEnd, oaths: skill };
@@ -730,31 +723,31 @@ describe("the powers of the Veil bosses in the forecast", () => {
   it("gives an army the power its Realm won today and nothing while the boss stands", () => {
     const { boss, carries, losses } = facing(30_000, 30_000);
     carries(ARMY, { inferno_foe: BigInt(GUARD), inferno_hits: 2 });
-    expect(losses()).toEqual([troops(10_000), troops(10_000)]);
+    expect(losses()).toEqual([troops(30_000), troops(30_000)]);
     boss({ kind: "Wyvern", points: 30, beaten: true });
-    expect(losses()).toEqual([troops(10_000), troops(13_000)]);
+    expect(losses()).toEqual([troops(20_625), troops(30_000)]);
   });
 
   it("gives the living boss its power against the army that attacks it", () => {
-    const { boss, losses } = facing(8_000, 27_000, "Archer");
-    expect(losses()[0]).toBe(troops(7_200));
+    const { boss, losses } = facing(8_000, 20_000, "Archer");
+    expect(losses()).toEqual([troops(8000), troops(4250)]);
     boss({ kind: "Basilisk", points: 10, beaten: false });
-    expect(losses()[0]).toBe(troops(8_000));
+    expect(losses()).toEqual([troops(8000), troops(4000)]);
   });
 
   it("takes the losses from the shield first and lets a charmed foe deal less", () => {
     const { carries, losses } = facing(30_000, 30_000);
     carries(ARMY, { shield: troops(3_000) });
     carries(GUARD, { charm: 10 });
-    expect(losses()).toEqual([troops(6_500), troops(10_000)]);
+    expect(losses()).toEqual([troops(21_047), troops(30_000)]);
   });
 
   it("fights with the troops Venom has left, and leaves a guard its last one", () => {
     const { carries, losses } = facing(30_000, 30_000);
     carries(GUARD, { venom: 30, venom_tick: TICK - 100n });
     carries(ARMY, { venom: 30, venom_tick: TICK - 200n });
-    expect(losses()).toEqual([troops(9_000), troops(8_000)]);
+    expect(losses()).toEqual([troops(24_000), troops(18_750)]);
     carries(GUARD, { venom: 30, venom_tick: TICK - 5_000n });
-    expect(losses()).toEqual([0n, troops(1)]);
+    expect(losses()).toEqual([troops(1), troops(1)]);
   });
 });

@@ -241,7 +241,7 @@ export function battleTargetSteps(
   place,
   withOaths = false,
   kind = "BattleGuard",
-  offset = place === "Deep" ? 8 : 0,
+  offset = place === "Deep" ? 4 : 0,
 ) {
   const fields = readFileSync(
     resolve(
@@ -254,42 +254,36 @@ export function battleTargetSteps(
     .split(/\s+/)
     .map(Number);
   const values = fields.filter((_, index) => !withOaths || index % 10 >= 6);
+  const [attacker, defender] = values.slice(offset + 2, offset + 4);
   return [
     enterOnMap(place),
     { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-    ...[
-      ["first-attack", values[offset + 2], values[offset + 3]],
-      ["same-fight", values[offset + 6], values[offset + 7]],
-    ].map(([name, attacker, defender]) =>
-      clickToResultStep(name, kind, attack, ({ played, actionLatency }) => {
-        const answer = (actionLatency.chainAnswers ?? []).filter((entry) => entry.kind === kind).at(-1);
-        const rows = answer?.answered ?? [];
-        const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
-        const guard =
-          rows.find(({ model }) => model === "Guard")?.value ??
-          rows.find(({ model, value }) => model === "ExplorerTroops" && value.explorer_id !== army?.explorer_id)?.value;
-        const combat = rows.find(({ model }) => model === "ArmyCombat")?.value;
-        const openingRecorded =
-          name === "first-attack"
-            ? combat && guard && BigInt(combat.last_target) === BigInt(guard.explorer_id ?? guard.structure_id)
-            : combat === undefined;
-        return played.watching &&
-          army &&
-          guard &&
-          openingRecorded &&
-          BigInt(army.troops.count) === BigInt(attacker) * 1_000_000_000n &&
-          BigInt(guard.troops.count) === BigInt(defender) * 1_000_000_000n &&
-          played.forecast?.length === 2 &&
-          (kind === "Battle"
-            ? played.forecast[0].startsWith(sharedWords.frontierTroopNames[army.troops.category].other + " ") &&
-              played.forecast[1].startsWith(sharedWords.frontierTroopNames[guard.troops.category].other + " ")
-            : played.forecast[0].startsWith("Army ")) &&
-          new RegExp(`→ ${attacker},(?!\\d)`).test(played.forecast[0]) &&
-          new RegExp(`→ ${defender},(?!\\d)`).test(played.forecast[1])
-          ? { watch: "fought" }
-          : undefined;
-      }),
-    ),
+    clickToResultStep("first-attack", kind, attack, ({ played, actionLatency }) => {
+      const answer = (actionLatency.chainAnswers ?? []).filter((entry) => entry.kind === kind).at(-1);
+      const rows = answer?.answered ?? [];
+      const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
+      const guard =
+        rows.find(({ model }) => model === "Guard")?.value ??
+        rows.find(({ model, value }) => model === "ExplorerTroops" && value.explorer_id !== army?.explorer_id)?.value;
+      const combat = rows.find(({ model }) => model === "ArmyCombat")?.value;
+      const openingRecorded =
+        combat && guard && BigInt(combat.last_target) === BigInt(guard.explorer_id ?? guard.structure_id);
+      return played.watching &&
+        army &&
+        guard &&
+        openingRecorded &&
+        BigInt(army.troops.count) === BigInt(attacker) * 1_000_000_000n &&
+        BigInt(guard.troops.count) === BigInt(defender) * 1_000_000_000n &&
+        played.forecast?.length === 2 &&
+        (kind === "Battle"
+          ? played.forecast[0].startsWith(sharedWords.frontierTroopNames[army.troops.category].other + " ") &&
+            played.forecast[1].startsWith(sharedWords.frontierTroopNames[guard.troops.category].other + " ")
+          : played.forecast[0].startsWith("Army ")) &&
+        new RegExp(`→ ${attacker},(?!\\d)`).test(played.forecast[0]) &&
+        new RegExp(`→ ${defender},(?!\\d)`).test(played.forecast[1])
+        ? { watch: "fought" }
+        : undefined;
+    }),
   ];
 }
 

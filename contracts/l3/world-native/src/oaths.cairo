@@ -23,18 +23,17 @@ pub const GIANTS_REDUCTION_PERCENT: u16 = 10;
 pub const PROTECTION_REDUCTION_PERCENT: u16 = 10;
 pub const REFLECTION_WELL_PERCENT: u8 = 80;
 pub const DETECTION_EMPTY_REVEAL_LIMIT: u8 = 4;
-pub const BRILLIANCE_PAY_PERCENT: u16 = 125;
+pub const BRILLIANCE_PAY_PERCENT: u16 = 200;
 pub const RAGE_PAY_PERCENT: u16 = 125;
-pub const ANGER_ATTACK_STAMINA: u16 = 20;
+pub const ANGER_ATTACK_DISCOUNT: u16 = 20;
 pub const TITANS_STAMINA: u16 = 60;
 pub const ENLIGHTENMENT_REGEN_STAMINA: u16 = 30;
 pub const FOX_REVEAL_DISCOUNT_PERCENT: u16 = 20;
-pub const SKILL_DAMAGE_PERCENT: u16 = 30;
-pub const SKILL_BELOW_STAMINA: u16 = 10;
+pub const SKILL_DAMAGE_PERCENT: u16 = 10;
+pub const SKILL_EXECUTION_PERCENT: u16 = 10;
 pub const FURY_REFUND_PERCENT: u16 = 50;
-pub const PERFECTION_PAY_PERCENT: u16 = 150;
-pub const PERFECTION_LOSS_PERCENT: u16 = 15;
-pub const TWINS_DAMAGE_PERCENT: u16 = 30;
+pub const PERFECTION_PAY_PERCENT: u16 = 200;
+pub const TWINS_DAMAGE_PERCENT: u16 = 25;
 pub const REROLLED: u16 = 4096;
 
 #[inline(never)]
@@ -52,39 +51,20 @@ pub fn damage_multiplier(attacker: u16, defender: u16, guarding: bool) -> Fixed 
     multiplier
 }
 
-pub fn skill_multiplier(oaths: u16, bar_after_cost: u64) -> Fixed {
-    if held(oaths, SKILL) && bar_after_cost < SKILL_BELOW_STAMINA.into() {
+pub fn skill_multiplier(oaths: u16) -> Fixed {
+    if held(oaths, SKILL) {
         FixedTrait::new((100 + SKILL_DAMAGE_PERCENT).into(), false) / FixedTrait::new(100, false)
     } else {
         FixedTrait::ONE()
     }
 }
 
-pub fn twin_damage(
-    oaths: u16,
-    companion: crate::troops::Troops,
-    defender: crate::troops::Troops,
-    context: crate::combat::CombatContext,
-    stamina: crate::rules::TroopStaminaConfig,
-    damage: crate::rules::TroopDamageConfig,
-    tick_seconds: u64,
-    cooldown_seconds: u32,
-) -> u128 {
-    if !held(oaths, TWINS) {
+pub fn twin_damage(oaths: u16, attacker: crate::troops::TroopType, companion: crate::troops::Troops) -> u128 {
+    if !held(oaths, TWINS) || attacker != companion.category {
         return 0;
     }
-    let mut twin = companion;
-    let mut target = defender;
-    let (dealt, _, _, _) = crate::combat::TroopsTrait::damage_with_context(
-        ref twin,
-        ref target,
-        crate::combat::CombatContext { attacker_oaths: 0, ..context },
-        crate::rules::TroopStaminaConfig { stamina_attack_req: 0, ..stamina },
-        damage,
-        tick_seconds,
-        cooldown_seconds,
-    );
-    dealt * TWINS_DAMAGE_PERCENT.into() / 100 / crate::rules::RESOURCE_PRECISION * crate::rules::RESOURCE_PRECISION
+    let unit = crate::rules::RESOURCE_PRECISION;
+    companion.count / unit * TWINS_DAMAGE_PERCENT.into() / 100 * unit
 }
 
 pub fn fury_refund(oaths: u16, cost: u16) -> u64 {
@@ -121,7 +101,7 @@ pub fn reveal_pay(oaths: u16, amount: u128) -> u128 {
 }
 
 pub fn clean_win(before: u128, after: u128) -> bool {
-    (before - after) * 100 < before * PERFECTION_LOSS_PERCENT.into()
+    after == before
 }
 
 pub fn site_pay(oaths: u16, amount: u128, clean: bool) -> u128 {
@@ -150,7 +130,7 @@ pub fn choice_stamina(oath: Option<u8>) -> u64 {
 
 pub fn attack_stamina(oaths: u16, base: u16) -> u16 {
     if held(oaths, ANGER) {
-        core::cmp::min(base, ANGER_ATTACK_STAMINA)
+        base - core::cmp::min(base, ANGER_ATTACK_DISCOUNT)
     } else {
         base
     }

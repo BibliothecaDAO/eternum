@@ -318,7 +318,7 @@ describe("Frontier's selection sheet", () => {
       );
       expect(seen.at(-1)).toEqual([
         { of: "stamina", amount: 20 },
-        { of: "wheat", amount: 29.96 },
+        { of: "wheat", amount: 14.98 },
       ]);
     } finally {
       act(() => root.unmount());

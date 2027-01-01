@@ -30,7 +30,10 @@ describe("Frontier's build options", () => {
       kind: "raises",
       line: words.raisesBeside("+20%", [buildingName(BuildingType.ResourceWheat)]),
     });
-    expect(options.get(BuildingType.Pasture)?.effect).toEqual({ kind: "raises", line: words.places.housed("+2%", 4) });
+    expect(options.get(BuildingType.Pasture)?.effect).toEqual({
+      kind: "raises",
+      line: words.places.housed("+1% / +2% / +3%", 4),
+    });
     expect(options.get(BuildingType.DonkeyStable)?.effect).toEqual({
       kind: "stores",
       holds: storeHolds(BuildingType.DonkeyStable),

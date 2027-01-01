@@ -142,7 +142,7 @@ fn combat_at(d: Deployment, key: ExplorerKey) -> crate::combat::ArmyCombat {
 fn successful_attacks_record_their_target_and_refusals_preserve_it() {
     let (d, game_id) = super::aspects::setup_aspects(82);
     let rival = player(d, 8201);
-    let attacker = super::deep_sites::deployed(d, game_id, 1, 1000);
+    let attacker = super::deep_sites::deployed(d, game_id, 1, 2000);
     let guard = super::deep_sites::deployed(rival, game_id, 2, 1000);
     let target = super::deep_sites::site(d, game_id, crate::rules::DEEP_MINE);
     super::deep_sites::seize(rival, guard, target, 0);

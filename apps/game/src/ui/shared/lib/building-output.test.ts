@@ -40,7 +40,7 @@ it("matches contract output for every producer, housed pet total and adjacent su
   for (const { building, place, level, collectionBps, count, step, rate } of nonEmpty(cases)) {
     const rules = {
       rooms: structures.place_rules.Some.rooms,
-      petBps: structures.pet_rules.Some.kind_strengths_bps[0]!,
+      petBps: structures.pet_rules.Some.kind_strengths_bps,
       gains: structures.nature_rules.Some.gains.map((gain) => ({ ...gain, gain_bps: gain.gain_bps + step })),
     };
     const plot = { category: building, col: 10, row: 10 };

@@ -239,7 +239,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
       expect(column?.textContent).toContain(name);
       expect(column?.getAttribute("aria-label")).toContain(`${name} 1,000 →`);
     }
-    expect(host.querySelector("[data-fight-outcome]")?.textContent).toBe(words.fight.armyHolds);
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toBe(words.fight.willWin);
     const attackBtn = buttonSeen(host, words.attack)!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();

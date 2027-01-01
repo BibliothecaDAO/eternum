@@ -65,7 +65,7 @@ test("Oath identifiers are exactly the sixteen Oaths and the reroll marker", asy
 });
 
 const QUANTITY =
-  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|DISCOUNT|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS)$/;
 const HASHED_QUANTITIES = [
   "rule.FRONTIER_REPORT_GRACE_SECONDS",
   "rule.DEEP_KIND_COUNT",
@@ -121,14 +121,17 @@ test("the game families the contract names are the families every reader is gene
 
 test("the balance identity moves with a number, not with a rename", () => {
   const balance = {
-    nativeOathConstants: { POWER: 12, SKILL_BELOW_STAMINA: 10, POWER_DAMAGE_PERCENT: 20 },
+    nativeOathConstants: { POWER: 12, SKILL_EXECUTION_PERCENT: 10, POWER_DAMAGE_PERCENT: 20 },
   };
   const identity = balanceIdentity(balance);
-  const renamed = { ...balance, nativeOathConstants: { POWER: 12, SKILL_UNDER_STAMINA: 10, POWER_DAMAGE_PERCENT: 20 } };
+  const renamed = { ...balance, nativeOathConstants: { POWER: 12, EXECUTION_THRESHOLD: 10, POWER_DAMAGE_PERCENT: 20 } };
   assert.equal(balanceIdentity(renamed), identity);
   const tuned = { ...balance, nativeOathConstants: { ...balance.nativeOathConstants, POWER_DAMAGE_PERCENT: 25 } };
   assert.notEqual(balanceIdentity(tuned), identity);
-  const swapped = { ...balance, nativeOathConstants: { POWER: 12, SKILL_BELOW_STAMINA: 20, POWER_DAMAGE_PERCENT: 10 } };
+  const swapped = {
+    ...balance,
+    nativeOathConstants: { POWER: 12, SKILL_EXECUTION_PERCENT: 20, POWER_DAMAGE_PERCENT: 10 },
+  };
   assert.notEqual(balanceIdentity(swapped), identity);
 });
 

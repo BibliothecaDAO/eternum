@@ -10,6 +10,7 @@ import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import marks from "../../../../../contracts/l3/world-native/tests/fixtures/frontier-marks.txt?raw";
+const attackCost = release.definition.rules.troop_stamina_config.stamina_attack_req;
 const EXCHANGES = marks.trim().split(/\s+/).map(BigInt);
 import oathDamage from "../../../../../contracts/l3/world-native/tests/fixtures/oath-damage.txt?raw";
 const OATH_EXCHANGES = oathDamage
@@ -225,7 +226,7 @@ function prepareBattleArmy(game: LabScenario) {
         troop_stamina_config: {
           ...rules.troop_stamina_config,
           stamina_gain_per_tick: 0,
-          stamina_attack_req: 10,
+          stamina_attack_req: attackCost,
           stamina_defense_req: 0,
           damage_stamina_refund: false,
         },
@@ -248,7 +249,7 @@ function exchange(
   const combat = store.require("ArmyCombat", key);
   const guard = store.require("Guard", { game_id: 1, structure_id: siteId, slot: garrisonSlot ?? 0 });
   const target = siteId;
-  const offset = (garrisonSlot === undefined ? 0 : 8) + (combat.last_target === target ? 4 : 0);
+  const offset = garrisonSlot === undefined ? 0 : 4;
   const [before, guardBefore, attackerAfter, defenderAfter] = (withOaths ? OATH_EXCHANGES : EXCHANGES).slice(
     offset,
     offset + 4,
@@ -271,7 +272,9 @@ function exchange(
         troops: {
           ...army.troops,
           count: attackerAfter! * RESOURCE_PRECISION_BIGINT,
-          stamina: { Inline: { amount: army.troops.stamina.Inline.amount - 10n, settled_at: now, remainder: 0 } },
+          stamina: {
+            Inline: { amount: army.troops.stamina.Inline.amount - BigInt(attackCost), settled_at: now, remainder: 0 },
+          },
         },
       }),
     },
@@ -319,8 +322,7 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
   const army = store.require("ExplorerTroops", key);
   const defender = store.require("ExplorerTroops", defenderKey);
   const combat = store.require("ArmyCombat", key);
-  const offset = combat.last_target === defenderId ? 4 : 0;
-  const [before, defenderBefore, attackerAfter, defenderAfter] = EXCHANGES.slice(offset, offset + 4);
+  const [before, defenderBefore, attackerAfter, defenderAfter] = EXCHANGES;
   if (
     army.troops.count !== before! * RESOURCE_PRECISION_BIGINT ||
     defender.troops.count !== defenderBefore! * RESOURCE_PRECISION_BIGINT ||
@@ -339,7 +341,9 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
         troops: {
           ...army.troops,
           count: attackerAfter! * RESOURCE_PRECISION_BIGINT,
-          stamina: { Inline: { amount: army.troops.stamina.Inline.amount - 10n, settled_at: now, remainder: 0 } },
+          stamina: {
+            Inline: { amount: army.troops.stamina.Inline.amount - BigInt(attackCost), settled_at: now, remainder: 0 },
+          },
         },
       }),
     },

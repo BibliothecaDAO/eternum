@@ -67,7 +67,7 @@ describe("an army's effect figures", () => {
     expect(sworn(oaths.FOX).revealStamina).toBe(
       Math.floor((nativeRuleConstants.SCOUT_EXPLORE_STAMINA * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100),
     );
-    expect(sworn(oaths.ANGER).attackStamina).toBe(oaths.ANGER_ATTACK_STAMINA);
+    expect(sworn(oaths.ANGER).attackStamina).toBe(40 - oaths.ANGER_ATTACK_DISCOUNT);
     expect(sworn(oaths.VITRIOL).deepLossPerTick).toBe(Math.max(0, 350 - oaths.VITRIOL_TROOPS_PER_TICK));
     expect(sworn(oaths.ENLIGHTENMENT).staminaPerSecond).toBeCloseTo(1 / 60 + oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600);
     expect(sworn(oaths.TITANS).maxStamina! - readPickEffectBase(store, 1, scouts).maxStamina!).toBe(

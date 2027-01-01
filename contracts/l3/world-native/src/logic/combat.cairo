@@ -171,9 +171,7 @@ fn attack_guard(fight: GuardFight, context: ExecutionContext) -> (Troops, Troops
         },
         ..combat_context(key.game_id, army, guard.army, context),
     };
-    let combat = CombatContext {
-        attacker_twin_damage: twin_damage(key, army, guard.army.troops, combat, context), ..combat,
-    };
+    let combat = CombatContext { attacker_twin_damage: twin_damage(key, army, combat, context), ..combat };
     let fighters = (family::army_fighter(key, army), family::guard_fighter(guard.source));
     resolve_battle(key.game_id, fighters, army.troops, guard.army.troops, combat, context)
 }
@@ -295,9 +293,7 @@ pub fn battle(
         defender_oaths: crate::logic::progression::held_oaths(defender_key, context),
         ..combat_context(game_id, attacker, defender, context),
     };
-    let combat = CombatContext {
-        attacker_twin_damage: twin_damage(attacker_key, attacker, defender.troops, combat, context), ..combat,
-    };
+    let combat = CombatContext { attacker_twin_damage: twin_damage(attacker_key, attacker, combat, context), ..combat };
     let fighters = (family::army_fighter(attacker_key, attacker), family::army_fighter(defender_key, defender));
     let (attacker_after, defender_after) = resolve_battle(
         game_id, fighters, attacker.troops, defender.troops, combat, context,
@@ -551,9 +547,7 @@ pub fn combat_context(
     family::at_range(combat, attacker.coord, defender.coord)
 }
 
-fn twin_damage(
-    key: ExplorerKey, attacker: ExplorerTroops, defender: Troops, combat: CombatContext, context: ExecutionContext,
-) -> u128 {
+fn twin_damage(key: ExplorerKey, attacker: ExplorerTroops, combat: CombatContext, context: ExecutionContext) -> u128 {
     if !crate::oaths::held(combat.attacker_oaths, crate::oaths::TWINS) {
         return 0;
     }
@@ -561,17 +555,7 @@ fn twin_damage(
         .twins_companion(key, attacker, crate::commands::action_context(context)) else {
         return 0;
     };
-    let rules = context.rules.unbox();
-    crate::oaths::twin_damage(
-        combat.attacker_oaths,
-        twin,
-        defender,
-        combat,
-        rules.troop_stamina_config,
-        rules.troop_damage_config,
-        rules.tick_config.armies_tick_in_seconds,
-        rules.battle_config.cooldown_seconds,
-    )
+    crate::oaths::twin_damage(combat.attacker_oaths, attacker.troops.category, twin)
 }
 
 pub fn resolve_battle(

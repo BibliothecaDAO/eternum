@@ -788,10 +788,9 @@ Lodge opens at City and produces the separate Scout stock; it has no Scouting re
 `/lab/game?scenario=scouts` to choose and deploy 400 Scouts, retaining the submitted command, army and balance changes
 on desktop and phone. Native tests prove the ten-stamina reveal and combat damage.
 
-Exact combat: `/lab/game?scenario=battle-target` puts Knights beside a camp. `lab-battle-target` selects and attacks
-twice through the card, recording each command, army, guard and last-target fact on desktop and phone.
-`lab-deep-battle-target` checks the same path against a rival Deep guard. Native tests check both exchanges, rejection
-and removal. The die, Charge and Battle skill no longer modify either forecast or settlement.
+In `/lab/game?scenario=battle-target`, select the Archers beside a camp and attack once through the card.
+`lab-battle-target` checks the preview, command, army, guard and last target on desktop and phone.
+`lab-deep-battle-target` checks the same path against a rival Deep guard.
 
 Oath slots are one research row at the castle, for every army: one slot is free, the second opens at a City and the
 third at a Kingdom. An army deploys with the Oaths its place kept from an army lost that day, shown in Deploy; the next
@@ -830,15 +829,10 @@ adds to the bar at once and to its maximum, Enlightenment shortens the bar's Ful
 reveal's stamina on the dock. Native tests and the shared vectors `tests/fixtures/oath-prizes.txt` and
 `oath-stamina.txt` hold the contract and the client to the same numbers.
 
-The fight Oaths change the one forecast every attack surface reads (`forecastAttack`): Skill deals 30% more on the
-attack that leaves the bar under 10, Fury gives back half of an attack's cost when it beats its target, and Perfection
-pays 50% more on the site card when the forecast clears the last guard with under 15% lost.
-`tests/fixtures/oath-fight.txt` and the combat formula tests hold the contract and the client to the same rules.
-
-The Twins add 30% of the damage of the attacker's largest own army beside it, current today, to each attack, in whole
-troops. `tests/fixtures/oath-twins.txt` holds the contract and the client to the same share; the Twins' command test (in
-`tests/world/src/tests/oaths.cairo`) finds the companion through a real attack, and `attack-forecast.test.ts` finds the
-same one in the forecast.
+The attack card reads `forecastAttack` for the whole fight. Skill adds damage and executes weakened defenders. Fury
+refunds stamina on a surviving kill. Perfection raises the site reward for a lossless final fight. The Twins draw an
+opening volley from the largest adjacent allied army of the same troop type deployed today. The shared fixtures
+`oath-fight.txt` and `oath-twins.txt` check the contract and client together.
 
 A band at a personal depth holds an Oath: its site card shows "Oath" (the Shrine's painting) beside its pay. The guard's
 troops tell a band (Archers) from a herd, as the contract does when it opens a pick on the clear.

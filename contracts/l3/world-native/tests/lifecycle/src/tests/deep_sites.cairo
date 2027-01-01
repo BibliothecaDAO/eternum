@@ -1107,13 +1107,13 @@ fn deep_beast_marks_control_public_attacks() {
             ),
         );
         let (left, enemy) = if is_ranged(kind) {
-            (1233_u128, 589_u128)
+            (1031_u128, 0_u128)
         } else {
-            (1167, 500)
+            (875, 0)
         };
         assert_eq!(army(d, attacker).troops.count, left * crate::rules::RESOURCE_PRECISION);
         assert_eq!(guard.troops.count, enemy * crate::rules::RESOURCE_PRECISION);
-        assert_eq!(holding(d, target), 0);
+        assert_eq!(holding(d, target), 1);
     }
 }
 
@@ -1127,23 +1127,21 @@ fn public_attacks_apply_held_oaths_to_the_army_against_the_beast() {
     let rival = player(d, 8701);
     let attacker = deployed(rival, game_id, 2, 1000);
     beside(d, attacker, target, 1);
-    for exchange in 0_u8..2 {
-        let (a, _, ao, _, ag, bg): (crate::troops::TroopType, crate::troops::TroopType, u16, u16, bool, bool) =
-            Serde::deserialize(
-            ref fields,
-        )
-            .unwrap();
-        let (before_a, _, after_a, after_b): (u128, u128, u128, u128) = Serde::deserialize(ref fields).unwrap();
-        assert!(!ag && !bg);
-        if exchange == 0 {
-            prepare_oath_combatant(d, attacker, a, ao, before_a);
-        }
-        assert_eq!(army(d, attacker).troops.count, before_a * crate::rules::RESOURCE_PRECISION);
-        applied(rival, game_id, fight(attacker, target), FIXTURE_START);
-        assert_eq!(army(d, attacker).troops.count, after_a * crate::rules::RESOURCE_PRECISION);
-        assert_eq!(beast(d, target), after_b * crate::rules::RESOURCE_PRECISION);
-        assert_eq!(holding(d, target), 0);
-    }
+
+    let (a, _, ao, _, ag, bg): (crate::troops::TroopType, crate::troops::TroopType, u16, u16, bool, bool) =
+        Serde::deserialize(
+        ref fields,
+    )
+        .unwrap();
+    let (before_a, _, after_a, after_b): (u128, u128, u128, u128) = Serde::deserialize(ref fields).unwrap();
+    assert!(!ag && !bg);
+
+    prepare_oath_combatant(d, attacker, a, ao, before_a);
+    assert_eq!(army(d, attacker).troops.count, before_a * crate::rules::RESOURCE_PRECISION);
+    applied(rival, game_id, fight(attacker, target), FIXTURE_START);
+    assert_eq!(army(d, attacker).troops.count, after_a * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(beast(d, target), after_b * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(holding(d, target), 2);
 }
 
 fn prepare_oath_combatant(

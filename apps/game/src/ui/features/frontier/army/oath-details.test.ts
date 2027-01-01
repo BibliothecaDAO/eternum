@@ -89,10 +89,10 @@ const CONDITIONS: Record<number, string> = {
   [oaths.DETECTION]: words.pickEffect.detectionUnit,
   [oaths.TITANS]: words.pickEffect.titansMaxGain,
   [oaths.ENLIGHTENMENT]: words.pickEffect.oathStaminaRegen,
-  [oaths.SKILL]: String(oaths.SKILL_BELOW_STAMINA),
+  [oaths.SKILL]: percent(oaths.SKILL_EXECUTION_PERCENT),
   [oaths.FURY]: words.pickEffect.furyRefund,
   [oaths.TWINS]: words.pickEffect.twinsDamage,
-  [oaths.PERFECTION]: percent(oaths.PERFECTION_LOSS_PERCENT),
+  [oaths.PERFECTION]: words.pickEffect.siteRewardsNoLoss,
 };
 
 const FIGURES: Record<number, readonly string[]> = {
@@ -104,7 +104,7 @@ const FIGURES: Record<number, readonly string[]> = {
   [oaths.DETECTION]: [String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)],
   [oaths.BRILLIANCE]: [signed(oaths.BRILLIANCE_PAY_PERCENT - 100)],
   [oaths.RAGE]: [signed(oaths.RAGE_PAY_PERCENT - 100)],
-  [oaths.ANGER]: [String(attack), String(oaths.ANGER_ATTACK_STAMINA)],
+  [oaths.ANGER]: [String(attack), String(attack - oaths.ANGER_ATTACK_DISCOUNT)],
   [oaths.TITANS]: [formatGain(oaths.TITANS_STAMINA), String(knightMax), String(knightMax + oaths.TITANS_STAMINA)],
   [oaths.ENLIGHTENMENT]: [signed(enlightenmentPercent)],
   [oaths.FOX]: [String(reveal), String(Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100))],
@@ -116,20 +116,20 @@ const FIGURES: Record<number, readonly string[]> = {
 
 const RULE_FIGURES: Record<number, readonly string[]> = {
   [oaths.GIANTS]: [percent(oaths.GIANTS_REDUCTION_PERCENT)],
-  [oaths.PERFECTION]: [percent(oaths.PERFECTION_LOSS_PERCENT), percent(oaths.PERFECTION_PAY_PERCENT - 100)],
+  [oaths.PERFECTION]: [percent(oaths.PERFECTION_PAY_PERCENT - 100)],
   [oaths.RAGE]: [percent(oaths.RAGE_PAY_PERCENT - 100)],
   [oaths.FOX]: [percent(oaths.FOX_REVEAL_DISCOUNT_PERCENT)],
   [oaths.TWINS]: [percent(oaths.TWINS_DAMAGE_PERCENT)],
   [oaths.FURY]: [percent(oaths.FURY_REFUND_PERCENT)],
   [oaths.REFLECTION]: [percent(oaths.REFLECTION_WELL_PERCENT), percent(rules.WELL_REFILL_PERCENT)],
   [oaths.DETECTION]: [String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)],
-  [oaths.SKILL]: [String(oaths.SKILL_BELOW_STAMINA), percent(oaths.SKILL_DAMAGE_PERCENT)],
+  [oaths.SKILL]: [percent(oaths.SKILL_EXECUTION_PERCENT), percent(oaths.SKILL_DAMAGE_PERCENT)],
   [oaths.BRILLIANCE]: [percent(oaths.BRILLIANCE_PAY_PERCENT - 100)],
   [oaths.PROTECTION]: [percent(oaths.PROTECTION_REDUCTION_PERCENT)],
   [oaths.POWER]: [percent(oaths.POWER_DAMAGE_PERCENT), oathName(oaths.TWINS)],
   [oaths.TITANS]: [String(oaths.TITANS_STAMINA), String(oaths.TITANS_STAMINA)],
   [oaths.VITRIOL]: [String(oaths.VITRIOL_TROOPS_PER_TICK)],
-  [oaths.ANGER]: [String(oaths.ANGER_ATTACK_STAMINA)],
+  [oaths.ANGER]: [String(oaths.ANGER_ATTACK_DISCOUNT)],
   [oaths.ENLIGHTENMENT]: [String(oaths.ENLIGHTENMENT_REGEN_STAMINA / 60)],
 };
 
@@ -180,12 +180,14 @@ describe("an Oath's card", () => {
     );
     const titans = card(oaths.TITANS, TroopType.Knight).unit;
     for (const figure of [knightMax, knightMax + oaths.TITANS_STAMINA]) expect(titans).toContain(String(figure));
-    expect(heroText(card(oaths.ANGER, TroopType.Knight).hero)).toBe(`${attack} → ${oaths.ANGER_ATTACK_STAMINA}`);
+    expect(heroText(card(oaths.ANGER, TroopType.Knight).hero)).toBe(
+      `${attack} → ${attack - oaths.ANGER_ATTACK_DISCOUNT}`,
+    );
     expect(heroText(card(oaths.FURY, TroopType.Knight).hero)).toBe(
       `+${Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100)}`,
     );
     expect(heroText(card(oaths.FURY, TroopType.Knight, oathBit(oaths.ANGER)).hero)).toBe(
-      `+${Math.floor((oaths.ANGER_ATTACK_STAMINA * oaths.FURY_REFUND_PERCENT) / 100)}`,
+      `+${Math.floor(((attack - oaths.ANGER_ATTACK_DISCOUNT) * oaths.FURY_REFUND_PERCENT) / 100)}`,
     );
     expect(heroText(card(oaths.VITRIOL, TroopType.Knight).hero)).toBe(`${deepLoss} → ${vitriolReduced}`);
     expect(heroText(card(oaths.ENLIGHTENMENT, TroopType.Knight).hero)).toBe(signed(enlightenmentPercent));

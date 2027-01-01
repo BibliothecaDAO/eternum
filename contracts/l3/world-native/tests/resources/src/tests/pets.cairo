@@ -88,7 +88,7 @@ fn each_pet_in_a_pasture_makes_it_stronger_until_its_rooms_are_full() {
 }
 
 #[test]
-fn each_housed_pet_gives_two_percent() {
+fn housed_pets_add_their_three_tiers() {
     let (d, home) = research_world();
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
     let pasture = coord_of(array![0_u8, 0].span());
@@ -97,11 +97,14 @@ fn each_housed_pet_gives_two_percent() {
     send(d, home, 1, Some(pasture));
     assert_eq!(fill(d, home, pasture), kept::kind_strength(HERD_PET));
     send(d, home, 2, Some(pasture));
-    assert_eq!(fill(d, home, pasture), kept::kind_strength(HERD_PET) + kept::kind_strength(HERD_PET + 2));
+    assert_eq!(fill(d, home, pasture), 300);
+    give(d, home, 3, BASILISK);
+    send(d, home, 3, Some(pasture));
+    assert_eq!(fill(d, home, pasture), 600);
 }
 
 #[test]
-fn old_pet_strength_does_not_change_the_housing_bonus() {
+fn housing_uses_the_strength_saved_with_each_pet() {
     let (d, home) = research_world();
     build(d, home, PASTURE, array![0_u8, 0].span(), NOW);
     let pasture = coord_of(array![0_u8, 0].span());
@@ -110,7 +113,7 @@ fn old_pet_strength_does_not_change_the_housing_bonus() {
     give(d, home, 2, HERD_PET);
     send(d, home, 1, Some(pasture));
     send(d, home, 2, Some(pasture));
-    assert_eq!(fill(d, home, pasture), 400);
+    assert_eq!(fill(d, home, pasture), strong + kept::kind_strength(HERD_PET));
     send(d, home, 1, None);
     assert_eq!(fill(d, home, pasture), kept::kind_strength(HERD_PET));
     assert_eq!(read(d, home, 1).strength_bps, strong);
@@ -165,7 +168,7 @@ fn housed_pets_boost_distant_producers() {
     let outer = coord_of(array![0_u8, 0, 0].span());
     send(d, home, 1, Some(outer));
     send(d, home, 2, Some(outer));
-    assert_eq!(rate(d, home, KNIGHT), base_of(BARRACKS) + part(BARRACKS, 400));
+    assert_eq!(rate(d, home, KNIGHT), base_of(BARRACKS) + part(BARRACKS, 200));
 }
 
 #[test]
@@ -183,10 +186,10 @@ fn a_saved_pasture_starts_giving_output_when_the_castle_opens_it() {
         give(d, home, id, HERD_PET);
         send(d, home, id, Some(coord_of(array![direction].span())));
         if direction == 1 {
-            assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, 200));
+            assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, 100));
             level_up(d, home, NOW);
         }
-        assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, 200 * id));
+        assert_eq!(rate(d, home, WHEAT), base_of(FARM) + part(FARM, 100 * id));
     }
 }
 
@@ -201,7 +204,7 @@ fn a_saved_fifth_pasture_gives_nothing_and_releases_its_pets_when_removed() {
     let fifth = coord_of(array![4_u8].span());
     give(d, home, 1, HERD_PET);
     send(d, home, 1, Some(fifth));
-    assert_eq!(fill(d, home, fifth), 200);
+    assert_eq!(fill(d, home, fifth), 100);
     assert_eq!(rate(d, home, WHEAT), base_of(FARM));
     demolish(d, home, fifth, NOW);
     assert_eq!(read(d, home, 1).inner_col, 0);
@@ -261,22 +264,22 @@ fn each_new_kind_fills_keeper_and_each_whole_family_shepherd_and_a_known_kind_fi
 }
 
 #[test]
-fn each_straggler_hides_one_of_the_three_strongest_kinds() {
-    let strongest = kept::kind_strength(HERD_PET + 2);
+fn each_straggler_hides_a_second_tier_pet() {
+    let second_tier = kept::kind_strength(HERD_PET + 2);
     let mut kinds = 0;
     for troop in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
         let kind = straggler_pet(troop);
-        assert_eq!(kept::kind_strength(kind), strongest);
+        assert_eq!(kept::kind_strength(kind), second_tier);
         kinds = kinds | kind_bit(kind);
     }
     assert_eq!(kinds, kind_bit(HERD_PET + 2) | kind_bit(CAMP_PET + 2) | kind_bit(BAND_PET + 1));
 }
 
 #[test]
-fn every_kind_gives_the_same_housing_bonus() {
+fn each_kind_keeps_its_tier_when_freed() {
     let (d, home) = research_world();
     for kind in 1_u8..=BASILISK {
-        let strength = 200_u16;
+        let strength = kept::kind_strength(kind);
         assert!(win(d, home, kind, true, kind.into()));
         let newest = snforge_std::interact_with_state(
             d.games, || crate::entity_ids::allocate_home(home.game_id, home.entity_id) - 1,

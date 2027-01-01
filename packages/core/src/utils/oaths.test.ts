@@ -209,10 +209,10 @@ it("matches the native fight vectors for Skill, Fury and Perfection", async () =
     .trim()
     .split(/\s+/)
     .map(BigInt);
-  expect(fields).toHaveLength(140);
+  expect(fields).toHaveLength(126);
   while (fields.length) {
-    const [held, bar, skill, cost, refund, before, after, clean, amount, pay] = fields.splice(0, 10) as bigint[];
-    expect(oathSkillMultiplier(Number(held), bar!).mag).toBe(skill);
+    const [held, skill, cost, refund, before, after, clean, amount, pay] = fields.splice(0, 9) as bigint[];
+    expect(oathSkillMultiplier(Number(held)).mag).toBe(skill);
     expect(oathFuryRefund(Number(held), Number(cost))).toBe(Number(refund));
     expect(isCleanWin(before!, after!)).toBe(clean === 1n);
     expect(oathSitePay(Number(held), amount!, clean === 1n)).toBe(pay);

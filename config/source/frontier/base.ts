@@ -1,3 +1,4 @@
+import { seasonOneDesign } from "./season-one-design";
 import { FRONTIER_ARMIES_TICK_SECONDS } from "./clock";
 import { buildingIds, FRONTIER_COST_GROWTH_BPS, frontierPreset } from "./native";
 import { nativeResearchConstants as research } from "../../../contracts/l3/world-native/schema/balance.gen";
@@ -90,7 +91,7 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
   },
   troop: {
     // One troop type fights here, so terrain would only add noise: Frontier combat is biome-neutral.
-    damage: { damageBiomeBonusNum: 0, damageScalingFactor: 6148914691236517205n },
+    damage: { damageBiomeBonusNum: 0, damageScalingFactor: BigInt(seasonOneDesign.troops.damageFactor * 2 ** 64) },
     stamina: {
       staminaInitial: 120,
       staminaKnightMax: 120,

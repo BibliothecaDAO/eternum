@@ -53,13 +53,13 @@ function oathStaminaVectors(): string[] {
     const holds = (oath: number) => (held & bit(oath)) !== 0;
     const regen = holds(oaths.ENLIGHTENMENT) ? oaths.ENLIGHTENMENT_REGEN_STAMINA : 0;
     return [
-      [30, 20],
+      [50, 20],
       [10, 10],
     ].flatMap(([attack, explore]) =>
       [
         held,
         attack,
-        holds(oaths.ANGER) ? Math.min(attack!, oaths.ANGER_ATTACK_STAMINA) : attack,
+        holds(oaths.ANGER) ? Math.max(0, attack! - oaths.ANGER_ATTACK_DISCOUNT) : attack,
         explore,
         holds(oaths.FOX) ? Math.floor((explore! * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100) : explore,
         holds(oaths.TITANS) ? oaths.TITANS_STAMINA : 0,
@@ -85,15 +85,14 @@ function oathFightVectors(): string[] {
   return sets.flatMap((held) => {
     const holds = (oath: number) => (held & bit(oath)) !== 0;
     return [
-      [oaths.SKILL_BELOW_STAMINA - 1, 30, 1_000, 860],
-      [oaths.SKILL_BELOW_STAMINA, 20, 1_000, 850],
-    ].flatMap(([bar, cost, before, after]) => {
-      const skill = holds(oaths.SKILL) && bar! < oaths.SKILL_BELOW_STAMINA ? 100 + oaths.SKILL_DAMAGE_PERCENT : 100;
-      const clean = (before! - after!) * 100 < before! * oaths.PERFECTION_LOSS_PERCENT;
+      [50, 1_000, 1_000],
+      [30, 1_000, 999],
+    ].flatMap(([cost, before, after]) => {
+      const skill = holds(oaths.SKILL) ? 100 + oaths.SKILL_DAMAGE_PERCENT : 100;
+      const clean = before === after;
       const raged = holds(oaths.RAGE) ? (amount * BigInt(oaths.RAGE_PAY_PERCENT)) / 100n : amount;
       return [
         held,
-        bar,
         (BigInt(skill) << 64n) / 100n,
         cost,
         holds(oaths.FURY) ? Math.floor((cost! * oaths.FURY_REFUND_PERCENT) / 100) : 0,
