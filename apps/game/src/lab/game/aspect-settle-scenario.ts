@@ -27,7 +27,7 @@ export const aspectSettleScenario = (): LabScenario => {
     {
       model: "SliceRules",
       key: scenario.store.wireKeyOf("SliceRules", { game_id: 1 })!,
-      value: { ...(wire(scenario.store.require("SliceRules", { game_id: 1 })) as object), ...frontierCombatRules() },
+      value: { ...(wire(scenario.store.require("SliceRules", { game_id: 1 })) as object), ...frontierCombatRules },
     },
     { model: "AspectRules", key: "0xa50", value: { game_id: 1, orders: frontierSeasonOnePreset.orderAspects } },
   ]);

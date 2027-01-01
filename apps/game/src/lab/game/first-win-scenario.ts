@@ -17,7 +17,6 @@ import { armyFought, clearTheSite } from "./camp-fight-scenario";
 import { raceGoalFact } from "./race-scenario";
 import { spireScenario } from "./spire-scenario";
 import { startingBalances } from "@/testing/frontier/starting-home-facts";
-import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 
 const HOME = 7n;
 const BASIS_POINTS = 10_000;
@@ -84,7 +83,7 @@ const aNewRealm = (store: NativeFactStore): LabFact[] => [
     key: store.wireKeyOf("SliceRules", { game_id: 1 })!,
     value: wire({
       ...store.require("SliceRules", { game_id: 1 }),
-      ...frontierCombatRules(frontierSeasonOnePreset.balance.troop.stamina),
+      ...frontierCombatRules,
     }),
   },
   ofAnOrder(store),

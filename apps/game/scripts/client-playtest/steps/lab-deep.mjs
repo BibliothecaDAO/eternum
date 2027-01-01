@@ -732,8 +732,8 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     const theirs = rows.find(({ model, value }) => model === "Guard" && Number(value.structure_id) === Number(answer.command.fields.defender_id));
     const count = (row) => (BigInt(row.value.troops.count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US");
     return ours && theirs && document.querySelector('${labelCount(`army:${armyId}`)}')?.dataset.strength === count(ours)
-      && ([...document.querySelectorAll('[data-deep-guards] [data-guard-slot] [data-slot-count]')].some((tile) => tile.textContent === count(theirs))
-        || document.querySelector("[data-fight-side='theirs']")?.getAttribute("aria-label")?.includes(" " + count(theirs) + " → "));
+      && BigInt(theirs.value.troops.count) === 0n
+      && document.querySelector("[data-deep-guards-head]")?.textContent.includes(${JSON.stringify(wordAt("undefended"))});
   })()`,
   );
   browser.click("Attack");

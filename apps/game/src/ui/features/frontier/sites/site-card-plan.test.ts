@@ -275,18 +275,19 @@ describe("the recorded Blightglow Rift under Frontier's current combat rules", (
   it("forecasts the rested guard with the same formula as a field army", () => {
     const plan = card(794n, 120n);
     expect(plan.guard).toEqual({ type: TroopType.Archer, tier: TroopTier.T1, count: 1_400 });
-    expect(plan.attackStamina).toBe(30);
+    expect(plan.attackStamina).toBe(release.definition.rules.troop_stamina_config.stamina_attack_req);
     expect(plan.fight).toEqual({ troopsLost: 794, guardLeft: 868 });
   });
 
-  it("keeps the guard's damage at full strength below its defense stamina cost", () => {
-    expect(card(793n, 39n).fight).toEqual({ troopsLost: 793, guardLeft: 869 });
+  it("keeps the guard's damage at full strength with an exhausted defender", () => {
+    expect(card(793n, 0n).fight).toEqual({ troopsLost: 793, guardLeft: 869 });
   });
 
   it("projects the battle forecast when below attack stamina and matches the fight once ready", () => {
-    const short = card(794n, 120n, 29n);
+    const cost = BigInt(release.definition.rules.troop_stamina_config.stamina_attack_req);
+    const short = card(794n, 120n, cost - 1n);
     expect(short.fight).toEqual({ troopsLost: 794, guardLeft: 868, assumesRefill: true });
-    expect(card(794n, 120n, 30n).fight).toEqual({ troopsLost: 794, guardLeft: 868 });
+    expect(card(794n, 120n, cost).fight).toEqual({ troopsLost: 794, guardLeft: 868 });
   });
 });
 

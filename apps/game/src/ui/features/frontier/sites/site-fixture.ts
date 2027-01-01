@@ -16,7 +16,6 @@ import {
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
-import frontierConfig from "../../../../../../../config/generated/frontier.madara.json";
 import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import type { SiteAttack } from "./site-card-plan";
@@ -144,46 +143,8 @@ export const campBeside = (
   };
 };
 
-/**
- * Frontier's combat as deployed (config/generated/frontier.madara.json): its troop damage, its troop stamina (30 to
- * attack, 40 to defend, a bar of 120 gaining one a tick, no refund) and its two-minute army tick, over the fixture's
- * rules. Wheat and fish costs in the config are whole units; the rules hold them in the resource precision.
- */
-export const frontierCombatRules = (stamina = frontierConfig.configuration.troop.stamina) => {
-  const { damage } = frontierConfig.configuration.troop;
-  const units = (amount: number) => String(Math.round(amount * Number(RESOURCE_PRECISION_BIGINT)));
-  return {
-    troop_damage_config: {
-      damage_biome_bonus_num: damage.damageBiomeBonusNum,
-      damage_scaling_factor: damage.damageScalingFactor,
-      t1_damage_value: damage.t1DamageValue,
-      t2_damage_multiplier: damage.t2DamageMultiplier,
-      t3_damage_multiplier: damage.t3DamageMultiplier,
-    },
-    troop_stamina_config: {
-      damage_stamina_refund: stamina.damageStaminaRefund,
-      capture_stamina_refund: stamina.captureStaminaRefund,
-      stamina_gain_per_tick: stamina.staminaGainPerTick,
-      stamina_initial: stamina.staminaInitial,
-      stamina_bonus_value: stamina.staminaBonusValue,
-      stamina_knight_max: stamina.staminaKnightMax,
-      stamina_paladin_max: stamina.staminaPaladinMax,
-      stamina_archer_max: stamina.staminaArcherMax,
-      stamina_attack_req: stamina.staminaAttackReq,
-      stamina_defense_req: stamina.staminaDefenseReq,
-      stamina_explore_stamina_cost: stamina.staminaExploreStaminaCost,
-      stamina_travel_stamina_cost: stamina.staminaTravelStaminaCost,
-      stamina_explore_wheat_cost: units(stamina.staminaExploreWheatCost),
-      stamina_explore_fish_cost: units(stamina.staminaExploreFishCost),
-      stamina_travel_wheat_cost: units(stamina.staminaTravelWheatCost),
-      stamina_travel_fish_cost: units(stamina.staminaTravelFishCost),
-    },
-    tick_config: {
-      ...release.definition.rules.tick_config,
-      armies_tick_in_seconds: frontierConfig.configuration.tick.armiesTickIntervalInSeconds,
-    },
-  };
-};
+const { troop_damage_config, troop_stamina_config, tick_config } = release.definition.rules;
+export const frontierCombatRules = { troop_damage_config, troop_stamina_config, tick_config };
 
 /**
  * Blightglow's recorded troop counts, played under the current Frontier rules: its bow guard holds
@@ -205,7 +166,6 @@ export const blightglowRift = ({
   const wire = (value: unknown) =>
     JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? field.toString() : field)));
   store.applyFacts([
-    set("0x100", "SliceRules", { ...wire(store.require("SliceRules", { game_id: 1 })), ...frontierCombatRules() }),
     set("0x73", "Guard", {
       game_id: 1,
       structure_id: SITE,
