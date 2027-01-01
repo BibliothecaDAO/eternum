@@ -1,5 +1,5 @@
 {
-  "release": 70,
+  "release": 72,
   "definition": {
     "rules": {
       "battle_config": {
@@ -102,7 +102,7 @@
       },
       "map_center_offset": 2147483646,
       "spire_travel_essence_cost": "0",
-      "command_mask": "1254370001694211086328267855",
+      "command_mask": "11157285853067445970933908559",
       "day_unit_seconds": 14400,
       "mode_rules": 262305,
       "entry_rule": 1,
