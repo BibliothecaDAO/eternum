@@ -261,7 +261,10 @@ fn small_scout_armies_cannot_answer_even_with_venom() {
         let (_, tile) = uncover(scene, RING_TWO, Discovery::Rift);
         let site = site_at(scene, tile).unwrap();
         assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile));
-        assert_eq!(carried(scene.d, PowerEffectsKey { game_id: scene.key.game_id, entity_id: site, slot: 0 }), Default::default());
+        assert_eq!(
+            carried(scene.d, PowerEffectsKey { game_id: scene.key.game_id, entity_id: site, slot: 0 }),
+            Default::default(),
+        );
         assert!(interact_with_state(scene.d.games, || crate::logic::troops::explorer(scene.key)).is_none());
     }
 }

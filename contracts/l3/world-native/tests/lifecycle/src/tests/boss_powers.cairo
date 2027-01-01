@@ -15,10 +15,7 @@ use crate::veil_boss::VeilBossKind;
 use super::ambush::swell;
 use super::army_activity::{army, muster, player, slot_army};
 use super::deep_shadow::{NOW, Realm, army_in, mustered};
-use super::deep_sites::{
-    applied, beside, deployed, descend, fill_stamina, land_in_hollow,
-    site,
-};
+use super::deep_sites::{applied, beside, deployed, descend, fill_stamina, land_in_hollow, site};
 use super::expedition_spires::stand;
 use super::the_dark::out;
 use super::veil_boss::{
@@ -151,8 +148,8 @@ fn set_effects(d: Deployment, key: ExplorerKey, effects: PowerEffects) {
 #[test]
 fn rivals_take_the_power_in_the_fight_and_carry_no_ailment() {
     for (kind, left) in array![
-        (VeilBossKind::Hydra, 1_250_u128), (VeilBossKind::Kappa, 1_374),
-        (VeilBossKind::Kitsune, 1_300), (VeilBossKind::Basilisk, 1_437),
+        (VeilBossKind::Hydra, 1_250_u128), (VeilBossKind::Kappa, 1_374), (VeilBossKind::Kitsune, 1_300),
+        (VeilBossKind::Basilisk, 1_437),
     ] {
         let at = rivals(302);
         give_power(at.d, at.prey, kind, 20, true);
@@ -413,7 +410,10 @@ fn the_powers_work_in_the_hollow(scale: u8, points: u8) {
             let lost = match *kind {
                 VeilBossKind::Kitsune => 5_000 - 10 * points.into(),
                 VeilBossKind::Ammit => {
-                    interact_with_state(d.games, || crate::logic::boss_powers::fill_army_shield(hunt.key, realm.home.entity_id, whole(30_000)));
+                    interact_with_state(
+                        d.games,
+                        || crate::logic::boss_powers::fill_army_shield(hunt.key, realm.home.entity_id, whole(30_000)),
+                    );
                     5_000 - 75 * points.into()
                 },
                 _ => 5_000,

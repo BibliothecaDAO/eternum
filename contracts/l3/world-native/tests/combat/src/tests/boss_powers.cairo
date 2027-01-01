@@ -1,7 +1,5 @@
 use world_test_support::tests::combat_formula::*;
-use crate::boss_powers::{
-    Power, PowerEffects, Strength, Struck, reinforced_shield, strength, thick_hide,
-};
+use crate::boss_powers::{Power, PowerEffects, Strength, Struck, reinforced_shield, strength, thick_hide};
 use crate::logic::expedition_rules::boss_power_rules;
 use crate::veil_boss::VeilBossKind;
 
@@ -32,12 +30,8 @@ fn strength_of(power: Option<Power>, effects: PowerEffects) -> Strength {
 #[test]
 fn every_power_works_on_either_side_and_mirrored_powers_tie() {
     for (kind, left) in array![
-        (VeilBossKind::Ammit, 1_500_u128),
-        (VeilBossKind::Basilisk, 1_437),
-        (VeilBossKind::Kappa, 1_374),
-        (VeilBossKind::Kitsune, 1_300),
-        (VeilBossKind::Hydra, 1_250),
-        (VeilBossKind::Wyvern, 1_000),
+        (VeilBossKind::Ammit, 1_500_u128), (VeilBossKind::Basilisk, 1_437), (VeilBossKind::Kappa, 1_374),
+        (VeilBossKind::Kitsune, 1_300), (VeilBossKind::Hydra, 1_250), (VeilBossKind::Wyvern, 1_000),
     ] {
         let held = power(kind, 20);
         let shield = thick_hide(held, 10_000 * RESOURCE_PRECISION, boss_power_rules());
