@@ -255,15 +255,17 @@ fn ammit_shields_a_realm_until_nightfall(points: u8) {
     }
 
     world_test_support::tests::play_fixture::raise_army_cap(d, veil.home, 3);
-    grant(d, veil.home, crate::resources::WHEAT, whole(3_002));
+    grant(d, veil.home, crate::resources::WHEAT, whole(5_000));
     for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
         grant(d, veil.home, crate::troops::troop_resource(category, 0), whole(2_000));
     }
     stand(d, key, out(veil.center, 0, 1));
     rest(veil, 1_000);
     interact_with_state(d.games, || crate::logic::boss_powers::remove_army(key));
-    applied(d, game_id, recruit(veil, key, boss(veil).site_id), veil.now);
     assert_eq!(effects(d, key).shield, 0);
+    applied(d, game_id, recruit(key, boss(veil).site_id, whole(1_000)), veil.now);
+    assert_eq!(left(d, key), whole(2_000));
+    assert_eq!(effects(d, key).shield, share_of(whole(1_000), points));
 
     applied(d, game_id, muster(veil.home.entity_id, 2, 2, 1_000), veil.now);
     let slot = RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 2 };
@@ -407,19 +409,33 @@ fn the_powers_work_in_the_hollow(scale: u8, points: u8) {
         let second = army_in(realm, 1);
         for hunt in array![Hunt { key: second, ..*targets.at(0) }, *targets.at(1)] {
             empower(hunt, *kind, points);
-            let lost = match *kind {
-                VeilBossKind::Kappa => 5_000 - 45 * points.into() / 2,
-                VeilBossKind::Kitsune => 5_000 - 10 * points.into(),
+            let (foes, survivors): (u128, u128) = match *kind {
+                VeilBossKind::Kappa => (10_000, 25_000 + 45 * points.into() / 2),
+                VeilBossKind::Kitsune => (10_000, 25_000 + 10 * points.into()),
                 VeilBossKind::Ammit => {
                     interact_with_state(
                         d.games,
                         || crate::logic::boss_powers::fill_army_shield(hunt.key, realm.home.entity_id, whole(30_000)),
                     );
-                    5_000 - 75 * points.into()
+                    (10_000, 25_000 + 75 * points.into())
                 },
-                _ => 5_000,
+                VeilBossKind::Hydra => (25_600, if points == 10 {
+                    11_350
+                } else {
+                    12_250
+                }),
+                VeilBossKind::Wyvern => (25_600, if points == 10 {
+                    11_115
+                } else {
+                    11_545
+                }),
+                VeilBossKind::Basilisk => (25_600, if points == 10 {
+                    11_650
+                } else {
+                    13_025
+                }),
             };
-            assert_eq!(hit(hunt, 30_000, 10_000), (whole(lost), whole(10_000)));
+            assert_eq!(hit(hunt, 30_000, foes), (whole(30_000 - survivors), whole(foes)));
             assert_eq!(effects_on(hunt), Default::default());
             assert!(is_cleared(hunt));
         }

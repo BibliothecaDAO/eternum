@@ -209,10 +209,10 @@ fn second_army(d: Deployment, home: ResourceKey) -> ExplorerKey {
     ExplorerKey { game_id: home.game_id, explorer_id: slot_army(d, slot) }
 }
 
-pub fn recruit(veil: Veil, key: ExplorerKey, post: u64) -> Command {
+pub fn recruit(key: ExplorerKey, post: u64, amount: u128) -> Command {
     Command::ManageTroops(
         ManageTroops::RecruitExplorer(
-            RecruitExplorer { explorer_id: key.explorer_id, amount: RESOURCE_PRECISION, supply_post: Some(post) },
+            RecruitExplorer { explorer_id: key.explorer_id, amount, supply_post: Some(post) },
         ),
     )
 }
@@ -256,21 +256,23 @@ fn whole_day_at(scale: u8) {
     rest(veil, 100);
     let stock = army(d, key).troops;
     grant(d, veil.home, crate::troops::troop_resource(stock.category, 0), 10 * RESOURCE_PRECISION);
-    applied(d, game_id, recruit(veil, key, raised.site_id), veil.now);
+    applied(d, game_id, recruit(key, raised.site_id, RESOURCE_PRECISION), veil.now);
     assert_eq!(army(d, key).troops.count, 101 * RESOURCE_PRECISION);
 
     let camp = place_camp(d, veil.home, out(veil.center, 0, 2), 7, veil.now);
     fight(veil, camp.entity_id, out(veil.center, 0, 1), STRONG);
     assert!(site(veil, camp.entity_id).clear.is_some(), "the camp stands");
     assert!(occupier(d, game_id, out(veil.center, 0, 2)).is_none());
-    assert_eq!(refused(d, game_id, recruit(veil, key, camp.entity_id), veil.now), "not today's Outpost");
+    assert_eq!(refused(d, game_id, recruit(key, camp.entity_id, RESOURCE_PRECISION), veil.now), "not today's Outpost");
 
     let tomorrow = day_start(d, game_id, veil.expedition.day + 1);
     applied(d, game_id, muster(veil.home.entity_id, 0, 0, 1), tomorrow);
     let fresh = ExplorerKey {
         game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 0 }),
     };
-    assert_eq!(refused(d, game_id, recruit(veil, fresh, raised.site_id), tomorrow), "not today's Outpost");
+    assert_eq!(
+        refused(d, game_id, recruit(fresh, raised.site_id, RESOURCE_PRECISION), tomorrow), "not today's Outpost",
+    );
     assert!(boss_on(veil, veil.expedition.day + 1).is_none());
 }
 
@@ -433,7 +435,7 @@ fn a_boss_that_falls_with_the_last_army_is_won_by_its_realm() {
     stand(d, next, out(veil.center, 0, 1));
     let before = army(d, next).troops;
     grant(d, veil.home, crate::troops::troop_resource(before.category, 0), 10 * RESOURCE_PRECISION);
-    applied(d, game_id, recruit(veil, next, raised.site_id), veil.now);
+    applied(d, game_id, recruit(next, raised.site_id, RESOURCE_PRECISION), veil.now);
     assert_eq!(army(d, next).troops.count, before.count + RESOURCE_PRECISION);
 }
 
