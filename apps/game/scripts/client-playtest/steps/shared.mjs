@@ -12,7 +12,7 @@ import {
   nativeOathConstants as oathRules,
   nativeResearchConstants as researchRules,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
-import { VIEWPORT } from "../browser-session.mjs";
+import { screenPoint, VIEWPORT } from "../browser-session.mjs";
 import { declineStandingPopup, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "../chain-receipts.mjs";
 import { judgeClickToResult, measureClickToResult } from "../click-latency.mjs";
@@ -1420,7 +1420,11 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
     for (const step of NEIGHBOUR_RING) {
       const army = armyOnScreen(browser, armyId) ?? armyAt;
       const at = [army[0] + step[0], army[1] + step[1]];
-      if (!onTheOpenMap(at)) {
+      const [x, y] = screenPoint(at);
+      if (
+        !onTheOpenMap(at) ||
+        browser.read(`Boolean(document.elementFromPoint(${x}, ${y})?.closest("[data-tutorial-dock], button"))`)
+      ) {
         offMap.push(at);
         continue;
       }

@@ -185,7 +185,8 @@ export const nativeIdentifiers = {
 export const nativeReleaseConstants = {
   "SEAL_RELEASE": 10,
   "ALLIED_GARRISONS_RELEASE": 40,
-  "SURFACE_LAND_RELEASE": 62
+  "SURFACE_LAND_RELEASE": 62,
+  "FIGHT_POWERS_RELEASE": 78
 } as const;
 /** Structure categories named in src/taxonomy.cairo. */
 export enum NativeStructureCategory {
