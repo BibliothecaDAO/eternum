@@ -141,10 +141,17 @@ it("promises a site at the tick its last rival garrison drains out when the army
 
 it("clears four weak slots without resetting the attacker and closes the watch at day end", () => {
   const four = fixture([100, 100, 100, 100]);
+  const rules = four.store.require("SliceRules", { game_id: 1 });
+  const army = four.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+  const stamina = BigInt(rules.troop_stamina_config.stamina_attack_req) * 4n;
+  const setStamina = (amount: bigint) =>
+    four.change("RealmSlot", realmSlotKey(army, 0), { stamina: { amount, settled_at: four.startsAt, remainder: 0 } });
+  setStamina(stamina - 1n);
+  const tick = Number(rules.tick_config.armies_tick_in_seconds);
+  expect(four.plan().map(({ dueAt }) => dueAt)).toEqual([(Math.floor(four.startsAt / tick) + 1) * tick * 1000]);
+  setStamina(stamina);
   const watches = four.plan();
-  expect(watches).toHaveLength(1);
-  const tick = Number(four.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
-  expect(watches[0]!.dueAt).toBe((Math.floor(four.startsAt / tick) + 1) * tick * 1000);
+  expect(watches.map(({ dueAt }) => dueAt)).toEqual([four.startsAt * 1000]);
   expect(four.plan(watches[0]!.until / 1000)).toEqual([]);
 });
 
