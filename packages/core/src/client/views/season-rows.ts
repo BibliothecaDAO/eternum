@@ -5,7 +5,7 @@ type OptionalSeasonModel = "BoonRules" | "BoonDay";
 
 /** Optional season state is absent only after its complete snapshot proves that absence. */
 export function readOptionalSeasonRow<M extends OptionalSeasonModel>(
-  store: NativeFactStore,
+  store: Pick<NativeFactStore, "get" | "absenceKnown">,
   model: M,
   keys: ReadKeys<M>,
 ): NativeFactResult<{ row: NativeRows[M] | undefined }> {

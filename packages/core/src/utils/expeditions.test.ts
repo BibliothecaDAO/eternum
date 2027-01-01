@@ -85,6 +85,7 @@ const dayStart = (index: number) => {
 };
 
 const storeWith = (rows: Record<string, unknown>) => ({
+  absenceKnown: () => ({ known: true as const }),
   get: (model: string) => rows[model],
   entityOccupancy: () => rows.TileOccupancy as { col: number; row: number; alt: boolean } | undefined,
   require: (model: string) => {
@@ -561,7 +562,11 @@ describe("the Dark past a map's three rings", () => {
           discovery: { band_bps: steps > 5 ? 100 : 0, rift_bps: 0 },
         },
       });
-      return ambushRisk(store, 7, across(depth, steps), { explorer_id: 1n, troops: { count: BigInt(army) * unit } });
+      return ambushRisk(store, 7, across(depth, steps), {
+        explorer_id: 1n,
+        owner: 7n,
+        troops: { count: BigInt(army) * unit },
+      });
     };
     expect(risk(0, 5, 1000)).toBeUndefined();
     expect(risk(0, 6, 2000)).toEqual({ low: 360, high: 440, wipe: "none" });
@@ -577,13 +582,36 @@ describe("the Dark past a map's three rings", () => {
     expect(risk(3, 16, 16000)).toBeUndefined();
   });
 
+  it("scales each guard roll by the Warrior before rounding damage and checking for a wipe", () => {
+    const ring = release.definition.settlement.rings.rules[0]![1]!;
+    const risk = (blessed: boolean, cursed: boolean, count: bigint, troops = ring.troops) => {
+      const store = storeWith({
+        ...season,
+        RingRules: { ...ring, troops },
+        BoonRules: release.definition.economy.boons,
+        HomeAspect: { aspect: 1 },
+        BoonDay: { boon: blessed ? "Warrior" : null, banes: cursed ? [{ kind: "Warrior", sender: 2 }] : [] },
+      });
+      return ambushRisk(store, 7, across(0, 6), {
+        explorer_id: 1n,
+        owner: 7n,
+        troops: { count: count * RESOURCE_PRECISION_BIGINT },
+      });
+    };
+    expect(risk(false, true, 480n)).toEqual({ low: 414, high: 480, wipe: "possible" });
+    expect(risk(false, true, 600n)).toEqual({ low: 414, high: 506, wipe: "none" });
+    expect(risk(true, false, 400n)).toEqual({ low: 306, high: 374, wipe: "none" });
+    expect(risk(true, false, 400n, 2003)).toEqual({ low: 306, high: 374, wipe: "none" });
+    expect(risk(true, true, 400n)).toEqual({ low: 360, high: 400, wipe: "possible" });
+  });
+
   it("only warns outside the Veil Dark on days with Archer guards", () => {
     const store = storeWith({
       ...season,
       GameRegistry: { ...season.GameRegistry, seed: 93n },
       RingRules: { troops: 2000, spread_percent: 10, growth_percent: 10 },
     });
-    const army = { explorer_id: 1n, troops: { count: 10000n * RESOURCE_PRECISION_BIGINT } };
+    const army = { explorer_id: 1n, owner: 7n, troops: { count: 10000n * RESOURCE_PRECISION_BIGINT } };
     const risk = (day: number, steps: number) => ambushRisk(store, 7, across(4 * day + 1, steps), army);
     const warning = { low: 360, high: 440, wipe: "none" };
     for (const steps of [1, 6, 11]) {

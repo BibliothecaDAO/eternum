@@ -14,6 +14,7 @@ import {
   ResourcesIds,
   type MapLayer,
 } from "@bibliothecadao/types";
+import { readBoonPercent } from "../client/views/boons";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { nativeReleaseConstants, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { gameReleaseReached } from "./game-release";
@@ -166,10 +167,10 @@ export const isInTheDark = (rules: Pick<ExpeditionRules, "spacing">, tile: Exped
 export type AmbushRisk = { low: number; high: number; wipe: "certain" | "possible" | "none" };
 
 export function ambushRisk(
-  store: Pick<NativeFactStore, "get">,
+  store: Pick<NativeFactStore, "get" | "absenceKnown">,
   gameId: number,
   tile: ExpeditionTile,
-  army: { explorer_id: bigint; troops: { count: bigint } },
+  army: { explorer_id: bigint; owner: bigint; troops: { count: bigint } },
 ): AmbushRisk | undefined {
   const rules = readExpeditionRules(store, gameId);
   if (!rules) return undefined;
@@ -185,13 +186,18 @@ export function ambushRisk(
     if (layer === VEIL_DEPTH && VEIL_BOSSES[veilBossAt(rules, tile)].troop !== TroopType.Archer) return undefined;
     if (layer === HOLLOW_DEPTH && ring !== nativeRingConstants.RING_COUNT) return undefined;
   }
+  const warrior = readBoonPercent(store, gameId, army.owner, mapDayIndexOf(rules, tile.row), "Warrior");
+  if (!warrior.known) return undefined;
+  const { percent } = warrior.known;
   const growth = darkGrowthPercent(store, gameId, tile) ?? 0;
   const base = Math.floor((row.troops * (100 + growth)) / 100);
   const spread = Math.floor((base * row.spread_percent) / 100);
   const shield = powerEffects(store, gameId, { id: army.explorer_id, slot: 0 })?.shield ?? 0n;
   const count = army.troops.count;
-  const loss = (guards: number) =>
-    takeHit(count, shield, ambushDamage(BigInt(guards) * RESOURCE_PRECISION_BIGINT)).lost;
+  const loss = (guards: number) => {
+    const sent = Math.floor((guards * percent) / 100);
+    return takeHit(count, shield, ambushDamage(BigInt(sent) * RESOURCE_PRECISION_BIGINT)).lost;
+  };
   const low = loss(base - spread);
   const high = loss(base + spread);
   return {

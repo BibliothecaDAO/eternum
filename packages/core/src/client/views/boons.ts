@@ -45,7 +45,7 @@ export const isBanePercent = (kind: BoonKind, percent: number): boolean =>
   kind === "Warrior" ? percent > 100 : percent < 100;
 
 export function readBoonDay(
-  store: NativeFactStore,
+  store: Pick<NativeFactStore, "get" | "absenceKnown">,
   gameId: number,
   aspect: number,
   day: number,
@@ -55,7 +55,7 @@ export function readBoonDay(
 }
 
 export function readBoonPercent(
-  store: NativeFactStore,
+  store: Pick<NativeFactStore, "get" | "absenceKnown">,
   gameId: number,
   home: number | bigint,
   day: number,
