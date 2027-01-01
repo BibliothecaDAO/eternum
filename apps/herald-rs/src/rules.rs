@@ -429,6 +429,9 @@ fn derive_release_facts(
     let economy = &definition["economy"];
     if let Some(deep) = economy.get("deep").map(some).transpose()?.flatten() {
         if deep.get("ring_spacing").is_some() {
+            if deep.get("altar_progress").is_some() {
+                emit("DeepProgress", deep.clone(), json!({}));
+            }
             emit("DeepRules", deep, json!({}));
         }
     }

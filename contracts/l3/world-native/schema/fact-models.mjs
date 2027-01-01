@@ -408,7 +408,6 @@ export const factWireTypes = [
       { name: "core_per_tick", type: "core::integer::u128" },
       { name: "mine_per_tick", type: "core::integer::u128" },
       { name: "building_pay", type: "world_native::deep::DeepPay" },
-      { name: "altar_progress", type: "core::integer::u128" },
       { name: "altar_threshold", type: "core::integer::u32" },
     ],
   },
@@ -1468,6 +1467,7 @@ const presetDerivedModels = new Set([
   "ChestRules",
   "DeepRules",
   "DeepRing",
+  "DeepProgress",
 ]);
 
 export function defineFactModels({ struct, model: declare }) {
@@ -1971,6 +1971,12 @@ export function defineFactModels({ struct, model: declare }) {
       ],
       struct("entry::LaborGrant").filter(({ name }) => name !== "game_id" && name !== "home"),
     ),
+    model(
+      "DeepProgress",
+      "game",
+      [{ name: "game_id", type: "core::integer::u32" }],
+      [{ name: "altar_progress", type: "core::integer::u128" }],
+    ),
     model("DeepRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("deep::DeepRules")),
     model(
       "DeepRing",
@@ -2418,6 +2424,7 @@ export const syncScopes = {
     [
       "ChestRules",
       "DeepRules",
+      "DeepProgress",
       "DeepRing",
       "LordsBudget",
       "FrontierPrize",
