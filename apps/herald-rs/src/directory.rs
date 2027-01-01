@@ -15,7 +15,7 @@ use crate::quests::{daily_quest_reading, plays_these_quests};
 use crate::race::{gives_boons, race_goal};
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
-use crate::skins::account_skins;
+use crate::skins::{account_skins, equipped_skins};
 use crate::tables::{QuestRows, TABLES, constant};
 use crate::values::{Fact, amount, felt, field, number};
 
@@ -238,7 +238,7 @@ impl<'a> Game<'a> {
         entry.insert("quest_bonus_percent".into(), json!(self.first("QuestRules").map(|rules| number(field(&rules, "bonus_percent")) - 100)));
         entry.insert("fragment_spends".into(), json!(self.fragment_spends()));
         entry.insert("player_state".into(), Value::Null);
-        entry.insert("realm_skin_enabled".into(), json!(mode == "frontier" && rules.contains_key("command_mask") && command_enabled(&rules, "SetRealmSkin")));
+        entry.insert("realm_skin_enabled".into(), json!(mode == "frontier" && rules.contains_key("command_mask") && command_enabled(&rules, "SetAccountSkin")));
         entry.insert(
             "registration".into(),
             json!({ "count": registration_count, "max": number(field(&settlement, "registration_limit")), "start_at": number(field(&settlement, "registration_start")) }),
@@ -333,9 +333,10 @@ impl<'a> Game<'a> {
         let own = entitlements.iter().find(|row| same(field(row, "owner"), player));
         let held = own.filter(|row| number(field(row, "pass_kind")) == 2);
         let settlement = self.required("SettlementRules")?;
+        let equipped = equipped_skins(self.input.fold, self.input.registry, player)?;
         let mut placed = Vec::new();
         for structure in &structures {
-            placed.push(self.player_structure(structure, &settlement)?);
+            placed.push(self.player_structure(structure, &settlement, equipped.get(&0).copied())?);
         }
         let realm = SCOPE.realm_category;
         let balance = self.rows("Fragments").iter().find(|row| same(field(row, "account"), player)).map_or(0, |row| number(field(row, "balance")));
@@ -353,12 +354,13 @@ impl<'a> Game<'a> {
             "fragment_spends": sold,
             "ancient_seal": self.rows("Seal").iter().any(|row| same(field(row, "account"), player)),
             "eternal_glory": eternal_glory(self.input.fold, self.input.registry, player)?,
+            "equipped_skins": equipped,
             "skins": account_skins(self.input.fold, self.input.registry, player)?,
             "welcome_pack": self.rows("PackClaimed").iter().any(|row| same(field(row, "account"), player) && row.get("pack_id") == Some(&json!("Welcome")) && row.get("claimed") == Some(&Value::Bool(true))),
         }))
     }
 
-    fn player_structure(&self, row: &Fact, settlement: &Fact) -> Result<Value, String> {
+    fn player_structure(&self, row: &Fact, settlement: &Fact, castle: Option<i64>) -> Result<Value, String> {
         let category = number(&row["base"]["category"]);
         let entity = felt(field(row, "entity_id")).unwrap_or_default();
         let is_realm = category == SCOPE.realm_category;
@@ -380,7 +382,7 @@ impl<'a> Game<'a> {
             "aspect": aspect,
             "has_wonder": truthy(&row["metadata"]["has_wonder"]),
             "order": number(&row["metadata"]["order"]),
-            "realm_skin": skin,
+            "realm_skin": castle.unwrap_or(skin),
         }))
     }
 

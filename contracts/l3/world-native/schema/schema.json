@@ -3022,6 +3022,33 @@
       "valueLength": 1
     },
     {
+      "name": "EquippedSkin",
+      "identity": "0x4571756970706564536b696e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "skin",
+          "type": "core::integer::u16",
+          "id": "0x736b696e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
       "name": "AccountSkin",
       "identity": "0x4163636f756e74536b696e",
       "scope": "deployment",
@@ -9943,9 +9970,9 @@
           "wireId": 69
         },
         {
-          "name": "SetRealmSkin",
-          "type": "world_native::names::SetRealmSkin",
-          "wireId": 79
+          "name": "SetAccountSkin",
+          "type": "world_native::names::SetAccountSkin",
+          "wireId": 93
         },
         {
           "name": "HousePet",
@@ -11326,6 +11353,20 @@
         }
       ]
     },
+    "world_native::names::SetAccountSkin": {
+      "type": "struct",
+      "name": "world_native::names::SetAccountSkin",
+      "members": [
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
     "world_native::names::SetEntityName": {
       "type": "struct",
       "name": "world_native::names::SetEntityName",
@@ -11337,20 +11378,6 @@
         {
           "name": "name",
           "type": "core::felt252"
-        }
-      ]
-    },
-    "world_native::names::SetRealmSkin": {
-      "type": "struct",
-      "name": "world_native::names::SetRealmSkin",
-      "members": [
-        {
-          "name": "entity_id",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "family",
-          "type": "core::integer::u8"
         }
       ]
     },
@@ -14053,5 +14080,5 @@
       ]
     }
   },
-  "identity": "a99bafc99ae0a8925abb88eae7b9fdbd538a23c2428ed9a8d2447a6a0adb86ce"
+  "identity": "60193cc1cef810ca7ce53746094be3a3c0d7975b7473aa984d668f3262cc6b1c"
 }

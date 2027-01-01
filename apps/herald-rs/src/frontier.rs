@@ -13,7 +13,7 @@ use crate::fold::Fold;
 use crate::race::race_goal;
 use crate::schema::Registry;
 use crate::scope::SCOPE;
-use crate::skins::account_skins;
+use crate::skins::{account_skins, equipped_skins};
 use crate::tables::TABLES;
 use crate::values::{Fact, field};
 
@@ -167,7 +167,7 @@ impl Standing {
         Ok(Standing {
             structure_id: entity.decimal(),
             has_wonder,
-            realm_skin: cosmetics.worn.get(&entity).copied().unwrap_or(TABLES.realm_skins["DEFAULT_REALM_SKIN"]),
+            realm_skin: equipped_skins(rows.fold, rows.registry, integer(field(structure, "owner"))?)?.get(&0).or_else(|| cosmetics.worn.get(&entity)).copied().unwrap_or(TABLES.realm_skins["DEFAULT_REALM_SKIN"]),
             ancient_seal: cosmetics.seals.contains(&owner),
             skins: account_skins(rows.fold, rows.registry, integer(field(structure, "owner"))?)?,
             cleared: Cleared::default(),

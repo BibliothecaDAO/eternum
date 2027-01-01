@@ -19,6 +19,13 @@ pub fn account_skins(fold: &Fold, registry: &Registry, account: Felt) -> Result<
     Ok(skins)
 }
 
+pub fn equipped_skins(fold: &Fold, registry: &Registry, account: Felt) -> Result<std::collections::BTreeMap<i64, i64>, String> {
+    let Some(model) = registry.model("EquippedSkin") else { return Ok(Default::default()) };
+    Ok(fold.rows_under(model, DEPLOYMENT, &row_key(&[account])?).into_iter()
+        .map(|row| (number(&row.member("slot")), number(&row.member("skin"))))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

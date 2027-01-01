@@ -94,6 +94,9 @@ const checkpoint = () =>
     rowEvent("AccountSkin", ["1", "2"], { held: true }),
     rowEvent("AccountSkin", ["1", "6"], { held: true }),
     rowEvent("AccountSkin", ["1", "7"], { held: true }),
+    rowEvent("EquippedSkin", ["1", "0"], { skin: 6 }),
+    rowEvent("EquippedSkin", ["1", "1"], { skin: 7 }),
+    rowEvent("EquippedSkin", ["1", "3"], { skin: 0 }),
     rowEvent("FrontierPrize", [String(GAME)], {
       pool: 1_000n,
       issued: 0n,

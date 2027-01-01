@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "a99bafc99ae0a8925abb88eae7b9fdbd538a23c2428ed9a8d2447a6a0adb86ce";
+export const nativeFactSchemaIdentity = "60193cc1cef810ca7ce53746094be3a3c0d7975b7473aa984d668f3262cc6b1c";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -290,6 +290,7 @@ export interface NativeRows {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
   AccountRating: { readonly account: bigint; readonly rating: number; readonly season_game_id: number };
   AccountGlory: { readonly account: bigint; readonly won: bigint };
+  EquippedSkin: { readonly account: bigint; readonly slot: number; readonly skin: number };
   AccountSkin: { readonly account: bigint; readonly skin: number; readonly held: boolean };
   CurrentSeason: { readonly family: number; readonly season_game_id: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly claimed: boolean };
@@ -431,6 +432,7 @@ export interface NativeKeys {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
   AccountRating: { readonly account: bigint };
   AccountGlory: { readonly account: bigint };
+  EquippedSkin: { readonly account: bigint; readonly slot: number };
   AccountSkin: { readonly account: bigint; readonly skin: number };
   CurrentSeason: { readonly family: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
@@ -864,6 +866,18 @@ export const nativeFactModels = {
     "fields": {
       "account": "felt",
       "won": "u128"
+    }
+  },
+  "EquippedSkin": {
+    "keys": [
+      "account",
+      "slot"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "slot": "u8",
+      "skin": "u16"
     }
   },
   "AccountSkin": {
@@ -3508,6 +3522,7 @@ export const nativeSyncScopes = {
     ]
   },
   "AccountGlory": "shared",
+  "EquippedSkin": "shared",
   "AccountSkin": "shared",
   "PackClaimed": {
     "owners": [
