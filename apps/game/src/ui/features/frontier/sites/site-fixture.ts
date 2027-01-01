@@ -13,6 +13,7 @@ import {
   type NativeModelName,
   type NativeRows,
 } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
+import siteArmy from "./site-army.json";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -119,7 +120,12 @@ export const campBeside = (
       oath_pick: 0,
     }),
     set("0xf2013", "ArmyCombat", { game_id: 1, explorer_id: 201, last_target: 0 }),
-    set("0x74", "ExplorerTroops", { game_id: 1, explorer_id: 201, owner: 7, troops: troops(1_498n, armyStamina) }),
+    set("0x74", "ExplorerTroops", {
+      game_id: 1,
+      explorer_id: 201,
+      owner: 7,
+      troops: troops(BigInt(siteArmy.troops), armyStamina),
+    }),
     set("0x75", "TileOccupancy", {
       game_id: 1,
       alt: false,

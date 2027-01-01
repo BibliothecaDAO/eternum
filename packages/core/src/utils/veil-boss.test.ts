@@ -19,6 +19,15 @@ describe("the Veil boss of a day", () => {
     expect(VEIL_BOSS_KINDS.map((kind) => VEIL_BOSSES[kind].name)).toEqual(VEIL_BOSS_KINDS);
   });
 
+  it("gives every Veil guard the contract's troop type", () => {
+    const body = contractFile(VEIL_BOSS_SOURCE).split("pub fn troop_of(")[1]!.split("}")[0]!;
+    const troops = new Map<string, string>();
+    for (const [, kinds, troop] of body.matchAll(/([^,]+)=> TroopType::(\w+)/g)) {
+      for (const [, kind] of kinds!.matchAll(/VeilBossKind::(\w+)/g)) troops.set(kind!, troop!);
+    }
+    for (const kind of VEIL_BOSS_KINDS) expect(troops.get(kind)).toBe(VEIL_BOSSES[kind].troop);
+  });
+
   it("meets each of the six once in every six days", () => {
     for (const region of [1, 2, 40])
       for (const cycle of [0, 1]) {

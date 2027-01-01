@@ -1,11 +1,19 @@
 import { Biome, type BiomeClimateConfig } from "./biome/biome";
-import { siteBeastFamily } from "./frontier-beast";
+import { siteBeastFamily, veilBossAt } from "./frontier-beast";
 import { ambushDamage, powerEffects, takeHit } from "./boss-powers";
 import { currentArmy } from "./deep";
 import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
 import { reachableDepth } from "./realm-research";
-import { RESOURCE_PRECISION_BIGINT, BiomeType, MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
+import {
+  RESOURCE_PRECISION_BIGINT,
+  TroopType,
+  VEIL_BOSSES,
+  BiomeType,
+  MAX_U32,
+  ResourcesIds,
+  type MapLayer,
+} from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { nativeReleaseConstants, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { gameReleaseReached } from "./game-release";
@@ -174,6 +182,7 @@ export function ambushRisk(
   if (!row) return undefined;
   if (ring !== nativeRingConstants.DARK) {
     if (layer === 0 && !row.discovery.band_bps && !row.discovery.rift_bps) return undefined;
+    if (layer === VEIL_DEPTH && VEIL_BOSSES[veilBossAt(rules, tile)].troop !== TroopType.Archer) return undefined;
     if (layer === HOLLOW_DEPTH && ring !== nativeRingConstants.RING_COUNT) return undefined;
   }
   const growth = darkGrowthPercent(store, gameId, tile) ?? 0;

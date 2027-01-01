@@ -19,6 +19,7 @@ import {
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
+import siteArmy from "../../../src/ui/features/frontier/sites/site-army.json" with { type: "json" };
 import PHONE_GRAPHICS_BUDGET from "../../../src/three/phone-graphics-budget.json" with { type: "json" };
 import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
@@ -1027,16 +1028,17 @@ function theOrderWarnsThenTheTileCloses(depth, opened) {
   const guard = Math.floor((ring.troops * (100 + growth)) / 100);
   const spread = Math.floor((guard * ring.spread_percent) / 100);
   const losses = (size) =>
-    Math.min(1_498, Math.round((size * release.definition.settlement.rings.ambush_percent) / 100));
+    Math.min(siteArmy.troops, Math.round((size * release.definition.settlement.rings.ambush_percent) / 100));
   const low = losses(guard - spread);
   const high = losses(guard + spread);
   const range = low === high ? formatExact(low) : `${formatExact(low)}–${formatExact(high)}`;
   const warning = wordTemplateAt("ambushLoss", [range]);
-  const risk = wordAt(low === high ? "armyFalls" : "armyMayFall");
-  const expected = [`${warning} · ${risk}`];
+  const risk = low === siteArmy.troops ? "armyFalls" : high === siteArmy.troops ? "armyMayFall" : undefined;
+  const expected = [risk ? `${warning} · ${wordAt(risk)}` : warning];
   if (growth) expected.push(wordTemplateAt("guardsLarger", [`+${growth}%`]));
   return (context) =>
-    expected.every((line) => context.played.order?.includes(line))
+    expected.every((line) => context.played.order?.includes(line)) &&
+    ["armyFalls", "armyMayFall"].every((key) => context.played.order?.includes(wordAt(key)) === (key === risk))
       ? theTileLeftBehindClosed(context)
       : failed("the order into the Dark has the wrong ambush forecast", { expected, ...context.played });
 }

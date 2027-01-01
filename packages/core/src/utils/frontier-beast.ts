@@ -166,5 +166,5 @@ const shadowCutOf = ({ initial_guard_count }: Pick<NativeRows["ExpeditionSite"],
     (Number(initial_guard_count / RESOURCE_PRECISION_BIGINT) * nativeRingConstants.DEEP_SHADOW_STRAGGLER_PERCENT) / 100,
   );
 
-const veilBossAt = (rules: ExpeditionRules, site: { col: number; row: number }) =>
+export const veilBossAt = (rules: ExpeditionRules, site: { col: number; row: number }) =>
   veilBossOfDay(rules.seed, Math.floor(site.col / rules.spacing) + 1, mapDayIndexOf(rules, site.row));

@@ -283,38 +283,44 @@ export const VEIL_BOSSES = {
       return sharedWords.beastNames.hydra;
     },
     model: "hydra",
+    troop: TroopType.Knight,
   },
   Wyvern: {
     get name() {
       return sharedWords.beastNames.wyvern;
     },
     model: "wyvern",
+    troop: TroopType.Knight,
   },
   Ammit: {
     get name() {
       return sharedWords.beastNames.ammit;
     },
     model: "ammit",
+    troop: TroopType.Knight,
   },
   Kappa: {
     get name() {
       return sharedWords.beastNames.kappa;
     },
     model: "kappa",
+    troop: TroopType.Archer,
   },
   Kitsune: {
     get name() {
       return sharedWords.beastNames.kitsune;
     },
     model: "kitsune",
+    troop: TroopType.Archer,
   },
   Basilisk: {
     get name() {
       return sharedWords.beastNames.basilisk;
     },
     model: "basilisk",
+    troop: TroopType.Archer,
   },
-} as const satisfies Record<VeilBossKind, DeepBeastRow>;
+} as const satisfies Record<VeilBossKind, DeepBeastRow & { troop: TroopType }>;
 
 export const DEEP_BEASTS = {
   foundation: {

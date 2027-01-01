@@ -14,10 +14,8 @@ export interface BossPower {
 
 export interface Stance {
   power?: BossPower;
-  charm: number;
   shield: bigint;
   hitsInARow: number;
-  army: boolean;
 }
 
 export interface Fighter {
@@ -26,7 +24,7 @@ export interface Fighter {
   army: boolean;
 }
 
-export const NO_STANCE: Stance = { charm: 0, shield: 0n, hitsInARow: 0, army: false };
+export const NO_STANCE: Stance = { shield: 0n, hitsInARow: 0 };
 
 const BPS = 10_000;
 
@@ -72,25 +70,31 @@ export function stanceAfter(stance: Stance, exchange: { shield: bigint; hit: boo
 }
 
 export const sameStance = (left: Stance, right: Stance): boolean =>
-  left.charm === right.charm && left.shield === right.shield && left.hitsInARow === right.hitsInARow;
+  left.shield === right.shield && left.hitsInARow === right.hitsInARow;
 
 export const venomLoss = (points: number): bigint => BigInt(points) * RESOURCE_PRECISION_BIGINT;
+
+type CombatEffects = Pick<
+  NativeRows["PowerEffects"],
+  "shield" | "inferno_foe" | "inferno_hits" | "venom" | "venom_tick"
+>;
 
 export const powerEffects = (
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   { id, slot }: Pick<Fighter, "id" | "slot">,
-): NativeRows["PowerEffects"] | undefined => {
+): CombatEffects | undefined => {
   const effects = store.get("PowerEffects", { game_id: gameId, entity_id: id, slot });
-  if (!effects || (!effects.venom && !effects.charm)) return effects;
-  if (!gameReleaseReached(store, gameId, nativeReleaseConstants.FIGHT_POWERS_RELEASE)) return effects;
-  return { ...effects, venom: 0, venom_tick: 0n, charm: 0 };
+  if (!effects) return undefined;
+  const { shield, inferno_foe, inferno_hits, venom, venom_tick } = effects;
+  const retired = venom > 0 && gameReleaseReached(store, gameId, nativeReleaseConstants.FIGHT_POWERS_RELEASE);
+  return { shield, inferno_foe, inferno_hits, venom: retired ? 0 : venom, venom_tick: retired ? 0n : venom_tick };
 };
 
 export const armyVenom = (
   store: Pick<NativeFactStore, "get">,
   { game_id, explorer_id }: ReadKeys<"ExplorerTroops">,
-): NativeRows["PowerEffects"] | undefined => {
+): CombatEffects | undefined => {
   const effects = powerEffects(store, game_id, { id: BigInt(explorer_id), slot: 0 });
   return effects && effects.venom > 0 ? effects : undefined;
 };
@@ -155,9 +159,7 @@ function stanceOf(
   const effects = powerEffects(store, gameId, fighter);
   return {
     ...(boss ? { power: { kind: boss.kind, points: boss.points } } : {}),
-    charm: effects?.charm ?? 0,
     shield: effects?.shield ?? 0n,
     hitsInARow: effects?.inferno_foe === foe.id ? effects.inferno_hits : 0,
-    army: fighter.army,
   };
 }

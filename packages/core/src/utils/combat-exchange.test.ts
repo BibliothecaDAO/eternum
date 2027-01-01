@@ -104,13 +104,17 @@ const readSide = (next: () => bigint, currentTick: bigint, tickSeconds: number):
 const readStance = (next: () => bigint): Stance => {
   const kind = VEIL_BOSS_KINDS[Number(next()) - 1];
   const points = Number(next());
+  const [, shield, hits] = [next(), next(), next(), next()] as const;
   return {
     ...(kind ? { power: { kind, points } } : {}),
-    charm: Number(next()),
-    shield: next(),
-    hitsInARow: Number(next()),
-    army: next() === 1n,
+    shield,
+    hitsInARow: Number(hits),
   };
+};
+
+const readHitCounts = (next: () => bigint) => {
+  const [, , attacker, defender] = [next(), next(), next(), next()] as const;
+  return { attackerHits: Number(attacker), defenderHits: Number(defender) };
 };
 
 const readCase = (next: () => bigint, tickSeconds: number) => {
@@ -134,10 +138,7 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
     defenderStamina: next(),
     attackerShield: next(),
     defenderShield: next(),
-    attackerCharm: Number(next()),
-    defenderCharm: Number(next()),
-    attackerHits: Number(next()),
-    defenderHits: Number(next()),
+    ...readHitCounts(next),
   };
   const context = {
     timestamp,
@@ -171,8 +172,6 @@ describe("an exchange resolves as the contract resolves it", () => {
         defenderStamina: result.defender.stamina.amount,
         attackerShield: result.attackerStance.shield,
         defenderShield: result.defenderStance.shield,
-        attackerCharm: result.attackerStance.charm,
-        defenderCharm: result.defenderStance.charm,
         attackerHits: result.attackerStance.hitsInARow,
         defenderHits: result.defenderStance.hitsInARow,
       }).toEqual({ id: recorded.id, ...recorded.expected });
