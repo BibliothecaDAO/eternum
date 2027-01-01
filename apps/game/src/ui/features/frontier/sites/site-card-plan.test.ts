@@ -370,11 +370,15 @@ it("doubles the payout with Perfection only when no troops fall", () => {
     fight: { troopsLost: 5, guardLeft: 0 },
     payout: { amount: 825 },
   });
-  const archers = {
-    ...action,
-    army: { ...action.army, troops: { ...action.army.troops, category: TroopType.Archer } },
-  };
-  expect(readSiteCard(store, site, structure, archers)).toMatchObject({
+  const archers = store.require("ExplorerTroops", armyKey);
+  store.applyFacts([
+    {
+      model: "ExplorerTroops",
+      key: store.wireKeyOf("ExplorerTroops", armyKey)!,
+      value: { ...archers, troops: { ...archers.troops, category: "Archer" } },
+    },
+  ]);
+  expect(readSiteCard(store, site, structure, attack({ col: 41, row: 2, alt: false }))).toMatchObject({
     fight: { troopsLost: 0, guardLeft: 0 },
     payout: { amount: 1650 },
   });

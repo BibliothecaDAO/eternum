@@ -71,10 +71,16 @@ const preview = (
   placeSite(store);
   otherArmyAt(store, target.hex.x, target.hex.y);
   const rules = store.require("SliceRules", { game_id: 1 });
+  const registry = store.require("GameRegistry", { game_id: 1 });
   const land =
     BigInt(BiomeTypeToId[inTheForest ? BiomeType.Taiga : BiomeType.Grassland]) *
     BigInt(nativeTilePackingConstants.BIOME_SCALE);
   store.applyFacts([
+    {
+      model: "GameRegistry",
+      key: store.wireKeyOf("GameRegistry", registry)!,
+      value: { ...registry, family: nativeFamilyConstants.BLITZ },
+    },
     {
       model: "SliceRules",
       key: "0x100",
@@ -96,13 +102,7 @@ const preview = (
   ] as never);
   if (inTheForest) {
     const enemy = store.require("ExplorerTroops", { game_id: 1, explorer_id: ENEMY });
-    const registry = store.require("GameRegistry", { game_id: 1 });
     store.applyFacts([
-      {
-        model: "GameRegistry",
-        key: store.wireKeyOf("GameRegistry", registry),
-        value: { ...registry, family: nativeFamilyConstants.BLITZ },
-      },
       {
         model: "ExplorerTroops",
         key: "0x90",
