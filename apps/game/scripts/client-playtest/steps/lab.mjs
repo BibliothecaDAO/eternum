@@ -1084,7 +1084,7 @@ export function labCosmeticsSteps() {
     { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
     shopShelfStep,
     shortPageStep,
-    { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
+    { name: "resume-wearing-base", ...resumeWithSkin("base", "realm", ASPECT_KNIGHT_SKINS[1].paint) },
     {
       name: "use-auto",
       play: equipFromHome("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
@@ -1096,6 +1096,7 @@ export function labCosmeticsSteps() {
 }
 
 const REALM_APPEARANCE = `JSON.stringify({
+  knight: window.__eternumMapSelection?.drawnArmySkins?.()?.[${PICKED_ARMY}],
   model: window.__eternumMapSelection?.drawnRealmSkin?.(${LAB_HOME_REALM}) ?? null,
   mark: document.querySelector("[data-realm-mark]")?.dataset.realmMark ?? null,
 })`;
@@ -1103,8 +1104,11 @@ const REALM_APPEARANCE = `JSON.stringify({
 const wornSkin = (card) =>
   `JSON.stringify(document.querySelector(${JSON.stringify(`${card}[data-equipped]`)}) !== null)`;
 
-const resumeWithSkin = (family, icon) => {
-  const matches = (appearance) => appearance?.model === family && appearance.mark?.startsWith(`${icon}-`);
+const resumeWithSkin = (family, icon, knight) => {
+  const matches = (appearance) =>
+    appearance?.model === family &&
+    appearance.mark?.startsWith(`${icon}-`) &&
+    (knight === undefined || appearance.knight === knight);
   return {
     play: async (context) => ({
       ...(await resumeFromHome(context)),
@@ -1172,8 +1176,23 @@ async function readTheArmySkins({ browser, extraScreenshot }) {
     extraScreenshot(paint);
     read.push({ paint, line, said: header.includes(line) });
   }
+  browser.run(["focus", '[data-army-skin][aria-pressed="true"]']);
+  browser.press("Home");
+  browser.press("Enter");
+  const equip = wordAt("cosmetics.equip");
+  if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SHEET_WAIT_MS)))
+    return { missing: "no Knight equip button" };
+  browser.click(equip);
+  const selected = ASPECT_KNIGHT_SKINS[1].paint;
+  const worn = await readUntil(
+    () => browser.read(`JSON.stringify(document.querySelector('[data-army-skin="${selected}"][data-worn]') !== null)`),
+    Boolean,
+    SKIN_WAIT_MS,
+  );
+  if (!worn) return { missing: `the Knight did not change to ${selected}` };
+  extraScreenshot("knight-equipped");
   await goHome(browser);
-  return { read };
+  return { read, selected };
 }
 
 function eachArmySkinSaysHowItIsWorn({ played }) {
