@@ -1,17 +1,13 @@
 mod checkpoint;
-mod database;
 mod days;
-mod decode;
 mod deployment;
 mod directory;
 mod directory_index;
 mod eternal_glory;
 mod facts;
-mod felt;
 mod fold;
 mod frontier;
 mod handover;
-mod hash;
 mod history;
 mod history_routes;
 mod holdings;
@@ -22,7 +18,6 @@ mod layout;
 mod live;
 mod manifest;
 mod names;
-mod node;
 mod outcome;
 mod overlay;
 mod places;
@@ -43,11 +38,11 @@ mod stream;
 mod subscription;
 mod tables;
 mod troops;
-mod values;
 mod watch;
 mod watched;
 mod world;
 
+use herald::{database, decode, felt, hash, node, values};
 use mimalloc::MiMalloc;
 use serde_json::json;
 use std::net::IpAddr;
@@ -68,7 +63,7 @@ use live::{Checkpoints, Ended, Follower, Shared};
 use port::Serving;
 use rpc::Rpc;
 use rules::{ReleaseDefinitions, restore_release_rules};
-use schema::{Registry, WorldDocument};
+use schema::{FrontierSchema, Registry, WorldDocument};
 use world::{Halt, World};
 
 #[global_allocator]
@@ -125,7 +120,9 @@ fn websocket_url(rpc_url: &str) -> String {
 
 fn load_registry(text: &str) -> Result<Registry, String> {
     let document: WorldDocument = serde_json::from_str(text).map_err(|error| error.to_string())?;
-    Registry::load(document)
+    let registry = Registry::load(document)?;
+    registry.entry_roster()?;
+    Ok(registry)
 }
 
 fn assert_shard_chain(registry: &Registry, chain: &str) -> Result<(), String> {

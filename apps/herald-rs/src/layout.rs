@@ -2,28 +2,7 @@ use tokio_postgres::{Client, Error};
 
 use crate::handover::Alone;
 
-pub enum Addition {
-    Table { name: &'static str, columns: &'static str },
-    Column { table: &'static str, name: &'static str, kind: &'static str, filled_with: Option<&'static str> },
-    Index { name: &'static str, table: &'static str, on: &'static str },
-}
-
-impl Addition {
-    fn statement(&self) -> String {
-        match self {
-            Addition::Table { name, columns } => format!("CREATE TABLE IF NOT EXISTS {name} ({columns});"),
-            Addition::Column { table, name, kind, filled_with } => {
-                let filled = filled_with.map_or_else(String::new, |value| format!(" NOT NULL DEFAULT {value}"));
-                format!("ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}{filled};")
-            }
-            Addition::Index { name, table, on } => format!("CREATE INDEX IF NOT EXISTS {name} ON {table} {on};"),
-        }
-    }
-}
-
-pub async fn add(client: &Client, additions: &[Addition]) -> Result<(), Error> {
-    client.batch_execute(&additions.iter().map(Addition::statement).collect::<String>()).await
-}
+pub use herald::layout::{Addition, add};
 
 pub enum Removal {
     EventSubjects,

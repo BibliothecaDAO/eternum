@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use crate::decode::{Decoded, Decoder, row_key, span_element, tuple_types};
 use crate::felt::Felt;
 use crate::fold::{Change, Fold};
-use crate::schema::{Registry, TypeDefinition};
+use crate::schema::{FrontierSchema, Registry, TypeDefinition};
 use crate::troops::normalize_stamina;
 
 pub const ARCHIVE_JSON: &str = include_str!("../../../contracts/l3/world-native/schema/release-definitions.json");
@@ -137,7 +137,7 @@ fn release_rules(
         .and_then(|f| f.low_u64())
         .ok_or("GameRegistry names no clock scale")?;
     let definition = scale_game_clocks(definition, scale)?;
-    let entry_roster = registry.entry_roster;
+    let entry_roster = registry.entry_roster()?;
     let emitted = derive_release_facts(&definition, &overrides, entry_roster)?;
     let decoder = Decoder { registry };
     let mut rows = Vec::with_capacity(emitted.len());

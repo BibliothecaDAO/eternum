@@ -6,6 +6,7 @@ rust-version = "1.89"
 publish = false
 
 [dependencies]
+herald = { git = "https://github.com/djizus/athanor.git", rev = "01d4560eea317cf3136db6c5ed4dda1f7c8aea01" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query"] }
 flate2 = "1"
 form_urlencoded = "1"

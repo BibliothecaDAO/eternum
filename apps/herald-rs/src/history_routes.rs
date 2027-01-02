@@ -9,7 +9,7 @@ use crate::history::{Cursor, HistoryQuery, ReviewError};
 use crate::http::{answer_json, body, error, page_value};
 use crate::live::Shared;
 use crate::race::race_goal;
-use crate::schema::{Registry, STORY_EVENT};
+use crate::schema::{FrontierSchema, Registry, STORY_EVENT};
 use crate::tables::TABLES;
 
 #[derive(Debug)]
