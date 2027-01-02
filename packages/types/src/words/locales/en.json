@@ -1557,7 +1557,7 @@
   "kit.FRAGMENTS_PAGE.refused.transaction_used": "That payment already bought {sharedWords_fragments_other}.",
   "kit.FRAGMENTS_PAGE.refused.unknown_quote": "This price expired. Choose again.",
   "kit.FRAGMENTS_PAGE.refused.swap_returned": "This payment failed. Anything sent goes back to your wallet.",
-  "kit.FRAGMENTS_PAGE.refused.no_shop_outside_a_frontier_game": "You can only buy {sharedWords_fragments_other} in the current season after you settle a {REALM} there.",
+  "kit.FRAGMENTS_PAGE.refused.no_shop_outside_a_frontier_game": "You can only buy {sharedWords_fragments_other} in the current season after you create a {REALM} there.",
   "kit.SENDING": "Sending…",
   "kit.LINK_WALLET": "Link wallet",
   "kit.ADD_TO_HOME_SCREEN": "Add to Home Screen",

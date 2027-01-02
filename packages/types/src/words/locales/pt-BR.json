@@ -2337,7 +2337,7 @@
   "kit.BUILDING_PANEL.noBuildingSelected": "Nenhum edifício selecionado",
   "kit.BUILDING_PANEL.openPlot": "Lote livre",
   "kit.BUILDING_PANEL.produces": "Produz",
-  "kit.BUILDING_PANEL.cityLabor": "Após construir, cace em {surface} para obter mais {amount} de {labor} para {city}.",
+  "kit.BUILDING_PANEL.cityLabor": "Após construir, cace na {surface} para obter mais {amount} de {labor} para {city}.",
   "kit.BUILDING_PANEL.cost": "Custo",
   "kit.BUILDING_PANEL.confirmDelete": "Confirmar exclusão",
   "kit.BUILDING_PANEL.delete": "Excluir",

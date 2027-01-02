@@ -1204,7 +1204,7 @@
   "kit.SEASON_BOARD.paidTo": "Cho {players}",
   "kit.SEASON_BOARD.pace": "Bên dẫn đầu cần {rate} Tiến độ/phút",
   "kit.SEASON_BOARD.expansion": "Cần Kho lưu trữ cỡ {size}",
-  "kit.SEASON_BOARD.mist": "Sương Mù vẫn thắng ở mức {max}/phút",
+  "kit.SEASON_BOARD.mist": "Sương mù vẫn thắng ở mức {max}/phút",
   "kit.SEASON_BOARD.firstTo": "{FACTION_one} đạt {finish} trước sẽ thắng.",
   "kit.SEASON_BOARD.raise": "Trấn giữ Kho lưu trữ tại {DEEP} để tăng Tiến độ {FACTION_one}.",
   "kit.RESEARCHING": "Đang nghiên cứu…",

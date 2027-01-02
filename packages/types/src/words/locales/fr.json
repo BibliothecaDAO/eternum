@@ -2337,7 +2337,7 @@
   "kit.BUILDING_PANEL.noBuildingSelected": "Aucun bâtiment sélectionné",
   "kit.BUILDING_PANEL.openPlot": "Parcelle constructible",
   "kit.BUILDING_PANEL.produces": "Produit",
-  "kit.BUILDING_PANEL.cityLabor": "Après la construction, chassez en {surface} pour obtenir les {amount} de {labor} qui manquent pour {city}.",
+  "kit.BUILDING_PANEL.cityLabor": "Après construction, chassez en {surface} pour obtenir {amount} de {labor} de plus pour {city}.",
   "kit.BUILDING_PANEL.cost": "Coût",
   "kit.BUILDING_PANEL.confirmDelete": "Confirmer",
   "kit.BUILDING_PANEL.delete": "Supprimer",

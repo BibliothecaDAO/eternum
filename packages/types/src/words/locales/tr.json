@@ -1203,7 +1203,7 @@
   "kit.SEASON_BOARD.paid": "Ödenen LORDS",
   "kit.SEASON_BOARD.paidTo": "Alıcı: {players}",
   "kit.SEASON_BOARD.pace": "Lidere {rate} İlerleme/dk gerek",
-  "kit.SEASON_BOARD.expansion": "{size}. boyut Arşivleri gerekli",
+  "kit.SEASON_BOARD.expansion": "Boyut {size} Arşivleri gerekli",
   "kit.SEASON_BOARD.mist": "{max}/dk ile bile Sis kazanır",
   "kit.SEASON_BOARD.firstTo": "{finish} hedefine ulaşan ilk {FACTION_one} kazanır.",
   "kit.SEASON_BOARD.raise": "{FACTION_one} İlerlemesini artırmak için {DEEP} içinde Arşiv koru.",

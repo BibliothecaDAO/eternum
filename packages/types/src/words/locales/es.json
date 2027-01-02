@@ -2337,7 +2337,7 @@
   "kit.BUILDING_PANEL.noBuildingSelected": "Sin edificio seleccionado",
   "kit.BUILDING_PANEL.openPlot": "Parcela libre",
   "kit.BUILDING_PANEL.produces": "Produce",
-  "kit.BUILDING_PANEL.cityLabor": "Tras construir, caza en {surface} para reunir {amount} más de {labor} para {city}.",
+  "kit.BUILDING_PANEL.cityLabor": "Tras construir, caza en la {surface} para reunir {amount} más de {labor} para {city}.",
   "kit.BUILDING_PANEL.cost": "Coste",
   "kit.BUILDING_PANEL.confirmDelete": "Confirmar",
   "kit.BUILDING_PANEL.delete": "Eliminar",

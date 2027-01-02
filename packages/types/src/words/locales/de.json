@@ -2337,7 +2337,7 @@
   "kit.BUILDING_PANEL.noBuildingSelected": "Kein Gebäude gewählt",
   "kit.BUILDING_PANEL.openPlot": "Freier Bauplatz",
   "kit.BUILDING_PANEL.produces": "Produziert",
-  "kit.BUILDING_PANEL.cityLabor": "Nach dem Bau fehlen für {city} noch {amount} {labor}. Jage auf der Ebene {surface}.",
+  "kit.BUILDING_PANEL.cityLabor": "Nach dem Bau fehlen für {city} noch {amount} {labor}. Jage auf der {surface}.",
   "kit.BUILDING_PANEL.cost": "Kosten",
   "kit.BUILDING_PANEL.confirmDelete": "Löschen bestätigen",
   "kit.BUILDING_PANEL.delete": "Löschen",
