@@ -46,5 +46,5 @@ export interface GameLogin {
 
 export interface GameAccess {
   enabled: boolean;
-  devices: string[];
+  devices: readonly string[];
 }
