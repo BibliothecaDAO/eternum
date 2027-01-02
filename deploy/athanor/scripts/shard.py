@@ -152,6 +152,7 @@ def collector_configuration():
 def prepare_runtime_files(directory, environment):
     (directory / "metrics").mkdir(mode=0o700, exist_ok=True)
     write_json(directory / "collector.json", collector_configuration())
+    (directory / "game-operator.env").touch(mode=0o600, exist_ok=True)
     database = directory / "postgres.env"
     if not database.exists():
         write_private_environment(database, {

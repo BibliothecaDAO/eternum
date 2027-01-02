@@ -7,7 +7,8 @@ import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { revokeGameAccess } from "./game-access";
 import type { IdentityEnv } from "./env";
-import { operatorRelease as release, resumeGameDevices } from "./game-enrollment";
+import { operatorRelease as release } from "../../../packages/identity/src/game-release";
+import { resumeGameDevices } from "./game-enrollment";
 import { fixtureCose } from "./game-passkey-fixture";
 import { gameSubmission } from "./game-submission";
 import { gameLogin } from "./game-login";
